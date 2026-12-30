@@ -16,6 +16,7 @@ import type { Locale } from '@/i18n/config';
 import { outcomeStageKeysFrom, resolvePipelineStages, stageLabel } from '@/lib/pipelineStages';
 import { interactionInTenant } from '@/lib/analyticsScope';
 import { getDictionary } from '@/i18n/dictionaries';
+import { emailDictionary } from '@/i18n/emailDictionary';
 import { orgWhere, withinTenant } from '@/lib/tenantFilter';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import { COMPLIANCE_RELATION_SELECT, INTERNED_WHERE, complianceRows } from '@/lib/weeklyReportComplianceQuery';
@@ -236,7 +237,7 @@ const LOADERS: Record<string, (ctx: LoaderContext) => Promise<Row[]>> = {
 
   async 'invitation-funnel'(ctx) {
     const { tenant } = await scopeOf(ctx);
-    const roles = getDictionary(ctx.locale).reports.role as Record<string, string>;
+    const roles = (await emailDictionary(ctx.locale, ctx.orgId)).reports.role as Record<string, string>;
     return (await loadInvitationFunnel(tenant, ctx.range ?? {})).byRole.map((r) => ({
       role: roles[r.role] ?? r.role,
       sent: r.sent,

@@ -8,6 +8,7 @@ import { addUtcWeeks } from '@/lib/week';
 import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
 import { signInHere } from '@/lib/signInHere';
+import { outsideProgram } from '@/lib/programReach';
 
 export default async function WeeklyReportPrintPage({ searchParams }: { searchParams: Promise<{ relationId?: string }> }) {
   const session = await getServerSession(authOptions);
@@ -26,7 +27,7 @@ export default async function WeeklyReportPrintPage({ searchParams }: { searchPa
       },
       select: { id: true },
     });
-    if (!relation) return null;
+    if (!relation || (await outsideProgram(session.user, { relationId: relation.id }))) return null;
     const reports = await prisma.weeklyReport.findMany({
       where: { relationId: relation.id, ...(role === 'ADMIN' ? { orgId: orgId! } : {}) },
       orderBy: { weekStart: 'asc' },

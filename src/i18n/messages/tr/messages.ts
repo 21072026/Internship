@@ -154,6 +154,7 @@ const messages: typeof en = {
     attachmentUnreadable: '{name} boş, bozuk veya okunamıyor.',
     attachmentTooMany: 'En fazla {count} dosya ekleyebilirsin.',
     subtitle: 'Ekibe doğrudan hattın — sorular, sorunlar, geri bildirim.',
+    byEmail: 'E-posta ile:',
     pinnedHint: 'Soru veya sorun mu var? Bize yaz.',
     placeholder: 'Sorunu veya sorununu anlat…',
     empty: 'Henüz yazışma yok — ilk mesajını aşağıdan gönder.',
@@ -210,7 +211,7 @@ const messages: typeof en = {
   },
   adminSupport: {
     title: 'Destek kuyruğu',
-    subtitle: 'Kurumunuzdaki tüm destek talepleri — yanıtla, önceliklendir, kapat.',
+    subtitle: 'Kurumundaki tüm destek talepleri — yanıtla, önceliklendir, kapat.',
     filterAll: 'Tümü',
     empty: 'Bu filtreye uyan talep yok.',
     replyPlaceholder: 'Bir yanıt yaz…',

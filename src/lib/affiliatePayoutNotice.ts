@@ -26,6 +26,7 @@ export async function sendAffiliatePayoutNotice(orgId: string, payoutId: string)
       where: { id: payoutId, orgId },
       select: {
         amountMinor: true,
+        deductedMinor: true,
         currency: true,
         paidAt: true,
         reference: true,
@@ -37,6 +38,9 @@ export async function sendAffiliatePayoutNotice(orgId: string, payoutId: string)
     // terminated partner still hears about money that was sent to it.
     const user = payout?.partner.user;
     if (!payout || !user || payout.partner.accountErasedAt) return false;
+    // Everything went against the partner's debt (#3475): no money was sent, so there
+    // is no transfer to announce. The portal shows the payout with its deduction.
+    if (payout.amountMinor === 0) return false;
 
     const locale: Locale = isLocale(user.preferredLanguage ?? undefined) ? (user.preferredLanguage as Locale) : defaultLocale;
     const brand = await emailBrand(orgId);
@@ -63,6 +67,7 @@ export async function sendAffiliatePayoutNotice(orgId: string, payoutId: string)
         <p>${esc(M.greeting.replace('{name}', () => user.fullName))}</p>
         <p>${esc(M.body.replace('{amount}', () => amount).replace('{count}', () => String(payout._count.commissions)))}</p>
         ${line(M.date.replace('{date}', () => date))}
+        ${payout.deductedMinor > 0 ? line(M.deducted.replace('{amount}', () => formatMinorAmount(payout.deductedMinor, payout.currency, locale))) : ''}
         ${payout.reference ? line(M.reference.replace('{reference}', () => payout.reference as string)) : ''}
         ${ctaBlock(brand, `${base}/affiliate/payouts/${encodeURIComponent(payoutId)}`, esc(M.cta))}
       </div>

@@ -74,6 +74,7 @@ export async function sendGroupEventReminders(now = new Date()): Promise<{ sessi
         })
       ).map((d) => d.dedupeKey),
     );
+    const reminderOf = { kind: 'event', id: event.id, startsAt: event.startsAt.toISOString() } as const;
     for (const p of people) {
       if (done.has(doneKey(p.id))) continue;
       const payload = {
@@ -82,13 +83,14 @@ export async function sendGroupEventReminders(now = new Date()): Promise<{ sessi
         eventId: event.id,
       };
       try {
-        const bell = await notifyEvent(p.id, 'event.reminder', payload, { orgId: event.orgId, dedupeKey: key });
+        const bell = await notifyEvent(p.id, 'event.reminder', payload, { orgId: event.orgId, dedupeKey: key, reminderOf });
         result.notified += bell.sent;
         const mail = await groupEventReminderMail({ event, person: p, isHost: p.id === event.host.id });
         const told = await notifyEvent(p.id, 'event.reminder', payload, {
           channels: ['email'],
           orgId: p.orgId ?? event.orgId,
           dedupeKey: key,
+          reminderOf,
           // Held by quiet hours past the start, it is not sent at all.
           email: { category: 'meeting-reminder', notAfter: event.startsAt.toISOString(), ...mail },
         });

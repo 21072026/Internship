@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { sessionCan } from '@/lib/authz';
+import { sessionCan, programOfRelation } from '@/lib/authz';
 import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { relationCadence } from '@/lib/meetingCadence';
@@ -23,8 +23,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const capGate = await requireCapability(session.user.orgId, 'mentorship');
   if (capGate) return capGate;
   // Admin reach from the permission rule, not the role string (#1571).
-  const isAdmin = await sessionCan(session, 'program.read');
   const { id } = await params;
+  const isAdmin = await sessionCan(session, 'program.read', programOfRelation(id));
   return withTenantScope(session, async () => {
     const relation = await prisma.mentorshipRelation.findFirst({
       where: withinTenant({ id }, await tenantWhere(session)),

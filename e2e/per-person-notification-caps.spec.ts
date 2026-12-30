@@ -9,8 +9,8 @@
 //   Prisma, bypassing `activeMentorship.ts`. That seeding step IS the test: a
 //   spec that goes through the normal write paths cannot reach this at all.
 //
-//   That is also why this is worth having even though #2283 closed the write
-//   paths and #2286 will add the DB backstop: #1797/#1799 propose raising the
+//   That is also why this is worth having even though #2283 and #2286 closed the write
+//   paths: #1797/#1799 propose raising the
 //   limit above one DELIBERATELY, and on that day these caps are load-bearing
 //   rather than defensive.
 import { test, expect } from '@playwright/test';

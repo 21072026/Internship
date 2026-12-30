@@ -8,6 +8,8 @@ import { Badge } from '@/components/ui/Badge';
 import { useT } from '@/i18n/client';
 import { ONBOARDING_STEPS, type OnboardingStep } from '@/lib/menteeOnboarding';
 import { useSave } from '@/lib/useSave';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 // The mentor's onboarding wizard (#51). It appears by itself when a mentee joins
 // the site or one of the mentor's projects, and disappears once the checklist is
@@ -38,15 +40,15 @@ export function MenteeOnboardingWizard() {
   const t = useT();
   const sendSave = useSave();
   const [items, setItems] = useState<Onboarding[]>([]);
+  const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState('');
   // menteeId → explicitly collapsed?, i.e. only the ones the mentor toggled.
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/mentee-onboarding');
-    if (!res.ok) return;
-    const d = await res.json();
-    setItems(d.onboardings ?? []);
+    const got = await loadJson<{ onboardings?: Onboarding[] }>('/api/mentee-onboarding');
+    setFailed(got.state === 'failed');
+    if (got.state === 'ok') setItems(got.data.onboardings ?? []);
   }, []);
 
   useEffect(() => { load(); }, [load]);
@@ -86,7 +88,9 @@ export function MenteeOnboardingWizard() {
     }
   };
 
-  if (items.length === 0) return null;
+  if (items.length === 0) {
+    return failed ? <LoadErrorCard onRetry={() => void load()} title={t.menteeOnboarding.title} testId="mentee-onboarding-error" /> : null;
+  }
 
   const total = ONBOARDING_STEPS.length;
   const stepLabels = t.menteeOnboarding.steps as Record<string, string>;

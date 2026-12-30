@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
+import { acceptConfirmDialog } from './helpers/confirm';
 
 test.afterAll(async () => {
   await prisma.$disconnect();
@@ -41,6 +42,7 @@ test('mentee can upload, view and delete their CV', async ({ page }) => {
       (r) => r.url().includes(`/api/cv/${user.id}`) && r.request().method() === 'DELETE'
     );
     await page.getByRole('button', { name: 'Delete' }).click();
+    await acceptConfirmDialog(page);
     await removed;
     await expect(page.getByText('No CV uploaded')).toBeVisible({ timeout: 10_000 });
 

@@ -1,3 +1,5 @@
+export const DOCUMENT_TYPES = ['CV', 'CONTRACT', 'CERTIFICATE', 'OTHER'] as const;
+
 // Which files a message or a document may be (client-safe: the composer asks
 // before an upload, the routes ask again).
 export const ALLOWED_DOC_MIME = new Set([

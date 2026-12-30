@@ -22,7 +22,7 @@
 // towards the standard threshold.
 
 import type { PartnerTermPeriod, TermsCounter, TermsKind } from './affiliateCommissionRule';
-import { evaluatePartner, type CommissionPlan, type PartnerFacts, type PaymentFact } from './affiliateCommissionRule';
+import { evaluatePartner, isInt, type CommissionPlan, type PartnerFacts, type PaymentFact } from './affiliateCommissionRule';
 
 // The period type and the helpers the engine reads (termsPlan, periodIndexAt,
 // segmentOf) live in affiliateCommissionRule.ts: the engine imports nothing at run
@@ -42,8 +42,6 @@ export interface TermsIssue {
 }
 
 export type TermsParseResult = { ok: true; period: PartnerTermPeriod } | { ok: false; issues: TermsIssue[] };
-
-const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v);
 
 function optionalInt(issues: TermsIssue[], field: string, v: unknown, min: number, max: number): number | null {
   if (v === undefined || v === null || v === '') return null;

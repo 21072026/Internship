@@ -211,25 +211,27 @@ async function apply(mapped) {
       // truth — because tsconfig excludes scripts/ and a .mjs file cannot
       // import a @/lib TS module. Same compromise every prisma/backfill-*.mjs
       // already lives with.
-      const activeElsewhere = await prisma.mentorshipRelation.findFirst({
-        where: { menteeId: user.id, status: 'ACTIVE', mentorId: { not: owner.id } },
-        orderBy: { startDate: 'asc' },
-        select: { id: true, mentorId: true },
-      });
-      if (activeElsewhere) {
-        skippedActiveMentor.push({ email: r.email, mentorId: activeElsewhere.mentorId });
-        continue;
-      }
-      const rel = await prisma.mentorshipRelation.findFirst({
-        where: { mentorId: owner.id, menteeId: user.id },
-      });
-      if (rel) {
-        await prisma.mentorshipRelation.update({
-          where: { id: rel.id },
-          data: { pipelineStatus: r.pipelineStatus, ...(relCompanyId ? { companyId: relCompanyId } : {}) },
+      // The lock is lockMentees()'s (#2286): first, so an assignment made in the app
+      // at this moment waits, or is seen by the read after it.
+      const outcome = await prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM \`User\` WHERE id = ${user.id} FOR UPDATE`;
+        const activeElsewhere = await tx.mentorshipRelation.findFirst({
+          where: { menteeId: user.id, status: 'ACTIVE', mentorId: { not: owner.id } },
+          orderBy: { startDate: 'asc' },
+          select: { id: true, mentorId: true },
         });
-      } else {
-        await prisma.mentorshipRelation.create({
+        if (activeElsewhere) return { skippedFor: activeElsewhere.mentorId };
+        const rel = await tx.mentorshipRelation.findFirst({
+          where: { mentorId: owner.id, menteeId: user.id },
+        });
+        if (rel) {
+          await tx.mentorshipRelation.update({
+            where: { id: rel.id },
+            data: { pipelineStatus: r.pipelineStatus, ...(relCompanyId ? { companyId: relCompanyId } : {}) },
+          });
+          return { created: false };
+        }
+        await tx.mentorshipRelation.create({
           data: {
             mentorId: owner.id,
             menteeId: user.id,
@@ -238,8 +240,10 @@ async function apply(mapped) {
             ...(relCompanyId ? { companyId: relCompanyId } : {}),
           },
         });
-        relCreated++;
-      }
+        return { created: true };
+      });
+      if (outcome.skippedFor) skippedActiveMentor.push({ email: r.email, mentorId: outcome.skippedFor });
+      else if (outcome.created) relCreated++;
     }
     console.log(`\nApplied: users created=${created} updated=${updated}; relations created=${relCreated}`);
     if (skippedActiveMentor.length > 0) {

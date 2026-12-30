@@ -3,11 +3,13 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
+import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { orgScoped, resolveOrgId } from '@/lib/orgScope';
 import { checklistGuidanceKey, isGuidanceDismissed } from '@/lib/guidance';
 import { sessionCan } from '@/lib/authz';
 import { resolveDefaultLeadOwner } from '@/lib/leadOwner';
 import { shellCapabilities } from '@/lib/shellCapabilities';
+import { hasSalesSurface } from '@/lib/salesSurface';
 
 // GET — role-aware first-run checklist state for the current user.
 // Returns ordered steps with { key, done, href, optional?, guideKey } plus the
@@ -45,7 +47,13 @@ export async function GET() {
     if (role === 'MENTEE') {
       const user = await prisma.user.findUnique({
         where: { id },
-        select: { university: true, skills: true, publicProfile: true, cvFile: { select: { id: true } } },
+        select: {
+          university: true,
+          skills: true,
+          publicProfile: true,
+          cvFile: { select: { id: true } },
+          _count: { select: { menteeRelations: true, mentorshipRequests: { where: { status: 'PENDING' } } } },
+        },
       });
       const skills = Array.isArray(user?.skills) ? (user!.skills as unknown[]) : [];
       return NextResponse.json({
@@ -54,7 +62,33 @@ export async function GET() {
         steps: withGuides([
           { key: 'profile', done: !!(user?.university && skills.length > 0), href: '/portal/profile' },
           { key: 'cv', done: !!user?.cvFile, href: '/portal/profile' },
-          { key: 'public', done: !!user?.publicProfile, href: '/portal/profile' },
+          // What the first two are for. Assigned by an admin counts as well.
+          { key: 'requestMentor', done: !!user && user._count.menteeRelations + user._count.mentorshipRequests > 0, href: '/portal#mentor-request' },
+          // Optional, as its own guide says: publishing oneself is a choice.
+          { key: 'public', done: !!user?.publicProfile, href: '/portal/profile', optional: true },
+        ]),
+      });
+    }
+
+    // A sales rep works on /sales; the mentor's steps below lead into pages their
+    // vertical does not have.
+    if (role === 'MENTOR' && hasSalesSurface(role, await shellCapabilities(session.user.orgId))) {
+      const tenant = await tenantWhere(session);
+      const own = withinTenant({ mentorId: id }, tenant);
+      const [lead, planned, plannedBefore, contact] = await Promise.all([
+        prisma.mentorshipRelation.findFirst({ where: withinTenant({ mentorId: id }, tenant), select: { id: true } }),
+        prisma.mentorshipRelation.findFirst({ where: withinTenant({ mentorId: id, nextActionAt: { not: null } }, tenant), select: { id: true } }),
+        // A follow-up that was planned and is done or cleared still counts.
+        prisma.followUpEvent.findFirst({ where: { actorId: id, toAt: { not: null } }, select: { id: true } }),
+        prisma.interactionLog.findFirst({ where: { relation: own, autoLogged: false }, select: { id: true } }),
+      ]);
+      return NextResponse.json({
+        role,
+        dismissed,
+        steps: withGuides([
+          { key: 'firstLead', done: !!lead, href: '/sales/leads?new=lead' },
+          { key: 'logContact', done: !!contact, href: '/sales/leads' },
+          { key: 'planFollowUp', done: !!(planned || plannedBefore), href: '/sales/leads?view=noNextStep' },
         ]),
       });
     }

@@ -22,10 +22,28 @@ function focusableElements(container: HTMLElement) {
   });
 }
 
-/** Gives a blocking modal initial focus, a focus trap, Escape close, and focus return. */
-// Note: This hook assumes only one blocking modal is active at a time.
-// If nested/stacked modals are introduced in the future, focus trapping
-// and Escape handling should be coordinated to avoid competing listeners.
+/** The open dialogs, the one on top last. */
+const openDialogs: HTMLElement[] = [];
+
+/** Text somebody typed as content; a search box or a picker's filter is not. */
+function isTypedContent(target: EventTarget | null) {
+  if (target instanceof HTMLTextAreaElement) return true;
+  return target instanceof HTMLInputElement
+    && ['text', 'email', 'url', 'tel', 'number', 'password', 'date', 'time', 'datetime-local'].includes(target.type)
+    && target.getAttribute('role') !== 'combobox';
+}
+
+/**
+ * Gives a blocking modal initial focus, a focus trap, Escape close, and focus return.
+ *
+ * It also keeps a stray click on the backdrop from throwing work away (#4521):
+ * once something was typed, only Escape and the dialog's own buttons close it,
+ * and a drag that starts inside (selecting text) and ends outside is no click on
+ * the backdrop at all, though the browser reports one.
+ *
+ * With a dialog over a dialog (a question asked by a form), the keyboard belongs
+ * to the one opened last: Escape answers the question and leaves the form (#4541).
+ */
 export function useModalFocus<T extends HTMLElement>(open: boolean, onClose: () => void): RefObject<T | null> {
   const dialogRef = useRef<T>(null);
   const onCloseRef = useRef(onClose);
@@ -41,12 +59,16 @@ export function useModalFocus<T extends HTMLElement>(open: boolean, onClose: () 
     if (!currentDialog) return;
     const dialog: HTMLElement = currentDialog;
 
+    openDialogs.push(dialog);
     const focusable = focusableElements(dialog);
     (focusable[0] ?? dialog).focus();
 
     function handleKeyDown(event: KeyboardEvent) {
+      if (openDialogs[openDialogs.length - 1] !== dialog) return;
       if (event.key === 'Escape') {
         event.preventDefault();
+        // The dialog below would be the top one by the time its own listener runs.
+        event.stopImmediatePropagation();
         onCloseRef.current();
         return;
       }
@@ -71,9 +93,30 @@ export function useModalFocus<T extends HTMLElement>(open: boolean, onClose: () 
       }
     }
 
+    let typed = false;
+    let pressedInside = false;
+    function handleInput(event: Event) {
+      if (isTypedContent(event.target)) typed = true;
+    }
+    function handlePointerDown(event: PointerEvent) {
+      pressedInside = event.target instanceof Node && dialog.contains(event.target);
+    }
+    // Capture on the window runs before React's own handlers on the backdrop.
+    function handleClick(event: MouseEvent) {
+      const onBackdrop = event.target instanceof Node && event.target !== dialog && event.target.contains(dialog);
+      if (onBackdrop && (typed || pressedInside)) event.stopPropagation();
+    }
+
     document.addEventListener('keydown', handleKeyDown);
+    dialog.addEventListener('input', handleInput);
+    window.addEventListener('pointerdown', handlePointerDown, true);
+    window.addEventListener('click', handleClick, true);
     return () => {
+      openDialogs.splice(openDialogs.indexOf(dialog), 1);
       document.removeEventListener('keydown', handleKeyDown);
+      dialog.removeEventListener('input', handleInput);
+      window.removeEventListener('pointerdown', handlePointerDown, true);
+      window.removeEventListener('click', handleClick, true);
       if (previouslyFocused?.isConnected) previouslyFocused.focus();
     };
   }, [open]);

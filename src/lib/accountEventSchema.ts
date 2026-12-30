@@ -5,6 +5,7 @@
 // never slips in. No field of the envelope is ever a marketing permission
 // (#2577): a new account gets the machine NONE row and nothing else.
 import { z } from 'zod';
+import { parseCampaignTag } from '@/lib/affiliateCampaignTag';
 import { PARTNER_CODE_MAX } from '@/lib/affiliateAttributionRule';
 import { normalizePlanKey } from '@/lib/usageRule';
 import { MAX_REF_LENGTH } from '@/lib/affiliateCommissionSync';
@@ -54,6 +55,12 @@ export const accountEventSchema = z
     decision_ends_at: nullableIsoDate,
     acquisition_source: z.enum(ACCOUNT_ACQUISITION_SOURCES).nullable().optional(),
     referral_code: shortText(PARTNER_CODE_MAX),
+    // The partner's campaign tag, as the redirect handed it over (#3735). The
+    // visitor's address bar chose it, so a malformed one is dropped, never a refusal.
+    campaign: z
+      .unknown()
+      .optional()
+      .transform((v) => (typeof v === 'string' ? parseCampaignTag(v) : null)),
     // The account's plan in the source product (#2846): stored on the account as
     // `productPlan`, `free` feeds the free-quota upsell signal. Any key the
     // source uses is accepted; a malformed one is refused, never guessed at.
@@ -100,10 +107,26 @@ export const accountEventSchema = z
       })
       .nullable()
       .optional(),
+    // Money the customer got back (#3475), on `payment_refunded` only. `payment_ref` is
+    // the reference the payment was sent with (`payment.invoice_no`, else `payment.id`);
+    // `id` the refund's own. Without `amount_minor` all that is left was refunded.
+    refund: z
+      .object({
+        id: z.string().trim().min(1).max(MAX_REF_LENGTH),
+        payment_ref: z.string().trim().min(1).max(MAX_REF_LENGTH),
+        amount_minor: z.number().int().positive().max(MAX_AMOUNT_MINOR).nullable().optional(),
+        currency: z.string().regex(/^[A-Z]{3}$/, 'refund.currency: an ISO 4217 code in capitals'),
+        refunded_at: nullableIsoDate,
+      })
+      .nullable()
+      .optional(),
   })
   .check(z.superRefine((event, ctx) => {
     if (event.event_type === 'payment_received' && !event.payment) {
       ctx.addIssue({ code: 'custom', path: ['payment'], message: 'payment: required on payment_received' });
+    }
+    if (event.event_type === 'payment_refunded' && !event.refund) {
+      ctx.addIssue({ code: 'custom', path: ['refund'], message: 'refund: required on payment_refunded' });
     }
   }));
 

@@ -9,7 +9,8 @@ import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { parseEndDate, relationScheduleFields, scheduleOnProgrammeJoin } from '@/lib/relationSchedule';
 import { relationScheduleDefaults } from '@/lib/relationScheduleDefaults';
-import { commitStageMove, recordStageMove, stageMoveData } from '@/lib/stageMove';
+import { commitStageMove, lockForStageMove, recordStageMove, stageMoveData } from '@/lib/stageMove';
+import { AlreadyMentoredError, alreadyMentoredBody } from '@/lib/activeMentorship';
 import { withTenantScope } from '@/lib/orgContext';
 import { getLocale } from '@/i18n/server';
 import { shellCapabilities } from '@/lib/shellCapabilities';
@@ -455,6 +456,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       // at all. `relation` still holds the pre-update row, so `move` carries the
       // old stage.
       const updated = await prisma.$transaction(async (tx) => {
+        if (stageChanging) await lockForStageMove(tx, move);
         const row = await tx.mentorshipRelation.update({
           where: { id },
           data,
@@ -482,6 +484,10 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       return NextResponse.json({ relation: updated });
     });
   } catch (error) {
+    // Out of DEAL_LOST, but the lead has another open record by now (#2847, #419).
+    if (error instanceof AlreadyMentoredError) {
+      return NextResponse.json(await alreadyMentoredBody(prisma, error.existingRelationId), { status: 409 });
+    }
     logger.error('Update mentorship error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }

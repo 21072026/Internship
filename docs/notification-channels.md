@@ -78,12 +78,34 @@ dropped**: the ledger row is claimed and left `QUEUED`, and a
 open minute. The job reads the preferences **again** — a channel switched off
 overnight is skipped then. The in-app bell is never held.
 
+A **reminder** of a meeting or group session passes `reminderOf` (#4510): when the
+window opens, one whose meeting has begun is settled `SKIPPED expired`, one whose
+meeting was cancelled or moved `SKIPPED superseded` (`heldReminder.ts`). A new
+reminder that is raised through the router passes it too.
+
+A **new-message push** passes `messageId` (#4513): one push per thread leaves, for its
+latest message. The earlier ones are `superseded` (so is a deleted message), and a
+thread read or muted meanwhile is `already_read` / `muted` (`heldMessage.ts`). A support
+push does the same per ticket with `supportMessageId` (#4525).
+
 - Quiet hours are read in `quietHours.tz`, else the account's `User.timezone`,
   else UTC. A window across midnight (21:00 → 08:00) works as expected.
 - Blackout days are org settings: `notificationBlackoutDates` (`YYYY-MM-DD`,
   comma separated, read in each recipient's zone) and
   `notificationBlackoutWeekends`. A failed settings read holds nothing.
 - Nothing is held longer than 16 days: a calendar that is never open releases.
+
+## Outside the router (#4516)
+
+- `notify()`, the direct bell write, asks the same two questions itself: the category
+  switch and the "In-app" box. Essential events and unknown types always reach the bell.
+- The mail copy of a new message goes through the router with `messageId`. Held overnight,
+  it is dropped when the thread was read or muted; a later mail does not replace it, each
+  carries its own message. Its files are read from the message when it is sent.
+- An admin's nudge asks the router's own rule for `nudge.message` and, in a closed window,
+  its job waits for the next open instant before anything is claimed.
+- The hourly unread digest leaves out a person whose window is closed and picks the lines
+  up at the next run.
 
 ## Where people set it
 

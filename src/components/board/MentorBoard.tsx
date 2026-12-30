@@ -8,10 +8,11 @@ import { useRouter } from 'next/navigation';
 import { Building2, LayoutGrid, MessageSquare, Search } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { useResolvedStages, useStageLabel } from '@/lib/pipelineStagesClient';
+import { useStageLabel } from '@/lib/pipelineStagesClient';
 import { groupResolvedStages } from '@/lib/pipeline';
 import { isWipSaturated } from '@/lib/boardWip';
 import { useT } from '@/i18n/client';
+import { useHasCapability } from '@/lib/capabilitiesClient';
 import { useToast } from '@/components/ui/Toast';
 import { stageGateFrom, useStageGateDialog } from '@/components/StageGateDialog';
 import { useIsNarrow } from '@/hooks/useIsNarrow';
@@ -19,7 +20,7 @@ import { BoardStageFilter } from '@/components/board/BoardStageFilter';
 import { BoardLegend, BoardLegendButton, useBoardLegend } from '@/components/board/BoardLegend';
 import { BoardPhaseGroups } from '@/components/board/BoardPhaseGroups';
 import { BoardColumnHeader } from '@/components/board/BoardColumnHeader';
-import { boardColumnPaint } from '@/lib/boardColumnTone';
+import { useBoardStages } from '@/components/board/useBoardStages';
 import { useBoardFilters } from '@/components/board/useBoardFilters';
 import { useBoardWipLimits } from '@/components/board/useBoardWipLimits';
 import { DropoffReasonDialog } from '@/components/DropoffReasonDialog';
@@ -45,6 +46,7 @@ interface Mentee {
 interface Relation {
   id: string;
   status?: string;
+  lifecycleState?: string | null;
   // The record's owner (GET /api/mentorship includes it). Shown on the card only
   // when the board holds more than one owner's records — a sales dispatcher's
   // board (#3656); a rep's own board is all theirs and shows no name.
@@ -86,6 +88,7 @@ function teamRowToRelation(row: SalesTeamBook['rows'][number]): Relation {
   return {
     id: row.id,
     status: row.status,
+    lifecycleState: row.lifecycleState,
     mentor: { id: row.ownerId, fullName: row.ownerName },
     pipelineStatus: row.pipelineStatus,
     daysInStage: row.daysInStage,
@@ -121,6 +124,7 @@ export function MentorBoard({
   surface,
   viewer,
   headerActions,
+  emptyAction,
 }: {
   detailBase?: string;
   handoff?: boolean;
@@ -128,23 +132,15 @@ export function MentorBoard({
   viewer?: SalesBoardViewer;
   /** Page-level actions shown beside "What do the icons mean?" (#4048), e.g. "New lead". */
   headerActions?: ReactNode;
+  /** What an empty board offers instead of the mentor's own "add a mentee", e.g. "New lead". */
+  emptyAction?: { label: string; href: string };
 }) {
   const t = useT();
+  // The same board serves the sales vertical, where nobody adds a mentee.
+  const hasMentorship = useHasCapability('mentorship');
   const label = useStageLabel();
   const { show: showGate, dialog: gateDialog } = useStageGateDialog();
-  const stages = useResolvedStages();
-  const stageKeys = useMemo(() => [...stages].sort((a, b) => a.order - b.order).map((s) => s.key), [stages]);
-  // What each stage means (#3660), for the column header's info icon.
-  const descriptionOf = useMemo(() => {
-    const byKey = new Map(stages.map((s) => [s.key, s.description ?? null]));
-    return (key: string) => byKey.get(key) ?? null;
-  }, [stages]);
-  // A column wears its stage's own color when it has one (#3661), else the
-  // positional tone — one rule, src/lib/boardColumnTone.ts.
-  const paintFor = useMemo(() => {
-    const colors = new Map(stages.map((s) => [s.key, s.color]));
-    return (key: string) => boardColumnPaint(key, stageKeys, colors.get(key));
-  }, [stages, stageKeys]);
+  const { stages, descriptionOf, paintFor } = useBoardStages();
   const router = useRouter();
   const toast = useToast();
   const narrow = useIsNarrow();
@@ -603,15 +599,20 @@ export function MentorBoard({
       {showHandoff && relations.length > 0 && leadHandoff.strip}
 
       {relations.length === 0 ? (
-        /* Day one for a mentor: no assignment yet, so no board. Deliberately no
-           button — assigning a mentorship is an admin action. */
+        /* Day one for a mentor: no assignment yet, so no board. A mentor may add
+           a mentee of their own (POST /api/mentor/mentees), a sales rep may not. */
         <Card>
           <EmptyState
             testId="mentor-board"
             icon={LayoutGrid}
             role="MENTOR"
             title={t.emptyStates.board.title}
-            byRole={{ MENTOR: { body: t.emptyStates.board.mentorBody } }}
+            byRole={{
+              MENTOR: {
+                body: t.emptyStates.board.mentorBody,
+                action: emptyAction ?? (hasMentorship ? { label: t.mentor.addMentee, href: '/mentor/mentees/new' } : undefined),
+              },
+            }}
           />
         </Card>
       ) : narrow ? (

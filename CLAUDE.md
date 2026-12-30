@@ -69,10 +69,12 @@ boots the dev server; set `BASE_URL=https://preview.interncrm.com` to run agains
 deployed env instead.
 After switching branches, run `npx prisma generate` so the client matches the schema —
 a stale client causes schema-drift 500s (the smoke test will catch these).
-The **full suite** also runs on a schedule, 4× a day at 03/09/15/21 UTC
-(`.github/workflows/e2e-full.yml`, 4-way sharded, GitHub-hosted; one shared `Build app for E2E`
-job like the PR gate, #3509). A drift gate skips the
-scheduled firing when the commit already has a **green** run (#2374 — it used to accept the
+The **full suite** runs about every 5 hours while `main` moves: `.github/workflows/e2e-full.yml` is
+offered a run by every finished CI run on `main` and by a 4×/day schedule, of which GitHub starts only
+about half (#4617); `scripts/e2e-full-gate.mjs` decides
+(4-way sharded, GitHub-hosted; one shared `Build app for E2E`
+job like the PR gate, #3509). The gate skips a
+firing when the commit already has a **green** run (#2374 — it used to accept the
 last *completed* run of any conclusion, so one red run masked itself green 4× a day forever;
 a red commit is now re-tested until it passes or a new commit lands), and the skip path says
 in the job summary which green run it is deferring to; `workflow_dispatch` always runs.
@@ -211,6 +213,9 @@ marketing names redirect there, and their apex now serves **mail only**.
   runner can be offline — see `runner-watchdog.yml`). A manual `workflow_dispatch` always
   deploys, and takes any branch/tag/SHA. Prod additionally runs with `FORWARD_ONLY=1` so it
   can never regress to an older commit (`FORCE=1` for a deliberate rollback).
+- **Production goes first on the one self-hosted runner**: every other self-hosted job carries
+  `concurrency: { group: server-runner-secondary, queue: max }`, so a prod swap waits for one job at
+  most (`infra/README.md` § The self-hosted runner; `scripts/test/runner-priority.test.mjs` guards it).
 - Everything after the gate is pinned to the **one sha the gate resolved**, so the image,
   its baked `GIT_SHA` and the deployed checkout can't disagree. Prod builds with
   `NEXT_PUBLIC_APP_ENV=production`; preview and topic envs use `preview` (green accent +
@@ -266,7 +271,8 @@ marketing names redirect there, and their apex now serves **mail only**.
   deploy for 13 commits. `npm run check:schema-push` (in CI) diffs the schema against the
   merge-base with `origin/main` and names the offending model + field; the fix is expand →
   backfill → contract (`prisma/push-company-interest-expand.mjs` is the worked example), not an
-  `EXEMPT` entry in the guard.
+  `EXEMPT` entry in the guard. `npm run check:schema-sql` (CI, #1515) writes the SQL the change will run
+  into the job summary and is red when it destroys data, until the PR carries `migration:dangerous`.
 - **Do not run `db push` against the shared preview/prod DB** without explicit confirmation;
   CI handles DB sync on deploy.
 - **Never commit secrets.** Real values live only in server-side env / GitHub secrets.
@@ -545,11 +551,9 @@ marketing names redirect there, and their apex now serves **mail only**.
   EPIC F / #419): the invariant is enforced by `src/lib/activeMentorship.ts` and **every**
   write path calls it — no hand-rolled `findFirst`. A duplicate merge whose two records have
   different active mentors is **refused** (`active_mentor_conflict`), never auto-completed.
-  The DB-level `@@unique([activeMenteeKey])` backstop is a deliberate follow-up, gated on the
-  integrity report (`GET /api/admin/relation-integrity`, or the deploy's
-  `prisma/check-active-mentor-duplicates.mjs` line) reading clean on prod AND shared preview —
-  a `db push --accept-data-loss` that fails on the constraint is a failed deploy. Read the doc
-  before touching any of it; the sequencing is the load-bearing part.
+  A transaction that makes a relation `ACTIVE` or seats a mentee in a group starts with
+  `lockMentees()` (#2286) as its **first statement** and asks after it; without the lock two
+  admins at the same moment both succeed. The unit test names a file that forgets it.
 - **Admin permissions are one rule and one guard** (`docs/role-access-matrix.md` § Admin tiers,
   #1567/#1569): `User.adminLevel` (`ORG_ADMIN` · `PROGRAM_ADMIN` · `OBSERVER`, an empty column on an
   ADMIN = `ORG_ADMIN`) + `AdminScopeGrant` rows; the catalogue, the tier table and every allow/deny

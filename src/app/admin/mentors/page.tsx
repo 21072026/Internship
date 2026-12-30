@@ -1,5 +1,6 @@
 'use client';
 
+import { NoMatches } from '@/components/ui/NoMatches';
 import { useState, useEffect, useCallback } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -171,7 +172,11 @@ export default function MentorsPage() {
         ) : failed ? (
           <LoadErrorLine onRetry={() => void load()} />
         ) : shown.length === 0 ? (
-          <p className="text-center py-12 text-gray-400">{mentors.length === 0 ? t.mentors.none : t.common.noMatches}</p>
+          mentors.length === 0 ? (
+            <p className="text-center py-12 text-gray-400">{t.mentors.none}</p>
+          ) : (
+            <NoMatches onClear={values.search ? () => set({ search: '' }) : undefined} />
+          )
         ) : (
           <div className="divide-y divide-gray-50 dark:divide-gray-800">
             {shown.map((m) => {

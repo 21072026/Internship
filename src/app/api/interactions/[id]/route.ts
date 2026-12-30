@@ -4,7 +4,7 @@ import { outcomeAllowed } from '@/lib/interactionOutcome';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { sessionCan } from '@/lib/authz';
+import { sessionCan, programOfRelation } from '@/lib/authz';
 import { resolveOrgId } from '@/lib/orgScope';
 import { interactionAccess, updateInteraction } from '@/lib/interactionWrite';
 import { updateInteractionSchema } from '@/lib/interactionSchema';
@@ -24,7 +24,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     const { interaction, authorized } = await interactionAccess(
       id,
       session.user.id,
-      await sessionCan(session, 'program.read'),
+      await sessionCan(session, 'program.read', programOfRelation({ interactions: { some: { id } } })),
       resolveOrgId(session)
     );
 
@@ -50,7 +50,7 @@ async function writableInteraction(id: string) {
   const { interaction, authorized } = await interactionAccess(
     id,
     session.user.id,
-    await sessionCan(session, 'relation.write'),
+    await sessionCan(session, 'relation.write', programOfRelation({ interactions: { some: { id } } })),
     resolveOrgId(session)
   );
   if (!interaction) return { refusal: NextResponse.json({ error: 'Interaction not found' }, { status: 404 }) };

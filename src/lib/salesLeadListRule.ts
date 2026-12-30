@@ -3,6 +3,7 @@
 // tenant and the viewer's read scope around `where`, never this file.
 
 import { searchWhere } from './searchText';
+import { leadContactWhere } from './leadContact';
 
 export const LEAD_VIEWS = ['open', 'overdue', 'noNextStep', 'quiet', 'closed', 'all'] as const;
 export type LeadView = (typeof LEAD_VIEWS)[number];
@@ -102,7 +103,7 @@ export function leadListWhere(state: LeadListState, closedStages: readonly strin
   const search = searchWhere<Record<string, unknown>>(state.q, (text) => [
     { mentee: { fullName: text } },
     { company: { name: text } },
-    { AND: [parts.contactReadable, { OR: [{ mentee: { email: text } }, { mentee: { phone: text } }, { company: { contactEmail: text } }, { company: { contactPhone: text } }] }] },
+    { AND: [parts.contactReadable, { OR: [{ mentee: { email: text } }, { mentee: { phone: text } }, ...leadContactWhere('email', text), ...leadContactWhere('phone', text)] }] },
   ]);
   if (search.AND) and.push(search);
   return { AND: and };

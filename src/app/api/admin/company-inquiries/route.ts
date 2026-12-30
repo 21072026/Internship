@@ -5,6 +5,10 @@ import { withTenantScope } from '@/lib/orgContext';
 import { logActivity } from '@/lib/activity';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { requirePermission } from '@/lib/authz';
+import { capRows, readListLimit } from '@/lib/listLimit';
+import { emailDictionary } from '@/i18n/emailDictionary';
+import { isLocale, type Locale } from '@/i18n/config';
+import type { InquiryReplyTexts } from '@/lib/inquiryReply';
 
 // Admin view of the enquiries left on /for-companies (#1104). Read + a status
 // change; the reply itself happens by email (the notification mail is sent with
@@ -37,10 +41,11 @@ export async function GET(request: Request) {
       tenant,
     );
 
-    const items = await prisma.companyInquiry.findMany({
+    const limit = readListLimit(request, 100);
+    const found = await prisma.companyInquiry.findMany({
       where,
       orderBy: { createdAt: 'desc' },
-      take: 100,
+      take: limit + 1,
       select: {
         id: true, companyName: true, contactName: true, email: true, phone: true,
         openRoles: true, message: true, status: true, createdAt: true, handledAt: true,
@@ -56,12 +61,21 @@ export async function GET(request: Request) {
         convertedCompany: { select: { id: true, name: true } },
       },
     });
+    const { rows: items, hasMore } = capRows(found, limit);
     const newCount = await prisma.companyInquiry.count({ where: withinTenant({ status: 'NEW' as const }, tenant) });
     // Not yet on anybody's funnel and not closed by hand — the "unowned" count.
     const unownedCount = await prisma.companyInquiry.count({
       where: withinTenant({ convertedCompanyId: null, status: { not: 'CLOSED' as const } }, tenant),
     });
-    return NextResponse.json({ items, newCount, unownedCount });
+    // The answer opens in the language the sender filled the form in, which is
+    // often not the one the admin's screen is in.
+    const replyTexts: Partial<Record<Locale, InquiryReplyTexts>> = {};
+    for (const locale of new Set(items.map((i) => i.locale))) {
+      if (!isLocale(locale)) continue;
+      const m = (await emailDictionary(locale, session.user.orgId)).companyInquiriesAdmin;
+      replyTexts[locale] = { subject: m.replySubject, body: m.replyBody };
+    }
+    return NextResponse.json({ items, hasMore, newCount, unownedCount, replyTexts });
   });
 }
 

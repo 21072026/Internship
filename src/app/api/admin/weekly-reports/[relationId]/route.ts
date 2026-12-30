@@ -34,7 +34,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ rel
     if (!relation || !(await inCallerTenant(relation.orgId, session.user.orgId))) {
       return NextResponse.json({ error: 'Relation not found' }, { status: 404 });
     }
-    if (!canReadWeeklyReports(session.user, relation)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    if (!(await canReadWeeklyReports(session.user, relation))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
     const [changes, reports] = await Promise.all([
       prisma.statusChange.findMany({ where: { relationId }, select: { fromStatus: true, toStatus: true, createdAt: true } }),

@@ -19,6 +19,10 @@
 //     colleague never reads the colleague's leads or notes;
 //   - the chain of earlier owners stays: it is the history of the rep's OWN
 //     record (who worked it before), read through the tenant filter.
+// The team read opens an account with every record on it, but a colleague's
+// follow-up and estimated value stay the owner's, exactly as on the lead page
+// (#4273): they reach the owner, an admin, the dispatcher, and a rep only where
+// the org lets the team read whole records (salesTeamDetailAllowed).
 // Opening the page is a read of the customer record either way, so both write
 // the same `company.view` ActivityLog entry as GET /api/companies/[id] (#2433).
 
@@ -35,6 +39,11 @@ import { CONTACT_SELECT } from '@/lib/companyContacts';
 import type { HeaderSource } from '@/lib/clientIp';
 import { openPositionsInclude } from '@/lib/openPositions';
 import { myAccountsWhere } from '@/lib/accountOwner';
+import { canSeeNextAction } from '@/lib/nextActionRule';
+import { isSalesDispatcher } from '@/lib/salesDispatcher';
+import { salesTeamDetailAllowed } from '@/lib/salesBook';
+import { NO_MATCH, programGrantsFor, scopeForRole } from '@/lib/authzScope';
+import { programRelationWhere } from '@/lib/programScopeRule';
 
 /** Days of product usage the account page charts (#2448). */
 const USAGE_DAYS = 90;
@@ -60,11 +69,26 @@ export async function loadCompanyDetail({
   headers: HeaderSource['headers'];
   ownerId?: string;
 }) {
-  const ownRelations: Prisma.MentorshipRelationWhereInput = ownerId ? { mentorId: ownerId } : {};
+  const viewer = { id: session.user.id, role: session.user.role };
+  const readsWholeRecords =
+    viewer.role === 'ADMIN' || !!ownerId || (await isSalesDispatcher(viewer.id)) || (await salesTeamDetailAllowed(session));
+  // A PROGRAM_ADMIN (#1577) opens the accounts its grants reach, with the
+  // relations of its programmes only — what GET /api/companies/[id] answers.
+  const grants = ownerId ? null : await programGrantsFor(session.user);
+  const ownRelations: Prisma.MentorshipRelationWhereInput = ownerId
+    ? { mentorId: ownerId }
+    : grants
+      ? (programRelationWhere(grants) as Prisma.MentorshipRelationWhereInput)
+      : {};
+  const reach: Prisma.CompanyWhereInput = ownerId
+    ? myAccountsWhere(ownerId, tenant)
+    : grants
+      ? ((await scopeForRole(session.user, 'company')) ?? { id: NO_MATCH })
+      : {};
   return withTenantScope(session, async () => {
     const company = await prisma.company.findFirst({
       where: withinTenant(
-        ownerId ? { id, ...myAccountsWhere(ownerId, tenant) } : { id },
+        { AND: [{ id }, reach] },
         tenant,
       ),
       include: {
@@ -119,6 +143,7 @@ export async function loadCompanyDetail({
             trialEndsAt: true,
             nextActionAt: true,
             nextActionNote: true,
+            value: { select: { valueMinor: true, currency: true, expectedCloseOn: true } },
             // The chain link is resolved below, through the tenant filter —
             // not via the `previousRelation` include, which would follow the
             // foreign key into whatever tenant it points at.
@@ -182,12 +207,18 @@ export async function loadCompanyDetail({
         else earlierMentors.push(row.mentorName);
         cursor = row.previousRelationId;
       }
-      return { ...r, earlierMentors, wonBack };
+      const ownersView = readsWholeRecords || canSeeNextAction(viewer, { mentorId: r.mentor.id });
+      return {
+        ...r,
+        ...(ownersView ? {} : { nextActionAt: null, nextActionNote: null, value: null }),
+        earlierMentors,
+        wonBack,
+      };
     });
 
     const interactions = await prisma.interactionLog.findMany({
       where: {
-        relation: withinTenant(ownerId ? { companyId: company.id, mentorId: ownerId } : { companyId: company.id }, tenant),
+        relation: withinTenant({ AND: [{ companyId: company.id }, ownRelations] }, tenant),
       },
       orderBy: { date: 'desc' },
       take: INTERACTION_LIMIT,
@@ -197,7 +228,7 @@ export async function loadCompanyDetail({
         type: true,
         subject: true,
         notes: true,
-        relation: { select: { mentee: { select: { id: true, fullName: true } } } },
+        relation: { select: { id: true, mentee: { select: { id: true, fullName: true } } } },
       },
     });
 

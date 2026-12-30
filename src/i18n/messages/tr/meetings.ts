@@ -319,6 +319,7 @@ const messages: typeof en = {
     flashUnavailable: 'Microsoft Outlook bu kurulumda kullanılamıyor.',
   },
   connectedCalendars: {
+    disconnectConfirm: 'Bu takvimin bağlantısı kesilsin mi? Yeni toplantılar artık bu takvime eklenmez. İstediğin zaman yeniden bağlayabilirsin.',
     section: 'Bağlı takvimler',
     description: 'Kendi takvimini bağla, katıldığın toplantılar orada da görünsün. Sen bağlamadan hiçbir yere bir şey yazılmaz; bağlantıyı kaldırdığında erişim de geri alınır.',
     notConfigured: 'Bu kurulumda kullanılamıyor — işletici bu sağlayıcıyı tanımlamamış.',
@@ -377,7 +378,7 @@ const messages: typeof en = {
       save: 'Kaydet',
       close: 'Kapat',
     },
-    audience: { MENTEES: 'Mentiler', MENTORS: 'Mentorlar', ALL: 'Mentiler ve mentorlar' },
+    audience: { MENTEES: 'Mentee’ler', MENTORS: 'Mentorlar', ALL: 'Mentee’ler ve mentorlar' },
     state: { REGISTERED: 'Kayıtlı', WAITLISTED: 'Yedek listede', CANCELLED: 'İptal edildi' },
     attendance: { ATTENDED: 'Katıldı', NO_SHOW: 'Gelmedi', LATE_CANCEL: 'Geç iptal', EXCUSED: 'Mazeretli', none: 'Kaydedilmedi' },
     seats: '{taken}/{capacity} yer dolu',

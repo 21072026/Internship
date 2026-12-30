@@ -6,9 +6,11 @@ import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
+import { reportRelationScope } from '@/lib/programScopeRule';
 import { createSurvey, createSurveySchema } from '@/lib/surveys';
 import { OUTCOME_DEFAULT_OFFSET, OUTCOME_OFFSETS, OUTCOME_TEMPLATE_KEY } from '@/lib/outcomeDestination';
 import { outcomeSurveyInput } from '@/lib/outcomeSurvey';
+import { orgSurveyTexts } from '@/lib/surveyTexts';
 import { defaultOutcomePeriod, loadOutcomeReport } from '@/lib/outcomesData';
 
 // First destination (#1912): where participants ended up after their relation
@@ -21,9 +23,9 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 // the last twelve months), with the knowledge rate next to every bucket and
 // the response floor applied per bucket.
 export async function GET(request: Request) {
-  const gate = await requirePermission('analytics.read', { request });
+  const gate = await requirePermission('analytics.read', { request, listing: true });
   if ('error' in gate) return gate.error;
-  const { session } = gate;
+  const { session, grants } = gate;
   // The internship product's report (#2348): refused in a vertical without `mentorship`.
   const capGate = await requireCapability(session.user.orgId, 'mentorship');
   if (capGate) return capGate;
@@ -37,7 +39,7 @@ export async function GET(request: Request) {
   if (period.to < period.from) return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
   return withTenantScope(session, async () => {
     const tenant = await tenantWhere(session);
-    const [report, setup] = await Promise.all([loadOutcomeReport(tenant, period), currentSetup(tenant)]);
+    const [report, setup] = await Promise.all([loadOutcomeReport(tenant, period, reportRelationScope(grants)), currentSetup(tenant)]);
     return NextResponse.json({ ...report, setup });
   });
 }
@@ -73,7 +75,7 @@ export async function POST(request: Request) {
     let survey = await prisma.survey.findFirst({ where: withinTenant({ templateKey: OUTCOME_TEMPLATE_KEY }, tenant), orderBy: { createdAt: 'desc' }, select: { id: true } });
     const created = !survey;
     if (!survey) {
-      const made = await createSurvey(orgId, createSurveySchema.parse(outcomeSurveyInput()));
+      const made = await createSurvey(orgId, createSurveySchema.parse(outcomeSurveyInput(await orgSurveyTexts(orgId))));
       // Open at once: the campaign only sends for a survey that accepts answers.
       await prisma.survey.update({ where: { id: made.id }, data: { status: 'OPEN' } });
       survey = { id: made.id };

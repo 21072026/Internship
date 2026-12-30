@@ -38,10 +38,10 @@ withdrawal always return a generic receipt, including for unknown credentials.
 
 ## Attribution and access
 
-Current main already contains `inquiryAttribution.ts` (#2569). The form reuses
-`utmFromSearch` and `readInquiryAttribution` for this submission only. Referrer
-queries/fragments are discarded. This does not implement #1390's first-touch
-tracking, introduce cookies, or add another attribution system.
+The form sends what the enquiry forms send (#2569): `landingAttribution()`, the campaign the
+visit started with, kept in module memory only, and `readInquiryAttribution` on the server. Referrer
+queries/fragments are discarded. No cookie and no storage is involved. On a MARKETING host the role list offers
+only a company and "other".
 
 Organisation admins reach `/admin/subscribers` from Company enquiries. Page and
 API both require server-side permission and organisation-admin tier; programme

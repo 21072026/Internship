@@ -28,8 +28,8 @@ import { runWithOrg } from '@/lib/orgContext';
 import { enqueue } from '@/lib/jobs/queue';
 import { outcomeStageKeysFrom, resolvePipelineStages } from '@/lib/pipelineStages';
 import { outcomeForStage } from '@/lib/outcomeComms';
-import { emailGroupAllowed } from '@/lib/emailGroups';
-import { notificationCategoryAllowed } from '@/lib/notificationPrefs';
+import { channelAllowed, opensAt, type NotifyRecipient } from '@/lib/notifications/router';
+import { eventDef } from '@/lib/notifications/catalog';
 import { notifyIfAllowed } from '@/lib/notify';
 import type { DeliveredEvent } from '@/lib/events/subscribers';
 import {
@@ -51,8 +51,7 @@ import { hasRelationConditions, relationMatches, segmentUserWhere, type SegmentR
 import { notBenched } from '@/lib/participantState';
 import { isUniqueViolation } from '@/lib/prismaErrors';
 
-/** The mail's opt-out group and the bell's category — a nudge is a reminder about the reader's own work. */
-export const NUDGE_EMAIL_GROUP = 'task_reminders' as const;
+/** The bell's category — a nudge is a reminder about the reader's own work. */
 export const NUDGE_INAPP_CATEGORY = 'interactions' as const;
 /** Sends still in flight or delivered count against the caps; a SKIPPED one never reached anybody. */
 const COUNTED = ['SENT', 'HELD'];
@@ -150,6 +149,11 @@ const relationSelect = {
   interactions: { where: CONTACT_INTERACTION_WHERE, orderBy: { date: 'desc' }, take: 1, select: { date: true } },
 } as const;
 
+/** The router's own answer (category, channel table, e-mail group) for a nudge. */
+function nudgeChannelAllowed(channel: 'email' | 'inApp', user: NotifyRecipient): boolean {
+  return channelAllowed(eventDef('nudge.message')!, channel, user) === null;
+}
+
 type LoadedRelation = Prisma.MentorshipRelationGetPayload<{ select: typeof relationSelect }>;
 
 function asSegmentRelation(r: LoadedRelation): SegmentRelation {
@@ -174,8 +178,10 @@ async function loadCandidates(
       id: true,
       fullName: true,
       role: true,
+      email: true,
       emailNotifications: true,
       notificationPrefs: true,
+      isActive: true,
       mentorRelations: { where: activeRel, select: relationSelect },
       menteeRelations: { where: { orgId }, select: { ...relationSelect, status: true } },
     },
@@ -203,8 +209,8 @@ async function loadCandidates(
   const alreadySet = new Set(already.map((a) => a.userId));
 
   const facts = inSegment.map((u): RecipientFacts => {
-    const email = rule.channel !== 'IN_APP' && emailGroupAllowed(u, NUDGE_EMAIL_GROUP);
-    const inApp = rule.channel !== 'EMAIL' && notificationCategoryAllowed(u, NUDGE_INAPP_CATEGORY);
+    const email = rule.channel !== 'IN_APP' && nudgeChannelAllowed('email', u);
+    const inApp = rule.channel !== 'EMAIL' && nudgeChannelAllowed('inApp', u);
     return {
       userId: u.id,
       name: u.fullName,
@@ -308,7 +314,7 @@ export async function runNudgeScan(now: Date = new Date()): Promise<{ rules: num
   return out;
 }
 
-export type NudgeSendOutcome = 'sent' | 'held' | 'skipped' | 'rule_off' | 'no_user' | DropReason;
+export type NudgeSendOutcome = 'sent' | 'held' | 'deferred' | 'skipped' | 'rule_off' | 'no_user' | DropReason;
 
 /**
  * The `nudge.send` job: re-check the person against the rule NOW (a delay may
@@ -335,11 +341,26 @@ export async function runNudgeSend(job: { ruleId: string; userId: string; dedupe
     }
     const user = await prisma.user.findFirst({
       where: { id: job.userId, orgId, isActive: true, ...notBenched() },
-      select: { id: true, email: true, fullName: true, role: true, preferredLanguage: true },
+      select: { id: true, email: true, fullName: true, role: true, preferredLanguage: true, isActive: true, emailNotifications: true, notificationPrefs: true, timezone: true },
     });
     if (!user) return 'no_user';
     const message = messageFor(rule, user.preferredLanguage);
     if (!message) return 'skipped';
+
+    const byMail = rule.channel !== 'IN_APP' && nudgeChannelAllowed('email', user);
+    // Quiet hours and blackout days (#1714): the whole nudge waits for the next
+    // open instant, unclaimed, and is judged again then.
+    if (byMail) {
+      const openAt = await opensAt(user, orgId);
+      if (openAt) {
+        await enqueue(
+          'nudge.send',
+          { ruleId: job.ruleId, userId: job.userId, dedupeKey: job.dedupeKey, eventId: job.eventId },
+          { orgId, runAt: openAt, maxAttempts: 3, idempotencyKey: nudgeSendJobKey(job.ruleId, job.userId, `${job.dedupeKey}@${openAt.toISOString()}`), trigger: 'event' },
+        );
+        return 'deferred';
+      }
+    }
 
     // The claim: a rerun of this job, or a second job for the same key, loses here.
     let sendId: string;
@@ -361,7 +382,7 @@ export async function runNudgeSend(job: { ruleId: string; userId: string; dedupe
       if (rule.channel !== 'EMAIL') {
         await notifyIfAllowed(user.id, NUDGE_INAPP_CATEGORY, 'nudge.message', { text: body.slice(0, 1_000) }, user.role === 'MENTOR' ? '/mentor' : '/portal');
       }
-      if (rule.channel !== 'IN_APP' && user.email) {
+      if (byMail && user.email) {
         const { sendNudgeEmail } = await import('@/services/emailService');
         const result = await sendNudgeEmail({
           to: user.email,

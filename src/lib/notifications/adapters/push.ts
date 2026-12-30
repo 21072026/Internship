@@ -16,7 +16,7 @@
 //
 // Devices that all failed are FAILED. No device anywhere is a SKIPPED `no_device` row, not a silent no-op — the
 // ledger shows who could not be reached by push and why.
-import { getDictionary } from '@/i18n/dictionaries';
+import { emailDictionary } from '@/i18n/emailDictionary';
 import { renderNotification } from '@/lib/notificationText';
 import { pushPreview } from '@/lib/supportPushRule';
 import { sendPushToUser } from '@/lib/webPush';
@@ -27,12 +27,13 @@ export const pushAdapter: ChannelAdapter = {
   available: () => true,
   deliver: async (d) => {
     try {
-      const title = renderNotification({ type: d.def.key, params: d.params }, getDictionary(d.locale), d.locale);
+      // The recipient's own product's words (#4624), as the bell and the mail have them.
+      const title = renderNotification({ type: d.def.key, params: d.params }, await emailDictionary(d.locale, d.orgId), d.locale);
       const push = await sendPushToUser(d.userId, d.def.category, {
         title,
         body: pushPreview(d.preview),
         url: d.link,
-        tag: d.def.link === 'thread' ? `thread:${d.link}` : `event:${d.deliveryId}`,
+        tag: d.pushTag ?? (d.def.link === 'thread' ? `thread:${d.link}` : `event:${d.deliveryId}`),
       });
       if (push.devices > 0 && push.reached === 0) return { status: 'FAILED', error: 'no device accepted the push' };
       return push.reached > 0 ? { status: 'SENT' } : { status: 'SKIPPED', reason: 'no_device' };

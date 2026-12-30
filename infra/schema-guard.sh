@@ -17,7 +17,8 @@
 #   ./infra/schema-guard.sh                      # uses npx directly
 #
 #   ENV VARS
-#     DATABASE_URL       (required)
+#     DATABASE_URL       (required, unless GUARD_BASE_SCHEMA is set)
+#     GUARD_BASE_SCHEMA  a schema.prisma to compare against instead of a database
 #     RUN_TOOL           command prefix used to run prisma (default: npx)
 #     ALLOW_DESTRUCTIVE  set to 1 to proceed anyway — an operator decision
 #     BACKUP_TAKEN       set to 1 by the caller when a fresh backup exists;
@@ -160,14 +161,24 @@ EOF
 # without a database. Everything below this line needs DATABASE_URL.
 if [ "${SCHEMA_GUARD_LIB:-0}" = "1" ]; then return 0 2>/dev/null || exit 0; fi
 
-: "${DATABASE_URL:?DATABASE_URL is required}"
+# GUARD_BASE_SCHEMA=<file> compares against a schema file instead of a live
+# database: the pull request asks the deploy's question before the merge
+# (scripts/schema-sql-review.mjs). Same patterns, same verdict, no connection.
+if [ -n "${GUARD_BASE_SCHEMA:-}" ]; then
+  FROM_BASE=(--from-schema-datamodel "$GUARD_BASE_SCHEMA")
+  TO_BASE=(--to-schema-datamodel "$GUARD_BASE_SCHEMA")
+else
+  : "${DATABASE_URL:?DATABASE_URL is required}"
+  FROM_BASE=(--from-url "$DATABASE_URL")
+  TO_BASE=(--to-url "$DATABASE_URL")
+fi
 RUN_TOOL="${RUN_TOOL:-npx}"
 
 log "Checking what the pending schema push would do"
 # migrate diff only reads the live schema and the datamodel; it never writes a
 # migration file, so the repo's "db push, no migrations/" rule is untouched.
 if ! sql=$($RUN_TOOL prisma migrate diff \
-      --from-url "$DATABASE_URL" \
+      "${FROM_BASE[@]}" \
       --to-schema-datamodel prisma/schema.prisma \
       --script 2>/dev/null); then
   # Never let an unavailable diff silently disable the gate: no answer means we
@@ -213,7 +224,7 @@ if printf '%s\n' "$hits" | grep -Eqi 'MODIFY[^;]*(ENUM|VARCHAR)\('; then
   log "ENUM/VARCHAR change flagged — checking whether it only widens the column"
   if rsql=$($RUN_TOOL prisma migrate diff \
         --from-schema-datamodel prisma/schema.prisma \
-        --to-url "$DATABASE_URL" \
+        "${TO_BASE[@]}" \
         --script 2>/dev/null); then
     fwd_stmts=$(printf '%s\n' "$sql" | normalize_sql)
     rev_stmts=$(printf '%s\n' "$rsql" | normalize_sql)

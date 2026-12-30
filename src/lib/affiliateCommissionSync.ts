@@ -19,6 +19,7 @@
 //   removed or reported as drift for it.
 
 import { MAX_AMOUNT_MINOR, type PartnerEvaluation, type PaymentFact } from './affiliateCommissionRule';
+import { refundedShare } from './affiliateRefundRule';
 
 export const MAX_REF_LENGTH = 120;
 
@@ -38,6 +39,8 @@ export interface StoredCommission {
   paymentId: string;
   kind: 'TIER' | 'PERCENT' | 'IMPORTED';
   amountMinor: number;
+  /** The amount before refunds reduced it (#3475); null when none did. */
+  grossAmountMinor?: number | null;
   currency: string;
   dueAt: Date;
   windowEndsAt: Date | null;
@@ -48,6 +51,7 @@ export interface StoredCommission {
 export interface CommissionValues {
   kind: 'TIER' | 'PERCENT';
   amountMinor: number;
+  grossAmountMinor: number | null;
   currency: string;
   accruedAt: Date;
   dueAt: Date;
@@ -92,6 +96,13 @@ export function planCommissionChanges(input: {
   recordedBeforePlan?: ReadonlySet<string>;
   /** Payments imported from a previous system: never acted on, never drift. */
   imported?: ReadonlySet<string>;
+  /**
+   * Per payment, what the customer got back while its commission was not paid out
+   * (refunds with the REDUCED effect, #3475): the engine's amount shrinks by that
+   * share, and a fully refunded payment earns nothing. The customer still counts:
+   * a refund never changes another payment's commission.
+   */
+  refunded?: ReadonlyMap<string, number>;
 }): CommissionChanges {
   const paymentById = new Map(input.payments.map((p) => [p.id, p]));
   const storedByPayment = new Map(input.stored.map((c) => [c.paymentId, c]));
@@ -101,16 +112,19 @@ export function planCommissionChanges(input: {
     if (input.imported?.has(ev.paymentId)) continue;
     const existing = storedByPayment.get(ev.paymentId);
     const payment = paymentById.get(ev.paymentId);
-    const earns = ev.outcome.kind !== 'NONE' && payment !== undefined && ev.dueAt !== null;
+    const back = input.refunded?.get(ev.paymentId) ?? 0;
+    const earns = ev.outcome.kind !== 'NONE' && payment !== undefined && ev.dueAt !== null && back < payment.amountMinor;
     const recordedAfterPlan = input.recordedBeforePlan !== undefined && !input.recordedBeforePlan.has(ev.paymentId);
     const live =
       existing !== undefined && existing.status === 'PENDING' && (existing.planVersion === input.planVersion || recordedAfterPlan);
 
     if (earns) {
-      const outcome = ev.outcome as { kind: 'TIER' | 'PERCENT'; amountMinor: number };
+      const gross = ev.outcome as { kind: 'TIER' | 'PERCENT'; amountMinor: number };
+      const outcome = { kind: gross.kind, amountMinor: gross.amountMinor - refundedShare(gross.amountMinor, back, payment.amountMinor) };
       const values: CommissionValues = {
         kind: outcome.kind,
         amountMinor: outcome.amountMinor,
+        grossAmountMinor: back > 0 ? gross.amountMinor : null,
         currency: payment.currency,
         accruedAt: payment.receivedAt,
         dueAt: ev.dueAt!,
@@ -128,6 +142,7 @@ export function planCommissionChanges(input: {
       const same =
         existing.kind === values.kind &&
         existing.amountMinor === values.amountMinor &&
+        (!live || (existing.grossAmountMinor ?? null) === values.grossAmountMinor) &&
         existing.currency === values.currency &&
         sameInstant(existing.dueAt, values.dueAt) &&
         sameInstant(existing.windowEndsAt, values.windowEndsAt);

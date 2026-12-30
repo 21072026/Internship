@@ -11,7 +11,9 @@ import { hasSalesSurface } from '@/lib/salesSurface';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { logger } from '@/lib/logger';
 import { createMarketingAccount } from '@/lib/marketingImportStore';
+import { createLeadAtAccount, manyLeadsPerAccount } from '@/lib/secondLead';
 import { findLeadOwner } from '@/lib/leadOwner';
+import { myAccountsWhere } from '@/lib/accountOwner';
 import { leadContactKey, leadStandInEmail } from '@/lib/marketingImport';
 import { normalizePhoneKey } from '@/lib/duplicateDetection';
 import { resolveNewLeadNames } from '@/lib/newLeadNameRule';
@@ -79,6 +81,8 @@ const bodySchema = z
   contactPhone: z.string().trim().max(TEXT_LIMITS.companyContactPhone).optional(),
   source: z.string().trim().max(TEXT_LIMITS.profileShortText).optional(),
   stage: z.string().trim().max(TEXT_LIMITS.profileShortText).optional(),
+  // A further lead at this existing account (#4273) — what the form sends after `account_exists`.
+  companyId: z.string().trim().min(1).max(64).optional(),
   })
   .superRefine((v, ctx) => {
     if (!resolveNewLeadNames(v).ok) {
@@ -145,22 +149,26 @@ async function handlePost(request: Request) {
   }
   const names = resolveNewLeadNames(parsed.data);
   if (!names.ok) return NextResponse.json({ code: names.code }, { status: 400 });
-  const fields = { ...parsed.data, name: names.name, contactName: names.contactName };
+  const { companyId, ...rest } = parsed.data;
+  const fields = { ...rest, name: names.name, contactName: names.contactName };
+  if (companyId && !(await manyLeadsPerAccount(orgId))) {
+    return NextResponse.json({ code: 'one_lead_per_account', error: 'This organization keeps one lead per account' }, { status: 403 });
+  }
 
   return withTenantScope(session, async () => {
     try {
+      // Only an account on the rep's own book; any other id does not exist for them.
+      if (companyId && !(await isOwnAccount(orgId, owner.id, companyId))) {
+        return NextResponse.json({ error: 'Not found' }, { status: 404 });
+      }
       const colleague = await closedLeadOfColleague(orgId, owner.id, fields);
       if (colleague) {
         return NextResponse.json({ code: 'contact_in_funnel', mine: false, ownerName: colleague.ownerName }, { status: 409 });
       }
-      const outcome = await createMarketingAccount({
-        owner,
-        fields,
-        phoneLeadKey: true,
-        request,
-        origin: 'manual',
-        actor: { id: session.user.id, email: session.user.email ?? null },
-      });
+      const actor = { id: session.user.id, email: session.user.email ?? null };
+      const outcome = companyId
+        ? await createLeadAtAccount({ orgId, owner, companyId, fields, actor, request })
+        : await createMarketingAccount({ owner, fields, phoneLeadKey: true, request, origin: 'manual', actor });
       switch (outcome.kind) {
         case 'created': {
           const relationId = outcome.leadId ? await ownRelationOfLead(orgId, owner.id, outcome.leadId) : null;
@@ -173,7 +181,7 @@ async function handlePost(request: Request) {
           const mine = outcome.companyId ? await isOwnAccount(orgId, owner.id, outcome.companyId) : false;
           return NextResponse.json(
             mine
-              ? { code: 'account_exists', mine: true, companyId: outcome.companyId }
+              ? { code: 'account_exists', mine: true, companyId: outcome.companyId, ...((await manyLeadsPerAccount(orgId)) ? { canAddLead: true } : {}) }
               : { code: 'account_exists', mine: false, ownerName: outcome.companyId ? await accountOwnerName(orgId, outcome.companyId) : null },
             { status: 409 },
           );
@@ -192,6 +200,8 @@ async function handlePost(request: Request) {
             { status: 409 },
           );
         }
+        case 'not_found':
+          return NextResponse.json({ error: 'Not found' }, { status: 404 });
         case 'contact_is_user':
           return NextResponse.json({ code: 'contact_is_user' }, { status: 409 });
         case 'already_mentored':
@@ -230,11 +240,11 @@ async function ownRelationOfLead(
   return relation?.id ?? null;
 }
 
-/** Whether an account of the org carries a record of the rep's — what /sales/accounts/[id] opens. */
+/** Whether the account is one of the rep's own (`myAccountsWhere`) — what /sales/accounts/[id] opens. */
 async function isOwnAccount(orgId: string, ownerId: string, companyId: string): Promise<boolean> {
   const hit = await runWithOrg(orgId, () =>
-    prisma.mentorshipRelation.findFirst({
-      where: { orgId, mentorId: ownerId, companyId },
+    prisma.company.findFirst({
+      where: { id: companyId, orgId, ...myAccountsWhere(ownerId, { orgId }) },
       select: { id: true },
     }),
   );

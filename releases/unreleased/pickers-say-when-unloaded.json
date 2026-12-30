@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **A picker whose choices did not load says so (#4588).** The company, source, tag, mentor, cohort, partner, project, session, template and owner pickers on the admin screens stayed empty when their list could not be read, which reads as \"there are none\". They now show an error with a retry (`useOptions()` + `<OptionsError>`), and the two-request owner lists ask once.",
+  "notes": {
+    "en": [
+      "Filters and pickers on the management screens tell you when their choices could not be loaded, and let you try again."
+    ],
+    "tr": [
+      "Yönetim ekranlarındaki filtre ve seçim listeleri, seçenekler yüklenemediğinde bunu söylüyor ve yeniden denemeni sağlıyor."
+    ],
+    "de": [
+      "Filter und Auswahllisten in der Verwaltung sagen dir, wenn ihre Einträge nicht geladen werden konnten, und lassen dich es erneut versuchen."
+    ]
+  }
+}

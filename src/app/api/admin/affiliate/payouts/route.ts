@@ -34,6 +34,8 @@ const schema = z.object({
   commissionIds: z.array(z.string().min(1)).min(1).max(MAX_COMMISSIONS_PER_ACTION),
   paidOn: z.string(),
   reference: z.string().nullable().optional(),
+  /** What the screen deducted for refunded commissions (#3475); left out: all that is open. */
+  deductedMinor: z.number().int().min(0).nullable().optional(),
 });
 
 export async function POST(request: Request) {
@@ -56,6 +58,7 @@ export async function POST(request: Request) {
         commissionIds: parsed.data.commissionIds,
         paidAt,
         reference: parsed.data.reference ?? null,
+        deductedMinor: parsed.data.deductedMinor ?? null,
       },
       auth.session.user.id,
     );

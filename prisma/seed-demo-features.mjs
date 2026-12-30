@@ -424,7 +424,7 @@ async function seedPortalPartner({ prisma, orgId, counts }) {
   for (const spec of customers) {
     let customer = await prisma.affiliateCustomer.findUnique({ where: { orgId_externalRef: { orgId, externalRef: spec.ref } } });
     if (!customer) {
-      customer = await prisma.affiliateCustomer.create({ data: { orgId, partnerId: partner.id, externalRef: spec.ref, partnerLabel: spec.label, createdAt: daysFromNow(-spec.since) } });
+      customer = await prisma.affiliateCustomer.create({ data: { orgId, partnerId: partner.id, externalRef: spec.ref, partnerLabel: spec.label, campaign: ['newsletter', 'linkedin', null][customers.indexOf(spec) % 3], createdAt: daysFromNow(-spec.since) } });
       counts.customers++;
     }
     for (const p of spec.payments) {

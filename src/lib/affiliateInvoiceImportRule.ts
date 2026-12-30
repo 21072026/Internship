@@ -12,8 +12,9 @@
 //
 // A row is
 //   - SKIP when its status column (if mapped) does not read as the "paid" value,
-//     when the paid amount is zero, or when it is negative (a credit note: refunds
-//     wait for #3475);
+//     or when the paid amount is zero;
+//   - a REFUND when the amount is negative (a credit note, #3475): the reference must
+//     be the number of the invoice it gives back;
 //   - ERROR when a mapped cell is missing or unreadable;
 //   - otherwise a payment: reference = the invoice number, the day it counts for =
 //     the mapped date (DD.MM.YYYY or YYYY-MM-DD), amount = the PAID gross amount,
@@ -22,7 +23,7 @@
 //     chosen by (#3845).
 
 import { headerIndex, type ParsedRow, type ParsedTable, type ValidatedRow } from './importPreview';
-import { parseMigrationAmount } from './affiliateMigrationRule';
+import { parseImportAmount } from './affiliateImportCells';
 
 export const INVOICE_IMPORT_MAX_ROWS = 10_000;
 /** Longest invoice number kept (the payment reference column). */
@@ -122,6 +123,8 @@ export interface InvoiceRow {
   /** Upper-case ISO code from the file, or null without a currency column. */
   currency: string | null;
   transactionCount: number | null;
+  /** A credit note: `paidMinor` is what was given back, on `receivedAt`. */
+  refund: boolean;
 }
 
 export type InvoiceRowReason =
@@ -134,8 +137,7 @@ export type InvoiceRowReason =
   | 'bad_currency'
   | 'bad_transactions'
   | 'not_paid'
-  | 'zero_amount'
-  | 'negative_amount';
+  | 'zero_amount';
 
 /** One data row → a payment, or the reason it is skipped or refused. */
 export function validateInvoiceRow(row: ParsedRow, header: string[], columns: InvoiceColumns, now: Date): ValidatedRow<InvoiceRow> {
@@ -157,8 +159,8 @@ export function validateInvoiceRow(row: ParsedRow, header: string[], columns: In
   if (day.getTime() > now.getTime()) return refuse('future_date');
 
   const rawAmount = cell(columns.paidAmount);
-  if (/^-/.test(rawAmount)) return refuse('negative_amount', 'SKIP');
-  const paidMinor = parseMigrationAmount(rawAmount);
+  const refund = /^[-−]/.test(rawAmount);
+  const paidMinor = parseImportAmount(refund ? rawAmount.slice(1).trim() : rawAmount);
   if (paidMinor === null) return refuse('bad_amount');
   if (paidMinor === 0) return refuse('zero_amount', 'SKIP');
 
@@ -169,7 +171,7 @@ export function validateInvoiceRow(row: ParsedRow, header: string[], columns: In
   }
 
   let transactionCount: number | null = null;
-  if (columns.transactions !== null) {
+  if (columns.transactions !== null && !refund) {
     const raw = cell(columns.transactions).replace(/[.\s]/g, '');
     if (raw !== '') {
       if (!/^\d{1,9}$/.test(raw) || Number(raw) < 1) return refuse('bad_transactions');
@@ -177,7 +179,7 @@ export function validateInvoiceRow(row: ParsedRow, header: string[], columns: In
     }
   }
 
-  return { ok: true, row: row.row, key: invoiceRef, value: { invoiceRef, customerRef, receivedAt: day, paidMinor, currency, transactionCount } };
+  return { ok: true, row: row.row, key: invoiceRef, value: { invoiceRef, customerRef, receivedAt: day, paidMinor, currency, transactionCount, refund } };
 }
 
 // ── Helping the form (#4014) ─────────────────────────────────────────────────

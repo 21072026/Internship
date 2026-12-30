@@ -1,5 +1,5 @@
-import { type Locale } from '@/i18n/config';
-import { getDictionary, type Dictionary } from '@/i18n/dictionaries';
+import type { Dictionary } from '@/i18n/dictionaries';
+import type { VerticalCapability } from '@/lib/verticals';
 
 /**
  * The built-in survey instrument library (#1883) — ready instruments in
@@ -31,6 +31,10 @@ import { getDictionary, type Dictionary } from '@/i18n/dictionaries';
  * strings instead of copying them, so re-wording one reaches every instrument
  * that asks it. New wording goes into the `surveyTemplates` namespace of all
  * three dictionaries.
+ *
+ * WHICH dictionary is the caller's to say: the one of the organization the
+ * survey belongs to (`emailDictionary(locale, orgId)`), never the bare base
+ * one, or a MARKETING customer is asked about "this program" (#4624).
  *
  * CLIENT-SAFE ON PURPOSE
  *
@@ -94,6 +98,8 @@ export interface SurveyTemplate {
   audience: SurveyAudience;
   /** What the admin picker preselects; still changeable per survey. */
   anonymityDefault: SurveyAnonymity;
+  /** The module the instrument is about; an organization without it is not offered it (#4624). */
+  capability?: VerticalCapability;
   title: Text;
   description: Text;
   questions: SurveyTemplateQuestion[];
@@ -279,6 +285,7 @@ export const SURVEY_TEMPLATES: SurveyTemplate[] = [
     // who said yes to the consent question. src/lib/outcomeDestination.ts owns
     // the codes and the report.
     key: 'outcome_destination',
+    capability: 'mentorship',
     audience: 'MENTEE',
     anonymityDefault: 'IDENTIFIED',
     title: (d) => d.surveyTemplates.outcomeDestination.title,
@@ -325,6 +332,7 @@ export const SURVEY_TEMPLATES: SurveyTemplate[] = [
     // Three questions plus the NPS item — the cap above — so "would you
     // recommend it" is the shipped NPS question rather than a fourth item.
     key: 'relation_close',
+    capability: 'mentorship',
     audience: 'BOTH',
     anonymityDefault: 'CONFIDENTIAL',
     title: (d) => d.surveyTemplates.relationClose.title,
@@ -338,8 +346,9 @@ export const SURVEY_TEMPLATES: SurveyTemplate[] = [
   },
 ];
 
-export function listSurveyTemplates(): SurveyTemplate[] {
-  return SURVEY_TEMPLATES;
+/** The instruments an organization with these modules can use. */
+export function listSurveyTemplates(capabilities: readonly VerticalCapability[]): SurveyTemplate[] {
+  return SURVEY_TEMPLATES.filter((t) => !t.capability || capabilities.includes(t.capability));
 }
 
 export function getSurveyTemplate(key: string): SurveyTemplate | undefined {
@@ -369,15 +378,15 @@ export interface ResolvedSurveyTemplate {
 }
 
 /**
- * Resolve one instrument into plain strings. `role` picks the mentor wording
+ * Resolve one instrument into plain strings, in the wording of `d` (the
+ * organization's dictionary). `role` picks the mentor wording
  * where a question carries one; anything else gets the default label.
  */
 export function renderSurveyTemplate(
   template: SurveyTemplate,
-  locale: Locale,
+  d: Dictionary,
   role: 'MENTEE' | 'MENTOR' = 'MENTEE'
 ): ResolvedSurveyTemplate {
-  const d = getDictionary(locale);
   return {
     key: template.key,
     audience: template.audience,

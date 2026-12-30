@@ -9,6 +9,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { SkeletonRows } from '@/components/ui/Skeleton';
+import { interpolate } from '@/lib/interpolate';
 import { loadJson } from '@/lib/loadJson';
 
 type Row = {
@@ -32,11 +33,13 @@ export default function SubscribersPage() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [failed, setFailed] = useState(false);
 
+  const [hasMore, setHasMore] = useState(false);
   const load = useCallback(async () => {
     setFailed(false);
-    const got = await loadJson<{ items?: Row[] }>('/api/admin/subscribers');
-    if (got.state === 'ok') setRows(got.data.items ?? []);
-    else setFailed(true);
+    const got = await loadJson<{ items?: Row[]; hasMore?: boolean }>('/api/admin/subscribers');
+    if (got.state !== 'ok') { setFailed(true); return; }
+    setRows(got.data.items ?? []);
+    setHasMore(Boolean(got.data.hasMore));
   }, []);
   useEffect(() => { void load(); }, [load]);
 
@@ -104,6 +107,9 @@ export default function SubscribersPage() {
             </div>
           )}
         </Card>
+      )}
+      {hasMore && rows && (
+        <p className="mt-4 text-sm text-gray-600 dark:text-gray-400" data-testid="subscribers-capped">{interpolate(t.capped, { count: String(rows.length) })}</p>
       )}
     </div>
   );

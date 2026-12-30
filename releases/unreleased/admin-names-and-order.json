@@ -1,0 +1,21 @@
+{
+  "bump": "patch",
+  "changelog": "- **Admin pages: tab and heading agree, the state comes before the form** (#4592). `/admin/re-engagement` is headed like its tab and explains the pool to the admin instead of addressing the mentee; the support tab \"Reports\" is \"Bug reports\" and the menu entry \"Templates\" is \"Document templates\". `/admin/agreements` lists the pairings and versions first, the editor last, asks before unsaved text is left and keeps Save closed until the current text is loaded. `/admin/insights` says when no AI provider is set up. Desktop candidate cards carry the stage instead of \"Assigned\", as the phone cards do; the sales product's lead list has no skill, project or orphan filter. `/admin/skills` folds more than six neighbours. Three pages lose their double page padding.",
+  "notes": {
+    "en": [
+      "The candidate and lead cards now show the stage each person is in.",
+      "Mentoring agreement: who has accepted comes first, the editor below it, and unsaved text is no longer lost without a question.",
+      "Several admin tabs now carry the same name as the page they open."
+    ],
+    "tr": [
+      "Aday ve müşteri adayı kartlarında artık kişinin hangi aşamada olduğu yazıyor.",
+      "Mentorluk sözleşmesi: önce kimlerin onayladığı, altında düzenleyici. Kaydedilmemiş metin artık sorulmadan kaybolmuyor.",
+      "Bazı yönetim sekmeleri artık açtıkları sayfayla aynı adı taşıyor."
+    ],
+    "de": [
+      "Die Karten von Kandidat:innen und Leads zeigen jetzt die Phase, in der die Person ist.",
+      "Mentoring-Vereinbarung: zuerst, wer zugestimmt hat, darunter der Editor. Ungespeicherter Text geht nicht mehr ohne Rückfrage verloren.",
+      "Mehrere Reiter in der Verwaltung heißen jetzt wie die Seite, die sie öffnen."
+    ]
+  }
+}

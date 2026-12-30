@@ -14,6 +14,7 @@ import { programMenteeWhere, programRelationWhere } from '@/lib/programScopeRule
 import { userOrderBy } from '@/lib/listSort';
 import { candidateSort, isUnassignedFilter, unassignedMenteeWhere } from '@/lib/unassignedCandidates';
 import { logger } from '@/lib/logger';
+import { leadAddressWhere } from '@/lib/leadContact';
 
 export async function GET(request: Request) {
   try {
@@ -97,7 +98,6 @@ export async function GET(request: Request) {
     if (project) relSome.project = { name: { contains: project } };
     if (cohortId) relSome.cohortId = cohortId;
     if (Object.keys(relSome).length) where.menteeRelations = { some: relSome };
-    if (city) where.city = { contains: city };
 
     // Skill terms (#1820): every term must match — a canonical skill's label or
     // alias, or a substring of the free text ("docke" → "Docker") — expressed as
@@ -117,7 +117,7 @@ export async function GET(request: Request) {
       { fullName: text },
       { email: text },
       // A marketing lead's real address is on its account (src/lib/leadEmail.ts).
-      { company: { contactEmail: text } },
+      ...leadAddressWhere(text),
       { university: text },
       { department: text },
     ]);
@@ -150,6 +150,7 @@ export async function GET(request: Request) {
         include: {
           mentor: { select: { id: true, fullName: true } },
           company: { select: { id: true, name: true } },
+          contact: { select: { email: true } },
           project: { select: { id: true, name: true } },
         },
       },
@@ -173,6 +174,7 @@ export async function GET(request: Request) {
       AND: [
         where,
         searchFilter,
+        searchWhere<Prisma.UserWhereInput>(city ?? '', (text) => [{ city: text }]),
         ...(orphanOnly ? [orphanApplicantWhere()] : []),
         ...(unassignedOnly ? [unassignedMenteeWhere()] : []),
         ...programScope,

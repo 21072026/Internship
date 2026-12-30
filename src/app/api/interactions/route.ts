@@ -5,7 +5,7 @@ import type { Prisma } from '@prisma/client';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { actorFromSession, can, dispatcherMay } from '@/lib/authz';
+import { actorFromSession, can, dispatcherMay, programOfBody } from '@/lib/authz';
 import { withTenantScope } from '@/lib/orgContext';
 import { orgScoped, resolveOrgId } from '@/lib/orgScope';
 import { inCallerTenant } from '@/lib/tenantFilter';
@@ -86,7 +86,7 @@ export async function POST(request: Request) {
     }
     // Admin reach from the permission rule, not the role string (#1571).
     const actor = await actorFromSession(session);
-    const isAdmin = !!actor && (await can(actor, 'relation.write', undefined, session));
+    const isAdmin = !!actor && (await can(actor, 'relation.write', programOfBody(request), session));
 
     return await withTenantScope(session, async () => {
     const body = await request.json();

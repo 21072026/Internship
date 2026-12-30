@@ -149,6 +149,8 @@ const messages: typeof en = {
     activeCount: '{active} / {capacity}',
   },
   mentorDirectory: {
+    emptyHint: 'Birini seçmen gerekmiyor: mentor talep et, program ekibi seni eşleştirsin.',
+    emptyAction: 'Mentor talep et',
     title: 'Mentorlar',
     subtitle: 'Listelenmeyi seçen mentorlar — sana kimin eşlik edebileceğini gör',
     filterSkill: 'Uzmanlık',
@@ -168,8 +170,6 @@ const messages: typeof en = {
     requestedMentorPending: 'Yanıt bekleyen bir talebin zaten var, bu yüzden bu mentor talebine eklenmedi.',
     requestedMentorActiveMentorship: 'Zaten bir mentorun var, bu yüzden bu talep başlatılmadı.',
     empty: 'Henüz listelenen mentor yok. Mentorlar onay verdikçe burada görünür.',
-    noMatches: 'Bu filtrelerle eşleşen mentor yok.',
-    loadError: 'Mentor dizini yüklenemedi',
     languagesLabel: 'Diller',
     skillsLabel: 'Uzmanlık',
     showing: '{total} mentordan {from}–{to} gösteriliyor',
@@ -191,6 +191,7 @@ const messages: typeof en = {
     mineTitle: 'Tekliflerin',
     noneMine: 'Henüz teklif yapmadın.',
     withdraw: 'Geri çek',
+    withdrawQuestion: '{name} için yaptığın teklif geri çekilsin mi? Artık kabul edemez.',
     status: { PENDING: 'Bekliyor', ACCEPTED: 'Kabul edildi', DECLINED: 'Reddedildi', EXPIRED: 'Süresi doldu', WITHDRAWN: 'Geri çekildi' },
     refusals: {
       mentor_unavailable: 'Şu an boş kapasiten yok ya da mentee almıyorsun.',
@@ -216,7 +217,7 @@ const messages: typeof en = {
   mentorLimitsImport: {
     title: 'Mentor limitlerini içe aktar',
     hint: 'Her satır bir mentor, e-posta sütunuyla eşleşir. Sütunlar: mentorCapacity, selfMatchLimit, acceptingMentees, minNoticeMinutes, maxPerMonth (saat değil dakika). Boş hücre değeri değiştirmez; tek bir “-” değeri temizler. Önce önizleyin — uygulayana kadar hiçbir şey yazılmaz. Bilinmeyen adresler raporlanır, asla oluşturulmaz.',
-    file: 'CSV dosyası',
+    file: 'Excel veya CSV dosyası',
     text: 'CSV metni',
     preview: 'Önizle',
     apply: 'Uygula',
@@ -395,6 +396,7 @@ const messages: typeof en = {
       add: 'Uzak olacağım zamanı ekle',
       none: 'Planlanmış bir uzaklık yok',
       remove: 'Uzaklığı kaldır',
+      removeQuestion: 'Uzakta olduğun {range} aralığı kaldırılsın mı? Bu günlerdeki saatlerin yeniden sunulur.',
       banner: '{from} – {to} arasında uzaktasın. Bu günlerde hiçbir saatin önerilmiyor.',
       range: '{from} – {to}',
     },

@@ -1,8 +1,10 @@
 import type { MetadataRoute } from 'next';
+import { headers } from 'next/headers';
 import { prisma } from '@/lib/prisma';
 import { IS_DEMO_MODE } from '@/lib/demoMode';
 import { getAllReleaseNotes } from '@/lib/releaseNotes';
 import { listPublishedStories } from '@/lib/testimonials';
+import { employerOrgId, listPublicEmployers, listPublicRoles } from '@/lib/employerPageStore';
 import { requestSiteUrl } from '@/lib/siteUrl';
 import { hostVertical } from '@/lib/hostVertical';
 import { DEFAULT_VERTICAL } from '@/lib/verticals';
@@ -68,7 +70,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     entries.push(...inEveryLanguage(base, '/demo', { lastModified: shipped, changeFrequency: 'monthly', priority: 0.6 }));
   }
 
-  // The two database-backed public surfaces. A sitemap must not fail the whole
+  // The database-backed public surfaces. A sitemap must not fail the whole
   // route because the database hiccuped — the static list above is still worth
   // serving — so a query error degrades to "no dynamic entries".
   try {
@@ -106,6 +108,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       entries.push(
         ...inEveryLanguage(base, `/projects/${p.id}`, { lastModified: p.updatedAt, changeFrequency: 'monthly', priority: 0.5 })
       );
+    }
+
+    // Employers that published their own page (#1867). It was reachable only
+    // from a role on the signed-in job board, so nobody could find it.
+    const employerOrg = await employerOrgId(await headers());
+    for (const c of employerOrg ? await listPublicEmployers(employerOrg) : []) {
+      entries.push(
+        ...inEveryLanguage(base, `/employers/${c.slug}`, { lastModified: c.updatedAt, changeFrequency: 'weekly', priority: 0.5 })
+      );
+    }
+    for (const role of employerOrg ? await listPublicRoles(employerOrg) : []) {
+      entries.push(...inEveryLanguage(base, role.path, { lastModified: role.updatedAt, changeFrequency: 'weekly', priority: 0.6 }));
     }
   } catch {
     // ignore — serve the static routes rather than a 500

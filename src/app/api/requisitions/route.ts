@@ -1,5 +1,8 @@
+import { publicRolePath, roleCouldBePublic } from '@/lib/employerPage';
+import { employerPagesFor } from '@/lib/employerPageStore';
 import { NextResponse } from 'next/server';
-import { requireCompanySeat } from '@/lib/companySeatGate';
+import { requireCompanySeat, seatScopedActor } from '@/lib/companySeatGate';
+import { visibleApplicationsWhere } from '@/lib/applicationStage';
 import { getServerSession } from 'next-auth';
 import { requireCapability } from '@/lib/capabilityGate';
 import type { Prisma } from '@prisma/client';
@@ -70,7 +73,7 @@ export async function GET(request: Request) {
       prisma.requisition.findMany({
         where, skip: (page - 1) * pageSize, take: pageSize,
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-        include: { company: { select: { id: true, name: true } }, owner: { select: { id: true, fullName: true } } },
+        include: { company: { select: { id: true, name: true, slug: true, isPublicProfile: true, publicRoles: true, verificationStatus: true } }, owner: { select: { id: true, fullName: true } } },
       }),
       prisma.requisition.count({ where }),
       prisma.company.findMany({
@@ -83,7 +86,23 @@ export async function GET(request: Request) {
       }),
     ]);
     const totalPages = Math.max(1, Math.ceil(total / pageSize));
-    return NextResponse.json({ requisitions: items, companies, owners, page, pageSize, total, totalPages, hasMore: page < totalPages });
+    // How many applied, and how many of them nobody has looked at yet. Counted
+    // over what this seat may see, so the number and the role's board agree.
+    const visible = visibleApplicationsWhere(await seatScopedActor({ id: scope.session.user.id, role: scope.session.user.role, orgId: scope.orgId, companyId: scope.session.user.companyId ?? null }));
+    const counts = visible && items.length > 0
+      ? await prisma.application.groupBy({ by: ['requisitionId', 'stage'], where: { orgId: scope.orgId, AND: [visible, { requisitionId: { in: items.map((i) => i.id) }, stage: { not: 'WITHDRAWN' } }] }, _count: { _all: true } })
+      : [];
+    // A public address only where it opens: on the host that serves this tenant (#4611).
+    const { here } = await employerPagesFor(request.headers, scope.orgId);
+    const requisitions = items.map((item) => {
+      const own = counts.filter((c) => c.requisitionId === item.id);
+      return { ...item, publicPath: here ? publicRolePath(item, item.company) : null, applications: { total: own.reduce((n, c) => n + c._count._all, 0), new: own.find((c) => c.stage === 'APPLIED')?._count._all ?? 0 } };
+    });
+    // The switch lives on the company profile, where nobody looks while posting a role.
+    const couldPublishRoles = here && scope.session.user.role === 'COMPANY'
+      && items.some((item) => roleCouldBePublic(item, item.company))
+      && !(await requireCompanySeat(scope.session, 'company.profile.write'));
+    return NextResponse.json({ requisitions, couldPublishRoles, companies, owners, page, pageSize, total, totalPages, hasMore: page < totalPages });
   });
 }
 

@@ -13,14 +13,15 @@
 // customer's `customer_no`, an invoice's `invoice_no` (= the payment reference).
 // A payout has no key of its own in our data; it is known by its commissions.
 //
-// Days are YYYY-MM-DD or DD.MM.YYYY; amounts in the migration's unambiguous
-// shapes (parseMigrationAmount). Nothing is guessed: a cell that does not read is
+// Days are YYYY-MM-DD or DD.MM.YYYY; amounts in the unambiguous
+// shapes (parseImportAmount). Nothing is guessed: a cell that does not read is
 // an ERROR on its row, and one ERROR stops the whole delivery.
 
 import { headerIndex, type ParsedTable } from './importPreview';
+import { invoiceDifference, type RecordedInvoicePart } from './affiliateInvoiceTotalRule';
 import { parseCalendarDay } from './calendarDay';
 import { PARTNER_CODE_RE } from './affiliateCodeRule';
-import { parseMigrationAmount, readTermColumns, sameKey, type MigrationTermPeriod } from './affiliateMigrationRule';
+import { parseImportAmount, readTermColumns, sameKey, type ImportTermPeriod } from './affiliateImportCells';
 
 export const DATA_IMPORT_MAX_ROWS = 50_000;
 const MAX_MINOR = 2_147_483_647;
@@ -111,7 +112,7 @@ export interface ImportPartner {
   /** ENDED in the file = TERMINATED here, effective `endedOn`. */
   status: 'ACTIVE' | 'TERMINATED';
   endedOn: Date | null;
-  termPeriods: MigrationTermPeriod[];
+  termPeriods: ImportTermPeriod[];
 }
 export interface ImportCustomer {
   row: number;
@@ -131,6 +132,8 @@ export interface ImportInvoice {
   transactionCount: number | null;
   grossMinor: number | null;
   paidMinor: number;
+  /** REFUNDED: all of it was given back; a recorded payment is refunded (#3475). */
+  refunded: boolean;
   /** PAID / PARTIAL earn (paid_amount > 0); OPEN / REFUNDED never do. Absent = PAID when an amount was paid. */
   paid: boolean;
   reverseCharge: boolean | null;
@@ -198,7 +201,7 @@ function codeCell(raw: string): Cell<string> {
 function amountCell(raw: string, required: boolean): Cell<number | null> {
   const t = raw.trim();
   if (!t) return required ? { ok: false, code: 'required' } : { ok: true, value: null };
-  const minor = parseMigrationAmount(t);
+  const minor = parseImportAmount(t);
   if (minor === null || minor > MAX_MINOR) return { ok: false, code: 'invalid_amount' };
   return { ok: true, value: minor };
 }
@@ -252,7 +255,7 @@ export function readDataSheet(kind: DataSheet, table: ParsedTable, now: Date): {
       // A cell formatted as "25 %" holds 0.25: refused rather than read as a quarter percent.
       if (/^0[.,]\d+$/.test(get('special_percent'))) bad('special_percent', 'invalid_terms');
       const terms = readTermColumns(get);
-      for (const i of terms.issues) bad(i.subject, i.code as DataIssueCode);
+      for (const i of terms.issues) bad(i.subject, i.code);
       value = { row: r.row, code, name, email: rawEmail || null, status, endedOn: status === 'TERMINATED' ? endedOn : null, termPeriods: terms.periods };
     } else if (kind === 'customers') {
       const ref = take('customer_no', keyCell(get('customer_no'), true));
@@ -283,7 +286,7 @@ export function readDataSheet(kind: DataSheet, table: ParsedTable, now: Date): {
       const reverseCharge = rc === '' ? null : ['JA', 'YES', 'EVET', 'TRUE', '1'].includes(rc) ? true : ['NEIN', 'NO', 'HAYIR', 'FALSE', '0'].includes(rc) ? false : undefined;
       if (reverseCharge === undefined) bad('reverse_charge', 'invalid_status');
       const paid = (rawStatus === '' || rawStatus === 'PAID' || rawStatus === 'PARTIAL') && (paidMinor ?? 0) > 0;
-      value = { row: r.row, ref, customerRef, invoiceDate, paidAt: paidOn ?? invoiceDate, transactionCount, grossMinor, paidMinor, paid, reverseCharge };
+      value = { row: r.row, ref, customerRef, invoiceDate, paidAt: paidOn ?? invoiceDate, transactionCount, grossMinor, paidMinor, paid, refunded: rawStatus === 'REFUNDED', reverseCharge };
     } else if (kind === 'commissions') {
       const partnerCode = take('partner_code', codeCell(get('partner_code')));
       const customerRef = take('customer_no', keyCell(get('customer_no'), true));
@@ -322,8 +325,10 @@ export interface KnownData {
    * The commission stored on a recorded invoice, by invoice number. A repeated
    * commission row must say the same (status, amount, paid with a payout); a row that
    * says otherwise is a conflict, never silently dropped (it was paid twice once).
+   * `beforeRefund` is set when a refund reduced or cancelled it here (#3475): a file
+   * that still says what it was then is a repeat, too.
    */
-  commissionOf?: ReadonlyMap<string, { amountMinor: number; status: string; paid: boolean } | null>;
+  commissionOf?: ReadonlyMap<string, { amountMinor: number; status: string; paid: boolean; beforeRefund?: number | null } | null>;
   /** When an existing partner's termination takes effect (sameKey code → day); absent = active. */
   partnerEnd?: ReadonlyMap<string, Date>;
 }
@@ -386,7 +391,10 @@ export function checkDataSet(set: DataSet, known: KnownData): DataIssue[] {
     if (!inv && !recorded) issues.push({ sheet: 'commissions', row: c.row, code: 'unknown_invoice', subject: c.invoiceRef });
     if (recorded && known.commissionOf) {
       const stored = known.commissionOf.get(sameKey(c.invoiceRef)) ?? null;
-      const same = stored !== null && stored.amountMinor === c.amountMinor && stored.status === c.status && (c.status !== 'PAID' || stored.paid);
+      const before = stored?.beforeRefund ?? null;
+      const sameAmount = stored !== null && (stored.amountMinor === c.amountMinor || before === c.amountMinor);
+      const sameStatus = stored !== null && (stored.status === c.status || (before !== null && stored.status === 'REJECTED' && c.status !== 'PAID'));
+      const same = stored !== null && sameAmount && sameStatus && (c.status !== 'PAID' || stored.paid);
       if (!same) issues.push({ sheet: 'commissions', row: c.row, code: 'commission_differs', subject: c.invoiceRef });
     }
     if (inv && sameKey(inv.customerRef) !== sameKey(c.customerRef)) issues.push({ sheet: 'commissions', row: c.row, code: 'commission_other_customer', subject: c.invoiceRef });
@@ -422,17 +430,61 @@ export function checkDataSet(set: DataSet, known: KnownData): DataIssue[] {
   return issues;
 }
 
+export interface PartnerTotal {
+  code: string;
+  name: string | null;
+  paidMinor: number;
+  openMinor: number;
+}
+
 /**
- * How one invoice is taken (#4080): already recorded → UNCHANGED; not paid →
- * SKIP (a later delivery that says PAID brings it); with a commission row, or
- * paid on or before the cut-off day → HISTORIC (stored as it was, the commission
- * only if the file gives one); after it → CALCULATED by the programme's rules.
+ * Per partner, what the file's commissions add up to (#4568): paid and still owed.
+ * The admin compares them with the previous system's own totals before importing;
+ * a row missing from the export shows here and nowhere else.
  */
-export type InvoiceTreatment = 'UNCHANGED' | 'NOT_PAID' | 'HISTORIC' | 'CALCULATED';
-export function invoiceTreatment(inv: ImportInvoice, opts: { recorded: boolean; hasCommission: boolean; cutoff: Date | null }): InvoiceTreatment {
-  if (opts.recorded) return 'UNCHANGED';
-  if (!inv.paid) return 'NOT_PAID';
-  if (opts.hasCommission) return 'HISTORIC';
-  if (opts.cutoff && inv.paidAt.getTime() <= opts.cutoff.getTime()) return 'HISTORIC';
-  return 'CALCULATED';
+export function partnerTotals(set: Pick<DataSet, 'partners' | 'commissions'>): PartnerTotal[] {
+  const names = new Map(set.partners.map((p) => [sameKey(p.code), p]));
+  const totals = new Map<string, PartnerTotal>();
+  for (const c of set.commissions) {
+    const key = sameKey(c.partnerCode);
+    const known = names.get(key);
+    const total = totals.get(key) ?? { code: known?.code ?? c.partnerCode, name: known?.name ?? null, paidMinor: 0, openMinor: 0 };
+    if (c.status === 'PAID') total.paidMinor += c.amountMinor;
+    else total.openMinor += c.amountMinor;
+    totals.set(key, total);
+  }
+  return [...totals.values()].sort((a, b) => (a.code < b.code ? -1 : 1));
+}
+
+/**
+ * How one invoice is taken (#4080). New: not paid → SKIP (a later delivery that
+ * says PAID brings it); with a commission row, or paid on or before the cut-off
+ * day → HISTORIC (stored as it was, the commission only if the file gives one);
+ * after it → CALCULATED by the programme's rules. Already recorded (#4238): the
+ * same total, or a row that is not paid → UNCHANGED; a larger total → the
+ * difference is one more payment, HISTORIC_DIFFERENCE up to the cut-off day and
+ * DIFFERENCE after it; REFUNDED, or a smaller total → REFUND, what was given back
+ * (#3475); a smaller one than was typed by hand → DECREASED, for a person to judge.
+ */
+export type InvoiceTreatment = 'UNCHANGED' | 'NOT_PAID' | 'HISTORIC' | 'CALCULATED' | 'DIFFERENCE' | 'HISTORIC_DIFFERENCE' | 'REFUND' | 'DECREASED';
+export function invoiceTreatment(
+  inv: ImportInvoice,
+  opts: { recorded: readonly RecordedInvoicePart[]; hasCommission: boolean; cutoff: Date | null },
+): { treatment: InvoiceTreatment; differenceMinor: number | null } {
+  const as = (treatment: InvoiceTreatment, differenceMinor: number | null = null) => ({ treatment, differenceMinor });
+  const beforeCutoff = opts.cutoff !== null && inv.paidAt.getTime() <= opts.cutoff.getTime();
+  if (opts.recorded.length > 0) {
+    if (inv.refunded) {
+      const ours = opts.recorded.every((p) => p.customerKey === sameKey(inv.customerRef));
+      const left = opts.recorded.reduce((sum, p) => sum + p.amountMinor - (p.refundedMinor ?? 0), 0);
+      return ours && left > 0 ? as('REFUND', left) : as('UNCHANGED');
+    }
+    if (!inv.paid) return as('UNCHANGED');
+    const difference = invoiceDifference(opts.recorded, { customerKey: sameKey(inv.customerRef), paidMinor: inv.paidMinor });
+    if (difference.kind === 'DECREASED') return difference.refundMinor === null ? as('DECREASED') : as('REFUND', difference.refundMinor);
+    if (difference.kind === 'DIFFERENCE') return as(beforeCutoff ? 'HISTORIC_DIFFERENCE' : 'DIFFERENCE', difference.amountMinor);
+    return as('UNCHANGED');
+  }
+  if (!inv.paid) return as('NOT_PAID');
+  return as(opts.hasCommission || beforeCutoff ? 'HISTORIC' : 'CALCULATED');
 }

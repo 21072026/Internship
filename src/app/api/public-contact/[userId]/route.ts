@@ -13,7 +13,7 @@ import { looksAutomated } from '@/lib/formTiming';
 // profile). Anti-spam without an external captcha (blocked by our CSP): a
 // honeypot field, a minimum render-to-submit time, and a per-IP rate limit.
 const schema = z.object({
-  name: z.string().min(1).max(120),
+  name: z.string().trim().min(1).max(120),
   email: z.email().max(200),
   message: z.string().min(1).max(TEXT_LIMITS.publicContactMessage),
   // Honeypot — accept any string so a filled value passes validation and is

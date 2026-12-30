@@ -161,6 +161,8 @@ const messages = {
     activeCount: '{active} / {capacity}',
   },
   mentorDirectory: {
+    emptyHint: 'You do not need to pick somebody: ask for a mentor and the programme team matches you.',
+    emptyAction: 'Ask for a mentor',
     title: 'Mentors',
     subtitle: 'Mentors who chose to be listed — see who could accompany you',
     filterSkill: 'Expertise',
@@ -180,8 +182,6 @@ const messages = {
     requestedMentorPending: 'You already have a request waiting for an answer, so this mentor was not added to it.',
     requestedMentorActiveMentorship: 'You already have a mentor, so this request was not started.',
     empty: 'No mentors are listed yet. Mentors appear here once they opt in.',
-    noMatches: 'No mentors match these filters.',
-    loadError: 'Failed to load the mentor directory',
     languagesLabel: 'Languages',
     skillsLabel: 'Expertise',
     showing: 'Showing {from}–{to} of {total} mentors',
@@ -203,6 +203,7 @@ const messages = {
     mineTitle: 'Your offers',
     noneMine: 'You have not made an offer yet.',
     withdraw: 'Withdraw',
+    withdrawQuestion: 'Withdraw your offer to {name}? They can no longer accept it.',
     status: { PENDING: 'Waiting', ACCEPTED: 'Accepted', DECLINED: 'Declined', EXPIRED: 'Expired', WITHDRAWN: 'Withdrawn' },
     refusals: {
       mentor_unavailable: 'You have no free capacity right now, or you are not taking mentees.',
@@ -228,7 +229,7 @@ const messages = {
   mentorLimitsImport: {
     title: 'Import mentor limits',
     hint: 'One row per mentor, matched on the email column. Columns: mentorCapacity, selfMatchLimit, acceptingMentees, minNoticeMinutes, maxPerMonth (minutes, not hours). An empty cell leaves the value as it is; a single “-” clears it. Preview first — nothing is written until you apply. Unknown addresses are reported, never created.',
-    file: 'CSV file',
+    file: 'Excel or CSV file',
     text: 'CSV text',
     preview: 'Preview',
     apply: 'Apply',
@@ -408,6 +409,7 @@ const messages = {
       add: 'Add away time',
       none: 'No away time planned',
       remove: 'Remove away time',
+      removeQuestion: 'Remove the away time {range}? Your hours on these days are offered again.',
       banner: 'You are away from {from} to {to}. None of your hours are offered on those days.',
       range: '{from} – {to}',
     },

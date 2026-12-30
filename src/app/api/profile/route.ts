@@ -16,39 +16,21 @@ import { verifiedLevelsByTerm } from '@/lib/skillLevels';
 import { resolveOrgId } from '@/lib/orgScope';
 import { httpUrl } from '@/lib/httpUrl';
 import { TEXT_LIMITS } from '@/lib/textLimits';
+import { isValidPastOrTodayDate, isValidPhone } from '@/lib/profileFieldRule';
 import { ACCENT_COLORS } from '@/lib/accent';
 import { BRAND_ACCENT } from '@/lib/brandRule';
 import { checkPastedMeetingLink } from '@/lib/meetingRoom';
 import { logger } from '@/lib/logger';
 
-// Allows only +, digits, spaces, hyphens and parentheses, and requires 7-15 digits.
-function isValidPhone(v: string): boolean {
-  if (!/^[0-9+\s()-]+$/.test(v)) return false;
-  const digitCount = (v.match(/\d/g) || []).length;
-  return digitCount >= 7 && digitCount <= 15;
-}
-
-// Requires a real calendar date in YYYY-MM-DD format that is today or earlier.
-function isValidPastOrTodayDate(v: string): boolean {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
-  if (!match) return false;
-  const y = Number(match[1]);
-  const m = Number(match[2]);
-  const d = Number(match[3]);
-  const date = new Date(Date.UTC(y, m - 1, d));
-  if (date.getUTCFullYear() !== y || date.getUTCMonth() + 1 !== m || date.getUTCDate() !== d) return false;
-  return v <= new Date().toISOString().slice(0, 10);
-}
-
 const updateProfileSchema = z.object({
-  fullName: z.string().min(1).optional(),
-  phone: z.string().optional().refine((v) => !v || isValidPhone(v), 'Invalid phone number'),
-  whatsapp: z.string().optional().refine((v) => !v || isValidPhone(v), 'Invalid phone number'),
-  city: z.string().max(TEXT_LIMITS.profileShortText).optional(),
+  fullName: z.string().trim().min(1).max(TEXT_LIMITS.userFullName).optional(),
+  phone: z.string().max(TEXT_LIMITS.userPhone).optional().refine((v) => !v || isValidPhone(v), 'Invalid phone number'),
+  whatsapp: z.string().max(TEXT_LIMITS.userPhone).optional().refine((v) => !v || isValidPhone(v), 'Invalid phone number'),
+  city: z.string().trim().max(TEXT_LIMITS.profileShortText).optional(),
   birthDate: z.string().optional().refine((v) => !v || isValidPastOrTodayDate(v), 'Birth date must be a valid date and cannot be in the future'),
-  referralSource: z.string().optional(),
-  university: z.string().max(TEXT_LIMITS.profileShortText).optional(),
-  department: z.string().max(TEXT_LIMITS.profileShortText).optional(),
+  referralSource: z.string().max(TEXT_LIMITS.profileShortText).optional(),
+  university: z.string().trim().max(TEXT_LIMITS.profileShortText).optional(),
+  department: z.string().trim().max(TEXT_LIMITS.profileShortText).optional(),
   graduationYear: z.number().int().nullable().optional(),
   // Bounded below rather than here: the caps live in `@/lib/skills` (one copy
   // for the client and the server), and a refusal has to carry a code the form
@@ -63,7 +45,7 @@ const updateProfileSchema = z.object({
   // publicProfile; this lets the user turn just that section off.
   publicShowProjects: z.boolean().optional(),
   // Extended profile fields (EPIC 32).
-  displayName: z.string().max(120).optional(),
+  displayName: z.string().trim().max(120).optional(),
   bio: z.string().max(TEXT_LIMITS.bio).optional(),
   country: z.string().max(80).optional(),
   timezone: z.string().max(80).optional().refine(

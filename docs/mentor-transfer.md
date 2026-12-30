@@ -132,8 +132,9 @@ to fold.
 `TransactionClient` for exactly this, and `exceptRelationId` exists because the
 relation being changed is part of the comparison. A rollback is what keeps the
 mentee from ending up with two live mentors or with none, and this indivisibility
-is the whole point: close-then-create over two HTTP requests is also the shape
-that would trip the future `@@unique([activeMenteeKey])` backstop (#2286).
+is the whole point: close-then-create over two HTTP requests has a window with
+no mentor at all. The transaction starts with `lockMentees()`, so an assignment running at
+the same moment waits for it (#2286).
 
 Both writes match on `status: 'ACTIVE'`, so a concurrent "Mark complete" makes
 the update hit zero rows (`P2025`) and rolls everything back rather than quietly

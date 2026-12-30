@@ -1,5 +1,7 @@
 'use client';
 
+import { useOnce } from '@/lib/useOnce';
+import { useLatestRequest } from '@/lib/useLatestRequest';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
@@ -7,6 +9,7 @@ import { X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
+import { PhoneFilters } from '@/components/ui/PhoneFilters';
 import { Textarea } from '@/components/ui/Textarea';
 import { Badge } from '@/components/ui/Badge';
 import { RelativeTime } from '@/components/ui/RelativeTime';
@@ -101,28 +104,23 @@ export default function CompanyRequisitionBoardPage() {
 
   // One change at a time (#4195): a second click would race the first and be told
   // somebody else had moved the applicant.
-  const [busy, setBusy] = useState(false);
-  const busyRef = useRef(false);
-  const once = async (change: () => Promise<void>) => {
-    if (busyRef.current) return;
-    busyRef.current = true;
-    setBusy(true);
-    try {
-      await change();
-    } finally {
-      busyRef.current = false;
-      setBusy(false);
-    }
-  };
+  const [busy, once] = useOnce();
   // The page's error line sits above a long board, so a refusal is a toast too.
   const refuse = (message: string) => { setError(message); toast(message, 'error'); };
 
+  const [loadingMore, onceMore] = useOnce();
+  const beginLoad = useLatestRequest();
+  const shownFilters = useRef(filters);
+  shownFilters.current = filters;
+
   const load = useCallback(async () => {
+    const isLatest = beginLoad();
     const answers = await Promise.all([
       fetch(`/api/company/requisitions/${id}/applications?${query(filters)}`),
       loadJson<{ requests?: Interview[] }>(`/api/interview-requests?requisitionId=${id}`),
       loadJson<{ relations?: { mentee: { id: string; fullName: string } }[] }>('/api/mentorship'),
     ]).catch(() => null);
+    if (!isLatest()) return;
     // No connection: the same failure as a refusal, or the page would load forever.
     if (!answers) { setLoadFailed(true); return; }
     const [board, interviews, rels] = answers;
@@ -137,18 +135,19 @@ export default function CompanyRequisitionBoardPage() {
     if (interviews.state === 'ok') setRequests(interviews.data.requests ?? []);
     if (rels.state === 'ok') setCandidates((rels.data.relations ?? []).map((relation) => relation.mentee));
     setSelected(new Set());
-  }, [id, filters, text.errors.loadFailed]);
+  }, [id, filters, text.errors.loadFailed, beginLoad]);
   useEffect(() => { void load(); }, [load]);
 
-  const loadMore = async (stage: ApplicationStage) => {
+  // One page at a time: a second click before the answer added the same page twice.
+  const loadMore = (stage: ApplicationStage) => onceMore(async () => {
     const next = (columns[stage]?.page ?? 1) + 1;
-    const res = await fetch(`/api/company/requisitions/${id}/applications?${query(filters, { column: stage, page: String(next) })}`);
-    if (!res.ok) { setError(text.errors.loadFailed); return; }
-    const body = await res.json();
-    const page: Column | undefined = body.columns?.[stage];
-    if (!page) return;
+    const got = await loadJson<{ columns?: Partial<Record<ApplicationStage, Column>> }>(`/api/company/requisitions/${id}/applications?${query(filters, { column: stage, page: String(next) })}`);
+    if (got.state !== 'ok') { refuse(text.errors.loadFailed); return; }
+    const page = got.data.columns?.[stage];
+    // The filters changed meanwhile: this page belongs to a board no longer shown.
+    if (!page || shownFilters.current !== filters) return;
     setColumns((prev) => ({ ...prev, [stage]: { items: [...(prev[stage]?.items ?? []), ...page.items], page: page.page, hasMore: page.hasMore } }));
-  };
+  });
 
   // The AI sentences for the top applicants (#2042). The order and the
   // rule-based sentences never depend on this call; it only replaces wording.
@@ -253,20 +252,24 @@ export default function CompanyRequisitionBoardPage() {
       {error && <p className="mb-3 text-sm text-red-600 dark:text-red-400" role="alert">{error}</p>}
       {notice && <p className="mb-3 text-sm text-green-700 dark:text-green-400" role="status" data-testid="board-notice">{notice}</p>}
 
-      <form onSubmit={submitFilters} className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5" data-testid="board-filters">
-        <Input aria-label={text.filters.search} placeholder={text.filters.search} value={draft.q} onChange={(e) => setDraft({ ...draft, q: e.target.value })} data-testid="board-filter-q" />
-        <Input aria-label={text.filters.skill} placeholder={text.filters.skill} value={draft.skill} onChange={(e) => setDraft({ ...draft, skill: e.target.value })} data-testid="board-filter-skill" />
-        <Input aria-label={text.filters.city} placeholder={text.filters.city} value={draft.city} onChange={(e) => setDraft({ ...draft, city: e.target.value })} data-testid="board-filter-city" />
-        <Select
-          aria-label={text.filters.stage}
-          value={draft.stage}
-          onChange={(e) => setDraft({ ...draft, stage: e.target.value })}
-          options={[{ value: '', label: text.filters.allStages }, ...APPLICATION_STAGES.map((s) => ({ value: s, label: text.stages[s] }))]}
-          data-testid="board-filter-stage"
-        />
+      <form onSubmit={submitFilters} className="mb-4 flex flex-wrap items-center gap-2 sm:grid sm:grid-cols-2 sm:gap-3 lg:grid-cols-5" data-testid="board-filters">
+        <div className="min-w-0 basis-full sm:basis-auto">
+          <Input aria-label={text.filters.search} placeholder={text.filters.search} value={draft.q} onChange={(e) => setDraft({ ...draft, q: e.target.value })} data-testid="board-filter-q" />
+        </div>
+        <PhoneFilters label={text.filters.toggle} active={[filters.skill, filters.city, filters.stage].filter(Boolean).length}>
+          <Input aria-label={text.filters.skill} placeholder={text.filters.skill} value={draft.skill} onChange={(e) => setDraft({ ...draft, skill: e.target.value })} data-testid="board-filter-skill" />
+          <Input aria-label={text.filters.city} placeholder={text.filters.city} value={draft.city} onChange={(e) => setDraft({ ...draft, city: e.target.value })} data-testid="board-filter-city" />
+          <Select
+            aria-label={text.filters.stage}
+            value={draft.stage}
+            onChange={(e) => setDraft({ ...draft, stage: e.target.value })}
+            options={[{ value: '', label: text.filters.allStages }, ...APPLICATION_STAGES.map((s) => ({ value: s, label: text.stages[s] }))]}
+            data-testid="board-filter-stage"
+          />
+        </PhoneFilters>
         <div className="flex gap-2">
           <Button type="submit" data-testid="board-filter-apply">{text.filters.apply}</Button>
-          <Button type="button" variant="outline" onClick={() => { setDraft(EMPTY_FILTERS); setFilters(EMPTY_FILTERS); }}>{text.filters.reset}</Button>
+          {Object.values(filters).some(Boolean) && <Button type="button" variant="outline" onClick={() => { setDraft(EMPTY_FILTERS); setFilters(EMPTY_FILTERS); }}>{text.filters.reset}</Button>}
         </div>
       </form>
 
@@ -326,7 +329,7 @@ export default function CompanyRequisitionBoardPage() {
                   </ul>
                 )}
                 {column?.hasMore && (
-                  <Button size="sm" variant="outline" className="mt-3 w-full" onClick={() => void loadMore(stage)} data-testid={`applicant-more-${stage}`}>{text.loadMore}</Button>
+                  <Button size="sm" variant="outline" className="mt-3 w-full" disabled={loadingMore} onClick={() => void loadMore(stage)} data-testid={`applicant-more-${stage}`}>{text.loadMore}</Button>
                 )}
               </section>
             );

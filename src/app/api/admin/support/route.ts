@@ -14,6 +14,7 @@ import {
   SUPPORT_ATTACHMENT_MAX_COUNT,
   validateSupportFile,
 } from '@/lib/supportAttachments';
+import { capRows, readListLimit } from '@/lib/listLimit';
 
 const ATTACHMENT_SELECT = { id: true, filename: true, contentType: true, size: true, altText: true } as const;
 
@@ -48,10 +49,11 @@ export async function GET(request: Request) {
     ? (statusParam as 'OPEN' | 'IN_PROGRESS' | 'CLOSED')
     : undefined;
 
-  const tickets = await prisma.supportTicket.findMany({
+  const limit = readListLimit(request, 100);
+  const found = await prisma.supportTicket.findMany({
     where: { ...(status ? { status } : {}), requester: { is: await tenantWhere(session) } },
     orderBy: { updatedAt: 'desc' },
-    take: 100,
+    take: limit + 1,
     select: {
       id: true,
       status: true,
@@ -74,6 +76,7 @@ export async function GET(request: Request) {
     },
   });
 
+  const { rows: tickets, hasMore } = capRows(found, limit);
   // A partner's question names the affiliate row it is about (#3353): described
   // inside the admin's own org only.
   const records = session.user.orgId
@@ -84,6 +87,7 @@ export async function GET(request: Request) {
       ...t,
       messages: t.messages.reverse().map(({ recordRef, ...m }) => ({ ...m, record: (recordRef && records.get(recordRef)) || null })),
     })),
+    hasMore,
     me: session.user.id,
   });
 }
@@ -192,7 +196,7 @@ export async function POST(request: Request) {
   await Promise.all([
     notify(ticket.requesterId, 'support.replied', {}, link),
     ...supportPushRecipients([ticket.requesterId], session.user.id).map((requesterId) =>
-      sendSupportPush(requesterId, { type: 'support.replied', params: {}, link, preview: body, ticketId: ticket.id }),
+      sendSupportPush(requesterId, { type: 'support.replied', params: {}, preview: body, ticketId: ticket.id, messageId: message.id }),
     ),
   ]);
 

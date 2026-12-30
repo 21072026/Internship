@@ -92,7 +92,7 @@ export function LeadContactEditor({
   // E-mail templates (#3908): offered where the contact may be logged, i.e. to who works the record.
   const emailTemplates = useEmailTemplates(logOnContact && !!initial.email);
   const [templateId, setTemplateId] = useState('');
-  const template = emailTemplates.find((x) => x.id === templateId);
+  const template = emailTemplates.items.find((x) => x.id === templateId);
 
   const empty = !initial.name && !initial.email && !initial.phone && !initial.position;
 

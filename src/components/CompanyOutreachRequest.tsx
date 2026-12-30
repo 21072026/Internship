@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
 import { MAX_FIRST_MESSAGE } from '@/lib/outreachRule';
 import { sendRequest } from '@/lib/sendRequest';
+import { usePanelData } from '@/lib/usePanelData';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 // A company's "ask to message this candidate" (#1840) on the candidate page.
 // The server decides everything — shortlisted, consented, quota, cooldown —
@@ -16,6 +18,9 @@ import { sendRequest } from '@/lib/sendRequest';
 export function CompanyOutreachRequest({ menteeId }: { menteeId: string }) {
   const t = useT();
   const L = t.candidateOutreach;
+  // Until the stored requests are here, whether this candidate was asked before
+  // is not known — a failed read used to look like "never asked".
+  const stored = usePanelData<{ requests?: { menteeId: string; status: string }[] }>('/api/company/outreach');
   const [status, setStatus] = useState<string | null>(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -25,11 +30,8 @@ export function CompanyOutreachRequest({ menteeId }: { menteeId: string }) {
   const [composing, setComposing] = useState(false);
 
   useEffect(() => {
-    fetch('/api/company/outreach')
-      .then((r) => (r.ok ? r.json() : { requests: [] }))
-      .then((j) => setStatus(j.requests?.find((r: { menteeId: string }) => r.menteeId === menteeId)?.status ?? null))
-      .catch(() => {});
-  }, [menteeId]);
+    if (stored.data) setStatus(stored.data.requests?.find((r) => r.menteeId === menteeId)?.status ?? null);
+  }, [stored.data, menteeId]);
 
   const send = async () => {
     setBusy(true);
@@ -61,13 +63,14 @@ export function CompanyOutreachRequest({ menteeId }: { menteeId: string }) {
     }
   };
 
-  const open = status === null || status === 'DECLINED' || status === 'CLOSED';
+  const open = (status === null && (stored.data !== null || stored.closed)) || status === 'DECLINED' || status === 'CLOSED';
   return (
     <Card className="mt-4" data-testid="outreach-request-card">
       <CardHeader>
         <CardTitle>{L.requestTitle}</CardTitle>
         <CardDescription>{L.requestHint}</CardDescription>
       </CardHeader>
+      {stored.failed && <LoadErrorLine onRetry={stored.reload} testId="outreach-request-load-error" />}
       {status && <p className="mb-2 text-sm text-gray-600 dark:text-gray-300" data-testid="outreach-request-status">{(L.status as Record<string, string>)[status] ?? status}</p>}
       {open && !composing && (
         <Button size="sm" variant="outline" onClick={() => setComposing(true)} data-testid="outreach-compose">

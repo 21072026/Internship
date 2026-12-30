@@ -8,6 +8,7 @@ import { loadJson } from '@/lib/loadJson';
 import { useT } from '@/i18n/client';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { fillTemplate } from '@/components/ui/fillTemplate';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
 
 interface ProviderRow {
   provider: string;
@@ -49,6 +50,7 @@ interface ProviderRow {
  */
 export function ConnectedCalendarsCard() {
   const t = useT();
+  const confirm = useConfirm();
   const c = t.connectedCalendars;
   const [rows, setRows] = useState<ProviderRow[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -100,6 +102,7 @@ export function ConnectedCalendarsCard() {
   if (!rows || rows.length === 0) return null;
 
   const disconnect = async (row: ProviderRow) => {
+    if (!(await confirm({ message: c.disconnectConfirm, confirmLabel: c.disconnect, danger: true }))) return;
     setBusy(row.provider);
     try {
       // The DELETE can be refused — an unverified account is held to reads by

@@ -7,6 +7,9 @@ import { Input } from '@/components/ui/Input';
 import { useToast } from '@/components/ui/Toast';
 import { useT } from '@/i18n/client';
 import { FREE_MONTHS_RANGE, PASSIVE_AFTER_DAYS_RANGE, type CustomerStatusSettings as Values } from '@/lib/affiliateCustomerStatusRule';
+import { sendRequest } from '@/lib/sendRequest';
+import { adminFailure } from '@/lib/adminFailure';
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 
 // The customer-status thresholds (#3542): the free period after registration and
 // the days without a payment before a paying customer counts as passive. Not part
@@ -27,22 +30,25 @@ export function CustomerStatusSettings({ initial, readOnly }: { initial: Values;
   const [busy, setBusy] = useState(false);
   const err = (field: keyof Values) => (issues.has(field) ? L.errorInvalid : undefined);
 
+  const markSaved = useUnsavedChanges({ freeMonths, passiveAfterDays });
+
   async function save() {
     setBusy(true);
     setIssues(new Set());
     try {
-      const res = await fetch('/api/admin/affiliate/settings/customer-status', {
+      const res = await sendRequest('/api/admin/affiliate/settings/customer-status', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ freeMonths: wholeNumber(freeMonths), passiveAfterDays: wholeNumber(passiveAfterDays) }),
       });
       const body = await res.json().catch(() => ({}));
       if (res.ok) {
+        markSaved();
         toast(body.changed ? L.customerStatusSaved : L.customerStatusUnchanged);
       } else if (body.code === 'invalid_settings') {
         setIssues(new Set((body.issues ?? []).map((i: { field: string }) => i.field)));
         toast(L.errorInvalid, 'error');
-      } else toast(body.code === 'conflict' ? L.errorConflict : L.loadFailed, 'error');
+      } else toast(body.code === 'conflict' ? L.errorConflict : adminFailure(res, body, t), 'error');
     } finally {
       setBusy(false);
     }

@@ -1,9 +1,8 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { prisma } from '@/lib/prisma';
 import { enforceRateLimit } from '@/lib/rateLimit';
 import { TEXT_LIMITS } from '@/lib/textLimits';
-import { orgWhere } from '@/lib/tenantFilter';
+import { tenantAdminIds } from '@/lib/tenantAdmins';
 import { requestHostHeader, resolvePublicInquiryTarget } from '@/lib/publicHostOrg';
 import { checkSignupEmail } from '@/lib/companySignup';
 import { provisionSelfSignupCompany } from '@/lib/companyProvisioning';
@@ -82,12 +81,10 @@ export async function POST(request: Request) {
 
   // The org's admins hear about it in-app and by mail: a PENDING employer waits
   // on them. Only this org's (the enquiry route's rule).
-  const admins = await prisma.user.findMany({
-    where: { AND: [{ role: 'ADMIN', isActive: true }, await orgWhere(orgId)] },
-    select: { id: true },
-  });
+  // Org-level, like the enquiry's notice: no PROGRAM_ADMIN (#3485).
+  const admins = await tenantAdminIds(orgId);
   if (admins.length) {
-    await notifyEvent(admins.map((a) => a.id), 'signup.companySelf', { companyName: result.companyName, domain: address.domain });
+    await notifyEvent(admins, 'signup.companySelf', { companyName: result.companyName, domain: address.domain });
   }
 
   return NextResponse.json(ACCEPTED, { status: 202 });

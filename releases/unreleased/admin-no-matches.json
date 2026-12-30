@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "- **Admin lists tell \"no match\" from \"nothing here yet\" (#4530).** A search or filter without a hit showed the first-run screen on companies and candidates (\"no companies yet, add one\"), and a bare line elsewhere. All of them now render `<NoMatches onClear>` (`src/components/ui/NoMatches.tsx`), whose button drops every filter of the list. Candidates, offers and placements that cannot load show `LoadErrorCard` with a retry instead of an empty list or a dead line.",
+  "notes": {
+    "en": ["Admin lists: when a search or filter finds nothing, the page now says so and lets you clear all filters with one click."],
+    "tr": ["Yönetim listeleri: Arama ya da filtre sonuç vermediğinde sayfa bunu açıkça söylüyor ve tek tıkla bütün filtreleri temizlemeni sağlıyor."],
+    "de": ["Verwaltungslisten: Findet eine Suche oder ein Filter nichts, sagt die Seite das jetzt klar, und du kannst alle Filter mit einem Klick zurücksetzen."]
+  }
+}

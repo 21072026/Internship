@@ -31,7 +31,11 @@ export async function POST(request: Request) {
   const limited = enforceRateLimit(request, 'subscribe', { limit: 3, windowMs: 3600000 });
   if (limited) return limited;
   const parsed = schema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
+  if (!parsed.success) {
+    // A browser accepts `name@company`, we do not: say which field.
+    const code = parsed.error.issues.some((i) => i.path[0] === 'email') ? 'invalid_email' : undefined;
+    return NextResponse.json({ error: 'Invalid request', code }, { status: 400 });
+  }
   const input = parsed.data;
   if (looksAutomated({ ...input, honeypot: input.website })) return NextResponse.json({ ok: true });
   const target = await resolvePublicInquiryTarget(requestHostHeader(request.headers));

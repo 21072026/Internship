@@ -8,6 +8,7 @@ import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
 import { tenantWhere, withinTenant, type TenantWhere } from '@/lib/tenantFilter';
 import { notify } from '@/lib/notify';
+import { salesPoolGate } from '@/lib/salesPoolGate';
 import { resolveTemplateTitle, serializeTaskTemplate, taskTemplateSelect } from '@/lib/goalTemplates';
 import { mayReachTodosOf } from '@/lib/todoAccess';
 import { visibleToViewer } from '@/lib/todoVisibility';
@@ -56,6 +57,8 @@ const listSelect = {
   template: taskTemplateSelect,
   project: { select: { id: true, name: true } },
   author: { select: { id: true, fullName: true } },
+  // The sales lead it is about (#4273); named to its owner only — see serialize().
+  relation: { select: { id: true, mentorId: true, mentee: { select: { fullName: true } } } },
   // Whose to-do it is. Redundant on one person's own list and the whole point
   // of the team list, where every row belongs to somebody else.
   assignee: { select: { id: true, fullName: true } },
@@ -90,6 +93,7 @@ type Row = {
   template: { id: string; title: string; translations: unknown; archivedAt: Date | null } | null;
   project: { id: string; name: string } | null;
   author: { id: string; fullName: string } | null;
+  relation: { id: string; mentorId: string; mentee: { fullName: string } } | null;
   assignee: { id: string; fullName: string } | null;
 };
 
@@ -109,6 +113,7 @@ function serialize(row: Row, viewer: { id: string; role: string }, ownerId: stri
     // decided in one place — src/lib/taskDue.ts — never here.
     dueDate: row.dueDate,
     project: row.project,
+    lead: row.relation && row.relation.mentorId === viewerId ? { id: row.relation.id, name: row.relation.mentee.fullName } : null,
     // Who put it on the list — a mentor, an admin, or the person themselves.
     author: row.author && row.author.id !== ownerId ? row.author : null,
     // Who has to do it. Only interesting when the reader is looking at more
@@ -272,6 +277,8 @@ const createSchema = z
     assigneeId: z.string().min(1).optional(),
     // When it is meant to be finished. Applies to every to-do this call creates.
     dueDate: dueDateSchema,
+    // One of the caller's own open sales leads (#4273): the to-do is about it.
+    relationId: z.string().min(1).max(64).optional(),
   })
   .refine((d) => Boolean(d.title) || (d.templateIds?.length ?? 0) > 0, {
     error: 'title or templateIds is required',
@@ -300,8 +307,21 @@ export async function POST(request: Request) {
 
       const viewerId = session.user.id;
       const assigneeId = parsed.data.assigneeId ?? viewerId;
-      if (!(await mayReachTodosOf(session.user, assigneeId, resolveOrgId(session)))) {
+      if (!(await mayReachTodosOf(session.user, assigneeId, resolveOrgId(session), { write: true }))) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      }
+
+      const relationId = parsed.data.relationId ?? null;
+      if (relationId) {
+        // The record's owner, for themselves: whoever else reads the lead sees
+        // it there. Anything else is the 404 of an id that does not exist.
+        const gate = await salesPoolGate(session);
+        if (!gate.ok) return gate.response;
+        const lead = await prisma.mentorshipRelation.findFirst({
+          where: withinTenant({ id: relationId, mentorId: viewerId, status: 'ACTIVE' as const }, await tenantWhere(session)),
+          select: { id: true },
+        });
+        if (!lead || assigneeId !== viewerId) return NextResponse.json({ error: 'Not found' }, { status: 404 });
       }
 
       const rows: { title: string; templateId: string | null }[] = [];
@@ -340,6 +360,7 @@ export async function POST(request: Request) {
               assigneeId,
               createdById: viewerId,
               projectId: null,
+              relationId,
               dueDate,
             },
             select: listSelect,

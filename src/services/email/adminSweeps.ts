@@ -454,26 +454,38 @@ export async function checkRequisitionMatches() {
           const fitLine = best
             ? `<p>${M.fit.replace('{score}', String(best.match.fit.score)).replace('{position}', escapeMailText(best.requisition.title))}</p>`
             : '';
-          const body = M.body
-            .replace('{candidate}', `<strong>${cand.fullName}</strong>`)
-            .replace('{company}', company.name)
-            .replace('{position}', cand.targetPosition ? ` (${cand.targetPosition})` : '');
-          await brandOf(u.orgId).then((brand) => sendEmail({
-            category: 'company-need-alert',
-            userId: u.id,
+          // Names and positions are what somebody typed: escaped like every other value.
+          const body = mailHtml(
+            M.body,
+            {
+              candidate: cand.fullName,
+              company: company.name,
+              position: cand.targetPosition ? ` (${cand.targetPosition})` : '',
+            },
+            ['candidate'],
+          );
+          // Through the router (#1711): the channel table and quiet hours are its.
+          await brandOf(u.orgId).then((brand) => notifyEvent(u.id, 'need_match.newCandidate', { candidateName: cand.fullName }, {
+            channels: ['email'],
             // One host per mail (#2495): the footer follows the same org as `base`.
             orgId: u.orgId,
-            to: u.email,
-            subject: M.subject,
-            html: `<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-              ${worldHeading(brand, M.heading, `<h2 style="color:#2563eb;">${M.heading}</h2>`)}
-              <p>${M.greeting.replace('{name}', u.fullName)}</p>
-              <p>${body}</p>
-              ${fitLine}
-              ${skillsLine}
-              <p><a href="${base}${link}">${M.cta}</a></p>
-            </div>`,
-          })).catch((error) => {
+            dedupeKey: `need-match:${company.id}:${cand.id}`,
+            email: {
+              category: 'company-need-alert',
+              locale,
+              subject: M.subject,
+              html: `<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+                ${worldHeading(brand, M.heading, `<h2 style="color:#2563eb;">${M.heading}</h2>`)}
+                <p>${mailHtml(M.greeting, { name: u.fullName })}</p>
+                <p>${body}</p>
+                ${fitLine}
+                ${skillsLine}
+                <p><a href="${base}${link}">${M.cta}</a></p>
+              </div>`,
+            },
+          })).then((told) => {
+            skipped += told.skipped;
+          }).catch((error) => {
             logger.error('checkRequisitionMatches email failed', { companyId: company.id, userId: u.id, error });
           });
         }

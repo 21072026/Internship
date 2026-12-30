@@ -15,6 +15,9 @@ import { useT } from '@/i18n/client';
 import { DEFAULT_BOARD_WIP_LIMIT } from '@/lib/boardWip';
 import { adminFailure } from '@/lib/adminFailure';
 import { ShownError, shownMessage } from '@/lib/apiFailure';
+import { LoadErrorCard, LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
+import { useLatestRequest } from '@/lib/useLatestRequest';
 
 interface StageRow {
   key: string;
@@ -60,6 +63,13 @@ export function StageSlaEditor() {
   const [mentorId, setMentorId] = useState('');
   const [cohorts, setCohorts] = useState<Option[]>([]);
   const [mentors, setMentors] = useState<Option[]>([]);
+  // The scope whose rows are on the screen. After switching to a programme or a
+  // mentor the old scope's numbers stay until the new ones arrive; saving them
+  // in between would write them to the wrong scope.
+  const scope = `${cohortId}|${mentorId}`;
+  const [loadedScope, setLoadedScope] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const beginRequest = useLatestRequest();
   const isOverride = cohortId !== '' || mentorId !== '';
 
   const load = useCallback(async () => {
@@ -67,15 +77,19 @@ export function StageSlaEditor() {
     if (cohortId) qs.set('cohortId', cohortId);
     if (mentorId) qs.set('mentorId', mentorId);
     const query = qs.toString();
-    const res = await fetch(`/api/admin/stage-sla${query ? `?${query}` : ''}`);
-    if (res.ok) {
-      const body = await res.json();
-      setRows(body.stages ?? []);
-      setDefaultWip(body.defaultWipLimit ?? null);
-      setCohorts(body.cohorts ?? []);
-      setMentors(body.mentors ?? []);
-    }
-  }, [cohortId, mentorId]);
+    const isLatest = beginRequest();
+    const got = await loadJson<{ stages?: StageRow[]; defaultWipLimit?: number | null; cohorts?: Option[]; mentors?: Option[] }>(
+      `/api/admin/stage-sla${query ? `?${query}` : ''}`,
+    );
+    if (!isLatest()) return;
+    setLoadFailed(got.state === 'failed');
+    if (got.state !== 'ok') return;
+    setRows(got.data.stages ?? []);
+    setDefaultWip(got.data.defaultWipLimit ?? null);
+    setCohorts(got.data.cohorts ?? []);
+    setMentors(got.data.mentors ?? []);
+    setLoadedScope(scope);
+  }, [cohortId, mentorId, scope, beginRequest]);
   useEffect(() => {
     load();
   }, [load]);
@@ -113,7 +127,7 @@ export function StageSlaEditor() {
       mentorCohort: t.stageSla.sourceMentorCohort,
     })[source];
 
-  if (rows.length === 0) return null;
+  if (rows.length === 0) return loadFailed ? <LoadErrorCard title={t.stageSla.title} onRetry={() => void load()} testId="stage-sla-load-error" /> : null;
 
   return (
     <Card>
@@ -265,7 +279,8 @@ export function StageSlaEditor() {
       </div>
 
       <div className="mt-4">
-        <Button size="sm" loading={saving} onClick={save} data-testid="stage-sla-save">
+        {loadFailed && <LoadErrorLine onRetry={() => void load()} testId="stage-sla-load-error" />}
+        <Button size="sm" loading={saving} disabled={loadedScope !== scope} onClick={save} data-testid="stage-sla-save">
           {t.common.save}
         </Button>
       </div>

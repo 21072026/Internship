@@ -12,6 +12,8 @@ import { interpolate } from '@/lib/interpolate';
 import { HelpTip } from '@/components/guidance/HelpTip';
 import { affiliateGuideHref } from '@/lib/affiliateGuide';
 import { formatRate } from '@/lib/money';
+import { sendRequest } from '@/lib/sendRequest';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
 
 // A partner's dated commission terms (#4075): the list, and adding / removing a
 // period. The rules (who may start when, what a period changes) are the server's
@@ -53,6 +55,7 @@ function parseOptionalInt(text: string): number | null | typeof NaN {
 
 export function PartnerTermsDialog({ partnerId, partnerName, canWrite, onClose }: { partnerId: string; partnerName: string; canWrite: boolean; onClose: () => void }) {
   const t = useT();
+  const confirm = useConfirm();
   const L = t.affiliatePartners;
   const locale = useLocale();
   const toast = useToast();
@@ -106,7 +109,7 @@ export function PartnerTermsDialog({ partnerId, partnerName, canWrite, onClose }
     setBusy(true);
     setIssues(new Set());
     try {
-      const res = await fetch(`/api/admin/affiliate/partners/${partnerId}/terms`, {
+      const res = await sendRequest(`/api/admin/affiliate/partners/${partnerId}/terms`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ effectiveFrom: form.effectiveFrom, kind: form.kind, counter: form.counter, percentBps, switchAtCustomer, windowMonths }),
@@ -131,10 +134,11 @@ export function PartnerTermsDialog({ partnerId, partnerName, canWrite, onClose }
     }
   }
 
-  async function remove(id: string) {
+  async function remove(id: string, from: string) {
+    if (!(await confirm({ message: interpolate(L.termsRemoveConfirm, { date: day(from) }), confirmLabel: L.termsRemove, danger: true }))) return;
     setBusy(true);
     try {
-      const res = await fetch(`/api/admin/affiliate/partners/${partnerId}/terms/${id}`, { method: 'DELETE' });
+      const res = await sendRequest(`/api/admin/affiliate/partners/${partnerId}/terms/${id}`, { method: 'DELETE' });
       const body = res.ok ? null : await res.json().catch(() => ({}));
       if (res.ok) toast(L.termsRemoved);
       else toast(body?.code === 'not_removable' ? L.termsErrLocked : body?.code === 'busy' ? L.termsErrBusy : L.invalid, 'error');
@@ -182,7 +186,7 @@ export function PartnerTermsDialog({ partnerId, partnerName, canWrite, onClose }
                   {L[`termsKind${r.kind}`]}: {values(r)} <span className="text-gray-500">{L[`termsCounter${r.counter}`]}</span>
                 </span>
                 {canWrite && r.removable && (
-                  <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => void remove(r.id)} data-testid="affiliate-terms-remove">
+                  <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => void remove(r.id, r.effectiveFrom)} data-testid="affiliate-terms-remove">
                     {L.termsRemove}
                   </Button>
                 )}

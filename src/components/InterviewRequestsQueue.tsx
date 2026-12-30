@@ -18,6 +18,10 @@ import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { InterviewDeclineDialog } from '@/components/InterviewDeclineDialog';
 import { apiFailure } from '@/lib/apiFailure';
 import { sendRequest } from '@/lib/sendRequest';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { ListCapNote } from '@/components/ui/ListCapNote';
+import { PageLoading } from '@/components/ui/Skeleton';
 
 type Item = {
   id: string;
@@ -151,11 +155,16 @@ function CancelForm({ item, text, onDone }: { item: Item; text: Text; onDone: ()
   );
 }
 
+const QUEUE_STEP = 100;
+
 export function InterviewRequestsQueue({ mentor = false }: { mentor?: boolean }) {
   const t = useT();
   const locale = useLocale();
   const text = t.interviewRequests;
-  const [items, setItems] = useState<Item[]>([]);
+  const [items, setItems] = useState<Item[] | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [limit, setLimit] = useState(QUEUE_STEP);
+  const [hasMore, setHasMore] = useState(false);
   // Which clock the proposed slots are printed on. The endpoint hands back the
   // viewer's saved `User.timezone`; `viewerTimeZone` falls back to the browser's
   // own zone and then to the deployment default, so the "(GMT+3)" label always
@@ -167,13 +176,13 @@ export function InterviewRequestsQueue({ mentor = false }: { mentor?: boolean })
   const [decliningId, setDecliningId] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
   const load = useCallback(async () => {
-    const res = await fetch('/api/interview-requests');
-    const data = await res.json();
-    if (res.ok) {
-      setItems(data.requests ?? []);
-      setTimezone(data.viewerTimezone ?? null);
-    } else setError(apiFailure(res, data, t, { fallback: text.errors.loadFailed }));
-  }, [t, text.errors.loadFailed]);
+    const got = await loadJson<{ requests?: Item[]; viewerTimezone?: string | null; hasMore?: boolean }>(`/api/interview-requests?limit=${limit}`);
+    setLoadFailed(got.state !== 'ok');
+    if (got.state !== 'ok') return;
+    setItems(got.data.requests ?? []);
+    setHasMore(!!got.data.hasMore);
+    setTimezone(got.data.viewerTimezone ?? null);
+  }, [limit]);
 
   useEffect(() => { void load(); }, [load]);
   const decide = async (id: string, action: 'approve' | 'decline', declineReasonCode?: string, declineNote?: string) => {
@@ -189,7 +198,7 @@ export function InterviewRequestsQueue({ mentor = false }: { mentor?: boolean })
         }),
       });
       if (!res.ok) {
-        setError(apiFailure(res, await res.json(), t, { fallback: text.errors.saveFailed }));
+        setError(apiFailure(res, await res.json().catch(() => null), t, { fallback: text.errors.saveFailed }));
         return;
       }
       setDecliningId(null);
@@ -204,7 +213,10 @@ export function InterviewRequestsQueue({ mentor = false }: { mentor?: boolean })
       <h1 className="mb-1 text-2xl font-bold text-gray-900 dark:text-gray-100">{text.title}</h1>
       <p className="mb-6 text-gray-500 dark:text-gray-400">{text.subtitle}</p>
       {error && <p role="alert" className="mb-3 text-sm text-red-600 dark:text-red-400">{error}</p>}
-      {items.length === 0 ? (
+      {loadFailed && <LoadErrorCard onRetry={() => void load()} title={text.errors.loadFailed} testId="interview-requests-error" />}
+      {items === null ? (
+        !loadFailed && <PageLoading label={t.common.loading} />
+      ) : items.length === 0 ? (
         <Card>
           <EmptyState
             testId="interview-requests"
@@ -299,6 +311,7 @@ export function InterviewRequestsQueue({ mentor = false }: { mentor?: boolean })
           })}
         </div>
       )}
+      <ListCapNote hasMore={hasMore} limit={limit} step={QUEUE_STEP} onLimit={setLimit} />
       <InterviewDeclineDialog
         open={decliningId !== null}
         loading={decliningId !== null && savingId === decliningId}

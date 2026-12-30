@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/Button';
 import { AiBadge } from '@/components/AiBadge';
 import { AiText } from '@/components/ai/AiText';
 import { useT } from '@/i18n/client';
+import { usePanelData } from '@/lib/usePanelData';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { ArtifactMeta, type ArtifactInfo } from '@/components/ai/ArtifactMeta';
 
 // AI interview-prep card on the mentee portal (Faz 2, #536). Free for the
@@ -15,7 +17,7 @@ import { ArtifactMeta, type ArtifactInfo } from '@/components/ai/ArtifactMeta';
 export function InterviewPrep({ defaultPosition }: { defaultPosition?: string | null }) {
   const t = useT();
   const c = t.interviewPrep;
-  const [configured, setConfigured] = useState<boolean | null>(null);
+  const stored = usePanelData<{ configured?: boolean; latest?: (ArtifactInfo & { content: string }) | null }>('/api/interview-prep');
   const [position, setPosition] = useState(defaultPosition ?? '');
   const [focus, setFocus] = useState('');
   const [prep, setPrep] = useState<string | null>(null);
@@ -26,19 +28,13 @@ export function InterviewPrep({ defaultPosition }: { defaultPosition?: string | 
   const [cached, setCached] = useState(false);
 
   useEffect(() => {
-    fetch('/api/interview-prep')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        setConfigured(!!d?.configured);
-        if (d?.latest) {
-          setPrep(d.latest.content);
-          setArtifact(d.latest);
-        }
-      })
-      .catch(() => setConfigured(false));
-  }, []);
+    if (!stored.data?.latest) return;
+    setPrep(stored.data.latest.content);
+    setArtifact(stored.data.latest);
+  }, [stored.data]);
 
-  if (!configured) return null;
+  if (stored.failed) return <LoadErrorCard onRetry={stored.reload} title={c.title} testId="interview-prep-error" />;
+  if (!stored.data?.configured) return null;
 
   const run = async (regenerate = false) => {
     setLoading(true);

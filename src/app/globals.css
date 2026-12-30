@@ -28,6 +28,16 @@
     --top-banner-inset: 0px;
   }
 
+  /*
+   * The cookie banner steps aside while a dialog is open: it is painted above
+   * every dialog and covered the dialog's own Save button, and the dialog's
+   * focus trap kept the keyboard from reaching the banner. The question comes
+   * back when the dialog closes. Verified by e2e/mobile-fixed-bars.spec.ts.
+   */
+  body:has([aria-modal='true']) [data-testid='cookie-banner'] {
+    visibility: hidden;
+  }
+
   body {
     @apply bg-gray-50 text-gray-900 antialiased;
     padding-bottom: var(--fixed-bottom-inset);
@@ -936,9 +946,10 @@ html[data-embedded-app] [data-app-chrome] {
  * instead of a strip that hides its last columns. The markup carries the ARIA
  * table roles, because a browser drops them with `display: table`.
  * `data-empty` leaves a cell without a value out of the block. Not for a matrix
- * that compares columns; that one scrolls sideways.
+ * that compares columns; that one scrolls sideways. `screen` only: a printed A4
+ * page is narrower than 768px and keeps the table.
  */
-@media (max-width: 767.98px) {
+@media screen and (max-width: 767.98px) {
   .stack-table,
   .stack-table > tbody,
   .stack-table > tbody > tr,

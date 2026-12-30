@@ -1,5 +1,6 @@
 'use client';
 
+import { NoMatches } from '@/components/ui/NoMatches';
 import { useCallback, useEffect, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -15,6 +16,9 @@ import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { sendRequest } from '@/lib/sendRequest';
+import { TEXT_LIMITS } from '@/lib/textLimits';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
+import { interpolate } from '@/lib/interpolate';
 
 interface Source {
   id: string;
@@ -28,6 +32,7 @@ interface Source {
 
 export default function AdminSourcesPage() {
   const t = useT();
+  const confirm = useConfirm();
   const write = useAdminWrite();
   const nf = useNumberFormat();
   const [sources, setSources] = useState<Source[]>([]);
@@ -95,7 +100,8 @@ export default function AdminSourcesPage() {
     }
   };
 
-  const remove = async (id: string) => {
+  const remove = async ({ id, name }: { id: string; name: string }) => {
+    if (!(await confirm({ message: interpolate(t.sources.removeConfirm, { name }), confirmLabel: t.common.delete, danger: true }))) return;
     setSaving(true);
     try {
       const res = await write(`/api/admin/sources/${id}`, { method: 'DELETE' });
@@ -142,7 +148,7 @@ export default function AdminSourcesPage() {
         ) : sources.length === 0 ? (
           <p className="text-center py-10 text-gray-400">{t.sources.none}</p>
         ) : filtered.length === 0 ? (
-          <p className="text-center py-10 text-gray-400">{t.common.noMatches}</p>
+          <NoMatches onClear={() => setSearch('')} />
         ) : (
           <div className="overflow-x-auto">
             <table role="table" className="stack-table w-full text-sm">
@@ -170,7 +176,7 @@ export default function AdminSourcesPage() {
                     <td role="cell" data-label={t.sources.conversion} className="py-2 pr-4">{nf.rate(s.conversion)}</td>
                     <td role="cell" className="py-2 text-right">
                       <button
-                        onClick={() => remove(s.id)}
+                        onClick={() => remove(s)}
                         disabled={saving}
                         aria-label={t.common.delete}
                         className="text-gray-400 hover:text-red-600 transition-colors"
@@ -208,7 +214,7 @@ export default function AdminSourcesPage() {
               {sources.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
           </div>
-          <div className="flex-1 min-w-[140px]"><Input id="source-login-name" label={t.sources.contactName} value={loginName} onChange={(e) => setLoginName(e.target.value)} /></div>
+          <div className="flex-1 min-w-[140px]"><Input id="source-login-name" label={t.sources.contactName} maxLength={TEXT_LIMITS.userFullName} value={loginName} onChange={(e) => setLoginName(e.target.value)} /></div>
           <div className="flex-1 min-w-[160px]"><Input id="source-login-email" label={t.sources.contactEmail} type="email" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} required /></div>
           <Button type="submit" loading={saving}>{t.sources.createLogin}</Button>
         </form>

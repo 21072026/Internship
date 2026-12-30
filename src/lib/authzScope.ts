@@ -233,8 +233,9 @@ const BUILDERS: {
  */
 export async function programGrantsFor(user: { id: string; role: string; orgId?: string | null }): Promise<ScopeGrant[] | null> {
   if (user.role !== 'ADMIN') return null;
-  const orgId = user.orgId || (await defaultOrgId());
-  const row = await prisma.user.findUnique({ where: { id: user.id }, select: { role: true, adminLevel: true } });
+  const row = await prisma.user.findUnique({ where: { id: user.id }, select: { role: true, adminLevel: true, orgId: true } });
+  // A caller that only knows who it is (no org at hand) is scoped to its own org.
+  const orgId = user.orgId || row?.orgId || (await defaultOrgId());
   if (row?.role !== 'ADMIN') return [];
   const tier = adminTierFor('ADMIN', row.adminLevel);
   if (tier === null) return []; // an unknown tier value reaches nothing

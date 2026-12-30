@@ -8,6 +8,7 @@ import { withTenantScope } from '@/lib/orgContext';
 import { requireCapability } from '@/lib/capabilityGate';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { requirePermission } from '@/lib/authz';
+import { capRows, readListLimit } from '@/lib/listLimit';
 
 // Testimonial moderation (#1098). The pool NEVER shows an evaluation unless
 // BOTH the author and the subject hold an active TESTIMONIAL consent —
@@ -36,7 +37,8 @@ export async function GET(request: Request) {
   // MT_ENFORCE_ISOLATION is off, so the relation is narrowed to the caller's org.
   const tenant = await tenantWhere(session);
   return await withTenantScope(session, async () => {
-    const rows = await prisma.evaluation.findMany({
+    const limit = readListLimit(request, 100);
+    const found = await prisma.evaluation.findMany({
       where: {
         comment: { not: null },
         // Both relation sides must hold the consent — this covers the author
@@ -45,7 +47,7 @@ export async function GET(request: Request) {
         relation: { is: withinTenant({ mentor: ACTIVE_CONSENT, mentee: ACTIVE_CONSENT }, tenant) },
       },
       orderBy: { createdAt: 'desc' },
-      take: 100,
+      take: limit + 1,
       select: {
         id: true,
         comment: true,
@@ -65,6 +67,7 @@ export async function GET(request: Request) {
         },
       },
     });
+    const { rows, hasMore } = capRows(found, limit);
     const testimonials = rows
       // The `where` already requires a relation with consenting sides, so this
       // narrowing only tells the compiler what the query guarantees. An
@@ -84,7 +87,7 @@ export async function GET(request: Request) {
         authorRole: e.authorId === e.relation.mentorId ? 'mentor' : 'mentee',
         subjectName: e.authorId === e.relation.mentorId ? e.relation.mentee.fullName : e.relation.mentor.fullName,
       }));
-    return NextResponse.json({ testimonials });
+    return NextResponse.json({ testimonials, hasMore });
   });
 }
 

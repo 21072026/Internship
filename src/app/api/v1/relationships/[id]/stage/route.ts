@@ -8,6 +8,8 @@ import { resolvePipelineStages } from '@/lib/pipelineStages';
 import { isStageTransition, validateDropoffReason } from '@/lib/stageChange';
 import { moveStage } from '@/lib/stageMove';
 import { canTransition } from '@/lib/stageGate';
+import { AlreadyMentoredError } from '@/lib/activeMentorship';
+import { isMovableRecord } from '@/lib/winBackRule';
 
 // PATCH /api/v1/relationships/{id}/stage (#1996) — move a relationship's
 // pipeline stage from another system.
@@ -41,7 +43,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     apiWrite(request, key, schema, async (body) => {
       const relation = await prisma.mentorshipRelation.findFirst({
         where: { id, orgId: key.orgId },
-        select: { id: true, menteeId: true, orgId: true, cohortId: true, companyId: true, kind: true, status: true, pipelineStatus: true, trialStartedAt: true, trialEndsAt: true },
+        select: { id: true, menteeId: true, orgId: true, cohortId: true, companyId: true, kind: true, status: true, lifecycleState: true, pipelineStatus: true, trialStartedAt: true, trialEndsAt: true },
       });
       if (!relation) return apiNotFound();
 
@@ -51,7 +53,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
           errors: [{ path: 'stage', code: 'unknown_stage', message: `not a stage key of this organisation: ${stages.map((s) => s.key).join(', ')}` }],
         });
       }
-      if (relation.status !== 'ACTIVE') {
+      // An open record, or one its loss closed (#2847): that move reopens it.
+      if (!isMovableRecord(relation)) {
         return apiError(409, 'invalid_transition', 'The relationship is not active', 'Only an active relationship can change stage.', {
           currentStage: relation.pipelineStatus,
           status: relation.status,
@@ -83,8 +86,17 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         reasonCode: body.reasonCode ?? null,
         reasonNote: body.reasonNote ?? null,
         cause: `api key ${key.id}`,
-        where: { orgId: key.orgId, status: 'ACTIVE' },
+        where: { orgId: key.orgId, status: relation.status },
+      }).catch((e: unknown) => {
+        if (e instanceof AlreadyMentoredError) return 'already_mentored' as const;
+        throw e;
       });
+      if (moved === 'already_mentored') {
+        return apiError(409, 'invalid_transition', 'The mentee has another active relationship', 'A lost relationship reopens only while no other one is active.', {
+          currentStage: relation.pipelineStatus,
+          status: relation.status,
+        });
+      }
       if (!moved) {
         const now = await prisma.mentorshipRelation.findUnique({ where: { id }, select: { pipelineStatus: true } });
         return apiError(409, 'stage_conflict', 'The stage changed meanwhile', 'Read the relationship again and retry.', {

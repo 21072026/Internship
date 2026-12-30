@@ -2,8 +2,8 @@ import { PublicLink as Link } from '@/components/landing/PublicLink';
 import { getServerDictionary } from '@/i18n/server';
 
 /**
- * What a signed-out reader of a public record can do next. Signing in comes
- * back to `backTo`, where the action itself is.
+ * What a signed-out reader of a public record can do next. Signing in or
+ * creating an account comes back to `backTo`, where the action itself is.
  */
 export async function JoinHint({ text, backTo, testId }: { text: string; backTo: string; testId: string }) {
   const { t } = await getServerDictionary();
@@ -17,7 +17,7 @@ export async function JoinHint({ text, backTo, testId }: { text: string; backTo:
         >
           {t.auth.signIn}
         </Link>
-        <Link href="/auth/register" className="inline-flex min-h-[44px] items-center text-sm font-medium text-blue-700 underline hover:no-underline">
+        <Link href={`/auth/register?callbackUrl=${encodeURIComponent(backTo)}`} className="inline-flex min-h-[44px] items-center text-sm font-medium text-blue-700 underline hover:no-underline">
           {t.auth.createAccount}
         </Link>
       </div>

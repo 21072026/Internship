@@ -46,7 +46,7 @@ refusal.
 
 `PUT /api/companies/[id]` admits a COMPANY user for its **own** company only
 (another id answers 404). The user may change exactly
-`description, logoUrl, industry, size, address, contactEmail`. Any other key
+`description, logoUrl, industry, size, address, country, contactEmail, about, websiteUrl, isPublicProfile, publicRoles`. Any other key
 (`quota`, `name`, `orgId`, `verificationStatus`, …) is named and refused with
 `403 protected_fields`; it is never silently stripped.
 
@@ -68,8 +68,8 @@ posts to `POST /api/public/signup/company`. The flow:
   ordinary `/auth/register?token=…` flow.
 - **No probing:** the answer is the same 202 `check_inbox` for a new address,
   an existing account or a live invitation.
-- **Admin notice:** the org's admins are told through `notifyEvent()` with
-  `signup.companySelf` (in-app + mail).
+- **Admin notice:** the org-level admins are told through `notifyEvent()` with
+  `signup.companySelf` (in-app + mail); it opens `/admin/companies?verification=PENDING`.
 
 ## Domain proof (fast path)
 

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { requireRoleOrPermission } from '@/lib/authz';
+import { requireRoleOrPermission, programOfRelation } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
 import { withRequestScope } from '@/lib/requestContext';
@@ -15,12 +15,12 @@ import { skillLevelsOf } from '@/lib/skillLevels';
 // 403, the same answer the confirm route gives. Free core: no entitlement.
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   return withRequestScope(request, async () => {
-    const gate = await requireRoleOrPermission(['MENTOR'], 'program.read', { request });
+    const { id } = await params;
+    const gate = await requireRoleOrPermission(['MENTOR'], 'program.read', { request, subject: programOfRelation(id) });
     if ('error' in gate) return gate.error;
     const { session, admin } = gate;
     const denied = await requireCapability(resolveOrgId(session), 'mentorship');
     if (denied) return denied;
-    const { id } = await params;
     const raw = new URL(request.url).searchParams.get('locale') ?? 'en';
     const locale = (locales as readonly string[]).includes(raw) ? raw : 'en';
 

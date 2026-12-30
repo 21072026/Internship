@@ -76,6 +76,110 @@ test.describe('Admin screens say when something failed', () => {
     }
   });
 
+  test('a panel that cannot be loaded stays on the page and offers a retry', async ({ page }) => {
+    test.setTimeout(180_000);
+    const email = uniqueEmail('panel-failure');
+    const PANELS: { url: string; api: string; testId: string }[] = [
+      { url: '/admin/mentorship', api: '/api/admin/mentorship-requests', testId: 'request-queue-error' },
+      { url: '/admin/sla', api: '/api/admin/sla/compliance', testId: 'sla-compliance-error' },
+      { url: '/admin/analytics', api: '/api/admin/analytics/attendance', testId: 'meeting-attendance-error' },
+      { url: '/admin/invite', api: '/api/users', testId: 'invite-mentors-error' },
+      // The choices of a picker: an empty picker reads as "there are none".
+      { url: '/admin/candidates', api: '/api/admin/sources', testId: 'options-load-error' },
+      { url: '/admin/offers', api: '/api/companies', testId: 'options-load-error' },
+      { url: '/admin/placements', api: '/api/companies', testId: 'options-load-error' },
+      { url: '/admin/matching/rounds', api: '/api/cohorts', testId: 'options-load-error' },
+      { url: '/admin/newsletters', api: '/api/admin/newsletters/templates', testId: 'options-load-error' },
+      { url: '/admin/board', api: '/api/users', testId: 'options-load-error' },
+      { url: '/admin/mentorship', api: '/api/cohorts', testId: 'program-filter-error' },
+      { url: '/admin/invite', api: '/api/projects', testId: 'invite-projects-error' },
+      { url: '/admin/announcements', api: '/api/admin/announcements/estimate', testId: 'audience-options-error' },
+      { url: '/admin/settings?tab=email', api: '/api/admin/email-test', testId: 'email-health-error' },
+      // A figure of a report: without the line it was simply not there.
+      { url: '/admin/analytics', api: '/api/admin/analytics/aging', testId: 'stage-aging-error' },
+      { url: '/admin/analytics', api: '/api/admin/analytics/funnel', testId: 'funnel-kpi-error' },
+    ];
+    try {
+      await signIn(page, email);
+      for (const { url, api, testId } of PANELS) {
+        await test.step(url, async () => {
+          let down = true;
+          const handler = (route: import('@playwright/test').Route) =>
+            down && new URL(route.request().url()).pathname === api
+              ? route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"down"}' })
+              : route.fallback();
+          await page.route('**/api/**', handler);
+          await page.goto(url);
+          await expect(page.getByTestId(testId)).toBeVisible();
+          down = false;
+          await page.getByTestId(`${testId}-retry`).click();
+          await expect(page.getByTestId(testId)).toHaveCount(0);
+          await page.unroute('**/api/**', handler);
+        });
+      }
+    } finally {
+      await cleanupByEmail(email);
+    }
+  });
+
+  test('the safeguarding keywords cannot be saved before they were read', async ({ page }) => {
+    const email = uniqueEmail('keywords-failure');
+    try {
+      await signIn(page, email);
+      let down = true;
+      await page.route('**/api/admin/safeguarding/settings', (route) =>
+        down && route.request().method() === 'GET' ? route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }) : route.fallback(),
+      );
+      await page.goto('/admin/safeguarding');
+      await expect(page.getByTestId('safeguarding-settings-load-error')).toBeVisible();
+      await expect(page.getByTestId('safeguarding-settings-save')).toBeDisabled();
+      down = false;
+      await page.getByTestId('safeguarding-settings-load-error-retry').click();
+      await expect(page.getByTestId('safeguarding-settings-save')).toBeEnabled();
+    } finally {
+      await cleanupByEmail(email);
+    }
+  });
+
+  test('a settings form that did not load cannot be saved', async ({ page }) => {
+    const email = uniqueEmail('settings-unloaded');
+    const mentorEmail = uniqueEmail('settings-unloaded-mentor');
+    try {
+      await signIn(page, email);
+      const org = await prisma.organization.findFirstOrThrow({ where: { slug: 'default' } });
+      const mentor = await seedUser(mentorEmail, PASSWORD, 'MENTOR', `Scope Mentor ${Date.now()}`, org.id);
+      let down = true;
+      const fail = (route: import('@playwright/test').Route) =>
+        down && route.request().method() === 'GET' ? route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }) : route.fallback();
+      await page.route('**/api/admin/settings', fail);
+      await page.route('**/api/admin/evaluation-templates', fail);
+      await page.goto('/admin/settings?tab=evaluation');
+      await expect(page.getByTestId('evaluation-schedule-load-error')).toBeVisible();
+      await expect(page.getByTestId('evaluation-schedule-save')).toBeDisabled();
+      await expect(page.getByTestId('framework-save-MENTEE')).toBeDisabled();
+      down = false;
+      await page.getByTestId('framework-load-error-retry').click();
+      await expect(page.getByTestId('framework-save-MENTEE')).toBeEnabled();
+      await page.getByTestId('evaluation-schedule-load-error-retry').click();
+      await expect(page.getByTestId('evaluation-schedule-save')).toBeEnabled();
+
+      // A scope whose rows did not load still shows the previous scope's numbers.
+      await page.goto('/admin/settings?tab=pipeline');
+      await expect(page.getByTestId('stage-sla-save')).toBeEnabled();
+      down = true;
+      await page.route('**/api/admin/stage-sla?*', fail);
+      await page.getByTestId('stage-sla-mentor').selectOption(mentor.id);
+      await expect(page.getByTestId('stage-sla-load-error')).toBeVisible();
+      await expect(page.getByTestId('stage-sla-save')).toBeDisabled();
+      down = false;
+      await page.getByTestId('stage-sla-load-error-retry').click();
+      await expect(page.getByTestId('stage-sla-save')).toBeEnabled();
+    } finally {
+      await cleanupByEmail(mentorEmail);
+      await cleanupByEmail(email);
+    }
+  });
+
   test('a save whose connection drops gives the button back and says so', async ({ page }) => {
     const email = uniqueEmail('save-offline');
     try {

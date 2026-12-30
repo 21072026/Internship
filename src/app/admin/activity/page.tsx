@@ -1,5 +1,8 @@
 'use client';
 
+import { useListState } from '@/lib/useListState';
+import { useLastPage } from '@/lib/useLastPage';
+import { NoMatches } from '@/components/ui/NoMatches';
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -32,25 +35,11 @@ export default function AdminActivityPage() {
   const t = useT();
   const [items, setItems] = useState<Entry[]>([]);
   const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(1);
-  const [level, setLevel] = useState('');
-  const [action, setAction] = useState('');
-  const [q, setQ] = useState('');
+  // In the address (docs/lists.md); the audit trail links here with `?action=` (#1583).
+  const { values, set, page, setPage } = useListState({ level: '', action: '', q: '', page: '1' });
+  const { level, action, q } = values;
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
-  const [ready, setReady] = useState(false);
-
-  // Deep links from the audit trail (#1583): `?action=impersonate.start` opens
-  // the activity log already filtered to the row's twin. Read after mount —
-  // the URL is not known during the server render.
-  useEffect(() => {
-    const sp = new URLSearchParams(window.location.search);
-    const a = sp.get('action');
-    const user = sp.get('q');
-    if (a) setAction(a);
-    if (user) setQ(user);
-    setReady(true);
-  }, []);
 
   const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
@@ -72,10 +61,11 @@ export default function AdminActivityPage() {
   }, [level, action, q, page, beginRequest]);
 
   useEffect(() => {
-    if (ready) load();
-  }, [load, ready]);
+    void load();
+  }, [load]);
 
   const pages = Math.max(1, Math.ceil(total / 50));
+  useLastPage(loading || failed ? null : items, total, 50, page, setPage);
 
   return (
     <div>
@@ -85,15 +75,15 @@ export default function AdminActivityPage() {
       </div>
 
       <div className="flex flex-wrap gap-2 mb-4">
-        <select aria-label={t.activity.allLevels} value={level} onChange={(e) => { setPage(1); setLevel(e.target.value); }} className="px-3 py-2 border border-gray-300 rounded-lg text-sm">
+        <select aria-label={t.activity.allLevels} value={level} onChange={(e) => { set({ level: e.target.value }); }} className="px-3 py-2 border border-gray-300 rounded-lg text-sm">
           <option value="">{t.activity.allLevels}</option>
           <option value="DEBUG">DEBUG</option>
           <option value="INFO">INFO</option>
           <option value="WARNING">WARNING</option>
           <option value="ERROR">ERROR</option>
         </select>
-        <input aria-label={t.activity.actionFilter} placeholder={t.activity.actionFilter} value={action} onChange={(e) => { setPage(1); setAction(e.target.value); }} className="w-full sm:w-auto px-3 py-2 border border-gray-300 rounded-lg text-sm" />
-        <input aria-label={t.activity.userFilter} placeholder={t.activity.userFilter} value={q} onChange={(e) => { setPage(1); setQ(e.target.value); }} className="w-full sm:w-auto px-3 py-2 border border-gray-300 rounded-lg text-sm" />
+        <input aria-label={t.activity.actionFilter} placeholder={t.activity.actionFilter} value={action} onChange={(e) => { set({ action: e.target.value }); }} className="w-full sm:w-auto px-3 py-2 border border-gray-300 rounded-lg text-sm" />
+        <input aria-label={t.activity.userFilter} placeholder={t.activity.userFilter} value={q} onChange={(e) => { set({ q: e.target.value }); }} className="w-full sm:w-auto px-3 py-2 border border-gray-300 rounded-lg text-sm" />
       </div>
 
       <Card>
@@ -103,7 +93,11 @@ export default function AdminActivityPage() {
         ) : failed ? (
           <LoadErrorLine onRetry={() => void load()} />
         ) : items.length === 0 ? (
-          <p className="text-center py-12 text-gray-400">{level || action || q ? t.common.noMatches : t.activity.none}</p>
+          level || action || q ? (
+            <NoMatches onClear={() => set({ level: '', action: '', q: '' })} />
+          ) : (
+            <p className="text-center py-12 text-gray-400">{t.activity.none}</p>
+          )
         ) : (
           <div className="divide-y divide-gray-50">
             {items.map((e) => (

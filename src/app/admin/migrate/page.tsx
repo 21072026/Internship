@@ -6,8 +6,12 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { ImportPreview, type PreviewReport } from '@/components/ImportPreview';
 import { useT } from '@/i18n/client';
+import { IMPORT_FILE_ACCEPT } from '@/components/ImportFileInput';
+import { ImportFileError, readImportFile } from '@/lib/importFile';
 import { parseDelimited } from '@/lib/importPreview';
 import { SHEETS, SHEET_FIELDS, sourceStages, suggestMapping, type Sheet } from '@/lib/migration/migrationRules';
+import { OptionsError } from '@/components/ui/OptionsError';
+import { useOptions } from '@/lib/useOptions';
 
 // /admin/migrate (#2073): upload → map columns → map stages → preview →
 // confirm, over POST /api/admin/migrate. Everything a person decides here is
@@ -35,17 +39,11 @@ export default function MigratePage() {
   const [rowCounts, setRowCounts] = useState<Partial<Record<Sheet, number>>>({});
   const [mapping, setMapping] = useState<Partial<Record<Sheet, Record<string, string>>>>({});
   const [stageMap, setStageMap] = useState<Record<string, string>>({});
-  const [stages, setStages] = useState<Stage[]>([]);
+  const stageOptions = useOptions<Stage>('/api/admin/migrate', 'stages');
+  const stages = stageOptions.items;
   const [result, setResult] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    fetch('/api/admin/migrate')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => d && setStages(d.stages ?? []))
-      .catch(() => {});
-  }, []);
 
   const loaded = SHEETS.filter((s) => texts[s]);
   const historyStages = useMemo(() => (texts.stageHistory ? sourceStages(texts.stageHistory, mapping.stageHistory) : []), [texts.stageHistory, mapping.stageHistory]);
@@ -62,7 +60,14 @@ export default function MigratePage() {
   const onFile = async (sheet: Sheet, file: File | undefined) => {
     setResult(null);
     if (!file) return;
-    const text = await file.text();
+    let text: string;
+    try {
+      text = (await readImportFile(file)).text;
+    } catch (e) {
+      setError(t.importFile.errors[e instanceof ImportFileError ? e.code : 'unreadable']);
+      return;
+    }
+    setError(null);
     const table = parseDelimited(text);
     setTexts((p) => ({ ...p, [sheet]: text }));
     setHeaders((p) => ({ ...p, [sheet]: table.header }));
@@ -101,7 +106,7 @@ export default function MigratePage() {
   const fieldLabel = (f: string) => (m.fields as Record<string, string>)[f] ?? f;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4 p-4 sm:p-6">
+    <div className="max-w-5xl space-y-4">
       <div>
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{m.title}</h1>
         <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">{m.intro}</p>
@@ -118,7 +123,7 @@ export default function MigratePage() {
             <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{m.sheetHints[sheet]}</p>
             <label className="mt-2 inline-flex cursor-pointer items-center gap-2 text-sm text-blue-700 hover:underline dark:text-blue-300">
               <Upload className="h-4 w-4" aria-hidden="true" /> {m.upload}
-              <input type="file" accept=".csv,text/csv,text/plain" className="sr-only" data-testid={`migrate-upload-${sheet}`} onChange={(e) => onFile(sheet, e.target.files?.[0])} />
+              <input type="file" accept={IMPORT_FILE_ACCEPT} className="sr-only" data-testid={`migrate-upload-${sheet}`} onChange={(e) => onFile(sheet, e.target.files?.[0])} />
             </label>
             {texts[sheet] && (
               <p className="mt-1 text-xs text-gray-600 dark:text-gray-300" data-testid={`migrate-loaded-${sheet}`}>
@@ -173,6 +178,7 @@ export default function MigratePage() {
         <Card className="p-4">
           <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{m.stagesTitle}</h2>
           <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{m.stagesHint}</p>
+          <OptionsError of={[stageOptions]} />
           <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
             {historyStages.map((source) => (
               <label key={source} className="flex items-center justify-between gap-2 text-sm text-gray-700 dark:text-gray-200">

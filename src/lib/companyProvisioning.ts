@@ -29,6 +29,7 @@
 // The invitation carries `companyId`, so registration attaches the new user to
 // the company this conversion created; without it a COMPANY account signs in to
 // nothing.
+import type { SimilarCompaniesRefusal } from '@/lib/companyDuplicates';
 import { prisma } from '@/lib/prisma';
 import { logActivity } from '@/lib/activity';
 import {
@@ -41,6 +42,8 @@ import {
 import { findUserInWorld, worldOfOrg } from '@/lib/userWorld';
 
 export interface ConvertInquiryInput {
+  /** Asked after every refusal and before anything is created or mailed; left out once the admin has answered. */
+  askFirst?: () => Promise<SimilarCompaniesRefusal | null>;
   inquiryId: string;
   /** The acting admin — becomes the invitation's sender and the enquiry's handler. */
   actor: { id: string; email?: string | null };
@@ -83,7 +86,9 @@ export type ConvertInquiryRefusal =
    * with a second invitation to it, after which whichever token is redeemed
    * first decides which of the two duplicates the account belongs to.
    */
-  | { code: 'invitation_pending'; companyName: string | null };
+  | { code: 'invitation_pending'; companyName: string | null }
+  // Not a no but a question: similar companies are on file (#4550).
+  | SimilarCompaniesRefusal;
 
 export type ConvertInquiryResult =
   | {
@@ -176,6 +181,9 @@ export async function convertInquiryToCompanyAccount(
       : null;
     return { ok: false, refusal: { code: 'invitation_pending', companyName: alreadyFor?.name ?? null } };
   }
+
+  const similar = await input.askFirst?.();
+  if (similar) return { ok: false, refusal: similar };
 
   const invitationInput: CreateInvitationInput = {
     actor: input.actor,
@@ -342,6 +350,7 @@ export async function provisionSelfSignupCompany(input: SelfSignupInput): Promis
       data: {
         orgId: input.orgId,
         name: input.companyName.trim(),
+        contactName: input.contactFullName.trim() || null,
         contactEmail: email,
         industry: input.industry?.trim() || null,
         size: input.size?.trim() || null,

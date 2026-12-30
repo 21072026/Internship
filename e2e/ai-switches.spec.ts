@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import crypto from 'node:crypto';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
-import { signInViaApi, signInAndSettle, gotoSettled } from './helpers/auth';
+import { signInViaApi, signInAndSettle, gotoSettled, asHost, MARKETING_HOST } from './helpers/auth';
 
 test.afterAll(async () => {
   await prisma.$disconnect();
@@ -167,5 +167,30 @@ test('the console: the master switch asks first, a task switch and a quota overr
     expect(rows.map((r) => [r.taskId, r.enabled, r.monthlyQuota])).toEqual([['cv_feedback', true, 5], ['interview_prep', false, null]]);
   } finally {
     await a.cleanup();
+  }
+});
+
+test('a sales organisation is not offered switches for tasks it cannot run', async ({ playwright }) => {
+  const sales = await seedOrg('ai-switch-sales');
+  const intern = await seedOrg('ai-switch-intern');
+  const ids = async (email: string, host?: string) => {
+    const api = await playwright.request.newContext();
+    try {
+      expect((await signInViaApi(api, email, PASSWORD, host ? { host } : {})).ok).toBeTruthy();
+      return ((await (await api.get('/api/admin/ai/policy', host ? { headers: asHost(host) } : {})).json()) as Policy).tasks.map((t) => t.id);
+    } finally {
+      await api.dispose();
+    }
+  };
+  try {
+    await prisma.organization.update({ where: { id: sales.org.id }, data: { vertical: 'MARKETING' } });
+    const all = await ids(intern.adminEmail);
+    expect(all).toEqual(expect.arrayContaining(['interview_prep', 'mentor_match', 'outreach_draft']));
+    const some = await ids(sales.adminEmail, MARKETING_HOST);
+    expect(some).toContain('outreach_draft');
+    for (const id of ['interview_prep', 'practice_interview', 'mentor_match', 'weekly_report_digest']) expect(some).not.toContain(id);
+  } finally {
+    await sales.cleanup();
+    await intern.cleanup();
   }
 });

@@ -1,5 +1,6 @@
 'use client';
 
+import { useLastPage } from '@/lib/useLastPage';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -14,13 +15,21 @@ import { formatMinorAmount } from '@/lib/money';
 import { formatDate } from '@/lib/relativeTime';
 import { interpolate } from '@/lib/interpolate';
 import { AffiliateTabs } from '../AffiliateTabs';
+import { PayoutDeduction } from '@/components/affiliate/PayoutDeduction';
+import { payoutDeduction } from '@/lib/affiliateRefundRule';
 import { CustomerName } from '@/components/affiliate/CustomerName';
 import { AffiliateExportLink } from '@/components/affiliate/AffiliateExportLink';
 import { AffiliateListToolbar, SortHeader, useAffiliateListQuery } from '@/components/affiliate/AffiliateListControls';
+import { AffiliatePager } from '@/components/affiliate/AffiliatePager';
 import { COMMISSION_LIST, hasListFilter, listQueryParams } from '@/lib/affiliateListQueryRule';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { HelpTip } from '@/components/guidance/HelpTip';
 import { affiliateGuideHref } from '@/lib/affiliateGuide';
+import { sendRequest } from '@/lib/sendRequest';
+import { adminFailure } from '@/lib/adminFailure';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { OptionsError } from '@/components/ui/OptionsError';
+import { useOptions } from '@/lib/useOptions';
 
 // Commissions (docs/affiliate-module.md, #3116): by status, oldest due first;
 // approve / reject / back to pending in bulk; and the drift list — frozen rows
@@ -36,6 +45,7 @@ interface Row {
   id: string;
   kind: 'TIER' | 'PERCENT' | 'IMPORTED';
   amountMinor: number;
+  grossAmountMinor: number | null;
   currency: string;
   status: Status;
   dueAt: string;
@@ -43,7 +53,7 @@ interface Row {
   partner: { code: string; displayName: string };
   customerRef: string;
   customerLabel: string | null;
-  payment: { amountMinor: number; externalPaymentRef: string };
+  payment: { amountMinor: number; externalPaymentRef: string; invoiceRef: string | null; refundedMinor: number };
 }
 interface Data {
   rows: Row[];
@@ -89,8 +99,10 @@ function AffiliateCommissions() {
   const status: Status = STATUSES.find((s) => s === query.status) ?? 'PENDING';
   const page = query.page;
   const qs = listQueryParams(COMMISSION_LIST, { ...query, status }).toString();
-  const [partners, setPartners] = useState<{ id: string; code: string; displayName: string; payoutIban?: string | null }[]>([]);
+  const partnerOptions = useOptions<{ id: string; code: string; displayName: string; payoutIban?: string | null; openDebtMinor?: number }>('/api/admin/affiliate/partners', 'partners');
+  const partners = partnerOptions.items;
   const [data, setData] = useState<Data | null>(null);
+  useLastPage(data?.rows, data?.total ?? 0, data?.perPage ?? 1, page, (last) => set({ page: last }));
   const [drift, setDrift] = useState<Drift[] | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [failed, setFailed] = useState(false);
@@ -105,7 +117,7 @@ function AffiliateCommissions() {
   const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
     const isLatest = beginRequest();
-    const c = await fetch(`/api/admin/affiliate/commissions?${qs}`);
+    const c = await sendRequest(`/api/admin/affiliate/commissions?${qs}`);
     if (!isLatest()) return;
     if (c.status === 403) {
       setForbidden(true);
@@ -127,9 +139,9 @@ function AffiliateCommissions() {
   async function checkDrift() {
     setCheckingDrift(true);
     try {
-      const d = await fetch('/api/admin/affiliate/commissions/drift');
+      const d = await sendRequest('/api/admin/affiliate/commissions/drift');
       if (d.ok) setDrift((await d.json()).drift);
-      else toast(L.failed, 'error');
+      else toast(adminFailure(d, await d.json().catch(() => ({})), t, { fallback: L.failed }), 'error');
     } finally {
       setCheckingDrift(false);
     }
@@ -138,20 +150,12 @@ function AffiliateCommissions() {
   useEffect(() => {
     void load();
   }, [load]);
-  // The partner filter's choices; a failure leaves the rest of the screen working.
-  useEffect(() => {
-    void fetch('/api/admin/affiliate/partners')
-      .then((r) => (r.ok ? r.json() : { partners: [] }))
-      .then((b) => setPartners(b.partners ?? []))
-      .catch(() => {});
-  }, []);
-
   const money = (minor: number) => formatMinorAmount(minor, 'EUR', locale);
 
   async function act(transition: Transition) {
     setBusy(true);
     try {
-      const res = await fetch('/api/admin/affiliate/commissions/transition', {
+      const res = await sendRequest('/api/admin/affiliate/commissions/transition', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ids: [...selected], transition }),
@@ -162,7 +166,7 @@ function AffiliateCommissions() {
         if (body.skipped?.length > 0) toast(interpolate(L.skipped, { n: String(body.skipped.length) }), 'error');
         if (body.failedPartners > 0) toast(interpolate(L.failedPartners, { n: String(body.failedPartners) }), 'error');
         await load();
-      } else toast(L.failed, 'error');
+      } else toast(adminFailure(res, body, t, { fallback: L.failed }), 'error');
     } finally {
       setBusy(false);
       setConfirming(null);
@@ -174,15 +178,17 @@ function AffiliateCommissions() {
     if (!paying || !payPartner) return;
     setBusy(true);
     try {
-      const res = await fetch('/api/admin/affiliate/payouts', {
+      const res = await sendRequest('/api/admin/affiliate/payouts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ partnerId: payPartner.id, commissionIds: [...selected], paidOn: paying.paidOn, reference: paying.reference.trim() || null }),
+        body: JSON.stringify({ partnerId: payPartner.id, commissionIds: [...selected], paidOn: paying.paidOn, reference: paying.reference.trim() || null, deductedMinor: payoutDeduction(selectedMinor, openDebt, null) ?? 0 }),
       });
       const body = await res.json().catch(() => ({}));
       if (res.ok) {
         toast(interpolate(P.saved, { amount: money(body.amountMinor), n: String(body.count) }));
         setPaying(null);
+        // The partners again too: the payout has settled some of the open debt.
+        partnerOptions.reload();
         await load();
       } else toast(body.code === 'payout_mismatch' ? P.mismatch : body.code === 'payout_before_accrual' ? P.beforeAccrual : P.failed, 'error');
     } finally {
@@ -192,7 +198,7 @@ function AffiliateCommissions() {
   }
 
   if (forbidden) return <p className="text-sm text-gray-600 dark:text-gray-400">{t.affiliateAdmin.noAccess}</p>;
-  if (failed) return <p className="text-sm text-red-600" role="alert">{L.failed}</p>;
+  if (failed) return <LoadErrorCard onRetry={() => { setFailed(false); void load(); }} />;
   const pages = data ? Math.max(1, Math.ceil(data.total / data.perPage)) : 1;
   const toggle = (id: string) => {
     const next = new Set(selected);
@@ -207,6 +213,8 @@ function AffiliateCommissions() {
   // A payout is one partner's (the writer refuses a mix): the partner of the selection, or null.
   const selectedCodes = data ? [...new Set(data.rows.filter((r) => selected.has(r.id)).map((r) => r.partner.code))] : [];
   const payPartner = selectedCodes.length === 1 ? partners.find((p) => p.code === selectedCodes[0]) ?? null : null;
+  // What that partner owes for refunded commissions (#3475): the payout deducts it.
+  const openDebt = payPartner?.openDebtMinor ?? 0;
   const canPay = status === 'APPROVED' && selected.size > 0 && payPartner !== null;
 
   return (
@@ -240,6 +248,7 @@ function AffiliateCommissions() {
         ))}
       </div>
 
+      <OptionsError of={[partnerOptions]} />
       <AffiliateListToolbar
         spec={COMMISSION_LIST}
         query={query}
@@ -328,9 +337,20 @@ function AffiliateCommissions() {
                     <td className="px-4 py-2 whitespace-nowrap">{formatDate(r.dueAt, locale, { timeZone: 'UTC' })}</td>
                     <td className="px-4 py-2">{r.partner.displayName}</td>
                     <td className="px-4 py-2"><CustomerName label={r.customerLabel} reference={r.customerRef} /></td>
-                    <td className="px-4 py-2 text-right whitespace-nowrap">{money(r.payment.amountMinor)}</td>
+                    <td className="px-4 py-2 text-right whitespace-nowrap">
+                      {money(r.payment.amountMinor)}
+                      {r.payment.invoiceRef && (
+                        <div className="text-xs text-gray-500" data-testid="affiliate-commission-of-invoice">{interpolate(A.laterPaymentOf, { invoice: r.payment.invoiceRef })}</div>
+                      )}
+                      {r.payment.refundedMinor > 0 && (
+                        <div className="text-xs text-gray-500" data-testid="affiliate-commission-refunded">{interpolate(A.refundedLine, { amount: money(r.payment.refundedMinor) })}</div>
+                      )}
+                    </td>
                     <td className="px-4 py-2 text-right whitespace-nowrap">
                       {money(r.amountMinor)} <Badge>{L[`kind${r.kind}`]}</Badge>
+                      {r.grossAmountMinor !== null && r.grossAmountMinor !== r.amountMinor && (
+                        <div className="text-xs text-gray-500" data-testid="affiliate-commission-before-refund">{interpolate(A.beforeRefund, { amount: money(r.grossAmountMinor) })}</div>
+                      )}
                     </td>
                     <td className="px-4 py-2">{interpolate(L.planV, { n: String(r.planVersion) })}</td>
                   </tr>
@@ -338,13 +358,7 @@ function AffiliateCommissions() {
               </tbody>
             </table>
           </div>
-          {pages > 1 && (
-            <div className="flex items-center justify-between px-4 py-2 text-sm">
-              <Button type="button" size="sm" variant="ghost" disabled={page <= 1} onClick={() => set({ page: page - 1 })}>{L.prev}</Button>
-              <span>{interpolate(L.page, { page: String(page), pages: String(pages) })}</span>
-              <Button type="button" size="sm" variant="ghost" disabled={page >= pages} onClick={() => set({ page: page + 1 })}>{L.next}</Button>
-            </div>
-          )}
+          <AffiliatePager page={page} pages={pages} labels={L} onPage={(next) => set({ page: next })} />
         </Card>
       )}
 
@@ -383,6 +397,7 @@ function AffiliateCommissions() {
               <p className="font-medium text-gray-900 dark:text-gray-100" data-testid="affiliate-pay-summary">
                 {interpolate(L.paySummary, { n: String(selected.size), amount: money(selectedMinor) })}
               </p>
+              <PayoutDeduction sumMinor={selectedMinor} debtMinor={openDebt} money={money} />
               {payPartner.payoutIban ? (
                 <p data-testid="affiliate-pay-account">{interpolate(L.payAccount, { iban: payPartner.payoutIban })}</p>
               ) : (

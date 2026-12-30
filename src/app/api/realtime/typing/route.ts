@@ -77,7 +77,7 @@ export async function POST(request: Request) {
     const { relationId = '', conversationId = '' } = parsed.data;
 
     // Same two-layer authorization as the message POST; both paths fail closed.
-    const rel = relationId ? await getThreadIfAllowed(session.user, relationId) : null;
+    const rel = relationId ? await getThreadIfAllowed(session.user, relationId, { write: true }) : null;
     const conversation = conversationId ? await getConversationIfAllowed(session.user, conversationId) : null;
     if (!rel && !conversation) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     // A read-only participant (removed from the shared project, #770) has no

@@ -42,6 +42,10 @@ concurrency:
 jobs:
   issue:
     name: Issue wildcard for ${{ inputs.domain }}
+    # One at a time, so production never queues behind it (infra/README.md).
+    concurrency:
+      group: server-runner-secondary
+      queue: max
     runs-on: ${{ vars.DEPLOY_RUNNER || 'self-hosted' }}
     steps:
       # #1239 — no `uses:` on a self-hosted job; see topic-preview.yml.

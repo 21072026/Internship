@@ -182,6 +182,13 @@ function NotesWindowBody({
   const noteIdRef = useRef<string | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latest = useRef('');
+  // What the server has, and whether a save is on its way. Saves run one after
+  // another: a second one started before the first had answered did not know the
+  // note's id yet and wrote the same meeting's notes a second time.
+  const stored = useRef('');
+  const saving = useRef(false);
+  const saveAgain = useRef(false);
+  const meetingRef = useRef(meetingId);
 
   // Recover anything a previous window left behind before it could save.
   useEffect(() => {
@@ -196,42 +203,65 @@ function NotesWindowBody({
     }
   }, []);
 
-  const save = useCallback(async () => {
+  const saveOnce = useCallback(async () => {
     const body = latest.current.trim();
     if (!body) return;
+    const payload = JSON.stringify({ body, category: 'MEETING', ...(meetingRef.current ? { meetingId: meetingRef.current } : {}) });
+    if (payload === stored.current) return;
     setState('saving');
     try {
-      const res = noteIdRef.current
-        ? await fetch(`/api/notes/${noteIdRef.current}`, {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ body, category: 'MEETING', ...(meetingId ? { meetingId } : {}) }),
-          })
-        : await fetch('/api/notes', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ body, category: 'MEETING', ...(meetingId ? { meetingId } : {}) }),
-          });
+      const res = await fetch(noteIdRef.current ? `/api/notes/${noteIdRef.current}` : '/api/notes', {
+        method: noteIdRef.current ? 'PATCH' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: payload,
+        // The last save is often made while the window is closing.
+        keepalive: true,
+      });
       if (!res.ok) {
         setState('error');
         return;
       }
       const data = await res.json();
       if (data?.note?.id) noteIdRef.current = data.note.id;
+      stored.current = payload;
       setState('saved');
       // Read as a distance ("1 dk. önce"), the clock time on hover: this is
       // "saved a moment ago", not an appointment.
       setSavedAt(new Date());
-      // Only now is it safe to drop the local copy.
+      // Only now is it safe to drop the local copy, and only when nothing was
+      // typed meanwhile: that newer text is in no other place yet.
       try {
-        localStorage.removeItem(DRAFT_KEY);
+        if (latest.current.trim() === body) localStorage.removeItem(DRAFT_KEY);
       } catch {
         /* storage disabled */
       }
     } catch {
       setState('error');
     }
-  }, [meetingId]);
+  }, []);
+
+  const save = useCallback(async () => {
+    if (saving.current) {
+      saveAgain.current = true;
+      return;
+    }
+    saving.current = true;
+    try {
+      do {
+        saveAgain.current = false;
+        await saveOnce();
+      } while (saveAgain.current);
+    } finally {
+      saving.current = false;
+    }
+  }, [saveOnce]);
+
+  // The meeting is known a moment after the window opened (#1058): a note that
+  // is already stored gets it now, not with the next keystroke.
+  useEffect(() => {
+    meetingRef.current = meetingId;
+    if (noteIdRef.current) void save();
+  }, [meetingId, save]);
 
   const onChange = (value: string) => {
     setText(value);

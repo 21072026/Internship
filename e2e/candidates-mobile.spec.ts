@@ -56,6 +56,7 @@ test('candidates are usable without horizontal overflow on mobile and keep the d
     await expect(mobileCard).toBeVisible();
     await expect(mobileCard.getByText(mentee.fullName)).toBeVisible();
     await expect(mobileCard.getByTestId('candidate-mobile-stage')).toBeVisible();
+    const stageLabel = (await mobileCard.getByTestId('candidate-mobile-stage').innerText()).trim();
     await expect(mobileCard.getByText(/Mobile Candidate Mentor/)).toBeVisible();
 
     for (const testId of [
@@ -90,6 +91,8 @@ test('candidates are usable without horizontal overflow on mobile and keep the d
     await expect(page.getByTestId('candidates-desktop-list')).toBeVisible();
     await expect(mobileList).toBeHidden();
     await expect(page.getByTestId(`candidate-card-${mentee.id}`)).toBeVisible();
+    // The desktop card names the stage too, not only that somebody is assigned.
+    await expect(page.getByTestId(`candidate-stage-${mentee.id}`)).toHaveText(stageLabel);
   } finally {
     await cleanupByEmail(menteeEmail);
     await cleanupByEmail(mentorEmail);

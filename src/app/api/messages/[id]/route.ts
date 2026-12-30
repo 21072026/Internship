@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { scanMessageForSafeguarding } from '@/lib/safeguardingScan';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-import { sessionCan } from '@/lib/authz';
+import { sessionCan, programOfRelation } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
 import { canAccessMessage } from '@/lib/conversations';
@@ -73,7 +73,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
   const isSender = message.senderId === session.user.id;
   if (!isSender) {
     // Besides the sender, only an admin — the permission layer's answer (#1571).
-    if (!(await sessionCan(session, 'relation.write'))) {
+    if (!(await sessionCan(session, 'relation.write', programOfRelation(message.relationId ?? '')))) {
       return NextResponse.json({ error: 'Only the sender can delete for everyone' }, { status: 403 });
     }
   }

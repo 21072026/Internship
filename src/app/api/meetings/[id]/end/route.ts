@@ -8,6 +8,7 @@ import { loadAccessibleMeeting, meetingInCallerTenant, type MeetingUser } from '
 import { logEndedMeetingInteractions } from '@/lib/meetingAutoLog';
 import { ruleOccurrences, SERIES_RULE_SELECT } from '@/lib/meetingSeriesOccurrences';
 import { logger } from '@/lib/logger';
+import { outsideProgram } from '@/lib/programReach';
 
 // POST — a participant says "this meeting is over" and the dashboard banner
 // disappears for everyone, instead of sitting on "in progress" until the
@@ -128,7 +129,9 @@ async function endSeriesOccurrence(user: MeetingUser, seriesId: string, iso: str
   // Who counts as a participant mirrors who the banner shows it to
   // (src/lib/upcomingMeeting.ts): project members, people whose active
   // mentorship carries the project, the rule's creator, and admins.
-  let allowed = user.role === 'ADMIN' || series.createdById === user.id;
+  const inReach = () =>
+    outsideProgram(user, series.relationId ? { relationId: series.relationId } : series.projectId ? { projectId: series.projectId } : null).then((o) => !o);
+  let allowed = series.createdById === user.id || (user.role === 'ADMIN' && (await inReach()));
   if (!allowed && series.projectId) {
     const member = await prisma.projectMember.findUnique({
       where: { projectId_userId: { projectId: series.projectId, userId: user.id } },

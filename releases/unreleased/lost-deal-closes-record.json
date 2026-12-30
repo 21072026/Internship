@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "**A lost deal closes its record** (#2847): entering `DEAL_LOST` ends the relation (`COMPLETED` + `ENDED_EARLY`, `completedAt`) in the stage write's own transaction, so it leaves the billing meter, the attention queue and the open counts without a stage-key special case. Moving it back out reopens it (409 `already_mentored` when the lead has another open record), a win-back turns it into `ENDED_CHURNED`, and the sales board and team book keep listing it. One rule, `lossTransition()` / `lossColumns()` in `src/lib/winBackRule.ts`, shared by the stage write path, the account-event feed and the account import. Backfill `0040-close-lost-records` closes existing open lost records of MARKETING organisations.",
+  "notes": {
+    "en": [
+      "Marking a deal as lost now closes the record: it no longer counts as open or asks for a next step. It stays in the Lost column, where you can move it back or win the customer back."
+    ],
+    "tr": [
+      "Kaybedildi olarak işaretlenen kayıt artık kapanır: açık kayıtlarda sayılmaz, sonraki adım istemez. Kaybedildi sütununda kalır; oradan geri alabilir ya da müşteriyi geri kazanabilirsin."
+    ],
+    "de": [
+      "Ein als verloren markierter Deal schließt jetzt den Datensatz: Er zählt nicht mehr als offen und verlangt keinen nächsten Schritt. Er bleibt in der Spalte „Verloren“, von wo aus du ihn zurückholen oder den Kunden zurückgewinnen kannst."
+    ]
+  }
+}

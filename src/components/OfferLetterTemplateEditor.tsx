@@ -15,11 +15,13 @@ import { useT } from '@/i18n/client';
 import { locales, type Locale } from '@/i18n/config';
 import { MERGE_TAGS, OFFER_TEMPLATE_MAX, renderOfferLetter, sampleMergeValues, unknownMergeTags } from '@/lib/offerLetter';
 import { OfferLetterView } from '@/components/OfferLetterView';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
 
 type Row = { locale: Locale; bodyMarkdown: string; custom: boolean; builtIn: string };
 
 export function OfferLetterTemplateEditor() {
   const t = useT();
+  const confirm = useConfirm();
   const e = t.offers.letter.editor;
   const [rows, setRows] = useState<Row[] | null>(null);
   const [locale, setLocale] = useState<Locale>('en');
@@ -72,6 +74,7 @@ export function OfferLetterTemplateEditor() {
   };
 
   const reset = async () => {
+    if (!(await confirm({ message: e.resetConfirm, confirmLabel: e.reset, danger: true }))) return;
     setBusy(true);
     setFlash(null);
     setError(null);
@@ -129,7 +132,7 @@ export function OfferLetterTemplateEditor() {
             </p>
           )}
           <div className="flex flex-wrap gap-2">
-            <Button onClick={save} loading={busy} disabled={!draft.trim()} data-testid="offer-letter-template-save">
+            <Button onClick={save} loading={busy} disabled={!rows || !draft.trim()} data-testid="offer-letter-template-save">
               {e.save}
             </Button>
             {current?.custom && (

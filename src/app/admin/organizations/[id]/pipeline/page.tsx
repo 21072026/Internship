@@ -5,11 +5,12 @@ import Link from 'next/link';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
-import { PIPELINE_PHASES, defaultPipelineStages, stageKeyFromLabel } from '@/lib/pipeline';
+import { PIPELINE_PHASES, stageKeyFromLabel } from '@/lib/pipeline';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { GATE_CAPABILITY_CHOICES } from '@/lib/stageGateRule';
 import { adminFailure } from '@/lib/adminFailure';
 import { sendRequest } from '@/lib/sendRequest';
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 
 // Admin editor for a tenant's pipeline stages (#747, Slice A.2). Relabel /
 // reorder / recolor / mark on-path/terminal over the canonical keys; reset to
@@ -68,9 +69,13 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
   // Records per stage key (#1635), from the GET — the remove control is
   // disabled on a stage in use (the PUT re-checks and answers 409).
   const [usage, setUsage] = useState<Record<string, number>>({});
+  // What a reset goes back to: the vertical's own set, from the GET.
+  const [builtInKeys, setBuiltInKeys] = useState<string[]>([]);
   const [confirmReset, setConfirmReset] = useState(false);
   // FREE (#1590): the stage set's look and shape is locked, the entry gates are not.
   const locked = plan === 'FREE';
+
+  const markSaved = useUnsavedChanges(loading ? null : stages);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -81,6 +86,7 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
       setCustom(data.custom);
       setPlan(data.plan ?? 'FREE');
       setUsage(data.usage ?? {});
+      setBuiltInKeys(data.builtInKeys ?? []);
     } else {
       setErr(t.pipelineStages.loadFailed);
     }
@@ -117,7 +123,7 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
   const remove = (i: number) => setStages((s) => s.filter((_, idx) => idx !== i).map((st, idx) => ({ ...st, order: idx })));
 
   // Records a reset would leave on a key the built-in set does not have.
-  const builtIn = new Set(defaultPipelineStages().map((s) => s.key));
+  const builtIn = new Set(builtInKeys);
   const stranded = Object.entries(usage).reduce((n, [k, c]) => (builtIn.has(k) ? n : n + c), 0);
 
   const move = (i: number, dir: -1 | 1) => {
@@ -154,7 +160,7 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
     setSaving(true); setMsg(null); setErr(null); setErrDetail(null);
     const res = await sendRequest(`/api/admin/organizations/${id}/pipeline-stages`, { method: 'DELETE' });
     const data = await res.json().catch(() => ({}));
-    if (res.ok) { setStages(withUid(data.stages)); setCustom(false); setMsg(t.pipelineStages.resetDone); }
+    if (res.ok) { setStages(withUid(data.stages)); setCustom(false); markSaved(); setMsg(t.pipelineStages.resetDone); }
     else { setErr(t.pipelineStages.resetFailed); setErrDetail(adminFailure(res, data, t)); }
     setSaving(false);
   };

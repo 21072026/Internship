@@ -29,10 +29,11 @@
  * punishes nor rewards anybody.
  */
 
+import { plainTextKey } from '@/lib/searchText';
 import { REQUISITION_ADJACENT_MIN_WEIGHT, skillOverlap, type SkillEdgeRow } from '@/lib/skillTaxonomyRule';
 import type { MatchBreakdownEntry } from './types';
 
-export const REQUISITION_FIT_RULESET_VERSION = 'requisition-fit/1';
+export const REQUISITION_FIT_RULESET_VERSION = 'requisition-fit/2';
 
 /** The dimensions and their weights. Changing one is a new `REQUISITION_FIT_RULESET_VERSION`. */
 export const REQUISITION_FIT_WEIGHTS = Object.freeze({
@@ -81,7 +82,6 @@ export interface FitScore {
   ruleSetVersion: string;
 }
 
-const norm = (s: string | null | undefined) => (s ?? '').toLowerCase().trim();
 
 interface Evaluated {
   dimension: FitDimension;
@@ -95,10 +95,10 @@ function evaluate(req: FitRequisition, cand: FitCandidate, edges: readonly Skill
   const nice = Array.from(new Set(req.niceSkillIds ?? [])).filter((id) => !required.includes(id));
   const req1 = skillOverlap(required, cand.skillIds, edges, REQUISITION_ADJACENT_MIN_WEIGHT);
   const nice1 = skillOverlap(nice, cand.skillIds, edges, REQUISITION_ADJACENT_MIN_WEIGHT);
-  const target = norm(cand.targetPosition);
-  const title = norm(req.title);
-  const remote = norm(req.workMode) === 'remote';
-  const roleCity = norm(req.city);
+  const target = plainTextKey(cand.targetPosition);
+  const title = plainTextKey(req.title);
+  const remote = plainTextKey(req.workMode) === 'remote';
+  const roleCity = plainTextKey(req.city);
   const stage = cand.stageProgress;
   return [
     {
@@ -128,7 +128,7 @@ function evaluate(req: FitRequisition, cand: FitCandidate, edges: readonly Skill
     {
       dimension: 'location',
       applicable: remote || !!roleCity,
-      ratio: remote ? 1 : roleCity && norm(cand.city) === roleCity ? 1 : 0,
+      ratio: remote ? 1 : roleCity && plainTextKey(cand.city) === roleCity ? 1 : 0,
       detail: [],
     },
   ];

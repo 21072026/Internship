@@ -1,5 +1,8 @@
 'use client';
 
+import { useListState } from '@/lib/useListState';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { NoMatches } from '@/components/ui/NoMatches';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Download, Receipt } from 'lucide-react';
@@ -13,6 +16,8 @@ import { INVOICE_STATES, effectiveAttribution, formatMinor, nextInvoiceStates, t
 import type { PlacementRow } from '@/lib/placementQuery';
 import { useAskText } from '@/components/ui/ConfirmProvider';
 import { sendRequest } from '@/lib/sendRequest';
+import { OptionsError } from '@/components/ui/OptionsError';
+import { useOptions } from '@/lib/useOptions';
 
 const STATE_VARIANT: Record<string, 'default' | 'success' | 'warning' | 'info'> = {
   NOT_INVOICEABLE: 'default',
@@ -34,14 +39,17 @@ export default function PlacementsPage() {
   const locale = useLocale();
   const p = t.placements;
 
-  const [filters, setFilters] = useState<Record<FilterKey, string>>({ from: '', to: '', companyId: '', invoiceState: '', attribution: '' });
-  const [includeReversed, setIncludeReversed] = useState(false);
+  // In the address (docs/lists.md).
+  const { values: filters, set: setFilters } = useListState({ from: '', to: '', companyId: '', invoiceState: '', attribution: '', includeReversed: '' });
+  const includeReversed = filters.includeReversed === '1';
   const [rows, setRows] = useState<PlacementRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [companies, setCompanies] = useState<{ id: string; name: string }[]>([]);
+  // `all=1`: this is a <select> of every company, not a paged list (#2437).
+  const companyOptions = useOptions<{ id: string; name: string }>('/api/companies?all=1', 'companies');
+  const companies = companyOptions.items;
 
   const query = (() => {
     const sp = new URLSearchParams();
@@ -66,15 +74,6 @@ export default function PlacementsPage() {
   }, [query]);
 
   useEffect(() => load(), [load]);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch('/api/companies?all=1')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((d) => { if (!cancelled) setCompanies(d?.companies ?? []); })
-      .catch(() => {});
-    return () => { cancelled = true; };
-  }, []);
 
   async function changeState(row: PlacementRow, to: ManualInvoiceState) {
     let invoiceRef: string | null = null;
@@ -102,7 +101,7 @@ export default function PlacementsPage() {
   }
 
   const set = (key: FilterKey) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
-    setFilters((f) => ({ ...f, [key]: e.target.value }));
+    setFilters({ [key]: e.target.value });
 
   const inputClass = 'rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm dark:border-gray-600 dark:bg-gray-800';
 
@@ -123,6 +122,7 @@ export default function PlacementsPage() {
         </a>
       </div>
 
+      <OptionsError of={[companyOptions]} />
       <div className="flex flex-wrap items-end gap-3" data-testid="placements-filters">
         <label className="flex flex-col gap-1 text-xs font-medium">
           {p.filters.from}
@@ -154,7 +154,7 @@ export default function PlacementsPage() {
           </select>
         </label>
         <label className="flex items-center gap-2 pb-2 text-sm">
-          <input type="checkbox" checked={includeReversed} onChange={(e) => setIncludeReversed(e.target.checked)} data-testid="placements-include-reversed" />
+          <input type="checkbox" checked={includeReversed} onChange={(e) => setFilters({ includeReversed: e.target.checked ? '1' : '' })} data-testid="placements-include-reversed" />
           {p.filters.includeReversed}
         </label>
       </div>
@@ -164,9 +164,13 @@ export default function PlacementsPage() {
       {loading ? (
         <SkeletonRows />
       ) : failed ? (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">{p.loadFailed}</p>
+        <LoadErrorCard onRetry={load} />
       ) : rows.length === 0 ? (
-        <EmptyState testId="placements-empty" title={p.empty} icon={Receipt} />
+        FILTER_KEYS.some((key) => filters[key]) ? (
+          <NoMatches onClear={() => setFilters({ from: '', to: '', companyId: '', invoiceState: '', attribution: '' })} />
+        ) : (
+          <EmptyState testId="placements-empty" title={p.empty} icon={Receipt} />
+        )
       ) : (
         <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700">
           <table role="table" className="stack-table min-w-full text-sm" data-testid="placements-table">

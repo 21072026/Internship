@@ -39,6 +39,10 @@ jobs:
     # Both hosts run a self-hosted runner during the #2166 migration, and a bare
     # `self-hosted` label would send this job to whichever one happens to be
     # online — at random, mid-cutover. vars.DEPLOY_RUNNER names the intended box.
+    # One at a time, so production never queues behind it (infra/README.md).
+    concurrency:
+      group: server-runner-secondary
+      queue: max
     runs-on: ${{ vars.DEPLOY_RUNNER || 'self-hosted' }}
     steps:
       - name: Fetch the repo (no action download)

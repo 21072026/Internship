@@ -1,9 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
 import { useT } from '@/i18n/client';
 import { useResolvedStages } from '@/lib/pipelineStagesClient';
 import { DEFAULT_FIRST_CONTACT_TARGET } from '@/lib/firstContactAdvanceRule';
@@ -18,18 +20,20 @@ export function FirstContactAdvanceEditor() {
   const stages = useResolvedStages();
   const [mode, setMode] = useState<'off' | 'on'>('off');
   const [target, setTarget] = useState('');
-  const [state, setState] = useState<'loading' | 'ready' | 'saving' | 'saved' | 'error'>('loading');
+  const [state, setState] = useState<'loading' | 'ready' | 'saving' | 'saved' | 'error' | 'unloaded'>('loading');
 
-  useEffect(() => {
-    fetch('/api/admin/settings')
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then(({ settings }) => {
-        setMode(settings.firstContactAutoAdvance === 'on' ? 'on' : 'off');
-        setTarget(settings.firstContactTargetStage ?? '');
-        setState('ready');
-      })
-      .catch(() => setState('error'));
+  // A form that did not load stays closed: saving it would write the defaults
+  // over the stored values.
+  const load = useCallback(async () => {
+    setState('loading');
+    const got = await loadJson<{ settings: Record<string, string | undefined> }>('/api/admin/settings');
+    if (got.state !== 'ok') return setState('unloaded');
+    const { settings } = got.data;
+    setMode(settings.firstContactAutoAdvance === 'on' ? 'on' : 'off');
+    setTarget(settings.firstContactTargetStage ?? '');
+    setState('ready');
   }, []);
+  useEffect(() => { void load(); }, [load]);
 
   const preset = stages.find((s) => s.key === DEFAULT_FIRST_CONTACT_TARGET);
   const onPath = stages.filter((s) => !s.isTerminal && !s.isOffPath);
@@ -56,8 +60,9 @@ export function FirstContactAdvanceEditor() {
         <CardTitle>{f.title}</CardTitle>
         <p className="mt-1 text-sm text-gray-500">{f.subtitle}</p>
       </CardHeader>
+      {state === 'unloaded' && <LoadErrorLine onRetry={() => void load()} testId="first-contact-load-error" />}
       <form onSubmit={save} className="space-y-4">
-        <fieldset disabled={state === 'loading' || state === 'saving'} className="min-w-0 space-y-4">
+        <fieldset disabled={state === 'loading' || state === 'saving' || state === 'unloaded'} className="min-w-0 space-y-4">
           <label className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">
             <input
               type="checkbox"

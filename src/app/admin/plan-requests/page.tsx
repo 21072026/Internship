@@ -10,6 +10,7 @@ import { SkeletonRows } from '@/components/ui/Skeleton';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT } from '@/i18n/client';
 import { adminFailure } from '@/lib/adminFailure';
+import { ListCapNote } from '@/components/ui/ListCapNote';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { sendRequest } from '@/lib/sendRequest';
 
@@ -49,9 +50,12 @@ export default function PlanRequestsPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
 
+  const [limit, setLimit] = useState(100);
+  const [hasMore, setHasMore] = useState(false);
+
   const load = useCallback(() => {
     setFailed(false);
-    fetch(`/api/admin/plan-requests?status=${filter}`)
+    fetch(`/api/admin/plan-requests?status=${filter}&limit=${limit}`)
       .then(async (r) => {
         if (r.status === 403) {
           setForbidden(true);
@@ -60,9 +64,10 @@ export default function PlanRequestsPage() {
         if (!r.ok) throw new Error('load');
         const d = await r.json();
         setRows(d.requests ?? []);
+        setHasMore(Boolean(d.hasMore));
       })
       .catch(() => setFailed(true));
-  }, [filter]);
+  }, [filter, limit]);
   useEffect(() => {
     load();
   }, [load]);
@@ -223,6 +228,7 @@ export default function PlanRequestsPage() {
           ))}
         </div>
       )}
+      <ListCapNote hasMore={hasMore} limit={limit} step={100} onLimit={setLimit} />
     </div>
   );
 }

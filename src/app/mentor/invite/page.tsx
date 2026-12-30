@@ -18,6 +18,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { EmailInput } from '@/components/ui/EmailInput';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -30,6 +31,7 @@ import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 import { useSave } from '@/lib/useSave';
 import { loadJson, type LoadState } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
 
 const schema = z.object({
   email: z.union([z.string().email('Invalid email'), z.literal('')]).optional(),
@@ -55,6 +57,7 @@ type Invite = {
 export default function MentorInvitePage() {
   const t = useT();
   const sendSave = useSave();
+  const confirm = useConfirm();
   const locale = useLocale();
   const [invites, setInvites] = useState<Invite[]>([]);
   const [loadState, setLoadState] = useState<LoadState>('loading');
@@ -112,6 +115,7 @@ export default function MentorInvitePage() {
   });
 
   const cancelInvite = async (id: string) => {
+    if (!(await confirm({ message: t.invite.cancelQuestion, confirmLabel: t.invite.cancelConfirm, danger: true }))) return;
     setBusyId(id);
     try {
       const res = await sendSave(`/api/invite/${id}`, { method: 'DELETE' });
@@ -160,9 +164,9 @@ export default function MentorInvitePage() {
           {error && <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
 
           <form onSubmit={onSubmit} className="space-y-4">
-            <Input
+            <EmailInput
               label={t.invite.emailAddressOptional}
-              type="email" autoComplete="off"
+              autoComplete="off"
               placeholder="user@example.com"
               hint={t.invite.emailOptionalHint}
               data-testid="mentor-invite-email"

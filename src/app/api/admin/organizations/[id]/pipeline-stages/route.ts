@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { isHexColor } from '@/lib/branding';
-import { resolvePipelineStages, defaultPipelineStages, replaceStages, stageUsage } from '@/lib/pipelineStages';
+import { builtInStages, provisionStagePreset, resolvePipelineStages, replaceStages, stageUsage } from '@/lib/pipelineStages';
 import { isSuperAdminFor, logCrossTenantDenial } from '@/lib/superAdmin';
 import { resolveOrgId } from '@/lib/orgScope';
 import { getLocale } from '@/i18n/server';
@@ -52,7 +52,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const gate = await orgSettingsGate(id, 'GET /api/admin/organizations/[id]/pipeline-stages', 'org.settings.read', _req);
   if ('error' in gate) return gate.error;
 
-  const count = await prisma.pipelineStage.count({ where: { orgId: id } });
   // The editor prefills its inputs from this response, so it has to speak the
   // admin's language — a locale-less resolve handed them English labels to save
   // back verbatim, freezing English for the whole tenant (#2268).
@@ -67,12 +66,19 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     select: { key: true, gateCapability: true, gateDocuments: true, gateEvaluation: true, gateOffer: true },
   });
   const gates = Object.fromEntries(gateRows.map(({ key, ...g }) => [key, g]));
-  return NextResponse.json({ stages, custom: count > 0, plan: gate.org.plan, usage, gates });
+  // Rows alone do not make a set custom: a sales org is provisioned with its
+  // vertical's stages as rows, and those are its built-in ones.
+  const builtIn = builtInStages(gate.org.vertical, await getLocale());
+  const custom =
+    gateRows.length > 0 &&
+    (!onlyGatesChanged(builtIn, stages, isDefaultLabel, isPipelinePhase, isCuratedStageDescription) ||
+      gateRows.some((g) => g.gateCapability || g.gateDocuments || g.gateEvaluation || g.gateOffer));
+  return NextResponse.json({ stages, custom, builtInKeys: builtIn.map((s) => s.key), plan: gate.org.plan, usage, gates });
 }
 
 const stageSchema = z.object({
   key: z.string().min(1).max(60).regex(/^[A-Za-z0-9_]+$/, 'Key must be alphanumeric/underscore'),
-  label: z.string().min(1).max(120),
+  label: z.string().trim().min(1).max(120),
   order: z.number().int().min(0).max(1000),
   isTerminal: z.boolean().optional(),
   isOffPath: z.boolean().optional(),
@@ -163,13 +169,20 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
   return NextResponse.json({ stages: resolved, custom: true });
 }
 
-// DELETE — reset to the built-in canonical stages (drop all custom rows).
+// DELETE — reset to the stages this org's vertical starts with: a sales org gets
+// its funnel back, never the internship stages its leads do not have. Dropping
+// the rows first also drops the entry gates, which replaceStages would carry over.
 export async function DELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const gate = await orgSettingsGate(id, 'DELETE /api/admin/organizations/[id]/pipeline-stages', 'org.settings.write', req);
   if ('error' in gate) return gate.error;
 
-  const removed = await prisma.pipelineStage.deleteMany({ where: { orgId: id } });
+  const locale = await getLocale();
+  const removed = await prisma.$transaction(async (tx) => {
+    const dropped = await tx.pipelineStage.deleteMany({ where: { orgId: id } });
+    await provisionStagePreset(id, gate.org.vertical, locale, tx);
+    return dropped;
+  });
   if (removed.count > 0) {
     await recordOrgWrite({
       orgId: id,
@@ -180,5 +193,5 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
       request: req,
     });
   }
-  return NextResponse.json({ stages: defaultPipelineStages(await getLocale()), custom: false });
+  return NextResponse.json({ stages: await resolvePipelineStages(id, locale), custom: false });
 }

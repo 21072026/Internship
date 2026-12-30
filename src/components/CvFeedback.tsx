@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/Button';
 import { AiBadge } from '@/components/AiBadge';
 import { AiText } from '@/components/ai/AiText';
 import { useT } from '@/i18n/client';
+import { usePanelData } from '@/lib/usePanelData';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { ArtifactMeta, type ArtifactInfo } from '@/components/ai/ArtifactMeta';
 import { CvReviewView } from '@/components/ai/CvReviewView';
 import { readStoredFeedback, type StoredCvFeedback } from '@/lib/cvReviewRules';
@@ -20,7 +22,15 @@ import { readStoredFeedback, type StoredCvFeedback } from '@/lib/cvReviewRules';
 export function CvFeedback() {
   const t = useT();
   const c = t.cvFeedback;
-  const [state, setState] = useState<{ configured: boolean; hasCv: boolean; consent: boolean; roles?: { id: string; title: string; company: string }[] } | null>(null);
+  const stored = usePanelData<{
+    configured: boolean;
+    hasCv: boolean;
+    consent: boolean;
+    roles?: { id: string; title: string; company: string }[];
+    latest?: (ArtifactInfo & { content: string }) | null;
+    previousScore?: number | null;
+  }>('/api/cv/feedback');
+  const state = stored.data;
   const [feedback, setFeedback] = useState<StoredCvFeedback | null>(null);
   const [previousScore, setPreviousScore] = useState<number | null>(null);
   const [roleId, setRoleId] = useState('');
@@ -31,18 +41,14 @@ export function CvFeedback() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    fetch('/api/cv/feedback')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        setState(d);
-        if (d?.latest) {
-          setFeedback(readStoredFeedback(d.latest.content));
-          setArtifact(d.latest);
-          setPreviousScore(d.previousScore ?? null);
-        }
-      })
-      .catch(() => {});
-  }, []);
+    const d = stored.data;
+    if (!d?.latest) return;
+    setFeedback(readStoredFeedback(d.latest.content));
+    setArtifact(d.latest);
+    setPreviousScore(d.previousScore ?? null);
+  }, [stored.data]);
+
+  if (stored.failed) return <LoadErrorCard onRetry={stored.reload} title={c.title} testId="cv-feedback-error" />;
 
   if (!state || !state.hasCv || (!state.configured && !feedback)) return null;
 

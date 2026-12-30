@@ -11,6 +11,7 @@
 // another partner's anything.
 
 import { customerLabel } from '@/lib/affiliateCustomerNameRule';
+import { listDebts, openDebt, openRepaymentRequest } from '@/lib/affiliateDebt';
 import { prisma } from '@/lib/prisma';
 import { affiliateRowScope } from '@/lib/affiliateContractRule';
 import { COMMISSION_STATUSES, listCommissions, type CommissionStatus } from '@/lib/affiliateCommissions';
@@ -45,13 +46,14 @@ const boundedPage = (raw: unknown) => {
 
 export async function partnerSummary(partner: GatedPartner, now = new Date()) {
   const scope = scopeOf(partner);
-  const [settings, org, row, customers, sums, firstDue] = await Promise.all([
+  const [settings, org, row, customers, sums, firstDue, openDebtMinor] = await Promise.all([
     prisma.affiliateProgramSettings.findUnique({ where: { orgId: scope.orgId }, select: { referralUrl: true } }),
     prisma.organization.findUnique({ where: { id: scope.orgId }, select: { publicHost: true } }),
     prisma.affiliatePartner.findFirst({ where: { id: scope.partnerId, orgId: scope.orgId }, select: { noticeEffectiveAt: true, payoutDetailsCipher: true } }),
     prisma.affiliateCustomer.count({ where: scope }),
     prisma.affiliateCommission.groupBy({ by: ['status'], where: scope, _count: { _all: true }, _sum: { amountMinor: true } }),
     prisma.affiliateCommission.aggregate({ where: { ...scope, status: 'APPROVED' }, _min: { dueAt: true } }),
+    openDebt(scope.orgId, scope.partnerId),
   ]);
   const totals = Object.fromEntries(
     COMMISSION_STATUSES.map((s) => {
@@ -75,6 +77,8 @@ export async function partnerSummary(partner: GatedPartner, now = new Date()) {
     trackedLink: trackedReferralLink(org?.publicHost, settings?.referralUrl, partner.code),
     customers,
     totals,
+    // Owed for refunded commissions (#3475): the next payouts deduct it.
+    openDebtMinor,
   };
 }
 
@@ -124,7 +128,7 @@ export async function partnerPlanTerms(partner: GatedPartner, now = new Date()) 
  * switch to a percent (#3543) — through the same aggregate the admin screens
  * read (src/lib/affiliateFunnel.ts), narrowed to this partner. `threshold` is
  * null when the plan has no threshold (the indicator is then hidden). Since
- * #3545 also the period's earnings per click, its clicks per campaign tag and
+ * #3545 also the period's earnings per click, its numbers per campaign tag and
  * the monthly trend.
  */
 export async function partnerFunnel(partner: GatedPartner, rawPeriod?: unknown) {
@@ -149,7 +153,13 @@ export async function partnerFunnel(partner: GatedPartner, rawPeriod?: unknown) 
     earnedMinor: earned,
     currency: earnings.currency,
     earningsPerClickMinor: earnings.currency ? earningsPerClick(earned, funnel.clicks) : null,
-    campaigns,
+    campaigns: campaigns.rows,
+    withoutCampaign: {
+      clicks: Math.max(0, funnel.clicks - campaigns.tagged.clicks),
+      registrations: funnel.registrations - campaigns.tagged.registrations,
+      paying: funnel.paying - campaigns.tagged.paying,
+      earnedMinor: earned - campaigns.tagged.earnedMinor,
+    },
     trend,
   };
 }
@@ -260,6 +270,9 @@ export async function partnerCommissions(partner: GatedPartner, opts: { status?:
       // 0 = a commission imported from a previous system (no plan computed it).
       planVersion: r.planVersion,
       amountMinor: r.amountMinor,
+      // Before refunds reduced it, and what the customer got back (#3475).
+      grossAmountMinor: r.grossAmountMinor,
+      paymentRefundedMinor: r.payment.refundedMinor,
       currency: r.currency,
       status: r.status,
       accruedAt: r.accruedAt,
@@ -283,6 +296,18 @@ export async function partnerPayouts(partner: GatedPartner, rawPage?: unknown, p
   return { ...result, rows: result.rows.map(({ partner: _partner, ...r }) => r) };
 }
 
+/** What the partner owes, or owed, for refunded commissions (#3475), newest first. */
+export async function partnerDebts(partner: GatedPartner) {
+  const scope = scopeOf(partner);
+  return listDebts(scope.orgId, scope.partnerId);
+}
+
+/** What the programme asks the partner to transfer back (#3475); null when nothing is. */
+export async function partnerRepaymentRequest(partner: GatedPartner) {
+  const scope = scopeOf(partner);
+  return openRepaymentRequest(scope.orgId, scope.partnerId);
+}
+
 /** One payout with its commissions; null when it is not this partner's (the page answers 404). */
 export async function partnerPayout(partner: GatedPartner, payoutId: string) {
   const scope = scopeOf(partner);
@@ -291,6 +316,7 @@ export async function partnerPayout(partner: GatedPartner, payoutId: string) {
     select: {
       id: true,
       amountMinor: true,
+      deductedMinor: true,
       currency: true,
       paidAt: true,
       reference: true,
@@ -304,6 +330,7 @@ export async function partnerPayout(partner: GatedPartner, payoutId: string) {
   return {
     id: payout.id,
     amountMinor: payout.amountMinor,
+    deductedMinor: payout.deductedMinor,
     currency: payout.currency,
     paidAt: payout.paidAt.toISOString(),
     reference: payout.reference,

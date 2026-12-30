@@ -4,7 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { logActivity } from '@/lib/activity';
 import { nextOnPathStage, type ResolvedStage } from '@/lib/pipeline';
 import { resolvePipelineStages } from '@/lib/pipelineStages';
-import { commitStageMove, recordStageMove, stageMoveData } from '@/lib/stageMove';
+import { commitStageMove, lockForStageMove, recordStageMove, stageMoveData } from '@/lib/stageMove';
 import { withTenantScope } from '@/lib/orgContext';
 import { statusChangeData, validateDropoffReason } from '@/lib/stageChange';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
@@ -300,7 +300,7 @@ export async function POST(request: Request) {
     // Find active relations for these mentees.
     const relations = await prisma.mentorshipRelation.findMany({
       where: withinTenant({ menteeId: { in: candidateIds }, status: 'ACTIVE' as const }, tenant),
-      select: { id: true, menteeId: true, pipelineStatus: true, orgId: true, cohortId: true, companyId: true, kind: true, trialStartedAt: true, trialEndsAt: true },
+      select: { id: true, menteeId: true, status: true, lifecycleState: true, pipelineStatus: true, orgId: true, cohortId: true, companyId: true, kind: true, trialStartedAt: true, trialEndsAt: true },
     });
 
     // The RESOLVED stage order of each relation's own org (#1637), not the
@@ -387,6 +387,7 @@ export async function POST(request: Request) {
       const data = await stageMoveData(rel, nextStatus);
       const move = { relation: rel, toStatus: nextStatus, actor: { id: session.user.id, email: session.user.email } };
       await prisma.$transaction(async (tx) => {
+        await lockForStageMove(tx, move);
         await tx.mentorshipRelation.update({ where: { id: rel.id }, data });
         await commitStageMove(tx, move);
       });

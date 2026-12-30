@@ -6,6 +6,8 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useLocale, useT } from '@/i18n/client';
 import { formatDateTime } from '@/lib/relativeTime';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
 
 // The mail queue tab (#2953): what is waiting, what could not be delivered,
 // and the relay's pause — next to the delivery health it explains. Fed by
@@ -60,11 +62,11 @@ export function MailQueuePanel() {
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [confirmCancel, setConfirmCancel] = useState<string | null>(null);
 
-  const load = useCallback(() => {
-    fetch('/api/admin/mail-queue')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => d && setView(d))
-      .catch(() => {});
+  const [failed, setFailed] = useState(false);
+  const load = useCallback(async () => {
+    const got = await loadJson<View>('/api/admin/mail-queue');
+    setFailed(got.state === 'failed');
+    if (got.state === 'ok') setView(got.data);
   }, []);
 
   useEffect(() => {
@@ -93,6 +95,7 @@ export function MailQueuePanel() {
   const laneLabel = (lane: Lane) => s[`mailQueueLane${lane}` as const];
   const stateLabel = (state: State) => s[`mailQueueState${state}` as const];
 
+  if (failed) return <LoadErrorLine onRetry={() => void load()} testId="mail-queue-error" />;
   if (!view) return <p className="text-xs text-gray-400" data-testid="mail-queue-loading">…</p>;
 
   const breakers = Object.entries(view.breaker) as ['primary' | 'bulk', Breaker][];

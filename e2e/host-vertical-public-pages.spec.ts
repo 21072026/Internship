@@ -452,3 +452,30 @@ test('a host bound to a branded organization names its brand on the public pages
     await bound.release();
   }
 });
+
+// /developers is on both hosts and linked to /release-notes, which only the
+// internship host serves; its sandbox line led to the internship demo. No single
+// page test looks for that, so follow every link of every listed page.
+test('no public page of the marketing host links to a page that host does not have', async ({ request }) => {
+  const headers = { 'x-forwarded-host': MARKETING_HOST };
+  const sitemap = await (await request.get('/sitemap.xml', { headers })).text();
+  const pages = [...sitemap.matchAll(/<loc>https?:\/\/[^/<]+([^<]*)<\/loc>/g)].map((m) => m[1] || '/').filter((p) => !/^\/(tr|de)(\/|$)/.test(p));
+  expect(pages.length).toBeGreaterThan(8);
+
+  const linkedFrom = new Map<string, string>();
+  for (const path of pages) {
+    const html = await (await request.get(path, { headers })).text();
+    for (const [, href] of html.matchAll(/<a\b[^>]*\shref="(\/[^"#?]*)/g)) if (!linkedFrom.has(href)) linkedFrom.set(href, path);
+  }
+  const dead: string[] = [];
+  for (const [href, from] of linkedFrom) {
+    // Written while the image is built (scripts/generate-sbom.mjs), so not there in a test run.
+    if (href === '/sbom.cdx.json') continue;
+    const res = await request.get(href, { headers, maxRedirects: 0 });
+    if (res.status() === 404) dead.push(`${href} (on ${from})`);
+  }
+  expect(dead).toEqual([]);
+
+  const developers = await (await request.get('/developers', { headers })).text();
+  expect(developers).not.toContain('developers-sandbox-demo-link');
+});

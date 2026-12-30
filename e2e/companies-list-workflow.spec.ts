@@ -44,9 +44,7 @@ test('the list is ordered by the server, and accounts that never moved stage com
   // mentee, at most one ACTIVE mentorship" is a hard invariant (#419,
   // docs/one-active-mentor.md), so three relations sharing one mentee would
   // plant exactly the row shape `prisma/check-active-mentor-duplicates.mjs`
-  // exists to find — in whatever database the full suite runs against — and
-  // would start failing outright the day the `@@unique([activeMenteeKey])`
-  // backstop lands. The ordering keys are `startDate` and `statusChanges`, so
+  // exists to find — in whatever database the full suite runs against. The ordering keys are `startDate` and `statusChanges`, so
   // who the mentee is makes no difference to what is under test.
   const relationFor = async (companyId: string, startedDaysAgo: number) => {
     const email = uniqueEmail('co-sort-mentee');
@@ -241,9 +239,9 @@ test('search and paging happen on the server, and an empty result shows the empt
     await expect(list.getByText(created[0].name, { exact: true })).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId('companies-total')).toContainText('3');
 
-    // A term that matches nothing lands on the shared EmptyState, not a blank grid.
+    // A term that matches nothing says so (never "no companies yet"), not a blank grid.
     await page.getByTestId('companies-search').fill(`${tag}-no-such-company`);
-    await expect(page.getByTestId('empty-admin-companies')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId('empty-no-matches')).toBeVisible({ timeout: 20_000 });
   } finally {
     await prisma.company.deleteMany({ where: { id: { in: created.map((c) => c.id) } } });
     await cleanupByEmail(adminEmail);
@@ -315,7 +313,7 @@ test('deleting a company asks in the app and names what is lost and what is only
     await page.getByTestId(`company-actions-${company.id}`).click();
     await page.getByTestId(`delete-company-${company.id}`).click();
     await acceptConfirmDialog(page);
-    await expect(page.getByTestId('empty-admin-companies')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId('empty-no-matches')).toBeVisible({ timeout: 20_000 });
 
     expect(await prisma.company.count({ where: { id: company.id } })).toBe(0);
     // Cascade really cascaded, and the "kept" side really was kept.

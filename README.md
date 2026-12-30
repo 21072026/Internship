@@ -27,7 +27,7 @@ flowchart LR
   API --> PR[Prisma]
   PR --> DB[(MySQL)]
   AUTH[NextAuth JWT] --- API
-  CRON[node-cron] --> MAIL[SMTP / Nodemailer]
+  CRON[Job queue] --> MAIL[SMTP / Nodemailer]
   CRON --> PR
 ```
 

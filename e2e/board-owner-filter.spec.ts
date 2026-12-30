@@ -101,6 +101,9 @@ test('on the board: pick an owner, only their cards remain, the choice is in the
   await expect(cards.filter({ hasText: `Lead b1 ${STAMP}` }).getByTestId('board-card-owner')).toContainText(`Ben Rep ${STAMP}`);
 
   await page.getByTestId('board-owner-filter').locator('summary').click();
+  // Owners only: a lead is not somebody who owns records (#4603).
+  await expect(page.getByTestId(`board-owner-option-${ids.rep1}`)).toBeVisible();
+  await expect(page.getByTestId('board-owner-filter').getByText(`Lead b1 ${STAMP}`)).toHaveCount(0);
   await page.getByTestId(`board-owner-option-${ids.rep2}`).check();
   await expect(cards.filter({ hasText: STAMP })).toHaveCount(1);
   await expect(cards.filter({ hasText: `Lead b1 ${STAMP}` })).toHaveCount(1);

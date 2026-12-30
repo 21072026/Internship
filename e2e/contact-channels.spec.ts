@@ -10,7 +10,7 @@ test('contacting a mentee can be logged as a Call/WhatsApp interaction', async (
   const menteeEmail = uniqueEmail('cc-mentee');
   const mentor = await seedUser(mentorEmail, 'MentorPass123', 'MENTOR', 'CC Mentor');
   const mentee = await seedUser(menteeEmail, 'x', 'MENTEE', 'CC Mentee');
-  await prisma.user.update({ where: { id: mentee.id }, data: { phone: '+49 170 1234567', whatsapp: '+49 170 1234567' } });
+  await prisma.user.update({ where: { id: mentee.id }, data: { phone: '+49 170 1234567', whatsapp: '0170/1234567' } });
   const rel = await prisma.mentorshipRelation.create({ data: { mentorId: mentor.id, menteeId: mentee.id } });
 
   try {
@@ -25,6 +25,16 @@ test('contacting a mentee can be logged as a Call/WhatsApp interaction', async (
     // Scoped: the follow-up suggestion chips also say "call" (strict mode).
     await expect(page.getByTestId('mentee-detail-sidebar').getByRole('button', { name: /^(Call|Ara)$/i })).toBeVisible({ timeout: 10_000 });
     await expect(page.getByRole('button', { name: 'WhatsApp' })).toBeVisible();
+
+    // A number without its country code still opens the right chat, and one that
+    // names no country opens none.
+    await page.evaluate(() => { window.open = (url) => { document.body.dataset.opened = String(url); return null; }; });
+    await page.getByRole('button', { name: 'WhatsApp' }).click();
+    await expect(page.locator('body')).toHaveAttribute('data-opened', 'https://wa.me/491701234567');
+    await prisma.user.update({ where: { id: mentee.id }, data: { whatsapp: '030 1234567' } });
+    await page.reload();
+    await page.getByRole('button', { name: 'WhatsApp' }).click();
+    await expect(page.getByText(/no country code/i)).toBeVisible();
 
     // Logging a Call interaction (what the "reached them? yes" flow does) works
     // and a Call type is now accepted.

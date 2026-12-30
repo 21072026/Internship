@@ -1,10 +1,12 @@
 'use client';
 
+import { CompanyLogoField } from '@/components/CompanyLogoField';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { EmailInput } from '@/components/ui/EmailInput';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { TEXT_LIMITS } from '@/lib/textLimits';
@@ -41,7 +43,7 @@ function buildCompanySchema(t: ClientDictionary) {
   /** An optional free-text column: normalize null → '' first, then bound it. */
   const boundedOptional = (max: number) => optionalText.pipe(z.string().max(max, tooLong(max)));
   /**
-   * Same, for the two fields that are also format-checked. The length check is
+   * Same, for the field that is also format-checked. The length check is
    * a SEPARATE `.pipe()` stage ahead of the `x.or(z.literal(''))` union on
    * purpose: inside the union, an over-long value fails every branch and zod
    * reports the union's own "Invalid input" instead of the message that says
@@ -57,7 +59,6 @@ function buildCompanySchema(t: ClientDictionary) {
     description: optionalText,
     contactEmail: boundedFormat(TEXT_LIMITS.companyContactEmail, z.string().email('Invalid email')),
     industry: boundedOptional(TEXT_LIMITS.companyIndustry),
-    logoUrl: boundedFormat(TEXT_LIMITS.companyLogoUrl, z.string().url('Enter a valid URL')),
     size: boundedOptional(TEXT_LIMITS.companySize),
     address: boundedOptional(TEXT_LIMITS.companyAddress),
     quota: z.coerce.number().int().min(0).nullish(),
@@ -74,9 +75,11 @@ interface CompanyFormProps {
   isEditing?: boolean;
   /** The company being edited — scopes the "manage open positions" link. */
   companyId?: string;
+  /** The stored logo of the company being edited. */
+  logoUrl?: string | null;
 }
 
-export function CompanyForm({ defaultValues, onSubmit, onCancel, isEditing, companyId }: CompanyFormProps) {
+export function CompanyForm({ defaultValues, onSubmit, onCancel, isEditing, companyId, logoUrl }: CompanyFormProps) {
   const t = useT();
   // The requisitions screen is a `placements` page; a vertical without the
   // module (MARKETING) gets no positions section at all rather than a link
@@ -132,9 +135,9 @@ export function CompanyForm({ defaultValues, onSubmit, onCancel, isEditing, comp
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Input
+        <EmailInput
           label={t.companyForm.contactEmail}
-          type="email" autoComplete="off"
+          autoComplete="off"
           {...register('contactEmail')}
           error={errors.contactEmail?.message}
         />
@@ -143,13 +146,6 @@ export function CompanyForm({ defaultValues, onSubmit, onCancel, isEditing, comp
           placeholder={t.companyForm.sizePlaceholder}
           {...register('size')}
           error={errors.size?.message}
-        />
-        <Input
-          label={t.companyForm.logoUrl}
-          type="url"
-          placeholder="https://..."
-          {...register('logoUrl')}
-          error={errors.logoUrl?.message}
         />
         <Input
           label={t.companyForm.quota}
@@ -167,6 +163,9 @@ export function CompanyForm({ defaultValues, onSubmit, onCancel, isEditing, comp
         {...register('address')}
         error={errors.address?.message}
       />
+
+      {/* A file belongs to a saved company; a new one gets its logo when it is edited. */}
+      {companyId && <CompanyLogoField companyId={companyId} initialLogoUrl={logoUrl} />}
 
       {/* Paste-in enrichment (#2055): proposals only — no website is fetched. */}
       <EnrichPanel

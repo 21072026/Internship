@@ -152,6 +152,7 @@ const messages = {
     next: 'Next',
   },
   adminRoles: {
+    revokeConfirm: 'Revoke access to “{scope}”? This administrator loses it immediately.',
     title: 'Admin tiers',
     subtitle: 'Who may do what across the organisation. Org admins manage everything, programme admins only the cohorts and companies granted to them, observers read without changing anything.',
     person: 'Admin',
@@ -433,7 +434,7 @@ const messages = {
     import: {
       title: 'Import values',
       hint: 'One row per person, matched on the email column; every other column is an attribute, named by its key or its name. Empty cells leave a value as it is. Preview first — nothing is written until you apply.',
-      file: 'CSV file',
+      file: 'Excel or CSV file',
       text: 'CSV text',
       preview: 'Preview',
       apply: 'Apply',

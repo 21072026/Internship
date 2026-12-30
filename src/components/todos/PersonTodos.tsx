@@ -12,6 +12,8 @@ import type { Locale } from '@/i18n/config';
 import { TodoRow, type Todo } from '@/components/todos/TodoRow';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 import { loadJson } from '@/lib/loadJson';
+import { useOptions } from '@/lib/useOptions';
+import { OptionsError } from '@/components/ui/OptionsError';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 // One person's to-do list as their mentor (or an admin) sees it, plus the box to
@@ -44,9 +46,10 @@ export function PersonTodos({
   const t = useT();
   const locale = useLocale();
   const [todos, setTodos] = useState<Todo[]>([]);
-  const [pool, setPool] = useState<PoolTemplate[]>([]);
   const [picked, setPicked] = useState<string[]>([]);
   const [showPool, setShowPool] = useState(false);
+  const poolOptions = useOptions<PoolTemplate>(showPool ? '/api/todos/templates' : null, 'templates');
+  const pool = poolOptions.items;
   const [draft, setDraft] = useState('');
   const [dueDraft, setDueDraft] = useState('');
   const [loaded, setLoaded] = useState(false);
@@ -63,13 +66,7 @@ export function PersonTodos({
     setLoaded(true);
   }, [userId]);
 
-  const loadPool = useCallback(async () => {
-    const res = await fetch('/api/todos/templates');
-    if (res.ok) setPool((await res.json()).templates ?? []);
-  }, []);
-
   useEffect(() => { load(); }, [load]);
-  useEffect(() => { if (showPool && pool.length === 0) loadPool(); }, [showPool, pool.length, loadPool]);
 
   const call = async (url: string, method: string, body: unknown, key: string) => {
     setBusy(key);
@@ -191,7 +188,9 @@ export function PersonTodos({
         {showPool && (
           <div className="space-y-2 rounded-xl border border-gray-200 p-3 dark:border-gray-800">
             <p className="text-xs text-gray-500">{t.todos.poolHint}</p>
-            {pool.length === 0 ? (
+            {poolOptions.failed ? (
+              <OptionsError of={[poolOptions]} testId="todo-pool-load-error" />
+            ) : pool.length === 0 ? (
               <p className="text-xs text-gray-400">{t.todos.poolEmpty}</p>
             ) : (
               <ul className="space-y-1">

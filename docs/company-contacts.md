@@ -38,13 +38,41 @@ birincili yoksa kişi onun birincili olur; varsa satır **kendi id'si ve `create
 taşınır. Geçmiş, `company_contact.moved` ActivityLog kaydıdır (hangi hesaptan hangisine,
 hedefteki id ile). Başka kiracının hesabı yokmuş gibi `404`.
 
+## Leads
+
+Bir lead'in kişisi (#4273) `MentorshipRelation.contactId`'dir; **boşsa** hesabın birincil
+muhatabı (kolondan önceki her lead böyledir). Tek okuyucu `src/lib/leadContact.ts`: lead
+sayfası, lead listesi araması, genel arama ve aday listesi oradan okur. Bağlı kişinin boş
+adresi boştur, birincilinki gösterilmez.
+
+- Lead sayfasındaki düzeltme bağlı satırı yazar, birincili değil (`writeContactRowTx`).
+- **Birincil yapma:** seçilen kişiye bağlı lead varsa, eski birincili izleyen lead'ler onun
+  yeni satırına bağlanır; yoksa eskisi gibi yeni birincili izlerler.
+- **Kaldırma ve taşıma:** lead'i olan satır `409 contact_has_lead` ile reddedilir.
+- **Firma birleştirme:** her lead kendi kişisini korur, yerini kaybeden birincilin lead'leri dahil.
+- **Unutma:** lead'e bağlı satır silinmez, boşaltılır; silinse lead başkasını gösterirdi.
+- **Var olan hesaba yeni lead** (`src/lib/secondLead.ts`): kurum ayarı `leadsPerAccount = 'many'`
+  iken (varsayılan `'one'`) "bu hesap zaten var" cevabı formda "yeni lead ekle" düğmesini gösterir;
+  form aynı alanları `companyId` ile yeniden gönderir. Kişi birincilse lead bağsız kalır, adres
+  defterindeyse o satıra, yeniyse açılan satıra bağlanır. Aynı kişinin açık lead'i varsa
+  `409 contact_in_funnel`. Satışçı yalnız kendi hesabında yapabilir (başkası 404).
+- **Dış olaylar** hesaba gelir, lead'e değil: birden çok açık lead varsa yalnız deneme ya da
+  müşteri olan tek kayıt ilerler, belirsizse hiçbiri (`docs/integrations/account-events.md`).
+- Devir ve geri kazanma bağı yeni kayda taşır (`CARRIED_OVER_FIELDS`).
+
 ## Kim neyi görür, kim yazar
 
 - **Okuma** `GET /api/companies/[id]/contacts`: firmayı okuyabilen herkes
   (`scopeForRole(user, 'company')`). ADMIN dışındaki okur `name`, `phone`, `position`
   görmez (`redactContactForReader`, `src/lib/companyVisibility.ts`) — birincilin
   `contactName`/`contactPhone`/`contactPosition` kolonlarıyla aynı kural.
-- **Yazma** (ekle, düzenle, sil, birincil yap, taşı): yalnızca ADMIN, `companies`
+- **Ekle, düzenle** (#4273): ADMIN ve satış ürününde hesabın notunu yazabilen kişi
+  (`mayWriteAccountNote`: hesaba bakan ya da orada kendi kaydı olan) — `contactEditor()`.
+  Bu kişi `/sales/accounts/[id]` sayfasında o hesabın muhataplarını maskesiz görür;
+  `GET` yanıtı yine maskelidir. Başka hesap `404`. **Birincil muhatabı** burada yalnızca ADMIN
+  düzenler: satışçı onu lead sayfasında düzeltir, orada lead'in adı ve telefonu da birlikte
+  değişir (`src/lib/salesLeadContact.ts`).
+- **Sil, birincil yap, taşı**: yalnızca ADMIN, `companies`
   capability'si olan bir org, ve kendi kiracısındaki firma (`adminCompany()`,
   `src/lib/companyContactsAccess.ts`). `check:capability-writers` modeli `companies`
   modülüne bağlar.
@@ -63,4 +91,5 @@ hedefteki id ile). Başka kiracının hesabı yokmuş gibi `404`.
 
 `/admin/companies/[id]` → **Muhataplar** kartı: liste (birincil rozetli), ekle,
 düzenle, kaldır, birincil yap, başka hesaba taşı (`CompanyContactsEditor`). Satış
-temsilcisinin hesap görünümü aynı listeyi salt okunur ve maskelenmiş gösterir.
+temsilcisi kendi hesabında aynı kartta ekler ve düzenler; başkasının hesabında liste
+salt okunur ve maskelidir.

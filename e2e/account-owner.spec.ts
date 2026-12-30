@@ -80,6 +80,10 @@ test('the owner sees and opens it without a record there, but cannot give it awa
   await expect(page.getByTestId('company-detail-owner')).toContainText(`AO Rep ${STAMP}`);
   await expect(page.getByTestId('account-owner-form')).toHaveCount(0);
   expect((await page.request.put(`/api/companies/${ids.company}/owner`, { data: { ownerId: null } })).status()).toBe(403);
+  // Typing the same company in again points at the account they look after (#4273).
+  const again = await page.request.post('/api/sales/leads', { data: { name: `AO Quiet ${STAMP}`, contactPhone: '+49 30 5550199' } });
+  expect(again.status()).toBe(409);
+  expect(await again.json()).toEqual({ code: 'account_exists', mine: true, companyId: ids.company });
 });
 
 test('the account list is searched and paged, and shows the open value and the last contact there (#4273)', async ({ page }) => {
@@ -94,7 +98,8 @@ test('the account list is searched and paged, and shows the open value and the l
     });
   const deal = await relation(open, 12_300);
   await relation(won, 99_900);
-  await prisma.interactionLog.create({ data: { relationId: deal.id, type: 'Call', date: new Date(Date.now() - 3 * 86_400_000), notes: 'Rang them' } });
+  await prisma.relationValue.update({ where: { relationId: deal.id }, data: { expectedCloseOn: new Date('2026-01-15') } });
+  const call = await prisma.interactionLog.create({ data: { relationId: deal.id, type: 'Call', date: new Date(Date.now() - 3 * 86_400_000), notes: 'Rang them' } });
   await prisma.company.update({ where: { id: ids.company }, data: { contactEmail: `buyer-${STAMP}@acme.example` } });
   await prisma.company.createMany({
     data: Array.from({ length: 55 }, (_, i) => ({ orgId: ids.orgA, accountOwnerId: ids.rep, name: `AA Filler ${String(i).padStart(2, '0')} ${STAMP}` })),
@@ -116,7 +121,15 @@ test('the account list is searched and paged, and shows the open value and the l
   await expect(page.getByTestId(`sales-account-value-${ids.company}`)).toHaveText('€123.00');
   await expect(page.getByTestId(`sales-account-contact-${ids.company}`)).toContainText('3');
   await gotoSettled(page, '/sales/accounts?q=nothing-like-this');
-  await expect(page.getByTestId('sales-accounts-empty')).toHaveText('No company matches.');
+  await expect(page.getByTestId('sales-accounts-empty')).toContainText('No company matches.');
+
+  // The account page says the same: the open value, each estimate with its close date, and a way to the lead.
+  await gotoSettled(page, `/sales/accounts/${ids.company}`);
+  await expect(page.getByTestId('company-detail-open-value')).toHaveText('Open value / month: €123.00');
+  await expect(page.getByTestId(`company-detail-relation-value-${deal.id}`)).toContainText('€123.00');
+  await expect(page.getByTestId(`company-detail-relation-value-${deal.id}`)).toContainText('Closes');
+  await page.getByTestId(`company-detail-interaction-lead-${call.id}`).click();
+  await page.waitForURL((u) => u.pathname === `/sales/leads/${deal.id}`);
   await prisma.mentorshipRelation.deleteMany({ where: { companyId: ids.company } });
 });
 

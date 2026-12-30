@@ -62,6 +62,10 @@ import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { sendRequest } from '@/lib/sendRequest';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
+import { interpolate } from '@/lib/interpolate';
+import { OptionsError } from '@/components/ui/OptionsError';
+import { useOptions } from '@/lib/useOptions';
 
 interface Interaction { id: string; date: string; notes: string; type: string; autoLogged?: boolean; callDirection?: string | null; callMinutes?: number | null }
 interface StatusChange { id: string; fromStatus: string; toStatus: string; createdAt: string; changedBy: { fullName: string } | null }
@@ -145,6 +149,7 @@ function Field({ label, value, personal = false }: { label: string; value?: stri
 export default function AdminMenteeDetailPage() {
   const id = useParams().id as string;
   const t = useT();
+  const confirm = useConfirm();
   const write = useAdminWrite();
   const vertical = useVertical();
   const locale = useLocale();
@@ -167,8 +172,10 @@ export default function AdminMenteeDetailPage() {
   // Whether the last reset attempt got its email out. The link itself is never
   // returned to the browser any more (#875).
   const [resetSent, setResetSent] = useState<boolean | null>(null);
-  const [projects, setProjects] = useState<{ id: string; name: string }[]>([]);
-  const [cohorts, setCohorts] = useState<{ id: string; name: string }[]>([]);
+  const projectOptions = useOptions<{ id: string; name: string }>(hasProjects ? '/api/projects' : null, 'projects');
+  const projects = projectOptions.items;
+  const cohortOptions = useOptions<{ id: string; name: string }>(hasMentorship ? '/api/cohorts' : null, 'cohorts');
+  const cohorts = cohortOptions.items;
 
   const load = useCallback(async () => {
     const got = await loadJson<{ user?: MenteeDetail }>(`/api/users/${id}`);
@@ -353,7 +360,8 @@ export default function AdminMenteeDetailPage() {
   };
 
   const deleteHistory = useCallback(
-    async (changeId: string) => {
+    async (changeId: string, message: string) => {
+      if (!(await confirm({ message: message, confirmLabel: t.common.delete, danger: true }))) return;
       try {
         const res = await fetch(`/api/status-changes/${changeId}`, { method: 'DELETE' });
         if (!res.ok) {
@@ -365,7 +373,7 @@ export default function AdminMenteeDetailPage() {
         toast(t.common.error, 'error');
       }
     },
-    [load, toast, t.common.error]
+    [load, toast, confirm, t.common.error, t.common.delete]
   );
 
   useEffect(() => {
@@ -380,17 +388,6 @@ export default function AdminMenteeDetailPage() {
       document.getElementById('relation-stage')?.scrollIntoView({ block: 'start' });
     }
   }, [loading]);
-
-  useEffect(() => {
-    if (hasProjects) fetch('/api/projects')
-      .then((r) => (r.ok ? r.json() : { projects: [] }))
-      .then((d) => setProjects(d.projects ?? []))
-      .catch((e) => console.error('[candidate] projects load failed', e));
-    if (hasMentorship) fetch('/api/cohorts')
-      .then((r) => (r.ok ? r.json() : { cohorts: [] }))
-      .then((d) => setCohorts(d.cohorts ?? []))
-      .catch((e) => console.error('[candidate] cohorts load failed', e));
-  }, [id, hasProjects, hasMentorship]);
 
   // One field, one write (#1296): whichever kind was picked is set and the other
   // is cleared, so a candidate never carries both a referring person and a
@@ -531,7 +528,7 @@ export default function AdminMenteeDetailPage() {
                 rep's lead page, for an admin the server says may log. */}
             {vertical === 'MARKETING' && user.phone && activeRelationId && user.canLogInteraction && (
               <div data-testid="candidate-contact-actions">
-                <ContactActions relationId={activeRelationId} phone={user.phone} onLogged={load} />
+                <ContactActions relationId={activeRelationId} phone={user.phone} whatsapp={user.whatsapp} onLogged={load} />
               </div>
             )}
             <Field label={t.candidateDetail.whatsapp} value={user.whatsapp} personal />
@@ -627,6 +624,7 @@ export default function AdminMenteeDetailPage() {
                   disabled={saving}
                   onChange={(e) => changeRelField(rel.id, { cohortId: e.target.value || null })}
                 />}
+                <OptionsError of={[projectOptions, cohortOptions]} />
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1.5">{t.candidateDetail.stageDeadline}</label>
                   <input
@@ -708,7 +706,7 @@ export default function AdminMenteeDetailPage() {
                           <span className="text-xs text-gray-400"> · {sc.changedBy?.fullName ?? t.common.systemActor} · <RelativeTime date={sc.createdAt} /></span>
                         </span>
                         <button
-                          onClick={() => deleteHistory(sc.id)}
+                          onClick={() => deleteHistory(sc.id, interpolate(t.candidateDetail.deleteEntryConfirm, { from: label(sc.fromStatus), to: label(sc.toStatus) }))}
                           title={t.candidateDetail.deleteEntry}
                           className="-m-1 p-1.5 text-gray-400 hover:text-red-500 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition"
                         >
@@ -813,6 +811,11 @@ export default function AdminMenteeDetailPage() {
           <DocumentsManager targetUserId={id} />
         </div>
         <UserActivityPanel userId={id} />
+        {user?.role === 'MENTEE' && (
+          <Link href={`/admin/duplicates?with=${id}`} data-testid="merge-candidate" className="text-sm text-blue-600 hover:underline dark:text-blue-300">
+            {t.candidateDetail.mergeWith}
+          </Link>
+        )}
         {user && <CandidateEraseDangerZone userId={id} fullName={user.fullName} onAnonymized={load} />}
       </div>
 

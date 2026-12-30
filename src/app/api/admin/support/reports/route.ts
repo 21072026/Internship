@@ -6,6 +6,7 @@ import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
 import { reportAdminOrg, SUPPORT_REPORT_STATUSES } from '@/lib/supportReportAccess';
 import { searchWhere } from '@/lib/searchText';
+import { capRows, readListLimit } from '@/lib/listLimit';
 
 // The bug-report inbox (#3130): the caller's org only, newest first by default.
 // ?type=BUG|FEEDBACK ?status=NEW|… ?from=YYYY-MM-DD ?to=YYYY-MM-DD (inclusive) ?pr=with|without
@@ -41,10 +42,11 @@ export async function GET(request: Request) {
   if (q) where.user = { is: searchWhere<Prisma.UserWhereInput>(q, (text) => [{ fullName: text }, { email: text }]) };
 
   return withTenantScope(admin.session, async () => {
-    const reports = await prisma.supportReport.findMany({
+    const limit = readListLimit(request, 100);
+    const found = await prisma.supportReport.findMany({
       where,
       orderBy: { createdAt: p.get('sort') === 'oldest' ? 'asc' : 'desc' },
-      take: 100,
+      take: limit + 1,
       select: {
         id: true, type: true, status: true, rating: true, description: true, url: true,
         contactAllowed: true, createdAt: true, prLinks: true, reporterNote: true, reporterNoteAt: true,
@@ -52,7 +54,9 @@ export async function GET(request: Request) {
         _count: { select: { files: true } },
       },
     });
+    const { rows: reports, hasMore } = capRows(found, limit);
     return NextResponse.json({
+      hasMore,
       // The answer the reporter reads (#4037): the admin sees it was given, and its start.
       reports: reports.map(({ description, prLinks, reporterNote, ...r }) => ({
         ...r,

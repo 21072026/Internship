@@ -6,6 +6,7 @@ import { prisma } from '@/lib/prisma';
 import { QuestionsPanel } from '@/components/QuestionsPanel';
 import { MeetingRequestsPanel } from '@/components/MeetingRequestsPanel';
 import { Card } from '@/components/ui/Card';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { ArchivedNotice } from '@/components/ArchivedNotice';
 import { menteeRelationWhere, pickMenteeRelation } from '@/lib/menteeRelation';
 import { signInHere } from '@/lib/signInHere';
@@ -61,7 +62,12 @@ export default async function PortalRequestsPage() {
         </div>
       ) : (
         <Card>
-          <p className="text-sm text-gray-500">{t.portal.noRelationSection}</p>
+          <EmptyState
+            testId="portal-requests"
+            title={t.portal.noMentor}
+            body={t.portal.noRelationSection}
+            action={{ label: t.mentorDirectory.emptyAction, href: '/portal#mentor-request' }}
+          />
         </Card>
       )}
     </div>

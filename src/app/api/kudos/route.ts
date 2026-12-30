@@ -2,13 +2,14 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { z } from 'zod';
 import { authOptions } from '@/lib/auth';
-import { sessionCan } from '@/lib/authz';
+import { sessionCan, programOfRelation, programOfBody } from '@/lib/authz';
 import { requireCapability } from '@/lib/capabilityGate';
 import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
 import { inCallerTenant } from '@/lib/tenantFilter';
 import { notifyIfAllowed } from '@/lib/notify';
+import { capRows, readListLimit } from '@/lib/listLimit';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { canReadKudos, isKudoPreset, kudoSendRefusal } from '@/lib/kudosRule';
 import { PORTAL_LINKS } from '@/lib/portalLinks';
@@ -44,18 +45,22 @@ async function relationInTenant(relationId: string, callerOrgId: string | null) 
 export async function GET(request: Request) {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  const isAdmin = await sessionCan(session, 'program.read');
+  const isAdmin = await sessionCan(session, 'program.read', programOfRelation(new URL(request.url).searchParams.get('relationId') ?? ''));
 
   return await withTenantScope(session, async () => {
     const relationId = new URL(request.url).searchParams.get('relationId');
     if (!relationId) {
-      const kudos = await prisma.kudo.findMany({
-        where: { recipientId: session.user.id },
-        orderBy: { createdAt: 'desc' },
-        take: 100,
-        select: kudoSelect,
-      });
-      return NextResponse.json({ kudos });
+      const limit = readListLimit(request, 100);
+      const { rows: kudos, hasMore } = capRows(
+        await prisma.kudo.findMany({
+          where: { recipientId: session.user.id },
+          orderBy: { createdAt: 'desc' },
+          take: limit + 1,
+          select: kudoSelect,
+        }),
+        limit,
+      );
+      return NextResponse.json({ kudos, hasMore });
     }
     const rel = await relationInTenant(relationId, resolveOrgId(session));
     if (!rel) return NextResponse.json({ error: 'Relation not found' }, { status: 404 });
@@ -84,7 +89,7 @@ export async function POST(request: Request) {
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const capGate = await requireCapability(session.user.orgId, 'mentorship');
   if (capGate) return capGate;
-  const isAdmin = await sessionCan(session, 'relation.write');
+  const isAdmin = await sessionCan(session, 'relation.write', programOfBody(request));
 
   return await withTenantScope(session, async () => {
     const parsed = sendSchema.safeParse(await request.json().catch(() => null));

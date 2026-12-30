@@ -38,6 +38,13 @@ test('no (valid) referral URL means no target — the route sends the visitor ho
   assert.equal(clickRedirectTarget('javascript:alert(1)', 'acme-7'), null);
 });
 
+test('a forwarded campaign is added next to the code, and only to a link that has one (#3735)', () => {
+  assert.equal(clickRedirectTarget('https://shop.example/start', 'acme-7', 'newsletter'), 'https://shop.example/start?ref=acme-7&campaign=newsletter');
+  assert.equal(clickRedirectTarget('https://shop.example/start', 'acme-7', null), 'https://shop.example/start?ref=acme-7');
+  assert.equal(clickRedirectTarget('https://shop.example/start', 'two words', 'newsletter'), 'https://shop.example/start');
+  assert.equal(clickRedirectTarget(null, 'acme-7', 'newsletter'), null);
+});
+
 test('bots, link previews, tools and an empty user-agent are not counted', () => {
   for (const ua of [
     null,

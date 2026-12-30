@@ -22,6 +22,16 @@
 //   A column in the schema and not here fails; an entry for a column that no
 //   longer exists fails too (a stale decision reads like a live one).
 //
+//   #4572 found two more shapes of the same gap, both invisible to the rule
+//   above because no `@db.Text` column was involved:
+//     - SHORT columns: an invitee's address, a meeting guest's name, the title of
+//       a goal, the note on an attendance record. Every String/Json column whose
+//       NAME says it may hold a person (`PERSON_COLUMN`) needs a decision too
+//       (NAMED_DECISIONS).
+//     - CASCADES: a table that hangs off `User` with `onDelete: Cascade` goes on a
+//       hard delete by itself, and stays whole on an anonymised account, whose
+//       row survives. Anonymise must touch it, or KEPT_ON_ANONYMISE says why not.
+//
 // Run: node scripts/check-erasure-coverage.mjs   (npm run check:erasure-coverage)
 
 import { readFileSync } from 'node:fs';
@@ -29,10 +39,12 @@ import { readFileSync } from 'node:fs';
 const SCHEMA_FILE = 'prisma/schema.prisma';
 // The modules that make up the erasure sweep. `accountErasure.ts` is the entry
 // point; the others are the halves it calls into.
-const ERASURE_FILES = [
+export const ERASURE_FILES = [
   'src/lib/accountErasure.ts',
+  'src/lib/addressErasure.ts',
   'src/lib/companyContactErasure.ts',
   'src/lib/externalProfileErasure.ts',
+  'src/lib/prospectRetentionRule.ts', // letterSnapshotErasureData()
   'src/lib/outboundDrafts.ts',
   'src/lib/googleCalendarClient.ts',
   'src/lib/microsoftCalendarClient.ts',
@@ -46,7 +58,7 @@ const SECRET = 'a credential or cursor of an integration; goes with the connecti
 const OPS = 'operational error/diagnostic text of the platform, bounded by its own retention or row lifetime';
 const BUSINESS = "the organisation's commercial record, not text about a person";
 
-const DECISIONS = new Map([
+export const DECISIONS = new Map([
   // ── Reached by the sweep ────────────────────────────────────────────────────
   ['User.bio', ERASED],
   ['User.interests', ERASED],
@@ -134,10 +146,10 @@ const DECISIONS = new Map([
   ['CalendarConnection.lastError', ERASED],
 
   // ── Reached another way ─────────────────────────────────────────────────────
-  ['DocumentReview.note', 'cascades with its Document, which both erasure paths delete (Document.ownerId)'],
+  ['DocumentReview.note', ERASED], // written BY them as a reviewer; about them, it cascades with their Document
 
   // ── Kept, by decision (accountErasure.ts COVERAGE, docs/pii-access-lifecycle.md) ──
-  ['AuditLog.detail', 'the audit trail is kept by decision (Art. 17(3)(b)/(e)); bounded by activityLogRetentionDays'],
+  ['AuditLog.detail', 'the audit trail is kept by decision (Art. 17(3)(b)/(e)); bounded by the auditLog retention entry'],
   ['ActivityLog.detail', 'the audit trail is kept by decision (Art. 17(3)(b)/(e)); bounded by activityLogRetentionDays'],
   ['ActivityLog.userAgent', 'the audit trail is kept by decision (Art. 17(3)(b)/(e)); bounded by activityLogRetentionDays'],
   ['SettingChange.oldValue', "an org's configuration history (#1623), not about a person: a key carrying personal data is flagged `redact` in SETTING_SCHEMA and stored as [redacted]; the actor is an id, read live"],
@@ -182,7 +194,7 @@ const DECISIONS = new Map([
   ['PostCampaign.dataSource', BUSINESS],
   ['PostCampaign.balancingNote', BUSINESS],
   ['PostCampaign.letterBody', BUSINESS],
-  ['PostCampaignRecipient.addressBlock', "a company's postal address on a sent letter campaign"],
+  ['PostCampaignRecipient.addressBlock', ERASED], // with the frozen name, where that name is the contact's
   ['ProgramCost.note', BUSINESS],
   // Why an admin rejected or suspended an employer account (#1865) — a decision about the company, not about a person.
   ['Company.rejectionReason', BUSINESS],
@@ -241,6 +253,92 @@ const DECISIONS = new Map([
   ['NotificationDelivery.error', OPS],
 ]);
 
+const list = (s) => s.trim().split(/\s+/);
+const VIA_USER = 'deleted or emptied with the row it hangs off, by the parent op in the sweep';
+const AUDIT = 'the audit trail is kept by decision (Art. 17(3)(b)/(e)); bounded by its retention entry';
+const CODE = 'a code or a key of our own, never words about a person';
+const CATALOGUE = 'the name of a thing the organisation made (a tag, a template, a cohort, a role), not of a person';
+
+/** Short columns whose NAME suggests a person: decided in groups, one reason each. */
+export const NAMED_DECISIONS = new Map(
+  [
+    [
+      ERASED,
+      `User.email User.fullName User.phone User.displayName User.benchedReason
+       Source.contactName Source.contactEmail
+       NewsletterSend.email CvFile.filename Document.title Document.filename DocumentReview.reviewerEmail
+       Company.contactEmail Company.contactName Company.contactPhone Company.contactPosition
+       SupportTicket.subject SupportReport.userAgent SupportReport.context SupportReport.reporterNote
+       CompanyInquiry.contactName CompanyInquiry.email CompanyInquiry.phone
+       CompanyContact.name CompanyContact.email CompanyContact.phone
+       PostCampaignRecipient.recipientName
+       MentorApplication.fullName MentorApplication.email MentorApplication.phone
+       MentorApplication.referenceName MentorApplication.referenceContact MentorApplication.formAnswers
+       Offer.equityNote Offer.acceptedIp Offer.acceptedUserAgent
+       ProjectTask.title MentorshipRelation.nextActionNote InterviewPanel.title MeetingRequest.topic
+       SessionNoteActionItem.text Goal.title InteractionLog.subject Meeting.title MeetingSeries.title
+       MeetingGuest.email MeetingGuest.name MeetingAttendance.note
+       FollowUpEvent.fromNote FollowUpEvent.toNote
+       InvitationToken.email InvitationToken.label UserIdentity.subject UserIdentity.email
+       LoginLinkToken.requestIp TrustedDevice.label TrustedDevice.lastIp SignInDevice.label SignInDevice.lastIp
+       PushSubscription.userAgent
+       AccountLockout.email AccountLockout.lastIp EmailLog.to EmailLog.subject
+       ExternalProfileLink.sourceName Application.screeningAnswers
+       ReportSubscription.recipientEmail ReportSubscription.recipientName SurveyInvitation.email SavedView.name
+       AffiliateApplication.firstName AffiliateApplication.lastName AffiliateApplication.email AffiliateApplication.phone
+       ChatIdentity.displayName Subscriber.email`,
+    ],
+    [VIA_USER, `MessageAttachment.filename MessageAttachment.altText SupportAttachment.filename SupportAttachment.altText
+       SupportReportFile.filename GoogleCalendarConnection.googleEmail CalendarConnection.accountEmail`],
+    [AUDIT, 'ActivityLog.actorEmail ActivityLog.ip'],
+    [CODE, `MentorshipRequest.rematchReason AccountLockout.reason MatchFeedback.reason MatchProposal.unmatchedReason
+       OutboundDraft.reason ProgramStepRun.skippedReason NotificationDelivery.skipReason Webhook.disabledReason
+       WebhookDelivery.eventName DomainEvent.name Job.name JobLease.name ScheduleState.name MailBudget.name
+       IntegrationEvent.detail`],
+    [CATALOGUE, `Tag.name NotificationTemplate.subject PipelineStage.label Source.name AnnouncementImage.altText
+       Newsletter.subject NewsletterImage.altText IntegrationSource.label PostCampaign.name OfferTemplate.name
+       HolidayCalendar.name Holiday.label AutomationRule.name NudgeRule.name ApiKey.name Project.name
+       ProjectTaskTemplate.title Cohort.name ProgramStep.payload ProgramStep.title EvaluationTemplate.name
+       AgendaTemplate.title AgendaTemplate.summary ProgramEvent.title Requisition.title MatchRound.name MatchRuleSet.name
+       ProgramCost.label RosterFeed.name RosterFeed.sftpUsername FormDefinition.title FormField.helpText Survey.title
+       SurveyQuestion.helpText SurveyCampaign.name ChatWorkspace.name ExternalAudience.name ExternalMetric.name
+       ExternalMetric.integrationName ExternalCampaign.name ExternalCampaignMessage.name ExternalFlow.name`],
+    [CONFIG, `Organization.name Organization.brandName Organization.supportEmail Organization.welcomeTitle
+       Organization.billingEmail`],
+    [BUSINESS, `Company.name Company.address CompanyInquiry.companyName AffiliateCustomer.partnerLabel
+       AffiliateCustomer.sourceName`],
+    [OPS, 'JobRun.summary ErrorGroup.message'],
+    ["a mentor's opening hours, their own calendar copy; anonymise is offered for mentees only and a hard delete cascades it",
+      'AvailabilitySlot.note AvailabilityException.reason'],
+    ['the UWG § 7 proof, kept for 3 years after the erasure (contactPermissionProof)', 'ContactPermission.address'],
+    ['the suppression list and its webhook log must outlive erasure, or a bounced address is mailed again',
+      'EmailSuppression.email EmailDeliveryEvent.email'],
+    ['a hash, kept on the tombstone so the next sync does not import the person again', 'ExternalProfileLink.emailHash'],
+    ['the party to the payouts, kept with the bookkeeping record', 'AffiliatePartner.displayName AffiliatePartner.contactEmail'],
+    ['why the commission stayed with the partner after a refund: an admin\'s note on the bookkeeping record, kept with it', 'AffiliateRefund.reason'],
+    ['the event outbox: bounded by the domainEvent retention entry (90 days)', 'DomainEvent.payload'],
+    ['queued mail is forgotten by forgetQueuedMail() (src/lib/mailOutbox.ts); other payloads carry ids', 'Job.payload'],
+  ].flatMap(([decision, columns]) => list(columns).map((c) => [c, decision])),
+);
+
+/** The shared reasons that mean "no person and no secret in it": what the preview sanitiser may leave (#4577). */
+export const NOT_ABOUT_A_PERSON = new Set([CONFIG, OPS, BUSINESS, CODE, CATALOGUE]);
+
+/** Tables that cascade from `User` and that anonymise leaves in place: ids, dates and codes under an anonymous row. */
+const NOT_A_MENTEE = 'belongs to a mentor, an admin or a company user; anonymise is offered for mentees only';
+const MEMBERSHIP = 'an id and dates: which thread, project or pair the anonymous row belongs to — the history anonymise exists to keep';
+export const KEPT_ON_ANONYMISE = new Map(
+  [
+    [NOT_A_MENTEE, `AdminScopeGrant AvailabilityException AvailabilitySlot CompanyMembership MentorBookingPolicy ProgramEvent StageSla`],
+    [MEMBERSHIP, 'ConversationParticipant ProjectMember RelationParticipant EventRegistration CompanyNeedAlert UserTag'],
+    ['proof that terms were accepted: version, date and keyed hashes, no name', 'ContributorTermsAcceptance MentoringAgreementAcceptance'],
+    ['send-once stamps and checklist state: ids and dates', 'DocumentRequirementReminder WeeklyReportReminder MenteeOnboarding UserGuidanceState'],
+  ].flatMap(([reason, models]) => list(models).map((m) => [m, reason])),
+);
+
+export const PERSON_COLUMN =
+  /(email|phone|name$|contact|address$|note$|notes$|label$|title$|comment|answers|reason$|userAgent|ip$|recipient|message$|text$|^to$|summary|topic|subject$|detail|payload|context$)/i;
+
 const lc = (s) => s[0].toLowerCase() + s.slice(1);
 
 /** Every free-text column, as `Model.field`. Comment lines are skipped. */
@@ -265,14 +363,68 @@ export function textColumns(schema) {
   return out;
 }
 
-export function check(schema, erasureSource, decisions = DECISIONS) {
+/** String/Json columns whose name suggests a person and that are not `@db.Text` (those have their own rule). */
+export function namedColumns(schema) {
+  const text = new Set(textColumns(schema));
+  return columnsMatching(schema, /^(\w+)\s+(?:String|Json)\b/).filter((c) => {
+    const field = c.split('.')[1];
+    // An id or a stored code is a reference, not a value.
+    return !text.has(c) && PERSON_COLUMN.test(field) && !/(Id|Code)$/.test(field);
+  });
+}
+
+function columnsMatching(schema, re) {
+  const out = [];
+  for (const [, model, body] of schema.matchAll(/^model\s+(\w+)\s*\{([\s\S]*?)^\}/gm)) {
+    for (const line of body.split('\n').map((l) => l.trim())) {
+      if (line.startsWith('//')) continue;
+      const f = re.exec(line);
+      if (f) out.push(`${model}.${f[1]}`);
+    }
+  }
+  return out;
+}
+
+/** Models with a foreign key to `User` that a hard delete removes by itself. */
+export function cascadingModels(schema) {
+  return [...new Set(columnsMatching(schema, /^(\w+)\s+User\??\s+@relation\(.*onDelete:\s*Cascade/).map((c) => c.split('.')[0]))];
+}
+
+/** The sweep without `hardDeleteUser`: what an anonymised account actually gets. */
+export function withoutHardDelete(source) {
+  const start = source.indexOf('export async function hardDeleteUser');
+  if (start < 0) return source;
+  const end = source.indexOf('\n}\n', start);
+  return source.slice(0, start) + source.slice(end + 3);
+}
+
+export function checkCascades(schema, source, kept = KEPT_ON_ANONYMISE) {
   const errors = [];
-  const columns = textColumns(schema);
+  const anonymise = withoutHardDelete(source);
+  const models = cascadingModels(schema);
+  for (const model of models) {
+    const touched = new RegExp(`prisma\\.${lc(model)}\\.(delete|update)`).test(anonymise);
+    if (touched && kept.has(model)) errors.push(`${model}: anonymise touches it — remove the entry in KEPT_ON_ANONYMISE.`);
+    if (!touched && !kept.has(model)) {
+      errors.push(
+        `${model}: cascades from User, so a hard delete removes it and an anonymised account keeps it. ` +
+          'Delete or empty it in anonymizeUser (cascadeOnlyOps), or give the reason in KEPT_ON_ANONYMISE.',
+      );
+    }
+  }
+  for (const model of kept.keys()) {
+    if (!models.includes(model)) errors.push(`${model}: in KEPT_ON_ANONYMISE, but it does not cascade from User — remove the stale entry.`);
+  }
+  return { errors, models: models.length };
+}
+
+export function check(schema, erasureSource, decisions = DECISIONS, columns = textColumns(schema)) {
+  const errors = [];
   const present = new Set(columns);
   for (const col of columns) {
     if (!decisions.has(col)) {
       errors.push(
-        `${col}: a free-text column with no erasure decision. Reach it in src/lib/accountErasure.ts ` +
+        `${col}: a column that may hold a person, with no erasure decision. Reach it in src/lib/accountErasure.ts ` +
           `(and list it as ERASED here), or add it here with the reason it is not about a person.`,
       );
       continue;
@@ -287,7 +439,7 @@ export function check(schema, erasureSource, decisions = DECISIONS) {
     }
   }
   for (const col of decisions.keys()) {
-    if (!present.has(col)) errors.push(`${col}: listed here but not a free-text column in the schema — remove the stale entry.`);
+    if (!present.has(col)) errors.push(`${col}: listed here but not such a column in the schema — remove the stale entry.`);
   }
   return { errors, columns: columns.length };
 }
@@ -296,6 +448,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const schema = readFileSync(SCHEMA_FILE, 'utf8');
   const source = ERASURE_FILES.map((f) => readFileSync(f, 'utf8')).join('\n');
   const { errors, columns } = check(schema, source);
+  const named = check(schema, source, NAMED_DECISIONS, namedColumns(schema));
+  const cascades = checkCascades(schema, source);
+  errors.push(...named.errors, ...cascades.errors);
   if (errors.length) {
     console.error(`check-erasure-coverage: ${errors.length} problem(s)\n`);
     for (const e of errors) console.error(`  ✗ ${e}`);
@@ -303,5 +458,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     process.exit(1);
   }
   const erased = [...DECISIONS.values()].filter((v) => v === ERASED).length;
-  console.log(`check-erasure-coverage: ${columns} free-text columns, ${erased} erased, ${columns - erased} kept with a reason.`);
+  console.log(`check-erasure-coverage: ${columns} free-text columns, ${erased} erased, ${columns - erased} kept with a reason; ` +
+      `${named.columns} short columns and ${cascades.models} cascading tables decided.`);
 }

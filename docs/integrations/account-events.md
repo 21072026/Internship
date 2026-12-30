@@ -59,8 +59,10 @@ Unknown keys are ignored, so a sender may add fields without breaking anything. 
 | `decision_ends_at` | string \| null | no | ISO 8601. Accepted and validated, not stored yet. |
 | `acquisition_source` | string \| null | no | The channel the person reported at sign-up: `search_engine`, `social_media`, `youtube`, `referral`, `advertisement` or `other` (the list in `src/lib/leadSourceName.ts`). |
 | `referral_code` | string \| null | no | An affiliate or referral code, at most 100 characters (the longest a partner code can be). |
+| `campaign` | string \| null | no | The campaign tag of the partner link the account came through: the `campaign` parameter the redirect added to your sign-up address ([affiliate-module.md](../affiliate-module.md#campaign-tags-3545)). 1–32 characters of `a–z 0–9 _ -`, trimmed and lower-cased. Only read together with `referral_code`; the first one stored wins. A malformed value is dropped, the event is not refused (#3735). |
 | `plan` | string \| null | no | The account's plan in the source product: 1–40 characters of `A–Z a–z 0–9 . _ -`, stored lower-cased on the account (`Company.productPlan`) on **any** event type, `plan_changed` included. The source owns the field, so it overwrites, but only forward in time: an event older than the one that wrote the stored plan leaves it alone. `free` means the free plan, and feeds the `free_quota_exceeded` upsell signal (an account on it past the org's monthly transaction quota, `freePlanTransactionQuota`, default 10, shows in its owner's attention queue; nothing is blocked or billed — #2846). Omitted or empty = no opinion. |
 | `payment` | object \| null | on `payment_received` | `id` (the billing side's payment reference, 1–120 characters, unique per organization), the commission base as `amount_minor` (a positive integer in minor units) **or** `transaction_count` (a positive integer) + `unit_price_minor` (a non-negative integer, the undiscounted gross price per transaction) — or all three when they agree, or `transaction_count` alone, priced by the programme's price list (#3844) — `currency` (ISO 4217, capitals) and an optional `received_at` (ISO 8601, defaults to `occurred_at`). Required on `payment_received`, ignored on every other type. See [Customer payments](#customer-payments-3355). |
+| `refund` | object \| null | on `payment_refunded` | `id` (the refund's own reference, 1–120 characters), `payment_ref` (what the payment was sent with: `payment.invoice_no`, else `payment.id`), `amount_minor` (a positive integer in minor units; omitted = all that is left), `currency` (ISO 4217, capitals) and an optional `refunded_at` (ISO 8601, defaults to `occurred_at`). See [Refunds](#refunds-3475). |
 | `contact` | object \| null | no | `first_name`, `last_name`, `company_name` (each at most 191 characters) and `email` (a valid address, at most 191). The account's contact name is `first_name` and `last_name` joined, cut to 191 characters. Without `email` a new account gets no funnel record (see [What an event does](#what-an-event-does)). |
 
 No field of the envelope is ever a marketing permission. A new account gets the machine `NONE` contact-permission row and nothing else ([contact-permission.md](../contact-permission.md)).
@@ -97,13 +99,14 @@ Example:
 | `cancelled`, `deactivated` | The record moves to `DEAL_LOST` with a drop-off reason: `CUSTOMER_CANCELLED` when the record had been won (it is at `DEAL_WON`, or its history shows it reached it), otherwise `OTHER` with the fixed note `"<source slug>: ended during trial"`. An unknown account answers `unknown_account`. A customer linked to a partner is also marked ended ([Affiliate customer end](#affiliate-customer-end-3542)), whether or not the CRM knows the account. |
 | `reactivated` | On a lost record, a [new journey](#new-journeys): at `DEAL_WON` when the lost record had been won, otherwise a new trial. On any other record it moves nothing (`recorded`). An unknown account answers `unknown_account`. A partner's customer is no longer marked ended ([Affiliate customer end](#affiliate-customer-end-3542)). |
 | `payment_received` | No funnel move. The customer's payment is recorded for the affiliate programme ([Customer payments](#customer-payments-3355)). |
+| `payment_refunded` | No funnel move. Money the customer got back is recorded on its payment and takes its share of the partner's commission back ([Refunds](#refunds-3475)). |
 | `commitment_confirmed`, `plan_changed`, `cancellation_requested`, `out_of_scope`, `deleted` | Recorded (an `IntegrationEvent` row and an `integration.event` activity entry) and nothing moves. A funnel mapping for any of them is a product decision for a later change. |
 
 Any other value is a `400`.
 
 ### The table
 
-What an event does depends on where the account's funnel record is (the active record, else the newest one). `planAccountEvent` in `src/lib/accountEventRule.ts` is the one place this is decided, and `scripts/test/account-event-plan.test.mjs` pins every cell.
+What an event does depends on where the account's funnel record is (the active record, else the newest one). When an account has active leads for several contacts (#4273), the event is about the only one that has a trial or was ever won; if that is not exactly one, nothing moves and the event is `recorded` (`accountEventRecord` in `src/lib/secondLeadRule.ts`). `planAccountEvent` in `src/lib/accountEventRule.ts` is the one place this is decided, and `scripts/test/account-event-plan.test.mjs` pins every cell.
 
 | Record is at | `account_created` / `trial_started` | `converted` | `cancelled` / `deactivated` | `reactivated` |
 |---|---|---|---|---|
@@ -113,7 +116,7 @@ What an event does depends on where the account's funnel record is (the active r
 | `DEAL_LOST` (or any off-path stage) | new journey at `TRIAL_ACTIVE` | new journey at `DEAL_WON` | recorded (already ended) | new journey at `DEAL_WON` if it had been won, else at `TRIAL_ACTIVE` |
 | closed (not `ACTIVE`), not lost | new journey at `TRIAL_ACTIVE` | `refused_backward` | recorded (already ended) | recorded |
 
-A target stage the organization does not have is a `conflict` (`"the org has no <stage> stage"`), never a write of an unknown stage key. It is the one **retryable** conflict: the organization is not ready, the event is not wrong, so its claim is released and the same `event_id` can be sent again once the stage exists (a new account needs `TRIAL_ACTIVE` for the same reason). A drop-off reason the organization's vertical does not know is a `conflict` too: the reason is checked before anything is written.
+A target stage the organization does not have is a `conflict` (`"the org has no <stage> stage"`), never a write of an unknown stage key. It is **retryable**: the organization is not ready, the event is not wrong, so its claim is released and the same `event_id` can be sent again once the stage exists (a new account needs `TRIAL_ACTIVE` for the same reason). A drop-off reason the organization's vertical does not know is a `conflict` too: the reason is checked before anything is written.
 
 ### New journeys
 
@@ -125,7 +128,7 @@ Any event that carries `referral_code` or `acquisition_source` fills the lead's 
 
 ### Affiliate attribution
 
-An event that carries `referral_code` also links the account's customer to the partner whose code it names (#3354), on any event type, after the account exists. Only an `ACTIVE` partner **of the key's organization** matches: another organization's code, an unknown code, a suspended partner, and a terminated one whose notice period has ended (the event's time, `occurred_at` on a replay, is not before `noticeEffectiveAt`), link nothing, and the event is otherwise handled as usual. The customer reference is the event's `external_id`; **the first link wins**, so a later event naming another partner changes nothing and leaves an `integration.affiliate_kept_first` activity line. A repeated event writes no second row. A [dry run](#dry-run) links nobody. The partner then sees the customer in the portal, and a later manual payment entry finds it without choosing a partner. The customer's `contact.company_name` (never the person's name) becomes the name shown next to the reference, to the admin and to the partner; every later event that carries a company name refreshes it (#4079). The rule is in [affiliate-module.md](../affiliate-module.md#automatic-attribution-3354).
+An event that carries `referral_code` also links the account's customer to the partner whose code it names (#3354), on any event type, after the account exists. Only an `ACTIVE` partner **of the key's organization** matches: another organization's code, an unknown code, a suspended partner, and a terminated one whose notice period has ended (the event's time, `occurred_at` on a replay, is not before `noticeEffectiveAt`), link nothing, and the event is otherwise handled as usual. The customer reference is the event's `external_id`; **the first link wins**, so a later event naming another partner changes nothing and leaves an `integration.affiliate_kept_first` activity line. A repeated event writes no second row. The event's `campaign` is stored with the link, or by a later event of the same partner's code while none is stored, and never changes after that (#3735). A [dry run](#dry-run) links nobody. The partner then sees the customer in the portal, and a later manual payment entry finds it without choosing a partner. The customer's `contact.company_name` (never the person's name) becomes the name shown next to the reference, to the admin and to the partner; every later event that carries a company name refreshes it (#4079). The rule is in [affiliate-module.md](../affiliate-module.md#automatic-attribution-3354).
 
 ### Affiliate customer end (#3542)
 
@@ -161,9 +164,13 @@ typed one would. It moves nothing on the funnel.
   customer's reverse-charge flag applied — picks a first payment's one-off band,
   exactly as for a monthly invoice import. Without a price list (or within the
   free limit) the count is dropped and the paid amount decides alone. Send an
-  invoice when it is **paid**: an open invoice earns nothing and is not stored. A
-  partial payment is recorded with what was paid; refunds are not part of this
-  event yet (#3475).
+  invoice when it is **paid**: an open invoice earns nothing and is not stored. 
+  **An invoice paid in parts** (#4238): `amount_minor` is the **total paid on the
+  invoice so far**, not the last instalment. Send the event again (a new `event_id`)
+  with the new total and that payment's `received_at`; the difference to what is
+  recorded is written as one more payment. The same total answers `duplicate`, a
+  smaller one `payment refused: invoice_total_decreased` — money given back is a
+  [`payment_refunded`](#refunds-3475) event.
 
   | Workbook column (`invoices`) | Event field |
   |---|---|
@@ -188,7 +195,7 @@ typed one would. It moves nothing on the funnel.
   - `applied`: the payment and its commissions were written.
   - `no_partner`: no partner brought this customer in, or it is another
     organization's customer.
-  - `duplicate`: the payment's reference (`payment.invoice_no`, else `payment.id`) was already recorded. The event's own
+  - `duplicate`: the payment's reference (`payment.invoice_no`, else `payment.id`) was already recorded — for an invoice, with the same total. The event's own
     `event_id` claim answers `duplicate` too.
   - `conflict` with `detail: "payment refused: <code>"`: the plan's currency
     differs (`currency_mismatch`, EUR only today), the partner is suspended, a
@@ -205,7 +212,32 @@ typed one would. It moves nothing on the funnel.
     capability, MARKETING only).
 - A [dry run](#dry-run) judges the payment inside its transaction and keeps
   nothing.
-- Refunds and cancellations are not part of this event: a later change, #3475.
+
+### Refunds (#3475)
+
+`payment_refunded` says a customer got money back on a payment recorded before. The
+refund is stored, and the partner's commission on that payment goes down by the same
+share ([affiliate-module.md](../affiliate-module.md#refunds-3475)). An invoice paid in
+parts gives the refund back in shares of its payments.
+
+```json
+{ "event_id": "evt-…", "schema_version": 1, "event_type": "payment_refunded",
+  "occurred_at": "2026-12-10T09:00:00Z", "external_id": "K-100231",
+  "refund": { "id": "cn-0007", "payment_ref": "RE-2026-11-0012", "amount_minor": 1000,
+              "currency": "EUR", "refunded_at": "2026-12-10" } }
+```
+
+- `payment_ref` is what the payment was sent with: `payment.invoice_no`, else
+  `payment.id`. Only a payment of the event's own customer is found.
+- Without `amount_minor`, all that is left of the payment was refunded (a cancelled
+  invoice).
+- **Answers:** `applied`; `duplicate` when `refund.id` is already recorded on that
+  payment, or nothing is left to refund; `recorded` without an affiliate programme;
+  `conflict` with `refund refused: <code>` — `currency_mismatch`,
+  `refund_before_payment`, `refund_exceeds_payment`, `invalid_input`, or
+  `payment_not_found`. For the last one, and for `busy: …`, the claim is released:
+  send the same `event_id` again once the payment is recorded. In a batch such an
+  event does not hold back the account's later ones.
 
 ## What an event does
 

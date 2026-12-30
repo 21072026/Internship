@@ -43,6 +43,7 @@ export const COMPANY_REPOINT_UNIQUE: readonly UniqueRepoint[] = [
 export const COMPANY_SPECIAL: Readonly<Record<string, string>> = {
   'ContactPermission.companyId': 'mergeContactPermissions(): an objection to advertising on either record stays in force',
   'CompanyInterest.companyId': 'scopeKey embeds the id and is recomputed',
+  'CompanyLogo.companyId': 'one per company: the file follows `logoUrl`, whichever side it is taken from',
   'CandidateOutreach.companyId': 'one per person: the answer the person gave wins, a refusal first',
 };
 
@@ -81,7 +82,7 @@ export const COMPANY_COPY_IF_EMPTY: readonly (readonly string[])[] = [
   ['accountOwnerId'],
   ['signupDomain'],
   ['productPlan', 'productPlanAt'],
-  ['slug', 'isPublicProfile'],
+  ['slug', 'isPublicProfile', 'publicRoles'],
 ];
 
 export interface PrimaryContact {

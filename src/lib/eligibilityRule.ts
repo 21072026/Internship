@@ -25,8 +25,10 @@
 //
 // ATTRIBUTES are an allowlist: a few User columns, or `attr:<key>` of one of
 // the org's own attributes (#1920 — the same prefix the SSO directory sync,
-// #1943, writes them under). Comparison is trimmed and case-insensitive; GTE /
+// #1943, writes them under). Comparison is trimmed and case-insensitive (User columns: spelling-insensitive too); GTE /
 // LTE compare numbers, or ISO dates (YYYY-MM-DD) as dates, and nothing else.
+
+import { plainTextKey } from './searchText.ts';
 
 export const ELIGIBILITY_MODES = ['OPEN', 'RULES'] as const;
 export type EligibilityMode = (typeof ELIGIBILITY_MODES)[number];
@@ -104,7 +106,10 @@ export function effectiveMode(orgMode: string | null | undefined, programMode: s
   return orgMode === 'RULES' || programMode === 'RULES' ? 'RULES' : 'OPEN';
 }
 
+// A profile text is compared by its plain spelling ("İstanbul" is "istanbul", "Köln" is "Koeln").
+// An organisation's own attribute may be a code, so there only case counts.
 const norm = (v: string) => v.trim().toLocaleLowerCase('en');
+const keyFor = (attribute: string) => (isUserField(attribute) ? plainTextKey : norm);
 
 function asList(value: unknown): string[] {
   const raw = Array.isArray(value) ? value : [value];
@@ -128,19 +133,20 @@ function compare(have: string, want: string): number | null {
 export function ruleMatches(rule: Pick<EligibilityRuleRow, 'attribute' | 'operator' | 'value'>, profile: EligibilityProfile): boolean {
   const raw = profile[rule.attribute];
   const have = typeof raw === 'string' && raw.trim() !== '' ? raw : null;
+  const key = keyFor(rule.attribute);
   switch (rule.operator) {
     case 'EXISTS':
       return (rule.value === false) === (have === null);
     case 'EQUALS': {
       const [want] = asList(rule.value);
-      return have !== null && want !== undefined && norm(have) === norm(want);
+      return have !== null && want !== undefined && key(have) === key(want);
     }
     case 'IN':
-      return have !== null && asList(rule.value).some((w) => norm(w) === norm(have));
+      return have !== null && asList(rule.value).some((w) => key(w) === key(have));
     case 'NOT_IN':
       // A person with no value is not "in" the list — but neither is it a
       // statement about them; NOT_IN matches only a present, other value.
-      return have !== null && !asList(rule.value).some((w) => norm(w) === norm(have));
+      return have !== null && !asList(rule.value).some((w) => key(w) === key(have));
     case 'GTE':
     case 'LTE': {
       const [want] = asList(rule.value);

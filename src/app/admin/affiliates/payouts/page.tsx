@@ -1,6 +1,8 @@
 'use client';
 
+import { useLastPage } from '@/lib/useLastPage';
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { Plus, X } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -14,12 +16,20 @@ import { formatMinorAmount } from '@/lib/money';
 import { formatDate } from '@/lib/relativeTime';
 import { interpolate } from '@/lib/interpolate';
 import { AffiliateTabs } from '../AffiliateTabs';
+import { PartnerDebts } from './PartnerDebts';
+import { PayoutDeduction } from '@/components/affiliate/PayoutDeduction';
+import { payoutDeduction } from '@/lib/affiliateRefundRule';
 import { CustomerName } from '@/components/affiliate/CustomerName';
+import { AffiliateExportLink } from '@/components/affiliate/AffiliateExportLink';
 import { AffiliateListToolbar, SortHeader, useAffiliateListQuery } from '@/components/affiliate/AffiliateListControls';
+import { AffiliatePager } from '@/components/affiliate/AffiliatePager';
 import { PAYOUT_LIST, hasListFilter, listQueryParams } from '@/lib/affiliateListQueryRule';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { HelpTip } from '@/components/guidance/HelpTip';
 import { affiliateGuideHref } from '@/lib/affiliateGuide';
+import { sendRequest } from '@/lib/sendRequest';
+import { adminFailure } from '@/lib/adminFailure';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 // Payouts (docs/affiliate-module.md, #3116): after the bank transfer, record it —
 // the selected APPROVED commissions of one partner become PAID together, or
@@ -51,6 +61,7 @@ interface Payout {
   id: string;
   partner: { displayName: string };
   amountMinor: number;
+  deductedMinor: number;
   currency: string;
   paidAt: string;
   reference: string | null;
@@ -80,10 +91,12 @@ function AffiliatePayouts() {
   const { query, set } = useAffiliateListQuery(PAYOUT_LIST);
   const qs = listQueryParams(PAYOUT_LIST, query).toString();
   const [payouts, setPayouts] = useState<{ rows: Payout[]; total: number; page: number; perPage: number; canWrite: boolean } | null>(null);
+  useLastPage(payouts?.rows, payouts?.total ?? 0, payouts?.perPage ?? 1, query.page, (last) => set({ page: last }));
   const [partnerId, setPartnerId] = useState('');
   const [approved, setApproved] = useState<Commission[] | null>(null);
-  const [approvedAll, setApprovedAll] = useState<{ totalCount: number; totalAmountMinor: number } | null>(null);
+  const [approvedAll, setApprovedAll] = useState<{ totalCount: number; totalAmountMinor: number; openDebtMinor: number } | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [formOpen, setFormOpen] = useState(false);
   const [paidOn, setPaidOn] = useState(today());
   const [reference, setReference] = useState('');
   const [failed, setFailed] = useState(false);
@@ -94,7 +107,7 @@ function AffiliatePayouts() {
   const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
     const isLatest = beginRequest();
-    const [p, q] = await Promise.all([fetch(`/api/admin/affiliate/payouts?${qs}`), fetch('/api/admin/affiliate/partners')]);
+    const [p, q] = await Promise.all([sendRequest(`/api/admin/affiliate/payouts?${qs}`), sendRequest('/api/admin/affiliate/partners')]);
     if (!isLatest()) return;
     if (p.status === 403 || q.status === 403) {
       setForbidden(true);
@@ -113,11 +126,11 @@ function AffiliatePayouts() {
     if (!id) return;
     // Not paged: everything a payout can take (up to the writer's limit), with the
     // totals of all approved rows — the sum shown is always the rows listed.
-    const res = await fetch(`/api/admin/affiliate/payouts/candidates?partnerId=${encodeURIComponent(id)}`);
-    const body = res.ok ? await res.json() : { rows: [], totalCount: 0, totalAmountMinor: 0 };
+    const res = await sendRequest(`/api/admin/affiliate/payouts/candidates?partnerId=${encodeURIComponent(id)}`);
+    const body = res.ok ? await res.json() : { rows: [], totalCount: 0, totalAmountMinor: 0, openDebtMinor: 0 };
     const rows: Commission[] = body.rows;
     setApproved(rows);
-    setApprovedAll({ totalCount: body.totalCount, totalAmountMinor: body.totalAmountMinor });
+    setApprovedAll({ totalCount: body.totalCount, totalAmountMinor: body.totalAmountMinor, openDebtMinor: body.openDebtMinor });
     setSelected(new Set(rows.map((r) => r.id)));
   }, []);
 
@@ -131,29 +144,32 @@ function AffiliatePayouts() {
   const money = (minor: number, currency = 'EUR') => formatMinorAmount(minor, currency, locale);
   const partner = partners.find((p) => p.id === partnerId) ?? null;
   const sum = useMemo(() => (approved ?? []).filter((c) => selected.has(c.id)).reduce((s, c) => s + c.amountMinor, 0), [approved, selected]);
+  // What the partner owes for refunded commissions comes off the transfer (#3475); the server applies the same rule.
+  const openDebt = approvedAll?.openDebtMinor ?? 0;
+  const deducted = payoutDeduction(sum, openDebt, null) ?? 0;
 
   async function save() {
     setConfirmNoDetails(false);
     setBusy(true);
     try {
-      const res = await fetch('/api/admin/affiliate/payouts', {
+      const res = await sendRequest('/api/admin/affiliate/payouts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ partnerId, commissionIds: [...selected], paidOn, reference: reference || null }),
+        body: JSON.stringify({ partnerId, commissionIds: [...selected], paidOn, reference: reference || null, deductedMinor: deducted }),
       });
       const body = await res.json().catch(() => ({}));
       if (res.ok) {
         toast(interpolate(L.saved, { amount: money(body.amountMinor, body.currency), n: String(body.count) }));
         setReference('');
         await Promise.all([load(), loadApproved(partnerId)]);
-      } else toast(body.code === 'payout_mismatch' ? L.mismatch : body.code === 'payout_before_accrual' ? L.beforeAccrual : L.failed, 'error');
+      } else toast(body.code === 'payout_mismatch' ? L.mismatch : body.code === 'payout_before_accrual' ? L.beforeAccrual : adminFailure(res, body, t, { fallback: L.failed }), 'error');
     } finally {
       setBusy(false);
     }
   }
 
   if (forbidden) return <p className="text-sm text-gray-600 dark:text-gray-400">{t.affiliateAdmin.noAccess}</p>;
-  if (failed) return <p className="text-sm text-red-600" role="alert">{L.failed}</p>;
+  if (failed) return <LoadErrorCard onRetry={() => { setFailed(false); void load(); }} />;
 
   return (
     <div className="space-y-6">
@@ -161,8 +177,19 @@ function AffiliatePayouts() {
       <AffiliateTabs />
       {payouts && !payouts.canWrite && <p className="text-sm text-gray-600 dark:text-gray-400">{L.readOnly}</p>}
 
-      {payouts?.canWrite && (
-        <Card>
+      {/* The history's title and the entry form's switch share one row (#4272). */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{L.history}</h2>
+        {payouts?.canWrite && (
+          <Button type="button" onClick={() => setFormOpen((o) => !o)} aria-expanded={formOpen} aria-controls="affiliate-payout-form" data-testid="affiliate-payout-open">
+            {formOpen ? <X className="mr-1.5 h-4 w-4" aria-hidden /> : <Plus className="mr-1.5 h-4 w-4" aria-hidden />}
+            {formOpen ? L.closeForm : L.record}
+          </Button>
+        )}
+      </div>
+
+      {payouts?.canWrite && formOpen && (
+        <Card id="affiliate-payout-form">
           <CardHeader>
             <CardTitle className="flex items-center gap-1">{L.record} <HelpTip helpKey="affiliatePayouts" moreHref={affiliateGuideHref('payouts')} /></CardTitle>
             <p className="text-sm text-gray-600 dark:text-gray-400">{L.recordHint}</p>
@@ -214,6 +241,7 @@ function AffiliatePayouts() {
                   ))}
                 </ul>
                 <p className="text-sm font-medium" data-testid="affiliate-payout-sum">{interpolate(L.selected, { n: String(selected.size), amount: money(sum) })}</p>
+                <PayoutDeduction sumMinor={sum} debtMinor={openDebt} money={money} />
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <Input type="date" label={L.paidOn} max={today()} value={paidOn} onChange={(e) => setPaidOn(e.target.value)} />
                   <Input label={L.reference} hint={L.referenceHint} value={reference} onChange={(e) => setReference(e.target.value)} />
@@ -240,10 +268,13 @@ function AffiliatePayouts() {
 
       <Card padding="none">
         <div className="px-4 pt-4">
-          <CardTitle>{L.history}</CardTitle>
-        </div>
-        <div className="px-4 pt-4">
           <AffiliateListToolbar spec={PAYOUT_LIST} query={query} set={set} partners={partners} searchLabel={A.searchPayouts} dateLabel={A.datePaid} resultCount={payouts?.total ?? null} />
+          {/* Exporting needs `audit.export`, which only the tier that may also write holds. */}
+          {payouts?.canWrite && payouts.rows.length > 0 && (
+            <div className="flex justify-end py-2">
+              <AffiliateExportLink dataset="affiliate-payouts" qs={qs} />
+            </div>
+          )}
         </div>
         {!payouts ? (
           <div className="p-4"><SkeletonRows rows={3} /></div>
@@ -266,23 +297,23 @@ function AffiliatePayouts() {
                   <tr key={r.id} className="border-t border-gray-100 dark:border-gray-800" data-testid="affiliate-payout-row">
                     <td className="px-4 py-2 whitespace-nowrap">{formatDate(r.paidAt, locale, { timeZone: 'UTC' })}</td>
                     <td className="px-4 py-2">{r.partner.displayName}</td>
-                    <td className="px-4 py-2 text-right whitespace-nowrap">{money(r.amountMinor, r.currency)}</td>
+                    <td className="px-4 py-2 text-right whitespace-nowrap">
+                      {money(r.amountMinor, r.currency)}
+                      {r.deductedMinor > 0 && (
+                        <div className="text-xs text-gray-500" data-testid="affiliate-payout-deducted">{interpolate(L.deductedLine, { amount: money(r.deductedMinor, r.currency) })}</div>
+                      )}
+                    </td>
                     <td className="px-4 py-2 text-right">{r.commissions}</td>
                     <td className="px-4 py-2 font-mono">{r.reference ?? '—'}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            {payouts.total > payouts.perPage && (
-              <div className="flex items-center justify-between px-4 py-2 text-sm">
-                <Button type="button" size="sm" variant="ghost" disabled={query.page <= 1} onClick={() => set({ page: query.page - 1 })}>{A.prev}</Button>
-                <span>{interpolate(A.page, { page: String(query.page), pages: String(Math.ceil(payouts.total / payouts.perPage)) })}</span>
-                <Button type="button" size="sm" variant="ghost" disabled={query.page >= Math.ceil(payouts.total / payouts.perPage)} onClick={() => set({ page: query.page + 1 })}>{A.next}</Button>
-              </div>
-            )}
+            <AffiliatePager page={query.page} pages={Math.ceil(payouts.total / payouts.perPage)} labels={A} onPage={(next) => set({ page: next })} />
           </div>
         )}
       </Card>
+      <PartnerDebts version={payouts} onChanged={() => void loadApproved(partnerId)} />
     </div>
   );
 }

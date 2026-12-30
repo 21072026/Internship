@@ -1,9 +1,12 @@
 'use client';
 
+import { useOnce } from '@/lib/useOnce';
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
+import { interpolate } from '@/lib/interpolate';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import Link from 'next/link';
 import { Trash2, Globe, Pencil, Plane } from 'lucide-react';
@@ -32,6 +35,7 @@ const timeInput = 'rounded-lg border border-gray-300 dark:border-gray-600 dark:b
  * component authorizes nothing itself.
  */
 export function AvailabilityEditor({ mentorId }: { mentorId?: string }) {
+  const confirm = useConfirm();
   const t = useT();
   const locale = useLocale();
   const days = t.availability.days as string[];
@@ -158,25 +162,30 @@ export function AvailabilityEditor({ mentorId }: { mentorId?: string }) {
     }
   };
 
-  const addAway = async (e: React.FormEvent) => {
+  const [addingAway, once] = useOnce();
+  const addAway = (e: React.FormEvent) => {
     e.preventDefault();
-    setAwayError('');
-    const res = await sendRequest('/api/availability/exceptions', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ startDate: awayFrom, endDate: awayTo || awayFrom, ...(awayReason.trim() ? { reason: awayReason.trim() } : {}), ...(mentorId ? { mentorId } : {}) }),
+    void once(async () => {
+      setAwayError('');
+      const res = await sendRequest('/api/availability/exceptions', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ startDate: awayFrom, endDate: awayTo || awayFrom, ...(awayReason.trim() ? { reason: awayReason.trim() } : {}), ...(mentorId ? { mentorId } : {}) }),
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        setAwayError(apiFailure(res, d, t));
+        return;
+      }
+      setAwayFrom(''); setAwayTo(''); setAwayReason('');
+      await load();
     });
-    if (!res.ok) {
-      const d = await res.json().catch(() => ({}));
-      setAwayError(apiFailure(res, d, t));
-      return;
-    }
-    setAwayFrom(''); setAwayTo(''); setAwayReason('');
-    await load();
   };
 
-  const removeAway = async (id: string) => {
+  const removeAway = async (a: Away) => {
+    const range = t.availability.away.range.replace('{from}', fmtDate(a.startDate)).replace('{to}', fmtDate(a.endDate));
+    if (!(await confirm({ message: interpolate(t.availability.away.removeQuestion, { range }), confirmLabel: t.availability.away.remove, danger: true }))) return;
     setAwayError('');
-    const res = await sendRequest(`/api/availability/exceptions?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+    const res = await sendRequest(`/api/availability/exceptions?id=${encodeURIComponent(a.id)}`, { method: 'DELETE' });
     if (!res.ok) setAwayError(apiErrorMessage(res, t.common, t.common.deleteFailed));
     await load();
   };
@@ -395,7 +404,7 @@ export function AvailabilityEditor({ mentorId }: { mentorId?: string }) {
             <label htmlFor="availability-editor-away-reason" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.availability.away.reason}</label>
             <input id="availability-editor-away-reason" type="text" maxLength={120} value={awayReason} onChange={(e) => setAwayReason(e.target.value)} className={`${timeInput} w-full`} />
           </div>
-          <Button type="submit" variant="outline" data-testid="away-add">{t.availability.away.add}</Button>
+          <Button type="submit" variant="outline" loading={addingAway} data-testid="away-add">{t.availability.away.add}</Button>
         </form>
         {awayState === 'failed' && <LoadErrorLine onRetry={() => void load()} testId="availability-away-load-error" />}
         {away.length === 0 ? (
@@ -408,7 +417,7 @@ export function AvailabilityEditor({ mentorId }: { mentorId?: string }) {
                   {t.availability.away.range.replace('{from}', fmtDate(a.startDate)).replace('{to}', fmtDate(a.endDate))}
                   {a.reason && <span className="ml-2 text-gray-500 dark:text-gray-400">· {a.reason}</span>}
                 </span>
-                <button onClick={() => removeAway(a.id)} aria-label={t.availability.away.remove} className="p-2 text-gray-400 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
+                <button onClick={() => removeAway(a)} aria-label={t.availability.away.remove} className="p-2 text-gray-400 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
               </li>
             ))}
           </ul>

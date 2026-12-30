@@ -5,6 +5,10 @@ import { emitInTransaction } from '@/lib/events/emit';
 import { runStageChangeEffects } from '@/lib/stageChangeEffects';
 import { stageTrialWindow } from '@/lib/trialWindow';
 import { statusChangeData } from '@/lib/stageChange';
+import { AlreadyMentoredError, findActiveMentorship, lockMentees } from '@/lib/activeMentorship';
+import { raiseLifecycleChanged } from '@/lib/lifecycleEvents';
+import { ACTIVE, ENDED_EARLY, effectiveLifecycleState, type RelationLifecycleState } from '@/lib/relationLifecycle';
+import { lossColumns, lossTransition } from '@/lib/winBackRule';
 
 // A single relation moving one stage, as ONE write path (#2658).
 //
@@ -29,10 +33,20 @@ export interface StageMoveRelation {
   id: string;
   menteeId: string;
   orgId: string | null;
+  /** Whether the record is open: a move into or out of DEAL_LOST closes or reopens it (#2847). */
+  status: string;
+  lifecycleState: string | null;
   /** The stage BEFORE the move: the audit row's `fromStatus`. */
   pipelineStatus: string;
   trialStartedAt?: Date | null;
   trialEndsAt?: Date | null;
+}
+
+/** The lifecycle half of a move into or out of DEAL_LOST (#2847, lossTransition()), or null. */
+function lifecycleMove(relation: StageMoveRelation, toStatus: string): { from: RelationLifecycleState; to: RelationLifecycleState } | null {
+  const change = lossTransition(relation, toStatus);
+  if (!change) return null;
+  return { from: effectiveLifecycleState(relation), to: change === 'close' ? ENDED_EARLY : ACTIVE };
 }
 
 /** The columns a move to `toStatus` writes. The caller has already established that it IS a move. */
@@ -43,6 +57,7 @@ export async function stageMoveData(
 ): Promise<Prisma.MentorshipRelationUncheckedUpdateInput> {
   return {
     pipelineStatus: toStatus,
+    ...lossColumns(relation, toStatus, enteredAt),
     ...(await stageTrialWindow({
       orgId: relation.orgId,
       toStage: toStatus,
@@ -65,9 +80,20 @@ interface StageMove {
 }
 
 /**
+ * The FIRST statement of a transaction that ends in `commitStageMove()`: a move out
+ * of DEAL_LOST reopens the record, and an assignment of the same person running at
+ * the same moment must wait for it (#2286). Any other move locks nothing.
+ */
+export async function lockForStageMove(tx: Prisma.TransactionClient, move: Pick<StageMove, 'relation' | 'toStatus'>): Promise<void> {
+  if (lifecycleMove(move.relation, move.toStatus)?.to === ACTIVE) await lockMentees(tx, [move.relation.menteeId]);
+}
+
+/**
  * The durable half, inside the transaction that writes the stage: the history
  * row and the event. A failure rejects and rolls the move back. A from === to
- * entry writes nothing (`statusChangeData` refuses it).
+ * entry writes nothing (`statusChangeData` refuses it). Throws
+ * AlreadyMentoredError when leaving DEAL_LOST would reopen the record beside
+ * another open one; a caller that can start there answers it with 409.
  */
 export async function commitStageMove(tx: Prisma.TransactionClient, move: StageMove): Promise<StatusChange | null> {
   const { relation, toStatus, actor } = move;
@@ -80,6 +106,21 @@ export async function commitStageMove(tx: Prisma.TransactionClient, move: StageM
     reasonNote: move.reasonNote ?? undefined,
   });
   if (!row) return null;
+  const lifecycle = lifecycleMove(relation, toStatus);
+  if (lifecycle) {
+    // Reopening is a second assignment by another name (#419): refused, and the
+    // whole move with it, when the person has an open record elsewhere by now.
+    if (lifecycle.to === ACTIVE) {
+      const active = await findActiveMentorship(tx, relation.menteeId, { exceptRelationId: relation.id });
+      if (active) throw new AlreadyMentoredError(relation.menteeId, active.id);
+    }
+    // The lifecycle history names a person; a system's move is in the stage history.
+    if (actor) {
+      await tx.relationLifecycleEvent.create({
+        data: { relationId: relation.id, fromState: lifecycle.from, toState: lifecycle.to, changedById: actor.id },
+      });
+    }
+  }
   const change = await tx.statusChange.create({ data: row });
   await emitInTransaction(
     tx,
@@ -88,6 +129,13 @@ export async function commitStageMove(tx: Prisma.TransactionClient, move: StageM
     { orgId: relation.orgId, actor: actor ? { id: actor.id, type: 'user' } : { type: 'system' } },
   );
   return change;
+}
+
+/** The bus event of a close or reopen, after the commit. */
+export async function raiseStageLifecycle(move: Pick<StageMove, 'relation' | 'toStatus' | 'actor'>): Promise<void> {
+  const lifecycle = lifecycleMove(move.relation, move.toStatus);
+  if (!lifecycle) return;
+  await raiseLifecycleChanged({ relationId: move.relation.id, orgId: move.relation.orgId, ...lifecycle, reasonCode: null, actorId: move.actor?.id ?? null });
 }
 
 /**
@@ -125,6 +173,7 @@ export async function recordStageMove(opts: StageMove & {
     targetId: relation.id,
     detail: `${relation.pipelineStatus} → ${toStatus}${opts.cause ? ` (${opts.cause})` : ''}`,
   });
+  await raiseStageLifecycle(opts);
   await runStageChangeEffects({
     relationId: relation.id,
     menteeId: relation.menteeId,
@@ -149,6 +198,7 @@ export async function moveStage(
   const { relation, toStatus } = move;
   const data = await stageMoveData(relation, toStatus);
   const moved = await prisma.$transaction(async (tx) => {
+    await lockForStageMove(tx, move);
     const { count } = await tx.mentorshipRelation.updateMany({
       where: { ...where, id: relation.id, pipelineStatus: relation.pipelineStatus },
       data,

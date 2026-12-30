@@ -315,7 +315,7 @@ export function isTrialEndEditableStage(pipelineStatus: string | null | undefine
 
 /**
  * A record marked lost while its trial is still running (#3813): the stage is
- * `DEAL_LOST`, the record is open, and the trial end is today or later (UTC
+ * `DEAL_LOST`, nobody has won it back yet, and the trial end is today or later (UTC
  * calendar days, like every other trial check here).
  *
  * Almost always a wrong mark — a list imported "lost" for "waiting for our
@@ -330,10 +330,16 @@ export function isTrialEndEditableStage(pipelineStatus: string | null | undefine
 const LOST_STAGE = 'DEAL_LOST';
 
 export function lostWhileTrialOpen(
-  record: { pipelineStatus: string | null | undefined; status: string | null | undefined; trialEndsAt: TrialEndValue },
+  record: {
+    pipelineStatus: string | null | undefined;
+    status: string | null | undefined;
+    lifecycleState?: string | null;
+    trialEndsAt: TrialEndValue;
+  },
   now: Date,
 ): number | null {
-  if (record.pipelineStatus !== LOST_STAGE || record.status !== 'ACTIVE') return null;
+  // isStandingLoss() in winBackRule.ts: a loss closes the record (#2847).
+  if (record.pipelineStatus !== LOST_STAGE || (record.status !== 'ACTIVE' && record.lifecycleState !== 'ENDED_EARLY')) return null;
   const end = asDate(record.trialEndsAt);
   if (!end) return null;
   const days = daysUntilUtcDay(end, now);

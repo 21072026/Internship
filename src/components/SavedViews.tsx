@@ -1,9 +1,13 @@
 'use client';
 
+import { useSave } from '@/lib/useSave';
+import { useOnce } from '@/lib/useOnce';
 import { useCallback, useEffect, useState } from 'react';
 import { Bookmark, Users, X } from 'lucide-react';
 import { useT } from '@/i18n/client';
 import { isOwnListSurface, type SavedViewDto, type SavedViewSurface } from '@/lib/savedViews';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
+import { interpolate } from '@/lib/interpolate';
 
 type Filters = Record<string, string>;
 interface LocalView { name: string; filters: Filters }
@@ -31,6 +35,8 @@ export function SavedViews({
   onApply: (f: Filters) => void;
 }) {
   const t = useT();
+  const confirm = useConfirm();
+  const sendSave = useSave();
   const s = t.savedViews;
   const [views, setViews] = useState<SavedViewDto[]>([]);
   const [dialog, setDialog] = useState(false);
@@ -80,36 +86,41 @@ export function SavedViews({
     load();
   }, [load]);
 
-  const save = async (event: React.FormEvent) => {
-    event.preventDefault();
-    const trimmed = name.trim();
-    if (!trimmed) return;
-    setError('');
-    if (!surface) {
-      const next = [...readLocal().filter((v) => v.name !== trimmed), { name: trimmed, filters: current }];
-      localStorage.setItem(storageKey, JSON.stringify(next));
-    } else {
-      const res = await fetch('/api/admin/saved-views', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ surface, name: trimmed, filters: current, visibility: share ? 'ORG' : 'PRIVATE' }),
-      }).catch(() => null);
-      if (!res?.ok) {
-        setError(s.failed);
-        return;
+  const [saving, once] = useOnce();
+  const save = (e: React.FormEvent) => {
+    e.preventDefault();
+    void once(async () => {
+      const trimmed = name.trim();
+      if (!trimmed) return;
+      setError('');
+      if (!surface) {
+        const next = [...readLocal().filter((v) => v.name !== trimmed), { name: trimmed, filters: current }];
+        localStorage.setItem(storageKey, JSON.stringify(next));
+      } else {
+        const res = await fetch('/api/admin/saved-views', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ surface, name: trimmed, filters: current, visibility: share ? 'ORG' : 'PRIVATE' }),
+        }).catch(() => null);
+        if (!res?.ok) {
+          setError(s.failed);
+          return;
+        }
       }
-    }
-    setDialog(false);
-    setName('');
-    setShare(false);
-    await load();
+      setDialog(false);
+      setName('');
+      setShare(false);
+      await load();
+    });
   };
 
   const remove = async (view: SavedViewDto) => {
+    const message = interpolate(view.visibility === 'ORG' ? s.removeSharedConfirm : s.removeConfirm, { name: view.name });
+    if (!(await confirm({ message: message, confirmLabel: t.common.delete, danger: true }))) return;
     if (!surface) {
       localStorage.setItem(storageKey, JSON.stringify(readLocal().filter((v) => v.name !== view.name)));
     } else {
-      await fetch(`/api/admin/saved-views/${view.id}`, { method: 'DELETE' }).catch(() => null);
+      await sendSave(`/api/admin/saved-views/${view.id}`, { method: 'DELETE' });
     }
     await load();
   };
@@ -161,7 +172,7 @@ export function SavedViews({
               {s.share}
             </label>
           )}
-          <button type="submit" className="min-h-[36px] rounded-lg bg-blue-600 px-3 py-1 text-sm font-medium text-white hover:bg-blue-700" data-testid="saved-views-confirm">{s.confirm}</button>
+          <button type="submit" disabled={saving} className="min-h-[36px] disabled:opacity-50 rounded-lg bg-blue-600 px-3 py-1 text-sm font-medium text-white hover:bg-blue-700" data-testid="saved-views-confirm">{s.confirm}</button>
           <button type="button" onClick={() => setDialog(false)} className="min-h-[36px] rounded-lg px-3 py-1 text-sm text-gray-600 hover:bg-gray-50 dark:text-gray-300">{t.common.cancel}</button>
           {error && <p className="w-full text-sm text-red-600" role="alert">{error}</p>}
         </form>

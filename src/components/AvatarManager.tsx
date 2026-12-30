@@ -6,6 +6,7 @@ import { useSession } from 'next-auth/react';
 import { Upload, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 import { useSave } from '@/lib/useSave';
 
@@ -21,6 +22,7 @@ export function AvatarManager({
 }) {
   const t = useT();
   const sendSave = useSave();
+  const confirm = useConfirm();
   const router = useRouter();
   const { update } = useSession();
   const [avatarUrl, setAvatarUrl] = useState<string | null>(initialAvatarUrl ?? null);
@@ -54,6 +56,7 @@ export function AvatarManager({
   };
 
   const remove = async () => {
+    if (!(await confirm({ message: t.avatar.removeQuestion, confirmLabel: t.avatar.remove, danger: true }))) return;
     setBusy(true);
     try {
       const res = await sendSave(`/api/avatar/${targetUserId}`, { method: 'DELETE' });

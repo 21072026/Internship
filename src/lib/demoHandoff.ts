@@ -44,7 +44,10 @@ export function demoHandoff(pathname: string, search: string, cookieLocale: stri
   // An invitation or a referral link made INSIDE the demo is part of trying it.
   if (path === '/auth/register') {
     const params = new URLSearchParams(search);
-    return params.has('token') || params.has('ref') ? null : mainSiteUrl(path, locale, 'register', search);
+    if (params.has('token') || params.has('ref')) return null;
+    // The page to come back to is a record of the demo; the main site has no such record.
+    params.delete('callbackUrl');
+    return mainSiteUrl(path, locale, 'register', params.toString());
   }
   return null;
 }

@@ -12,6 +12,7 @@ import { ConditionRow, defaultConditionValue, type ConditionFieldDef, type Condi
 import { NUDGE_CHANNELS, NUDGE_EVENT_TRIGGERS, NUDGE_LOCALES, SEGMENT_FIELDS, missingLocales, type NudgeEventTrigger } from '@/lib/nudges/rule';
 import { adminFailure } from '@/lib/adminFailure';
 import { sendRequest } from '@/lib/sendRequest';
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 
 export interface NudgeOptions {
   stages: { key: string; label: string; guarded: boolean }[];
@@ -90,6 +91,7 @@ export function NudgeEditor({
     ];
   }, [t, options]);
 
+  const markSaved = useUnsavedChanges(draft);
   const missing = missingLocales({ ...draft });
   const langName = { en: t.nudges.langEn, tr: t.nudges.langTr, de: t.nudges.langDe };
 
@@ -114,6 +116,7 @@ export function NudgeEditor({
       return;
     }
     setSavedNote(true);
+    markSaved();
     onSaved(ruleId ?? d.rule?.id);
   };
 

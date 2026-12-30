@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { getServerSession } from 'next-auth';
+import { Building2, SearchX } from 'lucide-react';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
@@ -12,10 +13,11 @@ import { searchWhere } from '@/lib/searchText';
 import type { Prisma } from '@prisma/client';
 import { resolvePipelineStages } from '@/lib/pipelineStages';
 import { getLastContacts } from '@/lib/lastContact';
-import { formatMinorAmount } from '@/lib/money';
+import { openValueText } from '@/lib/openDealValue';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { SalesLeadSearchField } from '@/components/sales/SalesLeadSearchField';
 import { Card } from '@/components/ui/Card';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { marketingEmailPermissionFilter } from '@/lib/contactPermission';
 import { marketingEmailAllowed } from '@/lib/contactPermissionRule';
 import { NewSalesLeadButton } from '@/components/sales/NewSalesLeadButton';
@@ -28,7 +30,7 @@ import { signInHere } from '@/lib/signInHere';
 // the rep's own records there, never the account's total (the same rule
 // docs/role-access-matrix.md sets for `_count.mentorships` on the list route).
 
-// Searched by name or contact e-mail, and paged (#4273); the open
+// Searched by name, contact name, e-mail or phone, and paged (#4273); the open
 // value and the last contact are read from those same own records.
 
 const PAGE_SIZE = 50;
@@ -65,11 +67,12 @@ export default async function SalesAccountsPage({
     and.push(
       searchWhere<Prisma.CompanyWhereInput>(q, (text) => [
         { name: text },
-        // The addresses are what a rep reads on the account page
-        // (src/lib/companyVisibility.ts); a match on a name or a phone would
-        // confirm what that page keeps back.
+        // Every row is an account whose contacts the viewer may read in full
+        // (contactEditor(), src/lib/companyContactsAccess.ts): a match tells nothing new.
+        { contactName: text },
         { contactEmail: text },
-        { contacts: { some: { email: text } } },
+        { contactPhone: text },
+        { contacts: { some: { OR: [{ name: text }, { email: text }, { phone: text }] } } },
       ]),
     );
   }
@@ -113,18 +116,7 @@ export default async function SalesAccountsPage({
     resolvePipelineStages(session.user.orgId, locale),
     getLastContacts(companies.flatMap((c) => c.mentorships)),
   ]);
-  const closedStages = new Set(stages.filter((st) => st.isTerminal || st.isOffPath).map((st) => st.key));
   type Records = (typeof companies)[number]['mentorships'];
-  /** The open deals' estimates, one amount per currency: they are never added across. */
-  const openValue = (records: Records) => {
-    const sums = new Map<string, number>();
-    for (const r of records) {
-      if (r.value && r.status === 'ACTIVE' && !closedStages.has(r.pipelineStatus)) {
-        sums.set(r.value.currency, (sums.get(r.value.currency) ?? 0) + r.value.valueMinor);
-      }
-    }
-    return [...sums].map(([currency, minor]) => formatMinorAmount(minor, currency, locale)).join(' · ');
-  };
   const lastContact = (records: Records) =>
     records.reduce<Date | null>((latest, r) => {
       const at = lastContacts.get(r.id)?.at ?? null;
@@ -186,7 +178,20 @@ export default async function SalesAccountsPage({
       <Card>
         {companies.length > 0 && <p className="mb-3 text-sm text-gray-500" data-testid="sales-accounts-count">{s.count.replace('{n}', String(total))}</p>}
         {companies.length === 0 ? (
-          <p className="text-sm text-gray-500" data-testid="sales-accounts-empty">{q || onlyPermitted ? s.noMatch : s.empty}</p>
+          <div data-testid="sales-accounts-empty">
+            {q || onlyPermitted ? (
+              <EmptyState testId="no-matches" size="sm" icon={SearchX} title={s.noMatch} action={{ label: t.sales.leads.clear, href: '/sales/accounts' }} />
+            ) : (
+              // A new lead brings its company along, so it is the way to a first account.
+              <EmptyState
+                testId="sales-accounts"
+                icon={Building2}
+                title={s.emptyTitle}
+                body={s.empty}
+                action={canCreateLead ? { label: t.sales.newLead.button, href: '/sales/accounts?new=lead' } : undefined}
+              />
+            )}
+          </div>
         ) : (
           <div className="overflow-x-auto" tabIndex={0} aria-label={s.title} role="region">
             <table className="w-full text-left text-sm" data-testid="sales-accounts-table">
@@ -219,7 +224,7 @@ export default async function SalesAccountsPage({
                     </td>
                     <td className="py-2 pr-4 text-gray-600">{c.mentorships.length}</td>
                     <td className="hidden whitespace-nowrap py-2 pr-4 text-gray-600 md:table-cell" data-testid={`sales-account-value-${c.id}`}>
-                      {openValue(c.mentorships) || '—'}
+                      {openValueText(c.mentorships, stages, locale) || '—'}
                     </td>
                     <td className="hidden whitespace-nowrap py-2 pr-4 text-gray-600 lg:table-cell" data-testid={`sales-account-contact-${c.id}`}>
                       {contacted ? <RelativeTime date={contacted} /> : '—'}

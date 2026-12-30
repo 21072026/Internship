@@ -27,10 +27,55 @@ The page shows:
 - industry, size
 - `websiteUrl`: https only, no credentials; rendered with `rel="noopener nofollow"`
 - open roles: `OPEN` with a seat free (`filled < openings`), each linking to
-  `/portal/jobs/<id>`
+  its own public page when the company opened its roles, else to `/portal/jobs/<id>`
 
 **Never** shown: `contactEmail`, `address` or any other internal field. The
 select in `loadPublicEmployer()` is the whole public surface.
+
+## Where a link to it may stand (#4611)
+
+The page opens only on the host that serves its tenant. A tenant without a
+`publicHost` that is not the default organization has no employer pages. The app
+asks `employerPagesFor()`: `here` before it links to a page, `anywhere` before it
+offers to publish one.
+
+## A role's own page (#4565)
+
+`/employers/<slug>/jobs/<id>` shows one open role without an account: title,
+description, skills, place, start, and the company's name and logo. It exists only
+while the company has switched on `publicRoles` (default **off**, a second choice
+on `/company/profile`; publishing the employer page never implies it, because a
+description in a search engine is hard to take back). Apart from that the rule is
+the employer page's for the company and the job board's for the role
+(`loadPublicRole()`; `publicRolePath()` is the pure twin that gives the company
+the address on its requisition). A filled, paused or closed role is a 404, which
+is also how it leaves a search engine. Sample data is never public.
+
+Applying stays on the signed-in board: a signed-out reader signs in or registers
+and lands on `/portal/jobs/<id>`.
+
+`jobPostingJsonLd()` (`src/lib/jobPosting.ts`) adds `JobPosting` structured data
+only when the description, the country (`Company.country`, set on
+`/company/profile`) and a city or a fully remote work mode are all known.
+
+## The logo
+
+The company uploads a **file** (PNG, JPEG or WebP, 2 MB) on `/company/profile`,
+or an admin does in the company form: `POST /api/companies/[id]/logo` (#4558).
+It is a `CompanyLogo` row, served at `/api/company-logo/<id>`; each upload has a
+new id, so the response is cached for good. An external address would never
+show, because the page policy allows images from our own host only
+(`img-src 'self'`). `shownLogoUrl()` (`src/lib/logoUrl.ts`) therefore treats a
+stored external address as "no logo" on every page; use it wherever a tenant's
+or a company's logo is rendered.
+
+## How it is found
+
+- `/sitemap.xml` lists every published page of the host's tenant, in all three
+  languages (`/tr/employers/<slug>`, `/de/employers/<slug>`).
+- The page carries `Organization` structured data built from the public fields
+  above, and its share card names the employer.
+- Unpublishing removes it from the sitemap and turns the address into a 404.
 
 ## The slug
 
@@ -47,8 +92,8 @@ select in `loadPublicEmployer()` is the whole public surface.
 
 ## Who edits it
 
-A COMPANY user edits its own company's `about`, `websiteUrl` and
-`isPublicProfile` from `/company/profile`. These join the self-editable fields
+A COMPANY user edits its own company's `about`, `country`, `websiteUrl`,
+`isPublicProfile` and `publicRoles` from `/company/profile`. These join the self-editable fields
 from #1865 (`COMPANY_SELF_EDITABLE_FIELDS`). The slug itself is server-set.
 
 Only the role **detail** page links the employer. The job card on the board is

@@ -10,6 +10,7 @@
 
 import { NextResponse } from 'next/server';
 import type { Session } from 'next-auth';
+import { programGrantsFor } from '@/lib/authzScope';
 import { prisma } from '@/lib/prisma';
 import { companyCan, IMPLICIT_SEAT_ROLE, INSUFFICIENT_SEAT_ROLE, isSeatRole, seatMaySeeCandidate, type CompanyAction, type SeatRole } from '@/lib/companySeats';
 import type { ApplicationActor } from '@/lib/applicationStage';
@@ -39,9 +40,14 @@ export async function requireCompanySeat(session: Session, action: CompanyAction
 /**
  * The application actor with an INTERVIEWER seat narrowed to the candidates of
  * the panels it sits on (`visibleApplicationsWhere()` applies it in the WHERE,
- * so counts and pages stay right). Every other actor is returned unchanged.
+ * so counts and pages stay right), and a PROGRAM_ADMIN to its grants (#1577).
+ * Every other actor is returned unchanged.
  */
 export async function seatScopedActor(actor: ApplicationActor): Promise<ApplicationActor> {
+  if (actor.role === 'ADMIN') {
+    const grants = await programGrantsFor(actor);
+    return grants ? { ...actor, grants } : actor;
+  }
   if (actor.role !== 'COMPANY' || !actor.companyId) return actor;
   if ((await seatRoleOf(actor.id, actor.companyId)) !== 'INTERVIEWER') return actor;
   const panels = await prisma.interviewPanel.findMany({

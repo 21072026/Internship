@@ -56,6 +56,7 @@ async function record(label: string, ownerId: string, orgId: string) {
     data: {
       orgId, mentorId: ownerId, menteeId: ids[`lead-${label}`], companyId: company.id, pipelineStatus: stages[1],
       nextActionAt: new Date(Date.now() + 3 * 86_400_000), nextActionNote: `owner's note ${label}`,
+      value: { create: { orgId, valueMinor: 77_700, currency: 'EUR' } },
     },
   })).id;
 }
@@ -171,6 +172,12 @@ test('a rep reads a colleague’s record read-only; every write on it is refused
   // The colleague's account opens too (read-only, no editor on the sales view).
   await gotoSettled(page, `/sales/accounts/${ids['co-r2']}`);
   await expect(page.getByTestId('company-detail-name')).toHaveText(`Team Account r2 ${STAMP}`);
+  // The record is listed, the owner's follow-up and estimate are not (#4273).
+  await expect(page.getByTestId(`company-detail-relation-${ids['rel-r2']}`)).toContainText(`Team lead-r2 ${STAMP}`);
+  await expect(page.getByTestId(`company-detail-relation-next-${ids['rel-r2']}`)).toHaveText('—');
+  await expect(page.getByTestId('company-detail')).not.toContainText("owner's note r2");
+  await expect(page.getByTestId('company-detail')).not.toContainText('€777.00');
+  await expect(page.getByTestId('company-detail-open-value')).toHaveCount(0);
 
   // Every write on the colleague's record: 403/404, nothing changed.
   const ctx = await jar(playwright, baseURL, 'rep1');

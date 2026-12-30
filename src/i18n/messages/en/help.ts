@@ -295,7 +295,7 @@ const messages = {
           'clean-up': {
             title: 'Duplicates and old data',
             body: [
-              '“Duplicates” lists people and companies that are probably on record twice. “Compare & merge” shows both records side by side; you choose which one stays. Merging is permanent and asks for your password. If the two are different, click “Not a duplicate” and the pair leaves the list. “Retention” lists prospects you have not been in contact with for a long time; nothing is deleted automatically, you decide.',
+              '“Duplicates” lists people and companies that are probably on record twice. “Compare & merge” shows both records side by side; you choose which one stays. “Pick two records” does the same for two that are not on the list. Merging is permanent and asks for your password. If the two are different, click “Not a duplicate” and the pair leaves the list. “Retention” lists prospects you have not been in contact with for a long time; nothing is deleted automatically, you decide.',
             ],
           },
         },
@@ -851,7 +851,7 @@ const messages = {
       'clean-up': {
         title: 'Duplicates and old data',
         body: [
-          '“Duplicates” lists people and companies that are probably on record twice. “Compare & merge” shows both records side by side; you choose which one stays. Merging is permanent and asks for your password. If the two are different, click “Not a duplicate” and the pair leaves the list. “Retention” lists candidates whose consent is too old; nothing is deleted automatically, you decide.',
+          '“Duplicates” lists people and companies that are probably on record twice. “Compare & merge” shows both records side by side; you choose which one stays. “Pick two records” does the same for two that are not on the list. Merging is permanent and asks for your password. If the two are different, click “Not a duplicate” and the pair leaves the list. “Retention” lists candidates whose consent is too old; nothing is deleted automatically, you decide.',
         ],
       },
       settings: {

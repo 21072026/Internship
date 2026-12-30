@@ -1,4 +1,5 @@
 import { test, type Page } from '@playwright/test';
+import { generateLoginLinkToken, hashLoginLinkToken } from '../src/lib/magicLinkToken';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 
 // A link from a mail, opened signed out: signing in ends on that page, not on
@@ -34,5 +35,45 @@ test('signing in ends on the page the link pointed at', async ({ page, browser }
   } finally {
     await cleanupByEmail(mentorEmail);
     await cleanupByEmail(menteeEmail);
+  }
+});
+
+test('a mailed link and SSO end on the page that was asked for, and only once', async ({ browser }) => {
+  const email = uniqueEmail('way-back-link');
+  const user = await seedUser(email, 'MenteePass123', 'MENTEE', 'Way Back Link');
+  const complete = {
+    magic: async () => {
+      const raw = generateLoginLinkToken();
+      await prisma.loginLinkToken.create({ data: { tokenHash: hashLoginLinkToken(raw), userId: user.id, expiresAt: new Date(Date.now() + 600_000) } });
+      return `/auth/magic/complete?token=${raw}`;
+    },
+    sso: async () => {
+      const token = generateLoginLinkToken();
+      await prisma.ssoLoginGrant.create({ data: { token, userId: user.id, expiresAt: new Date(Date.now() + 60_000) } });
+      return `/auth/sso/complete?token=${token}`;
+    },
+  };
+
+  try {
+    for (const way of ['magic', 'sso'] as const) {
+      const context = await browser.newContext();
+      const page = await context.newPage();
+      await page.goto('/portal/jobs?from=mail');
+      await page.waitForURL((u) => u.pathname === '/auth/signin', { timeout: 20_000 });
+      // A refused attempt in between does not lose the target.
+      await page.goto('/auth/signin?error=sso_failed');
+      // The link in the mail opens in a tab of its own.
+      const tab = await context.newPage();
+      await tab.goto(await complete[way]());
+      await tab.waitForURL((u) => u.pathname === '/portal/jobs' && u.search === '?from=mail', { timeout: 30_000 });
+
+      // Signing in again without a target ends at home.
+      await context.clearCookies();
+      await tab.goto(await complete[way]());
+      await tab.waitForURL((u) => u.pathname === '/portal', { timeout: 30_000 });
+      await context.close();
+    }
+  } finally {
+    await cleanupByEmail(email);
   }
 });

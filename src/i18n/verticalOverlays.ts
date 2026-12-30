@@ -64,7 +64,31 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           body: 'It has been more than {months} months since you agreed to us storing your data (profile and activity history). To keep it, please confirm below. If you don\'t, an administrator will review your record for deletion.',
         },
       },
+      adminRoles: {
+        subtitle: 'Who may do what across the organisation. Org admins manage everything, area admins only the companies granted to them, observers read without changing anything.',
+        noGrants: 'No scope yet — this admin can open nothing until a company is granted.',
+        addScope: 'Grant a company…',
+        tiers: {
+          PROGRAM_ADMIN: 'Area admin',
+        },
+        errors: {
+          not_program_admin: 'Scopes apply to area admins only.',
+          empty_grant: 'Choose a company.',
+          outside_org: 'That company is not in this organisation.',
+        },
+      },
+      apiErrors: {
+        codes: {
+          already_mentored: 'This person already has an active owner.',
+        },
+      },
+      chatInteraction: {
+        statusPairs: 'Active leads ({count}):',
+        statusCount: 'Active leads in your organisation: {count}.',
+        bookNotYours: 'Booking from chat needs an active lead on your side.',
+      },
       adminErrors: {
+        promotion_conflict: 'An assignment changed in the meantime. Reload the page and try again.',
         mentor_inactive: 'The chosen sales rep is not active.',
         mentee_inactive: 'The chosen lead is not active.',
         role_not_convertible: 'Only sales rep and lead accounts can be converted.',
@@ -152,7 +176,8 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       surveyResults: {
         byMentor: 'By sales rep',
-        noRelationBreakdowns: 'Anonymous responses carry no cohort or owner, so those breakdowns do not exist for this survey.',
+        noRelationBreakdowns: 'Anonymous responses carry no owner, so that breakdown does not exist for this survey.',
+        createSendNow: 'Open it now and invite everyone in the audience with an active deal',
         role_MENTEE: 'Leads',
         role_MENTOR: 'Sales reps',
         audience_BOTH: 'Leads and sales reps',
@@ -242,6 +267,9 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           'mentorship.assignmentCorrected': 'An admin took the {menteeName} record from you.',
           'mentorship.bulkAssigned': 'New leads assigned to you: {count}.',
           'mentorship.bulkReassignedAway': 'Deals handed over to another rep: {count}.',
+          'meeting.feedbackAsk': 'How was “{title}”? One tap tells us.',
+          'mentorship.matched.mentee': '{name} is now your contact person. Say hello, or book your first meeting right here.',
+          'mentorship.matched.mentor': '{name} ({skills}) is now your lead. Say hello to get started.',
           'mentorship.autoLinkSkipped': '{name} registered through an invitation, but the pre-linked lead already has a rep — no deal was created.',
           'role_changed.toMentor': 'An administrator converted your account to a sales rep account.',
           'role_changed.toMentee': 'An administrator converted your account to a lead account.',
@@ -390,6 +418,9 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         emptyBody: 'Demo requests from your website land here, and every admin is notified by email as they arrive.',
       },
       candidates: {
+        advanceSkip: {
+          no_active_relation: '{n} with no active deal',
+        },
         title: 'Leads',
         found: 'leads found',
         subtitle: 'Browse and search leads',
@@ -425,7 +456,10 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       // The admin dashboard (#2498). People = leads, the pipeline relation = a
       // deal — so "mentee/mentor/mentorship" become "lead/rep/deal" and nothing
       // reads "internship" to a marketing tenant.
+      authoringAssist: { briefPlaceholder: 'Brief, e.g. "Demo day Thursday 6pm, online"' },
+      reportSubscriptions: { ui: { subtitle: 'Send a report on a schedule to someone on your team or to an outside stakeholder — management, an investor, a partner — in their language.' } },
       dashboard: {
+        pipelineCountsNote: 'Stage counts are deals ({n} in total), not people.',
         subtitle: 'Overview of your marketing pipeline',
         mentees: 'Leads',
         mentors: 'Reps',
@@ -443,6 +477,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       checklist: {
         steps: {
+          requestMentor: 'Ask for a sales rep',
           inviteMentors: 'Invite your first reps',
           inviteMentees: 'Add your first leads',
           assignMentorship: 'Create the first deal',
@@ -450,6 +485,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           mentorCapacity: 'Set your lead capacity',
         },
         guides: {
+          requestMentor: 'A sales rep is your one contact for questions, meetings and next steps. Say in a sentence or two what you need. The team reads it and assigns somebody, and you hear from us as soon as it is decided.',
           profile: 'Your details and your skills are what a sales rep reads before you ever speak. A filled-in profile gets routed to the right person; an empty one waits. Five minutes now saves a first call spent on questions you could have answered in writing.',
           cv: 'A CV or company profile is what your sales rep actually reads. Upload the version you would send today even if it is not perfect. Keep it to facts that are true and checkable.',
           public: 'A public profile is a page others can find that carries no phone number, no e-mail and no address. It is optional and reversible: switch it off and the page is gone the same second.',
@@ -497,13 +533,13 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       consent: {
         items: {
           activityTracking: {
-            desc: 'Allow recording which pages you visit and how long you spend, so your admins can see a detailed activity report. Off by default; only in-app navigation is recorded — never keystrokes or page content.',
+            desc: 'Allow recording which pages you visit and how long you spend, so your admins can see a detailed activity report. Off by default; only in-app navigation is recorded — never keystrokes or page content. If you turn this off, everything recorded so far is deleted.',
           },
           mentorDirectoryVisibility: {
             title: 'Listing in the contact directory',
             desc: 'Show my profile in the directory of contact people. Shown: name, expertise, languages, capacity status and bio — never your e-mail, phone or lead list. You can withdraw at any time; your card disappears immediately.',
           },
-          aiInteractionSummary: { desc: 'Allow your rep to generate an AI summary of the interaction log they keep about your deal. Only the log text is sent to the AI provider — never files or contact details. Off by default.' },
+          aiInteractionSummary: { desc: 'Allow your rep to generate an AI summary of the interaction log they keep about your deal. Only the log text is sent to the AI provider — never files or contact details. Off by default. If you turn this off, the summaries and suggestions made so far are deleted.' },
         },
       },
       settings: {
@@ -511,7 +547,6 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         weeklyDigest: 'Send the weekly rep digest',
         outcomeAutoSendHint: 'Off by default. When off, reaching an outcome stage notifies the rep and prefills a draft they read, edit and send. When on, the templated message goes to the lead without review — a rejection cannot be recalled.',
         require2faAdminsMentors: 'Required for admins and reps',
-        aiMonthlyQuotaHint: 'How many calls to the AI provider may be made per calendar month. Every AI feature draws on the same pool; only a call that actually succeeded is counted, and the counter resets on the 1st. Usage is metered across the whole installation rather than per organisation, so on a shared installation every organisation spends from the same month’s pool. Once it is spent the AI gate refuses further calls until next month — nothing else in the app is affected. 0 switches AI off entirely.',
         retentionMonthsHint: 'Leads inactive and unassigned for longer than this are flagged stale for manual GDPR review. Nothing is deleted automatically.',
         notificationBlackoutDatesHint: 'Days your team is off, as YYYY-MM-DD separated by commas (for example 2026-12-24, 2026-12-31). E-mails, push notifications and chat messages raised on such a day wait for the next working day; nothing is dropped. In-app notifications and security notices are never held.',
         require2faAllHint: 'Every role, account logins included, is held at the setup gate until it enrols.',
@@ -602,6 +637,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         externalId: { hint: 'The id this account carries in the product you sell. It is how usage data finds this account, so it must be unique within your organization.' },
       },
       companiesPage: {
+        exportSheet: 'Accounts',
         subtitle: 'Manage the accounts you sell to and what each one needs',
         addLoginHint: 'Create a read-only login for a company to follow its linked leads.',
         mentorships: 'deals',
@@ -680,6 +716,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         accounts: {
           title: 'My accounts',
           subtitle: 'The accounts behind your own leads.',
+          emptyTitle: 'No accounts yet',
           empty: 'None of your leads is linked to an account yet.',
           name: 'Account',
           records: 'Your leads',
@@ -719,7 +756,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         title: 'Welcome — three steps to your first deal',
         subtitle: 'Your organization is ready. Here is the shortest way to a working pipeline.',
         step1Title: 'Import your list',
-        step1Body: 'Upload your leads as a CSV. You see row by row what will be created before anything is saved.',
+        step1Body: 'Upload your leads as an Excel or CSV file. You see row by row what will be created before anything is saved.',
         step2Title: 'Add a lead',
         step2Body: 'One company and one contact. That is enough to start.',
         step3Title: 'Invite your team',
@@ -731,7 +768,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           adminCta: 'Add a lead',
           adminBody: 'Every deal shows up here as a card, in the stage it has reached. Add the first leads and their cards appear as soon as a rep owns them.',
           // The rep's own board on /sales (#2580).
-          mentorBody: 'Your leads appear here as cards once they are assigned to you.',
+          mentorBody: 'Leads you add yourself, or that are assigned to you, appear here as cards.',
         },
         companies: {
           adminBody: 'Companies are the accounts you sell to: once one exists you can attach what it needs, its contact people and the deals open against it.',
@@ -761,7 +798,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           menteeBody: 'Goals, evaluations and weekly reports all belong to a deal, so they open up once an admin assigns you a contact person. A complete profile makes that faster.',
         },
         todos: {
-          body: 'This list holds what your contact person handed you, what your projects need and whatever you add yourself. Write the first line in the box above.',
+          body: 'This list holds the to-dos of your leads, what a colleague gives you and whatever you add yourself. Write the first line in the box above.',
         },
         candidatesArchived: {
           body: 'Leads you archive are kept here instead of being deleted, so a closed record can always be reopened. Nobody has been archived yet.',
@@ -829,6 +866,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         audCompany4T: 'A lead report card with a sales rep’s name on it.',
         audCompany4D: 'For every lead who starts a deal with your account, their sales rep files two evaluations — interim and final — with a score and a written comment under four headings: technical, communication, reliability, growth. Next to it sit the real project tasks the lead completed. The report card is the product of time spent together: the pool is where you meet someone, not where you decide. Account access to evaluations is a premium permission and is opened by hand today.',
         stories: {
+          joinHint: 'Want to see how your own leads would look in here?',
           roles: {
             mentor: 'Sales rep',
             mentee: 'Lead',
@@ -1007,6 +1045,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       share: { title: 'Shared with {product}' },
       publicProfile: {
         poweredBy: '{product}',
+        requestHint: 'Would you like to work with {name}? Sign in or create an account and send a request.',
         mentor: 'Sales rep',
         activeMentees: 'Active leads',
         evaluationTitle: 'Sales rep evaluation',
@@ -1198,7 +1237,15 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         verifiedEvaluations: 'Rep evaluations',
       },
       programSurvey: {
+        npsQuestion: 'How likely are you to recommend us to a friend or colleague?',
+        invite: {
+          body: "Hi {name},\n\nWe'd love to hear how working with us has been for you — it's a quick 1-minute survey and helps us do better.\n\nThanks",
+        },
+        thankYou: {
+          message: 'Your feedback means a lot — it helps us keep getting better.',
+        },
         mentee: {
+          expectations: 'How well did working with us match what you expected going in?',
           communication: 'Was communication with your contact person there when you needed it?',
         },
         mentor: {
@@ -1206,19 +1253,27 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           workloadSustainability: 'Was your lead follow-up workload at a sustainable pace?',
         },
       },
+      surveyCampaign: {
+        reminderBody: 'Hi {name},\n\nYou have not answered our short survey yet — it takes about a minute, and every answer helps us do better.\n\nThanks',
+      },
+      surveyCampaigns: {
+        trigger_MANUAL: 'once to everyone with an active deal',
+      },
       surveyTemplates: {
         programPre: {
           q: {
+            goals: 'What do you most want to get out of working with us?',
             goalsMentor: 'What do you most want your lead to get out of this?',
           },
         },
         pulse: {
           q: {
-            mood: 'How is the deal going right now?',
+            mood: 'How is working together going right now?',
           },
         },
       },
       relationTimeline: {
+        empty: 'Nothing has been recorded for this deal yet.',
         description: 'Stage moves, interactions, call attempts, meetings and notes in one chronological record.',
         actorRole: {
           MENTOR: 'the rep',
@@ -1230,9 +1285,11 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         hint: "Permanently remove this lead's personal data. Anonymizing keeps their pipeline history for reporting but scrubs all identifying details and files; deleting removes the record entirely and cannot be undone.",
       },
       todos: {
-        subtitle: 'Everything on your list: what your contact person asked for, what your projects need, and what you wrote yourself.',
+        subtitle: 'Everything on your list: the to-dos of your leads, what a colleague gave you, and what you wrote yourself.',
       },
       mentorDirectory: {
+        emptyHint: 'You do not need to pick somebody: ask for a sales rep and the team assigns one.',
+        emptyAction: 'Ask for a sales rep',
         title: 'Sales reps',
         subtitle: 'Sales reps who chose to be listed — see who could work with you',
         acceptingOnly: 'Accepting new leads',
@@ -1243,8 +1300,6 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         requestedMentorPending: 'You already have a request waiting for an answer, so this rep was not added to it.',
         requestedMentorActiveMentorship: 'You already have a sales rep, so this request was not started.',
         empty: 'No sales reps are listed yet. Reps appear here once they opt in.',
-        noMatches: 'No sales reps match these filters.',
-        loadError: 'Failed to load the sales rep directory',
         showing: 'Showing {from}–{to} of {total} sales reps',
         partialNotice: 'This list may be incomplete — only the first {cap} listed sales reps could be searched. Narrow your filters to be sure you are seeing everyone.',
       },
@@ -1287,6 +1342,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         },
       },
       tags: {
+        vsCohort: 'A tag is a free label, and a lead can carry many. The source says where the lead came from; the two are independent.',
         notYourMentee: 'You can only tag your own leads.',
       },
       releaseNotes: {
@@ -1378,13 +1434,49 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           footer: 'Verilerinizi istediğiniz zaman Hesap ayarlarından indirebilir veya silebilirsiniz.',
         },
       },
+      adminRoles: {
+        subtitle: 'Kurum içinde kimin neyi yapabileceği. Kurum yöneticileri her şeyi, alan yöneticileri yalnızca kendilerine verilen şirketleri yönetir, gözlemciler değiştirmeden okur.',
+        noGrants: 'Henüz kapsam yok — bir şirket verilene kadar bu yönetici hiçbir şey açamaz.',
+        addScope: 'Şirket ver…',
+        tiers: {
+          PROGRAM_ADMIN: 'Alan yöneticisi',
+        },
+        errors: {
+          not_program_admin: 'Kapsam yalnızca alan yöneticileri içindir.',
+          empty_grant: 'Bir şirket seç.',
+          outside_org: 'Bu şirket bu kuruma ait değil.',
+        },
+      },
+      apiErrors: {
+        codes: {
+          already_mentored: 'Bu kişinin zaten aktif bir sorumlusu var.',
+        },
+      },
+      chatInteraction: {
+        statusPairs: 'Aktif müşteri adayları ({count}):',
+        statusCount: 'Kurumundaki aktif müşteri adayları: {count}.',
+        bookNotYours: 'Chat’ten randevu için sende aktif bir müşteri adayı olmalı.',
+      },
       adminErrors: {
+        promotion_conflict: 'Bu arada bir atama değişti. Sayfayı yenileyip tekrar dene.',
         mentor_inactive: 'Seçilen satış temsilcisi aktif değil.',
         mentee_inactive: 'Seçilen müşteri adayı aktif değil.',
         role_not_convertible: 'Yalnızca satış temsilcisi ve müşteri adayı hesapları dönüştürülebilir.',
         anonymize_mentee_only: 'Yalnızca müşteri adayı kayıtları anonimleştirilebilir.',
       },
-      interest: { roles: { MENTOR: 'Danışman' } },
+      // A buyer reads these on the public site: siz, like the rest of its pages.
+      interest: {
+        roles: { MENTOR: 'Danışman' },
+        title: 'Henüz hazır değil misiniz? Haber verelim',
+        received: 'Neredeyse tamam: az önce gönderdiğimiz e-postayı açın ve adresinizi onaylayın. Birkaç dakika içinde gelmezse spam klasörüne bakın. Zaten listede olan bir adrese ikinci e-posta gitmez.',
+        errorRate: 'Kısa sürede birkaç istek geldi. Lütfen bir saat sonra tekrar deneyin.',
+        errorEmail: 'Lütfen e-posta adresini kontrol edin, örneğin ad@ornek.com.',
+        failed: 'İşlem tamamlanamadı. Lütfen tekrar deneyin.',
+        confirmBody: 'Ara sıra ürün haberleri almak istediğinizi onaylayın. Bağlantı yedi gün geçerlidir. Bu talebi siz yapmadıysanız mesajı yok sayabilir veya aşağıdan abonelikten çıkabilirsiniz.',
+        confirmAsk: 'Tek tıkla listedesiniz; yazmaya değer bir yenilik olduğunda haber veririz. İstediğiniz zaman çıkabilirsiniz.',
+        confirmDone: 'Teşekkürler. Bağlantı hâlâ geçerliyse adresiniz onaylandı. Bağlantı yedi gün çalışır; sonrasında ana sayfadan yeniden kaydolun.',
+        actionDone: 'Bağlantı geçerliyse talebiniz kaydedildi.',
+      },
       executive: {
         subtitle: '0–100 arası üç skor; her biri kendi kayıtların üzerinde basit bir hesap.',
         scores: { placement: { name: 'Kazanılan anlaşmalar' } },
@@ -1400,7 +1492,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       // The webhook picker's family heading (#1998), in the sales word.
       integrations: { familyMentorship: 'Müşteri yolculukları' },
       upgrade: {
-        limitBody: '{plan} paketinde {limit} aktif kayıttan {usage} tanesini kullanıyorsunuz.',
+        limitBody: '{plan} planında {limit} aktif kayıttan {usage} tanesini kullanıyorsun.',
         reassurance: 'Mevcut lead ve hesaplar etkilenmez — yalnızca yeni bir aktif kayıt eklemek bekletilir.',
       },
       documentRequirements: { search: 'Müşteri adayı ara', roles: { MENTEE: 'Müşteri adayı', MENTOR: 'Satış temsilcisi', COMPANY: 'Hesap' }, reviewerRoles: {
@@ -1455,7 +1547,8 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       surveyResults: {
         byMentor: 'Satış temsilcisine göre',
-        noRelationBreakdowns: 'Anonim yanıtlar kohort ya da sorumlu bilgisi taşımaz; bu yüzden bu ankette o kırılımlar yok.',
+        noRelationBreakdowns: 'Anonim yanıtlar sorumlu bilgisi taşımaz; bu yüzden bu ankette o kırılım yok.',
+        createSendNow: 'Hemen aç ve hedef kitlede aktif fırsatı olan herkesi davet et',
         role_MENTEE: 'Müşteri adayları',
         role_MENTOR: 'Satış temsilcileri',
         audience_BOTH: 'Müşteri adayları ve satış temsilcileri',
@@ -1539,6 +1632,9 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           'mentorship.assignmentCorrected': 'Yönetici {menteeName} kaydını senden aldı.',
           'mentorship.bulkAssigned': 'Sana atanan yeni müşteri adayı sayısı: {count}.',
           'mentorship.bulkReassignedAway': 'Başka bir temsilciye devredilen fırsat sayısı: {count}.',
+          'meeting.feedbackAsk': '“{title}” nasıl geçti? Tek dokunuşla bize bildir.',
+          'mentorship.matched.mentee': 'Yeni muhatabın {name}. Bir merhaba de — ya da ilk görüşmeni doğrudan buradan ayarla.',
+          'mentorship.matched.mentor': 'Yeni müşteri adayın: {name} ({skills}). Başlamak için bir merhaba de.',
           'mentorship.autoLinkSkipped': '{name} bir davetle kayıt oldu, ancak ön-eşleştirilen müşteri adayının zaten bir temsilcisi var — fırsat oluşturulmadı.',
           'role_changed.toMentor': 'Bir yönetici hesabını satış temsilcisi hesabına dönüştürdü.',
           'role_changed.toMentee': 'Bir yönetici hesabını müşteri adayı hesabına dönüştürdü.',
@@ -1672,11 +1768,14 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       companyInquiriesAdmin: {
         title: 'Demo talepleri',
-        subtitle: 'Web sitenizdeki demo formundan gelen talepler. Varsayılan aday sahibi varsa talep zaten pipeline’da; yoksa bir yönetici ekleyene kadar burada sahipsiz bekler.',
+        subtitle: 'Web sitendeki demo formundan gelen talepler. Varsayılan aday sahibi varsa talep zaten pipeline’da; yoksa bir yönetici ekleyene kadar burada sahipsiz bekler.',
         emptyTitle: 'Bekleyen talep yok',
-        emptyBody: 'Web sitenizden gelen demo talepleri buraya düşer ve geldikçe tüm yöneticilere e-postayla bildirilir.',
+        emptyBody: 'Web sitenden gelen demo talepleri buraya düşer ve geldikçe tüm yöneticilere e-postayla bildirilir.',
       },
       candidates: {
+        advanceSkip: {
+          no_active_relation: '{n} için aktif fırsat yok',
+        },
         title: 'Müşteri Adayları',
         found: 'müşteri adayı bulundu',
         subtitle: 'Müşteri adaylarını görüntüle ve ara',
@@ -1702,12 +1801,15 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         dataSharingBody: 'Rolüne göre eklediğin bilgiler başkalarınca görülebilir: bir müşteri adayının bilgileri ve etkinlik geçmişi atanan temsilci ve yöneticiler tarafından görülür. Temsilciler yalnızca kendi müşteri adaylarını ve hesaplarını görür. Ayrıntılar için gizlilik bildirimine bak.',
         wantMentor: 'Satış temsilcisi olmak ister misin?',
       },
+      authoringAssist: { briefPlaceholder: 'Kısa not, ör. "Perşembe 18:00 ürün demosu, çevrim içi"' },
+      reportSubscriptions: { ui: { subtitle: 'Bir raporu düzenli olarak ekibinden birine ya da dışarıdan bir paydaşa — yönetim, yatırımcı, iş ortağı — kendi dilinde gönder.' } },
       dashboard: {
+        pipelineCountsNote: 'Aşama sayıları kişileri değil fırsatları sayar (toplam {n}).',
         subtitle: 'Satış hattına genel bakış',
         mentees: 'Müşteri Adayları',
         mentors: 'Temsilciler',
         activeMentorships: 'Aktif fırsatlar',
-        perStage: 'Aşama başına aday',
+        perStage: 'Aşama başına müşteri adayı',
         recentMentorships: 'Son fırsatlar',
         latestAssignments: 'Son eklenen fırsatlar',
         noMentorships: 'Henüz fırsat yok',
@@ -1720,6 +1822,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       checklist: {
         steps: {
+          requestMentor: 'Satış temsilcisi talep et',
           inviteMentors: 'İlk temsilcilerini davet et',
           inviteMentees: 'İlk müşteri adaylarını ekle',
           assignMentorship: 'İlk fırsatı oluştur',
@@ -1727,6 +1830,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           mentorCapacity: 'Müşteri adayı kapasiteni belirle',
         },
         guides: {
+          requestMentor: 'Satış temsilcisi; soruların, görüşmelerin ve sonraki adımların için tek muhatabındır. Neye ihtiyacın olduğunu bir iki cümleyle yaz. Ekip talebini okuyup birini atar, karar çıkınca haberin olur.',
           profile: 'Bilgilerin ve yeteneklerin, bir satış temsilcisinin seninle konuşmadan önce okuduğu şeydir. Doldurulmuş bir profil doğru kişiye yönlendirilir; boş profil bekler. Şimdi ayıracağın beş dakika, ilk görüşmenin yazıyla cevaplanabilecek sorulara harcanmasını önler.',
           cv: 'CV ya da şirket profili, satış temsilcinin gerçekten okuduğu şeydir. Mükemmel olmasa da bugün gönderebileceğin sürümü yükle. İçinde yalnızca doğru ve doğrulanabilir bilgi olsun.',
           public: 'Herkese açık profil; telefon, e-posta ve adres içermeyen, dışarıdan bulunabilen bir sayfadır. İsteğe bağlıdır ve geri alınabilir: kapattığın anda sayfa da kaybolur.',
@@ -1766,13 +1870,13 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       consent: {
         items: {
           activityTracking: {
-            desc: 'Hangi sayfaları ziyaret ettiğinin ve ne kadar kaldığının kaydedilmesine izin ver; yöneticilerin ayrıntılı bir etkinlik raporu görebilsin. Varsayılan olarak kapalı; yalnızca uygulama içi gezinme kaydedilir — tuş vuruşları ya da sayfa içeriği asla.',
+            desc: 'Hangi sayfaları ziyaret ettiğinin ve ne kadar kaldığının kaydedilmesine izin ver; yöneticilerin ayrıntılı bir etkinlik raporu görebilsin. Varsayılan olarak kapalı; yalnızca uygulama içi gezinme kaydedilir — tuş vuruşları ya da sayfa içeriği asla. Kapatırsan o güne kadar kaydedilenlerin tümü silinir.',
           },
           mentorDirectoryVisibility: {
             title: 'Muhatap dizininde listelenme',
             desc: 'Profilimi muhataplar dizininde göster. Gösterilenler: ad, uzmanlık, diller, kapasite durumu ve tanıtım — e-posta, telefon veya müşteri adayı listen asla gösterilmez. İstediğin an geri çekebilirsin; kartın anında kaybolur.',
           },
-          aiInteractionSummary: { desc: 'Temsilcinin, fırsatınla ilgili tuttuğu etkileşim kayıtlarının AI özetini oluşturmasına izin ver. AI sağlayıcısına yalnızca kayıt metni gönderilir — dosyalar veya iletişim bilgileri asla. Varsayılan olarak kapalıdır.' },
+          aiInteractionSummary: { desc: 'Temsilcinin, fırsatınla ilgili tuttuğu etkileşim kayıtlarının AI özetini oluşturmasına izin ver. AI sağlayıcısına yalnızca kayıt metni gönderilir — dosyalar veya iletişim bilgileri asla. Varsayılan olarak kapalıdır. Kapatırsan o güne kadar oluşturulan özetler ve öneriler silinir.' },
         },
       },
       settings: {
@@ -1780,7 +1884,6 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         weeklyDigest: 'Haftalık temsilci özetini gönder',
         outcomeAutoSendHint: 'Varsayılan olarak kapalı. Kapalıyken sonuç aşamasına ulaşılınca temsilci bilgilendirilir ve okuyup düzenleyip göndereceği bir taslak hazırlanır. Açıkken şablon mesaj incelenmeden müşteri adayına gider — bir ret geri alınamaz.',
         require2faAdminsMentors: 'Yöneticiler ve temsilciler için zorunlu',
-        aiMonthlyQuotaHint: 'Bir takvim ayında yapay zekâ sağlayıcısına kaç çağrı yapılabileceği. Tüm yapay zekâ özellikleri aynı havuzdan harcar; yalnızca başarılı olan çağrı sayılır ve sayaç ayın 1\'inde sıfırlanır. Kullanım kurum başına değil tüm kurulum genelinde ölçülür; paylaşılan bir kurulumda her kurum aynı ayın havuzundan harcar. Havuz bitince yapay zekâ kapısı bir sonraki aya kadar yeni çağrıları reddeder — uygulamanın geri kalanı etkilenmez. 0 yapay zekâyı tamamen kapatır.',
         retentionMonthsHint: 'Bu süreden uzun süredir devre dışı ve atanmamış müşteri adayları, elle yapılacak GDPR incelemesi için eskimiş olarak işaretlenir. Hiçbir şey otomatik silinmez.',
         notificationBlackoutDatesHint: 'Ekibinin çalışmadığı günler, virgülle ayrılmış YYYY-AA-GG biçiminde (ör. 2026-12-24, 2026-12-31). Böyle bir günde oluşan e-postalar, push bildirimleri ve sohbet mesajları bir sonraki çalışma gününe kadar bekletilir; hiçbiri silinmez. Uygulama içi bildirimler ve güvenlik bildirimleri hiç bekletilmez.',
         require2faAllHint: 'Her rol, firma girişleri dahil, kurulumu tamamlayana kadar kurulum kapısında tutulur.',
@@ -1851,6 +1954,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         externalId: { hint: 'Bu hesabın sattığın üründeki kimliği. Kullanım verisi hesabı bununla bulur; bu yüzden kurumun içinde benzersiz olmalı.' },
       },
       companiesPage: {
+        exportSheet: 'Hesaplar',
         subtitle: 'Sattığın müşteri firmalarını ve ihtiyaçlarını yönet',
         addLoginHint: 'Bir şirketin kendi müşteri adaylarını izlemesi için salt-okunur giriş oluştur.',
         mentorships: 'fırsat',
@@ -1895,6 +1999,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         accounts: {
           title: 'Hesaplarım',
           subtitle: 'Kendi müşteri adaylarının bağlı olduğu hesaplar.',
+          emptyTitle: 'Henüz hesabın yok',
           empty: 'Müşteri adaylarından hiçbiri henüz bir hesaba bağlı değil.',
           name: 'Hesap',
           records: 'Senin müşteri adayların',
@@ -1930,7 +2035,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         title: 'Hoş geldin — ilk fırsatına üç adım',
         subtitle: 'Kurumun hazır. Çalışan bir satış hattına en kısa yol şu:',
         step1Title: 'Listeni içe aktar',
-        step1Body: 'Müşteri adaylarını CSV olarak yükle. Kaydedilmeden önce satır satır nelerin oluşacağını görürsün.',
+        step1Body: 'Müşteri adaylarını Excel ya da CSV dosyası olarak yükle. Kaydedilmeden önce satır satır nelerin oluşacağını görürsün.',
         step2Title: 'Müşteri adayı ekle',
         step2Body: 'Bir firma ve bir kişi. Başlamak için bu yeter.',
         step3Title: 'Ekibini davet et',
@@ -1941,7 +2046,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         board: {
           adminCta: 'Müşteri adayı ekle',
           adminBody: 'Her fırsat burada, ulaştığı aşamada bir kart olarak görünür. İlk müşteri adaylarını ekle; bir temsilci sahiplendiği anda kartları burada belirir.',
-          mentorBody: 'Sana atanan müşteri adayları burada kart olarak görünür.',
+          mentorBody: 'Kendi eklediğin ya da sana atanan müşteri adayları burada kart olarak görünür.',
         },
         companies: {
           adminBody: 'Şirketler sattığın müşteri hesaplarıdır: bir şirket eklediğinde ona ihtiyaçlarını, iletişim kişilerini ve açık fırsatlarını bağlayabilirsin.',
@@ -1971,7 +2076,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           menteeBody: 'Hedefler, değerlendirmeler ve haftalık raporlar bir fırsata bağlıdır; bir yönetici sana muhatap atadığında açılırlar. Eksiksiz bir profil bunu hızlandırır.',
         },
         todos: {
-          body: 'Bu liste; muhatabının sana verdiklerini, projelerinin ihtiyaç duyduklarını ve kendi eklediklerini bir arada tutar. İlk satırı yukarıdaki kutuya yaz.',
+          body: 'Bu liste; lead\'lerin için yapılacakları, bir ekip arkadaşının sana verdiklerini ve kendi eklediklerini bir arada tutar. İlk satırı yukarıdaki kutuya yaz.',
         },
         candidatesArchived: {
           body: 'Arşivlediğin müşteri adayları silinmek yerine burada tutulur; kapanmış bir kayıt her zaman yeniden açılabilir. Henüz kimse arşivlenmemiş.',
@@ -2006,12 +2111,12 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         ctaMentee: 'Giriş yap',
         trans5T: 'Mekanizma olarak onay',
         trans5D: 'Müşteri verisi ekibiniz dışında kimseye gösterilmez; her onay sürümüyle kaydedilir ve her an geri alınabilir. E-posta ve telefon hiçbir herkese açık sayfada görünmez.',
-        badge: 'Pazarlama CRM · Adayları takip et · Anlaşmaları kapat',
+        badge: 'Pazarlama CRM · Adayları takip edin · Anlaşmaları kapatın',
         heroTitle: 'Her aday, her görüşme, her anlaşma —',
         heroAccent: 'tek bir hatta.',
-        heroSubtitle: 'Müşterilerini ilk temastan kapanışa kadar takip et. Her anlaşmanın nerede olduğunu, en son kimin dokunduğunu ve sıradaki adımı — tabloda parça parça aramak yerine — tek bakışta gör.',
-        featuresTitle: 'Kapatmak için ekibinin ihtiyacı olan her şey',
-        becomeMentor: 'Satış temsilcisi olmak ister misin?',
+        heroSubtitle: 'Müşterilerinizi ilk temastan kapanışa kadar takip edin. Her anlaşmanın nerede olduğunu, en son kimin dokunduğunu ve sıradaki adımı — tabloda parça parça aramak yerine — tek bakışta görün.',
+        featuresTitle: 'Kapatmak için ekibinizin ihtiyacı olan her şey',
+        becomeMentor: 'Satış temsilcisi olmak ister misiniz?',
         fMentorT: 'Temsilciler kendi işini yürütür',
         fMentorD: 'Temsilciler kendi müşteri adaylarını ekler; toplantı, geri bildirim, e-posta, arama ve WhatsApp görüşmelerini kaydeder; özel notlar tutar ve panolarında ilgi bekleyenler kuyruğunu görür — yönetici de hepsini yapabilir.',
         fGrowthD: 'Görev listeli ve ilerleme takipli fırsat projeleri, kişisel hedefler, çift yönlü yapılandırılmış ara/final değerlendirmeleri ve müşteri adayı–temsilci arası yerleşik Soru & Cevap.',
@@ -2033,6 +2138,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         audCompany4T: 'Satış temsilcisi imzalı müşteri adayı karnesi.',
         audCompany4D: 'Hesabınızla fırsatı başlayan her müşteri adayı için satış temsilcisi iki kez — ara ve final — dört başlıkta puan ve yazılı yorum girer: teknik, iletişim, güvenilirlik, gelişim. Yanında adayın tamamladığı gerçek proje görevleri durur. Karne, birlikte geçen zamanın ürünüdür: havuz tanışma yeridir, karar yeri değil. Değerlendirmelerin hesaba açılması premium bir yetkiye bağlı ve bugün elle açılıyor.',
         stories: {
+          joinHint: 'Kendi müşteri adaylarınız burada nasıl görünürdü, görmek ister misiniz?',
           roles: {
             mentor: 'Satış temsilcisi',
             mentee: 'Müşteri adayı',
@@ -2047,17 +2153,17 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         subtitle: 'Tüm özellik kataloğu — ilk temastan kapanan anlaşmaya, tüm ekibiniz için.',
         categories: { collaboration: 'Birlikte çalışma' },
         items: {
-          stageAutomation: { d: 'Bir lead bir aşamaya girdiğinde ya da çıktığında sabit adımlar çalışır: temsilciyi bilgilendir, hazır bir e-posta gönder, aşama son tarihi koy, belge iste, etiket ekle. Bir kuralı açmadan önce gerçek aşama geçmişinize karşı çalıştırıp kime ulaşacağını görün — her çalıştırma adım adım kaydedilir.' },
+          stageAutomation: { d: 'Bir lead bir aşamaya girdiğinde ya da çıktığında sabit adımlar çalışır: temsilciye bildirim gider, hazır bir e-posta gönderilir, aşama son tarihi konur, belge istenir, etiket eklenir. Bir kuralı açmadan önce gerçek aşama geçmişinize karşı çalıştırıp kime ulaşacağını görün — her çalıştırma adım adım kaydedilir.' },
           messaging: { d: 'Fırsat başına thread’ler, ekler ve cevaplanabilir e-posta yansıtması olan tek gelen kutusu — bildirimi kendi e-posta uygulamanızdan yanıtlayın, cevabınız thread’e düşer. Mesajlar gelen kutusu açıkken anında görünür; izin verirseniz uygulama kapalıyken de cihazınıza bildirim gelir. Yarım kalan yanıt gönderilene kadar sohbet başına saklanır ve karşı taraf yazarken bunu görürsünüz. Sürekli verdiğiniz yanıtlar ortak bir hazır yanıt havuzunda durur — İngilizce, Türkçe ve Almanca bir kez yazılır, kendi dilinizde tek tıkla eklenir.' },
-          videoCalls: { d: 'Bir müşteri adayı, firma ekibi veya sohbetle tek tıkla görüşme başlat; görüşme, kaydın yanındaki yan panelde kendi Jitsi kiracımızda açılır — hesap yok, kurulum yok, süre sınırı yok. Görüşme ücretsiz herkese açık odaya düşmek zorunda kalırsa panel bunu kimse katılmadan önce söyler ve konuşmayı sürdürmenin tek tıklık yolunu verir. Link davet edilen herkese e-postayla gider ve her tarayıcıda çalışır.' },
-          externalGuests: { d: 'Bir toplantı her zaman yalnızca kendi ekibinizden ibaret değildir. Planlayıcıya herhangi bir e-posta adresi yaz; o kişi aynı odaya, aynı Evet/Hayır butonlarıyla davet edilsin — hesap yok, kayıt yok, kendi takvimi için .ics var. Kimin kabul ettiğini görürsün ve yanlış adrese giden bir davet geri alınabilir; bağlantısı da o anda çalışmayı bırakır.' },
+          videoCalls: { d: 'Bir müşteri adayı, firma ekibi veya sohbetle tek tıkla görüşme başlatın; görüşme, kaydın yanındaki yan panelde kendi Jitsi kiracımızda açılır — hesap yok, kurulum yok, süre sınırı yok. Görüşme ücretsiz herkese açık odaya düşmek zorunda kalırsa panel bunu kimse katılmadan önce söyler ve konuşmayı sürdürmenin tek tıklık yolunu verir. Link davet edilen herkese e-postayla gider ve her tarayıcıda çalışır.' },
+          externalGuests: { d: 'Bir toplantı her zaman yalnızca kendi ekibinizden ibaret değildir. Planlayıcıya herhangi bir e-posta adresi yazın; o kişi aynı odaya, aynı Evet/Hayır butonlarıyla davet edilsin — hesap yok, kayıt yok, kendi takvimi için .ics var. Kimin kabul ettiğini görürsünüz ve yanlış adrese giden bir davet geri alınabilir; bağlantısı da o anda çalışmayı bırakır.' },
           ownWorkspace: { t: 'Her satış temsilcisine kendi çalışma alanı', d: 'Her temsilci kendi portföyüne giriş yapar: müşteri adayları ve hesapları, vadesi gelen takipler ve deneme bitişleri, kendi panosu — ve az önce yaptığı görüşmeyi hemen kaydetme imkânı. Başka bir temsilcinin ya da başka bir kurumun fırsatları gizli bir sekmede durmaz; o sayfada hiç yoktur.' },
-          inviteLinks: { d: 'Adresini bilmediğin birini davet et: alanı boş bırak, elden verebileceğin tek kullanımlık ve 7 gün geçerli bir bağlantı üretilsin. Bağlantıyla kaydolan kişi doğrudan gönderene bağlanır ve özel bir not, birbirine benzeyen bağlantıları ayırt edilebilir kılar.' },
+          inviteLinks: { d: 'Adresini bilmediğiniz birini davet edin: alanı boş bırakın, elden verebileceğiniz tek kullanımlık ve 7 gün geçerli bir bağlantı üretilsin. Bağlantıyla kaydolan kişi doğrudan gönderene bağlanır ve özel bir not, birbirine benzeyen bağlantıları ayırt edilebilir kılar.' },
           pricing: {
             d: 'Fiyat listesi teklifte değil, sitede: paket bantları, yönetici koltukları, aşım ücreti ve tüm ek paketler. Tek ölçü birimi aktif fırsat olduğu için satış temsilcileri ve müşteri adayları yapısal olarak faturalanamaz; sayfa hiçbir pakette neyin ölçülmediğini de açıkça yazar.',
           },
           rematch: {
-            t: 'Farklı bir muhatap iste',
+            t: 'Farklı bir muhatap isteyin',
             d: 'Temsilcisiyle işler yürümeyen bir müşteri adayı, sebep kategorisi ve isteğe bağlı bir notla ekipten farklı bir muhatap isteyebilir. Yönetici karar verene kadar mevcut fırsat tamamen canlı kalır, değişim tek adımda yapılır — kimse muhatapsız kalmaz — ve ayrılan temsilciye yalnızca fırsatın devredildiği bildirilir, hakkında yazılanlar asla gösterilmez.',
           },
           activityReport: {
@@ -2079,7 +2185,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
             d: 'Müşteri adaylarına CV geri bildirimi ve mülakat hazırlığı, satış temsilcilerine etkileşim özeti, AI destekli atama ve yöneticilere değerlendirme yorumlarıyla haftalık rapor engellerindeki temalar — her tema arkasındaki satırlara bağlı. Hepsi rıza ve kota kapılı.',
           },
           matchingRules: {
-            d: 'İyi bir satış temsilcisi atamasını neyin belirlediğine — beceri, dil, alan, şehir, saat dilimi, kapasite — ve her birinin ne kadar önemli olduğuna karar ver; pazarlıksız kuralları işaretle, kimse kendi yöneticisine ya da eski muhatabına atanmasın. Deneme çalıştırması bağlamadan önce kimin kime atanacağını gösterir ve fazla sıkı kuralı adıyla söyler. Her skor kendini kural kural açıklar.',
+            d: 'İyi bir satış temsilcisi atamasını neyin belirlediğine — beceri, dil, alan, şehir, saat dilimi, kapasite — ve her birinin ne kadar önemli olduğuna karar verin; pazarlıksız kuralları işaretleyin, kimse kendi yöneticisine ya da eski muhatabına atanmasın. Deneme çalıştırması bağlamadan önce kimin kime atanacağını gösterir ve fazla sıkı kuralı adıyla söyler. Her skor kendini kural kural açıklar.',
           },
           matchQuality: {
             d: 'Platformun yaptığı her satış temsilcisi önerisi, listede kaçıncı sırada gösterildiğiyle birlikte kaydediliyor; tek tıkla kapatma ise nedenini soruyor — yanlış alan, kapasite yok, dil, zaten atanmış. Analiz sayfası da her ekip sorumlusunun bir gün sorduğu soruyu yanıtlıyor: öneriler gerçekte ne sıklıkla kabul ediliyor ve ilk sıradaki temsilci cidden seçiliyor mu? Öneri yine sadece öneri kalıyor — kararı her zaman bir insan veriyor.',
@@ -2108,7 +2214,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
             d: 'CV ve mülakat tavsiyelerini emojili, kısa sayılar hâlinde ulaştırır; İngilizce, Türkçe ve Almanca bir kez yazılır, her okuyucuya kendi dilinde gider. Elle ya da haftalık, iki haftalık, aylık programla gönderilir; satış temsilcileri aynı sayıda koçluk bakışını da görür, her gönderim kayda geçer ve tek dokunuşla abonelik bırakılır.',
           },
           groupSessions: {
-            d: 'Açılış brifingini, ofis saatini ya da tanıtım oturumunu bir ekibe veya tüm kuruma yayımla. Katılımcılar yer ayırır; kontenjan dolunca yedek listeye girer ve biri iptal ettiğinde otomatik olarak — haber verilerek — yukarı çıkar. Ev sahibi kimin katıldığını kaydeder, her katılımcı kendi kaydını görür.',
+            d: 'Açılış brifingini, ofis saatini ya da tanıtım oturumunu bir ekibe veya tüm kuruma yayımlayın. Katılımcılar yer ayırır; kontenjan dolunca yedek listeye girer ve biri iptal ettiğinde otomatik olarak — haber verilerek — yukarı çıkar. Ev sahibi kimin katıldığını kaydeder, her katılımcı kendi kaydını görür.',
           },
           mentorSelfApply: {
             t: 'Self-servis satış temsilcisi başvurusu',
@@ -2186,6 +2292,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       share: { title: '{product} ile paylaşıldı' },
       publicProfile: {
         poweredBy: '{product}',
+        requestHint: '{name} ile çalışmak ister misin? Giriş yap ya da hesap aç ve isteğini gönder.',
         mentor: 'Satış temsilcisi',
         activeMentees: 'Aktif müşteri adayı sayısı',
         evaluationTitle: 'Temsilci değerlendirmesi',
@@ -2203,8 +2310,8 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         aiBody: 'Bir özellik bir yapay zekâ sağlayıcısına metin gönderebilir: bir yönetici bir müşteri adayını bir satış temsilcisine atarken, temsilci önerisi müşteri adayının yetkinliklerini, pozisyonunu ve ilgi alanlarını, en fazla beş temsilcinin de yetkinliklerini, ilgi alanlarını ve mevcut yüklerini gönderir; iki tarafta da ad veya kimlik yoktur. Kimseyi tanımlayan hiçbir şey gönderilmediği için rıza istemez; bir yönetici onu tüm kurum için kapatabilir. Ne gönderilen ne de üretilen metin saklanır. Neyi gönderdiği, neyi bilerek göndermediği ve sağlayıcının kim olduğu yapay zekâ sayfasında tek tek yazılıdır.',
       },
       terms: {
-        intro: '{product} kullanarak bu şartları kabul etmiş olursun.',
-        use: 'Platformu yalnızca yasal müşteri ve satış yönetimi için kullan.',
+        intro: '{product} kullanarak bu şartları kabul etmiş olursunuz.',
+        use: 'Platformu yalnızca yasal müşteri ve satış yönetimi için kullanın.',
       },
       trust: {
         operatorUnset: 'Bu kurulum henüz bir işletici yayımlamadı. {product} açık kaynaktır ve her dağıtım kendi işleticisini kendi künyesinde belirtir.',
@@ -2375,7 +2482,15 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         verifiedEvaluations: 'Temsilci değerlendirmeleri',
       },
       programSurvey: {
+        npsQuestion: 'Bizi bir arkadaşına veya iş arkadaşına önerme olasılığın nedir?',
+        invite: {
+          body: 'Merhaba {name},\n\nBizimle çalışma deneyimini kısa bir anketle paylaşır mısın? Sadece 1 dakika sürüyor ve kendimizi geliştirmemize yardımcı oluyor.\n\nTeşekkürler',
+        },
+        thankYou: {
+          message: 'Geri bildirimin bizim için değerli — kendimizi geliştirmemize yardımcı oluyor.',
+        },
         mentee: {
+          expectations: 'Bizimle çalışmak, başlamadan önceki beklentilerini ne kadar karşıladı?',
           communication: 'Muhatabınla iletişim, ihtiyaç duyduğunda yeterli miydi?',
         },
         mentor: {
@@ -2383,19 +2498,34 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           workloadSustainability: 'Müşteri takibi yükün sürdürülebilir bir tempoda mıydı?',
         },
       },
+      surveyCampaign: {
+        reminderBody: 'Merhaba {name},\n\nKısa anketimizi henüz yanıtlamadın — yaklaşık bir dakika sürüyor ve her yanıt kendimizi geliştirmemize yardımcı oluyor.\n\nTeşekkürler',
+      },
+      surveyCampaigns: {
+        trigger_MANUAL: 'aktif fırsatı olan herkese bir kez',
+      },
       surveyTemplates: {
         programPre: {
+          description: 'En başta bir kez sorulur: iki taraf bundan ne bekliyor ve bugün ne kadar umutlu.',
           q: {
+            goals: 'Bizimle çalışmaktan en çok ne kazanmak istiyorsun?',
             goalsMentor: 'Müşteri adayının bu süreçten en çok ne kazanmasını istiyorsun?',
           },
         },
+        programMid: {
+          description: 'Sürecin ortasında, bir şeyi düzeltmek için hâlâ zaman varken sorulur.',
+        },
+        programPost: {
+          description: 'Sürecin sonunda sorulur: beklentiyi karşıladı mı ve tavsiye eder mi.',
+        },
         pulse: {
           q: {
-            mood: 'Fırsat şu anda nasıl gidiyor?',
+            mood: 'Birlikte çalışmamız şu anda nasıl gidiyor?',
           },
         },
       },
       relationTimeline: {
+        empty: 'Bu fırsat için henüz hiçbir kayıt yok.',
         description: 'Aşama geçişleri, görüşmeler, arama denemeleri, toplantılar ve notlar tek bir kronolojik kayıtta.',
         actorRole: {
           MENTOR: 'temsilci',
@@ -2407,9 +2537,11 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         hint: 'Bu müşteri adayının kişisel verilerini kalıcı olarak kaldır. Anonimleştirme, raporlama için süreç geçmişini korur ama tüm tanımlayıcı bilgileri ve dosyaları temizler; silme, kaydı tamamen kaldırır ve geri alınamaz.',
       },
       todos: {
-        subtitle: 'Listendeki her şey: muhatabının istedikleri, projelerinden gelenler ve kendine yazdıkların.',
+        subtitle: 'Listendeki her şey: lead\'lerin için yapılacaklar, bir ekip arkadaşının verdikleri ve kendine yazdıkların.',
       },
       mentorDirectory: {
+        emptyHint: 'Birini seçmen gerekmiyor: satış temsilcisi talep et, ekip birini atasın.',
+        emptyAction: 'Satış temsilcisi talep et',
         title: 'Satış temsilcileri',
         subtitle: 'Listelenmeyi seçen satış temsilcileri — seninle kimin çalışabileceğini gör',
         acceptingOnly: 'Yeni müşteri adayı kabul edenler',
@@ -2420,8 +2552,6 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         requestedMentorPending: 'Yanıt bekleyen bir talebin zaten var, bu yüzden bu temsilci talebine eklenmedi.',
         requestedMentorActiveMentorship: 'Zaten bir satış temsilcin var, bu yüzden bu talep başlatılmadı.',
         empty: 'Henüz listelenen satış temsilcisi yok. Temsilciler onay verdikçe burada görünür.',
-        noMatches: 'Bu filtrelerle eşleşen satış temsilcisi yok.',
-        loadError: 'Satış temsilcisi dizini yüklenemedi',
         showing: '{total} satış temsilcisinden {from}–{to} gösteriliyor',
         partialNotice: 'Bu liste eksik olabilir — yalnızca listelenen ilk {cap} satış temsilcisi taranabildi. Herkesi gördüğünden emin olmak için filtreleri daralt.',
         requestingMentor: '{name} adlı temsilciyi istiyorsun',
@@ -2465,6 +2595,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         },
       },
       tags: {
+        vsCohort: 'Etiket serbest bir işarettir ve bir müşteri adayı birden çok etiket taşıyabilir. Kaynak, adayın nereden geldiğini söyler; ikisi birbirinden bağımsızdır.',
         notYourMentee: 'Yalnızca kendi müşteri adaylarını etiketleyebilirsin.',
       },
       releaseNotes: {
@@ -2559,13 +2690,46 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           footer: 'In den Kontoeinstellungen können Sie Ihre Daten jederzeit herunterladen oder löschen.',
         },
       },
+      adminRoles: {
+        subtitle: 'Wer in der Organisation was darf. Org-Admins verwalten alles, Bereichs-Admins nur die ihnen zugewiesenen Unternehmen, Beobachter lesen, ohne etwas zu ändern.',
+        noGrants: 'Noch kein Geltungsbereich – dieser Admin kann nichts öffnen, bis ein Unternehmen zugewiesen ist.',
+        addScope: 'Unternehmen zuweisen…',
+        tiers: {
+          PROGRAM_ADMIN: 'Bereichs-Admin',
+        },
+        errors: {
+          not_program_admin: 'Geltungsbereiche gelten nur für Bereichs-Admins.',
+          empty_grant: 'Wähle ein Unternehmen.',
+          outside_org: 'Dieses Unternehmen gehört nicht zu dieser Organisation.',
+        },
+      },
+      apiErrors: {
+        codes: {
+          already_mentored: 'Diese Person hat bereits eine aktive Ansprechperson.',
+        },
+      },
+      chatInteraction: {
+        statusPairs: 'Aktive Leads ({count}):',
+        statusCount: 'Aktive Leads in deiner Organisation: {count}.',
+        bookNotYours: 'Zum Buchen aus dem Chat brauchst du einen aktiven Lead.',
+      },
       adminErrors: {
+        promotion_conflict: 'Eine Zuweisung hat sich inzwischen geändert. Lade die Seite neu und versuche es erneut.',
         mentor_inactive: 'Der gewählte Vertriebsmitarbeiter ist nicht aktiv.',
         mentee_inactive: 'Der gewählte Lead ist nicht aktiv.',
         role_not_convertible: 'Nur Vertriebs- und Lead-Konten lassen sich umwandeln.',
         anonymize_mentee_only: 'Nur Lead-Datensätze lassen sich anonymisieren.',
       },
-      interest: { roles: { MENTOR: 'Ansprechperson' } },
+      // A buyer reads these on the public site: Sie, like the rest of its pages.
+      interest: {
+        roles: { MENTOR: 'Ansprechperson' },
+        received: 'Fast geschafft: Öffnen Sie die E-Mail, die wir gerade geschickt haben, und bestätigen Sie Ihre Adresse. Nach ein paar Minuten nichts da? Schauen Sie im Spam-Ordner nach. Eine Adresse, die schon auf der Liste steht, bekommt keine zweite E-Mail.',
+        errorRate: 'Das waren mehrere Anfragen in kurzer Zeit. Bitte versuchen Sie es in einer Stunde erneut.',
+        errorEmail: 'Bitte prüfen Sie die E-Mail-Adresse, zum Beispiel name@beispiel.de.',
+        confirmBody: 'Bitte bestätigen Sie, dass Sie gelegentliche Produktneuigkeiten angefordert haben. Der Link gilt sieben Tage. Falls Sie dies nicht angefordert haben, ignorieren Sie diese Nachricht oder melden Sie sich unten ab.',
+        confirmAsk: 'Ein Klick, und Sie hören von uns, wenn es etwas Neues gibt, das sich lohnt. Sie können sich jederzeit abmelden.',
+        confirmDone: 'Danke. Wenn der Link noch gültig war, ist Ihre Adresse jetzt bestätigt. Ein Link gilt sieben Tage. Danach melden Sie sich auf der Startseite einfach neu an.',
+      },
       executive: {
         subtitle: 'Drei Scores von 0 bis 100, jeder eine einfache Rechnung über deine eigenen Daten.',
         scores: { placement: { name: 'Gewonnene Deals' } },
@@ -2581,7 +2745,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       // The webhook picker's family heading (#1998), in the sales word.
       integrations: { familyMentorship: 'Kundenreisen' },
       upgrade: {
-        limitBody: 'Sie nutzen {usage} von {limit} aktiven Datensätzen im Plan {plan}.',
+        limitBody: 'Du nutzt {usage} von {limit} aktiven Datensätzen im Plan {plan}.',
         reassurance: 'Bestehende Leads und Konten sind nicht betroffen — nur ein neuer aktiver Datensatz wird angehalten.',
       },
       documentRequirements: { search: 'Leads suchen', roles: { MENTEE: 'Lead', MENTOR: 'Vertriebsmitarbeiter', COMPANY: 'Account' }, reviewerRoles: {
@@ -2635,7 +2799,8 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       surveyResults: {
         byMentor: 'Nach Vertriebsmitarbeiter',
-        noRelationBreakdowns: 'Anonyme Antworten tragen weder Kohorte noch Zuständige, deshalb gibt es diese Aufschlüsselungen für diese Umfrage nicht.',
+        noRelationBreakdowns: 'Anonyme Antworten tragen keine Zuständigen, deshalb gibt es diese Aufschlüsselung für diese Umfrage nicht.',
+        createSendNow: 'Jetzt öffnen und alle aus der Zielgruppe mit einem aktiven Deal einladen',
         role_MENTEE: 'Leads',
         role_MENTOR: 'Vertriebsmitarbeiter',
         audience_BOTH: 'Leads und Vertriebsmitarbeiter',
@@ -2719,6 +2884,8 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           'mentorship.assignmentCorrected': 'Ein Admin hat dir den Datensatz {menteeName} abgenommen.',
           'mentorship.bulkAssigned': 'Neu zugewiesene Leads: {count}.',
           'mentorship.bulkReassignedAway': 'An einen anderen Vertriebsmitarbeiter übergebene Deals: {count}.',
+          'mentorship.matched.mentee': '{name} ist jetzt deine Ansprechperson. Sag Hallo – oder buche dein erstes Meeting direkt hier.',
+          'mentorship.matched.mentor': '{name} ({skills}) ist jetzt dein Lead. Sag Hallo, um loszulegen.',
           'mentorship.autoLinkSkipped': '{name} hat sich über eine Einladung registriert, aber der vorverknüpfte Lead hat bereits einen Vertriebsmitarbeiter — es wurde kein Deal angelegt.',
           'role_changed.toMentor': 'Ein Administrator hat dein Konto in ein Vertriebskonto umgewandelt.',
           'role_changed.toMentee': 'Ein Administrator hat dein Konto in ein Lead-Konto umgewandelt.',
@@ -2856,6 +3023,9 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         emptyBody: 'Demo-Anfragen von deiner Website landen hier, und alle Admins werden bei Eingang per E-Mail benachrichtigt.',
       },
       candidates: {
+        advanceSkip: {
+          no_active_relation: '{n} ohne aktiven Deal',
+        },
         title: 'Leads',
         found: 'Leads gefunden',
         subtitle: 'Leads durchsuchen',
@@ -2933,7 +3103,10 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         dataSharingBody: 'Je nach Rolle können die von Ihnen hinzugefügten Angaben für andere sichtbar sein: Angaben und Aktivitätsverlauf eines Leads sehen der zuständige Vertriebsmitarbeiter und Administratoren. Vertriebsmitarbeiter sehen nur ihre eigenen Leads und Accounts. Einzelheiten im Datenschutzhinweis.',
         wantMentor: 'Möchten Sie Vertriebsmitarbeiter werden?',
       },
+      authoringAssist: { briefPlaceholder: 'Kurzinfo, z. B. „Produktdemo Do. 18 Uhr, online“' },
+      reportSubscriptions: { ui: { subtitle: 'Sende einen Bericht regelmäßig an jemanden aus deinem Team oder an eine externe Person – Geschäftsführung, Investor, Partner – in deren Sprache.' } },
       dashboard: {
+        pipelineCountsNote: 'Die Phasenzahlen zählen Deals (insgesamt {n}), nicht Personen.',
         subtitle: 'Überblick über deine Marketing-Pipeline',
         mentees: 'Leads',
         mentors: 'Vertriebsmitarbeiter',
@@ -2951,6 +3124,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       checklist: {
         steps: {
+          requestMentor: 'Frage einen Vertriebsmitarbeiter an',
           inviteMentors: 'Lade deine ersten Mitarbeiter ein',
           inviteMentees: 'Füge deine ersten Leads hinzu',
           assignMentorship: 'Ersten Deal anlegen',
@@ -2958,6 +3132,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           mentorCapacity: 'Lege deine Lead-Kapazität fest',
         },
         guides: {
+          requestMentor: 'Ein Vertriebsmitarbeiter ist dein Ansprechpartner für Fragen, Termine und nächste Schritte. Schreib in ein, zwei Sätzen, was du brauchst. Das Team liest es und weist jemanden zu, und du erfährst, sobald es entschieden ist.',
           profile: 'Deine Angaben und Skills sind das, was ein Vertriebsmitarbeiter liest, bevor ihr je miteinander sprecht. Ein ausgefülltes Profil wird an die richtige Person geleitet, ein leeres wartet. Fünf Minuten jetzt ersparen ein erstes Gespräch voller Fragen, die schriftlich längst beantwortet wären.',
           cv: 'Lebenslauf oder Firmenprofil ist das, was dein Vertriebsmitarbeiter tatsächlich liest. Lade die Fassung hoch, die du heute abschicken würdest, auch wenn sie nicht perfekt ist. Halte dich an Angaben, die stimmen und überprüfbar sind.',
           public: 'Ein öffentliches Profil ist eine auffindbare Seite ohne Telefonnummer, ohne E-Mail-Adresse und ohne Anschrift. Es ist freiwillig und umkehrbar: Schaltest du es aus, ist die Seite in derselben Sekunde weg.',
@@ -2997,13 +3172,13 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       consent: {
         items: {
           activityTracking: {
-            desc: 'Erlaube die Aufzeichnung, welche Seiten du besuchst und wie lange, damit deine Admins einen detaillierten Aktivitätsbericht sehen. Standardmäßig aus; aufgezeichnet wird nur die Navigation in der App — nie Tastatureingaben oder Seiteninhalte.',
+            desc: 'Erlaube die Aufzeichnung, welche Seiten du besuchst und wie lange, damit deine Admins einen detaillierten Aktivitätsbericht sehen. Standardmäßig aus; aufgezeichnet wird nur die Navigation in der App — nie Tastatureingaben oder Seiteninhalte. Wenn du dies ausschaltest, wird alles bisher Aufgezeichnete gelöscht.',
           },
           mentorDirectoryVisibility: {
             title: 'Eintrag im Ansprechpersonen-Verzeichnis',
             desc: 'Mein Profil im Verzeichnis der Ansprechpersonen anzeigen. Sichtbar: Name, Fachgebiete, Sprachen, Kapazitätsstatus und Kurzprofil — niemals E-Mail, Telefon oder deine Lead-Liste. Jederzeit widerrufbar; die Karte verschwindet sofort.',
           },
-          aiInteractionSummary: { desc: 'Erlaube deiner Ansprechperson, eine KI-Zusammenfassung des Interaktionsprotokolls zu deinem Deal zu erstellen. Nur der Protokolltext wird an den KI-Anbieter gesendet — nie Dateien oder Kontaktdaten. Standardmäßig aus.' },
+          aiInteractionSummary: { desc: 'Erlaube deiner Ansprechperson, eine KI-Zusammenfassung des Interaktionsprotokolls zu deinem Deal zu erstellen. Nur der Protokolltext wird an den KI-Anbieter gesendet — nie Dateien oder Kontaktdaten. Standardmäßig aus. Wenn du dies ausschaltest, werden die bisherigen Zusammenfassungen und Vorschläge gelöscht.' },
         },
       },
       settings: {
@@ -3011,7 +3186,6 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         weeklyDigest: 'Wöchentliche Zusammenfassung für Vertriebsmitarbeiter senden',
         outcomeAutoSendHint: 'Standardmäßig aus. Aus: Beim Erreichen einer Ergebnisphase wird der Vertriebsmitarbeiter benachrichtigt und erhält einen Entwurf zum Lesen, Bearbeiten und Senden. An: Die Vorlage geht ohne Prüfung an den Lead — eine Absage lässt sich nicht zurückholen.',
         require2faAdminsMentors: 'Pflicht für Admins und Vertriebsmitarbeiter',
-        aiMonthlyQuotaHint: 'Wie viele Aufrufe an den KI-Anbieter pro Kalendermonat erlaubt sind. Alle KI-Funktionen nutzen dasselbe Kontingent; gezählt wird nur ein erfolgreicher Aufruf, und der Zähler wird am 1. zurückgesetzt. Die Nutzung wird für die gesamte Installation gemessen, nicht pro Organisation — auf einer geteilten Installation verbraucht jede Organisation aus demselben Monatskontingent. Ist es aufgebraucht, lehnt die KI-Schranke weitere Aufrufe bis zum nächsten Monat ab; der Rest der App ist nicht betroffen. 0 schaltet KI komplett ab.',
         retentionMonthsHint: 'Leads, die länger als diese Frist inaktiv und nicht zugewiesen sind, werden zur manuellen DSGVO-Prüfung als veraltet markiert. Nichts wird automatisch gelöscht.',
         notificationBlackoutDatesHint: 'Tage, an denen euer Team frei hat, als JJJJ-MM-TT durch Kommas getrennt (z. B. 2026-12-24, 2026-12-31). E-Mails, Push-Benachrichtigungen und Chat-Nachrichten, die an einem solchen Tag entstehen, warten bis zum nächsten Arbeitstag; nichts geht verloren. In-App-Benachrichtigungen und Sicherheitshinweise werden nie zurückgehalten.',
         require2faAllHint: 'Jede Rolle, auch Firmen-Logins, wird bis zur Einrichtung am Einrichtungsschritt festgehalten.',
@@ -3083,6 +3257,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         externalId: { hint: 'Die ID dieses Accounts in dem Produkt, das du verkaufst. Nutzungsdaten finden den Account darüber, daher muss sie in deiner Organisation eindeutig sein.' },
       },
       companiesPage: {
+        exportSheet: 'Konten',
         subtitle: 'Kunden-Accounts und ihren Bedarf verwalten',
         addLoginHint: 'Erstelle einen Zugang mit Lesezugriff, damit ein Unternehmen seine verknüpften Leads einsehen kann.',
         mentorships: 'Deals',
@@ -3123,6 +3298,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         accounts: {
           title: 'Meine Accounts',
           subtitle: 'Die Accounts hinter deinen eigenen Leads.',
+          emptyTitle: 'Noch keine Accounts',
           empty: 'Noch keiner deiner Leads ist mit einem Account verknüpft.',
           name: 'Account',
           records: 'Deine Leads',
@@ -3158,7 +3334,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         title: 'Willkommen — drei Schritte zu deinem ersten Deal',
         subtitle: 'Deine Organisation ist bereit. Das ist der kürzeste Weg zu einer laufenden Pipeline.',
         step1Title: 'Liste importieren',
-        step1Body: 'Lade deine Leads als CSV hoch. Du siehst Zeile für Zeile, was angelegt wird, bevor etwas gespeichert ist.',
+        step1Body: 'Lade deine Leads als Excel- oder CSV-Datei hoch. Du siehst Zeile für Zeile, was angelegt wird, bevor etwas gespeichert ist.',
         step2Title: 'Lead anlegen',
         step2Body: 'Ein Unternehmen und ein Kontakt. Das genügt für den Anfang.',
         step3Title: 'Team einladen',
@@ -3169,7 +3345,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         board: {
           adminCta: 'Lead anlegen',
           adminBody: 'Jeder Deal erscheint hier als Karte, in der Phase, die er erreicht hat. Lege die ersten Leads an — sobald ein Vertriebsmitarbeiter sie übernimmt, taucht ihre Karte auf.',
-          mentorBody: 'Deine Leads erscheinen hier als Karten, sobald sie dir zugewiesen sind.',
+          mentorBody: 'Leads, die du selbst anlegst oder die dir zugewiesen werden, erscheinen hier als Karten.',
         },
         companies: {
           adminBody: 'Unternehmen sind die Accounts, an die du verkaufst: sobald eines existiert, kannst du ihm seinen Bedarf, Ansprechpersonen und die offenen Deals zuordnen.',
@@ -3199,7 +3375,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           menteeBody: 'Ziele, Bewertungen und Wochenberichte gehören zu einem Deal und öffnen sich, sobald ein Admin dir eine Ansprechperson zuweist. Ein vollständiges Profil beschleunigt das.',
         },
         todos: {
-          body: 'Diese Liste hält zusammen, was dir deine Ansprechperson gegeben hat, was deine Projekte brauchen und was du selbst notierst. Schreibe die erste Zeile in das Feld oben.',
+          body: 'Diese Liste hält die Aufgaben zu deinen Leads zusammen, dazu alles, was dir jemand aus dem Team gibt und was du selbst notierst. Schreibe die erste Zeile in das Feld oben.',
         },
         candidatesArchived: {
           body: 'Archivierte Leads werden hier aufbewahrt statt gelöscht, damit ein geschlossener Datensatz jederzeit wieder geöffnet werden kann. Bisher wurde niemand archiviert.',
@@ -3261,6 +3437,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         audCompany4T: 'Ein Lead-Zeugnis mit dem Namen eines Vertriebsmitarbeiters darunter.',
         audCompany4D: 'Für jeden Lead, der mit Ihrem Account einen Deal beginnt, gibt sein Vertriebsmitarbeiter zweimal — zwischendurch und am Ende — Punkte und einen schriftlichen Kommentar zu vier Themen ab: Fachkompetenz, Kommunikation, Verlässlichkeit, Entwicklung. Daneben stehen die tatsächlich erledigten Projektaufgaben. Das Zeugnis ist das Ergebnis gemeinsamer Zeit: Der Pool ist der Ort des Kennenlernens, nicht der Entscheidung. Der Zugriff von Accounts auf Bewertungen ist eine Premium-Berechtigung und wird heute von Hand freigeschaltet.',
         stories: {
+          joinHint: 'Möchten Sie sehen, wie Ihre eigenen Leads hier aussehen würden?',
           roles: {
             mentor: 'Vertriebsmitarbeiter',
             mentee: 'Lead',
@@ -3311,7 +3488,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
             d: 'Lebenslauf-Feedback und Interviewvorbereitung für Leads, Interaktionszusammenfassungen für Vertriebsmitarbeiter, KI-gestützte Zuordnung und Themen aus Bewertungskommentaren und Wochenbericht-Hindernissen für Admins — jedes Thema mit den Zeilen dahinter verknüpft. Alles einwilligungs- und kontingentgesteuert.',
           },
           matchingRules: {
-            d: 'Lege fest, was eine gute Zuordnung zu Vertriebsmitarbeitern ausmacht — Skills, Sprache, Fachgebiet, Stadt, Zeitzone, Kapazität — und wie stark es zählt, markiere die nicht verhandelbaren Regeln, und niemand wird der eigenen Führungskraft oder einer früheren Ansprechperson zugeordnet. Ein Probelauf zeigt, wer wem zugeordnet würde, bevor du dich festlegst, und nennt die Regel, die zu streng ist. Jeder Score erklärt sich Regel für Regel.',
+            d: 'Legen Sie fest, was eine gute Zuordnung zu Vertriebsmitarbeitern ausmacht — Skills, Sprache, Fachgebiet, Stadt, Zeitzone, Kapazität — und wie stark es zählt, markieren Sie die nicht verhandelbaren Regeln, und niemand wird der eigenen Führungskraft oder einer früheren Ansprechperson zugeordnet. Ein Probelauf zeigt, wer wem zugeordnet würde, bevor Sie sich festlegen, und nennt die Regel, die zu streng ist. Jeder Score erklärt sich Regel für Regel.',
           },
           matchQuality: {
             d: 'Jeder Vorschlag eines Vertriebsmitarbeiters durch die Plattform wird mit der Position erfasst, auf der er gezeigt wurde, und ein Verwerfen per Klick fragt nach dem Grund — falsches Fachgebiet, keine Kapazität, Sprache, bereits zugeordnet. Die Analyseseite beantwortet damit die Frage, die jede Teamleitung irgendwann stellt: Wie oft wird der Vorschlag tatsächlich übernommen, und wird der erstplatzierte Vertriebsmitarbeiter wirklich gewählt? Ein Vorschlag bleibt ein Vorschlag — entschieden wird immer von einem Menschen.',
@@ -3340,14 +3517,14 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
             d: 'Kurze Ausgaben mit Emoji-Tipps zu CV und Bewerbungsgesprächen — einmal auf Englisch, Türkisch und Deutsch geschrieben, an jede Leserin in ihrer Sprache verschickt. Manuell oder wöchentlich, zweiwöchentlich, monatlich geplant; Vertriebsmitarbeiter erhalten zur gleichen Ausgabe die Coaching-Perspektive, jeder Versand wird archiviert, und ein Klick genügt zum Abmelden.',
           },
           groupSessions: {
-            d: 'Veröffentliche ein Kickoff-Briefing, eine Sprechstunde oder eine Infoveranstaltung für ein Team oder die ganze Organisation. Teilnehmende melden sich für einen Platz an; über dem Limit kommen sie auf die Warteliste und rücken automatisch — mit Benachrichtigung — nach, wenn jemand absagt. Der Gastgeber erfasst die Teilnahme, und alle sehen ihren eigenen Eintrag.',
+            d: 'Veröffentlichen Sie ein Kickoff-Briefing, eine Sprechstunde oder eine Infoveranstaltung für ein Team oder die ganze Organisation. Teilnehmende melden sich für einen Platz an; über dem Limit kommen sie auf die Warteliste und rücken automatisch — mit Benachrichtigung — nach, wenn jemand absagt. Der Gastgeber erfasst die Teilnahme, und alle sehen ihren eigenen Eintrag.',
           },
           mentorSelfApply: {
             t: 'Self-Service-Bewerbungen als Vertriebsmitarbeiter',
             d: 'Jeder kann sich ohne Konto als Vertriebsmitarbeiter bewerben; Admins prüfen die Warteschlange, starten die Prüfung, genehmigen oder lehnen ab — bei Genehmigung wird das Konto des Vertriebsmitarbeiters automatisch erstellt oder hochgestuft.',
           },
           offers: {
-            d: 'Erstelle, prüfe in der Vorschau und sende ein Angebot in drei Schritten direkt von der Deal-Karte eines Leads; der Lead nimmt im Portal an oder lehnt (mit Grund) ab, die Entscheidung bleibt dauerhaft sichtbar, und überfällige Angebote laufen von selbst ab — jeder Schritt wird protokolliert und gemeldet. Eine Angebotsübersicht für Admins beantwortet, was noch offen ist, was diese Woche abläuft und was warum abgelehnt wurde.',
+            d: 'Erstellen, prüfen und senden Sie ein Angebot in drei Schritten direkt von der Deal-Karte eines Leads; der Lead nimmt im Portal an oder lehnt (mit Grund) ab, die Entscheidung bleibt dauerhaft sichtbar, und überfällige Angebote laufen von selbst ab — jeder Schritt wird protokolliert und gemeldet. Eine Angebotsübersicht für Admins beantwortet, was noch offen ist, was diese Woche abläuft und was warum abgelehnt wurde.',
           },
         },
       },
@@ -3417,6 +3594,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       share: { title: 'Mit {product} geteilt' },
       publicProfile: {
         poweredBy: '{product}',
+        requestHint: 'Möchtest du mit {name} arbeiten? Melde dich an oder erstelle ein Konto und schicke eine Anfrage.',
         mentor: 'Vertriebsmitarbeiter',
         activeMentees: 'Aktive Leads',
         evaluationTitle: 'Bewertung des Vertriebsmitarbeiters',
@@ -3434,8 +3612,8 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         aiBody: 'Eine Funktion kann Text an einen KI-Anbieter senden: Wenn ein Admin einen Lead einem Vertriebsmitarbeiter zuordnet, sendet der Vorschlag passender Vertriebsmitarbeiter Fähigkeiten, Position und Interessen des Leads sowie Fähigkeiten, Interessen und aktuelle Auslastung von bis zu fünf Vertriebsmitarbeitern — ohne Namen oder Kennung auf beiden Seiten. Sie braucht keine Einwilligung, weil nichts gesendet wird, was jemanden identifiziert, und ein Admin kann sie für die ganze Organisation abschalten. Weder der gesendete noch der erzeugte Text wird gespeichert. Was sie sendet, was sie bewusst zurückhält und wer der Anbieter ist, steht vollständig auf der KI-Seite.',
       },
       terms: {
-        intro: 'Mit der Nutzung von {product} stimmst du diesen Bedingungen zu.',
-        use: 'Nutze die Plattform nur für rechtmäßiges Kunden- und Vertriebsmanagement.',
+        intro: 'Mit der Nutzung von {product} stimmen Sie diesen Bedingungen zu.',
+        use: 'Nutzen Sie die Plattform nur für rechtmäßiges Kunden- und Vertriebsmanagement.',
       },
       trust: {
         operatorUnset: 'Diese Instanz hat noch keinen Betreiber veröffentlicht. {product} ist Open Source, und jedes Deployment nennt seinen eigenen Betreiber im eigenen Impressum.',
@@ -3443,11 +3621,11 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           dataD: 'Ihre Daten werden nicht verkauft. Im Code gibt es keinen Zahlungsdienstleister, kein Werbenetzwerk und keinen Datenhändler.',
           crmD: 'Analytics und Live-Chat werden ausschließlich aus der öffentlichen Hülle geladen, nie aus der Anwendung selbst. Ein Seitenaufruf im eingeloggten Bereich würde den Namen eines Leads an einen Anbieter tragen — deshalb kann er dort nicht entstehen.',
         },
-        residencySelfHost: '{product} steht unter AGPL-3.0-or-later. Ihr dürft eine eigene Instanz betreiben, auf eurer eigenen Infrastruktur, in eurer eigenen Rechtsordnung, ohne jemanden zu fragen und ohne jemanden zu bezahlen. Das ist die stärkste Standortgarantie, die dieses Projekt geben kann, weil sie uns vollständig aus der Frage nimmt. Eine Dual-Lizenz ist beim Rechteinhaber Mehmet Erşahin erhältlich — eine natürliche Person, kein Unternehmen.',
+        residencySelfHost: '{product} steht unter AGPL-3.0-or-later. Sie dürfen eine eigene Instanz betreiben, auf Ihrer eigenen Infrastruktur, in Ihrer eigenen Rechtsordnung, ohne jemanden zu fragen und ohne jemanden zu bezahlen. Das ist die stärkste Standortgarantie, die dieses Projekt geben kann, weil sie uns vollständig aus der Frage nimmt. Eine Dual-Lizenz ist beim Rechteinhaber Mehmet Erşahin erhältlich — eine natürliche Person, kein Unternehmen.',
         freeNote: 'Nichts auf dieser Seite ist ein kostenpflichtiges Add-on.',
       },
       accessibility: {
-        intro: 'Wir entwickeln {product} so, dass Vertriebsmitarbeiter, Vertriebsleitung oder Administration es mit Tastatur, Screenreader, Bildschirmlupe oder einem Handy auf Armlänge bedienen können. Diese Erklärung sagt, an welchem Standard wir uns messen, wie wir das prüfen, was noch nicht funktioniert und an wen du dich wendest, wenn du auf eine Barriere stößt.',
+        intro: 'Wir entwickeln {product} so, dass Vertriebsmitarbeiter, Vertriebsleitung oder Administration es mit Tastatur, Screenreader, Bildschirmlupe oder einem Handy auf Armlänge bedienen können. Diese Erklärung sagt, an welchem Standard wir uns messen, wie wir das prüfen, was noch nicht funktioniert und an wen Sie sich wenden, wenn Sie auf eine Barriere stoßen.',
         scopeBody: 'Für die aus dieser Installation ausgelieferte {product}-Webanwendung: die öffentlichen Seiten, den Anmeldeweg und die dahinterliegenden Bereiche für Vertrieb und Verwaltung. Nicht abgedeckt sind hochgeladene Dateien, E-Mails in der Darstellung fremder Mail-Programme sowie die weiter unten genannten Dienste Dritter.',
         evidence: {
           dragAlternative: 'Eine Phase lässt sich ohne Drag-and-drop ändern: Jede Karte im Pipeline-Board führt zum Deal, und das Phasen-Auswahlfeld dort funktioniert allein mit der Tastatur.',
@@ -3602,7 +3780,15 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         verifiedEvaluations: 'Bewertungen des Vertriebsmitarbeiters',
       },
       programSurvey: {
+        npsQuestion: 'Wie wahrscheinlich ist es, dass du uns im Freundes- oder Kollegenkreis weiterempfiehlst?',
+        invite: {
+          body: 'Hallo {name},\n\nwir würden gern hören, wie die Zusammenarbeit mit uns für dich war — die Umfrage dauert nur 1 Minute und hilft uns, besser zu werden.\n\nDanke',
+        },
+        thankYou: {
+          message: 'Dein Feedback ist uns wichtig — es hilft uns, besser zu werden.',
+        },
         mentee: {
+          expectations: 'Wie gut hat die Zusammenarbeit mit uns deine Erwartungen vom Anfang erfüllt?',
           communication: 'War die Kommunikation mit deiner Ansprechperson da, wenn du sie gebraucht hast?',
         },
         mentor: {
@@ -3610,19 +3796,27 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           workloadSustainability: 'War dein Aufwand für die Lead-Betreuung in einem nachhaltigen Tempo?',
         },
       },
+      surveyCampaign: {
+        reminderBody: 'Hallo {name},\n\ndu hast unsere kurze Umfrage noch nicht beantwortet — sie dauert etwa eine Minute, und jede Antwort hilft uns, besser zu werden.\n\nDanke',
+      },
+      surveyCampaigns: {
+        trigger_MANUAL: 'einmal an alle mit einem aktiven Deal',
+      },
       surveyTemplates: {
         programPre: {
           q: {
+            goals: 'Was möchtest du aus der Zusammenarbeit mit uns vor allem mitnehmen?',
             goalsMentor: 'Was soll dein Lead aus diesem Prozess vor allem mitnehmen?',
           },
         },
         pulse: {
           q: {
-            mood: 'Wie läuft der Deal im Moment?',
+            mood: 'Wie läuft die Zusammenarbeit im Moment?',
           },
         },
       },
       relationTimeline: {
+        empty: 'Für diesen Deal wurde noch nichts erfasst.',
         description: 'Phasenwechsel, Interaktionen, Anrufversuche, Meetings und Notizen in einem chronologischen Verlauf.',
         actorRole: {
           MENTOR: 'vom Vertriebsmitarbeiter',
@@ -3634,9 +3828,11 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         hint: 'Persönliche Daten dieses Leads dauerhaft entfernen. Anonymisieren behält den Pipeline-Verlauf für Berichte, entfernt aber alle identifizierenden Details und Dateien; Löschen entfernt den Datensatz vollständig und kann nicht rückgängig gemacht werden.',
       },
       todos: {
-        subtitle: 'Alles auf deiner Liste: was deine Ansprechperson erwartet, was deine Projekte brauchen und was du dir selbst notiert hast.',
+        subtitle: 'Alles auf deiner Liste: die Aufgaben zu deinen Leads, was dir jemand aus dem Team gegeben hat und was du dir selbst notiert hast.',
       },
       mentorDirectory: {
+        emptyHint: 'Du musst niemanden auswählen: Stelle eine Anfrage, dann weist dir das Team jemanden zu.',
+        emptyAction: 'Betreuung anfragen',
         title: 'Vertriebsmitarbeiter',
         subtitle: 'Vertriebsmitarbeiter, die gelistet werden möchten — sieh, wer dich betreuen könnte',
         acceptingOnly: 'Nimmt neue Leads an',
@@ -3647,8 +3843,6 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         requestedMentorPending: 'Du hast bereits eine offene Anfrage, deshalb wurde dieser Vertriebsmitarbeiter nicht hinzugefügt.',
         requestedMentorActiveMentorship: 'Du hast bereits einen Vertriebsmitarbeiter, deshalb wurde diese Anfrage nicht gestartet.',
         empty: 'Noch keine Vertriebsmitarbeiter gelistet. Sie erscheinen hier, sobald sie zustimmen.',
-        noMatches: 'Keine Vertriebsmitarbeiter passen zu diesen Filtern.',
-        loadError: 'Das Verzeichnis der Vertriebsmitarbeiter konnte nicht geladen werden',
         showing: 'Zeige {from}–{to} von {total} Vertriebsmitarbeitern',
         partialNotice: 'Diese Liste ist möglicherweise unvollständig — es konnten nur die ersten {cap} gelisteten Vertriebsmitarbeiter durchsucht werden. Grenze die Filter ein, um sicherzugehen, dass du alle siehst.',
       },
@@ -3691,6 +3885,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         },
       },
       tags: {
+        vsCohort: 'Ein Tag ist ein freies Label, und ein Lead kann viele tragen. Die Quelle sagt, woher der Lead kam; beides ist voneinander unabhängig.',
         notYourMentee: 'Du kannst nur deine eigenen Leads taggen.',
       },
       releaseNotes: {

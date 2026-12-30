@@ -2,8 +2,9 @@ import type { Metadata } from 'next';
 import { PublicLink as Link } from '@/components/landing/PublicLink';
 import { headers } from 'next/headers';
 import { pageMetadata } from '@/lib/pageMetadata';
-import { getServerDictionary } from '@/i18n/server';
+import { getServerDictionary, resolveRequestVertical } from '@/i18n/server';
 import { PublicShell } from '@/components/landing/PublicShell';
+import { SectionNav } from '@/components/ui/SectionNav';
 import { GET as publicSpec } from '@/app/api/v1/openapi.json/route';
 import type { ApiErrorType } from '@/lib/api/v1';
 import { API_DEPRECATIONS, DEPRECATION_WINDOW_MONTHS } from '@/lib/api/v1Lifecycle';
@@ -11,6 +12,7 @@ import { WEBHOOK_VERIFY_NODE } from '@/lib/api/webhookRecipe';
 import { WEBHOOK_DISABLE_AFTER_FAILURES, WEBHOOK_DISABLE_AFTER_MS, WEBHOOK_MAX_ATTEMPTS, WEBHOOK_TIMEOUT_MS } from '@/lib/webhookDeliveryRule';
 import { SANDBOX_DAILY_QUOTA, SANDBOX_KEY_TTL_MS, sandboxEnabled } from '@/lib/api/sandboxKeyRule';
 import { DEMO_URL } from '@/lib/demoMode';
+import { DEFAULT_VERTICAL } from '@/lib/verticals';
 import { SandboxKeyButton } from '@/components/developers/SandboxKeyButton';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -75,7 +77,7 @@ const cell = 'px-3 py-2 align-top';
 const code = 'font-mono text-xs text-gray-800 dark:text-gray-200';
 
 export default async function DevelopersPage() {
-  const [{ t }, spec] = await Promise.all([getServerDictionary(), loadSpec()]);
+  const [{ t }, spec, vertical] = await Promise.all([getServerDictionary(), loadSpec(), resolveRequestVertical()]);
   const D = t.developers;
   const operations = Object.entries(spec.paths).flatMap(([path, item]) =>
     METHODS.filter((m) => item[m]).map((m) => ({
@@ -86,6 +88,20 @@ export default async function DevelopersPage() {
     })),
   );
   const payloads = Object.entries(spec['x-webhooks']?.payloads ?? {});
+
+  // The public demo and the release notes belong to the internship product: on a
+  // marketing host the first is another product's site and the second is a 404.
+  const defaultProduct = vertical === DEFAULT_VERTICAL;
+  const showSandbox = defaultProduct || sandboxEnabled(process.env);
+  const sections = [
+    { id: 'dev-auth', label: D.authTitle },
+    ...(showSandbox ? [{ id: 'dev-sandbox', label: D.sandboxTitle }] : []),
+    { id: 'dev-conventions', label: D.conventionsTitle },
+    { id: 'dev-endpoints', label: D.endpointsTitle },
+    { id: 'dev-errors', label: D.errorsTitle },
+    { id: 'dev-webhooks', label: D.webhooksTitle },
+    { id: 'dev-lifecycle', label: D.lifecycleTitle },
+  ];
 
   return (
     <PublicShell breadcrumb={{ name: D.title, path: '/developers' }}>
@@ -99,17 +115,19 @@ export default async function DevelopersPage() {
             </a>{' '}
             <span className="text-gray-500">· v{spec.info.version}</span>
           </p>
+          <SectionNav testId="developers-nav" label={D.title} sections={sections} className="mt-6" />
         </header>
 
         <section aria-labelledby="dev-auth">
-          <h2 id="dev-auth" className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2">{D.authTitle}</h2>
+          <h2 id="dev-auth" className="scroll-mt-20 text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2">{D.authTitle}</h2>
           <p className="text-sm text-gray-700 dark:text-gray-300">{D.authBody}</p>
           <h3 className="mt-4 font-semibold text-gray-900 dark:text-gray-100">{D.limitsTitle}</h3>
           <p className="text-sm text-gray-700 dark:text-gray-300">{D.limitsBody}</p>
         </section>
 
+        {showSandbox && (
         <section aria-labelledby="dev-sandbox" data-testid="developers-sandbox">
-          <h2 id="dev-sandbox" className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2">{D.sandboxTitle}</h2>
+          <h2 id="dev-sandbox" className="scroll-mt-20 text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2">{D.sandboxTitle}</h2>
           <p className="text-sm text-gray-700 dark:text-gray-300">
             {D.sandboxBody.replace('{hours}', String(SANDBOX_KEY_TTL_MS / 3_600_000)).replace('{quota}', String(SANDBOX_DAILY_QUOTA))}
           </p>
@@ -125,9 +143,10 @@ export default async function DevelopersPage() {
             </p>
           )}
         </section>
+        )}
 
         <section aria-labelledby="dev-conventions">
-          <h2 id="dev-conventions" className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2">{D.conventionsTitle}</h2>
+          <h2 id="dev-conventions" className="scroll-mt-20 text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2">{D.conventionsTitle}</h2>
           <ul className="list-disc pl-5 space-y-1 text-sm text-gray-700 dark:text-gray-300">
             <li>{D.paginationBody}</li>
             <li>{D.writesBody}</li>
@@ -136,7 +155,7 @@ export default async function DevelopersPage() {
         </section>
 
         <section aria-labelledby="dev-endpoints">
-          <h2 id="dev-endpoints" className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-3">{D.endpointsTitle}</h2>
+          <h2 id="dev-endpoints" className="scroll-mt-20 text-xl font-semibold text-gray-900 dark:text-gray-100 mb-3">{D.endpointsTitle}</h2>
           <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-800" tabIndex={0}>
             <table className="w-full text-sm" data-testid="developers-endpoints">
               <thead className="bg-gray-50 dark:bg-gray-900 text-left text-gray-600 dark:text-gray-400">
@@ -151,9 +170,9 @@ export default async function DevelopersPage() {
                 {operations.map((op) => (
                   <tr key={`${op.method} ${op.path}`} className="border-t border-gray-100 dark:border-gray-800">
                     <td className={`${cell} ${code}`}>{op.method}</td>
-                    <td className={`${cell} ${code} break-all`}>{op.path}</td>
+                    <td className={`${cell} ${code} whitespace-nowrap`}>{op.path}</td>
                     <td className={`${cell} ${code}`}>{op.scopes.join(', ') || '—'}</td>
-                    <td className={`${cell} text-gray-700 dark:text-gray-300`}>{op.summary}</td>
+                    <td className={`${cell} min-w-64 text-gray-700 dark:text-gray-300`}>{op.summary}</td>
                   </tr>
                 ))}
               </tbody>
@@ -162,7 +181,7 @@ export default async function DevelopersPage() {
         </section>
 
         <section aria-labelledby="dev-errors">
-          <h2 id="dev-errors" className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-3">{D.errorsTitle}</h2>
+          <h2 id="dev-errors" className="scroll-mt-20 text-xl font-semibold text-gray-900 dark:text-gray-100 mb-3">{D.errorsTitle}</h2>
           <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-800" tabIndex={0}>
             <table className="w-full text-sm" data-testid="developers-errors">
               <thead className="bg-gray-50 dark:bg-gray-900 text-left text-gray-600 dark:text-gray-400">
@@ -184,7 +203,7 @@ export default async function DevelopersPage() {
         </section>
 
         <section aria-labelledby="dev-webhooks">
-          <h2 id="dev-webhooks" className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2">{D.webhooksTitle}</h2>
+          <h2 id="dev-webhooks" className="scroll-mt-20 text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2">{D.webhooksTitle}</h2>
           <p className="text-sm text-gray-700 dark:text-gray-300">{D.webhooksBody}</p>
           <p className="mt-2 text-sm text-gray-700 dark:text-gray-300" data-testid="developers-webhook-retries">
             {D.webhooksRetryBody
@@ -212,7 +231,7 @@ export default async function DevelopersPage() {
         </section>
 
         <section aria-labelledby="dev-lifecycle">
-          <h2 id="dev-lifecycle" className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2">{D.lifecycleTitle}</h2>
+          <h2 id="dev-lifecycle" className="scroll-mt-20 text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2">{D.lifecycleTitle}</h2>
           <p className="text-sm text-gray-700 dark:text-gray-300" data-testid="developers-lifecycle">
             {D.lifecycleBody.replace('{months}', String(DEPRECATION_WINDOW_MONTHS))}
           </p>
@@ -237,12 +256,14 @@ export default async function DevelopersPage() {
               </tbody>
             </table>
           </div>
+          {defaultProduct && (
           <p className="mt-4 text-sm text-gray-700 dark:text-gray-300">
             {D.changelogBody}{' '}
             <Link href="/release-notes" className="text-blue-700 underline dark:text-blue-400">
               {D.changelogLink}
             </Link>
           </p>
+          )}
         </section>
       </div>
     </PublicShell>

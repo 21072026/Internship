@@ -1,38 +1,93 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { PublicClientLink as Link } from '@/components/landing/PublicClientLink';
+import { Button } from '@/components/ui/Button';
+import { EmailInput } from '@/components/ui/EmailInput';
+import { Select } from '@/components/ui/Select';
 import { useLocale, useT } from '@/i18n/client';
-import { utmFromSearch } from '@/lib/inquiryAttribution';
+import { landingAttribution } from '@/lib/landingAttribution';
 import { useFormTimer } from '@/lib/useFormTimer';
 
-export function InterestSignup() {
+const ROLES = ['MENTEE', 'MENTOR', 'COMPANY', 'OTHER'] as const;
+// The sales product has no students or mentors to ask for.
+const MARKETING_ROLES = ['COMPANY', 'OTHER'] as const;
+
+export function InterestSignup({ marketing = false }: { marketing?: boolean }) {
   const t = useT().interest;
   const locale = useLocale();
   const timer = useFormTimer();
+  const roles: readonly (typeof ROLES)[number][] = marketing ? MARKETING_ROLES : ROLES;
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
-  return <div className="max-w-3xl mx-auto px-4 pb-12 text-sm text-gray-600 dark:text-gray-300" data-testid="interest-signup">
-    <details><summary className="cursor-pointer text-center underline underline-offset-4">{t.title}</summary>
-      {sent ? <p role="status" className="mt-4 text-center">{t.received}</p> : <form className="mt-4 flex flex-wrap items-center justify-center gap-3" onSubmit={async (e) => {
-        e.preventDefault(); setBusy(true); setFailed(false);
-        const data = new FormData(e.currentTarget);
-        try {
-          const res = await fetch('/api/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
-            email: data.get('email'), role: data.get('role'), consent: data.get('consent') === 'on',
-            website: data.get('website'), elapsedMs: timer.elapsedMs(), locale,
-            utm: utmFromSearch(window.location.search), referrer: document.referrer,
-          }) });
-          if (!res.ok) throw new Error(); setSent(true);
-        } catch { setFailed(true); } finally { setBusy(false); }
-      }}>
-        <label>{t.email}<input required name="email" type="email" maxLength={191} autoComplete="email" className="ml-2 rounded border bg-white p-2 text-gray-900 dark:bg-gray-900 dark:text-gray-100" /></label>
-        <label>{t.role}<select name="role" className="ml-2 rounded border bg-white p-2 text-gray-900 dark:bg-gray-900 dark:text-gray-100">{(['MENTEE','MENTOR','COMPANY','OTHER'] as const).map(role => <option key={role} value={role}>{t.roles[role]}</option>)}</select></label>
-        <label className="absolute -left-[10000px]" aria-hidden="true">{t.website}<input name="website" tabIndex={-1} autoComplete="off" /></label>
-        <label className="basis-full text-center"><input required type="checkbox" name="consent" className="mr-2" />{t.consent} <Link href="/privacy" className="underline">{t.privacy}</Link></label>
-        <button disabled={busy} className="rounded border px-3 py-2 disabled:opacity-50">{t.submit}</button>
-        {failed && <p role="alert">{t.failed}</p>}
-      </form>}
-    </details>
-  </div>;
+  const [error, setError] = useState('');
+  const [emailInvalid, setEmailInvalid] = useState(false);
+  const emailField = useRef<HTMLInputElement>(null);
+  const receipt = useRef<HTMLParagraphElement>(null);
+  // The form, and the button that had the focus, are gone.
+  useEffect(() => { if (sent) receipt.current?.focus(); }, [sent]);
+
+  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    setEmailInvalid(false);
+    const data = new FormData(e.currentTarget);
+    try {
+      const res = await fetch('/api/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: data.get('email'), role: data.get('role'), consent: data.get('consent') === 'on',
+          website: data.get('website'), elapsedMs: timer.elapsedMs(), locale,
+          utm: landingAttribution(window.location.search), referrer: document.referrer,
+        }),
+      });
+      if (res.ok) { setSent(true); return; }
+      const code = res.status === 400 ? ((await res.json().catch(() => null)) as { code?: string } | null)?.code : undefined;
+      if (code === 'invalid_email') {
+        setEmailInvalid(true);
+        emailField.current?.focus();
+        return;
+      }
+      setError(res.status === 429 ? t.errorRate : res.status === 503 ? t.errorUnavailable : t.failed);
+    } catch {
+      setError(t.failed);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-xl px-4 py-10 text-sm text-gray-600 dark:text-gray-300" data-testid="interest-signup">
+      <details>
+        <summary className="flex min-h-11 cursor-pointer items-center justify-center text-center underline underline-offset-4">{t.title}</summary>
+        {sent ? (
+          <p ref={receipt} tabIndex={-1} role="status" className="mt-4 rounded-lg border border-green-200 bg-green-50 p-4 text-center text-green-800 focus:outline-none">{t.received}</p>
+        ) : (
+          <form className="mt-4 space-y-4 text-left" onSubmit={submit}>
+            {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-red-700">{error}</p>}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <EmailInput
+                ref={emailField}
+                label={t.email}
+                name="email"
+                required
+                maxLength={191}
+                autoComplete="email"
+                onChange={() => setEmailInvalid(false)}
+                error={emailInvalid ? t.errorEmail : undefined}
+              />
+              <Select label={t.role} name="role" options={roles.map((role) => ({ value: role, label: t.roles[role] }))} />
+            </div>
+            <label className="absolute -left-[10000px]" aria-hidden="true">{t.website}<input name="website" tabIndex={-1} autoComplete="off" /></label>
+            <label className="flex items-start gap-2">
+              <input required type="checkbox" name="consent" className="mt-1" />
+              <span>{t.consent} <Link href="/privacy" className="underline">{t.privacy}</Link></span>
+            </label>
+            <Button type="submit" variant="outline" className="w-full" loading={busy}>{t.submit}</Button>
+          </form>
+        )}
+      </details>
+    </div>
+  );
 }

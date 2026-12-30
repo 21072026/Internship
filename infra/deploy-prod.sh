@@ -836,9 +836,7 @@ rm -f "$BACKFILL_LOG"
 # ── Reports (read only; after the backfills so they read the converged state) ─
 # Detector, NOT a gate (#419): reports mentees holding more than one ACTIVE
 # mentorship. Exits 0 by design, and `|| true` on top — this must never be the
-# reason a deploy fails. The DB-level @@unique([activeMenteeKey]) backstop lands
-# only once this reads clean on prod AND on the shared preview, because
-# `prisma db push --accept-data-loss` would fail on it otherwise.
+# reason a deploy fails.
 log "check for mentees with more than one active mentor (report only)"
 run_tool node prisma/check-active-mentor-duplicates.mjs || true
 # Public host → org mappings (#2569), report only: a MARKETING org with no

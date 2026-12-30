@@ -35,7 +35,6 @@ const messages: typeof en = {
       affiliatePayments: 'Zahlungen kommen meist von selbst. Erfasse eine nur von Hand, wenn sie auf anderem Weg kam; die Provision wird beim Speichern berechnet.',
       affiliateInvoices: 'Einmal im Monat die Rechnungen des Vormonats als eine CSV-Datei. Lies zuerst die Vorschau: unbezahlte, Null- und Gutschriftzeilen werden übersprungen.',
       affiliateImport: 'Eine Arbeitsmappe für die erste Übernahme und jede spätere Lieferung. Bis zum Stichtag bezahlte Rechnungen werden unverändert übernommen, spätere berechnet. Dieselbe Datei erneut hochzuladen fügt nur Neues hinzu.',
-      affiliateMigration: 'Die einmalige Übernahme mit drei CSV-Dateien. Nutze für eine neue Übernahme lieber die Arbeitsmappe in der Ansicht Import.',
       affiliateCommissions: 'Gib frei, nachdem du geprüft hast, dass der Kunde echt ist und zahlt und der Betrag stimmt: Freigegeben heißt, die Provision steht dem Partner zu. Eine Ablehnung ist endgültig.',
       affiliateDrift: 'Eingefrorene Provisionen, die der aktuelle Plan anders berechnen würde. Es wird nur gelesen; nichts wird geändert.',
       affiliatePayouts: 'Überweise zuerst von deiner Bank und erfasse es dann hier: Partner wählen, freigegebene Provisionen auswählen, Überweisungstag eingeben. Das CRM verschickt kein Geld.',
@@ -125,6 +124,7 @@ const messages: typeof en = {
     steps: {
       profile: 'Vervollständige dein Profil',
       cv: 'Lade deinen Lebenslauf hoch',
+      requestMentor: 'Frage eine Mentorin oder einen Mentor an',
       public: 'Mache dein Profil öffentlich',
       bio: 'Schreibe eine kurze Bio',
       interestsOrSkills: 'Füge deine Interessen oder Skills hinzu',
@@ -140,6 +140,9 @@ const messages: typeof en = {
       assignMentorship: 'Weise das erste Mentoring zu',
       leadOwner: 'Zuständigkeit für neue Anfragen festlegen',
       firstInteraction: 'Halte das erste Gespräch fest',
+      firstLead: 'Leg deinen ersten Lead an',
+      logContact: 'Halte den ersten Kontakt fest',
+      planFollowUp: 'Plane den nächsten Schritt',
     },
     // Geschrieben für jemanden, der zum ersten Mal ein Programm leitet, nicht
     // für jemanden, der diese Oberfläche schon kennt: warum der Schritt zählt
@@ -147,6 +150,7 @@ const messages: typeof en = {
     guides: {
       profile: 'Dein Studienfach und deine Skills sind das, was eine Mentorin liest, bevor ihr je miteinander sprecht. Ein Profil mit Fach und zwei, drei ehrlichen Skills wird vermittelt, ein leeres wartet. Du verkaufst dich hier nicht — du sagst dem Programm, welche Art von Hilfe zu dir passt. Fünf Minuten jetzt ersparen dir ein erstes Gespräch voller Fragen, die schriftlich längst beantwortet wären.',
       cv: 'Der Lebenslauf ist das, was deine Mentorin und ein interessiertes Unternehmen tatsächlich lesen. Lade die Fassung hoch, die du heute abschicken würdest, auch wenn sie nicht perfekt ist — dir zu sagen, was daran zu ändern ist, ist oft die erste nützliche Aufgabe einer Mentorin. Halte dich an Arbeit und Ausbildung, die stimmen und überprüfbar sind.',
+      requestMentor: 'Mit einer Mentorin oder einem Mentor beginnt das Programm erst richtig: Ziele, Feedback, Gespräche und Kontakte zu Unternehmen laufen über diese Zuordnung. Schreib in ein, zwei Sätzen, wobei du Hilfe möchtest. Das Programmteam liest es und ordnet dich zu, und du erfährst, sobald es entschieden ist. Die Anfrage öffnet sich, sobald dein Profil in den Grundzügen steht und dein Lebenslauf da ist.',
       public: 'Ein öffentliches Profil ist eine auffindbare Seite ohne Telefonnummer, ohne E-Mail-Adresse und ohne Anschrift. Wenn du es einschaltest, können ein Unternehmen oder eine Mentorin auf dich stoßen, ohne dass du dich irgendwo bewirbst. Es ist freiwillig und umkehrbar: Schaltest du es aus, ist die Seite in derselben Sekunde weg.',
       bio: 'Zwei oder drei Sätze dazu, was du machst und wobei du helfen kannst, reichen. Ein Mentee, der zwischen Mentorinnen wählt, liest das als Erstes, und „Ich baue seit acht Jahren Web-Anwendungen und bin gut in ersten Vorstellungsgesprächen“ hilft mehr als eine Positionsbezeichnung. Schreib es so, wie du es aussprechen würdest.',
       interestsOrSkills: 'Die Vermittlung läuft darüber. Die Felder zu benennen, die du kennst — und die, die dir Spaß machen —, sorgt dafür, dass ein passender Mentee vor dir sitzt und nicht ein zufälliger. Zwei, drei konkrete Einträge schlagen zehn vage.',
@@ -162,6 +166,9 @@ const messages: typeof en = {
       leadOwner: 'Eine Anfrage über das Formular auf der Website landet direkt in der Pipeline dieser Person. Ohne Zuständigkeit wartet sie in der Anfragenliste, bis ein Admin sie zuordnet, und wer wartet, spricht mit jemand anderem. Am besten eine Person, die täglich ins CRM schaut; die Wahl lässt sich jederzeit ändern.',
       assignMentorship: 'Hier beginnt das Programm wirklich: eine Mentorin, ein Mentee und von da an eine gemeinsame Historie aus Treffen, Notizen und Phasenwechseln. Weise das erste Paar zu, sobald es beide Seiten gibt — eine Zuordnung, die sich als falsch erweist, ist leicht zu ändern, während das Warten auf die perfekte Passung Wochen kostet. Jedes Board, jeder Bericht und jede Erinnerung baut auf diesen Beziehungen auf.',
       firstInteraction: 'Eine festgehaltene Interaktion — ein Treffen, eine E-Mail, ein Feedback — ist die Art, wie das Programm sich erinnert, was gesagt wurde. Die erste zählt am meisten: Sie ist das, was eine Kollegin liest, bevor sie einen Mentee übernimmt, und woran der Erinnerungsjob Stille misst. Halte sie direkt nach dem Gespräch fest, solange das Detail noch billig ist. Dieser Schritt ist optional: Er ist ein Meilenstein, kein Teil der Einrichtung.',
+      firstLead: 'Ein Name und eine E-Mail-Adresse oder Telefonnummer reichen für den Anfang; das Unternehmen kannst du gleich oder später ergänzen. Der Lead landet in der ersten Phase auf deinem Board, und niemand bekommt eine Nachricht.',
+      logContact: 'Notiere einen Anruf, eine E-Mail oder ein Treffen gleich danach auf der Seite des Leads. Das liest du vor dem nächsten Anruf, und das liest auch, wer den Lead später übernimmt. Ein unbeantworteter Anruf zählt ebenfalls: halte ihn als nicht erreicht fest.',
+      planFollowUp: 'Gib jedem offenen Lead ein Datum und eine Zeile dazu, was du dann tust. Fällige Leads stehen auf dieser Seite unter „Heute“, so musst du dir niemanden merken.',
     },
   },
   onboarding: {

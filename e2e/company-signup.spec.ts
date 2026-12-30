@@ -71,7 +71,7 @@ test('sign-up → PENDING and invisible → registered → verified and visible'
     expect(res.status()).toBe(202);
     const text = await res.text();
     const company = await prisma.company.findFirstOrThrow({ where: { name: companyName } });
-    expect(company).toMatchObject({ orgId, verificationStatus: 'PENDING', signupDomain: domain });
+    expect(company).toMatchObject({ orgId, verificationStatus: 'PENDING', signupDomain: domain, contactName: 'Ada Lovelace' });
     const invitation = await prisma.invitationToken.findFirstOrThrow({ where: { email: contactEmail } });
     expect(invitation).toMatchObject({ role: 'COMPANY', companyId: company.id, invitedById: null });
     // The set-password link is mailed, never answered.
@@ -84,7 +84,8 @@ test('sign-up → PENDING and invisible → registered → verified and visible'
 
     // The admins were told.
     const admin = await prisma.user.findFirstOrThrow({ where: { email: emails.admin } });
-    expect(await prisma.notification.count({ where: { userId: admin.id, type: 'signup.companySelf' } })).toBe(1);
+    const told = await prisma.notification.findMany({ where: { userId: admin.id, type: 'signup.companySelf' } });
+    expect(told.map((n) => n.link)).toEqual(['/admin/companies?verification=PENDING']);
 
     // The employer registers through the link.
     const registered = await anon.post('/api/register', {

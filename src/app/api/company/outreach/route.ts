@@ -7,6 +7,7 @@ import { tenantAdminIds } from '@/lib/tenantAdmins';
 import { prisma } from '@/lib/prisma';
 import { COMPANY_NOT_VERIFIED, isCompanyVerified } from '@/lib/companyVerification';
 import { withTenantScope } from '@/lib/orgContext';
+import { LIST_LIMIT_MAX } from '@/lib/listLimit';
 import { resolveOrgId } from '@/lib/orgScope';
 import { requireCapability } from '@/lib/capabilityGate';
 import { enforceRateLimit } from '@/lib/rateLimit';
@@ -14,6 +15,7 @@ import { logActivity } from '@/lib/activity';
 import { notify } from '@/lib/notify';
 import { findActiveMentorship } from '@/lib/activeMentorship';
 import { outreachQuota } from '@/lib/outreachQuota';
+import { programGrantsFor } from '@/lib/authzScope';
 import { outreachActorWhere, outreachPreconditions, talentPoolIntroPreconditions } from '@/lib/outreach';
 import { talentPoolVisibleWhere } from '@/lib/talentPool';
 import { settingsOrgOf } from '@/lib/settingsOrg';
@@ -58,7 +60,7 @@ export async function GET() {
   if (capGate) return capGate;
   const orgId = resolveOrgId(session);
   if (!orgId) return NextResponse.json({ requests: [] });
-  const scope = outreachActorWhere({ role: session.user.role, userId: session.user.id, orgId, companyId: session.user.companyId });
+  const scope = outreachActorWhere({ role: session.user.role, userId: session.user.id, orgId, companyId: session.user.companyId, grants: await programGrantsFor(session.user) });
   if (!scope) return NextResponse.json({ requests: [] });
 
   return withTenantScope(session, async () => {
@@ -69,7 +71,8 @@ export async function GET() {
     const rows = await prisma.candidateOutreach.findMany({
       where: { ...scope, ...(status ? { status } : {}) },
       orderBy: { createdAt: 'desc' },
-      take: 100,
+      // A company looks a candidate up in its own history, so a cut one reads as "never asked".
+      take: role === 'COMPANY' ? LIST_LIMIT_MAX : 100,
       select: {
         id: true,
         menteeId: true,

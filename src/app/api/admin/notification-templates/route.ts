@@ -6,8 +6,12 @@ import { settingsOrgOf } from '@/lib/settingsOrg';
 import { prisma } from '@/lib/prisma';
 import { logActivity } from '@/lib/activity';
 import { locales, isLocale } from '@/i18n/config';
+import { emailDictionary } from '@/i18n/emailDictionary';
+import { shellCapabilities } from '@/lib/shellCapabilities';
 import { codeDefault } from '@/lib/notifications/templates';
 import { checkTemplateDraft, editableEvent, eventsByGroup, mergeTagsFor, samplePayload } from '@/lib/notifications/templateAdmin';
+import { isPlainMailEvent, usesTemplate } from '@/lib/notifications/templateEvents';
+import { eventDef } from '@/lib/notifications/catalog';
 import { BODY_MAX, SUBJECT_MAX } from '@/lib/notifications/templateRender';
 
 // The org's notification templates (#1718 data, #1719 editor).
@@ -38,30 +42,37 @@ export async function GET(request: Request) {
   return withTenantScope(gate.session, async () => {
     const programId = await programScope(orgId, programIdIn);
     if (programId === false) return NextResponse.json({ error: 'Not found' }, { status: 404 });
-    const [rows, programs] = await Promise.all([
-      prisma.notificationTemplate.findMany({
-        where: { orgId, programId: { in: programId ? ['', programId] : [''] } },
-        select: { eventKey: true, locale: true, programId: true, subject: true, body: true, updatedAt: true, updatedById: true },
-      }),
-      prisma.cohort.findMany({ where: { orgId }, select: { id: true, name: true }, orderBy: { name: 'asc' }, take: 200 }),
-    ]);
+    const rows = await prisma.notificationTemplate.findMany({
+      where: { orgId, programId: { in: programId ? ['', programId] : [''] } },
+      select: { eventKey: true, locale: true, programId: true, subject: true, body: true, updatedAt: true, updatedById: true },
+    });
     const editorIds = [...new Set(rows.map((r) => r.updatedById).filter((v): v is string => !!v))];
     const editors = editorIds.length
       ? await prisma.user.findMany({ where: { id: { in: editorIds }, orgId }, select: { id: true, fullName: true } })
       : [];
     const editorName = new Map(editors.map((u) => [u.id, u.fullName]));
 
-    const groups = eventsByGroup().map(({ group, events }) => ({
+    // The org's own product: its modules decide the list, its words the defaults.
+    const [capabilities, dicts] = await Promise.all([
+      shellCapabilities(orgId),
+      Promise.all(locales.map((l) => emailDictionary(l, orgId))),
+    ]);
+
+    const groups = eventsByGroup(capabilities, new Set(rows.map((r) => r.eventKey))).map(({ group, events }) => ({
       group,
       events: events.map((def) => ({
         key: def.key,
+        // Has a text, but the mail is not built from it (any more): read and remove only.
+        unused: !usesTemplate(def.key),
+        // The shipped mail says more than the line shown as the default.
+        plain: isPlainMailEvent(def.key),
         tags: mergeTagsFor(def),
         locales: Object.fromEntries(
-          locales.map((locale) => {
+          locales.map((locale, i) => {
             const own = programId ? rows.find((r) => r.eventKey === def.key && r.locale === locale && r.programId === programId) : null;
             const org = rows.find((r) => r.eventKey === def.key && r.locale === locale && r.programId === '');
             const row = own ?? org ?? null;
-            const fallback = codeDefault(def.key, locale, samplePayload(def));
+            const fallback = codeDefault(def.key, dicts[i], samplePayload(def));
             return [
               locale,
               {
@@ -80,7 +91,7 @@ export async function GET(request: Request) {
         ),
       })),
     }));
-    return NextResponse.json({ groups, programs, limits: { subject: SUBJECT_MAX, body: BODY_MAX } });
+    return NextResponse.json({ groups, limits: { subject: SUBJECT_MAX, body: BODY_MAX } });
   });
 }
 
@@ -133,7 +144,8 @@ export async function DELETE(request: Request) {
   const sp = new URL(request.url).searchParams;
   const eventKey = sp.get('eventKey') ?? '';
   const locale = sp.get('locale') ?? '';
-  if (!editableEvent(eventKey) || !isLocale(locale)) return NextResponse.json({ error: 'Unknown event or locale' }, { status: 400 });
+  // Any catalogue event: a text its mail does not use must still be removable.
+  if (!eventDef(eventKey) || !isLocale(locale)) return NextResponse.json({ error: 'Unknown event or locale' }, { status: 400 });
   const orgId = await settingsOrgOf(session);
 
   return withTenantScope(session, async () => {

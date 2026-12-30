@@ -87,12 +87,119 @@ test('the page renders the open roles only, without contact details', async ({ p
   await expect(page.getByText(privateEmail)).toHaveCount(0);
   await expect(page.getByText(privateAddress)).toHaveCount(0);
 
+  // Findable: in the sitemap, one address per language, with structured data.
+  const sitemap = await (await page.request.get('/sitemap.xml')).text();
+  for (const lang of ['', '/tr', '/de']) expect(sitemap).toContain(`${lang}/employers/${slug}</loc>`);
+  expect(sitemap).not.toContain(`pending-employer-${stamp}`);
+  expect((await page.request.get(`/de/employers/${slug}`)).status()).toBe(200);
+  const org = (await page.locator('script[type="application/ld+json"]').allTextContents()).map((s) => JSON.parse(s)).find((d) => d['@type'] === 'Organization' && d.name === companyName);
+  expect(org).toMatchObject({ description: 'We make glass.\nAnd robots.', url: 'https://acme.example/careers' });
+
   // A shared link speaks of the employer, and a signed-out reader is told how to apply.
   await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', new RegExp(companyName));
   await expect(page.locator('meta[property="og:description"]')).toHaveAttribute('content', 'We make glass. And robots.');
   const hint = page.getByTestId('employer-apply-hint');
   await expect(hint.getByRole('link', { name: 'Sign In' })).toHaveAttribute('href', `/auth/signin?callbackUrl=${encodeURIComponent(`/portal/jobs/${ids.open}`)}`);
-  await expect(hint.getByRole('link', { name: 'Create Account' })).toHaveAttribute('href', '/auth/register');
+  await expect(hint.getByRole('link', { name: 'Create Account' })).toHaveAttribute('href', `/auth/register?callbackUrl=${encodeURIComponent(`/portal/jobs/${ids.open}`)}`);
+});
+
+test('an open role has its own page, readable, shareable and found without an account', async ({ page, request }) => {
+  const slug = (await prisma.company.findUniqueOrThrow({ where: { id: ids.company } })).slug!;
+  await prisma.requisition.update({ where: { id: ids.open }, data: { description: 'You build <things>.\nWith us.', requiredSkills: ['Python'] } });
+  const path = `/employers/${slug}/jobs/${ids.open}`;
+  const postings = async () =>
+    (await page.locator('script[type="application/ld+json"]').allTextContents()).map((s) => JSON.parse(s)).filter((d) => d['@type'] === 'JobPosting');
+
+  // Publishing the employer page does not open the roles: that is the company's second choice.
+  const ownPath = async () => (await (await owner.get('/api/requisitions')).json()).requisitions.find((r: { id: string }) => r.id === ids.open).publicPath;
+  expect((await request.get(path)).status()).toBe(404);
+  expect(await (await request.get('/sitemap.xml')).text()).not.toContain(`/jobs/${ids.open}<`);
+  expect(await ownPath()).toBeNull();
+  expect((await owner.put(`/api/companies/${ids.company}`, { data: { publicRoles: true } })).status()).toBe(200);
+
+  await page.goto(`/de/employers/${slug}`);
+  await page.getByTestId('employer-roles').getByRole('link', { name: `open role ${stamp}` }).click();
+  await expect(page).toHaveURL(new RegExp(`/de${path}$`));
+  await expect(page.getByTestId('public-role').getByRole('heading', { level: 1 })).toHaveText(`open role ${stamp}`);
+  await expect(page.getByTestId('public-role-description')).toContainText('You build <things>.');
+  await expect(page.getByTestId('public-role')).toContainText('Python');
+  await expect(page.getByTestId('public-role-apply-hint').getByRole('link').first()).toHaveAttribute('href', `/auth/signin?callbackUrl=${encodeURIComponent(`/portal/jobs/${ids.open}`)}`);
+  await expect(page.getByText(privateEmail)).toHaveCount(0);
+  await expect(page.getByText(privateAddress)).toHaveCount(0);
+
+  // No country, no posting: search engines get the whole truth or nothing.
+  await page.goto(path);
+  await expect(page).toHaveTitle(new RegExp(`open role ${stamp} at `));
+  expect(await postings()).toEqual([]);
+  expect((await owner.put(`/api/companies/${ids.company}`, { data: { country: 'Germany' } })).status()).toBe(400);
+  expect((await owner.put(`/api/companies/${ids.company}`, { data: { country: 'DE' } })).status()).toBe(200);
+  await page.reload();
+  expect(await postings()).toMatchObject([{ title: `open role ${stamp}`, jobLocation: { address: { addressLocality: 'Berlin', addressCountry: 'DE' } } }]);
+
+  const sitemap = await (await request.get('/sitemap.xml')).text();
+  for (const lang of ['', '/tr', '/de']) expect(sitemap).toContain(`${lang}${path}</loc>`);
+
+  // Its company finds the address on the role; a draft or a full role has none.
+  const { requisitions } = await (await owner.get('/api/requisitions')).json();
+  const publicPath = (id: string) => requisitions.find((r: { id: string }) => r.id === id).publicPath;
+  expect([publicPath(ids.open), publicPath(ids.draft), publicPath(ids.full)]).toEqual([path, null, null]);
+  for (const id of [ids.draft, ids.full, 'nope']) {
+    expect((await request.get(`/employers/${slug}/jobs/${id}`)).status()).toBe(404);
+    expect(sitemap).not.toContain(`/jobs/${id}<`);
+  }
+  expect((await request.get(`/employers/pending-employer-${stamp}/jobs/${ids.open}`)).status()).toBe(404);
+});
+
+test('the company opens and closes its roles from its profile', async ({ page }) => {
+  const stored = async () => (await prisma.company.findUniqueOrThrow({ where: { id: ids.company } })).publicRoles;
+  await page.context().addCookies((await owner.storageState()).cookies);
+  await page.goto('/company/profile');
+  const roles = page.getByTestId('company-profile-public-roles');
+  await expect(page.getByTestId('company-profile-public-link')).toBeVisible();
+  await expect(roles).toBeChecked();
+  await roles.uncheck();
+  await page.getByTestId('company-profile-save').click();
+  await expect(page.getByTestId('company-profile-message')).toBeVisible();
+  expect(await stored()).toBe(false);
+  await page.reload();
+  await expect(roles).not.toBeChecked();
+  // Its requisition list now says the roles are not public, and leads to the switch.
+  await page.goto('/company/requisitions');
+  await page.getByTestId('requisitions-publish-hint').getByRole('link').click();
+  await expect(roles).toBeInViewport();
+  await expect(roles).not.toBeChecked();
+  // Without the page there is nothing to open.
+  await page.getByTestId('company-profile-public').uncheck();
+  await expect(roles).toHaveCount(0);
+});
+
+test('a programme without a public address is offered no page and gets no dead link', async ({ page }) => {
+  const org = await prisma.organization.create({ data: { name: `No Host ${stamp}`, slug: `no-host-${stamp}` } });
+  const company = await prisma.company.create({ data: { orgId: org.id, name: `No Host Co ${stamp}`, isPublicProfile: true, publicRoles: true, slug: `no-host-co-${stamp}` } });
+  const role = await prisma.requisition.create({ data: { orgId: org.id, companyId: company.id, title: `Hidden host role ${stamp}`, status: 'OPEN', openings: 1, requiredSkills: [] } });
+  const people = { co: uniqueEmail('ep-nohost-co'), me: uniqueEmail('ep-nohost-me') };
+  const password = await bcrypt.hash(PW, 10);
+  await prisma.user.create({ data: { email: people.co, password, role: 'COMPANY', orgId: org.id, companyId: company.id, fullName: 'No Host HR', skills: [] } });
+  await prisma.user.create({ data: { email: people.me, password, role: 'MENTEE', orgId: org.id, fullName: 'No Host Mentee', skills: [] } });
+  try {
+    expect((await signInViaApi(page.request, people.co, PW)).ok).toBe(true);
+    const list = await (await page.request.get('/api/requisitions')).json();
+    expect([list.requisitions[0].publicPath, list.couldPublishRoles]).toEqual([null, false]);
+    await page.goto('/company/profile');
+    await expect(page.getByTestId('company-profile-save')).toBeVisible();
+    await expect(page.getByTestId('company-profile-public-page')).toHaveCount(0);
+
+    await page.context().clearCookies();
+    expect((await signInViaApi(page.request, people.me, PW)).ok).toBe(true);
+    await page.goto(`/portal/jobs/${role.id}`);
+    await expect(page.getByTestId('portal-job-detail')).toContainText(company.name);
+    await expect(page.getByTestId('portal-job-employer-link')).toHaveCount(0);
+  } finally {
+    await prisma.requisition.deleteMany({ where: { orgId: org.id } });
+    await prisma.user.deleteMany({ where: { orgId: org.id } });
+    await prisma.company.deleteMany({ where: { orgId: org.id } });
+    await prisma.organization.delete({ where: { id: org.id } }).catch(() => {});
+  }
 });
 
 test('an unverified or unpublished company is a 404, not an empty page', async ({ request, page }) => {
@@ -103,6 +210,7 @@ test('an unverified or unpublished company is a 404, not an empty page', async (
   const slug = (await prisma.company.findUniqueOrThrow({ where: { id: ids.company } })).slug!;
   expect((await owner.put(`/api/companies/${ids.company}`, { data: { isPublicProfile: false } })).status()).toBe(200);
   expect((await request.get(`/api/public/employers/${slug}`)).status()).toBe(404);
+  expect((await request.get(`/employers/${slug}/jobs/${ids.open}`)).status()).toBe(404);
   // Re-publishing keeps the same address.
   const again = await owner.put(`/api/companies/${ids.company}`, { data: { isPublicProfile: true } });
   expect((await again.json()).company.slug).toBe(slug);

@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { inCallerTenant } from '@/lib/tenantFilter';
+import { outsideProgram } from '@/lib/programReach';
 
 // The little card behind a person's name (#1166).
 //
@@ -21,7 +22,7 @@ export interface CardViewer {
 
 /** Whether `viewer` is allowed to see a summary card for `personId`. */
 export async function canViewPersonCard(viewer: CardViewer, personId: string): Promise<boolean> {
-  if (viewer.role === 'ADMIN') return adminSharesTenant(viewer.id, personId);
+  if (viewer.role === 'ADMIN') return (await adminSharesTenant(viewer.id, personId)) && !(await outsideProgram(viewer, { personId }));
   // Your own card is always yours.
   if (viewer.id === personId) return true;
   if (viewer.role !== 'MENTOR' && viewer.role !== 'MENTEE') return false;

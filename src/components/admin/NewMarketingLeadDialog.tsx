@@ -4,6 +4,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useT } from '@/i18n/client';
 import { Button } from '@/components/ui/Button';
+import { EmailInput } from '@/components/ui/EmailInput';
 import { Input } from '@/components/ui/Input';
 import { useModalFocus } from '@/components/ui/useModalFocus';
 import { useResolvedStages } from '@/lib/pipelineStagesClient';
@@ -26,7 +27,7 @@ export type LeadDialogSurface = 'admin' | 'sales';
 
 type Outcome =
   | { kind: 'created'; leadHref: string | null }
-  | { kind: 'exists'; companyId: string | null; leadHref: string | null; ownerName?: string | null }
+  | { kind: 'exists'; companyId: string | null; canAddLead?: boolean; leadHref: string | null; ownerName?: string | null }
   | { kind: 'contact_in_funnel'; leadHref: string | null; ownerName?: string | null }
   | { kind: 'message'; text: string };
 
@@ -83,8 +84,11 @@ export function NewMarketingLeadDialog({
   const dialogRef = useModalFocus<HTMLDivElement>(true, onClose);
 
   const chosenStage = stage || startStageKey(stages);
-  const set = (key: keyof typeof EMPTY) => (e: React.ChangeEvent<HTMLInputElement>) =>
+  const set = (key: keyof typeof EMPTY) => (e: React.ChangeEvent<HTMLInputElement>) => {
     setFields((f) => ({ ...f, [key]: e.target.value }));
+    // Another company typed in: "this account already exists" no longer speaks about it.
+    if (key === 'name' || key === 'country' || key === 'vatId') setOutcome((o) => (o?.kind === 'exists' ? null : o));
+  };
 
   // A company name OR a contact name (#3821) — the routes ask the same rule.
   const nameMissing = !resolveNewLeadNames(fields).ok;
@@ -93,8 +97,13 @@ export function NewMarketingLeadDialog({
   // address (its field is `required`).
   const contactMissing = isSales && !fields.contactEmail.trim() && !fields.contactPhone.trim();
 
-  const submit = async (e: FormEvent) => {
+  const submit = (e: FormEvent) => {
     e.preventDefault();
+    void send();
+  };
+
+  /** `companyId`: a further lead at that existing account (#4273), asked for from the "already exists" notice. */
+  const send = async (companyId?: string) => {
     setAttempted(true);
     if (nameMissing || contactMissing) {
       setOutcome(null);
@@ -105,7 +114,7 @@ export function NewMarketingLeadDialog({
     try {
       // Blank optional fields are left out, so the import reads them as
       // "the form said nothing" rather than as an empty value.
-      const body: Record<string, string> = { stage: chosenStage };
+      const body: Record<string, string> = { stage: chosenStage, ...(companyId ? { companyId } : {}) };
       for (const [key, value] of Object.entries(fields)) {
         if (value.trim()) body[key] = value.trim();
       }
@@ -124,6 +133,7 @@ export function NewMarketingLeadDialog({
         setOutcome({
           kind: 'exists',
           companyId: typeof data.companyId === 'string' ? data.companyId : null,
+          canAddLead: data.canAddLead === true,
           leadHref: isSales ? null : adminLeadHref(data.leadId),
           ownerName: typeof data.ownerName === 'string' ? data.ownerName : null,
         });
@@ -224,6 +234,17 @@ export function NewMarketingLeadDialog({
                 {nl.openLead}
               </Link>
             )}
+            {outcome.companyId && outcome.canAddLead && (
+              <button
+                type="button"
+                className="underline font-medium disabled:opacity-60"
+                data-testid="new-lead-add-to-account"
+                disabled={busy}
+                onClick={() => void send(outcome.companyId!)}
+              >
+                {nl.addToAccount}
+              </button>
+            )}
           </div>
         )}
         {outcome?.kind === 'contact_in_funnel' && (
@@ -281,9 +302,8 @@ export function NewMarketingLeadDialog({
               value={fields.contactName}
               onChange={set('contactName')}
             />
-            <Input
+            <EmailInput
               id="new-lead-contact-email"
-              type="email"
               label={nl.contactEmail}
               hint={isSales ? sl.contactHint : nl.contactEmailHint}
               error={attempted && contactMissing ? sl.contactRequired : undefined}
@@ -328,7 +348,8 @@ export function NewMarketingLeadDialog({
           </div>
           <div className="flex flex-wrap justify-end gap-2 pt-2">
             <Button type="button" variant="outline" onClick={onClose}>
-              {t.common.cancel}
+              {/* The lead is saved by then: "Cancel" would read as taking it back. */}
+              {outcome?.kind === 'created' ? t.common.closeDialog : t.common.cancel}
             </Button>
             <Button type="submit" loading={busy} data-testid="new-lead-submit">
               {nl.submit}

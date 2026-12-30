@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { csvCell } from '@/lib/csvCell';
+import { getLocale } from '@/i18n/server';
+import { csvRow, csvSeparator } from '@/lib/csvCell';
 import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { enforceRateLimit } from '@/lib/rateLimit';
@@ -115,7 +116,8 @@ export async function GET(request: Request) {
       const rows = (await prisma.invitationToken.findMany({
         where,
         orderBy: { createdAt: 'desc' },
-        take: BOARD_LIMIT,
+        // The file is the whole filtered set; only the board stops at its newest rows.
+        ...(format === 'csv' ? {} : { take: BOARD_LIMIT }),
         // No `token`: the board never needs it, and the flat list it replaces
         // deliberately withheld it too.
         select: {
@@ -146,22 +148,23 @@ export async function GET(request: Request) {
 
       if (format === 'csv') {
         const header = ['email', 'label', 'role', 'status', 'sent', 'opened', 'registered', 'verified', 'expires', 'revoked', 'invited_by'];
+        const locale = await getLocale();
         const lines = [
-          header.join(','),
+          header.join(csvSeparator(locale)),
           ...withStatus.map(({ row, status: s }) =>
-            [
-              csvCell(row.email),
-              csvCell(row.label),
-              csvCell(row.role),
-              csvCell(s),
-              csvCell(iso(row.createdAt)),
-              csvCell(iso(row.openedAt)),
-              csvCell(iso(row.registeredAt)),
-              csvCell(iso(row.verifiedAt)),
-              csvCell(iso(row.expiresAt)),
-              csvCell(iso(row.revokedAt)),
-              csvCell(row.invitedBy?.fullName ?? null),
-            ].join(','),
+            csvRow([
+              row.email,
+              row.label,
+              row.role,
+              s,
+              iso(row.createdAt),
+              iso(row.openedAt),
+              iso(row.registeredAt),
+              iso(row.verifiedAt),
+              iso(row.expiresAt),
+              iso(row.revokedAt),
+              row.invitedBy?.fullName ?? null,
+            ], locale),
           ),
         ];
         // BOM so Excel opens the UTF-8 names (Ayşe, Müller) correctly.

@@ -30,6 +30,9 @@ import {
 } from '@/lib/affiliateLandingRule';
 import type { ThemeMedia } from '@/lib/partnerThemeLook';
 import { ThemeSettings } from './ThemeSettings';
+import { sendRequest } from '@/lib/sendRequest';
+import { adminFailure } from '@/lib/adminFailure';
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 
 // The public programme page's content (#3359): copy per locale plus the contact
 // details and the product's sign-up address. The server is the judge
@@ -83,6 +86,7 @@ export function LandingSettings({ initial, initialMedia, readOnly, localeLabel }
   const [issues, setIssues] = useState<Map<string, LandingIssueCode>>(new Map());
   const [busy, setBusy] = useState(false);
 
+  const markSaved = useUnsavedChanges({ copy, phone, email, signupUrl, legal, stats, theme, externalUrl: external ? externalUrl : null });
   const c: LandingCopy = copy[lang] ?? {};
   const setC = (patch: Partial<LandingCopy>) => setCopy({ ...copy, [lang]: { ...c, ...patch } });
   const err = (path: string) => {
@@ -100,7 +104,7 @@ export function LandingSettings({ initial, initialMedia, readOnly, localeLabel }
     setBusy(true);
     setIssues(new Map());
     try {
-      const res = await fetch('/api/admin/affiliate/settings/landing', {
+      const res = await sendRequest('/api/admin/affiliate/settings/landing', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ landing: { copy, phone, email, productSignupUrl: signupUrl, ...legal, stats, theme, externalUrl: external ? externalUrl : null } }),
@@ -118,10 +122,11 @@ export function LandingSettings({ initial, initialMedia, readOnly, localeLabel }
         setTheme(saved.theme ?? null);
         setExternal(!!saved.externalUrl);
         setExternalUrl(saved.externalUrl ?? '');
+        markSaved();
       } else if (body.code === 'invalid_landing') {
         setIssues(new Map((body.issues as LandingIssue[]).map((i) => [i.field, i.code])));
         toast(t.affiliateSettings.errorInvalid, 'error');
-      } else toast(body.code === 'conflict' ? t.affiliateSettings.errorConflict : t.affiliateSettings.loadFailed, 'error');
+      } else toast(body.code === 'conflict' ? t.affiliateSettings.errorConflict : adminFailure(res, body, t), 'error');
     } finally {
       setBusy(false);
     }

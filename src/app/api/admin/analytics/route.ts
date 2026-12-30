@@ -22,8 +22,7 @@ import { resolveProgramFilter } from '@/lib/programFilter';
 export async function GET(request: Request) {
   // A list read (#1577): a PROGRAM_ADMIN with grants passes and every number
   // is computed over them (loadAdminAnalytics `scope`); other tiers get
-  // `grants` undefined and read their whole org. The other analytics routes
-  // still refuse a PROGRAM_ADMIN.
+  // `grants` undefined and read their whole org.
   const gate = await requirePermission('analytics.read', { request, listing: true });
   if ('error' in gate) return gate.error;
   const { session, grants } = gate;

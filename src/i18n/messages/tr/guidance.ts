@@ -35,7 +35,6 @@ const messages: typeof en = {
       affiliatePayments: 'Ödemeler genellikle kendiliğinden gelir. Yalnızca başka bir yoldan geldiyse elle gir; komisyon kaydettiğin anda hesaplanır.',
       affiliateInvoices: 'Ayda bir, geçen ayın faturaları tek bir CSV dosyası olarak. Önce önizlemeyi oku: ödenmemiş, sıfır ve iade faturası satırları atlanır.',
       affiliateImport: 'İlk devir ve sonraki her teslimat için tek bir çalışma kitabı. Kesim gününde veya öncesinde ödenmiş faturalar olduğu gibi alınır, sonrakiler hesaplanır. Aynı dosyayı yeniden yüklemek yalnızca yenileri ekler.',
-      affiliateMigration: 'Üç CSV dosyasıyla tek seferlik devir. Yeni bir devir için İçe aktar ekranındaki çalışma kitabını tercih et.',
       affiliateCommissions: 'Müşterinin gerçek ve ödeme yapıyor olduğunu, tutarın doğru olduğunu kontrol ettikten sonra onayla: onaylandı, partnere borçlu olduğun anlamına gelir. Reddetmek kalıcıdır.',
       affiliateDrift: 'Güncel planın farklı hesaplayacağı dondurulmuş komisyonlar. Yalnızca okur; hiçbir şey değişmez.',
       affiliatePayouts: 'Önce parayı bankandan gönder, sonra burada kaydet: partneri seç, onaylanmış komisyonlarını seç ve havale gününü gir. CRM para göndermez.',
@@ -125,6 +124,7 @@ const messages: typeof en = {
     steps: {
       profile: 'Profilini tamamla',
       cv: 'CV’ni yükle',
+      requestMentor: 'Mentor talep et',
       public: 'Profilini herkese açık yap',
       bio: 'Kısa bir biyografi yaz',
       interestsOrSkills: 'İlgi alanlarını veya yeteneklerini ekle',
@@ -140,12 +140,16 @@ const messages: typeof en = {
       assignMentorship: 'İlk mentorluğu ata',
       leadOwner: 'Yeni taleplerin kime gideceğini seç',
       firstInteraction: 'İlk görüşmeyi kaydet',
+      firstLead: 'İlk lead\'ini ekle',
+      logContact: 'İlk temasını kaydet',
+      planFollowUp: 'Sonraki adımı planla',
     },
     // Bu arayüzü zaten bilen birine değil, ilk kez program yürüten birine
     // yazıldı: adım neden önemli ve “iyi” nasıl görünür.
     guides: {
       profile: 'Bir mentor seninle konuşmadan önce bölümünü ve yeteneklerini okur. Bölümü ve iki üç dürüst yeteneği yazılmış bir profil eşleşir; boş profil bekler. Burada kendini pazarlamıyorsun, programa nasıl bir desteğin işine yarayacağını anlatıyorsun. Şimdi ayıracağın beş dakika, ilk görüşmenin yazıyla cevaplanabilecek sorulara harcanmasını önler.',
       cv: 'CV, mentorunun ve ilgilenen şirketin gerçekten okuduğu şeydir. Mükemmel olmasa da bugün gönderebileceğin sürümü yükle; neyi düzelteceğini söylemek çoğu zaman bir mentorun ilk faydalı işidir. İçinde yalnızca doğru ve doğrulanabilir iş ve eğitim bilgisi olsun.',
+      requestMentor: 'Program asıl bir mentorla başlar: hedefler, geri bildirim, görüşmeler ve şirketlerle tanışma hep bu eşleşme üzerinden yürür. Hangi konuda destek istediğini bir iki cümleyle yaz. Program ekibi talebini okuyup seni eşleştirir, karar çıkınca haberin olur. Profil temellerin ve CV’n tamamlanınca açılır.',
       public: 'Herkese açık profil; telefon, e-posta ve adres içermeyen, dışarıdan bulunabilen bir sayfadır. Açtığında bir şirket ya da mentor, sen hiçbir yere başvurmadan seni bulabilir. İsteğe bağlıdır ve geri alınabilir: kapattığın anda sayfa da kaybolur.',
       bio: 'Ne yaptığını ve neyde yardımcı olabileceğini anlatan iki üç cümle yeter. Mentorlar arasında seçim yapan bir mentee her şeyden önce burayı okur; “sekiz yıldır web uygulaması geliştiriyorum ve ilk mülakatlarda iyiyim” bir unvandan daha çok işe yarar. Sesli söyleyeceğin gibi yaz.',
       interestsOrSkills: 'Eşleştirme buradan çalışır. Bildiğin ve keyif aldığın alanları yazman, karşına rastgele biri yerine sana uygun bir mentee çıkmasını sağlar. İki üç somut madde, on muğlak maddeden iyidir.',
@@ -161,6 +165,9 @@ const messages: typeof en = {
       leadOwner: 'Web sitendeki formdan gelen talep doğrudan bu kişinin hattına düşer. Kimse seçili değilse bir yönetici yerleştirene kadar talep listesinde bekler; bekleyen müşteri adayı da başkasıyla konuşur. CRM’e her gün bakan birini seç, istediğin zaman değiştirebilirsin.',
       assignMentorship: 'Program asıl burada başlar: bir mentor, bir mentee ve o andan itibaren ortak bir görüşme, not ve aşama geçmişi. İki taraf da var olur olmaz ilk eşleşmeyi ata — yanlış çıkan bir eşleşmeyi değiştirmek kolaydır, mükemmel eşleşmeyi beklemek haftalara mal olur. Her pano, rapor ve hatırlatma bu ilişkilerin üzerine kuruludur.',
       firstInteraction: 'Kaydedilen bir etkileşim — toplantı, e-posta, geri bildirim — programın ne konuşulduğunu hatırlama biçimidir. En önemlisi ilkidir: bir mentee’yi devralacak meslektaşının okuduğu, hatırlatma işinin sessizliği ölçtüğü yerdir. Görüşmeden hemen sonra, ayrıntı hâlâ tazeyken kaydet. Bu adım isteğe bağlıdır: kurulumun parçası değil, bir dönüm noktasıdır.',
+      firstLead: 'Başlamak için bir isim ve bir e-posta adresi ya da telefon numarası yeter; firmayı hemen ya da sonra ekleyebilirsin. Lead panonda ilk aşamaya düşer ve kimseye bir şey gönderilmez.',
+      logContact: 'Aramayı, e-postayı ya da görüşmeyi hemen ardından lead\'in sayfasına yaz. Bir sonraki aramadan önce sen onu okursun, lead\'i devralan ekip arkadaşın da. Cevapsız arama da sayılır: ulaşılamadı olarak kaydet.',
+      planFollowUp: 'Açık her lead\'e bir tarih ve o gün ne yapacağını anlatan bir satır ekle. Günü gelen lead\'ler bu sayfada “Bugün” altında görünür; kimseyi aklında tutman gerekmez.',
     },
   },
   onboarding: {

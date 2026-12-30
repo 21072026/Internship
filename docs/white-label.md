@@ -11,9 +11,9 @@ Stored on `Organization` (all optional; `null` → product default):
 | Field          | Meaning                                  | Default (`src/lib/branding.ts`) |
 |----------------|------------------------------------------|---------------------------------|
 | `brandName`    | Product/display name in chrome + emails  | `Internship CRM`                |
-| `brandLogoUrl` | Logo shown in the sidebar / auth pages   | none (text wordmark)            |
+| `brandLogoUrl` | Logo in e-mails and certificates; in the app only a same-origin path or `data:` image (the CSP blocks other hosts, #4558) | none (text wordmark)            |
 | `brandColor`   | Accent color, hex (e.g. `#2563eb`)       | environment accent              |
-| `supportEmail` | Tenant support address                   | app-level support setting       |
+| `supportEmail` | Tenant support address (`orgSupportEmail()`) | the `supportEmail` setting   |
 
 And, since #2922, the rest of the visual identity — what an installed app, a
 browser tab, a launch screen and the accent palette show:

@@ -168,6 +168,7 @@ async function sendMeetingRemindersInner() {
       (u, i, all) => u && all.findIndex((o) => o?.id === u.id) === i
     );
 
+    const reminderOf = { kind: 'meeting', id: m.id, startsAt: m.scheduledAt!.toISOString() } as const;
     for (const user of participants) {
       // LOCALE (#1720): the recipient is a signed-up participant, so the
       // language is their own stored preference — for the mail below and for
@@ -191,6 +192,7 @@ async function sendMeetingRemindersInner() {
         {
           dedupeKey: `meeting-reminder:${m.id}:${user.id}:${m.scheduledAt!.toISOString()}`,
           chatCard: meetingChatCard(m, 'reminder'),
+          reminderOf,
         }
       );
       notified++;
@@ -210,6 +212,7 @@ async function sendMeetingRemindersInner() {
           // links were resolved from.
           orgId: user.orgId,
           dedupeKey: `meeting-reminder-mail:${m.id}:${user.id}:${m.scheduledAt!.toISOString()}:${lead}`,
+          reminderOf,
           email: {
             category: 'meeting-reminder',
             fromName: brand.name,

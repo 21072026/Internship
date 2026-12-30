@@ -102,6 +102,10 @@ test('an admin creating a lead for a rep mails that rep; one for themself mails 
   expect(mailed[0].status).not.toBe('SKIPPED');
   // The lead is never told.
   const created = (await forRep.json()) as { leadId: string | null };
+  // The bell opens the lead itself.
+  const lead = await prisma.mentorshipRelation.findFirstOrThrow({ where: { mentorId: ids.rep1, menteeId: created.leadId ?? '' }, select: { id: true } });
+  const bell = await prisma.notification.findFirstOrThrow({ where: { userId: ids.rep1, type: 'mentorship_request.menteeAssigned' } });
+  expect(bell.link).toBe(`/sales/leads/${lead.id}`);
   if (created.leadId) expect(await prisma.notification.count({ where: { userId: created.leadId } })).toBe(0);
 
   const forSelf = await admin.post('/api/admin/marketing-accounts', {

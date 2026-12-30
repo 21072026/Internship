@@ -341,6 +341,13 @@ Kurallar:
 - Deploy'daki `prisma/backfill-admin-level.mjs` kademesi boş her ADMIN'e
   `ORG_ADMIN` yazar (rolün zaten taşıdığı güç); dolu bir kademeye dokunmaz, yani
   daraltılmış bir admin'i asla geri genişletmez.
+- **`OBSERVER`'ın yazması tek yerde reddedilir**: `src/middleware.ts`, yolu
+  `src/lib/readOnlyTierRule.ts`'te açık sayılmayan her yazmayı 403 `permission_denied` ile
+  keser ve denetim satırını `/api/account/read-only-refusal` yazar. Açık olanlar: kişinin
+  kendi hesabı, herkese açık kapılar, `admin` (her rotası izin katmanına sorar) ve kararı
+  rotada verilen kendi yapılacakları ile kendi konuşmaları (`onlyReads()`,
+  `src/lib/programReach.ts`). Yeni bir yazma rotası kendiliğinden kapalıdır. Kademe JWT'den
+  okunur; bu güvenlidir, çünkü kademe değişikliği kişinin bütün oturumlarını kapatır.
 - Kararı veren katman `src/lib/authz.ts` (#1569): `requirePermission(permission,
   { subject, request })` route guard'ı, `can(actor, permission, subject)` ve kuralın
   saf hali `src/lib/authzRule.ts` (katalog `PERMISSIONS`, kademe tablosu
@@ -514,8 +521,36 @@ not hold or strip the cohort that put it in reach (`403 outside_scope`).
 | Duplicate detection (`/api/admin/duplicates`) and merge (`/duplicates/merge`) | **403** — detection reads every candidate of the org and asks without `listing` (`unscoped_subject`); merge asks `user.merge`, which the tier does not hold. Any cache in front of detection sits **behind** that gate, so it needs no grant in its key while the tier is refused |
 | `GET /api/admin/analytics` (the overview) | `listing: true`; `loadAdminAnalytics({ scope })` computes every number over the grants — funnel, conversion, engagement, RSVP, trends and mentor workload through the covered relations, projects only with one of them, the signup funnel over the people the grants reach (`programPeopleWhere`), the programme picker only the granted cohorts. The `?program=` filter ANDs on top |
 | `GET /api/admin/analytics/aging`, `/funnel` | `listing: true`; every relation (and, in the funnel, the rest of each transfer chain) ANDs `programRelationWhere(grants)` — the same always-on programme filter. The funnel's **mentor capacity** list is `[]` for the tier: a mentor's load counts every pairing, so a load counted inside the grants only would misreport who is over their ceiling |
-| Every other `/api/admin/analytics/*` sub-route, the AI narrative included | **403** (`unscoped_subject`) — refused, so no aggregate leaks; each one opens only with its own narrowing |
-| A single user by id (`/api/users/[id]`, the candidate detail) | **403** — a person is not a cohort-shaped subject yet |
+| The relation-based reports: `/programs`, `/executive`, `/roi`, `/forecast`, `/deal-value`, `/sources`, `/scorecard`, `/attendance`, `/skills-gap`, `/closure`, `/outcomes` | `listing: true`; `reportRelationScope(grants)` is the relation conjunct of every query. Another programme's `cohortId` is a **404**. What has no programme is withheld, not shared: forecast `capacity` is `null`, ROI cost lines are the granted programmes' only, sources without a granted candidate are left out, and the scorecard's invitation, survey and NPS rows stay unmeasured |
+| `/match-quality`, `/surveys`, `/benchmark`, the AI narrative | **403** (`unscoped_subject`) — nothing on the row names a programme, so no aggregate leaks |
+| `GET /api/cohorts` | `listing: true`; the granted programmes, counted over the covered relations |
+| A single user by id (`GET /api/users/[id]`, the candidate detail) | `listing: true`; a person the grants reach (`programPeopleWhere`) with the covered relations only; anyone else is a **404**. Editing the person asks `user.write` — **403** |
+| `GET`/`POST /api/meetings`, `/api/calendar-events`, `/api/relation-health`, the personal ICS feed | the covered relations' rows; scheduling drops an uncovered pair like an unknown id |
+| Applications (`/api/applications`, `/[id]/stage`, `/bulk-stage`) and candidate messages (`GET /api/company/outreach`) | the granted people only: `visibleApplicationsWhere()` / `outreachActorWhere()` AND `programMenteeWhere(grants)`; another programme's application is a **404** (bulk: skipped) |
+| The account page (`/admin/companies/[id]`, a server read) | a company the grants reach, with the covered relations and their interactions only; else **404**. The printed letters of a postal campaign (`/print/post-campaign/[id]`) ask `content.read` — **404** |
+| Document review (`/api/documents/[id]/review`, `/review/invite`) | the granted people's documents; else **404** |
+| Group sessions (`/api/events/**`) | sees its programmes' sessions, those open to everybody and those it hosts; changes only its programmes' and its own (**404**). A new one must name a granted programme (**403** `invalid_program`) |
+
+**One thing by id (#1577).** Two forms, and a route uses one of them:
+
+- **The route asks a permission** and has a relation at hand: it passes the
+  subject, `relationSubject(row)` or — before the row is loaded —
+  `programOfRelation(id)` / `programOfBody(request)` (`src/lib/authz.ts`). The
+  lookup runs for a PROGRAM_ADMIN only; other tiers cost no query and get the
+  same answers as before. Cadence, lifecycle, skills, extension, certificate,
+  transfer, evaluations, mentor notes, interactions, stage history, journey,
+  kudos and meeting requests work this way.
+- **The rule reads "an admin, or one of the pair"** (goals, minutes, agendas,
+  weekly reports, threads and conversations, meetings and series, to-dos,
+  projects, documents, CVs, AI drafts, availability, the person card): the admin
+  half also asks `outsideProgram(viewer, target)` (`src/lib/programReach.ts`),
+  which is false for everybody but a PROGRAM_ADMIN. A seat is a seat: a
+  PROGRAM_ADMIN who mentors a pair outside its grants reaches that pair as its
+  mentor.
+
+A new helper with a bare `role === 'ADMIN'` branch needs one of the two —
+without it a PROGRAM_ADMIN opens another programme's rows by id.
+`e2e/program-scoped-admin.spec.ts` walks every surface above for both sides.
 
 **Who hears about it (#3485).** A notice to "the org's admins" carries names,
 so it is a read and follows the same scope — one pure rule, `adminReceives()`
@@ -617,6 +652,7 @@ yerde: [`src/lib/salesSurface.ts`](../src/lib/salesSurface.ts)
 | `PUT /api/companies/[id]/owner` | **403** (satış dağıtıcısı ✅) | Hesap sorumlusu (#4162, `src/lib/accountOwner.ts`): ADMIN (`company.write`) ya da satış dağıtıcısı atar; sorumlu kişi hesabı kaydı olmadan da `/sales/accounts`'ta görür ve açar. Başka org'un hesabı 404, başka org'un kişisi 400 `invalid_owner` |
 | `PUT /api/companies/owner` | **403** (satış dağıtıcısı ✅) | Aynı kural, birden çok hesap için (≤ 100): başka org'un hesabı sessizce atlanır, yanıt değişen hesap sayısıdır |
 | `POST /api/companies/[id]/notes` · `DELETE …/notes/[noteId]` | ✅ **kendi hesabı** | Hesap notları (#4162, `src/lib/accountNoteRule.ts`): yazan = ADMIN (`company.write`), satış dağıtıcısı ya da hesapla ilgilenen (`myAccountsWhere`); yazamayan ve başka org'un hesabı 404. Silen = notun yazarı (hâlâ yazabiliyorsa), ADMIN, dağıtıcı; okuyup silemeyen 403. Yalnız MARKETING |
+| `POST /api/companies/[id]/contacts` · `PATCH …/contacts/[contactId]` | ✅ **kendi hesabı** | Muhatap ekleme ve düzenleme (#4273, `contactEditor()`): ADMIN ya da hesabın notunu yazabilen satışçı; başkasının ve başka org'un hesabı 404. Birincili düzenleme, silme, taşıma ve birincil yapma yalnız ADMIN. |
 | `PUT /api/mentorship/[id]` `{companyId}` | **403** `company_change_admin_only` | Kaydı başka bir hesaba bağlamak **her dikeyde** ADMIN kararı (#2613) — yoksa `/sales/accounts` o hesabı açardı. Rol kontrolü id aranmadan önce cevaplar; mevcut değeri geri göndermek no-op'tur |
 | `POST /api/interactions` (kendi kaydı) | ✅ 201 | `/sales/leads/[id]` üzerinden; `mentorship` olmayan dikeyde menteeye `interaction.logged` bildirimi gitmez |
 | `PATCH /api/mentorship/[id]/trial` | ✅ kendi / 403 | Sahip ∨ ADMIN, `pipeline` yeteneği |

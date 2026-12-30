@@ -6,12 +6,10 @@ import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { JourneyTracker } from '@/components/JourneyTracker';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
-import { StatusBadge } from '@/components/ui/Badge';
 import { InteractionTypeBadge } from '@/components/InteractionTypeBadge';
 import { AutoLoggedBadge } from '@/components/AutoLoggedBadge';
 import { User, Building2, BookOpen, ExternalLink, MessageCircle } from 'lucide-react';
 import { formatDate } from '@/lib/relativeTime';
-import { RelativeTime } from '@/components/ui/RelativeTime';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { ArchivedNotice } from '@/components/ArchivedNotice';
 import { menteeRelationWhere, pickMenteeRelation } from '@/lib/menteeRelation';
@@ -19,7 +17,7 @@ import { daysInStage } from '@/lib/stageClock';
 import { REAL_STAGE_MOVE } from '@/lib/stageChange';
 import { PortalCertificateCard } from '@/components/PortalCertificateCard';
 import { JourneyView } from '@/components/JourneyView';
-import { RelationLifecycleBadge } from '@/components/ui/RelationLifecycleBadge';
+import { MentorshipStatusRow } from '@/components/MentorshipStatusRow';
 import { signInHere } from '@/lib/signInHere';
 
 // ACTIVE, else the latest COMPLETED one shown as an archive (#1408).
@@ -113,25 +111,13 @@ export default async function PortalJourneyPage() {
               {t.portal.noMentorHint}
             </p>
             <p className="text-sm text-gray-400 mt-1">{t.portal.noRelationSection}</p>
+            <Link href="/portal#mentor-request" data-testid="no-mentor-request" className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-700">
+              {t.mentorDirectory.emptyAction}
+            </Link>
           </div>
         ) : (
           <div className="space-y-6">
-            <div className="flex items-center justify-between">
-              <StatusBadge status={relation.status} />
-                  {/* Paused / ended early / re-matched … (#1774); live pairs say Active already. */}
-                  <RelationLifecycleBadge relation={relation} hideLive />
-              {/* "Completed" is the moment it ended, so it reads as a distance;
-                  "Since" is the mentorship's start date and stays a date. */}
-              <span className="text-xs text-gray-400">
-                {isArchived && relation.completedAt ? (
-                  <>
-                    {t.portal.archived.completedOn} <RelativeTime date={relation.completedAt} />
-                  </>
-                ) : (
-                  `${t.portal.since} ${formatDate(relation.startDate, locale)}`
-                )}
-              </span>
-            </div>
+            <MentorshipStatusRow relation={relation} isArchived={isArchived} labels={{ since: t.portal.since, completedOn: t.portal.archived.completedOn }} locale={locale} />
 
             {isArchived && <ArchivedNotice title={t.portal.archived.title} hint={t.portal.archived.hint} />}
 

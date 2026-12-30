@@ -76,7 +76,7 @@ test.describe.serial('#2042 fit reasons on the applicant board', () => {
     // The ranking that was shown is on record, per pair, with its rule-set version.
     const rows = await prisma.requisitionFit.findMany({ where: { requisitionId: ids.req } });
     expect(rows).toHaveLength(2);
-    expect(rows.every((r) => r.ruleSetVersion === 'requisition-fit/1')).toBe(true);
+    expect(rows.every((r) => r.ruleSetVersion === 'requisition-fit/2')).toBe(true);
     expect(rows.find((r) => r.menteeId === ids.strong)!.score).toBeGreaterThan(rows.find((r) => r.menteeId === ids.weak)!.score);
 
     // No AI pack / no provider: an honest "not available", never a 500, and the board is unchanged.

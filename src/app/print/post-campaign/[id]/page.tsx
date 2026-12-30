@@ -1,3 +1,4 @@
+import { sessionCan } from '@/lib/authz';
 import { getServerSession } from 'next-auth';
 import { notFound, redirect } from 'next/navigation';
 import QRCode from 'qrcode';
@@ -35,6 +36,8 @@ export default async function PrintPostCampaign({ params }: { params: Promise<{ 
   if (!session) redirect(await signInHere());
   if (session.user.role !== 'ADMIN') notFound();
   if (!(await shellCapabilities(session.user.orgId)).includes('companies')) notFound();
+  // The addresses of the whole campaign: the read its API asks (a PROGRAM_ADMIN has no part of it).
+  if (!(await sessionCan(session, 'content.read'))) notFound();
   const { id } = await params;
 
   const data = await withTenantScope(session, async () => {

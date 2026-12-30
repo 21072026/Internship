@@ -319,6 +319,7 @@ const messages = {
     flashUnavailable: 'Microsoft Outlook is not available on this installation.',
   },
   connectedCalendars: {
+    disconnectConfirm: 'Disconnect this calendar? New meetings are no longer added to it. You can connect it again at any time.',
     section: 'Connected calendars',
     description: 'Connect your own calendar and the meetings you are part of also appear in it. Nothing is written anywhere until you connect, and disconnecting revokes the access again.',
     notConfigured: 'Not available on this installation — the operator has not set this provider up.',

@@ -34,6 +34,7 @@ import { logger } from '@/lib/logger';
 import { renderLetterForOffer } from '@/lib/offerLetterServer';
 import { clientIp } from '@/lib/clientIp';
 import { withRequestScope } from '@/lib/requestContext';
+import { TEXT_LIMITS } from '@/lib/textLimits';
 
 const baseSelect = {
   id: true,
@@ -134,7 +135,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 }
 
 const editSchema = z.object({
-  position: z.string().min(1).max(200).optional(),
+  position: z.string().min(1).max(TEXT_LIMITS.offerPosition).optional(),
   requisitionId: z.string().max(100).nullable().optional(),
   companyId: z.string().nullable().optional(),
   startDate: z.string().nullable().optional(),

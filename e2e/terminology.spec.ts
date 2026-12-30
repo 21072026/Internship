@@ -168,11 +168,15 @@ test('a programme vocabulary reaches its admin pages and its own pairs', async (
   await signInAsFreshUser(adminPage, seeded.adminEmail, PW, '/admin');
   await gotoSettled(adminPage, `/admin/programs/${cohortId}/journey`);
   await expect(adminPage.locator('[data-testid="journey-audience"] option[value="MENTOR"]')).toHaveText('The guide');
+  expect(await adminPage.content()).toContain('The guide');
   // …and the org's word everywhere else.
   await expect(adminPage.locator('a[href="/admin/mentors"]').first()).toContainText('Coaches');
   // Another org's programme id is not honoured: the page keeps the org's word.
   await gotoSettled(adminPage, `/admin/programs/${otherCohortId}/journey`);
-  await expect(adminPage.locator('[data-testid="journey-audience"] option[value="MENTOR"]')).not.toHaveText('The guide');
+  // (The form is there only until the API refuses the id, so read the served
+  // page, which carries the vocabulary, and not a field that goes away.)
+  await expect(adminPage.getByText('Something went wrong')).toBeVisible();
+  expect(await adminPage.content()).not.toContain('The guide');
   await adminCtx.close();
 
   // The mentee of a pair in the programme reads the programme's word.

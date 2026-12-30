@@ -3,6 +3,7 @@
 // Server-only.
 import type { Session } from 'next-auth';
 import { prisma } from '@/lib/prisma';
+import { LIST_LIMIT_MAX } from '@/lib/listLimit';
 import { actorFromSession, can } from '@/lib/authz';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { myAccountsWhere } from '@/lib/accountOwner';
@@ -18,7 +19,8 @@ import {
   type AccountNoteKind,
 } from '@/lib/accountNoteRule';
 
-const LIST_LIMIT = 50;
+/** All of them, for any real account; the card shows the newest first and opens the rest. */
+const LIST_LIMIT = LIST_LIMIT_MAX;
 
 /** The account and what this person may do with its notes; null for one that is not in their tenant. */
 export async function accountNoteFacts(

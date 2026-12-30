@@ -34,6 +34,8 @@ import { HELD_FOR_APPROVAL, notificationMailRef } from '@/lib/mailRefHooks';
 import { renderNotificationEmail } from '@/lib/notifications/emailRender';
 import { EVENT_MAIL_CATEGORY } from '@/lib/notifications/eventMailRule';
 import { openEmail } from '@/lib/notifications/sealedEmail';
+import { isPlainMailEvent } from '@/lib/notifications/templateEvents';
+import type { PrerenderedEmail } from '@/lib/notifications/adapters/types';
 import type { JobPayloadMap } from '@/lib/jobs/types';
 import type { JobRecord } from '@/lib/jobs/queue';
 import { ledgerKeyOfJob, notificationMailKey } from '@/lib/notifications/keys';
@@ -149,11 +151,29 @@ async function settleSendResult(key: string | null, result: Awaited<ReturnType<t
   return 'sent';
 }
 
+/** The files of a message, for the mail that mirrors it. */
+async function messageFiles(messageId: string) {
+  const rows = await prisma.messageAttachment.findMany({ where: { messageId }, orderBy: { id: 'asc' }, select: { filename: true, contentType: true, data: true } });
+  return rows.map((f) => ({ filename: f.filename, contentType: f.contentType, content: Buffer.from(f.data) }));
+}
+
+/**
+ * The organization's own words for a plain mail (templateEvents.ts), or null:
+ * no stored template in the reader's language, or one that cannot be used. Then
+ * the mail the site built is sent, so a bad template never costs anybody a mail.
+ */
+async function ownWording(payload: Payload, mail: PrerenderedEmail, orgId: string | null, recipientName: string | null): Promise<{ subject: string; html: string } | null> {
+  if (!mail.templateParams || !isPlainMailEvent(payload.eventKey)) return null;
+  const own = await renderNotificationEmail({ eventKey: payload.eventKey, locale: payload.locale, orgId, params: mail.templateParams, recipientName, link: payload.link });
+  return own.source === 'org' || own.source === 'program' ? { subject: own.subject, html: own.html } : null;
+}
+
 /**
  * The pre-rendered path (#1711, option 2a): the call site built the mail, the
  * router decided it may leave, and this hands sendEmail() exactly the fields the
  * site used to pass — so the person receives the same bytes as before, now with
- * a ledger row, the matrix and quiet hours. Same claim-then-send as above.
+ * a ledger row, the matrix and quiet hours. Same claim-then-send as above. The
+ * one exception is a plain mail whose organization wrote its own template.
  */
 async function sendPrerendered(payload: Payload, sealed: string, key: string | null, job: JobRecord, now: Date): Promise<NotificationEmailOutcome> {
   if (now.getTime() - job.runAt.getTime() > STALE_AFTER_MS) {
@@ -172,24 +192,27 @@ async function sendPrerendered(payload: Payload, sealed: string, key: string | n
     await settle(key, 'QUEUED', 'SKIPPED', { skipReason: 'expired' });
     return 'expired';
   }
-  const user = await prisma.user.findUnique({ where: { id: payload.userId }, select: { id: true, email: true, orgId: true } });
+  const user = await prisma.user.findUnique({ where: { id: payload.userId }, select: { id: true, email: true, fullName: true, orgId: true } });
   if (!user?.email) {
     await settle(key, 'QUEUED', 'SKIPPED', { skipReason: 'no_address' });
     return 'no_user';
   }
   if ((await settle(key, CLAIMABLE, 'SENT')) === 0) return 'claimed_elsewhere';
+  const orgId = job.orgId ?? user.orgId;
   try {
+    const { subject, html } = (await ownWording(payload, mail, orgId, user.fullName)) ?? mail;
+    const files = [...(mail.attachments ?? []).map((f) => ({ ...f, content: Buffer.from(f.content, 'utf-8') })), ...(mail.filesOfMessage ? await messageFiles(mail.filesOfMessage) : [])];
     const result = await sendEmail({
       to: user.email,
       userId: user.id,
-      orgId: job.orgId ?? user.orgId,
-      subject: mail.subject,
-      html: mail.html,
+      orgId,
+      subject,
+      html,
       category: mail.category,
       ...(mail.fromName !== undefined ? { fromName: mail.fromName } : {}),
       ...(mail.replyTo ? { replyTo: mail.replyTo } : {}),
       ...(mail.locale !== undefined ? { locale: mail.locale } : {}),
-      ...(mail.attachments?.length ? { attachments: mail.attachments.map((f) => ({ ...f, content: Buffer.from(f.content, 'utf-8') })) } : {}),
+      ...(files.length ? { attachments: files } : {}),
       ...(notAfter && !Number.isNaN(notAfter.getTime()) ? { notAfter } : {}),
       ...(key ? { dedupeKey: notificationMailKey(key), ref: notificationMailRef(key) } : {}),
     });

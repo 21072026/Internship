@@ -293,7 +293,7 @@ const messages: typeof en = {
           'clean-up': {
             title: 'Yinelenenler ve eski veriler',
             body: [
-              '“Yinelenenler” büyük olasılıkla iki kez kaydedilmiş kişileri ve şirketleri listeler. “Karşılaştır ve birleştir” iki kaydı yan yana gösterir; hangisinin kalacağını sen seçersin. Birleştirme kalıcıdır ve parolanı ister. Kayıtlar farklıysa “Yinelenen değil”e bas, çift listeden çıkar. “Saklama” uzun süredir temas edilmeyen potansiyel müşterileri listeler; hiçbir şey kendiliğinden silinmez, kararı sen verirsin.',
+              '“Yinelenenler” büyük olasılıkla iki kez kaydedilmiş kişileri ve şirketleri listeler. “Karşılaştır ve birleştir” iki kaydı yan yana gösterir; hangisinin kalacağını sen seçersin. Listede olmayan iki kaydı “İki kaydı kendin seç” ile aynı şekilde birleştirirsin. Birleştirme kalıcıdır ve parolanı ister. Kayıtlar farklıysa “Yinelenen değil”e bas, çift listeden çıkar. “Saklama” uzun süredir temas edilmeyen potansiyel müşterileri listeler; hiçbir şey kendiliğinden silinmez, kararı sen verirsin.',
             ],
           },
         },
@@ -844,7 +844,7 @@ const messages: typeof en = {
       'clean-up': {
         title: 'Yinelenenler ve eski veriler',
         body: [
-          '“Yinelenenler” büyük olasılıkla iki kez kaydedilmiş kişileri ve şirketleri listeler. “Karşılaştır ve birleştir” iki kaydı yan yana gösterir; hangisinin kalacağını sen seçersin. Birleştirme kalıcıdır ve parolanı ister. Kayıtlar farklıysa “Yinelenen değil”e bas, çift listeden çıkar. “Saklama” rızası çok eskimiş adayları listeler; hiçbir şey kendiliğinden silinmez, kararı sen verirsin.',
+          '“Yinelenenler” büyük olasılıkla iki kez kaydedilmiş kişileri ve şirketleri listeler. “Karşılaştır ve birleştir” iki kaydı yan yana gösterir; hangisinin kalacağını sen seçersin. Listede olmayan iki kaydı “İki kaydı kendin seç” ile aynı şekilde birleştirirsin. Birleştirme kalıcıdır ve parolanı ister. Kayıtlar farklıysa “Yinelenen değil”e bas, çift listeden çıkar. “Saklama” rızası çok eskimiş adayları listeler; hiçbir şey kendiliğinden silinmez, kararı sen verirsin.',
         ],
       },
       settings: {

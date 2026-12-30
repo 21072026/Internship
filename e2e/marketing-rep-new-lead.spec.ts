@@ -352,7 +352,7 @@ test('the rep creates a lead from the /sales form and finds it on their own page
   await expect(dialog.getByTestId('new-lead-open-lead')).toHaveAttribute('href', `/sales/leads/${relation.id}`);
 
   // The dashboard behind the dialog was refreshed with the new record.
-  await page.getByRole('button', { name: /cancel/i }).click();
+  await page.getByRole('button', { name: /close/i }).click();
   await expect(page.getByTestId('sales-records')).toContainText(body.contactName, { timeout: 20_000 });
 
   await gotoSettled(page, '/sales/accounts');

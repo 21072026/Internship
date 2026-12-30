@@ -4,8 +4,13 @@ const messages: typeof en = {
   sourceIntegrations: {
     navLink: 'API-Schlüssel',
     scopeCandidates: 'Ihre vermittelten Kandidat:innen (lesen)',
+    subtitle: 'Verbinden Sie Ihr eigenes System und lesen Sie, was aus Ihren vermittelten Kandidat:innen geworden ist. Ein Schlüssel liest nur diese Personen und läuft immer ab.',
+    namePlaceholder: 'z. B. Abgleich mit dem Studierendensystem',
+    notAssigned: 'Ihr Konto ist noch keiner Quelle zugeordnet.',
+    hooksSubtitle: 'Wir senden eine signierte Anfrage an Ihre URL, wenn sich bei Ihren vermittelten Kandidat:innen etwas ändert.',
   },
   sources: {
+    removeConfirm: 'Quelle „{name}“ löschen? Personen aus dieser Quelle bleiben, aber ihre Herkunft ist danach nicht mehr zu sehen. Das lässt sich nicht rückgängig machen.',
     title: 'Empfehlungsquellen',
     subtitle: 'Woher die Mentees kamen — Volumen und Conversion pro Quelle verfolgen',
     newSource: 'Neue Quelle',
@@ -345,7 +350,7 @@ const messages: typeof en = {
     googleCalendarDesc: 'Nutzer synchronisieren Meetings mit ihrem eigenen Google Kalender inkl. Meet-Link — mit eigener Einwilligung.',
     googleConfigured: 'Konfiguriert',
     googleNotConfigured: 'Einrichtung erforderlich',
-    googleSetupHint: 'Einen Google-OAuth-Client hinzufügen (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET) — siehe docs/google-calendar.md.',
+    googleSetupHint: 'Wer diese Installation betreibt, muss zuerst einen Google-OAuth-Client hinzufügen (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET, docs/google-calendar.md).',
     googleReadyHint: 'OAuth-Client erkannt. Die Verbindungslogik gemäß docs/google-calendar.md abschließen; danach können Nutzer ihren Kalender verbinden.',
     // #2011 — das Videokontingent, aus unserem eigenen Webhook-Feed gezählt.
     videoAllowance: 'Videokontingent',

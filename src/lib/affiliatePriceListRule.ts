@@ -28,7 +28,7 @@
 // PURE and dependency-free apart from the column bound. Unit-tested in
 // scripts/test/affiliate-price-list-rule.test.mjs.
 
-import { MAX_AMOUNT_MINOR } from './affiliateCommissionRule';
+import { intIn, isInt, MAX_AMOUNT_MINOR } from './affiliateCommissionRule';
 
 /** Milli-minor units per minor unit. */
 export const MILLI_PER_MINOR = 1_000;
@@ -60,21 +60,6 @@ export interface PriceListIssue {
 }
 
 export type PriceListParse = { ok: true; priceList: PriceList } | { ok: false; issues: PriceListIssue[] };
-
-const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v);
-
-function intIn(issues: PriceListIssue[], field: string, v: unknown, min: number, max: number): number {
-  if (v === undefined || v === null) {
-    issues.push({ field, code: 'required' });
-    return 0;
-  }
-  if (!isInt(v)) {
-    issues.push({ field, code: 'type' });
-    return 0;
-  }
-  if (v < min || v > max) issues.push({ field, code: 'range' });
-  return v;
-}
 
 /**
  * Validates an untrusted price list (a request body, a JSON column). Returns

@@ -54,6 +54,13 @@ test('host or an admin of the same org manages; nobody across orgs', () => {
   assert.equal(rule.canManageEvent({ role: 'ADMIN', userId: 'a', orgId: 'o1' }, e), true);
   assert.equal(rule.canManageEvent({ role: 'ADMIN', userId: 'a', orgId: 'o2' }, e), false);
   assert.equal(rule.canManageEvent({ role: 'ADMIN', userId: 'a', orgId: null }, { hostId: 'h', orgId: null }), false);
+  // A PROGRAM_ADMIN (#1577): its own programmes' sessions and those it hosts; not one open to everybody.
+  const prog = { role: 'ADMIN', userId: 'a', orgId: 'o1', programIds: ['p1'] };
+  assert.equal(rule.canManageEvent(prog, { ...e, programId: 'p1' }), true);
+  assert.equal(rule.canManageEvent(prog, { ...e, programId: 'p2' }), false);
+  assert.equal(rule.canManageEvent(prog, { ...e, programId: null }), false);
+  assert.equal(rule.canManageEvent(prog, { hostId: 'a', orgId: 'o1', programId: null }), true);
+  assert.equal(rule.canManageEvent({ ...prog, programIds: [] }, { ...e, programId: 'p1' }), false);
   assert.equal(rule.canCreateEvent('COMPANY'), false);
 });
 

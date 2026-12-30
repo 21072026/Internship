@@ -16,7 +16,6 @@ export const AFFILIATE_ADMIN_GUIDE_SECTIONS = [
   { id: 'payments', screen: '/admin/affiliates/payments' },
   { id: 'invoices', screen: '/admin/affiliates/invoices' },
   { id: 'import', screen: '/admin/affiliates/import' },
-  { id: 'migration', screen: '/admin/affiliates/migration' },
   { id: 'commissions', screen: '/admin/affiliates/commissions' },
   { id: 'payouts', screen: '/admin/affiliates/payouts' },
   { id: 'funnel', screen: '/admin/affiliates/funnel' },

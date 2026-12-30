@@ -102,7 +102,7 @@ export async function mailAnnouncement(input: AnnouncementMailInput): Promise<An
     // it — before #1163 only the subject and the link label were translated
     // while the message itself went out in one language.
     const safe = escapeHtml(resolveAnnouncementText({ text, translations }, u.preferredLanguage));
-    const bodyHtml = `<p>${safe.replace(/\n/g, '<br>')}</p>${imageHtml}${link ? `<p><a href="${link}">${t.announcements.emailOpenLink}</a></p>` : ''}`;
+    const bodyHtml = `<p>${safe.replace(/\n/g, '<br>')}</p>${imageHtml}${link ? `<p><a href="${escapeHtml(link).replace(/"/g, '&quot;')}">${t.announcements.emailOpenLink}</a></p>` : ''}`;
     try {
       // Inside the per-recipient try, so a failed brand read is one logged
       // failure like a failed send, not a rejected broadcast.

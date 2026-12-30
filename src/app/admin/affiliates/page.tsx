@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { CheckCircle2, Circle } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -14,6 +14,8 @@ import type { Funnel } from '@/lib/affiliateFunnelRule';
 import { AffiliateTabs } from './AffiliateTabs';
 import { HelpTip } from '@/components/guidance/HelpTip';
 import { affiliateGuideHref } from '@/lib/affiliateGuide';
+import { sendRequest } from '@/lib/sendRequest';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 // The partner programme's home (docs/affiliate-module.md, #3173): what the
 // programme holds now, read through GET /api/admin/affiliate/overview — the same
@@ -38,14 +40,14 @@ export default function AdminAffiliatesPage() {
   const [failed, setFailed] = useState(false);
   const [forbidden, setForbidden] = useState(false);
 
-  useEffect(() => {
-    void (async () => {
-      const res = await fetch('/api/admin/affiliate/overview');
-      if (res.status === 403) setForbidden(true);
-      else if (!res.ok) setFailed(true);
-      else setData(await res.json());
-    })();
+  const load = useCallback(async () => {
+    setFailed(false);
+    const res = await sendRequest('/api/admin/affiliate/overview');
+    if (res.status === 403) setForbidden(true);
+    else if (!res.ok) setFailed(true);
+    else setData(await res.json());
   }, []);
+  useEffect(() => { void load(); }, [load]);
 
   if (forbidden) return <p className="text-sm text-gray-600 dark:text-gray-400">{L.noAccess}</p>;
   // A count always says what it counts (#4009): "107 commissions", "5 payouts" —
@@ -69,7 +71,7 @@ export default function AdminAffiliatesPage() {
       </h1>
       <AffiliateTabs />
       {failed ? (
-        <p className="text-sm text-red-600" role="alert">{L.overviewFailed}</p>
+        <LoadErrorCard onRetry={() => void load()} />
       ) : !data ? (
         <SkeletonRows rows={4} />
       ) : (
@@ -125,7 +127,7 @@ export default function AdminAffiliatesPage() {
                 )}
               </div>
 
-              {(data.overdue.count > 0 || data.withoutBankDetails.count > 0) && (
+              {(data.overdue.count > 0 || data.withoutBankDetails.count > 0 || data.openDebt.amountMinor > 0) && (
                 <ul className="space-y-1 rounded-lg bg-amber-50 p-3 text-sm text-amber-800" data-testid="affiliate-overview-attention">
                   {data.overdue.count > 0 && (
                     <li>
@@ -138,6 +140,20 @@ export default function AdminAffiliatesPage() {
                     <li>
                       <Link href="/admin/affiliates/partners?payout=none" className="underline" data-testid="affiliate-overview-no-details">
                         {interpolate(L.noBankDetails, { count: counted(data.withoutBankDetails.count, L.commissionCountOne, L.commissionCount), amount: money(data.withoutBankDetails.amountMinor) })}
+                      </Link>
+                    </li>
+                  )}
+                  {data.openDebt.amountMinor > 0 && (
+                    <li>
+                      <Link href="/admin/affiliates/payouts#debts" className="underline" data-testid="affiliate-overview-open-debt">
+                        {interpolate(L.openDebt, { amount: money(data.openDebt.amountMinor), n: String(data.openDebt.partners) })}
+                      </Link>
+                    </li>
+                  )}
+                  {data.overdueRepayments.count > 0 && (
+                    <li>
+                      <Link href="/admin/affiliates/payouts#debts" className="underline" data-testid="affiliate-overview-overdue-repayments">
+                        {interpolate(L.overdueRepayments, { n: String(data.overdueRepayments.count), amount: money(data.overdueRepayments.amountMinor) })}
                       </Link>
                     </li>
                   )}

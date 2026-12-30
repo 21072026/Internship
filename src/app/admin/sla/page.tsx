@@ -1,5 +1,7 @@
 'use client';
 
+import { useLastPage } from '@/lib/useLastPage';
+import { NoMatches } from '@/components/ui/NoMatches';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AlarmClock } from 'lucide-react';
@@ -7,6 +9,7 @@ import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { PhoneFilters } from '@/components/ui/PhoneFilters';
 import { Select } from '@/components/ui/Select';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
@@ -136,6 +139,7 @@ export default function AdminSlaPage() {
 
   useListScroll(data !== null);
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
+  useLastPage(data?.items, data?.total ?? 0, data?.pageSize ?? 1, page, setPage);
   return (
     <div className="space-y-6">
       <div>
@@ -158,6 +162,7 @@ export default function AdminSlaPage() {
             data-testid="sla-filter"
             onChange={(e) => set({ q: e.target.value })}
           />
+          <PhoneFilters label={t.candidates.filters} active={[stage, level, owner, ack].filter(Boolean).length}>
           <Select
             aria-label={S.colStage}
             data-testid="sla-filter-stage"
@@ -194,6 +199,7 @@ export default function AdminSlaPage() {
               { value: 'yes', label: S.ackYes },
             ]}
           />
+          </PhoneFilters>
         </div>
 
         {selected.size > 0 && (
@@ -209,9 +215,13 @@ export default function AdminSlaPage() {
         ) : !data ? (
           <SkeletonRows />
         ) : data.items.length === 0 ? (
-          <p className="text-sm text-gray-500 py-6 text-center" data-testid="sla-empty">
-            {S.empty}
-          </p>
+          q || stage || level || owner || ack ? (
+            <NoMatches onClear={() => set({ q: '', stage: '', level: '', owner: '', ack: '' })} />
+          ) : (
+            <p className="text-sm text-gray-500 py-6 text-center" data-testid="sla-empty">
+              {S.empty}
+            </p>
+          )
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm" data-testid="sla-table">

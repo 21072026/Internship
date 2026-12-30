@@ -40,7 +40,6 @@ const messages = {
       affiliatePayments: 'Payments usually arrive on their own. Enter one by hand only when it came another way; the commission is calculated as soon as you save.',
       affiliateInvoices: 'Once a month, last month’s invoices as one CSV file. Read the preview first: unpaid, zero and credit-note rows are skipped.',
       affiliateImport: 'One workbook for the first takeover and every later delivery. Invoices paid on or before the cut-off day are taken over as they are; later ones are calculated. Uploading the same file again adds only what is new.',
-      affiliateMigration: 'The one-off takeover with three CSV files. For a new takeover, prefer the workbook on the Import screen.',
       affiliateCommissions: 'Approve after checking that the customer is real and paying and the amount is right: approved means owed to the partner. A rejection is final.',
       affiliateDrift: 'Frozen commissions the current plan would calculate differently. This only reads; nothing is changed.',
       affiliatePayouts: 'First transfer the money from your bank, then record it here: choose the partner, select its approved commissions and enter the transfer day. The CRM does not send money.',
@@ -137,6 +136,7 @@ const messages = {
     steps: {
       profile: 'Complete your profile',
       cv: 'Upload your CV',
+      requestMentor: 'Ask for a mentor',
       public: 'Make your profile public',
       bio: 'Write a short bio',
       interestsOrSkills: 'Add your interests or skills',
@@ -152,12 +152,16 @@ const messages = {
       assignMentorship: 'Assign the first mentorship',
       leadOwner: 'Choose who receives new requests',
       firstInteraction: 'Log the first conversation',
+      firstLead: 'Add your first lead',
+      logContact: 'Log your first contact',
+      planFollowUp: 'Plan the next step',
     },
     // Written for somebody running their first programme, not for somebody who
     // already knows this UI: why the step matters and what "good" looks like.
     guides: {
       profile: 'Your field of study and your skills are what a mentor reads before you ever speak. A profile with a subject and two or three honest skills gets matched; an empty one waits. You are not selling yourself here — you are telling the programme what kind of help would fit you. Five minutes now saves a first meeting spent on questions you could have answered in writing.',
       cv: 'The CV is what your mentor, and any interested company, actually reads. Upload the version you would send today even if it is not perfect — telling you what to fix in it is often a mentor’s first useful job. Keep it to work and study that is true and checkable.',
+      requestMentor: 'With a mentor the programme really starts: goals, feedback, meetings and introductions to companies all run through that pairing. Say in a sentence or two what you want help with. The programme team reads it and matches you, and you hear from us as soon as it is decided. It opens once your profile basics and your CV are in.',
       public: 'A public profile is a page others can find that carries no phone number, no e-mail and no address. Turning it on is how a company or a mentor comes across you without you applying anywhere. It is optional and reversible: switch it off and the page is gone the same second.',
       bio: 'Two or three sentences about what you do and what you can help with are enough. A mentee choosing between mentors reads this before anything else, and “I have been building web apps for eight years and I am good at first interviews” helps more than a job title. Write it the way you would say it out loud.',
       interestsOrSkills: 'Matching runs on this. Naming the areas you know — and the ones you enjoy — is what puts a fitting mentee in front of you instead of a random one. Two or three specific entries beat ten vague ones.',
@@ -173,6 +177,9 @@ const messages = {
       leadOwner: 'A request from the form on your website goes straight to this person’s pipeline. Without one it waits in the request list until an admin places it, and a prospect who waits talks to somebody else. Pick a colleague who reads the CRM every day; you can change it at any time.',
       assignMentorship: 'This is the moment the programme starts: one mentor, one mentee, and from then on a shared history of meetings, notes and stage changes. Assign a first pair as soon as both sides exist — a pairing that turns out wrong is easy to change, while waiting for the perfect match costs weeks. Every board, report and reminder is built on these relations.',
       firstInteraction: 'A logged interaction — a meeting, an e-mail, a piece of feedback — is how the programme remembers what was said. The first one matters most: it is what a colleague reads before taking a mentee over, and what the reminder job measures silence against. Log it right after the conversation, while the detail is still cheap. This step is optional: it is a milestone, not part of setting the programme up.',
+      firstLead: 'A name and an e-mail address or a phone number are enough to start; the company can be added right away or later. The lead lands on your board at the first stage, and nothing is sent to anybody.',
+      logContact: 'Write down a call, an e-mail or a meeting right after it happened, on the lead’s page. It is what you read before the next call, and what a colleague reads when they take the lead over. An unanswered call counts too: log it as not reached.',
+      planFollowUp: 'Give every open lead a date and one line on what you will do then. Leads that are due appear under “Today” on this page, so nobody has to be remembered by heart.',
     },
   },
   onboarding: {

@@ -50,6 +50,8 @@ export const ACCOUNT_EVENT_TYPES = [
   // A customer's payment from the billing side (#3355): no funnel move, it is
   // recorded for the affiliate programme through recordAffiliatePayment().
   'payment_received',
+  // Money that customer got back (#3475), through recordInvoiceRefund().
+  'payment_refunded',
 ] as const;
 export type AccountEventType = (typeof ACCOUNT_EVENT_TYPES)[number];
 
@@ -157,6 +159,7 @@ export type IngestIntent =
   | { kind: 'lost'; toStage: 'DEAL_LOST' }
   | { kind: 'reactivate' }
   | { kind: 'payment' }
+  | { kind: 'refund' }
   | { kind: 'record' };
 
 export function ingestIntent(eventType: AccountEventType): IngestIntent {
@@ -173,6 +176,8 @@ export function ingestIntent(eventType: AccountEventType): IngestIntent {
       return { kind: 'reactivate' };
     case 'payment_received':
       return { kind: 'payment' };
+    case 'payment_refunded':
+      return { kind: 'refund' };
     default:
       return { kind: 'record' };
   }
@@ -227,7 +232,7 @@ export type EventPlan =
  * that already ran, and is refused as a backward move exactly as before.
  */
 export function planAccountEvent(input: {
-  intent: Exclude<IngestIntent, { kind: 'record' } | { kind: 'payment' }>;
+  intent: Exclude<IngestIntent, { kind: 'record' } | { kind: 'payment' } | { kind: 'refund' }>;
   record: PlanRecord;
   stages: readonly StageForDirection[];
   occurredAt: Date;
@@ -536,5 +541,22 @@ export function paymentRefusal(code: string): { outcome: 'no_partner' | 'duplica
       return { outcome: 'conflict', detail: 'busy: retry the same event', release: true };
     default:
       return { outcome: 'conflict', detail: `payment refused: ${code}` };
+  }
+}
+
+/**
+ * The same for `payment_refunded` (#3475). A refund that arrives before its payment
+ * is a `conflict` whose claim is released: the same event can be sent again.
+ */
+export function refundRefusal(code: string): { outcome: 'duplicate' | 'conflict'; detail: string; release?: true } {
+  switch (code) {
+    case 'duplicate_refund':
+      return { outcome: 'duplicate', detail: 'this refund is already recorded' };
+    case 'payment_not_found':
+      return { outcome: 'conflict', detail: 'refund refused: payment_not_found', release: true };
+    case 'busy':
+      return { outcome: 'conflict', detail: 'busy: retry the same event', release: true };
+    default:
+      return { outcome: 'conflict', detail: `refund refused: ${code}` };
   }
 }

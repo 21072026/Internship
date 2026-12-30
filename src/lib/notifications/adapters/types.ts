@@ -22,6 +22,13 @@ export type SkipReason =
   | 'no_adapter'
   | 'unknown_event'
   | 'invalid_payload'
+  // A reminder held by quiet hours (#4510): the meeting has begun, or was
+  // cancelled or moved meanwhile.
+  | 'expired'
+  | 'superseded'
+  // A held new-message push (#4513): the thread was read or muted meanwhile.
+  | 'already_read'
+  | 'muted'
   // The recipient's role is not in the event's catalogue `audience` (#1944).
   | 'audience'
   // The chat adapter's (#1939): the deployment switch is off, the person has no
@@ -80,6 +87,8 @@ export interface ChannelDelivery {
    * stored on the bell row or in the ledger — only the push adapter reads it.
    */
   preview?: string | null;
+  /** The tray entry this push replaces (#4525); absent = the adapter's own rule. */
+  pushTag?: string;
   /** A mail the call site already rendered (#1711) — see PrerenderedEmail. */
   email?: PrerenderedEmail | null;
 }
@@ -110,6 +119,14 @@ export interface PrerenderedEmail {
    * job payload, so a binary or a large file does not belong here.
    */
   attachments?: { filename: string; content: string; contentType?: string }[];
+  /** A message whose stored files go with the mail (#4516): read when it is sent, never copied into the job. */
+  filesOfMessage?: string;
+  /**
+   * Set by the router for a plain mail (templateEvents.ts): the event's params,
+   * so the organization's stored template can take the mail's place when it is
+   * sent. Sealed with the rest; the job's clear part never holds them.
+   */
+  templateParams?: NotificationParams;
 }
 
 export type ChannelOutcome =

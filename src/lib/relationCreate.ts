@@ -8,7 +8,9 @@
  *   - `createGuardedRelation(tx, …)` runs INSIDE the caller's transaction: the
  *     one-active-mentor guard (#419) and the create, adjacent and atomic. It
  *     throws `AlreadyMentoredError`, which rolls the caller's whole transaction
- *     back — a bulk publish is all or nothing.
+ *     back — a bulk publish is all or nothing. It locks the mentee itself; a
+ *     transaction that does anything BEFORE calling it locks its mentees first
+ *     (`lockMentees()`, #2286).
  *   - `announceNewRelation(…)` runs AFTER the commit: the `mentorship.created`
  *     event, the per-pairing `MatchDecision` (#1789), the in-app notices to both
  *     sides, the agreement prompt (#1792) and both e-mails (opt-outs honoured).
@@ -26,7 +28,7 @@ import { notify } from '@/lib/notify';
 import { emailAllowed } from '@/lib/notificationPrefs';
 import { emailGroupAllowedForCategory } from '@/lib/emailGroups';
 import { sendMentorAssignedEmail, sendMenteeAssignedEmail } from '@/services/emailService';
-import { findActiveMentorship, AlreadyMentoredError } from '@/lib/activeMentorship';
+import { findActiveMentorship, lockMentees, AlreadyMentoredError } from '@/lib/activeMentorship';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import { recordMatchDecision, type MatchDecisionInput } from '@/lib/matching/decision';
 import { writePairSeats } from '@/lib/relationParticipants';
@@ -45,6 +47,7 @@ export async function createGuardedRelation(
   tx: Prisma.TransactionClient,
   data: Prisma.MentorshipRelationUncheckedCreateInput,
 ) {
+  await lockMentees(tx, [data.menteeId]);
   const active = await findActiveMentorship(tx, data.menteeId);
   if (active) throw new AlreadyMentoredError(data.menteeId, active.id);
   const relation = await tx.mentorshipRelation.create({ data, include: NEW_RELATION_INCLUDE });

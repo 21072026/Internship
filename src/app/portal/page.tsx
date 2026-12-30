@@ -15,12 +15,10 @@ import { I18nScope } from '@/i18n/scope';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
-import { StatusBadge } from '@/components/ui/Badge';
 import { User, Building2, ExternalLink, MessageCircle, FolderKanban, ArrowRight, Route } from 'lucide-react';
 import Link from 'next/link';
 import { formatDate } from '@/lib/relativeTime';
 import { cadenceLabel } from '@/lib/relationSchedule';
-import { RelativeTime } from '@/components/ui/RelativeTime';
 import { loadMenteeProjects } from '@/lib/menteeProjects';
 import { missingRequirementsForUser } from '@/lib/documentRequirements';
 import type { Locale } from '@/i18n/config';
@@ -35,7 +33,7 @@ import { ProfileProgressMeter } from '@/components/ProfileProgressMeter';
 import { AgreementCard } from '@/components/AgreementCard';
 import { agreementBlockFor } from '@/lib/mentoringAgreement';
 import { shellCapabilities } from '@/lib/shellCapabilities';
-import { RelationLifecycleBadge } from '@/components/ui/RelationLifecycleBadge';
+import { MentorshipStatusRow } from '@/components/MentorshipStatusRow';
 import { signInHere } from '@/lib/signInHere';
 
 // #916: the dashboard is a SUMMARY. The heavier panels live on sub-routes so
@@ -180,7 +178,7 @@ async function PortalDashboard({
         <Suspense fallback={null}>
           {/* Mentor Offers (#1809): the opt-in and any open offers. */}
           <MentorOffersPortalPanel />
-          <MentorshipRequestPanel />
+          <div id="mentor-request" className="scroll-mt-20"><MentorshipRequestPanel /></div>
         </Suspense>
       ) : requestedMentorId ? (
         <div
@@ -241,22 +239,7 @@ async function PortalDashboard({
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <StatusBadge status={relation.status} />
-                  {/* Paused / ended early / re-matched … (#1774); live pairs say Active already. */}
-                  <RelationLifecycleBadge relation={relation} hideLive />
-              {/* "Completed" is the moment it ended, so it reads as a distance;
-                  "Since" is the mentorship's start date and stays a date. */}
-              <span className="text-xs text-gray-400">
-                {isArchived && relation.completedAt ? (
-                  <>
-                    {t.portal.archived.completedOn} <RelativeTime date={relation.completedAt} />
-                  </>
-                ) : (
-                  `${t.portal.since} ${formatDate(relation.startDate, locale)}`
-                )}
-              </span>
-            </div>
+            <MentorshipStatusRow relation={relation} isArchived={isArchived} labels={{ since: t.portal.since, completedOn: t.portal.archived.completedOn }} locale={locale} />
             {!isArchived && (relation.expectedEndDate || relation.expectedMeetingIntervalWeeks) && (
               <p className="text-sm text-gray-600 dark:text-gray-300" data-testid="portal-relation-schedule">
                 {[

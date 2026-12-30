@@ -12,6 +12,7 @@ import { widenForBuffer } from '@/lib/bookingPolicyRule';
 import { liveSlotsWhere, mentorToday } from '@/lib/availabilityAccess';
 import { suggestTimes, type Suggestion } from '@/lib/suggestTimes';
 import { DEFAULT_MEETING_MINUTES, MIN_MEETING_MINUTES } from '@/lib/meetingDuration';
+import { outsideProgram } from '@/lib/programReach';
 
 // GET ?relationId=&duration=&count= — times that work for both people of a
 // relation (#1999): the mentor's posted hours, minus everyone's busy windows,
@@ -57,7 +58,7 @@ export async function suggestedTimesFor(
     // Another tenant's relation reads exactly like a missing one.
     if (!rel || !(await inCallerTenant(rel.orgId, resolveOrgId(session)))) return NextResponse.json({ error: 'Not found' }, { status: 404 });
     const me = session.user;
-    const allowed = me.role === 'ADMIN' || me.id === rel.mentorId || (me.role === 'MENTEE' && me.id === rel.menteeId && rel.status === 'ACTIVE');
+    const allowed = me.id === rel.mentorId || (me.role === 'MENTEE' && me.id === rel.menteeId && rel.status === 'ACTIVE') || (me.role === 'ADMIN' && !(await outsideProgram(me, { relationId })));
     if (!allowed) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
     const policy = await loadBookingPolicy(prisma, rel.mentorId);

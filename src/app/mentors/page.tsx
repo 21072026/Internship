@@ -10,11 +10,16 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { NoMatches } from '@/components/ui/NoMatches';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { Users, AlertTriangle } from 'lucide-react';
 import type { MentorAvailabilityStatus } from '@/lib/mentorAvailability';
 import { clipSkillLabel } from '@/lib/skills';
 import { contentLang } from '@/lib/contentLanguage';
 import { useLatestRequest } from '@/lib/useLatestRequest';
+import { useLastPage } from '@/lib/useLastPage';
+import { useListScroll, useListState } from '@/lib/useListState';
+import { resultCountMessage, useFilterAnnouncement } from '@/hooks/useFilterAnnouncement';
 
 interface DirectoryMentor {
   id: string;
@@ -54,13 +59,14 @@ export default function MentorDirectoryPage() {
   // (#1820) — a partial answer must never pretend to be a complete one.
   const [partial, setPartial] = useState(false);
   const [cap, setCap] = useState(0);
-  const [page, setPage] = useState(1);
   const PAGE_SIZE = 12;
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [skillFilter, setSkillFilter] = useState('');
-  const [languageFilter, setLanguageFilter] = useState('');
-  const [acceptingOnly, setAcceptingOnly] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
+  // In the address (docs/lists.md): back from a profile, the same mentors are there.
+  const { values, set, page, setPage } = useListState({ skill: '', language: '', accepting: '', page: '1' });
+  const { skill: skillFilter, language: languageFilter } = values;
+  const acceptingOnly = values.accepting === '1';
 
   const hasFilters = Boolean(skillFilter || languageFilter || acceptingOnly);
 
@@ -75,7 +81,7 @@ export default function MentorDirectoryPage() {
   const fetchMentors = useCallback(async () => {
     const isLatest = beginRequest();
     setLoading(true);
-    setError('');
+    setFailed(false);
     try {
       const params = new URLSearchParams();
       if (skillFilter) params.set('skill', skillFilter);
@@ -91,23 +97,24 @@ export default function MentorDirectoryPage() {
       setTotal(typeof data.total === 'number' ? data.total : (data.mentors?.length ?? 0));
       setPartial(data.partial === true);
       setCap(typeof data.cap === 'number' ? data.cap : 0);
+      setLoaded(true);
     } catch {
       if (!isLatest()) return;
-      setError(t.mentorDirectory.loadError);
+      setFailed(true);
     } finally {
       if (isLatest()) setLoading(false);
     }
-  }, [skillFilter, languageFilter, acceptingOnly, page, t, beginRequest]);
+  }, [skillFilter, languageFilter, acceptingOnly, page, beginRequest]);
 
   useEffect(() => {
     const timeout = setTimeout(fetchMentors, 300);
     return () => clearTimeout(timeout);
   }, [fetchMentors]);
 
-  // Any filter change returns to page 1.
-  useEffect(() => {
-    setPage(1);
-  }, [skillFilter, languageFilter, acceptingOnly]);
+  useListScroll(loaded);
+  useLastPage(loading || failed ? null : mentors, total, PAGE_SIZE, page, setPage);
+  // The list changes under the filters without moving the focus (WCAG 4.1.3).
+  useFilterAnnouncement(!loading && !failed && hasFilters ? resultCountMessage(t.a11y, total) : null);
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const from = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
@@ -120,12 +127,6 @@ export default function MentorDirectoryPage() {
         <p className="text-gray-500 mt-1">{t.mentorDirectory.subtitle}</p>
       </div>
 
-      {error && (
-        <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
-          {error}
-        </div>
-      )}
-
       {/* Filters */}
       <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4 mb-6">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
@@ -134,21 +135,21 @@ export default function MentorDirectoryPage() {
             aria-label={t.mentorDirectory.filterSkill}
             placeholder={t.mentorDirectory.filterSkillPlaceholder}
             value={skillFilter}
-            onChange={(e) => setSkillFilter(e.target.value)}
+            onChange={(e) => set({ skill: e.target.value })}
           />
           <Input
             data-testid="mentors-filter-language"
             aria-label={t.mentorDirectory.filterLanguage}
             placeholder={t.mentorDirectory.filterLanguagePlaceholder}
             value={languageFilter}
-            onChange={(e) => setLanguageFilter(e.target.value)}
+            onChange={(e) => set({ language: e.target.value })}
           />
           <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
             <input
               type="checkbox"
               data-testid="mentors-filter-accepting"
               checked={acceptingOnly}
-              onChange={(e) => setAcceptingOnly(e.target.checked)}
+              onChange={(e) => set({ accepting: e.target.checked ? '1' : '' })}
             />
             {t.mentorDirectory.acceptingOnly}
           </label>
@@ -157,7 +158,7 @@ export default function MentorDirectoryPage() {
 
       {/* The result set was capped before filtering — say so rather than
           quietly under-reporting (#1820). */}
-      {!loading && partial && (
+      {!loading && !failed && partial && (
         <div
           data-testid="mentors-partial-notice"
           className="mb-4 flex items-start gap-2 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-sm text-amber-800"
@@ -170,12 +171,18 @@ export default function MentorDirectoryPage() {
       {/* Mentor cards */}
       {loading ? (
         <Card><SkeletonRows rows={6} /></Card>
+      ) : failed ? (
+        <LoadErrorCard onRetry={() => void fetchMentors()} testId="mentors-load-error" />
+      ) : mentors.length === 0 && hasFilters ? (
+        <NoMatches onClear={() => set({ skill: '', language: '', accepting: '' })} />
       ) : mentors.length === 0 ? (
         <Card>
           <EmptyState
             testId="mentor-directory"
             icon={Users}
-            title={hasFilters ? t.mentorDirectory.noMatches : t.mentorDirectory.empty}
+            title={t.mentorDirectory.empty}
+            role={session?.user?.role}
+            byRole={{ MENTEE: { body: t.mentorDirectory.emptyHint, action: { label: t.mentorDirectory.emptyAction, href: '/portal#mentor-request' } } }}
           />
         </Card>
       ) : (
@@ -267,7 +274,7 @@ export default function MentorDirectoryPage() {
         </>
       )}
 
-      {!loading && totalPages > 1 && (
+      {!loading && !failed && totalPages > 1 && (
         <div className="flex items-center justify-center gap-3 mt-8">
           <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
             {t.common.prev}

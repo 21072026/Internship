@@ -1,6 +1,7 @@
 import type { VerticalCapability } from '@/lib/verticals';
 import { salesRecordLink } from '@/lib/salesSurface';
 import { PORTAL_LINKS } from '@/lib/portalLinks';
+import { ADMIN_SUPPORT_PATH } from '@/lib/supportPushRule';
 
 export type NotificationRole = 'ADMIN' | 'MENTOR' | 'MENTEE' | 'COMPANY' | 'SOURCE' | 'AFFILIATE';
 
@@ -9,6 +10,10 @@ export type LinkKind =
   | 'thread'
   | 'mentee'
   | 'support'
+  // The admins' support queue (#4525); `support` is the requester's own thread.
+  | 'supportQueue'
+  // Employers that registered themselves and wait for a check (#1865).
+  | 'employerQueue'
   | 'project'
   | 'dashboard'
   // The weekly reports of a pair (#4198): the mentee's panel, or the mentor's tab.
@@ -84,6 +89,8 @@ export function notificationLink(
     return root;
   }
   if (kind === 'support') return '/messages/support';
+  if (kind === 'supportQueue') return role === 'ADMIN' ? ADMIN_SUPPORT_PATH : '/messages/support';
+  if (kind === 'employerQueue') return role === 'ADMIN' ? '/admin/companies?verification=PENDING' : root;
   if (kind === 'project') return projectId ? `/projects/${projectId}` : root;
   if (kind === 'requisition') {
     const requisitionId = validId(ids.requisitionId);

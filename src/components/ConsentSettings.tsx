@@ -10,6 +10,7 @@ import { verticalHasCapability, type VerticalCapability } from '@/lib/verticals'
 import { loadJson, type LoadState } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useSave } from '@/lib/useSave';
+import { usePanelData } from '@/lib/usePanelData';
 
 // EPIC B2 — per-user consent toggles (GDPR). Reusable: each entry gates an
 // optional processing activity. menteeOnly entries only apply to (and only
@@ -50,7 +51,13 @@ export function ConsentSettings() {
   const [loadState, setLoadState] = useState<LoadState>('loading');
   // Name display on published testimonials (#1096): initials by default,
   // full name only as an explicit choice next to the consent itself.
-  const [nameStyle, setNameStyle] = useState<'initials' | 'fullname'>('initials');
+  // Null until the stored choice is here: showing "initials" for a choice that
+  // did not load would tell the reader their full name is not published.
+  const profile = usePanelData<{ user?: { testimonialNameStyle?: string | null } }>('/api/profile');
+  const [nameStyle, setNameStyle] = useState<'initials' | 'fullname' | null>(null);
+  useEffect(() => {
+    if (profile.data) setNameStyle(profile.data.user?.testimonialNameStyle === 'fullname' ? 'fullname' : 'initials');
+  }, [profile.data]);
 
   // No answer is not "all off" (#4200): the boxes stay locked until the stored
   // choices are here, or the reader would be told they had withdrawn them.
@@ -63,10 +70,6 @@ export function ConsentSettings() {
 
   useEffect(() => {
     void loadConsents();
-    fetch('/api/profile')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => d?.user?.testimonialNameStyle === 'fullname' && setNameStyle('fullname'))
-      .catch(() => {});
   }, [loadConsents]);
 
   const saveNameStyle = async (style: 'initials' | 'fullname') => {
@@ -130,14 +133,17 @@ export function ConsentSettings() {
                   <label htmlFor="testimonial-name-style">{c.nameStyleLabel}</label>
                   <select
                     id="testimonial-name-style"
-                    value={nameStyle}
+                    value={nameStyle ?? ''}
+                    disabled={nameStyle === null}
                     onChange={(e) => saveNameStyle(e.target.value as 'initials' | 'fullname')}
                     data-testid="testimonial-name-style"
                     className="max-lg:min-h-11 rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-800 px-2 py-1 text-xs"
                   >
+                    {nameStyle === null && <option value="">…</option>}
                     <option value="initials">{c.nameStyleInitials}</option>
                     <option value="fullname">{c.nameStyleFullname}</option>
                   </select>
+                  {profile.failed && <LoadErrorLine onRetry={profile.reload} testId="testimonial-name-style-error" />}
                 </div>
               )}
             </div>

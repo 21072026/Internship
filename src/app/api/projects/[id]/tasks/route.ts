@@ -26,7 +26,7 @@ import { TEXT_LIMITS } from '@/lib/textLimits';
 // round after round. The pool is now only what someone put there on purpose.
 const schema = z
   .object({
-    title: z.string().min(1).max(TEXT_LIMITS.todoTitle).optional(),
+    title: z.string().trim().min(1).max(TEXT_LIMITS.todoTitle).optional(),
     templateIds: z.array(z.string().min(1)).max(50).optional(),
     assigneeId: z.string().min(1).nullable().optional(),
   })

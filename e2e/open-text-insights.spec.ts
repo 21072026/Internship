@@ -68,6 +68,12 @@ test('evaluation themes: refused below the floor, nothing sent; a stored summary
     expect(['not_configured', 'quota_exceeded']).toContain(asked.reason);
     expect(await prisma.aiUsage.count()).toBe(usageBefore);
 
+    // Enough rows and no provider: no button, so the page says why.
+    await page.goto('/admin/insights');
+    await expect(page.getByTestId('insights-available')).toBeVisible();
+    await expect(page.getByTestId('insights-summarise')).toHaveCount(0);
+    await expect(page.getByTestId('insights-not-configured')).toBeVisible();
+
     // A stored summary for exactly these rows — as the engine would have
     // written it: same masking (names never leave), same order (newest first).
     const evals = await prisma.evaluation.findMany({ where: { relationId: rel.id }, orderBy: { createdAt: 'desc' }, select: { id: true, comment: true } });

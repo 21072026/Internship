@@ -11,6 +11,8 @@ import { ApplicationErrors } from '@/components/admin/ApplicationErrors';
 import { useLocale, useT } from '@/i18n/client';
 import { formatDateTime } from '@/lib/relativeTime';
 import { useNumberFormat } from '@/lib/useNumberFormat';
+import { usePanelData } from '@/lib/usePanelData';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 // The operations console (#1607). Fed by GET /api/admin/operations, which
 // decides the scope (the mail queue's operator rule) and computes every alarm;
@@ -57,7 +59,8 @@ export function OperationsConsole() {
   const locale = useLocale();
   const [view, setView] = useState<View | null>(null);
   const [failed, setFailed] = useState(false);
-  const [connectors, setConnectors] = useState<{ state: ConnectorState }[] | null>(null);
+  const health = usePanelData<{ connectors: { state: ConnectorState }[] }>('/api/admin/integrations/health');
+  const connectors = health.data?.connectors;
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -71,10 +74,6 @@ export function OperationsConsole() {
         setFailed(false);
       })
       .catch(() => setFailed(true));
-    fetch('/api/admin/integrations/health')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => d && setConnectors(d.connectors))
-      .catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -126,7 +125,7 @@ export function OperationsConsole() {
             </p>
           )}
         </div>
-        <Button variant="outline" size="sm" onClick={() => { load(); setReloads((n) => n + 1); }}>
+        <Button variant="outline" size="sm" onClick={() => { load(); health.reload(); setReloads((n) => n + 1); }}>
           {o.refresh}
         </Button>
       </div>
@@ -156,7 +155,7 @@ export function OperationsConsole() {
                   [o.deadLetter, view.errors.deadLetter],
                 ] as const
               ).map(([label, n]) => (
-                <div key={label} className="min-w-0">
+                <div key={label} className="flex min-w-0 items-baseline justify-between gap-3 sm:block">
                   <dt className="text-xs text-gray-500">{label}</dt>
                   <dd className={`text-xl font-semibold ${n > 0 ? 'text-red-700 dark:text-red-400' : 'text-gray-900 dark:text-gray-100'}`}>{n}</dd>
                 </div>
@@ -194,7 +193,9 @@ export function OperationsConsole() {
                     {connectors.filter((c) => c.state === s).length} {stateLabel[s]}
                   </Badge>
                 ))
-              : <span className="text-sm text-gray-500">{o.loading}</span>}
+              : health.failed
+                ? <LoadErrorLine onRetry={health.reload} testId="operations-integrations-error" />
+                : <span className="text-sm text-gray-500">{o.loading}</span>}
           </div>
           <Link href="/admin/integrations" className="mt-3 inline-block text-sm text-blue-700 hover:underline dark:text-blue-400">
             {o.integrationsLink}

@@ -61,6 +61,11 @@ test('pooling needs consent, never moves the retention clock, and one click ends
     expect(pooled!.consentAt!.toISOString()).toBe(anchor.toISOString());
 
     // They show up in the pool list.
+    // The page carries the name its tab has.
+    await page.goto('/admin/re-engagement');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Re-engagement');
+    await expect(page.getByTestId(`pool-row-${willing.id}`)).toBeVisible();
+
     const list = await (await page.request.get('/api/re-engagement')).json();
     expect((list.people as { id: string }[]).map((p) => p.id)).toContain(willing.id);
 

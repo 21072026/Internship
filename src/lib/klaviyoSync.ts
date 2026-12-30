@@ -98,6 +98,7 @@ import {
   type KlaviyoLead,
   type ProfilesCursor,
 } from '@/lib/klaviyoRule';
+import { LEAD_ADDRESS_SELECT, leadAddress } from '@/lib/leadContact';
 
 /** `Company.createdBySource` of an account this connector created (the rollback CLI reads it). */
 export const KLAVIYO_CREATED_BY = KLAVIYO_PROVIDER;
@@ -390,7 +391,7 @@ async function dropNonPersonalPhones(ctx: PageContext, rows: { value: KlaviyoLea
   const [leads, companies] = await Promise.all([
     prisma.user.findMany({
       where: { orgId: ctx.orgId, role: 'MENTEE', phone: { in: [...raws] } },
-      select: { phone: true, companyId: true, company: { select: { contactEmail: true } } },
+      select: { phone: true, companyId: true, ...LEAD_ADDRESS_SELECT },
     }),
     prisma.company.findMany({
       where: { orgId: ctx.orgId, contactPhone: { in: [...raws] } },
@@ -405,7 +406,7 @@ async function dropNonPersonalPhones(ctx: PageContext, rows: { value: KlaviyoLea
     if (email && people.has(`p:${email}`)) return;
     people.add(`c:${companyId}`);
   };
-  for (const l of leads) add(l.phone, l.companyId, l.company?.contactEmail);
+  for (const l of leads) add(l.phone, l.companyId, leadAddress(l));
   for (const c of companies) add(c.contactPhone, c.id, c.contactEmail);
   const drop = nonPersonalPhoneKeys(holders, ctx.ignoredPhones ?? new Set());
   let dropped = 0;
@@ -561,11 +562,11 @@ async function resolvePage(
     : [];
   const companyById = new Map(companies.map((c) => [c.id, c]));
   // The lead of an adopted account that the address did not name: its active
-  // record's lead, else none (only the account is then filled).
+  // record's lead (the one about the account's primary contact, #4273), else none (only the account is then filled).
   const missingLead = resolved.filter((x) => x.companyId && !x.leadUserId).map((x) => x.companyId as string);
   const relationLeads = missingLead.length
     ? await prisma.mentorshipRelation.findMany({
-        where: { orgId, companyId: { in: missingLead }, status: 'ACTIVE' },
+        where: { orgId, companyId: { in: missingLead }, status: 'ACTIVE', contactId: null },
         select: { companyId: true, menteeId: true },
       })
     : [];

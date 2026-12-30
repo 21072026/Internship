@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { directKeyFor } from '@/lib/conversations';
 import { logger } from '@/lib/logger';
+import { settingByOrg } from '@/lib/settingsOrg';
 import { capabilitiesMemo } from '@/lib/shellCapabilities';
 import { interactionReminderApplies } from '@/lib/salesSurface';
 import { markReadUrl } from '@/lib/emailActionToken';
@@ -23,7 +24,7 @@ import type { Locale } from '@/i18n/config';
 import { IS_DEMO_MODE } from '@/lib/demoMode';
 import { dedupeKeyFor, utcDayKey, classifySmtpError, recipientHash } from '@/lib/mailDeliveryRule';
 import { emailGroupAllowedForCategory } from '@/lib/emailGroups';
-import { notifyEvent } from '@/lib/notifications/router';
+import { closedNow, notifyEvent } from '@/lib/notifications/router';
 import { escapeHtml as esc } from '@/lib/escapeHtml';
 import { createOriginBook } from './links';
 import { createBrandBook, resolveLocale, worldHeading, ctaBlock, worldAccent, emailBrand } from './layout';
@@ -73,6 +74,7 @@ export async function sendWeeklyMentorDigests() {
   const origins = createOriginBook();
   await origins.prefetch(mentors.map((m) => m.orgId));
   const capabilitiesOf = capabilitiesMemo();
+  const digestOn = settingByOrg('weeklyDigest');
   const brandOf = createBrandBook();
 
   let sent = 0;
@@ -91,6 +93,8 @@ export async function sendWeeklyMentorDigests() {
     // with a book of leads, and gets no mentoring summary — skipped, not
     // re-branded, as checkMentorInteractionReminders does.
     if (!interactionReminderApplies(await capabilitiesOf(m.orgId))) continue;
+    // The organization's own switch in the settings.
+    if ((await digestOn(m.orgId)) === 'false') continue;
     const stale = m.mentorRelations.filter((r) => {
       const contact = lastContacts.get(r.id);
       return !contact || contact.at < fourteenDaysAgo;
@@ -170,7 +174,7 @@ export function activityDigestTable(
           : A.onSiteMinutes.replace('{m}', String(mins))
       } · ${A.onSitePages.replace('{n}', String(m.pageViews))}`;
       return `<tr>
-        <td style="padding:6px 8px;border-bottom:1px solid #eee;">${m.menteeName}${flag}</td>
+        <td style="padding:6px 8px;border-bottom:1px solid #eee;">${esc(m.menteeName)}${flag}</td>
         <td style="padding:6px 8px;border-bottom:1px solid #eee;">${esc(login)}</td>
         <td style="padding:6px 8px;border-bottom:1px solid #eee;">${esc(onSite)}</td>
         <td style="padding:6px 8px;border-bottom:1px solid #eee;">${m.goalsCompleted}</td>
@@ -577,7 +581,7 @@ export async function sendUnreadMessageDigests() {
   // mail in the app went out in English to everyone. Both sides of a relation
   // are loaded through this select, and the digest is rendered once per
   // recipient, so each half reads its own language.
-  const userSelect = { id: true, orgId: true, fullName: true, email: true, emailNotifications: true, notificationPrefs: true, preferredLanguage: true, ...SWITCHED_OFF_SELECT } as const;
+  const userSelect = { id: true, orgId: true, fullName: true, email: true, emailNotifications: true, notificationPrefs: true, preferredLanguage: true, timezone: true, ...SWITCHED_OFF_SELECT } as const;
   const msgs = await prisma.message.findMany({
     // relationId is nullable since #768; the digest covers mentorship threads
     // only, so conversation-only messages are skipped (and left un-digested for
@@ -673,6 +677,12 @@ export async function sendUnreadMessageDigests() {
     // to direct_messages, so as a conjunct it suppressed a digest the surfaces
     // showed as ON; it is listed in digests.legacy instead.
     if (!emailGroupAllowedForCategory(recipient, 'unread-digest')) continue;
+    // Quiet hours or a blackout day (#4516): the lines stay unstamped and wait
+    // for the first hourly run after the window.
+    if (await closedNow(recipient, recipient.orgId, now)) {
+      byRecipient.delete(recipient.id);
+      continue;
+    }
     // LOCALE (#1720): a message recipient is always a registered participant of
     // the relation, so their own stored preference is the only input.
     const rLocale = resolveLocale(recipient.preferredLanguage);

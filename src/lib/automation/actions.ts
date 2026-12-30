@@ -8,8 +8,8 @@
 //     goal template) belongs to the run's org — the write-time check (#1704's
 //     routes) can be outrun by a deleted or re-homed row;
 //   • goes through the product's single paths: `notifyIfAllowed()` for the bell
-//     (the recipient's category switch), `sendAutomationEmail()` → `sendEmail()`
-//     for mail (the central unsubscribe check, the outbound approval hold, the
+//     (the recipient's category switch), `sendAutomationEmail()` → `notifyEvent()`
+//     for mail (the channel table, quiet hours, then the mail door: the central unsubscribe check, the outbound approval hold, the
 //     customer-mail lock, the EmailLog row) — so an unsubscribed recipient is
 //     skipped by the same check every other mail passes;
 //   • returns `ok` / `skipped` with a code, or throws (recorded `failed`).
@@ -102,7 +102,6 @@ async function sendTemplateEmail(action: Extract<AutomationAction, { type: 'send
   const mentee = recipientRole === 'mentee' ? recipient : await personOf(rel.menteeId);
   const locale = localeOf(recipient.preferredLanguage);
   const result = await sendAutomationEmail({
-    to: recipient.email,
     userId: recipient.id,
     template: action.template,
     name: recipient.fullName,
@@ -111,8 +110,10 @@ async function sendTemplateEmail(action: Extract<AutomationAction, { type: 'send
     locale,
     orgId: ctx.orgId,
   });
-  // SKIPPED is the central gate's answer (unsubscribed, suppressed, locked).
-  return result === 'SKIPPED' ? { status: 'skipped', detail: 'mail_skipped' } : { status: 'ok', detail: `mail:${result.toLowerCase()}` };
+  if (result.failed > 0) throw new Error('mail_failed: the automation mail could not be queued');
+  // Skipped is the router's answer: a switch the recipient turned off. What the
+  // mail door says later (held, suppressed) is on the ledger row and the EmailLog.
+  return result.queued + result.sent > 0 ? { status: 'ok', detail: 'mail:queued' } : { status: 'skipped', detail: 'mail_skipped' };
 }
 
 async function setStageDeadline(action: Extract<AutomationAction, { type: 'setStageDeadline' }>, ctx: ActionContext): Promise<Outcome> {

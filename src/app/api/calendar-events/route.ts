@@ -12,6 +12,7 @@ import { isStageOverdue } from '@/lib/stageClock';
 import { interviewRequestActorWhere } from '@/lib/interviewRequests';
 import { eventLinkFor } from '@/lib/groupEvents';
 import { getLocale } from '@/i18n/server';
+import { reportRelationScope } from '@/lib/programScopeRule';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Widest window a single request may ask for, so month-hopping can't pull a decade. */
@@ -50,9 +51,9 @@ function parseRange(url: URL) {
 // the requested window. Returns a flat list the month/week/day/agenda views bucket
 // by day themselves.
 export async function GET(request: Request) {
-  const gate = await requireRoleOrPermission(CALENDAR_ROLES, 'program.read', { request });
+  const gate = await requireRoleOrPermission(CALENDAR_ROLES, 'program.read', { request, listing: true });
   if ('error' in gate) return gate.error;
-  const { session, admin } = gate;
+  const { session, admin, grants } = gate;
 
   return await withTenantScope(session, async () => {
   const { id, role } = session.user;
@@ -79,12 +80,11 @@ export async function GET(request: Request) {
   // InteractionLog and MeetingSeries carry no orgId: their tenant is the
   // relation's or the project's, which is where the filter goes.
   const tenant = await tenantWhere(session);
-  const relWhere: Prisma.MentorshipRelationWhereInput = withinTenant<Prisma.MentorshipRelationWhereInput>(
-    admin ? {} : role === 'MENTOR' ? { mentorId: id } : { menteeId: id },
-    tenant,
-  );
+  // …and a PROGRAM_ADMIN's to its programmes (#1577): `grants` is set for that tier only.
+  const wholeOrg = admin && !grants;
   const roleRelWhere: Prisma.MentorshipRelationWhereInput =
-    admin ? {} : role === 'MENTOR' ? { mentorId: id } : { menteeId: id };
+    admin ? (reportRelationScope(grants) ?? {}) : role === 'MENTOR' ? { mentorId: id } : { menteeId: id };
+  const relWhere = withinTenant<Prisma.MentorshipRelationWhereInput>(roleRelWhere, tenant);
 
   // "Overdue" is the one stage-clock rule (#1724) fed the caller's tenant's own
   // stages (#1884), not three default keys a renamed pipeline does not have.
@@ -104,7 +104,7 @@ export async function GET(request: Request) {
             cancelledAt: null,
             ...(from || to ? { startsAt: inWindow } : {}),
             OR:
-              admin
+              wholeOrg
                 ? [{ publishedAt: { not: null } }, { hostId: id }]
                 : [{ hostId: id }, { publishedAt: { not: null }, registrations: { some: { userId: id, state: 'REGISTERED' } } }],
           },
@@ -147,7 +147,7 @@ export async function GET(request: Request) {
     isCompany
       ? Promise.resolve([])
       : prisma.mentorshipRelation.findMany({
-          where: { ...relWhere, stageDeadline: { not: null, ...inWindow } },
+          where: { AND: [relWhere, { stageDeadline: { not: null, ...inWindow } }] },
           include: { mentee: { select: { fullName: true } } },
         }),
     // Logged "Meeting" interactions are past meetings a mentor recorded without
@@ -180,12 +180,12 @@ export async function GET(request: Request) {
             projectId: { not: null },
             project: {
               is: withinTenant<Prisma.ProjectWhereInput>(
-                admin
+                wholeOrg
                   ? {}
                   : {
                       OR: [
                         { members: { some: { userId: id } } },
-                        { relations: { some: { ...roleRelWhere, status: 'ACTIVE' } } },
+                        { relations: { some: { AND: [roleRelWhere, { status: 'ACTIVE' }] } } },
                       ],
                     },
                 tenant,
@@ -193,7 +193,7 @@ export async function GET(request: Request) {
             },
           },
           // …and only while the mentorship runs, like the banner and the reminders (#4279).
-          { relationId: { not: null }, relation: { is: { ...relWhere, status: 'ACTIVE' } } },
+          { relationId: { not: null }, relation: { is: { AND: [relWhere, { status: 'ACTIVE' }] } } },
         ],
       },
       select: {

@@ -175,13 +175,26 @@ export function ProjectsManager({ isAdmin }: { isAdmin: boolean }) {
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
             {projects.map((p) => (
               <Card key={p.id} data-testid="project-card">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
+                <div className="min-w-0">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-2 flex-wrap">
                       <span className="font-medium text-gray-900">{p.name}</span>
                       <Badge variant={STATUS_VARIANT[p.status]}>{t.projects[p.status.toLowerCase() as 'draft' | 'active' | 'completed' | 'archived' | 'cancelled']}</Badge>
                       {p.isPublic && <Badge variant="purple">{t.projects.public}</Badge>}
                     </div>
+                    <div className="flex gap-1 flex-shrink-0">
+                      {canManageMembers(p) && (
+                        <a href={`/projects/${p.id}`} aria-label={t.projects.manageOwners} data-testid="manage-owners" className="p-2 text-gray-400 hover:text-blue-600"><Users2 className="h-4 w-4" /></a>
+                      )}
+                      {canEdit(p) && (
+                        <button onClick={() => edit(p)} aria-label={t.projects.editProject} className="p-2 text-gray-400 hover:text-blue-600"><Pencil className="h-4 w-4" /></button>
+                      )}
+                      {isOwnerOf(p) && (
+                        <button onClick={() => remove(p)} aria-label={t.projects.deleteProject} className="p-2 text-gray-400 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
+                      )}
+                    </div>
+                  </div>
+                  <div>
                     <p className="text-xs text-gray-500 mt-0.5">
                       {t.projects.owner}: {ownerLabel(p)} · {p.internCount ?? 0} {t.projects.members}
                     </p>
@@ -247,17 +260,6 @@ export function ProjectsManager({ isAdmin }: { isAdmin: boolean }) {
                         </div>
                       );
                     })()}
-                  </div>
-                  <div className="flex gap-1 flex-shrink-0">
-                    {canManageMembers(p) && (
-                      <a href={`/projects/${p.id}`} aria-label={t.projects.manageOwners} data-testid="manage-owners" className="p-2 text-gray-400 hover:text-blue-600"><Users2 className="h-4 w-4" /></a>
-                    )}
-                    {canEdit(p) && (
-                      <button onClick={() => edit(p)} aria-label={t.projects.editProject} className="p-2 text-gray-400 hover:text-blue-600"><Pencil className="h-4 w-4" /></button>
-                    )}
-                    {isOwnerOf(p) && (
-                      <button onClick={() => remove(p)} aria-label={t.projects.deleteProject} className="p-2 text-gray-400 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
-                    )}
                   </div>
                 </div>
 

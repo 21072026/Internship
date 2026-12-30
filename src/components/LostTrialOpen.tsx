@@ -16,7 +16,7 @@ import { TRIAL_ACTIVE_STAGE_KEY, lostWhileTrialOpen } from '@/lib/trialReminderR
 // stage history, the owner check and the trial window rules are the usual ones
 // (an existing trial end is kept, trialWindowFor()).
 
-type Record = { pipelineStatus: string; status?: string | null; trialEndsAt?: string | null };
+type Record = { pipelineStatus: string; status?: string | null; lifecycleState?: string | null; trialEndsAt?: string | null };
 
 function daysLeftText(t: ReturnType<typeof useT>, days: number): string {
   if (days === 0) return t.trialEnd.endsToday;
@@ -28,7 +28,7 @@ function daysLeftText(t: ReturnType<typeof useT>, days: number): string {
 export function LostTrialOpenChip({ record, className }: { record: Record; className?: string }) {
   const t = useT();
   const days = lostWhileTrialOpen(
-    { pipelineStatus: record.pipelineStatus, status: record.status ?? 'ACTIVE', trialEndsAt: record.trialEndsAt },
+    { pipelineStatus: record.pipelineStatus, status: record.status ?? 'ACTIVE', lifecycleState: record.lifecycleState, trialEndsAt: record.trialEndsAt },
     new Date(),
   );
   if (days === null) return null;
@@ -60,7 +60,7 @@ export function LostTrialOpenNotice({
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const days = lostWhileTrialOpen(
-    { pipelineStatus: record.pipelineStatus, status: record.status, trialEndsAt: record.trialEndsAt },
+    { pipelineStatus: record.pipelineStatus, status: record.status, lifecycleState: record.lifecycleState, trialEndsAt: record.trialEndsAt },
     new Date(),
   );
   if (days === null || !record.trialEndsAt) return null;

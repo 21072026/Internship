@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **The affiliate import check shows totals per partner (#4568).** `partnerTotals()` sums the file's paid and still owed commissions per partner, so an admin can compare them with the previous system before importing. The removed three-file screen compared them itself; the workbook has no column for the source's totals.",
+  "notes": {
+    "en": [
+      "When you check an affiliate import, you now see per partner how much commission the file contains, paid and still owed. Compare it with your previous system before you import."
+    ],
+    "tr": [
+      "Affiliate içe aktarmasını kontrol ederken artık partner başına dosyadaki komisyonu görüyorsun: ödenmiş ve ödenecek. İçe aktarmadan önce önceki sisteminle karşılaştır."
+    ],
+    "de": [
+      "Beim Prüfen eines Affiliate-Imports siehst du jetzt je Partner, wie viel Provision die Datei enthält, bezahlt und noch offen. Vergleiche sie vor dem Import mit deinem bisherigen System."
+    ]
+  }
+}

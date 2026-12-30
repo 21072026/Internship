@@ -27,6 +27,9 @@ import {
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { sendRequest } from '@/lib/sendRequest';
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
+import { OptionsError } from '@/components/ui/OptionsError';
+import { useOptions } from '@/lib/useOptions';
 
 // The journey builder (#1853): a programme's steps in order, grouped under
 // their milestones, edited in three languages, previewed against a real pair
@@ -123,15 +126,8 @@ export default function ProgramJourneyPage() {
   useEffect(() => { load(); }, [load]);
 
   // This programme's upcoming sessions, for a GROUP_SESSION step (#1856).
-  const [sessions, setSessions] = useState<{ id: string; title: string }[]>([]);
-  useEffect(() => {
-    fetch('/api/events')
-      .then((r) => (r.ok ? r.json() : { events: [] }))
-      .then((b: { events?: { id: string; title: string; cancelledAt: string | null; program: { id: string } | null }[] }) =>
-        setSessions((b.events ?? []).filter((e) => e.program?.id === id && !e.cancelledAt).map((e) => ({ id: e.id, title: e.title }))),
-      )
-      .catch(() => setSessions([]));
-  }, [id]);
+  const eventOptions = useOptions<{ id: string; title: string; cancelledAt: string | null; program: { id: string } | null }>('/api/events', 'events');
+  const sessions = eventOptions.items.filter((e) => e.program?.id === id && !e.cancelledAt);
 
   const loadPreview = useCallback(async () => {
     if (!relationId) { setTimeline(new Map()); return; }
@@ -143,6 +139,8 @@ export default function ProgramJourneyPage() {
   useEffect(() => { loadPreview(); }, [loadPreview, steps]);
 
   const errorText = (code: unknown) => (typeof code === 'string' && code in T.errors ? T.errors[code as keyof typeof T.errors] : T.errors.generic);
+
+  const markSaved = useUnsavedChanges(draft);
 
   const call = async (url: string, method: string, body?: unknown) => {
     setSaving(true);
@@ -178,7 +176,7 @@ export default function ProgramJourneyPage() {
     const ok = editing
       ? await call(`/api/admin/programs/${id}/journey/${editing}`, 'PATCH', body)
       : await call(`/api/admin/programs/${id}/journey`, 'POST', body);
-    if (ok) { setDraft(EMPTY); setEditing(null); }
+    if (ok) { setDraft(EMPTY); setEditing(null); markSaved(); }
   };
 
   const live = useMemo(() => steps.filter((s) => !s.archivedAt), [steps]);
@@ -221,6 +219,7 @@ export default function ProgramJourneyPage() {
           {draft.action === 'PUBLISH_CONTENT' && (
             <Input label={T.url} hint={T.urlHint} value={draft.url} maxLength={500} onChange={(e) => set('url', e.target.value)} data-testid="journey-url" />
           )}
+          {draft.action === 'GROUP_SESSION' && <OptionsError of={[eventOptions]} />}
           {draft.action === 'GROUP_SESSION' && (
             <Select
               label={T.event}
@@ -244,7 +243,7 @@ export default function ProgramJourneyPage() {
           {error && <p role="alert" className="text-sm text-red-600 sm:col-span-2" data-testid="journey-error">{error}</p>}
           <div className="flex gap-2 sm:col-span-2">
             <Button type="submit" loading={saving} data-testid="journey-save">{editing ? t.common.save : T.addStep}</Button>
-            {editing && <Button type="button" variant="ghost" onClick={() => { setEditing(null); setDraft(EMPTY); setError(null); }}>{t.common.cancel}</Button>}
+            {editing && <Button type="button" variant="ghost" onClick={() => { setEditing(null); setDraft(EMPTY); markSaved(); setError(null); }}>{t.common.cancel}</Button>}
           </div>
         </form>
       </Card>
@@ -305,7 +304,7 @@ export default function ProgramJourneyPage() {
                     <div className="flex items-center gap-1">
                       <button type="button" onClick={() => move(i, -1)} disabled={saving || i === 0} aria-label={T.moveUp} className="p-1 text-gray-400 hover:text-blue-600 disabled:opacity-30"><ArrowUp className="h-4 w-4" /></button>
                       <button type="button" onClick={() => move(i, 1)} disabled={saving || i === live.length - 1} aria-label={T.moveDown} className="p-1 text-gray-400 hover:text-blue-600 disabled:opacity-30"><ArrowDown className="h-4 w-4" /></button>
-                      <button type="button" onClick={() => { setEditing(s.id); setDraft(draftOf(s)); setError(null); }} aria-label={T.editStep} className="p-1 text-gray-400 hover:text-blue-600"><Pencil className="h-4 w-4" /></button>
+                      <button type="button" onClick={() => { setEditing(s.id); setDraft(draftOf(s)); markSaved(); setError(null); }} aria-label={T.editStep} className="p-1 text-gray-400 hover:text-blue-600"><Pencil className="h-4 w-4" /></button>
                       <Button size="sm" variant="outline" disabled={saving} onClick={() => call(`/api/admin/programs/${id}/journey/${s.id}`, 'PATCH', { published: !s.publishedAt })} data-testid={`journey-toggle-${s.id}`}>
                         {s.publishedAt ? T.unpublish : T.publish}
                       </Button>

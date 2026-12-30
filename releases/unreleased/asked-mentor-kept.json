@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "**\"Request this mentor\" stays in view** (#4528): `/portal?mentor=<id>` scrolls to the request form, and the picked mentor is kept in the browser (`src/lib/askedMentor.ts`, seven days, per account) while the mentee completes profile and CV.",
+  "notes": {
+    "en": [
+      "When you ask for a mentor from their profile, the portal opens at the request form and remembers your choice while you complete your profile."
+    ],
+    "tr": [
+      "Bir mentoru profilinden istediğinde portal doğrudan istek formunda açılıyor ve sen profilini tamamlarken seçimin hatırlanıyor."
+    ],
+    "de": [
+      "Wenn du einen Mentor über das Profil anfragst, öffnet sich das Portal direkt beim Formular und merkt sich deine Wahl, während du dein Profil vervollständigst."
+    ]
+  }
+}

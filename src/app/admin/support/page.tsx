@@ -25,6 +25,7 @@ import { RecordChip } from '@/components/affiliate/RecordChip';
 import type { RecordSummary } from '@/lib/affiliateRecordRefRule';
 import { adminFailure } from '@/lib/adminFailure';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { ListCapNote } from '@/components/ui/ListCapNote';
 
 type Status = 'OPEN' | 'IN_PROGRESS' | 'CLOSED';
 
@@ -61,13 +62,16 @@ export default function AdminSupportPage() {
   const [attachments, setAttachments] = useState<PendingMessageAttachment[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
 
+  const [limit, setLimit] = useState(100);
+  const [hasMore, setHasMore] = useState(false);
+
   const load = useCallback(
     (status: Status | '' = filter) =>
-      fetch(`/api/admin/support${status ? `?status=${status}` : ''}`)
+      fetch(`/api/admin/support?limit=${limit}${status ? `&status=${status}` : ''}`)
         .then((r) => { if (!r.ok) throw new Error('load'); return r.json(); })
-        .then((d) => { setTickets(d.tickets ?? []); setMe(d.me ?? ''); setFailed(false); })
+        .then((d) => { setTickets(d.tickets ?? []); setHasMore(Boolean(d.hasMore)); setMe(d.me ?? ''); setFailed(false); })
         .catch(() => setFailed(true)),
-    [filter]
+    [filter, limit]
   );
 
   useEffect(() => { load(); }, [load]);
@@ -330,6 +334,7 @@ export default function AdminSupportPage() {
           })}
         </div>
       )}
+      <ListCapNote hasMore={hasMore} limit={limit} step={100} onLimit={setLimit} />
     </div>
   );
 }

@@ -149,6 +149,8 @@ const messages: typeof en = {
     activeCount: '{active} / {capacity}',
   },
   mentorDirectory: {
+    emptyHint: 'Du musst niemanden auswählen: Stelle eine Anfrage, dann ordnet dich das Programmteam zu.',
+    emptyAction: 'Mentoring anfragen',
     title: 'Mentoren',
     subtitle: 'Mentoren, die gelistet werden möchten — sieh, wer dich begleiten könnte',
     filterSkill: 'Fachgebiet',
@@ -168,8 +170,6 @@ const messages: typeof en = {
     requestedMentorPending: 'Du hast bereits eine offene Anfrage, deshalb wurde dieser Mentor nicht hinzugefügt.',
     requestedMentorActiveMentorship: 'Du hast bereits einen Mentor, deshalb wurde diese Anfrage nicht gestartet.',
     empty: 'Noch keine Mentoren gelistet. Mentoren erscheinen hier, sobald sie zustimmen.',
-    noMatches: 'Keine Mentoren passen zu diesen Filtern.',
-    loadError: 'Das Mentorenverzeichnis konnte nicht geladen werden',
     languagesLabel: 'Sprachen',
     skillsLabel: 'Fachgebiete',
     showing: 'Zeige {from}–{to} von {total} Mentoren',
@@ -191,6 +191,7 @@ const messages: typeof en = {
     mineTitle: 'Deine Angebote',
     noneMine: 'Du hast noch kein Angebot gemacht.',
     withdraw: 'Zurückziehen',
+    withdrawQuestion: 'Dein Angebot an {name} zurückziehen? Es kann dann nicht mehr angenommen werden.',
     status: { PENDING: 'Offen', ACCEPTED: 'Angenommen', DECLINED: 'Abgelehnt', EXPIRED: 'Abgelaufen', WITHDRAWN: 'Zurückgezogen' },
     refusals: {
       mentor_unavailable: 'Du hast gerade keine freie Kapazität oder nimmst keine Mentees an.',
@@ -216,7 +217,7 @@ const messages: typeof en = {
   mentorLimitsImport: {
     title: 'Mentoren-Limits importieren',
     hint: 'Eine Zeile pro Mentor, zugeordnet über die E-Mail-Spalte. Spalten: mentorCapacity, selfMatchLimit, acceptingMentees, minNoticeMinutes, maxPerMonth (Minuten, nicht Stunden). Eine leere Zelle lässt den Wert unverändert; ein einzelnes „-“ löscht ihn. Erst die Vorschau — geschrieben wird erst beim Übernehmen. Unbekannte Adressen werden gemeldet, nie angelegt.',
-    file: 'CSV-Datei',
+    file: 'Excel- oder CSV-Datei',
     text: 'CSV-Text',
     preview: 'Vorschau',
     apply: 'Übernehmen',
@@ -395,6 +396,7 @@ const messages: typeof en = {
       add: 'Abwesenheit hinzufügen',
       none: 'Keine Abwesenheit geplant',
       remove: 'Abwesenheit entfernen',
+      removeQuestion: 'Abwesenheit {range} entfernen? Deine Zeiten an diesen Tagen werden wieder angeboten.',
       banner: 'Du bist vom {from} bis {to} abwesend. An diesen Tagen werden keine deiner Zeiten angeboten.',
       range: '{from} – {to}',
     },

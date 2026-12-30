@@ -97,6 +97,33 @@ test.describe('request this mentor', () => {
     }
   });
 
+  test('the form is in view on arrival, and the pick outlives completing the profile', async ({ page }) => {
+    const email = uniqueEmail('cta-new-mentee');
+    const fresh = await seedUser(email, pw, 'MENTEE', 'CTA New Mentee');
+    try {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await signIn(page, email, pw, '/portal');
+      await gotoSettled(page, `/portal?mentor=${mentorId}`);
+      const picked = page.getByTestId('request-preferred-mentor-confirmation');
+      await expect(picked).toBeInViewport({ timeout: 15_000 });
+
+      // The profile first: the request is refused until then, and it is another page.
+      await page.getByTestId('request-gate').getByRole('link').first().click();
+      await page.waitForURL((u) => u.pathname === '/portal/profile');
+      await completeOnboarding(fresh.id);
+      await gotoSettled(page, '/portal');
+      await expect(picked).toContainText('CTA Wanted Mentor', { timeout: 15_000 });
+      await page.getByTestId('request-submit').click();
+      await expect(page.getByTestId('request-pending')).toBeVisible({ timeout: 15_000 });
+      const stored = await prisma.mentorshipRequest.findFirst({ where: { menteeId: fresh.id } });
+      expect(stored?.preferredMentorId).toBe(mentorId);
+      expect(await page.evaluate(() => localStorage.getItem('asked-mentor'))).toBeNull();
+    } finally {
+      await prisma.mentorshipRequest.deleteMany({ where: { menteeId: fresh.id } });
+      await cleanupByEmail(email);
+    }
+  });
+
   test('directory card -> prefilled panel -> submitted request', { tag: '@smoke' }, async ({ page }) => {
     await signIn(page, menteeEmail, pw, '/portal');
 
@@ -212,5 +239,23 @@ test.describe('request this mentor', () => {
     await page.goto('/mentors');
     await expect(page.getByTestId(`mentor-card-${mentorId}`)).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId(`mentor-request-${mentorId}`)).toHaveCount(0);
+  });
+
+  test('a directory longer than the picker is linked, and a failed list says so', async ({ browser }) => {
+    const context = await browser.newContext({ serviceWorkers: 'block' });
+    const page = await context.newPage();
+    await signIn(page, menteeEmail, pw, '/portal');
+    let down = true;
+    await page.route('**/api/mentors?pageSize=50', (route) =>
+      down
+        ? route.fulfill({ status: 500, contentType: 'application/json', body: '{}' })
+        : route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ mentors: [{ id: 'm1', fullName: 'First Mentor' }], total: 60 }) }),
+    );
+    await gotoSettled(page, '/portal');
+    await expect(page.getByTestId('request-mentors-load-error')).toBeVisible();
+    down = false;
+    await page.getByTestId('request-mentors-load-error-retry').click();
+    await expect(page.getByTestId('request-all-mentors')).toHaveAttribute('href', '/mentors');
+    await expect(page.getByTestId('request-mentors-load-error')).toHaveCount(0);
   });
 });

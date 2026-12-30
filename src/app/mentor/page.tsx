@@ -15,6 +15,7 @@ import { prisma } from '@/lib/prisma';
 import { getAttentionItems } from '@/lib/mentorAttention';
 import { getLastContacts } from '@/lib/lastContact';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { Badge } from '@/components/ui/Badge';
 import { StageBadge } from '@/components/ui/StageBadge';
 import { boardColumnPaint } from '@/lib/boardColumnTone';
@@ -171,7 +172,14 @@ async function MentorDashboard() {
           </CardHeader>
           <div className="space-y-4">
             {activeRelations.length === 0 && (
-              <p className="text-sm text-gray-600 dark:text-gray-400 text-center py-4">{t.mentor.noActiveMentees}</p>
+              <EmptyState
+                testId="mentor-home-mentees"
+                size="sm"
+                icon={Users}
+                title={t.mentor.noActiveMentees}
+                body={t.mentor.noMenteesHint}
+                action={{ label: t.mentor.addMentee, href: '/mentor/mentees/new' }}
+              />
             )}
             {activeRelations.map((rel) => {
               const lastContact = lastContacts.get(rel.id);

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Bug, GitPullRequest, MessageSquareReply, MessageSquareText, Paperclip, Star } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
+import { PhoneFilters } from '@/components/ui/PhoneFilters';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT } from '@/i18n/client';
 import { SupportTabs } from '@/components/SupportTabs';
@@ -15,6 +16,7 @@ import {
 } from '@/lib/supportReportStatus';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { ListCapNote } from '@/components/ui/ListCapNote';
 
 interface Row {
   id: string;
@@ -48,11 +50,13 @@ export default function AdminSupportReportsPage() {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [q, setQ] = useState('');
+  const [limit, setLimit] = useState(100);
+  const [hasMore, setHasMore] = useState(false);
   const [sort, setSort] = useState<'newest' | 'oldest'>('newest');
   const [pr, setPr] = useState<'' | 'with' | 'without'>('');
 
   useEffect(() => {
-    const p = new URLSearchParams();
+    const p = new URLSearchParams({ limit: String(limit) });
     if (type) p.set('type', type);
     if (status) p.set('status', status);
     if (from) p.set('from', from);
@@ -64,11 +68,11 @@ export default function AdminSupportReportsPage() {
     const timer = setTimeout(() => {
       fetch(`/api/admin/support/reports?${p}`, { signal: ctrl.signal })
         .then((r) => { if (!r.ok) throw new Error('load'); return r.json(); })
-        .then((d) => { setRows(d.reports ?? []); setFailed(false); })
+        .then((d) => { setRows(d.reports ?? []); setHasMore(Boolean(d.hasMore)); setFailed(false); })
         .catch(() => { if (!ctrl.signal.aborted) setFailed(true); });
     }, q ? 250 : 0);
     return () => { clearTimeout(timer); ctrl.abort(); };
-  }, [type, status, from, to, q, sort, pr, attempt]);
+  }, [type, status, from, to, q, sort, pr, limit, attempt]);
 
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
   // so the new result count is spoken (debounced) while a filter is active.
@@ -84,6 +88,7 @@ export default function AdminSupportReportsPage() {
       <SupportTabs />
 
       <div className="mb-4 flex flex-wrap items-end gap-3" data-testid="report-filters">
+        <PhoneFilters label={t.candidates.filters} active={[type, status, pr, from, to, q.trim(), sort === 'oldest' ? sort : ''].filter(Boolean).length}>
         <label className="flex flex-col text-xs text-gray-600 dark:text-gray-400">{a.filterType}
           <select className={field} value={type} onChange={(e) => setType(e.target.value)} data-testid="report-filter-type">
             <option value="">{a.all}</option>
@@ -119,6 +124,7 @@ export default function AdminSupportReportsPage() {
             <option value="oldest">{a.sortOldest}</option>
           </select>
         </label>
+        </PhoneFilters>
       </div>
 
       {failed ? (
@@ -167,6 +173,7 @@ export default function AdminSupportReportsPage() {
           ))}
         </ul>
       )}
+      <ListCapNote hasMore={hasMore} limit={limit} step={100} onLimit={setLimit} />
     </div>
   );
 }

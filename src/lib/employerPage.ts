@@ -35,6 +35,22 @@ export function isPublicEmployer(c: { isPublicProfile: boolean; verificationStat
   return c.isPublicProfile && c.verificationStatus === 'VERIFIED' && !!c.slug;
 }
 
+/** Where a role can be read without an account (#4565), or null: open, a seat free, its company published and willing (`publicRoles`). */
+export function publicRolePath(
+  role: { id: string; status: string; filled: number; openings: number },
+  company: Parameters<typeof isPublicEmployer>[0] & { publicRoles: boolean },
+): string | null {
+  return role.status === 'OPEN' && role.filled < role.openings && company.publicRoles && isPublicEmployer(company) ? `/employers/${company.slug}/jobs/${role.id}` : null;
+}
+
+/** Is this open role held back only by the company's own switches? Then its owner is told about them (#4611). */
+export function roleCouldBePublic(
+  role: Parameters<typeof publicRolePath>[0],
+  company: Parameters<typeof publicRolePath>[1],
+): boolean {
+  return !publicRolePath(role, company) && !!publicRolePath(role, { ...company, slug: company.slug ?? 'x', isPublicProfile: true, publicRoles: true });
+}
+
 /** A website a person typed: https only, no credentials — it becomes a link on a public page. */
 export function isSafeWebsiteUrl(value: string): boolean {
   try {

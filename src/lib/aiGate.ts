@@ -256,6 +256,9 @@ export async function runAiGated<T>(opts: {
     // A fallback result (the reply was not what was asked for) is not worth
     // keeping: it would answer the next identical request with the fallback.
     if (!persist || parseError) return { ok: true, result };
+    // Withdrawn while the provider was answering (#4575): the withdrawal has
+    // already deleted what there was, so nothing may be stored behind it.
+    if (opts.consent && !(await hasConsent(opts.consent.userId, opts.consent.type))) return { ok: true, result };
     const stored = await prisma.aiArtifact
       .create({
         data: {

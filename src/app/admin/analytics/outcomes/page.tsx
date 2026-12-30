@@ -10,6 +10,8 @@ import { useT, useLocale } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
 import { DESTINATIONS, OUTCOME_DEFAULT_OFFSET, OUTCOME_OFFSETS, destinationLabels, type OutcomeBucket, type OutcomeSummary } from '@/lib/outcomeDestination';
 import { useNumberFormat } from '@/lib/useNumberFormat';
+import { usePanelData } from '@/lib/usePanelData';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 // First destination (#1912): where participants ended up, and — on the same
 // line, always — how many of them we know about. The page doubles as the
@@ -36,7 +38,6 @@ export default function OutcomesPage() {
   const [to, setTo] = useState(() => isoDay(new Date()));
   const [from, setFrom] = useState(() => isoDay(new Date(Date.now() - 364 * 24 * 60 * 60 * 1000)));
   const [data, setData] = useState<Report | null>(null);
-  const [nps, setNps] = useState<{ value: number; basis: number } | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [offset, setOffset] = useState(String(OUTCOME_DEFAULT_OFFSET));
@@ -57,16 +58,11 @@ export default function OutcomesPage() {
   }, [load]);
 
   // The programme's NPS for the pack — the scorecard's own number, so the two
-  // never disagree. Optional: a scorecard that cannot be read leaves it out.
-  useEffect(() => {
-    fetch('/api/admin/analytics/scorecard')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        const row = (d?.rows ?? d?.scorecard ?? []).find((r: { key: string }) => r.key === 'nps');
-        if (row?.status === 'ok') setNps({ value: row.value, basis: row.basis });
-      })
-      .catch(() => {});
-  }, []);
+  // never disagree. A scorecard this reader may not see leaves it out; one that
+  // did not load says so, or the pack would be filed without it unnoticed.
+  type ScoreRow = { key: string; status: string; value: number; basis: number };
+  const scorecard = usePanelData<{ rows?: ScoreRow[]; scorecard?: ScoreRow[] }>('/api/admin/analytics/scorecard');
+  const nps = (scorecard.data?.rows ?? scorecard.data?.scorecard ?? []).find((r) => r.key === 'nps' && r.status === 'ok');
 
   const setUp = async () => {
     setBusy(true);
@@ -150,7 +146,7 @@ export default function OutcomesPage() {
         </Button>
       </div>
 
-      <div className="no-print grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6 max-w-lg">
+      <div className="no-print grid grid-cols-2 gap-3 mb-6 max-w-lg">
         <label className="text-sm">
           <span className="block font-medium text-gray-700 dark:text-gray-300 mb-1.5">{o.from}</span>
           <input type="date" value={from} max={to} onChange={(ev) => ev.target.value && setFrom(ev.target.value)} data-testid="outcomes-from" className="block w-full rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-900 px-3 py-2 text-sm" />
@@ -242,6 +238,7 @@ export default function OutcomesPage() {
           {breakdown(o.byCohort, data!.byCohort, 'outcomes-by-cohort')}
           {breakdown(o.bySource, data!.bySource, 'outcomes-by-source')}
 
+          {scorecard.failed && <LoadErrorLine onRetry={scorecard.reload} testId="outcomes-nps-error" />}
           {nps && (
             <p className="text-sm text-gray-700 dark:text-gray-300 mb-2" data-testid="outcomes-nps">
               {o.packNps}: <strong>{nps.value}</strong> (n = {nps.basis})

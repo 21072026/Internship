@@ -97,11 +97,20 @@ export interface EventActor {
   role: string;
   userId: string;
   orgId: string | null;
+  /**
+   * The programmes a PROGRAM_ADMIN's grants name (#1577), resolved by
+   * eventActor() (src/lib/groupEvents.ts). Undefined for everybody else.
+   */
+  programIds?: readonly string[];
 }
 
 /** Host or an admin of the event's org: edit, cancel, see the participant list, record attendance. */
-export function canManageEvent(actor: EventActor, e: { hostId: string; orgId: string | null }): boolean {
-  if (actor.role === 'ADMIN') return actor.orgId != null && actor.orgId === e.orgId;
+export function canManageEvent(actor: EventActor, e: { hostId: string; orgId: string | null; programId: string | null }): boolean {
+  if (actor.role === 'ADMIN' && actor.userId !== e.hostId) {
+    if (actor.orgId == null || actor.orgId !== e.orgId) return false;
+    // A PROGRAM_ADMIN: a session of its own programmes. One open to everybody belongs to none.
+    return actor.programIds === undefined || (e.programId !== null && actor.programIds.includes(e.programId));
+  }
   return actor.userId === e.hostId && actor.orgId === e.orgId;
 }
 

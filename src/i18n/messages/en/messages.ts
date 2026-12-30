@@ -143,6 +143,7 @@ const messages = {
   support: {
     title: 'Support',
     subtitle: 'Your direct line to the team — questions, problems, feedback.',
+    byEmail: 'By e-mail:',
     pinnedHint: 'Questions or problems? Write to us.',
     placeholder: 'Describe your question or problem…',
     empty: 'No conversations yet — send us your first message below.',

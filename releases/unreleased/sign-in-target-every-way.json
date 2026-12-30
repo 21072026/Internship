@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "**Every way of signing in leads back to the page a link pointed at** — SSO, a social account and the mailed sign-in link now end where the password form does (`src/lib/signInTarget.ts`: kept in the browser for 30 minutes, read once, never sent to the identity provider).",
+  "notes": {
+    "en": [
+      "Signing in with SSO, a social account or an e-mailed link now also takes you to the page you opened."
+    ],
+    "tr": [
+      "SSO, sosyal hesap veya e-postadaki giriş linkiyle girince de açmak istediğin sayfaya gidiyorsun."
+    ],
+    "de": [
+      "Auch nach der Anmeldung per SSO, Social-Konto oder E-Mail-Link landest du auf der Seite, die du öffnen wolltest."
+    ]
+  }
+}

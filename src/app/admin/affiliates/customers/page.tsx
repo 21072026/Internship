@@ -1,5 +1,6 @@
 'use client';
 
+import { useLastPage } from '@/lib/useLastPage';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { Archive, ArchiveRestore, Trash2 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
@@ -11,15 +12,21 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useToast } from '@/components/ui/Toast';
 import { CustomerName } from '@/components/affiliate/CustomerName';
 import { AffiliateListToolbar, useAffiliateListQuery } from '@/components/affiliate/AffiliateListControls';
+import { AffiliatePager } from '@/components/affiliate/AffiliatePager';
 import { CUSTOMER_LIST, hasListFilter, listQueryParams } from '@/lib/affiliateListQueryRule';
 import { useLocale, useT } from '@/i18n/client';
 import { formatMinorAmount } from '@/lib/money';
-import { formatDate } from '@/lib/relativeTime';
 import { interpolate } from '@/lib/interpolate';
+import { formatDate } from '@/lib/relativeTime';
 import { AffiliateTabs } from '../AffiliateTabs';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { HelpTip } from '@/components/guidance/HelpTip';
 import { affiliateGuideHref } from '@/lib/affiliateGuide';
+import { sendRequest } from '@/lib/sendRequest';
+import { adminFailure } from '@/lib/adminFailure';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { OptionsError } from '@/components/ui/OptionsError';
+import { useOptions } from '@/lib/useOptions';
 
 // The programme's referred customers, one row each (docs/affiliate-module.md
 // § Customers, #3538). Payments are recorded, and the partner-facing label edited,
@@ -33,6 +40,7 @@ interface Row {
   id: string;
   ref: string;
   label: string | null;
+  campaign: string | null;
   partner: { id: string; code: string; displayName: string };
   firstPaymentAt: string | null;
   lastPaymentAt: string | null;
@@ -67,7 +75,9 @@ function AffiliateCustomers() {
   const { query, set } = useAffiliateListQuery(CUSTOMER_LIST);
   const page = query.page;
   const qs = listQueryParams(CUSTOMER_LIST, query).toString();
-  const [partners, setPartners] = useState<{ id: string; code: string; displayName: string }[]>([]);
+  useLastPage(data?.rows, data?.total ?? 0, data?.perPage ?? 1, page, (last) => set({ page: last }));
+  const partnerOptions = useOptions<{ id: string; code: string; displayName: string }>('/api/admin/affiliate/partners', 'partners');
+  const partners = partnerOptions.items;
   const [failed, setFailed] = useState(false);
   const [forbidden, setForbidden] = useState(false);
   const [archived, setArchived] = useState(false);
@@ -94,14 +104,6 @@ function AffiliateCustomers() {
     void load();
   }, [load]);
 
-  // The partner filter's choices; a failure leaves the rest of the screen working.
-  useEffect(() => {
-    void fetch('/api/admin/affiliate/partners')
-      .then((r) => (r.ok ? r.json() : { partners: [] }))
-      .then((b) => setPartners(b.partners ?? []))
-      .catch(() => {});
-  }, []);
-
   async function apply() {
     if (!pending) return;
     const { row, action } = pending;
@@ -109,15 +111,15 @@ function AffiliateCustomers() {
     try {
       const res =
         action === 'delete'
-          ? await fetch(`/api/admin/affiliate/customers/${row.id}`, { method: 'DELETE' })
-          : await fetch(`/api/admin/affiliate/customers/${row.id}`, {
+          ? await sendRequest(`/api/admin/affiliate/customers/${row.id}`, { method: 'DELETE' })
+          : await sendRequest(`/api/admin/affiliate/customers/${row.id}`, {
               method: 'PATCH',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ archived: action === 'archive' }),
             });
       const body = await res.json().catch(() => ({}));
       if (res.ok) toast(action === 'delete' ? L.deleted : action === 'archive' ? L.archivedDone : L.restored);
-      else toast(body.code === 'has_payments' ? L.hasPayments : L.actionFailed, 'error');
+      else toast(body.code === 'has_payments' ? L.hasPayments : adminFailure(res, body, t, { fallback: L.actionFailed }), 'error');
       setPending(null);
       await load();
     } finally {
@@ -126,7 +128,7 @@ function AffiliateCustomers() {
   }
 
   if (forbidden) return <p className="text-sm text-gray-600 dark:text-gray-400">{t.affiliateAdmin.noAccess}</p>;
-  if (failed) return <p className="text-sm text-red-600" role="alert">{L.failed}</p>;
+  if (failed) return <LoadErrorCard onRetry={() => { setFailed(false); void load(); }} />;
   const pages = data ? Math.max(1, Math.ceil(data.total / data.perPage)) : 1;
   // Payment days are calendar days (UTC midnight), like the payments screen.
   const day = (iso: string | null) => (iso ? formatDate(iso, locale, { timeZone: 'UTC' }) : <span className="text-gray-500 dark:text-gray-400">{L.noPayment}</span>);
@@ -139,6 +141,7 @@ function AffiliateCustomers() {
       </h1>
       <AffiliateTabs />
       <p className="text-sm text-gray-600 dark:text-gray-400">{L.intro}</p>
+      <OptionsError of={[partnerOptions]} />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <AffiliateListToolbar
           spec={CUSTOMER_LIST}
@@ -190,6 +193,11 @@ function AffiliateCustomers() {
                   <tr key={r.id} className="border-t border-gray-100 dark:border-gray-800" data-testid="affiliate-customer-row" data-customer-id={r.id}>
                     <td className="px-4 py-2">
                       <CustomerName label={r.label} reference={r.ref} />
+                      {r.campaign && (
+                        <span className="block text-xs text-gray-500 dark:text-gray-400" data-testid="affiliate-customer-campaign">
+                          {interpolate(L.campaign, { tag: r.campaign })}
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-2">{r.partner.displayName}</td>
                     <td className="px-4 py-2 whitespace-nowrap">{day(r.firstPaymentAt)}</td>
@@ -234,13 +242,7 @@ function AffiliateCustomers() {
               </tbody>
             </table>
           </div>
-          {pages > 1 && (
-            <div className="flex items-center justify-between px-4 py-2 text-sm">
-              <Button type="button" size="sm" variant="ghost" disabled={page <= 1} onClick={() => set({ page: page - 1 })}>{L.prev}</Button>
-              <span>{interpolate(L.page, { page: String(page), pages: String(pages) })}</span>
-              <Button type="button" size="sm" variant="ghost" disabled={page >= pages} onClick={() => set({ page: page + 1 })}>{L.next}</Button>
-            </div>
-          )}
+          <AffiliatePager page={page} pages={pages} labels={L} onPage={(next) => set({ page: next })} />
         </Card>
       )}
       <ConfirmDialog

@@ -24,7 +24,7 @@ const {
   accountNameFor,
   contactFullName,
   ingestIntent,
-  paymentRefusal,
+  paymentRefusal, refundRefusal,
   ingestTrialWindow,
   isStaleEvent,
   normalizeExternalId,
@@ -45,10 +45,11 @@ test('trial, conversion, loss and reactivation act on the funnel; every other ty
   assert.deepEqual(ingestIntent('reactivated'), { kind: 'reactivate' });
   // A payment (#3355) is its own intent: no funnel move, the affiliate payment writer.
   assert.deepEqual(ingestIntent('payment_received'), { kind: 'payment' });
+  assert.deepEqual(ingestIntent('payment_refunded'), { kind: 'refund' });
   // deleted and out_of_scope stay record-only (an owner decision, #2966).
   assert.deepEqual(ingestIntent('deleted'), { kind: 'record' });
   assert.deepEqual(ingestIntent('out_of_scope'), { kind: 'record' });
-  const acting = new Set(['account_created', 'trial_started', 'converted', 'cancelled', 'deactivated', 'reactivated', 'payment_received']);
+  const acting = new Set(['account_created', 'trial_started', 'converted', 'cancelled', 'deactivated', 'reactivated', 'payment_received', 'payment_refunded']);
   for (const type of ACCOUNT_EVENT_TYPES) {
     if (!acting.has(type)) assert.deepEqual(ingestIntent(type), { kind: 'record' }, type);
   }
@@ -236,6 +237,13 @@ test('the v1 envelope: ids lower-cased, dropped fields stripped, a changed versi
   const badPlan = accountEventSchema.safeParse({ ...base, plan: 'free plan' });
   assert.ok(!badPlan.success);
   assert.deepEqual(badPlan.error.issues.map((i) => i.path.join('.')), ['plan']);
+
+  // #3735: `campaign` is optional, normalized, and a malformed one is dropped, never a refusal.
+  assert.equal(ok.data.campaign, null);
+  assert.equal(accountEventSchema.safeParse({ ...base, campaign: ' Newsletter ' }).data.campaign, 'newsletter');
+  for (const bad of ['two words', 'x'.repeat(33), '', null, 7, { a: 1 }]) {
+    assert.equal(accountEventSchema.safeParse({ ...base, campaign: bad }).data.campaign, null, JSON.stringify(bad));
+  }
 });
 
 test('payment_received: the envelope carries the payment, and every refusal of the writer has its own answer (#3355)', async () => {
@@ -258,6 +266,27 @@ test('payment_received: the envelope carries the payment, and every refusal of t
     const r = paymentRefusal(code);
     assert.equal(r.outcome, 'conflict', code);
     assert.equal(r.release, undefined, code);
+    assert.match(r.detail, new RegExp(code));
+  }
+});
+
+test('payment_refunded: names the payment it gives back; one that arrives too early may be sent again (#3475)', async () => {
+  const { accountEventSchema } = await import('../../src/lib/accountEventSchema.ts');
+  const base = { event_id: 'ref-1', schema_version: 1, event_type: 'payment_refunded', occurred_at: '2026-10-30T10:00:00Z', external_id: 'Acct-1' };
+  const refund = { id: 'cn-1', payment_ref: 'inv-1', amount_minor: 900, currency: 'EUR' };
+  assert.deepEqual(accountEventSchema.parse({ ...base, refund }).refund, { ...refund, refunded_at: null });
+  // Without an amount: all that is left.
+  assert.equal(accountEventSchema.safeParse({ ...base, refund: { ...refund, amount_minor: undefined } }).success, true);
+  assert.equal(accountEventSchema.safeParse(base).success, false);
+  for (const bad of [{ amount_minor: 0 }, { amount_minor: -900 }, { currency: 'eur' }, { payment_ref: '' }, { id: 'x'.repeat(121) }]) {
+    assert.equal(accountEventSchema.safeParse({ ...base, refund: { ...refund, ...bad } }).success, false, JSON.stringify(bad));
+  }
+
+  assert.equal(refundRefusal('duplicate_refund').outcome, 'duplicate');
+  for (const code of ['payment_not_found', 'busy']) assert.equal(refundRefusal(code).release, true, code);
+  for (const code of ['currency_mismatch', 'refund_exceeds_payment', 'refund_before_payment', 'invalid_input']) {
+    const r = refundRefusal(code);
+    assert.deepEqual([r.outcome, r.release], ['conflict', undefined], code);
     assert.match(r.detail, new RegExp(code));
   }
 });

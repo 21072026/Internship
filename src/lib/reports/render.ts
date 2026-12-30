@@ -5,7 +5,7 @@
 // as a sheet of the analytics workbook. Pure — the caller hands in the
 // already-resolved `reports` dictionary block.
 
-import { csvCell } from '@/lib/csvCell';
+import { csvRow } from '@/lib/csvCell';
 import type { ReportDefinition } from './definitions';
 import { SUPPRESSED_LABEL, type Row } from './privacyFloor';
 import type { LoadedReport } from './registry';
@@ -76,7 +76,10 @@ export function reportSheet(name: string, rendered: RenderedReport, loaded: Load
   return { name, columns: rendered.columns.map((c) => c.label), rows };
 }
 
-/** RFC 4180 CSV with a BOM, so Excel opens UTF-8 (umlauts, Turkish letters) correctly. */
-export function toCsv(sheet: Sheet): string {
-  return '﻿' + [sheet.columns, ...sheet.rows].map((row) => row.map(csvCell).join(',')).join('\n');
+/**
+ * RFC 4180 CSV with a BOM, so Excel opens UTF-8 (umlauts, Turkish letters) correctly, and
+ * with the separator and decimal sign of the reader's language (src/lib/csvCell.ts).
+ */
+export function toCsv(sheet: Sheet, locale: string): string {
+  return '﻿' + [sheet.columns, ...sheet.rows].map((row) => csvRow(row, locale)).join('\n');
 }

@@ -23,6 +23,8 @@ import { withdrawMeetings } from '@/lib/googleCalendarSync';
 import { syncSeriesBounded, syncSeriesInBackground } from '@/lib/googleCalendarSeriesSync';
 import { durationMinutesField } from '@/lib/meetingDurationField';
 import { logger } from '@/lib/logger';
+import { TEXT_LIMITS } from '@/lib/textLimits';
+import { outsideProgram } from '@/lib/programReach';
 
 // A recurring project meeting is a *rule*, not a pile of rows (#1110).
 //
@@ -56,7 +58,7 @@ const recurrenceSchema = z.object({
   intervalWeeks: z.number().int().min(1).max(MAX_INTERVAL_WEEKS).optional(),
   untilDate: z.string().regex(datePattern).nullable().optional(),
   maxOccurrences: z.number().int().min(1).max(MAX_OCCURRENCES_LIMIT).nullable().optional(),
-  title: z.string().min(1),
+  title: z.string().trim().min(1).max(TEXT_LIMITS.meetingTopic),
   daysOfWeek: z.array(z.number().int().min(0).max(6)).min(1),
   timeOfDay: z.string().regex(timePattern),
   // The clock `timeOfDay` is on. The browser sends its own IANA zone; an API
@@ -125,9 +127,10 @@ async function ensureRelationAccess(
   });
   const notFound = { error: NextResponse.json({ error: 'Not found' }, { status: 404 }) as NextResponse };
   if (!relation) return notFound;
-  const isAdmin = user.role === 'ADMIN';
   const isMentor = relation.mentorId === user.id;
   const isMentee = relation.menteeId === user.id;
+  // A PROGRAM_ADMIN: a pair of its own programmes (#1577).
+  const isAdmin = user.role === 'ADMIN' && !(await outsideProgram(user, { relationId }));
   if (!isAdmin && !isMentor && !isMentee) return notFound;
   if (mode === 'write' && !isAdmin && !isMentor) {
     return { error: NextResponse.json({ error: 'Forbidden' }, { status: 403 }) as NextResponse };
@@ -194,7 +197,8 @@ async function ensureSeriesAccess(
   if (!(await meetingInCallerTenant({}, series.createdById, user.orgId))) {
     return { error: NextResponse.json({ error: 'Not found' }, { status: 404 }) };
   }
-  if (user.role === 'ADMIN' || series.createdById === user.id) return {};
+  if (series.createdById === user.id) return {};
+  if (user.role === 'ADMIN' && !(await outsideProgram(user, null))) return {};
   return { error: NextResponse.json({ error: 'Forbidden' }, { status: 403 }) };
 }
 
@@ -378,7 +382,8 @@ export async function GET(request: Request) {
       select: { id: true, ownerType: true, ownerUserId: true, ownerCompanyId: true, orgId: true },
     });
     // Another tenant's project answers like a missing one (#2542 follow-up).
-    if (!project || !(await inCallerTenant(project.orgId, session.user.orgId))) {
+    // …and another programme's for a PROGRAM_ADMIN (#1577).
+    if (!project || !(await inCallerTenant(project.orgId, session.user.orgId)) || (await outsideProgram(session.user, { projectId }))) {
       return NextResponse.json({ error: 'Not found' }, { status: 404 });
     }
     // "Admin" is the permission layer's answer (#1571), asked last so a

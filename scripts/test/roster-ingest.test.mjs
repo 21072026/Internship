@@ -395,6 +395,18 @@ test('an external-ID feed adopts people who predate it by matching their email o
   assert.deepEqual(diff.absent, []);
 });
 
+test('an erased person is not written back by the next file, and is nobody to wait for (#4572)', () => {
+  const feed = feedFor({ keyField: 'EXTERNAL_ID', authoritative: true });
+  const erased = { id: 'u9', email: 'erased-u9@erased.local', externalId: 'E-9', fullName: 'Erased candidate' };
+  const csv = 'personnel_no,name,email,phone\nE-9,Ada Lovelace,ada@example.com,+49123\n';
+  const diff = diffRoster(feed, rowsOf(feed, csv), [erased]);
+  assert.equal(diff.plan[0].status, 'SKIP');
+  assert.equal(diff.plan[0].targetId, 'u9');
+  assert.deepEqual(diff.plan[0].value.changes, {});
+  // Gone from the file as well: not a leaver to deprovision, not in the report.
+  assert.deepEqual(diffRoster(feed, [], [erased]).absentRows, []);
+});
+
 test('the same person twice in one file is applied once and reported once', () => {
   const feed = feedFor();
   const csv = 'name,email\nAda,ada@example.com\nAda again,ada@example.com\n';

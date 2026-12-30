@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { requirePermission, sessionCan } from '@/lib/authz';
+import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { programPeopleWhere, reportRelationScope } from '@/lib/programScopeRule';
 import { logActivity } from '@/lib/activity';
 import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
@@ -20,6 +22,7 @@ import { syncUserSkills } from '@/lib/skillsResolve';
 import { countExemptAdmins } from '@/lib/ssoEnforcement';
 import { isLastActiveOrgAdmin } from '@/lib/adminTiers';
 import { logger } from '@/lib/logger';
+import { leadAddress } from '@/lib/leadContact';
 
 // Tenant (#2542): every lookup by id in this file is narrowed to the caller's
 // own tenant (`tenantWhere`, src/lib/tenantFilter.ts), so a record of another
@@ -31,13 +34,17 @@ import { logger } from '@/lib/logger';
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
-    const gate = await requirePermission('user.read', { request });
+    const gate = await requirePermission('user.read', { request, listing: true });
     if ('error' in gate) return gate.error;
-    const { session } = gate;
+    const { session, grants } = gate;
 
     return await withTenantScope(session, async () => {
+      // A PROGRAM_ADMIN (#1577) opens the people its lists show — anyone else
+      // reads as missing — and on each of them only the relations inside its
+      // grants: the person's other mentorships stay another programme's.
+      const reach = reportRelationScope(grants) as Prisma.MentorshipRelationWhereInput | undefined;
       const user = await prisma.user.findFirst({
-        where: withinTenant({ id }, await tenantWhere(session)),
+        where: withinTenant({ AND: [{ id }, grants ? programPeopleWhere(grants) : {}] }, await tenantWhere(session)),
         select: {
           id: true,
           email: true,
@@ -73,6 +80,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
           // For mentor detail: their active mentees, pipeline stage, and the raw
           // evaluation scores (averaged on the client for a workload/quality view).
           mentorRelations: {
+            where: reach,
             orderBy: { startDate: 'desc' },
             select: {
               id: true,
@@ -85,10 +93,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
             },
           },
           menteeRelations: {
+            where: reach,
             orderBy: { startDate: 'desc' },
             include: {
               mentor: { select: { id: true, fullName: true, email: true } },
               company: { select: { id: true, name: true, industry: true } },
+              // The lead's own person (#4273) — read for the address below, not sent.
+              contact: { select: { email: true } },
               project: { select: { id: true, name: true } },
               cohort: { select: { id: true, name: true } },
               interactions: { orderBy: { date: 'desc' } },
@@ -116,7 +127,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       const standIn = isPlaceholderEmail(rest.email);
       const leadRecord =
         rest.role === 'MENTEE' && standIn && (await verticalFor(session.user.orgId ?? '')) === 'MARKETING';
-      const contactEmail = standIn ? (company?.contactEmail ?? null) : rest.email;
+      const contactEmail = standIn ? leadAddress({ company, menteeRelations: rest.menteeRelations }) : rest.email;
 
       // "Next action" on the candidate page counts from the last CONTACT, which
       // includes the 1:1 message thread and not only the interaction log — the
@@ -132,6 +143,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
           ...rest,
           menteeRelations: rest.menteeRelations.map((relation) => ({
             ...relation,
+            contact: undefined,
             lastContactAt: lastContacts.get(relation.id)?.at ?? null,
             statusChanges: relation.statusChanges.filter((change) =>
               isStageTransition(change.fromStatus, change.toStatus)

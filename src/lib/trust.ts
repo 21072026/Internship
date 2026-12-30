@@ -1,7 +1,7 @@
 // The subprocessor register, once (#2027).
 //
 // /trust renders in three locales. Keeping the list of third parties in the
-// dictionary would mean maintaining thirteen rows three times, and a register
+// dictionary would mean maintaining every row three times, and a register
 // that is wrong in German is a register nobody can rely on. So the *structure*
 // lives here — which parties exist, which environment variables switch them on,
 // how optional each one is — and only the prose is translated, keyed by the
@@ -18,7 +18,7 @@
 import type { Dictionary } from '@/i18n/dictionaries';
 
 /** Bump together with the "Last updated" line in docs/trust/subprocessors.md. */
-export const SUBPROCESSORS_UPDATED = '2026-09-07';
+export const SUBPROCESSORS_UPDATED = '2026-12-30';
 
 /**
  * How much has to be true before this party receives anything.
@@ -41,7 +41,7 @@ export interface SubprocessorRow {
 }
 
 export const SUBPROCESSORS: SubprocessorRow[] = [
-  { id: 'hosting', name: 'Plesk-managed server (operator)', env: ['DATABASE_URL'], optionality: 'required' },
+  { id: 'hosting', name: 'Application server (operator)', env: ['DATABASE_URL'], optionality: 'required' },
   { id: 'smtpPrimary', name: 'Primary SMTP relay', env: ['SMTP_HOST', 'SMTP_USER', 'SMTP_FROM'], optionality: 'required' },
   { id: 'smtpBulk', name: 'Bulk SMTP relay', env: ['SMTP_BULK_HOST', 'SMTP_BULK_FROM'], optionality: 'optional' },
   { id: 'anthropic', name: 'Anthropic', env: ['ANTHROPIC_API_KEY'], optionality: 'optionalConsent' },
@@ -54,6 +54,12 @@ export const SUBPROCESSORS: SubprocessorRow[] = [
   { id: 'ga4', name: 'Google Analytics 4', env: ['NEXT_PUBLIC_GA4_MEASUREMENT_ID'], optionality: 'optionalConsent' },
   { id: 'tawk', name: 'tawk.to', env: [], optionality: 'optionalConsent' },
   { id: 'github', name: 'GitHub Actions + ghcr.io', env: [], optionality: 'required' },
+  { id: 'offsiteBackup', name: 'Cloudflare R2', env: [], optionality: 'optional' },
+  { id: 'microsoft365', name: 'Microsoft 365 (Outlook, Teams)', env: ['MICROSOFT_CLIENT_ID', 'MICROSOFT_CALENDAR_ENABLED'], optionality: 'optionalConsent' },
+  { id: 'chatApps', name: 'Slack + Microsoft Teams', env: ['SLACK_CLIENT_ID', 'TEAMS_APP_ID', 'CHAT_APPS_ENABLED'], optionality: 'optionalConsent' },
+  { id: 'expoPush', name: 'Expo push service', env: [], optionality: 'optionalConsent' },
+  { id: 'hibp', name: 'Have I Been Pwned', env: [], optionality: 'optional' },
+  { id: 'errorTracking', name: 'Error tracker', env: ['ERROR_TRACKING_DSN'], optionality: 'optional' },
 ];
 
 export interface ResolvedSubprocessor extends SubprocessorRow {

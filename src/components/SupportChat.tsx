@@ -50,6 +50,7 @@ export function SupportChat({ attach = null }: { attach?: { ref: string; summary
   const narrow = useIsNarrow();
   const [tickets, setTickets] = useState<Ticket[] | null>(null);
   const [me, setMe] = useState('');
+  const [email, setEmail] = useState<string | null>(null);
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -61,11 +62,14 @@ export function SupportChat({ attach = null }: { attach?: { ref: string; summary
   useMessagesHeaderTitle(s.title);
 
   const load = () =>
-    loadJson<{ tickets?: Ticket[]; me?: string }>('/api/support').then((got) => {
+    loadJson<{ tickets?: Ticket[]; me?: string; email?: string | null }>('/api/support').then((got) => {
       setLoadFailed(got.state === 'failed');
       if (got.state === 'failed') return;
       setTickets(got.state === 'ok' ? got.data.tickets ?? [] : []);
-      if (got.state === 'ok') setMe(got.data.me ?? '');
+      if (got.state === 'ok') {
+        setMe(got.data.me ?? '');
+        setEmail(got.data.email ?? null);
+      }
     });
 
   useEffect(() => { load(); }, []);
@@ -151,6 +155,12 @@ export function SupportChat({ attach = null }: { attach?: { ref: string; summary
       <div data-testid="support-chat" className="flex min-h-0 flex-1 flex-col lg:block">
         <Card className="mb-3 flex min-h-0 flex-1 flex-col overflow-hidden p-3 lg:mb-4 lg:block lg:p-6">
           {loadFailed && <LoadErrorLine onRetry={() => void load()} testId="support-load-error" />}
+          {email && (
+            <p className="mb-3 break-words text-sm text-gray-600 dark:text-gray-300" data-testid="support-email">
+              {s.byEmail}{' '}
+              <a href={`mailto:${email}`} className="text-blue-700 underline dark:!text-blue-300">{email}</a>
+            </p>
+          )}
           {tickets === null ? (
           !loadFailed && <PageLoading label={t.common.loading} rows={3} />
         ) : tickets.length === 0 ? (

@@ -7,6 +7,7 @@ import { requireCapability } from '@/lib/capabilityGate';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { assessRelations, HEALTH_RELATION_SELECT, reminderDaysReader } from '@/lib/relationHealthLive';
 import { healthTrendFrom, utcDay } from '@/lib/relationHealthTrend';
+import { reportRelationScope } from '@/lib/programScopeRule';
 
 // GET /api/relation-health?ids=a,b,c — the health badge's data (#1904): score,
 // band, reasons and the 30-day series for up to 100 relations, computed by the
@@ -24,9 +25,9 @@ const DAY = 24 * 60 * 60 * 1000;
 const MAX_IDS = 100;
 
 export async function GET(request: Request) {
-  const gate = await requireRoleOrPermission(['MENTOR'], 'analytics.read', { request });
+  const gate = await requireRoleOrPermission(['MENTOR'], 'analytics.read', { request, listing: true });
   if ('error' in gate) return gate.error;
-  const { session, admin } = gate;
+  const { session, admin, grants } = gate;
   const capGate = await requireCapability(session.user.orgId, 'mentorship');
   if (capGate) return capGate;
 
@@ -35,9 +36,9 @@ export async function GET(request: Request) {
   if (ids.length > MAX_IDS) return NextResponse.json({ error: 'too_many', code: 'too_many' }, { status: 400 });
 
   return withTenantScope(session, async () => {
-    const scope: Prisma.MentorshipRelationWhereInput = admin ? {} : { mentorId: session.user.id };
+    const scope: Prisma.MentorshipRelationWhereInput = admin ? (reportRelationScope(grants) ?? {}) : { mentorId: session.user.id };
     const rows = await prisma.mentorshipRelation.findMany({
-      where: withinTenant({ id: { in: ids }, ...scope }, await tenantWhere(session)),
+      where: withinTenant({ id: { in: ids }, AND: [scope] }, await tenantWhere(session)),
       select: HEALTH_RELATION_SELECT,
     });
     const now = new Date();

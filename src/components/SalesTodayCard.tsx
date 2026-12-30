@@ -46,7 +46,7 @@ export async function SalesTodayCard({ userId, orgId }: { userId: string; orgId:
       where: { assigneeId: userId, done: false, archivedAt: null },
       orderBy: { createdAt: 'desc' },
       take: 50,
-      select: { id: true, title: true, dueDate: true, template: { select: { title: true, translations: true } } },
+      select: { id: true, title: true, dueDate: true, relation: { select: { id: true, mentorId: true, mentee: { select: { fullName: true } } } }, template: { select: { title: true, translations: true } } },
     }),
     prisma.projectTask.count({ where: { assigneeId: userId, done: false, archivedAt: null } }),
   ]);
@@ -131,16 +131,23 @@ export async function SalesTodayCard({ userId, orgId }: { userId: string; orgId:
               <p className="px-2 text-sm text-gray-400">{s.none}</p>
             ) : (
               <ul data-testid="sales-today-todos">
-                {todos.map((task) => (
+                {todos.map((task) => {
+                  // About one of their leads (#4273): the row opens it.
+                  const lead = task.relation?.mentorId === userId ? task.relation : null;
+                  return (
                   <li key={task.id}>
-                    <Link href="/todos" className={rowClass} data-testid={`sales-today-todo-${task.id}`}>
+                    <Link href={lead ? `/sales/leads/${lead.id}` : '/todos'} className={rowClass} data-testid={`sales-today-todo-${task.id}`}>
                       <CheckSquare className="h-4 w-4 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />
-                      <span className="min-w-0 flex-1 truncate text-gray-800 dark:text-gray-100">
-                        {task.template ? resolveTemplateTitle(task.template, locale) : task.title}
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-gray-800 dark:text-gray-100">
+                          {task.template ? resolveTemplateTitle(task.template, locale) : task.title}
+                        </span>
+                        {lead && <span className="block truncate text-xs text-gray-500 dark:text-gray-400">{lead.mentee.fullName}</span>}
                       </span>
                     </Link>
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             )}
             {todoCount > TODO_LIMIT && (

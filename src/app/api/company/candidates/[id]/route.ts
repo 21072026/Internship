@@ -5,6 +5,8 @@ import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
 import { hasFeature } from '@/lib/entitlements';
+import { visibleApplicationsWhere } from '@/lib/applicationStage';
+import { seatScopedActor } from '@/lib/companySeatGate';
 import { resolveOrgId } from '@/lib/orgScope';
 import { verifiedLevelsByTerm } from '@/lib/skillLevels';
 
@@ -36,9 +38,12 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       mentor: { select: { fullName: true } },
     },
   });
-  const applied = relation
+  // An INTERVIEWER seat opens an applicant only when it sits on their panel (docs/company-team-seats.md).
+  const orgId = resolveOrgId(session);
+  const visible = orgId ? visibleApplicationsWhere(await seatScopedActor({ id: session.user.id, role: 'COMPANY', orgId, companyId: session.user.companyId! })) : null;
+  const applied = relation || !visible
     ? null
-    : await prisma.application.findFirst({ where: { menteeId: id, requisition: { companyId: session.user.companyId! } }, select: { id: true } });
+    : await prisma.application.findFirst({ where: { orgId: orgId!, AND: [{ menteeId: id }, visible] }, select: { id: true } });
   if (!relation && !applied) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
   const candidate = await prisma.user.findUnique({

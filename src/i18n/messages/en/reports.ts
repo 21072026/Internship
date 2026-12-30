@@ -334,7 +334,7 @@ const messages = {
     title: 'Bug reports & feedback',
     subtitle: 'Reports sent from the in-app feedback button — with screenshot and technical context.',
     tabTickets: 'Conversations',
-    tabReports: 'Reports',
+    tabReports: 'Bug reports',
     filterType: 'Type',
     filterStatus: 'Status',
     filterFrom: 'From',

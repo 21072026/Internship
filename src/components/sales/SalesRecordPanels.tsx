@@ -30,6 +30,7 @@ import type { InteractionType } from '@/lib/interactionTypes';
 export function SalesRecordPanels({
   relationId,
   status,
+  lifecycleState,
   pipelineStatus,
   nextActionAt,
   nextActionNote,
@@ -44,6 +45,7 @@ export function SalesRecordPanels({
   dealValue,
   interactions,
   note,
+  todos,
   contact,
   followUpNotifyRecipients,
   readOnly = false,
@@ -51,6 +53,7 @@ export function SalesRecordPanels({
 }: {
   relationId: string;
   status: string;
+  lifecycleState: string | null;
   pipelineStatus: string;
   nextActionAt: string | null;
   nextActionNote: string | null;
@@ -77,6 +80,8 @@ export function SalesRecordPanels({
   interactions: ReactNode;
   /** The note card (#4049), in the right column above the estimated value. */
   note?: ReactNode;
+  /** What else is to be done about this lead (#4273), under the note card. */
+  todos?: ReactNode;
   /** The contact card, last cell of the grid below. */
   contact?: ReactNode;
   /** Colleagues the follow-up form may let know (#4051); absent = no such option. */
@@ -101,7 +106,7 @@ export function SalesRecordPanels({
         <div className="empty:hidden">
           <LostTrialOpenNotice
             relationId={relationId}
-            record={{ pipelineStatus, status, trialEndsAt }}
+            record={{ pipelineStatus, status, lifecycleState, trialEndsAt }}
             canRestore={!readOnly}
             onRestored={refresh}
           />
@@ -145,13 +150,14 @@ export function SalesRecordPanels({
             onSaved={refresh}
           />
         </div>
-        {/* A lost customer came back (#2842); renders on an open DEAL_LOST record only. */}
+        {/* A lost customer came back (#2842); renders on a DEAL_LOST record nobody won back yet. */}
         {!readOnly && (
         <div className="empty:hidden">
           <WinBackPanel
             relationId={relationId}
             pipelineStatus={pipelineStatus}
             status={status}
+            lifecycleState={lifecycleState}
             hrefFor={(id) => `/sales/leads/${id}`}
           />
         </div>
@@ -169,6 +175,7 @@ export function SalesRecordPanels({
         </div>
         )}
         {note && <div className="empty:hidden">{note}</div>}
+        {todos}
         {/* The estimated monthly value (#2422, PUT /api/mentorship/[id]/value —
             owner or ADMIN). */}
         {/* A reader shown the whole record (#4105) reads the figure, no editor. */}

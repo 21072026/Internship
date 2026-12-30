@@ -10,9 +10,10 @@ import {
   sendMenteeAssignedEmail,
   sendRematchMentorNoticeEmail,
 } from '@/services/emailService';
-import { getMentorAvailability } from '@/lib/mentorAvailability';
+import { mentorLoadWarnings } from '@/lib/mentorLoadWarnings';
 import {
   findActiveMentorship,
+  lockMentees,
   ALREADY_MENTORED_ERROR,
   AlreadyMentoredError,
 } from '@/lib/activeMentorship';
@@ -141,6 +142,7 @@ export async function transferMentorship(opts: {
       mentorId: true,
       menteeId: true,
       companyId: true,
+      contactId: true,
       projectId: true,
       cohortId: true,
       pipelineStatus: true,
@@ -239,20 +241,7 @@ export async function transferMentorship(opts: {
   // path: a full or paused mentor is still a valid destination — an admin
   // moving a mentee off a mentor who left has to put them somewhere. Counted
   // before the write, so it describes the load going in.
-  const activeMenteeCount = await prisma.mentorshipRelation.count({
-    where: { mentorId: toMentorId, status: 'ACTIVE' },
-  });
-  const availability = getMentorAvailability({
-    mentorCapacity: incoming.mentorCapacity,
-    activeMenteeCount,
-    acceptingMentees: incoming.acceptingMentees,
-  });
-  const warnings: string[] =
-    availability.status === 'at_capacity'
-      ? ['mentor_at_capacity']
-      : availability.status === 'not_accepting'
-        ? ['mentor_not_accepting']
-        : [];
+  const warnings = await mentorLoadWarnings(toMentorId, incoming);
 
   // No plan gate (#547) anywhere above, same reasoning as an approved re-match:
   // the tenant's ACTIVE relation count is unchanged — one closes as the other
@@ -270,11 +259,11 @@ export async function transferMentorship(opts: {
   // and a rollback is what keeps the mentee from ending up with two live
   // mentors or with none. That indivisibility is the whole point of the
   // operation: close-then-create over two HTTP requests has a window where
-  // neither is true, and it is the shape that would trip the future
-  // `@@unique([activeMenteeKey])` backstop (#2286).
+  // neither is true.
   let createdId: string | null = null;
   try {
     createdId = await prisma.$transaction(async (tx) => {
+      await lockMentees(tx, [relation.menteeId]);
       const other = await findActiveMentorship(tx, relation.menteeId, { exceptRelationId: relation.id });
       if (other) throw new AlreadyMentoredError(relation.menteeId, other.id);
 

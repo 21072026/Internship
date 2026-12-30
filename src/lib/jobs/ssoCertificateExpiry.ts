@@ -1,6 +1,7 @@
 import { tenantAdminRows } from '@/lib/tenantAdmins';
 import { prisma } from '@/lib/prisma';
 import { logger } from '@/lib/logger';
+import { orgSupportEmail } from '@/lib/orgSupportEmail';
 import { logActivity } from '@/lib/activity';
 import { certificateInfo } from '@/lib/ssoMetadata';
 import { daysUntil, dueWarningStage } from '@/lib/ssoCertificateRule';
@@ -51,7 +52,6 @@ export async function runSsoCertificateExpiry(
       id: true,
       name: true,
       brandName: true,
-      supportEmail: true,
       ssoCertificate: true,
       ssoCertWarnFp: true,
       ssoCertWarnStage: true,
@@ -95,7 +95,7 @@ export async function runSsoCertificateExpiry(
     const admins = await tenantAdminRows(org.id, null, { id: true, email: true, fullName: true, preferredLanguage: true });
     const recipients: { to: string; fullName: string | null; locale: string | null; userId: string | null }[] =
       admins.map((a) => ({ to: a.email, fullName: a.fullName, locale: a.preferredLanguage, userId: a.id }));
-    const support = org.supportEmail?.trim();
+    const support = await orgSupportEmail(org.id).catch(() => null);
     if (support && !recipients.some((r) => r.to.toLowerCase() === support.toLowerCase())) {
       recipients.push({ to: support, fullName: null, locale: null, userId: null });
     }

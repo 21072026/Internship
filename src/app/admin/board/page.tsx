@@ -8,7 +8,7 @@ import { MessageSquare, User, LayoutGrid } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { groupResolvedStages } from '@/lib/pipeline';
-import { useResolvedStages, useStageLabel } from '@/lib/pipelineStagesClient';
+import { useStageLabel } from '@/lib/pipelineStagesClient';
 import { useVertical } from '@/lib/verticalClient';
 import { useT } from '@/i18n/client';
 import { useToast } from '@/components/ui/Toast';
@@ -18,7 +18,7 @@ import { useFilterAnnouncement } from '@/hooks/useFilterAnnouncement';
 import { BoardStageFilter } from '@/components/board/BoardStageFilter';
 import { BoardPhaseGroups } from '@/components/board/BoardPhaseGroups';
 import { BoardColumnHeader } from '@/components/board/BoardColumnHeader';
-import { boardColumnPaint } from '@/lib/boardColumnTone';
+import { useBoardStages } from '@/components/board/useBoardStages';
 import { OverdueBadge } from '@/components/board/OverdueBadge';
 import { useBoardFilters } from '@/components/board/useBoardFilters';
 import { useBoardWipLimits } from '@/components/board/useBoardWipLimits';
@@ -31,10 +31,12 @@ import { SavedViews } from '@/components/SavedViews';
 import { isWipSaturated, type WipColumn } from '@/lib/boardWip';
 import { HelpTip } from '@/components/guidance/HelpTip';
 import { HandoffCardButton, useLeadHandoff } from '@/components/board/LeadHandoff';
-import { BoardOwnerFilter, useOwnerOptions } from '@/components/board/BoardOwnerFilter';
+import { BoardOwnerFilter } from '@/components/board/BoardOwnerFilter';
 import { matchesSearch } from '@/lib/searchText';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
+import { OptionsError } from '@/components/ui/OptionsError';
+import { useStaffOptions } from '@/lib/useOptions';
 
 interface Relation {
   id: string;
@@ -63,19 +65,7 @@ export default function AdminBoardPage() {
   // A marketing lead never signs in: an empty screen offers the lead form and
   // the list import there, not an invitation (#4350).
   const isMarketing = useVertical() === 'MARKETING';
-  const stages = useResolvedStages();
-  const stageKeys = useMemo(() => [...stages].sort((a, b) => a.order - b.order).map((s) => s.key), [stages]);
-  // What each stage means (#3660), for the column header's info icon.
-  const descriptionOf = useMemo(() => {
-    const byKey = new Map(stages.map((s) => [s.key, s.description ?? null]));
-    return (key: string) => byKey.get(key) ?? null;
-  }, [stages]);
-  // A column wears its stage's own color when it has one (#3661), else the
-  // positional tone — one rule, src/lib/boardColumnTone.ts.
-  const paintFor = useMemo(() => {
-    const colors = new Map(stages.map((s) => [s.key, s.color]));
-    return (key: string) => boardColumnPaint(key, stageKeys, colors.get(key));
-  }, [stages, stageKeys]);
+  const { stages, descriptionOf, paintFor } = useBoardStages();
   const label = useStageLabel();
   const { show: showGate, dialog: gateDialog } = useStageGateDialog();
   const router = useRouter();
@@ -104,7 +94,7 @@ export default function AdminBoardPage() {
   // The owner filter (#3658): which owners' records the board shows. Kept in
   // the URL (`?owners=`) so a filtered board can be bookmarked and shared, and
   // sent to the server so counts and paging match what is on screen.
-  const ownerOptions = useOwnerOptions();
+  const ownerOptions = useStaffOptions();
   const [owners, setOwnersState] = useState<string[]>([]);
   useEffect(() => {
     const fromUrl = new URLSearchParams(window.location.search).get('owners');
@@ -246,10 +236,11 @@ export default function AdminBoardPage() {
   // negative/off-path stage collects a reason first (#810); everything else
   // goes straight to moveTo as before.
   // The colleague strip (LeadHandoff.tsx): a MARKETING board only — the team
-  // endpoint answers 403 in every other vertical, which leaves it disabled. An
+  // endpoint answers 403 in every other vertical, so it is not asked there. An
   // admin may also take a record onto their own book, so they are on it too.
   const leadHandoff = useLeadHandoff({
     includeSelf: true,
+    active: isMarketing,
     nameOf: useCallback((id: string) => relationsRef.current.find((r) => r.id === id)?.mentee.fullName, []),
     onHandedOff: fetchRelations,
     // A name on the strip sets the owner filter to that person; again, takes them off (#3906).
@@ -453,7 +444,8 @@ export default function AdminBoardPage() {
             setOwners((f.owners || '').split(',').filter(Boolean));
           }}
         />
-        <BoardOwnerFilter options={ownerOptions} selected={owners} onChange={setOwners} />
+        <OptionsError of={[ownerOptions]} />
+        <BoardOwnerFilter options={ownerOptions.items} selected={owners} onChange={setOwners} />
         <label className="flex items-center gap-2 text-sm text-gray-600">
           <input type="checkbox" data-testid="board-hide-empty" checked={hideEmpty} onChange={(e) => setHideEmpty(e.target.checked)} />
           {t.adminBoard.hideEmpty}

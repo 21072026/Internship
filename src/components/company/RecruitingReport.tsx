@@ -37,7 +37,7 @@ export function RecruitingReport() {
   const R = t.companyAnalytics.recruiting;
   const [data, setData] = useState<Recruiting | null>(null);
   const [canExport, setCanExport] = useState(false);
-  const [benchmark, setBenchmark] = useState<Benchmark | 'locked' | null>(null);
+  const [benchmark, setBenchmark] = useState<Benchmark | 'locked' | 'failed' | null>(null);
   const [roles, setRoles] = useState<{ id: string; title: string }[]>([]);
   const [rolesFailed, setRolesFailed] = useState(false);
   const [draft, setDraft] = useState({ from: '', to: '', requisitionId: '' });
@@ -61,7 +61,7 @@ export function RecruitingReport() {
     const b = await fetch(`/api/company/analytics/benchmark?${bq}`).catch(() => null);
     if (b?.status === 403) setBenchmark('locked');
     else if (b?.ok) setBenchmark(await b.json());
-    else setBenchmark(null);
+    else setBenchmark('failed');
     // draft is only seeded once from the server's default window
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [applied]);
@@ -181,6 +181,8 @@ export function RecruitingReport() {
             <CardHeader><CardTitle>{R.benchmarkTitle}</CardTitle></CardHeader>
             {benchmark === 'locked' ? (
               <p className="text-sm text-gray-600 dark:text-gray-400" data-testid="recruiting-benchmark-locked">{R.benchmarkLocked}</p>
+            ) : benchmark === 'failed' ? (
+              <LoadErrorLine onRetry={() => void load()} testId="recruiting-benchmark-error" />
             ) : !benchmark ? null : !benchmark.available ? (
               <p className="text-sm text-gray-600 dark:text-gray-400" data-testid="recruiting-benchmark-unavailable">{R.benchmarkUnavailable}</p>
             ) : (

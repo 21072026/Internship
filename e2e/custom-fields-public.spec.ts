@@ -48,6 +48,8 @@ test('apply link: the question is shown, a bad answer creates nothing, a good on
     await page.getByRole('button', { name: /Apply|Submit|Send/i }).click();
     await expect(page.getByTestId('custom-field-track-error')).toBeVisible();
     await page.getByTestId('custom-field-track').selectOption('data');
+    // Under three seconds the form counts as filled by a bot.
+    await page.waitForTimeout(3200);
     await page.getByRole('button', { name: /Apply|Submit|Send/i }).click();
     await expect.poll(() => prisma.user.count({ where: { email: applicant } }), { timeout: 30_000 }).toBe(1);
     const created = await prisma.user.findFirstOrThrow({ where: { email: applicant } });

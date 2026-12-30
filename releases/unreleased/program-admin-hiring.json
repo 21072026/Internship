@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **Fixed: a programme admin's hiring surfaces stay inside its programmes (#1577).** A `PROGRAM_ADMIN` could list and move every application of the tenant, read every candidate message, decide any document review and change any group session. `visibleApplicationsWhere()`, `outreachActorWhere()`, the two document review routes, the `/api/events` routes and the account page's server read now ask its grants (the printed letters of a postal campaign ask `content.read`); another programme's row is a 404, and a new group session has to name a granted programme.",
+  "notes": {
+    "en": [
+      "Programme admins now see applications, candidate messages, document reviews and group sessions of their own programmes only."
+    ],
+    "tr": [
+      "Program yöneticileri artık yalnızca kendi programlarının başvurularını, aday mesajlarını, belge onaylarını ve grup oturumlarını görür."
+    ],
+    "de": [
+      "Programm-Admins sehen Bewerbungen, Nachrichten an Kandidaten, Dokumentprüfungen und Gruppentermine jetzt nur noch für ihre eigenen Programme."
+    ]
+  }
+}

@@ -5,7 +5,7 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
-import { Input } from '@/components/ui/Input';
+import { EmailInput } from '@/components/ui/EmailInput';
 import { useT, useLocale } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
 import { SEAT_ROLES, companyCan, type SeatRole } from '@/lib/companySeats';
@@ -160,7 +160,7 @@ export default function CompanyTeamPage() {
           <CardHeader><CardTitle>{p.invite}</CardTitle></CardHeader>
           <form onSubmit={invite} className="flex flex-wrap items-end gap-3" data-testid="company-team-invite">
             <div className="min-w-[16rem] flex-1">
-              <Input id="team-email" type="email" autoComplete="off" label={p.email} required maxLength={191} value={email} onChange={(e) => setEmail(e.target.value)} />
+              <EmailInput id="team-email" autoComplete="off" label={p.email} required maxLength={191} value={email} onChange={(e) => setEmail(e.target.value)} />
             </div>
             <label className="flex flex-col gap-1 text-sm font-medium text-gray-700">
               {p.seatRole}

@@ -190,6 +190,7 @@ export async function sendCompanyInquiryEmail({
 }) {
   const brand = await emailBrand(orgId);
   const M = getDictionary(resolveLocale(locale)).companyInquiryEmail;
+  const base = await appUrlFor(orgId);
   await sendEmail({
     to,
     userId,
@@ -207,6 +208,7 @@ export async function sendCompanyInquiryEmail({
         ${openRoles ? `<p>${esc(M.openRoles)}: ${esc(openRoles)}</p>` : ''}
         ${marketplaces ? `<p>${esc(M.marketplaces)}: ${esc(marketplaces)}</p>` : ''}
         ${message ? `<blockquote style="border-left:3px solid #ccc;padding-left:12px;color:#444;">${esc(message).replace(/\n/g, '<br>')}</blockquote>` : ''}
+        ${ctaBlock(brand, `${base}/admin/company-inquiries`, esc(M.cta))}
         <p style="color:#6b7280;font-size:14px;">${esc(M.replyHint)}</p>
       </div>
     `,

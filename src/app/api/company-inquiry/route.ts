@@ -33,8 +33,8 @@ import { looksAutomated } from '@/lib/formTiming';
 const utmValue = z.string().max(300).optional();
 
 const schema = z.object({
-  companyName: z.string().min(1).max(160),
-  contactName: z.string().min(1).max(120),
+  companyName: z.string().trim().min(1).max(160),
+  contactName: z.string().trim().min(1).max(120),
   email: z.email().max(TEXT_LIMITS.companyContactEmail),
   phone: z.string().max(40).optional(),
   openRoles: z.string().max(300).optional(),

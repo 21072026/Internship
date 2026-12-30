@@ -513,6 +513,12 @@ const TENANT_MODELS: ReadonlySet<Prisma.ModelName> = new Set([
   'AffiliatePayment',
   'AffiliateCommission',
   'AffiliatePayout',
+  // Refunds and what a partner owes for them (#3475): written by the refund writer and the payout, both with orgId.
+  'AffiliateRefund',
+  'AffiliateClawback',
+  'AffiliateClawbackSettlement',
+  'AffiliateRepaymentRequest',
+  'AffiliateRepayment',
   'AffiliateContractAcceptance',
   // Partner applications (#3361): written by the sessionless public form, which
   // passes the host-resolved orgId itself; read by that org's admins only.

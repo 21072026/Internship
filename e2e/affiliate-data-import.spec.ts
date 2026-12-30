@@ -103,6 +103,9 @@ test.afterAll(async () => {
   if (orgId) {
     const where = { orgId };
     await prisma.job.deleteMany({ where }).catch(() => {});
+    await prisma.affiliateClawbackSettlement.deleteMany({ where }).catch(() => {});
+    await prisma.affiliateClawback.deleteMany({ where }).catch(() => {});
+    await prisma.affiliateRefund.deleteMany({ where }).catch(() => {});
     await prisma.affiliateCommission.deleteMany({ where }).catch(() => {});
     await prisma.affiliatePayout.deleteMany({ where }).catch(() => {});
     await prisma.affiliatePayment.deleteMany({ where }).catch(() => {});
@@ -137,6 +140,11 @@ test('check, then import: history as recorded, later invoices by the rules', asy
   expect(dry.sheets.commissions.counts).toMatchObject({ CREATE: 2 });
   expect(dry.sheets.payouts.counts).toMatchObject({ CREATE: 1 });
   expect(await prisma.affiliatePartner.count({ where: { orgId } })).toBe(0);
+  // What the file adds up to per partner, to compare with the source.
+  expect(dry.partnerTotals).toEqual([
+    { code: A, name: 'Acme Partner', paidMinor: 300, openMinor: 0 },
+    { code: B, name: 'Beta Partner', paidMinor: 0, openMinor: 1000 },
+  ]);
 
   const real = await (await upload(file, false)).json();
   expect(real.written).toBe(true);
@@ -157,6 +165,24 @@ test('check, then import: history as recorded, later invoices by the rules', asy
   const payout = await prisma.affiliatePayout.findFirstOrThrow({ where: { orgId } });
   expect(payout).toMatchObject({ amountMinor: 300, reference: 'TRX 1' });
   expect(await prisma.auditLog.count({ where: { orgId, action: 'affiliate.data_import.run' } })).toBe(1);
+});
+
+test('a plan change leaves the imported commissions as recorded', async () => {
+  const change = async (percentBps: number) =>
+    expect((await api.put('/api/admin/affiliate/settings/plan', { headers: host, data: { ...PLAN, percentBps } })).status()).toBe(200);
+  await change(2_000);
+  expect(await commissionOf(`RE-A1-${S}`)).toBe('IMPORT:IMPORTED:300:PAID:payout');
+  expect(await commissionOf(`RE-B1-${S}`)).toBe('IMPORT:IMPORTED:1000:APPROVED');
+  const drift = await (await api.get('/api/admin/affiliate/commissions/drift', { headers: host })).json();
+  expect(drift.drift).toEqual([]);
+  await change(PLAN.percentBps);
+});
+
+test('the removed three-file screen opens the workbook import, and its API is gone', async () => {
+  const old = await api.get('/admin/affiliates/migration', { headers: host, maxRedirects: 0 });
+  expect(old.status()).toBe(307);
+  expect(old.headers().location).toContain('/admin/affiliates/import');
+  expect((await api.post('/api/admin/affiliate/migration', { headers: host, data: {} })).status()).toBe(404);
 });
 
 test('the same file again writes nothing new; a later delivery adds only what is new', async () => {
@@ -190,6 +216,60 @@ test('the same file again writes nothing new; a later delivery adds only what is
   expect(await commissionOf(`RE-X-${S}`)).toBe('INVOICE:none'); // K-C's later payment, Acme not switched
   expect((await prisma.affiliateCustomer.findFirstOrThrow({ where: { orgId, externalRef: `K-C-${S}` } })).sourceName).toBe('Shop C Renamed');
   expect((await counts()).payments).toBe(before.payments + 1);
+});
+
+test('a larger total of a recorded invoice adds the difference: by the rules, or as history up to the cut-off (#4238)', async () => {
+  const delivery = (rows: string[][]) => workbook({ invoices: [['invoice_no', 'customer_no', 'invoice_date', 'paid_amount', 'paid_on', 'payment_status'], ...rows] });
+  // K-B earns 25 %; its RE-B2 was recorded with 40,00. K-A's RE-A2 is history.
+  const [b2, a2] = await Promise.all([`RE-B2-${S}`, `RE-A2-${S}`].map((ref) => prisma.affiliatePayment.findFirstOrThrow({ where: { orgId, externalPaymentRef: ref } })));
+  const euros = (minor: number) => (minor / 100).toFixed(2).replace('.', ',');
+  const b2Total = (extra: number) => [`RE-B2-${S}`, `K-B-${S}`, '2026-07-10', euros(b2.amountMinor + extra), '2026-08-20', 'PAID'];
+  const count = () => prisma.affiliatePayment.count({ where: { orgId } });
+  const before = await count();
+
+  const dry = await (await upload(delivery([b2Total(3_000)]), true, '')).json();
+  expect(dry.blocked).toBe(false);
+  expect(dry.sheets.invoices.counts).toMatchObject({ CREATE: 0, UPDATE: 1, ERROR: 0 });
+  expect(dry.sheets.invoices.rows).toEqual([{ row: 1, key: `RE-B2-${S}`, status: 'UPDATE', reason: 'difference', differenceMinor: 3_000 }].map((r) => expect.objectContaining(r)));
+  expect(await count()).toBe(before);
+
+  const real = await (await upload(delivery([b2Total(3_000)]), false, '')).json();
+  expect(real.sheets.invoices.counts).toMatchObject({ UPDATE: 1, ERROR: 0 });
+  const rest = await prisma.affiliatePayment.findFirstOrThrow({ where: { orgId, invoiceRef: `RE-B2-${S}` }, include: { commission: true } });
+  expect(rest).toMatchObject({ externalPaymentRef: `RE-B2-${S}#2`, amountMinor: 3_000, source: 'INVOICE' });
+  expect(rest.receivedAt.toISOString().slice(0, 10)).toBe('2026-08-20');
+  expect(rest.commission).toMatchObject({ kind: 'PERCENT', amountMinor: 750, status: 'PENDING' });
+
+  // Again: nothing.
+  const again = await (await upload(delivery([b2Total(3_000)]), false, '')).json();
+  expect(again.sheets.invoices.counts).toMatchObject({ UNCHANGED: 1, UPDATE: 0 });
+
+  // Less: money went back (#3475). It is shown first, recorded once, and takes its share of the commission.
+  const refunds = () => prisma.affiliateRefund.aggregate({ where: { orgId, payment: { OR: [{ externalPaymentRef: `RE-B2-${S}` }, { invoiceRef: `RE-B2-${S}` }] } }, _sum: { amountMinor: true } }).then((x) => x._sum.amountMinor ?? 0);
+  const lessDry = await (await upload(delivery([b2Total(1_000)]), true, '')).json();
+  expect(lessDry.sheets.invoices.rows).toEqual([expect.objectContaining({ status: 'UPDATE', reason: 'refund', refundMinor: 2_000 })]);
+  expect(await refunds()).toBe(0);
+  for (const counts of [{ UPDATE: 1, UNCHANGED: 0 }, { UPDATE: 0, UNCHANGED: 1 }]) {
+    const less = await (await upload(delivery([b2Total(1_000)]), false, '')).json();
+    expect(less.blocked).toBe(false);
+    expect(less.sheets.invoices.counts).toMatchObject({ ...counts, ERROR: 0 });
+    expect(await refunds()).toBe(2_000);
+  }
+  // REFUNDED: all that is left; its commissions are cancelled.
+  const all = b2Total(1_000).with(3, '0').with(5, 'REFUNDED');
+  for (const counts of [{ UPDATE: 1, UNCHANGED: 0 }, { UPDATE: 0, UNCHANGED: 1 }]) {
+    expect((await (await upload(delivery([all]), false, '')).json()).sheets.invoices.counts).toMatchObject({ ...counts, ERROR: 0 });
+    expect(await refunds()).toBe(b2.amountMinor + 3_000);
+  }
+  expect(await prisma.affiliateCommission.findUniqueOrThrow({ where: { id: rest.commission!.id } })).toMatchObject({ status: 'REJECTED' });
+  expect(await count()).toBe(before + 1);
+
+  // Paid further before the cut-off day: history, without a commission.
+  const old = delivery([[`RE-A2-${S}`, `K-A-${S}`, a2.receivedAt.toISOString().slice(0, 10), euros(a2.amountMinor + 500), a2.receivedAt.toISOString().slice(0, 10), 'PAID']]);
+  const history = await (await upload(old, false, a2.receivedAt.toISOString().slice(0, 10))).json();
+  expect(history.sheets.invoices.rows).toEqual([expect.objectContaining({ status: 'UPDATE', reason: 'historic_difference', differenceMinor: 500 })]);
+  const oldRest = await prisma.affiliatePayment.findFirstOrThrow({ where: { orgId, invoiceRef: `RE-A2-${S}` }, include: { commission: true } });
+  expect(oldRest).toMatchObject({ source: 'IMPORT', amountMinor: 500, commission: null });
 });
 
 test('a commission already recorded as approved cannot be "paid" by a second delivery', async () => {
@@ -238,12 +318,18 @@ test('the screen checks first and imports only what it checked', async ({ page }
   await page.context().setExtraHTTPHeaders(host);
   await signInAndSettle(page, email, PW, '/admin');
   await gotoSettled(page, '/admin/affiliates/import');
-  const file = workbook({ partners: [['partner_code', 'name'], [`delta-${S}`, 'Delta Partner']] });
+  const file = workbook({
+    partners: [['partner_code', 'name'], [`delta-${S}`, 'Delta Partner']],
+    customers: [['customer_no', 'partner_code'], [`K-D-${S}`, `delta-${S}`]],
+    invoices: [['invoice_no', 'customer_no', 'invoice_date', 'paid_amount'], [`RE-D1-${S}`, `K-D-${S}`, '2026-03-01', '20,00']],
+    commissions: [['partner_code', 'customer_no', 'invoice_no', 'commission_amount', 'status'], [`delta-${S}`, `K-D-${S}`, `RE-D1-${S}`, '5,00', 'APPROVED']],
+  });
   await page.getByTestId('data-import-file').setInputFiles({ name: 'delta.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: file });
   await expect(page.getByTestId('data-import-run')).toBeDisabled();
   await page.getByTestId('data-import-check').click();
   await expect(page.getByTestId('data-import-status')).toContainText('No issues');
   await expect(page.getByTestId('data-import-sheet-partners')).toContainText('1');
+  await expect(page.getByTestId('data-import-totals').getByRole('row').nth(1)).toContainText(/Delta Partner.*0\.00.*5\.00/);
   expect(await prisma.affiliatePartner.count({ where: { orgId, code: `delta-${S}` } })).toBe(0);
   await page.getByTestId('data-import-run').click();
   await page.getByRole('dialog').getByRole('button', { name: 'Import' }).click();

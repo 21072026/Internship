@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
+import { useSave } from '@/lib/useSave';
 
 // The inline "how was the meeting?" card (#1896), shown right after someone
 // marks a meeting as ended. Two questions at most: did it take place, and —
@@ -17,18 +18,19 @@ export function MeetingFeedbackCard({ meetingId, onDone }: { meetingId: string; 
   const [helpfulness, setHelpfulness] = useState<number | null>(null);
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
+  const sendSave = useSave();
   const [saved, setSaved] = useState(false);
 
   const send = async () => {
     if (happened === null) return;
     setSaving(true);
-    const res = await fetch(`/api/meetings/${encodeURIComponent(meetingId)}/feedback`, {
+    const res = await sendSave(`/api/meetings/${encodeURIComponent(meetingId)}/feedback`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ happened, helpfulness: happened ? helpfulness : null, note: note.trim() || null }),
-    }).catch(() => null);
+    });
     setSaving(false);
-    if (res?.ok) {
+    if (res.ok) {
       setSaved(true);
       setTimeout(onDone, 1500);
     }

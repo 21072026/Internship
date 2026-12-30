@@ -15,6 +15,8 @@ import { inCallerTenant } from '@/lib/tenantFilter';
 import { reflectTaskInMinutes } from '@/lib/minutesSync';
 import { mayReachTodosOf } from '@/lib/todoAccess';
 import { canReadGoal } from '@/lib/goalVisibilityRule';
+import { readsAsAdmin } from '@/lib/goalAccess';
+import { onlyReads, outsideProgram } from '@/lib/programReach';
 
 // One to-do: tick it off, put it away, reword it, hand it over.
 //
@@ -47,30 +49,36 @@ async function taskFor(
   if (!task) return 'missing' as const;
   const rowOrgId = task.project ? task.project.orgId : (task.assignee?.orgId ?? task.author?.orgId ?? null);
   if (!(await inCallerTenant(rowOrgId, callerOrgId))) return 'missing' as const;
+  // An OBSERVER ticks only their own lines (both callers write).
+  if (task.assigneeId !== user.id && task.createdById !== user.id && (await onlyReads(user))) return null;
   // A personal to-do has no project to derive access from: it belongs to the
   // person it is on, and to whoever wrote it (their mentor) — plus an admin.
   if (!task.projectId || !task.project) {
     const own = task.assigneeId === user.id || task.createdById === user.id;
-    if (own || user.role === 'ADMIN') return task;
+    if (own) return task;
+    const person = task.assigneeId ?? task.createdById;
+    if (user.role === 'ADMIN' && !(await outsideProgram({ ...user, orgId: callerOrgId }, person ? { personId: person } : null))) return task;
     // A step of a goal (#1860) is the pair's shared plan: whoever may read the
     // goal reaches it too — the goal's own rule, never a second one.
     return task.goalId && (await stepOfReadableGoal(task.goalId, user)) ? task : null;
   }
   // Project tasks are collaborative (#619): owners AND mentor members may edit.
+  if (await outsideProgram({ ...user, orgId: callerOrgId }, { projectId: task.projectId })) return 'missing' as const;
   if (canManageProject(user, task.project)) return task;
   return (await isProjectMember(user, task.projectId)) ? task : null;
 }
 
 async function stepOfReadableGoal(goalId: string, user: { id: string; role: string }): Promise<boolean> {
   const goal = await prisma.goal.findUnique({ where: { id: goalId }, include: { relation: { select: { mentorId: true, menteeId: true } } } });
-  return !!goal && canReadGoal(goal, goal.relation, user);
+  if (!goal || !canReadGoal(goal, goal.relation, user)) return false;
+  return !readsAsAdmin(goal.relation, user.id) || !(await outsideProgram(user, { relationId: goal.relationId }));
 }
 
 const schema = z.object({
   done: z.boolean().optional(),
   // Finished and put away — leaves the active list without losing the record.
   archived: z.boolean().optional(),
-  title: z.string().min(1).max(TEXT_LIMITS.todoTitle).optional(),
+  title: z.string().trim().min(1).max(TEXT_LIMITS.todoTitle).optional(),
   // null clears the assignment (back to an unassigned project goal).
   assigneeId: z.string().min(1).nullable().optional(),
   // A day, not an instant (#2440): `YYYY-MM-DD` as an <input type="date"> sends
@@ -113,7 +121,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ ta
   // no project above it — whoever put it on the list. A to-do you wrote yourself
   // makes you both, which is why your own lines stay fully yours.
   // Admin reach from the permission rule, not the role string (#1571).
-  const isAdmin = await sessionCan(session, 'program.write');
+  // `reached`: taskFor() has already held a PROGRAM_ADMIN to its programmes (#1577).
+  const isAdmin = await sessionCan(session, 'program.write', undefined, { reached: true });
   const lead = task.projectId
     ? await isProjectOwner(session.user, task.projectId)
     : task.createdById === session.user.id || isAdmin;
@@ -172,7 +181,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ ta
         if (target !== goal?.relation.mentorId && target !== goal?.relation.menteeId) {
           return NextResponse.json({ error: 'A step is assigned to one of the pair', code: 'invalid_assignee' }, { status: 400 });
         }
-      } else if (!(await mayReachTodosOf(session.user, target, resolveOrgId(session)))) {
+      } else if (!(await mayReachTodosOf(session.user, target, resolveOrgId(session), { write: true }))) {
         // Handing a line over puts it on somebody's list, so it answers to the
         // same rule as writing one there (POST /api/todos).
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
@@ -244,7 +253,8 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
   }
 
   // Admin reach from the permission rule, not the role string (#1571).
-  const isAdmin = await sessionCan(session, 'program.write');
+  // `reached`: taskFor() has already held a PROGRAM_ADMIN to its programmes (#1577).
+  const isAdmin = await sessionCan(session, 'program.write', undefined, { reached: true });
   const lead = task.projectId
     ? await isProjectOwner(session.user, task.projectId)
     : task.createdById === session.user.id || isAdmin;
