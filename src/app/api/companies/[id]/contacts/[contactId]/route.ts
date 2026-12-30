@@ -24,7 +24,7 @@ export async function PATCH(request: Request, { params }: Params) {
     const access = await door(await getServerSession(authOptions), id);
     if (access instanceof NextResponse) return access;
     const contact = await readContact(request);
-    if (!contact) return NextResponse.json({ error: 'Invalid contact' }, { status: 400 });
+    if (contact instanceof NextResponse) return contact;
     const { session, company } = access;
     return withTenantScope(session, async () => {
       try {

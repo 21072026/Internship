@@ -1,4 +1,5 @@
 'use client';
+import { fieldErrorText } from '@/lib/fieldErrorText';
 import { useT, useLocale } from "@/i18n/client";
 import type { TenantSso } from '@/lib/ssoDiscovery';
 import { SocialSignInButtons } from '@/components/SocialSignInButtons';
@@ -34,8 +35,8 @@ import { sendRequest } from '@/lib/sendRequest';
 const REMEMBER_PREF_KEY = 'internship.remember-pref';
 
 const signinSchema = z.object({
-  email: z.string().email('Invalid email address'),
-  password: z.string().min(1, 'Password is required'),
+  email: z.string().email('email'),
+  password: z.string().min(1, 'required'),
   totp: z.string().optional(),
 });
 
@@ -413,7 +414,7 @@ export function SignInClient({ demo, tenantSso = null, social = [], offerDemo = 
               autoComplete="email"
               required
               {...register('email')}
-              error={errors.email?.message}
+              error={fieldErrorText(errors.email?.message, t.common.fieldErrors)}
             />
             <Input
               label={t.auth.password}
@@ -421,7 +422,7 @@ export function SignInClient({ demo, tenantSso = null, social = [], offerDemo = 
               autoComplete="current-password"
               required
               {...register('password')}
-              error={errors.password?.message}
+              error={fieldErrorText(errors.password?.message, t.common.fieldErrors)}
             />
             {show2fa && (
               <div>

@@ -67,10 +67,11 @@ const contactSchema = z.object({
   position: z.string().trim().max(TEXT_LIMITS.companyContactPosition).optional().nullable(),
 });
 
-/** Parse and normalize a contact body; null when it is not one. */
-export async function readContact(request: Request): Promise<ContactFields | null> {
+/** Parse and normalize a contact body; a body that is not one is the 400 to answer, naming its refused fields. */
+export async function readContact(request: Request): Promise<ContactFields | NextResponse> {
   const parsed = contactSchema.safeParse(await request.json().catch(() => null));
-  return parsed.success ? normalizeContact(parsed.data) : null;
+  if (parsed.success) return normalizeContact(parsed.data);
+  return NextResponse.json({ error: 'Invalid contact', details: z.flattenError(parsed.error) }, { status: 400 });
 }
 
 /** A lead is about this person (#4273): the lead has to move on first. */

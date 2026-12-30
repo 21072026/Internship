@@ -145,9 +145,9 @@ authentication identity — is met this way, and this is the full list of what e
 - the row's `password` is a sentinel, so `bcrypt.compare` can never succeed;
 - no invitation and no "set your password" mail is ever sent by the import;
 - `isPendingActivation()` recognises the sentinel and `isPlaceholderEmail()` the address,
-  so the row shows in the UI as a record, and a mentor who decides this person *should*
-  have a login corrects the address through `PATCH /api/mentor/mentees/[id]` — the
-  documented path for exactly these rows;
+  so the row shows in the UI as a record. There is no way to turn it into a login: a
+  marketing lead gets no activation panel, on the admin's page or the rep's, whatever its
+  address, and `PATCH /api/mentor/mentees/[id]` belongs to the `mentorship` module;
 - nothing in the import writes `emailVerified`, a session, or a trusted device.
 
 What is **not** enforced, and is left to the endpoints' own issue: `/api/auth/forgot` and

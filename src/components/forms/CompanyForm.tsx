@@ -54,14 +54,14 @@ function buildCompanySchema(t: ClientDictionary) {
   return z.object({
     name: z
       .string()
-      .min(1, 'Company name is required')
+      .min(1, t.common.fieldErrors.required)
       .max(TEXT_LIMITS.companyName, tooLong(TEXT_LIMITS.companyName)),
     description: optionalText,
-    contactEmail: boundedFormat(TEXT_LIMITS.companyContactEmail, z.string().email('Invalid email')),
+    contactEmail: boundedFormat(TEXT_LIMITS.companyContactEmail, z.string().email(t.common.fieldErrors.email)),
     industry: boundedOptional(TEXT_LIMITS.companyIndustry),
     size: boundedOptional(TEXT_LIMITS.companySize),
     address: boundedOptional(TEXT_LIMITS.companyAddress),
-    quota: z.coerce.number().int().min(0).nullish(),
+    quota: z.coerce.number(t.common.fieldErrors.number).int(t.common.fieldErrors.number).min(0, t.common.fieldErrors.number).nullish(),
   });
 }
 

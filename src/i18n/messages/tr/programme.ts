@@ -388,7 +388,8 @@ const messages: typeof en = {
     accepted: 'Kabul etti',
     notYet: 'Henüz değil',
     noPairings: 'Henüz aktif eşleşme yok.',
-    errors: { body_required: 'Sözleşmeyi en az bir dilde yaz.', authoritative_missing: 'Bağlayıcı dilin bir metni olmalı.', invalid: 'Alanları kontrol edip tekrar dene.', generic: 'Bir şeyler ters gitti. Tekrar dene.' },
+    resignQuestion: 'Yürürlükteki sürümü {n} eşleşme onayladı. Yeni sürümü yeniden onaylamaları gerekecek. Yayınlansın mı?',
+    errors: { unchanged: 'Metin en yeni sürümle aynı. Metni değiştir ya da yeniden onaylanacağı tarihi gir.', body_required: 'Sözleşmeyi en az bir dilde yaz.', authoritative_missing: 'Bağlayıcı dilin bir metni olmalı.', invalid: 'Alanları kontrol edip tekrar dene.', generic: 'Bir şeyler ters gitti. Tekrar dene.' },
   },
   cohorts: {
     title: 'Kohortlar',

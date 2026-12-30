@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { Badge } from '@/components/ui/Badge';
 import { SkeletonRows } from '@/components/ui/Skeleton';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { useLocale, useT } from '@/i18n/client';
 import { intlLocaleFor } from '@/lib/intlLocale';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
@@ -32,6 +33,7 @@ export default function AdminAgreementsPage() {
   const t = useT();
   const A = t.agreementsAdmin;
   const locale = useLocale();
+  const confirm = useConfirm();
   const [versions, setVersions] = useState<Version[]>([]);
   const [report, setReport] = useState<{ version: string | null; relations: PairRow[] } | null>(null);
   const [failed, setFailed] = useState(false);
@@ -68,6 +70,12 @@ export default function AdminAgreementsPage() {
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
+    // The server refuses the same text again (`unchanged`): no question before that.
+    const newest = versions[0]?.texts ?? [];
+    const changed = effectiveFrom !== '' || LOCALES.some((l) => bodies[l].trim() !== (newest.find((x) => x.locale === l)?.body ?? '').trim())
+      || newest.find((x) => x.isAuthoritative)?.locale !== authoritative;
+    const accepted = report?.relations.filter((r) => r.mentorAcceptedAt || r.menteeAcceptedAt).length ?? 0;
+    if (accepted > 0 && changed && !(await confirm({ message: A.resignQuestion.replace('{n}', String(accepted)), confirmLabel: A.newVersion }))) return;
     setSaving(true);
     setMessage(null);
     try {

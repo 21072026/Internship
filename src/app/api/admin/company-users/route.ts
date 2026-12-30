@@ -40,7 +40,7 @@ export async function POST(request: Request) {
   return await withTenantScope(session, async () => {
   const parsed = schema.safeParse(await request.json());
   if (!parsed.success) {
-    return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
+    return NextResponse.json({ error: 'Validation failed', details: z.flattenError(parsed.error) }, { status: 400 });
   }
   const { companyId, email, fullName } = parsed.data;
 

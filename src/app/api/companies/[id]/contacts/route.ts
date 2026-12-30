@@ -46,7 +46,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const access = await contactEditor(await getServerSession(authOptions), id);
     if (access instanceof NextResponse) return access;
     const contact = await readContact(request);
-    if (!contact) return NextResponse.json({ error: 'Invalid contact' }, { status: 400 });
+    if (contact instanceof NextResponse) return contact;
     const { session, company } = access;
     return withTenantScope(session, async () => {
       try {

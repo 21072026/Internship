@@ -100,7 +100,7 @@ export async function POST(request: Request) {
   const { session } = gate;
   return await withTenantScope(session, async () => {
   const parsed = schema.safeParse(await request.json());
-  if (!parsed.success) return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
+  if (!parsed.success) return NextResponse.json({ error: 'Validation failed', details: z.flattenError(parsed.error) }, { status: 400 });
   const { name, contactName, contactEmail } = parsed.data;
   // Unique PER TENANT (#2570): `(orgId, name)`. Created through the one
   // writer, findOrCreateSource() — it stamps the caller's org (a session

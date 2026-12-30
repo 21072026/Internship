@@ -386,7 +386,8 @@ const messages = {
     accepted: 'Accepted',
     notYet: 'Not yet',
     noPairings: 'No active pairings yet.',
-    errors: { body_required: 'Write the agreement in at least one language.', authoritative_missing: 'The binding language needs a text.', invalid: 'Check the fields and try again.', generic: 'Something went wrong. Try again.' },
+    resignQuestion: '{n} pairing(s) have accepted the version in force. They have to accept the new one again. Publish it?',
+    errors: { unchanged: 'The text is the same as in the newest version. Change it, or enter a date from which it has to be accepted again.', body_required: 'Write the agreement in at least one language.', authoritative_missing: 'The binding language needs a text.', invalid: 'Check the fields and try again.', generic: 'Something went wrong. Try again.' },
   },
   cohorts: {
     title: 'Cohorts',

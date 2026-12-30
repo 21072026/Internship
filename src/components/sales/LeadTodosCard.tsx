@@ -45,7 +45,8 @@ export function LeadTodosCard({ relationId, todos, canAdd }: { relationId: strin
   };
 
   const add = async () => {
-    if (!title.trim() || busy) return;
+    if (busy) return;
+    if (!title.trim()) return setError(t.common.fieldErrors.required);
     if (await send('/api/todos', 'POST', { title: title.trim(), dueDate: due || null, relationId }, 'add')) {
       setTitle('');
       setDue('');

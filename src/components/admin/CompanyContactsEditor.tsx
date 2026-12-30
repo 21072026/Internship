@@ -7,6 +7,9 @@ import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Badge } from '@/components/ui/Badge';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { useT } from '@/i18n/client';
+import { apiFailure } from '@/lib/apiFailure';
+import { TEXT_LIMITS } from '@/lib/textLimits';
 import type { Dictionary } from '@/i18n/dictionaries';
 
 // The editor for an account's address book (#2442) on /admin/companies/[id],
@@ -28,6 +31,12 @@ type Labels = Dictionary['companyDetail']['contacts'];
 type Draft = { name: string; email: string; phone: string; position: string };
 
 const EMPTY: Draft = { name: '', email: '', phone: '', position: '' };
+const LIMITS: Record<keyof Draft, number> = {
+  name: TEXT_LIMITS.companyContactName,
+  email: TEXT_LIMITS.companyContactEmail,
+  phone: TEXT_LIMITS.companyContactPhone,
+  position: TEXT_LIMITS.companyContactPosition,
+};
 const draftOf = (c: EditableContact): Draft => ({
   name: c.name,
   email: c.email ?? '',
@@ -43,6 +52,7 @@ function ContactFields({ draft, onChange, labels, idPrefix }: { draft: Draft; on
       type={type}
       value={draft[key]}
       required={key === 'name'}
+      maxLength={LIMITS[key]}
       onChange={(e) => onChange({ ...draft, [key]: e.target.value })}
       data-testid={`${idPrefix}-${key}`}
     />
@@ -70,6 +80,7 @@ export function CompanyContactsEditor({
   labels: Labels;
 }) {
   const router = useRouter();
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [editing, setEditing] = useState<string | null>(null);
@@ -96,7 +107,7 @@ export function CompanyContactsEditor({
         return true;
       }
       const data = await res.json().catch(() => ({}));
-      setError(data?.code === 'duplicate_email' ? labels.duplicate : data?.code === 'contact_has_lead' ? labels.hasLead : labels.failed);
+      setError(apiFailure(res, data, t, { codes: { duplicate_email: labels.duplicate, contact_has_lead: labels.hasLead }, fallback: labels.failed }));
       return false;
     } catch {
       setError(labels.failed);

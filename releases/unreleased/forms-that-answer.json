@@ -1,0 +1,24 @@
+{
+  "bump": "patch",
+  "changelog": "- **Forms that answer, in the reader's language** (#4671): the sign-in, registration, invitation, company and mentor onboarding forms showed zod's or their own English sentence under a field (\"Invalid email address\"); a schema now carries a code and `fieldErrorText()` words it from `common.fieldErrors`, guarded by `scripts/test/field-errors.test.mjs`. An empty announcement, goal template or canned reply says what is missing instead of doing nothing. Publishing an unchanged mentoring agreement is refused (`409 unchanged`) unless a date is entered, and a new version asks first when pairings have accepted the current one. Five thresholds nobody could change without the database are on the settings form and in `PUT /api/admin/settings`, from one list (`src/lib/settingNumbers.ts`): `usageDropThresholdPct`, `trialActivationDays`, `freePlanTransactionQuota` (only once a usage feed has written rows), `hiringStallDays`, `outreachMonthlyQuota`. A refusal that names only an e-mail field says so (`apiFailure()` reads `details.fieldErrors`), account contacts included. A marketing lead that never signed in gets no activation panel, with a real address either, and `PATCH /api/mentor/mentees/[id]` is gated by `mentorship`.",
+  "notes": {
+    "en": [
+      "Sign-in, registration and invitation forms now explain a wrong entry in your language.",
+      "The mentoring agreement is only published again when its text really changed, and you are asked first when people have to accept it again.",
+      "Admins can set when an account counts as “usage dropped” and when an application counts as stalled.",
+      "A lead's page no longer offers to send an activation link: leads do not sign in."
+    ],
+    "tr": [
+      "Giriş, kayıt ve davet formları hatalı bir girişi artık senin dilinde açıklıyor.",
+      "Mentorluk sözleşmesi yalnız metni gerçekten değiştiğinde yeniden yayınlanıyor; insanların yeniden onaylaması gerekecekse önce soruluyor.",
+      "Yöneticiler bir hesabın ne zaman “kullanım düştü”, bir başvurunun ne zaman “takılan” sayılacağını belirleyebiliyor.",
+      "Lead sayfası artık aktivasyon bağlantısı göndermeyi önermiyor: lead'ler giriş yapmaz."
+    ],
+    "de": [
+      "Anmeldung, Registrierung und Einladung erklären eine falsche Eingabe jetzt in deiner Sprache.",
+      "Die Mentoring-Vereinbarung wird nur neu veröffentlicht, wenn sich ihr Text wirklich geändert hat. Müssen Personen sie erneut bestätigen, wirst du vorher gefragt.",
+      "Admins können festlegen, ab wann bei einem Konto „Nutzung gesunken“ gilt und ab wann eine Bewerbung festgefahren ist.",
+      "Die Lead-Seite bietet keinen Aktivierungslink mehr an: Leads melden sich nicht an."
+    ]
+  }
+}

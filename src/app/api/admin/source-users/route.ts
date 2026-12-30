@@ -33,7 +33,7 @@ export async function POST(request: Request) {
 
   return await withTenantScope(session, async () => {
   const parsed = schema.safeParse(await request.json());
-  if (!parsed.success) return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
+  if (!parsed.success) return NextResponse.json({ error: 'Validation failed', details: z.flattenError(parsed.error) }, { status: 400 });
   const { sourceId, email, fullName } = parsed.data;
 
   // Same tenant only (#2570; #2542 had to leave this open while the source

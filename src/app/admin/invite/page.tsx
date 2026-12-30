@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { fieldErrorText } from '@/lib/fieldErrorText';
 import { useState, useEffect, useCallback } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -35,8 +36,8 @@ import { useAdminWrite } from '@/hooks/useAdminWrite';
 const inviteSchema = z.object({
   // Optional since #670: an empty address mints a shareable link instead of
   // sending mail. Anything typed still has to be a real address.
-  email: z.union([z.string().email('Invalid email'), z.literal('')]).optional(),
-  label: z.string().max(120).optional(),
+  email: z.union([z.string().email('email'), z.literal('')]).optional(),
+  label: z.string().max(120, 'tooLong').optional(),
   role: z.enum(['MENTOR', 'MENTEE', 'ADMIN']),
   // Which language the invitation email is written in (#1720). The invitee has
   // no account and therefore no stored preference, so this is the one thing only
@@ -329,7 +330,7 @@ export default function InvitePage() {
               hint={t.invite.emailOptionalHint}
               data-testid="invite-email"
               {...register('email')}
-              error={errors.email?.message}
+              error={fieldErrorText(errors.email?.message, t.common.fieldErrors)}
             />
             <Input
               label={t.invite.labelField}
@@ -337,7 +338,7 @@ export default function InvitePage() {
               hint={t.invite.labelHint}
               data-testid="invite-label"
               {...register('label')}
-              error={errors.label?.message}
+              error={fieldErrorText(errors.label?.message, t.common.fieldErrors)}
             />
             <Select
               label={t.invite.languageField}
@@ -345,14 +346,14 @@ export default function InvitePage() {
               data-testid="invite-locale"
               options={locales.map((l) => ({ value: l, label: t.accountChrome.languages[l] }))}
               {...register('locale')}
-              error={errors.locale?.message}
+              error={fieldErrorText(errors.locale?.message, t.common.fieldErrors)}
             />
             <Select
               label={t.invite.role}
               required
               options={roleOptions}
               {...register('role')}
-              error={errors.role?.message}
+              error={fieldErrorText(errors.role?.message, t.common.fieldErrors)}
             />
             {/* "Click the link and you are connected" (#51): the same behaviour a
                 mentor's own invite has, now available to an admin for either side. */}
