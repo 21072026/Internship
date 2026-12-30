@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "**A company invitation names the company; notifications and the newsletter archive keep their place.** `/auth/register?token=` names the company a COMPANY invitation opens. `/notifications` and `/newsletters` keep filters, search and page in the address (`useListState`). A newsletter archive that could not load says so instead of \"nothing yet\".",
+  "notes": {
+    "en": ["Company invitations now say which company account they open.", "Notifications and newsletters: going back or reloading returns you to the same filters and page."],
+    "tr": ["Firma davetleri artık hangi firmanın hesabını açtığını söylüyor.", "Bildirimler ve bülten: geri dönünce ya da sayfayı yenileyince aynı filtre ve sayfada kalıyorsun."],
+    "de": ["Firmeneinladungen nennen jetzt die Firma, deren Konto sie öffnen.", "Benachrichtigungen und Newsletter: Nach „Zurück“ oder Neuladen bleiben Filter und Seite erhalten."]
+  }
+}

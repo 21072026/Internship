@@ -297,3 +297,48 @@ test('a search sends the reader back to page 1, and only searches their own rows
     await cleanupByEmail(otherEmail);
   }
 });
+
+test('the filter and the search survive a reload, and Back from a notice', async ({ page }) => {
+  const email = uniqueEmail('notifhist-back');
+  const me = await seedUser(email, 'MenteePass123', 'MENTEE', 'Notif Back');
+  try {
+    await prisma.notification.createMany({
+      data: [
+        { userId: me.id, type: 'message', text: 'Zeppelin one', link: '/portal/profile', read: false },
+        { userId: me.id, type: 'message', text: 'Zeppelin two', read: true },
+        { userId: me.id, type: 'message', text: 'Something else', read: false },
+      ],
+    });
+    await signIn(page, email, 'MenteePass123');
+    await gotoSettled(page, '/notifications');
+    await page.getByTestId('notifications-search').fill('Zeppelin');
+    await page.waitForURL((u) => u.searchParams.get('q') === 'Zeppelin');
+    await page.getByLabel('Status').selectOption('unread');
+    await page.waitForURL((u) => u.searchParams.get('read') === 'unread');
+    const list = page.getByTestId('notifications-list');
+    await expect(list.getByText('Zeppelin two')).toHaveCount(0);
+    await page.getByTestId('notifications-list').getByText('Zeppelin one').click();
+    await page.waitForURL('**/portal/profile');
+    // Opening it marks it read, so the unread list is now empty; the filters stand.
+    await page.goBack();
+    await expect(page.getByTestId('notifications-search')).toHaveValue('Zeppelin');
+    await page.getByLabel('Status').selectOption('all');
+    await expect(list.getByText('Zeppelin two')).toBeVisible();
+    await expect(list.getByText('Something else')).toHaveCount(0);
+    await page.waitForURL((u) => !u.searchParams.has('read'));
+    await page.reload();
+    await expect(page.getByTestId('notifications-search')).toHaveValue('Zeppelin');
+    await expect(list.getByText('Zeppelin one')).toBeVisible();
+
+    // The newsletter archive says when it could not load, instead of "nothing yet".
+    await page.route('**/api/newsletters?*', (r) => r.fulfill({ status: 500, body: '{}' }));
+    await page.goto('/newsletters');
+    await expect(page.getByTestId('newsletters-load-error')).toBeVisible();
+    await page.unroute('**/api/newsletters?*');
+    await page.getByTestId('newsletters-load-error-retry').click();
+    await expect(page.getByTestId('newsletters-load-error')).toHaveCount(0);
+  } finally {
+    await prisma.notification.deleteMany({ where: { userId: me.id } });
+    await cleanupByEmail(email);
+  }
+});

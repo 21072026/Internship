@@ -46,6 +46,6 @@ the page has as `current`, or applying the view silently drops one.
 
 Used by: candidates, users, companies, mentorships, mentors, SLA queue, talent pool,
 job board, the mentor directory, a mentor's mentees, activity, audit, relationship health, placements, company
-inquiries, mentor applications. The safeguarding queue stays out on purpose: its search is
+inquiries, mentor applications, notifications, the newsletter archive. The safeguarding queue stays out on purpose: its search is
 for what people wrote, which does not belong in an address. The board, offers, requisitions, sales and affiliate lists had their own
 address state before this hook and keep it.

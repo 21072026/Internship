@@ -14,6 +14,8 @@ import { NotificationTypeIcon } from '@/components/NotificationTypeIcon';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT, useLocale } from '@/i18n/client';
 import { useSave } from '@/lib/useSave';
+import { knownValue } from '@/lib/listUrlState';
+import { useListScroll, useListState } from '@/lib/useListState';
 import { renderNotification } from '@/lib/notificationText';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 
@@ -28,6 +30,7 @@ interface NotificationItem {
 }
 
 const PAGE_SIZE = 20;
+const READ_FILTERS = ['all', 'unread', 'read'] as const;
 
 // Wait this long after the last keystroke before asking the server (#1646).
 // Short enough to feel live, long enough that typing a word is one request
@@ -48,14 +51,17 @@ export default function NotificationsPage() {
   const [total, setTotal] = useState(0);
   const [types, setTypes] = useState<string[]>([]);
   const [typeLabels, setTypeLabels] = useState<Record<string, string>>({});
-  const [page, setPage] = useState(1);
-  const [readFilter, setReadFilter] = useState<'all' | 'unread' | 'read'>('all');
-  const [typeFilter, setTypeFilter] = useState('');
+  // Opening a notice leaves this page; Back returns to the same rows (docs/lists.md).
+  const { values, set, page, setPage } = useListState({ read: 'all', type: '', q: '', page: '1' });
+  const readFilter = knownValue(values.read, READ_FILTERS, 'all');
+  const typeFilter = values.type;
+  const query = values.q;
   // Two pieces of state on purpose: `search` is what the box shows (so typing
   // never lags), `query` is what has actually been sent. Only the second one is
   // a dependency of `load`.
-  const [search, setSearch] = useState('');
-  const [query, setQuery] = useState('');
+  const [search, setSearch] = useState(query);
+  // A followed link to this page brings its own search: the box shows it.
+  useEffect(() => { setSearch((s) => (s.trim() === query ? s : query)); }, [query]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   // Which request is the current one. Searching fires a request per typing
@@ -112,14 +118,14 @@ export default function NotificationsPage() {
     const next = search.trim();
     if (next === query) return;
     const id = setTimeout(() => {
-      setQuery(next);
-      setPage(1);
+      set({ q: next });
     }, SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(id);
-  }, [search, query]);
+  }, [search, query, set]);
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   useLastPage(loading ? null : items, total, PAGE_SIZE, page, setPage);
+  useListScroll(!loading);
   const rangeStart = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
   const rangeEnd = Math.min(page * PAGE_SIZE, total);
   const filtersActive = readFilter !== 'all' || typeFilter !== '' || search !== '';
@@ -141,11 +147,8 @@ export default function NotificationsPage() {
   const markAllRead = () => mark({});
 
   const clearFilters = () => {
-    setReadFilter('all');
-    setTypeFilter('');
     setSearch('');
-    setQuery('');
-    setPage(1);
+    set({ read: 'all', type: '', q: '' });
   };
 
   const typeOptions = [
@@ -208,8 +211,7 @@ export default function NotificationsPage() {
             className="min-h-11"
             value={readFilter}
             onChange={(e) => {
-              setReadFilter(e.target.value as 'all' | 'unread' | 'read');
-              setPage(1);
+              set({ read: e.target.value });
             }}
             options={[
               { value: 'all', label: t.notifications.allStatuses },
@@ -224,8 +226,7 @@ export default function NotificationsPage() {
             className="min-h-11"
             value={typeFilter}
             onChange={(e) => {
-              setTypeFilter(e.target.value);
-              setPage(1);
+              set({ type: e.target.value });
             }}
             options={typeOptions}
           />

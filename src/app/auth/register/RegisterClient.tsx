@@ -63,6 +63,7 @@ interface Invitation {
   inviter: string;
   role: string;
   boundToEmail: boolean;
+  company: string | null;
 }
 
 interface RegisterProps {
@@ -295,7 +296,9 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null }: Reg
           </div>
           <h1 className="text-3xl font-bold text-gray-900">{t.auth.createAccount}</h1>
           <p className="text-gray-500 mt-2 break-words" data-testid="register-subtitle">
-            {invitation
+            {invitation?.company
+              ? interpolate(t.auth.invitedToCompany, { inviter: invitation.inviter, company: invitation.company })
+              : invitation
               ? interpolate(t.auth.invitedSubtitle, {
                   inviter: invitation.inviter,
                   role: (t.auth.invitedRoles as Record<string, string>)[invitation.role] ?? invitation.role,

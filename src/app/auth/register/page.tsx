@@ -18,7 +18,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
   // Social sign-up (#1962): only the providers the operator configured.
   const social = socialButtonsForHeaders((n) => h.get(n));
   const offerDemo = await demoFormOpen();
-  const invitation = landing && { inviter: landing.inviter, role: landing.role, boundToEmail: landing.boundToEmail };
+  const invitation = landing && { inviter: landing.inviter, role: landing.role, boundToEmail: landing.boundToEmail, company: landing.company };
   const form = <RegisterClient social={social} offerDemo={offerDemo} invitation={invitation} />;
   return landing?.brand ? <BrandProvider brand={landing.brand}>{form}</BrandProvider> : form;
 }

@@ -21,7 +21,7 @@ test.afterAll(async () => {
   await prisma.$disconnect();
 });
 
-async function invite(vertical: 'INTERNSHIP' | 'MARKETING', role: 'MENTOR' | 'MENTEE', opts: { bound?: boolean } = {}) {
+async function invite(vertical: 'INTERNSHIP' | 'MARKETING', role: 'MENTOR' | 'MENTEE' | 'COMPANY', opts: { bound?: boolean } = {}) {
   const stamp = `${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
   const org = await prisma.organization.create({ data: { name: `Acme First Day ${stamp}`, slug: `first-day-${stamp}`, vertical } });
   orgIds.push(org.id);
@@ -58,6 +58,22 @@ test('an invited mentor reads who invites, sees no token field and lands signed 
   expect(await prisma.user.findFirst({ where: { email }, select: { role: true, orgId: true } })).toEqual({ role: 'MENTOR', orgId: org.id });
   await page.goto('/mentor');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Welcome, First Day Person');
+});
+
+test('a company invitation names the company it opens, and only one of its own organization', async ({ page }) => {
+  const { org, token } = await invite('INTERNSHIP', 'COMPANY');
+  const own = await prisma.company.create({ data: { name: 'Acme Workshop', orgId: org.id } });
+  const other = await prisma.company.create({ data: { name: 'Elsewhere Ltd' } });
+  try {
+    await prisma.invitationToken.update({ where: { token }, data: { companyId: own.id } });
+    await page.goto(`/auth/register?token=${token}`);
+    await expect(page.getByTestId('register-subtitle')).toHaveText(`${org.name} sent an invitation to the Acme Workshop account.`);
+    await prisma.invitationToken.update({ where: { token }, data: { companyId: other.id } });
+    await page.reload();
+    await expect(page.getByTestId('register-subtitle')).toHaveText(`${org.name} invited you to join as a company contact.`);
+  } finally {
+    await prisma.company.deleteMany({ where: { id: { in: [own.id, other.id] } } });
+  }
 });
 
 test('an invited sales rep is addressed as one and lands on the sales desk', async ({ page }) => {
