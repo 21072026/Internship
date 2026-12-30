@@ -49,10 +49,10 @@ export interface Solution {
 }
 
 /** The headings every solution page shares. */
-export const SOLUTION_LABELS: Record<Locale, { column: string; steps: string; limit: string; faq: string; more: string; pricing: string; features: string }> = {
-  en: { column: 'Solutions', steps: 'How you start', limit: 'What it does not do', faq: 'Questions we get', more: 'Also useful', pricing: 'See the prices', features: 'All features' },
-  tr: { column: 'Çözümler', steps: 'Nasıl başlarsınız', limit: 'Ne yapmaz', faq: 'Bize sorulanlar', more: 'Bunlar da işinize yarayabilir', pricing: 'Fiyatlara bakın', features: 'Tüm özellikler' },
-  de: { column: 'Lösungen', steps: 'So starten Sie', limit: 'Was es nicht kann', faq: 'Häufige Fragen', more: 'Auch interessant', pricing: 'Preise ansehen', features: 'Alle Funktionen' },
+export const SOLUTION_LABELS: Record<Locale, { column: string; steps: string; limit: string; faq: string; more: string; pricing: string; features: string; all: string; indexTitle: string; indexLead: string }> = {
+  en: { column: 'Solutions', steps: 'How you start', limit: 'What it does not do', faq: 'Questions we get', more: 'Also useful', pricing: 'See the prices', features: 'All features', all: 'All solutions', indexTitle: 'What would you like to manage?', indexLead: 'Each page shows one job: what you see on the screen, how you start and what the product does not do.' },
+  tr: { column: 'Çözümler', steps: 'Nasıl başlarsınız', limit: 'Ne yapmaz', faq: 'Bize sorulanlar', more: 'Bunlar da işinize yarayabilir', pricing: 'Fiyatlara bakın', features: 'Tüm özellikler', all: 'Tüm çözümler', indexTitle: 'Neyi yönetmek istiyorsunuz?', indexLead: 'Her sayfa tek bir işi anlatır: ekranda ne gördüğünüzü, nasıl başladığınızı ve ürünün ne yapmadığını.' },
+  de: { column: 'Lösungen', steps: 'So starten Sie', limit: 'Was es nicht kann', faq: 'Häufige Fragen', more: 'Auch interessant', pricing: 'Preise ansehen', features: 'Alle Funktionen', all: 'Alle Lösungen', indexTitle: 'Was möchten Sie verwalten?', indexLead: 'Jede Seite zeigt eine Aufgabe: was Sie auf dem Bildschirm sehen, wie Sie starten und was das Produkt nicht kann.' },
 };
 
 export const SOLUTIONS: readonly Solution[] = [

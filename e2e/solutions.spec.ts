@@ -39,6 +39,18 @@ test('the German address answers in German and keeps its links there', async ({ 
   expect(new URL(crumbs.itemListElement[1].item).pathname).toBe('/de/solutions/internship-management');
 });
 
+test('/solutions lists the pages of its own product', async ({ page, request }) => {
+  await page.goto('/de/solutions/universities');
+  await page.getByTestId('solution-more').getByRole('link', { name: 'Alle Lösungen' }).click();
+  const index = page.getByTestId('solutions-index');
+  await expect(index.getByRole('heading', { level: 1 })).toHaveText('Was möchten Sie verwalten?');
+  await expect(index.getByRole('link', { name: 'Praktikumsverwaltung' })).toHaveAttribute('href', '/de/solutions/internship-management');
+  const marketing = await (await request.get('/solutions', { headers: AS_MARKETING })).text();
+  expect(marketing).toContain('/solutions/sales-pipeline');
+  expect(marketing).not.toContain('/solutions/universities');
+  expect(await (await request.get('/sitemap.xml')).text()).toContain('/tr/solutions</loc>');
+});
+
 test('each product serves and lists its own solution pages only', async ({ request }) => {
   const status = async (path: string, headers = {}) => (await request.get(path, { headers })).status();
   expect(await status('/solutions/sales-pipeline')).toBe(404);
@@ -70,5 +82,6 @@ test('the job placement page names the prices of the price list and links to the
   await page.goto('/solutions/job-placement');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('After the course, the job');
   await expect(page.getByTestId('solution-page')).not.toContainText(/\{\w+\}/);
-  await expect(page.getByTestId('solution-more').getByRole('link')).toHaveCount(3);
+  // The three other solutions, and the list of all.
+  await expect(page.getByTestId('solution-more').getByRole('link')).toHaveCount(4);
 });

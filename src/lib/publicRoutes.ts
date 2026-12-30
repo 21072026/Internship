@@ -62,6 +62,7 @@ export const PUBLIC_ROUTES: readonly {
   // The solution pages (src/lib/solutions.ts holds their copy): one per job a
   // buyer searches for. Listed by hand because the edge middleware reads this
   // file; scripts/test/solutions.test.mjs fails when the two lists differ.
+  { path: '/solutions', llms: 'The solution pages: one per job the product is used for', priority: 0.7, changeFrequency: 'monthly' },
   { path: '/solutions/internship-management', llms: 'Internship management: applications, stages with deadlines, weekly reports and offers', priority: 0.8, changeFrequency: 'monthly', needs: 'default-vertical' },
   { path: '/solutions/mentoring-software', llms: 'Mentoring software: matching by rule, goals, meetings and which pairs need attention', priority: 0.8, changeFrequency: 'monthly', needs: 'default-vertical' },
   { path: '/solutions/universities', llms: 'For universities: student internships, weekly reports and partner companies, and what is not integrated', priority: 0.7, changeFrequency: 'monthly', needs: 'default-vertical' },
