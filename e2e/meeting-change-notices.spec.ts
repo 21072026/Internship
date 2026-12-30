@@ -6,7 +6,7 @@ import { emailGroupPrefKey } from '@/lib/emailGroups';
 import { noticeMeetingsCancelled, noticeMeetingsRescheduled } from '@/lib/meetingChangeNotices';
 import { resetMailTransportsForTests } from '@/services/emailService';
 import { startFakeSmtp } from './helpers/fakeSmtp';
-import { drainNotificationMail, holdNotificationMail } from './helpers/notificationMail';
+import { countRoutedMails, drainNotificationMail, holdNotificationMail } from './helpers/notificationMail';
 
 /**
  * Told when it moves, and able to counter-propose when you decline (#1982).
@@ -240,16 +240,16 @@ test('a second move to the same hour is told again; the same move is told once',
   const target = new Date(Date.now() + 3 * DAY);
   const moveTo = (scheduledAt: Date, rescheduledAt: Date) =>
     prisma.meeting.update({ where: { id: s.meeting.id }, data: { previousScheduledAt: s.meeting.scheduledAt, scheduledAt, rescheduledAt } });
-  const told = async (channel: string) =>
-    prisma.notificationDelivery.count({ where: { userId: s.mentee.id, eventKey: 'meeting.rescheduled', channel, status: { in: ['QUEUED', 'SENT'] } } });
+  const moved = { userId: s.mentee.id, eventKey: 'meeting.rescheduled' };
+  const told = async () => [await prisma.notificationDelivery.count({ where: { ...moved, channel: 'inApp', status: 'SENT' } }), await countRoutedMails(moved)];
   try {
     await moveTo(target, new Date(Date.now() - 60_000));
     await noticeMeetingsRescheduled([s.meeting.id], s.mentor.id);
     await noticeMeetingsRescheduled([s.meeting.id], s.mentor.id);
-    expect([await told('inApp'), await told('email')]).toEqual([1, 1]);
+    expect(await told()).toEqual([1, 1]);
     await moveTo(target, new Date());
     await noticeMeetingsRescheduled([s.meeting.id], s.mentor.id);
-    expect([await told('inApp'), await told('email')]).toEqual([2, 2]);
+    expect(await told()).toEqual([2, 2]);
   } finally {
     await s.cleanup();
   }
