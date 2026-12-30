@@ -13,6 +13,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { signIn, useSession } from 'next-auth/react';
 import Link from 'next/link';
 import { BrandTile } from '@/components/BrandMark';
+import { EmailInput } from '@/components/ui/EmailInput';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Suspense } from 'react';
@@ -358,9 +359,8 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null }: Reg
               {...register('fullName')}
               error={errors.fullName?.message}
             />
-            <Input
+            <EmailInput
               label={t.auth.email}
-              type="email"
               required
               autoComplete="email"
               hint={(invitation ? invitation.boundToEmail : showToken) ? t.auth.emailMatchHint : undefined}

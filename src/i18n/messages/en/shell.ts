@@ -207,6 +207,7 @@ const messages = {
     },
   },
   common: {
+    emailSuggestion: 'Did you mean {email}?',
     listCapped: 'The first {count} entries are shown. There are more.',
     listCappedMore: 'Show more',
     unsavedLeave: 'You have unsaved changes on this page. Leave without saving?',

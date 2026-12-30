@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/Button';
+import { EmailInput } from '@/components/ui/EmailInput';
 import { Input } from '@/components/ui/Input';
 import { useConfirmSimilarCompanies } from '@/components/admin/SimilarCompanies';
 import { useModalFocus } from '@/components/ui/useModalFocus';
@@ -198,9 +199,8 @@ export function ConvertInquiryModal({
                 data-testid="convert-contact-name"
                 required
               />
-              <Input
+              <EmailInput
                 label={c.email}
-                type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 data-testid="convert-email"

@@ -7,6 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { PublicClientLink as Link } from '@/components/landing/PublicClientLink';
 import { CheckCircle2 } from 'lucide-react';
+import { EmailInput } from '@/components/ui/EmailInput';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { Button } from '@/components/ui/Button';
@@ -143,9 +144,8 @@ export function ApplyMentorForm() {
                 {...register('fullName')}
                 error={errors.fullName ? t.applyMentor.fullNameRequired : undefined}
               />
-              <Input
+              <EmailInput
                 label={t.applyMentor.email}
-                type="email"
                 required
                 autoComplete="email"
                 {...register('email')}

@@ -199,6 +199,7 @@ const messages: typeof en = {
     },
   },
   common: {
+    emailSuggestion: 'Doğrusu {email} olabilir mi?',
     listCapped: 'İlk {count} kayıt gösteriliyor. Daha fazlası var.',
     listCappedMore: 'Daha fazla göster',
     unsavedLeave: 'Bu sayfada kaydedilmemiş değişikliklerin var. Kaydetmeden çıkılsın mı?',
