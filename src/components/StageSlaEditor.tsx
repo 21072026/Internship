@@ -147,6 +147,7 @@ export function StageSlaEditor() {
               {t.stageSla.scopeCohort}
               <select
                 value={cohortId}
+                disabled={saving}
                 onChange={(e) => setCohortId(e.target.value)}
                 data-testid="stage-sla-cohort"
                 className="rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-800 px-2 py-1 text-sm"
@@ -163,6 +164,7 @@ export function StageSlaEditor() {
               {t.stageSla.scopeMentor}
               <select
                 value={mentorId}
+                disabled={saving}
                 onChange={(e) => setMentorId(e.target.value)}
                 data-testid="stage-sla-mentor"
                 className="rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-800 px-2 py-1 text-sm"
@@ -190,7 +192,8 @@ export function StageSlaEditor() {
         <span className="w-20 sm:w-24">{t.stageSla.escalateAfter}</span>
         <span className="w-20 sm:w-24">{t.stageSla.wipLimit}</span>
       </div>
-      <div className="space-y-2" data-testid="stage-sla-rows">
+      {/* Closed while a save runs: the answer reloads the fields, so a word typed in between would vanish. */}
+      <fieldset disabled={saving} className="min-w-0 space-y-2" data-testid="stage-sla-rows">
         {rows.map((r, i) => (
           /* Three number inputs (days, escalation, WIP — #1722) leave a phone's
              label ~50px, too narrow to say which stage it is: below sm the label
@@ -277,7 +280,7 @@ export function StageSlaEditor() {
             />
           </div>
         ))}
-      </div>
+      </fieldset>
 
       <div className="mt-4">
         {loadFailed && <LoadErrorLine onRetry={() => void load()} testId="stage-sla-load-error" />}

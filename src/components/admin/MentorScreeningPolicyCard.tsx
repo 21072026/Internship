@@ -62,6 +62,7 @@ export function MentorScreeningPolicyCard({ onSaved }: { onSaved: (required: Scr
             <input
               type="checkbox"
               checked={required.includes(item)}
+              disabled={saving}
               onChange={(e) => setRequired(e.target.checked ? [...required, item] : required.filter((i) => i !== item))}
               data-testid={`screening-policy-${item}`}
             />

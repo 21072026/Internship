@@ -101,7 +101,7 @@ test('a record page shows an observer the values, not the controls', async ({ br
   await prisma.adminScopeGrant.create({ data: { userId: scoped.id, orgId: org.id, cohortId: cohort.id, createdById: full.id } });
   const company = await prisma.company.create({ data: { name: `Record Co ${stamp}`, orgId: org.id } });
   const relation = await prisma.mentorshipRelation.create({ data: { mentorId: mentor.id, menteeId: mentee.id, orgId: org.id, cohortId: cohort.id, status: 'ACTIVE' } });
-  await prisma.goal.create({ data: { relationId: relation.id, title: 'Read the handbook', createdByRole: 'MENTOR', createdById: mentor.id } });
+  const goal = await prisma.goal.create({ data: { relationId: relation.id, title: 'Read the handbook', createdByRole: 'MENTOR', createdById: mentor.id } });
   const form = await prisma.formDefinition.create({ data: { orgId: org.id, key: `tier-${stamp}`, version: 1, audience: 'MENTEE', surface: 'PROFILE', fields: { create: [{ key: 'city', type: 'TEXT', labels: { en: 'City', tr: 'City', de: 'City' } }] } } });
   const controls = ['stage-select', 'referrer-select', 'tag-editor-select', 'assign-todo-input', 'follow-up-add', 'offer-create-button', 'relation-cadence-interval', 'quick-login-as', 'start-meeting-candidate'];
   const open = async (email: string) => {
@@ -112,14 +112,14 @@ test('a record page shows an observer the values, not the controls', async ({ br
   try {
     const admin = await open(emails[0]);
     await admin.goto(`/admin/candidates/${mentee.id}`);
-    await expect(admin.getByText('Read the handbook')).toBeVisible();
+    await expect(admin.getByTestId(`goal-${goal.id}`)).toContainText('Read the handbook');
     for (const id of controls) await expect(admin.getByTestId(id), id).toBeVisible();
 
     const obs = await open(emails[1]);
     const refused = refusals(obs);
     await obs.goto(`/admin/candidates/${mentee.id}`);
     await expect(obs.getByTestId('relation-facts')).toBeVisible();
-    await expect(obs.getByText('Read the handbook')).toBeVisible();
+    await expect(obs.getByTestId(`goal-${goal.id}`)).toContainText('Read the handbook');
     await expect(obs.getByTestId('relation-cadence')).toBeVisible();
     for (const id of controls) await expect(obs.getByTestId(id), id).toHaveCount(0);
 
