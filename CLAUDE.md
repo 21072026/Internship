@@ -211,6 +211,9 @@ marketing names redirect there, and their apex now serves **mail only**.
   runner can be offline — see `runner-watchdog.yml`). A manual `workflow_dispatch` always
   deploys, and takes any branch/tag/SHA. Prod additionally runs with `FORWARD_ONLY=1` so it
   can never regress to an older commit (`FORCE=1` for a deliberate rollback).
+- **Production goes first on the one self-hosted runner**: every other self-hosted job carries
+  `concurrency: { group: server-runner-secondary, queue: max }`, so a prod swap waits for one job at
+  most (`infra/README.md` § The self-hosted runner; `scripts/test/runner-priority.test.mjs` guards it).
 - Everything after the gate is pinned to the **one sha the gate resolved**, so the image,
   its baked `GIT_SHA` and the deployed checkout can't disagree. Prod builds with
   `NEXT_PUBLIC_APP_ENV=production`; preview and topic envs use `preview` (green accent +

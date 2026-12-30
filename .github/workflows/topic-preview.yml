@@ -114,6 +114,13 @@ jobs:
     # Both hosts run a self-hosted runner during the #2166 migration, and a bare
     # `self-hosted` label would send this job to whichever one happens to be
     # online — at random, mid-cutover. vars.DEPLOY_RUNNER names the intended box.
+    # At most one job besides the production deploy occupies this box's only runner or
+    # waits for it; the rest wait in this group. GitHub does not start queued jobs
+    # in order: a finished prod image once waited 23 minutes behind five of them.
+    # infra/README.md § The self-hosted runner.
+    concurrency:
+      group: server-runner-secondary
+      queue: max
     runs-on: ${{ vars.DEPLOY_RUNNER || 'self-hosted' }}
     permissions:
       contents: read
@@ -314,6 +321,10 @@ jobs:
     name: Tear down topic environment
     if: github.event.action == 'closed'
     # See the note on the first runs-on in this file (#2166).
+    # One at a time, so production never queues behind it (infra/README.md).
+    concurrency:
+      group: server-runner-secondary
+      queue: max
     runs-on: ${{ vars.DEPLOY_RUNNER || 'self-hosted' }}
     steps:
       # #1239 — NO `uses:` in a self-hosted job. Downloading an action archive
