@@ -80,6 +80,7 @@ const EXTRA: readonly (readonly [string, Pick])[] = [
   ['/interest/confirm', (t) => t.interest.title],
   ['/interest/unsubscribe', (t) => t.interest.unsubscribe],
   ['/meeting-feedback/[token]', (t) => t.meetingFeedback.pageTitle],
+  ['/join/[slug]', (t) => t.auth.createAccount],
   ['/mentor/mentees/new', (t) => t.mentor.newMentee],
   ['/newsletter/unsubscribe', (t) => t.newsletter.unsubTitle],
   ['/offline', (t) => t.offline.title],

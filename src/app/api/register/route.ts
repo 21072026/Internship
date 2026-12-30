@@ -18,6 +18,7 @@ import { notify } from '@/lib/notify';
 import { tenantAdminIds } from '@/lib/tenantAdmins';
 import { PRIVACY_POLICY_VERSION } from '@/lib/privacy';
 import { hostVertical } from '@/lib/hostVertical';
+import { openJoinLink } from '@/lib/joinLink';
 import { resolveReferrer } from '@/lib/referral';
 import { createOrGetProjectConversation } from '@/lib/conversations';
 import { resolveSetting } from '@/lib/settingsResolver';
@@ -39,6 +40,9 @@ const registerSchema = z.object({
   // Personal referral code from /auth/register?ref=<code> (#51). Only read when
   // there is no invitation token — an invitation already names its sender.
   ref: z.string().max(64).optional(),
+  // The programme's sign-up link the form was opened through (/join/<slug>).
+  // Never read next to an invitation token, which names its own organization.
+  join: z.string().max(100).optional(),
   email: z.string().email('Invalid email'),
   password: passwordSchema,
   fullName: z.string().trim().min(1, 'Full name is required').max(TEXT_LIMITS.userFullName),
@@ -71,11 +75,14 @@ const registerSchema = z.object({
 });
 
 export async function POST(request: Request) {
-  const limited = enforceRateLimit(request, 'register', { limit: 15, windowMs: 15 * 60 * 1000 });
+  const body = await request.json().catch(() => null);
+  // A class signs up through its programme's link from one school network, so
+  // that door has its own, wider bucket.
+  const viaJoinLink = typeof body?.join === 'string' && !body.token;
+  const limited = enforceRateLimit(request, viaJoinLink ? 'register-join' : 'register', { limit: viaJoinLink ? 60 : 15, windowMs: 15 * 60 * 1000 });
   if (limited) return limited;
 
   try {
-    const body = await request.json();
     const parsed = registerSchema.safeParse(body);
 
     if (!parsed.success) {
@@ -213,6 +220,12 @@ export async function POST(request: Request) {
         }
       }
       autoLink = { mentorId: invitation.mentorId, menteeId: invitation.menteeId, projectId: invitation.projectId };
+    } else if (parsed.data.join !== undefined) {
+      // The organization is the link's, and only while the link is open: asked
+      // again here because the form may have been opened before it was closed.
+      const programme = await openJoinLink(parsed.data.join);
+      if (!programme) return NextResponse.json({ error: 'This sign-up link is closed', code: 'join_closed' }, { status: 403 });
+      invitedOrgId = programme.orgId;
     } else {
       // An open registration may still carry a referral link.
       // WORLDS (#2590): an open registration lands in the DEFAULT org, so only a
@@ -499,7 +512,8 @@ export async function POST(request: Request) {
         // so the language the form was filled in is the only signal there is
         // (#1720). Absent (an API client, an old cached page) it still falls
         // back to the deployment default.
-        await sendVerificationEmail({ to: user.email, token: verifyToken, fullName: user.fullName, locale: parsed.data.locale });
+        // Through a programme's link the mail is that programme's: `invitedOrgId`.
+        await sendVerificationEmail({ to: user.email, token: verifyToken, fullName: user.fullName, orgId: invitedOrgId ?? undefined, locale: parsed.data.locale });
       } catch (e) {
         logger.error('Verification email failed', { error: e });
       }

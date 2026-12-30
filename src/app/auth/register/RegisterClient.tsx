@@ -71,9 +71,11 @@ interface RegisterProps {
   invitation?: Invitation | null;
   /** The link carries a token that registers nobody any more. */
   deadInvitation?: boolean;
+  /** /join/<slug>: whose sign-up link this is (src/lib/joinLink.ts). */
+  programme?: { slug: string; name: string } | null;
 }
 
-function RegisterForm({ social = [], offerDemo = false, invitation = null, deadInvitation = false }: RegisterProps) {
+function RegisterForm({ social = [], offerDemo = false, invitation = null, deadInvitation = false, programme = null }: RegisterProps) {
   const t = useT();
   const locale = useLocale();
   const router = useRouter();
@@ -95,12 +97,12 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null, deadI
 
   // Record that the invitation link was opened (once), so admins see the invite
   // progress from "sent" to "link opened" before the invitee finishes signing up.
-  const inviteToken = searchParams.get('token');
+  const inviteToken = programme ? null : searchParams.get('token');
   // The page a signed-out visitor came from ("ask this mentor", a public project).
   const target = searchParams.get('callbackUrl');
   useEffect(() => { rememberSignInTarget(target); }, [target]);
   // The invitation decides the account's org, and the org decides the policy.
-  const pw = usePasswordPolicy(inviteToken);
+  const pw = usePasswordPolicy(inviteToken, programme?.slug);
   const registerSchema = useMemo(() => registerSchemaFor(pw.policy, t.passwordPolicy), [pw.policy, t.passwordPolicy]);
 
   const {
@@ -113,7 +115,7 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null, deadI
   } = useForm<RegisterData>({
     resolver: zodResolver(registerSchema),
     defaultValues: {
-      token: searchParams.get('token') || '',
+      token: inviteToken || '',
     },
   });
   const passwordValue = watch('password') ?? '';
@@ -221,6 +223,7 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null, deadI
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           token: data.token,
+          join: programme?.slug,
           // Personal referral link (#51) — credits whoever shared it.
           ref: searchParams.get('ref') || undefined,
           email: data.email,
@@ -258,7 +261,7 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null, deadI
         }
         if (body.code === 'code_invalid' || body.code === 'code_locked') throw new ShownError(t.auth.partnerCodeInvalid);
         if (body.code === 'name_invalid') throw new ShownError(t.auth.partnerNameInvalid);
-        throw new ShownError(passwordRefusalText(body, pw.policy, t.passwordPolicy) ?? apiFailure(res, body, t));
+        throw new ShownError(passwordRefusalText(body, pw.policy, t.passwordPolicy) ?? apiFailure(res, body, t, { codes: { join_closed: t.auth.joinClosed } }));
       }
 
       track(ANALYTICS_EVENTS.SIGNUP_COMPLETED);
@@ -295,7 +298,7 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null, deadI
           <div className="flex justify-center mb-3">
             <BrandTile />
           </div>
-          <h1 className="text-3xl font-bold text-gray-900">{deadInvitation ? t.auth.invitationDeadTitle : t.auth.createAccount}</h1>
+          <h1 className="break-words text-3xl font-bold text-gray-900">{programme ? interpolate(t.auth.joinTitle, { programme: programme.name }) : deadInvitation ? t.auth.invitationDeadTitle : t.auth.createAccount}</h1>
           <p className="text-gray-500 mt-2 break-words" data-testid="register-subtitle">
             {invitation?.company
               ? interpolate(t.auth.invitedToCompany, { inviter: invitation.inviter, company: invitation.company })
@@ -304,7 +307,7 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null, deadI
                   inviter: invitation.inviter,
                   role: (t.auth.invitedRoles as Record<string, string>)[invitation.role] ?? invitation.role,
                 })
-              : deadInvitation ? null : t.auth.registerSubtitle}
+              : deadInvitation ? null : programme ? t.auth.joinDescription : t.auth.registerSubtitle}
           </p>
         </div>
 
@@ -341,7 +344,7 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null, deadI
         ) : (
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
           <form method="post" onSubmit={onSubmit} className="space-y-4">
-            {invitation ? null : showToken ? (
+            {invitation || programme ? null : showToken ? (
               <Input
                 label={t.auth.invitationToken}
                 hint={t.auth.tokenHint}
@@ -359,7 +362,7 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null, deadI
                 {t.auth.haveInviteToggle}
               </button>
             )}
-            {!isMarketing && !invitation && (
+            {!isMarketing && !invitation && !programme && (
             <p className="text-xs text-gray-500">
               {t.auth.wantMentor}{' '}
               <Link href="/apply-as-mentor" className="text-blue-600 underline font-medium" data-testid="apply-as-mentor-link">

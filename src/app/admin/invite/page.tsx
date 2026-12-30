@@ -32,6 +32,7 @@ import { useOptions } from '@/lib/useOptions';
 import { OptionsError } from '@/components/ui/OptionsError';
 import { loadJson } from '@/lib/loadJson';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
+import { JoinLinkCard } from '@/components/admin/JoinLinkCard';
 
 const inviteSchema = z.object({
   // Optional since #670: an empty address mints a shareable link instead of
@@ -298,6 +299,8 @@ export default function InvitePage() {
           {t.bulkInvite.entryLink}
         </Link>
       </div>
+
+      <JoinLinkCard />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card>

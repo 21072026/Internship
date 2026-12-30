@@ -1,0 +1,24 @@
+# The programme's sign-up link: /join/<organization slug>
+
+An organization can hand out **one link** that anybody may use to create an own
+account in it, as a participant (MENTEE). Before it, a new organization could only
+invite people one by one, upload a list, or give out a single mentor's `/apply` link.
+`/auth/register` without an invitation always lands in the default organization.
+
+- **Off by default.** An admin with `org.settings.write` opens it on the card at the
+  top of `/admin/invite` (setting `joinLink`, per organization). Everybody who may
+  invite sees the link while it is open. The card also makes a QR code.
+- **Approval.** The existing setting `selfRegistration` applies: `auto` lets a person in
+  after they confirm their e-mail address, `manual` parks the account under
+  `/admin/users`. The card has the same switch.
+- **One rule.** `openJoinLink()` (`src/lib/joinLink.ts`) decides for the page, the
+  password-policy lookup and `POST /api/register` (`join`). It answers `null` for an
+  unknown slug, a closed link, an archived organization, one of the other product, one
+  that enforces SSO, and one whose eligibility rules refuse an empty profile. The page
+  is the same 404 for all of them; the admin's card names the last two.
+- **The default organization has none**: its door is `/auth/register`.
+- **Mail.** Nothing new is sent. The person gets the verification mail every open
+  sign-up gets, in the organization's brand; its admins get the existing notification.
+- **Rate limit.** 60 sign-ups per 15 minutes and address, in a bucket of its own,
+  because a class signs up from one school network.
+- An invitation token always wins over a `join` value in the same request.
