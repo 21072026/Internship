@@ -300,7 +300,7 @@ export async function POST(request: Request) {
 
       const viewerId = session.user.id;
       const assigneeId = parsed.data.assigneeId ?? viewerId;
-      if (!(await mayReachTodosOf(session.user, assigneeId, resolveOrgId(session)))) {
+      if (!(await mayReachTodosOf(session.user, assigneeId, resolveOrgId(session), { write: true }))) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
 

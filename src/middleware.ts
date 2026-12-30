@@ -14,6 +14,7 @@ import { REQUEST_SEARCH_HEADER } from '@/lib/signInPath';
 import { buildCsp, TEAMS_CONNECT, TEAMS_FRAME_ANCESTORS } from '@/lib/cspPolicy.cjs';
 import { EMBED_MARKER, embedCookieName, injectedCookieHeader, isEmbedSessionEnabled, secureCookies } from '@/lib/embedSession';
 import { readOnlyImpersonationBlocks } from '@/lib/impersonationPolicyRule';
+import { REFUSED_PATH_HEADER, TIER_REFUSAL_PATH, observerWriteBlocks } from '@/lib/readOnlyTierRule';
 
 // Methods that mutate state. Unverified users are limited to reads.
 const WRITE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
@@ -429,6 +430,18 @@ async function handle(req: NextRequest, requestId: string): Promise<NextResponse
       { error: 'Please verify your email address to make changes.' },
       { status: 403 }
     );
+  }
+
+  // An OBSERVER admin changes nothing (src/lib/readOnlyTierRule.ts): refused
+  // here once, not route by route. A rewrite rather than an answer, because the
+  // refusal leaves an audit row and the edge runtime has no database.
+  if (token?.role === 'ADMIN' && token.adminLevel === 'OBSERVER' && observerWriteBlocks(req.method, pathname)) {
+    const headers = new Headers(req.headers);
+    headers.set(REQUEST_ID_HEADER, requestId);
+    headers.set(REFUSED_PATH_HEADER, pathname);
+    const url = req.nextUrl.clone();
+    url.pathname = TIER_REFUSAL_PATH;
+    return NextResponse.rewrite(url, { request: { headers } });
   }
 
   return nextWithRequestId(req, requestId, page);
