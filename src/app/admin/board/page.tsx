@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { MessageSquare, User, LayoutGrid } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { WaitingInvitations } from '@/components/WaitingInvitations';
 import { groupResolvedStages } from '@/lib/pipeline';
 import { useStageLabel } from '@/lib/pipelineStagesClient';
 import { useVertical } from '@/lib/verticalClient';
@@ -479,6 +480,7 @@ export default function AdminBoardPage() {
               },
             }}
           />
+          {!isMarketing && <WaitingInvitations />}
         </Card>
       ) : narrow ? (
         /* Phone: one stage at a time as a list — 13 columns don't fit at 390px.

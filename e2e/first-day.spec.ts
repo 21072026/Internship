@@ -74,6 +74,11 @@ test('sent invitations count: the step is done and the dashboard says who is sti
     expect(done).toMatchObject({ inviteMentors: true, inviteMentees: false });
     await page.getByTestId('first-run-progress-1').getByRole('link').click();
     await page.waitForURL('**/admin/invitations');
+    // The empty lists people will appear in say the same.
+    for (const path of ['/admin/candidates', '/admin/mentorship', '/admin/board']) {
+      await gotoSettled(page, path);
+      await expect(page.getByTestId('waiting-invitations')).toContainText('waiting for an answer: 2');
+    }
   } finally {
     await prisma.invitationToken.deleteMany({ where: { orgId: org.id } });
     await cleanupByEmail(email);
