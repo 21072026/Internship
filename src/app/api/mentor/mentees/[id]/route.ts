@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
 import { enforceRateLimit } from '@/lib/rateLimit';
 import { createPasswordResetToken } from '@/lib/passwordReset';
+import { mailIsOnItsWay } from '@/lib/mailDeliveryRule';
 import { sendPasswordResetEmail } from '@/services/emailService';
 import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
@@ -119,14 +120,14 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
           mentee.preferredLanguage ??
           (await prisma.user.findUnique({ where: { id: session.user.id }, select: { preferredLanguage: true } }))
             ?.preferredLanguage;
-        emailSent = (await sendPasswordResetEmail({
+        emailSent = mailIsOnItsWay(await sendPasswordResetEmail({
           to: email,
           token,
           fullName: mentee.fullName,
           purpose: 'SET_INITIAL',
           orgId: mentee.orgId,
           locale: activationLocale,
-        })) !== 'SKIPPED';
+        }));
       } catch (e) {
         logger.error('Mentee activation email failed', { error: e });
         emailSent = false;
@@ -146,7 +147,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         actorEmail: session.user.email ?? null,
         targetType: 'user',
         targetId: mentee.id,
-        detail: changingEmail ? `${mentee.email} → ${email}` : `resent to ${email}`,
+        detail: `${changingEmail ? `${mentee.email} → ${email}` : `resent to ${email}`}${emailSent ? '' : ' (email not sent)'}`,
         request,
       });
 

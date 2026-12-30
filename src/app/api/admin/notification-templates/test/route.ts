@@ -4,6 +4,7 @@ import { requirePermission } from '@/lib/authz';
 import { withTenantScope } from '@/lib/orgContext';
 import { settingsOrgOf } from '@/lib/settingsOrg';
 import { isLocale } from '@/i18n/config';
+import { mailIsOnItsWay } from '@/lib/mailDeliveryRule';
 import { sendEmail } from '@/services/emailService';
 import { logActivity } from '@/lib/activity';
 import { renderNotificationEmail } from '@/lib/notifications/emailRender';
@@ -67,6 +68,6 @@ export async function POST(request: Request) {
       request,
       orgId,
     });
-    return NextResponse.json({ ok: result !== 'SKIPPED', result });
+    return NextResponse.json({ ok: mailIsOnItsWay(result), result });
   });
 }

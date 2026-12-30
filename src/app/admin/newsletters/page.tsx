@@ -303,7 +303,8 @@ export default function AdminNewslettersPage() {
         body: JSON.stringify({ mode: 'test' }),
       });
       const data = await res.json().catch(() => ({}));
-      if (res.ok) setResult(n.sendTestDone.replace('{email}', data.to ?? ''));
+      if (res.ok && data.emailSent === false) setError(t.adminErrors.mail_failed);
+      else if (res.ok) setResult(n.sendTestDone.replace('{email}', data.to ?? ''));
       else setError(adminFailure(res, data, t, { fallback: n.errorGeneric }));
     } finally {
       setBusy(false);

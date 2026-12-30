@@ -19,10 +19,26 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { register } from 'node:module';
+import { readFileSync, readdirSync } from 'node:fs';
 
 register(new URL('./ts-extensionless-resolve.mjs', import.meta.url));
 const R = await import('../../src/lib/mailDeliveryRule.ts');
 const { EMAIL_GROUPS } = await import('../../src/lib/emailGroups.ts');
+
+// ── What a send answered ─────────────────────────────────────────────────────
+
+test('only a mail the relay or the queue has counts as sent', () => {
+  assert.deepEqual(['SENT', 'QUEUED'].map(R.mailIsOnItsWay), [true, true]);
+  for (const r of ['SKIPPED', 'HELD', 'BLOCKED', 'FAILED', undefined, null]) assert.equal(R.mailIsOnItsWay(r), false, String(r));
+});
+
+test("no route tells a person \"sent\" by comparing with 'SKIPPED'", () => {
+  const api = new URL('../../src/app/api/', import.meta.url);
+  const wrong = readdirSync(api, { recursive: true })
+    .filter((f) => f.endsWith('.ts'))
+    .filter((f) => /[!=]== 'SKIPPED'/.test(readFileSync(new URL(f, api), 'utf8')) && /sendEmail|send\w+Email/.test(readFileSync(new URL(f, api), 'utf8')));
+  assert.deepEqual(wrong, [], 'HELD and BLOCKED are not sent either: use mailIsOnItsWay()');
+});
 
 // ── Lanes ────────────────────────────────────────────────────────────────────
 

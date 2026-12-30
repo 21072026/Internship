@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { resolveOrgId } from '@/lib/orgScope';
 import { prisma } from '@/lib/prisma';
 import { createPasswordResetToken } from '@/lib/passwordReset';
+import { mailIsOnItsWay } from '@/lib/mailDeliveryRule';
 import { sendPasswordResetEmail } from '@/services/emailService';
 import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
@@ -66,13 +67,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     // #1720: an existing account, so the mail is written in the language that
     // account chose — not the admin's, and not the browser's.
     emailSent =
-      (await sendPasswordResetEmail({
+      mailIsOnItsWay(await sendPasswordResetEmail({
         to: user.email,
         token,
         fullName: user.fullName,
         orgId: user.orgId,
         locale: user.preferredLanguage,
-      })) !== 'SKIPPED';
+      }));
   } catch (e) {
     logger.error('Admin reset email failed', { error: e });
     emailSent = false;

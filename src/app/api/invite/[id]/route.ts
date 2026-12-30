@@ -3,6 +3,7 @@ import { getServerSession, type Session } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { sessionCan } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
+import { mailIsOnItsWay } from '@/lib/mailDeliveryRule';
 import { sendInvitationEmail } from '@/services/emailService';
 import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
@@ -67,13 +68,13 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
         // language as the FIRST mail (#1720): the choice was stored on the row at
         // creation time precisely so a resend — often by a different admin than
         // the inviter — does not switch language mid-conversation.
-        emailSent = (await sendInvitationEmail({
+        emailSent = mailIsOnItsWay(await sendInvitationEmail({
           to: invite.email,
           token: invite.token,
           role: invite.role,
           orgId: invite.orgId ?? resolveOrgId(session), // the invitation, not the resender, decides the product (#2590)
           locale: invite.locale,
-        })) !== 'SKIPPED';
+        }));
       } catch (e) {
         logger.error('Resend invitation email failed (token still valid)', { error: e });
       }

@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { createEmailVerificationToken } from '@/lib/emailVerification';
+import { mailIsOnItsWay } from '@/lib/mailDeliveryRule';
 import { sendVerificationEmail } from '@/services/emailService';
 import { accountState, canResendVerification } from '@/lib/accountState';
 import { logActivity } from '@/lib/activity';
@@ -56,8 +57,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     }
 
     const token = await createEmailVerificationToken(user.id);
+    let emailSent: boolean;
     try {
-      await sendVerificationEmail({ to: user.email, token, fullName: user.fullName, orgId: user.orgId, locale: user.preferredLanguage });
+      emailSent = mailIsOnItsWay(
+        await sendVerificationEmail({ to: user.email, token, fullName: user.fullName, orgId: user.orgId, locale: user.preferredLanguage }),
+      );
     } catch (e) {
       return NextResponse.json(
         { error: e instanceof Error ? e.message : 'Could not send the verification email', code: 'mail_failed' },
@@ -71,9 +75,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       actorEmail: session.user.email,
       targetType: 'User',
       targetId: user.id,
+      detail: emailSent ? undefined : 'verification email not sent',
       request,
     });
 
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, emailSent });
   });
 }

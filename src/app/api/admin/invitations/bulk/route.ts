@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { logActivity } from '@/lib/activity';
+import { mailIsOnItsWay } from '@/lib/mailDeliveryRule';
 import { sendInvitationEmail } from '@/services/emailService';
 import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
@@ -214,7 +215,7 @@ export async function POST(request: Request) {
           let mailed = false;
           try {
             mailed =
-              (await sendInvitationEmail({
+              mailIsOnItsWay(await sendInvitationEmail({
                 to: row.email,
                 token: row.token,
                 role: row.role,
@@ -223,7 +224,7 @@ export async function POST(request: Request) {
                 // resend must not flip a Turkish invitee to English.
                 locale: row.locale,
                 lane,
-              })) !== 'SKIPPED';
+              }));
           } catch (mailErr) {
             // The token is still valid and the expiry is already refreshed, so a
             // failed send costs the batch nothing — it is reported as

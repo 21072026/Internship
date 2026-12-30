@@ -29,6 +29,7 @@ import { prisma } from '@/lib/prisma';
 import { logActivity } from '@/lib/activity';
 import { recordOrgWrite } from '@/lib/orgAudit';
 import { defaultOrgId } from '@/lib/defaultOrg';
+import { mailIsOnItsWay } from '@/lib/mailDeliveryRule';
 import { sendInvitationEmail } from '@/services/emailService';
 import type { MailLane } from '@/lib/mailDeliveryRule';
 import { appOriginForOrg } from '@/lib/orgLinkOrigin';
@@ -233,9 +234,9 @@ export async function deliverInvitation(
       locale: persisted.locale,
       lane: input.lane,
     });
-    // QUEUED is on its way (the mail queue retries it, #2944); only SKIPPED
-    // means nobody will receive it.
-    return { emailSent: result !== 'SKIPPED', emailQueued: result === 'QUEUED', mailError: null };
+    // QUEUED is on its way (the mail queue retries it, #2944). SKIPPED, HELD and
+    // BLOCKED are not: the inviter must be told to share the link.
+    return { emailSent: mailIsOnItsWay(result), emailQueued: result === 'QUEUED', mailError: null };
   } catch (err) {
     logger.error('Invitation email failed (token still valid)', { error: err });
     return { emailSent: false, emailQueued: false, mailError: err };

@@ -1,3 +1,4 @@
+import { mailIsOnItsWay } from '@/lib/mailDeliveryRule';
 import { NextResponse } from 'next/server';
 import { requirePermission } from '@/lib/authz';
 import { z } from 'zod';
@@ -90,7 +91,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
               note: parsed.data.note || null,
             });
             // A blocked mail (#3771) reached nobody: not "notified".
-            notified = sent !== 'SKIPPED' && sent !== 'BLOCKED';
+            notified = mailIsOnItsWay(sent);
           } catch (e) {
             logger.warning('support_report.update_mail_failed', { reportId: id, error: e instanceof Error ? e.message : String(e) });
           }

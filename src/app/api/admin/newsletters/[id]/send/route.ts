@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { requireCapability } from '@/lib/capabilityGate';
 import { prisma } from '@/lib/prisma';
 import { logActivity } from '@/lib/activity';
+import { mailIsOnItsWay } from '@/lib/mailDeliveryRule';
 import { sendEmail } from '@/services/emailService';
 import { broadcastQuotaError } from '@/lib/broadcastQuota';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
@@ -101,8 +102,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       orgId: me.orgId,
     });
 
+    let emailSent: boolean;
     try {
-      await sendEmail({
+      const result = await sendEmail({
         to: me.email,
         subject: `[TEST] ${subject}`,
         html,
@@ -124,6 +126,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
             }]
           : undefined,
       });
+      emailSent = mailIsOnItsWay(result);
     } catch (e) {
       return NextResponse.json({ error: e instanceof Error ? e.message : 'Test send failed', code: 'mail_failed' }, { status: 502 });
     }
@@ -135,7 +138,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       targetType: 'newsletter',
       targetId: id,
     });
-    return NextResponse.json({ ok: true, mode: 'test', to: me.email });
+    return NextResponse.json({ ok: true, mode: 'test', to: me.email, emailSent });
   }
 
   // Send now. A DRAFT is armed first — `dispatchNewsletter` only accepts

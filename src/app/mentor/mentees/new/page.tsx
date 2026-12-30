@@ -34,6 +34,7 @@ export default function NewMenteePage() {
   // The plan's active-mentorship cap (#1745): a prompt, never the server's English text.
   const [gate, setGate] = useState<GateInfo | null>(null);
   const [setPasswordUrl, setSetPasswordUrl] = useState<string | null>(null);
+  const [mailFailed, setMailFailed] = useState(false);
   const [copied, setCopied] = useState(false);
   // Possible-duplicate matches returned by the API's 409 pre-flight (#841).
   const [duplicates, setDuplicates] = useState<
@@ -72,6 +73,7 @@ export default function NewMenteePage() {
       // it if the email doesn't arrive; otherwise go straight to the list.
       if (data.setPasswordUrl) {
         setSetPasswordUrl(data.setPasswordUrl);
+        setMailFailed(data.emailSent === false);
         setSaving(false);
       } else {
         router.push('/mentor/mentees');
@@ -100,7 +102,7 @@ export default function NewMenteePage() {
         <Card className="max-w-2xl">
           <CardHeader><CardTitle>{t.mentor.menteeCreated}</CardTitle></CardHeader>
           <div className="space-y-4">
-            <p className="text-sm text-gray-600">{t.mentor.setPwLinkHint}</p>
+            <p className="text-sm text-gray-600" data-testid="set-password-hint">{mailFailed ? t.menteeActivation.mailFailedHint : t.mentor.setPwLinkHint}</p>
             <div className="flex items-center gap-2">
               <input aria-label={t.mentor.setPwLinkHint}
                 readOnly

@@ -61,7 +61,8 @@ export function MenteeActivationPanel({
       if (!res.ok) throw new ShownError(apiFailure(res, data, t, { fallback: t.menteeActivation.failed }));
       setLink(data.setPasswordUrl ?? null);
       setMailFailed(data.emailSent === false);
-      toast(t.menteeActivation.sent);
+      // Not sent: the box below says so and holds the link to share.
+      if (data.emailSent !== false) toast(t.menteeActivation.sent);
       await onUpdated();
     } catch (err) {
       setError(shownMessage(err, t.menteeActivation.failed));

@@ -250,7 +250,7 @@ export async function sendVerificationEmail({
     actionUrl: verifyUrl,
   });
 
-  await sendEmail({
+  return sendEmail({
     to,
     // The recipient's tenant: an archived one is not mailed (#1582).
     orgId,
