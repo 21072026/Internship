@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { useT } from '@/i18n/client';
 import { sendRequest } from '@/lib/sendRequest';
+import { usePanelData } from '@/lib/usePanelData';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 interface GapRow {
   skillId: string;
@@ -41,7 +43,6 @@ export function SkillsGapPanel({ canExport }: { canExport: boolean }) {
   const g = t.skillsGap;
   const [cohorts, setCohorts] = useState<{ id: string; name: string }[]>([]);
   const [cohortId, setCohortId] = useState('');
-  const [report, setReport] = useState<GapReport | null>(null);
   const [exportFailed, setExportFailed] = useState(false);
 
   useEffect(() => {
@@ -51,15 +52,9 @@ export function SkillsGapPanel({ canExport }: { canExport: boolean }) {
       .catch(() => {});
   }, []);
 
-  useEffect(() => {
-    let alive = true;
-    const q = cohortId ? `?cohortId=${encodeURIComponent(cohortId)}` : '';
-    fetch(`/api/admin/analytics/skills-gap${q}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => { if (alive) setReport(d); })
-      .catch(() => {});
-    return () => { alive = false; };
-  }, [cohortId]);
+  const { data: report, failed, reload } = usePanelData<GapReport>(
+    `/api/admin/analytics/skills-gap${cohortId ? `?cohortId=${encodeURIComponent(cohortId)}` : ''}`,
+  );
 
   const exportFile = async () => {
     setExportFailed(false);
@@ -71,6 +66,7 @@ export function SkillsGapPanel({ canExport }: { canExport: boolean }) {
     await exportXlsxSheets(`skills-gap-${new Date().toISOString().slice(0, 10)}`, sheets);
   };
 
+  if (failed) return <LoadErrorCard title={g.title} onRetry={reload} testId="skills-gap-error" />;
   if (!report) return null;
   const noDemand = report.coverage.total === 0;
   const noSupply = report.supplyPeople === 0;

@@ -115,7 +115,8 @@ export async function GET(request: Request) {
       const rows = (await prisma.invitationToken.findMany({
         where,
         orderBy: { createdAt: 'desc' },
-        take: BOARD_LIMIT,
+        // The file is the whole filtered set; only the board stops at its newest rows.
+        ...(format === 'csv' ? {} : { take: BOARD_LIMIT }),
         // No `token`: the board never needs it, and the flat list it replaces
         // deliberately withheld it too.
         select: {

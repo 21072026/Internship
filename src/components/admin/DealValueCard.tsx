@@ -1,12 +1,14 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { Coins } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { useT } from '@/i18n/client';
 import { useStageLabel } from '@/lib/pipelineStagesClient';
 import type { DealValueMonth } from '@/lib/dealValue';
 import { DealValueTable } from '@/components/admin/DealValueTable';
+import { usePanelData } from '@/lib/usePanelData';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 type Payload =
   | { enabled: false }
@@ -27,21 +29,9 @@ export function DealValueCard({ query }: { query: string }) {
   const t = useT();
   const c = t.dealValue.card;
   const label = useStageLabel();
-  const [data, setData] = useState<Payload | null>(null);
+  const { data, failed, reload } = usePanelData<Payload>(`/api/admin/analytics/deal-value${query}`);
 
-  useEffect(() => {
-    let cancelled = false;
-    fetch(`/api/admin/analytics/deal-value${query}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (!cancelled) setData(d);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [query]);
-
+  if (failed) return <LoadErrorCard title={c.title} onRetry={reload} testId="deal-value-load-error" />;
   if (!data || !data.enabled) return null;
 
   const stage = data.wonKeys.length > 0 ? label(data.wonKeys[0]) : '—';

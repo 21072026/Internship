@@ -16,6 +16,8 @@ import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { MatchScoreBreakdown } from '@/components/matching/MatchScoreBreakdown';
 import type { MatchScore } from '@/lib/matching/types';
 import { ListCapNote } from '@/components/ui/ListCapNote';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
 
 interface RequestRow {
   id: string;
@@ -102,13 +104,19 @@ export function MentorshipRequestQueue({ mentors, onApproved }: {
   const [cancelReason, setCancelReason] = useState('');
 
   const [limit, setLimit] = useState(50);
+  // People are waiting behind this read: an empty queue and one that could not
+  // be loaded must not look the same.
+  const [failed, setFailed] = useState(false);
   const [hasMore, setHasMore] = useState(false);
 
   const load = useCallback(() => {
-    fetch(`/api/admin/mentorship-requests?limit=${limit}`)
-      .then((r) => (r.ok ? r.json() : { requests: [] }))
-      .then((d) => { setRows(d.requests ?? []); setStats(d.rematchStats ?? null); setHasMore(Boolean(d.hasMore)); })
-      .catch(() => {});
+    void loadJson<{ requests?: RequestRow[]; rematchStats?: RematchStats | null; hasMore?: boolean }>(`/api/admin/mentorship-requests?limit=${limit}`).then((got) => {
+      setFailed(got.state === 'failed');
+      if (got.state !== 'ok') return;
+      setRows(got.data.requests ?? []);
+      setStats(got.data.rematchStats ?? null);
+      setHasMore(Boolean(got.data.hasMore));
+    });
   }, [limit]);
   useEffect(() => { load(); }, [load]);
 
@@ -230,6 +238,7 @@ export function MentorshipRequestQueue({ mentors, onApproved }: {
     decide(requestId, 'approve');
   };
 
+  if (failed) return <LoadErrorCard title={q.queueTitle} onRetry={load} testId="request-queue-error" />;
   if (rows.length === 0) return null;
 
   // The server already sorted re-matches to the top; this only narrows.

@@ -651,11 +651,13 @@ export default function AdminOrganizationsPage() {
         }),
       });
       const data = await res.json().catch(() => ({}));
+      let markFailed = false;
       // The mark goes with the rest (#2922); removing it is never plan-gated.
       if (res.ok && brandOrg?.branding.brandMarkVersion) {
-        await fetch(`/api/admin/organizations/${brandOrgId}/brand-mark`, { method: 'DELETE' }).catch(() => null);
+        const mark = await sendRequest(`/api/admin/organizations/${brandOrgId}/brand-mark`, { method: 'DELETE' });
+        markFailed = !mark.ok;
       }
-      setBrandMsg(res.ok ? t.organizations.brandingSaved : adminFailure(res, data, t));
+      setBrandMsg(markFailed ? t.common.error : res.ok ? t.organizations.brandingSaved : adminFailure(res, data, t));
       if (res.ok) {
         setBrandName(''); setBrandLogoUrl(''); setBrandColor(''); setBrandSupport('');
         setBrandTile(''); setBrandAccent(''); setBrandPalette('');

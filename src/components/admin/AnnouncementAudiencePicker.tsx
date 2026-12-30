@@ -35,8 +35,9 @@ export function AnnouncementAudiencePicker({ value, onChange }: { value: Audienc
         body: JSON.stringify({ audience: value }),
       })
         .then((r) => (r.ok ? r.json() : null))
-        .then((d) => d && setEstimate(d))
-        .catch(() => {});
+        // Never the number of the audience picked before this one.
+        .then((d) => setEstimate(d))
+        .catch(() => setEstimate(null));
     }, 300);
     return () => clearTimeout(id);
   }, [value]);
