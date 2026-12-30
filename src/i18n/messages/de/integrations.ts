@@ -6,6 +6,7 @@ const messages: typeof en = {
     scopeCandidates: 'Ihre vermittelten Kandidat:innen (lesen)',
   },
   sources: {
+    removeConfirm: 'Quelle „{name}“ löschen? Personen aus dieser Quelle bleiben, aber ihre Herkunft ist danach nicht mehr zu sehen. Das lässt sich nicht rückgängig machen.',
     title: 'Empfehlungsquellen',
     subtitle: 'Woher die Mentees kamen — Volumen und Conversion pro Quelle verfolgen',
     newSource: 'Neue Quelle',

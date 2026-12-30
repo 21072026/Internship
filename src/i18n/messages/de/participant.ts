@@ -277,6 +277,8 @@ const messages: typeof en = {
       rsvp: { PENDING: 'Noch keine Antwort', ACCEPTED: 'Nimmt teil', DECLINED: 'Nimmt nicht teil' },
     },
     icsFeed: {
+      rotateConfirm: 'Neuen Link erzeugen? Kalender mit dem alten Link werden nicht mehr aktualisiert, bis du dort den neuen einträgst.',
+      revokeConfirm: 'Link widerrufen? Kalender, die ihn nutzen, werden nicht mehr aktualisiert.',
       title: 'In deiner Kalender-App abonnieren',
       hint: 'Erstelle eine persönliche Feed-URL und füge sie zu Google Kalender, Outlook oder Apple Kalender hinzu — deine Meetings, wiederkehrenden Calls und Phasenfristen bleiben automatisch synchron.',
       create: 'Feed-Link erstellen',

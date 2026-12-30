@@ -152,6 +152,7 @@ const messages: typeof en = {
     next: 'Weiter',
   },
   adminRoles: {
+    revokeConfirm: 'Zugriff auf „{scope}“ entziehen? Diese Person verliert ihn sofort.',
     title: 'Admin-Stufen',
     subtitle: 'Wer in der Organisation was darf. Org-Admins verwalten alles, Programm-Admins nur die ihnen zugewiesenen Kohorten und Unternehmen, Beobachter lesen, ohne etwas zu ändern.',
     person: 'Admin',

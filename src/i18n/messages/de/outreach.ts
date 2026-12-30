@@ -506,6 +506,7 @@ const messages: typeof en = {
     guardedStage: "(beendet — keine Erinnerung)",
   },
   interest: {
+    capped: 'Die neuesten {count} Abonnenten werden angezeigt. Der CSV-Export enthält alle.',
     "title": "Noch nicht bereit? Auf dem Laufenden bleiben",
     "email": "E-Mail",
     "role": "Meine Rolle",

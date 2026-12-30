@@ -218,6 +218,7 @@ const messages: typeof en = {
       pdfFooter: 'Tıklama-ile-kabul kaydı — nitelikli elektronik imza değildir.',
       previewHint: 'Yerleşik ya da kurumunun şablonuyla önizleme; aday, gönderdiğinde mektubu kendi dilinde alır.',
       editor: {
+        resetConfirm: 'Hazır mektup metnine dönülsün mü? Bu dil için yazdığın metin silinir.',
         title: 'Teklif mektubu şablonu',
         subtitle: 'Adayın okuyup kabul ettiği mektup. Gönderilmiş teklifler gönderildikleri metni korur.',
         localeLabel: 'Dil',

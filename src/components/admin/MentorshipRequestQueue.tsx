@@ -15,6 +15,7 @@ import type { MentorAvailability } from '@/lib/mentorAvailability';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { MatchScoreBreakdown } from '@/components/matching/MatchScoreBreakdown';
 import type { MatchScore } from '@/lib/matching/types';
+import { ListCapNote } from '@/components/ui/ListCapNote';
 
 interface RequestRow {
   id: string;
@@ -100,12 +101,15 @@ export function MentorshipRequestQueue({ mentors, onApproved }: {
   const [cancelling, setCancelling] = useState<string | null>(null);
   const [cancelReason, setCancelReason] = useState('');
 
+  const [limit, setLimit] = useState(50);
+  const [hasMore, setHasMore] = useState(false);
+
   const load = useCallback(() => {
-    fetch('/api/admin/mentorship-requests')
+    fetch(`/api/admin/mentorship-requests?limit=${limit}`)
       .then((r) => (r.ok ? r.json() : { requests: [] }))
-      .then((d) => { setRows(d.requests ?? []); setStats(d.rematchStats ?? null); })
+      .then((d) => { setRows(d.requests ?? []); setStats(d.rematchStats ?? null); setHasMore(Boolean(d.hasMore)); })
       .catch(() => {});
-  }, []);
+  }, [limit]);
   useEffect(() => { load(); }, [load]);
 
   // Preselect the mentee's preferred mentor (#939) — non-binding: it only
@@ -470,6 +474,7 @@ export function MentorshipRequestQueue({ mentors, onApproved }: {
           );
         })}
       </div>
+      <ListCapNote hasMore={hasMore} limit={limit} step={50} onLimit={setLimit} />
     </Card>
     <ConfirmDialog
       open={pendingApprove !== null}

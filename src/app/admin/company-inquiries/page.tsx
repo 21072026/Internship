@@ -19,6 +19,7 @@ import { ContactForgetForm } from '@/components/ContactForgetForm';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
+import { ListCapNote } from '@/components/ui/ListCapNote';
 
 interface InquiryRow {
   id: string;
@@ -78,17 +79,23 @@ export default function CompanyInquiriesPage() {
   const [placing, setPlacing] = useState<string | null>(null);
   const [placeResult, setPlaceResult] = useState<Record<string, { ok: boolean; text: string }>>({});
 
+  const [limit, setLimit] = useState(100);
+  const [hasMore, setHasMore] = useState(false);
   const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
     const isLatest = beginRequest();
-    setLoading(true);
-    const qs = statusFilter === 'ALL' ? '' : `?status=${statusFilter}`;
-    const got = await loadJson<{ items?: InquiryRow[] }>(`/api/admin/company-inquiries${qs}`);
+    // More rows are added under the ones on screen, which stay where they are.
+    if (limit === 100) setLoading(true);
+    const qs = `?limit=${limit}${statusFilter === 'ALL' ? '' : `&status=${statusFilter}`}`;
+    const got = await loadJson<{ items?: InquiryRow[]; hasMore?: boolean }>(`/api/admin/company-inquiries${qs}`);
     if (!isLatest()) return;
     setFailed(got.state !== 'ok');
-    if (got.state === 'ok') setRows(got.data.items ?? []);
+    if (got.state === 'ok') {
+      setRows(got.data.items ?? []);
+      setHasMore(Boolean(got.data.hasMore));
+    }
     setLoading(false);
-  }, [statusFilter, beginRequest]);
+  }, [statusFilter, limit, beginRequest]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -316,6 +323,7 @@ export default function CompanyInquiriesPage() {
           onConverted={load}
         />
       )}
+      <ListCapNote hasMore={hasMore} limit={limit} step={100} onLimit={setLimit} />
     </div>
   );
 }

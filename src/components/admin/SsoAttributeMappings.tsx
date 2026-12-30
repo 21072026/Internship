@@ -7,6 +7,8 @@ import { useT, useLocale } from '@/i18n/client';
 import { attributeLabel } from '@/lib/orgAttributesRule';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { sendRequest } from '@/lib/sendRequest';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
+import { interpolate } from '@/lib/interpolate';
 
 // The tenant's SSO directory sync (#1943), inside the Enterprise SSO card next
 // to the role mapping. Reads and writes
@@ -37,6 +39,7 @@ interface SyncError {
 
 export function SsoAttributeMappings({ orgId, locked }: { orgId: string; locked: boolean }) {
   const t = useT();
+  const confirm = useConfirm();
   const write = useAdminWrite();
   const locale = useLocale();
   const o = t.organizations;
@@ -111,7 +114,8 @@ export function SsoAttributeMappings({ orgId, locked }: { orgId: string; locked:
     }
   };
 
-  const remove = async (id: string) => {
+  const remove = async ({ id, claim }: { id: string; claim: string }) => {
+    if (!(await confirm({ message: interpolate(o.ssoMappingRemoveConfirm, { claim }), confirmLabel: o.ssoRoleRemove, danger: true }))) return;
     setBusy(true);
     try {
       await write(`${base}?mappingId=${encodeURIComponent(id)}`, { method: 'DELETE' });
@@ -161,7 +165,7 @@ export function SsoAttributeMappings({ orgId, locked }: { orgId: string; locked:
                 <td className="py-1 break-all">{m.claim}</td>
                 <td className="py-1">{targetLabel(m.target)}</td>
                 <td className="py-1 text-right">
-                  <Button type="button" size="sm" variant="outline" disabled={busy || locked} onClick={() => remove(m.id)}>
+                  <Button type="button" size="sm" variant="outline" disabled={busy || locked} onClick={() => remove(m)}>
                     {o.ssoRoleRemove}
                   </Button>
                 </td>

@@ -249,6 +249,7 @@ const messages: typeof en = {
     errOwnArchive: 'Du kannst die Organisation, über die du angemeldet bist, nicht archivieren.',
   },
   organizations: {
+    ssoMappingRemoveConfirm: 'Zuordnung für „{claim}“ entfernen? Ab der nächsten Anmeldung gilt sie nicht mehr.',
     planRequestsLink: 'Anfragen zum Planwechsel →',
     title: 'Organisationen',
     subtitle: 'Mandanten dieser Instanz — Organisationen anlegen und sehen, wie viele Daten jede enthält. Die Isolierung wird schrittweise eingeführt.',

@@ -17,6 +17,8 @@ import { loadJson } from '@/lib/loadJson';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { sendRequest } from '@/lib/sendRequest';
 import { TEXT_LIMITS } from '@/lib/textLimits';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
+import { interpolate } from '@/lib/interpolate';
 
 interface Source {
   id: string;
@@ -30,6 +32,7 @@ interface Source {
 
 export default function AdminSourcesPage() {
   const t = useT();
+  const confirm = useConfirm();
   const write = useAdminWrite();
   const nf = useNumberFormat();
   const [sources, setSources] = useState<Source[]>([]);
@@ -97,7 +100,8 @@ export default function AdminSourcesPage() {
     }
   };
 
-  const remove = async (id: string) => {
+  const remove = async ({ id, name }: { id: string; name: string }) => {
+    if (!(await confirm({ message: interpolate(t.sources.removeConfirm, { name }), confirmLabel: t.common.delete, danger: true }))) return;
     setSaving(true);
     try {
       const res = await write(`/api/admin/sources/${id}`, { method: 'DELETE' });
@@ -172,7 +176,7 @@ export default function AdminSourcesPage() {
                     <td role="cell" data-label={t.sources.conversion} className="py-2 pr-4">{nf.rate(s.conversion)}</td>
                     <td role="cell" className="py-2 text-right">
                       <button
-                        onClick={() => remove(s.id)}
+                        onClick={() => remove(s)}
                         disabled={saving}
                         aria-label={t.common.delete}
                         className="text-gray-400 hover:text-red-600 transition-colors"

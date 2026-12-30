@@ -50,6 +50,7 @@ const messages: typeof en = {
     },
   },
   candidateDetail: {
+    deleteEntryConfirm: '“{from} → {to}” kaydı aşama geçmişinden silinsin mi? Aşama geçişlerini sayan raporlarda artık yer almaz. Şu anki aşama değişmez.',
     companyInterest: { interested: 'Şirket ilgileniyor', shortlisted: 'Şirket kısa listeye aldı', pass: 'Şirket geçti' },
     saved: 'Değişiklikler kaydedildi',
     saveError: 'Kaydedilemedi — lütfen tekrar dene',
@@ -105,6 +106,7 @@ const messages: typeof en = {
     fields: { bio: 'Biyografi', skills: 'Uzmanlık', interests: 'İlgi alanları', description: 'Açıklama', industry: 'Sektör' },
   },
   cv: {
+    deleteConfirm: 'Bu CV silinsin mi? Dosya, görebilen herkes için kaldırılır.',
     title: 'CV / Özgeçmiş',
     upload: 'CV yükle',
     replace: 'CV’yi değiştir',

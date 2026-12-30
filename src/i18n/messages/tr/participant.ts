@@ -277,6 +277,8 @@ const messages: typeof en = {
       rsvp: { PENDING: 'Henüz yanıt yok', ACCEPTED: 'Katılıyor', DECLINED: 'Katılmıyor' },
     },
     icsFeed: {
+      rotateConfirm: 'Yeni bağlantı oluşturulsun mu? Eski bağlantıyı kullanan takvimler, yenisini ekleyene kadar güncellenmez.',
+      revokeConfirm: 'Bağlantı iptal edilsin mi? Onu kullanan takvimler artık güncellenmez.',
       title: 'Takvim uygulamana abone ol',
       hint: 'Kişisel bir akış bağlantısı oluştur ve Google Takvim, Outlook veya Apple Takvim’e ekle — toplantıların, düzenli görüşmelerin ve aşama son tarihlerin otomatik senkronize kalır.',
       create: 'Akış bağlantısı oluştur',

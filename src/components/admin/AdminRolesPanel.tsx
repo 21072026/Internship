@@ -6,6 +6,8 @@ import { Badge } from '@/components/ui/Badge';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT } from '@/i18n/client';
 import { sendRequest } from '@/lib/sendRequest';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
+import { interpolate } from '@/lib/interpolate';
 
 // Admin tiers & scope grants (#1579), on /admin/users. Reads and writes
 // /api/admin/roles, which only an ORG_ADMIN may open (`admin.grant`); for
@@ -22,6 +24,7 @@ const inputClass = 'rounded-lg border border-gray-300 px-2 py-1 text-sm dark:bor
 
 export function AdminRolesPanel() {
   const t = useT();
+  const confirm = useConfirm();
   const r = t.adminRoles;
   const [data, setData] = useState<Data | null>(null);
   const [busy, setBusy] = useState(false);
@@ -53,6 +56,12 @@ export function AdminRolesPanel() {
 
   if (!data) return null;
   const tierLabel = (tier: string | null) => (tier ? (r.tiers as Record<string, string>)[tier] ?? tier : '—');
+
+  const revokeGrant = async (g: { id: string; cohortName: string | null; companyName: string | null }) => {
+    const scope = [g.cohortName, g.companyName].filter(Boolean).join(' · ');
+    if (!(await confirm({ message: interpolate(r.revokeConfirm, { scope }), confirmLabel: r.revoke, danger: true }))) return;
+    await call({ method: 'DELETE' }, `/api/admin/roles?grantId=${encodeURIComponent(g.id)}`);
+  };
 
   return (
     <Card className="mb-6" data-testid="admin-roles-panel">
@@ -104,7 +113,7 @@ export function AdminRolesPanel() {
                           <span className="text-gray-500">
                             {g.grantedBy ? `${g.grantedBy} · ` : ''}<RelativeTime date={g.grantedAt} />
                           </span>
-                          <button type="button" className="text-red-600 hover:underline" disabled={busy} onClick={() => call({ method: 'DELETE' }, `/api/admin/roles?grantId=${encodeURIComponent(g.id)}`)}>
+                          <button type="button" className="text-red-600 hover:underline" disabled={busy} onClick={() => revokeGrant(g)}>
                             {r.revoke}
                           </button>
                         </div>

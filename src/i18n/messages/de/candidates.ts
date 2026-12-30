@@ -50,6 +50,7 @@ const messages: typeof en = {
     },
   },
   candidateDetail: {
+    deleteEntryConfirm: 'Eintrag „{from} → {to}“ aus dem Phasenverlauf löschen? Berichte, die Phasenwechsel zählen, enthalten ihn dann nicht mehr. Die aktuelle Phase bleibt unverändert.',
     companyInterest: { interested: 'Unternehmen interessiert', shortlisted: 'Vom Unternehmen auf die Shortlist gesetzt', pass: 'Unternehmen hat abgesagt' },
     saved: 'Änderungen gespeichert',
     saveError: 'Speichern fehlgeschlagen — bitte erneut versuchen',
@@ -105,6 +106,7 @@ const messages: typeof en = {
     fields: { bio: 'Bio', skills: 'Fachgebiete', interests: 'Interessen', description: 'Beschreibung', industry: 'Branche' },
   },
   cv: {
+    deleteConfirm: 'Diesen Lebenslauf löschen? Die Datei wird für alle entfernt, die sie sehen können.',
     title: 'Lebenslauf',
     upload: 'Lebenslauf hochladen',
     replace: 'Lebenslauf ersetzen',

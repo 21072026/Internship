@@ -11,6 +11,7 @@ import { campaignCodeFrom } from '@/lib/postCampaignRule';
 import { campaignCreateSchema } from '@/lib/postCampaignInput';
 import { campaignDefaultsFor, campaignResults } from '@/lib/postCampaign';
 import { settingsOrgOf } from '@/lib/settingsOrg';
+import { capRows, readListLimit } from '@/lib/listLimit';
 
 /**
  * Postal campaigns (#2697, docs/marketing-vertical/postal-campaigns.md).
@@ -42,10 +43,11 @@ export async function GET(request: Request) {
     const { session } = g;
     return withTenantScope(session, async () => {
       const tenant = await tenantWhere(session);
-      const campaigns = await prisma.postCampaign.findMany({
+      const limit = readListLimit(request, 100);
+      const found = await prisma.postCampaign.findMany({
         where: withinTenant({}, tenant),
         orderBy: { createdAt: 'desc' },
-        take: 100,
+        take: limit + 1,
         select: {
           id: true,
           name: true,
@@ -56,10 +58,12 @@ export async function GET(request: Request) {
           _count: { select: { recipients: true } },
         },
       });
+      const { rows: campaigns, hasMore } = capRows(found, limit);
       const results = await Promise.all(campaigns.map((c) => campaignResults(tenant, c.code)));
       const defaults = await campaignDefaultsFor(await settingsOrgOf(session));
       return NextResponse.json({
         defaults,
+        hasMore,
         campaigns: campaigns.map((c, i) => ({
           id: c.id,
           name: c.name,

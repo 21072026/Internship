@@ -6,6 +6,7 @@ const messages: typeof en = {
     scopeCandidates: 'Yönlendirdiğiniz adaylar (okuma)',
   },
   sources: {
+    removeConfirm: '“{name}” kaynağı silinsin mi? Bu kaynaktan gelen kişiler kalır ama nereden geldikleri artık görünmez. Geri alınamaz.',
     title: 'Başvuru kaynakları',
     subtitle: 'Mentee\'lerin nereden geldiği — kaynağa göre hacim ve dönüşümü izle',
     newSource: 'Yeni kaynak',

@@ -12,6 +12,8 @@ import { attributeLabel } from '@/lib/orgAttributesRule';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { sendRequest } from '@/lib/sendRequest';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
+import { interpolate } from '@/lib/interpolate';
 
 // The programme eligibility builder (#1945): one scope at a time — the whole
 // organisation, or one programme (a Cohort row). Every rule is server-side
@@ -58,6 +60,7 @@ export default function EligibilityPageShell() {
 
 function EligibilityPage() {
   const t = useT();
+  const confirm = useConfirm();
   const e = t.eligibility;
   const locale = useLocale();
   const router = useRouter();
@@ -143,6 +146,11 @@ function EligibilityPage() {
     if (ok) setDraft((d) => ({ ...d, value: '' }));
   };
 
+  const deleteRule = async (r: Rule) => {
+    if (!(await confirm({ message: interpolate(e.deleteConfirm, { attribute: labelOf(r.attribute), active: e.active }), confirmLabel: t.common.delete, danger: true }))) return;
+    await call({ method: 'DELETE' }, `/api/admin/eligibility?ruleId=${encodeURIComponent(r.id)}`);
+  };
+
   const ruleRow = (r: Rule, editable: boolean) => (
     <tr key={r.id} data-testid={`eligibility-rule-${r.id}`} className="border-t border-gray-100 dark:border-gray-800">
       <td className="py-1.5 pr-3">
@@ -166,7 +174,7 @@ function EligibilityPage() {
       </td>
       <td className="py-1.5 text-right">
         {editable && (
-          <button type="button" aria-label={t.common.delete} disabled={busy} className="text-gray-400 hover:text-red-600" onClick={() => call({ method: 'DELETE' }, `/api/admin/eligibility?ruleId=${encodeURIComponent(r.id)}`)}>
+          <button type="button" aria-label={t.common.delete} disabled={busy} className="text-gray-400 hover:text-red-600" onClick={() => deleteRule(r)}>
             <Trash2 className="h-4 w-4" />
           </button>
         )}

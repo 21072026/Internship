@@ -506,6 +506,7 @@ const messages: typeof en = {
     guardedStage: "(bitmiş — hatırlatma gitmez)",
   },
   interest: {
+    capped: 'En yeni {count} abone gösteriliyor. CSV dosyasında hepsi var.',
     "title": "Henüz hazır değil misin? Haber verelim",
     "email": "E-posta",
     "role": "Rolüm",

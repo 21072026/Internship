@@ -1486,8 +1486,8 @@ same call with a writer that does not write.
   #3118) was removed on 2026-12-30; its address opens this import. Data it wrote
   stays as it is (kind `IMPORTED`, source `IMPORT`; audit rows
   `affiliate.migration.run`). It also compared each partner's paid and unpaid sums
-  with totals from the source; the workbook has no such column, so compare them on
-  the Partners screen after a first takeover. The monthly invoice CSV import stays.
+  with totals from the source file; the workbook has no such column, so the check
+  lists both sums per partner (`partnerTotals()`) for the admin to compare. The monthly invoice CSV import stays.
 
 ## Milestone plan
 

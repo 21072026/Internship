@@ -4,6 +4,7 @@ const messages = {
     scopeCandidates: 'Your referred candidates (read)',
   },
   sources: {
+    removeConfirm: 'Delete the source “{name}”? People who came through it stay, but no longer show where they came from. This cannot be undone.',
     title: 'Referral sources',
     subtitle: 'Where mentees came from — track volume and conversion by source',
     newSource: 'New source',
