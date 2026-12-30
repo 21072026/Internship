@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "- **The invitation mail says who sent it** (#4670), and for a company login which company it opens. Both come from the invitation row (`invitationSender()`), so first send, bulk and resend agree; `mailableName()` leaves out a name that holds a link or an address. An organisation's own template is unchanged.",
+  "notes": {
+    "en": ["Invitation e-mails now name the person who sent them."],
+    "tr": ["Davet e-postaları artık kimin davet ettiğini yazıyor."],
+    "de": ["Einladungs-E-Mails nennen jetzt die Person, die eingeladen hat."]
+  }
+}

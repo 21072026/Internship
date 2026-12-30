@@ -1,5 +1,6 @@
 import { type Dictionary, getDictionary } from '@/i18n/dictionaries';
 import { emailDictionary } from '@/i18n/emailDictionary';
+import { prisma } from '@/lib/prisma';
 import { RESET_TOKEN_TTL_MS } from '@/lib/passwordReset';
 import type { MailLane } from '@/lib/mailDeliveryRule';
 import { notifyEvent } from '@/lib/notifications/router';
@@ -15,10 +16,32 @@ type InvitationCopy = Dictionary['notifications']['invitationEmail'];
 // sentence with {role} (Turkish does) still renders correctly. An unknown role
 // string (nothing else can reach this today) prints as-is rather than as an
 // empty gap in the sentence.
-export function invitationBody(I: InvitationCopy, role: string) {
+export function invitationBody(I: InvitationCopy, role: string, inviter?: string) {
   const roleLabel = I.roles[role as keyof typeof I.roles] ?? role;
-  const [bodyBefore, bodyAfter = ''] = I.body.split('{role}');
+  const [bodyBefore, bodyAfter = ''] = (inviter ? I.bodyBy : I.body).split('{role}').map((part) => part.replace('{inviter}', () => inviter ?? ''));
   return { roleLabel, bodyBefore, bodyAfter };
+}
+
+/**
+ * A name fit for a mail to somebody who does not know us: one short line, and
+ * nothing a mail client would turn into a link. Anything else is left out, and
+ * the invitation reads as it did without it.
+ */
+export function mailableName(name: string | null | undefined): string {
+  const clean = (name ?? '').replace(/\s+/g, ' ').trim();
+  return clean.length > 0 && clean.length <= 80 && !/[/@<>{}]|www\.|\w\.\w{2,}/i.test(clean) ? clean : '';
+}
+
+/** Who sent the invitation, and the company it opens: both are on its row (older rows may lack them). */
+export async function invitationSender(token: string): Promise<{ inviter: string; company: string }> {
+  const row = await prisma.invitationToken.findUnique({
+    where: { token },
+    select: { role: true, companyId: true, invitedBy: { select: { fullName: true } } },
+  });
+  const company = row?.role === 'COMPANY' && row.companyId
+    ? await prisma.company.findUnique({ where: { id: row.companyId }, select: { name: true } })
+    : null;
+  return { inviter: mailableName(row?.invitedBy?.fullName), company: mailableName(company?.name) };
 }
 
 // LOCALE (#1720): `locale` is REQUIRED thinking, not an optional nicety — the
@@ -61,7 +84,7 @@ export async function sendInvitationEmail({
   // recipient's org and the template editor's row; the token link is drawn
   // there and cannot be templated away.
   const { renderNotificationEmail } = await import('@/lib/notifications/emailRender');
-  const mail = await renderNotificationEmail({ eventKey: 'account.invitation', locale: resolved, orgId, params: { role }, actionUrl: registerUrl });
+  const mail = await renderNotificationEmail({ eventKey: 'account.invitation', locale: resolved, orgId, params: { role, ...(await invitationSender(token)) }, actionUrl: registerUrl });
 
   return await sendEmail({
     to,

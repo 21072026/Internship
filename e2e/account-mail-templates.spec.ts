@@ -3,6 +3,7 @@ import { cleanupCustomPipelineOrg, prisma, seedCustomPipelineOrg } from './helpe
 import { signInViaApi } from './helpers/auth';
 import { renderNotificationEmail } from '../src/lib/notifications/emailRender';
 import { sendPasswordResetEmail } from '../src/services/emailService';
+import { invitationSender, mailableName } from '../src/services/email/accountMails';
 import { dictionaries } from '../src/i18n/dictionaries';
 
 // Account mails through the template editor (#3399): invitation, password
@@ -42,6 +43,29 @@ test('no template: the invitation is the bespoke mail, link in the button and th
   expect(mail.html).toContain('<strong>a mentor</strong>');
   expect(mail.html).toContain(I.cta);
   expect(count(mail.html, TOKEN_URL)).toBe(2);
+});
+
+test('the invitation says who sent it, and for a company login which company it opens', async () => {
+  const inviter = await prisma.user.findFirstOrThrow({ where: { email: seeded.adminEmail, orgId: seeded.org.id }, select: { id: true, fullName: true } });
+  const company = await prisma.company.create({ data: { name: 'Acme & Söhne GmbH', orgId: seeded.org.id } });
+  const row = await prisma.invitationToken.create({
+    data: { token: `sender-${Date.now()}`, email: 'new@acme.example', role: 'COMPANY', companyId: company.id, orgId: seeded.org.id, invitedById: inviter.id, expiresAt: new Date(Date.now() + 86_400_000) },
+  });
+  try {
+    const from = await invitationSender(row.token);
+    expect(from).toEqual({ inviter: inviter.fullName, company: 'Acme & Söhne GmbH' });
+    const mail = await renderNotificationEmail({ eventKey: 'account.invitation', locale: 'en', orgId: seeded.org.id, params: { role: 'COMPANY', ...from }, actionUrl: TOKEN_URL });
+    expect(mail.html).toContain(`${inviter.fullName} has invited you to join as <strong>a company</strong>.`);
+    expect(mail.html).toContain('The access is for Acme &amp; Söhne GmbH.');
+    expect(count(mail.html, TOKEN_URL)).toBe(2);
+    expect(await invitationSender('no-such-token')).toEqual({ inviter: '', company: '' });
+  } finally {
+    await prisma.invitationToken.delete({ where: { id: row.id } });
+    await prisma.company.delete({ where: { id: company.id } });
+  }
+  // A name is no place for a link or a second message to a stranger.
+  for (const bad of ['Win now www.evil.example', 'https://evil.example', 'evil.example', 'a@b.example', '{role}', 'x'.repeat(81), '  ', null]) expect(mailableName(bad)).toBe('');
+  expect(mailableName(' Dr. Ayşe \n Yılmaz ')).toBe('Dr. Ayşe Yılmaz');
 });
 
 test('a hostile template changes the wording but cannot remove or replace the token link', async () => {

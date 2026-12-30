@@ -411,6 +411,8 @@ const messages: typeof en = {
       subject: 'Du wurdest zu {brand} eingeladen',
       heading: 'Willkommen bei {brand}',
       body: 'Du wurdest eingeladen, als {role} beizutreten.',
+      bodyBy: '{inviter} hat dich eingeladen, als {role} beizutreten.',
+      forCompany: 'Der Zugang ist für {company}.',
       ctaIntro: 'Klicke auf die Schaltfläche unten, um deine Registrierung abzuschließen:',
       cta: 'Einladung annehmen',
       expiry: 'Diese Einladung läuft in 7 Tagen ab. Wenn du diese E-Mail nicht erwartet hast, kannst du sie ignorieren.',

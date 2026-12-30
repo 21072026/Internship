@@ -92,11 +92,13 @@ function accountCopy(event: AccountMailEvent, dict: Dict, brandName: string, par
   if (event === 'account.invitation') {
     const I = N.invitationEmail;
     // `role` is already the label (renderNotificationEmail), which passes through.
-    const { roleLabel, bodyBefore, bodyAfter } = invitationBody(I, String(params.role ?? ''));
+    const { roleLabel, bodyBefore, bodyAfter } = invitationBody(I, String(params.role ?? ''), String(params.inviter ?? ''));
+    const company = String(params.company ?? '');
     return {
       subject: I.subject.replace('{brand}', brandName),
       heading: I.heading.replace('{brand}', brandName),
-      bodyHtml: `<p>${esc(bodyBefore)}<strong>${esc(roleLabel)}</strong>${esc(bodyAfter)}</p>
+      bodyHtml: `<p>${esc(bodyBefore)}<strong>${esc(roleLabel)}</strong>${esc(bodyAfter)}</p>${company ? `
+        <p>${esc(I.forCompany.replace('{company}', () => company))}</p>` : ''}
         <p>${esc(I.ctaIntro)}</p>`,
       cta: I.cta,
       expiry: I.expiry,
