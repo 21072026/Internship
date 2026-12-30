@@ -31,6 +31,12 @@ Son gözden geçirme: **2026-11-16** · Kaynak epic: [#823](https://github.com/2
 |---|---|---|---|
 | `xlsx` | high | **Yama yok** | Prototype pollution + ReDoS. Upstream (SheetJS) npm'deki `xlsx` paketini terk etti; düzeltme yalnız kendi CDN'lerinde yayınlanıyor. Tek kullanım yerimiz `src/lib/excel.ts`: **istemci tarafında**, dinamik `import('xlsx')` ile, yalnız `XLSX.writeFile` — hiç dosya okumuyoruz. Her iki advisory de *parse* yolunda, üstelik kod sunucuda değil tarayıcıda çalışıyor. Kalıcı çözüm paketi değiştirmek — ayrı iş. |
 
+## Kapatılanlar (2026-12-30)
+
+| Paket | Nasıl |
+|---|---|
+| `domutils` · `htmlparser2` · `html-to-text` | `mailparser` 3.15.11'den beri bu paketleri kendi içinde derlenmiş taşıyor (`dist/vendor/html.cjs`, `domutils` 4.1.2). Ağaçta `domutils` kalmadığı için 2026-12-23 `overrides` satırı silindi. **Dikkat:** `npm audit`, SBOM ve lisans envanteri gömülü kopyaları görmez; sürüm ve lisans listesi pakette (`dist/vendor/html.packages.json`, `html.LICENSES.txt`), hepsi MIT / BSD. Yeni bir advisory çıkarsa `mailparser` sürümüne bakılır. |
+
 ## Kapatılanlar (2026-12-29)
 
 | Paket | Nasıl |
