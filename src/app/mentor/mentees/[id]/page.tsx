@@ -60,6 +60,7 @@ import { FollowUpPanel } from '@/components/FollowUpPanel';
 import { RelationCadencePanel } from '@/components/RelationCadencePanel';
 import { TrialEndPanel } from '@/components/TrialEndPanel';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { MissingRecord } from '@/components/MissingRecord';
 import { RelationLifecycleBadge } from '@/components/ui/RelationLifecycleBadge';
 import { contentLang } from '@/lib/contentLanguage';
 import { PageLoading } from '@/components/ui/Skeleton';
@@ -181,7 +182,8 @@ export default function MenteeDetailPage() {
     setLoadError(false);
     try {
       const res = await fetch(`/api/mentorship/${id}`);
-      if (res.status === 404) {
+      // 403: somebody else's mentee, since a transfer for example. Trying again changes nothing.
+      if (res.status === 404 || res.status === 403) {
         setRelation(null);
         return;
       }
@@ -403,7 +405,7 @@ export default function MenteeDetailPage() {
 
   if (loading) return <PageLoading label={t.common.loading} />;
   if (loadError && !relation) return <LoadErrorCard onRetry={() => { setLoading(true); fetchRelation(); }} testId="mentee-load-error" />;
-  if (!relation) return <div className="text-center py-12 text-gray-400">{t.mentor.relationNotFound}</div>;
+  if (!relation) return <MissingRecord backHref="/mentor/mentees" />;
 
   return (
     <>

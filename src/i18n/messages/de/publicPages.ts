@@ -146,6 +146,13 @@ const messages: typeof en = {
     twoFactorTitle: 'Richte zuerst die Zwei-Faktor-Anmeldung ein',
     twoFactorBody: 'Deine Organisation verlangt die Zwei-Faktor-Anmeldung. Richte sie einmal im Browser ein – dann komm zu diesem Tab zurück.',
   },
+  missingRecord: {
+    title: 'Diese Seite kann nicht angezeigt werden',
+    body: 'Der Eintrag wurde vielleicht entfernt oder gehört zu einem anderen Konto.',
+    signedInAs: 'Angemeldet als {email}.',
+    back: 'Zurück zur Übersicht',
+    switchAccount: 'Mit einem anderen Konto anmelden',
+  },
   linkHelp: {
     incomplete: 'Vielleicht fehlt ein Teil des Links. Bitte noch einmal aus der E-Mail öffnen oder bei der Person nachfragen, die ihn geschickt hat.',
     expired: 'Wird die Antwort noch gebraucht, bitte bei der Person nachfragen, die den Link geschickt hat.',

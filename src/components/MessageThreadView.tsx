@@ -39,6 +39,7 @@ import { docFileRefusal } from '@/lib/documentFileRule';
 import { sendRequest } from '@/lib/sendRequest';
 import { loadJson, type LoadState } from '@/lib/loadJson';
 import { useLatestRequest } from '@/lib/useLatestRequest';
+import { MissingRecord } from '@/components/MissingRecord';
 import { LoadErrorCard, LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { matchesSearch } from '@/lib/searchText';
 
@@ -760,7 +761,7 @@ export function MessageThreadView({ target }: { target: ThreadTarget }) {
           : null;
 
   if (loading) return <PageLoading label={t.common.loading} />;
-  if (forbidden) return <p className="text-center py-12 text-gray-400">{t.common.notFound}</p>;
+  if (forbidden) return <MissingRecord backHref="/messages" />;
   if (!loaded) return <LoadErrorCard onRetry={() => { setLoading(true); void load(); }} testId="thread-load-error" />;
 
   return (

@@ -151,6 +151,13 @@ const messages = {
     twoFactorTitle: 'Set up two-factor sign-in first',
     twoFactorBody: 'Your organization requires two-factor sign-in. Set it up once in your browser — then come back to this tab.',
   },
+  missingRecord: {
+    title: 'This page cannot be shown',
+    body: 'It may have been removed, or it belongs to another account.',
+    signedInAs: 'Signed in as {email}.',
+    back: 'Back to the overview',
+    switchAccount: 'Sign in with another account',
+  },
   linkHelp: {
     incomplete: 'Part of the link may be missing. Open it again from the e-mail, or ask the person who sent it to you.',
     expired: 'If your answer is still needed, ask the person who sent you the link.',

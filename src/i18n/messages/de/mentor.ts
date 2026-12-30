@@ -102,7 +102,6 @@ const messages: typeof en = {
     notes: 'Notizen',
     save: 'Speichern',
     cancel: 'Abbrechen',
-    relationNotFound: 'Beziehung nicht gefunden',
     addMentee: 'Mentee hinzufügen',
     newMentee: 'Neuer Mentee',
     fullName: 'Vollständiger Name',

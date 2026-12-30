@@ -28,6 +28,7 @@ import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 import { sendRequest } from '@/lib/sendRequest';
 import { useSave } from '@/lib/useSave';
 import { loadJson } from '@/lib/loadJson';
+import { MissingRecord } from '@/components/MissingRecord';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 interface PanelData {
@@ -187,6 +188,7 @@ export function InterviewPanelView({ panelId }: { panelId: string }) {
   const criterionLabel = useCriterionLabel();
   const [data, setData] = useState<PanelData | null>(null);
   const [failed, setFailed] = useState(false);
+  const [closed, setClosed] = useState(false);
   const [scores, setScores] = useState<Record<string, number>>({});
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
@@ -196,6 +198,7 @@ export function InterviewPanelView({ panelId }: { panelId: string }) {
   const load = useCallback(async () => {
     const got = await loadJson<PanelData>(`/api/interview-panels/${panelId}`);
     setFailed(got.state === 'failed');
+    setClosed(got.state === 'closed');
     if (got.state !== 'ok') return;
     const d = got.data;
     setData(d);
@@ -248,6 +251,7 @@ export function InterviewPanelView({ panelId }: { panelId: string }) {
     }
   };
 
+  if (!data && closed) return <MissingRecord backHref="/interviews" />;
   if (!data) return failed ? <LoadErrorCard onRetry={() => void load()} testId="interview-panel-error" /> : null;
   const { panel, criteria, roster, own, revealed } = data;
   const isMember = roster.some((r) => r.isMe);

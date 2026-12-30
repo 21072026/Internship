@@ -139,6 +139,8 @@ test('a colleague has it neither in the list nor by its address', async ({ page 
   await gotoSettled(page, '/sales/accounts');
   await expect(page.getByTestId('sales-accounts-empty')).toBeVisible();
   expect((await page.goto(`/sales/accounts/${ids.company}`))!.status()).toBe(404);
+  // Inside the sales shell, with the way back to the reader's own companies.
+  await expect(page.getByTestId('missing-record').getByRole('link')).toHaveAttribute('href', '/sales/accounts');
 });
 
 test('the sales dispatcher may name it too, and clear it', async ({ page }) => {

@@ -146,6 +146,13 @@ const messages: typeof en = {
     twoFactorTitle: 'Önce iki adımlı girişi kur',
     twoFactorBody: 'Kurumun iki adımlı giriş istiyor. Tarayıcında bir kez kur — sonra bu sekmeye dön.',
   },
+  missingRecord: {
+    title: 'Bu sayfa gösterilemiyor',
+    body: 'Kayıt silinmiş ya da başka bir hesaba ait olabilir.',
+    signedInAs: 'Açık oturum: {email}.',
+    back: 'Genel görünüme dön',
+    switchAccount: 'Başka hesapla giriş yap',
+  },
   linkHelp: {
     incomplete: 'Bağlantının bir kısmı eksik olabilir. E-postadan yeniden açmayı dene ya da bağlantıyı gönderen kişiye sor.',
     expired: 'Yanıtın hâlâ gerekiyorsa bağlantıyı gönderen kişiye sor.',
