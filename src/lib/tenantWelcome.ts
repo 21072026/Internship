@@ -15,6 +15,7 @@ import { resolveOrgFromHost } from '@/lib/hostOrg';
 import { isServedHost } from '@/lib/servedHosts';
 import { getOrgBranding } from '@/lib/orgBranding';
 import { productNameFor, verticalHasCapability } from '@/lib/verticals';
+import { signUpDoorForHost } from '@/lib/joinLink';
 import { logger } from '@/lib/logger';
 import { hasWelcome } from '@/lib/tenantWelcomeRule';
 
@@ -25,8 +26,8 @@ export interface TenantWelcome {
   brandName: string;
   logoUrl: string | null;
   color: string | null;
-  /** Whether the org's product has a public mentee application (`/apply`). */
-  canApply: boolean;
+  /** Where somebody new signs up (docs/join-link.md); null when the org's product or its settings leave no such door. */
+  applyHref: string | null;
   /** Our product's name for the org's vertical — the "powered by" line, never the tenant's brand. */
   product: string;
 }
@@ -50,7 +51,7 @@ export async function tenantWelcomeFor(hostHeader: string | null | undefined): P
       brandName: brand.name,
       logoUrl: brand.logoUrl,
       color: brand.color,
-      canApply: verticalHasCapability(row.vertical, 'mentorship'),
+      applyHref: verticalHasCapability(row.vertical, 'mentorship') ? await signUpDoorForHost(hostHeader) : null,
       product: productNameFor(row.vertical),
     };
   } catch (e) {

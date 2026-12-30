@@ -47,7 +47,7 @@ export interface DemoQuickLogin {
   password: string;
 }
 
-export function SignInClient({ demo, tenantSso = null, social = [], offerDemo = false }: { demo: DemoQuickLogin | null; tenantSso?: TenantSso | null; social?: { id: string; label: string }[]; offerDemo?: boolean }) {
+export function SignInClient({ demo, tenantSso = null, social = [], offerDemo = false, registerDoor = '/auth/register' }: { demo: DemoQuickLogin | null; tenantSso?: TenantSso | null; social?: { id: string; label: string }[]; offerDemo?: boolean; /** null: a tenant's own domain whose sign-up link is closed. */ registerDoor?: string | null }) {
   const t = useT();
   const vertical = useVertical();
   const productName = useProductName();
@@ -89,8 +89,8 @@ export function SignInClient({ demo, tenantSso = null, social = [], offerDemo = 
   }, [status, session, router, vertical]);
 
   // Whoever has no account yet keeps the page they were on their way to.
-  const [registerHref, setRegisterHref] = useState('/auth/register');
-  useEffect(() => setRegisterHref(withTarget('/auth/register', new URLSearchParams(window.location.search).get('callbackUrl'))), []);
+  const [registerHref, setRegisterHref] = useState(registerDoor);
+  useEffect(() => setRegisterHref(registerDoor && withTarget(registerDoor, new URLSearchParams(window.location.search).get('callbackUrl'))), [registerDoor]);
 
   // For the ways in that leave this page (SSO, a social account, a mailed link).
   useEffect(() => {
@@ -484,12 +484,14 @@ export function SignInClient({ demo, tenantSso = null, social = [], offerDemo = 
             </Link>
           </p>
 
-          <p className="text-center text-sm text-gray-500 mt-6">
-            {t.auth.haveInvite}{' '}
-            <Link href={registerHref} className="text-blue-600 underline font-medium">
-              {t.auth.registerHere}
-            </Link>
-          </p>
+          {registerHref && (
+            <p className="text-center text-sm text-gray-500 mt-6">
+              {t.auth.haveInvite}{' '}
+              <Link href={registerHref} className="text-blue-600 underline font-medium" data-testid="signin-register">
+                {t.auth.registerHere}
+              </Link>
+            </p>
+          )}
           {offerDemo && (
             <p className="text-center text-sm text-gray-500 mt-2">
               {t.auth.noInvitation}{' '}

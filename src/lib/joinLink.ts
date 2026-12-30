@@ -4,6 +4,9 @@
 // form is a link that registers. SERVER-ONLY (Prisma, request headers).
 import { prisma } from '@/lib/prisma';
 import { defaultOrgId } from '@/lib/defaultOrg';
+import { resolveOrgFromHost } from '@/lib/hostOrg';
+import { isServedHost } from '@/lib/servedHosts';
+import { logger } from '@/lib/logger';
 import { appOriginForOrg } from '@/lib/orgLinkOrigin';
 import { referralUrlForOrg, resolveReferrer } from '@/lib/referral';
 import { brandForOrg } from '@/lib/orgBrand';
@@ -60,6 +63,30 @@ export async function memberReferralUrl(code: string, orgId: string | null): Pro
   return open ? `${await appOriginForOrg(orgId)}/join/${open.slug}?ref=${code}` : null;
 }
 
+/**
+ * Where somebody without an invitation signs up on this host: `/auth/register` on
+ * ours, the organization's own link on a tenant's verified domain, null there
+ * while that link is closed. The form behind `/auth/register` opens accounts in
+ * the default organization, which is never what a tenant's domain stands for.
+ */
+export async function signUpDoorForHost(hostHeader: string | null | undefined): Promise<string | null> {
+  const ours = '/auth/register';
+  if (!hostHeader || isServedHost(hostHeader)) return ours;
+  try {
+    const org = await resolveOrgFromHost(hostHeader);
+    if (!org || org.id === (await defaultOrgId())) return ours;
+    const row = await prisma.organization.findUnique({ where: { id: org.id }, select: { vertical: true } });
+    if (!row || !verticalHasCapability(toVerticalKey(row.vertical), 'mentorship')) return ours;
+    return (await openJoinLink(org.slug)) ? `/join/${org.slug}` : null;
+  } catch (e) {
+    logger.warning('join_link.host_lookup_failed', { error: e instanceof Error ? e.message : String(e) });
+    return null;
+  }
+}
+
+/** The page of every link that is not open: `-` is no organization's slug. */
+export const CLOSED_JOIN_PATH = '/join/-';
+
 /** For `/auth/register?ref=`: the path a link of another organization's member belongs to, null when it is in the right place. */
 export async function referralDetour(code: string): Promise<string | null> {
   const owner = await resolveReferrer(code, await hostVertical());
@@ -67,8 +94,7 @@ export async function referralDetour(code: string): Promise<string | null> {
   const org = await prisma.organization.findUnique({ where: { id: owner.orgId }, select: { slug: true, vertical: true } });
   if (!org || !verticalHasCapability(toVerticalKey(org.vertical), 'mentorship')) return null;
   const open = await openJoinLink(org.slug);
-  // `-` is no organization's slug: the closed-link page, without naming one.
-  return open ? `/join/${open.slug}?ref=${encodeURIComponent(code)}` : '/join/-';
+  return open ? `/join/${open.slug}?ref=${encodeURIComponent(code)}` : CLOSED_JOIN_PATH;
 }
 
 /** The same facts for the organization's own admins. */

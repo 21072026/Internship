@@ -54,7 +54,7 @@ const root = async (request: APIRequestContext, host?: string) => {
   return { status: res.status(), location: res.headers()['location'] ?? null, html: res.status() === 200 ? await res.text() : '' };
 };
 
-test('a verified tenant host with a title shows the welcome page, as plain text, with both doors', async ({ request }) => {
+test('a verified tenant host with a title shows the welcome page, as plain text', async ({ request }) => {
   const body = 'Find your mentor here.\nIt takes five minutes.\n\n<script>window.__pwned=1</script>';
   const { host } = await seedTenant('welcome', { verified: true, title: 'Grow with Acme mentors', body });
   const r = await root(request, host);
@@ -66,9 +66,41 @@ test('a verified tenant host with a title shows the welcome page, as plain text,
   expect(r.html).toContain('&lt;script&gt;window.__pwned=1&lt;/script&gt;');
   expect(r.html).not.toContain('<script>window.__pwned=1</script>');
   expect(hrefOf(r.html, 'tenant-welcome-signin')).toBe('/auth/signin');
-  expect(hrefOf(r.html, 'tenant-welcome-apply')).toBe('/apply');
+  // The organization's sign-up link is closed, so there is no second door yet.
+  expect(hrefOf(r.html, 'tenant-welcome-apply')).toBeNull();
   // None of our pitch on their door.
   expect(r.html).not.toContain('Everything you need');
+});
+
+test('signing up on a tenant host leads into that tenant, and nowhere while its link is closed', async ({ request }) => {
+  const { org, host } = await seedTenant('welcome-join', { verified: true, title: 'Join Acme' });
+  const at = (path: string) => request.get(path, { headers: { 'x-forwarded-host': host }, maxRedirects: 0 });
+  const answer = async (path: string) => {
+    const res = await at(path);
+    return [res.status(), res.headers()['location'] ?? null];
+  };
+
+  // Closed: no button, no link, and the form of the default organization is not served here.
+  expect(await answer('/auth/register')).toEqual([307, '/join/-']);
+  expect(hrefOf(await (await at('/auth/signin')).text(), 'signin-register')).toBeNull();
+
+  await prisma.setting.create({ data: { orgId: org.id, key: 'joinLink', value: 'true' } });
+  try {
+    const door = `/join/${org.slug}`;
+    expect(hrefOf((await root(request, host)).html, 'tenant-welcome-apply')).toBe(door);
+    expect(hrefOf(await (await at('/auth/signin')).text(), 'signin-register')).toBe(door);
+    expect((await at(door)).status()).toBe(200);
+    expect(await answer('/auth/register')).toEqual([307, door]);
+    expect(await answer('/auth/register?ref=ABC&callbackUrl=%2Fportal%2Fgoals')).toEqual([307, `${door}?ref=ABC&callbackUrl=%2Fportal%2Fgoals`]);
+    // An invitation is its own door, on every host.
+    expect((await at('/auth/register?token=unknown')).status()).toBe(200);
+  } finally {
+    await prisma.setting.deleteMany({ where: { orgId: org.id } });
+  }
+
+  // Our own host is untouched.
+  expect((await request.get('/auth/register', { maxRedirects: 0 })).status()).toBe(200);
+  expect(hrefOf(await (await request.get('/auth/signin')).text(), 'signin-register')).toBe('/auth/register');
 });
 
 test('every other host keeps the landing page', async ({ request }) => {
