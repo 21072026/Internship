@@ -50,7 +50,7 @@ interface Row {
   partner: { code: string; displayName: string };
   customerRef: string;
   customerLabel: string | null;
-  payment: { amountMinor: number; externalPaymentRef: string };
+  payment: { amountMinor: number; externalPaymentRef: string; invoiceRef: string | null };
 }
 interface Data {
   rows: Row[];
@@ -330,7 +330,12 @@ function AffiliateCommissions() {
                     <td className="px-4 py-2 whitespace-nowrap">{formatDate(r.dueAt, locale, { timeZone: 'UTC' })}</td>
                     <td className="px-4 py-2">{r.partner.displayName}</td>
                     <td className="px-4 py-2"><CustomerName label={r.customerLabel} reference={r.customerRef} /></td>
-                    <td className="px-4 py-2 text-right whitespace-nowrap">{money(r.payment.amountMinor)}</td>
+                    <td className="px-4 py-2 text-right whitespace-nowrap">
+                      {money(r.payment.amountMinor)}
+                      {r.payment.invoiceRef && (
+                        <div className="text-xs text-gray-500" data-testid="affiliate-commission-of-invoice">{interpolate(A.laterPaymentOf, { invoice: r.payment.invoiceRef })}</div>
+                      )}
+                    </td>
                     <td className="px-4 py-2 text-right whitespace-nowrap">
                       {money(r.amountMinor)} <Badge>{L[`kind${r.kind}`]}</Badge>
                     </td>

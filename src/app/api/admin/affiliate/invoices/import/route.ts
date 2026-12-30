@@ -49,6 +49,7 @@ export async function POST(request: Request) {
       receivedAt: r.value?.receivedAt ?? null,
       paidMinor: r.value?.paidMinor ?? null,
       listAmountMinor: r.value?.listAmountMinor ?? null,
+      differenceMinor: r.value?.differenceMinor ?? null,
       transactionCount: r.value?.transactionCount ?? null,
     })),
   });

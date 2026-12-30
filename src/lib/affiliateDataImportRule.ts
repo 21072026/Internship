@@ -18,6 +18,7 @@
 // an ERROR on its row, and one ERROR stops the whole delivery.
 
 import { headerIndex, type ParsedTable } from './importPreview';
+import { invoiceDifference, type RecordedInvoicePart } from './affiliateInvoiceTotalRule';
 import { parseCalendarDay } from './calendarDay';
 import { PARTNER_CODE_RE } from './affiliateCodeRule';
 import { parseImportAmount, readTermColumns, sameKey, type ImportTermPeriod } from './affiliateImportCells';
@@ -449,16 +450,28 @@ export function partnerTotals(set: Pick<DataSet, 'partners' | 'commissions'>): P
 }
 
 /**
- * How one invoice is taken (#4080): already recorded → UNCHANGED; not paid →
- * SKIP (a later delivery that says PAID brings it); with a commission row, or
- * paid on or before the cut-off day → HISTORIC (stored as it was, the commission
- * only if the file gives one); after it → CALCULATED by the programme's rules.
+ * How one invoice is taken (#4080). New: not paid → SKIP (a later delivery that
+ * says PAID brings it); with a commission row, or paid on or before the cut-off
+ * day → HISTORIC (stored as it was, the commission only if the file gives one);
+ * after it → CALCULATED by the programme's rules. Already recorded (#4238): the
+ * same total, or a row that is not paid → UNCHANGED; a larger total → the
+ * difference is one more payment, HISTORIC_DIFFERENCE up to the cut-off day and
+ * DIFFERENCE after it; a smaller one → DECREASED, refused (a refund, #3475).
  */
-export type InvoiceTreatment = 'UNCHANGED' | 'NOT_PAID' | 'HISTORIC' | 'CALCULATED';
-export function invoiceTreatment(inv: ImportInvoice, opts: { recorded: boolean; hasCommission: boolean; cutoff: Date | null }): InvoiceTreatment {
-  if (opts.recorded) return 'UNCHANGED';
-  if (!inv.paid) return 'NOT_PAID';
-  if (opts.hasCommission) return 'HISTORIC';
-  if (opts.cutoff && inv.paidAt.getTime() <= opts.cutoff.getTime()) return 'HISTORIC';
-  return 'CALCULATED';
+export type InvoiceTreatment = 'UNCHANGED' | 'NOT_PAID' | 'HISTORIC' | 'CALCULATED' | 'DIFFERENCE' | 'HISTORIC_DIFFERENCE' | 'DECREASED';
+export function invoiceTreatment(
+  inv: ImportInvoice,
+  opts: { recorded: readonly RecordedInvoicePart[]; hasCommission: boolean; cutoff: Date | null },
+): { treatment: InvoiceTreatment; differenceMinor: number | null } {
+  const as = (treatment: InvoiceTreatment, differenceMinor: number | null = null) => ({ treatment, differenceMinor });
+  const beforeCutoff = opts.cutoff !== null && inv.paidAt.getTime() <= opts.cutoff.getTime();
+  if (opts.recorded.length > 0) {
+    if (!inv.paid) return as('UNCHANGED');
+    const difference = invoiceDifference(opts.recorded, { customerKey: sameKey(inv.customerRef), paidMinor: inv.paidMinor });
+    if (difference.kind === 'DECREASED') return as('DECREASED');
+    if (difference.kind === 'DIFFERENCE') return as(beforeCutoff ? 'HISTORIC_DIFFERENCE' : 'DIFFERENCE', difference.amountMinor);
+    return as('UNCHANGED');
+  }
+  if (!inv.paid) return as('NOT_PAID');
+  return as(opts.hasCommission || beforeCutoff ? 'HISTORIC' : 'CALCULATED');
 }

@@ -230,3 +230,35 @@ test('an invoice sent by API: its number is the reference, the paid amount the b
   expect(await prisma.affiliatePayment.count({ where: { orgId: orgA, externalPaymentRef: invoice } })).toBe(1);
   await prisma.affiliateProgramSettings.update({ where: { orgId: orgA }, data: { priceList: Prisma.DbNull } });
 });
+
+test('an invoice total sent again with more adds the difference; in the tier phase it earns nothing (#4238)', async ({ request }) => {
+  const ext = `acct-${rid()}`;
+  expect((await (await post(request, envelope({ external_id: ext, referral_code: CODE }))).json()).outcome).toBe('applied');
+  const invoice = `RE-${STAMP}-part`;
+  const send = async (amount: number, day: number, over: Record<string, unknown> = {}) =>
+    (await post(request, paymentEvent(ext, { id: `pay-${rid()}`, invoice_no: invoice, amount_minor: amount, currency: 'EUR', received_at: new Date(Date.now() - day * DAY).toISOString() }, over))).json();
+  const stored = () =>
+    prisma.affiliatePayment.findMany({
+      where: { orgId: orgA, OR: [{ externalPaymentRef: invoice }, { invoiceRef: invoice }] },
+      orderBy: { externalPaymentRef: 'asc' },
+      select: { externalPaymentRef: true, amountMinor: true, source: true, commission: { select: { kind: true, amountMinor: true } } },
+    });
+
+  expect(await send(2_000, 5)).toMatchObject({ outcome: 'applied' });
+  expect(await send(5_000, 2)).toMatchObject({ outcome: 'applied' });
+  expect(await stored()).toEqual([
+    { externalPaymentRef: invoice, amountMinor: 2_000, source: 'API', commission: { kind: 'TIER', amountMinor: 2_500 } },
+    { externalPaymentRef: `${invoice}#2`, amountMinor: 3_000, source: 'API', commission: null },
+  ]);
+
+  // The same total again is a duplicate; a smaller one is refused by name.
+  expect(await send(5_000, 1)).toMatchObject({ outcome: 'duplicate' });
+  const less = await send(4_000, 1);
+  expect(less.outcome).toBe('conflict');
+  expect(less.detail).toContain('invoice_total_decreased');
+  // Without an invoice number a payment id names one payment, once.
+  const id = `pay-${rid()}`;
+  expect(await (await post(request, paymentEvent(ext, { id, amount_minor: 1_000, currency: 'EUR' }))).json()).toMatchObject({ outcome: 'applied' });
+  expect(await (await post(request, paymentEvent(ext, { id, amount_minor: 3_000, currency: 'EUR' }))).json()).toMatchObject({ outcome: 'duplicate' });
+  expect(await stored()).toHaveLength(2);
+});

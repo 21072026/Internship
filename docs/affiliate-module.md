@@ -188,6 +188,37 @@ reconciliation.
 The engine is pure and dependency-free (`src/lib/affiliateCommissionRule.ts`) and
 unit-tested with synthetic plans.
 
+### One invoice, several payments (#4238)
+
+An invoice can be paid in parts. The billing side sends the invoice number and the
+**total paid on it so far**; when that total has grown, the difference to what is
+recorded is written as one more payment. The rule is `invoiceDifference()`, pure in
+`src/lib/affiliateInvoiceTotalRule.ts`; the previews ask it, and the writer asks it
+again under the partner lock (`recordAffiliatePayment({ invoiceTotal: true })`).
+All three entry paths set the flag: the [unified data import](#unified-data-import-4080),
+the [monthly invoice import](#monthly-invoice-import-3846) and `payment_received`
+with an `invoice_no` and an `amount_minor`. A payment typed by hand does not: its
+reference names one payment, once.
+
+- **The difference is an ordinary later payment.** In the percent phase it earns the
+  percent of the difference; before it, nothing, and the customer order does not
+  move. It carries no transaction count or list price — the invoice's first
+  payment already chose the one-off commission by them.
+- **Its day** is the day given with the new total, but never before the payments of
+  that invoice recorded so far (a file that only knows the invoice date repeats
+  the first one's).
+- **Its reference** is `<invoice>#2`, `#3`, …; `invoiceRef` holds the invoice number,
+  and the payments and commissions screens show it.
+- **The same total** writes nothing, so a delivery can be repeated. **A smaller
+  total** is refused (`invoice_total_decreased` from the writer, a skipped row
+  `total_decreased` in the imports): giving money back is a refund, #3475.
+- An invoice typed by hand as a **transaction count** is stored at its list price,
+  which is not a paid total: a later delivery leaves it alone. So does one that
+  names another customer.
+- The hand-entered month (`month_recorded`) still wins: a difference dated in a month
+  the admin already typed for that customer is skipped, because the rest may have
+  been entered by hand under another reference.
+
 ### Commission base (#3551/#3552)
 
 **Two bases, decided by the programme owner on 2026-11-17 (#3842)** — this
@@ -344,7 +375,8 @@ All models carry `orgId` and are registered in `TENANT_MODELS`.
   `transactionCount` + `unitPriceMinor` (the breakdown when it arrived as one, both
   or neither), `listAmountMinor` (the month's list price, #3845 — the tier is chosen by it),
   `currency`, `receivedAt` (never in the future), `source` (MANUAL / API / IMPORT / INVOICE), `externalPaymentRef` (**required,
-  unique per organisation**, so a double entry is caught even under a mistyped customer).
+  unique per organisation**, so a double entry is caught even under a mistyped customer),
+  `invoiceRef` (#4238, null on almost every row: the invoice a later payment belongs to).
 - **AffiliateCommission** — one per payment at most: `kind` (TIER / PERCENT, or
   IMPORTED for a migrated one),
   `amountMinor`, `accruedAt`, `dueAt`, `windowEndsAt`, `planVersion`, `status`
@@ -1226,8 +1258,9 @@ offered only after a preview of exactly that file and those columns.
   it is an error when a mapped cell is missing or unreadable. Days read as
   `DD.MM.YYYY` or `YYYY-MM-DD`; amounts in the import's shapes (`45,22`,
   `1.234,56`).
-- **The plan per row:** the invoice number already recorded → UNCHANGED (a
-  re-upload adds nothing); twice in the file → the second SKIP; a customer number
+- **The plan per row:** the invoice number already recorded with this total →
+  UNCHANGED (a re-upload adds nothing), with less → UPDATE (the difference is one
+  more payment, [#4238](#one-invoice-several-payments-4238)), with more → SKIP; twice in the file → the second SKIP; a customer number
   no partner brought → SKIP (the file names no partner); a month for which the
   customer already has a payment **typed by hand** (e.g. the first month entered
   by transaction count) → SKIP, so it is not counted twice. Several invoices of one
@@ -1473,9 +1506,12 @@ same call with a writer that does not write.
   for the customer is skipped (`month_recorded`, the monthly import's rule); a new
   customer on or after its partner's end is refused (`customer_after_end`). Keys
   are trimmed only (inner spaces kept, as the payment writer keeps them); a cell
-  formatted as a percentage (0.25) is refused for `special_percent`. Known limit:
-  a PARTIAL invoice is recorded with what was paid; a later full payment of the
-  same invoice number is not added.
+  formatted as a percentage (0.25) is refused for `special_percent`. A PARTIAL
+  invoice is recorded with what was paid; when a later delivery brings a larger
+  total, the row is `UPDATE` and the difference is one more payment
+  ([#4238](#one-invoice-several-payments-4238)): calculated by the rules, or — paid on
+  or before the cut-off day — history without a commission. A smaller total is
+  skipped (`total_decreased`) and does not block the delivery.
 - **All or nothing**: any issue anywhere blocks the delivery. A real run writes
   partners (with term periods), customers and the history in ONE transaction under
   the organisation lock, re-evaluates the partners that got history, then records

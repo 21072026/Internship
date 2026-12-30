@@ -23,7 +23,7 @@ export interface CommissionRow {
   customerRef: string;
   /** The admin-written label the partner sees (#3352); null when none. */
   customerLabel: string | null;
-  payment: { amountMinor: number; transactionCount: number | null; unitPriceMinor: number | null; listAmountMinor: number | null; externalPaymentRef: string };
+  payment: { amountMinor: number; transactionCount: number | null; unitPriceMinor: number | null; listAmountMinor: number | null; externalPaymentRef: string; invoiceRef: string | null };
   paidAt: string | null;
 }
 
@@ -76,7 +76,7 @@ export async function listCommissions(
         paidAt: true,
         partner: { select: { id: true, code: true, displayName: true } },
         customer: { select: { externalRef: true, partnerLabel: true, sourceName: true } },
-        payment: { select: { amountMinor: true, transactionCount: true, unitPriceMinor: true, listAmountMinor: true, externalPaymentRef: true } },
+        payment: { select: { amountMinor: true, transactionCount: true, unitPriceMinor: true, listAmountMinor: true, externalPaymentRef: true, invoiceRef: true } },
       },
     }),
     prisma.affiliateCommission.count({ where }),

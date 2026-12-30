@@ -59,6 +59,7 @@ const STATUS: Record<AffiliateWriteErrorCode, number> = {
   unknown_customer: 400,
   customer_of_another_partner: 409,
   duplicate_payment: 409,
+  invoice_total_decreased: 409,
   payout_mismatch: 409,
   payout_before_accrual: 409,
   invalid_transition: 409,

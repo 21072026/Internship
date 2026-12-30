@@ -106,12 +106,22 @@ test('a customer cannot move to another partner; a repeat delivery is clean', ()
 test('invoice treatment: recorded, not paid, history, calculated', () => {
   const [inv1, inv2] = SET().invoices;
   const cutoff = new Date('2026-05-31T23:59:59.999Z');
-  assert.equal(invoiceTreatment(inv1, { recorded: true, hasCommission: true, cutoff }), 'UNCHANGED');
-  assert.equal(invoiceTreatment({ ...inv1, paid: false }, { recorded: false, hasCommission: false, cutoff }), 'NOT_PAID');
-  assert.equal(invoiceTreatment(inv1, { recorded: false, hasCommission: false, cutoff }), 'HISTORIC');
-  assert.equal(invoiceTreatment(inv2, { recorded: false, hasCommission: false, cutoff }), 'CALCULATED');
-  assert.equal(invoiceTreatment(inv2, { recorded: false, hasCommission: true, cutoff }), 'HISTORIC');
-  assert.equal(invoiceTreatment(inv1, { recorded: false, hasCommission: false, cutoff: null }), 'CALCULATED');
+  const taken = (inv, opts) => invoiceTreatment(inv, { recorded: [], hasCommission: false, cutoff, ...opts });
+  assert.equal(taken({ ...inv1, paid: false }).treatment, 'NOT_PAID');
+  assert.equal(taken(inv1).treatment, 'HISTORIC');
+  assert.equal(taken(inv2).treatment, 'CALCULATED');
+  assert.equal(taken(inv2, { hasCommission: true }).treatment, 'HISTORIC');
+  assert.equal(taken(inv1, { cutoff: null }).treatment, 'CALCULATED');
+
+  // Already recorded (#4238): only the difference to the recorded total is new.
+  const recorded = (inv, amountMinor) => [{ customerKey: inv.customerRef.toLowerCase(), amountMinor, source: 'INVOICE', transactionCount: null }];
+  assert.deepEqual(taken(inv1, { recorded: recorded(inv1, inv1.paidMinor), hasCommission: true }), { treatment: 'UNCHANGED', differenceMinor: null });
+  assert.deepEqual(taken(inv2, { recorded: recorded(inv2, inv2.paidMinor - 700) }), { treatment: 'DIFFERENCE', differenceMinor: 700 });
+  // The commission row belongs to the recorded payment, not to the difference.
+  assert.equal(taken(inv2, { recorded: recorded(inv2, inv2.paidMinor - 700), hasCommission: true }).treatment, 'DIFFERENCE');
+  assert.deepEqual(taken(inv1, { recorded: recorded(inv1, inv1.paidMinor - 700) }), { treatment: 'HISTORIC_DIFFERENCE', differenceMinor: 700 });
+  assert.equal(taken(inv2, { recorded: recorded(inv2, inv2.paidMinor + 700) }).treatment, 'DECREASED');
+  assert.equal(taken({ ...inv2, paid: false }, { recorded: recorded(inv2, inv2.paidMinor + 700) }).treatment, 'UNCHANGED');
 });
 
 test('a repeated commission row must match what is stored (no second payout)', () => {

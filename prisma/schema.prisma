@@ -9912,12 +9912,17 @@ model AffiliatePayment {
   // Required, manual entries included, and unique per ORGANISATION: a double
   // entry is caught even when typed under the wrong customer.
   externalPaymentRef String                 @db.VarChar(120)
+  // Set on a later payment of an invoice already recorded (#4238): the invoice
+  // number, i.e. the first payment's `externalPaymentRef`. This row holds only the
+  // difference to the total recorded before; its own reference is `<invoice>#<n>`.
+  invoiceRef         String?                @db.VarChar(120)
   enteredById        String?
   createdAt          DateTime               @default(now())
   commission         AffiliateCommission?
 
   @@unique([orgId, externalPaymentRef])
   @@index([customerId, receivedAt])
+  @@index([orgId, invoiceRef])
 }
 
 model AffiliateCommission {
