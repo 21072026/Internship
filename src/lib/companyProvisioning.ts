@@ -29,6 +29,8 @@
 // The invitation carries `companyId`, so registration attaches the new user to
 // the company this conversion created; without it a COMPANY account signs in to
 // nothing.
+import { PRIVACY_POLICY_VERSION } from '@/lib/privacy';
+import type { InquiryAttribution } from '@/lib/inquiryAttribution';
 import { after } from 'next/server';
 import type { SimilarCompaniesRefusal } from '@/lib/companyDuplicates';
 import { prisma } from '@/lib/prisma';
@@ -320,6 +322,8 @@ export interface SelfSignupInput {
   industry?: string | null;
   size?: string | null;
   locale?: string | null;
+  /** Campaign, referrer and host the form was sent from. */
+  origin: InquiryAttribution & { receivedHost: string | null };
   request?: Request;
 }
 
@@ -365,6 +369,28 @@ export async function provisionSelfSignupCompany(input: SelfSignupInput): Promis
         signupDomain: input.domain,
       },
       select: { id: true, name: true },
+    });
+    // The record of where the relationship came from, like a converted enquiry's:
+    // the campaign, and which privacy text was accepted. Nobody has to answer it,
+    // so it is handled the moment it arrives (isSelfSignupRecord).
+    const now = new Date();
+    await tx.companyInquiry.create({
+      data: {
+        orgId: input.orgId,
+        companyName: company.name,
+        contactName: input.contactFullName.trim(),
+        email,
+        locale: input.locale ?? null,
+        status: 'CLOSED',
+        createdAt: now,
+        handledAt: now,
+        convertedAt: now,
+        convertedCompanyId: company.id,
+        consentAt: now,
+        consentTextVersion: PRIVACY_POLICY_VERSION,
+        ...input.origin,
+      },
+      select: { id: true },
     });
     const persisted = await persistInvitation({ ...invitationInput, companyId: company.id }, tx);
     return { companyId: company.id, companyName: company.name, invitationId: persisted.invitationId, token: persisted.token, tokenLocale: persisted.locale };

@@ -1,5 +1,6 @@
 import { NextResponse, after } from 'next/server';
 import { z } from 'zod';
+import { attributionFields } from '@/lib/inquiryAttributionSchema';
 import { ORG_LEVEL_ADMIN_WHERE } from '@/lib/programScopeRule';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
@@ -30,7 +31,6 @@ import { looksAutomated } from '@/lib/formTiming';
 // Anti-spam follows the proven pattern in /api/public-contact/[userId]: a
 // honeypot field, a minimum render-to-submit time and a per-IP rate limit. No
 // external captcha — our CSP blocks third-party scripts.
-const utmValue = z.string().max(300).optional();
 
 const schema = z.object({
   companyName: z.string().trim().min(1).max(160),
@@ -60,12 +60,7 @@ const schema = z.object({
   // a permission (docs/contact-permission.md).
   marketingOptIn: z.boolean().optional(),
   locale: z.string().max(5).optional(),
-  // Where they came from (#2569). Cleaned and capped by readInquiryAttribution
-  // (src/lib/inquiryAttribution.ts); these bounds only refuse absurd bodies.
-  utm: z
-    .object({ source: utmValue, medium: utmValue, campaign: utmValue, term: utmValue, content: utmValue })
-    .optional(),
-  referrer: z.string().max(2000).optional(),
+  ...attributionFields,
   // Honeypot — accept any string so a filled value validates and is dropped
   // silently by the handler (a 400 here would leak the trap to bots).
   website: z.string().max(500).optional(),

@@ -30,7 +30,9 @@
 // every text the person wrote or that belongs to them — and that a name quoted
 // in another user's own notes is outside it and reviewed on request (#2098).
 // #1406: separate interest list, double opt-in, withdrawal and bounded retention.
-export const PRIVACY_POLICY_VERSION = '2026-11-16';
+// 2026-12-30: the enquiry section says the employer sign-up form keeps the same
+// origin record (campaign, referrer, host) and the accepted version.
+export const PRIVACY_POLICY_VERSION = '2026-12-30';
 
 // Version of the product-news opt-in WORDING on the marketing demo form
 // (`companyInquiry.marketingOptIn` in the dictionaries, #2569). Separate from

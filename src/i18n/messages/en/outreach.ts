@@ -306,6 +306,7 @@ const messages = {
       failed: 'The conversion did not go through. Nothing was created — try again.',
       done: 'Done',
       convertedTo: 'Converted to {company}',
+      selfSignup: 'Signed up on its own: {company}',
       openCompany: 'Open in Companies',
       leadAction: 'Add to pipeline',
       leadAdding: 'Adding…',

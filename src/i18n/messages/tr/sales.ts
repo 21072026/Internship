@@ -209,6 +209,8 @@ const messages: typeof en = {
         title: 'Talepte ne yazdı',
         from: '{name}, web sitesi formu, {when}',
         fromApp: '{name}, kendi hesabından, {when}',
+        fromSignup: '{name}, firmayı kendisi kaydetti, {when}',
+        cameFrom: 'Nereden geldi',
         marketplaces: 'Satış yaptığı pazaryerleri',
         language: 'Kullandığı dil',
       },

@@ -34,3 +34,11 @@ export function inquirySubjectLine(isProgram: boolean, plan: InquiryPlan | null,
   ].filter(Boolean);
   return parts.length > 0 ? `[${parts.join(' · ')}]` : null;
 }
+
+/**
+ * The row an employer's own sign-up leaves: written handled, in the instant it
+ * arrived. An enquiry somebody answered or converted was handled later.
+ */
+export function isSelfSignupRecord(row: { createdAt: Date | string; handledAt?: Date | string | null }): boolean {
+  return !!row.handledAt && new Date(row.handledAt).getTime() === new Date(row.createdAt).getTime();
+}

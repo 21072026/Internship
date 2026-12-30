@@ -3,6 +3,8 @@ import bcrypt from 'bcryptjs';
 import { prisma, uniqueEmail } from './helpers/db';
 import { signInViaApi } from './helpers/auth';
 import { freshIp } from './helpers/rateLimit';
+import { PRIVACY_POLICY_VERSION } from '../src/lib/privacy';
+import { isSelfSignupRecord } from '../src/lib/inquiryPlan';
 
 // Employer self-signup (#1865, docs/company-verification.md): a company signs
 // itself up, is PENDING and invisible to candidates, registers through the
@@ -45,6 +47,7 @@ test.afterAll(async () => {
     await prisma.requisition.deleteMany({ where: { companyId: company.id } }).catch(() => {});
   }
   await prisma.invitationToken.deleteMany({ where: { email: contactEmail } }).catch(() => {});
+  await prisma.companyInquiry.deleteMany({ where: { email: contactEmail } }).catch(() => {});
   await prisma.emailLog.deleteMany({ where: { to: contactEmail } }).catch(() => {});
   await prisma.user.deleteMany({ where: { email: { in: [...Object.values(emails), contactEmail] } } }).catch(() => {});
   if (company) await prisma.company.deleteMany({ where: { id: company.id } }).catch(() => {});
@@ -68,13 +71,21 @@ test('sign-up → PENDING and invisible → registered → verified and visible'
     expect(freeMail.status()).toBe(400);
     expect((await freeMail.json()).code).toBe('free_mail_domain');
 
-    const res = await anon.post('/api/public/signup/company', { headers: freshIp('company-signup'), data: body() });
+    const res = await anon.post('/api/public/signup/company', { headers: freshIp('company-signup'),
+      data: body({ locale: 'de', utm: { source: 'newsletter', medium: 'email', campaign: 'spring' }, referrer: 'https://jobs.example/list?q=secret' }) });
     expect(res.status()).toBe(202);
     const text = await res.text();
     const company = await prisma.company.findFirstOrThrow({ where: { name: companyName } });
     expect(company).toMatchObject({ orgId, verificationStatus: 'PENDING', signupDomain: domain, contactName: 'Ada Lovelace' });
     const invitation = await prisma.invitationToken.findFirstOrThrow({ where: { email: contactEmail } });
     expect(invitation).toMatchObject({ role: 'COMPANY', companyId: company.id, invitedById: null });
+    // Where it came from and what was accepted, on a record nobody has to answer.
+    const origin = await prisma.companyInquiry.findFirstOrThrow({ where: { convertedCompanyId: company.id } });
+    expect(origin).toMatchObject({
+      orgId, status: 'CLOSED', email: contactEmail, locale: 'de', consentTextVersion: PRIVACY_POLICY_VERSION,
+      utmSource: 'newsletter', utmMedium: 'email', utmCampaign: 'spring', referrer: 'https://jobs.example/list',
+    });
+    expect(isSelfSignupRecord(origin)).toBe(true);
     // The set-password link is mailed, never answered.
     expect(text).not.toContain(invitation.token);
 
@@ -82,6 +93,7 @@ test('sign-up → PENDING and invisible → registered → verified and visible'
     const again = await anon.post('/api/public/signup/company', { headers: freshIp('company-signup again'), data: body() });
     expect(again.status()).toBe(202);
     expect(await prisma.company.count({ where: { name: companyName } })).toBe(1);
+    expect(await prisma.companyInquiry.count({ where: { email: contactEmail } })).toBe(1);
 
     // What it does is repeat the lost mail: the SAME link, not a second invitation
     // (SMTP is blank under e2e, so each attempt is one EmailLog row).
@@ -195,7 +207,9 @@ test('after signing up the address is shown and can be corrected', async ({ page
   const name = `Acme Typo ${stamp}`;
   try {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/for-companies/signup');
+    // The campaign is on the page they arrive on, not on the form's own address.
+    await page.goto('/for-companies?utm_source=fair&utm_campaign=berlin');
+    await page.getByTestId('for-companies-hero-signup').click();
     await expect(page.getByTestId('company-signup-signin')).toHaveAttribute('href', /\/auth\/signin/);
     await page.getByLabel('Company name').fill(name);
     await page.getByLabel('Your name').fill('Ada Lovelace');
@@ -219,9 +233,20 @@ test('after signing up the address is shown and can be corrected', async ({ page
     await page.getByTestId('company-signup-submit').click();
     await expect(page.getByTestId('mail-sent-note')).toContainText(right);
     expect(await prisma.invitationToken.count({ where: { email: right } })).toBe(1);
+
+    const origin = await prisma.companyInquiry.findFirstOrThrow({ where: { email: right } });
+    expect(origin).toMatchObject({ utmSource: 'fair', utmCampaign: 'berlin' });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    expect((await signInViaApi(page.request, emails.admin, PW)).ok).toBe(true);
+    await page.goto(`/admin/companies/${origin.convertedCompanyId}`);
+    await expect(page.getByTestId('sales-lead-enquiry')).toContainText('registered the company');
+    await expect(page.getByTestId('sales-lead-enquiry-source')).toHaveText('fair / berlin');
+    await page.goto('/admin/company-inquiries?status=CLOSED');
+    await expect(page.getByTestId(`inquiry-converted-${origin.id}`)).toContainText(`Signed up on its own: ${name}`);
   } finally {
     await prisma.invitationToken.deleteMany({ where: { email: { in: [wrong, right] } } });
     await prisma.emailLog.deleteMany({ where: { to: { in: [wrong, right] } } });
+    await prisma.companyInquiry.deleteMany({ where: { email: { in: [wrong, right] } } });
     await prisma.company.deleteMany({ where: { name } });
   }
 });

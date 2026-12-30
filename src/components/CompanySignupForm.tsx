@@ -12,6 +12,7 @@ import { useT, useLocale } from '@/i18n/client';
 import { apiFailure } from '@/lib/apiFailure';
 import { sendRequest } from '@/lib/sendRequest';
 import { useFormTimer } from '@/lib/useFormTimer';
+import { landingAttribution } from '@/lib/landingAttribution';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 
 // The employer self-signup form (#1865). The server decides everything that
@@ -42,6 +43,8 @@ export function CompanySignupForm() {
         companyName, contactName, email,
         industry: industry || undefined, size: size || undefined,
         consent, locale, website, elapsedMs: timer.elapsedMs(),
+        utm: landingAttribution(window.location.search),
+        referrer: document.referrer || undefined,
       }),
     });
 

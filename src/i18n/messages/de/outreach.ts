@@ -301,6 +301,7 @@ const messages: typeof en = {
       failed: 'Die Umwandlung ist nicht durchgelaufen. Es wurde nichts angelegt — versuche es erneut.',
       done: 'Fertig',
       convertedTo: 'Umgewandelt in {company}',
+      selfSignup: 'Selbst registriert: {company}',
       openCompany: 'In Unternehmen öffnen',
       leadAction: 'In die Pipeline',
       leadAdding: 'Wird übernommen…',
