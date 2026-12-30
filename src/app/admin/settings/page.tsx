@@ -542,7 +542,7 @@ export default function AdminSettingsPage() {
             <fieldset disabled={loadState !== 'ready'} className="space-y-4 min-w-0">
             <div {...group('general')} className="space-y-4">
               <div>
-                <Input label={t.settings.supportEmail} type="email" value={supportEmail} onChange={(e) => setSupportEmail(e.target.value)} />
+                <Input label={t.settings.supportEmail} type="email" value={supportEmail} onChange={(e) => setSupportEmail(e.target.value)} hint={t.settings.supportEmailHint} />
                 <SettingProvenance settingKey="supportEmail" source={sources.supportEmail} onReverted={load} />
               </div>
               {/* max 999999 mirrors the API's `\d{1,6}` regex, which stays the
@@ -647,16 +647,25 @@ export default function AdminSettingsPage() {
             </div>
             <div {...group('notifications')} className="space-y-4">
               <div>
+                {/* Mentorship reminders: a sales book gets neither (interactionReminderApplies). */}
+                {verticalHasCapability(vertical, 'mentorship') && (
+                  <>
                 <Input label={t.settings.reminderDays} type="number" min={1} max={365} value={reminderDays} onChange={(e) => setReminderDays(e.target.value)} hint={t.settings.reminderDaysHint} />
                 <SettingProvenance settingKey="reminderDays" source={sources.reminderDays} onReverted={load} />
+                  </>
+                )}
                 <Input label={t.settings.meetingReminderLeads} value={meetingLeads} placeholder="1440, 60" onChange={(e) => setMeetingLeads(e.target.value)} hint={t.settings.meetingReminderLeadsHint} data-testid="meeting-reminder-leads" />
                 <SettingProvenance settingKey="meetingReminderLeadsMinutes" source={sources.meetingReminderLeadsMinutes} onReverted={load} />
               </div>
+              {verticalHasCapability(vertical, 'mentorship') && (
+                <>
               <label className="flex items-center gap-2 text-sm text-gray-700">
                 <input type="checkbox" checked={weeklyDigest} onChange={(e) => setWeeklyDigest(e.target.checked)} />
                 {t.settings.weeklyDigest}
               </label>
               <SettingProvenance settingKey="weeklyDigest" source={sources.weeklyDigest} onReverted={load} />
+                </>
+              )}
               <div>
                 <Input label={t.settings.notificationBlackoutDates} value={blackoutDates} onChange={(e) => setBlackoutDates(e.target.value)} hint={t.settings.notificationBlackoutDatesHint} placeholder="2026-12-24, 2026-12-31" data-testid="notification-blackout-dates" />
                 <SettingProvenance settingKey="notificationBlackoutDates" source={sources.notificationBlackoutDates} onReverted={load} />

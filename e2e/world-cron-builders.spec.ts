@@ -213,7 +213,12 @@ test.describe('admin digests and summaries describe one org', () => {
     }
   });
 
-  test('the weekly mentoring summary is not sent to a sales rep', async () => {
+  test('the weekly mentoring summary is not sent to a sales rep, nor where the organization switched it off', async () => {
+    const off = await prisma.setting.create({ data: { orgId: intOrgId, key: 'weeklyDigest', value: 'false' } });
+    await sendWeeklyMentorDigests();
+    await drainNotificationMail(Object.values(ids));
+    expect(await logsTo(emails.intMentor, 'mentor-digest')).toHaveLength(0);
+    await prisma.setting.delete({ where: { id: off.id } });
     await sendWeeklyMentorDigests();
     await drainNotificationMail(Object.values(ids));
     expect((await logsTo(emails.intMentor, 'mentor-digest')).length).toBeGreaterThanOrEqual(1);

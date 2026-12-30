@@ -530,6 +530,7 @@ const messages: typeof en = {
     notificationBlackoutDatesHint: 'Tage, an denen das Programm geschlossen ist, als JJJJ-MM-TT durch Kommas getrennt (z. B. 2026-12-24, 2026-12-31). E-Mails, Push-Benachrichtigungen und Chat-Nachrichten, die an einem solchen Tag entstehen, warten bis zum nächsten offenen Tag — nichts geht verloren. In-App-Benachrichtigungen und Sicherheitshinweise werden nie zurückgehalten.',
     notificationBlackoutWeekends: 'E-Mails und Push-Benachrichtigungen am Wochenende bis Montag zurückhalten',
     supportEmail: 'Support-E-Mail',
+    supportEmailHint: 'Deine Leute sehen die Adresse auf der Support-Seite und können dorthin schreiben. Technische Warnungen (SSO-Zertifikat, Personenimport) gehen ebenfalls dorthin. Hat dein Branding eine eigene Support-E-Mail, gilt diese.',
     weeklyDigest: 'Wöchentlichen Mentoren-Überblick senden',
     require2fa: 'Zwei-Faktor-Authentifizierung erforderlich',
     require2faOff: 'Optional (nur zum Testen deaktivieren)',

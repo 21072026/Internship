@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { directKeyFor } from '@/lib/conversations';
 import { logger } from '@/lib/logger';
+import { settingByOrg } from '@/lib/settingsOrg';
 import { capabilitiesMemo } from '@/lib/shellCapabilities';
 import { interactionReminderApplies } from '@/lib/salesSurface';
 import { markReadUrl } from '@/lib/emailActionToken';
@@ -73,6 +74,7 @@ export async function sendWeeklyMentorDigests() {
   const origins = createOriginBook();
   await origins.prefetch(mentors.map((m) => m.orgId));
   const capabilitiesOf = capabilitiesMemo();
+  const digestOn = settingByOrg('weeklyDigest');
   const brandOf = createBrandBook();
 
   let sent = 0;
@@ -91,6 +93,8 @@ export async function sendWeeklyMentorDigests() {
     // with a book of leads, and gets no mentoring summary — skipped, not
     // re-branded, as checkMentorInteractionReminders does.
     if (!interactionReminderApplies(await capabilitiesOf(m.orgId))) continue;
+    // The organization's own switch in the settings.
+    if ((await digestOn(m.orgId)) === 'false') continue;
     const stale = m.mentorRelations.filter((r) => {
       const contact = lastContacts.get(r.id);
       return !contact || contact.at < fourteenDaysAgo;

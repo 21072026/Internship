@@ -6,6 +6,8 @@ import { tenantAdminWhere } from '@/lib/tenantAdmins';
 import { prisma } from '@/lib/prisma';
 import { markSupportNotificationsRead } from '@/lib/messageNotifications';
 import { notify } from '@/lib/notify';
+import { settingsOrgOf } from '@/lib/settingsOrg';
+import { orgSupportEmail } from '@/lib/orgSupportEmail';
 import { sendSupportPush } from '@/lib/messagePush';
 import { ADMIN_SUPPORT_PATH, supportPushRecipients } from '@/lib/supportPushRule';
 import {
@@ -81,6 +83,8 @@ export async function GET() {
         messages: t.messages.reverse().map(({ recordRef, ...m }) => ({ ...m, record: (recordRef && records.get(recordRef)) || null })),
       })),
       me: session.user.id,
+      // The organization's own address, for whoever prefers to write a mail.
+      email: await orgSupportEmail(await settingsOrgOf(session)),
     });
   });
 }
