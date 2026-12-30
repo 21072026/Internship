@@ -189,6 +189,7 @@ export default async function SolutionPage({ params }: Params) {
               {others.map((s) => (
                 <Link key={s.slug} href={localizeHref(solutionPath(s.slug), lang)} className={quietLink}>{s.copy[locale].nav}</Link>
               ))}
+              <Link href={localizeHref('/solutions', lang)} className={quietLink}>{labels.all}</Link>
             </p>
           </nav>
         </section>

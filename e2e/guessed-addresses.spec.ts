@@ -1,0 +1,39 @@
+import { test, expect } from '@playwright/test';
+import { E2E_MARKETING_HOST } from './helpers/marketingHost';
+
+// Addresses people type by habit (next.config.js, GUESSED_ADDRESSES) lead to the
+// page they mean instead of a 404, on both products.
+test.use({ storageState: { cookies: [], origins: [] } });
+
+const AS_MARKETING = { 'x-forwarded-host': E2E_MARKETING_HOST, 'x-forwarded-proto': 'https' };
+
+test('a guessed address opens the page it means', async ({ request }) => {
+  const target = async (path: string, headers = {}) => {
+    const res = await request.get(path, { headers, maxRedirects: 0 });
+    expect(res.status(), path).toBe(307);
+    return res.headers().location;
+  };
+  const expected: Record<string, string> = {
+    '/login': '/auth/signin',
+    '/Login': '/auth/signin',
+    '/dashboard': '/auth/signin',
+    '/register': '/auth/register',
+    '/impressum': '/de/imprint',
+    '/de/datenschutz': '/de/privacy',
+    '/fiyatlar': '/tr/pricing',
+    '/contact': '/imprint',
+    '/security.txt': '/.well-known/security.txt',
+    '/.well-known/change-password': '/account#password',
+  };
+  for (const [from, to] of Object.entries(expected)) {
+    expect(await target(from), from).toBe(to);
+    if (!to.startsWith('/account')) {
+      expect((await request.get(to)).status(), to).toBe(200);
+      expect((await request.get(to, { headers: AS_MARKETING })).status(), `marketing ${to}`).toBe(200);
+    }
+  }
+  // Where the reader was going is kept.
+  expect(await target('/login?callbackUrl=%2Fportal')).toBe('/auth/signin?callbackUrl=%2Fportal');
+  // A word nobody listed stays a 404.
+  expect((await request.get('/nothing-here')).status()).toBe(404);
+});

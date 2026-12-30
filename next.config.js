@@ -43,6 +43,29 @@ const embedSecurityHeaders = securityHeaders.filter((h) => h.key !== 'Content-Se
 // time and inlined via env. PRs never edit package.json/CHANGELOG/releaseNotes
 // directly — see releases/README.md; a scheduled workflow later compacts the
 // fragments into those canonical files through a normal PR.
+// Addresses people type, or a password manager and a scanner ask for, instead of
+// ours. A word that belongs to one language opens that language's page, with or
+// without the language in front. Never list an address that has a page.
+const GUESSED_ADDRESSES = [
+  ...['/login', '/log-in', '/signin', '/sign-in', '/auth', '/auth/login', '/anmelden', '/giris'].map((s) => [s, '/auth/signin']),
+  ...['/register', '/registrieren', '/kayit'].map((s) => [s, '/auth/register']),
+  ['/sign-up', '/signup'],
+  ['/dashboard', '/auth/signin'], // sends somebody signed in to their own home
+  ['/profile', '/account'],
+  ['/settings', '/account'],
+  ['/.well-known/change-password', '/account#password'],
+  ['/security.txt', '/.well-known/security.txt'],
+  ['/security', '/trust'],
+  ['/docs', '/developers'],
+  ['/changelog', '/release-notes'],
+  ['/contact', '/imprint'],
+  ...[
+    ['de', 'impressum', 'imprint'], ['de', 'kontakt', 'imprint'], ['de', 'datenschutz', 'privacy'], ['de', 'agb', 'terms'],
+    ['de', 'preise', 'pricing'], ['de', 'barrierefreiheit', 'accessibility'], ['de', 'loesungen', 'solutions'],
+    ['tr', 'iletisim', 'imprint'], ['tr', 'gizlilik', 'privacy'], ['tr', 'fiyatlar', 'pricing'], ['tr', 'cozumler', 'solutions'],
+  ].flatMap(([lang, word, page]) => [[`/${word}`, `/${lang}/${page}`], [`/${lang}/${word}`, `/${lang}/${page}`]]),
+];
+
 const pkg = require('./package.json');
 const release = require('./scripts/release-derive.cjs');
 // One release per fragment (#1457): the timeline assigns each pending fragment
@@ -135,6 +158,7 @@ const nextConfig = {
       { source: '/admin/account', destination: '/account', permanent: false },
       // The three-file takeover screen was removed in #4554: the workbook import covers it.
       { source: '/admin/affiliates/migration', destination: '/admin/affiliates/import', permanent: false },
+      ...GUESSED_ADDRESSES.map(([source, destination]) => ({ source, destination, permanent: false })),
     ];
   },
   async headers() {
