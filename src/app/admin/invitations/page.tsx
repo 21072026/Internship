@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Download, Mail, RefreshCw, Trash2, Ban } from 'lucide-react';
 import { useT } from '@/i18n/client';
+import { PhoneFilters } from '@/components/ui/PhoneFilters';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import {
   INVITATION_STATUSES,
@@ -264,6 +265,7 @@ export default function AdminInvitationsPage() {
             className="block min-h-11 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-gray-100"
           />
         </div>
+        <PhoneFilters label={t.candidates.filters} active={[status, role, from, to].filter(Boolean).length}>
         <div>
           <label htmlFor="invitations-status" className="block text-xs font-medium text-gray-500 mb-1">
             {v.statusLabel}
@@ -328,6 +330,7 @@ export default function AdminInvitationsPage() {
             className="block min-h-11 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-gray-100"
           />
         </div>
+        </PhoneFilters>
       </div>
 
       {filtering && (

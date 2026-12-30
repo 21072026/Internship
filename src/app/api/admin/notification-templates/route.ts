@@ -6,6 +6,8 @@ import { settingsOrgOf } from '@/lib/settingsOrg';
 import { prisma } from '@/lib/prisma';
 import { logActivity } from '@/lib/activity';
 import { locales, isLocale } from '@/i18n/config';
+import { emailDictionary } from '@/i18n/emailDictionary';
+import { shellCapabilities } from '@/lib/shellCapabilities';
 import { codeDefault } from '@/lib/notifications/templates';
 import { checkTemplateDraft, editableEvent, eventsByGroup, mergeTagsFor, samplePayload } from '@/lib/notifications/templateAdmin';
 import { BODY_MAX, SUBJECT_MAX } from '@/lib/notifications/templateRender';
@@ -51,17 +53,23 @@ export async function GET(request: Request) {
       : [];
     const editorName = new Map(editors.map((u) => [u.id, u.fullName]));
 
-    const groups = eventsByGroup().map(({ group, events }) => ({
+    // The org's own product: its modules decide the list, its words the defaults.
+    const [capabilities, dicts] = await Promise.all([
+      shellCapabilities(orgId),
+      Promise.all(locales.map((l) => emailDictionary(l, orgId))),
+    ]);
+
+    const groups = eventsByGroup(capabilities).map(({ group, events }) => ({
       group,
       events: events.map((def) => ({
         key: def.key,
         tags: mergeTagsFor(def),
         locales: Object.fromEntries(
-          locales.map((locale) => {
+          locales.map((locale, i) => {
             const own = programId ? rows.find((r) => r.eventKey === def.key && r.locale === locale && r.programId === programId) : null;
             const org = rows.find((r) => r.eventKey === def.key && r.locale === locale && r.programId === '');
             const row = own ?? org ?? null;
-            const fallback = codeDefault(def.key, locale, samplePayload(def));
+            const fallback = codeDefault(def.key, dicts[i], samplePayload(def));
             return [
               locale,
               {

@@ -146,7 +146,7 @@ export default function OutcomesPage() {
         </Button>
       </div>
 
-      <div className="no-print grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6 max-w-lg">
+      <div className="no-print grid grid-cols-2 gap-3 mb-6 max-w-lg">
         <label className="text-sm">
           <span className="block font-medium text-gray-700 dark:text-gray-300 mb-1.5">{o.from}</span>
           <input type="date" value={from} max={to} onChange={(ev) => ev.target.value && setFrom(ev.target.value)} data-testid="outcomes-from" className="block w-full rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-900 px-3 py-2 text-sm" />

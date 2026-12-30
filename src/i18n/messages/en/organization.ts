@@ -74,7 +74,7 @@ const messages = {
   // The operator queue of plan-change requests, /admin/plan-requests (#1743).
   planRequests: {
     title: 'Plan change requests',
-    subtitle: 'Requests from organisations of your world to move to another plan. Applying one changes the plan immediately.',
+    subtitle: 'Requests from organisations of your product to move to another plan. Applying one changes the plan immediately.',
     operatorsOnly: 'Only a super admin can see and handle plan change requests.',
     empty: 'No requests here.',
     filters: { NEW: 'Open', ALL: 'All' },
@@ -575,7 +575,7 @@ const messages = {
     earlyAccessWindow: 'Early-access window (days)',
     earlyAccessWindowHint: 'Newly hireable candidates are shown only to premium companies with early access for this many days before opening to all subscribers. 0 disables it.',
     aiMonthlyQuota: 'Monthly AI call limit',
-    aiMonthlyQuotaHint: 'How many calls to the AI provider may be made per calendar month. CV extraction, CV feedback, interview preparation, interaction summaries and mentor suggestions all draw on the same pool; only a call that actually succeeded is counted, and the counter resets on the 1st. Usage is metered per organisation; /admin/ai shows it by task. Once it is spent the AI gate refuses further calls until next month — nothing else in the app is affected. 0 switches AI off entirely.',
+    aiMonthlyQuotaHint: 'Every AI feature of your organisation shares these calls. Failed calls are not counted; the counter resets on the 1st. Once used up, AI pauses until next month and everything else keeps working. 0 switches AI off.',
     aiMonthlyQuotaInvalid: 'Enter a whole number between 0 and 999999.',
     loadFailed: 'The current settings could not be loaded, so the form stays locked — saving it now would overwrite them with defaults.',
     retryLoad: 'Try again',

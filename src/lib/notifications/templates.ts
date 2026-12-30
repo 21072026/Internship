@@ -2,7 +2,8 @@ import { prisma } from '@/lib/prisma';
 import { logger } from '@/lib/logger';
 import { getOrgBranding } from '@/lib/orgBranding';
 import { appOriginForOrg } from '@/lib/orgLinkOrigin';
-import { dictionaries } from '@/i18n/dictionaries';
+import { dictionaries, type Dictionary } from '@/i18n/dictionaries';
+import { emailDictionary } from '@/i18n/emailDictionary';
 import { isLocale, defaultLocale, type Locale } from '@/i18n/config';
 import { eventDef } from '@/lib/notifications/catalog';
 import {
@@ -61,10 +62,14 @@ export interface TemplateContext {
   draft?: { subject: string; body: string };
 }
 
-/** The code default of one event, in one locale: subject and body from the dictionary line. */
-export function codeDefault(eventKey: string, locale: Locale, values: MergeValues): { subject: string; html: string } {
-  const events = dictionaries[locale].notifications.events as Record<string, string>;
-  const line = interpolateDefault(events[eventKey] ?? dictionaries[locale].notifications.generic, values);
+/**
+ * The code default of one event: subject and body from the dictionary line.
+ * `dict` is the org's own dictionary (`emailDictionary()`), so the sales
+ * product's mail says "lead" where the mentoring product's says "mentee".
+ */
+export function codeDefault(eventKey: string, dict: Pick<Dictionary, 'notifications'>, values: MergeValues): { subject: string; html: string } {
+  const events = dict.notifications.events as Record<string, string>;
+  const line = interpolateDefault(events[eventKey] ?? dict.notifications.generic, values);
   return { subject: sanitizeSubject(line), html: `<p>${escapeHtml(line)}</p>` };
 }
 
@@ -78,8 +83,9 @@ export async function resolveTemplate(eventKey: string, localeIn: string | null 
   if (!def) throw new Error(`Unknown notification event: ${eventKey}`);
   const locale: Locale = isLocale(localeIn) ? localeIn : defaultLocale;
   const params = ctx.params ?? {};
-  const fallbackDefault = (fallback?: ResolvedTemplate['fallback']): ResolvedTemplate => ({
-    ...codeDefault(eventKey, locale, params),
+  const fallbackDefault = async (fallback?: ResolvedTemplate['fallback']): Promise<ResolvedTemplate> => ({
+    // A database that cannot say which product the org is must not silence the mail.
+    ...codeDefault(eventKey, await emailDictionary(locale, ctx.orgId).catch(() => dictionaries[locale]), params),
     source: 'default',
     ...(fallback ? { fallback } : {}),
   });
@@ -118,12 +124,12 @@ export async function resolveTemplate(eventKey: string, localeIn: string | null 
     const out = renderStoredTemplate(row, def.params, values);
     if (!out.ok) {
       logger.warning('notification_template.fallback', { eventKey, locale, templateId: row.id, reason: out.reason });
-      return { ...fallbackDefault(out.reason), templateId: row.id };
+      return { ...(await fallbackDefault(out.reason)), templateId: row.id };
     }
     if (ctx.draft) return { subject: out.subject, html: out.html, source: 'draft' };
     return { subject: out.subject, html: out.html, source: row.programId ? 'program' : 'org', templateId: row.id };
   } catch (e) {
     logger.error('notification_template.render_failed', { eventKey, locale, templateId: row.id, error: e instanceof Error ? e.message : String(e) });
-    return { ...fallbackDefault('render_error'), templateId: row.id };
+    return { ...(await fallbackDefault('render_error')), templateId: row.id };
   }
 }

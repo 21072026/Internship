@@ -53,7 +53,7 @@ export default function NudgesPage() {
       <NudgeGuardrails />
 
       <Card>
-        <div className="flex items-center justify-between">
+        <div className="flex items-start justify-between gap-3">
           <CardHeader><CardTitle>{t.nudges.title}</CardTitle></CardHeader>
           {!creating && <Button size="sm" onClick={() => setCreating(true)} data-testid="nudge-new">{t.nudges.newRule}</Button>}
         </div>
@@ -66,26 +66,26 @@ export default function NudgesPage() {
           <p className="text-sm text-gray-400">{t.nudges.noRules}</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm" data-testid="nudge-list">
-              <thead>
-                <tr className="text-left text-gray-500 dark:text-gray-400">
-                  <th className="py-1 pr-3 font-medium">{t.nudges.colName}</th>
-                  <th className="py-1 pr-3 font-medium">{t.nudges.colTrigger}</th>
-                  <th className="py-1 pr-3 font-medium">{t.nudges.colStatus}</th>
-                  <th className="py-1 pr-3 font-medium">{t.nudges.colSent30}</th>
-                  <th className="py-1 font-medium">{t.nudges.colLastRun}</th>
+            <table role="table" className="stack-table w-full text-sm" data-testid="nudge-list">
+              <thead role="rowgroup">
+                <tr role="row" className="text-left text-gray-500 dark:text-gray-400">
+                  <th role="columnheader" className="py-1 pr-3 font-medium">{t.nudges.colName}</th>
+                  <th role="columnheader" className="py-1 pr-3 font-medium">{t.nudges.colTrigger}</th>
+                  <th role="columnheader" className="py-1 pr-3 font-medium">{t.nudges.colStatus}</th>
+                  <th role="columnheader" className="py-1 pr-3 font-medium">{t.nudges.colSent30}</th>
+                  <th role="columnheader" className="py-1 font-medium">{t.nudges.colLastRun}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+              <tbody role="rowgroup" className="divide-y divide-gray-100 dark:divide-gray-800">
                 {rules.map((r) => (
-                  <tr key={r.id} data-testid={`nudge-row-${r.id}`}>
-                    <td className="py-2 pr-3"><Link href={`/admin/nudges/${r.id}`} className="text-blue-600 hover:underline">{r.name}</Link></td>
-                    <td className="py-2 pr-3">
+                  <tr role="row" key={r.id} data-testid={`nudge-row-${r.id}`}>
+                    <td role="cell" className="py-2 pr-3"><Link href={`/admin/nudges/${r.id}`} className="text-blue-600 hover:underline">{r.name}</Link></td>
+                    <td role="cell" data-label={t.nudges.colTrigger} className="py-2 pr-3">
                       {r.trigger?.kind === 'event' ? `${t.nudges.triggerEventPrefix} ${eventLabel(r.trigger.event)}` : t.nudges.triggerScan}
                     </td>
-                    <td className="py-2 pr-3"><Badge variant={r.enabled ? 'success' : 'default'}>{r.enabled ? t.nudges.on : t.nudges.off}</Badge></td>
-                    <td className="py-2 pr-3">{r.sentLast30Days}</td>
-                    <td className="py-2">{r.lastEvaluatedAt ? <RelativeTime date={r.lastEvaluatedAt} /> : t.nudges.never}</td>
+                    <td role="cell" data-label={t.nudges.colStatus} className="py-2 pr-3"><Badge variant={r.enabled ? 'success' : 'default'}>{r.enabled ? t.nudges.on : t.nudges.off}</Badge></td>
+                    <td role="cell" data-label={t.nudges.colSent30} className="py-2 pr-3">{r.sentLast30Days}</td>
+                    <td role="cell" data-label={t.nudges.colLastRun} className="py-2">{r.lastEvaluatedAt ? <RelativeTime date={r.lastEvaluatedAt} /> : t.nudges.never}</td>
                   </tr>
                 ))}
               </tbody>

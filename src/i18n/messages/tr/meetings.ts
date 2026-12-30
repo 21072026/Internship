@@ -378,7 +378,7 @@ const messages: typeof en = {
       save: 'Kaydet',
       close: 'Kapat',
     },
-    audience: { MENTEES: 'Mentiler', MENTORS: 'Mentorlar', ALL: 'Mentiler ve mentorlar' },
+    audience: { MENTEES: 'Mentee’ler', MENTORS: 'Mentorlar', ALL: 'Mentee’ler ve mentorlar' },
     state: { REGISTERED: 'Kayıtlı', WAITLISTED: 'Yedek listede', CANCELLED: 'İptal edildi' },
     attendance: { ATTENDED: 'Katıldı', NO_SHOW: 'Gelmedi', LATE_CANCEL: 'Geç iptal', EXCUSED: 'Mazeretli', none: 'Kaydedilmedi' },
     seats: '{taken}/{capacity} yer dolu',

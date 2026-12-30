@@ -75,7 +75,7 @@ const messages: typeof en = {
   },
   planRequests: {
     title: 'Anfragen zum Planwechsel',
-    subtitle: 'Anfragen von Organisationen deiner Welt, in einen anderen Plan zu wechseln. Eine Anfrage anzuwenden ändert den Plan sofort.',
+    subtitle: 'Anfragen von Organisationen deines Produkts, in einen anderen Plan zu wechseln. Eine Anfrage anzuwenden ändert den Plan sofort.',
     operatorsOnly: 'Nur ein Super-Admin kann Anfragen zum Planwechsel sehen und bearbeiten.',
     empty: 'Keine Anfragen.',
     filters: { NEW: 'Offen', ALL: 'Alle' },
@@ -570,7 +570,7 @@ const messages: typeof en = {
     earlyAccessWindow: 'Early-Access-Fenster (Tage)',
     earlyAccessWindowHint: 'Neu vermittelbare Kandidaten werden für so viele Tage nur Premium-Unternehmen mit Early Access angezeigt, bevor sie für alle Abonnenten geöffnet werden. 0 deaktiviert es.',
     aiMonthlyQuota: 'Monatliches KI-Aufrufkontingent',
-    aiMonthlyQuotaHint: 'Wie viele Aufrufe beim KI-Anbieter pro Kalendermonat gemacht werden dürfen. Lebenslauf-Auswertung, Lebenslauf-Feedback, Interviewvorbereitung, Gesprächszusammenfassungen und Mentorenvorschläge schöpfen aus demselben Kontingent; gezählt werden nur tatsächlich erfolgreiche Aufrufe, und der Zähler wird am 1. jedes Monats zurückgesetzt. Gemessen wird die Nutzung pro Organisation; /admin/ai zeigt sie je Aufgabe. Ist es aufgebraucht, weist das KI-Gate weitere Aufrufe bis zum Monatswechsel ab — der übrige Funktionsumfang bleibt unberührt. 0 schaltet KI vollständig ab.',
+    aiMonthlyQuotaHint: 'Alle KI-Funktionen deiner Organisation teilen sich diese Aufrufe. Fehlgeschlagene Aufrufe zählen nicht; der Zähler beginnt am 1. jedes Monats neu. Ist das Kontingent aufgebraucht, pausiert die KI bis zum Monatswechsel, alles andere läuft weiter. 0 schaltet die KI ab.',
     aiMonthlyQuotaInvalid: 'Gib eine ganze Zahl zwischen 0 und 999999 ein.',
     loadFailed: 'Die aktuellen Einstellungen konnten nicht geladen werden, daher bleibt das Formular gesperrt — ein Speichern würde sie jetzt mit Standardwerten überschreiben.',
     retryLoad: 'Erneut versuchen',

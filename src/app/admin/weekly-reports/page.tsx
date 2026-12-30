@@ -6,6 +6,7 @@ import { Bell, Download, Printer, X } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { revealFocused } from '@/lib/revealFocused';
 import { Button } from '@/components/ui/Button';
+import { PhoneFilters } from '@/components/ui/PhoneFilters';
 import { Select } from '@/components/ui/Select';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
@@ -239,6 +240,7 @@ export default function AdminWeeklyReportsPage() {
               className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
             />
           </label>
+          <PhoneFilters label={t.candidates.filters} active={[filters.cohortId, filters.mentorId, filters.companyId, filters.status].filter(Boolean).length}>
           <Select label={T.cohort} value={filters.cohortId} onChange={(e) => setFilters({ ...filters, cohortId: e.target.value })}
             options={option((facets?.cohorts ?? []).map((c) => ({ id: c.id, label: c.name })))} data-testid="weekly-reports-cohort" />
           <Select label={T.mentor} value={filters.mentorId} onChange={(e) => setFilters({ ...filters, mentorId: e.target.value })}
@@ -247,6 +249,7 @@ export default function AdminWeeklyReportsPage() {
             options={option((facets?.companies ?? []).map((c) => ({ id: c.id, label: c.name })))} data-testid="weekly-reports-company" />
           <Select label={T.status} value={filters.status} onChange={(e) => setFilters({ ...filters, status: e.target.value })}
             options={[{ value: '', label: T.all }, { value: 'ACTIVE', label: T.statusActive }, { value: 'COMPLETED', label: T.statusCompleted }]} data-testid="weekly-reports-status" />
+          </PhoneFilters>
         </div>
       </Card>
 

@@ -699,7 +699,7 @@ const messages: typeof en = {
     scopeOrg: 'Die ganze Organisation',
     events: 'E-Mails',
     loading: 'Wird geladen…',
-    pickEvent: 'Wähle links eine E-Mail zum Bearbeiten.',
+    pickEvent: 'Wähle eine E-Mail aus der Liste, um sie zu bearbeiten.',
     customized: 'Angepasst',
     changedBy: 'Angepasst von {who} {when}',
     someone: 'einer Administratorin oder einem Administrator',

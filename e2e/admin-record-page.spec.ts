@@ -126,6 +126,23 @@ test('on a phone an admin table shows each row as a labelled block and the filte
     await page.setViewportSize({ width: 1280, height: 800 });
     await expect(toggle).toBeHidden();
     await expect(page.getByTestId('mentorship-agreement-filter')).toBeVisible();
+
+    // The other lists with four or more filters fold them the same way.
+    for (const [path, filter] of [
+      ['/admin/health', 'health-filter-band'],
+      ['/admin/sla', 'sla-filter-stage'],
+      ['/admin/weekly-reports', 'weekly-reports-cohort'],
+      ['/admin/invitations', 'invitations-status'],
+      ['/admin/audit', 'audit-filter-action'],
+      ['/admin/support/reports', 'report-filter-type'],
+    ]) {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await gotoSettled(page, path);
+      await expect(page.getByTestId('phone-filters-toggle'), path).toBeVisible();
+      await expect(page.getByTestId(filter), path).toBeHidden();
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await expect(page.getByTestId(filter), path).toBeVisible();
+    }
   } finally {
     await prisma.source.delete({ where: { id: source.id } });
     await cleanupByEmail(adminEmail);

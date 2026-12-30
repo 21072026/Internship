@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { PhoneFilters } from '@/components/ui/PhoneFilters';
 import { Select } from '@/components/ui/Select';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
@@ -161,6 +162,7 @@ export default function AdminSlaPage() {
             data-testid="sla-filter"
             onChange={(e) => set({ q: e.target.value })}
           />
+          <PhoneFilters label={t.candidates.filters} active={[stage, level, owner, ack].filter(Boolean).length}>
           <Select
             aria-label={S.colStage}
             data-testid="sla-filter-stage"
@@ -197,6 +199,7 @@ export default function AdminSlaPage() {
               { value: 'yes', label: S.ackYes },
             ]}
           />
+          </PhoneFilters>
         </div>
 
         {selected.size > 0 && (

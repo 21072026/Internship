@@ -6,6 +6,7 @@
 import { NOTIFICATION_EVENTS, type NotificationEventDef } from '@/lib/notifications/catalog';
 import { BODY_MAX, BRAND_TAGS, SUBJECT_MAX, renderStoredTemplate, type RenderRefusal } from '@/lib/notifications/templateRender';
 import type { EmailGroupId } from '@/lib/emailGroups';
+import type { VerticalCapability } from '@/lib/verticals';
 
 /**
  * The events a template can change: those whose mail is sent at all. A
@@ -20,10 +21,55 @@ export function editableEvent(key: string): NotificationEventDef | null {
   return EDITABLE_EVENTS.find((e) => e.key === key) ?? null;
 }
 
-/** Editable events grouped by their e-mail group, in catalogue order. */
-export function eventsByGroup(): { group: EmailGroupId; events: NotificationEventDef[] }[] {
+/**
+ * The product module an event's mail comes from, by key prefix: each one is
+ * sent only behind that module's gate, so a product without it never sends the
+ * mail and has no copy to edit. An event with no entry belongs to every product.
+ */
+const EVENT_MODULE: readonly (readonly [prefix: string, capability: VerticalCapability])[] = [
+  ['stale_mentee.', 'mentorship'],
+  ['mentorship_request.new', 'mentorship'],
+  ['mentorship_request.approved', 'mentorship'],
+  ['mentorship_request.rejected', 'mentorship'],
+  ['mentorship_request.rematch', 'mentorship'],
+  ['mentor_application.', 'mentorship'],
+  ['mentor.directEmail', 'mentorship'],
+  ['application.received', 'mentorship'],
+  ['question.', 'mentorship'],
+  ['meeting_request.', 'mentorship'],
+  ['certificate.', 'mentorship'],
+  ['kudo.', 'mentorship'],
+  ['goal.', 'mentorship'],
+  ['testimonial.', 'mentorship'],
+  ['re_engagement.', 'mentorship'],
+  ['relation_health.', 'mentorship'],
+  ['digest.mentorWeekly', 'mentorship'],
+  ['weekly_report_reminder.', 'evaluations'],
+  ['evaluation.', 'evaluations'],
+  ['project.', 'projects'],
+  ['meeting_reminder.series', 'projects'],
+  ['offer_', 'placements'],
+  ['interview.', 'placements'],
+  ['interview_request.', 'placements'],
+  ['need_match.', 'placements'],
+  ['company.verification.', 'placements'],
+  ['signup.companySelf', 'placements'],
+  ['affiliate.', 'affiliate'],
+  ['security.payoutDetailsChanged', 'affiliate'],
+];
+
+/** Does a product with these modules send this event's mail? Trials are the sales product's only. */
+export function eventApplies(key: string, capabilities: readonly VerticalCapability[]): boolean {
+  if (key.startsWith('trial.')) return !capabilities.includes('mentorship');
+  const rule = EVENT_MODULE.find(([prefix]) => key.startsWith(prefix));
+  return !rule || capabilities.includes(rule[1]);
+}
+
+/** Editable events grouped by their e-mail group, in catalogue order; `capabilities` leaves out what the product never sends. */
+export function eventsByGroup(capabilities?: readonly VerticalCapability[]): { group: EmailGroupId; events: NotificationEventDef[] }[] {
   const out: { group: EmailGroupId; events: NotificationEventDef[] }[] = [];
   for (const e of EDITABLE_EVENTS) {
+    if (capabilities && !eventApplies(e.key, capabilities)) continue;
     let bucket = out.find((b) => b.group === e.emailGroup);
     if (!bucket) out.push((bucket = { group: e.emailGroup, events: [] }));
     bucket.events.push(e);

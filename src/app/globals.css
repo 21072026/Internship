@@ -946,9 +946,10 @@ html[data-embedded-app] [data-app-chrome] {
  * instead of a strip that hides its last columns. The markup carries the ARIA
  * table roles, because a browser drops them with `display: table`.
  * `data-empty` leaves a cell without a value out of the block. Not for a matrix
- * that compares columns; that one scrolls sideways.
+ * that compares columns; that one scrolls sideways. `screen` only: a printed A4
+ * page is narrower than 768px and keeps the table.
  */
-@media (max-width: 767.98px) {
+@media screen and (max-width: 767.98px) {
   .stack-table,
   .stack-table > tbody,
   .stack-table > tbody > tr,
