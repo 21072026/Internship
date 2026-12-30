@@ -48,6 +48,9 @@ on:
 concurrency:
   group: e2e-full
   cancel-in-progress: false
+  # Without it only one run may wait, and the next offer from CI would cancel a
+  # run somebody started by hand.
+  queue: max
 
 jobs:
   # Runs the suite or steps aside: scripts/e2e-full-gate.mjs has the rule and its
