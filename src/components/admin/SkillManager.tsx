@@ -9,6 +9,8 @@ import { useT } from '@/i18n/client';
 import { useNumberFormat } from '@/lib/useNumberFormat';
 import { interpolate } from '@/lib/interpolate';
 import { sendRequest } from '@/lib/sendRequest';
+import { useOptions } from '@/lib/useOptions';
+import { OptionsError } from '@/components/ui/OptionsError';
 
 interface Edge {
   id: string;
@@ -153,7 +155,6 @@ function Vocabulary() {
   const [mergeInfo, setMergeInfo] = useState<{ users: number; requisitions: number; alreadyBoth: number } | null>(null);
   const [edgeDraft, setEdgeDraft] = useState<{ skillId: string; label: string; weight: number }[]>([]);
   const [edgeAdd, setEdgeAdd] = useState('');
-  const [allActive, setAllActive] = useState<{ id: string; labelEn: string }[]>([]);
 
   // Another filter is another list: start at its top.
   useEffect(() => setVisible(PAGE), [q, status]);
@@ -184,12 +185,9 @@ function Vocabulary() {
   }, [load]);
 
   // The merge target and the neighbour picker choose among live skills.
-  const loadActive = useCallback(() => {
-    fetch('/api/admin/skills?status=ACTIVE')
-      .then((r) => (r.ok ? r.json() : { skills: [] }))
-      .then((d) => setAllActive((d.skills ?? []).map((s: SkillRow) => ({ id: s.id, labelEn: s.labelEn }))))
-      .catch(() => {});
-  }, []);
+  // Asked again each time one of them opens.
+  const activeOptions = useOptions<SkillRow>(panel?.kind === 'merge' || panel?.kind === 'edges' ? '/api/admin/skills?status=ACTIVE' : null, 'skills');
+  const allActive = activeOptions.items;
 
   const call = async (id: string, url: string, init: RequestInit) => {
     setBusy(id);
@@ -217,12 +215,10 @@ function Vocabulary() {
     if (kind === 'merge') {
       setMergeTarget('');
       setMergeInfo(null);
-      loadActive();
     }
     if (kind === 'edges') {
       setEdgeDraft(row.edges.map((e) => ({ skillId: e.skillId, label: e.label, weight: e.weight })));
       setEdgeAdd('');
-      loadActive();
     }
   };
 
@@ -392,6 +388,7 @@ function Vocabulary() {
 
                       {panel?.id === row.id && panel.kind === 'merge' && (
                         <div className="mt-2 max-w-md space-y-2" data-testid="skill-merge-panel">
+                          <OptionsError of={[activeOptions]} />
                           <select
                             value={mergeTarget}
                             onChange={(e) => pickMergeTarget(row, e.target.value)}
@@ -511,6 +508,7 @@ function Vocabulary() {
                               </button>
                             </div>
                           ))}
+                          <OptionsError of={[activeOptions]} />
                           <div className="flex gap-2">
                             <select
                               value={edgeAdd}
@@ -629,7 +627,6 @@ function Queue() {
   const [busy, setBusy] = useState<string | null>(null);
   const [aliasFor, setAliasFor] = useState<string | null>(null);
   const [aliasTarget, setAliasTarget] = useState('');
-  const [skills, setSkills] = useState<{ id: string; labelEn: string }[]>([]);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
 
@@ -664,15 +661,10 @@ function Queue() {
     }
   };
 
+  const targets = useOptions<SkillRow>(aliasFor ? '/api/admin/skills?status=ACTIVE' : null, 'skills');
   const openAlias = (term: QueueTerm) => {
     setAliasFor(aliasFor === term.id ? null : term.id);
     setAliasTarget('');
-    if (skills.length === 0) {
-      fetch('/api/admin/skills?status=ACTIVE')
-        .then((r) => (r.ok ? r.json() : { skills: [] }))
-        .then((d) => setSkills((d.skills ?? []).map((s: SkillRow) => ({ id: s.id, labelEn: s.labelEn }))))
-        .catch(() => {});
-    }
   };
 
   if (loading && terms.length === 0) return <p className="text-sm text-gray-400">{m.loading}</p>;
@@ -703,6 +695,7 @@ function Queue() {
                 <tr key={term.id} data-testid="skill-queue-row" className="border-b border-gray-100 dark:border-gray-800/60 last:border-0 align-top">
                   <td className="px-4 py-3 font-medium text-gray-900 dark:text-gray-100">
                     {term.term}
+                    {aliasFor === term.id && <OptionsError of={[targets]} />}
                     {aliasFor === term.id && (
                       <div className="mt-2 flex max-w-sm gap-2">
                         <select
@@ -713,7 +706,7 @@ function Queue() {
                           className="flex-1 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-2 py-1 text-xs font-normal"
                         >
                           <option value="">{m.aliasPick}</option>
-                          {skills.map((s) => (
+                          {targets.items.map((s) => (
                             <option key={s.id} value={s.id}>
                               {s.labelEn}
                             </option>

@@ -26,6 +26,8 @@ import { PersonPicker, type PickedPerson } from '@/components/ui/PersonPicker';
 import { adminFailure } from '@/lib/adminFailure';
 import { ShownError, shownMessage } from '@/lib/apiFailure';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { useOptions } from '@/lib/useOptions';
+import { OptionsError } from '@/components/ui/OptionsError';
 import { loadJson } from '@/lib/loadJson';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 
@@ -128,7 +130,6 @@ export default function InvitePage() {
   >([]);
   // The mentee to pre-link is searched on the server (#1437); this is the pick.
   const [pickedMentee, setPickedMentee] = useState<PickedPerson | null>(null);
-  const [projects, setProjects] = useState<{ id: string; name: string }[]>([]);
   // Without the list the field would offer nobody, as if there were no mentors.
   const [mentorsFailed, setMentorsFailed] = useState(false);
   const [mentorsAttempt, setMentorsAttempt] = useState(0);
@@ -159,15 +160,9 @@ export default function InvitePage() {
       })
       .catch(() => setMentorsFailed(true));
   }, [mentorsAttempt]);
-  useEffect(() => {
-    // Projects are an internship module: a vertical without it (MARKETING) has
-    // no project to add anyone to, so the field and its fetch are skipped.
-    if (!hasProjects) return;
-    fetch('/api/projects')
-      .then((r) => (r.ok ? r.json() : { projects: [] }))
-      .then((d) => setProjects(d.projects ?? []))
-      .catch(() => {});
-  }, [hasProjects]);
+  // Projects are an internship module: a vertical without it (MARKETING) has
+  // no project to add anyone to, so the field and its fetch are skipped.
+  const projectOptions = useOptions<{ id: string; name: string }>(hasProjects ? '/api/projects' : null, 'projects');
 
   const {
     register,
@@ -396,10 +391,11 @@ export default function InvitePage() {
             {watchedRole !== 'ADMIN' && hasProjects && (
               <Select
                 label={t.invite.addToProject}
-                options={[{ value: '', label: '—' }, ...projects.map((p) => ({ value: p.id, label: p.name }))]}
+                options={[{ value: '', label: '—' }, ...projectOptions.items.map((p) => ({ value: p.id, label: p.name }))]}
                 {...register('projectId')}
               />
             )}
+            {watchedRole !== 'ADMIN' && <OptionsError of={[projectOptions]} testId="invite-projects-error" />}
             {watchedRole !== 'ADMIN' && <p className="-mt-2 text-xs text-gray-500">{t.invite.connectHint}</p>}
             <Button type="submit" className="w-full" loading={loading}>
               <Send className="h-4 w-4" />

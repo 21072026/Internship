@@ -1,3 +1,4 @@
+import { capRows, readListLimit } from '@/lib/listLimit';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requirePermission } from '@/lib/authz';
@@ -95,6 +96,8 @@ export async function GET(request: Request) {
     const from = params.get('from');
     const to = params.get('to');
 
+    const limit = readListLimit(request, 100);
+
     const costs = await prisma.programCost.findMany({
       where: {
         orgId,
@@ -103,9 +106,10 @@ export async function GET(request: Request) {
         ...(from && /^\d{4}-\d{2}-\d{2}$/.test(from) ? { periodEnd: { gte: toUtcDate(from) } } : {}),
       },
       orderBy: [{ periodStart: 'desc' }, { createdAt: 'desc' }],
-      take: 500,
+      take: limit + 1,
     });
-    return NextResponse.json({ costs });
+    const { rows, hasMore } = capRows(costs, limit);
+    return NextResponse.json({ costs: rows, hasMore });
   });
 }
 

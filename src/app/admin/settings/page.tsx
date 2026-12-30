@@ -37,6 +37,8 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { coverageFor, isStricterMode, newlyHeldAtGate, parseRequire2faMode, rolesCoveredBy, type RoleCoverage } from '@/lib/twoFactorPolicyRule';
 import { parseOutboundApprovalMode, type OutboundApprovalMode } from '@/lib/outboundApprovalRule';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { OptionsError } from '@/components/ui/OptionsError';
 import { useStaffOptions } from '@/lib/useOptions';
 
@@ -265,25 +267,37 @@ export default function AdminSettingsPage() {
       .catch(() => {});
   }, [emailOpened]);
 
+  // Three reads, three answers: a health line that did not load is not a healthy one.
+  const [smtpInfoFailed, setSmtpInfoFailed] = useState(false);
+  const [emailLogFailed, setEmailLogFailed] = useState(false);
+  const [emailHealthFailed, setEmailHealthFailed] = useState(false);
+  const loadMailServer = useCallback(() => {
+    void loadJson<NonNullable<typeof smtpInfo>>('/api/admin/email-test').then((got) => {
+      setSmtpInfoFailed(got.state === 'failed');
+      if (got.state === 'ok') setSmtpInfo(got.data);
+    });
+  }, []);
+
   const loadEmailLog = useCallback(() => {
     // The log is installation-wide (every tenant's recipients), so only a
     // super admin may read it (#2635); a tenant admin gets a 403 and the
     // section is not drawn at all rather than drawn empty.
-    fetch('/api/admin/email-log?limit=25')
-      .then((r) => {
-        if (r.status === 403) setEmailLogAllowed(false);
-        return r.ok ? r.json() : null;
-      })
-      .then((d) => d && setEmailLog(d))
-      .catch(() => {});
-    fetch('/api/admin/email-health').then((r) => (r.ok ? r.json() : null)).then((d) => d?.email && setEmailHealth(d.email)).catch(() => {});
+    void loadJson<NonNullable<typeof emailLog>>('/api/admin/email-log?limit=25').then((got) => {
+      setEmailLogFailed(got.state === 'failed');
+      if (got.state === 'closed') setEmailLogAllowed(false);
+      if (got.state === 'ok') setEmailLog(got.data);
+    });
+    void loadJson<{ email?: NonNullable<typeof emailHealth> }>('/api/admin/email-health').then((got) => {
+      setEmailHealthFailed(got.state === 'failed');
+      if (got.state === 'ok' && got.data.email) setEmailHealth(got.data.email);
+    });
   }, []);
 
   useEffect(() => {
     if (!emailOpened) return;
-    fetch('/api/admin/email-test').then((r) => (r.ok ? r.json() : null)).then((d) => d && setSmtpInfo(d)).catch(() => {});
+    loadMailServer();
     loadEmailLog();
-  }, [emailOpened, loadEmailLog]);
+  }, [emailOpened, loadEmailLog, loadMailServer]);
 
   const sendTest = async () => {
     if (!testTo.trim()) return;
@@ -940,6 +954,10 @@ export default function AdminSettingsPage() {
               >
                 <p className="text-xs text-gray-500 dark:text-gray-400">{t.settings.emailHealthHint}</p>
 
+                {(smtpInfoFailed || emailHealthFailed) && (
+                  <LoadErrorLine onRetry={() => { if (smtpInfoFailed) loadMailServer(); if (emailHealthFailed) loadEmailLog(); }} testId="email-health-error" />
+                )}
+
                 {smtpInfo && (
                   <div className="text-sm">
                     {smtpInfo.smtp?.ok ? (
@@ -1034,6 +1052,8 @@ export default function AdminSettingsPage() {
                     <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">{t.settings.emailLogHint}</p>
                     {/* The opt-out proof (#2054): suppression breakdown + lookup by address. */}
                     <EmailOptOutProof />
+
+                    {emailLogFailed && <LoadErrorLine onRetry={loadEmailLog} testId="email-log-error" />}
 
                     {emailLog && (
                       <p className="text-xs mb-2">

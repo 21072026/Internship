@@ -1,12 +1,14 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Puzzle } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { useT } from '@/i18n/client';
 import { sendRequest } from '@/lib/sendRequest';
+import { useOptions } from '@/lib/useOptions';
+import { OptionsError } from '@/components/ui/OptionsError';
 import { usePanelData } from '@/lib/usePanelData';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
@@ -41,16 +43,10 @@ interface GapReport {
 export function SkillsGapPanel({ canExport }: { canExport: boolean }) {
   const t = useT();
   const g = t.skillsGap;
-  const [cohorts, setCohorts] = useState<{ id: string; name: string }[]>([]);
+  const cohortOptions = useOptions<{ id: string; name: string }>('/api/cohorts', 'cohorts');
+  const cohorts = cohortOptions.items;
   const [cohortId, setCohortId] = useState('');
   const [exportFailed, setExportFailed] = useState(false);
-
-  useEffect(() => {
-    fetch('/api/cohorts')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => setCohorts(d?.cohorts ?? []))
-      .catch(() => {});
-  }, []);
 
   const { data: report, failed, reload } = usePanelData<GapReport>(
     `/api/admin/analytics/skills-gap${cohortId ? `?cohortId=${encodeURIComponent(cohortId)}` : ''}`,
@@ -126,6 +122,7 @@ export function SkillsGapPanel({ canExport }: { canExport: boolean }) {
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{g.subtitle}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 no-print">
+          <OptionsError of={[cohortOptions]} />
           {cohorts.length > 0 && (
             <Select
               aria-label={g.cohortLabel}

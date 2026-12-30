@@ -5,6 +5,7 @@ import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { Input } from '@/components/ui/Input';
+import { ListCapNote } from '@/components/ui/ListCapNote';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { Select } from '@/components/ui/Select';
 import { Textarea } from '@/components/ui/Textarea';
@@ -22,6 +23,9 @@ import { useSave } from '@/lib/useSave';
 // The cost lines behind the ROI report's "Cost by category" (#4364), and the
 // only screen that writes them. The list covers the same dates and cohort as
 // the report above it. It is not part of the printed page.
+
+/** The list's own size; the route's default is the same. */
+const COST_LINES = 100;
 
 interface CostLine {
   id: string;
@@ -68,6 +72,8 @@ export function ProgramCostPanel({ from, to, cohortId, cohorts, currency, canEdi
   const save = useSave();
   const [state, setState] = useState<LoadState>('loading');
   const [lines, setLines] = useState<CostLine[]>([]);
+  const [limit, setLimit] = useState(COST_LINES);
+  const [hasMore, setHasMore] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -76,17 +82,18 @@ export function ProgramCostPanel({ from, to, cohortId, cohorts, currency, canEdi
   const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
     const isLatest = beginRequest();
-    const params = new URLSearchParams({ from, to });
+    const params = new URLSearchParams({ from, to, limit: String(limit) });
     if (cohortId) params.set('cohortId', cohortId);
-    const res = await loadJson<{ costs: CostLine[] }>(`/api/admin/program-costs?${params}`);
+    const res = await loadJson<{ costs: CostLine[]; hasMore: boolean }>(`/api/admin/program-costs?${params}`);
     if (!isLatest()) return;
     if (res.state !== 'ok') {
       setState('failed');
       return;
     }
     setLines(res.data.costs);
+    setHasMore(res.data.hasMore);
     setState('ready');
-  }, [from, to, cohortId, beginRequest]);
+  }, [from, to, cohortId, limit, beginRequest]);
   useEffect(() => {
     void load();
   }, [load]);
@@ -256,6 +263,7 @@ export function ProgramCostPanel({ from, to, cohortId, cohorts, currency, canEdi
           ))}
         </ul>
       )}
+      {state === 'ready' && <ListCapNote hasMore={hasMore} limit={limit} step={COST_LINES} onLimit={setLimit} />}
     </section>
   );
 }

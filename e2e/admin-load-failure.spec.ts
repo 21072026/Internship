@@ -77,7 +77,7 @@ test.describe('Admin screens say when something failed', () => {
   });
 
   test('a panel that cannot be loaded stays on the page and offers a retry', async ({ page }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(180_000);
     const email = uniqueEmail('panel-failure');
     const PANELS: { url: string; api: string; testId: string }[] = [
       { url: '/admin/mentorship', api: '/api/admin/mentorship-requests', testId: 'request-queue-error' },
@@ -91,6 +91,13 @@ test.describe('Admin screens say when something failed', () => {
       { url: '/admin/matching/rounds', api: '/api/cohorts', testId: 'options-load-error' },
       { url: '/admin/newsletters', api: '/api/admin/newsletters/templates', testId: 'options-load-error' },
       { url: '/admin/board', api: '/api/users', testId: 'options-load-error' },
+      { url: '/admin/mentorship', api: '/api/cohorts', testId: 'program-filter-error' },
+      { url: '/admin/invite', api: '/api/projects', testId: 'invite-projects-error' },
+      { url: '/admin/announcements', api: '/api/admin/announcements/estimate', testId: 'audience-options-error' },
+      { url: '/admin/settings?tab=email', api: '/api/admin/email-test', testId: 'email-health-error' },
+      // A figure of a report: without the line it was simply not there.
+      { url: '/admin/analytics', api: '/api/admin/analytics/aging', testId: 'stage-aging-error' },
+      { url: '/admin/analytics', api: '/api/admin/analytics/funnel', testId: 'funnel-kpi-error' },
     ];
     try {
       await signIn(page, email);
