@@ -131,7 +131,7 @@ test('typing shows on the other side only, expires, and is refused to outsiders'
     await expect(indicator(mentorSide.page)).toHaveText('', { timeout: 15_000 });
     expect(await prisma.message.count({ where: { conversationId } })).toBe(0);
 
-    const announce = (data: Record<string, string>) => outsider.page.request.post('/api/realtime/typing', { data });
+    const announce = (data: { conversationId?: string; relationId?: string }) => outsider.page.request.post('/api/realtime/typing', { data });
     for (const data of [{ conversationId }, { relationId: relation.id }, { conversationId: 'no-such-thread' }]) {
       const res = await announce(data);
       expect(res.status(), JSON.stringify(data)).toBe(403);
