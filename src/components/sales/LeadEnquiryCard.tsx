@@ -2,7 +2,7 @@ import { Card, CardTitle } from '@/components/ui/Card';
 import { fillTemplate } from '@/components/ui/fillTemplate';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { isLocale, type Locale } from '@/i18n/config';
-import { IN_APP_REQUEST_REFERRER } from '@/lib/inquiryPlan';
+import { IN_APP_REQUEST_REFERRER, isSelfSignupRecord } from '@/lib/inquiryPlan';
 import type { Dictionary } from '@/i18n/dictionaries';
 
 export interface LeadEnquiry {
@@ -15,6 +15,10 @@ export interface LeadEnquiry {
   referrer?: string | null;
   locale: string | null;
   createdAt: Date;
+  handledAt?: Date | null;
+  utmSource?: string | null;
+  utmMedium?: string | null;
+  utmCampaign?: string | null;
 }
 
 // What the prospect wrote on the public form, on the lead it became (#4213).
@@ -23,6 +27,8 @@ export interface LeadEnquiry {
 // words follow the contact's e-mail and phone).
 export function LeadEnquiryCard({ enquiries, locale, L, openRolesLabel }: { openRolesLabel?: string; enquiries: LeadEnquiry[]; locale: Locale; L: Dictionary['sales']['lead']['enquiry'] }) {
   if (enquiries.length === 0) return null;
+  const cameFrom = (e: LeadEnquiry) =>
+    [e.utmSource, e.utmMedium, e.utmCampaign].filter(Boolean).join(' / ') || (e.referrer === IN_APP_REQUEST_REFERRER ? null : e.referrer);
   const languages = new Intl.DisplayNames([locale], { type: 'language' });
   return (
     <Card padding="sm" className="mb-6" data-testid="sales-lead-enquiry">
@@ -31,10 +37,10 @@ export function LeadEnquiryCard({ enquiries, locale, L, openRolesLabel }: { open
         {enquiries.map((e) => (
           <li key={e.id} className="text-sm">
             <p className="text-xs text-gray-500">
-              {fillTemplate(e.referrer === IN_APP_REQUEST_REFERRER ? L.fromApp : L.from, { name: e.contactName, when: <RelativeTime date={e.createdAt} /> })}
+              {fillTemplate(e.referrer === IN_APP_REQUEST_REFERRER ? L.fromApp : isSelfSignupRecord(e) ? L.fromSignup : L.from, { name: e.contactName, when: <RelativeTime date={e.createdAt} /> })}
             </p>
             {e.message && <p className="mt-1 whitespace-pre-wrap break-words text-gray-900 dark:text-gray-100">{e.message}</p>}
-            {(e.marketplaces || e.openRoles || isLocale(e.locale)) && (
+            {(e.marketplaces || e.openRoles || cameFrom(e) || isLocale(e.locale)) && (
               <dl className="mt-2 flex flex-wrap gap-x-6 gap-y-1">
                 {e.openRoles && openRolesLabel && (
                   <div>
@@ -46,6 +52,12 @@ export function LeadEnquiryCard({ enquiries, locale, L, openRolesLabel }: { open
                   <div>
                     <dt className="text-xs text-gray-500">{L.marketplaces}</dt>
                     <dd className="break-words text-gray-900 dark:text-gray-100">{e.marketplaces}</dd>
+                  </div>
+                )}
+                {cameFrom(e) && (
+                  <div>
+                    <dt className="text-xs text-gray-500">{L.cameFrom}</dt>
+                    <dd className="break-words text-gray-900 dark:text-gray-100" data-testid="sales-lead-enquiry-source">{cameFrom(e)}</dd>
                   </div>
                 )}
                 {isLocale(e.locale) && (

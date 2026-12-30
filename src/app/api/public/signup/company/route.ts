@@ -8,6 +8,8 @@ import { checkSignupEmail } from '@/lib/companySignup';
 import { provisionSelfSignupCompany } from '@/lib/companyProvisioning';
 import { notifyEvent } from '@/lib/notifications/router';
 import { looksAutomated } from '@/lib/formTiming';
+import { attributionFields } from '@/lib/inquiryAttributionSchema';
+import { readInquiryAttribution } from '@/lib/inquiryAttribution';
 
 // POST /api/public/signup/company (#1865, docs/company-verification.md) — an
 // employer registers itself, unauthenticated.
@@ -36,6 +38,7 @@ const schema = z.object({
   // Consent to the terms and privacy notice — checked here, a UI-only check is no record.
   consent: z.boolean(),
   locale: z.string().max(5).optional(),
+  ...attributionFields,
   // Honeypot: any string validates, a filled one is dropped silently.
   website: z.string().max(500).optional(),
   // Milliseconds the form was open; `renderedAt` is the same signal from an older page (@/lib/formTiming).
@@ -74,6 +77,11 @@ export async function POST(request: Request) {
     industry: data.industry,
     size: data.size,
     locale: data.locale ?? null,
+    origin: {
+      // A Host header is not length-bounded by anything upstream of us.
+      receivedHost: target.host ? target.host.slice(0, 191) : null,
+      ...readInquiryAttribution(data, target.host),
+    },
     request,
   });
   // A taken address or a live invitation answers exactly like success.

@@ -26,6 +26,9 @@ function ResetForm() {
 
   const [valid, setValid] = useState<boolean | null>(null);
   const [initial, setInitial] = useState(false);
+  // Nobody asked the owner of an account somebody else opened.
+  const [consentDue, setConsentDue] = useState(false);
+  const [consent, setConsent] = useState(false);
   // A good link of an organization that switched password sign-in off: a new
   // link would be refused the same way, single sign-on is the open door.
   const [ssoRequired, setSsoRequired] = useState(false);
@@ -46,13 +49,14 @@ function ResetForm() {
       return;
     }
     setCheckFailed(false);
-    const got = await loadJson<{ valid?: boolean; initial?: boolean; code?: string }>(`/api/auth/reset?token=${encodeURIComponent(token)}`);
+    const got = await loadJson<{ valid?: boolean; initial?: boolean; consentDue?: boolean; code?: string }>(`/api/auth/reset?token=${encodeURIComponent(token)}`);
     // No answer is not "this link is invalid": it would send someone with a
     // good link back to ask for another.
     if (got.state === 'failed') setCheckFailed(true);
     else {
       setValid(got.state === 'ok' && !!got.data.valid);
       setInitial(got.state === 'ok' && !!got.data.initial);
+      setConsentDue(got.state === 'ok' && !!got.data.consentDue);
       setSsoRequired(got.state === 'ok' && got.data.code === 'sso_required');
     }
   }, [token]);
@@ -70,15 +74,19 @@ function ResetForm() {
       setError(policyError);
       return;
     }
+    if (consentDue && !consent) {
+      setError(t.auth.consentRequired);
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch('/api/auth/reset', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token, password }),
+        body: JSON.stringify({ token, password, ...(consentDue ? { consent } : {}) }),
       });
       const data = await res.json();
-      if (!res.ok) throw new ShownError(passwordRefusalText(data, pw.policy, t.passwordPolicy) ?? apiFailure(res, data, t));
+      if (!res.ok) throw new ShownError(data.code === 'consent_required' ? t.auth.consentRequired : passwordRefusalText(data, pw.policy, t.passwordPolicy) ?? apiFailure(res, data, t));
       // The first password of an account somebody else opened: its owner just
       // typed it, so they are not asked for it again. The credentials provider
       // decides as on the sign-in page; a refusal, or somebody else's session in
@@ -165,6 +173,17 @@ function ResetForm() {
                 value={confirm}
                 onChange={(e) => setConfirm(e.target.value)}
               />
+              {consentDue && (
+                <label className="flex items-start gap-2 text-xs text-gray-600">
+                  <input type="checkbox" className="mt-0.5" checked={consent} onChange={(e) => setConsent(e.target.checked)} data-testid="reset-consent" />
+                  <span>
+                    {t.auth.firstUseConsent}{' '}
+                    <Link href="/privacy" target="_blank" className="text-blue-600 underline">{t.auth.privacyLink}</Link>
+                    {' '}&{' '}
+                    <Link href="/terms" target="_blank" className="text-blue-600 underline">{t.auth.termsLink}</Link>
+                  </span>
+                </label>
+              )}
               <Button type="submit" className="w-full" size="lg" loading={loading}>
                 {initial ? t.auth.setInitialSubmit : t.auth.resetSubmit}
               </Button>

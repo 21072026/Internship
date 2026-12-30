@@ -224,6 +224,7 @@ const messages: typeof en = {
     verifiedBody: 'Deine E-Mail ist bestätigt. Du hast jetzt vollen Zugriff auf dein Konto.',
     verifyFailTitle: 'Verifizierung fehlgeschlagen',
     verifyFailBody: 'Dieser Link ist ungültig oder abgelaufen. Gib deine E-Mail-Adresse ein, dann schicken wir dir einen neuen.',
+    firstUseConsent: 'Ich habe gelesen und akzeptiere:',
     consentNote: 'Mit der Registrierung akzeptierst du unsere',
     privacyLink: 'Datenschutzbestimmungen',
     termsLink: 'Nutzungsbedingungen',

@@ -334,7 +334,7 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
           where: withinTenant({ convertedCompanyId: company.id }, tenant),
           orderBy: { createdAt: 'desc' },
           take: 3,
-          select: { id: true, contactName: true, message: true, marketplaces: true, locale: true, createdAt: true },
+          select: { id: true, contactName: true, message: true, marketplaces: true, referrer: true, utmSource: true, utmMedium: true, utmCampaign: true, locale: true, createdAt: true },
         })
       : [];
   // Who may log a contact here (#3748) and move the trial end (status and stage

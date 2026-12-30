@@ -212,6 +212,8 @@ const messages = {
         title: 'What they wrote',
         from: '{name}, website form, {when}',
         fromApp: '{name}, sent from their account, {when}',
+        fromSignup: '{name}, registered the company, {when}',
+        cameFrom: 'Came from',
         marketplaces: 'Marketplaces they sell on',
         language: 'Language they used',
       },

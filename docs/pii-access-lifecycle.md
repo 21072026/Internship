@@ -649,6 +649,9 @@ Bu hesaplar neden mevcut saklama incelemesine düşmüyordu: o inceleme
 oluşmuyor. Yani sonsuza kadar tutulan, hiçbir kuyrukta görünmeyen kişisel
 veriydi — saklama sınırı ihlali (GDPR m. 5(1)(e) / KVKK m. 4).
 
+Başvuran ya da adına hesap açılan kişi geri gelirse rıza, ilk parola ekranında alınır
+(`consentDueFor()`, `src/lib/firstUseConsent.ts`); o andan sonra olağan saklama incelemesi geçerlidir.
+
 Denetim izi: koşu, ortak `retention.pruned` satırına ek olarak kendi
 `retention.orphanApplicants` `ActivityLog` satırını bırakır (kaç hesap
 anonimleştirildi, kaçı hata verdi, hangi gün penceresiyle) — üründe bir kişinin

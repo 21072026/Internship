@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
 import { prisma, seedUser, uniqueEmail, cleanupByEmail } from './helpers/db';
+import { PRIVACY_POLICY_VERSION } from '../src/lib/privacy';
 import { createPasswordResetToken } from '../src/lib/passwordReset';
 
 /** What stands behind the "set your password" and the confirmation mail: the product, not another form. */
@@ -24,6 +25,15 @@ async function choosePassword(page: import('@playwright/test').Page, token: stri
   await page.goto(`/auth/reset?token=${token}`);
   await page.getByLabel(/New password/).fill(CHOSEN);
   await page.getByLabel(/Confirm Password/i).fill(CHOSEN);
+  // An account somebody else opened: its owner accepts the privacy notice here.
+  const consent = page.getByTestId('reset-consent');
+  if (button === 'Save password') {
+    await page.getByRole('button', { name: button }).click();
+    await expect(page.getByText('You must accept the privacy and terms to continue.')).toBeVisible();
+    await consent.check();
+  } else {
+    await expect(consent).toHaveCount(0);
+  }
   await page.getByRole('button', { name: button }).click();
 }
 
@@ -34,6 +44,10 @@ test('the first password opens the product without asking for it again', async (
   // The session stands: choosing the password revoked only what was open before.
   await page.reload();
   expect(new URL(page.url()).pathname).toMatch(/^\/portal/);
+  // On record like a registration's, so the retention review sees the person.
+  const user = await prisma.user.findUniqueOrThrow({ where: { id }, select: { consentAt: true, consents: { where: { type: 'PRIVACY_POLICY' } } } });
+  expect(user.consentAt).not.toBeNull();
+  expect(user.consents.map((c) => c.version)).toEqual([PRIVACY_POLICY_VERSION]);
 });
 
 test('with two-factor sign-in on, a first password still ends on the sign-in page', async ({ page }) => {

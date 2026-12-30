@@ -26,6 +26,13 @@ as not verified.
 
 A `PENDING` company can still sign in, edit its profile and draft roles.
 
+## Where the sign-up came from
+
+The sign-up writes a `CompanyInquiry` with the company, in one transaction: campaign, referrer,
+host, language and the accepted privacy version. It is `CLOSED` and handled in the instant it was
+created (`isSelfSignupRecord()`), so it never counts as an enquiry waiting for an answer. It is
+retained and erased like every converted enquiry.
+
 ## The admin's decision
 
 `POST /api/admin/companies/[id]/verification` with `{ action, reason? }`, guarded by `company.write`:

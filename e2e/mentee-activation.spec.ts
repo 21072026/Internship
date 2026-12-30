@@ -76,6 +76,7 @@ test('a mentor can turn a placeholder mentee into an account that signs in', asy
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Welcome');
     await page.getByLabel(/New password/).fill(menteePw);
     await page.getByLabel(/Confirm Password/i).fill(menteePw);
+    await page.getByTestId('reset-consent').check();
     const done = page.waitForResponse(
       (r) => r.url().includes('/api/auth/reset') && r.request().method() === 'POST'
     );
@@ -161,7 +162,9 @@ test('an account opened for somebody whose first link expired signs in after a r
   });
   const raw = await createPasswordResetToken(user.id, 'RESET');
   try {
-    const set = await page.request.post('/api/auth/reset', { data: { token: raw, password: pw } });
+    const unasked = await page.request.post('/api/auth/reset', { data: { token: raw, password: pw } });
+    expect([unasked.status(), (await unasked.json()).code]).toEqual([400, 'consent_required']);
+    const set = await page.request.post('/api/auth/reset', { data: { token: raw, password: pw, consent: true } });
     expect(set.status(), await set.text()).toBe(200);
     // The mailed link proved the address; a second mail must not be needed.
     await signInAsFreshUser(page, email, pw, '/portal');

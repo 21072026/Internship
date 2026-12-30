@@ -301,6 +301,7 @@ const messages: typeof en = {
       failed: 'Dönüştürme tamamlanamadı. Hiçbir kayıt oluşturulmadı — tekrar dene.',
       done: 'Tamam',
       convertedTo: '{company} olarak dönüştürüldü',
+      selfSignup: 'Kendisi kayıt oldu: {company}',
       openCompany: 'Firmalar’da aç',
       leadAction: 'Pipeline\'a ekle',
       leadAdding: 'Ekleniyor…',
