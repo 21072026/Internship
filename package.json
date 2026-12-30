@@ -36,6 +36,7 @@
     "check:tenant-models": "node scripts/check-tenant-models.mjs",
     "check:erasure-coverage": "node scripts/check-erasure-coverage.mjs",
     "check:schema-push": "node scripts/check-schema-push-safety.mjs",
+    "check:schema-sql": "node scripts/schema-sql-review.mjs",
     "check:text-limits": "node --experimental-strip-types scripts/check-text-limits.mjs",
     "test:unit": "node --test --experimental-strip-types scripts/test/*.test.mjs",
     "test:unit:coverage": "node scripts/check-unit-coverage.mjs",

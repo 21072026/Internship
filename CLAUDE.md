@@ -269,7 +269,8 @@ marketing names redirect there, and their apex now serves **mail only**.
   deploy for 13 commits. `npm run check:schema-push` (in CI) diffs the schema against the
   merge-base with `origin/main` and names the offending model + field; the fix is expand →
   backfill → contract (`prisma/push-company-interest-expand.mjs` is the worked example), not an
-  `EXEMPT` entry in the guard.
+  `EXEMPT` entry in the guard. `npm run check:schema-sql` (CI, #1515) writes the SQL the change will run
+  into the job summary and is red when it destroys data, until the PR carries `migration:dangerous`.
 - **Do not run `db push` against the shared preview/prod DB** without explicit confirmation;
   CI handles DB sync on deploy.
 - **Never commit secrets.** Real values live only in server-side env / GitHub secrets.
