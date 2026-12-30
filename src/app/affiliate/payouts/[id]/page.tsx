@@ -30,6 +30,11 @@ export default async function AffiliatePayoutPage({ params }: { params: Promise<
         <p className="mt-1 text-lg font-semibold text-gray-900 dark:text-gray-100" data-testid="affiliate-payout-amount">
           {formatMinorAmount(payout.amountMinor, payout.currency, locale)}
         </p>
+        {payout.deductedMinor > 0 && (
+          <p className="text-sm text-gray-600 dark:text-gray-400" data-testid="affiliate-payout-deducted">
+            {interpolate(L.payoutDeducted, { amount: formatMinorAmount(payout.deductedMinor, payout.currency, locale) })}
+          </p>
+        )}
         {payout.reference && (
           <p className="text-sm text-gray-600 dark:text-gray-400">
             {L.colReference}: <span className="font-mono">{payout.reference}</span>

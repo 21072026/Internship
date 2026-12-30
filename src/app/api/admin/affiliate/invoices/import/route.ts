@@ -50,6 +50,7 @@ export async function POST(request: Request) {
       paidMinor: r.value?.paidMinor ?? null,
       listAmountMinor: r.value?.listAmountMinor ?? null,
       differenceMinor: r.value?.differenceMinor ?? null,
+      refundMinor: r.value?.refundMinor ?? null,
       transactionCount: r.value?.transactionCount ?? null,
     })),
   });

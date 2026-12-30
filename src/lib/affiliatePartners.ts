@@ -102,6 +102,8 @@ export interface PartnerRow {
   customers: number;
   /** Minor units per commission status, in the plan currency. */
   totals: { PENDING: number; APPROVED: number; PAID: number };
+  /** Owed for refunded commissions (#3475); payouts deduct it. */
+  openDebtMinor: number;
   payoutIban: string | null; // masked
   createdAt: string;
 }
@@ -121,7 +123,7 @@ export async function listPartners(
     ...(opts.status ? { status: opts.status } : {}),
     ...searchWhere<Prisma.AffiliatePartnerWhereInput>(opts.q ?? '', (text) => [{ displayName: text }, { code: text }, { contactEmail: text }]),
   };
-  const [partners, customers, sums, invitations] = await Promise.all([
+  const [partners, customers, sums, invitations, debts] = await Promise.all([
     prisma.affiliatePartner.findMany({
       where,
       orderBy: { createdAt: 'desc' },
@@ -136,6 +138,7 @@ export async function listPartners(
       orderBy: { createdAt: 'desc' },
       select: { partnerId: true, createdAt: true, expiresAt: true },
     }),
+    prisma.affiliateClawback.groupBy({ by: ['partnerId'], where: { orgId, openMinor: { gt: 0 } }, _sum: { openMinor: true } }),
   ]);
   const now = Date.now();
   const openInvitation = new Map<string, { sentAt: string; expired: boolean }>();
@@ -146,6 +149,7 @@ export async function listPartners(
   }
   const customerCount = new Map(customers.map((c) => [c.partnerId, c._count._all]));
   const sumBy = new Map(sums.map((s) => [`${s.partnerId}:${s.status}`, s._sum.amountMinor ?? 0]));
+  const debtBy = new Map(debts.map((d) => [d.partnerId, d._sum.openMinor ?? 0]));
   const rows = partners.map((p) => {
     const total = (status: 'PENDING' | 'APPROVED' | 'PAID') => sumBy.get(`${p.id}:${status}`) ?? 0;
     return {
@@ -159,6 +163,7 @@ export async function listPartners(
       invitation: p.userId === null ? openInvitation.get(p.id) ?? null : null,
       customers: customerCount.get(p.id) ?? 0,
       totals: { PENDING: total('PENDING'), APPROVED: total('APPROVED'), PAID: total('PAID') },
+      openDebtMinor: debtBy.get(p.id) ?? 0,
       payoutIban: maskedIbanFromCipher(orgId, p.id, p.payoutDetailsCipher),
       createdAt: p.createdAt.toISOString(),
     };

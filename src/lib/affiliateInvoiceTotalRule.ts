@@ -4,8 +4,8 @@
 //
 // The billing side tells an invoice's number and the TOTAL paid on it so far.
 // When that total has grown since the invoice was recorded, the difference is one
-// more payment; when it has not, nothing is new. A smaller total is refused: money
-// given back is a refund (#3475), never a negative payment.
+// more payment; when it has not, nothing is new. A smaller total means money was given
+// back: the imports record a refund (#3475), never a negative payment.
 //
 // The three entry paths (unified data import, monthly invoice CSV, account event)
 // ask this one rule for their preview, and the payment writer asks it again under
@@ -18,6 +18,8 @@ export interface RecordedInvoicePart {
   amountMinor: number;
   source: 'MANUAL' | 'API' | 'IMPORT' | 'INVOICE';
   transactionCount: number | null;
+  /** What the customer got back on it (#3475); 0 or absent when nothing. */
+  refundedMinor?: number;
 }
 
 export type InvoiceDifference =
@@ -26,7 +28,11 @@ export type InvoiceDifference =
   /** Nothing to add: the same total, another customer's invoice, or one typed by transaction count. */
   | { kind: 'SAME' }
   | { kind: 'DIFFERENCE'; amountMinor: number; recordedMinor: number }
-  | { kind: 'DECREASED'; recordedMinor: number };
+  /**
+   * Less than what is left of it. `refundMinor`: what was given back since, or null when a
+   * payment was typed by hand, where a smaller total may just as well correct a typo.
+   */
+  | { kind: 'DECREASED'; recordedMinor: number; refundMinor: number | null };
 
 export function invoiceDifference(parts: readonly RecordedInvoicePart[], total: { customerKey: string; paidMinor: number }): InvoiceDifference {
   if (parts.length === 0) return { kind: 'NEW' };
@@ -35,8 +41,13 @@ export function invoiceDifference(parts: readonly RecordedInvoicePart[], total: 
   // what was paid, so there is no paid total to compare with.
   if (parts.some((p) => p.source === 'MANUAL' && p.transactionCount !== null)) return { kind: 'SAME' };
   const recordedMinor = parts.reduce((sum, p) => sum + p.amountMinor, 0);
-  if (total.paidMinor === recordedMinor) return { kind: 'SAME' };
-  if (total.paidMinor < recordedMinor) return { kind: 'DECREASED', recordedMinor };
+  // After a refund the billing side may keep sending what was paid, or start sending
+  // what is left of it: neither says anything new.
+  const netMinor = recordedMinor - parts.reduce((sum, p) => sum + (p.refundedMinor ?? 0), 0);
+  if (total.paidMinor >= netMinor && total.paidMinor <= recordedMinor) return { kind: 'SAME' };
+  if (total.paidMinor < netMinor) {
+    return { kind: 'DECREASED', recordedMinor, refundMinor: parts.some((p) => p.source === 'MANUAL') ? null : netMinor - total.paidMinor };
+  }
   return { kind: 'DIFFERENCE', amountMinor: total.paidMinor - recordedMinor, recordedMinor };
 }
 

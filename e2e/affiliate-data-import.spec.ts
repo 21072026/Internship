@@ -103,6 +103,9 @@ test.afterAll(async () => {
   if (orgId) {
     const where = { orgId };
     await prisma.job.deleteMany({ where }).catch(() => {});
+    await prisma.affiliateClawbackSettlement.deleteMany({ where }).catch(() => {});
+    await prisma.affiliateClawback.deleteMany({ where }).catch(() => {});
+    await prisma.affiliateRefund.deleteMany({ where }).catch(() => {});
     await prisma.affiliateCommission.deleteMany({ where }).catch(() => {});
     await prisma.affiliatePayout.deleteMany({ where }).catch(() => {});
     await prisma.affiliatePayment.deleteMany({ where }).catch(() => {});
@@ -237,12 +240,28 @@ test('a larger total of a recorded invoice adds the difference: by the rules, or
   expect(rest.receivedAt.toISOString().slice(0, 10)).toBe('2026-08-20');
   expect(rest.commission).toMatchObject({ kind: 'PERCENT', amountMinor: 750, status: 'PENDING' });
 
-  // Again: nothing. Less: refused by name, the rest of the delivery is not blocked.
+  // Again: nothing.
   const again = await (await upload(delivery([b2Total(3_000)]), false, '')).json();
   expect(again.sheets.invoices.counts).toMatchObject({ UNCHANGED: 1, UPDATE: 0 });
-  const less = await (await upload(delivery([b2Total(1_000)]), false, '')).json();
-  expect(less.blocked).toBe(false);
-  expect(less.sheets.invoices.rows).toEqual([expect.objectContaining({ status: 'SKIP', reason: 'total_decreased' })]);
+
+  // Less: money went back (#3475). It is shown first, recorded once, and takes its share of the commission.
+  const refunds = () => prisma.affiliateRefund.aggregate({ where: { orgId, payment: { OR: [{ externalPaymentRef: `RE-B2-${S}` }, { invoiceRef: `RE-B2-${S}` }] } }, _sum: { amountMinor: true } }).then((x) => x._sum.amountMinor ?? 0);
+  const lessDry = await (await upload(delivery([b2Total(1_000)]), true, '')).json();
+  expect(lessDry.sheets.invoices.rows).toEqual([expect.objectContaining({ status: 'UPDATE', reason: 'refund', refundMinor: 2_000 })]);
+  expect(await refunds()).toBe(0);
+  for (const counts of [{ UPDATE: 1, UNCHANGED: 0 }, { UPDATE: 0, UNCHANGED: 1 }]) {
+    const less = await (await upload(delivery([b2Total(1_000)]), false, '')).json();
+    expect(less.blocked).toBe(false);
+    expect(less.sheets.invoices.counts).toMatchObject({ ...counts, ERROR: 0 });
+    expect(await refunds()).toBe(2_000);
+  }
+  // REFUNDED: all that is left; its commissions are cancelled.
+  const all = b2Total(1_000).with(3, '0').with(5, 'REFUNDED');
+  for (const counts of [{ UPDATE: 1, UNCHANGED: 0 }, { UPDATE: 0, UNCHANGED: 1 }]) {
+    expect((await (await upload(delivery([all]), false, '')).json()).sheets.invoices.counts).toMatchObject({ ...counts, ERROR: 0 });
+    expect(await refunds()).toBe(b2.amountMinor + 3_000);
+  }
+  expect(await prisma.affiliateCommission.findUniqueOrThrow({ where: { id: rest.commission!.id } })).toMatchObject({ status: 'REJECTED' });
   expect(await count()).toBe(before + 1);
 
   // Paid further before the cut-off day: history, without a commission.

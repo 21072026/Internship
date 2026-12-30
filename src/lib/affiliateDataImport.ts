@@ -18,6 +18,7 @@ import 'server-only';
 //      programme's rules decide their commission, exactly as for a monthly invoice
 //      import. An invoice already recorded with a smaller total adds the difference
 //      as one more payment (#4238), here or, up to the cut-off day, in the history.
+//      Then what was refunded on a recorded invoice, through the one refund writer (#3475).
 //      Each is its own transaction and idempotent by its invoice number,
 //      so a run stopped half-way is finished by uploading the same file again.
 // Any ERROR anywhere in the file blocks steps 1–3: nothing is written.
@@ -32,6 +33,8 @@ import { createPartnerLocked, lockOrganization } from '@/lib/affiliatePartners';
 import { addPartnerTerms, PartnerTermsError } from '@/lib/affiliatePartnerTerms';
 import { checkNewPeriod } from '@/lib/affiliatePartnerTermsRule';
 import type { RecordedInvoicePart } from '@/lib/affiliateInvoiceTotalRule';
+import { refundedOf } from '@/lib/affiliateRefundRule';
+import { recordInvoiceRefund } from '@/lib/affiliateRefundWriter';
 import { sameKey } from '@/lib/affiliateImportCells';
 import {
   checkDataSet,
@@ -68,6 +71,8 @@ interface SheetRow {
   reason?: string;
   /** What a later payment adds to an invoice already recorded, in the plan's currency (#4238). */
   differenceMinor?: number;
+  /** What the customer got back on a recorded invoice (#3475). */
+  refundMinor?: number;
 }
 
 export type DataImportResult =
@@ -155,10 +160,10 @@ interface Known {
   /** The payments recorded for each invoice: the first one and its later differences (#4238). */
   parts: Map<string, RecordedInvoicePart[]>;
   /** The commission stored on each recorded invoice (null = none). */
-  commissionOf: Map<string, { amountMinor: number; status: string; paid: boolean } | null>;
+  commissionOf: Map<string, { amountMinor: number; status: string; paid: boolean; beforeRefund: number | null } | null>;
 }
 
-const PART_SELECT = { amountMinor: true, source: true, transactionCount: true, customer: { select: { externalRef: true } } } as const;
+const PART_SELECT = { amountMinor: true, source: true, transactionCount: true, refunds: { select: { amountMinor: true } }, customer: { select: { externalRef: true } } } as const;
 
 async function readKnown(orgId: string, set: DataSet): Promise<Known> {
   const codes = [...new Set([...set.partners.map((p) => p.code), ...set.customers.map((c) => c.partnerCode), ...set.commissions.map((c) => c.partnerCode), ...set.payouts.map((p) => p.partnerCode)])];
@@ -170,7 +175,7 @@ async function readKnown(orgId: string, set: DataSet): Promise<Known> {
     invoiceRefs.length
       ? prisma.affiliatePayment.findMany({
           where: { orgId, externalPaymentRef: { in: invoiceRefs } },
-          select: { externalPaymentRef: true, ...PART_SELECT, commission: { select: { amountMinor: true, status: true, payoutId: true } } },
+          select: { externalPaymentRef: true, ...PART_SELECT, commission: { select: { amountMinor: true, grossAmountMinor: true, status: true, payoutId: true } } },
         })
       : [],
     invoiceRefs.length ? prisma.affiliatePayment.findMany({ where: { orgId, invoiceRef: { in: invoiceRefs } }, select: { invoiceRef: true, ...PART_SELECT } }) : [],
@@ -190,7 +195,7 @@ async function readKnown(orgId: string, set: DataSet): Promise<Known> {
   const parts = new Map<string, RecordedInvoicePart[]>();
   for (const p of [...payments.map((x) => ({ ...x, invoice: x.externalPaymentRef })), ...later.map((x) => ({ ...x, invoice: x.invoiceRef! }))]) {
     const key = sameKey(p.invoice);
-    parts.set(key, [...(parts.get(key) ?? []), { customerKey: sameKey(p.customer.externalRef), amountMinor: p.amountMinor, source: p.source, transactionCount: p.transactionCount }]);
+    parts.set(key, [...(parts.get(key) ?? []), { customerKey: sameKey(p.customer.externalRef), amountMinor: p.amountMinor, source: p.source, transactionCount: p.transactionCount, refundedMinor: refundedOf(p) }]);
   }
   return {
     parts,
@@ -201,7 +206,7 @@ async function readKnown(orgId: string, set: DataSet): Promise<Known> {
     customer: new Map(customers.map((c) => [sameKey(c.externalRef), { id: c.id, partnerId: c.partnerId, partnerCode: c.partner.code, sourceName: c.sourceName, endedAt: c.endedAt, reverseCharge: c.reverseCharge }])),
     invoices: new Set(payments.map((p) => sameKey(p.externalPaymentRef))),
     commissionOf: new Map(
-      payments.map((p) => [sameKey(p.externalPaymentRef), p.commission ? { amountMinor: p.commission.amountMinor, status: p.commission.status, paid: p.commission.status === 'PAID' && p.commission.payoutId !== null } : null]),
+      payments.map((p) => [sameKey(p.externalPaymentRef), p.commission ? { amountMinor: p.commission.amountMinor, status: p.commission.status, paid: p.commission.status === 'PAID' && p.commission.payoutId !== null, beforeRefund: p.commission.grossAmountMinor } : null]),
     ),
   };
 }
@@ -387,6 +392,7 @@ export async function runDataImport(input: { orgId: string; actorId: string; fil
       const calculated = chunk.filter((r) => r.reason === 'calculated' || r.reason === 'difference').sort((a, b) => a.value.paidAt.getTime() - b.value.paidAt.getTime());
       const done = new Map<number, RowResult<ImportInvoice>>();
       for (const r of calculated) done.set(r.row, await recordCalculated(orgId, actorId, r, currency, priceList, known));
+      for (const r of chunk) if (r.reason === 'refund') done.set(r.row, await recordRefunded(orgId, actorId, r, now));
       for (const r of chunk) out.push(done.get(r.row) ?? { row: r.row, key: r.key, status: r.status, reason: r.reason });
       return out;
     },
@@ -410,7 +416,7 @@ export async function runDataImport(input: { orgId: string; actorId: string; fil
       invoices: summarise([
         ...report.rows
           .filter((r) => !issueRows('invoices').some((i) => i.row === r.row))
-          .map((r) => (r.status === 'UPDATE' ? { ...r, differenceMinor: differenceOf.get(sameKey(r.key)) } : r)),
+          .map((r) => (r.status === 'UPDATE' ? { ...r, [r.reason === 'refund' ? 'refundMinor' : 'differenceMinor']: differenceOf.get(sameKey(r.key)) } : r)),
         ...issueRows('invoices'),
       ]),
       commissions: summarise(withIssues('commissions', commissionPlan)),
@@ -427,6 +433,7 @@ const PLAN_OF: Record<InvoiceTreatment, { status: Exclude<RowStatus, 'ERROR'>; r
   CALCULATED: { status: 'CREATE', reason: 'calculated' },
   DIFFERENCE: { status: 'UPDATE', reason: 'difference' },
   HISTORIC_DIFFERENCE: { status: 'UPDATE', reason: 'historic_difference' },
+  REFUND: { status: 'UPDATE', reason: 'refund' },
   DECREASED: { status: 'SKIP', reason: 'total_decreased' },
 };
 
@@ -468,6 +475,26 @@ async function recordCalculated(
     }
     // One invoice's failure never hides the others' outcome.
     return { row: r.row, key: r.key, status: 'ERROR', reason: e instanceof Prisma.PrismaClientKnownRequestError ? e.code : 'failed' };
+  }
+}
+
+/** A recorded invoice the file says less, or nothing, is paid on. The file has no refund day: it is this run's. */
+async function recordRefunded(orgId: string, actorId: string, r: PlannedRow<ImportInvoice>, now: Date): Promise<RowResult<ImportInvoice>> {
+  try {
+    await recordInvoiceRefund({
+      orgId,
+      invoiceRef: r.value.ref,
+      customerExternalRef: r.value.customerRef,
+      remainingMinor: r.value.refunded ? 0 : r.value.paidMinor,
+      refundedAt: now,
+      source: 'IMPORT',
+      enteredById: actorId,
+      now,
+    });
+    return { row: r.row, key: r.key, status: 'UPDATE', reason: 'refund' };
+  } catch (e) {
+    if (e instanceof AffiliateWriteError && e.code === 'duplicate_refund') return { row: r.row, key: r.key, status: 'UNCHANGED' };
+    return { row: r.row, key: r.key, status: 'ERROR', reason: e instanceof AffiliateWriteError || e instanceof Prisma.PrismaClientKnownRequestError ? e.code : 'failed' };
   }
 }
 

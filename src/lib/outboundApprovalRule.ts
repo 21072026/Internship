@@ -193,6 +193,7 @@ export const OUTBOUND_CATEGORIES: Readonly<Record<string, CategoryEntry>> = {
   'mentor-application': { exempt: false, trigger: 'pipeline', why: 'an application decision' },
   'affiliate-application-decision': { exempt: false, trigger: 'pipeline', why: 'the answer to a declined partner application (#3362)' },
   'affiliate-payout': { exempt: false, trigger: 'pipeline', why: 'a partner told that its commissions were paid out' },
+  'affiliate-repayment': { exempt: false, trigger: 'pipeline', why: 'a partner asked to transfer refunded commission back' },
   'mentor-offer': { exempt: false, trigger: 'pipeline', why: 'a mentor offering mentorship (#1809), sent only to an opted-in mentee' },
   'goals-evaluation': { exempt: false, trigger: 'pipeline', why: 'an automated evaluation notice' },
   'relation-ending': { exempt: false, trigger: 'pipeline', why: 'the one ending-soon nudge per agreed end date (#1786)' },

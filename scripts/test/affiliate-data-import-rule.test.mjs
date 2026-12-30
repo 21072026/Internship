@@ -64,8 +64,8 @@ const SET = () => ({
   partners: [{ row: 1, code: 'acme', name: 'Acme', email: null, status: 'ACTIVE', endedOn: null, termPeriods: [] }],
   customers: [{ row: 1, ref: 'K-1', name: 'Shop', partnerCode: 'acme', registeredOn: null, cancelledOn: null }],
   invoices: [
-    { row: 1, ref: 'RE-1', customerRef: 'K-1', invoiceDate: new Date('2026-05-02'), paidAt: new Date('2026-05-03'), transactionCount: 100, grossMinor: 3296, paidMinor: 3296, paid: true, reverseCharge: null },
-    { row: 2, ref: 'RE-2', customerRef: 'K-1', invoiceDate: new Date('2026-06-02'), paidAt: new Date('2026-06-03'), transactionCount: 100, grossMinor: 3296, paidMinor: 3296, paid: true, reverseCharge: null },
+    { row: 1, ref: 'RE-1', customerRef: 'K-1', invoiceDate: new Date('2026-05-02'), paidAt: new Date('2026-05-03'), transactionCount: 100, grossMinor: 3296, paidMinor: 3296, paid: true, refunded: false, reverseCharge: null },
+    { row: 2, ref: 'RE-2', customerRef: 'K-1', invoiceDate: new Date('2026-06-02'), paidAt: new Date('2026-06-03'), transactionCount: 100, grossMinor: 3296, paidMinor: 3296, paid: true, refunded: false, reverseCharge: null },
   ],
   commissions: [{ row: 1, partnerCode: 'acme', customerRef: 'K-1', invoiceRef: 'RE-1', amountMinor: 5000, status: 'PAID', payoutRef: 'PO-1' }],
   payouts: [{ row: 1, ref: 'PO-1', partnerCode: 'acme', amountMinor: 5000, paidAt: new Date('2026-05-20'), bankReference: null }],
@@ -120,7 +120,15 @@ test('invoice treatment: recorded, not paid, history, calculated', () => {
   // The commission row belongs to the recorded payment, not to the difference.
   assert.equal(taken(inv2, { recorded: recorded(inv2, inv2.paidMinor - 700), hasCommission: true }).treatment, 'DIFFERENCE');
   assert.deepEqual(taken(inv1, { recorded: recorded(inv1, inv1.paidMinor - 700) }), { treatment: 'HISTORIC_DIFFERENCE', differenceMinor: 700 });
-  assert.equal(taken(inv2, { recorded: recorded(inv2, inv2.paidMinor + 700) }).treatment, 'DECREASED');
+  // Money given back (#3475): a smaller total, or REFUNDED for all that is left.
+  assert.deepEqual(taken(inv2, { recorded: recorded(inv2, inv2.paidMinor + 700) }), { treatment: 'REFUND', differenceMinor: 700 });
+  const refunded = { ...inv2, paid: false, refunded: true };
+  assert.deepEqual(taken(refunded, { recorded: recorded(inv2, 5_000) }), { treatment: 'REFUND', differenceMinor: 5_000 });
+  assert.equal(taken(refunded, { recorded: [{ ...recorded(inv2, 5_000)[0], refundedMinor: 5_000 }] }).treatment, 'UNCHANGED');
+  assert.equal(taken(refunded, { recorded: [{ ...recorded(inv2, 5_000)[0], customerKey: 'k-9' }] }).treatment, 'UNCHANGED');
+  assert.equal(taken(refunded, {}).treatment, 'NOT_PAID');
+  // Typed by hand: a person decides whether it was a refund or a typo.
+  assert.equal(taken(inv2, { recorded: [{ ...recorded(inv2, inv2.paidMinor + 700)[0], source: 'MANUAL' }] }).treatment, 'DECREASED');
   assert.equal(taken({ ...inv2, paid: false }, { recorded: recorded(inv2, inv2.paidMinor + 700) }).treatment, 'UNCHANGED');
 });
 
@@ -131,6 +139,10 @@ test('a repeated commission row must match what is stored (no second payout)', (
   assert.ok(checkDataSet(SET(), known({ amountMinor: 5000, status: 'APPROVED', paid: false })).some((i) => i.code === 'commission_differs'));
   assert.ok(checkDataSet(SET(), known({ amountMinor: 4000, status: 'PAID', paid: true })).some((i) => i.code === 'commission_differs'));
   assert.ok(checkDataSet(SET(), known(null)).some((i) => i.code === 'commission_differs'));
+  // A refund reduced it here (#3475): the file still carrying the amount from before is no difference.
+  const refunded = { amountMinor: 1000, status: 'PAID', paid: true };
+  assert.ok(checkDataSet(SET(), known(refunded)).some((i) => i.code === 'commission_differs'));
+  assert.ok(!checkDataSet(SET(), known({ ...refunded, beforeRefund: 5000 })).some((i) => i.code === 'commission_differs'));
 });
 
 test('no new customer after a partnership ended', () => {

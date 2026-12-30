@@ -17,7 +17,7 @@ per organisation, and every number in tests and examples here is synthetic.
 |---|---|---|
 | 1 | Where it runs | A module of the CRM, gated by the `affiliate` capability (MARKETING vertical). Every row carries `orgId`. |
 | 2 | Commission rules | **A per-organisation commission plan (data)**, evaluated by one pure engine. The engine has no defaults that mirror a real contract. |
-| 3 | Payment source | **Manual entry by an ADMIN** (`source` = `MANUAL`) and the account event `payment_received` from the source system (`API`, [#3355](#payments-from-the-source-system-3355)) both go through the one payment writer, `recordAffiliatePayment()`. Since #3846 the monthly invoice CSV (`INVOICE`, [Monthly invoice import](#monthly-invoice-import-3846)) is a third entry path. All of them carry the [commission base](#commission-base-35513552): the paid gross amount, with the month's list price beside it when known — the one-off commission is chosen by the list price, the percent earns on what was paid. No commission is written anywhere else — except the workbook import (`IMPORT`, below), which takes a previous system's history as recorded. Refunds and cancellations are not handled yet (#3475). |
+| 3 | Payment source | **Manual entry by an ADMIN** (`source` = `MANUAL`) and the account event `payment_received` from the source system (`API`, [#3355](#payments-from-the-source-system-3355)) both go through the one payment writer, `recordAffiliatePayment()`. Since #3846 the monthly invoice CSV (`INVOICE`, [Monthly invoice import](#monthly-invoice-import-3846)) is a third entry path. All of them carry the [commission base](#commission-base-35513552): the paid gross amount, with the month's list price beside it when known — the one-off commission is chosen by the list price, the percent earns on what was paid. No commission is written anywhere else — except the workbook import (`IMPORT`, below), which takes a previous system's history as recorded. A customer's [refund](#refunds-3475) has its own writer, `recordAffiliateRefund()`. |
 | 4 | Attribution | A customer (the customer's id on the product side, opaque here) is linked to a partner **automatically** when an account event carries a matching `referral_code` ([Automatic attribution](#automatic-attribution-3354)), or by an ADMIN on the first manual payment entry. One partner per customer, first link wins. |
 | 5 | Identity | Existing CRM sign-in, new `AFFILIATE` role. Partners moved from a previous system are **invited** (invitation / sign-in link); no password hash from another system is ever imported. |
 | 6 | Referral codes | Fixed once the partner's account exists or the code has been used (a click, a customer, a commission) — until then the invited partner may choose its own on the registration form (#3961, [§ The partner's account](#the-partners-account)). Unique per organisation. A migrated partner keeps the exact code the previous system used (a number, a custom slug, or a user name with `.` and `@`, #3550). One rule: `src/lib/affiliateCodeRule.ts` — a letter or digit, then letters, digits, `.`, `@`, `-`, `_`, at most 100. A code with a space is refused by the import; that partner needs a new code. `/r/ada%40example` and `/r/ada@example` are one code; links carry `@` as `%40`. |
@@ -210,14 +210,82 @@ reference names one payment, once.
 - **Its reference** is `<invoice>#2`, `#3`, …; `invoiceRef` holds the invoice number,
   and the payments and commissions screens show it.
 - **The same total** writes nothing, so a delivery can be repeated. **A smaller
-  total** is refused (`invoice_total_decreased` from the writer, a skipped row
-  `total_decreased` in the imports): giving money back is a refund, #3475.
+  total** is never a negative payment: the imports record a [refund](#refunds-3475),
+  except for a payment typed by hand (`total_decreased`, a person decides); the
+  payment event refuses it (`invoice_total_decreased`), it has `payment_refunded`.
 - An invoice typed by hand as a **transaction count** is stored at its list price,
   which is not a paid total: a later delivery leaves it alone. So does one that
   names another customer.
 - The hand-entered month (`month_recorded`) still wins: a difference dated in a month
   the admin already typed for that customer is skipped, because the rest may have
   been entered by hand under another reference.
+
+### Refunds (#3475)
+
+When a customer gets money back, the commission goes back with it by the same share —
+one-off and percent commissions alike: 40 of 100 € refunded takes 40 % of that
+payment's commission. The rule is pure in `src/lib/affiliateRefundRule.ts`; the one
+writer is `recordAffiliateRefund()` (`src/lib/affiliateRefundWriter.ts`), under the
+partner lock, one `AffiliateRefund` row and one `affiliate.refund.record` audit row
+per refund.
+
+| The commission is | What happens (`effect`) |
+|---|---|
+| PENDING or APPROVED | `REDUCED`: it goes down by the share; `grossAmountMinor` keeps what it was. Nothing of the payment left → REJECTED. |
+| PAID | `CLAWBACK`: that row stays frozen. An `AffiliateClawback` says what the partner owes. |
+| none, or REJECTED | `REDUCED` with nothing to take; it counts if the payment earns a commission later. |
+| any, with "leave the commission with the partner" | `KEPT`: only the refund is recorded. The reason is required and audited. |
+
+- **Shares use the running total** of the refunds, so ten small refunds take exactly
+  what one big one takes. A payment is never refunded beyond its amount
+  (`refund_exceeds_payment`).
+- **Written once:** the refund reference is unique per payment (`duplicate_refund`).
+  Left empty on the screen it is `<payment reference>#R-<day>`.
+- **The reconciliation agrees:** `planCommissionChanges({ refunded })` shrinks the
+  engine's answer by the `REDUCED` refunds, so a later payment or plan change neither
+  undoes a refund nor reports it as drift.
+- **Only the refunded payment's commission changes.** The customer keeps its place in
+  the order, its window and its status: a refund never moves another commission.
+- **The debt is deducted from the next payouts.** `createPayout()` takes the open
+  debt, oldest first, off the selected commissions (`AffiliatePayout.deductedMinor`,
+  one `AffiliateClawbackSettlement` per debt). The transfer (`amountMinor`) is never
+  below zero; what does not fit stays open. A payout that only settles debt has the
+  amount 0 and sends no notice. The screens send the deduction they showed: when a
+  refund arrives after the transfer was made, the payout is recorded as it was
+  transferred and the new debt waits for the next one.
+- **Every partner state** accepts a refund, suspended and terminated ones too.
+- **Where:** "Record a refund" on a payment (`POST
+  /api/admin/affiliate/payments/[id]/refunds`, `affiliate.write`); the dialog says what
+  will happen before it is saved. The open debt shows on the programme overview, before
+  a payout, and in the portal (home and Payouts, `src/lib/affiliateDebt.ts`), never with
+  the admin's reason.
+- **Asking for it back:** when no payout will come, "Debt from refunds" on the Payouts tab
+  (`GET /api/admin/affiliate/debts`, `POST …/debts/[partnerId]`, `affiliate.write`) opens an
+  `AffiliateRepaymentRequest`: amount, last day, where to transfer it. At most one is open
+  per partner. The partner sees it in the portal, and it is mailed (category
+  `affiliate-repayment`, `src/lib/affiliateRepaymentNotice.ts`): the admin reads that very
+  mail before confirming. There is no bulk send and no reminder mail.
+- **An ended partnership** opens the request by itself, 30 days ahead, for what its approved
+  commissions do not cover (`requestFromEndedPartner()`): on termination, and on a later
+  refund. This one mails nobody. A request past its day shows on the overview.
+- **Settling:** a payout, a repayment (`AffiliateRepayment`: amount, day, bank reference;
+  part of the debt is fine) and "uncollectable" (`WRITE_OFF`, reason in the audit row) all
+  go through `settleDebts()` (`src/lib/affiliateDebtLedger.ts`), oldest debt first, and the
+  open request follows. A debt row is never deleted.
+- **Refunds that name an invoice** go through `recordInvoiceRefund()`, which finds the
+  payments of that invoice (one or several, #4238), splits the refund by what each has
+  left (`allocateRefund()`) and calls the one writer for each, in one transaction:
+
+  | Way in | Read as a refund |
+  |---|---|
+  | Account event `payment_refunded` | `refund.id` names it; no amount = all that is left ([account-events.md](integrations/account-events.md#refunds-3475)) |
+  | Monthly invoice file | a negative amount with the invoice's own number, dated that day; a smaller total than recorded |
+  | Data workbook | `REFUNDED` = all that is left; a smaller `paid_amount`; dated the day of the import |
+
+  Sent twice it is written once. A payment typed by hand is not reduced by a smaller
+  total: that may correct a typo, so the row is skipped and a person decides.
+- **Invoices:** after a refund, an import that repeats what was paid, or what is left of
+  it, adds nothing (`invoiceDifference()`).
 
 ### Commission base (#3551/#3552)
 
@@ -381,6 +449,10 @@ All models carry `orgId` and are registered in `TENANT_MODELS`.
   IMPORTED for a migrated one),
   `amountMinor`, `accruedAt`, `dueAt`, `windowEndsAt`, `planVersion`, `status`
   (PENDING / APPROVED / PAID / REJECTED), `payoutId`.
+- **AffiliateRefund**, **AffiliateClawback**, **AffiliateClawbackSettlement** — money a
+  customer got back, what the partner owes for it, and what settled that debt
+  ([Refunds](#refunds-3475)). Refunds are never changed or deleted; a clawback's
+  `amountMinor` is fixed and `openMinor` goes down.
 - **AffiliatePayout** — a batch that marks commissions PAID; all-or-nothing; its
   day is never before a commission it pays accrued (`payout_before_accrual`).
 - **AffiliateProgramSettings** — one per organisation: the commission plan (JSON,
@@ -549,7 +621,7 @@ so the table's scroll box cannot clip them.
   says when there are more, so the sum shown is always the rows selected. `createPayout()` (payment writer)
   takes ONE partner's selected commissions under its lock: all APPROVED, all that
   partner's, one currency — or nothing is written (`payout_mismatch`). The payout
-  row carries their sum, the transfer day (a calendar day, not in the future) and
+  row carries their sum (minus the partner's open debt from [refunds](#refunds-3475)), the transfer day (a calendar day, not in the future) and
   an optional bank reference; the commissions become PAID with `payoutId` and
   `paidAt`, and stay frozen for good. Audited (`affiliate.payout.create`).
   **A partner without payout details can be paid** (#3351): a payout is a
@@ -1254,7 +1326,8 @@ offered only after a preview of exactly that file and those columns.
   choice is saved on `AffiliateProgramSettings.invoiceColumns` by the first real
   run and comes back next month.
 - **A row** is skipped when its status is not the "paid" value, when the paid
-  amount is zero, or when it is negative (a credit note — refunds wait for #3475);
+  amount is zero; a negative amount is a credit note, a [refund](#refunds-3475) on
+  the invoice whose number it carries (`refund_without_invoice` when none is recorded);
   it is an error when a mapped cell is missing or unreadable. Days read as
   `DD.MM.YYYY` or `YYYY-MM-DD`; amounts in the import's shapes (`45,22`,
   `1.234,56`).
@@ -1292,8 +1365,8 @@ instead of being typed on `/admin/affiliates`. It calls the same writer,
 commission, the partner lock, the duplicate rule (`externalPaymentRef`, unique per
 org) and the `affiliate.payment.record` audit row are identical. The writer takes
 an optional transaction (`recordAffiliatePayment(input, tx)`): the feed's batch
-dry run passes its own, which is rolled back with everything else. Refunds and
-cancellations are not handled yet (#3475).
+dry run passes its own, which is rolled back with everything else. Refunds
+arrive as `payment_refunded` ([Refunds](#refunds-3475)).
 
 ## Window notice (#3556)
 
@@ -1374,6 +1447,8 @@ transfer.
 - One line per payout: the router's dedupe key is the payout id. In-app only, no e-mail.
 - No portal account or an erased one: nobody is told. A suspended or terminated partner
   still is, because the money was sent.
+- A payout that only settled debt from refunds (amount 0) tells nobody; a partly deducted
+  one names the deducted amount in the mail.
 - Payouts taken over by the data import tell nobody.
 - E-mail category `affiliate-payout`, group `pipeline_updates`: the partner can switch it
   off, and the organisation's outbound approval holds or blocks it like any other partner mail.
@@ -1490,8 +1565,8 @@ same call with a writer that does not write.
   name/end are UPDATED; a customer never moves to another partner (first link
   wins). A payout has no key of ours: it is known by its commissions — all
   recorded (a repeat) or none; half is an issue.
-- **An invoice** is skipped while it is not paid (`paid_amount` 0, OPEN, REFUNDED
-  — a later delivery that says PAID brings it); is **history** when it carries a
+- **An invoice** is skipped while it is not paid (`paid_amount` 0, OPEN, or
+  REFUNDED without a recorded payment — a later delivery that says PAID brings it); is **history** when it carries a
   commission row or was paid on or before the cut-off day — an IMPORT payment,
   its commission as recorded (IMPORTED, with its payout) only if the file gives
   one, so later payments of old customers count for the status (45 days) without
@@ -1510,8 +1585,8 @@ same call with a writer that does not write.
   invoice is recorded with what was paid; when a later delivery brings a larger
   total, the row is `UPDATE` and the difference is one more payment
   ([#4238](#one-invoice-several-payments-4238)): calculated by the rules, or — paid on
-  or before the cut-off day — history without a commission. A smaller total is
-  skipped (`total_decreased`) and does not block the delivery.
+  or before the cut-off day — history without a commission. A smaller total, or
+  REFUNDED on a recorded invoice, is a [refund](#refunds-3475) dated the day of the import.
 - **All or nothing**: any issue anywhere blocks the delivery. A real run writes
   partners (with term periods), customers and the history in ONE transaction under
   the organisation lock, re-evaluates the partners that got history, then records
@@ -1544,4 +1619,4 @@ Shipped since this plan was written: payments through the account-event feed
 ([#3541](#link-clicks-3541), [#3543/#3544](#the-funnel-35433544), [#3545](#trend-and-earnings-per-click-3545)).
 
 Still out of scope: automatic bank transfer (payouts stay manual, decision 7),
-multi-level partners, and refunds or cancelled payments from the source system (#3475).
+and multi-level partners.

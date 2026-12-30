@@ -251,6 +251,7 @@ const messages: typeof en = {
       'affiliate_application.new': '{name} partner olmak için başvurdu.',
       'affiliate.windowEnding': '{count} müşterinin komisyon süresi yakında bitiyor.',
       'affiliate.payoutRecorded': '{amount} tutarındaki ödemeniz havale edildi.',
+      'affiliate.repaymentRequested': 'İade edilen ödemelerin komisyonundan {amount} tutarını {due} tarihine kadar geri havale etmeniz isteniyor.',
       'mentor_application.new': '{name} mentor olmak için başvurdu.',
       'mentor_application.approved': 'Mentorluk başvurun onaylandı — aramıza hoş geldin!',
       'plan_change.requested': '{org}, {plan} planına geçmek istiyor.',

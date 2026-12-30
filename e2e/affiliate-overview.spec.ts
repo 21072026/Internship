@@ -151,7 +151,7 @@ test('a fixed number of queries whatever the number of partners', async () => {
   const ov = await affiliateOverview(big, large.client);
   expect(ov.partners.ACTIVE).toBe(25);
   expect(large.calls()).toBe(small.calls());
-  expect(large.calls()).toBeLessThanOrEqual(8);
+  expect(large.calls()).toBeLessThanOrEqual(10);
 });
 
 test('the screen: setup steps for an empty programme, cards and shortcuts for a running one', async ({ page }) => {

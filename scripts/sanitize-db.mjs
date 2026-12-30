@@ -355,6 +355,7 @@ async function run() {
     // A person's own canned replies; the org-wide ones are configuration.
     ['messageTemplate', () => prisma.messageTemplate.updateMany({ where: { ownerId: { not: null } }, data: { title: PLACEHOLDER, translations: Prisma.DbNull, subjects: Prisma.DbNull } })],
     ['affiliatePartner', () => prisma.affiliatePartner.updateMany({ data: { displayName: PLACEHOLDER, contactEmail: null, payoutDetailsCipher: null } })],
+    ['affiliateRefund', () => prisma.affiliateRefund.updateMany({ where: { reason: { not: null } }, data: { reason: PLACEHOLDER } })],
     // Sign-in at a customer's identity provider, with their keys. Off, or
     // nobody could use the preview password in that organisation.
     ['organization', () => prisma.organization.updateMany({

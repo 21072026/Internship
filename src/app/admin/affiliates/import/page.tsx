@@ -27,7 +27,7 @@ import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 type Status = 'CREATE' | 'UPDATE' | 'UNCHANGED' | 'SKIP' | 'ERROR';
 interface SheetReport {
   counts: Record<Status, number>;
-  rows: { row: number; key: string; status: Status; reason?: string; differenceMinor?: number }[];
+  rows: { row: number; key: string; status: Status; reason?: string; differenceMinor?: number; refundMinor?: number }[];
 }
 interface Result {
   dryRun: boolean;
@@ -244,6 +244,7 @@ export default function AffiliateDataImportPage() {
                     <li key={`${s}-${r.row}`}>
                       {interpolate(L.row, { n: String(r.row) })} · <span className="font-mono">{r.key}</span> · {L.status[r.status]}
                       {r.differenceMinor !== undefined && <> · +{formatMinorAmount(r.differenceMinor, result.currency, locale)}</>}
+                      {r.refundMinor !== undefined && <> · −{formatMinorAmount(r.refundMinor, result.currency, locale)}</>}
                       {r.reason && <> · {L.reasons[r.reason as keyof typeof L.reasons] ?? L.issues[r.reason as keyof typeof L.issues] ?? r.reason}</>}
                     </li>
                   ))}

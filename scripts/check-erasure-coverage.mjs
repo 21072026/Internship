@@ -315,6 +315,7 @@ export const NAMED_DECISIONS = new Map(
       'EmailSuppression.email EmailDeliveryEvent.email'],
     ['a hash, kept on the tombstone so the next sync does not import the person again', 'ExternalProfileLink.emailHash'],
     ['the party to the payouts, kept with the bookkeeping record', 'AffiliatePartner.displayName AffiliatePartner.contactEmail'],
+    ['why the commission stayed with the partner after a refund: an admin\'s note on the bookkeeping record, kept with it', 'AffiliateRefund.reason'],
     ['the event outbox: bounded by the domainEvent retention entry (90 days)', 'DomainEvent.payload'],
     ['queued mail is forgotten by forgetQueuedMail() (src/lib/mailOutbox.ts); other payloads carry ids', 'Job.payload'],
   ].flatMap(([decision, columns]) => list(columns).map((c) => [c, decision])),
