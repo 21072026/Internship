@@ -28,6 +28,16 @@
     --top-banner-inset: 0px;
   }
 
+  /*
+   * The cookie banner steps aside while a dialog is open: it is painted above
+   * every dialog and covered the dialog's own Save button, and the dialog's
+   * focus trap kept the keyboard from reaching the banner. The question comes
+   * back when the dialog closes. Verified by e2e/mobile-fixed-bars.spec.ts.
+   */
+  body:has([aria-modal='true']) [data-testid='cookie-banner'] {
+    visibility: hidden;
+  }
+
   body {
     @apply bg-gray-50 text-gray-900 antialiased;
     padding-bottom: var(--fixed-bottom-inset);

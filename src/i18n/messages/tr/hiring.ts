@@ -50,13 +50,14 @@ const messages: typeof en = {
     UNSPECIFIED: 'Belirtilmemiş',
   },
   requisitions: {
-    title: 'İş talepleri', subtitle: 'İşe alım ihtiyaçlarını ve açık pozisyonları yapılandırılmış biçimde yönet.', create: 'İş talebi oluştur', edit: 'Düzenle', save: 'Kaydet', cancel: 'Vazgeç', close: 'İş talebini iptal et', closeConfirm: '“{title}” ilanı iptal edilsin mi? Sonrasında kimse başvuramaz. Adaylar ve geçmişleri kalır, Düzenle ile yeniden açabilirsin.', closeKeep: 'Vazgeç', details: 'Ayrıntılar',
-    requisitionTitle: 'Başlık', description: 'Açıklama', openings: 'Kontenjan', filled: 'Dolan', requiredSkills: 'Gerekli yetkinlikler', skillsHint: 'Yapıştırdığın liste senin için bölünür.', city: 'Şehir', workMode: 'Çalışma şekli', startDate: 'Başlangıç tarihi', owner: 'Sorumlu', noOwner: 'Sorumlu yok', company: 'Şirket', status: 'Durum',
+    title: 'İş talepleri', subtitle: 'İşe alım ihtiyaçları ve açık pozisyonlar bir arada.', create: 'İş talebi oluştur', edit: 'Düzenle', save: 'Kaydet', cancel: 'Vazgeç', close: 'İş talebini iptal et', closeConfirm: '“{title}” ilanı iptal edilsin mi? Sonrasında kimse başvuramaz. Adaylar ve geçmişleri kalır, Düzenle ile yeniden açabilirsin.', closeKeep: 'Vazgeç', details: 'Ayrıntılar',
+    requisitionTitle: 'Başlık', description: 'Açıklama', openings: 'Kontenjan', filled: 'Dolan', requiredSkills: 'Gerekli yetkinlikler', skillsHint: 'Yapıştırılan liste otomatik bölünür.', city: 'Şehir', workMode: 'Çalışma şekli', startDate: 'Başlangıç tarihi', owner: 'Sorumlu', noOwner: 'Sorumlu yok', company: 'Şirket', status: 'Durum',
+    applications: 'Başvurular', newApplications: '{n} yeni',
     statuses: { DRAFT: 'Taslak', OPEN: 'Açık', ON_HOLD: 'Beklemede', FILLED: 'Doldu', CANCELLED: 'İptal edildi' },
     filters: { searchPlaceholder: 'İş taleplerinde ara...', allCompanies: 'Tüm şirketler', allStatuses: 'Tüm durumlar' },
     screening: { title: 'Ön eleme soruları', hint: 'Adayların başvururken yanıtladığı en fazla 8 soru.', add: 'Soru ekle', remove: 'Kaldır', type: 'Yanıt türü', types: { TEXT: 'Metin', BOOLEAN: 'Evet / hayır', SELECT: 'Seçenek' }, labelEn: 'Soru (EN)', labelTr: 'Soru (TR)', labelDe: 'Soru (DE)', options: 'Seçenekler (virgülle ayrılmış)', required: 'Zorunlu' },
     pagination: { previous: 'Önceki', next: 'Sonraki', page: 'Sayfa {page} / {total}' },
-    validation: { companyRequired: 'Bir şirket seç', filledExceedsOpenings: 'Dolan kontenjan toplam kontenjanı aşamaz', requiredSkillsInvalid: 'Geçerli yetkinlikler gir', ownerInvalid: 'Bu şirketten aktif bir kullanıcı seç', companyNotVerified: 'Şirketin henüz doğrulanmadı. O zamana kadar taslak olarak kaydet.' },
+    validation: { companyRequired: 'Bir şirket seç', filledExceedsOpenings: 'Dolan kontenjan toplam kontenjanı aşamaz', requiredSkillsInvalid: 'Geçerli yetkinlikler gir', ownerInvalid: 'Bu şirketten aktif bir kullanıcı seç', companyNotVerified: 'Şirketiniz henüz doğrulanmadı. O zamana kadar taslak olarak kaydedin.' },
     errors: { loadFailed: 'İş talepleri yüklenemedi.', saveFailed: 'İş talebi kaydedilemedi.' },
   },
   requisitionPipeline: {

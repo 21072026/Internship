@@ -1,6 +1,7 @@
 'use client';
 
 import { DocumentReviewQueue } from '@/components/DocumentReviewQueue';
+import { CompanyNewApplicationsCard } from '@/components/CompanyNewApplicationsCard';
 import { CompanyOnboardingCard } from '@/components/CompanyOnboardingCard';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -71,6 +72,7 @@ export default function CompanyOverviewPage() {
       </div>
       {/* Verification state and the first-hour checklist (#1865); gone once complete. */}
       <CompanyOnboardingCard />
+      <CompanyNewApplicationsCard />
       {/* Documents waiting on this company's review step (#1859); silent when none. */}
       <DocumentReviewQueue hideWhenEmpty />
 

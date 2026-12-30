@@ -50,6 +50,7 @@ const messages = {
   requisitions: {
     title: 'Requisitions', subtitle: 'Manage structured hiring demand and open positions.', create: 'Create requisition', edit: 'Edit', save: 'Save', cancel: 'Cancel', close: 'Cancel requisition', closeConfirm: 'Cancel “{title}”? Nobody can apply to it afterwards. The applicants and their history stay, and you can reopen it through Edit.', closeKeep: 'Keep it', details: 'Details',
     requisitionTitle: 'Title', description: 'Description', openings: 'Openings', filled: 'Filled', requiredSkills: 'Required skills', skillsHint: 'A pasted list is split for you.', city: 'City', workMode: 'Work mode', startDate: 'Start date', owner: 'Owner', noOwner: 'No owner', company: 'Company', status: 'Status',
+    applications: 'Applications', newApplications: '{n} new',
     statuses: { DRAFT: 'Draft', OPEN: 'Open', ON_HOLD: 'On hold', FILLED: 'Filled', CANCELLED: 'Cancelled' },
     filters: { searchPlaceholder: 'Search requisitions...', allCompanies: 'All companies', allStatuses: 'All statuses' },
     screening: { title: 'Screening questions', hint: 'Up to 8 questions candidates answer when they apply.', add: 'Add question', remove: 'Remove', type: 'Answer type', types: { TEXT: 'Text', BOOLEAN: 'Yes / no', SELECT: 'Choice' }, labelEn: 'Question (EN)', labelTr: 'Question (TR)', labelDe: 'Question (DE)', options: 'Options (comma-separated)', required: 'Required' },

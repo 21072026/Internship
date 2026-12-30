@@ -51,12 +51,13 @@ const messages: typeof en = {
   },
   requisitions: {
     title: 'Stellenanforderungen', subtitle: 'Strukturierten Personalbedarf und offene Stellen verwalten.', create: 'Anforderung erstellen', edit: 'Bearbeiten', save: 'Speichern', cancel: 'Abbrechen', close: 'Anforderung stornieren', closeConfirm: '„{title}“ stornieren? Danach kann sich niemand mehr bewerben. Bewerbungen und Verlauf bleiben erhalten, über Bearbeiten lässt sich die Stelle wieder öffnen.', closeKeep: 'Behalten', details: 'Details',
-    requisitionTitle: 'Titel', description: 'Beschreibung', openings: 'Stellen', filled: 'Besetzt', requiredSkills: 'Erforderliche Kenntnisse', skillsHint: 'Eine eingefügte Liste wird für dich getrennt.', city: 'Stadt', workMode: 'Arbeitsmodell', startDate: 'Startdatum', owner: 'Verantwortlich', noOwner: 'Nicht zugewiesen', company: 'Unternehmen', status: 'Status',
+    requisitionTitle: 'Titel', description: 'Beschreibung', openings: 'Stellen', filled: 'Besetzt', requiredSkills: 'Erforderliche Kenntnisse', skillsHint: 'Eine eingefügte Liste wird automatisch getrennt.', city: 'Stadt', workMode: 'Arbeitsmodell', startDate: 'Startdatum', owner: 'Verantwortlich', noOwner: 'Nicht zugewiesen', company: 'Unternehmen', status: 'Status',
+    applications: 'Bewerbungen', newApplications: '{n} neu',
     statuses: { DRAFT: 'Entwurf', OPEN: 'Offen', ON_HOLD: 'Pausiert', FILLED: 'Besetzt', CANCELLED: 'Storniert' },
     filters: { searchPlaceholder: 'Stellenanforderungen suchen...', allCompanies: 'Alle Unternehmen', allStatuses: 'Alle Status' },
     screening: { title: 'Vorauswahlfragen', hint: 'Bis zu 8 Fragen, die Bewerbende beim Bewerben beantworten.', add: 'Frage hinzufügen', remove: 'Entfernen', type: 'Antworttyp', types: { TEXT: 'Text', BOOLEAN: 'Ja / Nein', SELECT: 'Auswahl' }, labelEn: 'Frage (EN)', labelTr: 'Frage (TR)', labelDe: 'Frage (DE)', options: 'Optionen (durch Komma getrennt)', required: 'Pflichtfeld' },
     pagination: { previous: 'Zurück', next: 'Weiter', page: 'Seite {page} von {total}' },
-    validation: { companyRequired: 'Unternehmen auswählen', filledExceedsOpenings: 'Besetzte Stellen dürfen die offenen Stellen nicht überschreiten', requiredSkillsInvalid: 'Gültige Kenntnisse eingeben', ownerInvalid: 'Aktiven Benutzer dieses Unternehmens auswählen', companyNotVerified: 'Dein Unternehmen ist noch nicht verifiziert. Speichere die Stelle bis dahin als Entwurf.' },
+    validation: { companyRequired: 'Unternehmen auswählen', filledExceedsOpenings: 'Besetzte Stellen dürfen die offenen Stellen nicht überschreiten', requiredSkillsInvalid: 'Gültige Kenntnisse eingeben', ownerInvalid: 'Aktiven Benutzer dieses Unternehmens auswählen', companyNotVerified: 'Ihr Unternehmen ist noch nicht verifiziert. Speichern Sie die Stelle bis dahin als Entwurf.' },
     errors: { loadFailed: 'Stellenanforderungen konnten nicht geladen werden.', saveFailed: 'Stellenanforderung konnte nicht gespeichert werden.' },
   },
   requisitionPipeline: {

@@ -1,7 +1,7 @@
 import { test, expect, type APIRequestContext } from '@playwright/test';
 import bcrypt from 'bcryptjs';
 import { prisma, uniqueEmail } from './helpers/db';
-import { signInViaApi } from './helpers/auth';
+import { gotoSettled, signInAsFreshUser, signInViaApi } from './helpers/auth';
 
 // Company team seats (#1870, docs/company-team-seats.md). The ROUTE refuses an
 // INTERVIEWER seat's writes (403 insufficient_seat_role), an INTERVIEWER reads
@@ -102,6 +102,30 @@ test('an INTERVIEWER reads only the candidates of the panels it sits on', { tag:
   const all = JSON.stringify(await (await ctx.recruiter.get(`/api/company/requisitions/${ids.requisition}/applications`)).json());
   expect(all).toContain(ids.app_menteeA);
   expect(all).toContain(ids.app_menteeB);
+
+  // The company-wide list, the count on the role and an applicant's page follow the same rule.
+  const listOf = async (seat: 'interviewer' | 'recruiter') => (await (await ctx[seat].get('/api/company/applications')).json()) as { applications: { id: string }[]; total: number };
+  expect((await listOf('interviewer')).applications.map((a) => a.id)).toEqual([ids.app_menteeA]);
+  expect((await listOf('interviewer')).total).toBe(1);
+  expect((await listOf('recruiter')).total).toBe(2);
+  const countOf = async (seat: 'interviewer' | 'recruiter') => (await (await ctx[seat].get('/api/requisitions')).json()).requisitions.find((r: { id: string }) => r.id === ids.requisition).applications;
+  expect(await countOf('interviewer')).toEqual({ total: 1, new: 1 });
+  expect(await countOf('recruiter')).toEqual({ total: 2, new: 2 });
+  expect((await ctx.interviewer.get(`/api/company/candidates/${ids.menteeA}`)).status()).toBe(200);
+  expect((await ctx.interviewer.get(`/api/company/candidates/${ids.menteeB}`)).status()).toBe(404);
+  expect((await ctx.recruiter.get(`/api/company/candidates/${ids.menteeB}`)).status()).toBe(200);
+});
+
+test('the company\'s first screen names a new applicant and leads to the role', async ({ page }) => {
+  await signInAsFreshUser(page, emails.recruiter, PW, '/company');
+  const row = page.getByTestId(`company-new-application-${ids.app_menteeB}`);
+  await expect(page.getByTestId('company-new-applications')).toContainText('(2)');
+  await expect(row).toContainText('Seats menteeB');
+  await gotoSettled(page, '/company/requisitions');
+  await expect(page.getByTestId(`requisition-applications-${ids.requisition}`)).toContainText('2');
+  await gotoSettled(page, '/company');
+  await row.click();
+  await page.waitForURL(`**/company/requisitions/${ids.requisition}`);
 });
 
 test('only an OWNER manages the team or edits the profile', async () => {
