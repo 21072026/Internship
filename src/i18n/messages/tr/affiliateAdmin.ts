@@ -740,8 +740,8 @@ const messages: typeof en = {
   affiliateInvoices: {
     tab: 'Fatura içe aktarma',
     title: 'Aylık fatura içe aktarma',
-    hint: 'Ayda bir, geçen ayın faturalarını CSV dosyası olarak içe aktarın. Ödenmiş her fatura bir müşteri ödemesi olur ve elle girilmiş bir ödeme gibi komisyonunu kazandırır. Önce bir önizleme görürsünüz; içe aktarana kadar hiçbir şey yazılmaz.',
-    chooseFile: 'CSV dosyası seç',
+    hint: 'Ayda bir, geçen ayın faturalarını Excel veya CSV dosyası olarak içe aktarın. Ödenmiş her fatura bir müşteri ödemesi olur ve elle girilmiş bir ödeme gibi komisyonunu kazandırır. Önce bir önizleme görürsünüz; içe aktarana kadar hiçbir şey yazılmaz.',
+    chooseFile: 'Dosya seç',
     noFile: 'Dosya seçilmedi',
     columnsTitle: 'Hangi sütunda ne var',
     columnsHint: 'Sütunları dosyanızdan seçin. Seçiminiz ilk içe aktarmada kaydedilir ve gelecek ay yeniden karşınıza gelir. * işaretli alanlar zorunludur.',

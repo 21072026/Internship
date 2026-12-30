@@ -1,0 +1,18 @@
+{
+  "bump": "minor",
+  "changelog": "**Invoice import reads Excel** (#4583) — `/admin/affiliates/invoices` reads `.xlsx` and Windows-encoded CSV files through the shared `readImportFile()`. A number cell of a workbook is read as its format shows it (45.225 shown as 45.23), and one without a format never looks like a thousands group. The subscriber list's CSV follows the reader's language like the other downloads.",
+  "notes": {
+    "en": [
+      "The monthly invoice import of the affiliate module now takes Excel files as well as CSV.",
+      "Amounts in an Excel file are imported exactly as Excel shows them, rounded to the same decimals."
+    ],
+    "tr": [
+      "Affiliate modülündeki aylık fatura içe aktarma artık CSV'nin yanında Excel dosyası da alıyor.",
+      "Excel dosyasındaki tutarlar, Excel'de göründüğü gibi, aynı ondalığa yuvarlanmış olarak içe aktarılır."
+    ],
+    "de": [
+      "Der monatliche Rechnungsimport im Affiliate-Modul nimmt jetzt neben CSV auch Excel-Dateien.",
+      "Beträge aus einer Excel-Datei werden genau so importiert, wie Excel sie anzeigt, auf dieselben Nachkommastellen gerundet."
+    ]
+  }
+}

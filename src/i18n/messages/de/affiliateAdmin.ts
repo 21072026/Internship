@@ -740,8 +740,8 @@ const messages: typeof en = {
   affiliateInvoices: {
     tab: 'Rechnungsimport',
     title: 'Monatlicher Rechnungsimport',
-    hint: 'Importieren Sie einmal im Monat die Rechnungen des Vormonats als CSV-Datei. Jede bezahlte Rechnung wird zu einer Kundenzahlung und bringt dieselbe Provision wie eine erfasste Zahlung. Zuerst sehen Sie eine Vorschau; geschrieben wird erst beim Import.',
-    chooseFile: 'CSV-Datei wählen',
+    hint: 'Importieren Sie einmal im Monat die Rechnungen des Vormonats als Excel- oder CSV-Datei. Jede bezahlte Rechnung wird zu einer Kundenzahlung und bringt dieselbe Provision wie eine erfasste Zahlung. Zuerst sehen Sie eine Vorschau; geschrieben wird erst beim Import.',
+    chooseFile: 'Datei wählen',
     noFile: 'Keine Datei gewählt',
     columnsTitle: 'Welche Spalte enthält was',
     columnsHint: 'Wählen Sie die Spalten aus Ihrer Datei. Die Auswahl wird beim ersten Import gespeichert und ist im nächsten Monat wieder da. Mit * markierte Felder sind Pflicht.',
