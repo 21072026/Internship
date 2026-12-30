@@ -362,3 +362,111 @@ test('program admin: another programme’s records are closed by id, its own ope
     await prisma.organization.deleteMany({ where: { id: org.id } });
   }
 });
+
+test('program admin: applications, candidate messages, document reviews and group sessions of its own programmes only', async () => {
+  test.setTimeout(120_000);
+  const stamp = `${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
+  const org = await prisma.organization.create({ data: { name: `Prog hiring ${stamp}`, slug: `prog-hiring-${stamp}` } });
+  const emails = ['ph-org', 'ph-prog', 'ph-mentor', 'ph-mentee-a', 'ph-mentee-b', 'ph-company'].map((p) => uniqueEmail(p).toLowerCase());
+  const orgAdmin = await seedUser(emails[0], PASSWORD, 'ADMIN', 'Org Admin', org.id);
+  const prog = await seedUser(emails[1], PASSWORD, 'ADMIN', 'Program Admin', org.id);
+  await prisma.user.update({ where: { id: orgAdmin.id }, data: { adminLevel: 'ORG_ADMIN' } });
+  await prisma.user.update({ where: { id: prog.id }, data: { adminLevel: 'PROGRAM_ADMIN' } });
+  const mentor = await seedUser(emails[2], PASSWORD, 'MENTOR', 'Hiring Mentor', org.id);
+  const company = await prisma.company.create({ data: { name: `Employer ${stamp}`, orgId: org.id } });
+  const strange = await prisma.company.create({ data: { name: `Unreached ${stamp}`, orgId: org.id } });
+  const employer = await seedUser(emails[5], PASSWORD, 'COMPANY', 'Employer', org.id);
+  await prisma.user.update({ where: { id: employer.id }, data: { companyId: company.id } });
+  const role = await prisma.requisition.create({ data: { orgId: org.id, companyId: company.id, title: `Role ${stamp}`, status: 'OPEN', openings: 1 } });
+  const requirement = await prisma.documentRequirement.create({ data: { orgId: org.id, key: 'contract', labels: { en: 'Contract' } } });
+  const startsAt = new Date(Date.now() + 5 * 86_400_000);
+  const session = (title: string, programId: string | null) =>
+    prisma.programEvent.create({ data: { orgId: org.id, programId, title, startsAt, timeZone: 'Europe/Berlin', durationMinutes: 60, hostId: mentor.id, createdById: mentor.id, audience: 'ALL', publishedAt: new Date() } });
+
+  const seedSide = async (side: 'A' | 'B', email: string) => {
+    const mentee = await seedUser(email, PASSWORD, 'MENTEE', `Mentee ${side} ${stamp}`, org.id);
+    const cohort = await prisma.cohort.create({ data: { name: `Cohort ${side} ${stamp}`, orgId: org.id } });
+    await prisma.mentorshipRelation.create({ data: { orgId: org.id, mentorId: mentor.id, menteeId: mentee.id, cohortId: cohort.id, companyId: company.id } });
+    const application = await prisma.application.create({ data: { orgId: org.id, requisitionId: role.id, companyId: company.id, menteeId: mentee.id } });
+    const outreach = await prisma.candidateOutreach.create({ data: { orgId: org.id, companyId: company.id, menteeId: mentee.id, requestedById: employer.id, firstMessage: `Hello ${side}` } });
+    const doc = await prisma.document.create({
+      data: {
+        filename: 'a.pdf', contentType: 'application/pdf', size: 4, data: Buffer.from('%PDF'), uploaderId: mentee.id, ownerId: mentee.id, title: `Doc ${side}`,
+        requirementId: requirement.id, reviewStatus: 'PENDING', reviews: { create: { orgId: org.id, step: 1, reviewerRole: 'ADMIN' } },
+      },
+    });
+    const event = await session(`Session ${side}`, cohort.id);
+    return { mentee, cohort, application, outreach, doc, event };
+  };
+  const a = await seedSide('A', emails[3]);
+  const b = await seedSide('B', emails[4]);
+  const open = await session('Session for all', null);
+  await prisma.adminScopeGrant.create({ data: { userId: prog.id, orgId: org.id, cohortId: a.cohort.id, createdById: orgAdmin.id } });
+
+  const ctxProg = await ctxFor(emails[1]);
+  const ctxOrg = await ctxFor(emails[0]);
+  const ids = async (ctx: typeof ctxProg, url: string, key: string) => {
+    const res = await ctx.get(url);
+    expect(res.status(), url).toBe(200);
+    return ((await res.json())[key] as { id: string }[]).map((r) => r.id).sort();
+  };
+  try {
+    expect.soft(await ids(ctxProg, '/api/applications', 'applications')).toEqual([a.application.id]);
+    expect.soft(await ids(ctxOrg, '/api/applications', 'applications')).toEqual([a.application.id, b.application.id].sort());
+    expect.soft(await ids(ctxProg, '/api/company/outreach', 'requests')).toEqual([a.outreach.id]);
+    expect.soft(await ids(ctxOrg, '/api/company/outreach', 'requests')).toEqual([a.outreach.id, b.outreach.id].sort());
+    expect.soft(await ids(ctxProg, '/api/events', 'events')).toEqual([a.event.id, open.id].sort());
+    expect.soft(await ids(ctxOrg, '/api/events', 'events')).toHaveLength(3);
+
+    const move = (id: string) => ctxProg.patch(`/api/applications/${id}/stage`, { data: { toStage: 'SCREENING', expectedStage: 'APPLIED' } });
+    expect.soft((await move(b.application.id)).status()).toBe(404);
+    expect.soft((await move(a.application.id)).status()).toBe(200);
+    expect.soft((await prisma.application.findUniqueOrThrow({ where: { id: b.application.id } })).stage).toBe('APPLIED');
+
+    const decide = (id: string) => ctxProg.post(`/api/documents/${id}/review`, { data: { step: 1, decision: 'APPROVED' } });
+    expect.soft((await decide(b.doc.id)).status()).toBe(404);
+    expect.soft((await decide(a.doc.id)).status()).toBe(200);
+    expect.soft((await prisma.document.findUniqueOrThrow({ where: { id: b.doc.id } })).reviewStatus).toBe('PENDING');
+
+    // Group sessions: its own programme's it runs; one open to everybody it sees, and leaves alone.
+    const rename = (id: string) => ctxProg.patch(`/api/events/${id}`, { data: { title: 'Renamed' } });
+    expect.soft((await rename(a.event.id)).status()).toBe(200);
+    expect.soft((await rename(b.event.id)).status()).toBe(404);
+    expect.soft((await rename(open.id)).status()).toBe(404);
+    const publish = (programId?: string) =>
+      ctxProg.post('/api/events', { data: { title: 'New', startsAt: startsAt.toISOString(), timeZone: 'Europe/Berlin', durationMinutes: 60, audience: 'ALL', location: 'Room 1', ...(programId ? { programId } : {}) } });
+    expect.soft((await publish(b.cohort.id)).status()).toBe(403);
+    expect.soft((await publish()).status()).toBe(403);
+    expect.soft((await publish(a.cohort.id)).status()).toBe(201);
+
+    // The account page is a server read of its own: the granted relation only, and no account out of reach.
+    const account = async (ctx: typeof ctxProg, id: string) => {
+      const res = await ctx.get(`/admin/companies/${id}`);
+      return { status: res.status(), html: await res.text() };
+    };
+    const mine = await account(ctxProg, company.id);
+    expect.soft(mine.status).toBe(200);
+    expect.soft(mine.html).toContain(`Mentee A ${stamp}`);
+    expect.soft(mine.html).not.toContain(`Mentee B ${stamp}`);
+    expect.soft((await account(ctxProg, strange.id)).status).toBe(404);
+    expect.soft((await account(ctxOrg, company.id)).html).toContain(`Mentee B ${stamp}`);
+    expect.soft((await account(ctxOrg, strange.id)).status).toBe(200);
+  } finally {
+    await ctxProg.dispose();
+    await ctxOrg.dispose();
+    await prisma.adminScopeGrant.deleteMany({ where: { orgId: org.id } });
+    await prisma.programEvent.deleteMany({ where: { orgId: org.id } });
+    await prisma.document.deleteMany({ where: { id: { in: [a.doc.id, b.doc.id] } } });
+    await prisma.documentRequirement.deleteMany({ where: { orgId: org.id } });
+    await prisma.candidateOutreach.deleteMany({ where: { orgId: org.id } });
+    await prisma.application.deleteMany({ where: { orgId: org.id } });
+    await prisma.requisition.deleteMany({ where: { orgId: org.id } });
+    await prisma.mentorshipRelation.deleteMany({ where: { orgId: org.id } });
+    for (const e of emails) await cleanupByEmail(e);
+    await prisma.company.deleteMany({ where: { orgId: org.id } });
+    await prisma.cohort.deleteMany({ where: { orgId: org.id } });
+    await prisma.auditLog.deleteMany({ where: { orgId: org.id } }).catch(() => {});
+    await prisma.activityLog.deleteMany({ where: { orgId: org.id } }).catch(() => {});
+    await prisma.organization.deleteMany({ where: { id: org.id } });
+  }
+});

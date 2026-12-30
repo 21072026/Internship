@@ -5,18 +5,20 @@
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { hasConsent } from '@/lib/consent';
+import { programMenteeWhere, type GrantLike } from '@/lib/programScopeRule';
 import { SHORTLISTED_OR_LATER } from '@/lib/outreachRule';
 
 /**
  * Which requests an actor may read and act on — the ONE rule, shared by the
- * list and the decision route. ADMIN: the org's. MENTOR: those of candidates
+ * list and the decision route. ADMIN: the org's (a
+ * PROGRAM_ADMIN's: its `grants`, #1577). MENTOR: those of candidates
  * they actively mentor. MENTEE: their own. COMPANY: their company's. Anything
  * else: none (a route answers 404 for a row outside it, never 403).
  */
-export function outreachActorWhere(actor: { role: string; userId: string; orgId: string; companyId?: string | null }): Prisma.CandidateOutreachWhereInput | null {
+export function outreachActorWhere(actor: { role: string; userId: string; orgId: string; companyId?: string | null; grants?: readonly GrantLike[] | null }): Prisma.CandidateOutreachWhereInput | null {
   switch (actor.role) {
     case 'ADMIN':
-      return { orgId: actor.orgId };
+      return { orgId: actor.orgId, ...(actor.grants ? { mentee: programMenteeWhere(actor.grants) } : {}) };
     case 'MENTOR':
       return { orgId: actor.orgId, mentee: { menteeRelations: { some: { mentorId: actor.userId, status: 'ACTIVE', orgId: actor.orgId } } } };
     case 'MENTEE':

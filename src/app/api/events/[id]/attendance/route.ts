@@ -8,7 +8,7 @@ import { requireCapability } from '@/lib/capabilityGate';
 import { resolveOrgId } from '@/lib/orgScope';
 import { attendanceOpen, canManageEvent } from '@/lib/groupEventRule';
 import { attendanceSchema } from '@/lib/groupEventInput';
-import { visibleEventsWhere } from '@/lib/groupEvents';
+import { eventActor, visibleEventsWhere } from '@/lib/groupEvents';
 import { z } from 'zod';
 
 // PATCH — the host (or an admin) records who turned up (#1856), one person at a
@@ -21,7 +21,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const orgId = resolveOrgId(session);
     const capGate = await requireCapability(orgId, 'mentorship');
     if (capGate) return capGate;
-    const actor = { role: session.user.role, userId: session.user.id, orgId };
+    const actor = await eventActor(session.user, orgId);
     const parsed = attendanceSchema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ error: 'Invalid request', code: 'validation_failed', details: z.flattenError(parsed.error) }, { status: 400 });
     const { userId, attendance } = parsed.data;
@@ -32,7 +32,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       const event = where
         ? await prisma.programEvent.findFirst({
             where: { AND: [where, { id }] },
-            select: { id: true, hostId: true, orgId: true, startsAt: true, durationMinutes: true, publishedAt: true, cancelledAt: true },
+            select: { id: true, hostId: true, orgId: true, programId: true, startsAt: true, durationMinutes: true, publishedAt: true, cancelledAt: true },
           })
         : null;
       if (!event || !canManageEvent(actor, event)) return NextResponse.json({ error: 'Not found', code: 'not_found' }, { status: 404 });

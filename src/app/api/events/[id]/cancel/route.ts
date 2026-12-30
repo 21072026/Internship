@@ -8,7 +8,7 @@ import { requireCapability } from '@/lib/capabilityGate';
 import { resolveOrgId } from '@/lib/orgScope';
 import { logActivity } from '@/lib/activity';
 import { canManageEvent } from '@/lib/groupEventRule';
-import { cancelEvent, visibleEventsWhere } from '@/lib/groupEvents';
+import { eventActor, cancelEvent, visibleEventsWhere } from '@/lib/groupEvents';
 
 // POST — the host or an admin calls a group session off (#1856). The row and
 // its registrations stay; everyone holding a place or a waitlist spot is told.
@@ -19,12 +19,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const orgId = resolveOrgId(session);
     const capGate = await requireCapability(orgId, 'mentorship');
     if (capGate) return capGate;
-    const actor = { role: session.user.role, userId: session.user.id, orgId };
+    const actor = await eventActor(session.user, orgId);
     const { id } = await params;
 
     return withTenantScope(session, async () => {
       const where = await visibleEventsWhere(actor);
-      const event = where ? await prisma.programEvent.findFirst({ where: { AND: [where, { id }] }, select: { id: true, hostId: true, orgId: true } }) : null;
+      const event = where ? await prisma.programEvent.findFirst({ where: { AND: [where, { id }] }, select: { id: true, hostId: true, orgId: true, programId: true } }) : null;
       if (!event || !canManageEvent(actor, event)) return NextResponse.json({ error: 'Not found', code: 'not_found' }, { status: 404 });
       const done = await cancelEvent(id, actor.userId);
       if (!done) return NextResponse.json({ error: 'Already cancelled', code: 'event_cancelled' }, { status: 409 });
