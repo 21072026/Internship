@@ -2,8 +2,7 @@ import { test, expect, type APIRequestContext } from '@playwright/test';
 import { cleanupCustomPipelineOrg, prisma, seedCustomPipelineOrg } from './helpers/db';
 import { signInViaApi } from './helpers/auth';
 import { renderNotificationEmail } from '../src/lib/notifications/emailRender';
-import { sendPasswordResetEmail } from '../src/services/emailService';
-import { invitationSender, mailableName } from '../src/services/email/accountMails';
+import { invitationSender, mailableName, sendPasswordResetEmail } from '../src/services/emailService';
 import { dictionaries } from '../src/i18n/dictionaries';
 
 // Account mails through the template editor (#3399): invitation, password
