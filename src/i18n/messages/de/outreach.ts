@@ -391,8 +391,8 @@ const messages: typeof en = {
   },
   postCampaignOperator: {
     printBlockedTitle: 'Die Briefe können noch nicht gedruckt werden',
-    printBlockedBody: 'Diese Installation hat ihren Marketing-Absender nicht hinterlegt: MARKETING_OPERATOR_NAME, MARKETING_OPERATOR_EMAIL und MARKETING_OPERATOR_ADDRESS müssen gesetzt sein. Ein Brief muss das absendende Unternehmen nennen, deshalb bleiben Druck und Versand gesperrt, bis der Betreiber sie setzt.',
-    sendRefused: 'Die Kampagne kann nicht als versendet markiert werden: Der Marketing-Absender (MARKETING_OPERATOR_NAME, _EMAIL, _ADDRESS) ist nicht konfiguriert. Bitte den Betreiber dieser Installation, ihn zu setzen.',
+    printBlockedBody: 'Das Unternehmen, das diesen Brief versendet, ist auf dieser Plattform noch nicht hinterlegt. Ein Brief muss seinen Absender nennen, deshalb bleiben Druck und Versand gesperrt, bis Name, E-Mail und Anschrift eingetragen sind. Bitte den Support darum.',
+    sendRefused: 'Die Kampagne kann nicht als versendet markiert werden: Das absendende Unternehmen ist auf dieser Plattform noch nicht hinterlegt. Bitte den Support darum.',
   },
   contactPermissionPage: {
     confirmTitle: 'Produktneuigkeiten bestätigen',

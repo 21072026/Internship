@@ -69,7 +69,8 @@ function maxExpiryInputValue(): string {
 function todayInputValue(): string {
   return new Date().toISOString().slice(0, 10);
 }
-interface GoogleStatus { configured: boolean; connected: boolean }
+/** `connections` counts the people of the caller's own organization. */
+interface GoogleStatus { configured: boolean; connections: number }
 // GET /api/admin/integrations/jaas-usage — four numbers and two booleans, no
 // identities (#2011). `metered` is whether the webhook feed that produces the
 // count is wired at all: without it `active` is a truthful zero rather than a
@@ -351,54 +352,58 @@ export default function IntegrationsPage() {
             </div>
           )}
           {google && !google.configured && (
-            <p className="text-xs text-gray-400">{t.integrations.googleSetupHint}</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400">{t.integrations.googleSetupHint}</p>
           )}
-          {google && google.configured && !google.connected && (
-            <p className="text-xs text-gray-400">{t.integrations.googleReadyHint}</p>
+          {google && google.configured && (
+            <p className="text-xs text-gray-500 dark:text-gray-400" data-testid="google-connections">
+              {google.connections === 0
+                ? t.integrations.googleReadyHint
+                : google.connections === 1
+                  ? t.integrations.googleConnectedOne
+                  : t.integrations.googleConnectedCount.replace('{n}', String(google.connections))}
+            </p>
           )}
         </Card>
 
         {/* The video allowance, counted from our own data (#2011). Reported so
             a human can decide about a paid tier from evidence; it charges
             nobody and gates nothing. */}
+        {jaas && (
         <Card data-testid="jaas-usage">
           <CardHeader><CardTitle>{t.integrations.videoAllowance}</CardTitle></CardHeader>
           <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">{t.integrations.videoAllowanceDesc}</p>
-          {jaas && (
-            <>
-              <p className="text-2xl font-semibold text-gray-900 dark:text-gray-100" data-testid="jaas-usage-count">
-                {t.integrations.videoAllowanceCount
-                  .replace('{used}', String(jaas.active))
-                  .replace('{limit}', String(jaas.allowance))}
-              </p>
-              <p className="text-xs text-gray-400 mt-0.5">
-                {t.integrations.videoAllowancePeriod.replace('{period}', jaas.period)}
-              </p>
-              <div
-                className="mt-3 h-2 w-full rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden"
-                role="img"
-                aria-label={t.integrations.videoAllowanceCount
-                  .replace('{used}', String(jaas.active))
-                  .replace('{limit}', String(jaas.allowance))}
-              >
-                <div
-                  className={jaas.remaining > 0 ? 'h-full bg-blue-600' : 'h-full bg-amber-500'}
-                  style={{ width: `${jaas.allowance > 0 ? Math.min(100, (jaas.active / jaas.allowance) * 100) : 100}%` }}
-                />
-              </div>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-3" data-testid="jaas-usage-state">
-                {!jaas.configured
-                  ? t.integrations.videoAllowanceUnconfigured
-                  : !jaas.metered
-                    ? t.integrations.videoAllowanceUnmetered
-                    : jaas.remaining > 0
-                      ? t.integrations.videoAllowanceRemaining.replace('{n}', String(jaas.remaining))
-                      : t.integrations.videoAllowanceSpent}
-              </p>
-              <p className="text-xs text-gray-400 mt-2">{t.integrations.videoAllowancePrivacy}</p>
-            </>
-          )}
+          <p className="text-2xl font-semibold text-gray-900 dark:text-gray-100" data-testid="jaas-usage-count">
+            {t.integrations.videoAllowanceCount
+              .replace('{used}', String(jaas.active))
+              .replace('{limit}', String(jaas.allowance))}
+          </p>
+          <p className="text-xs text-gray-400 mt-0.5">
+            {t.integrations.videoAllowancePeriod.replace('{period}', jaas.period)}
+          </p>
+          <div
+            className="mt-3 h-2 w-full rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden"
+            role="img"
+            aria-label={t.integrations.videoAllowanceCount
+              .replace('{used}', String(jaas.active))
+              .replace('{limit}', String(jaas.allowance))}
+          >
+            <div
+              className={jaas.remaining > 0 ? 'h-full bg-blue-600' : 'h-full bg-amber-500'}
+              style={{ width: `${jaas.allowance > 0 ? Math.min(100, (jaas.active / jaas.allowance) * 100) : 100}%` }}
+            />
+          </div>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mt-3" data-testid="jaas-usage-state">
+            {!jaas.configured
+              ? t.integrations.videoAllowanceUnconfigured
+              : !jaas.metered
+                ? t.integrations.videoAllowanceUnmetered
+                : jaas.remaining > 0
+                  ? t.integrations.videoAllowanceRemaining.replace('{n}', String(jaas.remaining))
+                  : t.integrations.videoAllowanceSpent}
+          </p>
+          <p className="text-xs text-gray-400 mt-2">{t.integrations.videoAllowancePrivacy}</p>
         </Card>
+        )}
       </div>
       </div>
 

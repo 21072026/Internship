@@ -62,6 +62,8 @@ export function SupportReportGithubCard({ reportId }: { reportId: string }) {
 
   if (!state) return null;
   const linked = state.issueUrl && !state.issueUrl.startsWith('pending:') ? state.issueUrl : null;
+  // Where no repository is connected there is nothing the reader could do here.
+  if (!linked && !state.configured) return null;
 
   return (
     <Card className="mt-4" data-testid="report-github">
@@ -72,8 +74,6 @@ export function SupportReportGithubCard({ reportId }: { reportId: string }) {
         <a href={linked} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm text-blue-700 hover:underline dark:text-blue-400" data-testid="report-github-link">
           {a.githubOpen}: {linked.replace('https://github.com/', '')} <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
         </a>
-      ) : !state.configured ? (
-        <p className="text-sm text-gray-600 dark:text-gray-400">{a.githubNotConfigured}</p>
       ) : !editing ? (
         <Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)} data-testid="report-github-create">
           {a.githubCreate}

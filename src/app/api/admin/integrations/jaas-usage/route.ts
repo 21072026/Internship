@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requirePermission } from '@/lib/authz';
+import { isSuperAdmin } from '@/lib/superAdmin';
 import { jaasAllowanceStatus } from '@/lib/jaasAllowance';
 
 // GET — "18 / 25 monthly active participants" for an operator (#2011).
@@ -19,5 +20,8 @@ import { jaasAllowanceStatus } from '@/lib/jaasAllowance';
 export async function GET(request: Request) {
   const gate = await requirePermission('org.integrations.read', { request });
   if ('error' in gate) return gate.error;
+  // One allowance for the whole deployment: every tenant's calls are in it, and
+  // only the operator can change it. Anyone else gets no figure (and no card).
+  if (!(await isSuperAdmin(gate.session))) return NextResponse.json(null);
   return NextResponse.json(await jaasAllowanceStatus());
 }

@@ -24,13 +24,50 @@ test('google calendar status is admin-only and reports config state', async ({ p
     const body = await res.json();
     expect(typeof body.configured).toBe('boolean');
     expect(typeof body.enabled).toBe('boolean');
-    // A count, not an identity: how many people connected their own calendar.
-    // Asserting a specific value here would only encode test-ordering.
+    // A count, not an identity: how many of the organization's people connected
+    // their own calendar. Which organization's is the next test's subject.
     expect(typeof body.connections).toBe('number');
     // No secrets ever leak through the status endpoint.
     expect(JSON.stringify(body)).not.toContain('CLIENT_SECRET');
   } finally {
     await cleanupByEmail(adminEmail);
+  }
+});
+
+// Both figures used to be the whole deployment's: a new organization read
+// another one's connection as its own, and everyone's video calls as its usage.
+test('an organization reads its own connections, and no figure of the whole deployment', async ({ page }) => {
+  const stamp = Date.now();
+  const mine = await prisma.organization.create({ data: { name: 'Gcal Mine', slug: `gcal-mine-${stamp}` } });
+  const other = await prisma.organization.create({ data: { name: 'Gcal Other', slug: `gcal-other-${stamp}` } });
+  const adminEmail = uniqueEmail('gcal-mine');
+  const memberEmail = uniqueEmail('gcal-member');
+  const strangerEmail = uniqueEmail('gcal-stranger');
+  await seedUser(adminEmail, 'GcalPass123', 'ADMIN', 'Gcal Mine Admin', mine.id);
+  const member = await seedUser(memberEmail, 'GcalPass123', 'MENTOR', 'Gcal Member', mine.id);
+  const stranger = await seedUser(strangerEmail, 'GcalPass123', 'MENTOR', 'Gcal Stranger', other.id);
+  try {
+    await seedBrokenConnection(stranger.id);
+    await page.goto('/auth/signin');
+    await page.fill('input[type="email"], input[name="email"]', adminEmail);
+    await page.fill('input[type="password"]', 'GcalPass123');
+    await page.click('button[type="submit"]');
+    await page.waitForURL((u) => u.pathname.startsWith('/admin'), { timeout: 20_000 });
+
+    const count = async () => (await (await page.request.get('/api/admin/integrations/google/status')).json()).connections;
+    expect(await count()).toBe(0);
+    await seedBrokenConnection(member.id);
+    expect(await count()).toBe(1);
+
+    const usage = await page.request.get('/api/admin/integrations/jaas-usage');
+    expect(usage.status()).toBe(200);
+    expect(await usage.json()).toBeNull();
+    await page.goto('/admin/integrations');
+    await expect(page.getByTestId('google-status')).toBeVisible();
+    await expect(page.getByTestId('jaas-usage')).toHaveCount(0);
+  } finally {
+    for (const email of [adminEmail, memberEmail, strangerEmail]) await cleanupByEmail(email);
+    await prisma.organization.deleteMany({ where: { id: { in: [mine.id, other.id] } } }).catch(() => {});
   }
 });
 

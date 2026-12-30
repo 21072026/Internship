@@ -53,7 +53,8 @@ variable all resolve the same way: a public room, which is still a room.
 `JaasMonthlyParticipant` is one row per (calendar month, participant), written from the
 `PARTICIPANT_JOINED` webhook. `COUNT(*)` over a month is therefore the monthly-active
 figure, and `/admin/integrations` renders it as **"18 / 25 monthly active participants"**
-(`GET /api/admin/integrations/jaas-usage`).
+(`GET /api/admin/integrations/jaas-usage`) — for a super admin only: one allowance covers
+every tenant of the deployment, so a tenant admin gets `null` and no card.
 
 - **Identity-minimal by construction.** The webhook carries `{ id, name }`; only an
   HMAC-SHA256 of the id is stored and the name is dropped. The key is the deployment's own

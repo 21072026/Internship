@@ -384,7 +384,6 @@ const messages: typeof en = {
     githubTitle: 'GitHub issue',
     githubCreate: 'GitHub issue oluştur',
     githubOpen: 'Issue’yu aç',
-    githubNotConfigured: 'Bu sunucuda yapılandırılmamış (SUPPORT_GITHUB_REPO ve SUPPORT_GITHUB_TOKEN).',
     githubPublicWarning: '{repo} HERKESE AÇIK bir depo. Aşağıdaki her şeyi herkes görebilir — isimleri, e-posta adreslerini, müşteri adlarını ve ekran görüntülerini koyma.',
     githubPrivate: 'Hedef: {repo} (özel).',
     githubTitleLabel: 'Başlık',

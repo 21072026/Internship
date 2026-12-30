@@ -352,8 +352,10 @@ const messages: typeof en = {
     googleCalendarDesc: 'Kullanıcılar kendi izinleriyle toplantıları Meet linkiyle kendi Google Takvimlerine senkronlasın.',
     googleConfigured: 'Yapılandırıldı',
     googleNotConfigured: 'Kurulum gerekli',
-    googleSetupHint: 'Önce bu kurulumu işletenin bir Google OAuth istemcisi eklemesi gerekir (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET, docs/google-calendar.md).',
-    googleReadyHint: 'OAuth istemcisi algılandı. docs/google-calendar.md içindeki bağlanma adımlarını tamamla; sonra kullanıcılar takvimlerini bağlayabilir.',
+    googleSetupHint: 'Bu platformda henüz açılmadı. Açıldığında herkes kendi takvimini hesap sayfasından bağlar.',
+    googleReadyHint: 'Herkes kendi takvimini hesap sayfasından bağlar. Kurumunda henüz bağlayan yok.',
+    googleConnectedCount: 'Kurumunda {n} kişi takvimini bağladı.',
+    googleConnectedOne: 'Kurumunda 1 kişi takvimini bağladı.',
     // #2011 — video kotası, kendi webhook akışımızdan sayılıyor.
     videoAllowance: 'Video kotası',
     videoAllowanceDesc:
