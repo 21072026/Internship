@@ -8,6 +8,7 @@ import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { emit } from '@/lib/events/emit';
 import { withTenantScope } from '@/lib/orgContext';
+import { capRows, readListLimit } from '@/lib/listLimit';
 import { resolveOrgId } from '@/lib/orgScope';
 import { requireRoleOrPermission } from '@/lib/authz';
 import { createInterviewRequestSchema, interviewActiveKey } from '@/lib/interviewRequests';
@@ -33,8 +34,9 @@ export async function GET(request: Request) {
       const own = await prisma.requisition.findFirst({ where: { id: requisitionId, orgId, companyId: session.user.companyId! }, select: { id: true } });
       if (!own) return NextResponse.json({ error: 'Not found' }, { status: 404 });
     }
-    const requests = await prisma.interviewRequest.findMany({
-      where, orderBy: { createdAt: 'desc' }, take: 100,
+    const limit = readListLimit(request, 100);
+    const found = await prisma.interviewRequest.findMany({
+      where, orderBy: { createdAt: 'desc' }, take: limit + 1,
       include: {
         company: { select: { id: true, name: true } },
         requisition: { select: { id: true, title: true } },
@@ -57,6 +59,7 @@ export async function GET(request: Request) {
         decidedBy: { select: { id: true, fullName: true } },
       },
     });
+    const { rows: requests, hasMore } = capRows(found, limit);
     // The queue prints proposed interview slots with an explicit zone label
     // (#1422). The browser can guess a zone, but a zone the person actually
     // *saved* is the one their reminder emails already use, so hand it over and
@@ -65,7 +68,7 @@ export async function GET(request: Request) {
       where: { id: session.user.id },
       select: { timezone: true },
     });
-    return NextResponse.json({ requests, viewerTimezone: viewer?.timezone ?? null });
+    return NextResponse.json({ requests, hasMore, viewerTimezone: viewer?.timezone ?? null });
   });
 }
 

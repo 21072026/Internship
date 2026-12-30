@@ -20,6 +20,7 @@ import {
 import { nextStepSuggestions } from '@/lib/nextStepSuggestions';
 import { followUpNoteMissing, isHandoffAction, type HandoffAction } from '@/lib/leadHandoffRule';
 import { FollowUpFields } from '@/components/FollowUpFields';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { FollowUpImagePicker, FollowUpImageThumbs, useCurrentFollowUpImages, useFollowUpImageDrafts } from '@/components/FollowUpImages';
 
 /** The stored UTC day as the `YYYY-MM-DD` a date input reads. */
@@ -151,7 +152,17 @@ export function FollowUpPanel({
   const [aiHidden, setAiHidden] = useState(false);
   const current = useCurrentFollowUpImages(relationId, images);
   const notify = useFollowUpNotify(notifyRecipients);
-  const resetNotify = notify.reset;  const drafts = useFollowUpImageDrafts(images && !readOnly ? relationId : null);
+  const resetNotify = notify.reset;
+  const drafts = useFollowUpImageDrafts(images && !readOnly ? relationId : null);
+  // The form names the images it holds, and the ones it does not name come off
+  // the follow-up. So it holds none, and sends none, until the stored ones are here.
+  const resetDrafts = drafts.reset;
+  const [imagesSeeded, setImagesSeeded] = useState(false);
+  useEffect(() => {
+    if (!editing || imagesSeeded || current.state !== 'ready') return;
+    resetDrafts(current.images);
+    setImagesSeeded(true);
+  }, [editing, imagesSeeded, current.state, current.images, resetDrafts]);
 
   useEffect(() => {
     setShown({ at: nextActionAt ?? null, note: nextActionNote ?? null, time: nextActionTime ?? null, type: storedType });
@@ -176,7 +187,7 @@ export function FollowUpPanel({
     setTime(shown.time ?? '');
     setNote(shown.note ?? '');
     setAction(actionFor(shown.type, shown.note));
-    drafts.reset(current.images);
+    setImagesSeeded(false);
     setError('');
     setEditing(true);
   };
@@ -245,7 +256,7 @@ export function FollowUpPanel({
           // A cleared step has no pick; the server clears it with the step anyway.
           ...(actionPicks ? { nextActionType: next.date || next.note.trim() ? next.action ?? null : null } : {}),
           // The images the form holds (#3932); a cleared follow-up drops them on the server anyway.
-          ...(images && (next.date || next.note.trim()) ? { nextActionImageIds: drafts.ids } : {}),
+          ...(images && imagesSeeded && (next.date || next.note.trim()) ? { nextActionImageIds: drafts.ids } : {}),
           ...(opts.completed ? { nextActionCompleted: true } : {}),
         }),
       });
@@ -370,7 +381,11 @@ export function FollowUpPanel({
           <FollowUpReading at={shown.at} note={shown.note} time={shown.time} type={actionPicks ? shown.type : null} />
           {images && (
             <div className="mt-2">
-              <FollowUpImageThumbs images={current.images} testId="follow-up-read-images" />
+              {current.state === 'failed' ? (
+                <LoadErrorLine onRetry={() => void current.reload()} testId="follow-up-images-error" />
+              ) : (
+                <FollowUpImageThumbs images={current.images} testId="follow-up-read-images" />
+              )}
             </div>
           )}
           {!readOnly && onComplete && (
@@ -410,8 +425,14 @@ export function FollowUpPanel({
             quickDates={quickDates}
             disabled={saving}
             autoFocus
-            images={images ? <FollowUpImagePicker drafts={drafts} testIdPrefix="follow-up" disabled={saving} /> : undefined}
-            onPasteImages={images ? (files) => void drafts.add(files) : undefined}
+            images={
+              !images ? undefined : imagesSeeded ? (
+                <FollowUpImagePicker drafts={drafts} testIdPrefix="follow-up" disabled={saving} />
+              ) : current.state === 'failed' ? (
+                <LoadErrorLine onRetry={() => void current.reload()} testId="follow-up-images-error" />
+              ) : undefined
+            }
+            onPasteImages={images && imagesSeeded ? (files) => void drafts.add(files) : undefined}
           />
           {showSuggestionRow && (
             <div className="mt-3" data-testid="follow-up-suggestions">

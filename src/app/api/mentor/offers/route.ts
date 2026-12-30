@@ -4,6 +4,7 @@ import { requireRoleOrPermission, type Permission } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
+import { capRows, readListLimit } from '@/lib/listLimit';
 import { tenantWhere } from '@/lib/tenantFilter';
 import { requireCapability } from '@/lib/capabilityGate';
 import { TEXT_LIMITS } from '@/lib/textLimits';
@@ -32,21 +33,31 @@ export async function GET(request: Request) {
   const { session } = g;
   return withTenantScope(session, async () => {
     const tenant = await tenantWhere(session);
-    const [offers, offerable, pending, sentLast7Days] = await Promise.all([
+    const limit = readListLimit(request, 50);
+    // Who already has my offer, or said no to one, is left out in the query: left
+    // out of the first fifty afterwards, the list ended empty with people behind it.
+    const answered = await prisma.mentorOffer.findMany({
+      where: { mentorId: session.user.id, status: { in: ['PENDING', 'DECLINED'] } },
+      select: { menteeId: true },
+    });
+    const [ownOffers, openToOffers, pending, sentLast7Days] = await Promise.all([
       prisma.mentorOffer.findMany({
         where: { mentorId: session.user.id },
         orderBy: { createdAt: 'desc' },
-        take: 50,
+        take: limit + 1,
         select: { id: true, status: true, message: true, expiresAt: true, decidedAt: true, createdAt: true, mentee: { select: { id: true, fullName: true, displayName: true } } },
       }),
-      prisma.user.findMany({ where: offerableMenteesWhere(tenant), select: OFFERABLE_MENTEE_SELECT, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], take: 50 }),
+      prisma.user.findMany({ where: { AND: [offerableMenteesWhere(tenant), { id: { notIn: answered.map((o) => o.menteeId) } }] }, select: OFFERABLE_MENTEE_SELECT, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], take: limit + 1 }),
       prisma.mentorOffer.count({ where: { mentorId: session.user.id, status: 'PENDING' } }),
       prisma.mentorOffer.count({ where: { mentorId: session.user.id, createdAt: { gte: weekAgo(new Date()) } } }),
     ]);
-    const offeredTo = new Set(offers.filter((o) => o.status === 'PENDING' || o.status === 'DECLINED').map((o) => o.mentee.id));
+    const offers = capRows(ownOffers, limit);
+    const offerable = capRows(openToOffers, limit);
     return NextResponse.json({
-      offers,
-      offerable: offerable.filter((m) => !offeredTo.has(m.id)),
+      offers: offers.rows,
+      moreOffers: offers.hasMore,
+      offerable: offerable.rows,
+      moreOfferable: offerable.hasMore,
       quota: { pending, maxPending: OFFER_LIMITS.maxPending, sentLast7Days, maxPerWeek: OFFER_LIMITS.maxPerWeek },
     });
   });

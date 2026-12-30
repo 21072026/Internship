@@ -205,6 +205,7 @@ const messages = {
     mineTitle: 'Your offers',
     noneMine: 'You have not made an offer yet.',
     withdraw: 'Withdraw',
+    withdrawQuestion: 'Withdraw your offer to {name}? They can no longer accept it.',
     status: { PENDING: 'Waiting', ACCEPTED: 'Accepted', DECLINED: 'Declined', EXPIRED: 'Expired', WITHDRAWN: 'Withdrawn' },
     refusals: {
       mentor_unavailable: 'You have no free capacity right now, or you are not taking mentees.',
@@ -410,6 +411,7 @@ const messages = {
       add: 'Add away time',
       none: 'No away time planned',
       remove: 'Remove away time',
+      removeQuestion: 'Remove the away time {range}? Your hours on these days are offered again.',
       banner: 'You are away from {from} to {to}. None of your hours are offered on those days.',
       range: '{from} – {to}',
     },

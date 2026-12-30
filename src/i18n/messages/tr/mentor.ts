@@ -298,6 +298,7 @@ const messages: typeof en = {
     reject: 'Reddet',
     accepted: 'Başvuru kabul edildi — mentorluk başladı ve başvurana haber verildi.',
     rejected: 'Başvuru reddedildi — başvurana kibarca haber verildi.',
+    rejectQuestion: '{name} adlı kişinin başvurusu reddedilsin mi? Kendisine hemen bildirilir.',
   },
 };
 

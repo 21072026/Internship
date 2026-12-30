@@ -36,6 +36,8 @@ const messages: typeof en = {
     noneSent: 'Henüz davet yok. Gönderdiğin davetler durumlarıyla burada görünür.',
     resend: 'Yeniden gönder',
     cancel: 'İptal',
+    cancelQuestion: 'Bu davet iptal edilsin mi? Bağlantısı artık çalışmaz.',
+    cancelConfirm: 'Daveti iptal et',
     resent: 'Davet yeniden gönderildi',
     resentNoEmail: 'Davet yenilendi — bağlantıyı elle paylaş',
     status: { pending: 'Bekliyor', accepted: 'Kabul edildi', expired: 'Süresi doldu' },

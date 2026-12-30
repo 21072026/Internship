@@ -15,6 +15,7 @@ import { RelativeTime } from '@/components/ui/RelativeTime';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 import { loadJson, type LoadState } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { ListCapNote } from '@/components/ui/ListCapNote';
 
 interface PanelRow {
   id: string;
@@ -32,9 +33,13 @@ interface PanelRow {
   iSubmitted: boolean;
 }
 
+const PANEL_STEP = 100;
+
 export default function InterviewsPage() {
   const t = useT();
   const [panels, setPanels] = useState<PanelRow[]>([]);
+  const [limit, setLimit] = useState(PANEL_STEP);
+  const [hasMore, setHasMore] = useState(false);
   const [loadState, setLoadState] = useState<LoadState>('loading');
   const [candidates, setCandidates] = useState<{ id: string; fullName: string }[]>([]);
   const [interviewers, setInterviewers] = useState<{ id: string; fullName: string }[]>([]);
@@ -47,10 +52,13 @@ export default function InterviewsPage() {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const got = await loadJson<{ panels?: PanelRow[] }>('/api/interview-panels');
-    if (got.state === 'ok') setPanels(got.data.panels ?? []);
+    const got = await loadJson<{ panels?: PanelRow[]; hasMore?: boolean }>(`/api/interview-panels?limit=${limit}`);
+    if (got.state === 'ok') {
+      setPanels(got.data.panels ?? []);
+      setHasMore(!!got.data.hasMore);
+    }
     setLoadState(got.state === 'failed' ? 'failed' : 'ready');
-  }, []);
+  }, [limit]);
   useEffect(() => {
     load();
   }, [load]);
@@ -189,6 +197,7 @@ export default function InterviewsPage() {
               ))}
             </div>
           )}
+          <ListCapNote hasMore={hasMore} limit={limit} step={PANEL_STEP} onLimit={setLimit} />
         </Card>
       </div>
     </div>

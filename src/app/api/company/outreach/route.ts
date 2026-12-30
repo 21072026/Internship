@@ -7,6 +7,7 @@ import { tenantAdminIds } from '@/lib/tenantAdmins';
 import { prisma } from '@/lib/prisma';
 import { COMPANY_NOT_VERIFIED, isCompanyVerified } from '@/lib/companyVerification';
 import { withTenantScope } from '@/lib/orgContext';
+import { LIST_LIMIT_MAX } from '@/lib/listLimit';
 import { resolveOrgId } from '@/lib/orgScope';
 import { requireCapability } from '@/lib/capabilityGate';
 import { enforceRateLimit } from '@/lib/rateLimit';
@@ -70,7 +71,8 @@ export async function GET() {
     const rows = await prisma.candidateOutreach.findMany({
       where: { ...scope, ...(status ? { status } : {}) },
       orderBy: { createdAt: 'desc' },
-      take: 100,
+      // A company looks a candidate up in its own history, so a cut one reads as "never asked".
+      take: role === 'COMPANY' ? LIST_LIMIT_MAX : 100,
       select: {
         id: true,
         menteeId: true,

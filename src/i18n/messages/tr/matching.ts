@@ -193,6 +193,7 @@ const messages: typeof en = {
     mineTitle: 'Tekliflerin',
     noneMine: 'Henüz teklif yapmadın.',
     withdraw: 'Geri çek',
+    withdrawQuestion: '{name} için yaptığın teklif geri çekilsin mi? Artık kabul edemez.',
     status: { PENDING: 'Bekliyor', ACCEPTED: 'Kabul edildi', DECLINED: 'Reddedildi', EXPIRED: 'Süresi doldu', WITHDRAWN: 'Geri çekildi' },
     refusals: {
       mentor_unavailable: 'Şu an boş kapasiten yok ya da mentee almıyorsun.',
@@ -397,6 +398,7 @@ const messages: typeof en = {
       add: 'Uzak olacağım zamanı ekle',
       none: 'Planlanmış bir uzaklık yok',
       remove: 'Uzaklığı kaldır',
+      removeQuestion: 'Uzakta olduğun {range} aralığı kaldırılsın mı? Bu günlerdeki saatlerin yeniden sunulur.',
       banner: '{from} – {to} arasında uzaktasın. Bu günlerde hiçbir saatin önerilmiyor.',
       range: '{from} – {to}',
     },

@@ -270,6 +270,7 @@ const messages: typeof en = {
     upload: 'Fotoğraf yükle',
     replace: 'Değiştir',
     remove: 'Kaldır',
+    removeQuestion: 'Profil fotoğrafı kaldırılsın mı?',
   },
   languageBadge: {
     prefers: 'Tercih ettiği dil: {lang}',

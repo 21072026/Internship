@@ -1,12 +1,14 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { CheckCircle2, Circle } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { useT } from '@/i18n/client';
 import { ONBOARDING_ITEMS, onboardingComplete, type OnboardingItem } from '@/lib/companySignup';
 import { sendRequest } from '@/lib/sendRequest';
+import { usePanelData } from '@/lib/usePanelData';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 interface Onboarding {
   verificationStatus: string;
@@ -30,17 +32,9 @@ const HREF: Record<OnboardingItem, string | null> = {
 export function CompanyOnboardingCard() {
   const t = useT();
   const o = t.companyOnboarding;
-  const [data, setData] = useState<Onboarding | null>(null);
+  const { data, failed, reload } = usePanelData<Onboarding>('/api/company/onboarding');
   const [checking, setChecking] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-
-  const load = useCallback(() => {
-    fetch('/api/company/onboarding')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => setData(d))
-      .catch(() => setData(null));
-  }, []);
-  useEffect(() => load(), [load]);
 
   async function checkDomain() {
     setChecking(true);
@@ -48,13 +42,14 @@ export function CompanyOnboardingCard() {
     try {
       const res = await sendRequest('/api/company/onboarding/domain-proof', { method: 'POST' });
       const body = await res.json().catch(() => null);
-      if (body?.ok) load();
+      if (body?.ok) reload();
       else setMessage(body?.code === 'record_not_found' ? o.recordNotFound : o.checkFailed);
     } finally {
       setChecking(false);
     }
   }
 
+  if (failed) return <LoadErrorCard onRetry={reload} title={o.title} testId="company-onboarding-error" />;
   if (!data || onboardingComplete(data.checklist)) return null;
   const pending = data.verificationStatus !== 'VERIFIED';
 

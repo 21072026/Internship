@@ -7,6 +7,7 @@ import { prisma } from '@/lib/prisma';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
+import { capRows, readListLimit } from '@/lib/listLimit';
 import { requireRoleOrPermission, sessionCan } from '@/lib/authz';
 import { z } from 'zod';
 import { logActivity } from '@/lib/activity';
@@ -113,7 +114,8 @@ export async function GET(request: Request) {
 
   return await withTenantScope(session, async () => {
     const subjectId = new URL(request.url).searchParams.get('subjectId');
-    const panels = await prisma.interviewPanel.findMany({
+    const limit = readListLimit(request, 100);
+    const found = await prisma.interviewPanel.findMany({
       // The caller's tenant by hand (#3588): an admin's "the org's panels" was
       // every org's while the middleware is off.
       where: withinTenant(
@@ -124,13 +126,14 @@ export async function GET(request: Request) {
         await tenantWhere(session),
       ),
       orderBy: { createdAt: 'desc' },
-      take: 100,
+      take: limit + 1,
       include: {
         members: true,
         scorecards: { select: { authorId: true, submittedAt: true } },
       },
     });
 
+    const { rows: panels, hasMore } = capRows(found, limit);
     const subjects = await prisma.user.findMany({
       where: { id: { in: panels.map((p) => p.subjectId) } },
       select: { id: true, fullName: true },
@@ -141,6 +144,7 @@ export async function GET(request: Request) {
     const blindEnabled = await resolveSetting('blindReview', { orgId: await settingsOrgOf(session) });
 
     return NextResponse.json({
+      hasMore,
       panels: panels.map((p) => {
         const state = p.members.map((m) => ({
           userId: m.userId,

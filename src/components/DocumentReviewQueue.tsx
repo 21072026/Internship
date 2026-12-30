@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/Textarea';
 import { Badge } from '@/components/ui/Badge';
 import { useLocale, useT } from '@/i18n/client';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { ListCapNote } from '@/components/ui/ListCapNote';
 import { loadJson } from '@/lib/loadJson';
 import { sendRequest } from '@/lib/sendRequest';
 
@@ -28,19 +29,24 @@ type Item = {
   reviewerEmail: string | null;
 };
 
+const QUEUE_STEP = 100;
+
 export function DocumentReviewQueue({ hideWhenEmpty = false }: { hideWhenEmpty?: boolean }) {
   const t = useT();
   const text = t.documentReview;
   const locale = useLocale();
   const [items, setItems] = useState<Item[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [limit, setLimit] = useState(QUEUE_STEP);
+  const [hasMore, setHasMore] = useState(false);
 
   const load = useCallback(async () => {
-    const got = await loadJson<{ items?: Item[] }>(`/api/document-reviews?locale=${locale}`);
+    const got = await loadJson<{ items?: Item[]; hasMore?: boolean }>(`/api/document-reviews?locale=${locale}&limit=${limit}`);
     // `closed`: this reader has no queue. That is an empty one, not an error.
     setFailed(got.state === 'failed');
     setItems(got.state === 'ok' ? (got.data.items ?? []) : []);
-  }, [locale]);
+    setHasMore(got.state === 'ok' && !!got.data.hasMore);
+  }, [locale, limit]);
   useEffect(() => { void load(); }, [load]);
 
   if (items === null) return null;
@@ -53,9 +59,12 @@ export function DocumentReviewQueue({ hideWhenEmpty = false }: { hideWhenEmpty?:
       ) : items.length === 0 ? (
         <p className="text-sm text-gray-600 dark:text-gray-400" data-testid="document-review-queue-empty">{text.queueEmpty}</p>
       ) : (
-        <ul className="divide-y divide-gray-100 dark:divide-gray-800">
-          {items.map((item) => <QueueRow key={item.reviewId} item={item} onDone={load} />)}
-        </ul>
+        <>
+          <ul className="divide-y divide-gray-100 dark:divide-gray-800">
+            {items.map((item) => <QueueRow key={item.reviewId} item={item} onDone={load} />)}
+          </ul>
+          <ListCapNote hasMore={hasMore} limit={limit} step={QUEUE_STEP} onLimit={setLimit} />
+        </>
       )}
     </Card>
   );

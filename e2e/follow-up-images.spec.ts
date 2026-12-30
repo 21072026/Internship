@@ -58,6 +58,8 @@ test.beforeAll(async () => {
   ids.rel2 = (await prisma.mentorshipRelation.create({ data: { orgId: orgIds[0], mentorId: ids.rep, menteeId: ids.lead2, pipelineStatus: 'LEAD_QUALIFIED' } })).id;
   await person('lead3', 'MENTEE', orgIds[0]);
   ids.rel3 = (await prisma.mentorshipRelation.create({ data: { orgId: orgIds[0], mentorId: ids.rep, menteeId: ids.lead3, pipelineStatus: 'LEAD_QUALIFIED' } })).id;
+  await person('lead4', 'MENTEE', orgIds[0]);
+  ids.rel4 = (await prisma.mentorshipRelation.create({ data: { orgId: orgIds[0], mentorId: ids.rep, menteeId: ids.lead4, pipelineStatus: 'LEAD_QUALIFIED', nextActionAt: new Date('2026-12-15T00:00:00Z'), nextActionNote: 'Look at the screen' } })).id;
 });
 
 test.afterAll(async () => {
@@ -211,4 +213,35 @@ test('in the panel and the hand-off dialog: pick or paste an image, see it after
   await expect(rep2.getByTestId('follow-up-read-images-item')).toHaveCount(1);
   await expect(rep2.getByTestId('sales-lead-system-images-item').first()).toBeVisible();
   await ctx.close();
+});
+
+test('a follow-up saved while its images could not be read keeps them', async ({ page }) => {
+  await prisma.followUpImage.create({ data: { relationId: ids.rel4, uploaderId: ids.rep, contentType: 'image/png', size: PNG.length, data: PNG, attachedAt: new Date() } });
+  const attached = () => prisma.followUpImage.count({ where: { relationId: ids.rel4, attachedAt: { not: null }, clearedAt: null } });
+  let down = true;
+  await page.route(/\/api\/mentorship\/[^/]+\/follow-up-images$/, (route) =>
+    down && route.request().method() === 'GET' ? route.fulfill({ status: 500, json: { error: 'boom' } }) : route.fallback());
+  await page.context().setExtraHTTPHeaders(H);
+  await signInAndSettle(page, emails.rep, PW, '/sales');
+  await gotoSettled(page, `/sales/leads/${ids.rel4}`);
+  await expect(page.getByTestId('follow-up-images-error')).toBeVisible();
+
+  // The form does not know the images, so it does not name them: saved, they stay.
+  await page.getByTestId('follow-up-edit').click();
+  await expect(page.getByTestId('follow-up-images-error')).toBeVisible();
+  await expect(page.getByTestId('follow-up-image-input')).toHaveCount(0);
+  await page.getByTestId('follow-up-note').fill('Look at the screen again');
+  await page.getByTestId('follow-up-save').click();
+  await expect(page.getByTestId('follow-up-read-note')).toContainText('again');
+  expect(await attached()).toBe(1);
+
+  // Read again inside the open form, they are there and can be taken off.
+  await page.getByTestId('follow-up-edit').click();
+  down = false;
+  await page.getByTestId('follow-up-images-error-retry').click();
+  await expect(page.getByTestId('follow-up-image')).toHaveCount(1);
+  await page.getByTestId('follow-up-image-remove').click();
+  await page.getByTestId('follow-up-save').click();
+  await expect(page.getByTestId('follow-up-read-note')).toBeVisible();
+  await expect.poll(attached).toBe(0);
 });

@@ -30,6 +30,8 @@ import { parseWallClockInZone, timeZoneOptions, viewerTimeZone, wallClockAt } fr
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { EVENT_ATTENDANCE_STATES, EVENT_AUDIENCES, attendanceOpen, eventPhase } from '@/lib/groupEventRule';
 import { sendRequest } from '@/lib/sendRequest';
+import { useOptions } from '@/lib/useOptions';
+import { OptionsError } from '@/components/ui/OptionsError';
 import { interpolate } from '@/lib/interpolate';
 
 interface MyRegistration {
@@ -439,21 +441,13 @@ function EventForm({ event, isAdmin, onClose, onSaved }: { event?: EventItem; is
   const [capacity, setCapacity] = useState(event?.capacity != null ? String(event.capacity) : '');
   const [audience, setAudience] = useState<string>('MENTEES');
   const [programId, setProgramId] = useState('');
-  const [programs, setPrograms] = useState<{ id: string; name: string }[]>([]);
+  const programs = useOptions<{ id: string; name: string }>(isAdmin && !event ? '/api/cohorts' : null, 'cohorts');
   const [location, setLocation] = useState(event?.location ?? '');
   const [joinUrl, setJoinUrl] = useState(event?.joinUrl ?? '');
   const [publishNow, setPublishNow] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refusal, setRefusal] = useState<MeetingLinkRefusal | null>(null);
-
-  useEffect(() => {
-    if (!isAdmin || event) return;
-    fetch('/api/cohorts')
-      .then((r) => (r.ok ? r.json() : { cohorts: [] }))
-      .then((b: { cohorts?: { id: string; name: string }[] }) => setPrograms(b.cohorts ?? []))
-      .catch(() => setPrograms([]));
-  }, [isAdmin, event]);
 
   async function submit(ev: React.FormEvent) {
     ev.preventDefault();
@@ -530,7 +524,7 @@ function EventForm({ event, isAdmin, onClose, onSaved }: { event?: EventItem; is
               label={f.program}
               value={programId}
               onChange={(e) => setProgramId(e.target.value)}
-              options={[{ value: '', label: f.wholeOrg }, ...programs.map((p) => ({ value: p.id, label: p.name }))]}
+              options={[{ value: '', label: f.wholeOrg }, ...programs.items.map((p) => ({ value: p.id, label: p.name }))]}
             />
           )}
           <Input label={f.location} value={location} onChange={(e) => setLocation(e.target.value)} maxLength={191} data-testid="event-location" />
@@ -539,6 +533,7 @@ function EventForm({ event, isAdmin, onClose, onSaved }: { event?: EventItem; is
             <MeetLinkHint link={joinUrl} className="mt-1" />
           </div>
         </div>
+        <OptionsError of={[programs]} testId="event-programs-load-error" />
         <p className="text-xs text-gray-500">{g.videoNote}</p>
         {event ? (
           event.publishedAt && <p className="text-xs text-gray-500">{f.editTells}</p>

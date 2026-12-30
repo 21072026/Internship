@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
+import { acceptConfirmDialog } from './helpers/confirm';
 import { signInAndSettle, signInAsFreshUser } from './helpers/auth';
 
 // #1188: mentor capacity is BINDING on the public application link, and every
@@ -120,6 +121,7 @@ test('mentor accepts an application: relation starts, applicant notified; declin
     expect(await prisma.notification.count({ where: { userId: mentor.id, type: 'mentorship_request.menteeAssigned' } })).toBe(0);
 
     await page.getByTestId(`application-reject-${rejectReq.id}`).click();
+    await acceptConfirmDialog(page);
     await expect
       .poll(async () => (await prisma.mentorshipRequest.findUniqueOrThrow({ where: { id: rejectReq.id } })).status)
       .toBe('REJECTED');

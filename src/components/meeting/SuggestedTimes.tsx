@@ -1,9 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { useT, useLocale } from '@/i18n/client';
 import { AttendeeTimes } from '@/components/meeting/AttendeeTimes';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { usePanelData } from '@/lib/usePanelData';
 import type { ZonedPerson } from '@/lib/timezone';
 
 // "Suggested times" (#1999): a strip of chips above the date picker. Each chip
@@ -22,20 +24,12 @@ export function SuggestedTimes({ relationId, onPick, count = 5 }: { relationId: 
   const t = useT();
   const s = t.meetings.suggest;
   const locale = useLocale();
-  const [data, setData] = useState<Payload | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    setData(null);
-    fetch(`/api/meetings/suggested-times?${new URLSearchParams({ relationId, count: String(count) })}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => { if (!cancelled) setData(d); })
-      .catch(() => {});
-    return () => { cancelled = true; };
-  }, [relationId, count]);
+  const { data, failed, closed, reload } = usePanelData<Payload>(`/api/meetings/suggested-times?${new URLSearchParams({ relationId, count: String(count) })}`);
 
-  // Nothing to say when the read failed: the form below works without it.
+  if (failed) return <LoadErrorLine onRetry={reload} testId="suggested-times-error" />;
+  if (closed) return null;
   if (data === null) return <p className="text-xs text-gray-400 mb-3" data-testid="suggested-times-loading">{s.loading}</p>;
   const label = (iso: string) =>
     new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso));

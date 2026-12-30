@@ -9,6 +9,7 @@ import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
 import { inCallerTenant } from '@/lib/tenantFilter';
 import { notifyIfAllowed } from '@/lib/notify';
+import { capRows, readListLimit } from '@/lib/listLimit';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { canReadKudos, isKudoPreset, kudoSendRefusal } from '@/lib/kudosRule';
 import { PORTAL_LINKS } from '@/lib/portalLinks';
@@ -49,13 +50,17 @@ export async function GET(request: Request) {
   return await withTenantScope(session, async () => {
     const relationId = new URL(request.url).searchParams.get('relationId');
     if (!relationId) {
-      const kudos = await prisma.kudo.findMany({
-        where: { recipientId: session.user.id },
-        orderBy: { createdAt: 'desc' },
-        take: 100,
-        select: kudoSelect,
-      });
-      return NextResponse.json({ kudos });
+      const limit = readListLimit(request, 100);
+      const { rows: kudos, hasMore } = capRows(
+        await prisma.kudo.findMany({
+          where: { recipientId: session.user.id },
+          orderBy: { createdAt: 'desc' },
+          take: limit + 1,
+          select: kudoSelect,
+        }),
+        limit,
+      );
+      return NextResponse.json({ kudos, hasMore });
     }
     const rel = await relationInTenant(relationId, resolveOrgId(session));
     if (!rel) return NextResponse.json({ error: 'Relation not found' }, { status: 404 });

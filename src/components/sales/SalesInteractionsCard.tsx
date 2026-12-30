@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { CalendarClock, ChevronDown, ChevronRight, GitCommitHorizontal, Info, MessageSquare, Plus, StickyNote, Video } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
+import { interpolate } from '@/lib/interpolate';
 import { useToast } from '@/components/ui/Toast';
 import { LEAD_NOTE_MAX } from '@/lib/leadNoteRule';
 import { AddInteractionForm, type CurrentFollowUp, type InteractionFormDraft } from '@/components/AddInteractionForm';
@@ -421,6 +422,7 @@ export function SalesInteractionsCard({
   attemptCount = 0,
   earlierPeriods = [],
   nextFollowUp,
+  cappedAt,
 }: {
   relationId: string;
   canLog: boolean;
@@ -431,6 +433,8 @@ export function SalesInteractionsCard({
   earlierPeriods?: EarlierPeriodView[];
   /** The interaction form's "next follow-up" (#4052): the record's owner only; `recipients` for its colleague note (#4051). */
   nextFollowUp?: { recipients?: NoteRecipientView[]; current?: CurrentFollowUp | null };
+  /** Set when the page read only the newest rows: how many. */
+  cappedAt?: number;
 }) {
   const t = useT();
   const s = t.sales.lead;
@@ -585,6 +589,11 @@ export function SalesInteractionsCard({
             </button>
           )}
         </>
+      )}
+      {cappedAt && (showAll || entries.length <= FIRST_ROWS) && (
+        <p className="mt-2 text-xs text-gray-600 dark:text-gray-400" data-testid="sales-lead-interactions-capped">
+          {interpolate(t.common.listCapped, { count: String(cappedAt) })}
+        </p>
       )}
       {earlierPeriods.map((period) => (
         <section key={period.relationId} className="mt-3 border-t border-gray-100 pt-2 dark:border-gray-800" data-testid="sales-lead-earlier-period">

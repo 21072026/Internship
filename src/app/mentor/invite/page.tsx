@@ -31,6 +31,7 @@ import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 import { useSave } from '@/lib/useSave';
 import { loadJson, type LoadState } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
 
 const schema = z.object({
   email: z.union([z.string().email('Invalid email'), z.literal('')]).optional(),
@@ -56,6 +57,7 @@ type Invite = {
 export default function MentorInvitePage() {
   const t = useT();
   const sendSave = useSave();
+  const confirm = useConfirm();
   const locale = useLocale();
   const [invites, setInvites] = useState<Invite[]>([]);
   const [loadState, setLoadState] = useState<LoadState>('loading');
@@ -113,6 +115,7 @@ export default function MentorInvitePage() {
   });
 
   const cancelInvite = async (id: string) => {
+    if (!(await confirm({ message: t.invite.cancelQuestion, confirmLabel: t.invite.cancelConfirm, danger: true }))) return;
     setBusyId(id);
     try {
       const res = await sendSave(`/api/invite/${id}`, { method: 'DELETE' });

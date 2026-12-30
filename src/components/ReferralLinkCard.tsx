@@ -1,10 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Copy, Check, Share2 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
+import { usePanelData } from '@/lib/usePanelData';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 // "Send it to your circle" (#51). Every role gets the same mechanism — a mentee
 // inviting friends, a mentor or admin sharing a link — and whoever registers
@@ -12,20 +14,10 @@ import { useT } from '@/i18n/client';
 // people (not just institutions) usable as a referral source.
 export function ReferralLinkCard() {
   const t = useT();
-  const [url, setUrl] = useState('');
-  const [count, setCount] = useState(0);
+  const { data, failed, reload } = usePanelData<{ url?: string; count?: number }>('/api/referral');
+  const url = data?.url ?? '';
+  const count = data?.count ?? 0;
   const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    fetch('/api/referral')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (!d) return;
-        setUrl(d.url ?? '');
-        setCount(d.count ?? 0);
-      })
-      .catch(() => {});
-  }, []);
 
   const copy = async () => {
     try {
@@ -37,6 +29,7 @@ export function ReferralLinkCard() {
     }
   };
 
+  if (failed) return <LoadErrorCard onRetry={reload} title={t.referral.title} testId="referral-error" />;
   if (!url) return null;
 
   return (

@@ -36,6 +36,8 @@ const messages: typeof en = {
     noneSent: 'Noch keine Einladungen. Verschickte Einladungen erscheinen hier mit ihrem Status.',
     resend: 'Erneut senden',
     cancel: 'Abbrechen',
+    cancelQuestion: 'Diese Einladung zurückziehen? Ihr Link funktioniert dann nicht mehr.',
+    cancelConfirm: 'Einladung zurückziehen',
     resent: 'Einladung erneut gesendet',
     resentNoEmail: 'Einladung aktualisiert — Link manuell teilen',
     status: { pending: 'Ausstehend', accepted: 'Angenommen', expired: 'Abgelaufen' },

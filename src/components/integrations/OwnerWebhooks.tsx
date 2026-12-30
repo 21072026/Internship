@@ -5,6 +5,8 @@ import { Webhook as WebhookIcon } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { Input } from '@/components/ui/Input';
 import { RelativeTime } from '@/components/ui/RelativeTime';
@@ -36,13 +38,14 @@ export function OwnerWebhooks({ endpoint, labels: c, onLocked }: { endpoint: str
   const [saving, setSaving] = useState(false);
   const [secret, setSecret] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch(endpoint);
-    if (!res.ok) return;
-    const body = await res.json();
-    setHooks(body.webhooks);
-    setEventTypes(body.eventTypes);
+    const got = await loadJson<{ webhooks: HookRow[]; eventTypes: string[] }>(endpoint);
+    setLoadFailed(got.state === 'failed');
+    if (got.state !== 'ok') return;
+    setHooks(got.data.webhooks);
+    setEventTypes(got.data.eventTypes);
   }, [endpoint]);
 
   useEffect(() => {
@@ -102,6 +105,7 @@ export function OwnerWebhooks({ endpoint, labels: c, onLocked }: { endpoint: str
         </h2>
         <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">{c.hooksSubtitle}</p>
       </div>
+      {loadFailed && <LoadErrorLine onRetry={() => void load()} testId="company-hooks-load-error" />}
       <form onSubmit={create} className="space-y-3" data-testid="company-hook-form">
         <Input label={c.hookUrl} type="url" placeholder="https://" value={url} onChange={(e) => setUrl(e.target.value)} maxLength={500} required data-testid="company-hook-url" />
         <fieldset>

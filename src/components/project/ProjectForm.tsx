@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
+import { useOptions } from '@/lib/useOptions';
+import { OptionsError } from '@/components/ui/OptionsError';
 import { useT } from '@/i18n/client';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 
@@ -104,7 +106,6 @@ export function ProjectForm({
   const [form, setForm] = useState(() => valuesFrom(project));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [termsKeys, setTermsKeys] = useState<{ key: string; version: string }[]>([]);
   const [mentors, setMentors] = useState<{ id: string; fullName: string }[]>([]);
   const [mentees, setMentees] = useState<{ id: string; fullName: string }[]>([]);
   const [companies, setCompanies] = useState<{ id: string; name: string }[]>([]);
@@ -115,13 +116,7 @@ export function ProjectForm({
 
   // The terms documents this installation has (#1026). Empty list is fine — the
   // picker then offers only the platform default and "don't ask".
-  useEffect(() => {
-    if (!showTermsPicker) return;
-    fetch('/api/contributor-terms/keys')
-      .then((r) => (r.ok ? r.json() : { keys: [] }))
-      .then((d) => setTermsKeys(d.keys ?? []))
-      .catch(() => {});
-  }, [showTermsPicker]);
+  const terms = useOptions<{ key: string; version: string }>(showTermsPicker ? '/api/contributor-terms/keys' : null, 'keys');
 
   const loadOwners = useCallback(async () => {
     const [people, all] = await Promise.all([
@@ -264,12 +259,13 @@ export function ProjectForm({
               onChange={(e) => setForm({ ...form, contributorTerms: e.target.value })}
               options={[
                 { value: '', label: t.contributorTerms.projectTermsDefault },
-                ...termsKeys
+                ...terms.items
                   .filter((k) => k.key !== 'default')
                   .map((k) => ({ value: k.key, label: `${k.key} (v${k.version})` })),
                 { value: TERMS_NONE, label: t.contributorTerms.projectTermsNone },
               ]} />
             <p className="mt-1 text-xs text-gray-500">{t.contributorTerms.projectTermsHint}</p>
+            <OptionsError of={[terms]} testId="project-terms-load-error" />
           </div>
         )}
         <div>

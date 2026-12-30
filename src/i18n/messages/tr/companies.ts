@@ -542,6 +542,7 @@ const messages: typeof en = {
     upload: 'Logo yükle',
     replace: 'Değiştir',
     remove: 'Kaldır',
+    removeQuestion: 'Logo kaldırılsın mı? Geri getirmek için yeniden yüklemen gerekir.',
     external: 'Daha önce kaydedilen logo başka bir sitedeki bir adres ve tarayıcılar onu burada yüklemez. Dosyanın kendisi yüklenmeli.',
   },
   companyProfile: {

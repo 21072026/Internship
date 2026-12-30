@@ -66,7 +66,9 @@ import { RefreshRouterCache } from '@/components/RefreshRouterCache';
 // owner's: the contact's e-mail and phone, the follow-up and the notice period
 // (canSeeNextAction), the deal value. The routes re-check ownership on every
 // write anyway.
-const INTERACTION_LIMIT = 20;
+// The card folds to its first rows and opens with "Show all (n)", so n has to be
+// all of them: at 20 the older history of a long-worked lead was not on the page.
+const INTERACTION_LIMIT = 200;
 
 function Field({ label, value, hint, testId }: { label: string; value?: string | null; hint?: string; testId?: string }) {
   if (!value) return null;
@@ -482,6 +484,7 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
           <SalesInteractionsCard
             relationId={relation.id}
             canLog={canLog}
+            cappedAt={interactions.length === INTERACTION_LIMIT ? INTERACTION_LIMIT : undefined}
             interactions={interactions.map((i) => ({ id: i.id, date: i.date.toISOString(), type: i.type, subject: i.subject, notes: i.notes, outcome: i.outcome, callDirection: i.callDirection, callMinutes: i.callMinutes }))}
             systemEvents={systemEvents}
             attemptCount={attemptCount}

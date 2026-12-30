@@ -1,7 +1,7 @@
 'use client';
 
 import { useLastPage } from '@/lib/useLastPage';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Search, ExternalLink, Users } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
@@ -12,7 +12,8 @@ import { useT } from '@/i18n/client';
 import { UpgradePrompt } from '@/components/UpgradePrompt';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { sendRequest } from '@/lib/sendRequest';
-import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { LoadErrorCard, LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { usePanelData } from '@/lib/usePanelData';
 import { useListState, useListScroll } from '@/lib/useListState';
 
 type IntroStatus = 'PENDING' | 'APPROVED' | 'DECLINED' | 'CLOSED';
@@ -49,16 +50,12 @@ export default function TalentPoolPage() {
   const [total, setTotal] = useState(0);
   // Introduction requests already made (#1394): menteeId → status, from the
   // company's own request list — the server's answer, never a guess.
-  const [intros, setIntros] = useState<Record<string, IntroStatus>>({});
-  const loadIntros = useCallback(async () => {
-    const res = await fetch('/api/company/outreach').catch(() => null);
-    if (!res?.ok) return;
-    const d = await res.json().catch(() => null);
+  const asked = usePanelData<{ requests?: { menteeId: string; status: IntroStatus }[] }>('/api/company/outreach');
+  const intros = useMemo(() => {
     const map: Record<string, IntroStatus> = {};
-    for (const r of (d?.requests ?? []) as { menteeId: string; status: IntroStatus }[]) map[r.menteeId] = r.status;
-    setIntros(map);
-  }, []);
-  useEffect(() => { void loadIntros(); }, [loadIntros]);
+    for (const r of asked.data?.requests ?? []) map[r.menteeId] = r.status;
+    return map;
+  }, [asked.data]);
   const hasFilters = Boolean(q.trim() || skill.trim());
   useListScroll(!loading);
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -114,6 +111,8 @@ export default function TalentPoolPage() {
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{tp.title}</h1>
         <p className="text-gray-500 mt-1">{tp.subtitle}</p>
       </div>
+
+      {asked.failed && <LoadErrorLine onRetry={asked.reload} testId="talent-pool-intros-error" />}
 
       <div className="flex flex-col sm:flex-row gap-3 mb-6">
         <div className="relative flex-1">
@@ -194,7 +193,7 @@ export default function TalentPoolPage() {
               >
                 <ExternalLink className="h-3.5 w-3.5" /> {tp.viewProfile}
               </Link>
-              <IntroRequest menteeId={c.id} status={intros[c.id]} onSent={loadIntros} />
+              {asked.data && <IntroRequest menteeId={c.id} status={intros[c.id]} onSent={asked.reload} />}
             </Card>
           ))}
         </div>

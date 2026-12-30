@@ -5,6 +5,9 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
+import { loadJson } from '@/lib/loadJson';
+import { sendRequest } from '@/lib/sendRequest';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { interpolate } from '@/lib/interpolate';
 import type { MyChatIdentity } from '@/lib/chat/identity';
 
@@ -22,10 +25,12 @@ export function ChatConnectionsCard() {
   const [items, setItems] = useState<MyChatIdentity[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/integrations/chat/identity', { cache: 'no-store' });
-    if (res.ok) setItems((await res.json()).items ?? []);
+    const got = await loadJson<{ items?: MyChatIdentity[] }>('/api/integrations/chat/identity', { cache: 'no-store' });
+    setLoadFailed(got.state === 'failed');
+    if (got.state === 'ok') setItems(got.data.items ?? []);
   }, []);
   useEffect(() => {
     load();
@@ -33,7 +38,7 @@ export function ChatConnectionsCard() {
 
   const act = async (identityId: string, method: 'POST' | 'DELETE') => {
     setBusy(identityId);
-    const res = await fetch('/api/integrations/chat/identity', {
+    const res = await sendRequest('/api/integrations/chat/identity', {
       method,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ identityId }),
@@ -43,7 +48,9 @@ export function ChatConnectionsCard() {
     await load();
   };
 
-  if (items.length === 0) return null;
+  if (items.length === 0) {
+    return loadFailed ? <LoadErrorCard onRetry={() => void load()} title={c.title} testId="chat-connections-error" /> : null;
+  }
   return (
     <Card className="mt-6 max-w-4xl" data-testid="chat-connections">
       <CardHeader>

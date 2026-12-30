@@ -5,6 +5,7 @@ import { CalendarCheck } from 'lucide-react';
 import { useLocale, useT } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
 import { loadJson } from '@/lib/loadJson';
+import { useSave } from '@/lib/useSave';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 // A pair's meeting rhythm (#2014): the promised interval, when they last met,
@@ -36,6 +37,8 @@ export function RelationCadencePanel({ relationId }: { relationId: string }) {
   const [extendError, setExtendError] = useState('');
   const s = t.relationSchedule;
   const [saving, setSaving] = useState(false);
+  const sendSave = useSave();
+  const [refused, setRefused] = useState(0);
   const [failed, setFailed] = useState(false);
 
   const load = useCallback(async () => {
@@ -54,12 +57,14 @@ export function RelationCadencePanel({ relationId }: { relationId: string }) {
 
   const save = async (patch: Record<string, unknown>) => {
     setSaving(true);
-    await fetch(`/api/mentorship/${relationId}`, {
+    const res = await sendSave(`/api/mentorship/${relationId}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
-    }).catch(() => null);
+    });
     setSaving(false);
+    // Refused: the date field goes back to the stored day instead of keeping the typed one.
+    if (!res.ok) setRefused((n) => n + 1);
     await load();
   };
   // Extend by the original length (#1786) — the same writer as the mail link.
@@ -136,7 +141,7 @@ export function RelationCadencePanel({ relationId }: { relationId: string }) {
             <input
               type="date"
               defaultValue={schedule.expectedEndDate ?? ''}
-              key={schedule.expectedEndDate ?? 'none'}
+              key={`${schedule.expectedEndDate ?? 'none'}-${refused}`}
               disabled={saving}
               onBlur={(e) => {
                 const value = e.target.value;

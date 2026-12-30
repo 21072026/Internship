@@ -278,6 +278,7 @@ const messages = {
     upload: 'Upload photo',
     replace: 'Replace',
     remove: 'Remove',
+    removeQuestion: 'Remove the profile picture?',
   },
   languageBadge: {
     prefers: 'Prefers {lang}',

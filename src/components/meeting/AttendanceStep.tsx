@@ -1,8 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { UserCheck } from 'lucide-react';
 import { useT } from '@/i18n/client';
+import { sendRequest } from '@/lib/sendRequest';
+import { useLatestRequest } from '@/lib/useLatestRequest';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 // "Who was there?" — the step right after a pair's meeting is marked as ended
 // (#2014). Everyone defaults to attended, so the common case is one tap;
@@ -21,27 +24,37 @@ export function AttendanceStep({ meetingId, onDone }: { meetingId: string; onDon
   const [states, setStates] = useState<Record<string, State>>({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [loadFailed, setLoadFailed] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    fetch(`/api/meetings/${encodeURIComponent(meetingId)}/attendance`)
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((body) => {
-        if (cancelled) return;
-        setPeople(body.participants);
-        const recorded = Object.fromEntries((body.attendance as { userId: string; state: State }[]).map((row) => [row.userId, row.state]));
-        setStates(Object.fromEntries((body.participants as Participant[]).map((p) => [p.id, recorded[p.id] ?? 'ATTENDED'])));
-      })
-      .catch(() => {
-        // Not a pair's meeting, or not ours to record: nothing to ask.
-        if (!cancelled) onDone();
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [meetingId, onDone]);
+  const beginRequest = useLatestRequest();
+  const load = useCallback(async () => {
+    const isLatest = beginRequest();
+    const res = await sendRequest(`/api/meetings/${encodeURIComponent(meetingId)}/attendance`);
+    const body = res.ok ? await res.json().catch(() => null) : null;
+    if (!isLatest()) return;
+    // Not a pair's meeting, or not ours to record: nothing to ask. No answer at
+    // all is something else — the question would be skipped for good.
+    if (res.status >= 400 && res.status < 500) return onDone();
+    setLoadFailed(!body);
+    if (!body) return;
+    setPeople(body.participants);
+    const recorded = Object.fromEntries((body.attendance as { userId: string; state: State }[]).map((row) => [row.userId, row.state]));
+    setStates(Object.fromEntries((body.participants as Participant[]).map((p) => [p.id, recorded[p.id] ?? 'ATTENDED'])));
+  }, [meetingId, onDone, beginRequest]);
+  useEffect(() => { void load(); }, [load]);
 
-  if (!people) return null;
+  if (!people) {
+    if (!loadFailed) return null;
+    return (
+      <div className="mb-6 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
+        <p className="mb-2 font-medium text-gray-900 dark:text-gray-100">{a.title}</p>
+        <LoadErrorLine onRetry={() => void load()} testId="attendance-load-error" />
+        <button type="button" onClick={onDone} className="min-h-[36px] rounded-lg px-3 text-sm text-gray-600 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800">
+          {a.skip}
+        </button>
+      </div>
+    );
+  }
 
   const save = async () => {
     setSaving(true);

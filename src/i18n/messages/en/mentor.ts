@@ -306,6 +306,7 @@ const messages = {
     reject: 'Decline',
     accepted: 'Application accepted — the mentorship has started and the applicant was notified.',
     rejected: 'Application declined — the applicant was notified politely.',
+    rejectQuestion: 'Decline the application from {name}? They are told right away.',
   },
 };
 

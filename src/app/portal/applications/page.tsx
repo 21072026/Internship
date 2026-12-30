@@ -15,6 +15,7 @@ import { PageLoading } from '@/components/ui/Skeleton';
 import { sendRequest } from '@/lib/sendRequest';
 import { loadJson } from '@/lib/loadJson';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { ListCapNote } from '@/components/ui/ListCapNote';
 
 // The mentee's own applications (#1832): role, company, where it stands and
 // when they applied, with a withdraw that cannot be undone. Rows come from
@@ -31,6 +32,8 @@ const VARIANT: Record<string, 'default' | 'success' | 'warning' | 'danger' | 'in
   APPLIED: 'info', SCREENING: 'info', SHORTLISTED: 'warning', INTERVIEW: 'warning', OFFER: 'warning', HIRED: 'success', REJECTED: 'default', WITHDRAWN: 'default',
 };
 
+const LIST_STEP = 200;
+
 export default function PortalApplicationsPage() {
   const t = useT();
   const A = t.portalApplications;
@@ -39,13 +42,18 @@ export default function PortalApplicationsPage() {
   const [pending, setPending] = useState<Row | null>(null);
   const [error, setError] = useState('');
   const [loadFailed, setLoadFailed] = useState(false);
+  const [limit, setLimit] = useState(LIST_STEP);
+  const [hasMore, setHasMore] = useState(false);
 
   const load = useCallback(async () => {
     setLoadFailed(false);
-    const got = await loadJson<{ applications?: Row[] }>('/api/applications');
+    const got = await loadJson<{ applications?: Row[]; hasMore?: boolean }>(`/api/applications?limit=${limit}`);
     if (got.state === 'failed') setLoadFailed(true);
-    else setRows(got.state === 'ok' ? got.data.applications ?? [] : []);
-  }, []);
+    else {
+      setRows(got.state === 'ok' ? got.data.applications ?? [] : []);
+      setHasMore(got.state === 'ok' && !!got.data.hasMore);
+    }
+  }, [limit]);
   useEffect(() => { void load(); }, [load]);
 
   const withdraw = async (row: Row) => {
@@ -89,6 +97,7 @@ export default function PortalApplicationsPage() {
           ))}
         </ul>
       )}
+      <ListCapNote hasMore={hasMore} limit={limit} step={LIST_STEP} onLimit={setLimit} />
       <ConfirmDialog
         open={pending !== null}
         title={A.withdrawTitle}

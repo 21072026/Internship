@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
+import { acceptConfirmDialog } from './helpers/confirm';
 
 test.afterAll(async () => {
   await prisma.$disconnect();
@@ -33,6 +34,7 @@ test('a user can upload and remove a profile picture', async ({ page }) => {
     // Remove it.
     const removed = page.waitForResponse((r) => r.url().includes(`/api/avatar/${user.id}`) && r.request().method() === 'DELETE');
     await page.getByRole('button', { name: 'Remove' }).click();
+    await acceptConfirmDialog(page);
     await removed;
     await expect.poll(async () => prisma.avatarFile.findUnique({ where: { userId: user.id } })).toBeNull();
   } finally {
