@@ -1,0 +1,4 @@
+{
+  "bump": "patch",
+  "changelog": "- **A programme that signs itself up says which campaign brought it.** `POST /api/public/signup/org` took no `utm_*` values and no referrer, so the sign-ups that matter most had no origin. They now stand in the operator's sign-up notice and in the `org.self_signup` activity line (`originLine()`), about the visit only, never the person. The privacy notice says so (version 2026-12-31)."
+}
