@@ -10,6 +10,7 @@ import { ResponsiveShell } from '@/components/ResponsiveShell';
 import { isPartnerRole, PartnerShell } from '@/components/PartnerShell';
 import { CommandPalette } from '@/components/CommandPalette';
 import { shellCapabilities } from '@/lib/shellCapabilities';
+import { CapabilitiesProvider } from '@/lib/capabilitiesClient';
 import { BrandWordmark } from '@/components/BrandWordmark';
 import { AdminNav } from '@/components/AdminNav';
 import { AdminNavProvider } from '@/components/AdminNavProvider';
@@ -162,7 +163,9 @@ export async function RoleShell({
       >
         {isAdmin && <AdminSectionTabs />}
         <PipelineStagesProvider stages={customStages}>
-          <EvaluationCriteriaProvider criteria={customCriteria}>{children}</EvaluationCriteriaProvider>
+          <EvaluationCriteriaProvider criteria={customCriteria}>
+            <CapabilitiesProvider capabilities={capabilities}>{children}</CapabilitiesProvider>
+          </EvaluationCriteriaProvider>
         </PipelineStagesProvider>
       </ResponsiveShell>
     </>

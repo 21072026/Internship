@@ -140,6 +140,9 @@ const messages: typeof en = {
       assignMentorship: 'Weise das erste Mentoring zu',
       leadOwner: 'Zuständigkeit für neue Anfragen festlegen',
       firstInteraction: 'Halte das erste Gespräch fest',
+      firstLead: 'Leg deinen ersten Lead an',
+      logContact: 'Halte den ersten Kontakt fest',
+      planFollowUp: 'Plane den nächsten Schritt',
     },
     // Geschrieben für jemanden, der zum ersten Mal ein Programm leitet, nicht
     // für jemanden, der diese Oberfläche schon kennt: warum der Schritt zählt
@@ -163,6 +166,9 @@ const messages: typeof en = {
       leadOwner: 'Eine Anfrage über das Formular auf der Website landet direkt in der Pipeline dieser Person. Ohne Zuständigkeit wartet sie in der Anfragenliste, bis ein Admin sie zuordnet, und wer wartet, spricht mit jemand anderem. Am besten eine Person, die täglich ins CRM schaut; die Wahl lässt sich jederzeit ändern.',
       assignMentorship: 'Hier beginnt das Programm wirklich: eine Mentorin, ein Mentee und von da an eine gemeinsame Historie aus Treffen, Notizen und Phasenwechseln. Weise das erste Paar zu, sobald es beide Seiten gibt — eine Zuordnung, die sich als falsch erweist, ist leicht zu ändern, während das Warten auf die perfekte Passung Wochen kostet. Jedes Board, jeder Bericht und jede Erinnerung baut auf diesen Beziehungen auf.',
       firstInteraction: 'Eine festgehaltene Interaktion — ein Treffen, eine E-Mail, ein Feedback — ist die Art, wie das Programm sich erinnert, was gesagt wurde. Die erste zählt am meisten: Sie ist das, was eine Kollegin liest, bevor sie einen Mentee übernimmt, und woran der Erinnerungsjob Stille misst. Halte sie direkt nach dem Gespräch fest, solange das Detail noch billig ist. Dieser Schritt ist optional: Er ist ein Meilenstein, kein Teil der Einrichtung.',
+      firstLead: 'Ein Name und eine E-Mail-Adresse oder Telefonnummer reichen für den Anfang; das Unternehmen kannst du gleich oder später ergänzen. Der Lead landet in der ersten Phase auf deinem Board, und niemand bekommt eine Nachricht.',
+      logContact: 'Notiere einen Anruf, eine E-Mail oder ein Treffen gleich danach auf der Seite des Leads. Das liest du vor dem nächsten Anruf, und das liest auch, wer den Lead später übernimmt. Ein unbeantworteter Anruf zählt ebenfalls: halte ihn als nicht erreicht fest.',
+      planFollowUp: 'Gib jedem offenen Lead ein Datum und eine Zeile dazu, was du dann tust. Fällige Leads stehen auf dieser Seite unter „Heute“, so musst du dir niemanden merken.',
     },
   },
   onboarding: {

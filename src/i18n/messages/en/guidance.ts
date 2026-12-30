@@ -152,6 +152,9 @@ const messages = {
       assignMentorship: 'Assign the first mentorship',
       leadOwner: 'Choose who receives new requests',
       firstInteraction: 'Log the first conversation',
+      firstLead: 'Add your first lead',
+      logContact: 'Log your first contact',
+      planFollowUp: 'Plan the next step',
     },
     // Written for somebody running their first programme, not for somebody who
     // already knows this UI: why the step matters and what "good" looks like.
@@ -174,6 +177,9 @@ const messages = {
       leadOwner: 'A request from the form on your website goes straight to this person’s pipeline. Without one it waits in the request list until an admin places it, and a prospect who waits talks to somebody else. Pick a colleague who reads the CRM every day; you can change it at any time.',
       assignMentorship: 'This is the moment the programme starts: one mentor, one mentee, and from then on a shared history of meetings, notes and stage changes. Assign a first pair as soon as both sides exist — a pairing that turns out wrong is easy to change, while waiting for the perfect match costs weeks. Every board, report and reminder is built on these relations.',
       firstInteraction: 'A logged interaction — a meeting, an e-mail, a piece of feedback — is how the programme remembers what was said. The first one matters most: it is what a colleague reads before taking a mentee over, and what the reminder job measures silence against. Log it right after the conversation, while the detail is still cheap. This step is optional: it is a milestone, not part of setting the programme up.',
+      firstLead: 'A name and an e-mail address or a phone number are enough to start; the company can be added right away or later. The lead lands on your board at the first stage, and nothing is sent to anybody.',
+      logContact: 'Write down a call, an e-mail or a meeting right after it happened, on the lead’s page. It is what you read before the next call, and what a colleague reads when they take the lead over. An unanswered call counts too: log it as not reached.',
+      planFollowUp: 'Give every open lead a date and one line on what you will do then. Leads that are due appear under “Today” on this page, so nobody has to be remembered by heart.',
     },
   },
   onboarding: {

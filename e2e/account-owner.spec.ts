@@ -121,7 +121,7 @@ test('the account list is searched and paged, and shows the open value and the l
   await expect(page.getByTestId(`sales-account-value-${ids.company}`)).toHaveText('€123.00');
   await expect(page.getByTestId(`sales-account-contact-${ids.company}`)).toContainText('3');
   await gotoSettled(page, '/sales/accounts?q=nothing-like-this');
-  await expect(page.getByTestId('sales-accounts-empty')).toHaveText('No company matches.');
+  await expect(page.getByTestId('sales-accounts-empty')).toContainText('No company matches.');
 
   // The account page says the same: the open value, each estimate with its close date, and a way to the lead.
   await gotoSettled(page, `/sales/accounts/${ids.company}`);

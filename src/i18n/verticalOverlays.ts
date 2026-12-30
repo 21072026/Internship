@@ -716,6 +716,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         accounts: {
           title: 'My accounts',
           subtitle: 'The accounts behind your own leads.',
+          emptyTitle: 'No accounts yet',
           empty: 'None of your leads is linked to an account yet.',
           name: 'Account',
           records: 'Your leads',
@@ -767,7 +768,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           adminCta: 'Add a lead',
           adminBody: 'Every deal shows up here as a card, in the stage it has reached. Add the first leads and their cards appear as soon as a rep owns them.',
           // The rep's own board on /sales (#2580).
-          mentorBody: 'Your leads appear here as cards once they are assigned to you.',
+          mentorBody: 'Leads you add yourself, or that are assigned to you, appear here as cards.',
         },
         companies: {
           adminBody: 'Companies are the accounts you sell to: once one exists you can attach what it needs, its contact people and the deals open against it.',
@@ -1998,6 +1999,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         accounts: {
           title: 'Hesaplarım',
           subtitle: 'Kendi müşteri adaylarının bağlı olduğu hesaplar.',
+          emptyTitle: 'Henüz hesabın yok',
           empty: 'Müşteri adaylarından hiçbiri henüz bir hesaba bağlı değil.',
           name: 'Hesap',
           records: 'Senin müşteri adayların',
@@ -2044,7 +2046,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         board: {
           adminCta: 'Müşteri adayı ekle',
           adminBody: 'Her fırsat burada, ulaştığı aşamada bir kart olarak görünür. İlk müşteri adaylarını ekle; bir temsilci sahiplendiği anda kartları burada belirir.',
-          mentorBody: 'Sana atanan müşteri adayları burada kart olarak görünür.',
+          mentorBody: 'Kendi eklediğin ya da sana atanan müşteri adayları burada kart olarak görünür.',
         },
         companies: {
           adminBody: 'Şirketler sattığın müşteri hesaplarıdır: bir şirket eklediğinde ona ihtiyaçlarını, iletişim kişilerini ve açık fırsatlarını bağlayabilirsin.',
@@ -3296,6 +3298,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         accounts: {
           title: 'Meine Accounts',
           subtitle: 'Die Accounts hinter deinen eigenen Leads.',
+          emptyTitle: 'Noch keine Accounts',
           empty: 'Noch keiner deiner Leads ist mit einem Account verknüpft.',
           name: 'Account',
           records: 'Deine Leads',
@@ -3342,7 +3345,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         board: {
           adminCta: 'Lead anlegen',
           adminBody: 'Jeder Deal erscheint hier als Karte, in der Phase, die er erreicht hat. Lege die ersten Leads an — sobald ein Vertriebsmitarbeiter sie übernimmt, taucht ihre Karte auf.',
-          mentorBody: 'Deine Leads erscheinen hier als Karten, sobald sie dir zugewiesen sind.',
+          mentorBody: 'Leads, die du selbst anlegst oder die dir zugewiesen werden, erscheinen hier als Karten.',
         },
         companies: {
           adminBody: 'Unternehmen sind die Accounts, an die du verkaufst: sobald eines existiert, kannst du ihm seinen Bedarf, Ansprechpersonen und die offenen Deals zuordnen.',

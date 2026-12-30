@@ -26,6 +26,7 @@ import { verticalFor } from '@/lib/verticalContext';
 import { LeadPoolCard } from '@/components/sales/LeadPoolCard';
 import { SalesTodayCard } from '@/components/SalesTodayCard';
 import { AssignedToYouCard } from '@/components/sales/AssignedToYouCard';
+import { OnboardingChecklist } from '@/components/OnboardingChecklist';
 import { StatTiles } from '@/components/ui/StatTiles';
 import { I18nScope } from '@/i18n/scope';
 import { signInHere } from '@/lib/signInHere';
@@ -106,6 +107,9 @@ async function SalesDashboard() {
 
       {/* What came to the rep from someone else, until opened (#3874): first, above everything. */}
       <AssignedToYouCard viewerId={session.user.id} tenant={tenant} impersonating={!!session.user.impersonatorId} />
+
+      {/* A rep's first day: three steps, gone once done or dismissed. An ADMIN has theirs on /admin. */}
+      {session.user.role === 'MENTOR' && <OnboardingChecklist />}
 
       {/* The three numbers first, as on every other dashboard of the product; the lists they
           count follow. */}

@@ -19,6 +19,7 @@ import { settingsOrgOf } from '@/lib/settingsOrg';
 import { PipelineStagesProvider } from '@/lib/pipelineStagesClient';
 import { resolveCustomStages } from '@/lib/pipelineStages';
 import { shellCapabilities } from '@/lib/shellCapabilities';
+import { CapabilitiesProvider } from '@/lib/capabilitiesClient';
 import { roleHome } from '@/lib/roleHome';
 import { hasSalesSurface, NEUTRAL_HOME } from '@/lib/salesSurface';
 import { ModeSwitcher } from '@/components/ModeSwitcher';
@@ -112,7 +113,9 @@ async function SalesLayout({ children }: { children: React.ReactNode }) {
           </aside>
         }
       >
-        <PipelineStagesProvider stages={customStages}>{children}</PipelineStagesProvider>
+        <PipelineStagesProvider stages={customStages}>
+          <CapabilitiesProvider capabilities={capabilities}>{children}</CapabilitiesProvider>
+        </PipelineStagesProvider>
       </ResponsiveShell>
     </TourProvider>
   );

@@ -22,7 +22,8 @@ const EXPECTED = {
     // No mentor pages: /admin/mentors is closed by the vertical gate and there
     // is no /admin/users/<id>, so a rep's name links nowhere — never a 404.
     ADMIN: { ADMIN: null, MENTOR: null, MENTEE: '/admin/candidates/p1', COMPANY: null, SOURCE: null },
-    MENTOR: { ADMIN: null, MENTOR: null, MENTEE: null, COMPANY: null, SOURCE: null },
+    // A sales rep's own lead is a sales record, not a mentee page.
+    MENTOR: { ADMIN: null, MENTOR: null, MENTEE: '/sales/leads/rel1', COMPANY: null, SOURCE: null },
   },
 };
 

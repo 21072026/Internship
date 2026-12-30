@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { getServerSession } from 'next-auth';
+import { Building2, SearchX } from 'lucide-react';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
@@ -16,6 +17,7 @@ import { openValueText } from '@/lib/openDealValue';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { SalesLeadSearchField } from '@/components/sales/SalesLeadSearchField';
 import { Card } from '@/components/ui/Card';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { marketingEmailPermissionFilter } from '@/lib/contactPermission';
 import { marketingEmailAllowed } from '@/lib/contactPermissionRule';
 import { NewSalesLeadButton } from '@/components/sales/NewSalesLeadButton';
@@ -176,7 +178,20 @@ export default async function SalesAccountsPage({
       <Card>
         {companies.length > 0 && <p className="mb-3 text-sm text-gray-500" data-testid="sales-accounts-count">{s.count.replace('{n}', String(total))}</p>}
         {companies.length === 0 ? (
-          <p className="text-sm text-gray-500" data-testid="sales-accounts-empty">{q || onlyPermitted ? s.noMatch : s.empty}</p>
+          <div data-testid="sales-accounts-empty">
+            {q || onlyPermitted ? (
+              <EmptyState testId="no-matches" size="sm" icon={SearchX} title={s.noMatch} action={{ label: t.sales.leads.clear, href: '/sales/accounts' }} />
+            ) : (
+              // A new lead brings its company along, so it is the way to a first account.
+              <EmptyState
+                testId="sales-accounts"
+                icon={Building2}
+                title={s.emptyTitle}
+                body={s.empty}
+                action={canCreateLead ? { label: t.sales.newLead.button, href: '/sales/accounts?new=lead' } : undefined}
+              />
+            )}
+          </div>
         ) : (
           <div className="overflow-x-auto" tabIndex={0} aria-label={s.title} role="region">
             <table className="w-full text-left text-sm" data-testid="sales-accounts-table">

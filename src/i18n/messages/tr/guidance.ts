@@ -140,6 +140,9 @@ const messages: typeof en = {
       assignMentorship: 'İlk mentorluğu ata',
       leadOwner: 'Yeni taleplerin kime gideceğini seç',
       firstInteraction: 'İlk görüşmeyi kaydet',
+      firstLead: 'İlk lead\'ini ekle',
+      logContact: 'İlk temasını kaydet',
+      planFollowUp: 'Sonraki adımı planla',
     },
     // Bu arayüzü zaten bilen birine değil, ilk kez program yürüten birine
     // yazıldı: adım neden önemli ve “iyi” nasıl görünür.
@@ -162,6 +165,9 @@ const messages: typeof en = {
       leadOwner: 'Web sitendeki formdan gelen talep doğrudan bu kişinin hattına düşer. Kimse seçili değilse bir yönetici yerleştirene kadar talep listesinde bekler; bekleyen müşteri adayı da başkasıyla konuşur. CRM’e her gün bakan birini seç, istediğin zaman değiştirebilirsin.',
       assignMentorship: 'Program asıl burada başlar: bir mentor, bir mentee ve o andan itibaren ortak bir görüşme, not ve aşama geçmişi. İki taraf da var olur olmaz ilk eşleşmeyi ata — yanlış çıkan bir eşleşmeyi değiştirmek kolaydır, mükemmel eşleşmeyi beklemek haftalara mal olur. Her pano, rapor ve hatırlatma bu ilişkilerin üzerine kuruludur.',
       firstInteraction: 'Kaydedilen bir etkileşim — toplantı, e-posta, geri bildirim — programın ne konuşulduğunu hatırlama biçimidir. En önemlisi ilkidir: bir mentee’yi devralacak meslektaşının okuduğu, hatırlatma işinin sessizliği ölçtüğü yerdir. Görüşmeden hemen sonra, ayrıntı hâlâ tazeyken kaydet. Bu adım isteğe bağlıdır: kurulumun parçası değil, bir dönüm noktasıdır.',
+      firstLead: 'Başlamak için bir isim ve bir e-posta adresi ya da telefon numarası yeter; firmayı hemen ya da sonra ekleyebilirsin. Lead panonda ilk aşamaya düşer ve kimseye bir şey gönderilmez.',
+      logContact: 'Aramayı, e-postayı ya da görüşmeyi hemen ardından lead\'in sayfasına yaz. Bir sonraki aramadan önce sen onu okursun, lead\'i devralan ekip arkadaşın da. Cevapsız arama da sayılır: ulaşılamadı olarak kaydet.',
+      planFollowUp: 'Açık her lead\'e bir tarih ve o gün ne yapacağını anlatan bir satır ekle. Günü gelen lead\'ler bu sayfada “Bugün” altında görünür; kimseyi aklında tutman gerekmez.',
     },
   },
   onboarding: {
