@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
+import { countRoutedMails } from './helpers/notificationMail';
 import { notifyEvent } from '@/lib/notifications/router';
 import { notifyOfferSent, notifyOfferDecided } from '@/lib/offerNotify';
 
@@ -111,8 +112,7 @@ test('an offer reaches the candidate and their mentor when sent, the admin and t
     expect(await typesFor(owner.id)).toEqual([]);
     // The offer letter still goes out — now as the router's e-mail job, with
     // the body the call site rendered (sealed), not the catalogue template.
-    const mail = await prisma.notificationDelivery.findFirstOrThrow({ where: { userId: mentee.id, eventKey: 'offer_sent.new', channel: 'email' }, select: { status: true } });
-    expect(['QUEUED', 'SENT']).toContain(mail.status);
+    expect(await countRoutedMails({ userId: mentee.id, eventKey: 'offer_sent.new' })).toBe(1);
 
     // A repeated call (a retried request) tells nobody twice.
     await notifyOfferSent(offer.id);

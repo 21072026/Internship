@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
+import { countRoutedMails } from './helpers/notificationMail';
 import { notifyEvent } from '@/lib/notifications/router';
 import { setChatClientsForTests, type ChatPlatformClient } from '@/lib/chat/client';
 import { ChatClientError } from '@/lib/chat/client/errors';
@@ -105,7 +106,7 @@ test('chat rides along for a linked person; disabled and failing workspaces fall
     expect(posts).toHaveLength(1);
     const l2 = await prisma.notificationDelivery.findMany({ where: { userId: linked.id, createdAt: { gte: before2 } }, select: { channel: true, status: true, skipReason: true } });
     expect(l2.find((r) => r.channel === 'chat')).toMatchObject({ status: 'SKIPPED', skipReason: 'workspace_disabled' });
-    expect(l2.find((r) => r.channel === 'email')?.status).toBe('QUEUED');
+    expect(await countRoutedMails({ userId: linked.id, createdAt: { gte: before2 } })).toBe(1);
     expect(l2.find((r) => r.channel === 'inApp')?.status).toBe('SENT');
     expect(await prisma.chatDelivery.count({ where: { workspaceId: ws.id, status: 'SKIPPED', error: 'workspace_disabled' } })).toBe(1);
 

@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail, seedMenteeWithRelation, cleanupMenteeWithRelation } from './helpers/db';
+import { countRoutedMails } from './helpers/notificationMail';
 import { notifyEvent, runDeferredDelivery, type DeferredDelivery } from '@/lib/notifications/router';
 import { runNotificationEmail } from '@/lib/notifications/emailJob';
 import { eventDef } from '@/lib/notifications/catalog';
@@ -107,10 +108,7 @@ test.describe('notification router', () => {
 
       const ledger = await ledgerFor(user.id);
       expect(ledger).toHaveLength(2);
-      expect(ledger.find((r) => r.channel === 'email')).toMatchObject({
-        status: 'QUEUED',
-        eventKey: 'deadline.stagePassed',
-      });
+      expect(await countRoutedMails({ userId: user.id, eventKey: 'deadline.stagePassed' })).toBe(1);
       expect(ledger.find((r) => r.channel === 'inApp')).toMatchObject({
         status: 'SENT',
         eventKey: 'deadline.stagePassed',
@@ -185,7 +183,7 @@ test.describe('notification router', () => {
         await notifyEvent(user.id, 'deadline.stagePassed', { menteeName: 'Aylin', relationId: 'rel-1' }, { dedupeKey: 'opted-in-mail' }),
       ).toMatchObject({ sent: 0, queued: 1, skipped: 1 });
       await prisma.job.deleteMany({ where: { id: { in: (await mailJobsFor(user.id)).map((j) => j.id) } } });
-      await prisma.notificationDelivery.deleteMany({ where: { userId: user.id, status: 'QUEUED' } });
+      await prisma.notificationDelivery.deleteMany({ where: { userId: user.id, OR: [{ status: { in: ['QUEUED', 'SENT'] } }, { skipReason: 'batched_deferred' }] } });
 
       // THE POINT: the suppressed attempt did not burn the identity. Turn the
       // category back on and the same call — same dedupe key — still delivers.

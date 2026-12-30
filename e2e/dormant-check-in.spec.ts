@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInAndSettle } from './helpers/auth';
+import { countRoutedMails } from './helpers/notificationMail';
 import { sweepDormantFirstContacts, DORMANT_GRACE_DAYS } from '../src/lib/dormantFirstContact';
 import { sendDormantCheckIns, DORMANT_MAX_NUDGES } from '../src/services/emailService';
 
@@ -64,7 +65,7 @@ test('the sweep flags dormant first contacts and drives exactly two check-ins', 
     expect(after.dormantNudgeSentAt).toBeNull();
 
     // …with its own first check-in: the ledger must not take it for the old one (#4484).
-    const firstCheckIns = () => prisma.notificationDelivery.count({ where: { userId: mentee.id, eventKey: 'dormant.checkIn.first', channel: 'email', status: { in: ['QUEUED', 'SENT'] } } });
+    const firstCheckIns = () => countRoutedMails({ userId: mentee.id, eventKey: 'dormant.checkIn.first' });
     expect(await firstCheckIns()).toBe(1);
     await prisma.mentorshipRelation.update({ where: { id: relation.id }, data: { dormantSince: new Date() } });
     await sendDormantCheckIns();

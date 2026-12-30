@@ -3,6 +3,7 @@ import { test, expect, type APIRequestContext } from '@playwright/test';
 import { prisma, seedUser, uniqueEmail, cleanupByEmail } from './helpers/db';
 import { MARKETING_HOST, asHost, signInViaApi, signInAndSettle, gotoSettled } from './helpers/auth';
 import { freshIp } from './helpers/rateLimit';
+import { countRoutedMails } from './helpers/notificationMail';
 // Static import, not `await import()`: Playwright resolves the `@/…` alias when
 // it transforms the spec's import graph, Node at runtime does not.
 import { defaultTemplateForVertical, templateStagePayload } from '../src/lib/programTemplates';
@@ -263,12 +264,9 @@ test('the owner hands their lead on: owner and next step move, the recipient is 
   expect(bell?.link).toBe(`/sales/leads/${out.relationId}`);
   expect(bell?.link?.startsWith('/mentor')).toBe(false);
   // …and a mail (#3871), through the router: one e-mail delivery for the recipient.
-  const mailed = await prisma.notificationDelivery.findMany({
-    where: { userId: ids.rep2, eventKey: 'lead.handedOff', channel: 'email' },
-    select: { status: true },
-  });
-  expect(mailed).toHaveLength(1);
-  expect(mailed[0].status).not.toBe('SKIPPED');
+  const handedOff = { userId: ids.rep2, eventKey: 'lead.handedOff' };
+  expect(await prisma.notificationDelivery.count({ where: { ...handedOff, channel: 'email' } })).toBe(1);
+  expect(await countRoutedMails(handedOff)).toBe(1);
   // The lead hears nothing about who works it.
   expect(await prisma.notification.count({ where: { userId: ids['lead-happy'] } })).toBe(0);
 

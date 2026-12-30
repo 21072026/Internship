@@ -3,6 +3,7 @@ import { test, expect, type APIRequestContext } from '@playwright/test';
 import { prisma, seedUser, uniqueEmail, cleanupByEmail } from './helpers/db';
 import { MARKETING_HOST, asHost, signInViaApi } from './helpers/auth';
 import { freshIp } from './helpers/rateLimit';
+import { countRoutedMails } from './helpers/notificationMail';
 // Static import, not `await import()`: Playwright resolves the `@/…` alias when
 // it transforms the spec's import graph, Node at runtime does not.
 import { defaultTemplateForVertical, templateStagePayload } from '../src/lib/programTemplates';
@@ -97,9 +98,8 @@ test('an admin creating a lead for a rep mails that rep; one for themself mails 
   });
   expect(forRep.status(), await forRep.text()).toBe(201);
   expect(await prisma.notification.count({ where: { userId: ids.rep1, type: 'mentorship_request.menteeAssigned' } })).toBe(1);
-  const mailed = await emailDeliveries(ids.rep1, 'mentorship_request.menteeAssigned');
-  expect(mailed).toHaveLength(1);
-  expect(mailed[0].status).not.toBe('SKIPPED');
+  expect(await emailDeliveries(ids.rep1, 'mentorship_request.menteeAssigned')).toHaveLength(1);
+  expect(await countRoutedMails({ userId: ids.rep1, eventKey: 'mentorship_request.menteeAssigned' })).toBe(1);
   // The lead is never told.
   const created = (await forRep.json()) as { leadId: string | null };
   // The bell opens the lead itself.
@@ -123,9 +123,8 @@ test('a bulk owner assignment sends the incoming owner one mail with the count',
     data: { action: 'assignOwner', ownerId: ids.rep2, candidateIds: [ids.bulk1, ids.bulk2] },
   });
   expect(res.status(), await res.text()).toBe(200);
-  const mailed = await emailDeliveries(ids.rep2, 'mentorship.bulkAssigned');
-  expect(mailed).toHaveLength(1);
-  expect(mailed[0].status).not.toBe('SKIPPED');
+  expect(await emailDeliveries(ids.rep2, 'mentorship.bulkAssigned')).toHaveLength(1);
+  expect(await countRoutedMails({ userId: ids.rep2, eventKey: 'mentorship.bulkAssigned' })).toBe(1);
   // One mail, not one per row: the per-row assignment notice stays silent.
   expect(await emailDeliveries(ids.rep2, 'mentorship_request.menteeAssigned')).toHaveLength(0);
   await admin.dispose();
