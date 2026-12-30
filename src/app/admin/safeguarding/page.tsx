@@ -1,5 +1,6 @@
 'use client';
 
+import { useLastPage } from '@/lib/useLastPage';
 import { tabKeys } from '@/components/ui/rovingKeys';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { useCallback, useEffect, useState } from 'react';
@@ -208,6 +209,7 @@ export default function SafeguardingPage() {
     { key: 'all', label: s.tabAll },
   ];
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
+  useLastPage(data?.rows, data?.total ?? 0, data?.pageSize ?? 1, page, setPage);
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
   // so the new result count is spoken (debounced) while a filter is active.
   useFilterAnnouncement(data && (query !== '' || kind !== '') ? resultCountMessage(t.a11y, data.total) : null);

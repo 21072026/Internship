@@ -1,5 +1,6 @@
 'use client';
 
+import { useLastPage } from '@/lib/useLastPage';
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -84,6 +85,7 @@ function AffiliatePayouts() {
   const { query, set } = useAffiliateListQuery(PAYOUT_LIST);
   const qs = listQueryParams(PAYOUT_LIST, query).toString();
   const [payouts, setPayouts] = useState<{ rows: Payout[]; total: number; page: number; perPage: number; canWrite: boolean } | null>(null);
+  useLastPage(payouts?.rows, payouts?.total ?? 0, payouts?.perPage ?? 1, query.page, (last) => set({ page: last }));
   const [partnerId, setPartnerId] = useState('');
   const [approved, setApproved] = useState<Commission[] | null>(null);
   const [approvedAll, setApprovedAll] = useState<{ totalCount: number; totalAmountMinor: number } | null>(null);

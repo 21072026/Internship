@@ -1,5 +1,6 @@
 'use client';
 
+import { useLastPage } from '@/lib/useLastPage';
 import { NoMatches } from '@/components/ui/NoMatches';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -137,6 +138,7 @@ export default function AdminSlaPage() {
 
   useListScroll(data !== null);
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
+  useLastPage(data?.items, data?.total ?? 0, data?.pageSize ?? 1, page, setPage);
   return (
     <div className="space-y-6">
       <div>

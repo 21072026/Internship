@@ -1,5 +1,6 @@
 'use client';
 
+import { useLastPage } from '@/lib/useLastPage';
 import { tabKeys } from '@/components/ui/rovingKeys';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useSession } from 'next-auth/react';
@@ -258,6 +259,7 @@ export default function CandidatesPage() {
   }, [fetchCandidates]);
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  useLastPage(loading || loadFailed ? null : candidates, total, PAGE_SIZE, page, setPage);
 
   const toggleSelect = (id: string) => {
     setSelected((prev) => {

@@ -1,5 +1,6 @@
 'use client';
 
+import { useListState } from '@/lib/useListState';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { NoMatches } from '@/components/ui/NoMatches';
 import { useCallback, useEffect, useState } from 'react';
@@ -36,8 +37,9 @@ export default function PlacementsPage() {
   const locale = useLocale();
   const p = t.placements;
 
-  const [filters, setFilters] = useState<Record<FilterKey, string>>({ from: '', to: '', companyId: '', invoiceState: '', attribution: '' });
-  const [includeReversed, setIncludeReversed] = useState(false);
+  // In the address (docs/lists.md).
+  const { values: filters, set: setFilters } = useListState({ from: '', to: '', companyId: '', invoiceState: '', attribution: '', includeReversed: '' });
+  const includeReversed = filters.includeReversed === '1';
   const [rows, setRows] = useState<PlacementRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -104,7 +106,7 @@ export default function PlacementsPage() {
   }
 
   const set = (key: FilterKey) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
-    setFilters((f) => ({ ...f, [key]: e.target.value }));
+    setFilters({ [key]: e.target.value });
 
   const inputClass = 'rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm dark:border-gray-600 dark:bg-gray-800';
 
@@ -156,7 +158,7 @@ export default function PlacementsPage() {
           </select>
         </label>
         <label className="flex items-center gap-2 pb-2 text-sm">
-          <input type="checkbox" checked={includeReversed} onChange={(e) => setIncludeReversed(e.target.checked)} data-testid="placements-include-reversed" />
+          <input type="checkbox" checked={includeReversed} onChange={(e) => setFilters({ includeReversed: e.target.checked ? '1' : '' })} data-testid="placements-include-reversed" />
           {p.filters.includeReversed}
         </label>
       </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import { useLastPage } from '@/lib/useLastPage';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { BriefcaseBusiness, MapPin } from 'lucide-react';
@@ -60,6 +61,7 @@ export default function PortalJobsPage() {
   const submit = (e: FormEvent) => { e.preventDefault(); set(draft); };
   useListScroll(data !== null);
   const pages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
+  useLastPage(data?.jobs, data?.total ?? 0, PAGE_SIZE, page, setPage);
 
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
   // so the new result count is spoken (debounced) while a filter is active.

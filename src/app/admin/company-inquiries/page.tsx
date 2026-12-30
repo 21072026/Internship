@@ -1,5 +1,8 @@
 'use client';
 
+import { useLatestRequest } from '@/lib/useLatestRequest';
+import { useListState } from '@/lib/useListState';
+import { knownValue } from '@/lib/listUrlState';
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -61,7 +64,9 @@ export default function CompanyInquiriesPage() {
   const write = useAdminWrite();
   const a = t.companyInquiriesAdmin;
   const uiLocale = useLocale();
-  const [statusFilter, setStatusFilter] = useState<(typeof STATUS_TABS)[number]>('NEW');
+  // In the address (docs/lists.md).
+  const { values, set } = useListState({ status: 'NEW' });
+  const statusFilter = knownValue(values.status, STATUS_TABS, 'NEW');
   const [rows, setRows] = useState<InquiryRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -73,14 +78,17 @@ export default function CompanyInquiriesPage() {
   const [placing, setPlacing] = useState<string | null>(null);
   const [placeResult, setPlaceResult] = useState<Record<string, { ok: boolean; text: string }>>({});
 
+  const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
+    const isLatest = beginRequest();
     setLoading(true);
     const qs = statusFilter === 'ALL' ? '' : `?status=${statusFilter}`;
     const got = await loadJson<{ items?: InquiryRow[] }>(`/api/admin/company-inquiries${qs}`);
+    if (!isLatest()) return;
     setFailed(got.state !== 'ok');
     if (got.state === 'ok') setRows(got.data.items ?? []);
     setLoading(false);
-  }, [statusFilter]);
+  }, [statusFilter, beginRequest]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -152,7 +160,7 @@ export default function CompanyInquiriesPage() {
         {STATUS_TABS.map((s) => (
           <button
             key={s}
-            onClick={() => setStatusFilter(s)}
+            onClick={() => set({ status: s })}
             className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
               statusFilter === s ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
             }`}

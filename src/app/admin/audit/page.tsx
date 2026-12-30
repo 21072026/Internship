@@ -1,5 +1,7 @@
 'use client';
 
+import { useListState } from '@/lib/useListState';
+import { useLastPage } from '@/lib/useLastPage';
 import { NoMatches } from '@/components/ui/NoMatches';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -44,12 +46,9 @@ export default function AdminAuditPage() {
   const t = useT();
   const [items, setItems] = useState<Entry[]>([]);
   const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(1);
-  const [action, setAction] = useState('');
-  const [actor, setActor] = useState('');
-  const [targetId, setTargetId] = useState('');
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+  // In the address (docs/lists.md), so a filtered trail can be sent to a colleague.
+  const { values, set, page, setPage } = useListState({ action: '', actor: '', targetId: '', from: '', to: '', page: '1' });
+  const { action, actor, targetId, from, to } = values;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -91,6 +90,7 @@ export default function AdminAuditPage() {
   }, [load]);
 
   const pages = Math.max(1, Math.ceil(total / 50));
+  useLastPage(loading || error ? null : items, total, 50, page, setPage);
   const input = 'w-full sm:w-auto px-3 py-2 border border-gray-300 rounded-lg text-sm';
 
   return (
@@ -101,16 +101,16 @@ export default function AdminAuditPage() {
       </div>
 
       <div className="flex flex-wrap gap-2 mb-4">
-        <input data-testid="audit-filter-action" aria-label={t.audit.actionFilter} placeholder={t.audit.actionFilter} value={action} onChange={(e) => { setPage(1); setAction(e.target.value); }} className={input} />
-        <input data-testid="audit-filter-actor" aria-label={t.audit.actorFilter} placeholder={t.audit.actorFilter} value={actor} onChange={(e) => { setPage(1); setActor(e.target.value); }} className={input} />
-        <input data-testid="audit-filter-target" aria-label={t.audit.targetFilter} placeholder={t.audit.targetFilter} value={targetId} onChange={(e) => { setPage(1); setTargetId(e.target.value.trim()); }} className={input} />
+        <input data-testid="audit-filter-action" aria-label={t.audit.actionFilter} placeholder={t.audit.actionFilter} value={action} onChange={(e) => { set({ action: e.target.value }); }} className={input} />
+        <input data-testid="audit-filter-actor" aria-label={t.audit.actorFilter} placeholder={t.audit.actorFilter} value={actor} onChange={(e) => { set({ actor: e.target.value }); }} className={input} />
+        <input data-testid="audit-filter-target" aria-label={t.audit.targetFilter} placeholder={t.audit.targetFilter} value={targetId} onChange={(e) => { set({ targetId: e.target.value.trim() }); }} className={input} />
         <label className="flex items-center gap-1 text-sm text-gray-500">
           {t.audit.from}
-          <input data-testid="audit-filter-from" type="date" value={from} onChange={(e) => { setPage(1); setFrom(e.target.value); }} className={input} />
+          <input data-testid="audit-filter-from" type="date" value={from} onChange={(e) => { set({ from: e.target.value }); }} className={input} />
         </label>
         <label className="flex items-center gap-1 text-sm text-gray-500">
           {t.audit.to}
-          <input data-testid="audit-filter-to" type="date" value={to} onChange={(e) => { setPage(1); setTo(e.target.value); }} className={input} />
+          <input data-testid="audit-filter-to" type="date" value={to} onChange={(e) => { set({ to: e.target.value }); }} className={input} />
         </label>
         <a
           data-testid="audit-export"
@@ -131,7 +131,7 @@ export default function AdminAuditPage() {
           <p role="alert" className="text-center py-12 text-gray-500">{error}</p>
         ) : items.length === 0 ? (
           filters ? (
-            <NoMatches onClear={() => { setPage(1); setAction(''); setActor(''); setTargetId(''); setFrom(''); setTo(''); }} />
+            <NoMatches onClear={() => set({ action: '', actor: '', targetId: '', from: '', to: '' })} />
           ) : (
             <p className="text-center py-12 text-gray-400">{t.audit.none}</p>
           )
