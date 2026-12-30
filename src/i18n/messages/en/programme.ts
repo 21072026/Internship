@@ -387,7 +387,9 @@ const messages = {
     notYet: 'Not yet',
     noPairings: 'No active pairings yet.',
     resignQuestion: '{n} pairing(s) have accepted the version in force. They have to accept the new one again. Publish it?',
-    errors: { unchanged: 'The text is the same as in the newest version. Change it, or enter a date from which it has to be accepted again.', body_required: 'Write the agreement in at least one language.', authoritative_missing: 'The binding language needs a text.', invalid: 'Check the fields and try again.', generic: 'Something went wrong. Try again.' },
+    inForceBadge: 'in force',
+    plannedBadge: 'planned',
+    errors: { before_current: 'That date is before the version now in force, so the new one would never apply. Choose a later date or leave it empty.', unchanged: 'The text is the same as in the newest version. Change it, or enter a date from which it has to be accepted again.', body_required: 'Write the agreement in at least one language.', authoritative_missing: 'The binding language needs a text.', invalid: 'Check the fields and try again.', generic: 'Something went wrong. Try again.' },
   },
   cohorts: {
     title: 'Cohorts',

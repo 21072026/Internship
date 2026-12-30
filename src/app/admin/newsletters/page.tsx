@@ -682,13 +682,15 @@ export default function AdminNewslettersPage() {
                 not fit on one line, and an unwrappable pair here dragged the
                 whole page past the viewport (#2310). */}
             <div className="flex min-w-0 flex-wrap items-end gap-2">
-              <Input
-                label={n.scheduleFor}
-                type="datetime-local"
-                value={scheduleAt}
-                onChange={(e) => setScheduleAt(e.target.value)}
-                data-testid="newsletter-schedule-at"
-              />
+              <div className="w-56 max-w-full">
+                <Input
+                  label={n.scheduleFor}
+                  type="datetime-local"
+                  value={scheduleAt}
+                  onChange={(e) => setScheduleAt(e.target.value)}
+                  data-testid="newsletter-schedule-at"
+                />
+              </div>
               <May permission="content.write"><Button type="button" variant="secondary" disabled={!scheduleAt} loading={busy} onClick={() => submit('schedule')} data-testid="newsletter-schedule">
                 {n.scheduleButton}
               </Button></May>

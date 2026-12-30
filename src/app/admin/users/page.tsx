@@ -61,12 +61,13 @@ interface AdminUser {
 // Which badge each account state gets. `warning` (amber) is for "waiting on
 // someone", `danger` (red) for "this person cannot be reached at all" — the
 // distinction the old single "Inactive" badge hid (#1194).
-const STATE_BADGE: Record<AccountState, 'success' | 'warning' | 'danger'> = {
+const STATE_BADGE: Record<AccountState, 'success' | 'warning' | 'danger' | 'default'> = {
   active: 'success',
   unverified: 'warning',
   pending_approval: 'warning',
   deactivated: 'warning',
-  no_login: 'danger',
+  // Expected for a lead or an imported record, not a fault.
+  no_login: 'default',
   placeholder_email: 'danger',
   erased: 'danger',
 };
@@ -506,6 +507,12 @@ export default function AdminUsersPage() {
           <NoMatches onClear={values.search || values.role !== 'ALL' ? () => set({ search: '', role: 'ALL' }) : undefined} />
         ) : (
           <div className="divide-y divide-gray-50">
+            {/* One sentence for the page: a lead list repeats this state on every row. */}
+            {shown.some((u) => u.accountState === 'no_login') && (
+              <p className="pb-3 text-xs text-gray-500 dark:text-gray-400" data-testid="no-login-legend">
+                <span className="font-medium">{t.usersAdmin.stateNoLogin}:</span> {t.usersAdmin.stateNoLoginHint}
+              </p>
+            )}
             {shown.map((u) => (
               <div key={u.id} className="relative py-3">
               <div data-testid={`user-row-${u.id}`} className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
@@ -541,7 +548,7 @@ export default function AdminUsersPage() {
                   <p className="text-xs text-gray-500 truncate">{u.email}</p>
                   {/* Why this account is unreachable, and what to do about it.
                       One "Inactive" badge used to cover five situations (#1194). */}
-                  {u.accountState && stateHint(u.accountState) && (
+                  {u.accountState && u.accountState !== 'no_login' && stateHint(u.accountState) && (
                     <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{stateHint(u.accountState)}</p>
                   )}
                   {resendResult?.userId === u.id && (

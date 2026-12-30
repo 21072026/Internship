@@ -592,14 +592,20 @@ export default function AdminSettingsPage() {
                 <SettingProvenance settingKey="aiMonthlyQuota" source={sources.aiMonthlyQuota} onReverted={load} />
               </div>
               {verticalHasCapability(vertical, 'mentorship') && (
+                <>
                 <div>
                   <Input label={t.relationSchedule.settingsDuration} type="number" min={1} max={36} value={defaultDuration} onChange={(e) => setDefaultDuration(e.target.value)} hint={t.relationSchedule.settingsHint} data-testid="relation-default-duration" />
                   <SettingProvenance settingKey="relationDefaultDurationMonths" source={sources.relationDefaultDurationMonths} onReverted={load} />
+                </div>
+                <div>
                   <Input label={t.relationSchedule.settingsCadence} type="number" min={1} max={52} value={defaultCadence} onChange={(e) => setDefaultCadence(e.target.value)} data-testid="relation-default-cadence" />
                   <SettingProvenance settingKey="relationDefaultCadenceWeeks" source={sources.relationDefaultCadenceWeeks} onReverted={load} />
+                </div>
+                <div>
                   <Input label={t.relationSchedule.settingsEndingLead} type="number" min={1} max={90} value={endingLead} onChange={(e) => setEndingLead(e.target.value)} hint={t.relationSchedule.settingsEndingLeadHint} data-testid="relation-ending-lead" />
                   <SettingProvenance settingKey="relationEndingLeadDays" source={sources.relationEndingLeadDays} onReverted={load} />
                 </div>
+                </>
               )}
             </div>
             <div {...group('security')} className="space-y-4">

@@ -4,7 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { pickActiveText, type ActiveVersionedText } from '@/lib/versionedText';
 import { requireServerSecret } from '@/lib/serverSecret';
 import { clientIp, type HeaderSource } from '@/lib/clientIp';
-import { agreementStatusOf, type AgreementStatus } from '@/lib/mentoringAgreementRule';
+import { agreementEffectiveFrom, agreementStatusOf, type AgreementStatus } from '@/lib/mentoringAgreementRule';
 import { defaultOrgId } from '@/lib/defaultOrg';
 import { orgWhere } from '@/lib/tenantFilter';
 import { DEFAULT_AGREEMENT_AUTHORITATIVE, DEFAULT_AGREEMENT_BODY, DEFAULT_AGREEMENT_VERSION } from '@/lib/mentoringAgreementDefault';
@@ -27,7 +27,7 @@ export type ActiveAgreement = ActiveVersionedText;
 
 /** A write the rules refuse — the route answers `status` with `code`. */
 export class AgreementWriteError extends Error {
-  constructor(public code: 'authoritative_missing' | 'body_required' | 'unchanged' | 'not_a_party' | 'stale_version' | 'no_agreement', public status: 400 | 403 | 409) {
+  constructor(public code: 'authoritative_missing' | 'before_current' | 'body_required' | 'unchanged' | 'not_a_party' | 'stale_version' | 'no_agreement', public status: 400 | 403 | 409) {
     super(code);
   }
 }
@@ -130,6 +130,14 @@ export async function publishAgreementVersion(
         row.isAuthoritative === (row.locale === input.authoritativeLocale) && bodies.some(([l, body]) => l === row.locale && body.trim() === row.body.trim()));
       if (same) throw new AgreementWriteError('unchanged', 409);
     }
+    const now = new Date();
+    const inForce = await tx.mentoringAgreement.findFirst({
+      where: { orgId, key, effectiveFrom: { lte: now } },
+      orderBy: { effectiveFrom: 'desc' },
+      select: { effectiveFrom: true },
+    });
+    const effectiveFrom = agreementEffectiveFrom(input.effectiveFrom, inForce?.effectiveFrom ?? null, now);
+    if (!effectiveFrom) throw new AgreementWriteError('before_current', 400);
     const version = nextAgreementVersion(existing.map((e) => e.version));
     await tx.mentoringAgreement.createMany({
       data: bodies.map(([locale, body]) => ({
@@ -139,7 +147,7 @@ export async function publishAgreementVersion(
         locale,
         isAuthoritative: locale === input.authoritativeLocale,
         body: body.trim(),
-        effectiveFrom: input.effectiveFrom ?? new Date(),
+        effectiveFrom,
         createdById: input.createdById ?? null,
       })),
     });
