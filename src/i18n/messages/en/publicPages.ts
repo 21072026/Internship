@@ -205,6 +205,9 @@ const messages = {
     },
   },
   apply: {
+    memberAsk: 'You are signed in as {email}. With this account you do not need the form: ask this mentor from your portal.',
+    memberElsewhere: 'You are signed in as {email}. This form is for people without an account. With yours, ask for a mentor from your portal.',
+    memberCta: 'Open my portal',
     title: 'Apply for mentorship',
     subtitle: 'Your application goes directly to {mentor}.',
     shareDescription: 'Apply for mentorship on your way to an internship and a first job. Your application goes straight to the mentor who shared this link.',

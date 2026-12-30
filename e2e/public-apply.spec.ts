@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { signInViaApi } from './helpers/auth';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 
 test.afterAll(async () => {
@@ -106,5 +107,30 @@ test('an address with an account is told to sign in, and a bot opens no account'
     await expect(taken.getByRole('link')).toHaveAttribute('href', '/auth/signin?callbackUrl=%2Fportal');
   } finally {
     for (const email of [botEmail, knownEmail, mentorEmail]) await cleanupByEmail(email);
+  }
+});
+
+test('a mentee who is signed in is led to the request, not to a form that opens a second account', async ({ page }) => {
+  const mentorEmail = uniqueEmail('applylisted');
+  const hiddenEmail = uniqueEmail('applyhidden');
+  const menteeEmail = uniqueEmail('applymember');
+  const listed = await seedUser(mentorEmail, 'MentorPass123!', 'MENTOR', 'Listed Mentor');
+  const hidden = await seedUser(hiddenEmail, 'MentorPass123!', 'MENTOR', 'Hidden Mentor');
+  await seedUser(menteeEmail, 'MenteePass123!', 'MENTEE', 'Apply Member');
+  try {
+    await prisma.user.update({ where: { id: listed.id }, data: { publicProfile: true, consents: { create: { type: 'MENTOR_DIRECTORY_VISIBILITY', grantedAt: new Date() } } } });
+    expect((await signInViaApi(page.request, menteeEmail, 'MenteePass123!')).ok).toBe(true);
+
+    await page.goto(`/apply/${listed.id}`);
+    await expect(page.getByTestId('apply-member')).toContainText(menteeEmail);
+    await expect(page.getByRole('button', { name: 'Submit application' })).toHaveCount(0);
+    await page.getByTestId('apply-member').getByRole('link').click();
+    await page.waitForURL((u) => u.pathname === '/portal' && u.searchParams.get('mentor') === listed.id);
+
+    // A mentor who is not in the directory cannot be asked by name.
+    await page.goto(`/apply/${hidden.id}`);
+    await expect(page.getByTestId('apply-member').getByRole('link')).toHaveAttribute('href', '/portal');
+  } finally {
+    for (const email of [menteeEmail, hiddenEmail, mentorEmail]) await cleanupByEmail(email);
   }
 });

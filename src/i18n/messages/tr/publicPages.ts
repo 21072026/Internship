@@ -200,6 +200,9 @@ const messages: typeof en = {
     },
   },
   apply: {
+    memberAsk: 'Açık oturum: {email}. Bu hesapla forma ihtiyacın yok: bu mentora isteğini portalından gönder.',
+    memberElsewhere: 'Açık oturum: {email}. Bu form hesabı olmayanlar içindir. Sen mentor isteğini portalından gönderebilirsin.',
+    memberCta: 'Portalımı aç',
     title: 'Mentorluk başvurusu',
     subtitle: 'Başvurun doğrudan {mentor} kişisine gider.',
     shareDescription: 'Staja ve ilk işe giden yolda mentorluk için başvur. Başvurun doğrudan bu bağlantıyı paylaşan mentora gider.',

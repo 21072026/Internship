@@ -1,4 +1,4 @@
-import { test, expect, type APIRequestContext } from '@playwright/test';
+import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
 import bcrypt from 'bcryptjs';
 import { prisma, uniqueEmail } from './helpers/db';
 import { signInViaApi } from './helpers/auth';
@@ -213,6 +213,63 @@ test('the company copies the address of a public role from its list', async ({ p
   expect(copied).toBe(new URL((await page.getByTestId(`requisition-public-${ids.open}`).getAttribute('href'))!, page.url()).toString());
   // A draft has no public page, so nothing to copy.
   await expect(page.getByTestId(`requisition-copy-link-${ids.draft}`)).toHaveCount(0);
+});
+
+test('the page offers each reader what that person can do', async ({ browser }) => {
+  const { slug } = await prisma.company.update({ where: { id: ids.company }, data: { isPublicProfile: true, publicRoles: true }, select: { slug: true } });
+  const path = `/employers/${slug}/jobs/${ids.open}`;
+  const hash = await bcrypt.hash(PW, 10);
+  const people = { MENTEE: uniqueEmail('ep-mentee'), MENTOR: uniqueEmail('ep-mentor') } as const;
+  const as = async (email: string, check: (page: Page) => Promise<void>) => {
+    const context = await browser.newContext();
+    try {
+      expect((await signInViaApi(context.request, email, PW)).ok).toBe(true);
+      await check(await context.newPage());
+    } finally {
+      await context.close();
+    }
+  };
+  try {
+    for (const role of ['MENTEE', 'MENTOR'] as const) await prisma.user.create({ data: { email: people[role], password: hash, role, orgId, fullName: `EP ${role}`, skills: [] } });
+
+    // The company sees where to change the page, and no "Apply" to its own role.
+    await as(emails.owner, async (page) => {
+      await page.goto(path);
+      await expect(page.getByTestId('own-employer-note').getByRole('link')).toHaveAttribute('href', `/company/requisitions/${ids.open}`);
+      await expect(page.getByTestId('public-role-apply')).toHaveCount(0);
+      await page.goto(`/employers/${slug}`);
+      await expect(page.getByTestId('own-employer-note').getByRole('link')).toHaveAttribute('href', '/company/profile');
+    });
+    await as(people.MENTEE, async (page) => {
+      await page.goto(path);
+      await expect(page.getByTestId('public-role-apply')).toHaveAttribute('href', `/portal/jobs/${ids.open}`);
+      await expect(page.getByTestId('own-employer-note')).toHaveCount(0);
+    });
+    // The job board is closed to a mentor, so nothing leads there.
+    await prisma.company.update({ where: { id: ids.company }, data: { publicRoles: false } });
+    await as(people.MENTOR, async (page) => {
+      await page.goto(`/employers/${slug}`);
+      await expect(page.getByTestId('employer-roles')).toContainText(`open role ${stamp}`);
+      await expect(page.getByTestId('employer-roles').getByRole('link')).toHaveCount(0);
+      await expect(page.getByTestId('employer-apply-hint')).toHaveCount(0);
+      await expect(page.getByTestId('own-employer-note')).toHaveCount(0);
+    });
+
+    // A session cookie that no longer opens anything is a visitor.
+    const context = await browser.newContext();
+    try {
+      const page = await context.newPage();
+      await page.goto('/features');
+      await context.addCookies([{ name: 'next-auth.session-token', value: 'expired', url: page.url() }]);
+      await page.goto(`/employers/${slug}`);
+      await expect(page.getByTestId('employer-apply-hint')).toBeVisible();
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await prisma.company.update({ where: { id: ids.company }, data: { publicRoles: true } });
+    await prisma.user.deleteMany({ where: { email: { in: Object.values(people) } } });
+  }
 });
 
 test('a programme without a public address is offered no page and gets no dead link', async ({ page }) => {

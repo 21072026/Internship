@@ -5,16 +5,17 @@ import Link from 'next/link';
 import { MapPin } from 'lucide-react';
 import { getServerDictionary } from '@/i18n/server';
 import { JoinHint } from '@/components/landing/JoinHint';
+import { OwnEmployerNote } from '@/components/landing/OwnEmployerNote';
 import { PublicLink } from '@/components/landing/PublicLink';
 import { PublicShell } from '@/components/landing/PublicShell';
 import { JsonLd } from '@/components/JsonLd';
 import { contentLang } from '@/lib/contentLanguage';
 import { employerOrgId, loadPublicRole } from '@/lib/employerPageStore';
+import { employerReader } from '@/lib/employerReader';
 import { jobPostingJsonLd } from '@/lib/jobPosting';
 import { socialMetadata } from '@/lib/pageMetadata';
 import { formatDate } from '@/lib/relativeTime';
 import { pageSiteUrl } from '@/lib/siteUrl';
-import { hasSessionCookie } from '@/lib/sessionCookie';
 import { snippet } from '@/lib/snippet';
 
 export const dynamic = 'force-dynamic';
@@ -44,7 +45,8 @@ export default async function PublicRolePage({ params }: Props) {
   const { slug, id } = await params;
   const role = await roleFor({ slug, id });
   if (!role) notFound();
-  const [{ t, locale }, signedIn] = await Promise.all([getServerDictionary(), hasSessionCookie()]);
+  const orgId = await employerOrgId(await headers());
+  const [{ t, locale }, reader] = await Promise.all([getServerDictionary(), employerReader(orgId, slug)]);
   const e = t.employerPage;
   const { employer } = role;
   const origin = await pageSiteUrl();
@@ -61,6 +63,7 @@ export default async function PublicRolePage({ params }: Props) {
       {posting && <JsonLd data={posting} />}
       <div className="mx-auto max-w-3xl px-4 py-12" data-testid="public-role">
         <PublicLink href="/employers" className="mb-6 inline-flex min-h-[44px] items-center text-sm text-blue-700 hover:underline dark:text-blue-400" data-testid="all-employers">← {e.all}</PublicLink>
+        {reader === 'owner' && <OwnEmployerNote role href={`/company/requisitions/${id}`} />}
         <div className="flex items-start gap-4">
           {employer.logoUrl && (
             // eslint-disable-next-line @next/next/no-img-element -- the company's uploaded logo, not a local asset
@@ -92,12 +95,13 @@ export default async function PublicRolePage({ params }: Props) {
           </section>
         )}
 
-        {signedIn ? (
+        {reader === 'candidate' && (
           <Link href={apply} className="mt-8 inline-flex min-h-[44px] items-center rounded-lg bg-blue-600 px-5 text-sm font-medium text-white hover:bg-blue-700" data-testid="public-role-apply">
             {e.apply}
           </Link>
-        ) : (
-          <JoinHint text={e.roleApplyHint} backTo={apply} orgId={await employerOrgId(await headers())} testId="public-role-apply-hint" />
+        )}
+        {reader === 'visitor' && (
+          <JoinHint text={e.roleApplyHint} backTo={apply} orgId={orgId} testId="public-role-apply-hint" />
         )}
       </div>
     </PublicShell>

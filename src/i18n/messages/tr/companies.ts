@@ -495,6 +495,10 @@ const messages: typeof en = {
     checkFailed: 'Kontrol tamamlanamadı.',
   },
   employerPage: {
+    ownPage: 'Sayfanızı herkesin gördüğü hâliyle görüyorsunuz.',
+    editPage: 'Sayfayı düzenleyin',
+    ownRole: 'İlanınızı herkesin gördüğü hâliyle görüyorsunuz.',
+    editRole: 'İlanlarınızda açın',
     directoryTitle: 'İşverenler ve açık pozisyonlar',
     directoryDescription: 'Bu programla çalışan şirketler ve şu anda doldurdukları pozisyonlar.',
     employers: 'İşverenler',

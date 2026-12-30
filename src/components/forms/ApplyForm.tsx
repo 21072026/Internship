@@ -18,8 +18,8 @@ import { loadJson } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 
-/** The application behind a mentor's own link. `elsewhere` is shown when that link is wrong or closed. The page around it (chrome, share card) is the server's. */
-export function ApplyForm({ mentorId, elsewhere }: { mentorId: string; elsewhere?: ReactNode }) {
+/** The application behind a mentor's own link. `portal` is where somebody with an account asks this mentor instead; `elsewhere` is shown when that link is wrong or closed. The page around it (chrome, share card) is the server's. */
+export function ApplyForm({ mentorId, portal = '/portal', elsewhere }: { mentorId: string; portal?: string; elsewhere?: ReactNode }) {
   const t = useT();
   // Sent along so the welcome mail and the new account speak the language read here.
   const locale = useLocale();
@@ -143,7 +143,7 @@ export function ApplyForm({ mentorId, elsewhere }: { mentorId: string; elsewhere
                 <div role="alert" className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-gray-800" data-testid="apply-email-taken">
                   <p>{t.apply.emailTaken}</p>
                   <PublicClientLink
-                    href={`/auth/signin?callbackUrl=${encodeURIComponent('/portal')}`}
+                    href={`/auth/signin?callbackUrl=${encodeURIComponent(portal)}`}
                     className="mt-3 inline-flex min-h-[44px] items-center rounded-lg bg-blue-600 px-4 font-medium text-white hover:bg-blue-700"
                   >
                     {t.auth.signIn}
