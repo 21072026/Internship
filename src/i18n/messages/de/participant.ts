@@ -153,7 +153,7 @@ const messages: typeof en = {
     subtitle: 'Wer welche Bedingungen wofür und wann akzeptiert hat.',
     inForce: 'In Kraft',
     readText: 'Text lesen',
-    none: 'Zu diesem Filter gibt es nichts.',
+    none: 'Noch keine Einträge.',
     export: 'Exportieren',
     filterStatus: 'Status',
     filterProject: 'Geltungsbereich',

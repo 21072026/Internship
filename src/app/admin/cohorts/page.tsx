@@ -172,7 +172,7 @@ export default function AdminCohortsPage() {
         <CardHeader><CardTitle>{t.cohorts.newCohort}</CardTitle></CardHeader>
         <form onSubmit={create} className="flex flex-wrap items-end gap-3">
           <div className="flex-1 min-w-[160px]"><Input label={t.cohorts.name} value={name} onChange={(e) => setName(e.target.value)} required /></div>
-          <div className="flex-1 min-w-[140px]"><Input label={t.cohorts.term} placeholder="2026 Spring" value={term} onChange={(e) => setTerm(e.target.value)} /></div>
+          <div className="flex-1 min-w-[140px]"><Input label={t.cohorts.term} placeholder={t.cohorts.termPlaceholder} value={term} onChange={(e) => setTerm(e.target.value)} /></div>
           <Button type="submit" loading={saving}>{t.cohorts.create}</Button>
         </form>
       </Card>

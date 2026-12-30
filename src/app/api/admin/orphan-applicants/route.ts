@@ -3,6 +3,8 @@ import { withTenantScope } from '@/lib/orgContext';
 import { resolveSettingRaw } from '@/lib/settingsResolver';
 import { tenantWhere } from '@/lib/tenantFilter';
 import { requirePermission } from '@/lib/authz';
+import { resolveOrgId } from '@/lib/orgScope';
+import { shellCapabilities } from '@/lib/shellCapabilities';
 import {
   ORPHAN_ANONYMIZE_PER_RUN,
   ORPHAN_APPLICANT_GRACE_DAYS,
@@ -64,6 +66,9 @@ export async function GET(request: Request) {
     ]);
 
     return NextResponse.json({
+      // /apply belongs to the mentorship module. Without it the panel is empty by
+      // nature and is not drawn, unless accounts are left that the sweep will take.
+      applies: total > 0 || (await shellCapabilities(resolveOrgId(session))).includes('mentorship'),
       graceDays,
       total,
       due,

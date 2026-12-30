@@ -210,6 +210,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       // role labels and filter chips, and the invitation mail itself.
       invite: {
         subtitle: 'Invite sales reps and leads to join',
+        labelPlaceholder: 'Contact from the trade fair',
         connectMentor: 'Assign to this rep (optional)',
         connectMentee: 'Give this lead to the new rep (optional)',
         connectHint: 'Chosen here, the lead is assigned the moment they register — no follow-up step.',
@@ -355,6 +356,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       search: { roles: { MENTOR: 'Rep', MENTEE: 'Lead' } },
       roleNames: { mentor: 'Rep', mentee: 'Lead' },
+      pipelineStages: { saveReplacesHint: 'Saving replaces this tenant’s entire stage set with the rows above — every row is rewritten, not only the ones you touched. The stage keys stay as they are, so no lead changes stage.' },
       usersAdmin: {
         makeMentor: 'Make rep',
         makeMentee: 'Make lead',
@@ -997,7 +999,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         ctaMentorT: 'I want to work leads',
         ctaMentorA: 'Apply as a sales rep',
       },
-      bulkInvite: { roleMentee: 'Lead', roleMentor: 'Sales rep' },
+      bulkInvite: { roleMentee: 'Lead', roleMentor: 'Sales rep', inputPlaceholder: 'ada@example.com\nlinus@example.com,Linus Torvalds,MENTOR' },
       assignMentor: {
         label: 'Assign a rep',
         chooseMentor: 'Choose a rep…',
@@ -1579,6 +1581,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       invite: {
         subtitle: 'Satış temsilcilerini ve müşteri adaylarını davet et',
+        labelPlaceholder: 'Fuarda tanıştığımız kişi',
         connectMentor: 'Bu temsilciye ata (isteğe bağlı)',
         connectMentee: 'Bu müşteri adayını yeni temsilciye ver (isteğe bağlı)',
         connectHint: 'Burada seçilirse müşteri adayı, kayıt olduğu anda atanır — ayrıca bir adım gerekmez.',
@@ -1724,6 +1727,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       search: { roles: { MENTOR: 'Temsilci', MENTEE: 'Müşteri adayı' } },
       roleNames: { mentor: 'Temsilci', mentee: 'Müşteri adayı' },
+      pipelineStages: { saveReplacesHint: 'Kaydetmek, bu kurumun aşama kümesinin tamamını yukarıdaki satırlarla değiştirir — yalnızca dokunduğun satırlar değil, hepsi yeniden yazılır. Aşama anahtarları olduğu gibi kalır, dolayısıyla hiçbir müşteri adayının aşaması değişmez.' },
       usersAdmin: {
         makeMentor: 'Temsilci yap',
         makeMentee: 'Müşteri adayı yap',
@@ -2257,7 +2261,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         ctaMentorT: 'Müşteri adaylarıyla çalışmak istiyorum',
         ctaMentorA: 'Satış temsilcisi olarak başvur',
       },
-      bulkInvite: { roleMentee: 'Müşteri adayı', roleMentor: 'Satış temsilcisi' },
+      bulkInvite: { roleMentee: 'Müşteri adayı', roleMentor: 'Satış temsilcisi', inputPlaceholder: 'ada@example.com\nlinus@example.com,Linus Torvalds,MENTOR' },
       assignMentor: {
         label: 'Temsilci ata',
         chooseMentor: 'Bir temsilci seç…',
@@ -2835,6 +2839,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       invite: {
         subtitle: 'Vertriebsmitarbeiter und Leads einladen',
+        labelPlaceholder: 'Kontakt von der Messe',
         connectMentor: 'Diesem Vertriebsmitarbeiter zuordnen (optional)',
         connectMentee: 'Diesen Lead dem neuen Vertriebsmitarbeiter geben (optional)',
         connectHint: 'Hier gewählt, wird der Lead bei der Registrierung sofort zugeordnet — kein weiterer Schritt.',
@@ -2978,6 +2983,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       search: { roles: { MENTOR: 'Vertriebsmitarbeiter', MENTEE: 'Lead' } },
       roleNames: { mentor: 'Vertriebsmitarbeiter', mentee: 'Lead' },
+      pipelineStages: { saveReplacesHint: 'Speichern ersetzt den gesamten Phasensatz dieses Mandanten durch die Zeilen oben — alle Zeilen werden neu geschrieben, nicht nur die geänderten. Die Phasenschlüssel bleiben unverändert, kein Lead wechselt dadurch die Phase.' },
       usersAdmin: {
         makeMentor: 'Zum Vertriebsmitarbeiter machen',
         makeMentee: 'Zum Lead machen',
@@ -3566,7 +3572,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         ctaMentorT: 'Ich möchte Leads betreuen',
         ctaMentorA: 'Als Vertriebsmitarbeiter bewerben',
       },
-      bulkInvite: { roleMentee: 'Lead', roleMentor: 'Vertriebsmitarbeiter' },
+      bulkInvite: { roleMentee: 'Lead', roleMentor: 'Vertriebsmitarbeiter', inputPlaceholder: 'ada@example.com\nlinus@example.com,Linus Torvalds,MENTOR' },
       assignMentor: {
         label: 'Vertriebsmitarbeiter zuweisen',
         chooseMentor: 'Vertriebsmitarbeiter wählen…',

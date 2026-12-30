@@ -213,7 +213,7 @@ const messages: typeof en = {
     title: 'Support-Warteschlange',
     subtitle: 'Alle Support-Tickets deiner Organisation — antworten, priorisieren, schließen.',
     filterAll: 'Alle',
-    empty: 'Keine Tickets für diesen Filter.',
+    empty: 'Noch keine Support-Tickets.',
     replyPlaceholder: 'Antwort schreiben…',
     markInProgress: 'In Bearbeitung nehmen',
     closeTicket: 'Ticket schließen',

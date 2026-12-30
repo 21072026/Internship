@@ -167,6 +167,7 @@ const messages: typeof en = {
     codes: {
       note_changed: 'Bu arada daha yeni bir sürüm kaydedildi. Yazdıkların duruyor; yeni sürümle karşılaştırıp tekrar kaydet.',
       no_connection: 'Bağlantı yok, işlem tamamlanmadı. Bağlantını kontrol edip tekrar dene.',
+      invalid_date: 'Geçerli bir tarih gir.',
       date_in_future: 'Tarih gelecekte. Etkileşimi gerçekleştikten sonra kaydet.',
       already_decided: 'Bu talep zaten yanıtlandı.',
       already_pending: 'Zaten açık bir talep var.',

@@ -120,7 +120,7 @@ const messages = {
     withMentor: 'with {mentor}',
     trendDelta: '{d} pts in 30 days',
     trendNone: 'No history yet',
-    empty: 'Nothing needs attention with these filters.',
+    empty: 'No active mentorships yet.',
     stageStalled: 'Stage stalled',
     action: {
       reassign: 'Reassign the mentee',

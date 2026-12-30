@@ -346,7 +346,7 @@ const messages: typeof en = {
     statusIN_PROGRESS: 'Üzerinde çalışılıyor',
     statusRESOLVED: 'Çözüldü',
     statusWONT_FIX: 'Düzeltilmeyecek',
-    empty: 'Bu filtrelere uyan bildirim yok.',
+    empty: 'Henüz bildirim yok.',
     back: 'Listeye dön',
     reporter: 'Bildiren',
     page: 'Sayfa',

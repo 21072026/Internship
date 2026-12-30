@@ -346,7 +346,7 @@ const messages: typeof en = {
     statusIN_PROGRESS: 'In Arbeit',
     statusRESOLVED: 'Gelöst',
     statusWONT_FIX: 'Wird nicht behoben',
-    empty: 'Keine Meldungen für diese Filter.',
+    empty: 'Noch keine Meldungen.',
     back: 'Zurück zur Liste',
     reporter: 'Gemeldet von',
     page: 'Seite',

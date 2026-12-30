@@ -20,7 +20,7 @@ const messages = {
     hired: 'Hired',
     conversion: 'Conversion',
     create: 'Create',
-    none: 'No sources yet. Add the first one above.',
+    none: 'No sources yet. Add the first one below.',
     searchPlaceholder: 'Search sources...',
     addLogin: 'Create a source login',
     addLoginHint: 'Give a source a login so they can submit mentees (not read-only).',

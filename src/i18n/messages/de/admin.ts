@@ -120,7 +120,7 @@ const messages: typeof en = {
     withMentor: 'mit {mentor}',
     trendDelta: '{d} Punkte in 30 Tagen',
     trendNone: 'Noch kein Verlauf',
-    empty: 'Mit diesen Filtern braucht nichts Aufmerksamkeit.',
+    empty: 'Noch keine aktiven Mentorings.',
     stageStalled: 'Phase stockt',
     action: {
       reassign: 'Mentee neu zuordnen',

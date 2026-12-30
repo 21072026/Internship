@@ -153,7 +153,7 @@ const messages: typeof en = {
     subtitle: 'Kim hangi şartları, ne için ve ne zaman kabul etti.',
     inForce: 'Yürürlükte',
     readText: 'metni oku',
-    none: 'Bu filtreye uyan kayıt yok.',
+    none: 'Henüz kayıt yok.',
     export: 'Dışa aktar',
     filterStatus: 'Durum',
     filterProject: 'Kapsam',

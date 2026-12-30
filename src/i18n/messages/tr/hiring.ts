@@ -157,7 +157,7 @@ const messages: typeof en = {
   placements: {
     title: 'Yerleştirmeler',
     subtitle: 'Her işe alım için bir satır: kim, nereye yerleşti, hangi mentora ve kaynağa yazıldı, faturalandı mı. Bir ilişki işe alım aşamanıza ulaştığında satır kendiliğinden oluşur; aşamadan geri çıkarsa silinmez, geri alındı olarak işaretlenir.',
-    empty: 'Bu filtrelere uyan yerleştirme yok.',
+    empty: 'Henüz yerleştirme yok.',
     exportCsv: 'CSV dışa aktar',
     reversed: 'geri alındı',
     refPrompt: 'Fatura numarası veya referansı',
@@ -366,8 +366,8 @@ const messages: typeof en = {
     showing: '{total} teklifin {from}–{to} arası',
     prev: 'Önceki',
     next: 'Sonraki',
-    emptyTitle: 'Bu filtrelere uyan teklif yok',
-    emptyBody: 'Filtreleri genişlet veya bir adayın Mentorluk kartından teklif oluştur.',
+    emptyTitle: 'Henüz teklif yok',
+    emptyBody: 'Bir adayın Mentorluk kartından teklif oluşturabilirsin.',
     benchmark: {
       title: 'Ücret kıyaslaması',
       subtitle: 'Kabul edilen tekliflerin aylığa indirgenmiş temel ücreti, pozisyon ve para birimi başına. {n} tekliften azı olan gruplar gizlenir — iki kişinin medyanı o iki kişinin maaşıdır.',

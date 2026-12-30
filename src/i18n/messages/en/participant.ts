@@ -151,7 +151,7 @@ const messages = {
     subtitle: 'Who accepted which terms, for what, and when.',
     inForce: 'In force',
     readText: 'read the text',
-    none: 'Nothing matches this filter.',
+    none: 'Nothing recorded yet.',
     export: 'Export',
     filterStatus: 'Status',
     filterProject: 'Scope',

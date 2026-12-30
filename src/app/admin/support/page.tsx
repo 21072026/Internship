@@ -25,6 +25,10 @@ import { RecordChip } from '@/components/affiliate/RecordChip';
 import type { RecordSummary } from '@/lib/affiliateRecordRefRule';
 import { adminFailure } from '@/lib/adminFailure';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { NoMatches } from '@/components/ui/NoMatches';
+import { useListState } from '@/lib/useListState';
+import { knownValue } from '@/lib/listUrlState';
 import { ListCapNote } from '@/components/ui/ListCapNote';
 
 type Status = 'OPEN' | 'IN_PROGRESS' | 'CLOSED';
@@ -54,7 +58,9 @@ export default function AdminSupportPage() {
   const [tickets, setTickets] = useState<Ticket[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [me, setMe] = useState('');
-  const [filter, setFilter] = useState<Status | ''>('');
+  // In the address (docs/lists.md), so a reload and Back keep the queue.
+  const { values, set } = useListState({ status: '' });
+  const filter = knownValue(values.status, ['', 'OPEN', 'IN_PROGRESS', 'CLOSED'] as const, '');
   const [openId, setOpenId] = useState<string | null>(null);
   const [reply, setReply] = useState('');
   const [busy, setBusy] = useState(false);
@@ -196,7 +202,7 @@ export default function AdminSupportPage() {
           <button
             key={f.value || 'all'}
             type="button"
-            onClick={() => { setFilter(f.value); setOpenId(null); }}
+            onClick={() => { set({ status: f.value }); setOpenId(null); }}
             className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
               filter === f.value
                 ? 'bg-blue-600 text-white'
@@ -215,7 +221,9 @@ export default function AdminSupportPage() {
       ) : tickets === null ? (
         <p className="text-center py-10 text-gray-400" data-testid="page-loading">{t.common.loading}</p>
       ) : tickets.length === 0 ? (
-        <Card><p className="text-center py-10 text-gray-400">{a.empty}</p></Card>
+        <Card>
+          {filter ? <NoMatches onClear={() => set({ status: '' })} /> : <EmptyState testId="support-empty" size="sm" icon={LifeBuoy} title={a.empty} />}
+        </Card>
       ) : (
         <div className="space-y-3">
           {tickets.map((tk) => {

@@ -398,6 +398,7 @@ const messages: typeof en = {
     comparison: 'Kohort karşılaştırması',
     name: 'Ad',
     term: 'Dönem',
+    termPlaceholder: '2027 bahar',
     interns: 'Stajyer',
     hired: 'İşe alınan',
     hireRate: 'İşe alım oranı',

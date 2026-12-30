@@ -396,6 +396,7 @@ const messages = {
     comparison: 'Cohort comparison',
     name: 'Name',
     term: 'Term',
+    termPlaceholder: 'Spring 2027',
     interns: 'Interns',
     hired: 'Hired',
     hireRate: 'Hire rate',

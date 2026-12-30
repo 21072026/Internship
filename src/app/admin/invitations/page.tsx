@@ -282,7 +282,7 @@ export default function AdminInvitationsPage() {
             <option value="">{v.all}</option>
             {ROLES.map((r) => (
               <option key={r} value={r}>
-                {(t.usersAdmin as unknown as Record<string, string>)[r.toLowerCase()] ?? r}
+                {(t.roleNames as Record<string, string>)[r.toLowerCase()] ?? r}
               </option>
             ))}
           </select>

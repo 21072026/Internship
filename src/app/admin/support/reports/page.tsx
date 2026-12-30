@@ -16,6 +16,10 @@ import {
 } from '@/lib/supportReportStatus';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { NoMatches } from '@/components/ui/NoMatches';
+import { useListState } from '@/lib/useListState';
+import { knownValue } from '@/lib/listUrlState';
 import { ListCapNote } from '@/components/ui/ListCapNote';
 
 interface Row {
@@ -45,15 +49,17 @@ export default function AdminSupportReportsPage() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [type, setType] = useState('');
-  const [status, setStatus] = useState('');
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
-  const [q, setQ] = useState('');
+  // In the address (docs/lists.md): a report opens on its own page, and Back
+  // must return to the same rows.
+  const { values, set } = useListState({ type: '', status: '', from: '', to: '', q: '', sort: '', pr: '' });
+  const type = knownValue(values.type, ['', 'BUG', 'FEEDBACK'] as const, '');
+  const status = knownValue(values.status, ['', ...SUPPORT_REPORT_STATUSES] as const, '');
+  const pr = knownValue(values.pr, ['', 'with', 'without'] as const, '');
+  const sort = knownValue(values.sort, ['', 'oldest'] as const, '');
+  const { from, to, q } = values;
+  const filtering = type !== '' || status !== '' || from !== '' || to !== '' || q.trim() !== '' || pr !== '';
   const [limit, setLimit] = useState(100);
   const [hasMore, setHasMore] = useState(false);
-  const [sort, setSort] = useState<'newest' | 'oldest'>('newest');
-  const [pr, setPr] = useState<'' | 'with' | 'without'>('');
 
   useEffect(() => {
     const p = new URLSearchParams({ limit: String(limit) });
@@ -76,7 +82,7 @@ export default function AdminSupportReportsPage() {
 
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
   // so the new result count is spoken (debounced) while a filter is active.
-  useFilterAnnouncement(rows && (type !== '' || status !== '' || from !== '' || to !== '' || q.trim() !== '' || pr !== '') ? resultCountMessage(t.a11y, rows.length) : null);
+  useFilterAnnouncement(rows && filtering ? resultCountMessage(t.a11y, rows.length) : null);
 
   return (
     <div>
@@ -88,39 +94,39 @@ export default function AdminSupportReportsPage() {
       <SupportTabs />
 
       <div className="mb-4 flex flex-wrap items-end gap-3" data-testid="report-filters">
-        <PhoneFilters label={t.candidates.filters} active={[type, status, pr, from, to, q.trim(), sort === 'oldest' ? sort : ''].filter(Boolean).length}>
+        <PhoneFilters label={t.candidates.filters} active={[type, status, pr, from, to, q.trim(), sort].filter(Boolean).length}>
         <label className="flex flex-col text-xs text-gray-600 dark:text-gray-400">{a.filterType}
-          <select className={field} value={type} onChange={(e) => setType(e.target.value)} data-testid="report-filter-type">
+          <select className={field} value={type} onChange={(e) => set({ type: e.target.value })} data-testid="report-filter-type">
             <option value="">{a.all}</option>
             <option value="BUG">{a.typeBUG}</option>
             <option value="FEEDBACK">{a.typeFEEDBACK}</option>
           </select>
         </label>
         <label className="flex flex-col text-xs text-gray-600 dark:text-gray-400">{a.filterStatus}
-          <select className={field} value={status} onChange={(e) => setStatus(e.target.value)} data-testid="report-filter-status">
+          <select className={field} value={status} onChange={(e) => set({ status: e.target.value })} data-testid="report-filter-status">
             <option value="">{a.all}</option>
             {SUPPORT_REPORT_STATUSES.map((s) => <option key={s} value={s}>{a[`status${s}`]}</option>)}
           </select>
         </label>
         <label className="flex flex-col text-xs text-gray-600 dark:text-gray-400">{a.filterPr}
-          <select className={field} value={pr} onChange={(e) => setPr(e.target.value as '' | 'with' | 'without')} data-testid="report-filter-pr">
+          <select className={field} value={pr} onChange={(e) => set({ pr: e.target.value })} data-testid="report-filter-pr">
             <option value="">{a.all}</option>
             <option value="with">{a.filterPrWith}</option>
             <option value="without">{a.filterPrWithout}</option>
           </select>
         </label>
         <label className="flex flex-col text-xs text-gray-600 dark:text-gray-400">{a.filterFrom}
-          <input type="date" className={field} value={from} onChange={(e) => setFrom(e.target.value)} />
+          <input type="date" className={field} value={from} onChange={(e) => set({ from: e.target.value })} />
         </label>
         <label className="flex flex-col text-xs text-gray-600 dark:text-gray-400">{a.filterTo}
-          <input type="date" className={field} value={to} onChange={(e) => setTo(e.target.value)} />
+          <input type="date" className={field} value={to} onChange={(e) => set({ to: e.target.value })} />
         </label>
         <label className="flex flex-col text-xs text-gray-600 dark:text-gray-400">{a.filterReporter}
-          <input type="search" className={field} value={q} placeholder={a.filterReporterPlaceholder} onChange={(e) => setQ(e.target.value)} data-testid="report-filter-reporter" />
+          <input type="search" className={field} value={q} placeholder={a.filterReporterPlaceholder} onChange={(e) => set({ q: e.target.value })} data-testid="report-filter-reporter" />
         </label>
         <label className="flex flex-col text-xs text-gray-600 dark:text-gray-400">{a.sortLabel}
-          <select className={field} value={sort} onChange={(e) => setSort(e.target.value as 'newest' | 'oldest')}>
-            <option value="newest">{a.sortNewest}</option>
+          <select className={field} value={sort} onChange={(e) => set({ sort: e.target.value })}>
+            <option value="">{a.sortNewest}</option>
             <option value="oldest">{a.sortOldest}</option>
           </select>
         </label>
@@ -132,7 +138,11 @@ export default function AdminSupportReportsPage() {
       ) : rows === null ? (
         <p className="py-10 text-center text-gray-400" data-testid="page-loading">{t.common.loading}</p>
       ) : rows.length === 0 ? (
-        <Card><p className="py-10 text-center text-gray-500">{a.empty}</p></Card>
+        <Card>
+          {filtering
+            ? <NoMatches onClear={() => set({ type: '', status: '', from: '', to: '', q: '', pr: '' })} />
+            : <EmptyState testId="reports-empty" size="sm" icon={Bug} title={a.empty} />}
+        </Card>
       ) : (
         <ul className="space-y-2" data-testid="report-list">
           {rows.map((r) => (

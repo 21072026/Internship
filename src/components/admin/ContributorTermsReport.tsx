@@ -7,6 +7,7 @@ import { formatDate } from '@/lib/relativeTime';
 import type { AcceptanceStatus } from '@/lib/contributorTermsReport';
 import { useAnalyticsEntitlements } from '@/lib/analyticsEntitlementsClient';
 import { sendRequest } from '@/lib/sendRequest';
+import { NoMatches } from '@/components/ui/NoMatches';
 
 export interface ReportRowDTO {
   userId: string;
@@ -153,7 +154,9 @@ export function ContributorTermsReport({
         <p className="mb-4 text-xs text-gray-500" data-testid="terms-report-export-note">{exportError ?? labels.exportLocked}</p>
       )}
 
-      {filtered.length === 0 ? (
+      {filtered.length === 0 && rows.length > 0 ? (
+        <NoMatches onClear={() => { setStatus('all'); setProject('all'); }} />
+      ) : filtered.length === 0 ? (
         <div
           data-testid="terms-report-empty"
           className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-10 text-center text-gray-400"

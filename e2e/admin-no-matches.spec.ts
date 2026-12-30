@@ -35,6 +35,8 @@ test.describe('Admin lists when the filters match nothing', () => {
     { url: '/admin/users?search=zzqqxx', first: null },
     { url: '/admin/sla?q=zzqqxx', first: 'sla-empty' },
     { url: '/admin/offers?q=zzqqxx', first: 'empty-admin-offers' },
+    { url: '/admin/support/reports?q=zzqqxx', first: 'empty-reports-empty' },
+    { url: '/admin/health?cohortId=zzqqxx', first: 'health-empty' },
   ];
 
   test('every list offers to clear the filters', async ({ page }) => {
@@ -81,6 +83,47 @@ test.describe('Admin lists when the filters match nothing', () => {
         await expect(failed).toHaveCount(0);
         await page.unroute(api);
       });
+    }
+  });
+
+  test('a new organization reads "nothing here yet", never "no match", where no filter is set', async ({ page }) => {
+    const org = await prisma.organization.create({ data: { name: 'Empty Lists Org', slug: `empty-lists-${Date.now()}` } });
+    const owner = uniqueEmail('empty-lists');
+    await seedUser(owner, PASSWORD, 'ADMIN', 'Empty Lists Admin', org.id);
+    try {
+      await signInAndSettle(page, owner, PASSWORD, '/admin');
+      // One place to start on top; the list of settings comes after it.
+      const starters = page.locator('[data-testid="first-run-panel"], [data-testid="onboarding-checklist"]');
+      await expect(starters).toHaveCount(2);
+      await expect(starters.first()).toHaveAttribute('data-testid', 'first-run-panel');
+
+      for (const [url, testId] of [
+        ['/admin/invitations', 'invitations-empty'],
+        ['/admin/offers', 'empty-admin-offers'],
+        ['/admin/placements', 'empty-placements-empty'],
+        ['/admin/health', 'health-empty'],
+        ['/admin/support', 'empty-support-empty'],
+        ['/admin/support/reports', 'empty-reports-empty'],
+      ]) {
+        await test.step(url, async () => {
+          await page.goto(url);
+          await expect(page.getByTestId(testId)).toBeVisible();
+          await expect(page.getByTestId(testId)).not.toContainText(/filter/i);
+          await expect(page.getByTestId('empty-no-matches')).toHaveCount(0);
+        });
+      }
+
+      // The support queue keeps its filter in the address.
+      await page.goto('/admin/support');
+      await page.getByTestId('support-filters').getByRole('button').last().click();
+      await expect(page).toHaveURL(/status=CLOSED/);
+      await page.reload();
+      await page.getByTestId('empty-no-matches').getByRole('button').click();
+      await expect(page.getByTestId('empty-support-empty')).toBeVisible();
+      await expect(page).not.toHaveURL(/status=/);
+    } finally {
+      await cleanupByEmail(owner);
+      await prisma.organization.deleteMany({ where: { id: org.id } }).catch(() => {});
     }
   });
 });

@@ -153,7 +153,7 @@ export const AI_TASKS = {
   // serves the org's matching, not the person's own screen — but it is their
   // personal text, so the CV-processing consent gates it (profile_enrich's
   // precedent). No name, e-mail or id is sent.
-  profile_digest: { label: 'Profile themes for matching', audience: 'operator', consent: 'AI_CV_PARSING', tier: 'fast', maxInputChars: DEFAULT_MAX_INPUT_CHARS, maxOutputTokens: 500 },
+  profile_digest: { label: 'Profile themes for matching', capability: 'mentorship', audience: 'operator', consent: 'AI_CV_PARSING', tier: 'fast', maxInputChars: DEFAULT_MAX_INPUT_CHARS, maxOutputTokens: 500 },
 } as const satisfies Record<string, AiTaskSpec>;
 
 export type AiTaskId = keyof typeof AI_TASKS;
