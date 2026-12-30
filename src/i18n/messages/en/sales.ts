@@ -211,6 +211,7 @@ const messages = {
       enquiry: {
         title: 'What they wrote',
         from: '{name}, website form, {when}',
+        fromApp: '{name}, sent from their account, {when}',
         marketplaces: 'Marketplaces they sell on',
         language: 'Language they used',
       },

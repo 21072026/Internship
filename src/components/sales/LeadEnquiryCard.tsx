@@ -2,6 +2,7 @@ import { Card, CardTitle } from '@/components/ui/Card';
 import { fillTemplate } from '@/components/ui/fillTemplate';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { isLocale, type Locale } from '@/i18n/config';
+import { IN_APP_REQUEST_REFERRER } from '@/lib/inquiryPlan';
 import type { Dictionary } from '@/i18n/dictionaries';
 
 export interface LeadEnquiry {
@@ -11,6 +12,7 @@ export interface LeadEnquiry {
   /** The internship form's "roles you are hiring for". */
   openRoles?: string | null;
   marketplaces: string | null;
+  referrer?: string | null;
   locale: string | null;
   createdAt: Date;
 }
@@ -29,7 +31,7 @@ export function LeadEnquiryCard({ enquiries, locale, L, openRolesLabel }: { open
         {enquiries.map((e) => (
           <li key={e.id} className="text-sm">
             <p className="text-xs text-gray-500">
-              {fillTemplate(L.from, { name: e.contactName, when: <RelativeTime date={e.createdAt} /> })}
+              {fillTemplate(e.referrer === IN_APP_REQUEST_REFERRER ? L.fromApp : L.from, { name: e.contactName, when: <RelativeTime date={e.createdAt} /> })}
             </p>
             {e.message && <p className="mt-1 whitespace-pre-wrap break-words text-gray-900 dark:text-gray-100">{e.message}</p>}
             {(e.marketplaces || e.openRoles || isLocale(e.locale)) && (

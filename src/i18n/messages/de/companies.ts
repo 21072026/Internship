@@ -7,6 +7,8 @@ const messages: typeof en = {
     candidates: 'Kandidaten',
     mentor: 'Mentor',
     none: 'Noch keine Kandidaten verknüpft. Sie erscheinen hier, sobald das Programmteam sie Ihrem Unternehmen zuordnet.',
+    searchYourself: 'Sie können auch selbst nach Kandidaten suchen:',
+    searchYourselfLink: 'Talentpool',
     newApplications: 'Neue Bewerbungen',
     allRequisitions: 'Alle Stellenanforderungen',
     searchPlaceholder: 'Nach Name oder Universität suchen...',
@@ -56,7 +58,7 @@ const messages: typeof en = {
       sources: { SELF: 'Selbst beworben', SHORTLIST: 'Von Ihnen vorgemerkt', ADMIN: 'Vom Programm hinzugefügt' },
       trendTitle: 'Monatlicher Verlauf', trendApplications: 'Bewerbungen', trendAdvances: 'Fortschritte', trendHires: 'Einstellungen', colMonth: 'Monat',
       benchmarkTitle: 'Vergleich', benchmarkYou: 'Ihre Einstellungsquote', benchmarkAverage: 'Durchschnitt anderer Arbeitgeber', benchmarkPercentile: 'Sie konvertieren so gut wie oder besser als {p} % von ihnen.',
-      benchmarkLocked: 'Der Vergleich ist Teil von Employer Plus.', benchmarkUnavailable: 'In diesem Zeitraum hatten nicht genug andere Arbeitgeber genug Bewerbungen für einen Vergleich, ohne jemanden erkennbar zu machen.',
+      benchmarkUnavailable: 'In diesem Zeitraum hatten nicht genug andere Arbeitgeber genug Bewerbungen für einen Vergleich, ohne jemanden erkennbar zu machen.',
     },
   },
   entitlements: {
@@ -84,6 +86,7 @@ const messages: typeof en = {
     },
   },
   talentPool: {
+    seatRefused: 'Ihre Rolle im Unternehmen umfasst den Talentpool nicht. Bitten Sie eine Person mit Inhaber-Rolle, das zu ändern.',
     showing: 'Zeige {from}–{to} von {total} Kandidaten',
     navLink: 'Talentpool',
     title: 'Talentpool',

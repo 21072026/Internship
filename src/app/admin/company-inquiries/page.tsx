@@ -24,6 +24,7 @@ import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { OptionsError } from '@/components/ui/OptionsError';
 import { useStaffOptions } from '@/lib/useOptions';
 import { useSession } from 'next-auth/react';
+import { IN_APP_REQUEST_REFERRER } from '@/lib/inquiryPlan';
 import { ListCapNote } from '@/components/ui/ListCapNote';
 
 interface InquiryRow {
@@ -280,7 +281,7 @@ export default function CompanyInquiriesPage() {
                       {a.convert.action}
                     </button>
                   )}
-                  {r.status !== 'CONTACTED' && !r.convertedCompany && (
+                  {r.status !== 'CONTACTED' && !(r.convertedCompany && r.status === 'CLOSED') && (
                     <button onClick={() => setStatus(r.id, 'CONTACTED')} className="text-sm text-blue-600 hover:underline">
                       {a.markContacted}
                     </button>
@@ -332,7 +333,7 @@ export default function CompanyInquiriesPage() {
                     className="flex flex-wrap items-center gap-2 bg-green-50 text-green-800 rounded-lg px-3 py-2"
                   >
                     <Building2 className="h-4 w-4" />
-                    {(isMarketing ? a.convert.leadDone : a.convert.convertedTo).replace('{company}', r.convertedCompany.name)}
+                    {r.referrer === IN_APP_REQUEST_REFERRER ? r.convertedCompany.name : (isMarketing ? a.convert.leadDone : a.convert.convertedTo).replace('{company}', r.convertedCompany.name)}
                     {r.lead?.owner && <span data-testid={`inquiry-lead-owner-${r.id}`}>{a.convert.leadOwner}: {r.lead.owner}</span>}
                     {r.lead && (
                       <Link href={`/admin/candidates/${r.lead.id}`} data-testid={`inquiry-open-lead-${r.id}`} className="font-medium text-blue-600 hover:underline">
@@ -351,7 +352,7 @@ export default function CompanyInquiriesPage() {
                   </p>
                 )}
                 {r.marketplaces && <p className="text-gray-700"><span className="text-gray-500">{a.marketplaces}:</span> {r.marketplaces}</p>}
-                {(r.utmSource || r.utmCampaign || r.referrer) && (
+                {(r.utmSource || r.utmCampaign || (r.referrer && r.referrer !== IN_APP_REQUEST_REFERRER)) && (
                   <p className="text-gray-700" data-testid={`inquiry-source-${r.id}`}>
                     <span className="text-gray-500">{a.source}:</span>{' '}
                     {[r.utmSource, r.utmMedium, r.utmCampaign].filter(Boolean).join(' / ') || r.referrer}

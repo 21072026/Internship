@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { usePanelData } from '@/lib/usePanelData';
+import { sendRequest } from '@/lib/sendRequest';
 import Link from 'next/link';
 import { Lock } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
@@ -21,7 +23,8 @@ import type { PlanAudience } from '@/lib/plans';
 // `viewer` decides the action, never the copy of the blocker:
 //   admin   — may file the upgrade request (programme wallet only);
 //   staff   — a mentor or a non-request admin surface: told to ask an admin;
-//   company — an employer account: pointed at the pricing page.
+//   company — an employer account: asks for the plan too (POST
+//             /api/company/plan-request); an admin answers and switches it on.
 // NEVER rendered for a mentee (FREE CORE): the mentee-facing gate answers a
 // capacity message instead (POST /api/apply → `program_full`).
 // One sentence per thing a cap counts; every other line of the prompt is shared.
@@ -46,13 +49,17 @@ export function UpgradePrompt({
   const t = useT();
   const locale = useLocale();
   const u = t.upgrade;
-  const [request, setRequest] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
+  const [request, setRequest] = useState<'idle' | 'sending' | 'sent' | 'failed' | 'seat'>('idle');
+  const isCompany = viewer === 'company';
+  // A request still waiting from an earlier visit.
+  const waiting = usePanelData<{ open: boolean }>(isCompany ? '/api/company/plan-request' : null);
+  const companySent = isCompany && (request === 'sent' || waiting.data?.open === true);
   const offer = upgradeOffer(gate, audience);
   const money = (eur: number) =>
     new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(eur);
 
   const featureName = gate.code === 'feature_locked' ? t.entitlements.features[gate.feature] : '';
-  const title = gate.code === 'feature_locked' ? fillTemplate(u.featureTitle, { feature: featureName }) : u.limitTitle;
+  const title = gate.code === 'feature_locked' ? fillTemplate(isCompany ? u.companyFeatureTitle : u.featureTitle, { feature: featureName }) : u.limitTitle;
   const body =
     gate.code === 'feature_locked'
       ? offer
@@ -73,11 +80,20 @@ export function UpgradePrompt({
 
   // The request names the offered plan on its yearly price when it has one
   // (Enterprise is annual-only); the operator confirms the rest.
-  const canRequest = viewer === 'admin' && audience === 'PROGRAM' && !!offer;
+  const canRequest = !!offer && (isCompany ? audience === 'EMPLOYER' && !companySent : viewer === 'admin' && audience === 'PROGRAM');
   const send = async () => {
     if (!offer) return;
     setRequest('sending');
     try {
+      if (isCompany) {
+        const res = await sendRequest('/api/company/plan-request', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ plan: offer.planKey }),
+        });
+        setRequest(res.ok ? 'sent' : res.status === 403 ? 'seat' : 'failed');
+        return;
+      }
       const res = await fetch('/api/org/plan-change', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -99,7 +115,7 @@ export function UpgradePrompt({
           {price && <p className="text-sm font-medium text-gray-900 dark:text-gray-100" data-testid="upgrade-prompt-price">{price}</p>}
           {gate.code === 'plan_limit_reached' && gate.metric === 'ACTIVE_PAIRS' && <p className="text-xs text-gray-500 dark:text-gray-400">{u.reassurance}</p>}
           {viewer === 'staff' && <p className="text-xs text-gray-500 dark:text-gray-400">{u.askAdmin}</p>}
-          {viewer === 'company' && <p className="text-xs text-gray-500 dark:text-gray-400">{u.contactSales}</p>}
+          {isCompany && !companySent && <p className="text-xs text-gray-500 dark:text-gray-400">{u.contactSales}</p>}
           <div className="flex flex-wrap items-center gap-3 pt-1">
             {canRequest && request !== 'sent' && (
               <Button size="sm" onClick={send} disabled={request === 'sending'} data-testid="upgrade-prompt-request">
@@ -110,7 +126,11 @@ export function UpgradePrompt({
               {u.seePricing}
             </Link>
           </div>
-          {request === 'sent' && (
+          {companySent && (
+            <p className="text-sm text-green-700 dark:text-green-400" role="status" data-testid="upgrade-prompt-company-sent">{u.companyRequested}</p>
+          )}
+          {request === 'seat' && <p className="text-sm text-red-600 dark:text-red-400" role="alert">{u.companySeat}</p>}
+          {request === 'sent' && !isCompany && (
             <p className="text-sm text-green-700 dark:text-green-400" role="status">
               {u.requested}{' '}
               <Link href="/admin/billing" className="underline">{u.openBilling}</Link>
@@ -118,8 +138,8 @@ export function UpgradePrompt({
           )}
           {request === 'failed' && (
             <p className="text-sm text-red-600 dark:text-red-400" role="alert">
-              {u.requestFailed}{' '}
-              <Link href="/admin/billing" className="underline">{u.openBilling}</Link>
+              {u.requestFailed}
+              {!isCompany && <>{' '}<Link href="/admin/billing" className="underline">{u.openBilling}</Link></>}
             </p>
           )}
         </div>

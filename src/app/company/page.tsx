@@ -101,7 +101,15 @@ export default function CompanyOverviewPage() {
         {loading ? (
           <SkeletonRows rows={6} />
         ) : shown.length === 0 ? (
-          <p className="text-center py-12 text-gray-600 dark:text-gray-400">{relations.length === 0 ? t.company.none : t.common.noMatches}</p>
+          <div className="space-y-2 py-12 text-center text-gray-600 dark:text-gray-400">
+            <p>{relations.length === 0 ? t.company.none : t.common.noMatches}</p>
+            {relations.length === 0 && (
+              <p className="text-sm">
+                {t.company.searchYourself}{' '}
+                <Link href="/company/talent-pool" data-testid="company-search-yourself" className="font-medium text-blue-600 hover:underline dark:text-blue-400">{t.company.searchYourselfLink}</Link>
+              </p>
+            )}
+          </div>
         ) : (
           <div className="divide-y divide-gray-50 dark:divide-gray-800">
             {shown.map((r) => (

@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/Badge';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { useT } from '@/i18n/client';
+import { INSUFFICIENT_SEAT_ROLE } from '@/lib/companySeats';
 import { UpgradePrompt } from '@/components/UpgradePrompt';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { sendRequest } from '@/lib/sendRequest';
@@ -43,7 +44,7 @@ export default function TalentPoolPage() {
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
-  const [locked, setLocked] = useState(false);
+  const [locked, setLocked] = useState<false | 'plan' | 'seat'>(false);
   // The endpoint used to return an unpaginated, silently truncated list (#1392).
   // `total` is now the count of the whole matching set, so the page can say how
   // many results there are rather than implying the screen is all of them.
@@ -74,7 +75,13 @@ export default function TalentPoolPage() {
       params.set('pageSize', String(PAGE_SIZE));
       const res = await fetch(`/api/company/talent-pool?${params.toString()}`);
       if (!isLatest()) return;
-      if (res.status === 403) { setLocked(true); return; }
+      if (res.status === 403) {
+        // The seat and the plan are two refusals: a paying company's
+        // colleague must not read "not in your plan".
+        const code = (await res.json().catch(() => null))?.code;
+        setLocked(code === INSUFFICIENT_SEAT_ROLE ? 'seat' : 'plan');
+        return;
+      }
       if (!res.ok) throw new Error(String(res.status));
       const d = await res.json();
       if (!isLatest()) return;
@@ -100,7 +107,7 @@ export default function TalentPoolPage() {
       <div>
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-1">{tp.title}</h1>
         <p className="text-gray-500 mb-6">{tp.subtitle}</p>
-        <UpgradePrompt gate={{ code: 'feature_locked', feature: 'TALENT_POOL_SEARCH' }} viewer="company" audience="EMPLOYER" className="max-w-lg mx-auto" />
+        {locked === 'seat' ? <p data-testid="talent-pool-seat" className="max-w-lg text-sm text-gray-700 dark:text-gray-300">{tp.seatRefused}</p> : <UpgradePrompt gate={{ code: 'feature_locked', feature: 'TALENT_POOL_SEARCH' }} viewer="company" audience="EMPLOYER" className="max-w-lg mx-auto" />}
       </div>
     );
   }

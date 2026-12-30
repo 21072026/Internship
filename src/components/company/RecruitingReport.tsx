@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Download, Printer } from 'lucide-react';
+import { UpgradePrompt } from '@/components/UpgradePrompt';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -180,7 +181,7 @@ export function RecruitingReport() {
           <Card data-testid="recruiting-benchmark">
             <CardHeader><CardTitle>{R.benchmarkTitle}</CardTitle></CardHeader>
             {benchmark === 'locked' ? (
-              <p className="text-sm text-gray-600 dark:text-gray-400" data-testid="recruiting-benchmark-locked">{R.benchmarkLocked}</p>
+              <div data-testid="recruiting-benchmark-locked"><UpgradePrompt gate={{ code: 'feature_locked', feature: 'ADVANCED_ANALYTICS' }} viewer="company" audience="EMPLOYER" /></div>
             ) : benchmark === 'failed' ? (
               <LoadErrorLine onRetry={() => void load()} testId="recruiting-benchmark-error" />
             ) : !benchmark ? null : !benchmark.available ? (
