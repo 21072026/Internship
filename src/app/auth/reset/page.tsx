@@ -5,6 +5,7 @@ import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { signIn, useSession } from 'next-auth/react';
 import { BrandTile } from '@/components/BrandMark';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -13,6 +14,9 @@ import { passwordPolicyError, passwordRefusalText, usePasswordPolicy } from '@/l
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { useT, useLocale } from '@/i18n/client';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { useVertical } from '@/lib/verticalClient';
+import { homeAfterSignIn } from '@/lib/homeAfterSignIn';
+import { rememberSignInEmail } from '@/lib/signInEmailHint';
 
 function ResetForm() {
   const t = useT();
@@ -22,6 +26,11 @@ function ResetForm() {
 
   const [valid, setValid] = useState<boolean | null>(null);
   const [initial, setInitial] = useState(false);
+  // A good link of an organization that switched password sign-in off: a new
+  // link would be refused the same way, single sign-on is the open door.
+  const [ssoRequired, setSsoRequired] = useState(false);
+  const { status } = useSession();
+  const vertical = useVertical();
   const [checkFailed, setCheckFailed] = useState(false);
   const [password, setPassword] = useState('');
   // The account's org decides the rule; the form shows and checks the same one
@@ -37,13 +46,14 @@ function ResetForm() {
       return;
     }
     setCheckFailed(false);
-    const got = await loadJson<{ valid?: boolean; initial?: boolean }>(`/api/auth/reset?token=${encodeURIComponent(token)}`);
+    const got = await loadJson<{ valid?: boolean; initial?: boolean; code?: string }>(`/api/auth/reset?token=${encodeURIComponent(token)}`);
     // No answer is not "this link is invalid": it would send someone with a
     // good link back to ask for another.
     if (got.state === 'failed') setCheckFailed(true);
     else {
       setValid(got.state === 'ok' && !!got.data.valid);
       setInitial(got.state === 'ok' && !!got.data.initial);
+      setSsoRequired(got.state === 'ok' && got.data.code === 'sso_required');
     }
   }, [token]);
   useEffect(() => { void check(); }, [check]);
@@ -69,6 +79,20 @@ function ResetForm() {
       });
       const data = await res.json();
       if (!res.ok) throw new ShownError(passwordRefusalText(data, pw.policy, t.passwordPolicy) ?? apiFailure(res, data, t));
+      // The first password of an account somebody else opened: its owner just
+      // typed it, so they are not asked for it again. The credentials provider
+      // decides as on the sign-in page; a refusal, or somebody else's session in
+      // this browser, falls through to that page.
+      if (initial && status === 'unauthenticated' && data.email) {
+        const signedIn = await signIn('credentials', { redirect: false, email: data.email, password, totp: '' }).catch(() => null);
+        if (signedIn && !signedIn.error) {
+          const session = await fetch('/api/auth/session', { cache: 'no-store' }).then((r) => r.json()).catch(() => null);
+          // A full navigation: the fresh cookie accompanies the next request.
+          window.location.assign(homeAfterSignIn(session?.user?.role, vertical));
+          return;
+        }
+      }
+      if (data.email) rememberSignInEmail(data.email);
       router.push('/auth/signin?reset=true');
     } catch (err) {
       setError(shownMessage(err, t.common.error));
@@ -88,7 +112,19 @@ function ResetForm() {
         </div>
 
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
-          {valid === false ? (
+          {ssoRequired ? (
+            <>
+              <div role="alert" className="p-3 bg-blue-50 border border-blue-200 rounded-lg text-blue-700 text-sm" data-testid="reset-sso-required">
+                {t.auth.resetSsoRequired}
+              </div>
+              <Link
+                href="/auth/sso"
+                className="mt-4 block w-full rounded-lg bg-blue-600 px-4 py-3 text-center text-base font-medium text-white hover:bg-blue-700"
+              >
+                {t.auth.ssoRequiredCta}
+              </Link>
+            </>
+          ) : valid === false ? (
             <>
               <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
                 {t.auth.resetInvalid}

@@ -1,13 +1,15 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { BrandTile } from '@/components/BrandMark';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { useT, useLocale } from '@/i18n/client';
+import { apiFailure } from '@/lib/apiFailure';
 import { NO_CONNECTION, sendRequest } from '@/lib/sendRequest';
+import { takeSignInEmail } from '@/lib/signInEmailHint';
 
 export default function ForgotPasswordPage() {
   const t = useT();
@@ -16,6 +18,12 @@ export default function ForgotPasswordPage() {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  // Typed on the sign-in page a moment ago (WCAG 3.3.7).
+  useEffect(() => {
+    const typed = takeSignInEmail();
+    if (typed) setEmail((now) => now || typed);
+  }, []);
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -28,9 +36,10 @@ export default function ForgotPasswordPage() {
         body: JSON.stringify({ email }),
       });
       // Every answer of the server reads the same (it never says whether the
-      // address has an account); only a request that never left is told apart.
+      // address has an account). A request that never left and one the server
+      // turned away for its IP say nothing about the address, and no mail follows.
       const body = res.ok ? null : await res.json().catch(() => null);
-      if (body?.code === NO_CONNECTION) setError(t.apiErrors.codes.no_connection);
+      if (body?.code === NO_CONNECTION || res.status === 429) setError(apiFailure(res, body, t));
       else setSent(true);
     } finally {
       setLoading(false);

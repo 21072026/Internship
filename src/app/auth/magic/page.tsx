@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { BrandTile } from '@/components/BrandMark';
@@ -8,31 +8,44 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { useT, useLocale } from '@/i18n/client';
+import { apiFailure } from '@/lib/apiFailure';
+import { NO_CONNECTION, sendRequest } from '@/lib/sendRequest';
+import { takeSignInEmail } from '@/lib/signInEmailHint';
 
 // "E-mail me a sign-in link" (#1959). The same shape as /auth/forgot: one
 // field, one POST, and a confirmation that says the same thing whether or not
 // the address has an account — the endpoint answers 200 either way, and this
 // page must not add a tell of its own (a different message, a different page)
-// for the known case. It lands on /auth/magic/sent unconditionally.
+// for the known case. Only a request that never left, or one turned away by the
+// rate limit (counted before any account is looked up), stays here: no mail follows it.
 export default function MagicLinkRequestPage() {
   const t = useT();
   const locale = useLocale();
   const router = useRouter();
   const [email, setEmail] = useState('');
+  const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  // Typed on the sign-in page a moment ago (WCAG 3.3.7).
+  useEffect(() => {
+    const typed = takeSignInEmail();
+    if (typed) setEmail((now) => now || typed);
+  }, []);
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    try {
-      await fetch('/api/auth/magic-link', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
-      });
-    } catch {
-      // A network failure is still "check your inbox": the page has no way to
-      // know more, and saying so would only differ for one class of visitor.
+    setError('');
+    const res = await sendRequest('/api/auth/magic-link', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email }),
+    });
+    const body = res.ok ? null : await res.json().catch(() => null);
+    if (body?.code === NO_CONNECTION || res.status === 429) {
+      setError(apiFailure(res, body, t));
+      setLoading(false);
+      return;
     }
     router.replace('/auth/magic/sent');
   };
@@ -57,6 +70,7 @@ export default function MagicLinkRequestPage() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              error={error || undefined}
             />
             <Button type="submit" className="w-full" size="lg" loading={loading}>
               {t.auth.magicSubmit}

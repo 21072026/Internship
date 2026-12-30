@@ -17,16 +17,15 @@ import { AUTH_SERVICE_UNAVAILABLE, AUTH_SSO_REQUIRED, INTENTIONAL_AUTH_ERRORS, p
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
-import { roleHome } from '@/lib/roleHome';
-import { landsOnSalesAfterSignIn, SALES_HOME } from '@/lib/salesSurface';
+import { homeAfterSignIn } from '@/lib/homeAfterSignIn';
 import type { DemoAccount } from '@/lib/demoMode';
 import { sameOriginPath } from '@/lib/safeRedirect';
 import { useVertical } from '@/lib/verticalClient';
-import { verticalCapabilities, verticalHasCapability } from '@/lib/verticals';
+import { verticalHasCapability } from '@/lib/verticals';
 import { useProductName } from '@/lib/brandClient';
 import { apiFailure } from '@/lib/apiFailure';
 import { rememberSignInTarget, withTarget } from '@/lib/signInTarget';
-import { takeSignInEmail } from '@/lib/signInEmailHint';
+import { rememberSignInEmail, takeSignInEmail } from '@/lib/signInEmailHint';
 import { sendRequest } from '@/lib/sendRequest';
 
 // Whether the "keep me signed in" box was ticked last time, per browser. A UI
@@ -81,14 +80,10 @@ export function SignInClient({ demo, tenantSso = null, social = [], offerDemo = 
   const rememberRef = useRef<HTMLInputElement>(null);
   const rememberTouched = useRef(false);
 
-  // The role's home — a sales rep's is /sales, not /mentor (#3647).
-  const homeAfterSignIn = (role?: string) =>
-    landsOnSalesAfterSignIn(role, verticalCapabilities(vertical)) ? SALES_HOME : roleHome(role);
-
   // Already signed in → the page that was asked for, else the role dashboard.
   useEffect(() => {
     if (status === 'authenticated') {
-      const home = landsOnSalesAfterSignIn(session?.user?.role, verticalCapabilities(vertical)) ? SALES_HOME : roleHome(session?.user?.role);
+      const home = homeAfterSignIn(session?.user?.role, vertical);
       router.replace(sameOriginPath(new URLSearchParams(window.location.search).get('callbackUrl'), home));
     }
   }, [status, session, router, vertical]);
@@ -136,6 +131,7 @@ export function SignInClient({ demo, tenantSso = null, social = [], offerDemo = 
     else if (err.startsWith('social_')) setError((t.auth.socialErrors as Record<string, string>)[err.slice(7)] ?? t.auth.socialErrors.failed);
     else if (params.get('verify')) setNotice(t.auth.verifyEmailSent);
     else if (params.get('registered')) setNotice(t.auth.registeredNotice);
+    else if (params.get('reset')) setNotice(t.auth.resetDoneNotice);
   }, [t]);
 
   const {
@@ -155,6 +151,9 @@ export function SignInClient({ demo, tenantSso = null, social = [], offerDemo = 
     if (email && !getValues('email')) setValue('email', email);
     if (email && new URLSearchParams(window.location.search).get('verify')) setAwaitingVerification(true);
   }, [getValues, setValue]);
+
+  // Both pages ask for the address that is mostly typed here already.
+  const carryEmail = () => rememberSignInEmail(getValues('email') ?? '');
 
   // Resend the email-verification link for a locked-out (unverified) account.
   const resendVerification = async () => {
@@ -275,7 +274,7 @@ export function SignInClient({ demo, tenantSso = null, social = [], offerDemo = 
   const destination = (role?: string) => {
     const target = new URLSearchParams(window.location.search).get('callbackUrl');
     // The host's world picks the account (docs/worlds.md), so its vertical is the account's.
-    const home = homeAfterSignIn(role);
+    const home = homeAfterSignIn(role, vertical);
     return target ? sameOriginPath(target, home) : home;
   };
 
@@ -462,7 +461,7 @@ export function SignInClient({ demo, tenantSso = null, social = [], offerDemo = 
           <SocialSignInButtons providers={social} />
 
           <p className="text-center text-sm mt-4">
-            <Link href="/auth/forgot" className="text-blue-600 hover:underline">
+            <Link href="/auth/forgot" onClick={carryEmail} className="text-blue-600 hover:underline">
               {t.auth.forgotLink}
             </Link>
             <span className="mx-2 text-gray-300">·</span>
@@ -473,7 +472,7 @@ export function SignInClient({ demo, tenantSso = null, social = [], offerDemo = 
           {/* Passwordless door (#1959): the link is mailed, single-use and
               fifteen minutes long, and an enrolled authenticator still applies. */}
           <p className="text-center text-sm mt-2">
-            <Link href="/auth/magic" className="text-blue-600 hover:underline" data-testid="magic-link-signin">
+            <Link href="/auth/magic" onClick={carryEmail} className="text-blue-600 hover:underline" data-testid="magic-link-signin">
               {t.auth.magicLink}
             </Link>
           </p>

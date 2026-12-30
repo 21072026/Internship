@@ -81,7 +81,7 @@ export async function POST(request: Request) {
 
     // `pending`: confirmed, but an admin still has to open the account, so the
     // page must not promise access.
-    return NextResponse.json({ ok: true, pending: before.pendingApproval });
+    return NextResponse.json({ ok: true, pending: before.pendingApproval, email: user.email });
   } catch (error) {
     logger.error('Verify email error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
