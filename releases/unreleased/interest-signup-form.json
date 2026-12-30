@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "**The product-update signup on the landing page looks and answers like the other public forms** (#4629): shared fields, a named error for a mistyped address, too many requests and a closed form, a receipt that says what to do next, and the campaign the visit started with. The sales product no longer asks for students and mentors, and addresses its buyers formally in Turkish and German. The confirmation page says what happened and leads on.",
+  "notes": {
+    "en": ["Signing up for product news on the home page is clearer: it says what is wrong with an address and what happens after you sign up."],
+    "tr": ["Ana sayfadaki ürün haberleri kaydı daha anlaşılır: adreste ne yanlış, kayıttan sonra ne olacak, artık açıkça yazıyor."],
+    "de": ["Die Anmeldung für Produktneuigkeiten auf der Startseite ist klarer: Sie sagt, was an einer Adresse nicht stimmt und wie es nach der Anmeldung weitergeht."]
+  }
+}

@@ -476,7 +476,7 @@ async function HomePage() {
         </div>
       </section>
 
-      <InterestSignup />
+      <InterestSignup marketing={isMarketing} />
 
       {/* Live chat for visitors who would rather ask than read (#1174). Landing
           page only, and only once marketing cookies are accepted. */}

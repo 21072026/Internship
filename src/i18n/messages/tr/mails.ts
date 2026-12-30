@@ -129,6 +129,7 @@ const messages: typeof en = {
     openRoles: 'Aradıkları pozisyonlar',
     marketplaces: 'Satış yaptıkları pazaryerleri',
     replyHint: 'Doğrudan cevaplamak için bu e-postayı yanıtla. Talep ayrıca Yönetim → Firma talepleri altında listeleniyor.',
+    cta: 'Talebi aç',
   },
   mentorApplicationEmail: {
     greeting: 'Merhaba {name},',

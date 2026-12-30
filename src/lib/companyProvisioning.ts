@@ -350,6 +350,7 @@ export async function provisionSelfSignupCompany(input: SelfSignupInput): Promis
       data: {
         orgId: input.orgId,
         name: input.companyName.trim(),
+        contactName: input.contactFullName.trim() || null,
         contactEmail: email,
         industry: input.industry?.trim() || null,
         size: input.size?.trim() || null,

@@ -129,6 +129,7 @@ const messages: typeof en = {
     openRoles: 'Gesuchte Positionen',
     marketplaces: 'Genutzte Marktplätze',
     replyHint: 'Antworte einfach auf diese E-Mail. Die Anfrage steht außerdem unter Admin → Unternehmensanfragen.',
+    cta: 'Anfrage öffnen',
   },
   mentorApplicationEmail: {
     greeting: 'Hallo {name},',

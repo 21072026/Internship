@@ -27,6 +27,7 @@ test('a waiting request shows on its own tenant\'s dashboard until it is answere
       email,
       phone: '+49 (30) 123-456',
       locale: 'de',
+      message: '[Plan: Team]\n\nWas kostet das?',
       consentAt: new Date(),
       createdAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
     },
@@ -39,7 +40,12 @@ test('a waiting request shows on its own tenant\'s dashboard until it is answere
   await strip.click();
   await expect(page).toHaveURL(/\/admin\/company-inquiries/);
 
-  await expect(page.getByTestId(`inquiry-reply-${inquiry.id}`)).toHaveAttribute('href', `mailto:${email}?subject=${encodeURIComponent('Your request — Acme Shop')}`);
+  // The draft is in the language of the form (German), not of the admin's screen.
+  const reply = page.getByTestId(`inquiry-reply-${inquiry.id}`);
+  const href = decodeURIComponent((await reply.getAttribute('href')) ?? '');
+  expect(href).toContain(`mailto:${email}?subject=Ihre Anfrage — Acme Shop&body=Guten Tag Ada Example,`);
+  expect(href).toContain('> Was kostet das?');
+  expect(href).not.toContain('[Plan');
   await expect(page.getByRole('link', { name: /\+49 \(30\) 123-456/ })).toHaveAttribute('href', 'tel:+4930123456');
   await expect(page.getByTestId(`inquiry-language-${inquiry.id}`)).toContainText('German');
 
@@ -51,7 +57,11 @@ test('a waiting request shows on its own tenant\'s dashboard until it is answere
   await expect(otherPage.getByTestId('dashboard-waiting-requests')).toHaveCount(0);
   await other.close();
 
-  await prisma.companyInquiry.update({ where: { id: inquiry.id }, data: { status: 'CONTACTED' } });
+  // Once the draft was opened, the row asks whether it was sent. The mail program itself is not opened here.
+  await reply.evaluate((el) => el.addEventListener('click', (e) => e.preventDefault()));
+  await reply.click();
+  await page.getByTestId(`inquiry-reply-sent-${inquiry.id}`).getByRole('button', { name: 'Mark as contacted' }).click();
+  await expect.poll(async () => (await prisma.companyInquiry.findUniqueOrThrow({ where: { id: inquiry.id } })).status).toBe('CONTACTED');
   await gotoSettled(page, '/admin');
   await expect(page.getByTestId('dashboard-waiting-requests')).toHaveCount(0);
 });

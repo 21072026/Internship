@@ -23,12 +23,26 @@ import { emailGroupAllowedForCategory } from '@/lib/emailGroups';
 import { logger } from '@/lib/logger';
 import { sendMenteeAssignedEmail } from '@/services/emailService';
 import { leadAssignedNoticeDue } from '@/lib/leadAssignedNoticeRule';
+import { hasSalesSurface, salesLeadHref } from '@/lib/salesSurface';
+import { shellCapabilities } from '@/lib/shellCapabilities';
+
+/** The lead itself, where this owner can open it; null = their dashboard, as before. */
+async function leadPath(owner: { id: string; role: string; orgId: string | null }, leadId: string | null | undefined): Promise<string | null> {
+  if (!leadId || !hasSalesSurface(owner.role, await shellCapabilities(owner.orgId))) return null;
+  const relation = await prisma.mentorshipRelation.findFirst({
+    where: { menteeId: leadId, mentorId: owner.id, status: 'ACTIVE' },
+    select: { id: true },
+  });
+  return relation ? salesLeadHref(relation.id) : null;
+}
 
 export async function announceLeadAssigned(input: {
   ownerId: string;
   /** Who did it; null for a sessionless path (the default owner of a web request). */
   actorId: string | null;
   leadName: string;
+  /** The lead person (its User id): the notice then opens the record instead of the dashboard. */
+  leadId?: string | null;
 }): Promise<void> {
   try {
     const owner = await prisma.user.findUnique({
@@ -37,9 +51,10 @@ export async function announceLeadAssigned(input: {
     });
     if (!owner || !owner.isActive) return;
     if (!leadAssignedNoticeDue({ ownerId: owner.id, ownerRole: owner.role, actorId: input.actorId })) return;
-    await notify(owner.id, 'mentorship_request.menteeAssigned', { menteeName: input.leadName }, '/mentor');
+    const path = await leadPath(owner, input.leadId);
+    await notify(owner.id, 'mentorship_request.menteeAssigned', { menteeName: input.leadName }, path ?? '/mentor');
     if (owner.email && emailAllowed(owner, 'mentorship') && emailGroupAllowedForCategory(owner, 'mentee-assigned')) {
-      await sendMenteeAssignedEmail({ mentorName: owner.fullName, menteeName: input.leadName, orgId: owner.orgId, userId: owner.id });
+      await sendMenteeAssignedEmail({ mentorName: owner.fullName, menteeName: input.leadName, orgId: owner.orgId, userId: owner.id, path });
     }
   } catch (e) {
     logger.error('lead_assigned_notice.failed', { error: e instanceof Error ? e.message : String(e) });

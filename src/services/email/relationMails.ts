@@ -193,12 +193,15 @@ export async function sendMenteeAssignedEmail({
   orgId,
   userId,
   locale,
+  path,
 }: {
   mentorName?: string | null;
   menteeName: string;
   orgId?: string | null;
   userId: string;
   locale?: string | null;
+  /** The record itself (an app path), when the caller knows it; the dashboard otherwise. */
+  path?: string | null;
 }) {
   const brand = await emailBrand(orgId);
   // WORLDS (#2590): the CTA opens the product the RECIPIENT'S account lives in.
@@ -207,7 +210,7 @@ export async function sendMenteeAssignedEmail({
   // lead, not a mentee — and their dashboard is /sales, not /mentor.
   const M = (await emailDictionary(await assignedEmailLocale(locale, userId), orgId)).notifications.menteeAssignedEmail;
   const parts = assignedEmailParts(M, { self: mentorName, other: menteeName, selfKey: 'mentor', otherKey: 'mentee' });
-  const home = notificationLink('MENTOR', 'dashboard', {}, { capabilities: await shellCapabilities(orgId) });
+  const home = path ?? notificationLink('MENTOR', 'dashboard', {}, { capabilities: await shellCapabilities(orgId) });
   await notifyEvent(userId, 'mentorship_request.menteeAssigned', { menteeName }, {
     channels: ['email'],
     orgId: orgId ?? null,

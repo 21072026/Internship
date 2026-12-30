@@ -201,6 +201,7 @@ export async function convertInquiryToMarketingLead(input: {
       ownerId: input.owner.id,
       actorId: input.actor?.id ?? null,
       leadName: inquiry.contactName || inquiry.companyName,
+      leadId: outcome.leadId,
     });
     return {
       kind: 'converted',
