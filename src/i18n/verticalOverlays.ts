@@ -477,6 +477,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       checklist: {
         steps: {
+          sayHello: 'Say hello to your sales rep',
           requestMentor: 'Ask for a sales rep',
           inviteMentors: 'Invite your first reps',
           inviteMentees: 'Add your first leads',
@@ -485,6 +486,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           mentorCapacity: 'Set your lead capacity',
         },
         guides: {
+          sayHello: 'One or two lines are enough: who you are, what you need and when you usually have time. Your sales rep gets a notification and can suggest a first call.',
           requestMentor: 'A sales rep is your one contact for questions, meetings and next steps. Say in a sentence or two what you need. The team reads it and assigns somebody, and you hear from us as soon as it is decided.',
           profile: 'Your details and your skills are what a sales rep reads before you ever speak. A filled-in profile gets routed to the right person; an empty one waits. Five minutes now saves a first call spent on questions you could have answered in writing.',
           cv: 'A CV or company profile is what your sales rep actually reads. Upload the version you would send today even if it is not perfect. Keep it to facts that are true and checkable.',
@@ -1822,6 +1824,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       checklist: {
         steps: {
+          sayHello: 'Temsilcine merhaba de',
           requestMentor: 'Satış temsilcisi talep et',
           inviteMentors: 'İlk temsilcilerini davet et',
           inviteMentees: 'İlk müşteri adaylarını ekle',
@@ -1830,6 +1833,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           mentorCapacity: 'Müşteri adayı kapasiteni belirle',
         },
         guides: {
+          sayHello: 'Bir iki satır yeter: kim olduğun, neye ihtiyacın olduğu ve genelde ne zaman müsait olduğun. Temsilcin bildirim alır ve ilk görüşme için bir gün önerebilir.',
           requestMentor: 'Satış temsilcisi; soruların, görüşmelerin ve sonraki adımların için tek muhatabındır. Neye ihtiyacın olduğunu bir iki cümleyle yaz. Ekip talebini okuyup birini atar, karar çıkınca haberin olur.',
           profile: 'Bilgilerin ve yeteneklerin, bir satış temsilcisinin seninle konuşmadan önce okuduğu şeydir. Doldurulmuş bir profil doğru kişiye yönlendirilir; boş profil bekler. Şimdi ayıracağın beş dakika, ilk görüşmenin yazıyla cevaplanabilecek sorulara harcanmasını önler.',
           cv: 'CV ya da şirket profili, satış temsilcinin gerçekten okuduğu şeydir. Mükemmel olmasa da bugün gönderebileceğin sürümü yükle. İçinde yalnızca doğru ve doğrulanabilir bilgi olsun.',
@@ -3124,6 +3128,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       checklist: {
         steps: {
+          sayHello: 'Sag deinem Vertriebsmitarbeiter Hallo',
           requestMentor: 'Frage einen Vertriebsmitarbeiter an',
           inviteMentors: 'Lade deine ersten Mitarbeiter ein',
           inviteMentees: 'Füge deine ersten Leads hinzu',
@@ -3132,6 +3137,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           mentorCapacity: 'Lege deine Lead-Kapazität fest',
         },
         guides: {
+          sayHello: 'Ein, zwei Zeilen reichen: wer du bist, was du brauchst und wann du meistens Zeit hast. Dein Vertriebsmitarbeiter bekommt eine Benachrichtigung und kann ein erstes Gespräch vorschlagen.',
           requestMentor: 'Ein Vertriebsmitarbeiter ist dein Ansprechpartner für Fragen, Termine und nächste Schritte. Schreib in ein, zwei Sätzen, was du brauchst. Das Team liest es und weist jemanden zu, und du erfährst, sobald es entschieden ist.',
           profile: 'Deine Angaben und Skills sind das, was ein Vertriebsmitarbeiter liest, bevor ihr je miteinander sprecht. Ein ausgefülltes Profil wird an die richtige Person geleitet, ein leeres wartet. Fünf Minuten jetzt ersparen ein erstes Gespräch voller Fragen, die schriftlich längst beantwortet wären.',
           cv: 'Lebenslauf oder Firmenprofil ist das, was dein Vertriebsmitarbeiter tatsächlich liest. Lade die Fassung hoch, die du heute abschicken würdest, auch wenn sie nicht perfekt ist. Halte dich an Angaben, die stimmen und überprüfbar sind.',

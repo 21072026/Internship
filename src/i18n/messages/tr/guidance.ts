@@ -124,6 +124,7 @@ const messages: typeof en = {
     steps: {
       profile: 'Profilini tamamla',
       cv: 'CV’ni yükle',
+      sayHello: 'Mentoruna merhaba de',
       requestMentor: 'Mentor talep et',
       public: 'Profilini herkese açık yap',
       bio: 'Kısa bir biyografi yaz',
@@ -149,6 +150,7 @@ const messages: typeof en = {
     guides: {
       profile: 'Bir mentor seninle konuşmadan önce bölümünü ve yeteneklerini okur. Bölümü ve iki üç dürüst yeteneği yazılmış bir profil eşleşir; boş profil bekler. Burada kendini pazarlamıyorsun, programa nasıl bir desteğin işine yarayacağını anlatıyorsun. Şimdi ayıracağın beş dakika, ilk görüşmenin yazıyla cevaplanabilecek sorulara harcanmasını önler.',
       cv: 'CV, mentorunun ve ilgilenen şirketin gerçekten okuduğu şeydir. Mükemmel olmasa da bugün gönderebileceğin sürümü yükle; neyi düzelteceğini söylemek çoğu zaman bir mentorun ilk faydalı işidir. İçinde yalnızca doğru ve doğrulanabilir iş ve eğitim bilgisi olsun.',
+      sayHello: 'Bir iki satır yeter: kim olduğun, bu programdan ne beklediğin ve genelde ne zaman müsait olduğun. Mentorun bildirim alır ve ilk görüşme için bir gün önerebilir. İlk yazan olmaktan çekinme, karşı taraf da bekliyor.',
       requestMentor: 'Program asıl bir mentorla başlar: hedefler, geri bildirim, görüşmeler ve şirketlerle tanışma hep bu eşleşme üzerinden yürür. Hangi konuda destek istediğini bir iki cümleyle yaz. Program ekibi talebini okuyup seni eşleştirir, karar çıkınca haberin olur. Profil temellerin ve CV’n tamamlanınca açılır.',
       public: 'Herkese açık profil; telefon, e-posta ve adres içermeyen, dışarıdan bulunabilen bir sayfadır. Açtığında bir şirket ya da mentor, sen hiçbir yere başvurmadan seni bulabilir. İsteğe bağlıdır ve geri alınabilir: kapattığın anda sayfa da kaybolur.',
       bio: 'Ne yaptığını ve neyde yardımcı olabileceğini anlatan iki üç cümle yeter. Mentorlar arasında seçim yapan bir mentee her şeyden önce burayı okur; “sekiz yıldır web uygulaması geliştiriyorum ve ilk mülakatlarda iyiyim” bir unvandan daha çok işe yarar. Sesli söyleyeceğin gibi yaz.',

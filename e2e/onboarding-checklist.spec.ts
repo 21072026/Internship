@@ -43,6 +43,35 @@ test('a fresh mentee sees the first-run checklist on the dashboard', async ({ pa
   }
 });
 
+test('a mentee with a mentor starts with hello, and does not read the mentor\'s tasks as their own', async ({ page }) => {
+  const email = uniqueEmail('checklist-hello');
+  const mentorEmail = uniqueEmail('checklist-hello-mentor');
+  const mentee = await seedUser(email, 'CheckPass123', 'MENTEE', 'Hello Mentee');
+  const mentor = await seedUser(mentorEmail, 'CheckPass123', 'MENTOR', 'Hello Mentor');
+  const relation = await prisma.mentorshipRelation.create({ data: { mentorId: mentor.id, menteeId: mentee.id } });
+  try {
+    await signIn(page, email, 'CheckPass123', '/portal');
+    const step = page.getByTestId('onboarding-checklist').getByTestId('onboarding-step-sayHello');
+    await expect(step).toBeVisible();
+
+    await page.goto('/portal/journey');
+    await expect(page.getByTestId('journey-group-mentor').getByText('Say hello', { exact: false }).first()).toBeVisible();
+    await expect(page.getByTestId('journey-group-now').getByRole('listitem')).toHaveCount(0);
+
+    await page.goto('/portal');
+    await step.click();
+    await page.waitForURL(`**/messages/${relation.id}`);
+    await prisma.message.create({ data: { relationId: relation.id, senderId: mentee.id, body: 'Hello!' } });
+    const { steps } = (await (await page.request.get('/api/onboarding')).json()) as { steps: { key: string; done: boolean }[] };
+    expect(steps[0]).toMatchObject({ key: 'sayHello', done: true });
+  } finally {
+    await prisma.message.deleteMany({ where: { relationId: relation.id } });
+    await prisma.mentorshipRelation.deleteMany({ where: { id: relation.id } });
+    await cleanupByEmail(email);
+    await cleanupByEmail(mentorEmail);
+  }
+});
+
 test('a fresh mentor sees the profile/availability checklist on the dashboard (#912)', async ({ page }) => {
   const email = uniqueEmail('checklist-mentor');
   await seedUser(email, 'CheckPass123', 'MENTOR', 'Checklist Mentor');

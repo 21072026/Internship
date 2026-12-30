@@ -52,14 +52,20 @@ export async function GET() {
           skills: true,
           publicProfile: true,
           cvFile: { select: { id: true } },
+          menteeRelations: { where: { status: 'ACTIVE' }, orderBy: { startDate: 'desc' }, take: 1, select: { id: true } },
           _count: { select: { menteeRelations: true, mentorshipRequests: { where: { status: 'PENDING' } } } },
         },
       });
       const skills = Array.isArray(user?.skills) ? (user!.skills as unknown[]) : [];
+      const relationId = user?.menteeRelations[0]?.id;
+      const saidHello = relationId ? await prisma.message.findFirst({ where: { relationId, senderId: id }, select: { id: true } }) : null;
       return NextResponse.json({
         role,
         dismissed,
         steps: withGuides([
+          // Only with somebody to write to: an invited mentee has a mentor from
+          // the first minute, and the pair starts with one message.
+          ...(relationId ? [{ key: 'sayHello', done: !!saidHello, href: `/messages/${relationId}` }] : []),
           { key: 'profile', done: !!(user?.university && skills.length > 0), href: '/portal/profile' },
           { key: 'cv', done: !!user?.cvFile, href: '/portal/profile' },
           // What the first two are for. Assigned by an admin counts as well.
