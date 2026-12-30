@@ -337,7 +337,11 @@ Every entry path takes both shapes (#3553) and leaves the decision to the rule:
 - **Account event** `payment_received`: `amount_minor` and/or `transaction_count` +
   `unit_price_minor` ([account-events.md](integrations/account-events.md#customer-payments-3355)).
 - **Workbook import**: `paid_amount` and optionally `transaction_count`
-  (see [Unified data import](#unified-data-import-4080)).
+  (see [Unified data import](#unified-data-import-4080)) and, for a partial month,
+  `free_transaction_count` (#4738): the month's free transactions. The list price —
+  and so the one-off band — is priced from paid + free together; `paid_amount` stays
+  the percent base. The payment stores the total in `transactionCount` and the free
+  part in `freeTransactionCount`, shown as "… of them free" under the base.
 
 **Shown** (#3554): a payment with a breakdown carries it under the base as a
 small line — `340 transactions × €0.15` — in the admin's payment list and on the
@@ -1570,8 +1574,9 @@ same call with a writer that does not write.
   #4076, `readTermColumns()`), customers (`customer_no, partner_code` + `customer_name`
   (the company — #4079), `registered_on, status ACTIVE|CANCELLED, cancelled_on`),
   invoices (`invoice_no, customer_no, invoice_date, paid_amount` + `paid_on,
-  payment_status PAID|PARTIAL|OPEN|REFUNDED, transaction_count, gross_amount,
-  reverse_charge, …`), commissions up to the cut-off (`partner_code, customer_no,
+  payment_status PAID|PARTIAL|OPEN|REFUNDED, transaction_count, free_transaction_count,
+  gross_amount, reverse_charge, …`; free transactions need `transaction_count` beside
+  them, `free_without_count`), commissions up to the cut-off (`partner_code, customer_no,
   invoice_no, commission_amount, status PAID|APPROVED` + `payout_ref`) and payouts
   (`payout_ref, partner_code, amount, paid_on` + `bank_reference`). Days
   YYYY-MM-DD or DD.MM.YYYY (or a date cell), amounts in an unambiguous shape only (`1234`, `19,99`, `1.234,56`, `1,234.56`; `parseImportAmount()`).
@@ -1586,8 +1591,12 @@ same call with a writer that does not write.
   its commission as recorded (IMPORTED, with its payout) only if the file gives
   one, so later payments of old customers count for the status (45 days) without
   earning; and is **calculated** otherwise — through `recordAffiliatePayment`
-  (source INVOICE, the price list pricing `transaction_count` like the monthly
-  invoice import), oldest first, so the plan and the partner's term periods decide.
+  (source INVOICE, the price list pricing `transaction_count` + `free_transaction_count`
+  like the monthly invoice import), oldest first, so the plan and the partner's term
+  periods decide. A recorded invoice the file now counts differently (a free part sent
+  later, a corrected count) is UNCHANGED with reason `count_differs`: an import never
+  reprices a stored commission (#4738), a person decides. Such a row is listed in the
+  report, as is every UNCHANGED row that carries a reason.
 - **Never a second payment**: a commission row for an invoice already recorded
   must say what is stored (amount, status, PAID with a payout); otherwise it is
   `commission_differs` and the delivery is blocked — a payout that would be

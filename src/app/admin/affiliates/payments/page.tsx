@@ -52,6 +52,7 @@ interface Row {
   receivedAt: string;
   amountMinor: number;
   transactionCount: number | null;
+  freeTransactionCount: number | null;
   unitPriceMinor: number | null;
   listAmountMinor: number | null;
   currency: string;
@@ -468,6 +469,8 @@ function AffiliatePayments() {
                               ? // A paid invoice with the month's list price beside it (#3846).
                                 interpolate(L.listPriceLine, { count: new Intl.NumberFormat(locale).format(r.transactionCount), amount: money(r.listAmountMinor, r.currency) })
                               : interpolate(L.listPricedLine, { count: new Intl.NumberFormat(locale).format(r.transactionCount) })}
+                          {/* A partial month (#4738): the count above includes the free transactions. */}
+                          {r.freeTransactionCount ? ` · ${interpolate(L.freeTransactionsLine, { count: new Intl.NumberFormat(locale).format(r.freeTransactionCount) })}` : null}
                         </div>
                       )}
                       {r.refunds.map((f, i) => (

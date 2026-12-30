@@ -40,7 +40,9 @@ import {
   checkDataSet,
   invoiceTreatment,
   partnerTotals,
+  pricedTransactionCount,
   readDataSheet,
+  recordedCountDiffers,
   sheetKindOf,
   type DataIssue,
   type DataSet,
@@ -60,7 +62,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface SheetReport {
   counts: Record<RowStatus, number>;
-  /** Rows that are not UNCHANGED, at most 500 per sheet. */
+  /** Rows that are not UNCHANGED, or are with a reason to read (#4738), at most 500 per sheet. */
   rows: SheetRow[];
 }
 
@@ -216,7 +218,7 @@ type Planned = { row: number; key: string; status: Exclude<RowStatus, 'ERROR'>; 
 function summarise(rows: SheetRow[]): SheetReport {
   const counts: Record<RowStatus, number> = { CREATE: 0, UPDATE: 0, UNCHANGED: 0, SKIP: 0, ERROR: 0 };
   for (const r of rows) counts[r.status] += 1;
-  return { counts, rows: rows.filter((r) => r.status !== 'UNCHANGED').slice(0, 500) };
+  return { counts, rows: rows.filter((r) => r.status !== 'UNCHANGED' || r.reason !== undefined).slice(0, 500) };
 }
 
 export async function runDataImport(input: { orgId: string; actorId: string; file: Buffer; cutoff: string | null; dryRun: boolean; now?: Date }): Promise<DataImportResult> {
@@ -377,7 +379,9 @@ export async function runDataImport(input: { orgId: string; actorId: string; fil
         const t = treatment.get(sameKey(key))!;
         if (throughWriter(t) && handEntered(value)) return { row, key, status: 'SKIP', value, reason: 'month_recorded' };
         const { status, reason } = PLAN_OF[t];
-        return { row, key, status: blocked && (status === 'CREATE' || status === 'UPDATE') ? 'SKIP' : status, value, reason };
+        // A recorded invoice counted differently now (#4738): nothing is repriced, the row says why.
+        const counted = status === 'UNCHANGED' && recordedCountDiffers(value, known.parts.get(sameKey(key)) ?? []) ? 'count_differs' : reason;
+        return { row, key, status: blocked && (status === 'CREATE' || status === 'UPDATE') ? 'SKIP' : status, value, reason: counted };
       }),
       absent: [],
     }),
@@ -447,9 +451,11 @@ async function recordCalculated(
 ): Promise<RowResult<ImportInvoice>> {
   const inv = r.value;
   let listAmountMinor: number | null = null;
-  if (inv.transactionCount !== null && priceList) {
+  // The paid and the free transactions of the month together (#4738, the partial-month rule).
+  const count = pricedTransactionCount(inv);
+  if (count !== null && priceList) {
     const reverseCharge = inv.reverseCharge ?? known.customer.get(sameKey(inv.customerRef))?.reverseCharge ?? false;
-    const price = listPriceMinor(priceList, inv.transactionCount, { reverseCharge });
+    const price = listPriceMinor(priceList, count, { reverseCharge });
     if (price.ok && price.amountMinor > 0) listAmountMinor = price.amountMinor;
   }
   try {
@@ -458,7 +464,8 @@ async function recordCalculated(
       customerExternalRef: inv.customerRef,
       amountMinor: inv.paidMinor,
       listAmountMinor,
-      transactionCount: listAmountMinor !== null ? inv.transactionCount : null,
+      transactionCount: listAmountMinor !== null ? count : null,
+      freeTransactionCount: listAmountMinor !== null ? inv.freeTransactionCount : null,
       currency,
       receivedAt: inv.paidAt,
       externalPaymentRef: inv.ref,
@@ -576,7 +583,8 @@ async function writeHistory(args: {
           orgId,
           customerId: customerId.get(sameKey(i.customerRef))!,
           amountMinor: i.paidMinor,
-          transactionCount: i.transactionCount,
+          transactionCount: pricedTransactionCount(i),
+          freeTransactionCount: i.transactionCount !== null ? i.freeTransactionCount : null,
           currency,
           receivedAt: i.paidAt,
           source: 'IMPORT',
