@@ -176,6 +176,7 @@ const messages: typeof en = {
     tooMany: 'Çok fazla deneme yapıldı. Biraz bekleyip tekrar dene.',
     pastInvite: 'Bu saat geçti. Davet yine de gönderilir.',
     codes: {
+      demo_blocked: 'Ortak demoda bu işlem kapalı.',
       permission_denied: 'Hesabının bu değişikliği yapma yetkisi yok.',
       note_changed: 'Bu arada daha yeni bir sürüm kaydedildi. Yazdıkların duruyor; yeni sürümle karşılaştırıp tekrar kaydet.',
       no_connection: 'Bağlantı yok, işlem tamamlanmadı. Bağlantını kontrol edip tekrar dene.',

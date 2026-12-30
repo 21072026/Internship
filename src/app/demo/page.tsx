@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { FlaskConical, RotateCcw, ShieldOff } from 'lucide-react';
 import { getServerDictionary, resolveRequestVertical, urlLocale } from '@/i18n/server';
 import { PublicShell } from '@/components/landing/PublicShell';
-import { IS_DEMO_MODE, DEMO_ACCOUNTS, DEMO_PASSWORD, demoUrl } from '@/lib/demoMode';
+import { IS_DEMO_MODE, DEMO_ACCOUNTS, DEMO_PASSWORD, demoUrl, type DemoAccount } from '@/lib/demoMode';
 import { localizeHref } from '@/lib/localePath';
 import { mainSiteUrl } from '@/lib/demoHandoff';
 import { DemoRoleCards } from '@/components/landing/DemoRoleCards';
@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export const dynamic = 'force-dynamic';
 
-// Landing page for the public demo (#966): the three sign-in identities, and an
+// Landing page for the public demo (#966): the sign-in identities, and an
 // honest list of what the demo will not let you do.
 //
 // Off the demo deployment those accounts do not exist, so the address leads to
@@ -29,7 +29,7 @@ export default async function DemoPage() {
   }
   const { t, locale } = await getServerDictionary();
 
-  const roleLabel = (role: 'admin' | 'mentor' | 'mentee') => t.demo.roles[role];
+  const roleLabel = (role: DemoAccount['role']) => t.demo.roles[role];
 
   return (
     <PublicShell breadcrumb={{ name: t.demo.title, path: '/demo' }}>

@@ -21,6 +21,7 @@ import {
 } from '@/lib/announcementText';
 import { requirePermission } from '@/lib/authz';
 import { safeJson } from '@/lib/multipartJson';
+import { demoFileRefusal } from '@/lib/demoUploads';
 
 // Editing and deleting a published announcement (#1162). Until this existed a
 // typo in a broadcast was permanent and a superseded one stayed on everyone's
@@ -94,6 +95,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (!existing) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
     const { fields, image } = await readBody(request);
+    const refusedOnDemo = demoFileRefusal(image ? 1 : 0);
+    if (refusedOnDemo) return refusedOnDemo;
     const parsed = schema.safeParse(fields);
     if (!parsed.success) {
       return NextResponse.json({ error: 'Validation failed', details: z.flattenError(parsed.error) }, { status: 400 });

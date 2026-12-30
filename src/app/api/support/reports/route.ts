@@ -14,6 +14,7 @@ import { APP_VERSION, GIT_SHA } from '@/lib/version';
 import { APP_ENV } from '@/lib/appEnv';
 import { announceSupportReport } from '@/lib/supportReportNotify';
 import { buildSupportAttachments } from '@/lib/supportMessageRequest';
+import { IS_DEMO_MODE } from '@/lib/demoMode';
 import { SUPPORT_ATTACHMENT_MAX_COUNT } from '@/lib/supportAttachments';
 import {
   FEEDBACK_CONTEXT_MAX_BYTES,
@@ -80,6 +81,8 @@ export async function POST(request: Request) {
       const replays: File[] = [];
       for (const [key, value] of form.entries()) {
         if (typeof value === 'string') fields[key] = value;
+        // The demo keeps no file of a visitor's; the report itself is still taken.
+        else if (IS_DEMO_MODE) continue;
         else if (key === 'screenshot') screenshots.push(value);
         else if (key === 'files') files.push(value);
         else if (key === 'replay') replays.push(value);

@@ -87,6 +87,10 @@ export const DEMO_BLOCKED_WRITES: readonly (readonly [RegExp, string])[] = [
   [/^\/api\/support\/attachments(\/|$)/, 'uploads a file'],
   [/^\/api\/admin\/organizations\/[^\/]+\/brand-mark$/, 'uploads a file every visitor then sees as the app icon'],
   [/^\/api\/announcements\/[^\/]+\/image$/, 'uploads a file'],
+  [/^\/api\/companies\/[^\/]+\/logo$/, 'uploads a file'],
+  [/^\/api\/mentorship\/[^\/]+\/follow-up-images$/, 'uploads a file'],
+  [/^\/api\/admin\/affiliate\/data-import$/, 'bulk-imports data from an uploaded file'],
+  [/^\/api\/admin\/affiliate\/settings\/landing\/assets$/, 'uploads a file every visitor then sees on the partner page'],
 ];
 
 /**
@@ -167,9 +171,10 @@ export function demoUrl(placement: DemoLinkPlacement): string {
 // The demo sign-in rows. The sign-in client reads the type through a TYPE
 // import (#2707): spelled out there, `'mentor'` counted as a dictionary
 // namespace for scripts/i18n-scopes.mjs and shipped all of `mentor` to /auth.
-export type DemoAccount = { role: 'admin' | 'mentor' | 'mentee'; email: string };
+export type DemoAccount = { role: 'admin' | 'mentor' | 'mentee' | 'company'; email: string };
 export const DEMO_ACCOUNTS: readonly DemoAccount[] = [
   { role: 'admin', email: `admin.demo@${DEMO_DOMAIN}` },
   { role: 'mentor', email: `mentor.aylin@${DEMO_DOMAIN}` },
   { role: 'mentee', email: `mentee.deniz@${DEMO_DOMAIN}` },
+  { role: 'company', email: `company.1@${DEMO_DOMAIN}` },
 ];

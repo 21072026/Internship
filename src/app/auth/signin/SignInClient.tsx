@@ -328,7 +328,7 @@ export function SignInClient({ demo, tenantSso = null, social = [], offerDemo = 
               {t.demo.quickTitle}
             </p>
             <p className="mt-1 text-xs text-amber-800">{t.demo.quickHint}</p>
-            <div className="mt-3 grid grid-cols-3 gap-2">
+            <div className="mt-3 grid grid-cols-2 gap-2">
               {demo.accounts.map((a) => (
                 <button
                   key={a.email}

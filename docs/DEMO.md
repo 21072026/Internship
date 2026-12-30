@@ -58,7 +58,14 @@ Three categories, all in `DEMO_BLOCKED_WRITES`:
    `/api/admin/email-test`, `/api/admin/import`.)
 3. **Arbitrary file storage** — uploads let an anonymous visitor park whatever
    they like on the box. (`/api/cv`, `/api/avatar`, `/api/documents`,
-   `/api/support/attachments`, announcement images.)
+   `/api/support/attachments`, announcement images, company logos.) A route that
+   also takes plain text (messages, support, announcements, newsletters) stays open
+   for the text and refuses the file itself through `demoFileRefusal()`
+   (`src/lib/demoUploads.ts`); `npm run check:demo-blocklist` fails on a route that
+   reads a form and does neither.
+
+A refusal answers `403` with `code: 'demo_blocked'`, which the screens read as "switched
+off in the shared demo".
 
 Everything else — the pipeline, interactions, projects, offers, requisitions,
 reports — is genuinely writable. That is the point of the demo.

@@ -411,7 +411,7 @@ async function handle(req: NextRequest, requestId: string): Promise<NextResponse
     const reason = demoBlockReason(pathname);
     if (reason) {
       return NextResponse.json(
-        { error: `This is a shared demo, so that action is disabled here — it ${reason}.` },
+        { error: `This is a shared demo, so that action is disabled here — it ${reason}.`, code: 'demo_blocked' },
         { status: 403 }
       );
     }

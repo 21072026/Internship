@@ -5,7 +5,7 @@ import { signIn } from 'next-auth/react';
 import { useT } from '@/i18n/client';
 import type { DemoAccount } from '@/lib/demoMode';
 
-const HOME: Record<DemoAccount['role'], string> = { admin: '/admin', mentor: '/mentor', mentee: '/portal' };
+const HOME: Record<DemoAccount['role'], string> = { admin: '/admin', mentor: '/mentor', mentee: '/portal', company: '/company' };
 
 /**
  * The demo's front door: one click per role (#966). The accounts are shared and
@@ -41,7 +41,7 @@ export function DemoRoleCards({ accounts, password }: { accounts: DemoAccount[];
       {failed && (
         <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{t.demo.enterFailed}</p>
       )}
-      <ul className="grid gap-4 sm:grid-cols-3">
+      <ul className="grid gap-4 sm:grid-cols-2">
         {accounts.map((a) => (
           <li key={a.email} className="flex flex-col rounded-xl border border-gray-200 bg-white p-5">
             <h2 className="font-semibold text-gray-900">{t.demo.roles[a.role]}</h2>
