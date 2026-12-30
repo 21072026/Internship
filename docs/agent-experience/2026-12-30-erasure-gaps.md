@@ -20,3 +20,5 @@
 - **Withdrawing a consent is also an erasure** (#4575). A gate on the next call does not remove
   what the last call stored. The AI task registry names each task's consent, so the withdrawal
   reads what to delete from there.
+- **A counter run on production prints numbers, also when it fails** (#4580). A Prisma error can
+  quote the values of the query, so the script prints the error code and not the message.

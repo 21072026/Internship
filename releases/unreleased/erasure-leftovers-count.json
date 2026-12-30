@@ -1,0 +1,4 @@
+{
+  "bump": "patch",
+  "changelog": "- **A read-only count of what earlier erasures left behind** (#4580). `node prisma/count-erasure-leftovers.mjs` counts the rows that erasures and consent withdrawals from before #4572 and #4575 did not reach. It prints numbers only, never writes, and no deploy runs it."
+}
