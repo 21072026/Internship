@@ -58,6 +58,8 @@ export {
 export {
   invitationBody,
   sendInvitationEmail,
+  invitationSender,
+  mailableName,
   sendPasswordResetEmail,
   sendMagicLinkEmail,
   sendVerificationEmail,

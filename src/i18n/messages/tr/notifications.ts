@@ -410,6 +410,8 @@ const messages: typeof en = {
       subject: '{brand} platformuna davet edildiniz',
       heading: '{brand} platformuna hoş geldiniz',
       body: '{role} olarak katılmak üzere davet edildiniz.',
+      bodyBy: '{inviter} sizi {role} olarak katılmaya davet etti.',
+      forCompany: 'Bu erişim {company} için.',
       ctaIntro: 'Kaydınızı tamamlamak için aşağıdaki düğmeye tıklayın:',
       cta: 'Daveti kabul et',
       expiry: 'Bu davet 7 gün içinde geçerliliğini yitirir. Böyle bir e-posta beklemiyorduysanız dikkate almayabilirsiniz.',

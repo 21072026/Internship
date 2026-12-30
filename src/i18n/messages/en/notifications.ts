@@ -446,6 +446,8 @@ const messages = {
       subject: 'You have been invited to {brand}',
       heading: 'Welcome to {brand}',
       body: 'You have been invited to join as {role}.',
+      bodyBy: '{inviter} has invited you to join as {role}.',
+      forCompany: 'The access is for {company}.',
       ctaIntro: 'Click the button below to complete your registration:',
       cta: 'Accept invitation',
       expiry: 'This invitation expires in 7 days. If you did not expect this email, you can ignore it.',
