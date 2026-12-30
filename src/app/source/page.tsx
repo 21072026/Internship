@@ -24,6 +24,7 @@ interface Mentee {
   department: string | null;
   skills: string[];
   assigned: boolean;
+  ended: boolean;
   mentor: string | null;
   createdAt: string;
 }
@@ -125,6 +126,8 @@ export default function SourcePortal() {
                 </div>
                 {m.assigned ? (
                   <Badge variant="success">{t.sourcePortal.assignedTo} {m.mentor}</Badge>
+                ) : m.ended ? (
+                  <Badge>{t.sourcePortal.ended}</Badge>
                 ) : (
                   <Badge variant="warning">{t.sourcePortal.pending}</Badge>
                 )}

@@ -48,6 +48,7 @@ const messages: typeof en = {
     none: 'Henüz mentee göndermediniz. İlkini yukarıdaki formla gönderebilirsiniz.',
     assignedTo: 'Mentor:',
     pending: 'Mentor bekliyor',
+    ended: 'Mentorluk sona erdi',
     submittedOn: 'gönderildi: {when}',
   },
   sourceOutcomes: {

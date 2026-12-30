@@ -1324,6 +1324,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         none: 'No leads submitted yet',
         assignedTo: 'Sales rep:',
         pending: 'Awaiting a sales rep',
+        ended: 'No longer in progress',
       },
       matchScore: {
         dimensions: {
@@ -2588,6 +2589,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         none: 'Henüz müşteri adayı gönderilmedi',
         assignedTo: 'Temsilci:',
         pending: 'Temsilci bekliyor',
+        ended: 'Artık takipte değil',
       },
       matchScore: {
         dimensions: {
@@ -3899,6 +3901,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         none: 'Noch keine Leads eingereicht',
         assignedTo: 'Vertriebsmitarbeiter:',
         pending: 'Wartet auf einen Vertriebsmitarbeiter',
+        ended: 'Nicht mehr in Bearbeitung',
       },
       matchScore: {
         dimensions: {
