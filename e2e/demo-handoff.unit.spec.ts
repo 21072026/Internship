@@ -8,6 +8,8 @@ import { DEMO_ACCOUNTS, demoBlockReason } from '../src/lib/demoMode';
 test('the demo root opens the choice of role, in the language of the address', () => {
   expect(demoHandoff('/', '?utm_source=crm', undefined)).toBe('/demo?utm_source=crm');
   expect(demoHandoff('/de', '', undefined)).toBe('/de/demo');
+  // `/for-companies` asks for the company side; the choice of role reads it.
+  expect(demoHandoff('/tr', '?role=company', undefined)).toBe('/tr/demo?role=company');
 });
 
 test('every page with an enquiry or sign-up form leads to the main site', () => {

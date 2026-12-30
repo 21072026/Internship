@@ -461,6 +461,7 @@ const messages: typeof en = {
     nav: 'Firmalar için',
     heroBadge: 'Pilot dönem: ücret yok, sözleşme yok',
     heroTalk: 'Önce bizimle konuşun',
+    heroDemo: 'Canlı demoyu firma olarak gezin',
     proofTitle: 'Bizimle konuşmadan önce kendiniz bakabilecekleriniz',
     pilotTitle: 'Pilot dönem ne demek',
     pilotBody: 'Hesabı kendiniz oluşturun ya da bize açtırın; hâlihazırdaki stajyerlerinizi sisteme bağlıyoruz. Pilot boyunca ücretsiz firma paketindesiniz: ücret yok, sözleşme yok, istediğiniz gün verinizi siliyoruz. Bunun ötesinde ne tutacağı ise pazarlıkla değil ilan edilerek belirlendi — kimse size teklif vermeden rakamı kendiniz görebilirsiniz.',

@@ -27,6 +27,9 @@
 //                     the server layout, so the flag never needs to reach the
 //                     client bundle.
 
+import type { Locale } from '@/i18n/config';
+import { localizePath } from '@/lib/localePath';
+
 /** True only on the public demo deployment. */
 export const IS_DEMO_MODE: boolean = process.env.DEMO_MODE === 'true';
 
@@ -133,7 +136,7 @@ export const DEMO_URL = 'https://demo.interncrm.com';
  * here so that whoever adds that link reaches for the helper instead of pasting
  * a second URL.
  */
-export type DemoLinkPlacement = 'hero' | 'cta' | 'footer' | 'features' | 'solution';
+export type DemoLinkPlacement = 'hero' | 'cta' | 'footer' | 'features' | 'solution' | 'company';
 
 /**
  * The campaign tagging scheme for outbound demo links.
@@ -160,9 +163,14 @@ const DEMO_UTM = {
  * `DEMO_URL` tagged for one call site. Built with URLSearchParams rather than
  * string concatenation so the encoding is not ours to get wrong, and so a query
  * string added to DEMO_URL later cannot produce a second `?`.
+ *
+ * The demo is another host, so neither the language cookie nor the page's
+ * audience travels with the visitor: `locale` keeps the language they were
+ * reading in, `role` puts that role first on /demo.
  */
-export function demoUrl(placement: DemoLinkPlacement): string {
-  const url = new URL(DEMO_URL);
+export function demoUrl(placement: DemoLinkPlacement, { locale, role }: { locale?: Locale | null; role?: DemoAccount['role'] } = {}): string {
+  const url = new URL(locale ? localizePath('/', locale) : '/', DEMO_URL);
+  if (role) url.searchParams.set('role', role);
   for (const [k, v] of Object.entries(DEMO_UTM)) url.searchParams.set(k, v);
   url.searchParams.set('utm_content', placement);
   return url.toString();

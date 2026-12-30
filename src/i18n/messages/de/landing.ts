@@ -461,6 +461,7 @@ const messages: typeof en = {
     nav: 'Für Unternehmen',
     heroBadge: 'Pilotphase: keine Gebühr, kein Vertrag',
     heroTalk: 'Erst mit uns sprechen',
+    heroDemo: 'Live-Demo als Unternehmen ansehen',
     proofTitle: 'Was Sie prüfen können, bevor Sie mit uns sprechen',
     pilotTitle: 'Was die Pilotphase bedeutet',
     pilotBody: 'Erstellen Sie das Konto selbst oder lassen Sie es von uns einrichten; wir verbinden die Praktikantinnen und Praktikanten, die Sie bereits haben. In der Pilotphase sind Sie im kostenlosen Unternehmens-Plan: keine Gebühr, kein Vertrag, und wir löschen Ihre Daten an dem Tag, an dem Sie es wünschen. Was es darüber hinaus kostet, ist veröffentlicht und nicht verhandelt — Sie können die Zahl prüfen, bevor Ihnen jemand eine nennt.',

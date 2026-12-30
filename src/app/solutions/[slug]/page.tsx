@@ -100,7 +100,7 @@ export default async function SolutionPage({ params }: Params) {
                 {primary.label} <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
               {showLiveDemo && (
-                <DemoLink href={demoUrl('solution')} placement="solution" className={quietLink}>
+                <DemoLink href={demoUrl('solution', { locale })} placement="solution" className={quietLink}>
                   {t.landing.demoCta}
                 </DemoLink>
               )}

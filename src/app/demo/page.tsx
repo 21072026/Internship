@@ -23,11 +23,15 @@ export const dynamic = 'force-dynamic';
 // where a demo is instead of a 404: "/demo" is what people type and what a
 // slide or a business card says. The marketing product has no public demo; its
 // demo is the request form on the landing.
-export default async function DemoPage() {
+export default async function DemoPage({ searchParams }: { searchParams: Promise<{ role?: string | string[] }> }) {
   if (!IS_DEMO_MODE) {
-    redirect((await resolveRequestVertical()) === 'MARKETING' ? localizeHref('/#demo', await urlLocale()) : demoUrl('cta'));
+    redirect((await resolveRequestVertical()) === 'MARKETING' ? localizeHref('/#demo', await urlLocale()) : demoUrl('cta', { locale: await urlLocale() }));
   }
   const { t, locale } = await getServerDictionary();
+
+  // A page written for one side (`/for-companies`) sends its reader to that side.
+  const { role: asked } = await searchParams;
+  const accounts = [...DEMO_ACCOUNTS].sort((a, b) => Number(b.role === asked) - Number(a.role === asked));
 
   const roleLabel = (role: DemoAccount['role']) => t.demo.roles[role];
 
@@ -40,7 +44,7 @@ export default async function DemoPage() {
         </div>
         <p className="text-gray-600 mb-8">{t.demo.subtitle}</p>
 
-        <DemoRoleCards accounts={DEMO_ACCOUNTS.map((a) => ({ ...a }))} password={DEMO_PASSWORD} />
+        <DemoRoleCards accounts={accounts.map((a) => ({ ...a }))} password={DEMO_PASSWORD} />
 
         <details className="mt-6">
           <summary className="cursor-pointer text-sm font-medium text-blue-700 hover:underline dark:text-blue-400">{t.demo.credentialsTitle}</summary>

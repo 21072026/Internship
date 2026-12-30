@@ -204,3 +204,18 @@ test('the demo quick-login panel stays hidden off the demo instance', async ({ p
   await expect(page.getByRole('heading')).toBeVisible();
   await expect(page.getByTestId('demo-quick-login')).toHaveCount(0);
 });
+
+// The demo is another host: without the address the language the visitor was
+// reading in would be lost on the way.
+test('a demo link keeps the language and the side the reader came from', async ({ page }) => {
+  await page.goto('/de');
+  expect(new URL((await page.getByTestId('hero-demo-cta').getAttribute('href'))!).pathname).toBe('/de');
+
+  await page.goto('/tr/for-companies');
+  const link = page.getByTestId('for-companies-demo');
+  await expect(link).toBeVisible();
+  assertDemoLink(await link.getAttribute('href'), 'company');
+  const url = new URL((await link.getAttribute('href'))!);
+  expect(url.pathname).toBe('/tr');
+  expect(url.searchParams.get('role')).toBe('company');
+});

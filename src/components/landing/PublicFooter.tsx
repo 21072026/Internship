@@ -52,6 +52,6 @@ export async function publicFooterFacts(): Promise<PublicFooterFacts> {
     productName: await requestProductName(vertical),
     isMarketing,
     version: APP_VERSION,
-    demoHref: IS_DEMO_MODE || isMarketing ? null : demoUrl('footer'),
+    demoHref: IS_DEMO_MODE || isMarketing ? null : demoUrl('footer', { locale }),
   };
 }

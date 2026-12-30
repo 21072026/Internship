@@ -469,6 +469,7 @@ const messages = {
     nav: 'For companies',
     heroBadge: 'Pilot: no fee and no contract',
     heroTalk: 'Talk to us first',
+    heroDemo: 'Look around the live demo as a company',
     proofTitle: 'What you can check before you talk to us',
     pilotTitle: 'What the pilot means',
     pilotBody: 'Create the account yourself or let us open it, and we connect the interns you already have. Through the pilot you sit on the free employer tier: no fee, no contract, and we delete your data the day you ask. What it would cost beyond that is published rather than negotiated, so you can check the number before anyone quotes you one.',
