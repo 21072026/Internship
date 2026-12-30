@@ -132,7 +132,7 @@ test('on a phone an admin table shows each row as a labelled block and the filte
       ['/admin/health', 'health-filter-band'],
       ['/admin/sla', 'sla-filter-stage'],
       ['/admin/weekly-reports', 'weekly-reports-cohort'],
-      ['/admin/invitations', 'invitations-status'],
+      ['/admin/invitations', 'invitations-role'],
       ['/admin/audit', 'audit-filter-action'],
       ['/admin/support/reports', 'report-filter-type'],
     ]) {

@@ -104,12 +104,18 @@ test('invitation board filters, bulk re-invites and revokes', async ({ page }) =
     expect(joinedAfter!.expiresAt.getTime()).toBe(joinedExpiresAt.getTime());
 
     // Status filter narrows the table to one row.
-    await page.getByTestId('invitations-status').selectOption('registered');
+    await page.getByTestId('invitations-count-registered').click();
     await expect(table.getByTestId(`invitation-row-${joined.id}`)).toBeVisible();
     await expect(table.getByTestId(`invitation-row-${stale.id}`)).toHaveCount(0);
-    await page.getByTestId('invitations-status').selectOption('');
+    // The filters are in the address, so a reload keeps the same rows.
+    await expect(page).toHaveURL(/status=registered/);
+    await page.reload();
+    await expect(table.getByTestId(`invitation-row-${joined.id}`)).toBeVisible();
+    await expect(table.getByTestId(`invitation-row-${stale.id}`)).toHaveCount(0);
+    await page.getByTestId('invitations-count-registered').click();
 
     // Revoking is a real state, not a hide: the token stops being redeemable.
+    // Ticked right after the filter changed: the address write must not swallow the click.
     await page.getByTestId(`invitation-select-${stale.id}`).check();
     await page.getByTestId('invitations-revoke').click();
     await page.getByTestId('confirm-dialog-confirm').click();

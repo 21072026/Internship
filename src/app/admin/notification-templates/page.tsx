@@ -27,7 +27,6 @@ import { useConfirm } from '@/components/ui/ConfirmProvider';
 // body is admin-written and was only ever trusted after the server sanitised it.
 
 type LocaleState = {
-  source: 'program' | 'org' | 'default';
   overridden: boolean;
   subject: string | null;
   body: string | null;
@@ -36,9 +35,8 @@ type LocaleState = {
   updatedAt: string | null;
   updatedBy: string | null;
 };
-type EventRow = { key: string; tags: string[]; locales: Record<Locale, LocaleState> };
+type EventRow = { key: string; unused: boolean; plain: boolean; tags: string[]; locales: Record<Locale, LocaleState> };
 type Group = { group: EmailGroupId; events: EventRow[] };
-type Program = { id: string; name: string };
 
 const LANGUAGE_NAMES: Record<Locale, string> = { en: 'English', tr: 'Türkçe', de: 'Deutsch' };
 
@@ -49,8 +47,6 @@ export default function NotificationTemplatesPage() {
   const uiLocale = useLocale();
   const [groups, setGroups] = useState<Group[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const [programs, setPrograms] = useState<Program[]>([]);
-  const [programId, setProgramId] = useState('');
   const [filter, setFilter] = useState('');
   const [selected, setSelected] = useState<string | null>(null);
   const [lang, setLang] = useState<Locale>(uiLocale);
@@ -61,17 +57,15 @@ export default function NotificationTemplatesPage() {
   const [message, setMessage] = useState<string | null>(null);
   const bodyRef = useRef<HTMLTextAreaElement | null>(null);
 
-  const load = useCallback(async (pid: string) => {
+  const load = useCallback(async () => {
     setFailed(false);
-    const got = await loadJson<{ groups: Group[]; programs?: Program[] }>(`/api/admin/notification-templates${pid ? `?programId=${encodeURIComponent(pid)}` : ''}`);
+    const got = await loadJson<{ groups: Group[] }>('/api/admin/notification-templates');
     if (got.state !== 'ok') { setFailed(true); return; }
-    const d = got.data;
-    setGroups(d.groups);
-    setPrograms(d.programs ?? []);
+    setGroups(got.data.groups);
   }, []);
   useEffect(() => {
-    void load(programId);
-  }, [load, programId]);
+    void load();
+  }, [load]);
 
   const event = useMemo(() => groups?.flatMap((g) => g.events).find((e) => e.key === selected) ?? null, [groups, selected]);
   const state = event?.locales[lang] ?? null;
@@ -87,11 +81,11 @@ export default function NotificationTemplatesPage() {
   // list reload that follows a save, which must not wipe "Saved." again.
   useEffect(() => {
     setMessage(null);
-  }, [selected, lang, programId]);
+  }, [selected, lang]);
 
   // Live preview, debounced; the server renders it with the real renderer.
   useEffect(() => {
-    if (!event) return;
+    if (!event || event.unused) return;
     const id = setTimeout(async () => {
       const res = await fetch('/api/admin/notification-templates/preview', {
         method: 'POST',
@@ -113,13 +107,13 @@ export default function NotificationTemplatesPage() {
     setBusy(true);
     setMessage(null);
     try {
-      const q = new URLSearchParams({ eventKey: event.key, locale: lang, ...(programId ? { programId } : {}) });
+      const q = new URLSearchParams({ eventKey: event.key, locale: lang });
       const res =
         method === 'PUT'
           ? await sendRequest('/api/admin/notification-templates', {
               method: 'PUT',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ eventKey: event.key, locale: lang, subject, body, ...(programId ? { programId } : {}) }),
+              body: JSON.stringify({ eventKey: event.key, locale: lang, subject, body }),
             })
           : await sendRequest(`/api/admin/notification-templates?${q}`, { method: 'DELETE' });
       if (!res.ok) {
@@ -128,7 +122,7 @@ export default function NotificationTemplatesPage() {
         return;
       }
       setMessage(method === 'PUT' ? n.saved : n.resetDone);
-      await load(programId);
+      await load();
     } finally {
       setBusy(false);
     }
@@ -180,32 +174,13 @@ export default function NotificationTemplatesPage() {
         <p className="text-sm text-gray-600 dark:text-gray-300">{n.subtitle}</p>
       </div>
 
-      {programs.length > 0 && (
-        <label className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-gray-500 dark:text-gray-400">{n.scope}:</span>
-          <select
-            value={programId}
-            onChange={(e) => setProgramId(e.target.value)}
-            className="rounded-lg border border-gray-300 px-2 py-1 dark:border-gray-600 dark:bg-gray-800"
-            data-testid="templates-scope"
-          >
-            <option value="">{n.scopeOrg}</option>
-            {programs.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <Card>
           <CardHeader>
             <CardTitle>{n.events}</CardTitle>
           </CardHeader>
           {failed ? (
-            <LoadErrorLine onRetry={() => void load(programId)} />
+            <LoadErrorLine onRetry={() => void load()} />
           ) : !groups ? (
             <p className="text-sm text-gray-500">{n.loading}</p>
           ) : (
@@ -267,8 +242,8 @@ export default function NotificationTemplatesPage() {
                         when: <RelativeTime date={state.updatedAt} locale={uiLocale} />,
                       })}
                     </span>
-                  ) : state.source === 'org' ? (
-                    n.inheritsOrg
+                  ) : event.plain ? (
+                    n.usingDefaultPlain
                   ) : (
                     n.usingDefault
                   )}
@@ -289,7 +264,12 @@ export default function NotificationTemplatesPage() {
                   </button>
                 ))}
               </div>
-              <Input id="template-subject" label={n.subject} value={subject} onChange={(e) => setSubject(e.target.value)} data-testid="template-subject" maxLength={255} />
+              {event.unused && (
+                <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900" data-testid="template-unused">
+                  {n.unused}
+                </p>
+              )}
+              <Input id="template-subject" label={n.subject} value={subject} onChange={(e) => setSubject(e.target.value)} data-testid="template-subject" maxLength={255} readOnly={event.unused} />
               <label htmlFor="template-body" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
                 {n.body}
               </label>
@@ -299,8 +279,10 @@ export default function NotificationTemplatesPage() {
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
                 rows={8}
+                readOnly={event.unused}
                 data-testid="template-body"
               />
+              {!event.unused && (
               <div className="text-sm">
                 <div className="mb-1 text-xs text-gray-500 dark:text-gray-400">{n.tags}</div>
                 <div className="flex flex-wrap gap-1" data-testid="template-tags">
@@ -318,13 +300,18 @@ export default function NotificationTemplatesPage() {
                 </div>
                 <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{n.htmlNote}</p>
               </div>
+              )}
               <div className="flex flex-wrap items-center gap-2">
+                {!event.unused && (
+                  <>
                 <Button type="button" loading={busy} onClick={() => write('PUT')} data-testid="template-save">
                   {n.save}
                 </Button>
                 <Button type="button" variant="outline" disabled={busy} onClick={sendTest} data-testid="template-test">
                   {n.sendTest}
                 </Button>
+                  </>
+                )}
                 <Button type="button" variant="outline" disabled={busy || !state.overridden} onClick={reset} data-testid="template-reset">
                   {n.reset}
                 </Button>
@@ -335,8 +322,8 @@ export default function NotificationTemplatesPage() {
                 )}
               </div>
               <div>
-                <div className="mb-1 text-xs font-medium text-gray-500 dark:text-gray-400">{n.preview}</div>
-                {preview && (
+                {!event.unused && <div className="mb-1 text-xs font-medium text-gray-500 dark:text-gray-400">{n.preview}</div>}
+                {preview && !event.unused && (
                   <>
                     <p className="mb-2 text-sm" data-testid="template-preview-subject">
                       <span className="text-gray-500">{n.subject}: </span>

@@ -17,6 +17,10 @@ import {
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { InvitationFunnelCard } from '@/components/admin/InvitationFunnelCard';
 import { sendRequest } from '@/lib/sendRequest';
+import { useListState } from '@/lib/useListState';
+import { knownValue } from '@/lib/listUrlState';
+import { useLatestRequest } from '@/lib/useLatestRequest';
+import { NoMatches } from '@/components/ui/NoMatches';
 
 // The invitation status board (#2071).
 //
@@ -71,14 +75,14 @@ export default function AdminInvitationsPage() {
   const t = useT();
   const v = t.invitations;
 
-  const [q, setQ] = useState('');
+  // Search and filters live in the address (docs/lists.md).
+  const { values, set } = useListState({ q: '', status: '', role: '', from: '', to: '' });
+  const { q, from, to } = values;
+  const status = knownValue(values.status, ['', ...INVITATION_STATUSES] as const, '');
+  const role = knownValue(values.role, ['', ...ROLES] as const, '');
   // Debounced copy of `q`: the board refetches as the admin types, and one
   // request per keystroke would hammer a query that scans the whole tenant.
-  const [debouncedQ, setDebouncedQ] = useState('');
-  const [status, setStatus] = useState<InvitationStatus | ''>('');
-  const [role, setRole] = useState('');
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+  const [debouncedQ, setDebouncedQ] = useState(q.trim());
 
   const [rows, setRows] = useState<BoardInvitation[]>([]);
   const [counts, setCounts] = useState<Record<InvitationStatus, number>>(emptyInvitationCounts());
@@ -105,23 +109,27 @@ export default function AdminInvitationsPage() {
     return p;
   }, [debouncedQ, status, role, from, to]);
 
+  const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
+    const isLatest = beginRequest();
     setLoading(true);
     setError('');
     try {
       const res = await fetch(`/api/admin/invitations?${params.toString()}`);
       if (!res.ok) throw new Error('failed');
       const data = await res.json();
+      if (!isLatest()) return;
       setRows((data.invitations ?? []) as BoardInvitation[]);
       setCounts({ ...emptyInvitationCounts(), ...(data.counts ?? {}) });
       setTruncated(Boolean(data.truncated));
     } catch {
+      if (!isLatest()) return;
       setRows([]);
       setError(v.failed);
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
-  }, [params, v.failed]);
+  }, [params, v.failed, beginRequest]);
 
   useEffect(() => {
     load();
@@ -145,13 +153,7 @@ export default function AdminInvitationsPage() {
   const toggleAll = () => setSelected(allSelected ? [] : visibleIds);
 
   const filtering = q !== '' || status !== '' || role !== '' || from !== '' || to !== '';
-  const clearFilters = () => {
-    setQ('');
-    setStatus('');
-    setRole('');
-    setFrom('');
-    setTo('');
-  };
+  const clearFilters = () => set({ q: '', status: '', role: '', from: '', to: '' });
 
   const runAction = async (action: BulkAction) => {
     setBusy(true);
@@ -228,12 +230,12 @@ export default function AdminInvitationsPage() {
 
       {/* Per-status counts. Each one doubles as the status filter — the number
           an admin is looking at is the thing they want to click. */}
-      <div className="mb-4 flex flex-wrap gap-2" data-testid="invitations-counts">
+      <div className="mb-4 flex flex-wrap gap-2" data-testid="invitations-counts" role="group" aria-label={v.statusLabel}>
         {INVITATION_STATUSES.map((s) => (
           <button
             key={s}
             type="button"
-            onClick={() => setStatus((prev) => (prev === s ? '' : s))}
+            onClick={() => set({ status: status === s ? '' : s })}
             aria-pressed={status === s}
             data-testid={`invitations-count-${s}`}
             className={`rounded-xl border px-3 py-2 text-left transition-colors ${
@@ -248,7 +250,7 @@ export default function AdminInvitationsPage() {
         ))}
       </div>
 
-      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <label htmlFor="invitations-search" className="block text-xs font-medium text-gray-500 mb-1">
             {v.searchLabel}
@@ -260,31 +262,12 @@ export default function AdminInvitationsPage() {
             data-testid="invitations-search"
             type="search"
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={(e) => set({ q: e.target.value })}
             placeholder={v.searchPlaceholder}
             className="block min-h-11 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-gray-100"
           />
         </div>
-        <PhoneFilters label={t.candidates.filters} active={[status, role, from, to].filter(Boolean).length}>
-        <div>
-          <label htmlFor="invitations-status" className="block text-xs font-medium text-gray-500 mb-1">
-            {v.statusLabel}
-          </label>
-          <select
-            id="invitations-status"
-            data-testid="invitations-status"
-            value={status}
-            onChange={(e) => setStatus(e.target.value as InvitationStatus | '')}
-            className="block min-h-11 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-gray-100"
-          >
-            <option value="">{v.all}</option>
-            {INVITATION_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {v.status[s]}
-              </option>
-            ))}
-          </select>
-        </div>
+        <PhoneFilters label={t.candidates.filters} active={[role, from, to].filter(Boolean).length}>
         <div>
           <label htmlFor="invitations-role" className="block text-xs font-medium text-gray-500 mb-1">
             {v.roleLabel}
@@ -293,7 +276,7 @@ export default function AdminInvitationsPage() {
             id="invitations-role"
             data-testid="invitations-role"
             value={role}
-            onChange={(e) => setRole(e.target.value)}
+            onChange={(e) => set({ role: e.target.value })}
             className="block min-h-11 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-gray-100"
           >
             <option value="">{v.all}</option>
@@ -313,7 +296,7 @@ export default function AdminInvitationsPage() {
             data-testid="invitations-from"
             type="date"
             value={from}
-            onChange={(e) => setFrom(e.target.value)}
+            onChange={(e) => set({ from: e.target.value })}
             className="block min-h-11 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-gray-100"
           />
         </div>
@@ -326,7 +309,7 @@ export default function AdminInvitationsPage() {
             data-testid="invitations-to"
             type="date"
             value={to}
-            onChange={(e) => setTo(e.target.value)}
+            onChange={(e) => set({ to: e.target.value })}
             className="block min-h-11 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-gray-100"
           />
         </div>
@@ -424,6 +407,8 @@ export default function AdminInvitationsPage() {
 
       {loading ? (
         <p className="py-10 text-center text-sm text-gray-400">{v.loading}</p>
+      ) : rows.length === 0 && filtering && !error ? (
+        <NoMatches onClear={clearFilters} />
       ) : rows.length === 0 ? (
         <div
           data-testid="invitations-empty"

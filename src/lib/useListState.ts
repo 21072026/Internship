@@ -44,7 +44,10 @@ export function useListState<T extends ListValues>(defaults: T) {
     const id = setTimeout(write, WRITE_DELAY_MS);
     // A click may start a navigation. Written during it, the address would
     // cancel it and the link would seem dead, so the write goes first (#4539).
-    const first = () => {
+    // Not for a checkbox or a radio: neither navigates, and a render during the
+    // click puts the box back before React sees the change, so the tick is lost.
+    const first = (e: MouseEvent) => {
+      if (e.target instanceof HTMLInputElement && (e.target.type === 'checkbox' || e.target.type === 'radio')) return;
       clearTimeout(id);
       if (known.current !== query) write();
     };
