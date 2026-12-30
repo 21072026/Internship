@@ -17,14 +17,14 @@ interface SimilarCompany {
  */
 export function useConfirmSimilarCompanies(): (body: unknown) => Promise<boolean | null> {
   const confirm = useConfirm();
-  const { similarCompanies: copy } = useT();
+  const t = useT();
   return async (body) => {
     const refusal = body as { code?: string; possibleDuplicates?: SimilarCompany[] } | null;
     if (refusal?.code !== 'possible_duplicate' || !refusal.possibleDuplicates) return null;
     return confirm({
       message: (
         <div data-testid="similar-companies">
-          <p>{copy.hint}</p>
+          <p>{t.similarCompanies.hint}</p>
           <ul className="mt-2 list-disc space-y-1 pl-5">
             {refusal.possibleDuplicates.map((c) => (
               <li key={c.id}>
@@ -37,7 +37,7 @@ export function useConfirmSimilarCompanies(): (body: unknown) => Promise<boolean
           </ul>
         </div>
       ),
-      confirmLabel: copy.addAnyway,
+      confirmLabel: t.similarCompanies.addAnyway,
     });
   };
 }
