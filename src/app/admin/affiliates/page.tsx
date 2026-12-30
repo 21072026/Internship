@@ -127,7 +127,7 @@ export default function AdminAffiliatesPage() {
                 )}
               </div>
 
-              {(data.overdue.count > 0 || data.withoutBankDetails.count > 0) && (
+              {(data.overdue.count > 0 || data.withoutBankDetails.count > 0 || data.openDebt.amountMinor > 0) && (
                 <ul className="space-y-1 rounded-lg bg-amber-50 p-3 text-sm text-amber-800" data-testid="affiliate-overview-attention">
                   {data.overdue.count > 0 && (
                     <li>
@@ -140,6 +140,20 @@ export default function AdminAffiliatesPage() {
                     <li>
                       <Link href="/admin/affiliates/partners?payout=none" className="underline" data-testid="affiliate-overview-no-details">
                         {interpolate(L.noBankDetails, { count: counted(data.withoutBankDetails.count, L.commissionCountOne, L.commissionCount), amount: money(data.withoutBankDetails.amountMinor) })}
+                      </Link>
+                    </li>
+                  )}
+                  {data.openDebt.amountMinor > 0 && (
+                    <li>
+                      <Link href="/admin/affiliates/payouts#debts" className="underline" data-testid="affiliate-overview-open-debt">
+                        {interpolate(L.openDebt, { amount: money(data.openDebt.amountMinor), n: String(data.openDebt.partners) })}
+                      </Link>
+                    </li>
+                  )}
+                  {data.overdueRepayments.count > 0 && (
+                    <li>
+                      <Link href="/admin/affiliates/payouts#debts" className="underline" data-testid="affiliate-overview-overdue-repayments">
+                        {interpolate(L.overdueRepayments, { n: String(data.overdueRepayments.count), amount: money(data.overdueRepayments.amountMinor) })}
                       </Link>
                     </li>
                   )}

@@ -16,6 +16,9 @@ import { formatMinorAmount } from '@/lib/money';
 import { formatDate } from '@/lib/relativeTime';
 import { interpolate } from '@/lib/interpolate';
 import { AffiliateTabs } from '../AffiliateTabs';
+import { PartnerDebts } from './PartnerDebts';
+import { PayoutDeduction } from '@/components/affiliate/PayoutDeduction';
+import { payoutDeduction } from '@/lib/affiliateRefundRule';
 import { CustomerName } from '@/components/affiliate/CustomerName';
 import { AffiliateExportLink } from '@/components/affiliate/AffiliateExportLink';
 import { AffiliateListToolbar, SortHeader, useAffiliateListQuery } from '@/components/affiliate/AffiliateListControls';
@@ -58,6 +61,7 @@ interface Payout {
   id: string;
   partner: { displayName: string };
   amountMinor: number;
+  deductedMinor: number;
   currency: string;
   paidAt: string;
   reference: string | null;
@@ -90,7 +94,7 @@ function AffiliatePayouts() {
   useLastPage(payouts?.rows, payouts?.total ?? 0, payouts?.perPage ?? 1, query.page, (last) => set({ page: last }));
   const [partnerId, setPartnerId] = useState('');
   const [approved, setApproved] = useState<Commission[] | null>(null);
-  const [approvedAll, setApprovedAll] = useState<{ totalCount: number; totalAmountMinor: number } | null>(null);
+  const [approvedAll, setApprovedAll] = useState<{ totalCount: number; totalAmountMinor: number; openDebtMinor: number } | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [formOpen, setFormOpen] = useState(false);
   const [paidOn, setPaidOn] = useState(today());
@@ -123,10 +127,10 @@ function AffiliatePayouts() {
     // Not paged: everything a payout can take (up to the writer's limit), with the
     // totals of all approved rows — the sum shown is always the rows listed.
     const res = await sendRequest(`/api/admin/affiliate/payouts/candidates?partnerId=${encodeURIComponent(id)}`);
-    const body = res.ok ? await res.json() : { rows: [], totalCount: 0, totalAmountMinor: 0 };
+    const body = res.ok ? await res.json() : { rows: [], totalCount: 0, totalAmountMinor: 0, openDebtMinor: 0 };
     const rows: Commission[] = body.rows;
     setApproved(rows);
-    setApprovedAll({ totalCount: body.totalCount, totalAmountMinor: body.totalAmountMinor });
+    setApprovedAll({ totalCount: body.totalCount, totalAmountMinor: body.totalAmountMinor, openDebtMinor: body.openDebtMinor });
     setSelected(new Set(rows.map((r) => r.id)));
   }, []);
 
@@ -140,6 +144,9 @@ function AffiliatePayouts() {
   const money = (minor: number, currency = 'EUR') => formatMinorAmount(minor, currency, locale);
   const partner = partners.find((p) => p.id === partnerId) ?? null;
   const sum = useMemo(() => (approved ?? []).filter((c) => selected.has(c.id)).reduce((s, c) => s + c.amountMinor, 0), [approved, selected]);
+  // What the partner owes for refunded commissions comes off the transfer (#3475); the server applies the same rule.
+  const openDebt = approvedAll?.openDebtMinor ?? 0;
+  const deducted = payoutDeduction(sum, openDebt, null) ?? 0;
 
   async function save() {
     setConfirmNoDetails(false);
@@ -148,7 +155,7 @@ function AffiliatePayouts() {
       const res = await sendRequest('/api/admin/affiliate/payouts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ partnerId, commissionIds: [...selected], paidOn, reference: reference || null }),
+        body: JSON.stringify({ partnerId, commissionIds: [...selected], paidOn, reference: reference || null, deductedMinor: deducted }),
       });
       const body = await res.json().catch(() => ({}));
       if (res.ok) {
@@ -234,6 +241,7 @@ function AffiliatePayouts() {
                   ))}
                 </ul>
                 <p className="text-sm font-medium" data-testid="affiliate-payout-sum">{interpolate(L.selected, { n: String(selected.size), amount: money(sum) })}</p>
+                <PayoutDeduction sumMinor={sum} debtMinor={openDebt} money={money} />
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <Input type="date" label={L.paidOn} max={today()} value={paidOn} onChange={(e) => setPaidOn(e.target.value)} />
                   <Input label={L.reference} hint={L.referenceHint} value={reference} onChange={(e) => setReference(e.target.value)} />
@@ -289,7 +297,12 @@ function AffiliatePayouts() {
                   <tr key={r.id} className="border-t border-gray-100 dark:border-gray-800" data-testid="affiliate-payout-row">
                     <td className="px-4 py-2 whitespace-nowrap">{formatDate(r.paidAt, locale, { timeZone: 'UTC' })}</td>
                     <td className="px-4 py-2">{r.partner.displayName}</td>
-                    <td className="px-4 py-2 text-right whitespace-nowrap">{money(r.amountMinor, r.currency)}</td>
+                    <td className="px-4 py-2 text-right whitespace-nowrap">
+                      {money(r.amountMinor, r.currency)}
+                      {r.deductedMinor > 0 && (
+                        <div className="text-xs text-gray-500" data-testid="affiliate-payout-deducted">{interpolate(L.deductedLine, { amount: money(r.deductedMinor, r.currency) })}</div>
+                      )}
+                    </td>
                     <td className="px-4 py-2 text-right">{r.commissions}</td>
                     <td className="px-4 py-2 font-mono">{r.reference ?? '—'}</td>
                   </tr>
@@ -300,6 +313,7 @@ function AffiliatePayouts() {
           </div>
         )}
       </Card>
+      <PartnerDebts version={payouts} onChanged={() => void loadApproved(partnerId)} />
     </div>
   );
 }

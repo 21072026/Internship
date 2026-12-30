@@ -9,6 +9,8 @@
 // un-approve (transitionCommissions) and a partner's state (changePartnerState) —
 // live here too and take the same partner lock (lockPartner below), so they
 // cannot interleave with a reconciliation; a payout takes it as well.
+// A refund (src/lib/affiliateRefundWriter.ts, #3475) takes the same lock too: it
+// reduces an unpaid commission, or writes what the partner owes for a paid one.
 //
 // How a write runs:
 //   1. Shape checks (pure, src/lib/affiliateCommissionSync.ts) before any lock;
@@ -45,6 +47,8 @@ import { loadTermPeriods } from '@/lib/affiliatePartnerTerms';
 import { priceByList, resolvePaymentBase, wantsListPrice, type PaymentBase, type PaymentBaseIssue } from '@/lib/affiliatePaymentBaseRule';
 import { readStoredPriceList } from '@/lib/affiliatePriceListRule';
 import { differenceRef, invoiceDifference } from '@/lib/affiliateInvoiceTotalRule';
+import { debtSum, openDebts, requestFromEndedPartner, settleDebts } from '@/lib/affiliateDebtLedger';
+import { payoutDeduction, refundedOf } from '@/lib/affiliateRefundRule';
 
 export type AffiliateWriteErrorCode =
   | 'invalid_input'
@@ -59,6 +63,16 @@ export type AffiliateWriteErrorCode =
   | 'customer_of_another_partner'
   | 'duplicate_payment' // the external payment reference is already recorded in this organisation
   | 'invoice_total_decreased' // less is paid on the invoice than already recorded: a refund (#3475), not a payment
+  | 'payment_not_found' // no such payment in this organisation
+  | 'duplicate_refund' // the refund reference is already recorded for this payment
+  | 'refund_exceeds_payment' // more than what is left of the payment after earlier refunds
+  | 'refund_before_payment' // the refund's day is before the payment's
+  | 'reason_required' // leaving the commission with the partner needs a reason
+  | 'no_open_debt' // the partner owes nothing (any more)
+  | 'repayment_exceeds_debt' // more than the partner owes
+  | 'duplicate_repayment' // the same transfer (day, amount, bank reference) is already recorded
+  | 'request_exists' // a repayment is already requested from this partner
+  | 'request_not_found' // no open repayment request
   | 'payout_mismatch' // a payout's commissions are not all APPROVED, of this partner, in one currency
   | 'payout_before_accrual' // the transfer day is before a selected commission accrued
   | 'invalid_transition' // a terminated partner is final: no state change leaves TERMINATED
@@ -137,7 +151,7 @@ type Tx = Prisma.TransactionClient;
 
 // The default 5 s also counts the wait for the partner lock; a burst of writes for
 // one partner (an import) queues behind it. Generous, but bounded.
-const TX_OPTIONS = { maxWait: 10_000, timeout: 20_000 } as const;
+export const TX_OPTIONS = { maxWait: 10_000, timeout: 20_000 } as const;
 
 interface LockedPartner {
   id: string;
@@ -145,7 +159,7 @@ interface LockedPartner {
   noticeEffectiveAt: Date | null;
 }
 
-async function lockPartner(tx: Tx, orgId: string, partnerId: string): Promise<LockedPartner> {
+export async function lockPartner(tx: Tx, orgId: string, partnerId: string): Promise<LockedPartner> {
   const rows = await tx.$queryRaw<LockedPartner[]>`
     SELECT id, status, noticeEffectiveAt FROM \`AffiliatePartner\`
     WHERE id = ${partnerId} AND orgId = ${orgId}
@@ -170,12 +184,18 @@ async function loadPlan(tx: Tx, orgId: string): Promise<LoadedPlan> {
   return { plan: parsed.plan, planVersion: settings.planVersion, planEffectiveAt: settings.planEffectiveAt };
 }
 
+/** Refunds that took their share off an unpaid commission (#3475); the others leave the engine's amount alone. */
+const REDUCING_REFUNDS = { where: { effect: 'REDUCED' as const }, select: { amountMinor: true } } as const;
+
+const reducedByPayment = (payments: { id: string; refunds: { amountMinor: number }[] }[]): Map<string, number> =>
+  new Map(payments.filter((p) => p.refunds.length > 0).map((p) => [p.id, refundedOf(p)]));
+
 /** Runs the engine over the partner's whole history and applies the changes. Caller holds the lock. */
 async function syncLocked(tx: Tx, orgId: string, partner: LockedPartner, loaded: LoadedPlan): Promise<SyncResult> {
   const { plan, planVersion, planEffectiveAt } = loaded;
   const paymentRows = await tx.affiliatePayment.findMany({
     where: { orgId, customer: { partnerId: partner.id } },
-    select: { id: true, customerId: true, amountMinor: true, listAmountMinor: true, currency: true, receivedAt: true, createdAt: true, source: true },
+    select: { id: true, customerId: true, amountMinor: true, listAmountMinor: true, currency: true, receivedAt: true, createdAt: true, source: true, refunds: REDUCING_REFUNDS },
   });
   const payments: PaymentFact[] = paymentRows;
   const recordedBeforePlan = new Set(
@@ -189,6 +209,7 @@ async function syncLocked(tx: Tx, orgId: string, partner: LockedPartner, loaded:
       paymentId: true,
       kind: true,
       amountMinor: true,
+      grossAmountMinor: true,
       currency: true,
       dueAt: true,
       windowEndsAt: true,
@@ -199,7 +220,7 @@ async function syncLocked(tx: Tx, orgId: string, partner: LockedPartner, loaded:
 
   const termPeriods = (await loadTermPeriods(tx, orgId, [partner.id])).get(partner.id) ?? [];
   const evaluation = evaluatePartner(plan, { noticeEffectiveAt: partner.noticeEffectiveAt, termPeriods }, payments);
-  const changes = planCommissionChanges({ evaluation, payments, stored, planVersion, recordedBeforePlan, imported });
+  const changes = planCommissionChanges({ evaluation, payments, stored, planVersion, recordedBeforePlan, imported, refunded: reducedByPayment(paymentRows) });
 
   if (changes.create.length > 0) {
     await tx.affiliateCommission.createMany({
@@ -236,7 +257,7 @@ function auditDetail(fields: Record<string, unknown> & { drift?: CommissionDrift
 }
 
 /** Prisma errors a caller can act on, mapped to our codes; anything else is rethrown as is. */
-function mapPrismaError(e: unknown): unknown {
+export function mapPrismaError(e: unknown): unknown {
   if (!(e instanceof Prisma.PrismaClientKnownRequestError)) return e;
   if (e.code === 'P2002') {
     // On MySQL the target is the index name, e.g. AffiliatePayment_orgId_externalPaymentRef_key.
@@ -358,12 +379,12 @@ export async function nextDifferenceRef(tx: Tx, orgId: string, invoiceRef: strin
 async function laterPayment(tx: Tx, input: ResolvedPaymentInput): Promise<(ResolvedPaymentInput & { invoiceRef: string }) | null> {
   const parts = await tx.affiliatePayment.findMany({
     where: { orgId: input.orgId, OR: [{ externalPaymentRef: input.externalPaymentRef }, { invoiceRef: input.externalPaymentRef }] },
-    select: { externalPaymentRef: true, invoiceRef: true, amountMinor: true, source: true, transactionCount: true, receivedAt: true, customer: { select: { externalRef: true } } },
+    select: { externalPaymentRef: true, invoiceRef: true, amountMinor: true, source: true, transactionCount: true, receivedAt: true, refunds: { select: { amountMinor: true } }, customer: { select: { externalRef: true } } },
   });
   if (parts.length === 0) return null;
   if (!input.invoiceTotal) throw new AffiliateWriteError('duplicate_payment');
   const difference = invoiceDifference(
-    parts.map((p) => ({ ...p, customerKey: p.customer.externalRef.toLowerCase() })),
+    parts.map((p) => ({ ...p, customerKey: p.customer.externalRef.toLowerCase(), refundedMinor: refundedOf(p) })),
     { customerKey: input.customerExternalRef.toLowerCase(), paidMinor: input.amountMinor },
   );
   if (difference.kind === 'DECREASED') throw new AffiliateWriteError('invoice_total_decreased');
@@ -520,6 +541,8 @@ export async function changePartnerState(orgId: string, partnerId: string, patch
             });
       const settings = await tx.affiliateProgramSettings.findUnique({ where: { orgId }, select: { plan: true } });
       const sync = settings?.plan ? await syncLocked(tx, orgId, { ...before, status: patch.status, noticeEffectiveAt }, await loadPlan(tx, orgId)) : null;
+      // No later payout may come to deduct what an ended partner owes (#3475).
+      if (patch.status === 'TERMINATED') await requestFromEndedPartner(tx, orgId, partnerId, actorId);
       await tx.auditLog.create({
         data: {
           orgId,
@@ -629,11 +652,11 @@ export async function driftReport(orgId: string): Promise<(CommissionDrift & { p
     prisma.affiliatePartner.findMany({ where: { orgId }, select: { id: true, noticeEffectiveAt: true } }),
     prisma.affiliatePayment.findMany({
       where: { orgId },
-      select: { id: true, customerId: true, amountMinor: true, listAmountMinor: true, currency: true, receivedAt: true, createdAt: true, source: true, customer: { select: { partnerId: true } } },
+      select: { id: true, customerId: true, amountMinor: true, listAmountMinor: true, currency: true, receivedAt: true, createdAt: true, source: true, refunds: REDUCING_REFUNDS, customer: { select: { partnerId: true } } },
     }),
     prisma.affiliateCommission.findMany({
       where: { orgId },
-      select: { id: true, partnerId: true, paymentId: true, kind: true, amountMinor: true, currency: true, dueAt: true, windowEndsAt: true, planVersion: true, status: true },
+      select: { id: true, partnerId: true, paymentId: true, kind: true, amountMinor: true, grossAmountMinor: true, currency: true, dueAt: true, windowEndsAt: true, planVersion: true, status: true },
     }),
     loadTermPeriods(prisma, orgId),
   ]);
@@ -665,6 +688,7 @@ export async function driftReport(orgId: string): Promise<(CommissionDrift & { p
       planVersion: settings.planVersion,
       recordedBeforePlan,
       imported,
+      refunded: reducedByPayment(payments),
     });
     for (const d of changes.drift) out.push({ ...d, partnerId: partner.id });
   }
@@ -677,6 +701,13 @@ export interface PayoutInput {
   /** The day the bank transfer was made (a calendar day; not in the future). */
   paidAt: Date;
   reference?: string | null;
+  /**
+   * What the admin's screen deducted for the partner's debt from refunds (#3475).
+   * Left out: all of it, up to the commissions' sum. A smaller amount is what was
+   * really transferred (a refund came in after the transfer) and is taken as given;
+   * the rest stays open. More than the open debt or the sum is refused.
+   */
+  deductedMinor?: number | null;
   /** Injected for tests; defaults to the wall clock (+14 h, a calendar day typed east of UTC). */
   now?: Date;
 }
@@ -684,11 +715,12 @@ export interface PayoutInput {
 /**
  * Records a manual bank transfer: ALL of the given commissions — APPROVED, of this
  * partner, in one currency — become PAID and point at one new AffiliatePayout
- * whose amount is their sum. All or nothing, under the partner's lock: if any id
+ * whose amount is their sum minus the partner's open debt from refunds (#3475),
+ * oldest debt first, never below zero. All or nothing, under the partner's lock: if any id
  * does not qualify, nothing is written (`payout_mismatch`). Audited
  * (`affiliate.payout.create`). The transfer itself happens outside the CRM.
  */
-export async function createPayout(orgId: string, input: PayoutInput, actorId: string): Promise<{ payoutId: string; amountMinor: number; currency: string; count: number }> {
+export async function createPayout(orgId: string, input: PayoutInput, actorId: string): Promise<{ payoutId: string; amountMinor: number; deductedMinor: number; currency: string; count: number }> {
   const ids = [...new Set(input.commissionIds)];
   const now = input.now ?? new Date(Date.now() + 14 * 60 * 60 * 1000);
   const reference = input.reference?.trim() || null;
@@ -716,11 +748,15 @@ export async function createPayout(orgId: string, input: PayoutInput, actorId: s
       const lastAccrued = Math.max(...rows.map((r) => Date.UTC(r.accruedAt.getUTCFullYear(), r.accruedAt.getUTCMonth(), r.accruedAt.getUTCDate())));
       if (input.paidAt.getTime() < lastAccrued) throw new AffiliateWriteError('payout_before_accrual');
       const currency = rows[0].currency;
-      const amountMinor = rows.reduce((sum, r) => sum + r.amountMinor, 0);
-      if (amountMinor > MAX_AMOUNT_MINOR) throw new AffiliateWriteError('payout_mismatch');
+      const sumMinor = rows.reduce((sum, r) => sum + r.amountMinor, 0);
+      if (sumMinor > MAX_AMOUNT_MINOR) throw new AffiliateWriteError('payout_mismatch');
+      const debts = await openDebts(tx, orgId, input.partnerId, currency);
+      const deductedMinor = payoutDeduction(sumMinor, debtSum(debts), input.deductedMinor ?? null);
+      if (deductedMinor === null) throw new AffiliateWriteError('payout_mismatch');
+      const amountMinor = sumMinor - deductedMinor;
 
       const payout = await tx.affiliatePayout.create({
-        data: { orgId, partnerId: input.partnerId, amountMinor, currency, paidAt: input.paidAt, paidById: actorId, reference },
+        data: { orgId, partnerId: input.partnerId, amountMinor, deductedMinor, currency, paidAt: input.paidAt, paidById: actorId, reference },
         select: { id: true },
       });
       const { count } = await tx.affiliateCommission.updateMany({
@@ -728,16 +764,18 @@ export async function createPayout(orgId: string, input: PayoutInput, actorId: s
         data: { status: 'PAID', payoutId: payout.id, paidAt: input.paidAt },
       });
       if (count !== ids.length) throw new AffiliateWriteError('conflict');
+      const settled = await settleDebts(tx, { orgId, partnerId: input.partnerId, debts, amountMinor: deductedMinor, kind: 'PAYOUT', payoutId: payout.id, actorId });
+      if (!settled) throw new AffiliateWriteError('conflict');
       await tx.auditLog.create({
         data: {
           orgId,
           actorId,
           action: 'affiliate.payout.create',
           targetId: payout.id,
-          detail: JSON.stringify({ partnerId: input.partnerId, count, amountMinor, currency }),
+          detail: JSON.stringify({ partnerId: input.partnerId, count, amountMinor, ...(deductedMinor > 0 ? { deductedMinor } : {}), currency }),
         },
       });
-      return { payoutId: payout.id, amountMinor, currency, count };
+      return { payoutId: payout.id, amountMinor, deductedMinor, currency, count };
     }, TX_OPTIONS);
   } catch (e) {
     throw mapPrismaError(e);

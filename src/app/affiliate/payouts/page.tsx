@@ -1,12 +1,14 @@
 import Link from 'next/link';
 import { Wallet } from 'lucide-react';
-import { Card } from '@/components/ui/Card';
+import { CustomerName } from '@/components/affiliate/CustomerName';
+import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { getServerDictionary } from '@/i18n/server';
 import { requirePortalPartner } from '@/lib/affiliatePortal';
-import { partnerPayouts } from '@/lib/affiliatePartnerView';
+import { partnerDebts, partnerPayouts, partnerRepaymentRequest } from '@/lib/affiliatePartnerView';
 import { formatMinorAmount } from '@/lib/money';
 import { formatDate } from '@/lib/relativeTime';
+import { RepaymentRequest } from '../RepaymentRequest';
 import { PortalPager } from '../PortalPager';
 import { HelpTip } from '@/components/guidance/HelpTip';
 import { affiliatePartnerGuideHref } from '@/lib/affiliatePartnerGuide';
@@ -18,10 +20,11 @@ export default async function AffiliatePayoutsPage({ searchParams }: { searchPar
   const portal = await requirePortalPartner();
   if (!portal) return <p className="text-sm text-gray-600 dark:text-gray-400">{L.noPartner}</p>;
 
-  const data = await partnerPayouts(portal.partner, (await searchParams).page);
+  const [data, debts, request] = await Promise.all([partnerPayouts(portal.partner, (await searchParams).page), partnerDebts(portal.partner), partnerRepaymentRequest(portal.partner)]);
   return (
     <div className="space-y-6">
       <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-gray-100">{L.payoutsTitle} <HelpTip helpKey="partnerPayouts" moreHref={affiliatePartnerGuideHref('payouts')} /></h1>
+      {request && <RepaymentRequest request={request} labels={L} locale={locale} />}
       {data.total === 0 ? (
         <EmptyState testId="affiliate-payouts" icon={Wallet} title={L.payoutsEmpty} />
       ) : (
@@ -49,7 +52,12 @@ export default async function AffiliatePayoutsPage({ searchParams }: { searchPar
                         {formatDate(r.paidAt, locale, { timeZone: 'UTC' })}
                       </Link>
                     </td>
-                    <td className="px-4 py-2 text-right whitespace-nowrap font-medium">{formatMinorAmount(r.amountMinor, r.currency, locale)}</td>
+                    <td className="px-4 py-2 text-right whitespace-nowrap font-medium">
+                      {formatMinorAmount(r.amountMinor, r.currency, locale)}
+                      {r.deductedMinor > 0 && (
+                        <div className="text-xs font-normal text-gray-500">{`${L.colDeducted}: ${formatMinorAmount(r.deductedMinor, r.currency, locale)}`}</div>
+                      )}
+                    </td>
                     <td className="px-4 py-2 text-right">{r.commissions}</td>
                     <td className="px-4 py-2 font-mono">{r.reference ?? '—'}</td>
                   </tr>
@@ -60,6 +68,36 @@ export default async function AffiliatePayoutsPage({ searchParams }: { searchPar
         </Card>
       )}
       <PortalPager path="/affiliate/payouts" page={data.page} total={data.total} perPage={data.perPage} labels={L} />
+      {debts.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>{L.debtsTitle}</CardTitle>
+            <p className="text-sm text-gray-600 dark:text-gray-400">{L.debtsHint}</p>
+          </CardHeader>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm" data-testid="affiliate-debts-table">
+              <thead className="text-left text-gray-500">
+                <tr>
+                  <th className="px-4 py-2">{L.colRefundedOn}</th>
+                  <th className="px-4 py-2">{L.colCustomer}</th>
+                  <th className="px-4 py-2 text-right">{L.colTakenBack}</th>
+                  <th className="px-4 py-2 text-right">{L.colStillOpen}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {debts.map((d) => (
+                  <tr key={d.id} className="border-t border-gray-100 dark:border-gray-800">
+                    <td className="px-4 py-2 whitespace-nowrap">{formatDate(d.refundedAt, locale, { timeZone: 'UTC' })}</td>
+                    <td className="px-4 py-2"><CustomerName label={d.customerLabel} reference={d.customerRef} /></td>
+                    <td className="px-4 py-2 text-right whitespace-nowrap">{formatMinorAmount(d.amountMinor, d.currency, locale)}</td>
+                    <td className="px-4 py-2 text-right whitespace-nowrap">{formatMinorAmount(d.openMinor, d.currency, locale)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
     </div>
   );
 }

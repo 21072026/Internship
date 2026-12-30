@@ -132,6 +132,8 @@ export interface ImportInvoice {
   transactionCount: number | null;
   grossMinor: number | null;
   paidMinor: number;
+  /** REFUNDED: all of it was given back; a recorded payment is refunded (#3475). */
+  refunded: boolean;
   /** PAID / PARTIAL earn (paid_amount > 0); OPEN / REFUNDED never do. Absent = PAID when an amount was paid. */
   paid: boolean;
   reverseCharge: boolean | null;
@@ -284,7 +286,7 @@ export function readDataSheet(kind: DataSheet, table: ParsedTable, now: Date): {
       const reverseCharge = rc === '' ? null : ['JA', 'YES', 'EVET', 'TRUE', '1'].includes(rc) ? true : ['NEIN', 'NO', 'HAYIR', 'FALSE', '0'].includes(rc) ? false : undefined;
       if (reverseCharge === undefined) bad('reverse_charge', 'invalid_status');
       const paid = (rawStatus === '' || rawStatus === 'PAID' || rawStatus === 'PARTIAL') && (paidMinor ?? 0) > 0;
-      value = { row: r.row, ref, customerRef, invoiceDate, paidAt: paidOn ?? invoiceDate, transactionCount, grossMinor, paidMinor, paid, reverseCharge };
+      value = { row: r.row, ref, customerRef, invoiceDate, paidAt: paidOn ?? invoiceDate, transactionCount, grossMinor, paidMinor, paid, refunded: rawStatus === 'REFUNDED', reverseCharge };
     } else if (kind === 'commissions') {
       const partnerCode = take('partner_code', codeCell(get('partner_code')));
       const customerRef = take('customer_no', keyCell(get('customer_no'), true));
@@ -323,8 +325,10 @@ export interface KnownData {
    * The commission stored on a recorded invoice, by invoice number. A repeated
    * commission row must say the same (status, amount, paid with a payout); a row that
    * says otherwise is a conflict, never silently dropped (it was paid twice once).
+   * `beforeRefund` is set when a refund reduced or cancelled it here (#3475): a file
+   * that still says what it was then is a repeat, too.
    */
-  commissionOf?: ReadonlyMap<string, { amountMinor: number; status: string; paid: boolean } | null>;
+  commissionOf?: ReadonlyMap<string, { amountMinor: number; status: string; paid: boolean; beforeRefund?: number | null } | null>;
   /** When an existing partner's termination takes effect (sameKey code → day); absent = active. */
   partnerEnd?: ReadonlyMap<string, Date>;
 }
@@ -387,7 +391,10 @@ export function checkDataSet(set: DataSet, known: KnownData): DataIssue[] {
     if (!inv && !recorded) issues.push({ sheet: 'commissions', row: c.row, code: 'unknown_invoice', subject: c.invoiceRef });
     if (recorded && known.commissionOf) {
       const stored = known.commissionOf.get(sameKey(c.invoiceRef)) ?? null;
-      const same = stored !== null && stored.amountMinor === c.amountMinor && stored.status === c.status && (c.status !== 'PAID' || stored.paid);
+      const before = stored?.beforeRefund ?? null;
+      const sameAmount = stored !== null && (stored.amountMinor === c.amountMinor || before === c.amountMinor);
+      const sameStatus = stored !== null && (stored.status === c.status || (before !== null && stored.status === 'REJECTED' && c.status !== 'PAID'));
+      const same = stored !== null && sameAmount && sameStatus && (c.status !== 'PAID' || stored.paid);
       if (!same) issues.push({ sheet: 'commissions', row: c.row, code: 'commission_differs', subject: c.invoiceRef });
     }
     if (inv && sameKey(inv.customerRef) !== sameKey(c.customerRef)) issues.push({ sheet: 'commissions', row: c.row, code: 'commission_other_customer', subject: c.invoiceRef });
@@ -456,9 +463,10 @@ export function partnerTotals(set: Pick<DataSet, 'partners' | 'commissions'>): P
  * after it → CALCULATED by the programme's rules. Already recorded (#4238): the
  * same total, or a row that is not paid → UNCHANGED; a larger total → the
  * difference is one more payment, HISTORIC_DIFFERENCE up to the cut-off day and
- * DIFFERENCE after it; a smaller one → DECREASED, refused (a refund, #3475).
+ * DIFFERENCE after it; REFUNDED, or a smaller total → REFUND, what was given back
+ * (#3475); a smaller one than was typed by hand → DECREASED, for a person to judge.
  */
-export type InvoiceTreatment = 'UNCHANGED' | 'NOT_PAID' | 'HISTORIC' | 'CALCULATED' | 'DIFFERENCE' | 'HISTORIC_DIFFERENCE' | 'DECREASED';
+export type InvoiceTreatment = 'UNCHANGED' | 'NOT_PAID' | 'HISTORIC' | 'CALCULATED' | 'DIFFERENCE' | 'HISTORIC_DIFFERENCE' | 'REFUND' | 'DECREASED';
 export function invoiceTreatment(
   inv: ImportInvoice,
   opts: { recorded: readonly RecordedInvoicePart[]; hasCommission: boolean; cutoff: Date | null },
@@ -466,9 +474,14 @@ export function invoiceTreatment(
   const as = (treatment: InvoiceTreatment, differenceMinor: number | null = null) => ({ treatment, differenceMinor });
   const beforeCutoff = opts.cutoff !== null && inv.paidAt.getTime() <= opts.cutoff.getTime();
   if (opts.recorded.length > 0) {
+    if (inv.refunded) {
+      const ours = opts.recorded.every((p) => p.customerKey === sameKey(inv.customerRef));
+      const left = opts.recorded.reduce((sum, p) => sum + p.amountMinor - (p.refundedMinor ?? 0), 0);
+      return ours && left > 0 ? as('REFUND', left) : as('UNCHANGED');
+    }
     if (!inv.paid) return as('UNCHANGED');
     const difference = invoiceDifference(opts.recorded, { customerKey: sameKey(inv.customerRef), paidMinor: inv.paidMinor });
-    if (difference.kind === 'DECREASED') return as('DECREASED');
+    if (difference.kind === 'DECREASED') return difference.refundMinor === null ? as('DECREASED') : as('REFUND', difference.refundMinor);
     if (difference.kind === 'DIFFERENCE') return as(beforeCutoff ? 'HISTORIC_DIFFERENCE' : 'DIFFERENCE', difference.amountMinor);
     return as('UNCHANGED');
   }

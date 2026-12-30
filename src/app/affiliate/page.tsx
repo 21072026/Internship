@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { getServerDictionary } from '@/i18n/server';
 import { CONTRACT_PATH, requirePortalPartner } from '@/lib/affiliatePortal';
-import { partnerFunnel, partnerPlanTerms, partnerSummary, partnerWindowsEndingSoon } from '@/lib/affiliatePartnerView';
+import { partnerFunnel, partnerPlanTerms, partnerRepaymentRequest, partnerSummary, partnerWindowsEndingSoon } from '@/lib/affiliatePartnerView';
 import { AFFILIATE_CURRENCIES } from '@/lib/affiliateProgramSettings';
 import { formatMinorAmount } from '@/lib/money';
 import { interpolate } from '@/lib/interpolate';
@@ -12,6 +12,7 @@ import { ChannelLink } from './ChannelLink';
 import { CopyLink } from './CopyLink';
 import { FunnelCard } from './FunnelCard';
 import { CampaignsCard, EarningsPerClickCard, TrendCard } from './PerformanceCard';
+import { RepaymentRequest } from './RepaymentRequest';
 import { ThresholdCard } from './ThresholdCard';
 import { partnerLeadsByStage } from '@/lib/affiliateLeadSource';
 import { resolvePipelineStages, stageLabel } from '@/lib/pipelineStages';
@@ -40,7 +41,8 @@ async function AffiliateHomePage({ searchParams }: { searchParams: Promise<{ per
     );
   }
 
-  const [summary, plan, funnel, endingSoon, leads, stages] = await Promise.all([
+  const [repayment, summary, plan, funnel, endingSoon, leads, stages] = await Promise.all([
+    partnerRepaymentRequest(portal.partner),
     partnerSummary(portal.partner),
     partnerPlanTerms(portal.partner),
     partnerFunnel(portal.partner, (await searchParams).period),
@@ -79,6 +81,17 @@ async function AffiliateHomePage({ searchParams }: { searchParams: Promise<{ per
           {L.needsPayoutDetails}{' '}
           <Link href="/affiliate/payout-details" className="font-medium underline">
             {L.needsPayoutDetailsLink}
+          </Link>
+        </p>
+      )}
+
+      {repayment && <RepaymentRequest request={repayment} labels={L} locale={locale} />}
+
+      {!repayment && summary.openDebtMinor > 0 && (
+        <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800" role="status" data-testid="affiliate-open-debt">
+          {interpolate(L.debtNotice, { amount: money(summary.openDebtMinor) })}{' '}
+          <Link href="/affiliate/payouts" className="font-medium underline">
+            {L.debtLink}
           </Link>
         </p>
       )}

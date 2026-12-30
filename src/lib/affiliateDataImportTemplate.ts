@@ -41,7 +41,7 @@ const COLUMN_TEXT: Record<string, Text> = {
   reverse_charge: { en: 'JA / NEIN', de: 'JA / NEIN', tr: 'JA / NEIN' },
   paid_amount: { en: 'Total paid on this invoice so far (0 while open)', de: 'Bisher insgesamt auf diese Rechnung bezahlt (0 solange offen)', tr: 'Bu faturaya bugüne kadar ödenen toplam (açıkken 0)' },
   paid_on: { en: 'Day of the latest payment', de: 'Tag der letzten Zahlung', tr: 'Son ödemenin günü' },
-  payment_status: { en: 'PAID, PARTIAL, OPEN or REFUNDED', de: 'PAID, PARTIAL, OPEN oder REFUNDED', tr: 'PAID, PARTIAL, OPEN veya REFUNDED' },
+  payment_status: { en: 'PAID, PARTIAL, OPEN or REFUNDED (all of it was given back)', de: 'PAID, PARTIAL, OPEN oder REFUNDED (alles wurde erstattet)', tr: 'PAID, PARTIAL, OPEN veya REFUNDED (tamamı iade edildi)' },
   commission_amount: { en: 'Commission as calculated', de: 'Provision wie berechnet', tr: 'Hesaplanmış komisyon' },
   payout_ref: { en: 'Your number for the transfer', de: 'Ihre Nummer der Überweisung', tr: 'Havalenin numarası' },
   amount: { en: 'Amount transferred = sum of its commissions', de: 'Überwiesener Betrag = Summe der Provisionen', tr: 'Havale tutarı = komisyonların toplamı' },

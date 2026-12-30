@@ -46,6 +46,7 @@ interface Row {
   listAmountMinor: number | null;
   /** What an UPDATE adds to the invoice's recorded total (#4238). */
   differenceMinor: number | null;
+  refundMinor: number | null;
   transactionCount: number | null;
 }
 interface Report {
@@ -323,6 +324,7 @@ export default function AffiliateInvoicesPage() {
                     <td className="px-4 py-2">
                       <Badge variant={STATUS_VARIANT[r.status]}>{L.rowStatus[r.status]}</Badge>
                       {r.differenceMinor !== null && <span className="ml-2 whitespace-nowrap font-medium tabular-nums" data-testid="invoice-row-difference">+{money(r.differenceMinor)}</span>}
+                      {r.refundMinor !== null && <span className="ml-2 whitespace-nowrap font-medium tabular-nums" data-testid="invoice-row-refund">−{money(r.refundMinor)}</span>}
                       {r.reason && <span className="ml-2 text-xs text-gray-600 dark:text-gray-400">{L.reasons[r.reason.split(':')[0] as keyof typeof L.reasons] ?? r.reason}</span>}
                     </td>
                   </tr>

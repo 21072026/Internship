@@ -7,6 +7,7 @@ import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { listDateRange, paymentOrderBy, type ListQuery } from '@/lib/affiliateListQueryRule';
 import { searchWhere } from '@/lib/searchText';
+import type { RefundEffect } from '@/lib/affiliateRefundRule';
 
 export const PAYMENTS_PER_PAGE = 50;
 
@@ -27,7 +28,9 @@ export interface PaymentRow {
   /** Invoiced without VAT (#3843); read by the price list. */
   customerReverseCharge: boolean;
   partner: { id: string; code: string; displayName: string };
-  commission: { kind: 'TIER' | 'PERCENT' | 'IMPORTED'; amountMinor: number; status: string; planVersion: number } | null;
+  commission: { kind: 'TIER' | 'PERCENT' | 'IMPORTED'; amountMinor: number; grossAmountMinor: number | null; status: 'PENDING' | 'APPROVED' | 'PAID' | 'REJECTED'; planVersion: number } | null;
+  /** What the customer got back (#3475), oldest first. */
+  refunds: { amountMinor: number; refundedAt: string; effect: RefundEffect; commissionMinor: number; reason: string | null }[];
 }
 
 /**
@@ -74,7 +77,8 @@ export async function listPayments(
         invoiceRef: true,
         source: true,
         customer: { select: { id: true, externalRef: true, partnerLabel: true, sourceName: true, reverseCharge: true, partner: { select: { id: true, code: true, displayName: true } } } },
-        commission: { select: { kind: true, amountMinor: true, status: true, planVersion: true } },
+        commission: { select: { kind: true, amountMinor: true, grossAmountMinor: true, status: true, planVersion: true } },
+        refunds: { orderBy: [{ refundedAt: 'asc' }, { id: 'asc' }], select: { amountMinor: true, refundedAt: true, effect: true, commissionMinor: true, reason: true } },
       },
     }),
     prisma.affiliatePayment.count({ where }),
@@ -101,6 +105,7 @@ export async function listPayments(
       customerReverseCharge: r.customer.reverseCharge,
       partner: r.customer.partner,
       commission: r.commission,
+      refunds: r.refunds.map((f) => ({ ...f, refundedAt: f.refundedAt.toISOString() })),
     })),
     total,
     page,

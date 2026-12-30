@@ -100,10 +100,26 @@ export const accountEventSchema = z
       })
       .nullable()
       .optional(),
+    // Money the customer got back (#3475), on `payment_refunded` only. `payment_ref` is
+    // the reference the payment was sent with (`payment.invoice_no`, else `payment.id`);
+    // `id` the refund's own. Without `amount_minor` all that is left was refunded.
+    refund: z
+      .object({
+        id: z.string().trim().min(1).max(MAX_REF_LENGTH),
+        payment_ref: z.string().trim().min(1).max(MAX_REF_LENGTH),
+        amount_minor: z.number().int().positive().max(MAX_AMOUNT_MINOR).nullable().optional(),
+        currency: z.string().regex(/^[A-Z]{3}$/, 'refund.currency: an ISO 4217 code in capitals'),
+        refunded_at: nullableIsoDate,
+      })
+      .nullable()
+      .optional(),
   })
   .check(z.superRefine((event, ctx) => {
     if (event.event_type === 'payment_received' && !event.payment) {
       ctx.addIssue({ code: 'custom', path: ['payment'], message: 'payment: required on payment_received' });
+    }
+    if (event.event_type === 'payment_refunded' && !event.refund) {
+      ctx.addIssue({ code: 'custom', path: ['refund'], message: 'refund: required on payment_refunded' });
     }
   }));
 

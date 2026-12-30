@@ -95,6 +95,9 @@ test.afterAll(async () => {
   const orgIds = [orgA, orgB].filter(Boolean);
   if (orgIds.length) {
     const where = { orgId: { in: orgIds } };
+    await prisma.affiliateClawbackSettlement.deleteMany({ where }).catch(() => {});
+    await prisma.affiliateClawback.deleteMany({ where }).catch(() => {});
+    await prisma.affiliateRefund.deleteMany({ where }).catch(() => {});
     await prisma.affiliateCommission.deleteMany({ where }).catch(() => {});
     await prisma.affiliatePayment.deleteMany({ where }).catch(() => {});
     await prisma.affiliateCustomer.deleteMany({ where }).catch(() => {});
@@ -261,4 +264,38 @@ test('an invoice total sent again with more adds the difference; in the tier pha
   expect(await (await post(request, paymentEvent(ext, { id, amount_minor: 1_000, currency: 'EUR' }))).json()).toMatchObject({ outcome: 'applied' });
   expect(await (await post(request, paymentEvent(ext, { id, amount_minor: 3_000, currency: 'EUR' }))).json()).toMatchObject({ outcome: 'duplicate' });
   expect(await stored()).toHaveLength(2);
+});
+
+test('a refund event takes its share of the commission back, once; one sent before its payment can be sent again (#3475)', { tag: '@smoke' }, async ({ request }) => {
+  const [ext, other] = [`acct-${rid()}`, `acct-${rid()}`];
+  for (const id of [ext, other]) expect((await (await post(request, envelope({ external_id: id, referral_code: CODE }))).json()).outcome).toBe('applied');
+  const invoice = `RE-${STAMP}-refund`;
+  const refundEvent = (customer: string, refund: Record<string, unknown>) =>
+    envelope({ event_type: 'payment_refunded', external_id: customer, contact: null, refund: { payment_ref: invoice, currency: 'EUR', ...refund } });
+  const send = async (body: unknown) => (await post(request, body)).json();
+  const commission = () => prisma.affiliateCommission.findFirstOrThrow({ where: { orgId: orgA, payment: { externalPaymentRef: invoice } }, select: { status: true, amountMinor: true } });
+  const refunds = () => prisma.affiliateRefund.count({ where: { orgId: orgA } });
+
+  // Before its payment: refused, and the very same event is accepted afterwards.
+  const early = refundEvent(ext, { id: `cn-${STAMP}-1`, amount_minor: 4_000 });
+  expect(await send(early)).toMatchObject({ outcome: 'conflict', detail: 'refund refused: payment_not_found' });
+  expect(await send(paymentEvent(ext, { id: `pay-${rid()}`, invoice_no: invoice, amount_minor: 10_000, currency: 'EUR' }))).toMatchObject({ outcome: 'applied' });
+  const earned = (await commission()).amountMinor;
+  const dry = await postBatch(request, { dry_run: true, events: [refundEvent(ext, { id: `cn-${STAMP}-1`, amount_minor: 4_000 })] });
+  expect((await dry.json()).results[0].outcome).toBe('applied');
+  expect(await refunds()).toBe(0);
+  expect(await send({ ...early, occurred_at: new Date().toISOString() })).toMatchObject({ outcome: 'applied' });
+  expect(await commission()).toEqual({ status: 'PENDING', amountMinor: earned * 0.6 });
+
+  // The same refund under a new event id, another customer's event, another currency, too much.
+  expect(await send(refundEvent(ext, { id: `cn-${STAMP}-1`, amount_minor: 4_000 }))).toMatchObject({ outcome: 'duplicate' });
+  expect(await send(refundEvent(other, { id: `cn-${STAMP}-2` }))).toMatchObject({ outcome: 'conflict', detail: 'refund refused: payment_not_found' });
+  expect(await send(refundEvent(ext, { id: `cn-${STAMP}-3`, currency: 'USD' }))).toMatchObject({ outcome: 'conflict', detail: 'refund refused: currency_mismatch' });
+  expect(await send(refundEvent(ext, { id: `cn-${STAMP}-4`, amount_minor: 6_001 }))).toMatchObject({ outcome: 'conflict', detail: 'refund refused: refund_exceeds_payment' });
+  expect(await refunds()).toBe(1);
+
+  // Without an amount: the rest. The commission is cancelled.
+  expect(await send(refundEvent(ext, { id: `cn-${STAMP}-5` }))).toMatchObject({ outcome: 'applied' });
+  expect((await commission()).status).toBe('REJECTED');
+  expect((await post(request, envelope({ event_type: 'payment_refunded', external_id: ext }))).status()).toBe(400);
 });

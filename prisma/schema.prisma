@@ -408,6 +408,11 @@ model Organization {
   affiliatePayments       AffiliatePayment[]
   affiliateCommissions    AffiliateCommission[]
   affiliatePayouts        AffiliatePayout[]
+  affiliateRefunds        AffiliateRefund[]
+  affiliateClawbacks      AffiliateClawback[]
+  affiliateSettlements    AffiliateClawbackSettlement[]
+  affiliateRepayRequests  AffiliateRepaymentRequest[]
+  affiliateRepayments     AffiliateRepayment[]
   affiliateAcceptances    AffiliateContractAcceptance[]
   affiliateClicks         AffiliateClickDaily[]
   affiliateCampaignClicks AffiliateClickCampaignDaily[]
@@ -9799,6 +9804,9 @@ model AffiliatePartner {
   clicks              AffiliateClickDaily[]
   campaignClicks      AffiliateClickCampaignDaily[]
   termPeriods         AffiliatePartnerTerms[]
+  clawbacks           AffiliateClawback[]
+  repaymentRequests   AffiliateRepaymentRequest[]
+  repayments          AffiliateRepayment[]
 
   @@unique([orgId, code])
   @@index([orgId, status])
@@ -9919,6 +9927,7 @@ model AffiliatePayment {
   enteredById        String?
   createdAt          DateTime               @default(now())
   commission         AffiliateCommission?
+  refunds            AffiliateRefund[]
 
   @@unique([orgId, externalPaymentRef])
   @@index([customerId, receivedAt])
@@ -9926,51 +9935,189 @@ model AffiliatePayment {
 }
 
 model AffiliateCommission {
-  id           String                    @id @default(cuid())
-  orgId        String
-  org          Organization              @relation(fields: [orgId], references: [id])
-  partnerId    String
-  partner      AffiliatePartner          @relation(fields: [partnerId], references: [id])
-  customerId   String
-  customer     AffiliateCustomer         @relation(fields: [customerId], references: [id])
+  id               String                    @id @default(cuid())
+  orgId            String
+  org              Organization              @relation(fields: [orgId], references: [id])
+  partnerId        String
+  partner          AffiliatePartner          @relation(fields: [partnerId], references: [id])
+  customerId       String
+  customer         AffiliateCustomer         @relation(fields: [customerId], references: [id])
   // At most one commission per payment.
-  paymentId    String                    @unique
-  payment      AffiliatePayment          @relation(fields: [paymentId], references: [id])
-  kind         AffiliateCommissionKind
-  amountMinor  Int
-  currency     String                    @db.VarChar(3)
+  paymentId        String                    @unique
+  payment          AffiliatePayment          @relation(fields: [paymentId], references: [id])
+  kind             AffiliateCommissionKind
+  amountMinor      Int
+  // What it was before refunds of the payment reduced it (#3475); null while no
+  // refund did. `amountMinor` is always what the partner gets.
+  grossAmountMinor Int?
+  currency         String                    @db.VarChar(3)
   // The payment's receivedAt.
-  accruedAt    DateTime
-  dueAt        DateTime
-  windowEndsAt DateTime?
-  planVersion  Int
-  status       AffiliateCommissionStatus @default(PENDING)
-  payoutId     String?
-  payout       AffiliatePayout?          @relation(fields: [payoutId], references: [id])
-  paidAt       DateTime?
-  createdAt    DateTime                  @default(now())
-  updatedAt    DateTime                  @updatedAt
+  accruedAt        DateTime
+  dueAt            DateTime
+  windowEndsAt     DateTime?
+  planVersion      Int
+  status           AffiliateCommissionStatus @default(PENDING)
+  payoutId         String?
+  payout           AffiliatePayout?          @relation(fields: [payoutId], references: [id])
+  paidAt           DateTime?
+  createdAt        DateTime                  @default(now())
+  updatedAt        DateTime                  @updatedAt
 
   @@index([orgId, partnerId, status])
   @@index([payoutId])
 }
 
 model AffiliatePayout {
-  id          String                @id @default(cuid())
-  orgId       String
-  org         Organization          @relation(fields: [orgId], references: [id])
-  partnerId   String
-  partner     AffiliatePartner      @relation(fields: [partnerId], references: [id])
-  amountMinor Int
-  currency    String                @db.VarChar(3)
-  method      AffiliatePayoutMethod @default(BANK_TRANSFER)
-  reference   String?               @db.VarChar(120)
-  paidAt      DateTime
-  paidById    String?
-  createdAt   DateTime              @default(now())
-  commissions AffiliateCommission[]
+  id            String                        @id @default(cuid())
+  orgId         String
+  org           Organization                  @relation(fields: [orgId], references: [id])
+  partnerId     String
+  partner       AffiliatePartner              @relation(fields: [partnerId], references: [id])
+  // What was transferred: the commissions' sum minus `deductedMinor`; never below 0.
+  amountMinor   Int
+  // Debt from refunds (AffiliateClawback) settled by this payout (#3475).
+  deductedMinor Int                           @default(0)
+  currency      String                        @db.VarChar(3)
+  method        AffiliatePayoutMethod         @default(BANK_TRANSFER)
+  reference     String?                       @db.VarChar(120)
+  paidAt        DateTime
+  paidById      String?
+  createdAt     DateTime                      @default(now())
+  commissions   AffiliateCommission[]
+  settlements   AffiliateClawbackSettlement[]
 
   @@index([orgId, partnerId, paidAt])
+}
+
+enum AffiliateRefundEffect {
+  // The commission was not paid out yet (or there was none): it is cancelled, or
+  // reduced by the refunded share.
+  REDUCED
+  // The commission was already paid: it stays as it is and the partner owes the
+  // refunded share (AffiliateClawback).
+  CLAWBACK
+  // The admin's exception: the commission stays with the partner.
+  KEPT
+}
+
+// Money a customer got back on a recorded payment (docs/affiliate-module.md
+// § Refunds, #3475). Written only by recordAffiliateRefund()
+// (src/lib/affiliateRefundWriter.ts); never changed or deleted.
+model AffiliateRefund {
+  id                String                 @id @default(cuid())
+  orgId             String
+  org               Organization           @relation(fields: [orgId], references: [id])
+  paymentId         String
+  payment           AffiliatePayment       @relation(fields: [paymentId], references: [id])
+  amountMinor       Int
+  currency          String                 @db.VarChar(3)
+  refundedAt        DateTime
+  // The refund's own reference (a credit note, a bank reference). The same one on
+  // the same payment is the same refund and is written once.
+  externalRefundRef String                 @db.VarChar(120)
+  effect            AffiliateRefundEffect
+  // What the refund took off the commission, or what the partner owes for it.
+  commissionMinor   Int                    @default(0)
+  // Required for KEPT.
+  reason            String?                @db.VarChar(500)
+  source            AffiliatePaymentSource @default(MANUAL)
+  enteredById       String?
+  createdAt         DateTime               @default(now())
+  clawback          AffiliateClawback?
+
+  @@unique([orgId, externalRefundRef, paymentId])
+  @@index([paymentId])
+}
+
+// What a partner owes back: the refunded share of a commission already paid. The
+// amount never changes; `openMinor` goes down with every settlement.
+model AffiliateClawback {
+  id          String                        @id @default(cuid())
+  orgId       String
+  org         Organization                  @relation(fields: [orgId], references: [id])
+  partnerId   String
+  partner     AffiliatePartner              @relation(fields: [partnerId], references: [id])
+  refundId    String                        @unique
+  refund      AffiliateRefund               @relation(fields: [refundId], references: [id])
+  amountMinor Int
+  openMinor   Int
+  currency    String                        @db.VarChar(3)
+  createdAt   DateTime                      @default(now())
+  settlements AffiliateClawbackSettlement[]
+
+  @@index([orgId, partnerId, createdAt])
+}
+
+enum AffiliateSettlementKind {
+  // Deducted from a payout.
+  PAYOUT
+  // Transferred back by the partner (AffiliateRepayment).
+  REPAYMENT
+  // Given up as uncollectable; the reason is in the audit row.
+  WRITE_OFF
+}
+
+model AffiliateClawbackSettlement {
+  id          String                  @id @default(cuid())
+  orgId       String
+  org         Organization            @relation(fields: [orgId], references: [id])
+  clawbackId  String
+  clawback    AffiliateClawback       @relation(fields: [clawbackId], references: [id])
+  kind        AffiliateSettlementKind
+  amountMinor Int
+  payoutId    String?
+  payout      AffiliatePayout?        @relation(fields: [payoutId], references: [id])
+  repaymentId String?
+  repayment   AffiliateRepayment?     @relation(fields: [repaymentId], references: [id])
+  createdById String?
+  createdAt   DateTime                @default(now())
+
+  @@index([clawbackId])
+  @@index([payoutId])
+  @@index([repaymentId])
+}
+
+// "Please transfer it back" (#3475): what a partner is asked to repay instead of
+// waiting for payouts to deduct it. At most one open row per partner (written under
+// the partner's lock, src/lib/affiliateDebtLedger.ts). `openMinor` is what is still
+// asked for; `closedAt` is set when nothing is, or when an admin withdraws it.
+model AffiliateRepaymentRequest {
+  id           String           @id @default(cuid())
+  orgId        String
+  org          Organization     @relation(fields: [orgId], references: [id])
+  partnerId    String
+  partner      AffiliatePartner @relation(fields: [partnerId], references: [id])
+  amountMinor  Int
+  openMinor    Int
+  currency     String           @db.VarChar(3)
+  dueAt        DateTime
+  // Where to transfer it to; the partner reads it.
+  instructions String?          @db.VarChar(500)
+  // Null: opened by itself because the partnership ended.
+  createdById  String?
+  requestedAt  DateTime         @default(now())
+  closedAt     DateTime?
+
+  @@index([orgId, partnerId, closedAt])
+  @@index([orgId, closedAt, dueAt])
+}
+
+// Money a partner transferred back: the reverse of an AffiliatePayout.
+model AffiliateRepayment {
+  id            String                        @id @default(cuid())
+  orgId         String
+  org           Organization                  @relation(fields: [orgId], references: [id])
+  partnerId     String
+  partner       AffiliatePartner              @relation(fields: [partnerId], references: [id])
+  amountMinor   Int
+  currency      String                        @db.VarChar(3)
+  receivedAt    DateTime
+  bankReference String                        @db.VarChar(120)
+  createdById   String?
+  createdAt     DateTime                      @default(now())
+  settlements   AffiliateClawbackSettlement[]
+
+  @@index([orgId, partnerId, receivedAt])
 }
 
 model AffiliateContractAcceptance {

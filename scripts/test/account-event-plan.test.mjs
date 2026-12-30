@@ -46,8 +46,8 @@ const NOTHING = 'nothing';
 
 function plan(eventType, record, { stages = STAGES, occurredAt = NOW } = {}) {
   const intent = ingestIntent(eventType);
-  // Neither a record-only type nor a payment (#3355) reaches the funnel planner.
-  if (intent.kind === 'record' || intent.kind === 'payment') return intent.kind;
+  // Neither a record-only type nor a payment (#3355) or refund (#3475) reaches the funnel planner.
+  if (intent.kind === 'record' || intent.kind === 'payment' || intent.kind === 'refund') return intent.kind;
   const out = planAccountEvent({
     intent,
     record: { status: 'ACTIVE', wasWon: record.pipelineStatus === 'DEAL_WON', trialEndsAt: null, ...record },
@@ -83,7 +83,7 @@ const COLUMN = {
 test('the table: every event type × every stage of an active record', () => {
   for (const [stage, row] of Object.entries(TABLE)) {
     for (const type of ACCOUNT_EVENT_TYPES) {
-      const expected = COLUMN[type] ? row[COLUMN[type]] : type === 'payment_received' ? 'payment' : 'record';
+      const expected = COLUMN[type] ? row[COLUMN[type]] : type === 'payment_received' ? 'payment' : type === 'payment_refunded' ? 'refund' : 'record';
       const trialEndsAt = stage === 'TRIAL_EXPIRED' ? TRIAL_ENDED : null;
       assert.deepEqual(plan(type, { pipelineStatus: stage, trialEndsAt }), expected, `${type} on ${stage}`);
     }

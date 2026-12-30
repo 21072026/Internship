@@ -10,7 +10,10 @@ export const PAYOUTS_PER_PAGE = 50;
 export interface PayoutRow {
   id: string;
   partner: { id: string; code: string; displayName: string };
+  /** What was transferred. */
   amountMinor: number;
+  /** Deducted for refunded commissions (#3475); 0 on almost every payout. */
+  deductedMinor: number;
   currency: string;
   paidAt: string;
   reference: string | null;
@@ -43,6 +46,7 @@ export async function listPayouts(
       select: {
         id: true,
         amountMinor: true,
+        deductedMinor: true,
         currency: true,
         paidAt: true,
         reference: true,
@@ -57,6 +61,7 @@ export async function listPayouts(
       id: r.id,
       partner: r.partner,
       amountMinor: r.amountMinor,
+      deductedMinor: r.deductedMinor,
       currency: r.currency,
       paidAt: r.paidAt.toISOString(),
       reference: r.reference,

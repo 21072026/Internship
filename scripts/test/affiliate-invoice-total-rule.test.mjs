@@ -23,8 +23,17 @@ test('a grown total is one more payment of the difference; the same total is not
   assert.deepEqual(invoiceDifference([part(2000), part(3000)], total(5000)), { kind: 'SAME' });
 });
 
-test('a smaller total is refused, never a negative payment', () => {
-  assert.deepEqual(invoiceDifference([part(2000), part(3000)], total(2000)), { kind: 'DECREASED', recordedMinor: 5000 });
+test('a smaller total says what was given back; one typed by hand is for a person to judge', () => {
+  assert.deepEqual(invoiceDifference([part(2000), part(3000)], total(2000)), { kind: 'DECREASED', recordedMinor: 5000, refundMinor: 3000 });
+  assert.deepEqual(invoiceDifference([part(2000), part(3000, { source: 'MANUAL' })], total(2000)), { kind: 'DECREASED', recordedMinor: 5000, refundMinor: null });
+});
+
+test('after a refund, what was paid and what is left of it are both nothing new (#3475)', () => {
+  const refunded = [part(6000, { refundedMinor: 4000 }), part(4000)];
+  assert.deepEqual(invoiceDifference(refunded, total(10000)), { kind: 'SAME' });
+  assert.deepEqual(invoiceDifference(refunded, total(6000)), { kind: 'SAME' });
+  assert.deepEqual(invoiceDifference(refunded, total(12000)), { kind: 'DIFFERENCE', amountMinor: 2000, recordedMinor: 10000 });
+  assert.deepEqual(invoiceDifference(refunded, total(5000)), { kind: 'DECREASED', recordedMinor: 10000, refundMinor: 1000 });
 });
 
 test('another customer\'s invoice and one typed by transaction count add nothing', () => {

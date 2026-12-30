@@ -1,7 +1,7 @@
 // The affiliate programme's overview tab (docs/affiliate-module.md, #3173): what the
 // programme holds right now, for every admin who may read it (`affiliate.read`).
 //
-// Read only, and a FIXED number of queries whatever the programme's size — eight,
+// Read only, and a FIXED number of queries whatever the programme's size — ten,
 // all aggregates or single rows, run together. A migrated programme holds
 // thousands of partners, so nothing here loops over them. The commission totals
 // are the same query as the Commissions tab's (`listCommissions().totals`: every
@@ -27,15 +27,19 @@ export interface AffiliateOverview {
   overdue: { count: number; amountMinor: number };
   /** Approved commissions of partners who have not given bank details. */
   withoutBankDetails: { count: number; amountMinor: number };
+  /** What partners still owe for refunded commissions (#3475); payouts deduct it. */
+  openDebt: { partners: number; amountMinor: number };
+  /** Repayments partners were asked for whose day has passed. */
+  overdueRepayments: { count: number; amountMinor: number };
   latestPayout: { id: string; paidAt: string; amountMinor: number; currency: string; partner: { id: string; code: string; displayName: string }; commissions: number } | null;
 }
 
-/** The eight queries, behind the client they run on, so a test can count them. */
-export async function affiliateOverview(orgId: string, db: Pick<typeof prisma, 'affiliateProgramSettings' | 'affiliatePartner' | 'affiliateCustomer' | 'affiliateCommission' | 'affiliatePayout'> = prisma, now = new Date()): Promise<AffiliateOverview> {
+/** The ten queries, behind the client they run on, so a test can count them. */
+export async function affiliateOverview(orgId: string, db: Pick<typeof prisma, 'affiliateProgramSettings' | 'affiliatePartner' | 'affiliateCustomer' | 'affiliateCommission' | 'affiliatePayout' | 'affiliateClawback' | 'affiliateRepaymentRequest'> = prisma, now = new Date()): Promise<AffiliateOverview> {
   const where = { orgId };
   // A commission is overdue from the day AFTER its due day (UTC, as every screen prints it).
   const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-  const [settings, partnerGroups, customers, commissionGroups, payoutSum, latest, overdue, noDetails] = await Promise.all([
+  const [settings, partnerGroups, customers, commissionGroups, payoutSum, latest, overdue, noDetails, debts, lateRepayments] = await Promise.all([
     db.affiliateProgramSettings.findUnique({ where, select: { plan: true, contractVersion: true } }),
     db.affiliatePartner.groupBy({ by: ['status'], where, _count: { _all: true } }),
     db.affiliateCustomer.count({ where }),
@@ -55,6 +59,8 @@ export async function affiliateOverview(orgId: string, db: Pick<typeof prisma, '
     }),
     db.affiliateCommission.aggregate({ where: { orgId, status: 'APPROVED', dueAt: { lt: today } }, _count: { _all: true }, _sum: { amountMinor: true } }),
     db.affiliateCommission.aggregate({ where: { orgId, status: 'APPROVED', partner: { payoutDetailsCipher: null } }, _count: { _all: true }, _sum: { amountMinor: true } }),
+    db.affiliateClawback.groupBy({ by: ['partnerId'], where: { orgId, openMinor: { gt: 0 } }, _sum: { openMinor: true } }),
+    db.affiliateRepaymentRequest.aggregate({ where: { orgId, closedAt: null, dueAt: { lt: today } }, _count: { _all: true }, _sum: { openMinor: true } }),
   ]);
 
   const parsed = settings?.plan ? parseCommissionPlan(settings.plan) : null;
@@ -79,6 +85,8 @@ export async function affiliateOverview(orgId: string, db: Pick<typeof prisma, '
     payouts: { count: payoutSum._count._all, amountMinor: payoutSum._sum.amountMinor ?? 0 },
     overdue: { count: overdue._count._all, amountMinor: overdue._sum.amountMinor ?? 0 },
     withoutBankDetails: { count: noDetails._count._all, amountMinor: noDetails._sum.amountMinor ?? 0 },
+    openDebt: { partners: debts.length, amountMinor: debts.reduce((sum, d) => sum + (d._sum.openMinor ?? 0), 0) },
+    overdueRepayments: { count: lateRepayments._count._all, amountMinor: lateRepayments._sum.openMinor ?? 0 },
     latestPayout: latest
       ? {
           id: latest.id,

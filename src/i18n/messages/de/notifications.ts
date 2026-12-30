@@ -252,6 +252,7 @@ const messages: typeof en = {
       'affiliate_application.new': '{name} hat sich als Partner beworben.',
       'affiliate.windowEnding': 'Bei {count} Ihrer Kunden endet die Provisionslaufzeit bald.',
       'affiliate.payoutRecorded': 'Ihre Auszahlung über {amount} wurde überwiesen.',
+      'affiliate.repaymentRequested': 'Bitte überweisen Sie {amount} erstattete Provision bis zum {due} zurück.',
       'mentor_application.new': '{name} hat sich als Mentor beworben.',
       'mentor_application.approved': 'Deine Mentor-Bewerbung wurde angenommen — willkommen an Bord!',
       'plan_change.requested': '{org} möchte in den Plan {plan} wechseln.',

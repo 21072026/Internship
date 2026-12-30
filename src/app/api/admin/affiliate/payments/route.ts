@@ -49,7 +49,7 @@ const schema = z.object({
   externalPaymentRef: z.string(),
 });
 
-const STATUS: Record<AffiliateWriteErrorCode, number> = {
+const STATUS: Partial<Record<AffiliateWriteErrorCode, number>> = {
   invalid_input: 400,
   no_plan: 409,
   currency_mismatch: 400,
@@ -103,7 +103,7 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({ ...result, externalPaymentRef, drift: result.drift.length }, { status: 201 });
   } catch (e) {
-    if (e instanceof AffiliateWriteError) return NextResponse.json({ code: e.code, issues: e.issues }, { status: STATUS[e.code] });
+    if (e instanceof AffiliateWriteError) return NextResponse.json({ code: e.code, issues: e.issues }, { status: STATUS[e.code] ?? 409 });
     throw e;
   }
 }

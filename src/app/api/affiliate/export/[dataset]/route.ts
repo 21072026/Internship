@@ -35,8 +35,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ data
     total = data.total;
   } else {
     const data = await partnerPayouts(gate.partner, 1, EXPORT_MAX_ROWS);
-    header = [L.colPaidOn, L.colCommission, L.csvCurrency, L.colCount, L.colReference];
-    rows = data.rows.map((r) => [day(r.paidAt), { minor: r.amountMinor }, r.currency, r.commissions, r.reference]);
+    header = [L.colPaidOn, L.colCommission, L.csvCurrency, L.colCount, L.colReference, L.colDeducted];
+    rows = data.rows.map((r) => [day(r.paidAt), { minor: r.amountMinor }, r.currency, r.commissions, r.reference, r.deductedMinor > 0 ? { minor: r.deductedMinor } : null]);
     total = data.total;
   }
 
