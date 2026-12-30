@@ -216,6 +216,7 @@ const messages: typeof en = {
     notFound: 'Nicht gefunden',
     none: '—',
     cancel: 'Abbrechen',
+    closeDialog: 'Schließen',
     error: 'Etwas ist schiefgelaufen',
     delete: 'Löschen',
     clearFilter: 'Filter zurücksetzen',

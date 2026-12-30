@@ -224,6 +224,7 @@ const messages = {
     notFound: 'Not found',
     none: '—',
     cancel: 'Cancel',
+    closeDialog: 'Close',
     error: 'Something went wrong',
     delete: 'Delete',
     clearFilter: 'Clear filter',

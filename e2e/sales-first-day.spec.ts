@@ -54,6 +54,8 @@ test('a new rep gets three steps, and each empty screen opens the lead form', as
     await dialog.locator('#new-lead-contact-name').fill('First Lead');
     await dialog.getByTestId('new-lead-submit').click();
     await expect(page.getByTestId('new-lead-created')).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Close' })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toHaveCount(0);
     expect(await steps()).toEqual(['firstLead']);
 
     // Nothing in this view is not "no leads": the way out is the filter.

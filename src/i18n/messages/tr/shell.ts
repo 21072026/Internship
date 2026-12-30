@@ -216,6 +216,7 @@ const messages: typeof en = {
     notFound: 'Bulunamadı',
     none: '—',
     cancel: 'İptal',
+    closeDialog: 'Kapat',
     error: 'Bir şeyler ters gitti',
     delete: 'Sil',
     clearFilter: 'Filtreyi temizle',

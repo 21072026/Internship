@@ -63,6 +63,18 @@ test('a new MARKETING org is provisioned with the marketing funnel, an INTERNSHI
     // No canonical internship key leaked in.
     expect(mktStages.some((s) => s.key.includes('APPLICATION') || s.key.includes('INTERNSHIP'))).toBe(false);
 
+    // Those rows are the product's own set, not a customisation; and "reset to
+    // defaults" goes back to them, never to the internship stages.
+    const stagesUrl = `/api/admin/organizations/${mktId}/pipeline-stages`;
+    expect(await (await page.request.get(stagesUrl)).json()).toMatchObject({ custom: false, builtInKeys: mktStages.map((s) => s.key) });
+    await prisma.pipelineStage.updateMany({ where: { orgId: mktId, key: 'LEAD_NEW' }, data: { label: 'Fresh', gateDocuments: true } });
+    expect((await (await page.request.get(stagesUrl)).json()).custom).toBe(true);
+    const reset = await page.request.delete(stagesUrl);
+    expect(reset.status()).toBe(200);
+    expect(((await reset.json()).stages as { key: string }[]).map((s) => s.key)).toEqual(mktStages.map((s) => s.key));
+    expect(await prisma.pipelineStage.count({ where: { orgId: mktId, gateDocuments: true } })).toBe(0);
+    expect((await (await page.request.get(stagesUrl)).json()).custom).toBe(false);
+
     await page.context().setExtraHTTPHeaders({});
     await page.context().clearCookies();
     await signInAndSettle(page, intAdminEmail, 'PresetPass123', '/admin');

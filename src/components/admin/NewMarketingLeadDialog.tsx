@@ -348,7 +348,8 @@ export function NewMarketingLeadDialog({
           </div>
           <div className="flex flex-wrap justify-end gap-2 pt-2">
             <Button type="button" variant="outline" onClick={onClose}>
-              {t.common.cancel}
+              {/* The lead is saved by then: "Cancel" would read as taking it back. */}
+              {outcome?.kind === 'created' ? t.common.closeDialog : t.common.cancel}
             </Button>
             <Button type="submit" loading={busy} data-testid="new-lead-submit">
               {nl.submit}

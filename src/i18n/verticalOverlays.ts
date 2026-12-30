@@ -798,7 +798,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           menteeBody: 'Goals, evaluations and weekly reports all belong to a deal, so they open up once an admin assigns you a contact person. A complete profile makes that faster.',
         },
         todos: {
-          body: 'This list holds what your contact person handed you, what your projects need and whatever you add yourself. Write the first line in the box above.',
+          body: 'This list holds the to-dos of your leads, what a colleague gives you and whatever you add yourself. Write the first line in the box above.',
         },
         candidatesArchived: {
           body: 'Leads you archive are kept here instead of being deleted, so a closed record can always be reopened. Nobody has been archived yet.',
@@ -1285,7 +1285,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         hint: "Permanently remove this lead's personal data. Anonymizing keeps their pipeline history for reporting but scrubs all identifying details and files; deleting removes the record entirely and cannot be undone.",
       },
       todos: {
-        subtitle: 'Everything on your list: what your contact person asked for, what your projects need, and what you wrote yourself.',
+        subtitle: 'Everything on your list: the to-dos of your leads, what a colleague gave you, and what you wrote yourself.',
       },
       mentorDirectory: {
         emptyHint: 'You do not need to pick somebody: ask for a sales rep and the team assigns one.',
@@ -2076,7 +2076,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           menteeBody: 'Hedefler, değerlendirmeler ve haftalık raporlar bir fırsata bağlıdır; bir yönetici sana muhatap atadığında açılırlar. Eksiksiz bir profil bunu hızlandırır.',
         },
         todos: {
-          body: 'Bu liste; muhatabının sana verdiklerini, projelerinin ihtiyaç duyduklarını ve kendi eklediklerini bir arada tutar. İlk satırı yukarıdaki kutuya yaz.',
+          body: 'Bu liste; lead\'lerin için yapılacakları, bir ekip arkadaşının sana verdiklerini ve kendi eklediklerini bir arada tutar. İlk satırı yukarıdaki kutuya yaz.',
         },
         candidatesArchived: {
           body: 'Arşivlediğin müşteri adayları silinmek yerine burada tutulur; kapanmış bir kayıt her zaman yeniden açılabilir. Henüz kimse arşivlenmemiş.',
@@ -2537,7 +2537,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         hint: 'Bu müşteri adayının kişisel verilerini kalıcı olarak kaldır. Anonimleştirme, raporlama için süreç geçmişini korur ama tüm tanımlayıcı bilgileri ve dosyaları temizler; silme, kaydı tamamen kaldırır ve geri alınamaz.',
       },
       todos: {
-        subtitle: 'Listendeki her şey: muhatabının istedikleri, projelerinden gelenler ve kendine yazdıkların.',
+        subtitle: 'Listendeki her şey: lead\'lerin için yapılacaklar, bir ekip arkadaşının verdikleri ve kendine yazdıkların.',
       },
       mentorDirectory: {
         emptyHint: 'Birini seçmen gerekmiyor: satış temsilcisi talep et, ekip birini atasın.',
@@ -3375,7 +3375,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           menteeBody: 'Ziele, Bewertungen und Wochenberichte gehören zu einem Deal und öffnen sich, sobald ein Admin dir eine Ansprechperson zuweist. Ein vollständiges Profil beschleunigt das.',
         },
         todos: {
-          body: 'Diese Liste hält zusammen, was dir deine Ansprechperson gegeben hat, was deine Projekte brauchen und was du selbst notierst. Schreibe die erste Zeile in das Feld oben.',
+          body: 'Diese Liste hält die Aufgaben zu deinen Leads zusammen, dazu alles, was dir jemand aus dem Team gibt und was du selbst notierst. Schreibe die erste Zeile in das Feld oben.',
         },
         candidatesArchived: {
           body: 'Archivierte Leads werden hier aufbewahrt statt gelöscht, damit ein geschlossener Datensatz jederzeit wieder geöffnet werden kann. Bisher wurde niemand archiviert.',
@@ -3828,7 +3828,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         hint: 'Persönliche Daten dieses Leads dauerhaft entfernen. Anonymisieren behält den Pipeline-Verlauf für Berichte, entfernt aber alle identifizierenden Details und Dateien; Löschen entfernt den Datensatz vollständig und kann nicht rückgängig gemacht werden.',
       },
       todos: {
-        subtitle: 'Alles auf deiner Liste: was deine Ansprechperson erwartet, was deine Projekte brauchen und was du dir selbst notiert hast.',
+        subtitle: 'Alles auf deiner Liste: die Aufgaben zu deinen Leads, was dir jemand aus dem Team gegeben hat und was du dir selbst notiert hast.',
       },
       mentorDirectory: {
         emptyHint: 'Du musst niemanden auswählen: Stelle eine Anfrage, dann weist dir das Team jemanden zu.',

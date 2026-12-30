@@ -240,6 +240,17 @@ export async function provisionStagePreset(
   return true;
 }
 
+/**
+ * The stages an org of this vertical has without a change of its own: the
+ * vertical's preset, else the canonical set. What "reset to defaults" means.
+ */
+export function builtInStages(vertical: string, locale: Locale = 'en'): ResolvedStage[] {
+  const template = defaultTemplateForVertical(vertical);
+  return template
+    ? templateStagePayload(template, locale).stages.map((s) => ({ ...s, description: null, phase: null }))
+    : defaultPipelineStages(locale);
+}
+
 // The outcome rule itself ("did this person finish?", #1882) is pure and lives
 // in ./pipeline, so client components (the cohorts page, #1884) use the very
 // same function; re-exported here for the server callers.
