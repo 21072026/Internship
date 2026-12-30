@@ -10,6 +10,9 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Badge } from '@/components/ui/Badge';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { NoMatches } from '@/components/ui/NoMatches';
+import { PhoneFilters } from '@/components/ui/PhoneFilters';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useLocale, useT } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
 import { skillsOf, type PortalJob } from '@/lib/portalJobView';
@@ -54,19 +57,20 @@ export default function PortalJobsPage() {
     } catch {
       if (!isLatest()) return;
       setFailed(true);
-      setData({ jobs: [], total: 0 });
     }
   }, [filters, page, beginRequest]);
   useEffect(() => { void load(); }, [load]);
 
   const submit = (e: FormEvent) => { e.preventDefault(); set(draft); };
+  const reset = () => { setDraft(EMPTY); set(EMPTY); };
+  const filtering = Object.values(filters).some(Boolean);
   useListScroll(data !== null);
   const pages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
   useLastPage(data?.jobs, data?.total ?? 0, PAGE_SIZE, page, setPage);
 
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
   // so the new result count is spoken (debounced) while a filter is active.
-  useFilterAnnouncement(data && Object.values(filters).some(Boolean) ? resultCountMessage(t.a11y, data.total) : null);
+  useFilterAnnouncement(data && filtering ? resultCountMessage(t.a11y, data.total) : null);
 
   return (
     <div data-testid="portal-jobs">
@@ -76,27 +80,33 @@ export default function PortalJobsPage() {
         <Link href="/portal/applications" className="mt-2 inline-block text-sm font-medium text-blue-700 hover:underline dark:text-blue-300" data-testid="portal-jobs-my-applications">{J.viewApplications}</Link>
       </div>
 
-      <form onSubmit={submit} className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <div className="lg:col-span-2">
+      {/* On a phone the search stays one row and the rest folds, so the first role is on the first screen. */}
+      <form onSubmit={submit} className="mb-5 flex flex-wrap items-center gap-2 sm:grid sm:grid-cols-2 sm:gap-3 lg:grid-cols-5">
+        <div className="min-w-0 basis-full sm:basis-auto lg:col-span-2">
           <Input type="search" aria-label={J.search} placeholder={J.search} value={draft.q} onChange={(e) => setDraft({ ...draft, q: e.target.value })} data-testid="portal-jobs-search" />
         </div>
-        <Input aria-label={J.city} placeholder={J.city} value={draft.city} onChange={(e) => setDraft({ ...draft, city: e.target.value })} data-testid="portal-jobs-city" />
-        <Input aria-label={J.workMode} placeholder={J.workMode} value={draft.workMode} onChange={(e) => setDraft({ ...draft, workMode: e.target.value })} data-testid="portal-jobs-work-mode" />
-        <Input aria-label={J.skill} placeholder={J.skill} value={draft.skill} onChange={(e) => setDraft({ ...draft, skill: e.target.value })} data-testid="portal-jobs-skill" />
-        <div className="flex gap-2 lg:col-span-5">
+        <PhoneFilters label={J.filters} active={[city, workMode, skill].filter(Boolean).length}>
+          <Input aria-label={J.city} placeholder={J.city} value={draft.city} onChange={(e) => setDraft({ ...draft, city: e.target.value })} data-testid="portal-jobs-city" />
+          <Input aria-label={J.workMode} placeholder={J.workMode} value={draft.workMode} onChange={(e) => setDraft({ ...draft, workMode: e.target.value })} data-testid="portal-jobs-work-mode" />
+          <Input aria-label={J.skill} placeholder={J.skill} value={draft.skill} onChange={(e) => setDraft({ ...draft, skill: e.target.value })} data-testid="portal-jobs-skill" />
+        </PhoneFilters>
+        <div className="flex gap-2 sm:col-span-2 lg:col-span-5">
           <Button type="submit" data-testid="portal-jobs-apply">{J.apply}</Button>
-          <Button type="button" variant="outline" onClick={() => { setDraft(EMPTY); set(EMPTY); }}>{J.reset}</Button>
+          {filtering && <Button type="button" variant="outline" onClick={reset} data-testid="portal-jobs-reset">{J.reset}</Button>}
         </div>
       </form>
 
-      {failed && <p className="mb-3 text-sm text-red-600 dark:text-red-400" role="alert">{J.loadFailed}</p>}
-      {!data ? (
+      {failed ? (
+        <LoadErrorLine onRetry={() => { setFailed(false); void load(); }} testId="portal-jobs-load-error" />
+      ) : !data ? (
         <PageLoading label={t.common.loading} />
+      ) : data.jobs.length === 0 && filtering ? (
+        <NoMatches onClear={reset} />
       ) : data.jobs.length === 0 ? (
         <EmptyState testId="portal-jobs-empty" icon={BriefcaseBusiness} title={J.empty} body={J.emptyHint} />
       ) : (
         <>
-          <p className="mb-3 text-sm text-gray-600 dark:text-gray-400" data-testid="portal-jobs-count">{J.count.replace('{n}', String(data.total))}</p>
+          <p className="mb-3 text-sm text-gray-600 dark:text-gray-400" data-testid="portal-jobs-count">{data.total === 1 ? J.countOne : J.count.replace('{n}', String(data.total))}</p>
           <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {data.jobs.map((job) => {
               const left = Math.max(0, job.openings - job.filled);

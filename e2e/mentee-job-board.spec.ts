@@ -106,6 +106,34 @@ test('search and filters narrow on the server, and the total follows them', asyn
   expect(paged.total).toBe(2);
 });
 
+test('on a phone the filters fold, a folded one is counted, and no match is not an empty board', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signInAsFreshUser(page, emails.mentee, PW, '/portal');
+  await gotoSettled(page, '/portal/jobs');
+  await expect(page.getByTestId(`job-card-${ids.open}`)).toBeVisible();
+  await expect(page.getByTestId('portal-jobs-city')).toBeHidden();
+  await expect(page.getByTestId('portal-jobs-reset')).toHaveCount(0);
+  await page.getByTestId('phone-filters-toggle').click();
+  await page.getByTestId('portal-jobs-city').fill('Atlantis');
+  await page.getByTestId('portal-jobs-apply').click();
+  await expect(page.getByTestId('empty-no-matches')).toBeVisible();
+  await expect(page.getByTestId('empty-portal-jobs-empty')).toHaveCount(0);
+  await expect(page.getByTestId('phone-filters-count')).toHaveText('1');
+  await page.getByTestId('empty-no-matches').getByRole('button').click();
+  await expect(page.getByTestId(`job-card-${ids.open}`)).toBeVisible();
+  await expect(page.getByTestId('portal-jobs-city')).toHaveValue('');
+  await expect(page).not.toHaveURL(/city=/);
+
+  // A failed load says so and retries; it never claims there are no roles.
+  await page.route('**/api/portal/requisitions?*', (route) => route.fulfill({ status: 500, body: '{}' }));
+  await page.reload();
+  await expect(page.getByTestId('portal-jobs-load-error')).toBeVisible();
+  await expect(page.getByTestId('empty-portal-jobs-empty')).toHaveCount(0);
+  await page.unroute('**/api/portal/requisitions?*');
+  await page.getByTestId('portal-jobs-load-error-retry').click();
+  await expect(page.getByTestId(`job-card-${ids.open}`)).toBeVisible();
+});
+
 test('the portal shows Jobs in the sidebar, lists the open role, never the draft, and opens the detail', async ({ page }) => {
   await signInAsFreshUser(page, emails.mentee, PW, '/portal');
   await gotoSettled(page, '/portal/jobs');

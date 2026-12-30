@@ -8,6 +8,7 @@ import { X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
+import { PhoneFilters } from '@/components/ui/PhoneFilters';
 import { Textarea } from '@/components/ui/Textarea';
 import { Badge } from '@/components/ui/Badge';
 import { RelativeTime } from '@/components/ui/RelativeTime';
@@ -242,20 +243,24 @@ export default function CompanyRequisitionBoardPage() {
       {error && <p className="mb-3 text-sm text-red-600 dark:text-red-400" role="alert">{error}</p>}
       {notice && <p className="mb-3 text-sm text-green-700 dark:text-green-400" role="status" data-testid="board-notice">{notice}</p>}
 
-      <form onSubmit={submitFilters} className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5" data-testid="board-filters">
-        <Input aria-label={text.filters.search} placeholder={text.filters.search} value={draft.q} onChange={(e) => setDraft({ ...draft, q: e.target.value })} data-testid="board-filter-q" />
-        <Input aria-label={text.filters.skill} placeholder={text.filters.skill} value={draft.skill} onChange={(e) => setDraft({ ...draft, skill: e.target.value })} data-testid="board-filter-skill" />
-        <Input aria-label={text.filters.city} placeholder={text.filters.city} value={draft.city} onChange={(e) => setDraft({ ...draft, city: e.target.value })} data-testid="board-filter-city" />
-        <Select
-          aria-label={text.filters.stage}
-          value={draft.stage}
-          onChange={(e) => setDraft({ ...draft, stage: e.target.value })}
-          options={[{ value: '', label: text.filters.allStages }, ...APPLICATION_STAGES.map((s) => ({ value: s, label: text.stages[s] }))]}
-          data-testid="board-filter-stage"
-        />
+      <form onSubmit={submitFilters} className="mb-4 flex flex-wrap items-center gap-2 sm:grid sm:grid-cols-2 sm:gap-3 lg:grid-cols-5" data-testid="board-filters">
+        <div className="min-w-0 basis-full sm:basis-auto">
+          <Input aria-label={text.filters.search} placeholder={text.filters.search} value={draft.q} onChange={(e) => setDraft({ ...draft, q: e.target.value })} data-testid="board-filter-q" />
+        </div>
+        <PhoneFilters label={text.filters.toggle} active={[filters.skill, filters.city, filters.stage].filter(Boolean).length}>
+          <Input aria-label={text.filters.skill} placeholder={text.filters.skill} value={draft.skill} onChange={(e) => setDraft({ ...draft, skill: e.target.value })} data-testid="board-filter-skill" />
+          <Input aria-label={text.filters.city} placeholder={text.filters.city} value={draft.city} onChange={(e) => setDraft({ ...draft, city: e.target.value })} data-testid="board-filter-city" />
+          <Select
+            aria-label={text.filters.stage}
+            value={draft.stage}
+            onChange={(e) => setDraft({ ...draft, stage: e.target.value })}
+            options={[{ value: '', label: text.filters.allStages }, ...APPLICATION_STAGES.map((s) => ({ value: s, label: text.stages[s] }))]}
+            data-testid="board-filter-stage"
+          />
+        </PhoneFilters>
         <div className="flex gap-2">
           <Button type="submit" data-testid="board-filter-apply">{text.filters.apply}</Button>
-          <Button type="button" variant="outline" onClick={() => { setDraft(EMPTY_FILTERS); setFilters(EMPTY_FILTERS); }}>{text.filters.reset}</Button>
+          {Object.values(filters).some(Boolean) && <Button type="button" variant="outline" onClick={() => { setDraft(EMPTY_FILTERS); setFilters(EMPTY_FILTERS); }}>{text.filters.reset}</Button>}
         </div>
       </form>
 
