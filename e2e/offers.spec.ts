@@ -403,6 +403,30 @@ test('admin can withdraw a sent offer', async ({ page }) => {
   }
 });
 
+test('an offer can still be answered on its "decide by" day: the expiry cron leaves it alone', async ({ page }) => {
+  const s = await seedScenario('lastday');
+  try {
+    const offer = await prisma.offer.create({
+      data: {
+        orgId: s.org.id,
+        relationId: s.relation.id,
+        companyId: s.company.id,
+        status: 'SENT',
+        position: 'Last Day Engineer',
+        sentAt: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000),
+        // What the date field stores: the midnight today starts with.
+        expiresAt: new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00Z`),
+        createdById: s.admin.id,
+      },
+    });
+    await signInAndSettle(page, s.adminEmail, s.pw, '/admin');
+    expect((await page.request.get('/api/cron')).status()).toBe(200);
+    expect((await prisma.offer.findUniqueOrThrow({ where: { id: offer.id } })).status).toBe('SENT');
+  } finally {
+    await s.cleanup();
+  }
+});
+
 test('the expiry cron transitions a due offer exactly once across two runs', async ({ page }) => {
   const s = await seedScenario('exp');
   try {

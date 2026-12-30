@@ -1,6 +1,7 @@
 // The server half of the board's rep strip: who is on the team, and the one
 // hand-off write. The rule — what a hand-off means and the note it leaves — is
 // src/lib/leadHandoffRule.ts; ownership moves only through transferMentorship().
+import { startOfUtcDay } from '@/lib/calendarDay';
 import type { Session } from 'next-auth';
 import { prisma } from '@/lib/prisma';
 import { runUnscoped } from '@/lib/tenantAmbient';
@@ -48,11 +49,6 @@ export interface SalesTeamMember {
 
 /** Bounded: the strip is a row of faces, not a directory. */
 export const SALES_TEAM_LIMIT = 50;
-
-/** Midnight UTC of `now`'s day — a follow-up due before it is overdue (isNextActionOverdue). */
-function startOfUtcDay(now: Date): Date {
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-}
 
 /**
  * Every active ADMIN/MENTOR of the org — exactly who `findLeadOwner` accepts as

@@ -92,6 +92,7 @@ const messages = {
     to: 'To',
     date: 'Date',
     addEntry: 'Add entry',
+    addEntryHint: 'Without a date, this moves the person to the new stage now, like the stage list above. Enter a past date to correct the history only.',
     deleteEntry: 'Delete entry',
     nextAction: 'Next action',
   },

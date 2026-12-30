@@ -87,6 +87,7 @@ const messages: typeof en = {
     to: 'Bis',
     date: 'Datum',
     addEntry: 'Eintrag hinzufügen',
+    addEntryHint: 'Ohne Datum wechselt die Person jetzt in die neue Phase, wie über die Phasenauswahl oben. Gib ein vergangenes Datum ein, um nur den Verlauf zu korrigieren.',
     deleteEntry: 'Eintrag löschen',
     nextAction: 'Nächster Schritt',
   },

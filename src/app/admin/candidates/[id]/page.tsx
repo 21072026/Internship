@@ -757,17 +757,26 @@ export default function AdminMenteeDetailPage() {
                     <input id="history-date"
                       type="date"
                       value={histDate}
+                      max={new Date().toISOString().slice(0, 10)}
+                      aria-describedby="history-hint"
                       onChange={(e) => setHistDate(e.target.value)}
                       className="px-3 py-2 border border-gray-300 rounded-lg text-sm"
                     />
                   </div>
-                  <Button size="sm" loading={histBusy} onClick={() => requestHistoryAdd(rel.id)}>
+                  <Button
+                    size="sm"
+                    loading={histBusy}
+                    // The server drops a step that goes nowhere; without a date the step starts at the current stage.
+                    disabled={histTo === (histDate ? histFrom : rel.pipelineStatus) || histDate > new Date().toISOString().slice(0, 10)}
+                    onClick={() => requestHistoryAdd(rel.id)}
+                  >
                     <Plus className="h-4 w-4 mr-1" />
                     {t.candidateDetail.addEntry}
                   </Button>
                   <Button size="sm" variant="ghost" disabled={histBusy} onClick={() => setHistOpen(false)}>
                     {t.common.cancel}
                   </Button>
+                  <p id="history-hint" className="basis-full text-xs text-gray-500">{t.candidateDetail.addEntryHint}</p>
                 </div>)}</May>
               </div>
 

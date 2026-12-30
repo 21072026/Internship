@@ -24,6 +24,7 @@
 // `reminderDays`, which is a per-org setting, never a constant) and passes a
 // plain struct, like findDormantFirstContacts' input.
 
+import { startOfUtcDay } from './calendarDay';
 import { addUtcWeeks, firstFullUtcWeek, utcWeekStart } from './week';
 
 export const HEALTH_RULES_VERSION = 1;
@@ -121,7 +122,7 @@ export const HEALTH_RULES: readonly HealthRule[] = [
     describe: 'A stage deadline that has passed means the pipeline promise to the mentee is already broken.',
     evaluate(input) {
       if (!input.stageDeadline) return { points: null };
-      return input.stageDeadline.getTime() < input.now ? { points: 0, flag: 'overdue' } : { points: 1 };
+      return input.stageDeadline < startOfUtcDay(input.now) ? { points: 0, flag: 'overdue' } : { points: 1 };
     },
   },
   {

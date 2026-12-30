@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { prisma } from '@/lib/prisma';
+import { startOfUtcDay } from '@/lib/calendarDay';
 import { logger } from '@/lib/logger';
 import { notify } from '@/lib/notify';
 import { notificationLink, type NotificationRole } from '@/lib/notificationLink';
@@ -285,7 +286,7 @@ export async function checkStageDeadlineReminders() {
 
   const candidates = await prisma.mentorshipRelation.findMany({
     // Not a paused pair (#1772): its clock is frozen (stageClockPatch), this is the second guard.
-    where: { ...activeRelationWhere(), stageDeadline: { lt: now } },
+    where: { ...activeRelationWhere(), stageDeadline: { lt: startOfUtcDay(now) } },
     include: {
       mentor: {
         select: {
