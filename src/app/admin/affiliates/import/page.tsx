@@ -9,8 +9,9 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { FileField } from '@/components/ui/FileField';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
-import { useT } from '@/i18n/client';
+import { useLocale, useT } from '@/i18n/client';
 import { interpolate } from '@/lib/interpolate';
+import { formatMinorAmount } from '@/lib/money';
 import { DATA_SHEETS, type DataIssue, type DataSheet } from '@/lib/affiliateDataImportRule';
 import { AffiliateTabs } from '../AffiliateTabs';
 import { HelpTip } from '@/components/guidance/HelpTip';
@@ -27,7 +28,7 @@ import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 type Status = 'CREATE' | 'UPDATE' | 'UNCHANGED' | 'SKIP' | 'ERROR';
 interface SheetReport {
   counts: Record<Status, number>;
-  rows: { row: number; key: string; status: Status; reason?: string }[];
+  rows: { row: number; key: string; status: Status; reason?: string; differenceMinor?: number }[];
 }
 interface Result {
   dryRun: boolean;
@@ -43,6 +44,7 @@ const STATUSES: Status[] = ['CREATE', 'UPDATE', 'UNCHANGED', 'SKIP', 'ERROR'];
 
 export default function AffiliateDataImportPage() {
   const t = useT();
+  const locale = useLocale();
   const L = t.affiliateDataImport;
   const toast = useToast();
   const [canWrite, setCanWrite] = useState<boolean | null>(null);
@@ -215,6 +217,7 @@ export default function AffiliateDataImportPage() {
                   {result.sheets[s].rows.map((r) => (
                     <li key={`${s}-${r.row}`}>
                       {interpolate(L.row, { n: String(r.row) })} · <span className="font-mono">{r.key}</span> · {L.status[r.status]}
+                      {r.differenceMinor !== undefined && <> · +{formatMinorAmount(r.differenceMinor, 'EUR', locale)}</>}
                       {r.reason && <> · {L.reasons[r.reason as keyof typeof L.reasons] ?? L.issues[r.reason as keyof typeof L.issues] ?? r.reason}</>}
                     </li>
                   ))}

@@ -489,6 +489,7 @@ const messages: typeof en = {
     exportCsv: 'CSV olarak dışa aktar',
     csvPartnerCode: 'Partner kodu',
     csvPaymentRef: 'Ödeme referansı',
+    laterPaymentOf: '{invoice} faturasının sonraki ödemesi',
   },
   affiliatePayments: {
     closeForm: 'Formu kapat',
@@ -792,6 +793,8 @@ const messages: typeof en = {
     },
     reasons: {
       already_recorded: 'Bu fatura numarası zaten kayıtlı.',
+      difference: 'Kayıtlı bir faturanın sonradan ödenen kalanı.',
+      total_decreased: 'Ödenen tutar, kayıtlı tutardan az. İadeler henüz içe aktarılmıyor.',
       duplicate_in_file: 'Aynı fatura numarası dosyada iki kez geçiyor.',
       unknown_customer: 'Bu müşteri numarasını getiren bir partner bulunamadı.',
       month_recorded: 'Müşterinin bu ayı zaten elle girilmiş durumda.',
@@ -814,7 +817,7 @@ const messages: typeof en = {
   },
   affiliateDataImport: {
     title: 'Veri aktarımı (Excel)',
-    intro: 'Partnerler, müşteriler, faturalar ve — ilk aktarım için — bir kesim gününe kadar hesaplanmış komisyonlar ile havaleler tek bir Excel dosyasında. Sonraki her gönderim aynı formatta gelir: var olan kayıt atlanır (partner kodu, müşteri no ve fatura no ile). Kesim gününden sonra ödenen faturaların komisyonunu program kuralları hesaplar.',
+    intro: 'Partnerler, müşteriler, faturalar ve — ilk aktarım için — bir kesim gününe kadar hesaplanmış komisyonlar ile havaleler tek bir Excel dosyasında. Sonraki her gönderim aynı formatta gelir: var olan kayıt atlanır (partner kodu, müşteri no ve fatura no ile); kayıtlı bir faturada ödenen tutar arttıysa aradaki fark yeni ödeme olarak eklenir. Kesim gününden sonra ödenen faturaların komisyonunu program kuralları hesaplar.',
     template: 'Boş şablonu indir (.xlsx)',
     readOnly: 'Programı görebilirsiniz ama içe aktarma yapamazsınız.',
     file: 'Excel dosyası',
@@ -826,7 +829,7 @@ const messages: typeof en = {
     run: 'İçe aktar',
     cancel: 'Vazgeç',
     confirmTitle: 'Bu dosya içe aktarılsın mı?',
-    confirmBody: 'Partnerler, müşteriler ve geçmiş tek seferde yazılır; ardından kesim gününden sonraki her fatura kaydedilir ve komisyonu hesaplanır. Daha önce kaydedilmiş hiçbir şey değişmez.',
+    confirmBody: 'Partnerler, müşteriler ve geçmiş tek seferde yazılır; ardından kesim gününden sonraki her fatura kaydedilir ve komisyonu hesaplanır. Kayıtlı bir faturaya yalnızca sonradan ödenen tutar eklenir. Daha önce kaydedilmiş hiçbir şey değişmez.',
     written: 'İçe aktarıldı.',
     failed: 'İçe aktarma çalıştırılamadı.',
     previewTitle: 'Kontrol',
@@ -840,7 +843,7 @@ const messages: typeof en = {
     row: '{n}. satır',
     issueTitle: '{n} sorun — hepsi düzelene kadar hiçbir şey yazılmaz',
     details: 'Satır satır',
-    reasons: { historic: 'geçmiş (olduğu gibi)', calculated: 'kurallarla hesaplanır', not_paid: 'henüz ödenmedi', terms_kept: 'özel şart zaten tanımlı, korundu', month_recorded: 'müşterinin bu ayı elle zaten girilmiş' },
+    reasons: { historic: 'geçmiş (olduğu gibi)', calculated: 'kurallarla hesaplanır', not_paid: 'henüz ödenmedi', terms_kept: 'özel şart zaten tanımlı, korundu', month_recorded: 'müşterinin bu ayı elle zaten girilmiş', difference: 'kayıtlı faturanın sonraki ödemesi', historic_difference: 'kayıtlı faturanın sonraki ödemesi, geçmiş (komisyonsuz)', total_decreased: 'ödenen tutar kayıtlı tutardan az; iadeler henüz içe aktarılmıyor' },
     errors: { unreadable: 'Dosya Excel olarak okunamadı.', no_plan: 'Önce bir komisyon planı kaydedin.', invalid_cutoff: 'Kesim günü geçerli bir gün değil.', too_large: 'Dosya 10 MB\'tan büyük.', invalid_input: 'Bir dosya seçin.' },
     issues: {
       missing_sheet: 'tablo eksik',

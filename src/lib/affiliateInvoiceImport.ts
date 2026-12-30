@@ -8,7 +8,9 @@
 // partner lock, and an invoice number already recorded is refused there too.
 //
 // The plan, per row (the rule decides what a row SAYS, this file what it MEANS here):
-//   - invoice number already recorded in this organisation → UNCHANGED (a re-upload adds nothing);
+//   - invoice number already recorded in this organisation with this total → UNCHANGED
+//     (a re-upload adds nothing); with less → UPDATE, the difference is one more
+//     payment (#4238); with more → SKIP (`total_decreased`, a refund: #3475);
 //   - the same invoice number twice in the file → the second is SKIP;
 //   - a customer number no partner brought → SKIP (the file names no partner);
 //   - a month for which the customer already has a payment typed BY HAND (e.g.
@@ -29,6 +31,7 @@ import { parseDelimited, runImport, type ImportReport, type PlannedRow, type Row
 import { DEFAULT_PLAN_TIME_ZONE, monthStartInZone, parseCommissionPlan } from '@/lib/affiliateCommissionRule';
 import { listPriceMinor, readStoredPriceList } from '@/lib/affiliatePriceListRule';
 import { AffiliateWriteError, recordAffiliatePayment } from '@/lib/affiliatePaymentWriter';
+import { invoiceDifference, type RecordedInvoicePart } from '@/lib/affiliateInvoiceTotalRule';
 import {
   INVOICE_IMPORT_MAX_ROWS,
   parseInvoiceColumns,
@@ -42,6 +45,8 @@ import {
 export interface InvoicePlan extends InvoiceRow {
   customerId: string;
   listAmountMinor: number | null;
+  /** On an UPDATE: what is added to the invoice's recorded total (#4238). */
+  differenceMinor: number | null;
 }
 
 export type InvoiceImportResult =
@@ -96,10 +101,17 @@ export async function runInvoiceImport(input: {
       const refs = [...new Set(rows.map((r) => r.value.invoiceRef))];
       const customerRefs = [...new Set(rows.map((r) => r.value.customerRef))];
       const [recorded, customers] = await Promise.all([
-        prisma.affiliatePayment.findMany({ where: { orgId, externalPaymentRef: { in: refs } }, select: { externalPaymentRef: true } }),
+        prisma.affiliatePayment.findMany({
+          where: { orgId, OR: [{ externalPaymentRef: { in: refs } }, { invoiceRef: { in: refs } }] },
+          select: { externalPaymentRef: true, invoiceRef: true, customerId: true, amountMinor: true, source: true, transactionCount: true },
+        }),
         prisma.affiliateCustomer.findMany({ where: { orgId, externalRef: { in: customerRefs } }, select: { id: true, externalRef: true, reverseCharge: true } }),
       ]);
-      const recordedRefs = new Set(recorded.map((p) => p.externalPaymentRef.toLowerCase()));
+      const recordedBy = new Map<string, RecordedInvoicePart[]>();
+      for (const p of recorded) {
+        const invoice = (p.invoiceRef ?? p.externalPaymentRef).toLowerCase();
+        recordedBy.set(invoice, [...(recordedBy.get(invoice) ?? []), { ...p, customerKey: p.customerId }]);
+      }
       const customerBy = new Map(customers.map((c) => [c.externalRef.toLowerCase(), c]));
 
       // Months already typed by hand, per customer (one query over the file's span).
@@ -125,34 +137,39 @@ export async function runInvoiceImport(input: {
           key,
           status,
           reason,
-          value: { ...value, customerId: '', listAmountMinor: null },
+          value: { ...value, customerId: '', listAmountMinor: null, differenceMinor: null },
         });
         const ref = value.invoiceRef.toLowerCase();
-        if (recordedRefs.has(ref)) return skip('already_recorded', 'UNCHANGED');
+        const customer = customerBy.get(value.customerRef.toLowerCase());
+        const difference = invoiceDifference(recordedBy.get(ref) ?? [], { customerKey: customer?.id ?? '', paidMinor: value.paidMinor });
+        if (difference.kind === 'SAME') return skip('already_recorded', 'UNCHANGED');
         if (seen.has(ref)) return skip('duplicate_in_file');
         seen.add(ref);
-        const customer = customerBy.get(value.customerRef.toLowerCase());
+        if (difference.kind === 'DECREASED') return skip('total_decreased');
         if (!customer) return skip('unknown_customer');
         if (manualMonths.has(`${customer.id}|${monthKey(value.receivedAt)}`)) return skip('month_recorded');
+        if (difference.kind === 'DIFFERENCE') {
+          return { row, key, status: 'UPDATE', reason: 'difference', value: { ...value, customerId: customer.id, listAmountMinor: null, differenceMinor: difference.amountMinor }, targetId: customer.id };
+        }
         let listAmountMinor: number | null = null;
         if (value.transactionCount !== null && priceList) {
           const price = listPriceMinor(priceList, value.transactionCount, { reverseCharge: customer.reverseCharge });
           if (price.ok && price.amountMinor > 0) listAmountMinor = price.amountMinor;
         }
-        return { row, key, status: 'CREATE', value: { ...value, customerId: customer.id, listAmountMinor }, targetId: customer.id };
+        return { row, key, status: 'CREATE', value: { ...value, customerId: customer.id, listAmountMinor, differenceMinor: null }, targetId: customer.id };
       });
       return { plan, absent: [] };
     },
     apply: async (chunk, { dryRun: preview }) => {
       const out: RowResult<InvoicePlan>[] = [];
       for (const r of chunk) {
-        if (preview || r.status !== 'CREATE') {
+        if (preview || (r.status !== 'CREATE' && r.status !== 'UPDATE')) {
           out.push({ row: r.row, key: r.key, status: r.status, reason: r.reason, value: r.value, targetId: r.targetId });
           continue;
         }
         try {
           // One payment, one writer call: its own transaction under the partner lock.
-          await recordAffiliatePayment({
+          const written = await recordAffiliatePayment({
             orgId,
             customerExternalRef: r.value.customerRef,
             amountMinor: r.value.paidMinor,
@@ -161,11 +178,16 @@ export async function runInvoiceImport(input: {
             currency,
             receivedAt: r.value.receivedAt,
             externalPaymentRef: r.value.invoiceRef,
+            invoiceTotal: true,
             source: 'INVOICE',
             enteredById: actorId,
             now,
           });
-          out.push({ row: r.row, key: r.key, status: 'CREATE', value: r.value, targetId: r.targetId });
+          out.push(
+            written.difference
+              ? { row: r.row, key: r.key, status: 'UPDATE', reason: 'difference', value: { ...r.value, differenceMinor: written.amountMinor }, targetId: r.targetId }
+              : { row: r.row, key: r.key, status: 'CREATE', value: r.value, targetId: r.targetId },
+          );
         } catch (e) {
           if (!(e instanceof AffiliateWriteError)) throw e;
           // Recorded between the plan and the write (a second run, a typed entry): nothing new.

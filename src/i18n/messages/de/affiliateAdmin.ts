@@ -489,6 +489,7 @@ const messages: typeof en = {
     exportCsv: 'Als CSV exportieren',
     csvPartnerCode: 'Partner-Code',
     csvPaymentRef: 'Zahlungsreferenz',
+    laterPaymentOf: 'Spätere Zahlung zu Rechnung {invoice}',
   },
   affiliatePayments: {
     closeForm: 'Formular schließen',
@@ -792,6 +793,8 @@ const messages: typeof en = {
     },
     reasons: {
       already_recorded: 'Diese Rechnungsnummer ist bereits erfasst.',
+      difference: 'Der Rest einer bereits erfassten Rechnung.',
+      total_decreased: 'Es ist weniger bezahlt als bereits erfasst. Erstattungen werden noch nicht importiert.',
       duplicate_in_file: 'Dieselbe Rechnungsnummer steht zweimal in der Datei.',
       unknown_customer: 'Kein Partner hat diesen Kunden mit dieser Kundennummer geworben.',
       month_recorded: 'Dieser Monat des Kunden wurde bereits von Hand erfasst.',
@@ -814,7 +817,7 @@ const messages: typeof en = {
   },
   affiliateDataImport: {
     title: 'Datenimport (Arbeitsmappe)',
-    intro: 'Eine Arbeitsmappe mit Partnern, Kunden, Rechnungen und – für die Übernahme – den bis zu einem Stichtag bereits berechneten Provisionen und Auszahlungen. Jede spätere Lieferung nutzt dasselbe Format: Vorhandenes wird übersprungen (nach Partnercode, Kundennummer und Rechnungsnummer). Rechnungen, die nach dem Stichtag bezahlt wurden, erhalten ihre Provision nach den Regeln des Programms.',
+    intro: 'Eine Arbeitsmappe mit Partnern, Kunden, Rechnungen und – für die Übernahme – den bis zu einem Stichtag bereits berechneten Provisionen und Auszahlungen. Jede spätere Lieferung nutzt dasselbe Format: Vorhandenes wird übersprungen (nach Partnercode, Kundennummer und Rechnungsnummer); wurde auf eine erfasste Rechnung mehr bezahlt, kommt die Differenz als neue Zahlung hinzu. Rechnungen, die nach dem Stichtag bezahlt wurden, erhalten ihre Provision nach den Regeln des Programms.',
     template: 'Leere Vorlage herunterladen (.xlsx)',
     readOnly: 'Sie können das Programm lesen, aber nichts importieren.',
     file: 'Arbeitsmappe',
@@ -826,7 +829,7 @@ const messages: typeof en = {
     run: 'Importieren',
     cancel: 'Abbrechen',
     confirmTitle: 'Diese Arbeitsmappe importieren?',
-    confirmBody: 'Partner, Kunden und die Historie werden in einem Schritt geschrieben; danach wird jede Rechnung nach dem Stichtag erfasst und ihre Provision berechnet. Bereits Erfasstes ändert sich nicht.',
+    confirmBody: 'Partner, Kunden und die Historie werden in einem Schritt geschrieben; danach wird jede Rechnung nach dem Stichtag erfasst und ihre Provision berechnet. Bei einer bereits erfassten Rechnung kommt nur hinzu, was seitdem bezahlt wurde. Bereits Erfasstes ändert sich nicht.',
     written: 'Importiert.',
     failed: 'Der Import konnte nicht ausgeführt werden.',
     previewTitle: 'Prüfung',
@@ -840,7 +843,7 @@ const messages: typeof en = {
     row: 'Zeile {n}',
     issueTitle: '{n} Problem(e) – nichts wird geschrieben, bis alle behoben sind',
     details: 'Zeile für Zeile',
-    reasons: { historic: 'Historie (wie erfasst)', calculated: 'nach den Regeln berechnet', not_paid: 'noch nicht bezahlt', terms_kept: 'Sonderkonditionen schon gesetzt, beibehalten', month_recorded: 'dieser Monat wurde für den Kunden schon von Hand erfasst' },
+    reasons: { historic: 'Historie (wie erfasst)', calculated: 'nach den Regeln berechnet', not_paid: 'noch nicht bezahlt', terms_kept: 'Sonderkonditionen schon gesetzt, beibehalten', month_recorded: 'dieser Monat wurde für den Kunden schon von Hand erfasst', difference: 'spätere Zahlung einer erfassten Rechnung', historic_difference: 'spätere Zahlung einer erfassten Rechnung, Historie (ohne Provision)', total_decreased: 'weniger bezahlt als bereits erfasst; Erstattungen werden noch nicht importiert' },
     errors: { unreadable: 'Die Datei ließ sich nicht als Arbeitsmappe lesen.', no_plan: 'Speichern Sie zuerst einen Provisionsplan.', invalid_cutoff: 'Der Stichtag ist kein gültiger Tag.', too_large: 'Die Datei ist größer als 10 MB.', invalid_input: 'Wählen Sie eine Datei.' },
     issues: {
       missing_sheet: 'Tabelle fehlt',

@@ -165,6 +165,59 @@ test('the screen: choose the file, the saved columns come back, preview, then im
   await expect.poll(() => prisma.affiliatePayment.count({ where: { orgId, externalPaymentRef: ref(5), source: 'INVOICE' } })).toBe(1);
 });
 
+test('the rest of an invoice paid later is one more payment; a smaller total is refused (#4238)', async ({ page }) => {
+  test.slow();
+  // A customer in the percent phase: the third to pay (switchAtCustomer 3).
+  const customer = `C3-${STAMP}`;
+  const invoice = ref(30);
+  await prisma.affiliateCustomer.create({ data: { orgId, partnerId, externalRef: customer } });
+  const csv = (paid: string, day = '20.11.2026') => ['Bill No;Bill Date;Client;Net;Gross;Cur;State;Settled;Tx', `${invoice};${day};${customer};50;50,00;EUR;settled;${paid};`].join('\n');
+  const run = async (paid: string, dryRun: boolean, day?: string) => (await upload({ csv: csv(paid, day), columns: COLUMNS, dryRun })).json();
+  const stored = () =>
+    prisma.affiliatePayment.findMany({
+      where: { orgId, customer: { externalRef: customer } },
+      orderBy: { externalPaymentRef: 'asc' },
+      select: { externalPaymentRef: true, invoiceRef: true, amountMinor: true, receivedAt: true, commission: { select: { kind: true, amountMinor: true } } },
+    });
+
+  expect((await run('20,00', false)).counts).toMatchObject({ CREATE: 1, UPDATE: 0 });
+  const preview = await run('35,00', true, '25.11.2026');
+  expect(preview.counts).toMatchObject({ CREATE: 0, UPDATE: 1 });
+  expect(preview.rows[0]).toMatchObject({ status: 'UPDATE', reason: 'difference', differenceMinor: 1_500, paidMinor: 3_500 });
+  expect(await stored()).toHaveLength(1);
+
+  // The rest comes in two deliveries; the second keeps the old invoice date.
+  expect((await run('35,00', false, '25.11.2026')).counts).toMatchObject({ UPDATE: 1 });
+  expect((await run('50,00', false)).counts).toMatchObject({ UPDATE: 1 });
+  const rows = await stored();
+  expect(rows.map((r) => [r.externalPaymentRef, r.invoiceRef, r.amountMinor, r.receivedAt.toISOString().slice(0, 10), r.commission?.kind, r.commission?.amountMinor])).toEqual([
+    [invoice, null, 2_000, '2026-11-20', 'PERCENT', 200],
+    [`${invoice}#2`, invoice, 1_500, '2026-11-25', 'PERCENT', 150],
+    // Never before what is recorded already.
+    [`${invoice}#3`, invoice, 1_500, '2026-11-25', 'PERCENT', 150],
+  ]);
+
+  // The same delivery again: nothing. Less than recorded: refused, nothing written.
+  expect((await run('50,00', false)).counts).toMatchObject({ CREATE: 0, UPDATE: 0, UNCHANGED: 1 });
+  expect((await run('30,00', false)).rows[0]).toMatchObject({ status: 'SKIP', reason: 'total_decreased' });
+  expect(await stored()).toHaveLength(3);
+
+  // The payments and commissions screens name the invoice on a later payment.
+  await page.context().setExtraHTTPHeaders(host);
+  await signInAndSettle(page, email, PW, '/admin');
+  await gotoSettled(page, `/admin/affiliates/payments?q=${encodeURIComponent(invoice)}`);
+  await expect(page.getByTestId('affiliate-payment-of-invoice')).toHaveCount(2);
+  await expect(page.getByTestId('affiliate-payment-of-invoice').first()).toContainText(invoice);
+  await gotoSettled(page, '/admin/affiliates/commissions');
+  await expect(page.getByTestId('affiliate-commission-of-invoice')).toHaveCount(2);
+
+  // The import screen offers a file that only brings the rest of an invoice.
+  await gotoSettled(page, '/admin/affiliates/invoices');
+  await page.locator('input[type="file"]').setInputFiles({ name: 'rest.csv', mimeType: 'text/csv', buffer: Buffer.from(csv('62,50', '26.11.2026')) });
+  await expect(page.getByTestId('invoice-row-difference')).toContainText('12.50');
+  await expect(page.locator('[data-testid="invoice-row"][data-status="UPDATE"]')).toHaveCount(1);
+});
+
 test('the form explains itself: the paid value is picked from the file, an amount as Transactions warns, a closed Import says why (#4014)', async ({ page }) => {
   test.slow();
   await page.context().setExtraHTTPHeaders(host);

@@ -161,9 +161,13 @@ typed one would. It moves nothing on the funnel.
   customer's reverse-charge flag applied — picks a first payment's one-off band,
   exactly as for a monthly invoice import. Without a price list (or within the
   free limit) the count is dropped and the paid amount decides alone. Send an
-  invoice when it is **paid**: an open invoice earns nothing and is not stored. A
-  partial payment is recorded with what was paid; refunds are not part of this
-  event yet (#3475).
+  invoice when it is **paid**: an open invoice earns nothing and is not stored. 
+  **An invoice paid in parts** (#4238): `amount_minor` is the **total paid on the
+  invoice so far**, not the last instalment. Send the event again (a new `event_id`)
+  with the new total and that payment's `received_at`; the difference to what is
+  recorded is written as one more payment. The same total answers `duplicate`, a
+  smaller one `payment refused: invoice_total_decreased` — refunds are not part
+  of this event yet (#3475).
 
   | Workbook column (`invoices`) | Event field |
   |---|---|
@@ -188,7 +192,7 @@ typed one would. It moves nothing on the funnel.
   - `applied`: the payment and its commissions were written.
   - `no_partner`: no partner brought this customer in, or it is another
     organization's customer.
-  - `duplicate`: the payment's reference (`payment.invoice_no`, else `payment.id`) was already recorded. The event's own
+  - `duplicate`: the payment's reference (`payment.invoice_no`, else `payment.id`) was already recorded — for an invoice, with the same total. The event's own
     `event_id` claim answers `duplicate` too.
   - `conflict` with `detail: "payment refused: <code>"`: the plan's currency
     differs (`currency_mismatch`, EUR only today), the partner is suspended, a

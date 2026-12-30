@@ -52,6 +52,7 @@ interface Row {
   listAmountMinor: number | null;
   currency: string;
   externalPaymentRef: string;
+  invoiceRef: string | null;
   customerId: string;
   customerRef: string;
   customerLabel: string | null;
@@ -464,7 +465,12 @@ function AffiliatePayments() {
                         </div>
                       )}
                     </td>
-                    <td className="px-4 py-2 font-mono">{r.externalPaymentRef}</td>
+                    <td className="px-4 py-2">
+                      <span className="font-mono">{r.externalPaymentRef}</span>
+                      {r.invoiceRef && (
+                        <div className="text-xs text-gray-500" data-testid="affiliate-payment-of-invoice">{interpolate(t.affiliateList.laterPaymentOf, { invoice: r.invoiceRef })}</div>
+                      )}
+                    </td>
                     <td className="px-4 py-2 whitespace-nowrap">
                       {r.commission ? (
                         <>

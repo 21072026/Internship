@@ -487,6 +487,7 @@ const messages = {
     exportCsv: 'Export as CSV',
     csvPartnerCode: 'Partner code',
     csvPaymentRef: 'Payment reference',
+    laterPaymentOf: 'Later payment of invoice {invoice}',
   },
   affiliatePayments: {
     closeForm: 'Close form',
@@ -791,6 +792,8 @@ const messages = {
     },
     reasons: {
       already_recorded: 'This invoice number is already recorded.',
+      difference: 'The rest of an invoice already recorded.',
+      total_decreased: 'Less is paid than already recorded. Refunds are not imported yet.',
       duplicate_in_file: 'The same invoice number appears twice in the file.',
       unknown_customer: 'No partner brought this customer number.',
       month_recorded: 'This customer\'s month was already entered by hand.',
@@ -813,7 +816,7 @@ const messages = {
   },
   affiliateDataImport: {
     title: 'Data import (workbook)',
-    intro: 'One workbook with partners, customers, invoices and — for the takeover — the commissions and payouts already calculated up to a cut-off day. The same format serves every later delivery: what already exists is skipped (by partner code, customer number and invoice number). Invoices paid after the cut-off day get their commission from the programme’s rules.',
+    intro: 'One workbook with partners, customers, invoices and — for the takeover — the commissions and payouts already calculated up to a cut-off day. The same format serves every later delivery: what already exists is skipped (by partner code, customer number and invoice number); if more has been paid on a recorded invoice, the difference is added as a new payment. Invoices paid after the cut-off day get their commission from the programme’s rules.',
     template: 'Download the empty template (.xlsx)',
     readOnly: 'You can read the programme but not import into it.',
     file: 'Workbook',
@@ -825,7 +828,7 @@ const messages = {
     run: 'Import',
     cancel: 'Cancel',
     confirmTitle: 'Import this workbook?',
-    confirmBody: 'Partners, customers and the history are written in one go; then every invoice after the cut-off day is recorded and its commission calculated. Nothing already recorded changes.',
+    confirmBody: 'Partners, customers and the history are written in one go; then every invoice after the cut-off day is recorded and its commission calculated. For an invoice already recorded, only what was paid since is added. Nothing already recorded changes.',
     written: 'Imported.',
     failed: 'The import could not be run.',
     previewTitle: 'Check',
@@ -839,7 +842,7 @@ const messages = {
     row: 'row {n}',
     issueTitle: '{n} issue(s) — nothing is written until all are fixed',
     details: 'Row by row',
-    reasons: { historic: 'history (as recorded)', calculated: 'calculated by the rules', not_paid: 'not paid yet', terms_kept: 'special terms already set, kept', month_recorded: 'this month was already entered by hand for the customer' },
+    reasons: { historic: 'history (as recorded)', calculated: 'calculated by the rules', not_paid: 'not paid yet', terms_kept: 'special terms already set, kept', month_recorded: 'this month was already entered by hand for the customer', difference: 'later payment of a recorded invoice', historic_difference: 'later payment of a recorded invoice, history (no commission)', total_decreased: 'less is paid than already recorded; refunds are not imported yet' },
     errors: { unreadable: 'The file could not be read as a workbook.', no_plan: 'Save a commission plan first.', invalid_cutoff: 'The cut-off day is not a valid day.', too_large: 'The file is larger than 10 MB.', invalid_input: 'Choose a file.' },
     issues: {
       missing_sheet: 'table missing',

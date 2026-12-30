@@ -17,6 +17,8 @@ export interface PaymentRow {
   listAmountMinor: number | null;
   currency: string;
   externalPaymentRef: string;
+  /** The invoice this later payment belongs to (#4238); null on every other payment. */
+  invoiceRef: string | null;
   source: 'MANUAL' | 'API' | 'IMPORT' | 'INVOICE';
   customerId: string;
   customerRef: string;
@@ -69,6 +71,7 @@ export async function listPayments(
         listAmountMinor: true,
         currency: true,
         externalPaymentRef: true,
+        invoiceRef: true,
         source: true,
         customer: { select: { id: true, externalRef: true, partnerLabel: true, sourceName: true, reverseCharge: true, partner: { select: { id: true, code: true, displayName: true } } } },
         commission: { select: { kind: true, amountMinor: true, status: true, planVersion: true } },
@@ -88,6 +91,7 @@ export async function listPayments(
       listAmountMinor: r.listAmountMinor,
       currency: r.currency,
       externalPaymentRef: r.externalPaymentRef,
+      invoiceRef: r.invoiceRef,
       source: r.source,
       customerId: r.customer.id,
       customerRef: r.customer.externalRef,

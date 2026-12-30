@@ -450,6 +450,9 @@ async function recordPayment(ctx: Ctx): Promise<Applied> {
         currency: payment.currency,
         receivedAt: payment.received_at ?? event.occurred_at,
         externalPaymentRef: reference,
+        // An invoice's amount is the total paid on it so far (#4238): a larger one than
+        // recorded adds the difference. `payment.id` alone names one payment, once.
+        invoiceTotal: payment.invoice_no != null && payment.amount_minor != null,
         source: 'API',
         enteredById: null,
         now: ctx.now,
@@ -461,9 +464,9 @@ async function recordPayment(ctx: Ctx): Promise<Applied> {
       orgId,
       targetType: 'AffiliatePartner',
       targetId: written.partnerId,
-      detail: `${ctx.source.slug}: payment ${reference} recorded for customer ${customerRef} (commissions: +${written.created} ~${written.updated} -${written.removed})`,
+      detail: `${ctx.source.slug}: payment ${reference}${written.difference ? ` (difference of ${written.amountMinor})` : ''} recorded for customer ${customerRef} (commissions: +${written.created} ~${written.updated} -${written.removed})`,
     });
-    return { outcome: 'applied', detail: `payment ${reference} recorded` };
+    return { outcome: 'applied', detail: written.difference ? `payment ${reference}: difference of ${written.amountMinor} recorded` : `payment ${reference} recorded` };
   } catch (e) {
     // An input refusal names its issue (e.g. `invalid_input (amount_mismatch)`), so the sender can fix it.
     if (e instanceof AffiliateWriteError) return paymentRefusal(e.code === 'invalid_input' && e.issues.length ? `invalid_input (${e.issues.join(', ')})` : e.code);

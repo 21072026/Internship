@@ -44,6 +44,7 @@ import {
 import { loadTermPeriods } from '@/lib/affiliatePartnerTerms';
 import { priceByList, resolvePaymentBase, wantsListPrice, type PaymentBase, type PaymentBaseIssue } from '@/lib/affiliatePaymentBaseRule';
 import { readStoredPriceList } from '@/lib/affiliatePriceListRule';
+import { differenceRef, invoiceDifference } from '@/lib/affiliateInvoiceTotalRule';
 
 export type AffiliateWriteErrorCode =
   | 'invalid_input'
@@ -57,6 +58,7 @@ export type AffiliateWriteErrorCode =
   | 'unknown_customer' // a new customer needs a partner
   | 'customer_of_another_partner'
   | 'duplicate_payment' // the external payment reference is already recorded in this organisation
+  | 'invoice_total_decreased' // less is paid on the invoice than already recorded: a refund (#3475), not a payment
   | 'payout_mismatch' // a payout's commissions are not all APPROVED, of this partner, in one currency
   | 'payout_before_accrual' // the transfer day is before a selected commission accrued
   | 'invalid_transition' // a terminated partner is final: no state change leaves TERMINATED
@@ -101,6 +103,12 @@ export interface RecordPaymentInput {
   currency: string;
   receivedAt: Date;
   externalPaymentRef: string;
+  /**
+   * The amount is the TOTAL paid so far on the invoice named by `externalPaymentRef`
+   * (#4238). When that invoice is recorded with less, the difference is written as
+   * one more payment instead of refusing the reference as a duplicate.
+   */
+  invoiceTotal?: boolean;
   /** INVOICE: a paid invoice from the monthly CSV (#3846). */
   source: 'MANUAL' | 'API' | 'INVOICE';
   enteredById?: string | null;
@@ -119,6 +127,10 @@ export interface RecordPaymentResult extends SyncResult {
   paymentId: string;
   customerId: string;
   partnerId: string;
+  /** What was written: the input's base, or the difference to the invoice's recorded total. */
+  amountMinor: number;
+  /** True when it is a later payment of an invoice already recorded (#4238). */
+  difference: boolean;
 }
 
 type Tx = Prisma.TransactionClient;
@@ -321,18 +333,64 @@ export async function recordAffiliatePayment(raw: RecordPaymentInput, tx?: Tx): 
 /** The input once the base is resolved: `amountMinor` is always the base. */
 type ResolvedPaymentInput = RecordPaymentInput & { amountMinor: number; transactionCount: number | null; unitPriceMinor: number | null; listAmountMinor: number | null };
 
-/** The payment write itself, under the partner lock, inside `tx`. */
-async function writePayment(tx: Tx, input: ResolvedPaymentInput, partnerId: string): Promise<RecordPaymentResult> {
-  const partner = await lockPartner(tx, input.orgId, partnerId);
-  if (partner.status === 'SUSPENDED') throw new AffiliateWriteError('partner_suspended');
-  const loaded = await loadPlan(tx, input.orgId);
-  if (input.currency !== loaded.plan.currency) throw new AffiliateWriteError('currency_mismatch');
+/**
+ * A free reference for a later payment of `invoiceRef`, `recorded` payments of it
+ * being stored already. The caller holds the partner lock; a twin taken by another
+ * partner's write in between fails on the unique key like any duplicate.
+ */
+export async function nextDifferenceRef(tx: Tx, orgId: string, invoiceRef: string, recorded: number): Promise<string> {
+  for (let n = recorded + 1; ; n += 1) {
+    const externalPaymentRef = differenceRef(invoiceRef, n, MAX_REF_LENGTH);
+    const taken = await tx.affiliatePayment.findUnique({ where: { orgId_externalPaymentRef: { orgId, externalPaymentRef } }, select: { id: true } });
+    if (!taken) return externalPaymentRef;
+  }
+}
 
-  const duplicate = await tx.affiliatePayment.findUnique({
-    where: { orgId_externalPaymentRef: { orgId: input.orgId, externalPaymentRef: input.externalPaymentRef } },
-    select: { id: true },
+/**
+ * The reference is already recorded: the payment as it is to be written when the
+ * input is an invoice total that has grown (#4238), else the refusal.
+ *
+ * The difference carries no transaction count and no list price: those described
+ * the invoice, and its first payment already chose the one-off commission by them.
+ * It never counts for a day before the payments recorded so far, so it cannot
+ * become the customer's first payment when the file only knows the invoice date.
+ */
+async function laterPayment(tx: Tx, input: ResolvedPaymentInput): Promise<(ResolvedPaymentInput & { invoiceRef: string }) | null> {
+  const parts = await tx.affiliatePayment.findMany({
+    where: { orgId: input.orgId, OR: [{ externalPaymentRef: input.externalPaymentRef }, { invoiceRef: input.externalPaymentRef }] },
+    select: { externalPaymentRef: true, invoiceRef: true, amountMinor: true, source: true, transactionCount: true, receivedAt: true, customer: { select: { externalRef: true } } },
   });
-  if (duplicate) throw new AffiliateWriteError('duplicate_payment');
+  if (parts.length === 0) return null;
+  if (!input.invoiceTotal) throw new AffiliateWriteError('duplicate_payment');
+  const difference = invoiceDifference(
+    parts.map((p) => ({ ...p, customerKey: p.customer.externalRef.toLowerCase() })),
+    { customerKey: input.customerExternalRef.toLowerCase(), paidMinor: input.amountMinor },
+  );
+  if (difference.kind === 'DECREASED') throw new AffiliateWriteError('invoice_total_decreased');
+  if (difference.kind !== 'DIFFERENCE') throw new AffiliateWriteError('duplicate_payment');
+  const invoiceRef = parts.find((p) => p.invoiceRef === null)?.externalPaymentRef ?? input.externalPaymentRef;
+  const latest = Math.max(...parts.map((p) => p.receivedAt.getTime()));
+  return {
+    ...input,
+    amountMinor: difference.amountMinor,
+    transactionCount: null,
+    unitPriceMinor: null,
+    listAmountMinor: null,
+    receivedAt: new Date(Math.max(latest, input.receivedAt.getTime())),
+    externalPaymentRef: await nextDifferenceRef(tx, input.orgId, invoiceRef, parts.length),
+    invoiceRef,
+  };
+}
+
+/** The payment write itself, under the partner lock, inside `tx`. */
+async function writePayment(tx: Tx, given: ResolvedPaymentInput, partnerId: string): Promise<RecordPaymentResult> {
+  const partner = await lockPartner(tx, given.orgId, partnerId);
+  if (partner.status === 'SUSPENDED') throw new AffiliateWriteError('partner_suspended');
+  const loaded = await loadPlan(tx, given.orgId);
+  if (given.currency !== loaded.plan.currency) throw new AffiliateWriteError('currency_mismatch');
+
+  const later = await laterPayment(tx, given);
+  const input = later ?? given;
 
   const current = await tx.affiliateCustomer.findUnique({
     where: { orgId_externalRef: { orgId: input.orgId, externalRef: input.customerExternalRef } },
@@ -380,6 +438,7 @@ async function writePayment(tx: Tx, input: ResolvedPaymentInput, partnerId: stri
       receivedAt: input.receivedAt,
       source: input.source,
       externalPaymentRef: input.externalPaymentRef,
+      invoiceRef: later?.invoiceRef ?? null,
       enteredById: input.enteredById ?? null,
     },
     select: { id: true },
@@ -400,11 +459,12 @@ async function writePayment(tx: Tx, input: ResolvedPaymentInput, partnerId: stri
         unitPriceMinor: input.unitPriceMinor,
         currency: input.currency,
         source: input.source,
+        ...(later ? { invoiceRef: later.invoiceRef } : {}),
         ...sync,
       }),
     },
   });
-  return { paymentId: payment.id, customerId, partnerId: partner.id, ...sync };
+  return { paymentId: payment.id, customerId, partnerId: partner.id, amountMinor: input.amountMinor, difference: later !== null, ...sync };
 }
 
 /** Re-evaluates a partner after a plan or termination change. */

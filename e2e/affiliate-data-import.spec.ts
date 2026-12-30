@@ -192,6 +192,44 @@ test('the same file again writes nothing new; a later delivery adds only what is
   expect((await counts()).payments).toBe(before.payments + 1);
 });
 
+test('a larger total of a recorded invoice adds the difference: by the rules, or as history up to the cut-off (#4238)', async () => {
+  const delivery = (rows: string[][]) => workbook({ invoices: [['invoice_no', 'customer_no', 'invoice_date', 'paid_amount', 'paid_on', 'payment_status'], ...rows] });
+  // K-B earns 25 %; its RE-B2 was recorded with 40,00. K-A's RE-A2 is history.
+  const [b2, a2] = await Promise.all([`RE-B2-${S}`, `RE-A2-${S}`].map((ref) => prisma.affiliatePayment.findFirstOrThrow({ where: { orgId, externalPaymentRef: ref } })));
+  const euros = (minor: number) => (minor / 100).toFixed(2).replace('.', ',');
+  const b2Total = (extra: number) => [`RE-B2-${S}`, `K-B-${S}`, '2026-07-10', euros(b2.amountMinor + extra), '2026-08-20', 'PAID'];
+  const count = () => prisma.affiliatePayment.count({ where: { orgId } });
+  const before = await count();
+
+  const dry = await (await upload(delivery([b2Total(3_000)]), true, '')).json();
+  expect(dry.blocked).toBe(false);
+  expect(dry.sheets.invoices.counts).toMatchObject({ CREATE: 0, UPDATE: 1, ERROR: 0 });
+  expect(dry.sheets.invoices.rows).toEqual([{ row: 1, key: `RE-B2-${S}`, status: 'UPDATE', reason: 'difference', differenceMinor: 3_000 }].map((r) => expect.objectContaining(r)));
+  expect(await count()).toBe(before);
+
+  const real = await (await upload(delivery([b2Total(3_000)]), false, '')).json();
+  expect(real.sheets.invoices.counts).toMatchObject({ UPDATE: 1, ERROR: 0 });
+  const rest = await prisma.affiliatePayment.findFirstOrThrow({ where: { orgId, invoiceRef: `RE-B2-${S}` }, include: { commission: true } });
+  expect(rest).toMatchObject({ externalPaymentRef: `RE-B2-${S}#2`, amountMinor: 3_000, source: 'INVOICE' });
+  expect(rest.receivedAt.toISOString().slice(0, 10)).toBe('2026-08-20');
+  expect(rest.commission).toMatchObject({ kind: 'PERCENT', amountMinor: 750, status: 'PENDING' });
+
+  // Again: nothing. Less: refused by name, the rest of the delivery is not blocked.
+  const again = await (await upload(delivery([b2Total(3_000)]), false, '')).json();
+  expect(again.sheets.invoices.counts).toMatchObject({ UNCHANGED: 1, UPDATE: 0 });
+  const less = await (await upload(delivery([b2Total(1_000)]), false, '')).json();
+  expect(less.blocked).toBe(false);
+  expect(less.sheets.invoices.rows).toEqual([expect.objectContaining({ status: 'SKIP', reason: 'total_decreased' })]);
+  expect(await count()).toBe(before + 1);
+
+  // Paid further before the cut-off day: history, without a commission.
+  const old = delivery([[`RE-A2-${S}`, `K-A-${S}`, a2.receivedAt.toISOString().slice(0, 10), euros(a2.amountMinor + 500), a2.receivedAt.toISOString().slice(0, 10), 'PAID']]);
+  const history = await (await upload(old, false, a2.receivedAt.toISOString().slice(0, 10))).json();
+  expect(history.sheets.invoices.rows).toEqual([expect.objectContaining({ status: 'UPDATE', reason: 'historic_difference', differenceMinor: 500 })]);
+  const oldRest = await prisma.affiliatePayment.findFirstOrThrow({ where: { orgId, invoiceRef: `RE-A2-${S}` }, include: { commission: true } });
+  expect(oldRest).toMatchObject({ source: 'IMPORT', amountMinor: 500, commission: null });
+});
+
 test('a commission already recorded as approved cannot be "paid" by a second delivery', async () => {
   // Beta's RE-B1 commission is stored APPROVED. A delivery saying it was paid with a
   // new payout would otherwise be skipped as "already there" and paid again later.
