@@ -17,9 +17,10 @@ const ACTIVE_TESTIMONIAL_CONSENT = {
 // The subject of an evaluation is the relation participant who is not the
 // author; for an admin-authored evaluation both participants count as
 // subjects (fail-closed: everyone written about must have consented).
-function subjectConsentWhere() {
+function subjectConsentWhere(org: { orgId?: string } = {}) {
   return {
     relation: {
+      ...org,
       mentor: ACTIVE_TESTIMONIAL_CONSENT,
       mentee: ACTIVE_TESTIMONIAL_CONSENT,
     },
@@ -31,14 +32,15 @@ function subjectConsentWhere() {
 // must hold the consent, which by construction covers the author when the
 // author is a participant; a non-participant (admin) author is additionally
 // checked via authorId in the consent-holding user set below.
-export async function listPublishedStories(limit = 12) {
+// `org` narrows the list to one organization (publicOrgWhere()).
+export async function listPublishedStories(limit = 12, org: { orgId?: string } = {}) {
   const rows = await prisma.evaluation.findMany({
     where: {
       sharedPublicly: true,
       publishedAt: { not: null },
       publicExcerpt: { not: null },
       excerptApprovedAt: { not: null },
-      ...subjectConsentWhere(),
+      ...subjectConsentWhere(org),
     },
     orderBy: { publishedAt: 'desc' },
     take: limit,

@@ -131,6 +131,29 @@ test('a mentor application on a tenant host is that tenant\'s, and only its own 
   }
 });
 
+test('the project showcase on a tenant host lists that tenant\'s projects only', async ({ request }) => {
+  const { org, host } = await seedTenant('welcome-projects', { verified: true, title: 'Projects at Acme' });
+  const email = uniqueEmail('welcome-owner');
+  emails.push(email);
+  const owner = await seedUser(email, PASSWORD, 'MENTOR', 'Welcome Owner', org.id);
+  const stamp = org.slug;
+  const [mine, theirs] = await Promise.all(
+    [{ orgId: org.id, name: `Mine ${stamp}` }, { orgId: null, name: `Theirs ${stamp}` }].map((p) =>
+      prisma.project.create({ data: { ...p, description: 'Showcase', isPublic: true, status: 'ACTIVE', ownerType: 'MENTOR', ownerUserId: owner.id } })),
+  );
+  try {
+    const at = async (headers: Record<string, string>) => (await request.get('/projects', { headers })).text();
+    const tenant = await at({ 'x-forwarded-host': host });
+    expect(tenant).toContain(mine.name);
+    expect(tenant).not.toContain(theirs.name);
+    const ours = await at({});
+    expect(ours).toContain(mine.name);
+    expect(ours).toContain(theirs.name);
+  } finally {
+    await prisma.project.deleteMany({ where: { id: { in: [mine.id, theirs.id] } } });
+  }
+});
+
 test('every other host keeps the landing page', async ({ request }) => {
   const unverified = await seedTenant('welcome-unverified', { verified: false, title: 'Not proven yet' });
   const untitled = await seedTenant('welcome-untitled', { verified: true, title: null, body: 'Body without a headline' });
