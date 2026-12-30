@@ -43,6 +43,8 @@ const COLUMN_TEXT: Record<string, Text> = {
   paid_amount: { en: 'Total paid on this invoice so far (0 while open)', de: 'Bisher insgesamt auf diese Rechnung bezahlt (0 solange offen)', tr: 'Bu faturaya bugüne kadar ödenen toplam (açıkken 0)' },
   paid_on: { en: 'Day of the latest payment', de: 'Tag der letzten Zahlung', tr: 'Son ödemenin günü' },
   payment_status: { en: 'PAID, PARTIAL, OPEN or REFUNDED (all of it was given back)', de: 'PAID, PARTIAL, OPEN oder REFUNDED (alles wurde erstattet)', tr: 'PAID, PARTIAL, OPEN veya REFUNDED (tamamı iade edildi)' },
+  refunded_amount: { en: 'Given back on this invoice so far, gross (a total, like paid_amount; a partial refund too). Empty: none.', de: 'Bisher auf diese Rechnung erstattet, brutto (Summe wie paid_amount; auch teilweise). Leer: keine.', tr: 'Bu faturadan bugüne kadar iade edilen brüt tutar (paid_amount gibi toplam; kısmi iade de olur). Boş: iade yok.' },
+  refunded_on: { en: 'Day of the latest refund; required with refunded_amount. Empty with REFUNDED: the import day.', de: 'Tag der letzten Erstattung; Pflicht mit refunded_amount. Leer bei REFUNDED: der Importtag.', tr: 'Son iadenin günü; refunded_amount varsa zorunlu. REFUNDED ile boşsa: aktarım günü.' },
   commission_amount: { en: 'Commission as calculated', de: 'Provision wie berechnet', tr: 'Hesaplanmış komisyon' },
   payout_ref: { en: 'Your number for the transfer', de: 'Ihre Nummer der Überweisung', tr: 'Havalenin numarası' },
   amount: { en: 'Amount transferred = sum of its commissions', de: 'Überwiesener Betrag = Summe der Provisionen', tr: 'Havale tutarı = komisyonların toplamı' },

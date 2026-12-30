@@ -221,3 +221,67 @@ test('a recorded invoice counted differently is flagged, never repriced (#4738)'
   assert.equal(recordedCountDiffers({ transactionCount: null, freeTransactionCount: null }, part(380)), false);
   assert.equal(recordedCountDiffers({ transactionCount: 380, freeTransactionCount: 7 }, []), false);
 });
+
+test('refund columns: a total and its day, checked against the payment (#4739)', () => {
+  const inv = readDataSheet(
+    'invoices',
+    table(
+      ['invoice_no', 'customer_no', 'invoice_date', 'paid_amount', 'paid_on', 'payment_status', 'refunded_amount', 'refunded_on'],
+      ['RE-1', 'K-1', '2026-05-01', '11,78', '2026-05-01', 'PAID', '11,78', '2026-06-10'],
+      ['RE-2', 'K-1', '2026-05-01', '40', '2026-05-01', 'PAID', '15', '2026-06-10'],
+      ['RE-3', 'K-1', '2026-05-01', '0', '2026-05-01', 'REFUNDED', '', '2026-06-10'],
+      ['RE-4', 'K-1', '2026-05-01', '40', '2026-05-01', 'PAID', '15', ''],
+      ['RE-5', 'K-1', '2026-05-01', '40', '2026-05-01', 'PAID', '', '2026-06-10'],
+      ['RE-6', 'K-1', '2026-05-01', '40', '2026-05-01', 'PAID', '50', '2026-06-10'],
+      ['RE-7', 'K-1', '2026-05-01', '40', '2026-05-01', 'PAID', '15', '2026-04-30'],
+      ['RE-8', 'K-1', '2026-05-01', '40', '2026-05-01', 'PAID', '0', ''],
+      ['RE-9', 'K-1', '2026-05-01', '11,78', '2026-05-01', 'REFUNDED', '11,78', '2026-06-10'],
+    ),
+    NOW,
+  );
+  assert.deepEqual(
+    inv.rows.map((r) => [r.ref, r.paid, r.refunded, r.refundedMinor, r.refundedOn?.toISOString().slice(0, 10) ?? null]),
+    [
+      ['RE-1', true, false, 1178, '2026-06-10'],
+      ['RE-2', true, false, 1500, '2026-06-10'],
+      ['RE-3', false, true, null, '2026-06-10'],
+      ['RE-8', true, false, null, null],
+      // Paid, then all of it given back: recorded and refunded, not skipped.
+      ['RE-9', true, false, 1178, '2026-06-10'],
+    ],
+  );
+  assert.deepEqual(codes(inv), [
+    '4:refunded_on:required',
+    '5:refunded_on:refund_day_without_amount',
+    '6:refunded_amount:refund_exceeds_paid',
+    '7:refunded_on:refund_before_payment',
+  ]);
+});
+
+test('a refund total adds only what is new on a recorded invoice (#4739)', () => {
+  const base = { ...SET().invoices[1], refundedMinor: null, refundedOn: null };
+  const cutoff = new Date('2026-05-31T23:59:59.999Z');
+  const taken = (inv, recorded) => invoiceTreatment(inv, { recorded, hasCommission: false, cutoff });
+  const part = (refundedMinor = 0) => [{ customerKey: 'k-1', amountMinor: 3296, source: 'INVOICE', transactionCount: null, refundedMinor }];
+  // Partial refund, paid_amount unchanged: the refund is the figure, not a smaller total.
+  assert.deepEqual(taken({ ...base, refundedMinor: 1000 }, part()), { treatment: 'REFUND', differenceMinor: 1000 });
+  // Sent again: nothing new.
+  assert.deepEqual(taken({ ...base, refundedMinor: 1000 }, part(1000)), { treatment: 'UNCHANGED', differenceMinor: null });
+  // Grown since: only the rest.
+  assert.deepEqual(taken({ ...base, refundedMinor: 3296 }, part(1000)), { treatment: 'REFUND', differenceMinor: 2296 });
+  // REFUNDED with its total already recorded: not refunded twice.
+  assert.equal(taken({ ...base, paid: false, refunded: true, refundedMinor: 3296 }, part(3296)).treatment, 'UNCHANGED');
+  // Another customer's invoice is never touched.
+  assert.equal(taken({ ...base, refundedMinor: 1000 }, [{ ...part()[0], customerKey: 'k-9' }]).treatment, 'UNCHANGED');
+  // A new invoice keeps its treatment; the refund follows its payment.
+  assert.equal(taken({ ...base, refundedMinor: 1000 }, []).treatment, 'CALCULATED');
+});
+
+test('a recorded invoice given back keeps its history commission row (#4739)', () => {
+  const s = SET();
+  s.invoices[0] = { ...s.invoices[0], paid: false, refunded: true, paidMinor: 0 };
+  const recorded = { partners: new Set(['acme']), customerPartner: new Map([['k-1', 'acme']]), invoices: new Set(['re-1']), commissionOf: new Map([['re-1', { amountMinor: 5000, status: 'PAID', paid: true }]]) };
+  assert.ok(!checkDataSet(s, recorded).some((i) => i.code === 'commission_unpaid_invoice'));
+  // Never recorded and not paid: still refused.
+  assert.ok(checkDataSet(s, NONE).some((i) => i.code === 'commission_unpaid_invoice'));
+});

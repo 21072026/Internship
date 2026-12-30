@@ -1575,8 +1575,8 @@ same call with a writer that does not write.
   (the company — #4079), `registered_on, status ACTIVE|CANCELLED, cancelled_on`),
   invoices (`invoice_no, customer_no, invoice_date, paid_amount` + `paid_on,
   payment_status PAID|PARTIAL|OPEN|REFUNDED, transaction_count, free_transaction_count,
-  gross_amount, reverse_charge, …`; free transactions need `transaction_count` beside
-  them, `free_without_count`), commissions up to the cut-off (`partner_code, customer_no,
+  gross_amount, reverse_charge, refunded_amount, refunded_on, …`; free transactions need
+  `transaction_count` beside them, `free_without_count`), commissions up to the cut-off (`partner_code, customer_no,
   invoice_no, commission_amount, status PAID|APPROVED` + `payout_ref`) and payouts
   (`payout_ref, partner_code, amount, paid_on` + `bank_reference`). Days
   YYYY-MM-DD or DD.MM.YYYY (or a date cell), amounts in an unambiguous shape only (`1234`, `19,99`, `1.234,56`, `1,234.56`; `parseImportAmount()`).
@@ -1597,6 +1597,19 @@ same call with a writer that does not write.
   later, a corrected count) is UNCHANGED with reason `count_differs`: an import never
   reprices a stored commission (#4738), a person decides. Such a row is listed in the
   report, as is every UNCHANGED row that carries a reason.
+- **Refunds in the file** (#4739): `refunded_amount` is what was given back on the
+  invoice so far, gross — a total like `paid_amount`, so a repeated delivery adds only
+  what is new since (`refunded_amount` − what is already refunded here; nothing when
+  that is 0). `refunded_on` dates it (required with an amount; refused before the
+  payment, `refund_before_payment`; more than was paid is `refund_exceeds_paid`).
+  Without `refunded_on` a refund keeps the old date, the import's day. A recorded
+  invoice given back keeps its history commission row (it was paid): the full monthly
+  workbook carries a refund, no separate file. `REFUNDED` with `paid_amount` and
+  `refunded_amount` means paid first, then given back: a new such invoice is recorded
+  (history or calculated) and refunded in the same run (`historic_refund` /
+  `calculated_refund`); `REFUNDED` alone keeps its meaning (never paid here — skipped
+  when new, everything that is left when recorded). A refund on a commission already
+  paid becomes the partner's debt, as for any refund (#3475).
 - **Never a second payment**: a commission row for an invoice already recorded
   must say what is stored (amount, status, PAID with a payout); otherwise it is
   `commission_differs` and the delivery is blocked — a payout that would be

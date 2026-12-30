@@ -968,7 +968,7 @@ const messages: typeof en = {
     row: '{n}. satır',
     issueTitle: '{n} sorun — hepsi düzelene kadar hiçbir şey yazılmaz',
     details: 'Satır satır',
-    reasons: { historic: 'geçmiş (olduğu gibi)', calculated: 'kurallarla hesaplanır', not_paid: 'henüz ödenmedi', terms_kept: 'özel şart zaten tanımlı, korundu', month_recorded: 'müşterinin bu ayı elle zaten girilmiş', difference: 'kayıtlı faturanın sonraki ödemesi', historic_difference: 'kayıtlı faturanın sonraki ödemesi, geçmiş (komisyonsuz)', total_decreased: 'ödenen tutar elle girilenden az; ödemeyi kontrol edin', refund: 'kayıtlı faturaya iade', count_differs: 'farklı bir işlem sayısıyla kaydedilmiş; komisyon yeniden hesaplanmaz, elle kontrol edin' },
+    reasons: { historic: 'geçmiş (olduğu gibi)', calculated: 'kurallarla hesaplanır', not_paid: 'henüz ödenmedi', terms_kept: 'özel şart zaten tanımlı, korundu', month_recorded: 'müşterinin bu ayı elle zaten girilmiş', difference: 'kayıtlı faturanın sonraki ödemesi', historic_difference: 'kayıtlı faturanın sonraki ödemesi, geçmiş (komisyonsuz)', total_decreased: 'ödenen tutar elle girilenden az; ödemeyi kontrol edin', refund: 'kayıtlı faturaya iade', count_differs: 'farklı bir işlem sayısıyla kaydedilmiş; komisyon yeniden hesaplanmaz, elle kontrol edin', historic_refund: 'geçmiş (olduğu gibi), ardından iade', calculated_refund: 'kurallarla hesaplanır, ardından iade' },
     errors: { unreadable: 'Dosya Excel olarak okunamadı.', no_plan: 'Önce bir komisyon planı kaydedin.', invalid_cutoff: 'Kesim günü geçerli bir gün değil.', too_large: 'Dosya 10 MB\'tan büyük.', invalid_input: 'Bir dosya seçin.' },
     issues: {
       missing_sheet: 'tablo eksik',
@@ -980,6 +980,9 @@ const messages: typeof en = {
       invalid_email: 'geçerli bir e-posta adresi değil',
       invalid_amount: 'geçerli bir tutar değil',
       invalid_count: 'tam sayı değil',
+      refund_day_without_amount: 'iade günü için refunded_amount gerekir (veya payment_status REFUNDED)',
+      refund_exceeds_paid: 'ödenenden fazla iade',
+      refund_before_payment: 'ödemeden önce iade edilmiş',
       free_without_count: 'ücretsiz işlemler için ücretli işlem sayısı da transaction_count sütununda olmalı (yoksa 0)',
       invalid_date: 'geçerli bir gün değil (YYYY-AA-GG ya da GG.AA.YYYY)',
       future_date: 'gelecekte',
