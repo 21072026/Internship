@@ -18,6 +18,7 @@ import { matchesSearch } from '@/lib/searchText';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { sendRequest } from '@/lib/sendRequest';
+import { May } from '@/lib/adminTierClient';
 
 // What the three template screens share (goals, canned replies, session
 // guides): the pool read from one endpoint and written back to it, and the
@@ -224,7 +225,7 @@ export function TemplateList<T extends { id: string }>({
                 ) : (
                   <div className="flex items-start gap-3">
                     <div className="min-w-0 flex-1">{renderRow(tpl)}</div>
-                    <button
+                    <May permission="content.write"><button
                       type="button"
                       onClick={() => {
                         setEditingId(tpl.id);
@@ -245,7 +246,7 @@ export function TemplateList<T extends { id: string }>({
                       data-testid={`delete-${actionName}-${tpl.id}`}
                     >
                       <Trash2 className="h-4 w-4" />
-                    </button>
+                    </button></May>
                   </div>
                 )}
               </li>

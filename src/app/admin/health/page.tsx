@@ -15,6 +15,7 @@ import { Select } from '@/components/ui/Select';
 import { useT } from '@/i18n/client';
 import { HEALTH_RULES, HEALTH_RULES_VERSION, type HealthBand, type HealthReason } from '@/lib/relationHealth';
 import type { NextAction } from '@/lib/healthNextAction';
+import { May } from '@/lib/adminTierClient';
 
 // The org-wide at-risk queue (#1902): every active relationship, worst first,
 // with its reasons and exactly one next action that goes somewhere. The
@@ -292,7 +293,7 @@ export default function AdminHealthPage() {
                   <td role="cell" className="block whitespace-nowrap px-4 py-1 md:table-cell md:py-3">
                     {row.nextAction &&
                       (row.nextAction.kind === 'message_mentor' ? (
-                        <button
+                        <May permission="relation.write"><button
                           type="button"
                           onClick={() => messageMentor(row, row.nextAction!.href)}
                           disabled={opening === row.relationId}
@@ -301,7 +302,7 @@ export default function AdminHealthPage() {
                           className="inline-flex items-center gap-1 text-sm font-medium text-blue-600 hover:underline disabled:opacity-50"
                         >
                           {h.action.message_mentor} <ArrowRight className="h-3.5 w-3.5" />
-                        </button>
+                        </button></May>
                       ) : (
                         <Link
                           href={row.nextAction.href}

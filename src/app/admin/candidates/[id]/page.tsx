@@ -14,6 +14,7 @@ import { RoleConvertButton } from '@/components/RoleConvertButton';
 import { ArrowLeft, KeyRound, Trash2, Plus } from 'lucide-react';
 import { useResolvedStages, useStageLabel } from '@/lib/pipelineStagesClient';
 import { isStageOverdue } from '@/lib/stageClock';
+import { May } from '@/lib/adminTierClient';
 import { UserQuickActions } from '@/components/UserQuickActions';
 import { CvManager } from '@/components/CvManager';
 import { nextAction } from '@/lib/matching';
@@ -464,12 +465,12 @@ export default function AdminMenteeDetailPage() {
             {/* Message / view-as shortcuts, right where the profile is read (#51). */}
             <UserQuickActions userId={user.id} role={user.role} />
             {/* Convert right where the person is looked at (#1252). */}
-            {user.role && <RoleConvertButton userId={user.id} fullName={user.fullName} role={user.role} onDone={load} />}
+            {user.role && <May permission="user.role_convert"><RoleConvertButton userId={user.id} fullName={user.fullName} role={user.role} onDone={load} /></May>}
             {!user.leadRecord && (
-              <Button variant="outline" size="sm" loading={resetting} onClick={resetPassword}>
+              <May permission="user.reset_password"><Button variant="outline" size="sm" loading={resetting} onClick={resetPassword}>
                 <KeyRound className="h-4 w-4 mr-1" />
                 {t.candidateDetail.resetPassword}
-              </Button>
+              </Button></May>
             )}
           </div>
         </div>
@@ -705,13 +706,13 @@ export default function AdminMenteeDetailPage() {
                           <span className="font-medium">{label(sc.toStatus)}</span>
                           <span className="text-xs text-gray-400"> · {sc.changedBy?.fullName ?? t.common.systemActor} · <RelativeTime date={sc.createdAt} /></span>
                         </span>
-                        <button
+                        <May permission="pipeline.transition"><button
                           onClick={() => deleteHistory(sc.id, interpolate(t.candidateDetail.deleteEntryConfirm, { from: label(sc.fromStatus), to: label(sc.toStatus) }))}
                           title={t.candidateDetail.deleteEntry}
                           className="-m-1 p-1.5 text-gray-400 hover:text-red-500 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition"
                         >
                           <Trash2 className="h-4 w-4" />
-                        </button>
+                        </button></May>
                       </li>
                     ))}
                   </ol>
@@ -761,7 +762,7 @@ export default function AdminMenteeDetailPage() {
                     ))}
                   </div>
                 )}
-                <AddInteractionForm relationId={rel.id} onAdded={load} />
+                <May permission="relation.write"><AddInteractionForm relationId={rel.id} onAdded={load} /></May>
               </div>
             </div>
           )}
@@ -816,7 +817,7 @@ export default function AdminMenteeDetailPage() {
             {t.candidateDetail.mergeWith}
           </Link>
         )}
-        {user && <CandidateEraseDangerZone userId={id} fullName={user.fullName} onAnonymized={load} />}
+        {user && <May permission="user.erase"><CandidateEraseDangerZone userId={id} fullName={user.fullName} onAnonymized={load} /></May>}
       </div>
 
       <DropoffReasonDialog

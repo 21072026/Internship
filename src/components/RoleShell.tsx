@@ -108,7 +108,7 @@ export async function RoleShell({
 
   const shell = (
     <>
-      {!isSalesRep && <CommandPalette role={isAdmin ? 'ADMIN' : isMentor ? 'MENTOR' : 'MENTEE'} capabilities={capabilities} superAdmin={superAdmin} operator={operator} />}
+      {!isSalesRep && <CommandPalette role={isAdmin ? 'ADMIN' : isMentor ? 'MENTOR' : 'MENTEE'} capabilities={capabilities} superAdmin={superAdmin} operator={operator} adminTier={isAdmin ? adminTier : undefined} />}
       <ResponsiveShell
         mobileChrome={mobileChrome}
         brand={<BrandWordmark oneLine href={shellHome} />}

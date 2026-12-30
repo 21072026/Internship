@@ -18,6 +18,7 @@ import {
   type MessageTemplateChannel,
   type MessageTemplateDto,
 } from '@/lib/messageTemplates';
+import { May } from '@/lib/adminTierClient';
 
 // Management for the org-wide canned-response pool (#1871). The mirror of
 // /admin/goal-templates, one level up in length: a canned reply is a paragraph,
@@ -154,7 +155,7 @@ export default function AdminMessageTemplatesPage() {
         ))}
       </div>
 
-      <Card className="mb-6 max-w-3xl">
+      <May permission="content.write"><Card className="mb-6 max-w-3xl">
         <CardHeader>
           <CardTitle>{t.messageTemplateAdmin.newTemplate}</CardTitle>
           <CardDescription>{email ? t.messageTemplateAdmin.emailHint : t.messageTemplateAdmin.newTemplateHint}</CardDescription>
@@ -169,7 +170,7 @@ export default function AdminMessageTemplatesPage() {
           </div>
         </form>
         {error && <p role="alert" className="mt-2 text-sm text-red-600">{error}</p>}
-      </Card>
+      </Card></May>
 
       <TemplateList
         pool={pool}

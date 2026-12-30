@@ -7,6 +7,7 @@ import { useT } from '@/i18n/client';
 import { MAX_TAGS_PER_ORG, isValidTagName } from '@/lib/tags';
 import { adminFailure } from '@/lib/adminFailure';
 import { sendRequest } from '@/lib/sendRequest';
+import { May } from '@/lib/adminTierClient';
 
 interface Row {
   id: string;
@@ -226,10 +227,10 @@ export function TagManager() {
                       </>
                     ) : (
                       <>
-                        <button type="button" onClick={() => startEdit(row)} data-testid={`tag-edit-${row.id}`} aria-label={m.rename} className="rounded p-1.5 text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800">
+                        <May permission="content.write"><button type="button" onClick={() => startEdit(row)} data-testid={`tag-edit-${row.id}`} aria-label={m.rename} className="rounded p-1.5 text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800">
                           <Pencil className="h-4 w-4" />
-                        </button>
-                        <button
+                        </button></May>
+                        <May permission="content.write"><button
                           type="button"
                           onClick={() => { setMerging(merging === row.id ? null : row.id); setEditing(null); setConfirmDelete(null); setMergeInto(''); }}
                           data-testid={`tag-merge-${row.id}`}
@@ -238,8 +239,8 @@ export function TagManager() {
                           className="rounded p-1.5 text-gray-600 hover:bg-gray-100 disabled:opacity-30 dark:text-gray-300 dark:hover:bg-gray-800"
                         >
                           <GitMerge className="h-4 w-4" />
-                        </button>
-                        <button
+                        </button></May>
+                        <May permission="content.write"><button
                           type="button"
                           onClick={() => { setConfirmDelete(confirmDelete === row.id ? null : row.id); setEditing(null); setMerging(null); }}
                           data-testid={`tag-delete-${row.id}`}
@@ -247,7 +248,7 @@ export function TagManager() {
                           className="rounded p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"
                         >
                           <Trash2 className="h-4 w-4" />
-                        </button>
+                        </button></May>
                       </>
                     )}
                   </div>

@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
+import { adminTierFor } from '@/lib/authzRule';
+import { tierAudience } from '@/lib/navLinks';
 import { appNavLinks } from '@/lib/appNavigation';
 import { hasFeature } from '@/lib/entitlements';
 import { isPartnerRole, partnerNavLinks } from '@/lib/partnerNavLinks';
@@ -35,7 +37,12 @@ export async function GET() {
   const nav = t.nav as Record<string, string>;
   // Only an ADMIN can be an operator (#1607); resolveQueueScope() answers null otherwise.
   const operator = superAdmin || (await resolveQueueScope(session)) !== null;
-  const items = appNavLinks(session.user.role, capabilities, { superAdmin, operator }).map((l) => ({
+  const items = appNavLinks(session.user.role, capabilities, {
+    superAdmin,
+    operator,
+    // Null for every other role, which no tag is judged by.
+    ...tierAudience(adminTierFor(session.user.role, session.user.adminLevel) ?? undefined),
+  }).map((l) => ({
     key: l.key,
     href: l.href,
     label: nav[l.key] ?? l.key,

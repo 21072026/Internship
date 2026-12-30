@@ -5,6 +5,7 @@ import { useT } from '@/i18n/client';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import { useSave } from '@/lib/useSave';
+import { May } from '@/lib/adminTierClient';
 
 /** Select what is on screen, then name one owner for all of it (PUT /api/companies/owner). */
 export function AccountOwnerBar({
@@ -64,9 +65,9 @@ export function AccountOwnerBar({
             {team.map((m) => <option key={m.id} value={m.id}>{m.fullName}</option>)}
             <option value="none">{t.companiesPage.ownerFilter.none}</option>
           </select>
-          <Button size="sm" variant="outline" disabled={!ownerId} loading={busy} onClick={() => void apply()} data-testid="companies-owner-apply">
+          <May permission="company.write"><Button size="sm" variant="outline" disabled={!ownerId} loading={busy} onClick={() => void apply()} data-testid="companies-owner-apply">
             {c.apply}
-          </Button>
+          </Button></May>
           <Button size="sm" variant="ghost" onClick={() => onSelect([])}>{c.clear}</Button>
         </div>
       )}

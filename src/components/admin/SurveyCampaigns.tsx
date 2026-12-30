@@ -12,6 +12,7 @@ import { useStageLabel } from '@/lib/pipelineStagesClient';
 import { useLocale, useT } from '@/i18n/client';
 import { pickLocalized } from '@/lib/surveySchema';
 import { sendRequest } from '@/lib/sendRequest';
+import { May } from '@/lib/adminTierClient';
 
 // The programme's survey campaigns (#1887): which survey goes out when, how
 // many invitations it has sent, and the two things that may change afterwards,
@@ -117,10 +118,10 @@ export function SurveyCampaigns({ reload }: { reload: number }) {
                 <Badge variant={row.active ? 'success' : 'default'} data-testid="survey-campaign-state">{row.active ? c.active : c.paused}</Badge>
                 {/* A campaign of a survey that is not open sends nothing, whatever its own switch says. */}
                 {row.active && row.survey.status !== 'OPEN' && <Badge variant="warning">{c.surveyNotOpen}</Badge>}
-                <Button type="button" size="sm" variant="outline" onClick={() => setRenaming({ id: row.id, name: row.name })} data-testid="survey-campaign-rename">{c.rename}</Button>
-                <Button type="button" size="sm" variant="outline" loading={busy === row.id} onClick={() => void patch(row.id, { active: !row.active })} data-testid="survey-campaign-toggle">
+                <May permission="content.write"><Button type="button" size="sm" variant="outline" onClick={() => setRenaming({ id: row.id, name: row.name })} data-testid="survey-campaign-rename">{c.rename}</Button></May>
+                <May permission="content.write"><Button type="button" size="sm" variant="outline" loading={busy === row.id} onClick={() => void patch(row.id, { active: !row.active })} data-testid="survey-campaign-toggle">
                   {row.active ? c.pause : c.resume}
-                </Button>
+                </Button></May>
               </>
             )}
           </li>

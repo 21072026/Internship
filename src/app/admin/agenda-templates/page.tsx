@@ -10,6 +10,7 @@ import { useT, useLocale } from '@/i18n/client';
 import { locales } from '@/i18n/config';
 import { resolveTemplateText } from '@/lib/agendasRule';
 import { TEXT_LIMITS } from '@/lib/textLimits';
+import { May } from '@/lib/adminTierClient';
 
 // Management for the guided-conversation library (#1843): the session guides
 // a pair picks from (AgendaPanel, #1841). A guide is a title, a "when to use
@@ -178,7 +179,7 @@ export default function AdminAgendaTemplatesPage() {
         <p className="text-gray-500 mt-1">{L.subtitle}</p>
       </div>
 
-      <Card className="mb-6 max-w-4xl">
+      <May permission="content.write"><Card className="mb-6 max-w-4xl">
         <CardHeader>
           <CardTitle>{L.newTemplate}</CardTitle>
           <CardDescription>{L.newTemplateHint}</CardDescription>
@@ -192,7 +193,7 @@ export default function AdminAgendaTemplatesPage() {
           </div>
         </form>
         {error && !editingId && <p className="mt-2 text-sm text-red-600" role="alert">{error}</p>}
-      </Card>
+      </Card></May>
 
       <TemplateList
         pool={pool}

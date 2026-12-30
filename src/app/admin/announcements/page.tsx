@@ -38,6 +38,7 @@ import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { sendRequest } from '@/lib/sendRequest';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
+import { May } from '@/lib/adminTierClient';
 
 type Bodies = Partial<Record<Locale, string>>;
 
@@ -362,7 +363,7 @@ export default function AdminAnnouncementsPage() {
       {error && <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card>
+        <May permission="content.write"><Card>
           <CardHeader><CardTitle>{t.announcements.newAnnouncement}</CardTitle></CardHeader>
           <form onSubmit={send} className="space-y-4">
             <div>
@@ -492,7 +493,7 @@ export default function AdminAnnouncementsPage() {
             {needsText && filledLocales(bodies).length === 0 && <p role="alert" className="text-sm text-red-600" data-testid="announcement-needs-text">{t.adminErrors.text_required}</p>}
             <Button type="submit" loading={sending}>{t.announcements.send}</Button>
           </form>
-        </Card>
+        </Card></May>
 
         <Card>
           <CardHeader><CardTitle>{t.announcements.history}</CardTitle></CardHeader>
@@ -632,18 +633,18 @@ export default function AdminAnnouncementsPage() {
                       </span>
                     )}
                     {a.status === 'SCHEDULED' && (
-                      <button
+                      <May permission="content.write"><button
                         type="button"
                         data-testid={`announcement-cancel-${a.id}`}
                         onClick={() => cancelScheduled(a.id)}
                         className="rounded px-1.5 py-0.5 text-red-600 hover:bg-red-50"
                       >
                         {t.announcements.cancelSchedule}
-                      </button>
+                      </button></May>
                     )}
                     {editId !== a.id && (
                       <span className="ml-auto flex items-center gap-1">
-                        <button
+                        <May permission="content.write"><button
                           type="button"
                           data-testid={`announcement-edit-${a.id}`}
                           onClick={() => startEdit(a)}
@@ -660,7 +661,7 @@ export default function AdminAnnouncementsPage() {
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                           {t.common.delete}
-                        </button>
+                        </button></May>
                       </span>
                     )}
                   </div>

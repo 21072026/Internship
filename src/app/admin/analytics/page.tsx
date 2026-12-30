@@ -1,6 +1,7 @@
 'use client';
 
 import { ProgramScorecard } from '@/components/admin/ProgramScorecard';
+import { May } from '@/lib/adminTierClient';
 import { AnalyticsNarrative } from '@/components/analytics/AnalyticsNarrative';
 import { MeetingAttendanceCard } from '@/components/admin/MeetingAttendanceCard';
 import { SlaComplianceCard } from '@/components/admin/SlaComplianceCard';
@@ -374,7 +375,7 @@ export default function AdminAnalyticsPage() {
       {data && showMentorship && <ProgramScorecard />}
 
       {/* "What changed" (#2046): AI prose grounded only in the figures below. */}
-      <AnalyticsNarrative query={analyticsQuery(range, program)} />
+      <May permission="analytics.read" wholeOrg><AnalyticsNarrative query={analyticsQuery(range, program)} /></May>
       {error && (
         <div className="mb-4 flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
           <AlertTriangle className="h-4 w-4 shrink-0" />
@@ -823,7 +824,7 @@ export default function AdminAnalyticsPage() {
       <section {...sectionProps('speed')}>
       {sectionHeading('speed')}
       {/* Stage-SLA compliance (#1723) — free core, never behind premiumAnalytics. */}
-      <div className="mb-6 empty:mb-0"><SlaComplianceCard /></div>
+      <div className="mb-6 empty:mb-0"><May permission="analytics.read" wholeOrg><SlaComplianceCard /></May></div>
 
       {agingPanel.failed && <LoadErrorCard title={t.analytics.aging.stageAging} onRetry={agingPanel.reload} testId="stage-aging-error" />}
       {aging && (
@@ -971,7 +972,7 @@ export default function AdminAnalyticsPage() {
           first question every buyer asks about the matching — but it IS about
           mentor suggestions, so a vertical without mentors does not get it
           (#2423). */}
-      {showMentorship && <MatchQuality />}
+      {showMentorship && <May permission="analytics.read" wholeOrg><MatchQuality /></May>}
 
       </section>
       )}

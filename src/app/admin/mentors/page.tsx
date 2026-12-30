@@ -20,6 +20,7 @@ import { useListState, useListScroll } from '@/lib/useListState';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
+import { May } from '@/lib/adminTierClient';
 
 interface MentorUser {
   id: string;
@@ -219,7 +220,7 @@ export default function MentorsPage() {
                       {m._count.mentorRelations}{cap != null ? `/${cap}` : ''} {t.mentors.mentee}
                     </Badge>
                     <div className="flex flex-wrap items-center gap-2">
-                      <Button variant="outline" size="sm" onClick={() => openEdit(m)}>
+                      <May permission="user.write"><Button variant="outline" size="sm" onClick={() => openEdit(m)}>
                         <Pencil className="h-3.5 w-3.5" />
                         {t.mentors.editExpertise}
                       </Button>
@@ -230,7 +231,7 @@ export default function MentorsPage() {
                         onClick={() => toggleActive(m)}
                       >
                         {m.isActive ? t.usersAdmin.deactivate : t.usersAdmin.activate}
-                      </Button>
+                      </Button></May>
                     </div>
                   </div>
                 </div>

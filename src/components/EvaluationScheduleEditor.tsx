@@ -10,6 +10,7 @@ import { loadJson } from '@/lib/loadJson';
 import { useT } from '@/i18n/client';
 import { useResolvedStages } from '@/lib/pipelineStagesClient';
 import { DEFAULT_EVALUATION_SCHEDULE } from '@/lib/evaluationDueRule';
+import { May } from '@/lib/adminTierClient';
 
 // When INTERIM and FINAL evaluations fall due (#1891). Stage KEYS of the org's
 // own pipeline; '' = the built-in default where this pipeline has it, 'off' =
@@ -77,7 +78,7 @@ export function EvaluationScheduleEditor() {
           {interimStage && interimStage !== 'off' && !has(interimStage) && <p className="text-sm text-red-600">{e.unknownStage}</p>}
           <p className="text-xs text-gray-500">{e.capNote}</p>
           <div className="flex items-center gap-3">
-            <Button type="submit" loading={state === 'saving'} data-testid="evaluation-schedule-save">{t.common.save}</Button>
+            <May permission="org.settings.write"><Button type="submit" loading={state === 'saving'} data-testid="evaluation-schedule-save">{t.common.save}</Button></May>
             {state === 'saved' && <span className="text-sm text-green-700 dark:text-green-400" role="status">{e.saved}</span>}
             {state === 'error' && <span className="text-sm text-red-600" role="alert">{t.common.error}</span>}
           </div>

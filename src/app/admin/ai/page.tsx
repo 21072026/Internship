@@ -12,6 +12,7 @@ import { useLocale, useT } from '@/i18n/client';
 import { formatUsd, recentPeriods, successRate, type TaskUsage, type UsageTotals } from '@/lib/ai/consoleRules';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { useNumberFormat } from '@/lib/useNumberFormat';
+import { May } from '@/lib/adminTierClient';
 
 // /admin/ai (#2030) — what AI costs this organisation. Reads
 // GET /api/admin/ai/usage (the month and the one before, aggregated in SQL)
@@ -262,7 +263,7 @@ export default function AdminAiPage() {
                     data-testid="ai-console-quota-input"
                   />
                 </div>
-                <Button type="button" onClick={() => void saveQuota()} loading={saving} data-testid="ai-console-quota-save">{a.quotaSave}</Button>
+                <May permission="org.settings.write"><Button type="button" onClick={() => void saveQuota()} loading={saving} data-testid="ai-console-quota-save">{a.quotaSave}</Button></May>
               </div>
               <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">{a.quotaHint}</p>
               {quotaMsg && (
@@ -368,9 +369,9 @@ export default function AdminAiPage() {
               </div>
               <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
                 <p className="min-w-0 flex-1 basis-64 text-xs text-gray-500 dark:text-gray-400">{a.switchesHint}</p>
-                <Button type="button" size="sm" loading={policyBusy === 'quotas'} disabled={policyBusy !== '' || changedQuotas.length === 0} onClick={saveTaskQuotas} data-testid="ai-quota-save">
+                <May permission="org.settings.write"><Button type="button" size="sm" loading={policyBusy === 'quotas'} disabled={policyBusy !== '' || changedQuotas.length === 0} onClick={saveTaskQuotas} data-testid="ai-quota-save">
                   {a.taskQuotasSave}
-                </Button>
+                </Button></May>
               </div>
               {policyMsg && (
                 <p role={policyMsg.ok ? 'status' : 'alert'} className={`mt-2 text-sm ${policyMsg.ok ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`} data-testid="ai-console-switches-msg">

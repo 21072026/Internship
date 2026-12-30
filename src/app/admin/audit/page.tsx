@@ -144,7 +144,7 @@ export default function AdminAuditPage() {
           <div className="divide-y divide-gray-50" data-testid="audit-rows">
             {items.map((e) => (
               <div key={e.id} data-testid="audit-row" className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-sm">
-                <Badge variant={e.action.startsWith('IMPERSONATE') ? 'warning' : 'default'} title={e.action} className="flex-shrink-0">{e.label}</Badge>
+                <Badge variant={e.action.startsWith('IMPERSONATE') ? 'warning' : 'default'} title={e.action} className="min-w-0 max-w-full break-words">{e.label}</Badge>
                 <span className="min-w-0 truncate text-gray-900">
                   {who(e.actor, e.actorId)}
                   {e.targetId ? <span className="text-gray-500"> → {who(e.target, e.targetId)}</span> : null}

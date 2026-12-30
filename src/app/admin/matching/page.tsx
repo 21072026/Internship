@@ -22,6 +22,7 @@ import { sendRequest } from '@/lib/sendRequest';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { OptionsError } from '@/components/ui/OptionsError';
 import { useOptions } from '@/lib/useOptions';
+import { May } from '@/lib/adminTierClient';
 
 // /admin/matching (#1783): the org's matching rule sets — weights, hard rules,
 // per-dimension settings — and a dry run of the draft on screen. Nothing on
@@ -224,9 +225,9 @@ export default function MatchingRulesPage() {
           {failed ? (
             <LoadErrorLine onRetry={() => void load()} />
           ) : (
-            <Button size="sm" variant="outline" className="mt-3 w-full" onClick={() => open(null)} data-testid="matching-new-set">
+            <May permission="program.write"><Button size="sm" variant="outline" className="mt-3 w-full" onClick={() => open(null)} data-testid="matching-new-set">
               <Plus className="h-4 w-4" /> {L.newSet}
-            </Button>
+            </Button></May>
           )}
         </Card>
 
@@ -424,16 +425,16 @@ export default function MatchingRulesPage() {
                 <span className="flex-1" />
                 {msg && <span role="status" className="text-sm text-gray-600" data-testid="matching-msg">{msg}</span>}
                 {draft.id && (
-                  <Button size="sm" variant="ghost" onClick={() => setArchiving(true)} data-testid="matching-archive">
+                  <May permission="program.write"><Button size="sm" variant="ghost" onClick={() => setArchiving(true)} data-testid="matching-archive">
                     <Archive className="h-4 w-4" /> {L.archive}
-                  </Button>
+                  </Button></May>
                 )}
-                <Button size="sm" variant="outline" loading={busy} disabled={!draft.name.trim()} onClick={() => save(false)} data-testid="matching-save">
+                <May permission="program.write"><Button size="sm" variant="outline" loading={busy} disabled={!draft.name.trim()} onClick={() => save(false)} data-testid="matching-save">
                   {L.save}
                 </Button>
                 <Button size="sm" loading={busy} disabled={!draft.name.trim()} onClick={() => save(true)} data-testid="matching-save-default">
                   {L.makeDefault}
-                </Button>
+                </Button></May>
               </div>
             </Card>
 

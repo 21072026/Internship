@@ -12,6 +12,7 @@ import { DESTINATIONS, OUTCOME_DEFAULT_OFFSET, OUTCOME_OFFSETS, destinationLabel
 import { useNumberFormat } from '@/lib/useNumberFormat';
 import { usePanelData } from '@/lib/usePanelData';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { May } from '@/lib/adminTierClient';
 
 // First destination (#1912): where participants ended up, and — on the same
 // line, always — how many of them we know about. The page doubles as the
@@ -180,9 +181,9 @@ export default function OutcomesPage() {
                   options={missingOffsets.map((n) => ({ value: String(n), label: o.offsetDays.replace('{n}', String(n)) }))}
                 />
               </div>
-              <Button size="sm" loading={busy} onClick={setUp} data-testid="outcomes-setup-button">
+              <May permission="content.write"><Button size="sm" loading={busy} onClick={setUp} data-testid="outcomes-setup-button">
                 {data.setup ? o.add : o.setupButton}
-              </Button>
+              </Button></May>
             </div>
           )}
         </Card>

@@ -44,6 +44,7 @@ import { sendRequest } from '@/lib/sendRequest';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { OptionsError } from '@/components/ui/OptionsError';
 import { useOptions } from '@/lib/useOptions';
+import { May, useMay } from '@/lib/adminTierClient';
 
 /**
  * The newsletter composer and the issue history (#1469).
@@ -98,9 +99,12 @@ const isFilled = (c: NewsletterIssueContent | undefined): boolean =>
   !!c && !!c.subject.trim() && !!c.intro.trim() && c.tips.some((t) => t.title.trim());
 
 const SECTIONS = ['compose', 'issues', 'schedule'] as const;
+/** A read-only admin has nothing to write here. */
+const READ_SECTIONS = ['issues', 'schedule'] as const;
 
 export default function AdminNewslettersPage() {
-  const [section, setSection] = useUrlTab(SECTIONS);
+  const sections: readonly (typeof SECTIONS)[number][] = useMay('content.write') ? SECTIONS : READ_SECTIONS;
+  const [section, setSection] = useUrlTab(sections);
   const t = useT();
   const locale = useLocale();
   const n = t.newsletter;
@@ -372,7 +376,7 @@ export default function AdminNewslettersPage() {
 
       <TabStrip
         label={n.title}
-        tabs={SECTIONS.map((key) => ({ key, label: n.tabs[key] }))}
+        tabs={sections.map((key) => ({ key, label: n.tabs[key] }))}
         active={section}
         onSelect={setSection}
         idPrefix="newsletter-page-tab"
@@ -668,12 +672,12 @@ export default function AdminNewslettersPage() {
           </div>
 
           <div className="flex flex-wrap items-end gap-3 border-t border-gray-200 pt-4 dark:border-gray-700">
-            <Button type="button" variant="secondary" loading={busy} onClick={() => submit('draft')} data-testid="newsletter-save-draft">
+            <May permission="content.write"><Button type="button" variant="secondary" loading={busy} onClick={() => submit('draft')} data-testid="newsletter-save-draft">
               {n.saveDraft}
             </Button>
             <Button type="button" variant="secondary" loading={busy} onClick={sendTest} data-testid="newsletter-send-test">
               {n.sendTest}
-            </Button>
+            </Button></May>
             {/* Wraps and shrinks: at 360px the date control and its button do
                 not fit on one line, and an unwrappable pair here dragged the
                 whole page past the viewport (#2310). */}
@@ -685,14 +689,14 @@ export default function AdminNewslettersPage() {
                 onChange={(e) => setScheduleAt(e.target.value)}
                 data-testid="newsletter-schedule-at"
               />
-              <Button type="button" variant="secondary" disabled={!scheduleAt} loading={busy} onClick={() => submit('schedule')} data-testid="newsletter-schedule">
+              <May permission="content.write"><Button type="button" variant="secondary" disabled={!scheduleAt} loading={busy} onClick={() => submit('schedule')} data-testid="newsletter-schedule">
                 {n.scheduleButton}
-              </Button>
+              </Button></May>
             </div>
-            <Button type="button" loading={busy} disabled={filledLocales.length === 0} onClick={() => submit('send')} data-testid="newsletter-send-now">
+            <May permission="content.write"><Button type="button" loading={busy} disabled={filledLocales.length === 0} onClick={() => submit('send')} data-testid="newsletter-send-now">
               <Send className="mr-1 h-4 w-4" />
               {n.sendNow}
-            </Button>
+            </Button></May>
           </div>
 
           {/* What sending costs, before it is spent. Every issue is metered,
@@ -769,7 +773,7 @@ export default function AdminNewslettersPage() {
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
                       {(issue.status === 'DRAFT' || issue.status === 'SCHEDULED') && (
-                        <Button
+                        <May permission="content.write"><Button
                           type="button"
                           variant="secondary"
                           disabled={rowBusy}
@@ -777,22 +781,22 @@ export default function AdminNewslettersPage() {
                           data-testid={`newsletter-row-send-${issue.id}`}
                         >
                           {n.rowSend}
-                        </Button>
+                        </Button></May>
                       )}
                       {issue.status === 'SCHEDULED' && (
-                        <Button type="button" variant="ghost" disabled={rowBusy} onClick={() => rowAction(issue.id, { action: 'cancel' }, 'PATCH')}>
+                        <May permission="content.write"><Button type="button" variant="ghost" disabled={rowBusy} onClick={() => rowAction(issue.id, { action: 'cancel' }, 'PATCH')}>
                           {n.rowCancel}
-                        </Button>
+                        </Button></May>
                       )}
                       {(issue.status === 'DRAFT' || issue.status === 'CANCELED') && (
-                        <button
+                        <May permission="content.write"><button
                           type="button"
                           onClick={() => setDeleteId(issue.id)}
                           aria-label={n.rowDelete}
                           className="rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-red-600 dark:hover:bg-gray-800"
                         >
                           <Trash2 className="h-4 w-4" />
-                        </button>
+                        </button></May>
                       )}
                     </div>
                   </div>
@@ -840,9 +844,9 @@ export default function AdminNewslettersPage() {
             onChange={(e) => setCadenceHour(e.target.value)}
           />
           <div className="flex items-end gap-2">
-            <Button type="button" variant="secondary" disabled={cadenceState !== 'ready'} onClick={saveCadence} data-testid="newsletter-cadence-save">
+            <May permission="content.write"><Button type="button" variant="secondary" disabled={cadenceState !== 'ready'} onClick={saveCadence} data-testid="newsletter-cadence-save">
               {n.cadenceSave}
-            </Button>
+            </Button></May>
             {cadenceSaved && <span className="pb-2 text-sm text-green-700 dark:text-green-300">{n.cadenceSaved}</span>}
           </div>
         </div>

@@ -33,6 +33,7 @@ import { sendRequest } from '@/lib/sendRequest';
 import { useOptions } from '@/lib/useOptions';
 import { OptionsError } from '@/components/ui/OptionsError';
 import { interpolate } from '@/lib/interpolate';
+import { May } from '@/lib/adminTierClient';
 
 interface MyRegistration {
   state: 'REGISTERED' | 'WAITLISTED' | 'CANCELLED';
@@ -170,7 +171,7 @@ export function GroupEventsBoard({ canCreate = false, isAdmin = false }: { canCr
           <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{g.title}</h1>
           <p className="mt-1 text-gray-500">{g.subtitle}</p>
         </div>
-        {canCreate && !creating && <Button onClick={() => setCreating(true)} data-testid="event-create-open">{g.create}</Button>}
+        {canCreate && !creating && <May permission="program.write"><Button onClick={() => setCreating(true)} data-testid="event-create-open">{g.create}</Button></May>}
       </div>
 
       {creating && (
@@ -287,9 +288,9 @@ export function GroupEventsBoard({ canCreate = false, isAdmin = false }: { canCr
                   </Button>
                 )}
                 {isHost && phase === 'draft' && !started && (
-                  <Button size="sm" loading={busy === e.id} onClick={() => publish(e)} data-testid={`event-publish-${e.id}`}>
+                  <May permission="program.write"><Button size="sm" loading={busy === e.id} onClick={() => publish(e)} data-testid={`event-publish-${e.id}`}>
                     {g.publish}
-                  </Button>
+                  </Button></May>
                 )}
                 {isHost && (
                   <Button size="sm" variant="outline" onClick={() => setOpen(open === e.id ? null : e.id)} aria-expanded={open === e.id} data-testid={`event-participants-${e.id}`}>
@@ -297,14 +298,14 @@ export function GroupEventsBoard({ canCreate = false, isAdmin = false }: { canCr
                   </Button>
                 )}
                 {isHost && (phase === 'draft' || phase === 'upcoming') && editing !== e.id && (
-                  <Button size="sm" variant="outline" onClick={() => setEditing(e.id)} data-testid={`event-edit-${e.id}`}>
+                  <May permission="program.write"><Button size="sm" variant="outline" onClick={() => setEditing(e.id)} data-testid={`event-edit-${e.id}`}>
                     {t.common.edit}
-                  </Button>
+                  </Button></May>
                 )}
                 {isHost && (phase === 'draft' || phase === 'upcoming') && (
-                  <Button size="sm" variant="ghost" onClick={() => setCancelId(e.id)} data-testid={`event-cancel-${e.id}`}>
+                  <May permission="program.write"><Button size="sm" variant="ghost" onClick={() => setCancelId(e.id)} data-testid={`event-cancel-${e.id}`}>
                     {g.cancelEvent}
-                  </Button>
+                  </Button></May>
                 )}
               </div>
 

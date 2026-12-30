@@ -22,6 +22,7 @@ import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { sendRequest } from '@/lib/sendRequest';
 import { OptionsError } from '@/components/ui/OptionsError';
 import { useStaffOptions } from '@/lib/useOptions';
+import { May } from '@/lib/adminTierClient';
 
 // /admin/reports/subscriptions (#1905): the org's scheduled reports. The
 // rules — what is valid, who may receive, when it is due — are all server-side
@@ -239,7 +240,7 @@ export default function ReportSubscriptionsPage() {
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <Button size="sm" variant="outline" onClick={() => testSend(s)} disabled={busy === s.id} data-testid="report-sub-test">
+                    <May permission="content.write"><Button size="sm" variant="outline" onClick={() => testSend(s)} disabled={busy === s.id} data-testid="report-sub-test">
                       <Send className="mr-1 h-3.5 w-3.5" />{U.test}
                     </Button>
                     <Button size="sm" variant="outline" onClick={() => toggle(s)} disabled={busy === s.id} data-testid="report-sub-toggle">
@@ -248,7 +249,7 @@ export default function ReportSubscriptionsPage() {
                     </Button>
                     <Button size="sm" variant="outline" onClick={() => setDeleting(s)} disabled={busy === s.id} aria-label={`${U.delete}: ${reportTitle(s.reportKey)}`}>
                       <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
+                    </Button></May>
                   </div>
                 </div>
                 <details className="mt-3 text-sm">
@@ -273,7 +274,7 @@ export default function ReportSubscriptionsPage() {
         </ul>
       )}
 
-      <Card>
+      <May permission="content.write"><Card>
         <CardHeader><CardTitle>{U.newTitle}</CardTitle></CardHeader>
         <form onSubmit={create} className="grid grid-cols-1 gap-4 sm:grid-cols-2" data-testid="report-sub-form">
           <Select
@@ -340,7 +341,7 @@ export default function ReportSubscriptionsPage() {
             <Button type="submit" disabled={saving}>{U.create}</Button>
           </div>
         </form>
-      </Card>
+      </Card></May>
 
       <ConfirmDialog
         open={deleting !== null}

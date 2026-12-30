@@ -21,6 +21,7 @@ import { useListState } from '@/lib/useListState';
 import { knownValue } from '@/lib/listUrlState';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { NoMatches } from '@/components/ui/NoMatches';
+import { May } from '@/lib/adminTierClient';
 
 // The invitation status board (#2071).
 //
@@ -215,10 +216,10 @@ export default function AdminInvitationsPage() {
             {v.exportCsv}
           </Button>
           <Link href="/admin/invite">
-            <Button size="sm" data-testid="invitations-send">
+            <May permission="org.invite"><Button size="sm" data-testid="invitations-send">
               <Mail className="h-4 w-4" />
               {v.sendInvitation}
-            </Button>
+            </Button></May>
           </Link>
         </div>
       </div>
@@ -328,7 +329,7 @@ export default function AdminInvitationsPage() {
         <span className="text-sm text-gray-500">
           {fill(v.selectedCount, { count: selectedVisible.length })}
         </span>
-        <Button
+        <May permission="org.invite"><Button
           variant="outline"
           size="sm"
           disabled={selectedVisible.length === 0 || busy}
@@ -357,7 +358,7 @@ export default function AdminInvitationsPage() {
         >
           <Trash2 className="h-4 w-4" />
           {v.actions.delete}
-        </Button>
+        </Button></May>
       </div>
 
       {error && (

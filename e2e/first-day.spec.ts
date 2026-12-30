@@ -86,7 +86,7 @@ test('sent invitations count: the step is done and the dashboard says who is sti
   }
 });
 
-test('a read-only admin is not offered sample data', async ({ page }) => {
+test('a read-only admin is not offered the setup steps or sample data', async ({ page }) => {
   const org = await prisma.organization.create({ data: { name: 'First Day RO', slug: `first-day-ro-${Date.now()}` } });
   const email = uniqueEmail('first-day-ro');
   try {
@@ -94,7 +94,9 @@ test('a read-only admin is not offered sample data', async ({ page }) => {
     await prisma.user.update({ where: { id: user.id }, data: { adminLevel: 'OBSERVER' } });
     await signInAndSettle(page, email, PW, '/admin');
     await gotoSettled(page, '/admin');
-    await expect(page.getByTestId('first-run-list')).toBeVisible();
+    await expect(page.getByTestId('admin-tier-strip')).toBeVisible();
+    // The setup steps are all writes, the sample data among them.
+    await expect(page.getByTestId('first-run-list')).toHaveCount(0);
     await expect(page.getByTestId('first-run-load-sample')).toHaveCount(0);
   } finally {
     await cleanupByEmail(email);

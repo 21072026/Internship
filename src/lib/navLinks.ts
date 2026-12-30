@@ -26,7 +26,7 @@ import {
   Presentation,
   Trophy,
 } from 'lucide-react';
-import type { Permission } from '@/lib/authzRule';
+import { TIER_PERMISSIONS, type AdminTier, type Permission } from './authzRule.ts';
 import type { VerticalCapability } from '@/lib/verticals';
 
 /**
@@ -63,6 +63,12 @@ export interface NavLink {
    * the page and its API close themselves on the same rule.
    */
   withoutCapability?: VerticalCapability;
+  /**
+   * The page answers for the whole organization, so its API refuses a
+   * PROGRAM_ADMIN (`unscoped_subject`, src/lib/authzRule.ts). Hidden from them:
+   * the link would only lead to a refusal.
+   */
+  orgWide?: boolean;
   /**
    * Shown only to a super admin of the caller's world (#1575) — a surface about
    * the whole deployment rather than one tenant (the internal API explorer).
@@ -227,6 +233,36 @@ export interface NavAudience {
    * their tier, computed by the caller; undefined = not judged by permission.
    */
   permissions?: ReadonlySet<Permission>;
+  /** A PROGRAM_ADMIN, whose reach is a few cohorts or companies: loses the `orgWide` links. */
+  scoped?: boolean;
+}
+
+/** The audience facts of an admin tier; `undefined` = not judged by tier, `null` = an ADMIN without a known tier. */
+export function tierAudience(tier: AdminTier | null | undefined): Pick<NavAudience, 'permissions' | 'scoped'> {
+  if (tier === undefined) return {};
+  return { permissions: tier ? TIER_PERMISSIONS[tier] : new Set<Permission>(), scoped: tier !== 'ORG_ADMIN' && tier !== 'OBSERVER' };
+}
+
+/** Pages without a menu row of their own, and the row whose rule they follow. */
+const SUB_PAGE_OF: Record<string, string> = {
+  '/admin/cohorts/eligibility': '/admin/settings',
+  '/admin/invite/bulk': '/admin/invite',
+  '/admin/matching/rounds': '/admin/matching',
+  '/admin/organizations/new': '/admin/organizations',
+  '/admin/plan-requests': '/admin/billing',
+  '/admin/support/reports': '/admin/support',
+};
+
+/**
+ * Is this admin page one the tier cannot open at all? Exact addresses only: a
+ * record page (`/admin/requisitions/<id>`) may lie inside a PROGRAM_ADMIN's
+ * scope, so its own API answers. Presentation only, like every tag above.
+ */
+export function pageClosedForTier(pathname: string, tier: AdminTier | null | undefined): boolean {
+  // The partner programme has no record inside a cohort or company.
+  const href = pathname.startsWith('/admin/affiliates/') ? '/admin/affiliates' : SUB_PAGE_OF[pathname] ?? pathname;
+  const link = ADMIN_NAV_LINKS.find((l) => l.href === href);
+  return !!link && !navAudienceAllows({ ...link, superAdminOnly: false, operatorOnly: false }, tierAudience(tier));
 }
 
 /** Does the audience pass this link's `superAdminOnly` / `operatorOnly` tag? */
@@ -234,6 +270,7 @@ export function navAudienceAllows(l: NavLink, opts: NavAudience = {}): boolean {
   if (l.superAdminOnly && opts.superAdmin !== true) return false;
   if (l.operatorOnly && opts.superAdmin !== true && opts.operator !== true) return false;
   if (l.permission && opts.permissions && !opts.permissions.has(l.permission)) return false;
+  if (l.orgWide && opts.scoped === true) return false;
   return true;
 }
 
@@ -242,39 +279,39 @@ export const ADMIN_NAV_LINKS: NavLink[] = [
   { href: '/admin/board', icon: Columns3, key: 'board' },
   { href: '/admin/companies', icon: Building2, key: 'companies' },
   // The partner programme (docs/affiliate-module.md), marketing CRM only.
-  { href: '/admin/affiliates', icon: Wallet, key: 'affiliates', capability: 'affiliate', group: 'pipeline' },
+  { href: '/admin/affiliates', icon: Wallet, key: 'affiliates', capability: 'affiliate', orgWide: true, group: 'pipeline' },
   // The hiring desk (#1874): the four queues waiting on the programme owner.
-  { href: '/admin/hiring', icon: Inbox, key: 'hiring', capability: 'placements', group: 'pipeline' },
-  { href: '/admin/requisitions', icon: BriefcaseBusiness, key: 'requisitions' , capability: 'placements', group: 'pipeline' },
-  { href: '/admin/offers', icon: Handshake, key: 'offers' , capability: 'placements', group: 'pipeline' },
+  { href: '/admin/hiring', icon: Inbox, key: 'hiring', capability: 'placements', orgWide: true, group: 'pipeline' },
+  { href: '/admin/requisitions', icon: BriefcaseBusiness, key: 'requisitions' , capability: 'placements', orgWide: true, group: 'pipeline' },
+  { href: '/admin/offers', icon: Handshake, key: 'offers' , capability: 'placements', orgWide: true, group: 'pipeline' },
   // The placement ledger (#1765): one row per hire, its attribution and invoice state.
-  { href: '/admin/placements', icon: Receipt, key: 'placements', capability: 'placements', group: 'pipeline' },
-  { href: '/admin/interview-requests', icon: CalendarDays, key: 'interviewRequests' , capability: 'placements', group: 'pipeline' },
+  { href: '/admin/placements', icon: Receipt, key: 'placements', capability: 'placements', orgWide: true, group: 'pipeline' },
+  { href: '/admin/interview-requests', icon: CalendarDays, key: 'interviewRequests' , capability: 'placements', orgWide: true, group: 'pipeline' },
   { href: '/interviews', icon: ClipboardCheck, key: 'interviewPanels' , capability: 'placements', group: 'pipeline' },
   { href: '/admin/candidates', icon: Users, key: 'candidates' },
   // The inbox (#3752): every role already had /messages through RoleShell; the
   // admin sidebar now lists it among the daily items.
   { href: '/messages', icon: MessageSquare, key: 'messages' },
-  { href: '/admin/duplicates', icon: GitMerge, key: 'duplicates' },
+  { href: '/admin/duplicates', icon: GitMerge, key: 'duplicates', orgWide: true },
   { href: '/admin/mentors', icon: UserCheck, key: 'mentors' , capability: 'mentorship', group: 'mentoring' },
   { href: '/admin/mentorship', icon: Users, key: 'mentorships' , capability: 'mentorship', group: 'mentoring' },
   // Matching rule sets and their dry run (#1783).
-  { href: '/admin/matching', icon: Scale, key: 'matching', capability: 'mentorship', group: 'mentoring' },
+  { href: '/admin/matching', icon: Scale, key: 'matching', capability: 'mentorship', orgWide: true, group: 'mentoring' },
   // The org-wide at-risk queue (#1902): every pair, worst first, one next action.
-  { href: '/admin/health', icon: HeartPulse, key: 'health', capability: 'mentorship', group: 'mentoring' },
-  { href: '/admin/mentor-applications', icon: GraduationCap, key: 'mentorApplications' , capability: 'mentorship', group: 'mentoring' },
+  { href: '/admin/health', icon: HeartPulse, key: 'health', capability: 'mentorship', orgWide: true, group: 'mentoring' },
+  { href: '/admin/mentor-applications', icon: GraduationCap, key: 'mentorApplications' , capability: 'mentorship', orgWide: true, group: 'mentoring' },
   // The enquiry inbox is shared since #2569: on an internship tenant it holds the
   // /for-companies enquiries, on a MARKETING tenant the landing's demo requests
   // (and is the "unowned leads" list, #2580) — both are the `companies` module.
-  { href: '/admin/company-inquiries', icon: Building2, key: 'companyInquiries', capability: 'companies', group: 'pipeline' },
+  { href: '/admin/company-inquiries', icon: Building2, key: 'companyInquiries', capability: 'companies', orgWide: true, group: 'pipeline' },
   // People who asked for product news on the public site; the page is an ORG_ADMIN's.
   { href: '/admin/subscribers', icon: MailOpen, key: 'subscribers', permission: 'org.settings.write', group: 'pipeline' },
   // Outbound acquisition by letter (#2697) — the companies module, so both
   // products have it: a marketing org writes to online sellers, InternCRM to institutions.
-  { href: '/admin/acquisition', icon: Send, key: 'acquisition', capability: 'companies', group: 'pipeline' },
+  { href: '/admin/acquisition', icon: Send, key: 'acquisition', capability: 'companies', orgWide: true, group: 'pipeline' },
   // Automated mail to leads and customers waiting for approval (#2960) — the
   // sales vertical only (pipeline without mentorship, outboundApprovalRule.ts).
-  { href: '/admin/outbox', icon: MailCheck, key: 'outbox', capability: 'pipeline', withoutCapability: 'mentorship', group: 'pipeline' },
+  { href: '/admin/outbox', icon: MailCheck, key: 'outbox', capability: 'pipeline', withoutCapability: 'mentorship', orgWide: true, group: 'pipeline' },
   // Stage automation rules (#1703/#1704): what runs when a relation enters or
   // leaves a stage. Every vertical with a pipeline has it.
   { href: '/admin/automations', icon: Zap, key: 'automations', capability: 'pipeline', permission: 'org.settings.write', group: 'pipeline' },
@@ -284,23 +321,23 @@ export const ADMIN_NAV_LINKS: NavLink[] = [
   // tenant carries none of these capabilities, so the links drop out of its
   // sidebar — and the projects write APIs are gated on the same capability.
   { href: '/admin/projects', icon: FolderGit2, key: 'projects', capability: 'projects', group: 'mentoring' },
-  { href: '/admin/settings', icon: Settings, key: 'settings', group: 'settings' },
-  { href: '/admin/goal-templates', icon: ListChecks, key: 'goalTemplates', capability: 'mentorship', group: 'settings' },
+  { href: '/admin/settings', icon: Settings, key: 'settings', group: 'settings', orgWide: true },
+  { href: '/admin/goal-templates', icon: ListChecks, key: 'goalTemplates', capability: 'mentorship', orgWide: true, group: 'settings' },
   // The guided-conversation library a pair's session agenda is picked from (#1843).
-  { href: '/admin/agenda-templates', icon: BookOpenCheck, key: 'agendaTemplates', capability: 'mentorship', group: 'settings' },
+  { href: '/admin/agenda-templates', icon: BookOpenCheck, key: 'agendaTemplates', capability: 'mentorship', orgWide: true, group: 'settings' },
   // The canned-response pool the composer offers (#1871), next to the other
   // reusable-text screen rather than buried under settings.
-  { href: '/admin/message-templates', icon: MessageSquareQuote, key: 'messageTemplates', group: 'settings' },
+  { href: '/admin/message-templates', icon: MessageSquareQuote, key: 'messageTemplates', group: 'settings', orgWide: true },
   // The wording of the platform's own notification e-mails (#1719).
   { href: '/admin/notification-templates', icon: Mail, key: 'notificationTemplates', permission: 'org.settings.write', group: 'settings' },
   { href: '/todos', icon: ClipboardList, key: 'todos' },
   { href: '/admin/cohorts', icon: Layers, key: 'cohorts', capability: 'mentorship', group: 'mentoring' },
-  { href: '/admin/tags', icon: TagIcon, key: 'tags', group: 'settings' },
+  { href: '/admin/tags', icon: TagIcon, key: 'tags', group: 'settings', orgWide: true },
   // The canonical skill vocabulary and its review queue (#1817).
   // Its consumers are mentor suggestion and candidate ↔ requisition matching, so
   // it is an internship module: a MARKETING tenant has neither.
-  { href: '/admin/skills', icon: Sparkles, key: 'skills', capability: 'mentorship', group: 'settings' },
-  { href: '/admin/sources', icon: Radio, key: 'sources' , capability: 'sourcing', group: 'team' },
+  { href: '/admin/skills', icon: Sparkles, key: 'skills', capability: 'mentorship', orgWide: true, group: 'settings' },
+  { href: '/admin/sources', icon: Radio, key: 'sources' , capability: 'sourcing', orgWide: true, group: 'team' },
   { href: '/admin/users', icon: UserCog, key: 'users', group: 'team' },
   { href: '/admin/meetings', icon: Video, key: 'meetings' },
   { href: '/admin/calendar', icon: CalendarDays, key: 'calendar' },
@@ -308,82 +345,82 @@ export const ADMIN_NAV_LINKS: NavLink[] = [
   { href: '/admin/availability', icon: CalendarRange, key: 'availability', capability: 'mentorship', group: 'mentoring' },
   // Group sessions and office hours (#1856) — programme events, an internship module.
   { href: '/admin/events', icon: Presentation, key: 'groupEvents', capability: 'mentorship', group: 'mentoring' },
-  { href: '/admin/announcements', icon: Megaphone, key: 'announcements', group: 'communication' },
+  { href: '/admin/announcements', icon: Megaphone, key: 'announcements', group: 'communication', orgWide: true },
   // The newsletter is career content for MENTEE/MENTOR audiences (#1469): an
   // internship module. Tagged `mentorship` rather than a new `newsletter`
   // capability — its audiences only exist where mentorship does, and a second
   // key that always travels with the first is a key that can only drift.
   // Tagging also closes the URL (pageCapabilityGate) and the APIs gate on it.
-  { href: '/admin/newsletters', icon: MailOpen, key: 'newsletters', capability: 'mentorship', group: 'communication' },
+  { href: '/admin/newsletters', icon: MailOpen, key: 'newsletters', capability: 'mentorship', orgWide: true, group: 'communication' },
   // Admin-authored nudges (#1686): reminders to mentors and mentees, so `mentorship`.
   // Stage-change rules are the automations screen (#1704), not this one.
   { href: '/admin/nudges', icon: BellRing, key: 'nudges', capability: 'mentorship', permission: 'org.settings.write', group: 'pipeline' },
-  { href: '/admin/testimonials', icon: Quote, key: 'testimonials', capability: 'mentorship', group: 'communication' },
+  { href: '/admin/testimonials', icon: Quote, key: 'testimonials', capability: 'mentorship', orgWide: true, group: 'communication' },
   // Survey results (#1910). Untagged: a survey's audience may be companies, and
   // the engine (#1879) is not a mentorship module.
-  { href: '/admin/surveys', icon: Smile, key: 'surveys', group: 'communication' },
+  { href: '/admin/surveys', icon: Smile, key: 'surveys', group: 'communication', orgWide: true },
   // "E-mail your mentees" — addressed through mentorship relations.
   { href: '/admin/email', icon: Mail, key: 'email', capability: 'mentorship', group: 'communication' },
   { href: '/admin/documents', icon: FileText, key: 'documents', group: 'settings' },
-  { href: '/admin/support', icon: LifeBuoy, key: 'support', group: 'communication' },
+  { href: '/admin/support', icon: LifeBuoy, key: 'support', group: 'communication', orgWide: true },
   // Safeguarding review queue (#2056). Untagged: every vertical has messaging.
-  { href: '/admin/safeguarding', icon: ShieldAlert, key: 'safeguarding', group: 'settings' },
+  { href: '/admin/safeguarding', icon: ShieldAlert, key: 'safeguarding', group: 'settings', orgWide: true },
   { href: '/admin/analytics', icon: BarChart3, key: 'analytics', group: 'reports' },
-  { href: '/admin/activity', icon: ScrollText, key: 'activity', group: 'reports' },
+  { href: '/admin/activity', icon: ScrollText, key: 'activity', group: 'reports', orgWide: true },
   // The privileged-action trail (#1583) — gated on the `audit.read` permission
   // server-side; untagged, every vertical has admins and impersonation.
   { href: '/admin/audit', icon: FileSearch, key: 'audit', group: 'reports' },
   // The org's own mail log (#3955): did a mail to one of our people go out. Every vertical.
-  { href: '/admin/mail-log', icon: MailCheck, key: 'mailLog', permission: 'mail.read', group: 'reports' },
+  { href: '/admin/mail-log', icon: MailCheck, key: 'mailLog', permission: 'mail.read', orgWide: true, group: 'reports' },
   { href: '/admin/mentee-activity', icon: Activity, key: 'menteeActivity' , capability: 'mentorship', group: 'reports' },
   // Term compliance of the weekly diaries (#1918) — an internship-only screen.
-  { href: '/admin/weekly-reports', icon: ClipboardList, key: 'weeklyReportsAdmin', capability: 'mentorship', group: 'reports' },
+  { href: '/admin/weekly-reports', icon: ClipboardList, key: 'weeklyReportsAdmin', capability: 'mentorship', orgWide: true, group: 'reports' },
   // Open-text insights (#2046): themes over evaluation comments and weekly-
   // report blockers — both internship records, hence `mentorship`.
-  { href: '/admin/insights', icon: Lightbulb, key: 'insights', capability: 'mentorship', group: 'reports' },
+  { href: '/admin/insights', icon: Lightbulb, key: 'insights', capability: 'mentorship', orgWide: true, group: 'reports' },
   // One entry for bringing lists in: people and accounts here, a whole programme
   // and the scheduled feed as its tabs.
   { href: '/admin/import', icon: Upload, key: 'importPeople', permission: 'user.write', group: 'settings' },
   // Mid-programme migration (#2073): people, pairs, stage history and notes
   // from another platform — internship records, hence `mentorship`.
-  { href: '/admin/migrate', icon: ArrowRightLeft, key: 'migrate', capability: 'mentorship', group: 'settings' },
+  { href: '/admin/migrate', icon: ArrowRightLeft, key: 'migrate', capability: 'mentorship', permission: 'user.write', orgWide: true, group: 'settings' },
   // Stage-SLA breach queue and compliance rate (#1723). Untagged: every
   // vertical has a pipeline and may set service levels on it.
-  { href: '/admin/sla', icon: AlarmClock, key: 'slaQueue', group: 'pipeline' },
+  { href: '/admin/sla', icon: AlarmClock, key: 'slaQueue', group: 'pipeline', orgWide: true },
   // AI spend, failures, quota and provider status (#2030). Untagged: every
   // vertical has AI tasks and a quota.
-  { href: '/admin/ai', icon: Sparkles, key: 'aiConsole', group: 'settings' },
+  { href: '/admin/ai', icon: Sparkles, key: 'aiConsole', group: 'settings', orgWide: true },
   // Scheduled report delivery (#1905). Premium (ADVANCED_ANALYTICS) at its API.
-  { href: '/admin/reports/subscriptions', icon: CalendarClock, key: 'reportSubscriptions', group: 'reports' },
+  { href: '/admin/reports/subscriptions', icon: CalendarClock, key: 'reportSubscriptions', group: 'reports', orgWide: true },
   // The registry's reports, read, downloaded and sliced (#1920). Premium (ADVANCED_ANALYTICS) at its API.
-  { href: '/admin/reports', icon: Table2, key: 'reportsExplorer', group: 'reports' },
+  { href: '/admin/reports', icon: Table2, key: 'reportsExplorer', group: 'reports', orgWide: true },
   // Segmentation attributes the reports slice by (#1920). Untagged: every vertical reports.
-  { href: '/admin/attributes', icon: SlidersHorizontal, key: 'orgAttributes', group: 'settings' },
-  { href: '/admin/integrations', icon: Webhook, key: 'integrations', group: 'settings' },
+  { href: '/admin/attributes', icon: SlidersHorizontal, key: 'orgAttributes', group: 'settings', orgWide: true },
+  { href: '/admin/integrations', icon: Webhook, key: 'integrations', group: 'settings', orgWide: true },
   // Scheduled HR roster sync (#1967): config, runs, row-level outcomes. It brings in
   // mentors and mentees, so a vertical without mentorship has no use for it (#4554).
-  { href: '/admin/roster-feeds', icon: RefreshCw, key: 'rosterFeeds', capability: 'mentorship', group: 'settings' },
+  { href: '/admin/roster-feeds', icon: RefreshCw, key: 'rosterFeeds', capability: 'mentorship', orgWide: true, group: 'settings' },
   // The whole deployment's API map — the operator's (#1575).
   { href: '/admin/api-explorer', icon: Braces, key: 'apiExplorer', superAdminOnly: true, group: 'settings' },
   // The operations console (#1607): for the deployment's operators.
-  { href: '/admin/operations', icon: ServerCog, key: 'operations', operatorOnly: true, group: 'settings' },
-  { href: '/admin/retention', icon: ShieldCheck, key: 'retention', group: 'settings' },
+  { href: '/admin/operations', icon: ServerCog, key: 'operations', operatorOnly: true, orgWide: true, group: 'settings' },
+  { href: '/admin/retention', icon: ShieldCheck, key: 'retention', group: 'settings', orgWide: true },
   // Re-engaging dormant applicants/mentees is the internship funnel's tail.
   { href: '/admin/re-engagement', icon: UserPlus, key: 'reEngagement', capability: 'mentorship' },
   // Admin-defined registration / onboarding / profile questions (#1802).
-  { href: '/admin/forms', icon: ClipboardList, key: 'forms', capability: 'mentorship', group: 'settings' },
+  { href: '/admin/forms', icon: ClipboardList, key: 'forms', capability: 'mentorship', orgWide: true, group: 'settings' },
   // The mentoring agreement both sides accept at kickoff (#1790).
-  { href: '/admin/agreements', icon: FileSignature, key: 'agreements', capability: 'mentorship', group: 'settings' },
-  { href: '/admin/contributor-terms', icon: FileSignature, key: 'contributorTerms', capability: 'projects', group: 'settings' },
+  { href: '/admin/agreements', icon: FileSignature, key: 'agreements', capability: 'mentorship', orgWide: true, group: 'settings' },
+  { href: '/admin/contributor-terms', icon: FileSignature, key: 'contributorTerms', capability: 'projects', orgWide: true, group: 'settings' },
   // The tenant's own bill (#1739): plan, active-pair meter, history. The meter
   // and the price list are the internship product's (src/lib/plans.ts); a
   // MARKETING org has no plan gate and no checkout, hence `mentorship`.
-  { href: '/admin/billing', icon: Receipt, key: 'billing', capability: 'mentorship', group: 'settings' },
-  { href: '/admin/organizations', icon: Network, key: 'organizations', group: 'team' },
-  { href: '/admin/invite', icon: Mail, key: 'invite', group: 'team' },
+  { href: '/admin/billing', icon: Receipt, key: 'billing', capability: 'mentorship', orgWide: true, group: 'settings' },
+  { href: '/admin/organizations', icon: Network, key: 'organizations', group: 'team', orgWide: true },
+  { href: '/admin/invite', icon: Mail, key: 'invite', permission: 'org.invite', group: 'team', orgWide: true },
   // The board that answers "who actually joined?" (#2071), next to the page
   // that sends the invitations in the first place.
-  { href: '/admin/invitations', icon: MailCheck, key: 'invitations', group: 'team' },
+  { href: '/admin/invitations', icon: MailCheck, key: 'invitations', group: 'team', orgWide: true },
 ];
 
 export const MENTOR_NAV_LINKS: NavLink[] = [

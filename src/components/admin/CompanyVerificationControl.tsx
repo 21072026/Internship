@@ -6,6 +6,7 @@ import { useT } from '@/i18n/client';
 import { availableVerificationActions, type VerificationAction } from '@/lib/companyVerification';
 import { useAskText } from '@/components/ui/ConfirmProvider';
 import { sendRequest } from '@/lib/sendRequest';
+import { May } from '@/lib/adminTierClient';
 
 const STATUS_VARIANT: Record<string, 'success' | 'warning' | 'danger' | 'default'> = {
   VERIFIED: 'success',
@@ -74,8 +75,7 @@ export function CompanyVerificationControl({
           </Badge>
         )}
         {actions.map((action) => (
-          <button
-            key={action}
+          <May key={action} permission="company.write"><button
             type="button"
             disabled={busy}
             onClick={() => void act(action)}
@@ -83,7 +83,7 @@ export function CompanyVerificationControl({
             className="rounded border border-gray-300 px-2 py-1 text-xs hover:bg-gray-100 disabled:opacity-50"
           >
             {v.actions[action]}
-          </button>
+          </button></May>
         ))}
       </div>
       {reason && status !== 'VERIFIED' && <p className="text-xs text-gray-500">{v.reasonLabel}: {reason}</p>}

@@ -5,6 +5,7 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
 import { CONFERENCING_POLICIES, type ConferencingPolicyKey } from '@/lib/conferencingRule';
+import { May } from '@/lib/adminTierClient';
 
 // The tenant's conferencing policy (#2007), from /admin/organizations: see
 // which video room the selected organization's meetings get, change it. Reads
@@ -90,7 +91,7 @@ export function ConferencingPolicyCard({ orgId }: { orgId: string }) {
           </fieldset>
         )}
         {orgId && policy && (
-          <Button type="submit" loading={saving} data-testid="conferencing-save">{t.common.save}</Button>
+          <May permission="org.settings.write"><Button type="submit" loading={saving} data-testid="conferencing-save">{t.common.save}</Button></May>
         )}
       </form>
       {msg && <p role="status" className="text-sm text-gray-600 mt-2" data-testid="conferencing-saved">{msg}</p>}

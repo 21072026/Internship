@@ -157,6 +157,17 @@ const messages: typeof en = {
     failed: 'Personen konnten nicht geladen werden. Bitte erneut versuchen.',
     clear: 'Auswahl entfernen',
   },
+  // What a narrower admin tier is told (src/components/AdminTier.tsx).
+  adminTier: {
+    observer: 'Nur-Lese-Konto: Du siehst alles und kannst nichts ändern.',
+    scoped: 'Du siehst nur, was dir zugewiesen wurde: {list}',
+    noScope: 'Dir wurde noch keine Kohorte und kein Unternehmen zugewiesen. Frag einen Organisations-Admin.',
+    closedTitle: 'Diese Seite ist für dein Konto nicht offen',
+    closedObserver: 'Sie setzt Änderungsrechte voraus, und dein Konto darf nur lesen.',
+    closedScoped: 'Sie betrifft die ganze Organisation, und dein Konto nur die dir zugewiesenen Kohorten und Unternehmen.',
+    closedUnassigned: 'Sie öffnet sich, sobald dir eine Kohorte oder ein Unternehmen zugewiesen ist.',
+    back: 'Zurück zum Dashboard',
+  },
   offline: { title: 'Du bist offline', body: 'Prüfe deine Verbindung und versuche es erneut. Bereits besuchte Seiten funktionieren womöglich weiter.', home: 'Zur Startseite' },
   // A refused request in words (#4188): src/lib/apiFailure.ts reads the code, then the status.
   apiErrors: {
@@ -165,6 +176,7 @@ const messages: typeof en = {
     tooMany: 'Zu viele Versuche. Bitte warte kurz und versuche es erneut.',
     pastInvite: 'Dieser Termin ist bereits vorbei. Die Einladung wird trotzdem verschickt.',
     codes: {
+      permission_denied: 'Dein Konto darf diese Änderung nicht vornehmen.',
       note_changed: 'Inzwischen wurde eine neuere Version gespeichert. Dein Text ist noch da; vergleiche ihn damit und speichere erneut.',
       no_connection: 'Keine Verbindung. Der Vorgang wurde nicht abgeschlossen. Prüfe deine Verbindung und versuche es erneut.',
       invalid_date: 'Gib ein gültiges Datum ein.',

@@ -157,6 +157,17 @@ const messages: typeof en = {
     failed: 'Kişiler yüklenemedi. Tekrar dene.',
     clear: 'Seçimi temizle',
   },
+  // What a narrower admin tier is told (src/components/AdminTier.tsx).
+  adminTier: {
+    observer: 'Salt okunur hesap: her şeyi görebilirsin, değişiklik yapamazsın.',
+    scoped: 'Yalnızca sana verilen alanı görüyorsun: {list}',
+    noScope: 'Sana henüz bir kohort veya şirket verilmedi. Kurum yöneticinden iste.',
+    closedTitle: 'Bu sayfa hesabına açık değil',
+    closedObserver: 'Değişiklik yapma yetkisi gerekiyor; hesabın salt okunur.',
+    closedScoped: 'Bu sayfa tüm kurumu kapsıyor; hesabın yalnızca sana verilen kohort ve şirketlere açık.',
+    closedUnassigned: 'Sana bir kohort veya şirket verildiğinde açılır.',
+    back: 'Panele dön',
+  },
   offline: { title: 'Çevrimdışısın', body: 'Bağlantını kontrol edip tekrar dene. Daha önce ziyaret ettiğin bazı sayfalar yine de çalışabilir.', home: 'Ana sayfaya git' },
   // A refused request in words (#4188): src/lib/apiFailure.ts reads the code, then the status.
   apiErrors: {
@@ -165,6 +176,7 @@ const messages: typeof en = {
     tooMany: 'Çok fazla deneme yapıldı. Biraz bekleyip tekrar dene.',
     pastInvite: 'Bu saat geçti. Davet yine de gönderilir.',
     codes: {
+      permission_denied: 'Hesabının bu değişikliği yapma yetkisi yok.',
       note_changed: 'Bu arada daha yeni bir sürüm kaydedildi. Yazdıkların duruyor; yeni sürümle karşılaştırıp tekrar kaydet.',
       no_connection: 'Bağlantı yok, işlem tamamlanmadı. Bağlantını kontrol edip tekrar dene.',
       invalid_date: 'Geçerli bir tarih gir.',

@@ -44,6 +44,7 @@ import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { OptionsError } from '@/components/ui/OptionsError';
 import { useStaffOptions } from '@/lib/useOptions';
 import { groupForCategory } from '@/lib/emailGroups';
+import { May } from '@/lib/adminTierClient';
 
 // The delivery log answers "did our mail actually go out, and when?", and a
 // newsletter or announcement send writes one EmailLog row per recipient — 50
@@ -907,7 +908,7 @@ export default function AdminSettingsPage() {
             )}
             {flash && <div role="status" className="p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">✓ {flash}</div>}
             {saveError && <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm" data-testid="settings-save-error">{saveError}</div>}
-            <Button type="submit" loading={savingSettings}>{t.settings.save}</Button>
+            <May permission="org.settings.write"><Button type="submit" loading={savingSettings}>{t.settings.save}</Button></May>
             </fieldset>
           </form>
         </Card>
@@ -938,7 +939,7 @@ export default function AdminSettingsPage() {
           <div {...group('general')} className="mt-6 space-y-6">
             {/* The org's own nouns (#1629) — the internship product's only: a
                 MARKETING tenant's words come from its vertical overlay. */}
-            {verticalHasCapability(vertical, 'mentorship') && <TerminologyCard />}
+            {verticalHasCapability(vertical, 'mentorship') && <May permission="org.settings.write"><TerminologyCard /></May>}
           </div>
         )}
 
@@ -1101,7 +1102,7 @@ export default function AdminSettingsPage() {
                     placeholder="check-auth@verifier.port25.com"
                     className="flex-1 rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-800 px-3 py-2 text-sm"
                   />
-                  <Button type="button" loading={testing} disabled={!testTo.trim()} onClick={sendTest}>{t.settings.sendTest}</Button>
+                  <May permission="org.settings.write"><Button type="button" loading={testing} disabled={!testTo.trim()} onClick={sendTest}>{t.settings.sendTest}</Button></May>
                 </div>
 
                 {testResult && (

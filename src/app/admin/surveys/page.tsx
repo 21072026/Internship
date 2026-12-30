@@ -9,6 +9,7 @@ import { useLocale, useT } from '@/i18n/client';
 import { pickLocalized } from '@/lib/surveySchema';
 import { SurveyCampaigns } from '@/components/admin/SurveyCampaigns';
 import { SurveyFromInstrument, type Instrument } from '@/components/admin/SurveyFromInstrument';
+import { May } from '@/lib/adminTierClient';
 
 // The programme's surveys (#1910): how many have answered each one, and the
 // way into its completion console (#1889) and its results. A survey is created
@@ -52,7 +53,7 @@ export default function AdminSurveysPage() {
         </h1>
         <p className="text-gray-500 mt-1 max-w-3xl">{s.listSubtitle}</p>
       </div>
-      {instruments.length > 0 && <SurveyFromInstrument instruments={instruments} onCreated={() => setReload((n) => n + 1)} />}
+      {instruments.length > 0 && <May permission="content.write"><SurveyFromInstrument instruments={instruments} onCreated={() => setReload((n) => n + 1)} /></May>}
       <SurveyCampaigns reload={reload} />
       {error && <p className="text-red-600" role="alert">{error}</p>}
       {!rows && !error && <p className="text-gray-500">{t.common.loading}</p>}

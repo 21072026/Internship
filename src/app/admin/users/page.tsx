@@ -35,6 +35,7 @@ import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { sendRequest } from '@/lib/sendRequest';
+import { May, useWholeOrg } from '@/lib/adminTierClient';
 
 interface AdminUser {
   id: string;
@@ -147,6 +148,7 @@ export default function AdminUsersPage() {
   // tenant — email, phone, university, the lot — and slice it in the browser.
   // It now asks for one page of the `directory` field set, so a single request
   // can no longer walk off with the whole PII table.
+  const wholeOrg = useWholeOrg();
   const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
     const isLatest = beginRequest();
@@ -170,7 +172,7 @@ export default function AdminUsersPage() {
     setArchivedCount(data.archivedCount ?? 0);
     // Best effort: a lockout list that fails to load must not blank the user
     // directory, it only means the "Locked" badges are missing this render.
-    try {
+    if (wholeOrg) try {
       const lockRes = await fetch('/api/admin/lockouts');
       const lockData = await lockRes.json();
       if (!isLatest()) return;
@@ -186,7 +188,7 @@ export default function AdminUsersPage() {
       // ignored on purpose — see above
     }
     setLoading(false);
-  }, [page, statusView, filter, debouncedSearch, sort, beginRequest]);
+  }, [page, statusView, filter, debouncedSearch, sort, beginRequest, wholeOrg]);
 
   useEffect(() => {
     load();
@@ -478,15 +480,15 @@ export default function AdminUsersPage() {
           {selected.size > 0 && (
             <>
               <span className="text-sm text-gray-600 dark:text-gray-300">{t.bench.selected.replace('{n}', String(selected.size))}</span>
-              <Button size="sm" variant="outline" loading={busyId === 'bulk'} onClick={() => bench([...selected], statusView !== 'BENCHED')} data-testid="bench-bulk">
+              <May permission="user.write"><Button size="sm" variant="outline" loading={busyId === 'bulk'} onClick={() => bench([...selected], statusView !== 'BENCHED')} data-testid="bench-bulk">
                 {statusView === 'BENCHED' ? t.bench.returnSelected : t.bench.benchSelected}
-              </Button>
+              </Button></May>
             </>
           )}
           {statusView === 'BENCHED' && (
-            <Button size="sm" variant="outline" loading={busyId === 'reinvite'} onClick={reinviteBench} data-testid="bench-reinvite">
+            <May permission="user.write"><Button size="sm" variant="outline" loading={busyId === 'reinvite'} onClick={reinviteBench} data-testid="bench-reinvite">
               {t.bench.reinvite}
-            </Button>
+            </Button></May>
           )}
           {benchNote && <span role="status" className="text-sm text-gray-600 dark:text-gray-300">{benchNote}</span>}
         </div>
@@ -585,7 +587,7 @@ export default function AdminUsersPage() {
                     <Badge variant="warning" data-testid={`sso-exempt-badge-${u.id}`}>{t.usersAdmin.ssoExempt}</Badge>
                   )}
                   {lockedIds.has(u.id) && u.role !== 'ADMIN' && (
-                    <Button
+                    <May permission="user.write"><Button
                       variant="outline"
                       size="sm"
                       loading={busyId === u.id}
@@ -594,10 +596,10 @@ export default function AdminUsersPage() {
                       onClick={() => unlock(u)}
                     >
                       {t.usersAdmin.unlock}
-                    </Button>
+                    </Button></May>
                   )}
                   {u.accountState === 'unverified' && (
-                    <Button
+                    <May permission="user.write"><Button
                       variant="outline"
                       size="sm"
                       loading={busyId === u.id}
@@ -606,19 +608,19 @@ export default function AdminUsersPage() {
                       onClick={() => resendVerification(u)}
                     >
                       {t.usersAdmin.resendVerification}
-                    </Button>
+                    </Button></May>
                   )}
                   {u.id !== session?.user?.id && u.accountState !== 'no_login' && (
-                    <Button variant="ghost" size="sm" loading={busyId === u.id} disabled={!!busyId} onClick={() => loginAs(u)}>
+                    <May permission="user.write"><Button variant="ghost" size="sm" loading={busyId === u.id} disabled={!!busyId} onClick={() => loginAs(u)}>
                       {t.usersAdmin.loginAs}
-                    </Button>
+                    </Button></May>
                   )}
                   {!u.isActive && (
-                    <Button size="sm" loading={busyId === u.id} onClick={() => toggleActive(u)}>
+                    <May permission="user.write"><Button size="sm" loading={busyId === u.id} onClick={() => toggleActive(u)}>
                       {t.usersAdmin.activate}
-                    </Button>
+                    </Button></May>
                   )}
-                  <MoreMenu label={t.usersAdmin.moreActions.replace('{name}', u.fullName)} testId={`user-actions-${u.id}`}>
+                  <May permission="user.write"><MoreMenu label={t.usersAdmin.moreActions.replace('{name}', u.fullName)} testId={`user-actions-${u.id}`}>
                     {/* A record without a login is rarely the one to sign in as: kept, but not on every row. */}
                     {u.id !== session?.user?.id && u.accountState === 'no_login' && (
                       <Button variant="ghost" size="sm" loading={busyId === u.id} disabled={!!busyId} onClick={() => loginAs(u)}>
@@ -728,7 +730,7 @@ export default function AdminUsersPage() {
                         {t.usersAdmin.erase}
                       </Button>
                     )}
-                  </MoreMenu>
+                  </MoreMenu></May>
                 </div>
               </div>
               {eraseId === u.id && (
@@ -758,7 +760,7 @@ export default function AdminUsersPage() {
       </Card>
 
       {/* Below the list: tiers change rarely, the list is what people come for. */}
-      <div className="mt-6"><AdminRolesPanel /></div>
+      <div className="mt-6"><May permission="admin.grant"><AdminRolesPanel /></May></div>
     </div>
   );
 }

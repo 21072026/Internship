@@ -8,6 +8,7 @@ import { useToast } from '@/components/ui/Toast';
 import { SCREENING_ITEMS, type ScreeningItem } from '@/lib/mentorScreeningRule';
 import { loadJson } from '@/lib/loadJson';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { May } from '@/lib/adminTierClient';
 
 // The org's screening policy (#1807): which checklist items must be done
 // before an application may be approved. The server's approve handler is the
@@ -68,9 +69,9 @@ export function MentorScreeningPolicyCard({ onSaved }: { onSaved: (required: Scr
           </label>
         ))}
       </div>
-      <Button variant="outline" size="sm" className="mt-3" loading={saving} onClick={save} data-testid="screening-policy-save">
+      <May permission="org.settings.write"><Button variant="outline" size="sm" className="mt-3" loading={saving} onClick={save} data-testid="screening-policy-save">
         {S.policySave}
-      </Button>
+      </Button></May>
     </Card>
   );
 }

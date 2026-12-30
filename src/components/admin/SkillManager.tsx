@@ -11,6 +11,7 @@ import { interpolate } from '@/lib/interpolate';
 import { sendRequest } from '@/lib/sendRequest';
 import { useOptions } from '@/lib/useOptions';
 import { OptionsError } from '@/components/ui/OptionsError';
+import { May } from '@/lib/adminTierClient';
 
 interface Edge {
   id: string;
@@ -270,7 +271,7 @@ function Vocabulary() {
         </select>
         {/* Full width at phone width: the fixed input + button were ~350px in a
             328px box (e2e/mobile-layout-coverage.spec.ts); sm+ keeps the row. */}
-        <div className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto">
+        <May permission="content.write"><div className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto">
           <input
             value={newLabel}
             onChange={(e) => setNewLabel(e.target.value)}
@@ -289,7 +290,7 @@ function Vocabulary() {
           >
             <Plus className="h-4 w-4" /> {m.create}
           </button>
-        </div>
+        </div></May>
       </div>
 
       <p className="mb-3 text-xs text-gray-500 dark:text-gray-400" data-testid="skill-admin-count">
@@ -568,7 +569,7 @@ function Vocabulary() {
                       {!merged && (
                         <div className="flex justify-end gap-1">
                           {busy === row.id && <Loader2 className="h-4 w-4 animate-spin text-gray-400" />}
-                          <button type="button" onClick={() => open(row, 'edit')} data-testid={`skill-edit-${row.key}`} aria-label={m.edit} title={m.edit} className="rounded p-1.5 text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800">
+                          <May permission="content.write"><button type="button" onClick={() => open(row, 'edit')} data-testid={`skill-edit-${row.key}`} aria-label={m.edit} title={m.edit} className="rounded p-1.5 text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800">
                             <Pencil className="h-4 w-4" />
                           </button>
                           <button type="button" onClick={() => open(row, 'alias')} data-testid={`skill-alias-${row.key}`} aria-label={m.addAlias} title={m.addAlias} className="rounded p-1.5 text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800">
@@ -592,7 +593,7 @@ function Vocabulary() {
                             className="rounded px-2 py-1 text-xs text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
                           >
                             {row.status === 'RETIRED' ? m.reactivate : m.retire}
-                          </button>
+                          </button></May>
                         </div>
                       )}
                     </td>
@@ -728,7 +729,7 @@ function Queue() {
                   <td className="px-4 py-3">
                     <div className="flex justify-end gap-1.5">
                       {busy === term.id && <Loader2 className="h-4 w-4 animate-spin text-gray-400" />}
-                      <button type="button" data-testid="skill-queue-promote" onClick={() => decide(term, { action: 'promote' })} className="rounded-lg border border-gray-300 dark:border-gray-700 px-2 py-1 text-xs text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800">
+                      <May permission="content.write"><button type="button" data-testid="skill-queue-promote" onClick={() => decide(term, { action: 'promote' })} className="rounded-lg border border-gray-300 dark:border-gray-700 px-2 py-1 text-xs text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800">
                         {m.promote}
                       </button>
                       <button type="button" data-testid="skill-queue-alias" onClick={() => openAlias(term)} className="rounded-lg border border-gray-300 dark:border-gray-700 px-2 py-1 text-xs text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800">
@@ -736,7 +737,7 @@ function Queue() {
                       </button>
                       <button type="button" data-testid="skill-queue-discard" onClick={() => decide(term, { action: 'discard' })} className="rounded-lg px-2 py-1 text-xs text-red-600 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-950/40">
                         {m.discard}
-                      </button>
+                      </button></May>
                     </div>
                   </td>
                 </tr>

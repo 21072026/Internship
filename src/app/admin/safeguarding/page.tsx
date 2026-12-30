@@ -20,6 +20,7 @@ import { fillTemplate } from '@/components/ui/fillTemplate';
 import { useLocale, useT } from '@/i18n/client';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
+import { May } from '@/lib/adminTierClient';
 
 // /admin/safeguarding (#2056) — the review queue for messages that shared a
 // contact detail or hit the org's watch list, plus the watch list itself and
@@ -141,9 +142,9 @@ function SettingsCard() {
         data-testid="safeguarding-retention-days"
       />
       <div className="flex items-center gap-3">
-        <Button onClick={save} disabled={!data || state === 'saving'} data-testid="safeguarding-settings-save">
+        <May permission="safeguarding.write"><Button onClick={save} disabled={!data || state === 'saving'} data-testid="safeguarding-settings-save">
           {s.save}
-        </Button>
+        </Button></May>
         {state === 'saved' && <span className="text-sm text-green-700 dark:text-green-400" data-testid="safeguarding-settings-saved">{s.saved}</span>}
         {state === 'failed' && <span className="text-sm text-red-700 dark:text-red-400">{s.saveFailed}</span>}
       </div>
@@ -335,20 +336,20 @@ export default function SafeguardingPage() {
                 )}
                 <div className="flex flex-wrap gap-2">
                   {row.reviewedAt ? (
-                    <Button size="sm" variant="outline" disabled={busy === row.id} onClick={() => review(row.id, { reopen: true })} data-testid="safeguarding-reopen">
+                    <May permission="safeguarding.write"><Button size="sm" variant="outline" disabled={busy === row.id} onClick={() => review(row.id, { reopen: true })} data-testid="safeguarding-reopen">
                       {s.reopen}
-                    </Button>
+                    </Button></May>
                   ) : (
                     <>
-                      <Button size="sm" variant="outline" disabled={busy === row.id} onClick={() => review(row.id, { outcome: 'NO_ACTION' })} data-testid="safeguarding-no-action">
+                      <May permission="safeguarding.write"><Button size="sm" variant="outline" disabled={busy === row.id} onClick={() => review(row.id, { outcome: 'NO_ACTION' })} data-testid="safeguarding-no-action">
                         {s.actionNoAction}
-                      </Button>
-                      <Button size="sm" variant="outline" disabled={busy === row.id} onClick={() => review(row.id, { outcome: 'REVIEWED' })} data-testid="safeguarding-reviewed">
+                      </Button></May>
+                      <May permission="safeguarding.write"><Button size="sm" variant="outline" disabled={busy === row.id} onClick={() => review(row.id, { outcome: 'REVIEWED' })} data-testid="safeguarding-reviewed">
                         {s.actionReviewed}
-                      </Button>
-                      <Button size="sm" variant="danger" disabled={busy === row.id} onClick={() => review(row.id, { outcome: 'ESCALATED' })} data-testid="safeguarding-escalate">
+                      </Button></May>
+                      <May permission="safeguarding.write"><Button size="sm" variant="danger" disabled={busy === row.id} onClick={() => review(row.id, { outcome: 'ESCALATED' })} data-testid="safeguarding-escalate">
                         {s.actionEscalate}
-                      </Button>
+                      </Button></May>
                     </>
                   )}
                   {row.threadLink && !row.messageRemoved && (

@@ -35,6 +35,7 @@ import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { sendRequest } from '@/lib/sendRequest';
+import { May } from '@/lib/adminTierClient';
 
 interface Organization {
   id: string;
@@ -958,7 +959,7 @@ export default function AdminOrganizationsPage() {
               {verticals.map((v) => <option key={v} value={v}>{v}</option>)}
             </select>
           </div>
-          <Button type="submit" loading={saving}>{t.organizations.create}</Button>
+          <May permission="org.settings.write"><Button type="submit" loading={saving}>{t.organizations.create}</Button></May>
         </form>
         <p className="text-xs text-gray-500 mt-2">{t.organizations.slugHint}</p>
         {error && <p role="alert" className="text-sm text-red-600 mt-2">{error}</p>}
@@ -999,9 +1000,9 @@ export default function AdminOrganizationsPage() {
                   <form onSubmit={saveBranding} className="space-y-3">
                     {brandLocked && <LockedNote testId="branding-locked" text={t.organizations.brandingLocked} />}
                     {brandLocked && brandStored && (
-                      <Button type="button" variant="outline" loading={saving} onClick={clearBranding} data-testid="brand-clear">
+                      <May permission="org.settings.write"><Button type="button" variant="outline" loading={saving} onClick={clearBranding} data-testid="brand-clear">
                         {t.organizations.brandingClear}
-                      </Button>
+                      </Button></May>
                     )}
                     {brandOrgId && (
                       <div className="flex flex-wrap gap-3">
@@ -1102,18 +1103,18 @@ export default function AdminOrganizationsPage() {
                             data-testid="brand-mark-file"
                             onChange={(e) => setMarkFile(e.target.files?.[0] ?? null)}
                           />
-                          <Button type="button" variant="outline" loading={saving} disabled={brandLocked || !markFile} onClick={uploadMark} data-testid="brand-mark-upload">
+                          <May permission="org.settings.write"><Button type="button" variant="outline" loading={saving} disabled={brandLocked || !markFile} onClick={uploadMark} data-testid="brand-mark-upload">
                             {t.organizations.brandMarkUpload}
-                          </Button>
+                          </Button></May>
                           {isBrandVersion(markVersion) && (
-                            <Button type="button" variant="outline" loading={saving} onClick={removeMark} data-testid="brand-mark-remove">
+                            <May permission="org.settings.write"><Button type="button" variant="outline" loading={saving} onClick={removeMark} data-testid="brand-mark-remove">
                               {t.organizations.brandMarkRemove}
-                            </Button>
+                            </Button></May>
                           )}
                         </div>
                       </div>
                     )}
-                    {brandOrgId && <Button type="submit" loading={saving} disabled={brandLocked} data-testid="brand-save">{t.common.save}</Button>}
+                    {brandOrgId && <May permission="org.settings.write"><Button type="submit" loading={saving} disabled={brandLocked} data-testid="brand-save">{t.common.save}</Button></May>}
                   </form>
                   {brandMsg && <p className="text-sm text-gray-600 mt-2">{brandMsg}</p>}
                 </Card>
@@ -1127,9 +1128,9 @@ export default function AdminOrganizationsPage() {
                     {ssoLocked && <LockedNote testId="sso-locked" text={t.organizations.ssoLocked} />}
                     {!ssoLocked && !superAdmin && ssoOrgId && <LockedNote testId="sso-trust-operator-only" text={t.organizations.ssoTrustOperatorOnly} />}
                     {ssoLocked && ssoOrg?.sso.ssoEnabled && (
-                      <Button type="button" variant="outline" loading={saving} onClick={disableSso} data-testid="sso-disable">
+                      <May permission="org.settings.write"><Button type="button" variant="outline" loading={saving} onClick={disableSso} data-testid="sso-disable">
                         {t.organizations.ssoDisable}
-                      </Button>
+                      </Button></May>
                     )}
                     {ssoOrgId && (
                       <>
@@ -1246,7 +1247,7 @@ export default function AdminOrganizationsPage() {
                           <input type="checkbox" data-testid="sso-enabled" disabled={ssoLocked} checked={ssoEnabled} onChange={(e) => setSsoEnabled(e.target.checked)} />
                           {t.organizations.ssoEnable}
                         </label>
-                        <Button type="submit" loading={saving} disabled={ssoLocked} data-testid="sso-save">{t.common.save}</Button>
+                        <May permission="org.settings.write"><Button type="submit" loading={saving} disabled={ssoLocked} data-testid="sso-save">{t.common.save}</Button></May>
                         {!ssoLocked && <SsoTestConnection key={`test-${ssoOrgId}`} orgId={ssoOrgId} />}
                         {/* Enforcement is not part of the form above: it is saved on
                             its own, immediately, because it ends live sessions. */}

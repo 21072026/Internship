@@ -16,6 +16,7 @@ import { locales, type Locale } from '@/i18n/config';
 import { MERGE_TAGS, OFFER_TEMPLATE_MAX, renderOfferLetter, sampleMergeValues, unknownMergeTags } from '@/lib/offerLetter';
 import { OfferLetterView } from '@/components/OfferLetterView';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
+import { May } from '@/lib/adminTierClient';
 
 type Row = { locale: Locale; bodyMarkdown: string; custom: boolean; builtIn: string };
 
@@ -132,13 +133,13 @@ export function OfferLetterTemplateEditor() {
             </p>
           )}
           <div className="flex flex-wrap gap-2">
-            <Button onClick={save} loading={busy} disabled={!rows || !draft.trim()} data-testid="offer-letter-template-save">
+            <May permission="org.settings.write"><Button onClick={save} loading={busy} disabled={!rows || !draft.trim()} data-testid="offer-letter-template-save">
               {e.save}
-            </Button>
+            </Button></May>
             {current?.custom && (
-              <Button variant="outline" onClick={reset} disabled={busy} data-testid="offer-letter-template-reset">
+              <May permission="org.settings.write"><Button variant="outline" onClick={reset} disabled={busy} data-testid="offer-letter-template-reset">
                 {e.reset}
-              </Button>
+              </Button></May>
             )}
           </div>
           <div className="rounded-lg border border-gray-100 dark:border-gray-700 p-4">

@@ -11,6 +11,7 @@ import { usePeopleSearch } from '@/components/ui/PersonPicker';
 import { fillTemplate } from '@/components/ui/fillTemplate';
 import { PICKER_MAX_LIMIT, PICKER_ROLES } from '@/lib/userPickerQuery';
 import { sendRequest } from '@/lib/sendRequest';
+import { May } from '@/lib/adminTierClient';
 
 interface Person {
   id: string;
@@ -78,7 +79,7 @@ export function GroupRelationDialog({ mentors, onCreated }: { mentors: Person[];
 
   return (
     <>
-      <Button
+      <May permission="relation.write" wholeOrg><Button
         variant="outline"
         data-testid="group-create-open"
         onClick={() => {
@@ -87,7 +88,7 @@ export function GroupRelationDialog({ mentors, onCreated }: { mentors: Person[];
         }}
       >
         {g.create}
-      </Button>
+      </Button></May>
       {open && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div ref={ref} role="dialog" aria-modal="true" aria-labelledby="group-create-title" className="bg-white dark:bg-gray-900 rounded-xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto">
