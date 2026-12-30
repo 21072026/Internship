@@ -197,6 +197,7 @@ async function run() {
   const deletions = [
     ['cvFile', () => prisma.cvFile.deleteMany({})],
     ['avatarFile', () => prisma.avatarFile.deleteMany({})],
+    ['companyLogo', () => prisma.companyLogo.deleteMany({})],
     ['document', () => prisma.document.deleteMany({})],
     ['announcementImage', () => prisma.announcementImage.deleteMany({})],
     ['messageAttachment', () => prisma.messageAttachment.deleteMany({})],

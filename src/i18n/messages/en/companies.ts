@@ -459,7 +459,6 @@ const messages = {
     contactEmail: 'Contact Email',
     size: 'Company Size',
     sizePlaceholder: 'e.g. 11-50',
-    logoUrl: 'Logo URL',
     quota: 'Internship Quota',
     quotaPlaceholder: 'e.g. 5',
     address: 'Address',
@@ -539,6 +538,14 @@ const messages = {
       generic: 'Something went wrong. Please try again.',
     },
   },
+  companyLogo: {
+    label: 'Logo',
+    hint: 'PNG, JPEG or WebP, up to 2 MB.',
+    upload: 'Upload logo',
+    replace: 'Replace',
+    remove: 'Remove',
+    external: 'The logo saved earlier is an address on another website, which browsers do not load here. Please upload the file.',
+  },
   companyProfile: {
     navLink: 'Company profile',
     title: 'Company profile',
@@ -557,7 +564,6 @@ const messages = {
     },
     fields: {
       description: 'Description',
-      logoUrl: 'Logo URL',
       industry: 'Industry',
       size: 'Company size',
       address: 'Address',
