@@ -119,6 +119,9 @@ test('a MARKETING admin sees "Leads" on the candidates page and in the nav', asy
     await expect(page.getByRole('heading', { name: 'Leads', exact: true })).toBeVisible();
     await expect(page.locator('aside nav').first().getByRole('link', { name: 'Leads', exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Candidates', exact: true })).toHaveCount(0);
+    // A lead has no graduation year to filter by.
+    await expect(page.getByTestId('candidates-skill-filter')).toBeVisible();
+    await expect(page.getByTestId('candidates-year-filter')).toHaveCount(0);
   } finally {
     await teardown(mkt.org.id, [mkt.email]);
   }
@@ -131,6 +134,7 @@ test('an INTERNSHIP admin still sees "Candidates" — the overlay is a no-op', a
     await page.goto('/admin/candidates');
     await expect(page.getByRole('heading', { name: 'Candidates', exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Leads', exact: true })).toHaveCount(0);
+    await expect(page.getByTestId('candidates-year-filter')).toBeVisible();
   } finally {
     await teardown(intn.org.id, [intn.email]);
   }
