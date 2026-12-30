@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { cleanupByEmail, cleanupMenteeWithRelation, prisma, seedMenteeWithRelation, seedUser, uniqueEmail } from './helpers/db';
 import { startFakeSmtp, type FakeSmtp } from './helpers/fakeSmtp';
 import { recipientHash } from '@/lib/mailDeliveryRule';
-import { drainOnce } from '@/lib/mailOutbox';
+import { drainMail } from './helpers/mailDrain';
 import { notifyEvent } from '@/lib/notifications/router';
 import { runNotificationEmail } from '@/lib/notifications/emailJob';
 import { mailDrainDeps, mailMeterIdleForTests, resetMailTransportsForTests, sendMeetingInviteEmail, sendMeetingRequestDecisionEmail, sendProjectJoinRequestEmail, sendPublicContactEmail, sendRoleChangeEmail } from '@/services/emailService';
@@ -110,7 +110,7 @@ test.describe('notification mail outcome', () => {
       expect(await m.queued()).toHaveLength(1);
 
       smtp.mode = { kind: 'refuse', stage: 'RCPT', reply: GONE };
-      await drainOnce({ maxMs: 5_000, deps: mailDrainDeps() });
+      await drainMail({ maxMs: 5_000, deps: mailDrainDeps() });
       expect((await m.queued())[0].status).toBe('FAILED');
       expect((await m.ledger()).status).toBe('FAILED');
     } finally {
@@ -124,7 +124,7 @@ test.describe('notification mail outcome', () => {
       process.env.MAIL_QUEUE_LANES = 'TRANSACTIONAL,BULK';
       expect(await m.run()).toBe('sent');
       await prisma.emailSuppression.create({ data: { email: m.email.toLowerCase(), reason: 'HARD_BOUNCE' } });
-      await drainOnce({ maxMs: 5_000, deps: mailDrainDeps() });
+      await drainMail({ maxMs: 5_000, deps: mailDrainDeps() });
       expect(await m.ledger()).toMatchObject({ status: 'SKIPPED', skipReason: 'suppressed' });
     } finally {
       await prisma.emailSuppression.deleteMany({ where: { email: m.email.toLowerCase() } });
@@ -203,11 +203,11 @@ test.describe('notification mail outcome', () => {
       const draftOf = (m: (typeof held)[number]) => prisma.outboundDraft.findFirstOrThrow({ where: { orgId: org.id, rcpt: recipientHash(m.email) } });
 
       expect(await applyDraftAction(actor, (await draftOf(held[0])).id, 'send')).toMatchObject({ ok: true });
-      await drainOnce({ maxMs: 5_000, deps: mailDrainDeps() });
+      await drainMail({ maxMs: 5_000, deps: mailDrainDeps() });
       expect(await held[0].ledger()).toMatchObject({ status: 'SENT', skipReason: null });
 
       expect(await applyDraftAction(actor, (await draftOf(held[1])).id, 'discard')).toMatchObject({ ok: true });
-      await drainOnce({ maxMs: 5_000, deps: mailDrainDeps() });
+      await drainMail({ maxMs: 5_000, deps: mailDrainDeps() });
       expect(await held[1].ledger()).toMatchObject({ status: 'SKIPPED', skipReason: 'held_for_approval' });
     } finally {
       await prisma.outboundDraft.deleteMany({ where: { orgId: org.id } });

@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { dedupeKeyFor, recipientHash } from '@/lib/mailDeliveryRule';
-import { drainOnce, resetDrainStateForTests } from '@/lib/mailOutbox';
+import { resetDrainStateForTests } from '@/lib/mailOutbox';
+import { drainMail } from './helpers/mailDrain';
 import { mailAnnouncement, type AnnouncementMailRecipient } from '@/lib/announcementMail';
 import {
   mailDrainDeps,
@@ -187,7 +188,7 @@ test.describe('mail pacing', () => {
       // The drain, tick after tick, until everything has left.
       const deadline = Date.now() + 75_000;
       while (Date.now() < deadline && emails.flatMap((e) => smtp.to(e)).length < 30) {
-        await drainOnce({ maxMs: 3_000, deps: mailDrainDeps() });
+        await drainMail({ maxMs: 3_000, deps: mailDrainDeps() });
         await new Promise((r) => setTimeout(r, 250));
       }
       expect(emails.flatMap((e) => smtp.to(e))).toHaveLength(30);
@@ -237,7 +238,7 @@ test.describe('mail pacing', () => {
 
       // The drain only gets to it after the start.
       await new Promise((r) => setTimeout(r, 2_000));
-      await drainOnce({ maxMs: 5_000, deps: mailDrainDeps() });
+      await drainMail({ maxMs: 5_000, deps: mailDrainDeps() });
       const row = await prisma.job.findUniqueOrThrow({ where: { id: job.id } });
       expect(row.status).toBe('CANCELLED');
       expect(row.lastError).toBe('expired');

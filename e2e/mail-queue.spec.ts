@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { recipientHash } from '@/lib/mailDeliveryRule';
-import { drainOnce, forgetQueuedMail } from '@/lib/mailOutbox';
+import { forgetQueuedMail } from '@/lib/mailOutbox';
+import { drainMail } from './helpers/mailDrain';
 import {
   mailDrainDeps,
   mailMeterIdleForTests,
@@ -130,7 +131,7 @@ test.describe('mail queue', () => {
       smtp.mode = { kind: 'accept' };
       await clearBudget();
       await dueNow(to);
-      const summary = await drainOnce({ maxMs: 5_000, deps: mailDrainDeps() });
+      const summary = await drainMail({ maxMs: 5_000, deps: mailDrainDeps() });
       expect(summary.sent).toBeGreaterThanOrEqual(1);
 
       const delivered = smtp.to(to);
@@ -160,7 +161,7 @@ test.describe('mail queue', () => {
 
     // Still full on the first queued try: retried, charged, later.
     await dueNow(to);
-    await drainOnce({ maxMs: 5_000, deps: mailDrainDeps() });
+    await drainMail({ maxMs: 5_000, deps: mailDrainDeps() });
     const retried = await prisma.job.findUniqueOrThrow({ where: { id: job.id } });
     expect(retried.status).toBe('PENDING');
     expect(retried.attempts).toBe(1);
@@ -169,7 +170,7 @@ test.describe('mail queue', () => {
 
     smtp.mode = { kind: 'accept' };
     await dueNow(to);
-    await drainOnce({ maxMs: 5_000, deps: mailDrainDeps() });
+    await drainMail({ maxMs: 5_000, deps: mailDrainDeps() });
     expect((await prisma.job.findUniqueOrThrow({ where: { id: job.id } })).status).toBe('SUCCEEDED');
     expect(smtp.to(to)).toHaveLength(1);
     expect((await logFor(to)).map((l) => l.status)).toEqual(['DEFERRED', 'DEFERRED', 'SENT']);
@@ -183,7 +184,7 @@ test.describe('mail queue', () => {
 
     smtp.mode = { kind: 'refuse', stage: 'MAIL', reply: '421 4.7.0 Try again later' };
     await dueNow(to);
-    const summary = await drainOnce({ maxMs: 5_000, deps: mailDrainDeps() });
+    const summary = await drainMail({ maxMs: 5_000, deps: mailDrainDeps() });
     expect(summary.stoppedBy).toBe('relay');
     const released = await prisma.job.findUniqueOrThrow({ where: { id: job.id } });
     expect(released.status).toBe('PENDING');
@@ -218,17 +219,17 @@ test.describe('mail queue', () => {
 
       // One more charged failure on the primary: still below the threshold.
       await dueNow(to);
-      await drainOnce({ maxMs: 5_000, deps: mailDrainDeps() });
+      await drainMail({ maxMs: 5_000, deps: mailDrainDeps() });
       expect((await prisma.job.findUniqueOrThrow({ where: { id: job.id } })).attempts).toBe(1);
       expect(bulk.to(to)).toHaveLength(0);
 
       // A second charged failure reaches the threshold; the go after it leaves
       // on the bulk relay.
       await dueNow(to);
-      await drainOnce({ maxMs: 5_000, deps: mailDrainDeps() });
+      await drainMail({ maxMs: 5_000, deps: mailDrainDeps() });
       expect((await prisma.job.findUniqueOrThrow({ where: { id: job.id } })).attempts).toBe(2);
       await dueNow(to);
-      const summary = await drainOnce({ maxMs: 5_000, deps: mailDrainDeps() });
+      const summary = await drainMail({ maxMs: 5_000, deps: mailDrainDeps() });
       expect(summary.failedOver).toBe(1);
       const after = await prisma.job.findUniqueOrThrow({ where: { id: job.id } });
       expect(after.status, `${after.lastError} ${JSON.stringify(summary)}`).toBe('SUCCEEDED');
@@ -268,7 +269,7 @@ test.describe('mail queue', () => {
     expect((job.payload as Record<string, unknown>).reason).toBe('breaker');
     // The drain holds back too, until the pause runs out.
     await dueNow(to);
-    expect((await drainOnce({ maxMs: 5_000, deps: mailDrainDeps() })).stoppedBy).toBe('breaker');
+    expect((await drainMail({ maxMs: 5_000, deps: mailDrainDeps() })).stoppedBy).toBe('breaker');
     expect((await prisma.job.findUniqueOrThrow({ where: { id: job.id } })).status).toBe('PENDING');
   });
 
@@ -331,7 +332,7 @@ test.describe('mail queue', () => {
     });
     smtp.mode = { kind: 'accept' };
     await dueNow(to);
-    await drainOnce({ maxMs: 5_000, deps: mailDrainDeps() });
+    await drainMail({ maxMs: 5_000, deps: mailDrainDeps() });
     const row = await prisma.job.findUniqueOrThrow({ where: { id: job.id } });
     expect(row.status).toBe('CANCELLED');
     expect(row.lastError).toBe('expired');
