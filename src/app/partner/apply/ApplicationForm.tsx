@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Check } from 'lucide-react';
 import { EmailInput } from '@/components/ui/EmailInput';
+import { OutcomePanel } from '@/components/ui/OutcomePanel';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Button } from '@/components/ui/Button';
@@ -56,6 +57,15 @@ export function ApplicationForm({
     }
   }, []);
 
+  // The server names the fields, and the first of them can sit above what a
+  // phone shows beside the button.
+  const formEl = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (invalid.size > 0) formEl.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  }, [invalid]);
+  // Only an application sent just now takes the focus, not one this tab remembers.
+  const [justSent, setJustSent] = useState(false);
+
   function applyAgain() {
     try {
       sessionStorage.removeItem(SENT_KEY);
@@ -91,6 +101,7 @@ export function ApplicationForm({
         } catch {
           // Storage blocked: the confirmation still shows until the next reload.
         }
+        setJustSent(true);
         return setState('sent');
       }
       const body = await res.json().catch(() => ({}));
@@ -106,7 +117,7 @@ export function ApplicationForm({
 
   if (state === 'sent') {
     return (
-      <div className="rounded-xl border border-green-200 bg-green-50 p-6 text-green-900 dark:border-green-900 dark:bg-green-950 dark:text-green-100" role="status" data-testid="affiliate-apply-sent">
+      <OutcomePanel takeFocus={justSent} className="rounded-xl border border-green-200 bg-green-50 p-6 text-green-900 dark:border-green-900 dark:bg-green-950 dark:text-green-100" testid="affiliate-apply-sent">
         <p className="flex items-center gap-2 font-semibold">
           <Check className="h-5 w-5" aria-hidden="true" />
           {L.sentTitle}
@@ -115,12 +126,12 @@ export function ApplicationForm({
         <button type="button" onClick={applyAgain} className="mt-4 text-sm font-medium underline" data-testid="affiliate-apply-again">
           {L.applyAgain}
         </button>
-      </div>
+      </OutcomePanel>
     );
   }
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-4 rounded-xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900" data-testid="affiliate-apply-form">
+    <form ref={formEl} onSubmit={submit} noValidate className="space-y-4 rounded-xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900" data-testid="affiliate-apply-form">
       <div className="grid gap-4 sm:grid-cols-2">
         <Input label={L.firstName} required autoComplete="given-name" maxLength={APPLICATION_LIMITS.name} value={form.firstName} onChange={set('firstName')} error={err('firstName')} data-testid="affiliate-apply-firstName" />
         <Input label={L.lastName} required autoComplete="family-name" maxLength={APPLICATION_LIMITS.name} value={form.lastName} onChange={set('lastName')} error={err('lastName')} data-testid="affiliate-apply-lastName" />

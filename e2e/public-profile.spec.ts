@@ -150,6 +150,20 @@ test('public contact form notifies the owner; honeypot drops bots', async ({ pag
     await expect(page.getByRole('link', { name: /InternshipCRM/i }).first()).toBeVisible({ timeout: 10_000 });
     await expect(page.getByPlaceholder(/Your name|Adınız|Ihr Name/)).toBeVisible();
 
+    // What the sender reads: too many messages is its own sentence, a sent one is confirmed.
+    let answer = 429;
+    await page.route('**/api/public-contact/*', (route) => route.fulfill({ status: answer, contentType: 'application/json', body: '{}' }));
+    const form = page.locator('form').filter({ has: page.getByPlaceholder(/Your name/) });
+    await page.getByPlaceholder(/Your name/).fill('Recruiter');
+    await page.getByPlaceholder(/Your email/).fill('r@co.example');
+    await page.getByPlaceholder(/^Message/).fill('We have a role for you.');
+    await form.getByRole('button', { name: 'Send' }).click();
+    await expect(form.getByRole('alert')).toContainText(/too many/i);
+    answer = 200;
+    await form.getByRole('button', { name: 'Send' }).click();
+    await expect(page.getByTestId('public-contact-sent')).toBeFocused();
+    await page.unroute('**/api/public-contact/*');
+
     // Genuine submission → notification for the owner.
     const ok = await page.request.post(`/api/public-contact/${user.id}`, {
       data: { name: 'Recruiter', email: 'r@co.com', message: 'We have a role for you.', renderedAt: Date.now() - 5000 },

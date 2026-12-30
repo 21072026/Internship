@@ -50,6 +50,35 @@ test('/tr and /de open in their own language, whatever the cookie says', async (
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(FEATURES_TITLE.en);
 });
 
+test('a visitor who came through a language URL keeps that language on the sign-in and sign-up pages', async ({ browser }) => {
+  // An English browser, no choice made: only the link says German.
+  const context = await browser.newContext({ locale: 'en-US' });
+  const page = await context.newPage();
+  const lang = () => page.locator('html').getAttribute('lang');
+  try {
+    await page.goto('/auth/signin');
+    expect(await lang()).toBe('en');
+
+    await page.goto('/de/for-companies');
+    await page.goto('/auth/signin');
+    expect(await lang()).toBe('de');
+    await page.goto('/auth/register');
+    expect(await lang()).toBe('de');
+
+    // A public page's own address still means what it always meant.
+    await page.goto('/features');
+    expect(await lang()).toBe('en');
+
+    // Session only, and an explicit choice wins over it.
+    expect((await context.cookies()).find((c) => c.name === 'locale_visited')?.expires).toBe(-1);
+    await context.addCookies([{ name: 'locale', value: 'tr', url: page.url() }]);
+    await page.goto('/auth/signin');
+    expect(await lang()).toBe('tr');
+  } finally {
+    await context.close();
+  }
+});
+
 test('each language URL is canonical to itself and names its siblings', async ({ page }) => {
   await page.goto('/tr/features');
   const tr = await head(page);

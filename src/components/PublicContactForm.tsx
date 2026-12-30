@@ -2,9 +2,12 @@
 
 import { useState } from 'react';
 import { Mail, Send, Check } from 'lucide-react';
+import { OutcomePanel } from '@/components/ui/OutcomePanel';
 import { Textarea } from '@/components/ui/Textarea';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { useT } from '@/i18n/client';
+import { apiFailure } from '@/lib/apiFailure';
+import { sendRequest } from '@/lib/sendRequest';
 import { useFormTimer } from '@/lib/useFormTimer';
 
 // Public contact form on a shared profile. Anti-spam is server-side (honeypot +
@@ -17,30 +20,37 @@ export function PublicContactForm({ userId }: { userId: string }) {
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
   const [website, setWebsite] = useState(''); // honeypot
+  const [error, setError] = useState('');
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setStatus('sending');
+    setError('');
     try {
-      const res = await fetch(`/api/public-contact/${userId}`, {
+      const res = await sendRequest(`/api/public-contact/${userId}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, email, message, website, elapsedMs: timer.elapsedMs() }),
       });
-      if (!res.ok) throw new Error();
+      if (!res.ok) {
+        // Too many messages and no connection each say so; the rest is "try again later".
+        setError(apiFailure(res, await res.json().catch(() => null), t, { fallback: c.error }));
+        return setStatus('error');
+      }
       setStatus('sent');
       setName(''); setEmail(''); setMessage('');
     } catch {
+      setError(c.error);
       setStatus('error');
     }
   };
 
   if (status === 'sent') {
     return (
-      <div className="mt-4 rounded-xl border border-green-200 dark:border-green-900/50 bg-green-50 dark:bg-green-900/20 p-4 text-sm text-green-800 dark:text-green-200 flex items-center gap-2">
+      <OutcomePanel testid="public-contact-sent" className="mt-4 rounded-xl border border-green-200 dark:border-green-900/50 bg-green-50 dark:bg-green-900/20 p-4 text-sm text-green-800 dark:text-green-200 flex items-center gap-2">
         <Check className="h-4 w-4" /> {c.sent}
-      </div>
+      </OutcomePanel>
     );
   }
 
@@ -69,7 +79,7 @@ export function PublicContactForm({ userId }: { userId: string }) {
         required value={message} onChange={(e) => setMessage(e.target.value)} aria-label={c.message} placeholder={c.message} rows={4}
         maxLength={TEXT_LIMITS.publicContactMessage} showCounter
       />
-      {status === 'error' && <p className="text-xs text-red-600">{c.error}</p>}
+      {status === 'error' && <p role="alert" className="text-xs text-red-600">{error}</p>}
       <button
         type="submit" disabled={status === 'sending'}
         className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
