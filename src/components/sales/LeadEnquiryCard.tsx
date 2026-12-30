@@ -8,6 +8,8 @@ export interface LeadEnquiry {
   id: string;
   contactName: string;
   message: string | null;
+  /** The internship form's "roles you are hiring for". */
+  openRoles?: string | null;
   marketplaces: string | null;
   locale: string | null;
   createdAt: Date;
@@ -17,7 +19,7 @@ export interface LeadEnquiry {
 // Read from the enquiry itself, never copied onto the record: one text, deleted
 // when the enquiry is. Who may see it is the page's decision (the contact's own
 // words follow the contact's e-mail and phone).
-export function LeadEnquiryCard({ enquiries, locale, L }: { enquiries: LeadEnquiry[]; locale: Locale; L: Dictionary['sales']['lead']['enquiry'] }) {
+export function LeadEnquiryCard({ enquiries, locale, L, openRolesLabel }: { openRolesLabel?: string; enquiries: LeadEnquiry[]; locale: Locale; L: Dictionary['sales']['lead']['enquiry'] }) {
   if (enquiries.length === 0) return null;
   const languages = new Intl.DisplayNames([locale], { type: 'language' });
   return (
@@ -30,8 +32,14 @@ export function LeadEnquiryCard({ enquiries, locale, L }: { enquiries: LeadEnqui
               {fillTemplate(L.from, { name: e.contactName, when: <RelativeTime date={e.createdAt} /> })}
             </p>
             {e.message && <p className="mt-1 whitespace-pre-wrap break-words text-gray-900 dark:text-gray-100">{e.message}</p>}
-            {(e.marketplaces || isLocale(e.locale)) && (
+            {(e.marketplaces || e.openRoles || isLocale(e.locale)) && (
               <dl className="mt-2 flex flex-wrap gap-x-6 gap-y-1">
+                {e.openRoles && openRolesLabel && (
+                  <div>
+                    <dt className="text-xs text-gray-500">{openRolesLabel}</dt>
+                    <dd className="whitespace-pre-wrap break-words text-gray-900 dark:text-gray-100">{e.openRoles}</dd>
+                  </div>
+                )}
                 {e.marketplaces && (
                   <div>
                     <dt className="text-xs text-gray-500">{L.marketplaces}</dt>

@@ -5,6 +5,8 @@ import { withTenantScope } from '@/lib/orgContext';
 import { logActivity } from '@/lib/activity';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { requirePermission } from '@/lib/authz';
+import { resolveDefaultLeadOwner } from '@/lib/leadOwner';
+import { verticalFor } from '@/lib/verticalContext';
 import { capRows, readListLimit } from '@/lib/listLimit';
 import { emailDictionary } from '@/i18n/emailDictionary';
 import { isLocale, type Locale } from '@/i18n/config';
@@ -62,6 +64,19 @@ export async function GET(request: Request) {
       },
     });
     const { rows: items, hasMore } = capRows(found, limit);
+    // MARKETING: the lead a placed request became and whose it is now, so the
+    // row opens the record itself. The newest one: a lead handed on is a new row.
+    const orgId = session.user.orgId;
+    const marketing = !!orgId && (await verticalFor(orgId)) === 'MARKETING';
+    const companyIds = items.flatMap((i) => (i.convertedCompany ? [i.convertedCompany.id] : []));
+    const relations = marketing && companyIds.length > 0
+      ? await prisma.mentorshipRelation.findMany({
+          where: withinTenant({ companyId: { in: companyIds } }, tenant),
+          orderBy: { startDate: 'asc' },
+          select: { companyId: true, menteeId: true, mentor: { select: { fullName: true } } },
+        })
+      : [];
+    const leads = Object.fromEntries(relations.map((l) => [l.companyId, { id: l.menteeId, owner: l.mentor.fullName }]));
     const newCount = await prisma.companyInquiry.count({ where: withinTenant({ status: 'NEW' as const }, tenant) });
     // Not yet on anybody's funnel and not closed by hand — the "unowned" count.
     const unownedCount = await prisma.companyInquiry.count({
@@ -75,7 +90,11 @@ export async function GET(request: Request) {
       const m = (await emailDictionary(locale, session.user.orgId)).companyInquiriesAdmin;
       replyTexts[locale] = { subject: m.replySubject, body: m.replyBody };
     }
-    return NextResponse.json({ items, hasMore, newCount, unownedCount, replyTexts });
+    return NextResponse.json({
+      items: items.map((i) => ({ ...i, lead: (i.convertedCompany && leads[i.convertedCompany.id]) ?? null })),
+      hasMore, newCount, unownedCount, replyTexts,
+      defaultOwnerId: marketing ? ((await resolveDefaultLeadOwner(orgId))?.id ?? null) : null,
+    });
   });
 }
 

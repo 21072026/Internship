@@ -215,6 +215,12 @@ test('a request on the marketing host lands in the mapped MARKETING org, unowned
     await mktPage.getByTestId(`convert-inquiry-${row.id}`).click();
     await expect(mktPage.getByTestId(`inquiry-converted-${row.id}`)).toBeVisible({ timeout: 20_000 });
     await expect(mktPage.getByTestId(`inquiry-unowned-${row.id}`)).toHaveCount(0);
+    // The row says whose lead it is and opens the record, now and after a reload.
+    await expect(mktPage.getByTestId(`inquiry-lead-owner-${row.id}`)).toBeVisible();
+    await gotoSettled(mktPage, '/admin/company-inquiries?status=CLOSED');
+    await expect(mktPage.getByTestId(`inquiry-lead-owner-${row.id}`)).toBeVisible();
+    await mktPage.getByTestId(`inquiry-open-lead-${row.id}`).click();
+    await mktPage.waitForURL('**/admin/candidates/*');
 
     const converted = await prisma.companyInquiry.findUniqueOrThrow({ where: { id: row.id } });
     expect(converted.convertedCompanyId).not.toBeNull();
@@ -238,6 +244,22 @@ test('a request on the marketing host lands in the mapped MARKETING org, unowned
     // …and it is ATTRIBUTED (#2570): bound to this org's Source by the one
     // mapping rule, utm:<source>/<medium>/<campaign>.
     expect(relation.mentee.source).toEqual({ name: 'utm:linkedin/social/autumn-2026', orgId });
+    // The account page keeps what they wrote.
+    await gotoSettled(mktPage, `/admin/companies/${company.id}`);
+    await expect(mktPage.getByTestId('sales-lead-enquiry')).toContainText('About 400 orders a month.');
+
+    // Another request goes to a rep straight from the list.
+    const second = await prisma.companyInquiry.create({
+      data: { orgId, companyName: `Picked Handel ${stamp}`, contactName: 'Pia Picked', email: newInquiryEmail('demo-form-picked'), consentAt: new Date() },
+    });
+    await gotoSettled(mktPage, '/admin/company-inquiries');
+    await expect(mktPage.getByTestId(`inquiry-owner-${second.id}`)).toHaveValue(mktAdminId);
+    await mktPage.getByTestId(`inquiry-owner-${second.id}`).selectOption(mktRepId);
+    await mktPage.getByTestId(`convert-inquiry-${second.id}`).click();
+    await expect(mktPage.getByTestId(`inquiry-converted-${second.id}`)).toBeVisible({ timeout: 20_000 });
+    const placed = await prisma.companyInquiry.findUniqueOrThrow({ where: { id: second.id } });
+    expect((await prisma.mentorshipRelation.findFirstOrThrow({ where: { companyId: placed.convertedCompanyId! } })).mentorId).toBe(mktRepId);
+
     // No COMPANY login and no invitation: marketing sells to the company.
     expect(await prisma.invitationToken.count({ where: { email } })).toBe(0);
 

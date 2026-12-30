@@ -21,6 +21,9 @@ import { loadJson } from '@/lib/loadJson';
 import { telHref } from '@/lib/telHref';
 import { inquiryReplyHref, type InquiryReplyTexts } from '@/lib/inquiryReply';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
+import { OptionsError } from '@/components/ui/OptionsError';
+import { useStaffOptions } from '@/lib/useOptions';
+import { useSession } from 'next-auth/react';
 import { ListCapNote } from '@/components/ui/ListCapNote';
 
 interface InquiryRow {
@@ -42,6 +45,8 @@ interface InquiryRow {
   // of offering to create a second one.
   convertedAt: string | null;
   convertedCompany: { id: string; name: string } | null;
+  // MARKETING: the lead it became, by the lead person's id, and who has it.
+  lead: { id: string; owner: string } | null;
   // The MARKETING demo form (#2569).
   marketplaces: string | null;
   marketingOptInRequested: boolean | null;
@@ -79,7 +84,14 @@ export default function CompanyInquiriesPage() {
   // fill in, only the outcome to show on the row.
   const isMarketing = useVertical() === 'MARKETING';
   const [placing, setPlacing] = useState<string | null>(null);
-  const [placeResult, setPlaceResult] = useState<Record<string, { ok: boolean; text: string }>>({});
+  const [placeResult, setPlaceResult] = useState<Record<string, { ok: boolean; text: string; companyId?: string }>>({});
+  // Who gets the lead: the org's default owner, else the admin who adds it. The
+  // same fallback the server applies; only another pick is sent.
+  const { data: session } = useSession();
+  const [defaultOwnerId, setDefaultOwnerId] = useState<string | null>(null);
+  const [ownerPick, setOwnerPick] = useState<Record<string, string>>({});
+  const staff = useStaffOptions(isMarketing);
+  const fallbackOwner = defaultOwnerId ?? session?.user?.id ?? '';
 
   // Reply drafts by the language of the form, and the rows whose draft was opened here.
   const [replyTexts, setReplyTexts] = useState<Record<string, InquiryReplyTexts | undefined>>({});
@@ -93,13 +105,14 @@ export default function CompanyInquiriesPage() {
     // More rows are added under the ones on screen, which stay where they are.
     if (limit === 100) setLoading(true);
     const qs = `?limit=${limit}${statusFilter === 'ALL' ? '' : `&status=${statusFilter}`}`;
-    const got = await loadJson<{ items?: InquiryRow[]; hasMore?: boolean; replyTexts?: Record<string, InquiryReplyTexts> }>(`/api/admin/company-inquiries${qs}`);
+    const got = await loadJson<{ items?: InquiryRow[]; hasMore?: boolean; replyTexts?: Record<string, InquiryReplyTexts>; defaultOwnerId?: string | null }>(`/api/admin/company-inquiries${qs}`);
     if (!isLatest()) return;
     setFailed(got.state !== 'ok');
     if (got.state === 'ok') {
       setRows(got.data.items ?? []);
       setReplyTexts(got.data.replyTexts ?? {});
       setHasMore(Boolean(got.data.hasMore));
+      setDefaultOwnerId(got.data.defaultOwnerId ?? null);
     }
     setLoading(false);
   }, [statusFilter, limit, beginRequest]);
@@ -121,7 +134,7 @@ export default function CompanyInquiriesPage() {
       const res = await fetch(`/api/admin/company-inquiries/${r.id}/convert`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({}),
+        body: JSON.stringify(ownerPick[r.id] ? { ownerId: ownerPick[r.id] } : {}),
       });
       const d = await res.json().catch(() => ({}));
       const c = a.convert;
@@ -134,9 +147,10 @@ export default function CompanyInquiriesPage() {
           : d.code === 'contact_is_user' ? c.leadContactIsUser
           : d.code === 'already_mentored' ? c.leadAlreadyMentored
           : d.code === 'in_progress' ? c.leadInProgress
+          : d.code === 'invalid_owner' ? c.leadOwnerInvalid
           : d.code === 'invalid' ? c.leadInvalid
           : c.failed;
-      setPlaceResult((prev) => ({ ...prev, [r.id]: { ok: res.ok, text } }));
+      setPlaceResult((prev) => ({ ...prev, [r.id]: { ok: res.ok, text, companyId: !res.ok && typeof d.companyId === 'string' ? d.companyId : undefined } }));
       // Updated in place rather than reloaded: a converted request is CLOSED,
       // so a reload of the NEW tab would make the row vanish at the very
       // moment the admin wants to see what it became.
@@ -144,7 +158,8 @@ export default function CompanyInquiriesPage() {
         setRows((prev) =>
           prev.map((x) =>
             x.id === r.id
-              ? { ...x, status: 'CLOSED', convertedAt: new Date().toISOString(), convertedCompany: { id: d.companyId, name: d.companyName ?? r.companyName } }
+              ? { ...x, status: 'CLOSED', convertedAt: new Date().toISOString(), convertedCompany: { id: d.companyId, name: d.companyName ?? r.companyName },
+                  lead: d.leadId ? { id: d.leadId, owner: staff.items.find((o) => o.id === d.ownerId)?.fullName ?? '' } : null }
               : x,
           ),
         );
@@ -155,7 +170,7 @@ export default function CompanyInquiriesPage() {
       setPlacing(null);
     }
   };
-  const hasUnowned = isMarketing && rows.some((r) => !r.convertedCompany && r.status !== 'CLOSED');
+  const hasUnowned = isMarketing && !loading && !defaultOwnerId && rows.some((r) => !r.convertedCompany && r.status !== 'CLOSED');
 
   return (
     <div className="space-y-6">
@@ -166,7 +181,8 @@ export default function CompanyInquiriesPage() {
 
       {hasUnowned && (
         <p data-testid="inquiries-unowned-hint" className="text-sm bg-amber-50 text-amber-800 border border-amber-200 rounded-lg px-4 py-3">
-          {a.unownedHint}
+          {a.unownedHint}{' '}
+          <Link href="/admin/settings?tab=sales#default-lead-owner" className="font-medium underline">{a.unownedAction}</Link>
         </p>
       )}
 
@@ -189,7 +205,7 @@ export default function CompanyInquiriesPage() {
       ) : failed ? (
         <LoadErrorCard onRetry={() => void load()} />
       ) : rows.length === 0 ? (
-        <EmptyState testId="company-inquiries" icon={Building2} title={a.emptyTitle} body={a.emptyBody} />
+        <EmptyState testId="company-inquiries" icon={Building2} title={statusFilter === 'NEW' ? a.emptyTitle : a.emptyOther} body={a.emptyBody} />
       ) : (
         <div className="space-y-4" data-testid="company-inquiries-list">
           {rows.map((r) => (
@@ -230,6 +246,19 @@ export default function CompanyInquiriesPage() {
                       otherwise re-key it by hand on three screens. A converted
                       enquiry gets the link below instead, and the server refuses
                       a second conversion regardless of what this renders. */}
+                  {!r.convertedCompany && isMarketing && staff.items.length > 1 && (
+                    <select
+                      aria-label={a.convert.leadOwner}
+                      value={ownerPick[r.id] ?? fallbackOwner}
+                      onChange={(e) => setOwnerPick((prev) => ({ ...prev, [r.id]: e.target.value }))}
+                      data-testid={`inquiry-owner-${r.id}`}
+                      className="max-w-[12rem] rounded-lg border border-gray-300 px-2 py-1.5 text-sm dark:border-gray-700 dark:bg-gray-800"
+                    >
+                      {staff.items.map((o) => (
+                        <option key={o.id} value={o.id}>{o.fullName}</option>
+                      ))}
+                    </select>
+                  )}
                   {!r.convertedCompany && isMarketing && (
                     <button
                       onClick={() => addToPipeline(r)}
@@ -251,7 +280,7 @@ export default function CompanyInquiriesPage() {
                       {a.convert.action}
                     </button>
                   )}
-                  {r.status !== 'CONTACTED' && (
+                  {r.status !== 'CONTACTED' && !r.convertedCompany && (
                     <button onClick={() => setStatus(r.id, 'CONTACTED')} className="text-sm text-blue-600 hover:underline">
                       {a.markContacted}
                     </button>
@@ -304,12 +333,21 @@ export default function CompanyInquiriesPage() {
                   >
                     <Building2 className="h-4 w-4" />
                     {(isMarketing ? a.convert.leadDone : a.convert.convertedTo).replace('{company}', r.convertedCompany.name)}
+                    {r.lead?.owner && <span data-testid={`inquiry-lead-owner-${r.id}`}>{a.convert.leadOwner}: {r.lead.owner}</span>}
+                    {r.lead && (
+                      <Link href={`/admin/candidates/${r.lead.id}`} data-testid={`inquiry-open-lead-${r.id}`} className="font-medium text-blue-600 hover:underline">
+                        {a.convert.openLead}
+                      </Link>
+                    )}
                     <Link href={`/admin/companies/${r.convertedCompany.id}`} className="text-blue-600 hover:underline">{a.convert.openCompany}</Link>
                   </p>
                 )}
                 {placeResult[r.id] && !placeResult[r.id].ok && (
                   <p data-testid={`inquiry-place-result-${r.id}`} className="text-sm bg-red-50 text-red-700 rounded-lg px-3 py-2">
                     {placeResult[r.id].text}
+                    {placeResult[r.id].companyId && (
+                      <>{' '}<Link href={`/admin/companies/${placeResult[r.id].companyId}`} className="font-medium underline">{a.convert.openCompany}</Link></>
+                    )}
                   </p>
                 )}
                 {r.marketplaces && <p className="text-gray-700"><span className="text-gray-500">{a.marketplaces}:</span> {r.marketplaces}</p>}
@@ -341,6 +379,7 @@ export default function CompanyInquiriesPage() {
           onConverted={load}
         />
       )}
+      {isMarketing && <OptionsError of={[staff]} />}
       <ListCapNote hasMore={hasMore} limit={limit} step={100} onLimit={setLimit} />
     </div>
   );

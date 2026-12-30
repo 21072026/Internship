@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "**A demo request goes to the right rep from the list, and stays readable afterwards.** `/admin/company-inquiries` (MARKETING) has an owner picker next to \"Add to pipeline\", the placed row names the lead's owner and opens the lead, and a refusal because the account exists links to it. The \"no default owner\" hint shows only when none is set and links to the setting. `/admin/companies/[id]` shows what the company wrote on the public form, in both verticals.",
+  "notes": {
+    "en": ["Pick who gets a demo request when you add it to the pipeline, then open the lead straight from the request.", "A company's page now shows what they wrote in their request."],
+    "tr": ["Demo talebini pipeline'a eklerken kime gideceğini seçebilir, lead'i doğrudan talepten açabilirsin.", "Firmanın sayfasında artık talebinde yazdıkları da görünüyor."],
+    "de": ["Wähle beim Übernehmen einer Demo-Anfrage, wer sie bekommt, und öffne den Lead direkt aus der Anfrage.", "Auf der Seite eines Unternehmens steht jetzt auch, was in der Anfrage geschrieben wurde."]
+  }
+}

@@ -92,6 +92,7 @@ export function CompanyDetailView({
   showAdminEditors,
   accountOwner,
   accountNotes,
+  enquiry,
   contactsEditable = false,
 }: {
   data: CompanyDetailData;
@@ -111,6 +112,8 @@ export function CompanyDetailView({
   accountOwner?: { candidates: { id: string; fullName: string }[] | null };
   /** What happened with the account itself (#4162); null for a viewer who may not read it. */
   accountNotes?: { canWrite: boolean; notes: AccountNoteView[] } | null;
+  /** What they wrote on the public form (admin page). */
+  enquiry?: ReactNode;
   /** The viewer may add and edit contacts here (contactEditor(), #4273), so they read them in full. */
   contactsEditable?: boolean;
 }) {
@@ -240,6 +243,8 @@ export function CompanyDetailView({
       </div>
 
       {/* What the page is opened for comes before the paperwork (#4183). */}
+      {enquiry}
+
       <Card className="mb-6">
         <CardHeader>
           <div className="flex flex-wrap items-baseline justify-between gap-2">

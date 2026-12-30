@@ -2,7 +2,9 @@ import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-import { tenantWhere } from '@/lib/tenantFilter';
+import { prisma } from '@/lib/prisma';
+import { LeadEnquiryCard } from '@/components/sales/LeadEnquiryCard';
+import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import { accountOwnerView } from '@/lib/accountOwnerAccess';
 import { accountNotesFor } from '@/lib/accountNotes';
@@ -59,6 +61,13 @@ export default async function AdminCompanyDetailPage({ params }: { params: Promi
   if (!data) notFound();
 
   const { locale, t } = await getServerDictionary();
+  // What they asked for, in their own words, on the account it became.
+  const enquiries = await prisma.companyInquiry.findMany({
+    where: withinTenant({ convertedCompanyId: id }, tenant),
+    orderBy: { createdAt: 'desc' },
+    take: 3,
+    select: { id: true, contactName: true, message: true, openRoles: true, marketplaces: true, locale: true, createdAt: true },
+  });
   const stages = await resolvePipelineStages(session.user.orgId, locale);
   return (
     <CompanyDetailView
@@ -72,6 +81,7 @@ export default async function AdminCompanyDetailPage({ params }: { params: Promi
       personHref={(r) => `/admin/candidates/${r.mentee.id}`}
       showAdminEditors
       accountOwner={await accountOwnerView(session, id)}
+      enquiry={<LeadEnquiryCard enquiries={enquiries} locale={locale} L={t.sales.lead.enquiry} openRolesLabel={t.companyInquiriesAdmin.openRoles} />}
       accountNotes={await accountNotesFor(session, id)}
     />
   );
