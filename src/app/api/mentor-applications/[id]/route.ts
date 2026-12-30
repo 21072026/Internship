@@ -1,3 +1,4 @@
+import { defaultOrgId } from '@/lib/defaultOrg';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import crypto from 'crypto';
@@ -228,6 +229,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     // conflict below and block an applicant who has no internship account at
     // all). Resolved once, outside the transaction: it is a read of the
     // organization, not of anything this transaction writes.
+    const home = await defaultOrgId();
     const applicationWorld = await worldOfOrg(application.orgId);
     // The screening gate (#1807): the org may require checklist items before
     // approval. Empty (the default) → no read, no refusal — approval exactly as
@@ -265,6 +267,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       });
 
       if (existingUser) {
+        // The account may have been opened in another organization of this world
+        // since the application came in; that person is not this admin's to promote.
+        if ((existingUser.orgId ?? home) !== (application.orgId ?? home)) throw new RoleConflictError();
         // Never silently repurpose an ADMIN/COMPANY/SOURCE account's role —
         // only a MENTEE (or an already-MENTOR account) is safe to touch.
         if (existingUser.role !== 'MENTEE' && existingUser.role !== 'MENTOR') {

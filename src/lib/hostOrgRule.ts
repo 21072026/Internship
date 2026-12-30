@@ -18,7 +18,9 @@
 // e2e/host-org.spec.ts pins that a forged X-Forwarded-Host naming another
 // tenant's verified domain changes nothing a signed-in admin reads. The Host
 // header is attacker-controlled: it is only ever COMPARED with stored values
-// here, never interpolated into a URL.
+// here, never interpolated into a URL. The one thing it may choose is which
+// programme a visitor without an account signs up or applies to
+// (src/lib/joinLink.ts): that writes what the visitor typed and reads nothing.
 
 /** A slug as src/lib/orgSlug.ts makes it (≤ 60, single hyphens inside) — also a valid DNS label. */
 const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,58}[a-z0-9])?$/;
