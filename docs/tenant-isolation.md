@@ -16,9 +16,8 @@ Multi-tenancy shipped in additive phases:
 | #545   | Per-tenant SSO config + gating                                    | live  |
 | #543-2 | **Enforcement** — scope every query to the request's org           | **engine shipped, gated off; per-route rollout ongoing** |
 
-Every existing row is backfilled to a single `default` org, so the live app is
-effectively single-tenant and **nothing filters by `orgId` in production** (the
-flag is off).
+With the flag off, as in production, **no middleware filters by `orgId`**: the
+separation is each route's own filter, checked by the two mechanisms below.
 
 ## Every tenant-model query carries its tenant (#3588)
 

@@ -90,7 +90,7 @@ facts rather than intentions.
   attacker exactly which CVEs applied.
   → `.env.example` (`HEALTH_TOKEN`), issue #897
 - **Backups exist and are exercised.** A full dump is taken before every
-  production deploy and daily at 03:15 UTC, kept for a configurable retention
+  production deploy and daily, kept for a configurable retention
   window, stored `0600` in a `0700` directory on the app server, with a liveness
   check and a documented restore drill (including a drill log).
   → [`docs/disaster-recovery.md`](../disaster-recovery.md)
@@ -136,14 +136,14 @@ facts rather than intentions.
 
 Publishing only the good half would make the rest of this document worth less.
 
-- **Multi-tenant isolation is NOT enforced in production.** The `Organization`
-  model, super-admin org management, per-tenant plans, branding and SSO are all
-  live, and the enforcement engine is written — but the flag that scopes every
-  query to the request's organization, `MT_ENFORCE_ISOLATION`, is **off**, the
-  per-route rollout is still in progress, and every existing row is backfilled to
-  a single `default` organization. In other words: **the live application is
-  effectively single-tenant, and nothing filters by `orgId` today.** Tracking:
-  #1572.
+- **Organizations are separated by one layer, not two.** The application code
+  filters by the caller's organization. `npm run check:tenant-queries` reports a
+  query on a tenant model that carries no tenant, and the leak matrix runs on
+  every code change twice: once with the middleware on, once with it off, which
+  is how production runs. The second layer, a Prisma middleware that adds the
+  filter to every query by itself (`MT_ENFORCE_ISOLATION`), is written but
+  **switched off in production**, so a route that forgets its own filter has
+  nothing behind it. Tracking: #1572.
   → [`docs/tenant-isolation.md`](../tenant-isolation.md)
 - **Production, the shared preview and every pull-request environment run on one
   host.** They are separate containers with separate databases, not separate

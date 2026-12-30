@@ -50,6 +50,12 @@ before a Controller relies on it.
 | 12 | **tawk.to** | Visitor IP and chat text on the operator's public home page, after marketing-cookie consent | Provider's terms with SCCs | "tawk.to's terms, held by the operator". This is the operator's own sales channel; it does not touch the Controller's tenant data |
 | 8 | **Browser push services** (Google, Mozilla, Apple — chosen by the user's browser) | Push endpoint and an **end-to-end encrypted** payload | **None available** — the Web Push protocol gives the sender no contractual counterparty | "None available". Mitigation: payload encrypted to the subscriber's keys; opt-in per user |
 | 13 | **GitHub** (Actions, container registry) | Source code, build logs, images — **no end-user personal data**; a GitHub issue drafted from an in-app bug report carries path, build and counts only (`buildIssueDraft()`, `docs/feedback-reports.md`) | Not a transfer of the Controller's personal data | "GitHub's terms, held by the operator" |
+| 14 | **Cloudflare R2** | Database dumps, encrypted before the upload | Provider's DPA with EU SCCs / EU–US DPF; the bucket's jurisdiction is the operator's choice | "Cloudflare's terms, held by the operator". The provider never holds the key |
+| 15 | **Microsoft 365** (calendar, Teams rooms) | Meeting title, description, times, attendee addresses, the connecting user's OAuth tokens | Microsoft's data-processing terms with SCCs / EU–US DPF | "Microsoft's API terms, held by the operator". Opt-in per user, off unless `MICROSOFT_CALENDAR_ENABLED=1` |
+| 16 | **Slack / Microsoft Teams apps** | Notification text, workspace member names and addresses while matching | The Controller's own contract with that provider | "The organization's own contract". Off unless `CHAT_APPS_ENABLED=1` and an admin installs it |
+| 17 | **Expo push service**, then Apple or Google | Push token, notification title and text (not end-to-end encrypted) | Provider's terms with SCCs / DPF | "Expo's terms, held by the operator". Only for users of the mobile app who allowed notifications |
+| 18 | **Have I Been Pwned** | Five characters of a password hash — **no personal data** | Not a transfer of personal data | "None needed" |
+| 19 | **External error tracker** | Masked error text and technical identifiers | Depends on the provider the operator chooses | "Direct contract with that provider". Unset by default |
 | 2, 3 | **SMTP relays** | Recipient name and address, mail content | Depends on the relay the operator chooses; SCCs if outside the EEA | "Direct contract with whichever relay the operator points it at" |
 
 ## 3. Known gaps to close before signature
@@ -60,10 +66,8 @@ before a Controller relies on it.
 2. **`meet.jit.si` and browser push**: no contract is obtainable; the Controller
    must accept or avoid them (JaaS / own meeting link; push stays off unless a
    user enables it).
-3. **Off-site backups**: `docs/disaster-recovery.md` describes an encrypted
-   off-site backup repository at a separate storage provider. It is **not yet a
-   row** in the subprocessor register; it must be added (with its location and
-   basis) before this annex is relied on.
+3. **Off-site backups** (row 14): the operator states the bucket's location and
+   supplies the provider's DPA before this annex is relied on.
 4. Every "held by the operator" entry above: the operator supplies the document,
    its date and the provider's transfer mechanism on request.
 

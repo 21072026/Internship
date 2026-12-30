@@ -1,6 +1,6 @@
 # Hosting and data residency
 
-**Last updated: 2026-09-06**
+**Last updated: 2026-12-30**
 
 The written answer to "where does our data live, and can we keep it in the EU?"
 
@@ -8,8 +8,9 @@ The written answer to "where does our data live, and can we keep it in the EU?"
 
 **On one server.** The application runs as a Docker container on a single
 Linux host behind a Caddy reverse proxy, next to its MySQL database and its
-backups. There is no control panel, no managed database service, no object store
-and no CDN holding application data — the whole of it is on that machine.
+backups. There is no control panel, no managed database service and no CDN
+holding application data. The only copy outside that machine is the encrypted
+off-site backup described below, where the operator has set one up.
 
 That machine runs three kinds of environment at once:
 
@@ -36,9 +37,11 @@ Two things are deliberately *not* on that host:
   ([`docs/DATA_ACCESS_POLICY.md`](../DATA_ACCESS_POLICY.md)).
 
 Backups live on the same host: `/var/backups/internship-crm`, taken before every
-production deploy and daily at 03:15 UTC, kept for a configurable retention
+production and preview deploy and daily (02:40 UTC for production), kept for a configurable retention
 window, files `0600` inside a `0700` directory, with a documented restore
 procedure and a drill log ([`docs/disaster-recovery.md`](../disaster-recovery.md)).
+Where the off-site copy is configured, the dumps are encrypted on the server with
+restic and uploaded to Cloudflare R2 (row 14 of the [register](subprocessors.md)).
 
 ## The EU / region answer
 

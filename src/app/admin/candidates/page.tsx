@@ -418,13 +418,16 @@ export default function CandidatesPage() {
             value={skillFilter}
             onChange={(e) => setFilter({ skills: e.target.value })}
           />
-          <Select
-            data-testid="candidates-year-filter"
-            aria-label={t.candidates.graduationYearFilterLabel}
-            options={[{ value: '', label: t.candidates.allYears }, ...gradYears]}
-            value={yearFilter}
-            onChange={(e) => setFilter({ graduationYear: e.target.value })}
-          />
+          {/* A lead has no graduation year; a saved view or link that still carries one stays clearable. */}
+          {(!isMarketing || yearFilter) && (
+            <Select
+              data-testid="candidates-year-filter"
+              aria-label={t.candidates.graduationYearFilterLabel}
+              options={[{ value: '', label: t.candidates.allYears }, ...gradYears]}
+              value={yearFilter}
+              onChange={(e) => setFilter({ graduationYear: e.target.value })}
+            />
+          )}
           <Input
             data-testid="candidates-city-filter"
             aria-label={t.candidates.cityPlaceholder}
