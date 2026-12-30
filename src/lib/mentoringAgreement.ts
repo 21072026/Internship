@@ -27,7 +27,7 @@ export type ActiveAgreement = ActiveVersionedText;
 
 /** A write the rules refuse — the route answers `status` with `code`. */
 export class AgreementWriteError extends Error {
-  constructor(public code: 'authoritative_missing' | 'body_required' | 'not_a_party' | 'stale_version' | 'no_agreement', public status: 400 | 403 | 409) {
+  constructor(public code: 'authoritative_missing' | 'body_required' | 'unchanged' | 'not_a_party' | 'stale_version' | 'no_agreement', public status: 400 | 403 | 409) {
     super(code);
   }
 }
@@ -96,8 +96,11 @@ export async function agreementVersionText(rawOrgId: string | null, version: str
 
 /** The next version number: versions are written by the server, never typed. */
 export function nextAgreementVersion(existing: readonly string[]): string {
-  const max = existing.reduce((m, v) => (/^\d+$/.test(v) ? Math.max(m, parseInt(v, 10)) : m), 0);
-  return String(max + 1);
+  return String(nextNumber(existing));
+}
+
+function nextNumber(existing: readonly string[]): number {
+  return existing.reduce((m, v) => (/^\d+$/.test(v) ? Math.max(m, parseInt(v, 10)) : m), 0) + 1;
 }
 
 /**
@@ -116,6 +119,17 @@ export async function publishAgreementVersion(
   await ensureDefaultAgreement(orgId, key);
   return prisma.$transaction(async (tx) => {
     const existing = await tx.mentoringAgreement.findMany({ where: { orgId, key }, select: { version: true }, distinct: ['version'] });
+    // Every pairing accepts a new version again, so the same text is not one,
+    // unless the admin says from when it has to be accepted again.
+    if (!input.effectiveFrom) {
+      const newest = await tx.mentoringAgreement.findMany({
+        where: { orgId, key, version: String(nextNumber(existing.map((e) => e.version)) - 1) },
+        select: { locale: true, isAuthoritative: true, body: true },
+      });
+      const same = newest.length === bodies.length && newest.every((row) =>
+        row.isAuthoritative === (row.locale === input.authoritativeLocale) && bodies.some(([l, body]) => l === row.locale && body.trim() === row.body.trim()));
+      if (same) throw new AgreementWriteError('unchanged', 409);
+    }
     const version = nextAgreementVersion(existing.map((e) => e.version));
     await tx.mentoringAgreement.createMany({
       data: bodies.map(([locale, body]) => ({

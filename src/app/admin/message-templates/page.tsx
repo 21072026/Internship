@@ -39,7 +39,7 @@ export default function AdminMessageTemplatesPage() {
   const locale = useLocale();
   const [channel, setChannel] = useState<MessageTemplateChannel>('message');
   const pool = useTemplatePool<MessageTemplateDto>('/api/admin/message-templates', { query: `?channel=${channel}` });
-  const { templates, busy, error, setEditingId, call } = pool;
+  const { templates, busy, error, setError, setEditingId, call } = pool;
   const [draft, setDraft] = useState<Translations>(emptyDraft);
   const [edit, setEdit] = useState<Translations>(emptyDraft);
   const [draftMachine, setDraftMachine] = useState<Locale[]>([]);
@@ -50,7 +50,7 @@ export default function AdminMessageTemplatesPage() {
 
   const create = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!locales.some((l) => draft[l]?.trim())) return;
+    if (!locales.some((l) => draft[l]?.trim())) { setError(t.adminErrors.text_required); return; }
     if (await call('POST', { translations: draft, machineTranslated: draftMachine, channel, ...(email ? { subjects: draftSubjects } : {}) }, 'create')) {
       setDraft(emptyDraft);
       setDraftSubjects(emptyDraft);

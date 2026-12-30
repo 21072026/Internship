@@ -22,6 +22,13 @@ test('the code decides, then the status, and a caller may add its own', { tag: '
   expect(apiFailure({ status: 409 }, { code: 'x' }, tr, { codes: { x: 'Kendi metni' } })).toBe('Kendi metni');
 });
 
+test('a refusal that names only the address says so', { tag: '@smoke' }, () => {
+  const refused = (fieldErrors: Record<string, string[]>) => apiFailure({ status: 400 }, { error: 'Validation failed', details: { formErrors: [], fieldErrors } }, tr);
+  expect(refused({ contactEmail: ['Invalid email'] })).toBe(tr.common.fieldErrors.email);
+  expect(refused({ contactEmail: ['Invalid email'], name: ['Required'] })).toBe(tr.apiErrors.invalid);
+  expect(refused({})).toBe(tr.apiErrors.invalid);
+});
+
 test('an admin screen adds its own refusals to the shared ones', { tag: '@smoke' }, () => {
   expect(adminFailure({ status: 400 }, { error: 'Your password is incorrect', code: 'password_incorrect' }, tr)).toBe(tr.adminErrors.password_incorrect);
   expect(adminFailure({ status: 409 }, { code: 'email_taken' }, tr)).toBe(tr.apiErrors.codes.email_taken);

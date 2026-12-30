@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInAndSettle, signInAsFreshUser, gotoSettled, asHost, MARKETING_HOST } from './helpers/auth';
+import { NO_LOGIN_PASSWORD } from '../src/lib/menteeAccount';
 import { defaultTemplateForVertical, templateStagePayload } from '../src/lib/programTemplates';
 
 // One lead / account typed in by hand in a MARKETING org (#2562).
@@ -215,7 +216,7 @@ test('INTERNSHIP never sees the form and the route refuses it; MENTEE and COMPAN
 // goals, meeting-cadence, certificate and CV panels are internship modules and
 // follow the shell's capabilities. A COMPLETED relation makes the certificate
 // rule (canIssueCertificate) genuinely true, so its absence is the gate's doing.
-const INTERNSHIP_PANELS = ['relation-cadence', 'offer-management-panel', 'evaluation-panel', 'goals-panel', 'certificate-card', 'candidate-cv-section'];
+const INTERNSHIP_PANELS = ['relation-cadence', 'offer-management-panel', 'evaluation-panel', 'goals-panel', 'certificate-card', 'candidate-cv-section', 'mentee-activation-panel'];
 
 async function completedPair(orgId: string, stamp: string, label: string) {
   const adminEmail = uniqueEmail(`${label}-panels-admin`);
@@ -223,13 +224,15 @@ async function completedPair(orgId: string, stamp: string, label: string) {
   const admin = await seedUser(adminEmail, PW, 'ADMIN', `${label} Panels Admin`);
   const lead = await seedUser(leadEmail, PW, 'MENTEE', `${label} Panels Lead ${stamp}`);
   await prisma.user.updateMany({ where: { id: { in: [admin.id, lead.id] } }, data: { orgId } });
+  // Never signed in, but with a real address: a mentee gets the activation offer, a lead does not.
+  await prisma.user.update({ where: { id: lead.id }, data: { password: NO_LOGIN_PASSWORD } });
   await prisma.mentorshipRelation.create({
     data: { orgId, mentorId: admin.id, menteeId: lead.id, status: 'COMPLETED', completedAt: new Date() },
   });
   return { adminEmail, leadEmail, lead };
 }
 
-test('a MARKETING admin sees no internship panel on a lead; an INTERNSHIP admin sees all six', async ({ browser }) => {
+test('a MARKETING admin sees no internship panel on a lead; an INTERNSHIP admin sees them all', async ({ browser }) => {
   test.setTimeout(180_000);
   const stamp = `${Date.now()}-${Math.round(performance.now())}`;
   const { org: marketing } = await marketingOrg(`p-${stamp}`);

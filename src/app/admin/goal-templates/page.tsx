@@ -33,7 +33,7 @@ export default function AdminGoalTemplatesPage() {
   const t = useT();
   const locale = useLocale();
   const pool = useTemplatePool<Template>('/api/admin/goal-templates');
-  const { templates, busy, error, setEditingId, call } = pool;
+  const { templates, busy, error, setError, setEditingId, call } = pool;
   const [draft, setDraft] = useState<Translations>(emptyDraft);
   const [edit, setEdit] = useState<Translations>(emptyDraft);
   const [draftMachine, setDraftMachine] = useState<Locale[]>([]);
@@ -41,7 +41,7 @@ export default function AdminGoalTemplatesPage() {
 
   const create = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!locales.some((l) => draft[l]?.trim())) return;
+    if (!locales.some((l) => draft[l]?.trim())) { setError(t.adminErrors.text_required); return; }
     if (await call('POST', { translations: draft, machineTranslated: draftMachine }, 'create')) {
       setDraft(emptyDraft);
       setDraftMachine([]);

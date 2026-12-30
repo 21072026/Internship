@@ -87,6 +87,7 @@ const GATED = [
   { path: '/api/mentor/applications', cap: 'mentorship', method: 'GET' },
   { path: '/api/mentor/applications', cap: 'mentorship', method: 'PUT' },
   { path: '/api/mentor/mentees', cap: 'mentorship' },
+  { path: '/api/mentor/mentees/00000000-0000-0000-0000-000000000000', cap: 'mentorship', method: 'PATCH' },
   { path: '/api/mentor/analytics', cap: 'mentorship', method: 'GET' },
   { path: '/api/mentor/meeting-feedback', cap: 'mentorship', method: 'GET' },
   { path: '/api/portal/insights', cap: 'mentorship', method: 'GET' },

@@ -1,3 +1,4 @@
+import { SETTING_NUMBERS, isSettingNumber, type SettingNumberKey } from '@/lib/settingNumbers';
 import { isValidLeadList } from '@/lib/meetingReminderLeads';
 import { MAX_CADENCE_WEEKS, MAX_DURATION_MONTHS } from '@/lib/relationSchedule';
 import { NextResponse } from 'next/server';
@@ -7,6 +8,8 @@ import { revertSetting, writeSetting, type SettingWriteResult } from '@/lib/sett
 import { requirePermission } from '@/lib/authz';
 import { resolveSettings } from '@/lib/settingsResolver';
 import { settingsOrgOf } from '@/lib/settingsOrg';
+import { prisma } from '@/lib/prisma';
+import { orgWhere } from '@/lib/tenantFilter';
 import { isSuperAdmin, logCrossTenantDenial } from '@/lib/superAdmin';
 import { withTenantScope } from '@/lib/orgContext';
 import { logActivity } from '@/lib/activity';
@@ -32,7 +35,9 @@ export async function GET(request: Request) {
   return withTenantScope(session, async () => {
     const resolved = await resolveSettings({ orgId });
     // `sources` drives the "set here / inherited" badge of each key (#1623).
-    return NextResponse.json({ settings: resolved.raw, sources: resolved.sources });
+    // The usage thresholds are only offered once a feed has written usage.
+    const usage = await prisma.companyUsage.findFirst({ where: await orgWhere(orgId), select: { id: true } });
+    return NextResponse.json({ settings: resolved.raw, sources: resolved.sources, usageConnected: usage !== null });
   });
 }
 
@@ -58,7 +63,12 @@ async function logSettingChange(
   });
 }
 
+const numberSettings = Object.fromEntries(
+  SETTING_NUMBERS.map((field) => [field.key, z.string().refine((v) => isSettingNumber(field, v)).optional()]),
+) as Record<SettingNumberKey, z.ZodOptional<z.ZodString>>;
+
 const schema = z.object({
+  ...numberSettings,
   reminderDays: z.string().regex(/^\d{1,3}$/).optional(),
   // Meeting reminder lead times (#1636): '' = the built-in defaults.
   meetingReminderLeadsMinutes: z.string().max(40).refine(isValidLeadList, 'invalid lead list').optional(),

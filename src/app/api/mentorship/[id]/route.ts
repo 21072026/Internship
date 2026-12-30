@@ -178,7 +178,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       // The mentoring agreement (#1792), for the two detail screens without a
       // second request. Informational only: nothing on either screen is
       // disabled by a missing acceptance — it is a prompt and a report line.
-      const agreement = (await shellCapabilities(relation.orgId)).includes('mentorship')
+      const hasMentorship = (await shellCapabilities(relation.orgId)).includes('mentorship');
+      const agreement = hasMentorship
         ? await agreementBlockFor(relation.id, session.user.id, await getLocale())
         : null;
 
@@ -192,7 +193,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
           statusChanges: relation.statusChanges.filter((change) =>
             isStageTransition(change.fromStatus, change.toStatus)
           ),
-          mentee: { ...mentee, pendingActivation: isPendingActivation({ password: menteePassword }) },
+          // A marketing lead is a record, never a login: no activation offer
+          // (docs/integrations/klaviyo.md § Who owns a new lead).
+          mentee: { ...mentee, pendingActivation: hasMentorship && isPendingActivation({ password: menteePassword }) },
           companyInterest,
           ...(seesPool ? { stageClockPaused: reEngageAt != null } : {}),
         },

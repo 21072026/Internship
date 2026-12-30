@@ -201,3 +201,9 @@ karşılaştırmanın iki ucunu da içeride tutar. İkinci bir temizlik işi aç
   sessizce daha zayıf bir taşımaya düşmek yerine gürültüyle reddediyor.
 - **İkinci bir şey.** İkinci ayrıştırıcı, ikinci içe aktarım motoru, ikinci cron
   kayıt defteri, ikinci kiralama (lease) mekanizması yok.
+
+## Eşikler ayar formunda
+
+`usageDropThresholdPct`, `trialActivationDays` ve `freePlanTransactionQuota` /admin/settings → Satış
+sekmesindedir ve yalnız kurumun en az bir `CompanyUsage` satırı varken görünür. Sınırlar form ve API
+için tek listede: `src/lib/settingNumbers.ts`; okuyan kural (`src/lib/usageRule.ts`) aynı aralığı kabul eder.

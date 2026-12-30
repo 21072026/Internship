@@ -13,6 +13,7 @@
 // for an email they may not use. The private note is what makes a wall of
 // otherwise-identical links legible afterwards.
 
+import { fieldErrorText } from '@/lib/fieldErrorText';
 import { useCallback, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -34,8 +35,8 @@ import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 
 const schema = z.object({
-  email: z.union([z.string().email('Invalid email'), z.literal('')]).optional(),
-  label: z.string().max(120).optional(),
+  email: z.union([z.string().email('email'), z.literal('')]).optional(),
+  label: z.string().max(120, 'tooLong').optional(),
   // See the admin invite page: the invitee has no account, so the language of
   // the invitation mail is the inviter's call (#1720).
   locale: z.enum(locales),
@@ -171,7 +172,7 @@ export default function MentorInvitePage() {
               hint={t.invite.emailOptionalHint}
               data-testid="mentor-invite-email"
               {...register('email')}
-              error={errors.email?.message}
+              error={fieldErrorText(errors.email?.message, t.common.fieldErrors)}
             />
             <Input
               label={t.invite.labelField}
@@ -179,7 +180,7 @@ export default function MentorInvitePage() {
               hint={t.invite.labelHint}
               data-testid="mentor-invite-label"
               {...register('label')}
-              error={errors.label?.message}
+              error={fieldErrorText(errors.label?.message, t.common.fieldErrors)}
             />
             <Select
               label={t.invite.languageField}
@@ -187,7 +188,7 @@ export default function MentorInvitePage() {
               data-testid="mentor-invite-locale"
               options={locales.map((l) => ({ value: l, label: t.accountChrome.languages[l] }))}
               {...register('locale')}
-              error={errors.locale?.message}
+              error={fieldErrorText(errors.locale?.message, t.common.fieldErrors)}
             />
             <Button type="submit" className="w-full" loading={loading} data-testid="mentor-invite-submit">
               <Send className="h-4 w-4" />

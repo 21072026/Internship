@@ -90,6 +90,7 @@ export default function AdminAnnouncementsPage() {
   const [scheduleAt, setScheduleAt] = useState('');
   const [image, setImage] = useState<{ file: File; url: string } | null>(null);
   const [sending, setSending] = useState(false);
+  const [needsText, setNeedsText] = useState(false);
   const [result, setResult] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [history, setHistory] = useState<AnnouncementRecord[]>([]);
@@ -182,6 +183,7 @@ export default function AdminAnnouncementsPage() {
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
     // At least one language must carry a message; the rest may stay empty.
+    setNeedsText(filledLocales(bodies).length === 0);
     if (filledLocales(bodies).length === 0) return;
     setSending(true);
     setResult(null);
@@ -487,6 +489,7 @@ export default function AdminAnnouncementsPage() {
                   than at the top of the form. */}
               {email && <BroadcastQuotaLine quota={quota} />}
             </div>
+            {needsText && filledLocales(bodies).length === 0 && <p role="alert" className="text-sm text-red-600" data-testid="announcement-needs-text">{t.adminErrors.text_required}</p>}
             <Button type="submit" loading={sending}>{t.announcements.send}</Button>
           </form>
         </Card>

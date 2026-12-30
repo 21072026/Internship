@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireCapability } from '@/lib/capabilityGate';
 import { requireRoleOrPermission } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
@@ -33,6 +34,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const gate = await requireRoleOrPermission(['MENTOR'], 'user.write', { request });
     if ('error' in gate) return gate.error;
     const { session, admin } = gate;
+    // Turning a record into a login is the mentorship module, like creating one
+    // by hand (POST ../route.ts): a marketing lead never signs in.
+    const capGate = await requireCapability(session.user.orgId, 'mentorship');
+    if (capGate) return capGate;
 
     // The endpoint sends mail to an address chosen by the caller, so it is
     // bounded even though the caller is authenticated.

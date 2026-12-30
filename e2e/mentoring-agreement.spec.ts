@@ -64,9 +64,16 @@ test.describe('mentoring agreement', () => {
     const top = async (id: string) => (await page.getByTestId(id).boundingBox())!.y;
     expect(await top('agreement-summary')).toBeLessThan(await top('agreement-versions'));
     expect(await top('agreement-versions')).toBeLessThan(await top('agreement-form'));
+    // The same text again is not a new version: every pairing would have to accept it once more.
+    await page.getByTestId('agreement-save').click();
+    await expect(page.getByTestId('agreement-message')).toContainText('same as in the newest version');
     await page.getByTestId('agreement-body-de').fill('## Vereinbarung v2\n\nNeuer Text.');
     await page.getByTestId('agreement-authoritative').selectOption('de');
     await page.getByTestId('agreement-save').click();
+    // The mentee accepted version 1, so the editor asks before that is void.
+    const question = page.getByRole('dialog').or(page.getByRole('alertdialog'));
+    await expect(question).toContainText('1 pairing(s) have accepted');
+    await question.getByRole('button', { name: 'Save as a new version' }).click();
     await expect(page.getByTestId('agreement-message')).toContainText('2');
     await expect(page.getByTestId('agreement-version-2')).toBeVisible();
     await expect(page.getByTestId('agreement-version-1')).toBeVisible();

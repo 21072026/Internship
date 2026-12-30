@@ -45,6 +45,8 @@ test('the owner notes work on the lead, finds it on their list, and ticks it off
   await signInAndSettle(page, E.rep, PASSWORD, '/sales');
   await gotoSettled(page, `/sales/leads/${ids.relation}`);
   const card = page.getByTestId('lead-todos');
+  await card.getByTestId('lead-todo-add').click();
+  await expect(card.getByTestId('lead-todo-error')).toHaveText('This field is required.');
   for (const [title, due] of [['Send the price list', '2026-01-05'], ['Prepare the contract', '']]) {
     await card.getByTestId('lead-todo-input').fill(title);
     if (due) await card.getByTestId('lead-todo-due').fill(due);

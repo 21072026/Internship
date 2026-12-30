@@ -1,5 +1,6 @@
 'use client';
 
+import { fieldErrorText } from '@/lib/fieldErrorText';
 import { useCallback, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -20,16 +21,16 @@ import { LoadErrorCard, LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 
 const step1Schema = z.object({
-  fullName: z.string().min(1, 'Full name is required'),
+  fullName: z.string().min(1, 'required'),
   bio: z.string().max(TEXT_LIMITS.bio).optional(),
 });
 
 const step2Schema = z.object({
-  interests: z.string().max(2000).optional(),
+  interests: z.string().max(2000, 'tooLong').optional(),
 });
 
 const step3Schema = z.object({
-  mentorCapacity: z.coerce.number().int().min(0).max(100).optional(),
+  mentorCapacity: z.coerce.number('number').int('number').min(0, 'number').max(100, 'invalid').optional(),
 });
 
 type Step1Data = z.infer<typeof step1Schema>;
@@ -254,7 +255,7 @@ export function MentorOnboardingForm() {
             required
             autoComplete="name"
             {...step1Form.register('fullName')}
-            error={step1Form.formState.errors.fullName?.message}
+            error={fieldErrorText(step1Form.formState.errors.fullName?.message, t.common.fieldErrors)}
           />
           <div>
             <label htmlFor="mentor-onboarding-bio" className="block text-sm font-medium text-gray-700 mb-1.5">{t.profileForm.bio}</label>
@@ -288,7 +289,7 @@ export function MentorOnboardingForm() {
             label={t.profileForm.interests}
             placeholder={t.profileForm.interestsHint}
             {...step2Form.register('interests')}
-            error={step2Form.formState.errors.interests?.message}
+            error={fieldErrorText(step2Form.formState.errors.interests?.message, t.common.fieldErrors)}
           />
           <div className="flex gap-3">
             <Button type="button" variant="outline" onClick={() => setCurrentStep(0)} className="flex-1" size="lg">
@@ -311,7 +312,7 @@ export function MentorOnboardingForm() {
             min={0}
             hint={t.profileForm.mentorCapacityHint}
             {...step3Form.register('mentorCapacity')}
-            error={step3Form.formState.errors.mentorCapacity?.message}
+            error={fieldErrorText(step3Form.formState.errors.mentorCapacity?.message, t.common.fieldErrors)}
           />
           <DynamicFields state={customFields} />
           <div className="flex gap-3">

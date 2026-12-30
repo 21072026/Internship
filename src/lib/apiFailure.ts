@@ -14,7 +14,7 @@ import { apiErrorMessage, type ApiErrorCopy } from '@/lib/apiErrorMessage';
  * `TypeError: Failed to fetch`) carries English text nobody wrote for a reader.
  */
 export interface ApiFailureCopy {
-  common: ApiErrorCopy & { error: string };
+  common: ApiErrorCopy & { error: string; fieldErrors?: { email: string } };
   apiErrors: { invalid: string; conflict: string; tooMany: string; codes: Record<string, string> };
 }
 
@@ -31,8 +31,15 @@ export function apiFailure(
   }
   if (res.status === 409) return t.apiErrors.conflict;
   if (res.status === 429) return t.apiErrors.tooMany;
-  if (res.status === 400 || res.status === 422) return t.apiErrors.invalid;
+  if (res.status === 400 || res.status === 422) return (onlyEmailRefused(body) && t.common.fieldErrors?.email) || t.apiErrors.invalid;
   return apiErrorMessage(res, t.common, fallback ?? t.common.error);
+}
+
+/** The route named its refused fields (`z.flattenError()`) and the address is the only one. */
+function onlyEmailRefused(body: unknown): boolean {
+  const { fieldErrors, formErrors } = ((body as { details?: unknown } | null)?.details ?? {}) as { fieldErrors?: Record<string, unknown>; formErrors?: unknown[] };
+  const fields = Object.keys(fieldErrors ?? {});
+  return fields.length > 0 && !formErrors?.length && fields.every((name) => /email$/i.test(name));
 }
 
 /** An error whose message was written for the person reading it. */

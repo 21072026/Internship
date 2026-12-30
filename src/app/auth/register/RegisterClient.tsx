@@ -1,4 +1,5 @@
 'use client';
+import { fieldErrorText } from '@/lib/fieldErrorText';
 import { track, ANALYTICS_EVENTS } from '@/lib/track';
 import { SocialSignInButtons } from '@/components/SocialSignInButtons';
 import { useT, useLocale } from "@/i18n/client";
@@ -41,8 +42,8 @@ function registerSchemaFor(policy: PasswordPolicy, dict: PasswordPolicyDict) {
   return z
     .object({
       token: z.string().optional(),
-      email: z.string().email('Invalid email address'),
-      fullName: z.string().min(1, 'Full name is required').max(TEXT_LIMITS.userFullName),
+      email: z.string().email('email'),
+      fullName: z.string().min(1, 'required').max(TEXT_LIMITS.userFullName, 'tooLong'),
       password: z.string().check(z.superRefine((pw, ctx) => {
         const message = passwordPolicyError(pw, policy, dict);
         if (message) ctx.addIssue({ code: 'custom', message });
@@ -51,7 +52,7 @@ function registerSchemaFor(policy: PasswordPolicy, dict: PasswordPolicyDict) {
       consent: z.literal(true, { error: 'Consent is required' }),
     })
     .refine((data) => data.password === data.confirmPassword, {
-      error: 'Passwords do not match',
+      error: 'mismatch',
       path: ['confirmPassword'],
     });
 }
@@ -354,7 +355,7 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null, deadI
                 hint={t.auth.tokenHint}
                 placeholder={t.auth.tokenPlaceholder}
                 {...register('token')}
-                error={errors.token?.message}
+                error={fieldErrorText(errors.token?.message, t.common.fieldErrors)}
               />
             ) : (
               <button
@@ -380,7 +381,7 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null, deadI
               autoComplete="name"
               maxLength={TEXT_LIMITS.userFullName}
               {...register('fullName')}
-              error={errors.fullName?.message}
+              error={fieldErrorText(errors.fullName?.message, t.common.fieldErrors)}
             />
             <EmailInput
               label={t.auth.email}
@@ -388,7 +389,7 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null, deadI
               autoComplete="email"
               hint={(invitation ? invitation.boundToEmail : showToken) ? t.auth.emailMatchHint : undefined}
               {...register('email')}
-              error={errors.email?.message}
+              error={fieldErrorText(errors.email?.message, t.common.fieldErrors)}
             />
             {partner && (
               <div className="space-y-1" data-testid="partner-code-field">
@@ -454,7 +455,7 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null, deadI
               required
               autoComplete="new-password"
               {...register('confirmPassword')}
-              error={errors.confirmPassword?.message}
+              error={fieldErrorText(errors.confirmPassword?.message, t.common.fieldErrors)}
             />
             <div className="rounded-lg bg-blue-50 border border-blue-100 p-3 text-xs text-gray-600">
               <p className="font-medium text-gray-700 mb-1">{t.auth.dataSharingTitle}</p>

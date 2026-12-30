@@ -173,6 +173,10 @@ test('the account page lists the contacts and the ADMIN adds one and makes it pr
 
   await card.getByTestId('contact-add').click();
   await card.getByTestId('contact-add-name').fill('Emil Editor');
+  // The browser accepts an address without a dot, the server does not: the form says which field.
+  await card.getByTestId('contact-add-email').fill('emil@example');
+  await card.getByTestId('contact-add-save').click();
+  await expect(card.getByRole('alert')).toHaveText('This is not a valid e-mail address.');
   await card.getByTestId('contact-add-email').fill(mail('emil'));
   await card.getByTestId('contact-add-save').click();
   await expect(card).toContainText('Emil Editor');

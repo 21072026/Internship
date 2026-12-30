@@ -122,11 +122,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       const { password, company, ...rest } = user;
       // A marketing lead is a RECORD on the org's follow-up list, never a login
       // (docs/integrations/klaviyo.md § Who owns a new lead): no activation
-      // offer, no password reset — and the address shown is the real one from
+      // offer, no password reset, a lead with a real address included — and the address shown is the real one from
       // its account, not the generated stand-in the row carries.
       const standIn = isPlaceholderEmail(rest.email);
       const leadRecord =
-        rest.role === 'MENTEE' && standIn && (await verticalFor(session.user.orgId ?? '')) === 'MARKETING';
+        rest.role === 'MENTEE' &&
+        (standIn || isPendingActivation({ password })) &&
+        (await verticalFor(session.user.orgId ?? '')) === 'MARKETING';
       const contactEmail = standIn ? leadAddress({ company, menteeRelations: rest.menteeRelations }) : rest.email;
 
       // "Next action" on the candidate page counts from the last CONTACT, which

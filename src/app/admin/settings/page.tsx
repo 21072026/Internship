@@ -1,5 +1,7 @@
 'use client';
 
+import { SettingNumberFields } from '@/components/admin/SettingNumberFields';
+import { SETTING_NUMBERS, isSettingNumber } from '@/lib/settingNumbers';
 import { tabKeys } from '@/components/ui/rovingKeys';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -183,6 +185,9 @@ export default function AdminSettingsPage() {
   // Sales won-deal target + team leaderboard (MARKETING only, like the two
   // above; the API refuses both for any other vertical). Same load/post dance:
   // an untouched inherited value is never posted.
+  const [numbers, setNumbers] = useState<Record<string, string>>({});
+  const [numbersChecked, setNumbersChecked] = useState(false);
+  const [usageConnected, setUsageConnected] = useState(false);
   const [salesWonTarget, setSalesWonTarget] = useState('');
   const [loadedSalesWonTarget, setLoadedSalesWonTarget] = useState('');
   const [salesWonTargetError, setSalesWonTargetError] = useState<string | null>(null);
@@ -329,7 +334,7 @@ export default function AdminSettingsPage() {
     passwordRequireLower, passwordRequireDigit, passwordRequireSymbol, breachedPasswordCheck, earlyAccessWindowDays,
     aiMonthlyQuota, boardWipLimit, outcomeAutoSend, blindReview, autoAdvanceOnOfferAccept,
     broadcastQuota, trialLengthDays, decisionWindowDays, defaultLeadOwnerId, salesWonTarget,
-    salesLeaderboardForReps, salesTeamBookForReps, salesTeamContactsForReps, manyLeads, outboundApproval,
+    salesLeaderboardForReps, salesTeamBookForReps, salesTeamContactsForReps, manyLeads, outboundApproval, numbers,
   ] : null);
 
   const load = useCallback(async () => {
@@ -347,6 +352,8 @@ export default function AdminSettingsPage() {
     }
     setSources(body?.sources ?? {});
     setLoadedRaw(settings);
+    setNumbers(Object.fromEntries(SETTING_NUMBERS.map(({ key }) => [key, settings[key] ?? ''])));
+    setUsageConnected(body?.usageConnected === true);
     setReminderDays(settings.reminderDays ?? '14');
     setMeetingLeads(settings.meetingReminderLeadsMinutes ?? '');
     setDefaultDuration(settings.relationDefaultDurationMonths ?? '');
@@ -415,6 +422,16 @@ export default function AdminSettingsPage() {
     }
   }, [loadState, hasTrialStage]);
 
+  const numberFields = SETTING_NUMBERS.filter(({ needs }) => (needs === 'usage' ? hasTrialStage && usageConnected : verticalHasCapability(vertical, 'placements')));
+  const numberFieldsOn = (on: 'pipeline' | 'sales') => (
+    <SettingNumberFields
+      fields={numberFields.filter((field) => field.tab === on)}
+      values={numbers}
+      showErrors={numbersChecked}
+      onChange={(key, value) => setNumbers((current) => ({ ...current, [key]: value }))}
+    />
+  );
+
   const saveSettings = async (e?: React.FormEvent, opts?: { stricterConfirmed?: boolean }) => {
     e?.preventDefault();
     // LOCKOUT GUARD (#1644): a stricter policy holds every active account
@@ -482,9 +499,15 @@ export default function AdminSettingsPage() {
     const teamContactsChanged = hasTrialStage && salesTeamContactsForReps !== loadedSalesTeamContactsForReps;
     const manyLeadsChanged = hasTrialStage && manyLeads !== loadedManyLeads;
     const approvalChanged = hasTrialStage && outboundApproval !== loadedOutboundApproval;
+    setNumbersChecked(true);
+    const badNumber = numberFields.find((field) => !isSettingNumber(field, (numbers[field.key] ?? '').trim()));
+    if (badNumber) {
+      selectTab(badNumber.tab);
+      return;
+    }
     setSavingSettings(true);
     try {
-      const payload: Record<string, string> = { reminderDays, meetingReminderLeadsMinutes: meetingLeads, relationDefaultDurationMonths: defaultDuration.trim(), relationDefaultCadenceWeeks: defaultCadence.trim(), relationEndingLeadDays: endingLead.trim(), retentionMonths, notificationRetentionDays, supportEmail, weeklyDigest: weeklyDigest ? 'true' : 'false', notificationBlackoutDates: blackoutDates.trim(), notificationBlackoutWeekends: blackoutWeekends ? 'true' : 'false', require2fa, selfRegistration, passwordMinLength, passwordRequireUpper: passwordRequireUpper ? 'true' : 'false', passwordRequireLower: passwordRequireLower ? 'true' : 'false', passwordRequireDigit: passwordRequireDigit ? 'true' : 'false', passwordRequireSymbol: passwordRequireSymbol ? 'true' : 'false', breachedPasswordCheck: breachedPasswordCheck ? 'true' : 'false', earlyAccessWindowDays, outcomeAutoSend: outcomeAutoSend ? 'true' : 'false', blindReview: blindReview ? 'true' : 'false', autoAdvanceOnOfferAccept: autoAdvanceOnOfferAccept ? 'true' : 'false', ...(quotaChanged ? { aiMonthlyQuota: quota } : {}), ...(wipChanged ? { boardWipLimit: wip } : {}), ...(broadcastChanged ? { broadcastMonthlyRecipients: broadcast } : {}), ...(trialChanged ? { trialLengthDays: trialDays } : {}), ...(windowChanged ? { decisionWindowDays: windowDays } : {}), ...(ownerChanged ? { defaultLeadOwnerId } : {}), ...(wonTargetChanged ? { salesMonthlyWonTarget: wonTarget } : {}), ...(boardChanged ? { salesLeaderboardForReps: salesLeaderboardForReps ? 'true' : 'false' } : {}), ...(teamBookChanged ? { salesTeamBookForReps: salesTeamBookForReps ? 'true' : 'false' } : {}), ...(teamContactsChanged ? { salesTeamContactsForReps: salesTeamContactsForReps ? 'true' : 'false' } : {}), ...(manyLeadsChanged ? { leadsPerAccount: manyLeads ? 'many' : 'one' } : {}), ...(approvalChanged ? { outboundApproval } : {}) };
+      const payload: Record<string, string> = { ...Object.fromEntries(numberFields.map(({ key }) => [key, numbers[key].trim()])), reminderDays, meetingReminderLeadsMinutes: meetingLeads, relationDefaultDurationMonths: defaultDuration.trim(), relationDefaultCadenceWeeks: defaultCadence.trim(), relationEndingLeadDays: endingLead.trim(), retentionMonths, notificationRetentionDays, supportEmail, weeklyDigest: weeklyDigest ? 'true' : 'false', notificationBlackoutDates: blackoutDates.trim(), notificationBlackoutWeekends: blackoutWeekends ? 'true' : 'false', require2fa, selfRegistration, passwordMinLength, passwordRequireUpper: passwordRequireUpper ? 'true' : 'false', passwordRequireLower: passwordRequireLower ? 'true' : 'false', passwordRequireDigit: passwordRequireDigit ? 'true' : 'false', passwordRequireSymbol: passwordRequireSymbol ? 'true' : 'false', breachedPasswordCheck: breachedPasswordCheck ? 'true' : 'false', earlyAccessWindowDays, outcomeAutoSend: outcomeAutoSend ? 'true' : 'false', blindReview: blindReview ? 'true' : 'false', autoAdvanceOnOfferAccept: autoAdvanceOnOfferAccept ? 'true' : 'false', ...(quotaChanged ? { aiMonthlyQuota: quota } : {}), ...(wipChanged ? { boardWipLimit: wip } : {}), ...(broadcastChanged ? { broadcastMonthlyRecipients: broadcast } : {}), ...(trialChanged ? { trialLengthDays: trialDays } : {}), ...(windowChanged ? { decisionWindowDays: windowDays } : {}), ...(ownerChanged ? { defaultLeadOwnerId } : {}), ...(wonTargetChanged ? { salesMonthlyWonTarget: wonTarget } : {}), ...(boardChanged ? { salesLeaderboardForReps: salesLeaderboardForReps ? 'true' : 'false' } : {}), ...(teamBookChanged ? { salesTeamBookForReps: salesTeamBookForReps ? 'true' : 'false' } : {}), ...(teamContactsChanged ? { salesTeamContactsForReps: salesTeamContactsForReps ? 'true' : 'false' } : {}), ...(manyLeadsChanged ? { leadsPerAccount: manyLeads ? 'many' : 'one' } : {}), ...(approvalChanged ? { outboundApproval } : {}) };
       const changed = Object.fromEntries(Object.entries(payload).filter(([k, v]) => v !== loadedRaw[k]));
       const res = await fetch('/api/admin/settings', {
         method: 'PUT', headers: { 'Content-Type': 'application/json' },
@@ -716,6 +739,7 @@ export default function AdminSettingsPage() {
                   <SettingProvenance settingKey="earlyAccessWindowDays" source={sources.earlyAccessWindowDays} onReverted={load} />
                 </div>
               )}
+              {numberFieldsOn('pipeline')}
             </div>
             {hasTrialStage && (
               <div {...group('sales')} className="space-y-4">
@@ -747,6 +771,7 @@ export default function AdminSettingsPage() {
                 {hasTrialStage && (
                   <Input label={t.settings.salesWonTarget} type="number" min={0} max={SALES_TARGET_MAX} step={1} value={salesWonTarget} onChange={(e) => { setSalesWonTarget(e.target.value); setSalesWonTargetError(null); }} hint={t.settings.salesWonTargetHint} error={salesWonTargetError ?? undefined} data-testid="sales-won-target" />
                 )}
+                {numberFieldsOn('sales')}
                 {hasTrialStage && (
                   <div>
                     <label className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">
