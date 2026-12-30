@@ -98,7 +98,18 @@ test('no token, an unknown, expired, used or revoked one, and the other world\'s
   };
   for (const [name, url] of Object.entries(cases)) {
     await page.goto(url);
-    await expect(page.locator('input[name="password"]').first(), name).toBeVisible();
+    // A link that registers nobody says so at once, the same for every reason,
+    // instead of offering the open mentee sign-up and refusing it on submit.
+    const form = page.locator('input[name="password"]').first();
+    const dead = page.getByTestId('invitation-dead');
+    if (name === 'no token') await expect(form).toBeVisible();
+    else {
+      await expect(dead, name).toContainText('It was already used, has expired or was withdrawn.');
+      await expect(form, name).toHaveCount(0);
+    }
     await expect(page.locator('img[data-brand-mark]'), name).toHaveCount(0);
   }
+  await page.getByTestId('register-without-invitation').click();
+  await page.waitForURL((u) => u.pathname === '/auth/register' && !u.search);
+  await expect(page.locator('input[name="password"]').first()).toBeVisible();
 });

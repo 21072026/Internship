@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { storedMailedToken } from '../src/lib/mailedToken';
+import { createPasswordResetToken } from '../src/lib/passwordReset';
 import { signInAndSettle, signInAsFreshUser, gotoSettled } from './helpers/auth';
 
 /**
@@ -72,12 +73,13 @@ test('a mentor can turn a placeholder mentee into an account that signs in', asy
 
     // The mentee sets a password and signs in — the whole point of the fix.
     await page.goto(`/auth/reset?token=${token}`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Welcome');
     await page.getByLabel(/New password/).fill(menteePw);
     await page.getByLabel(/Confirm Password/i).fill(menteePw);
     const done = page.waitForResponse(
       (r) => r.url().includes('/api/auth/reset') && r.request().method() === 'POST'
     );
-    await page.getByRole('button', { name: /Update password/ }).click();
+    await page.getByRole('button', { name: 'Save password' }).click();
     await done;
     await page.waitForURL((u) => u.pathname.startsWith('/auth/signin'), { timeout: 20_000 });
 
@@ -148,5 +150,28 @@ test('activation is refused for accounts with a password, placeholder domains an
     await cleanupByEmail(activeMenteeEmail);
     await cleanupByEmail(otherMentorEmail);
     await cleanupByEmail(mentorEmail);
+  }
+});
+
+test('an account opened for somebody whose first link expired signs in after a requested one', async ({ page }) => {
+  const email = uniqueEmail('late-activation');
+  const pw = 'LatePass-123!';
+  const user = await prisma.user.create({
+    data: { email, password: '!created-no-login', role: 'MENTEE', fullName: 'Late Starter', skills: [], emailVerified: false },
+  });
+  const raw = await createPasswordResetToken(user.id, 'RESET');
+  try {
+    const set = await page.request.post('/api/auth/reset', { data: { token: raw, password: pw } });
+    expect(set.status(), await set.text()).toBe(200);
+    // The mailed link proved the address; a second mail must not be needed.
+    await signInAsFreshUser(page, email, pw, '/portal');
+
+    // A self-registered account waits for its own verification link.
+    await prisma.user.update({ where: { id: user.id }, data: { emailVerified: false, isActive: false } });
+    const again = await createPasswordResetToken(user.id, 'RESET');
+    expect((await page.request.post('/api/auth/reset', { data: { token: again, password: `${pw}2` } })).status()).toBe(200);
+    expect(await prisma.user.findUnique({ where: { id: user.id }, select: { emailVerified: true, isActive: true } })).toEqual({ emailVerified: false, isActive: false });
+  } finally {
+    await cleanupByEmail(email);
   }
 });

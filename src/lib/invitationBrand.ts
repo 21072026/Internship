@@ -7,7 +7,7 @@ import type { ClientBrand } from '@/lib/brandRule';
 import type { Role } from '@prisma/client';
 
 // The brand an invitation's landing wears (#1663, docs/white-label.md): the
-// inviting organization's, for a LIVE invitation of this host's world. Null for
+// inviting organization's, for a LIVE invitation of this host's world. `'dead'` for
 // everything else — no token, an unknown, used, revoked or expired one, and one
 // of the other world, which /api/register refuses exactly like an unknown token
 // (docs/worlds.md) — so the page renders the request's own brand and a token's
@@ -33,15 +33,24 @@ export interface InvitationLanding {
   company: string | null;
 }
 
-export async function invitationLanding(token: string | null | undefined): Promise<InvitationLanding | null> {
-  if (!token || token.length > 200) return null;
+/**
+ * `'dead'` = /api/register would refuse this token: unknown, used, expired,
+ * revoked, of the other world, or for a company that is gone. One answer for all
+ * of them, so the page can say so before the form is filled in and still tells
+ * nothing about a token.
+ */
+export async function invitationLanding(token: string | null | undefined): Promise<InvitationLanding | 'dead' | null> {
+  if (!token) return null;
+  if (token.length > 200) return 'dead';
   try {
     const invitation = await prisma.invitationToken.findUnique({
       where: { token },
       select: { orgId: true, used: true, revokedAt: true, expiresAt: true, role: true, email: true, companyId: true },
     });
-    if (!invitation?.orgId || invitation.used || invitation.revokedAt || invitation.expiresAt <= new Date()) return null;
-    if ((await worldOfOrg(invitation.orgId)) !== (await hostVertical())) return null;
+    if (!invitation || invitation.used || invitation.revokedAt || invitation.expiresAt <= new Date()) return 'dead';
+    if ((await worldOfOrg(invitation.orgId)) !== (await hostVertical())) return 'dead';
+    // A row from before invitations carried an org still registers; it has no brand to wear.
+    if (!invitation.orgId) return null;
     const resolved = await brandForOrg(invitation.orgId);
     const org = await prisma.organization.findUnique({
       where: { id: invitation.orgId },
@@ -53,8 +62,14 @@ export async function invitationLanding(token: string | null | undefined): Promi
     const company = invitation.role === 'COMPANY' && invitation.companyId
       ? await prisma.company.findFirst({ where: { id: invitation.companyId, orgId: invitation.orgId }, select: { name: true } })
       : null;
+    if (invitation.role === 'COMPANY' && !company && !(await companyExists(invitation.companyId))) return 'dead';
     return { brand: clientBrandOf(resolved), inviter, role: invitation.role, boundToEmail: Boolean(invitation.email), company: company?.name ?? null };
   } catch {
     return null;
   }
+}
+
+// The same question /api/register asks: does the company still exist at all.
+async function companyExists(id: string | null): Promise<boolean> {
+  return !!id && (await prisma.company.count({ where: { id } })) > 0;
 }

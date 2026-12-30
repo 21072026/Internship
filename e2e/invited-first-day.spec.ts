@@ -93,11 +93,11 @@ test('a link without an address does not claim the e-mail has to match one', asy
   await expect(page.getByText('Must match the email the invitation was sent to')).toHaveCount(0);
 });
 
-test('a dead invitation looks like no invitation', async ({ page }) => {
+test('a dead invitation says so and names nobody', async ({ page }) => {
   const { org, token } = await invite('INTERNSHIP', 'MENTOR');
   await prisma.invitationToken.update({ where: { token }, data: { revokedAt: new Date() } });
   await page.goto(`/auth/register?token=${token}`);
-  await expect(page.getByTestId('register-subtitle')).toHaveText('Sign up as a mentee — no invitation needed');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('This invitation link no longer works');
   await expect(page.getByText(org.name)).toHaveCount(0);
 });
 
