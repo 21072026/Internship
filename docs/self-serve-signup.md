@@ -28,7 +28,9 @@ A throw anywhere rolls all of it back — `e2e/signup-org.spec.ts` forces one
 test switch) and counts rows.
 
 After the commit: the verification mail, an `org.self_signup` activity line and
-one notice to `ALERT_EMAIL_TO` (org name and slug only).
+one notice to `ALERT_EMAIL_TO`. Both name the organization's slug and where the visit came
+from (`originLine()`: the `utm_*` values and the referring page without its query string),
+never the person's name or address.
 
 ## The rules
 

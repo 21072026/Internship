@@ -54,6 +54,17 @@ test('closed until an admin opens it, and only an admin can', async ({ page, req
 
 test('a person signs up into that organization, in one form', async ({ page }) => {
   await page.goto(`/join/${slug}`);
+  // Shared in a chat, the link shows the programme's own card; one that is not open the generic one.
+  const image = new URL((await page.locator('meta[property="og:image"]').first().getAttribute('content'))!).pathname;
+  expect(image).toBe(`/join/${slug}/opengraph-image`);
+  const card = async (path: string) => {
+    const res = await page.request.get(path);
+    expect(res.headers()['content-type'], path).toContain('image/png');
+    return res.body();
+  };
+  const [own, closed, landing] = [await card(image), await card('/join/nobody-here/opengraph-image'), await card('/opengraph-image')];
+  expect(own.equals(closed)).toBe(false);
+  expect(own.equals(landing)).toBe(false);
   await expect(page).toHaveTitle(new RegExp(name));
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(name);

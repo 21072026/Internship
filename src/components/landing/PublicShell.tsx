@@ -69,7 +69,8 @@ export async function PublicShell({
    * A sub-page's place under the landing (#1382): its own heading and path,
    * emitted as a schema.org BreadcrumbList. The landing passes none.
    */
-  breadcrumb?: { name: string; path: string };
+  /** `parent`: the list page this one belongs to, for a page two levels down. */
+  breadcrumb?: { name: string; path: string; parent?: { name: string; path: string } };
 }) {
   // These pages are public but not only for the public (#1203): a signed-in user
   // reaches /release-notes from the sidebar version footer, and /privacy or
@@ -114,9 +115,10 @@ export async function PublicShell({
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: t.publicNav.home, item: `${pageOrigin}${localizeHref('/', lang)}` },
-      { '@type': 'ListItem', position: 2, name: breadcrumb.name, item: `${pageOrigin}${localizeHref(breadcrumb.path, lang)}` },
-    ],
+      { name: t.publicNav.home, path: '/' },
+      ...(breadcrumb.parent ? [breadcrumb.parent] : []),
+      breadcrumb,
+    ].map(({ name, path }, i) => ({ '@type': 'ListItem', position: i + 1, name, item: `${pageOrigin}${localizeHref(path, lang)}` })),
   };
 
   return (

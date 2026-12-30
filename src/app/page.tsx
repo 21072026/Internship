@@ -161,7 +161,8 @@ async function HomePage() {
           mentee sign-up form. The demo button is exempt from that concern — it
           is role-neutral (every visitor can poke the same demo) and hidden on
           the demo itself. */}
-      <section className="py-24 sm:py-32 px-4">
+      {/* Tighter on a phone, so the button stands above the cookie notice. */}
+      <section className="pt-12 pb-16 sm:py-32 px-4">
         <div className="max-w-3xl mx-auto text-center">
           {/* Marketing only: the overlay's badge is what tells a sales team
               which product this is. The internship promise it used to repeat is
@@ -171,12 +172,12 @@ async function HomePage() {
               {L.badge}
             </p>
           )}
-          <h1 className="text-4xl sm:text-6xl font-bold tracking-tight text-gray-900 leading-tight">
+          <h1 className="text-3xl sm:text-6xl font-bold tracking-tight text-gray-900 leading-tight">
             {L.heroTitle} <span className="text-blue-600">{L.heroAccent}</span>
           </h1>
-          <p className="mt-6 text-lg sm:text-xl text-gray-600 max-w-2xl mx-auto">{L.heroSubtitle}</p>
+          <p className="mt-4 text-lg sm:mt-6 sm:text-xl text-gray-600 max-w-2xl mx-auto">{L.heroSubtitle}</p>
           {!IS_DEMO_MODE && !isMarketing && (
-            <div className="mt-10">
+            <div className="mt-7 sm:mt-10">
               {/* Same-tab on purpose (unchanged): the demo is the destination,
                   not a side trip. */}
               <DemoLink
@@ -191,7 +192,7 @@ async function HomePage() {
             </div>
           )}
           {isMarketing && demoFormOpen && (
-            <div className="mt-10">
+            <div className="mt-7 sm:mt-10">
               <DemoLink placement="hero" href="#demo" testId="hero-demo-request" className={primaryButton}>
                 <Briefcase className="h-5 w-5" /> {L.demoFormCta}
               </DemoLink>
@@ -320,7 +321,7 @@ async function HomePage() {
                 <div className="w-10 h-10 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center mb-4">
                   <f.icon className="h-5 w-5" />
                 </div>
-                <h3 className="font-semibold text-gray-900 leading-snug">{f.title}</h3>
+                <h3 className="hyphens-auto break-words font-semibold leading-snug text-gray-900">{f.title}</h3>
               </div>
             ))}
           </div>

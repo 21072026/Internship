@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const programme = await openJoinLink((await params).slug);
   if (!programme) return {};
   return {
-    ...(await pageMetadata((t) => ({ title: interpolate(t.auth.joinTitle, { programme: programme.name }), description: t.auth.joinDescription }))),
+    ...(await pageMetadata((t) => ({ title: interpolate(t.auth.joinTitle, { programme: programme.name }), description: t.auth.joinDescription }), `/join/${programme.slug}/opengraph-image`)),
     robots: { index: false, follow: true },
   };
 }

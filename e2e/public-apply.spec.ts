@@ -76,6 +76,9 @@ test('the link wears the site header and its own share text, and stays out of th
     await expect(page.getByRole('banner')).toBeVisible();
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
     const shared = await page.locator('meta[property="og:description"]').getAttribute('content');
+    const image = await page.locator('meta[property="og:image"]').first().getAttribute('content');
+    expect(new URL(image!).pathname).toBe('/apply/opengraph-image');
+    expect((await page.request.get('/apply/opengraph-image')).headers()['content-type']).toContain('image/png');
     expect(shared).toContain('the mentor who shared this link');
     // Whose link it is stays on the page: a chat preview is fetched by anyone.
     expect(shared).not.toContain('Share Mentor');

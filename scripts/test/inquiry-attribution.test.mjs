@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   cleanReferrer,
+  originLine,
   readInquiryAttribution,
   utmFromSearch,
   UTM_VALUE_MAX,
@@ -21,6 +22,13 @@ test('utm values are trimmed, stripped of control characters and capped; empty i
   assert.equal(a.utmCampaign?.length, UTM_VALUE_MAX);
   assert.equal(a.utmTerm, null);
   assert.equal(a.utmContent, null);
+});
+
+test('the origin reads as one line, and an unknown one is null', () => {
+  const line = (input) => originLine(readInquiryAttribution(input, 'app.example'));
+  assert.equal(line({ utm: { source: 'google', medium: 'cpc', campaign: 'spring' }, referrer: 'https://www.google.com/?q=x' }), 'google / cpc / spring · https://www.google.com');
+  assert.equal(line({ referrer: 'https://partner.example/blog' }), 'https://partner.example/blog');
+  assert.equal(line({ referrer: 'https://app.example/pricing' }), null);
 });
 
 test('no body → every column null', () => {
