@@ -3,7 +3,7 @@ import type en from '../en/companies.ts';
 const messages: typeof en = {
   company: {
     title: 'Unternehmensübersicht',
-    subtitle: 'Mit Ihrem Unternehmen verknüpfte Kandidaten (nur Lesezugriff)',
+    subtitle: 'Mit Ihrem Unternehmen verknüpfte Kandidaten',
     candidates: 'Kandidaten',
     mentor: 'Mentor',
     none: 'Noch keine Kandidaten verknüpft. Sie erscheinen hier, sobald das Programmteam sie Ihrem Unternehmen zuordnet.',

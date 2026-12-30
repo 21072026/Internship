@@ -38,6 +38,7 @@ import { withTenantScope } from '@/lib/orgContext';
 import { withRequestScope } from '@/lib/requestContext';
 import { accountState, type AccountState } from '@/lib/accountState';
 import { decodePageCursor, olderThan, parsePageLimit, toPage } from '@/lib/messagePage';
+import { demoFileRefusal } from '@/lib/demoUploads';
 
 const ATTACHMENT_SELECT = { id: true, filename: true, contentType: true, size: true, altText: true } as const;
 
@@ -296,6 +297,8 @@ async function handlePost(request: Request) {
         .filter((p): p is { f: File; alt: string } => p.f instanceof File && p.f.size > 0)
         .slice(0, 10);
       files = paired.map((p) => p.f);
+      const refusedOnDemo = demoFileRefusal(files.length);
+      if (refusedOnDemo) return refusedOnDemo;
       altTexts = paired.map((p) => (p.f.type.startsWith('image/') && p.alt.trim() ? p.alt.trim() : null));
       if (altTexts.some((a) => a !== null && a.length > TEXT_LIMITS.imageAltText)) {
         return NextResponse.json({ error: 'Validation failed', code: 'too_long' }, { status: 400 });

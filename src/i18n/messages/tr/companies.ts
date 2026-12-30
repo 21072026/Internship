@@ -3,7 +3,7 @@ import type en from '../en/companies.ts';
 const messages: typeof en = {
   company: {
     title: 'Şirket genel görünümü',
-    subtitle: 'Şirketinize bağlı adaylar (salt-okunur)',
+    subtitle: 'Şirketinize bağlı adaylar',
     candidates: 'Adaylar',
     mentor: 'Mentor',
     none: 'Henüz bağlı aday yok. Program ekibi şirketinize aday bağladığında burada görünür.',

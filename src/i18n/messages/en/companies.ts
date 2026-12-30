@@ -1,7 +1,7 @@
 const messages = {
   company: {
     title: 'Company overview',
-    subtitle: 'Candidates linked to your company (read-only)',
+    subtitle: 'Candidates linked to your company',
     candidates: 'Candidates',
     mentor: 'Mentor',
     none: 'No candidates linked yet. They appear here once the programme team links them to your company.',

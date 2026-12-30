@@ -28,6 +28,7 @@ import {
 } from '@/lib/announcementText';
 import { requirePermission } from '@/lib/authz';
 import { safeJson } from '@/lib/multipartJson';
+import { demoFileRefusal } from '@/lib/demoUploads';
 
 const schema = z.object({
   // Long-form announcements (release notes, articles) are allowed; the previous
@@ -187,6 +188,8 @@ async function handlePost(request: Request) {
 
   return await withTenantScope(session, async () => {
   const { fields, image, imageAlt } = await readBody(request);
+  const refusedOnDemo = demoFileRefusal(image ? 1 : 0);
+  if (refusedOnDemo) return refusedOnDemo;
   if (imageAlt && imageAlt.length > TEXT_LIMITS.imageAltText) {
     return NextResponse.json({ error: 'Validation failed', code: 'too_long' }, { status: 400 });
   }

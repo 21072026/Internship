@@ -23,15 +23,15 @@ const DEMO_MODE_FILE = 'src/lib/demoMode.ts';
 // Every API route, as the pathname the middleware actually sees. Dynamic
 // segments become a concrete placeholder so the patterns can be tested against
 // a real string.
-function routePaths(dir, prefix = '/api') {
+function routeFiles(dir, prefix = '/api') {
   const out = [];
   for (const entry of readdirSync(dir)) {
     const full = join(dir, entry);
     if (statSync(full).isDirectory()) {
       const segment = entry.startsWith('[') ? 'SEGMENT' : entry;
-      out.push(...routePaths(full, `${prefix}/${segment}`));
+      out.push(...routeFiles(full, `${prefix}/${segment}`));
     } else if (entry === 'route.ts') {
-      out.push(prefix);
+      out.push({ path: prefix, file: full });
     }
   }
   return out;
@@ -70,7 +70,7 @@ const MUST_BE_BLOCKED = [
   ['/api/admin/organizations/SEGMENT/brand-mark', 'uploads the logo every visitor would then see as the app icon'],
 ];
 
-const routes = routePaths(API_DIR);
+const routes = routeFiles(API_DIR).map((r) => r.path);
 const patterns = blockedPatterns();
 const problems = [];
 
@@ -95,6 +95,23 @@ for (const [path, why] of MUST_BE_BLOCKED) {
   }
 }
 
+// 3. Every route that reads a form can receive a file: it is refused by path, or
+// it decides for itself once it knows whether a file came (src/lib/demoUploads.ts).
+// The SAML endpoints read a form an identity provider posts, never a file.
+const NO_FILE_FORMS = /^\/api\/auth\/sso\//;
+const READS_A_FORM = /\.formData\(\)|readSupportMessage/;
+let formRoutes = 0;
+for (const { path, file } of routeFiles(API_DIR)) {
+  const source = readFileSync(file, 'utf8');
+  if (!READS_A_FORM.test(source) || NO_FILE_FORMS.test(path)) continue;
+  formRoutes += 1;
+  if (patterns.some(({ re }) => re.test(path)) || /demoFileRefusal\(|IS_DEMO_MODE/.test(source)) continue;
+  problems.push(
+    `${path} reads a form, so a demo visitor can store a file there. ` +
+    `Add a pattern to DEMO_BLOCKED_WRITES, or call demoFileRefusal() when it also takes plain text.`
+  );
+}
+
 if (problems.length > 0) {
   console.error('demo blocklist check FAILED:\n');
   for (const p of problems) console.error(`  - ${p}`);
@@ -103,5 +120,5 @@ if (problems.length > 0) {
 
 console.log(
   `demo blocklist OK — ${patterns.length} patterns, all matching live routes; ` +
-  `${MUST_BE_BLOCKED.length} must-block routes all covered (${routes.length} API routes scanned)`
+  `${MUST_BE_BLOCKED.length} must-block routes and ${formRoutes} form routes all covered (${routes.length} API routes scanned)`
 );

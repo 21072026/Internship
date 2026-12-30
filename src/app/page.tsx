@@ -181,7 +181,7 @@ async function HomePage() {
               {/* Same-tab on purpose (unchanged): the demo is the destination,
                   not a side trip. */}
               <DemoLink
-                href={demoUrl('hero')}
+                href={demoUrl('hero', { locale })}
                 placement="hero"
                 testId="hero-demo-cta"
                 className={primaryButton}
@@ -455,7 +455,7 @@ async function HomePage() {
             <p className="mt-4 text-sm text-blue-100">
               {L.demoCtaInline}{' '}
               <DemoLink
-                href={demoUrl('cta')}
+                href={demoUrl('cta', { locale })}
                 placement="cta"
                 testId="cta-demo-link"
                 className="text-white underline hover:text-blue-50 font-medium"

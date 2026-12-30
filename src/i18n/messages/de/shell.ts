@@ -176,6 +176,7 @@ const messages: typeof en = {
     tooMany: 'Zu viele Versuche. Bitte warte kurz und versuche es erneut.',
     pastInvite: 'Dieser Termin ist bereits vorbei. Die Einladung wird trotzdem verschickt.',
     codes: {
+      demo_blocked: 'Das ist in der gemeinsamen Demo abgeschaltet.',
       permission_denied: 'Dein Konto darf diese Änderung nicht vornehmen.',
       note_changed: 'Inzwischen wurde eine neuere Version gespeichert. Dein Text ist noch da; vergleiche ihn damit und speichere erneut.',
       no_connection: 'Keine Verbindung. Der Vorgang wurde nicht abgeschlossen. Prüfe deine Verbindung und versuche es erneut.',

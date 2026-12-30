@@ -20,6 +20,7 @@ import { defaultOrgId } from '@/lib/defaultOrg';
 import { enforceRateLimit } from '@/lib/rateLimit';
 import { affiliatePartnerGate } from '@/lib/affiliateContract';
 import { describeRecords, ownRecord } from '@/lib/affiliateRecordRef';
+import { demoFileRefusal } from '@/lib/demoUploads';
 
 // User side of the support channel (#593): every role has a pinned "Support"
 // conversation. The first message opens a SupportTicket; further messages join
@@ -112,6 +113,8 @@ export async function POST(request: Request) {
     }
 
     const { payload, files } = read;
+    const refusedOnDemo = demoFileRefusal(files.length);
+    if (refusedOnDemo) return refusedOnDemo;
     const parsed = postSchema.safeParse(payload);
 
     if (!parsed.success) {

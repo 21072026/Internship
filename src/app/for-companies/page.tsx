@@ -5,6 +5,8 @@ import { CheckCircle, Code2, ScrollText, Languages, ShieldCheck } from 'lucide-r
 import { getServerDictionary } from '@/i18n/server';
 import { CompanyInquiryForm } from '@/components/CompanyInquiryForm';
 import { PublicShell } from '@/components/landing/PublicShell';
+import { DemoLink } from '@/components/landing/DemoLink';
+import { IS_DEMO_MODE, demoUrl } from '@/lib/demoMode';
 import { GITHUB_URL } from '@/components/landing/links';
 import { getAllReleaseNotes } from '@/lib/releaseNotes';
 import { requestVerticalHas, requireVerticalCapability } from '@/lib/verticalPage';
@@ -29,7 +31,7 @@ export default async function ForCompaniesPage() {
   // module, which MARKETING does not carry. `companies` alone is not enough:
   // a marketing tenant has companies, it does not place people at them.
   await requireVerticalCapability('placements');
-  const { t } = await getServerDictionary();
+  const { t, locale } = await getServerDictionary();
   const L = t.landing;
   const c = t.forCompanies;
 
@@ -80,6 +82,16 @@ export default async function ForCompaniesPage() {
               {c.heroTalk}
             </a>
           </div>
+          {!IS_DEMO_MODE && (
+            <DemoLink
+              href={demoUrl('company', { locale, role: 'company' })}
+              placement="company"
+              testId="for-companies-demo"
+              className="mt-4 inline-flex min-h-[44px] items-center text-sm font-medium text-blue-600 hover:underline"
+            >
+              {c.heroDemo}
+            </DemoLink>
+          )}
         </div>
 
         {/* What you get — working things first, search last (doc §3.3 order) */}
@@ -103,7 +115,7 @@ export default async function ForCompaniesPage() {
         <section className="mt-14 rounded-2xl border border-gray-200 bg-white p-6 sm:p-8">
           <h2 className="text-xl font-semibold text-gray-900 mb-2">{c.pilotTitle}</h2>
           <p className="text-gray-600 leading-relaxed">{c.pilotBody}</p>
-          <Link href="/pricing" className="mt-3 inline-block text-sm font-medium text-blue-600 hover:underline">
+          <Link href="/pricing#employers" className="mt-3 inline-block text-sm font-medium text-blue-600 hover:underline">
             {c.pilotLink}
           </Link>
         </section>

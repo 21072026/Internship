@@ -27,6 +27,9 @@
 //                     the server layout, so the flag never needs to reach the
 //                     client bundle.
 
+import type { Locale } from '@/i18n/config';
+import { localizePath } from '@/lib/localePath';
+
 /** True only on the public demo deployment. */
 export const IS_DEMO_MODE: boolean = process.env.DEMO_MODE === 'true';
 
@@ -87,6 +90,10 @@ export const DEMO_BLOCKED_WRITES: readonly (readonly [RegExp, string])[] = [
   [/^\/api\/support\/attachments(\/|$)/, 'uploads a file'],
   [/^\/api\/admin\/organizations\/[^\/]+\/brand-mark$/, 'uploads a file every visitor then sees as the app icon'],
   [/^\/api\/announcements\/[^\/]+\/image$/, 'uploads a file'],
+  [/^\/api\/companies\/[^\/]+\/logo$/, 'uploads a file'],
+  [/^\/api\/mentorship\/[^\/]+\/follow-up-images$/, 'uploads a file'],
+  [/^\/api\/admin\/affiliate\/data-import$/, 'bulk-imports data from an uploaded file'],
+  [/^\/api\/admin\/affiliate\/settings\/landing\/assets$/, 'uploads a file every visitor then sees on the partner page'],
 ];
 
 /**
@@ -129,7 +136,7 @@ export const DEMO_URL = 'https://demo.interncrm.com';
  * here so that whoever adds that link reaches for the helper instead of pasting
  * a second URL.
  */
-export type DemoLinkPlacement = 'hero' | 'cta' | 'footer' | 'features' | 'solution';
+export type DemoLinkPlacement = 'hero' | 'cta' | 'footer' | 'features' | 'solution' | 'company';
 
 /**
  * The campaign tagging scheme for outbound demo links.
@@ -156,9 +163,14 @@ const DEMO_UTM = {
  * `DEMO_URL` tagged for one call site. Built with URLSearchParams rather than
  * string concatenation so the encoding is not ours to get wrong, and so a query
  * string added to DEMO_URL later cannot produce a second `?`.
+ *
+ * The demo is another host, so neither the language cookie nor the page's
+ * audience travels with the visitor: `locale` keeps the language they were
+ * reading in, `role` puts that role first on /demo.
  */
-export function demoUrl(placement: DemoLinkPlacement): string {
-  const url = new URL(DEMO_URL);
+export function demoUrl(placement: DemoLinkPlacement, { locale, role }: { locale?: Locale | null; role?: DemoAccount['role'] } = {}): string {
+  const url = new URL(locale ? localizePath('/', locale) : '/', DEMO_URL);
+  if (role) url.searchParams.set('role', role);
   for (const [k, v] of Object.entries(DEMO_UTM)) url.searchParams.set(k, v);
   url.searchParams.set('utm_content', placement);
   return url.toString();
@@ -167,9 +179,10 @@ export function demoUrl(placement: DemoLinkPlacement): string {
 // The demo sign-in rows. The sign-in client reads the type through a TYPE
 // import (#2707): spelled out there, `'mentor'` counted as a dictionary
 // namespace for scripts/i18n-scopes.mjs and shipped all of `mentor` to /auth.
-export type DemoAccount = { role: 'admin' | 'mentor' | 'mentee'; email: string };
+export type DemoAccount = { role: 'admin' | 'mentor' | 'mentee' | 'company'; email: string };
 export const DEMO_ACCOUNTS: readonly DemoAccount[] = [
   { role: 'admin', email: `admin.demo@${DEMO_DOMAIN}` },
   { role: 'mentor', email: `mentor.aylin@${DEMO_DOMAIN}` },
   { role: 'mentee', email: `mentee.deniz@${DEMO_DOMAIN}` },
+  { role: 'company', email: `company.1@${DEMO_DOMAIN}` },
 ];

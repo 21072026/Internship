@@ -15,6 +15,7 @@ import {
   validateSupportFile,
 } from '@/lib/supportAttachments';
 import { capRows, readListLimit } from '@/lib/listLimit';
+import { demoFileRefusal } from '@/lib/demoUploads';
 
 const ATTACHMENT_SELECT = { id: true, filename: true, contentType: true, size: true, altText: true } as const;
 
@@ -111,6 +112,8 @@ export async function POST(request: Request) {
     payload = { ticketId: form.get('ticketId'), body: form.get('body') ?? '' };
     files = form.getAll('files').filter((value): value is File => typeof value !== 'string');
     altTexts = form.getAll('altText').map((value) => (typeof value === 'string' ? value : ''));
+    const refusedOnDemo = demoFileRefusal(files.length);
+    if (refusedOnDemo) return refusedOnDemo;
   } else {
     payload = await request.json().catch(() => null);
   }

@@ -25,6 +25,7 @@ import { mailQueueNotice } from '@/lib/mailOutbox';
 import { broadcastQuotaError } from '@/lib/broadcastQuota';
 import { requirePermission } from '@/lib/authz';
 import { safeJson } from '@/lib/multipartJson';
+import { demoFileRefusal } from '@/lib/demoUploads';
 
 /**
  * Newsletter issues: the history, and creating one (#1469).
@@ -197,6 +198,8 @@ export async function POST(request: Request) {
   if (capabilityRefusal) return capabilityRefusal;
 
   const { fields, image, imageAlt } = await readBody(request);
+  const refusedOnDemo = demoFileRefusal(image ? 1 : 0);
+  if (refusedOnDemo) return refusedOnDemo;
   if (imageAlt && imageAlt.length > TEXT_LIMITS.imageAltText) {
     return NextResponse.json({ error: 'Validation failed', code: 'too_long' }, { status: 400 });
   }

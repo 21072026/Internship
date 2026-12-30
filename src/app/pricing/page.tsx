@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { getServerDictionary, resolveRequestVertical } from '@/i18n/server';
 import { pageMetadata } from '@/lib/pageMetadata';
+import { SectionNav } from '@/components/ui/SectionNav';
 import { PublicShell } from '@/components/landing/PublicShell';
 import { JsonLd } from '@/components/JsonLd';
 import { planOffers, seatOffers, softwareApplicationLd } from '@/lib/pricingJsonLd';
@@ -215,10 +216,24 @@ export default async function PricingPage() {
             MARKETING host renders none of it (#2475); see the note on
             `isMarketing` above for why it is hidden rather than re-worded. */}
         {!isMarketing && (<>
+        {/* On a phone the employer plans start ten screens down. */}
+        <SectionNav
+          testId="pricing-nav"
+          label={p.metaTitle}
+          className="mt-8 sm:justify-center"
+          sections={[
+            { id: 'programme', label: p.plansTitle },
+            { id: 'employers', label: p.employerTitle },
+            { id: METERING_DEFINITION_ANCHOR, label: p.meteringTitle },
+            { id: 'add-ons', label: p.addonsTitle },
+            { id: 'discounts', label: p.discountsTitle },
+            { id: 'questions', label: p.faqTitle },
+          ]}
+        />
         {/* Free core, at the very top: the promise is the product, not a
             footnote under the cheapest column. */}
         <section
-          className="mt-12 rounded-2xl bg-green-50 border border-green-200 p-6 sm:p-8"
+          className="mt-6 rounded-2xl bg-green-50 border border-green-200 p-6 sm:p-8"
           data-testid="pricing-free-core"
         >
           <div className="max-w-3xl">
@@ -245,7 +260,7 @@ export default async function PricingPage() {
         </section>
 
         {/* Programme-side plans */}
-        <section className="mt-16" data-testid="pricing-program-plans">
+        <section id="programme" className="mt-16 scroll-mt-24" data-testid="pricing-program-plans">
           <div className="text-center max-w-2xl mx-auto">
             <h2 className="text-2xl sm:text-3xl font-bold text-gray-900">{p.plansTitle}</h2>
             <p className="mt-3 text-gray-600">{p.plansSubtitle}</p>
@@ -308,7 +323,7 @@ export default async function PricingPage() {
         </section>
 
         {/* Employer wallet — a different buyer, kept visibly separate. */}
-        <section className="mt-16" data-testid="pricing-employer">
+        <section id="employers" className="mt-16 scroll-mt-24" data-testid="pricing-employer">
           <div className="text-center max-w-2xl mx-auto">
             <h2 className="inline-flex items-center gap-2 text-2xl sm:text-3xl font-bold text-gray-900">
               <Building2 className="h-7 w-7 text-purple-600 flex-shrink-0" />
@@ -340,7 +355,7 @@ export default async function PricingPage() {
         </section>
 
         {/* Add-ons */}
-        <section className="mt-16" data-testid="pricing-addons">
+        <section id="add-ons" className="mt-16 scroll-mt-24" data-testid="pricing-addons">
           <h2 className="text-2xl font-bold text-gray-900 text-center">{p.addonsTitle}</h2>
           <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-5">
             {ADDONS.map((addon) => (
@@ -364,7 +379,7 @@ export default async function PricingPage() {
             is AGPL-3.0, so running it yourself is free. Its heading is overlaid
             to "What is already true" there — one card in a three-column grid
             would otherwise sit in a third of the page. */}
-        <section className="mt-16" data-testid="pricing-discounts">
+        <section id="discounts" className="mt-16 scroll-mt-24" data-testid="pricing-discounts">
           <h2 className="text-2xl font-bold text-gray-900 text-center">{p.discountsTitle}</h2>
           <div className={`mt-8 grid grid-cols-1 gap-5 ${discounts.length > 1 ? 'md:grid-cols-3' : 'max-w-2xl mx-auto'}`}>
             {discounts.map((d) => (
@@ -377,7 +392,7 @@ export default async function PricingPage() {
         </section>
 
         {/* FAQ */}
-        <section className="mt-16 max-w-3xl mx-auto" data-testid="pricing-faq">
+        <section id="questions" className="mx-auto mt-16 max-w-3xl scroll-mt-24" data-testid="pricing-faq">
           <h2 className="text-2xl font-bold text-gray-900 text-center mb-8">{p.faqTitle}</h2>
           <dl className="space-y-5">
             {faqs.map((item) => (

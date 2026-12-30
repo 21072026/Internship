@@ -72,6 +72,19 @@ test('every published plan column renders with its price', async ({ page }) => {
   await expect(page.getByTestId('pricing-employer')).toContainText('separate wallet');
 });
 
+test('the price list opens at the part a reader came for', async ({ page }) => {
+  await page.goto('/for-companies');
+  await page.locator('a[href="/pricing#employers"]').click();
+  await expect(page).toHaveURL(/\/pricing#employers$/);
+  await expect(page.getByTestId('pricing-employer').getByRole('heading', { level: 2 })).toBeInViewport();
+  const nav = page.getByTestId('pricing-nav');
+  for (const href of await nav.getByRole('link').evaluateAll((links) => links.map((l) => l.getAttribute('href')!))) {
+    await expect(page.locator(href), href).toHaveCount(1);
+  }
+  await nav.getByRole('link', { name: 'For the programme side' }).click();
+  await expect(page.getByTestId('pricing-program-plans').getByRole('heading', { level: 2 })).toBeInViewport();
+});
+
 test('the metering rule and the overage rate are both stated', async ({ page }) => {
   await page.goto('/pricing');
 

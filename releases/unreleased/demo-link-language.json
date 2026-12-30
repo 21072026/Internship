@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **A demo link keeps the reader's language and side.** The demo runs on another host, so the language cookie did not travel: `demoUrl()` now takes `locale` (the landing, solution, footer and `/demo` links pass it) and `role`. `/for-companies` links to the demo with the company role listed first, tracked as its own placement `company`.",
+  "notes": {
+    "en": [
+      "The live demo opens in the language you were reading in, and the page for companies leads straight to the company side of it."
+    ],
+    "tr": [
+      "Canlı demo, okuduğunuz dilde açılıyor; firmalar sayfası da doğrudan demonun firma tarafına götürüyor."
+    ],
+    "de": [
+      "Die Live-Demo öffnet sich in der Sprache, in der Sie gerade lesen, und die Seite für Unternehmen führt direkt zur Unternehmensseite der Demo."
+    ]
+  }
+}

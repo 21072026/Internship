@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { FlaskConical, RotateCcw, ShieldOff } from 'lucide-react';
 import { getServerDictionary, resolveRequestVertical, urlLocale } from '@/i18n/server';
 import { PublicShell } from '@/components/landing/PublicShell';
-import { IS_DEMO_MODE, DEMO_ACCOUNTS, DEMO_PASSWORD, demoUrl } from '@/lib/demoMode';
+import { IS_DEMO_MODE, DEMO_ACCOUNTS, DEMO_PASSWORD, demoUrl, type DemoAccount } from '@/lib/demoMode';
 import { localizeHref } from '@/lib/localePath';
 import { mainSiteUrl } from '@/lib/demoHandoff';
 import { DemoRoleCards } from '@/components/landing/DemoRoleCards';
@@ -16,20 +16,24 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export const dynamic = 'force-dynamic';
 
-// Landing page for the public demo (#966): the three sign-in identities, and an
+// Landing page for the public demo (#966): the sign-in identities, and an
 // honest list of what the demo will not let you do.
 //
 // Off the demo deployment those accounts do not exist, so the address leads to
 // where a demo is instead of a 404: "/demo" is what people type and what a
 // slide or a business card says. The marketing product has no public demo; its
 // demo is the request form on the landing.
-export default async function DemoPage() {
+export default async function DemoPage({ searchParams }: { searchParams: Promise<{ role?: string | string[] }> }) {
   if (!IS_DEMO_MODE) {
-    redirect((await resolveRequestVertical()) === 'MARKETING' ? localizeHref('/#demo', await urlLocale()) : demoUrl('cta'));
+    redirect((await resolveRequestVertical()) === 'MARKETING' ? localizeHref('/#demo', await urlLocale()) : demoUrl('cta', { locale: await urlLocale() }));
   }
   const { t, locale } = await getServerDictionary();
 
-  const roleLabel = (role: 'admin' | 'mentor' | 'mentee') => t.demo.roles[role];
+  // A page written for one side (`/for-companies`) sends its reader to that side.
+  const { role: asked } = await searchParams;
+  const accounts = [...DEMO_ACCOUNTS].sort((a, b) => Number(b.role === asked) - Number(a.role === asked));
+
+  const roleLabel = (role: DemoAccount['role']) => t.demo.roles[role];
 
   return (
     <PublicShell breadcrumb={{ name: t.demo.title, path: '/demo' }}>
@@ -40,7 +44,7 @@ export default async function DemoPage() {
         </div>
         <p className="text-gray-600 mb-8">{t.demo.subtitle}</p>
 
-        <DemoRoleCards accounts={DEMO_ACCOUNTS.map((a) => ({ ...a }))} password={DEMO_PASSWORD} />
+        <DemoRoleCards accounts={accounts.map((a) => ({ ...a }))} password={DEMO_PASSWORD} />
 
         <details className="mt-6">
           <summary className="cursor-pointer text-sm font-medium text-blue-700 hover:underline dark:text-blue-400">{t.demo.credentialsTitle}</summary>
