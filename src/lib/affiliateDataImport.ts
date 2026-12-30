@@ -380,7 +380,13 @@ export async function runDataImport(input: { orgId: string; actorId: string; fil
         if (throughWriter(t) && handEntered(value)) return { row, key, status: 'SKIP', value, reason: 'month_recorded' };
         const { status, reason } = PLAN_OF[t];
         // A recorded invoice counted differently now (#4738): nothing is repriced, the row says why.
-        const counted = status === 'UNCHANGED' && recordedCountDiffers(value, known.parts.get(sameKey(key)) ?? []) ? 'count_differs' : reason;
+        // A new invoice given back in part or in full since (#4739): recorded, then refunded.
+        const counted =
+          status === 'UNCHANGED' && recordedCountDiffers(value, known.parts.get(sameKey(key)) ?? [])
+            ? 'count_differs'
+            : (t === 'HISTORIC' || t === 'CALCULATED') && value.refundedMinor !== null
+              ? `${reason}_refund`
+              : reason;
         return { row, key, status: blocked && (status === 'CREATE' || status === 'UPDATE') ? 'SKIP' : status, value, reason: counted };
       }),
       absent: [],
@@ -393,10 +399,19 @@ export async function runDataImport(input: { orgId: string; actorId: string; fil
       }
       const out: RowResult<ImportInvoice>[] = [];
       // History rows are already written; the calculated ones go through the writer, oldest first.
-      const calculated = chunk.filter((r) => r.reason === 'calculated' || r.reason === 'difference').sort((a, b) => a.value.paidAt.getTime() - b.value.paidAt.getTime());
+      const calculated = chunk
+        .filter((r) => r.reason === 'calculated' || r.reason === 'calculated_refund' || r.reason === 'difference')
+        .sort((a, b) => a.value.paidAt.getTime() - b.value.paidAt.getTime());
       const done = new Map<number, RowResult<ImportInvoice>>();
       for (const r of calculated) done.set(r.row, await recordCalculated(orgId, actorId, r, currency, priceList, known));
-      for (const r of chunk) if (r.reason === 'refund') done.set(r.row, await recordRefunded(orgId, actorId, r, now));
+      for (const r of chunk) if (r.reason === 'refund') done.set(r.row, await recordRefunded(orgId, actorId, r, differenceOf.get(sameKey(r.key)) ?? null, now));
+      // A new invoice refunded since (#4739): its payment is written above (history or the writer); now its refund.
+      for (const r of chunk) {
+        if (r.reason !== 'historic_refund' && r.reason !== 'calculated_refund') continue;
+        if (done.get(r.row)?.status === 'ERROR') continue;
+        const refunded = await recordRefunded(orgId, actorId, r, r.value.refundedMinor, now);
+        done.set(r.row, refunded.status === 'ERROR' ? refunded : { row: r.row, key: r.key, status: 'CREATE', reason: r.reason });
+      }
       for (const r of chunk) out.push(done.get(r.row) ?? { row: r.row, key: r.key, status: r.status, reason: r.reason });
       return out;
     },
@@ -420,7 +435,13 @@ export async function runDataImport(input: { orgId: string; actorId: string; fil
       invoices: summarise([
         ...report.rows
           .filter((r) => !issueRows('invoices').some((i) => i.row === r.row))
-          .map((r) => (r.status === 'UPDATE' ? { ...r, [r.reason === 'refund' ? 'refundMinor' : 'differenceMinor']: differenceOf.get(sameKey(r.key)) } : r)),
+          .map((r) =>
+            r.status === 'UPDATE'
+              ? { ...r, [r.reason === 'refund' ? 'refundMinor' : 'differenceMinor']: differenceOf.get(sameKey(r.key)) }
+              : r.reason === 'historic_refund' || r.reason === 'calculated_refund'
+                ? { ...r, refundMinor: invoiceByRow.get(r.row)?.refundedMinor ?? undefined }
+                : r,
+          ),
         ...issueRows('invoices'),
       ]),
       commissions: summarise(withIssues('commissions', commissionPlan)),
@@ -485,15 +506,19 @@ async function recordCalculated(
   }
 }
 
-/** A recorded invoice the file says less, or nothing, is paid on. The file has no refund day: it is this run's. */
-async function recordRefunded(orgId: string, actorId: string, r: PlannedRow<ImportInvoice>, now: Date): Promise<RowResult<ImportInvoice>> {
+/**
+ * A refund on an invoice (#3475/#4739): `amountMinor` is what is newly given back
+ * (the treatment's figure). It is dated `refunded_on` when the file gives one, else
+ * this run's day, as before #4739.
+ */
+async function recordRefunded(orgId: string, actorId: string, r: PlannedRow<ImportInvoice>, amountMinor: number | null, now: Date): Promise<RowResult<ImportInvoice>> {
   try {
     await recordInvoiceRefund({
       orgId,
       invoiceRef: r.value.ref,
       customerExternalRef: r.value.customerRef,
-      remainingMinor: r.value.refunded ? 0 : r.value.paidMinor,
-      refundedAt: now,
+      ...(amountMinor !== null ? { amountMinor } : { remainingMinor: r.value.refunded ? 0 : r.value.paidMinor }),
+      refundedAt: r.value.refundedOn ?? now,
       source: 'IMPORT',
       enteredById: actorId,
       now,

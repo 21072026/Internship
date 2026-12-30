@@ -968,7 +968,7 @@ const messages: typeof en = {
     row: 'Zeile {n}',
     issueTitle: '{n} Problem(e) – nichts wird geschrieben, bis alle behoben sind',
     details: 'Zeile für Zeile',
-    reasons: { historic: 'Historie (wie erfasst)', calculated: 'nach den Regeln berechnet', not_paid: 'noch nicht bezahlt', terms_kept: 'Sonderkonditionen schon gesetzt, beibehalten', month_recorded: 'dieser Monat wurde für den Kunden schon von Hand erfasst', difference: 'spätere Zahlung einer erfassten Rechnung', historic_difference: 'spätere Zahlung einer erfassten Rechnung, Historie (ohne Provision)', total_decreased: 'weniger bezahlt als von Hand erfasst; bitte Zahlung prüfen', refund: 'Erstattung zu einer erfassten Rechnung', count_differs: 'mit einer anderen Transaktionsanzahl erfasst; die Provision wird nicht neu berechnet, bitte von Hand prüfen' },
+    reasons: { historic: 'Historie (wie erfasst)', calculated: 'nach den Regeln berechnet', not_paid: 'noch nicht bezahlt', terms_kept: 'Sonderkonditionen schon gesetzt, beibehalten', month_recorded: 'dieser Monat wurde für den Kunden schon von Hand erfasst', difference: 'spätere Zahlung einer erfassten Rechnung', historic_difference: 'spätere Zahlung einer erfassten Rechnung, Historie (ohne Provision)', total_decreased: 'weniger bezahlt als von Hand erfasst; bitte Zahlung prüfen', refund: 'Erstattung zu einer erfassten Rechnung', count_differs: 'mit einer anderen Transaktionsanzahl erfasst; die Provision wird nicht neu berechnet, bitte von Hand prüfen', historic_refund: 'Historie (wie erfasst), danach die Erstattung', calculated_refund: 'nach den Regeln berechnet, danach die Erstattung' },
     errors: { unreadable: 'Die Datei ließ sich nicht als Arbeitsmappe lesen.', no_plan: 'Speichern Sie zuerst einen Provisionsplan.', invalid_cutoff: 'Der Stichtag ist kein gültiger Tag.', too_large: 'Die Datei ist größer als 10 MB.', invalid_input: 'Wählen Sie eine Datei.' },
     issues: {
       missing_sheet: 'Tabelle fehlt',
@@ -980,6 +980,9 @@ const messages: typeof en = {
       invalid_email: 'keine gültige E-Mail-Adresse',
       invalid_amount: 'kein gültiger Betrag',
       invalid_count: 'keine ganze Zahl',
+      refund_day_without_amount: 'ein Erstattungstag braucht refunded_amount (oder payment_status REFUNDED)',
+      refund_exceeds_paid: 'mehr erstattet als bezahlt',
+      refund_before_payment: 'vor der Zahlung erstattet',
       free_without_count: 'kostenlose Transaktionen brauchen die bezahlten in transaction_count (0, wenn keine)',
       invalid_date: 'kein gültiger Tag (JJJJ-MM-TT oder TT.MM.JJJJ)',
       future_date: 'in der Zukunft',

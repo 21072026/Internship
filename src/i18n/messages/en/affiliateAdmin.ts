@@ -967,7 +967,7 @@ const messages = {
     row: 'row {n}',
     issueTitle: '{n} issue(s) — nothing is written until all are fixed',
     details: 'Row by row',
-    reasons: { historic: 'history (as recorded)', calculated: 'calculated by the rules', not_paid: 'not paid yet', terms_kept: 'special terms already set, kept', month_recorded: 'this month was already entered by hand for the customer', difference: 'later payment of a recorded invoice', historic_difference: 'later payment of a recorded invoice, history (no commission)', total_decreased: 'less is paid than was typed by hand; check the payment', refund: 'refund on a recorded invoice', count_differs: 'recorded with another transaction count; the commission is not recalculated, check it by hand' },
+    reasons: { historic: 'history (as recorded)', calculated: 'calculated by the rules', not_paid: 'not paid yet', terms_kept: 'special terms already set, kept', month_recorded: 'this month was already entered by hand for the customer', difference: 'later payment of a recorded invoice', historic_difference: 'later payment of a recorded invoice, history (no commission)', total_decreased: 'less is paid than was typed by hand; check the payment', refund: 'refund on a recorded invoice', count_differs: 'recorded with another transaction count; the commission is not recalculated, check it by hand', historic_refund: 'history (as recorded), then the refund', calculated_refund: 'calculated by the rules, then the refund' },
     errors: { unreadable: 'The file could not be read as a workbook.', no_plan: 'Save a commission plan first.', invalid_cutoff: 'The cut-off day is not a valid day.', too_large: 'The file is larger than 10 MB.', invalid_input: 'Choose a file.' },
     issues: {
       missing_sheet: 'table missing',
@@ -979,6 +979,9 @@ const messages = {
       invalid_email: 'not a valid e-mail address',
       invalid_amount: 'not a valid amount',
       invalid_count: 'not a whole number',
+      refund_day_without_amount: 'a refund day needs refunded_amount (or payment_status REFUNDED)',
+      refund_exceeds_paid: 'more given back than was paid',
+      refund_before_payment: 'refunded before it was paid',
       free_without_count: 'free transactions need the paid ones in transaction_count (0 when none)',
       invalid_date: 'not a valid day (YYYY-MM-DD or DD.MM.YYYY)',
       future_date: 'in the future',

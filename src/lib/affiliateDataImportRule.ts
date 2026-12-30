@@ -40,7 +40,7 @@ export const DATA_COLUMNS: Record<DataSheet, { required: readonly string[]; opti
   customers: { required: ['customer_no', 'partner_code'], optional: ['customer_name', 'registered_on', 'status', 'cancelled_on'] },
   invoices: {
     required: ['invoice_no', 'customer_no', 'invoice_date', 'paid_amount'],
-    optional: ['billing_month', 'transaction_count', 'free_transaction_count', 'net_amount', 'vat_amount', 'gross_amount', 'reverse_charge', 'paid_on', 'payment_status'],
+    optional: ['billing_month', 'transaction_count', 'free_transaction_count', 'net_amount', 'vat_amount', 'gross_amount', 'reverse_charge', 'paid_on', 'payment_status', 'refunded_amount', 'refunded_on'],
   },
   commissions: { required: ['partner_code', 'customer_no', 'invoice_no', 'commission_amount', 'status'], optional: ['payout_ref'] },
   payouts: { required: ['payout_ref', 'partner_code', 'amount', 'paid_on'], optional: ['bank_reference'] },
@@ -71,6 +71,9 @@ export type DataIssueCode =
   | 'invalid_amount'
   | 'invalid_count'
   | 'free_without_count'
+  | 'refund_day_without_amount'
+  | 'refund_exceeds_paid'
+  | 'refund_before_payment'
   | 'invalid_date'
   | 'future_date'
   | 'invalid_status'
@@ -141,6 +144,13 @@ export interface ImportInvoice {
   paidMinor: number;
   /** REFUNDED: all of it was given back; a recorded payment is refunded (#3475). */
   refunded: boolean;
+  /**
+   * What was given back on this invoice so far, gross (#4739): a total, like
+   * `paid_amount`, so a repeated delivery adds only what is new. Null: not given.
+   */
+  refundedMinor: number | null;
+  /** The day of the (latest) refund (#4739). Null: the import's day, as before. */
+  refundedOn: Date | null;
   /** PAID / PARTIAL earn (paid_amount > 0); OPEN / REFUNDED never do. Absent = PAID when an amount was paid. */
   paid: boolean;
   reverseCharge: boolean | null;
@@ -309,8 +319,22 @@ export function readDataSheet(kind: DataSheet, table: ParsedTable, now: Date): {
       const rc = get('reverse_charge').toUpperCase();
       const reverseCharge = rc === '' ? null : ['JA', 'YES', 'EVET', 'TRUE', '1'].includes(rc) ? true : ['NEIN', 'NO', 'HAYIR', 'FALSE', '0'].includes(rc) ? false : undefined;
       if (reverseCharge === undefined) bad('reverse_charge', 'invalid_status');
-      const paid = (rawStatus === '' || rawStatus === 'PAID' || rawStatus === 'PARTIAL') && (paidMinor ?? 0) > 0;
-      value = { row: r.row, ref, customerRef, invoiceDate, paidAt: paidOn ?? invoiceDate, transactionCount, freeTransactionCount, grossMinor, paidMinor, paid, refunded: rawStatus === 'REFUNDED', reverseCharge };
+      // A refund (#4739): what was given back so far, and when.
+      const refundedMinor = take('refunded_amount', amountCell(get('refunded_amount'), false)) ?? null;
+      // REFUNDED with what was paid and what was given back (#4739) was paid first: it is
+      // recorded, then refunded. REFUNDED alone keeps its old meaning (never paid here).
+      const paidThenRefunded = rawStatus === 'REFUNDED' && (paidMinor ?? 0) > 0 && (refundedMinor ?? 0) > 0;
+      const paid = ((rawStatus === '' || rawStatus === 'PAID' || rawStatus === 'PARTIAL') && (paidMinor ?? 0) > 0) || paidThenRefunded;
+      const refundedOn = take('refunded_on', dayCell(get('refunded_on'), false, now)) ?? null;
+      if (refundedMinor !== null && refundedMinor > 0 && refundedOn === null && !get('refunded_on')) bad('refunded_on', 'required');
+      if (refundedOn !== null && (refundedMinor === null || refundedMinor === 0) && rawStatus !== 'REFUNDED') bad('refunded_on', 'refund_day_without_amount');
+      if (refundedMinor !== null && paid && typeof paidMinor === 'number' && refundedMinor > paidMinor) bad('refunded_amount', 'refund_exceeds_paid');
+      const paidAt = paidOn ?? invoiceDate;
+      if (refundedOn !== null && paidAt !== undefined && paidAt !== null && refundedOn.getTime() < paidAt.getTime()) bad('refunded_on', 'refund_before_payment');
+      value = {
+        row: r.row, ref, customerRef, invoiceDate, paidAt, transactionCount, freeTransactionCount, grossMinor, paidMinor, paid,
+        refunded: rawStatus === 'REFUNDED' && !paidThenRefunded, refundedMinor: refundedMinor === 0 ? null : refundedMinor, refundedOn, reverseCharge,
+      };
     } else if (kind === 'commissions') {
       const partnerCode = take('partner_code', codeCell(get('partner_code')));
       const customerRef = take('customer_no', keyCell(get('customer_no'), true));
@@ -422,7 +446,8 @@ export function checkDataSet(set: DataSet, known: KnownData): DataIssue[] {
       if (!same) issues.push({ sheet: 'commissions', row: c.row, code: 'commission_differs', subject: c.invoiceRef });
     }
     if (inv && sameKey(inv.customerRef) !== sameKey(c.customerRef)) issues.push({ sheet: 'commissions', row: c.row, code: 'commission_other_customer', subject: c.invoiceRef });
-    if (inv && !inv.paid) issues.push({ sheet: 'commissions', row: c.row, code: 'commission_unpaid_invoice', subject: c.invoiceRef });
+    // A recorded invoice given back since (#4739) keeps its history row: it was paid.
+    if (inv && !inv.paid && !(inv.refunded && recorded)) issues.push({ sheet: 'commissions', row: c.row, code: 'commission_unpaid_invoice', subject: c.invoiceRef });
     const owner = customerOf.get(sameKey(c.customerRef));
     if (owner !== undefined && owner !== sameKey(c.partnerCode)) issues.push({ sheet: 'commissions', row: c.row, code: 'customer_other_partner', subject: c.customerRef });
     if (c.status === 'PAID' && !c.payoutRef) issues.push({ sheet: 'commissions', row: c.row, code: 'paid_without_payout', subject: 'payout_ref' });
@@ -510,6 +535,15 @@ export function invoiceTreatment(
   const as = (treatment: InvoiceTreatment, differenceMinor: number | null = null) => ({ treatment, differenceMinor });
   const beforeCutoff = opts.cutoff !== null && inv.paidAt.getTime() <= opts.cutoff.getTime();
   if (opts.recorded.length > 0) {
+    // A refund total in the file (#4739): only what is new since the last delivery.
+    const refundTotal = inv.refundedMinor ?? null;
+    if (refundTotal !== null) {
+      const ours = opts.recorded.every((p) => p.customerKey === sameKey(inv.customerRef));
+      const already = opts.recorded.reduce((sum, p) => sum + (p.refundedMinor ?? 0), 0);
+      const added = refundTotal - already;
+      if (ours && added > 0) return as('REFUND', added);
+      if (inv.refunded) return as('UNCHANGED');
+    }
     if (inv.refunded) {
       const ours = opts.recorded.every((p) => p.customerKey === sameKey(inv.customerRef));
       const left = opts.recorded.reduce((sum, p) => sum + p.amountMinor - (p.refundedMinor ?? 0), 0);
