@@ -139,6 +139,8 @@ const messages = {
       viewAll: 'All stories',
       pageTitle: 'Success stories',
       pageSubtitle: 'Every story here is a real evaluation excerpt — published only with both sides’ consent and the author’s approval of the exact wording.',
+      joinHint: 'Want an internship with a mentor beside you, or want to pass on what you know? It is free for both.',
+      joinCompany: 'I hire people',
       roles: { mentor: 'Mentor', mentee: 'Mentee' },
     },
     faqTitle: 'Questions people actually ask',

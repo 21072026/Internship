@@ -132,6 +132,8 @@ const messages: typeof en = {
       viewAll: 'Alle Geschichten',
       pageTitle: 'Erfolgsgeschichten',
       pageSubtitle: 'Jede Geschichte hier ist ein echter Bewertungsauszug — veröffentlicht nur mit Einwilligung beider Seiten und Freigabe des exakten Wortlauts durch die Autorin/den Autor.',
+      joinHint: 'Möchtest du ein Praktikum mit Mentoring machen oder dein Wissen weitergeben? Für beide Seiten kostenlos.',
+      joinCompany: 'Ich suche Talente',
       roles: { mentor: 'Mentor', mentee: 'Mentee' },
     },
     faqTitle: 'Fragen, die wirklich gestellt werden',

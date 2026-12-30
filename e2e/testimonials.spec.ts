@@ -165,6 +165,7 @@ test('/stories and the landing section render only while a story is published (#
   await page.goto('/stories');
   await expect(page.getByTestId('stories-list')).toBeVisible();
   await expect(page.getByText(EXCERPT)).toBeVisible();
+  await expect(page.getByTestId('stories-next').getByRole('link', { name: 'I hire people' })).toHaveAttribute('href', /\/for-companies/);
 
   await page.goto('/');
   await expect(page.getByTestId('landing-stories')).toBeVisible();

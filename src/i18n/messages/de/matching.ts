@@ -170,8 +170,6 @@ const messages: typeof en = {
     requestedMentorPending: 'Du hast bereits eine offene Anfrage, deshalb wurde dieser Mentor nicht hinzugefügt.',
     requestedMentorActiveMentorship: 'Du hast bereits einen Mentor, deshalb wurde diese Anfrage nicht gestartet.',
     empty: 'Noch keine Mentoren gelistet. Mentoren erscheinen hier, sobald sie zustimmen.',
-    noMatches: 'Keine Mentoren passen zu diesen Filtern.',
-    loadError: 'Das Mentorenverzeichnis konnte nicht geladen werden',
     languagesLabel: 'Sprachen',
     skillsLabel: 'Fachgebiete',
     showing: 'Zeige {from}–{to} von {total} Mentoren',

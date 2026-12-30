@@ -865,6 +865,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         audCompany4T: 'A lead report card with a sales rep’s name on it.',
         audCompany4D: 'For every lead who starts a deal with your account, their sales rep files two evaluations — interim and final — with a score and a written comment under four headings: technical, communication, reliability, growth. Next to it sit the real project tasks the lead completed. The report card is the product of time spent together: the pool is where you meet someone, not where you decide. Account access to evaluations is a premium permission and is opened by hand today.',
         stories: {
+          joinHint: 'Want to see how your own leads would look in here?',
           roles: {
             mentor: 'Sales rep',
             mentee: 'Lead',
@@ -1298,8 +1299,6 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         requestedMentorPending: 'You already have a request waiting for an answer, so this rep was not added to it.',
         requestedMentorActiveMentorship: 'You already have a sales rep, so this request was not started.',
         empty: 'No sales reps are listed yet. Reps appear here once they opt in.',
-        noMatches: 'No sales reps match these filters.',
-        loadError: 'Failed to load the sales rep directory',
         showing: 'Showing {from}–{to} of {total} sales reps',
         partialNotice: 'This list may be incomplete — only the first {cap} listed sales reps could be searched. Narrow your filters to be sure you are seeing everyone.',
       },
@@ -2137,6 +2136,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         audCompany4T: 'Satış temsilcisi imzalı müşteri adayı karnesi.',
         audCompany4D: 'Hesabınızla fırsatı başlayan her müşteri adayı için satış temsilcisi iki kez — ara ve final — dört başlıkta puan ve yazılı yorum girer: teknik, iletişim, güvenilirlik, gelişim. Yanında adayın tamamladığı gerçek proje görevleri durur. Karne, birlikte geçen zamanın ürünüdür: havuz tanışma yeridir, karar yeri değil. Değerlendirmelerin hesaba açılması premium bir yetkiye bağlı ve bugün elle açılıyor.',
         stories: {
+          joinHint: 'Kendi müşteri adaylarınız burada nasıl görünürdü, görmek ister misiniz?',
           roles: {
             mentor: 'Satış temsilcisi',
             mentee: 'Müşteri adayı',
@@ -2550,8 +2550,6 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         requestedMentorPending: 'Yanıt bekleyen bir talebin zaten var, bu yüzden bu temsilci talebine eklenmedi.',
         requestedMentorActiveMentorship: 'Zaten bir satış temsilcin var, bu yüzden bu talep başlatılmadı.',
         empty: 'Henüz listelenen satış temsilcisi yok. Temsilciler onay verdikçe burada görünür.',
-        noMatches: 'Bu filtrelerle eşleşen satış temsilcisi yok.',
-        loadError: 'Satış temsilcisi dizini yüklenemedi',
         showing: '{total} satış temsilcisinden {from}–{to} gösteriliyor',
         partialNotice: 'Bu liste eksik olabilir — yalnızca listelenen ilk {cap} satış temsilcisi taranabildi. Herkesi gördüğünden emin olmak için filtreleri daralt.',
         requestingMentor: '{name} adlı temsilciyi istiyorsun',
@@ -3436,6 +3434,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         audCompany4T: 'Ein Lead-Zeugnis mit dem Namen eines Vertriebsmitarbeiters darunter.',
         audCompany4D: 'Für jeden Lead, der mit Ihrem Account einen Deal beginnt, gibt sein Vertriebsmitarbeiter zweimal — zwischendurch und am Ende — Punkte und einen schriftlichen Kommentar zu vier Themen ab: Fachkompetenz, Kommunikation, Verlässlichkeit, Entwicklung. Daneben stehen die tatsächlich erledigten Projektaufgaben. Das Zeugnis ist das Ergebnis gemeinsamer Zeit: Der Pool ist der Ort des Kennenlernens, nicht der Entscheidung. Der Zugriff von Accounts auf Bewertungen ist eine Premium-Berechtigung und wird heute von Hand freigeschaltet.',
         stories: {
+          joinHint: 'Möchten Sie sehen, wie Ihre eigenen Leads hier aussehen würden?',
           roles: {
             mentor: 'Vertriebsmitarbeiter',
             mentee: 'Lead',
@@ -3841,8 +3840,6 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         requestedMentorPending: 'Du hast bereits eine offene Anfrage, deshalb wurde dieser Vertriebsmitarbeiter nicht hinzugefügt.',
         requestedMentorActiveMentorship: 'Du hast bereits einen Vertriebsmitarbeiter, deshalb wurde diese Anfrage nicht gestartet.',
         empty: 'Noch keine Vertriebsmitarbeiter gelistet. Sie erscheinen hier, sobald sie zustimmen.',
-        noMatches: 'Keine Vertriebsmitarbeiter passen zu diesen Filtern.',
-        loadError: 'Das Verzeichnis der Vertriebsmitarbeiter konnte nicht geladen werden',
         showing: 'Zeige {from}–{to} von {total} Vertriebsmitarbeitern',
         partialNotice: 'Diese Liste ist möglicherweise unvollständig — es konnten nur die ersten {cap} gelisteten Vertriebsmitarbeiter durchsucht werden. Grenze die Filter ein, um sicherzugehen, dass du alle siehst.',
       },

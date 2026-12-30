@@ -111,7 +111,7 @@ test.describe('mentor directory', () => {
     // A skill only the unconsented mentor has → no matches at all.
     await page.getByTestId('mentors-filter-skill').fill(SKILL_B);
     await expect(page.getByTestId(`mentor-card-${consentedId}`)).toHaveCount(0);
-    await expect(page.getByText('No mentors match these filters.')).toBeVisible();
+    await expect(page.getByTestId('empty-no-matches')).toBeVisible();
 
     // The consented mentors' skill → both listed (accepting and paused).
     await page.getByTestId('mentors-filter-skill').fill(SKILL_A);
@@ -121,6 +121,27 @@ test.describe('mentor directory', () => {
     // accepting=1 keeps the accepting mentor and drops the paused one.
     await page.getByTestId('mentors-filter-accepting').check();
     await expect(page.getByTestId(`mentor-card-${pausedId}`)).toHaveCount(0);
+    await expect(page.getByTestId(`mentor-card-${consentedId}`)).toBeVisible();
+
+    // Back from a profile, the same filters and the same mentors are there.
+    await page.getByTestId(`mentor-card-${consentedId}`).getByRole('link', { name: 'View profile' }).click();
+    await page.waitForURL(/\/p\//);
+    await page.goBack();
+    await expect(page.getByTestId('mentors-filter-skill')).toHaveValue(SKILL_A);
+    await expect(page.getByTestId('mentors-filter-accepting')).toBeChecked();
+    await expect(page.getByTestId(`mentor-card-${consentedId}`)).toBeVisible();
+    await expect(page.getByTestId(`mentor-card-${pausedId}`)).toHaveCount(0);
+  });
+
+  test('a directory that cannot be loaded does not say there are no mentors', async ({ page }) => {
+    await signIn(page, menteeEmail, pw, '/portal');
+    let down = true;
+    await page.route('**/api/mentors?**', (route) => (down ? route.fulfill({ status: 500, body: '{}' }) : route.continue()));
+    await page.goto('/mentors');
+    await expect(page.getByTestId('mentors-load-error')).toBeVisible();
+    await expect(page.getByTestId('empty-mentor-directory')).toHaveCount(0);
+    down = false;
+    await page.getByTestId('mentors-load-error').getByRole('button').click();
     await expect(page.getByTestId(`mentor-card-${consentedId}`)).toBeVisible();
   });
 
