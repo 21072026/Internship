@@ -544,12 +544,17 @@ export function MessageThreadView({ target }: { target: ThreadTarget }) {
       }
       if (!messagesRef.current.some((m) => m.id === id)) return;
       setHighlightId(id);
-      requestAnimationFrame(() => {
-        document.getElementById(`msg-${id}`)?.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
-      });
       setTimeout(() => setHighlightId((cur) => (cur === id ? null : cur)), 4000);
     })();
   }, [loading, loadOlder]);
+
+  // In an effect, not in a frame after the state update: the page that holds the
+  // message may not be drawn by then, and the thread stayed at its newest line.
+  // Instant: a smooth scroll passes the top on its way, which loads another page
+  // and puts the reader back.
+  useEffect(() => {
+    if (highlightId) document.getElementById(`msg-${highlightId}`)?.scrollIntoView({ behavior: 'instant', block: 'center' });
+  }, [highlightId]);
 
   const addFiles = (list: File[]) => {
     // Refused here, by name, instead of after the whole upload.
