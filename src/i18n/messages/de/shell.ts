@@ -329,6 +329,8 @@ const messages: typeof en = {
       adminBody: 'Wer sich bewirbt oder eine Einladung annimmt, landet in dieser Liste — mit Mentor, Unternehmen und Phase. Sende die erste Einladung, dann füllt sich die Liste von selbst.',
       adminCta: 'Einladung senden',
     },
+    waitingInvitations: 'Offene Einladungen ohne Antwort: {n}.',
+    openInvitations: 'Einladungen ansehen',
     candidatesArchived: {
       title: 'Nichts archiviert',
       body: 'Archivierte Kandidaten werden hier aufbewahrt statt gelöscht, damit eine geschlossene Akte jederzeit wieder geöffnet werden kann. Bisher wurde niemand archiviert.',

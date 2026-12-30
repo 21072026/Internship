@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { Upload, UserPlus, Users, Link2, CheckCircle } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 import { SampleProgram } from '@/components/admin/SampleProgram';
+import { interpolate } from '@/lib/interpolate';
+import type { InvitationProgress } from '@/lib/invitationProgress';
 import type { Dictionary } from '@/i18n/dictionaries';
 
 /**
@@ -10,7 +12,7 @@ import type { Dictionary } from '@/i18n/dictionaries';
  * mounts it while the org has no relation at all; the first pairing (in a sales
  * organization: the first deal) makes it disappear.
  *
- * It READS nothing: three links to screens that exist, the two shortcuts below
+ * It READS nothing (how far the invitations got comes from the page): three links to screens that exist, the two shortcuts below
  * them (bring a list you already have; load the labelled sample programme —
  * only for whoever may, `sampleOrgId`), plus the Community terms when the org is on that plan (`community` is passed in,
  * resolved from the price list by the page). The tenant's data — stages,
@@ -21,20 +23,22 @@ export function FirstRunPanel({
   community,
   sampleOrgId,
   sales = false,
+  invited = null,
 }: {
   t: Dictionary['firstRun'];
   community: { activePairs: number | null; adminSeats: number | null } | null;
   sampleOrgId: string | null;
   /** A sales organization: the steps lead to the first deal; the copy is the MARKETING overlay's. */
   sales?: boolean;
+  invited?: { mentors: InvitationProgress; mentees: InvitationProgress | null } | null;
 }) {
-  const steps = sales ? [
+  const steps: { icon: typeof Upload; title: string; body: string; href: string; people?: InvitationProgress | null }[] = sales ? [
     { icon: Upload, title: t.step1Title, body: t.step1Body, href: '/admin/import' },
     { icon: UserPlus, title: t.step2Title, body: t.step2Body, href: '/admin/companies?new=lead' },
-    { icon: Users, title: t.step3Title, body: t.step3Body, href: '/admin/invite?role=MENTOR' },
+    { icon: Users, title: t.step3Title, body: t.step3Body, href: '/admin/invite?role=MENTOR', people: invited?.mentors },
   ] : [
-    { icon: UserPlus, title: t.step1Title, body: t.step1Body, href: '/admin/invite?role=MENTOR' },
-    { icon: Users, title: t.step2Title, body: t.step2Body, href: '/admin/invite?role=MENTEE' },
+    { icon: UserPlus, title: t.step1Title, body: t.step1Body, href: '/admin/invite?role=MENTOR', people: invited?.mentors },
+    { icon: Users, title: t.step2Title, body: t.step2Body, href: '/admin/invite?role=MENTEE', people: invited?.mentees },
     { icon: Link2, title: t.step3Title, body: t.step3Body, href: '/admin/mentorship' },
   ];
   return (
@@ -54,6 +58,20 @@ export function FirstRunPanel({
             </div>
             <h3 className="mt-3 font-semibold text-gray-900 dark:text-gray-100">{step.title}</h3>
             <p className="mt-1 flex-1 text-sm text-gray-600 dark:text-gray-400">{step.body}</p>
+            {step.people && step.people.joined + step.people.waiting + step.people.expired > 0 && (
+              <p className="mt-2 text-sm text-gray-700 dark:text-gray-300" data-testid={`first-run-progress-${i + 1}`}>
+                {([['joined', t.invitesJoined], ['waiting', t.invitesWaiting], ['expired', t.invitesExpired]] as const)
+                  .filter(([key]) => step.people![key] > 0)
+                  .map(([key, text]) => interpolate(text, { n: step.people![key] }))
+                  .join(' · ')}
+                {step.people.waiting + step.people.expired > 0 && (
+                  <>
+                    {' '}
+                    <Link href="/admin/invitations" className="font-medium text-blue-600 hover:underline">{t.invitesOpen}</Link>
+                  </>
+                )}
+              </p>
+            )}
             <Link href={step.href} data-testid={`first-run-step-${i + 1}`} className="mt-3 text-sm font-medium text-blue-600 hover:underline">
               {t.stepCta} →
             </Link>

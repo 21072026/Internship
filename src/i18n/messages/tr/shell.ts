@@ -329,6 +329,8 @@ const messages: typeof en = {
       adminBody: 'Başvuran ya da daveti kabul eden herkes; mentoru, şirketi ve aşamasıyla birlikte bu listeye düşer. İlk daveti gönder, liste kendiliğinden dolsun.',
       adminCta: 'Davet gönder',
     },
+    waitingInvitations: '{n} davet henüz cevap bekliyor.',
+    openInvitations: 'Davetleri gör',
     candidatesArchived: {
       title: 'Arşivde bir şey yok',
       body: 'Arşivlediğin adaylar silinmek yerine burada tutulur; kapanmış bir dosya her zaman yeniden açılabilir. Henüz kimse arşivlenmemiş.',

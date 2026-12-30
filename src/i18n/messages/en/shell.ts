@@ -340,6 +340,8 @@ const messages = {
       adminBody: 'Everyone who applies or accepts an invitation lands in this list, together with their mentor, company and stage. Send the first invitation and the list fills itself.',
       adminCta: 'Send an invitation',
     },
+    waitingInvitations: 'Invitations still waiting for an answer: {n}.',
+    openInvitations: 'See invitations',
     candidatesArchived: {
       title: 'Nothing archived',
       body: 'Candidates you archive are kept here instead of being deleted, so a closed file can always be reopened. Nobody has been archived yet.',

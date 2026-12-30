@@ -137,6 +137,7 @@ export async function GET() {
       const org = orgId ? await prisma.organization.findUnique({ where: { id: orgId }, select: { vertical: true, publicHost: true } }) : null;
       const isSales = org?.vertical === 'MARKETING';
       const leadOwner = isSales && orgId ? await resolveDefaultLeadOwner(orgId) : null;
+      const openInvitation = { used: false, revokedAt: null, expiresAt: { gt: new Date() } };
       const [
         stages,
         slas,
@@ -147,6 +148,8 @@ export async function GET() {
         companies,
         relations,
         interactions,
+        mentorInvites,
+        menteeInvites,
       ] = await Promise.all([
         orgId ? prisma.pipelineStage.count({ where: { orgId } }) : Promise.resolve(0),
         // `days: not null` since #1439: a StageSla row can exist for its board
@@ -166,6 +169,9 @@ export async function GET() {
         prisma.company.count({ where: orgScoped({ sampleData: false }, orgId) }),
         prisma.mentorshipRelation.count({ where: orgScoped({ sampleData: false }, orgId) }),
         prisma.interactionLog.count({ where: { relation: { ...(orgId ? { orgId } : {}), sampleData: false } } }),
+        // Inviting is done once the invitation is out; its answer is not the admin's step.
+        prisma.invitationToken.count({ where: orgScoped({ role: 'MENTOR' as const, ...openInvitation }, orgId) }),
+        prisma.invitationToken.count({ where: orgScoped({ role: 'MENTEE' as const, ...openInvitation }, orgId) }),
       ]);
       return NextResponse.json({
         role,
@@ -174,10 +180,10 @@ export async function GET() {
           // People and the first deal/pair first, configuration after: a new
           // tenant learns what the product does from its own first record, not
           // from three settings screens in front of it.
-          { key: 'inviteMentors', done: mentors > 0, href: '/admin/invite?role=MENTOR' },
+          { key: 'inviteMentors', done: mentors + mentorInvites > 0, href: '/admin/invite?role=MENTOR' },
           // A marketing lead never signs in: "add your first leads" opens the
           // new-lead dialog, not an invitation mail to the customer.
-          { key: 'inviteMentees', done: mentees > 0, href: isSales ? '/admin/companies?new=lead' : '/admin/invite?role=MENTEE' },
+          { key: 'inviteMentees', done: mentees + menteeInvites > 0, href: isSales ? '/admin/companies?new=lead' : '/admin/invite?role=MENTEE' },
           { key: 'addCompany', done: companies > 0, href: '/admin/companies' },
           { key: 'assignMentorship', done: relations > 0, href: relationsHref },
           // Optional for the same reason the mentor's "schedule a meeting" is:

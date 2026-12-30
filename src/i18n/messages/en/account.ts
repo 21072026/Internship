@@ -267,7 +267,7 @@ const messages = {
   // relation, gone after the first pairing. It renders links only.
   firstRun: {
     title: 'Welcome — three steps to your first pair',
-    subtitle: 'Your organization is ready. Nothing is filled in yet, so here is the shortest way to a working programme.',
+    subtitle: 'Your organization is ready. This is the shortest way to a working programme.',
     step1Title: 'Invite your mentors',
     step1Body: 'Send each mentor an invitation; they set their own password and profile.',
     step2Title: 'Invite your mentees',
@@ -275,6 +275,10 @@ const messages = {
     step3Title: 'Create your first pairing',
     step3Body: 'Match a mentee with a mentor. The pipeline, reminders and reports start from there.',
     stepCta: 'Open',
+    invitesJoined: 'joined: {n}',
+    invitesWaiting: 'waiting for an answer: {n}',
+    invitesExpired: 'expired unanswered: {n}',
+    invitesOpen: 'See invitations',
     communityTitle: 'What you get on Community',
     communityPairs: 'Up to {pairs} active pairs',
     communityAdmins: '{admins} administrator seats',

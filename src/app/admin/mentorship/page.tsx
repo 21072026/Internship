@@ -2,6 +2,7 @@
 import { useLastPage } from '@/lib/useLastPage';
 import { NoMatches } from '@/components/ui/NoMatches';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { WaitingInvitations } from '@/components/WaitingInvitations';
 import { useT, useLocale } from "@/i18n/client";
 import { UNASSIGNED_PROGRAM } from '@/lib/programFilterRule';
 import { mentorshipAssignmentError } from "@/lib/mentorshipAssignmentError";
@@ -812,6 +813,7 @@ export default function MentorshipPage() {
           {search || statusFilter !== 'ALL' || agreementFilter || programFilter ? (
             <NoMatches onClear={() => set({ search: '', status: 'ALL', agreement: '', program: '' })} />
           ) : (
+            <>
             <EmptyState
               testId="admin-mentorship"
               icon={BookOpen}
@@ -819,6 +821,8 @@ export default function MentorshipPage() {
               title={t.mentorships.none}
               byRole={{ ADMIN: { body: t.emptyStates.mentorship.adminBody, action: { label: t.mentorships.assign, onClick: openAssign } } }}
             />
+            <WaitingInvitations />
+            </>
           )}
         </Card>
       ) : (() => {

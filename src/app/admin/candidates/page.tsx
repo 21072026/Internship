@@ -11,6 +11,7 @@ import type { MentorAvailability } from '@/lib/mentorAvailability';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { NoMatches } from '@/components/ui/NoMatches';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { WaitingInvitations } from '@/components/WaitingInvitations';
 import Link from "next/link";
 import { useVertical } from '@/lib/verticalClient';
 import { useT } from "@/i18n/client";
@@ -679,6 +680,7 @@ export default function CandidatesPage() {
               body={t.emptyStates.candidatesArchived.body}
             />
           ) : (
+            <>
             <EmptyState
               testId="admin-candidates"
               icon={Users}
@@ -692,6 +694,8 @@ export default function CandidatesPage() {
                 },
               }}
             />
+            {!isMarketing && <WaitingInvitations />}
+            </>
           )}
         </Card>
       ) : (

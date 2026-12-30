@@ -25,6 +25,7 @@ import { waitingInquiries } from '@/lib/waitingInquiries';
 import { SampleProgram } from '@/components/admin/SampleProgram';
 import { actorFromSession, can } from '@/lib/authz';
 import { FirstRunPanel } from '@/components/FirstRunPanel';
+import { invitationProgress } from '@/lib/invitationProgress';
 import { RelationLifecycleBadge } from '@/components/ui/RelationLifecycleBadge';
 import { UNASSIGNED_FILTER, unassignedMenteeWhere } from '@/lib/unassignedCandidates';
 import { I18nScope } from '@/i18n/scope';
@@ -137,6 +138,10 @@ async function AdminDashboard() {
   const capabilities = await shellCapabilities(session?.user.orgId);
   const hasMentorship = capabilities.includes('mentorship');
   const firstRun = !stats.programScoped && stats.totalRelations === 0;
+  const tenant = firstRun ? await tenantWhere(session) : null;
+  const invited = tenant
+    ? { mentors: await invitationProgress('MENTOR', tenant), mentees: hasMentorship ? await invitationProgress('MENTEE', tenant) : null }
+    : null;
   // Where the people and pairing cards lead (#2348): /admin/mentors and
   // /admin/mentorship are mentorship segments, closed by gatePage in a vertical
   // without the module — a MARKETING admin clicking them got a 404. There the
@@ -227,7 +232,7 @@ async function AdminDashboard() {
         </Link>
       </div>
 
-      {firstRun && <FirstRunPanel t={t.firstRun} sales={!hasMentorship} community={community} sampleOrgId={stats.sampleCount === 0 ? sampleOrgId : null} />}
+      {firstRun && <FirstRunPanel t={t.firstRun} invited={invited} sales={!hasMentorship} community={community} sampleOrgId={stats.sampleCount === 0 ? sampleOrgId : null} />}
 
       {/* Pipeline distribution, and the lists below: empty on a brand-new
           tenant, where the first-run panel above stands in for them. An org
