@@ -32,14 +32,14 @@ import { isUniqueViolation } from '@/lib/prismaErrors';
 /** The programme this host serves, with its referral URL; null when no programme answers here. */
 export async function clickProgrammeForHost(
   hostHeader: string | null | undefined,
-): Promise<{ orgId: string; referralUrl: string | null } | null> {
+): Promise<{ orgId: string; referralUrl: string | null; forwardCampaign: boolean } | null> {
   const target = await resolvePublicInquiryTarget(hostHeader);
   if (!target.open || target.vertical !== 'MARKETING' || !target.orgId) return null;
   const orgId = target.orgId;
   if (!(await shellCapabilities(orgId)).includes('affiliate')) return null;
   // Sessionless: no tenant context is bound, so the org is named explicitly.
-  const settings = await prisma.affiliateProgramSettings.findUnique({ where: { orgId }, select: { referralUrl: true } });
-  return { orgId, referralUrl: settings?.referralUrl ?? null };
+  const settings = await prisma.affiliateProgramSettings.findUnique({ where: { orgId }, select: { referralUrl: true, forwardCampaign: true } });
+  return { orgId, referralUrl: settings?.referralUrl ?? null, forwardCampaign: settings?.forwardCampaign ?? false };
 }
 
 export type ClickOutcome = 'counted' | 'limited' | 'unknown_partner' | 'no_secret';

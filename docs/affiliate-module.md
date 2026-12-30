@@ -1131,8 +1131,8 @@ and offers it as a QR code.
 
 - An **invalid tag is ignored**, never an error: the visitor is redirected and the
   click is counted in the partner's total, only without a campaign.
-- The tag **never reaches the redirect target** — the target still comes from the
-  settings alone (`clickRedirectTarget`).
+- The tag **reaches the redirect target only when the programme forwards it** (below);
+  the target itself still comes from the settings alone (`clickRedirectTarget`).
 - A tagged click adds to `AffiliateClickDaily` (the total, unchanged) **and** to
   `AffiliateClickCampaignDaily` — one row per partner, UTC day and tag, counters
   only, registered in `TENANT_MODELS`. Untagged clicks have no row there, so
@@ -1143,9 +1143,20 @@ and offers it as a QR code.
 - At most `CAMPAIGNS_PER_PARTNER_DAY` (50) distinct tags per partner and day; a new
   tag past it is counted in the total only. Whoever holds the link chooses the tag,
   so without a ceiling a script could mint one row per request.
-- **Not yet:** the tag is not carried on to the product (`?campaign=`) and does
-  not come back with the account event, so registrations and payments are not
-  split by campaign. That needs a product-side decision and is a follow-up.
+- **From the click to the customer (#3735).** Three steps, and the tag stays a channel
+  name throughout; no visitor is followed:
+  1. With `AffiliateProgramSettings.forwardCampaign` on (settings screen, under the
+     referral address; `PUT /api/admin/affiliate/settings/forward-campaign`, audited,
+     **off by default**) the redirect adds `campaign=<tag>` next to `ref=<code>`.
+  2. The product keeps the value through its sign-up and sends it as `campaign` with
+     its account events ([account-events.md](integrations/account-events.md)). This
+     step is the product's; without it the numbers below stay at zero.
+  3. The ingest stores it on the customer (`AffiliateCustomer.campaign`): **the first
+     campaign wins**. It is filled at the link, or later while still empty by an event
+     with the same partner's code, and never changed. A malformed value is dropped, the
+     event is handled as usual.
+- The customer's campaign is shown on the admin's customer list and splits the
+  portal's campaign table. Customers from before, entered by hand or imported have none.
 
 ## Automatic attribution (#3354)
 
@@ -1264,9 +1275,13 @@ Under the funnel the portal shows three more cards, all read from
   Not shown without clicks ("no clicks yet", never "0 per click") and not at all
   without a valid plan. Customers who came through the direct link earn without a
   click, as they register without one in the funnel — the figure is a guide.
-- **Campaigns** for the period: clicks and unique clicks per tag
-  (`partnerCampaigns()`, most clicks first, at most 20 rows) and a "without a
-  campaign" row; the hint shows the partner's own tracked link with `?c=`.
+- **Campaigns** for the period: clicks, unique clicks, registrations, paying customers
+  and commission earned per tag (`partnerCampaigns()`, folded by `foldCampaigns()`,
+  most clicks first, at most 20 rows) and a "without a campaign" row, the totals above
+  minus every tag; the hint shows the partner's own tracked link with `?c=`.
+  Registrations and paying are the funnel's cohort, the money is the period's like the
+  earnings per click, so an older campaign's customer can earn without a registration
+  in the period.
 - **The last 12 months** (`partnerTrend()`): per UTC month, clicks, registrations
   and paying customers by the funnel's own definitions — paying is a cohort of the
   month's registrations, judged by the same `partnerCustomerStatuses()`. Two bar

@@ -108,3 +108,58 @@ export function thresholdProgress(
     reachedAt: switchedAt,
   };
 }
+
+/** Rows of the campaign table: more would not be a comparison any more. */
+export const CAMPAIGN_ROWS = 20;
+
+/** What one campaign tag (or none) brought in the period (#3545, #3735). */
+export interface CampaignNumbers {
+  clicks: number;
+  uniqueClicks: number;
+  registrations: number;
+  paying: number;
+  /** Commission earned in the period from the campaign's customers, in minor units. */
+  earnedMinor: number;
+}
+export type CampaignRow = CampaignNumbers & { campaign: string };
+
+const noNumbers = (): CampaignNumbers => ({ clicks: 0, uniqueClicks: 0, registrations: 0, paying: 0, earnedMinor: 0 });
+
+/**
+ * The campaign table: one row per tag that had a click, a registration or a
+ * commission in the period, most clicks first, at most `CAMPAIGN_ROWS`. `tagged`
+ * sums EVERY tag, the ones past the limit too, so "without a campaign" is the
+ * funnel's total minus it. Registrations and paying are the funnel's cohort; the
+ * money is what was earned in the period, like the earnings per click.
+ */
+export function foldCampaigns(input: {
+  clicks: readonly { campaign: string; clicks: number; uniqueClicks: number }[];
+  customers: readonly { campaign: string | null; status: CustomerStatus }[];
+  earned: readonly { campaign: string | null; amountMinor: number }[];
+}): { rows: CampaignRow[]; tagged: CampaignNumbers } {
+  const by = new Map<string, CampaignNumbers>();
+  const at = (campaign: string) => {
+    const row = by.get(campaign) ?? noNumbers();
+    by.set(campaign, row);
+    return row;
+  };
+  for (const c of input.clicks) {
+    const row = at(c.campaign);
+    row.clicks += c.clicks;
+    row.uniqueClicks += c.uniqueClicks;
+  }
+  for (const c of input.customers) {
+    if (!c.campaign) continue;
+    const row = at(c.campaign);
+    row.registrations += 1;
+    if (c.status === 'ACTIVE' || c.status === 'PASSIVE') row.paying += 1;
+  }
+  for (const e of input.earned) if (e.campaign) at(e.campaign).earnedMinor += e.amountMinor;
+  const tagged = noNumbers();
+  for (const row of by.values()) for (const key of Object.keys(tagged) as (keyof CampaignNumbers)[]) tagged[key] += row[key];
+  const rows = [...by]
+    .map(([campaign, row]) => ({ campaign, ...row }))
+    .sort((a, b) => b.clicks - a.clicks || b.registrations - a.registrations || a.campaign.localeCompare(b.campaign))
+    .slice(0, CAMPAIGN_ROWS);
+  return { rows, tagged };
+}

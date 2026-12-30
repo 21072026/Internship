@@ -128,7 +128,7 @@ export async function partnerPlanTerms(partner: GatedPartner, now = new Date()) 
  * switch to a percent (#3543) — through the same aggregate the admin screens
  * read (src/lib/affiliateFunnel.ts), narrowed to this partner. `threshold` is
  * null when the plan has no threshold (the indicator is then hidden). Since
- * #3545 also the period's earnings per click, its clicks per campaign tag and
+ * #3545 also the period's earnings per click, its numbers per campaign tag and
  * the monthly trend.
  */
 export async function partnerFunnel(partner: GatedPartner, rawPeriod?: unknown) {
@@ -153,7 +153,13 @@ export async function partnerFunnel(partner: GatedPartner, rawPeriod?: unknown) 
     earnedMinor: earned,
     currency: earnings.currency,
     earningsPerClickMinor: earnings.currency ? earningsPerClick(earned, funnel.clicks) : null,
-    campaigns,
+    campaigns: campaigns.rows,
+    withoutCampaign: {
+      clicks: Math.max(0, funnel.clicks - campaigns.tagged.clicks),
+      registrations: funnel.registrations - campaigns.tagged.registrations,
+      paying: funnel.paying - campaigns.tagged.paying,
+      earnedMinor: earned - campaigns.tagged.earnedMinor,
+    },
     trend,
   };
 }

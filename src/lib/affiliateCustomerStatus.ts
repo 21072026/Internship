@@ -38,7 +38,7 @@ export async function partnerCustomerStatuses(
   orgId: string,
   options: StatusQueryOptions = {},
   db: StatusDb = prisma,
-): Promise<{ id: string; partnerId: string; createdAt: Date; status: CustomerStatus }[]> {
+): Promise<{ id: string; partnerId: string; createdAt: Date; status: CustomerStatus; campaign: string | null }[]> {
   if (options.partnerIds && options.partnerIds.length === 0) return [];
   const now = options.now ?? new Date();
   const partnerFilter = options.partnerIds ? { partnerId: { in: options.partnerIds } } : {};
@@ -50,7 +50,7 @@ export async function partnerCustomerStatuses(
     db.affiliateCustomer.findMany({
       where: { orgId, ...customerWhere },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      select: { id: true, partnerId: true, createdAt: true, endedAt: true },
+      select: { id: true, partnerId: true, createdAt: true, endedAt: true, campaign: true },
     }),
     db.affiliatePayment.groupBy({ by: ['customerId'], where: { orgId, customer: customerWhere }, _max: { receivedAt: true } }),
   ]);
@@ -60,6 +60,7 @@ export async function partnerCustomerStatuses(
     id: c.id,
     partnerId: c.partnerId,
     createdAt: c.createdAt,
+    campaign: c.campaign,
     status: customerStatus({ registeredAt: c.createdAt, lastPaymentAt: lastPaid.get(c.id) ?? null, endedAt: c.endedAt, now, settings }),
   }));
 }

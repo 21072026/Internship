@@ -65,6 +65,10 @@ const messages: typeof en = {
     referralSampleCode: 'CODE',
     referralExample: 'Ein Partner mit dem Code {code} teilt: {link}',
     saveReferral: 'Adresse speichern',
+    forwardCampaign: 'Kampagne an diese Adresse weitergeben',
+    forwardCampaignHint: 'Ein Partnerlink mit Kanalnamen öffnet diese Adresse dann mit dem Zusatz campaign=<Name>. Ihr Produkt muss den Namen mit dem Kontoereignis zurücksenden; erst dann erscheinen Registrierungen und Verdienst je Kampagne.',
+    forwardCampaignOn: 'Die Kampagne wird jetzt weitergegeben.',
+    forwardCampaignOff: 'Die Kampagne wird nicht mehr weitergegeben.',
     priceListTitle: 'Transaktions-Preisliste',
     priceListHint: 'Was ein Monat eines Kunden nach Anzahl der Transaktionen kostet. Der erste zahlende Monat eines Kunden bringt dem Partner seine einmalige Provision auf diesen Listenpreis, inklusive MwSt. Eine Änderung gilt für Zahlungen, die ab jetzt erfasst werden; gespeicherte Zahlungen behalten ihren Betrag.',
     priceListNone: 'Noch keine Preisliste: Zahlungen können nur als Betrag erfasst werden.',
@@ -419,6 +423,7 @@ const messages: typeof en = {
     },
   },
   affiliateCustomers: {
+    campaign: 'Kampagne: {tag}',
     colActions: 'Aktionen',
     showArchived: 'Archivierte Kunden anzeigen',
     showActive: 'Zurück zur Kundenliste',

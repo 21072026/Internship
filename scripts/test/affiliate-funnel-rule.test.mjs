@@ -8,7 +8,7 @@ import { register } from 'node:module';
 
 // affiliateFunnelRule.ts imports its sibling without an extension; see ts-extensionless-resolve.mjs.
 register(new URL('./ts-extensionless-resolve.mjs', import.meta.url));
-const { periodStart, parseFunnelPeriod, funnelFromCounts, stepRate, thresholdProgress } = await import('../../src/lib/affiliateFunnelRule.ts');
+const { periodStart, parseFunnelPeriod, CAMPAIGN_ROWS, foldCampaigns, funnelFromCounts, stepRate, thresholdProgress } = await import('../../src/lib/affiliateFunnelRule.ts');
 
 const at = (iso) => new Date(iso);
 
@@ -51,4 +51,31 @@ test('thresholdProgress: counts what is left, zero once the switch happened', ()
   assert.deepEqual(thresholdProgress(plan, 7, null), { target: 10, paying: 7, left: 3, bps: 2000, reachedAt: null });
   const reached = at('2026-02-01T00:00:00Z');
   assert.deepEqual(thresholdProgress(plan, 12, reached), { target: 10, paying: 12, left: 0, bps: 2000, reachedAt: reached });
+});
+
+test('foldCampaigns: one row per tag, paying = active + passive, and the untagged stay out (#3735)', () => {
+  const { rows, tagged } = foldCampaigns({
+    clicks: [{ campaign: 'video', clicks: 2, uniqueClicks: 2 }, { campaign: 'newsletter', clicks: 5, uniqueClicks: 4 }],
+    customers: [
+      { campaign: 'newsletter', status: 'ACTIVE' },
+      { campaign: 'newsletter', status: 'PASSIVE' },
+      { campaign: 'newsletter', status: 'FREE_PERIOD' },
+      { campaign: 'fair', status: 'NEVER_PAID' }, // registered, its click never counted
+      { campaign: null, status: 'ACTIVE' },
+    ],
+    earned: [{ campaign: 'newsletter', amountMinor: 300 }, { campaign: 'newsletter', amountMinor: 200 }, { campaign: null, amountMinor: 900 }],
+  });
+  assert.deepEqual(rows, [
+    { campaign: 'newsletter', clicks: 5, uniqueClicks: 4, registrations: 3, paying: 2, earnedMinor: 500 },
+    { campaign: 'video', clicks: 2, uniqueClicks: 2, registrations: 0, paying: 0, earnedMinor: 0 },
+    { campaign: 'fair', clicks: 0, uniqueClicks: 0, registrations: 1, paying: 0, earnedMinor: 0 },
+  ]);
+  assert.deepEqual(tagged, { clicks: 7, uniqueClicks: 6, registrations: 4, paying: 2, earnedMinor: 500 });
+});
+
+test('foldCampaigns: tags past the row limit still count as tagged', () => {
+  const clicks = Array.from({ length: CAMPAIGN_ROWS + 5 }, (_, i) => ({ campaign: `c${i}`, clicks: 1, uniqueClicks: 1 }));
+  const { rows, tagged } = foldCampaigns({ clicks, customers: [], earned: [] });
+  assert.equal(rows.length, CAMPAIGN_ROWS);
+  assert.equal(tagged.clicks, CAMPAIGN_ROWS + 5);
 });

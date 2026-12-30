@@ -16,7 +16,8 @@ import { freshIp as freshIpHeaders } from './helpers/rateLimit';
  *      visitor over the limit are redirected all the same and counted never;
  *   3. without a referral URL the visitor lands on the home page, not an error;
  *   4. the portal hands out the /r/ link with the direct one kept as the old link;
- *   5. a campaign tag (`?c=`, #3545) splits the count without reaching the target,
+ *   5. a campaign tag (`?c=`, #3545) splits the count, reaching the target only with the
+ *      programme's `forwardCampaign` on (#3735),
  *      and an invalid tag is ignored while the click still counts.
  * @smoke on the counting boundaries: a public, sessionless write.
  *
@@ -216,7 +217,7 @@ test('a code with . and @ is one code with or without the escape, and its link c
 });
 
 
-test('a campaign tag splits the count, never reaches the target, and an invalid one is ignored (#3545)', async () => {
+test('a campaign tag splits the count, reaches the target only when forwarded, and an invalid one is ignored (#3545)', async () => {
   // Runs after the test that restores the referral URL.
   const tagged = (tag: string, visitor: Record<string, string>) =>
     api.get(`/r/${codes.campaign}?c=${encodeURIComponent(tag)}`, {
@@ -247,4 +248,10 @@ test('a campaign tag splits the count, never reaches the target, and an invalid 
   for (const bad of ['two words', 'x'.repeat(33), 'mail@example']) expect((await tagged(bad, freshIp())).status()).toBe(302);
   await expectCounts(ids.campaign, { clicks: 6, uniqueClicks: 4 });
   expect(await campaigns()).toEqual({ newsletter: [2, 1], video: [1, 1] });
+
+  // Forwarding on (#3735): a valid tag travels as `campaign`, an invalid one never.
+  await prisma.affiliateProgramSettings.update({ where: { orgId }, data: { forwardCampaign: true } });
+  expect((await tagged(' Newsletter ', freshIp())).headers().location).toBe(`${REFERRAL_URL}?ref=${codes.campaign}&campaign=newsletter`);
+  expect((await tagged('two words', freshIp())).headers().location).toBe(`${REFERRAL_URL}?ref=${codes.campaign}`);
+  await prisma.affiliateProgramSettings.update({ where: { orgId }, data: { forwardCampaign: false } });
 });

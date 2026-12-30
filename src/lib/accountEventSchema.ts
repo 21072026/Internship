@@ -5,6 +5,7 @@
 // never slips in. No field of the envelope is ever a marketing permission
 // (#2577): a new account gets the machine NONE row and nothing else.
 import { z } from 'zod';
+import { parseCampaignTag } from '@/lib/affiliateCampaignTag';
 import { PARTNER_CODE_MAX } from '@/lib/affiliateAttributionRule';
 import { normalizePlanKey } from '@/lib/usageRule';
 import { MAX_REF_LENGTH } from '@/lib/affiliateCommissionSync';
@@ -54,6 +55,12 @@ export const accountEventSchema = z
     decision_ends_at: nullableIsoDate,
     acquisition_source: z.enum(ACCOUNT_ACQUISITION_SOURCES).nullable().optional(),
     referral_code: shortText(PARTNER_CODE_MAX),
+    // The partner's campaign tag, as the redirect handed it over (#3735). The
+    // visitor's address bar chose it, so a malformed one is dropped, never a refusal.
+    campaign: z
+      .unknown()
+      .optional()
+      .transform((v) => (typeof v === 'string' ? parseCampaignTag(v) : null)),
     // The account's plan in the source product (#2846): stored on the account as
     // `productPlan`, `free` feeds the free-quota upsell signal. Any key the
     // source uses is accepted; a malformed one is refused, never guessed at.

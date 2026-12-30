@@ -177,17 +177,18 @@ async function AffiliateHomePage({ searchParams }: { searchParams: Promise<{ per
 
       <FunnelCard funnel={funnel.funnel} period={funnel.period} L={L} />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {funnel.currency && (
-          <EarningsPerClickCard epcMinor={funnel.earningsPerClickMinor} earnedMinor={funnel.earnedMinor} currency={funnel.currency} clicks={funnel.funnel.clicks} locale={locale} L={L} />
-        )}
-        <CampaignsCard
-          campaigns={funnel.campaigns}
-          totalClicks={funnel.funnel.clicks}
-          exampleLink={summary.trackedLink ? `${summary.trackedLink}?c=newsletter` : null}
-          L={L}
-        />
-      </div>
+      {funnel.currency && (
+        <EarningsPerClickCard epcMinor={funnel.earningsPerClickMinor} earnedMinor={funnel.earnedMinor} currency={funnel.currency} clicks={funnel.funnel.clicks} locale={locale} L={L} />
+      )}
+
+      <CampaignsCard
+        campaigns={funnel.campaigns}
+        withoutCampaign={funnel.withoutCampaign}
+        currency={funnel.currency}
+        locale={locale}
+        exampleLink={summary.trackedLink ? `${summary.trackedLink}?c=newsletter` : null}
+        L={L}
+      />
 
       <TrendCard trend={funnel.trend} locale={locale} L={L} />
 

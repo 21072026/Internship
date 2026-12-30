@@ -224,6 +224,9 @@ test('earnings per click, campaigns and the 12-month trend: own numbers, same as
     ],
   });
 
+  // The paying registration of this month came through the newsletter (#3735).
+  await prisma.affiliateCustomer.updateMany({ where: { orgId, externalRef: { in: [`NEWPAY-${STAMP}`] } }, data: { campaign: 'newsletter' } });
+
   await page.context().setExtraHTTPHeaders(asHost(MARKETING_HOST));
   await signInAndSettle(page, mineEmail, PW, '/affiliate');
 
@@ -231,9 +234,10 @@ test('earnings per click, campaigns and the 12-month trend: own numbers, same as
   await expect(page.getByTestId('affiliate-epc-value')).toHaveText(`${formatMinorAmount(100, 'XTS', 'en')} per click`);
   const rows = page.getByTestId('affiliate-campaign-row');
   await expect(rows).toHaveCount(2);
-  await expect(rows.nth(0).locator('td')).toHaveText(['newsletter', '5', '4']);
-  await expect(rows.nth(1).locator('td')).toHaveText(['video', '2', '2']);
-  await expect(page.getByTestId('affiliate-campaign-untagged').locator('td').nth(1)).toHaveText('1');
+  await expect(rows.nth(0).locator('td')).toHaveText(['newsletter', '5', '4', '1', '1', formatMinorAmount(300, 'XTS', 'en')]);
+  await expect(rows.nth(1).locator('td')).toHaveText(['video', '2', '2', '0', '0', formatMinorAmount(0, 'XTS', 'en')]);
+  // The rest of the funnel's 8 clicks, 3 registrations and 1 paying, and of the 800 earned.
+  await expect(page.getByTestId('affiliate-campaign-untagged').locator('td')).toHaveText([/.+/, '1', '–', '2', '0', formatMinorAmount(500, 'XTS', 'en')]);
   await expect(page.getByTestId('affiliate-campaigns')).not.toContainText('secret');
 
   // The trend: this month and the month 90 days ago, from the funnel's definitions.
@@ -246,7 +250,7 @@ test('earnings per click, campaigns and the 12-month trend: own numbers, same as
   // Year: 1 200 over 28 clicks = 42.86 → 43; the newsletter has 15 clicks in it.
   await gotoSettled(page, '/affiliate?period=year');
   await expect(page.getByTestId('affiliate-epc-value')).toHaveText(`${formatMinorAmount(43, 'XTS', 'en')} per click`);
-  await expect(rows.nth(0).locator('td')).toHaveText(['newsletter', '15', '13']);
+  await expect(rows.nth(0).locator('td')).toHaveText(['newsletter', '15', '13', '1', '1', formatMinorAmount(300, 'XTS', 'en')]);
 
   // The admin board reads the same aggregate.
   const board = await affiliateFunnelBoard(orgId, { period: 'month' });

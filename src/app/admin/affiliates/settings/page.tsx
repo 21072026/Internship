@@ -59,6 +59,7 @@ interface Settings {
   contract: Record<string, string>;
   contractVersion: number;
   referralUrl: string | null;
+  forwardCampaign: boolean;
   /** Days before a customer's window ends that its partner is told (#3556); 0 = off. */
   windowNoticeDays: number;
   /** The public programme page's content (#3359). */
@@ -157,10 +158,11 @@ export default function AffiliateSettingsPage() {
   const [issues, setIssues] = useState<Set<string>>(new Set());
   const [contract, setContract] = useState<Record<string, string>>({});
   const [referralUrl, setReferralUrl] = useState('');
+  const [forwardCampaign, setForwardCampaign] = useState(false);
   const [referralIssue, setReferralIssue] = useState<ReferralUrlIssue | null>(null);
   const [windowNoticeDays, setWindowNoticeDays] = useState('');
   const [windowNoticeInvalid, setWindowNoticeInvalid] = useState(false);
-  const [busy, setBusy] = useState<'plan' | 'contract' | 'referral' | 'notice' | null>(null);
+  const [busy, setBusy] = useState<'forward-campaign' | 'plan' | 'contract' | 'referral' | 'notice' | null>(null);
 
   const planSaved = useUnsavedChanges(form);
   const contractSaved = useUnsavedChanges(settings ? contract : null);
@@ -194,6 +196,7 @@ export default function AffiliateSettingsPage() {
     }
     if (only) return;
     setReferralUrl(s.referralUrl ?? '');
+    setForwardCampaign(s.forwardCampaign);
     linkSaved();
     setWindowNoticeDays(String(s.windowNoticeDays));
     noticeSaved();
@@ -316,6 +319,24 @@ export default function AffiliateSettingsPage() {
       } else if (body.code === 'invalid_referral_url') {
         setReferralIssue(body.issue);
         toast(L.errorInvalid, 'error');
+      } else toast(body.code === 'conflict' ? L.errorConflict : adminFailure(res, body, t), 'error');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function saveForwardCampaign(next: boolean) {
+    setBusy('forward-campaign');
+    try {
+      const res = await sendRequest('/api/admin/affiliate/settings/forward-campaign', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ forwardCampaign: next }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setForwardCampaign(next);
+        toast(next ? L.forwardCampaignOn : L.forwardCampaignOff);
       } else toast(body.code === 'conflict' ? L.errorConflict : adminFailure(res, body, t), 'error');
     } finally {
       setBusy(null);
@@ -522,6 +543,20 @@ export default function AffiliateSettingsPage() {
                 {L.saveReferral}
               </Button>
             )}
+            <label className="flex items-start gap-2 border-t border-gray-100 pt-3 text-sm text-gray-700 dark:border-gray-800 dark:text-gray-300">
+              <input
+                type="checkbox"
+                className="mt-0.5"
+                checked={forwardCampaign}
+                disabled={busy !== null}
+                onChange={(e) => void saveForwardCampaign(e.target.checked)}
+                data-testid="affiliate-forward-campaign"
+              />
+              <span>
+                <span className="font-medium">{L.forwardCampaign}</span>
+                <span className="block text-xs text-gray-500 dark:text-gray-400">{L.forwardCampaignHint}</span>
+              </span>
+            </label>
           </fieldset>
         </Card>
 

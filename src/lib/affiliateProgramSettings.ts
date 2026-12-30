@@ -335,6 +335,34 @@ export async function saveAutoApprovePartners(
 }
 
 /**
+ * Whether the tracked link hands its campaign tag on to the referral URL (#3735). Audited;
+ * an unchanged save writes nothing. Only a boolean is accepted.
+ */
+export async function saveForwardCampaign(
+  orgId: string,
+  raw: unknown,
+  actorId: string,
+): Promise<{ ok: true; forwardCampaign: boolean; changed: boolean } | { ok: false }> {
+  if (typeof raw !== 'boolean') return { ok: false };
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const current = await tx.affiliateProgramSettings.findUnique({ where: { orgId }, select: { forwardCampaign: true } });
+      const before = current?.forwardCampaign ?? false;
+      if (current && before === raw) return { ok: true as const, forwardCampaign: raw, changed: false };
+      if (current) await tx.affiliateProgramSettings.update({ where: { orgId }, data: { forwardCampaign: raw } });
+      else await tx.affiliateProgramSettings.create({ data: { orgId, forwardCampaign: raw } });
+      await tx.auditLog.create({
+        data: { orgId, actorId, action: 'affiliate.forward_campaign.update', detail: JSON.stringify({ from: before, to: raw }) },
+      });
+      return { ok: true as const, forwardCampaign: raw, changed: true };
+    });
+  } catch (e) {
+    if (isUniqueViolation(e)) throw new AffiliateSettingsError('conflict');
+    throw e;
+  }
+}
+
+/**
  * Sets the transaction price list (#3843, src/lib/affiliatePriceListRule.ts);
  * null removes it. Not part of the plan: it prices payments entered from now on
  * and never re-evaluates a stored one, so no plan version moves. An unchanged
@@ -382,7 +410,7 @@ export async function programSettings(orgId: string) {
   const [settings, payments] = await Promise.all([
     prisma.affiliateProgramSettings.findUnique({
       where: { orgId },
-      select: { plan: true, planVersion: true, planEffectiveAt: true, planResync: true, referralUrl: true, landing: true, contract: true, contractVersion: true, freeMonths: true, passiveAfterDays: true, windowNoticeDays: true, priceList: true, updatedAt: true },
+      select: { plan: true, planVersion: true, planEffectiveAt: true, planResync: true, referralUrl: true, forwardCampaign: true, landing: true, contract: true, contractVersion: true, freeMonths: true, passiveAfterDays: true, windowNoticeDays: true, priceList: true, updatedAt: true },
     }),
     prisma.affiliatePayment.count({ where: { orgId } }),
   ]);
@@ -393,6 +421,7 @@ export async function programSettings(orgId: string) {
     planEffectiveAt: settings?.planEffectiveAt ?? null,
     planResync: parseResyncState(settings?.planResync),
     referralUrl: settings?.referralUrl ?? null,
+    forwardCampaign: settings?.forwardCampaign ?? false,
     landing: readStoredLanding(settings?.landing),
     contract: settings?.contract ?? null,
     contractVersion: settings?.contractVersion ?? 0,

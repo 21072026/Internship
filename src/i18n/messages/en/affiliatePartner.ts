@@ -157,6 +157,8 @@ const messages = {
     campaignClicks: 'Clicks',
     campaignUnique: 'Unique',
     campaignUntagged: 'Without a campaign',
+    campaignEarned: 'Earned',
+    campaignsNote: 'Registrations and paying customers are counted per campaign only when the product reports the campaign at sign-up. Otherwise they are listed without a campaign.',
     trendTitle: 'Last 12 months',
     trendClicks: 'Clicks',
     trendRegistrations: 'Registrations',
