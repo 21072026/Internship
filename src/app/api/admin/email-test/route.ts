@@ -1,3 +1,4 @@
+import { mailIsOnItsWay } from '@/lib/mailDeliveryRule';
 import { NextResponse } from 'next/server';
 import { requirePermission } from '@/lib/authz';
 import { z } from 'zod';
@@ -95,6 +96,11 @@ export async function POST(request: Request) {
         },
         { status: 200 }
       );
+    }
+    // Nothing left: the address opted out or bounced, or this organization sends
+    // no mail to it. The email log row carries the reason.
+    if (!mailIsOnItsWay(result)) {
+      return NextResponse.json({ ok: false, result, error: 'The test mail was not sent.' }, { status: 200 });
     }
     return NextResponse.json({ ok: true, sentAt: stamp });
   } catch (e) {

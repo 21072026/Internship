@@ -1,5 +1,6 @@
 import { logger } from '@/lib/logger';
 import { orgSupportEmail } from '@/lib/orgSupportEmail';
+import { mailIsOnItsWay } from '@/lib/mailDeliveryRule';
 import { sendEmail } from '@/services/emailService';
 import { dedupeKeyFor } from '@/lib/mailDeliveryRule';
 import type { RosterIngestResult } from '@/lib/rosterIngest';
@@ -77,7 +78,7 @@ export async function alertRosterRun(
         // env and supportEmail is the tenant's configured contact address —
         // neither is a User row with preferences or an unsubscribe token.
       });
-      if (delivery !== 'SKIPPED') sent += 1;
+      if (mailIsOnItsWay(delivery)) sent += 1;
     } catch (e) {
       logger.error('Roster feed alert could not be delivered', { feedId: feed.id, error: String(e) });
     }

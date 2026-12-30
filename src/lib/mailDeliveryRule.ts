@@ -29,6 +29,20 @@ import { groupForCategory, isBulkGroup, isEssentialGroup, type EmailGroupId } fr
 // Dependency-free like emailGroups: the two generated-address domains.
 import { ERASED_EMAIL_DOMAIN, PLACEHOLDER_EMAIL_DOMAIN, SAMPLE_EMAIL_DOMAIN } from './menteeAccount';
 
+// ── What a send answered ─────────────────────────────────────────────────────
+
+/**
+ * Is the mail with the relay, or on the queue that takes it there?
+ *
+ * Every screen that tells a person "sent" asks this, and never `!== 'SKIPPED'`:
+ * HELD waits for an approval that may never come, and BLOCKED (#3771) reaches
+ * nobody. Those two read as "handled" only for a sweep's own claim, which must
+ * not build the same mail again tomorrow.
+ */
+export function mailIsOnItsWay(result: string | null | undefined): boolean {
+  return result === 'SENT' || result === 'QUEUED';
+}
+
 // ── Lanes ────────────────────────────────────────────────────────────────────
 
 /**

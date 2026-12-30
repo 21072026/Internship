@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { test, expect } from '@playwright/test';
 import { recipientHash } from '@/lib/mailDeliveryRule';
 import { applyDraftAction, type OutboxActor } from '@/lib/outboundDrafts';
+import { deliverInvitation } from '@/lib/inviteCreate';
 import { sendDoiConfirmation } from '@/lib/contactPermissionDoi';
 import {
   mailMeterIdleForTests,
@@ -169,6 +170,15 @@ test.describe('outbound approval: lead mail blocked', () => {
     const staffReset = await sendPasswordResetEmail({ to: E.rep, token: `tok-rep-${STAMP}`, fullName: 'Blocked Rep', orgId: ids.org });
     expect(staffReset).toBe('SENT');
     expect(smtp.to(E.rep).length).toBeGreaterThan(0);
+  });
+
+  test('a blocked invitation is reported as not sent, so the inviter shares the link', async () => {
+    const out = await deliverInvitation(
+      { email: CONTACT, role: 'COMPANY', orgId: ids.org },
+      { invitationId: `inv-${STAMP}`, token: `inv-${STAMP}`, locale: 'en' },
+    );
+    expect(out).toEqual({ emailSent: false, emailQueued: false, mailError: null });
+    expect(smtp.to(CONTACT)).toHaveLength(0);
   });
 
   test('the demo form\'s double opt-in, blocked: no mail, no evidence stamp, the slot is given back, no error', async () => {

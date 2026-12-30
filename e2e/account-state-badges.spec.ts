@@ -67,6 +67,8 @@ test('admin/users tells the inactive states apart and offers a resend', async ({
     // the ones that are not waiting on a verification click.
     const ok = await page.request.post(`/api/users/${unverified.id}/resend-verification`);
     expect(ok.ok()).toBeTruthy();
+    // The test server has no SMTP: nothing left, and the answer says so.
+    expect((await ok.json()).emailSent).toBe(false);
     expect(await prisma.emailVerificationToken.count({ where: { userId: unverified.id, used: false } })).toBe(1);
 
     const refused = await page.request.post(`/api/users/${deactivated.id}/resend-verification`);

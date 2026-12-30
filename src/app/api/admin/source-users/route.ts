@@ -4,6 +4,7 @@ import { createUser } from '@/lib/userCreate';
 import { logActivity } from '@/lib/activity';
 import { z } from 'zod';
 import { createPasswordResetToken } from '@/lib/passwordReset';
+import { mailIsOnItsWay } from '@/lib/mailDeliveryRule';
 import { sendPasswordResetEmail } from '@/services/emailService';
 import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
@@ -74,14 +75,14 @@ export async function POST(request: Request) {
   let emailSent = true;
   try {
     emailSent =
-      (await sendPasswordResetEmail({
+      mailIsOnItsWay(await sendPasswordResetEmail({
         to: user.email,
         token,
         fullName: user.fullName,
         purpose: 'SET_INITIAL',
         orgId: user.orgId,
         locale: creator?.preferredLanguage,
-      })) !== 'SKIPPED';
+      }));
   } catch (e) {
     logger.error('Source-user set-password email failed', { error: e });
     emailSent = false;

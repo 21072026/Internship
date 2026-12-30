@@ -8,6 +8,7 @@ import { relationScheduleFields, scheduleCreateData } from '@/lib/relationSchedu
 import { relationScheduleDefaults } from '@/lib/relationScheduleDefaults';
 import { isBenched, MENTOR_BENCHED_ERROR } from '@/lib/participantState';
 import { createPasswordResetToken } from '@/lib/passwordReset';
+import { mailIsOnItsWay } from '@/lib/mailDeliveryRule';
 import { sendPasswordResetEmail } from '@/services/emailService';
 import { slugify } from '@/lib/transliterate';
 import { checkActiveRelationLimit, planLimitError } from '@/lib/planGate';
@@ -217,6 +218,7 @@ export async function POST(request: Request) {
       // can activate their account. The link is also returned so the UI can show
       // it (and the mentor can share it manually) even if the email fails.
       let setPasswordUrl: string | null = null;
+      let emailSent = false;
       if (hasRealEmail) {
         const token = await createPasswordResetToken(mentee.id, 'SET_INITIAL');
         const appUrl = await appOriginForOrg(session.user.orgId); // the mentor's tenant is the mentee's (#2495)
@@ -229,20 +231,20 @@ export async function POST(request: Request) {
             where: { id: session.user.id },
             select: { preferredLanguage: true },
           });
-          await sendPasswordResetEmail({
+          emailSent = mailIsOnItsWay(await sendPasswordResetEmail({
             to: mentee.email,
             token,
             fullName: mentee.fullName,
             purpose: 'SET_INITIAL',
             orgId,
             locale: creator?.preferredLanguage,
-          });
+          }));
         } catch (e) {
           logger.error('Mentee set-password email failed', { error: e });
         }
       }
 
-      return NextResponse.json({ menteeId: mentee.id, setPasswordUrl }, { status: 201 });
+      return NextResponse.json({ menteeId: mentee.id, setPasswordUrl, emailSent }, { status: 201 });
     });
   } catch (error) {
     logger.error('Create mentee error', { error });

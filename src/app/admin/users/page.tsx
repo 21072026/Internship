@@ -257,9 +257,9 @@ export default function AdminUsersPage() {
       const res = await fetch(`/api/users/${u.id}/resend-verification`, { method: 'POST' });
       const data = await res.json().catch(() => ({}));
       setResendResult(
-        res.ok
+        res.ok && data.emailSent !== false
           ? { userId: u.id, ok: true }
-          : { userId: u.id, ok: false, message: adminFailure(res, data, t) },
+          : { userId: u.id, ok: false, message: res.ok ? t.adminErrors.mail_failed : adminFailure(res, data, t) },
       );
     } catch (e) {
       setResendResult({ userId: u.id, ok: false, message: shownMessage(e, t.common.error) });
