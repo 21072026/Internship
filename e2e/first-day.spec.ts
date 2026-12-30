@@ -53,6 +53,34 @@ test('sample data is loaded and removed from the dashboard, and is never the fir
   }
 });
 
+test('sent invitations count: the step is done and the dashboard says who is still to answer', async ({ page }) => {
+  const org = await prisma.organization.create({ data: { name: 'Second Day', slug: `second-day-${Date.now()}` } });
+  const email = uniqueEmail('second-day');
+  const invite = (role: 'MENTOR' | 'MENTEE', days: number, extra = {}) =>
+    prisma.invitationToken.create({ data: { token: `sd-${Math.random().toString(36).slice(2)}${Date.now()}`, role, orgId: org.id, expiresAt: new Date(Date.now() + days * 86_400_000), ...extra } });
+  try {
+    await seedUser(email, PW, 'ADMIN', 'Second Day Admin', org.id);
+    await invite('MENTOR', 5);
+    await invite('MENTOR', 5);
+    await invite('MENTOR', 5, { revokedAt: new Date() });
+    await invite('MENTEE', -1);
+    await signInAndSettle(page, email, PW, '/admin');
+    await gotoSettled(page, '/admin');
+    await expect(page.getByTestId('first-run-progress-1')).toHaveText('waiting for an answer: 2 See invitations');
+    await expect(page.getByTestId('first-run-progress-2')).toHaveText('expired unanswered: 1 See invitations');
+    const { steps } = (await (await page.request.get('/api/onboarding')).json()) as { steps: { key: string; done: boolean }[] };
+    const done = Object.fromEntries(steps.map((s) => [s.key, s.done]));
+    // An invitation nobody can accept any more has to be sent again.
+    expect(done).toMatchObject({ inviteMentors: true, inviteMentees: false });
+    await page.getByTestId('first-run-progress-1').getByRole('link').click();
+    await page.waitForURL('**/admin/invitations');
+  } finally {
+    await prisma.invitationToken.deleteMany({ where: { orgId: org.id } });
+    await cleanupByEmail(email);
+    await prisma.organization.deleteMany({ where: { id: org.id } }).catch(() => {});
+  }
+});
+
 test('a read-only admin is not offered sample data', async ({ page }) => {
   const org = await prisma.organization.create({ data: { name: 'First Day RO', slug: `first-day-ro-${Date.now()}` } });
   const email = uniqueEmail('first-day-ro');
