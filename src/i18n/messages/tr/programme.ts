@@ -96,6 +96,8 @@ const messages: typeof en = {
     backDashboard: 'Panele dön',
     backHome: 'Ana sayfaya dön',
     noPublic: 'Henüz herkese açık proje yok.',
+    showcaseJoinHint: 'Bu projelerden birinde çalışmak ister misiniz? Projeyi açın, giriş yapın ve katılma talebi gönderin. Talebinize ekip karar verir.',
+    showcaseOpenHint: 'Katılma talebi göndermek için projeyi aç.',
     noPublicHint: 'Bir projeye katılmak mı istiyorsun? Mentoruna katılabileceğin projeleri sor.',
     by: 'Yürüten:',
     confirmDelete: '"{name}" projesini silmek istiyor musun? Bu işlem geri alınamaz.',

@@ -96,6 +96,8 @@ const messages: typeof en = {
     backDashboard: 'Zurück zum Dashboard',
     backHome: 'Zurück zur Startseite',
     noPublic: 'Noch keine öffentlichen Projekte.',
+    showcaseJoinHint: 'Möchten Sie an einem dieser Projekte mitarbeiten? Öffnen Sie das Projekt, melden Sie sich an und fragen Sie den Beitritt an. Das Team entscheidet über Ihre Anfrage.',
+    showcaseOpenHint: 'Öffne ein Projekt, um den Beitritt anzufragen.',
     noPublicHint: 'Möchtest du bei einem Projekt mitmachen? Frage deine Mentorin oder deinen Mentor nach Projekten, denen du beitreten kannst.',
     by: 'von',
     confirmDelete: 'Projekt "{name}" löschen? Dies kann nicht rückgängig gemacht werden.',

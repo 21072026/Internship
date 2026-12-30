@@ -3,6 +3,7 @@
 import { use, useCallback, useEffect, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { BrandTile } from '@/components/BrandMark';
+import { DeadLinkHelp } from '@/components/DeadLinkHelp';
 import { useT } from '@/i18n/client';
 import { apiFailure } from '@/lib/apiFailure';
 import { scrollBehavior } from '@/lib/motion';
@@ -141,9 +142,12 @@ export default function SurveyRespondPage({ params }: { params: Promise<{ token:
               <p className="text-sm text-gray-600">{t.programSurvey.thankYou.message}</p>
             </div>
           ) : message ? (
-            <p className="text-center text-gray-600" data-testid={`survey-state-${data.state}`}>
-              {message}
-            </p>
+            <div className="text-center">
+              <h1 className="text-lg font-semibold text-gray-900" data-testid={`survey-state-${data.state}`}>
+                {message}
+              </h1>
+              {(data.state === 'invalid' || data.state === 'expired') && <DeadLinkHelp expired={data.state === 'expired'} />}
+            </div>
           ) : (
             <>
               <h1 className="text-xl font-bold text-gray-900">{data.survey?.title}</h1>

@@ -11,7 +11,7 @@ test('a solution page has its own title, its FAQ as structured data and a way to
   await page.goto('/solutions/internship-management');
   await expect(page).toHaveTitle(/^Internship management software/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Know where every intern stands');
-  await expect(page.getByTestId('solution-cta')).toHaveAttribute('href', '/signup');
+  await expect(page.getByTestId('solution-cta')).toHaveAttribute('href', '/signup?solution=internship-management');
   await expect(page.getByTestId('solution-limit')).toBeVisible();
 
   const faq = page.getByTestId('solution-faq');
@@ -30,7 +30,7 @@ test('the German address answers in German and keeps its links there', async ({ 
   await expect(page).toHaveTitle(/^Praktikumsverwaltung/);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/de\/solutions\/internship-management$/);
   await expect(page.locator('link[rel="alternate"][hreflang="tr"]')).toHaveAttribute('href', /\/tr\/solutions\/internship-management$/);
-  await expect(page.getByTestId('solution-cta')).toHaveAttribute('href', '/de/signup');
+  await expect(page.getByTestId('solution-cta')).toHaveAttribute('href', '/de/signup?solution=internship-management');
   await expect(page.getByTestId('solution-more').getByRole('link').first()).toHaveAttribute('href', /^\/de\/solutions\//);
   await expect(page.getByTestId('public-footer').getByRole('link', { name: 'Praktikumsverwaltung' })).toBeVisible();
 
@@ -52,4 +52,23 @@ test('each product serves and lists its own solution pages only', async ({ reque
   const marketing = await (await request.get('/llms.txt', { headers: AS_MARKETING })).text();
   expect(marketing).toContain('/solutions/spreadsheet-to-crm');
   expect(marketing).not.toContain('/solutions/universities');
+});
+
+test('the partner programme page shows its own screen, and loads no clip for it', async ({ browser }) => {
+  const context = await browser.newContext({ extraHTTPHeaders: AS_MARKETING });
+  const page = await context.newPage();
+  await page.goto('/de/solutions/partner-programme');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ein Partnerprogramm, das aufgeht');
+  const shot = page.getByRole('img', { name: /Übersicht des Partnerprogramms/ }).first();
+  await shot.scrollIntoViewIfNeeded();
+  await expect.poll(() => shot.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+  await expect(page.getByTestId('solution-page').locator('video')).toHaveCount(0);
+  await context.close();
+});
+
+test('the job placement page names the prices of the price list and links to the other solutions', async ({ page }) => {
+  await page.goto('/solutions/job-placement');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('After the course, the job');
+  await expect(page.getByTestId('solution-page')).not.toContainText(/\{\w+\}/);
+  await expect(page.getByTestId('solution-more').getByRole('link')).toHaveCount(3);
 });

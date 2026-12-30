@@ -1,6 +1,7 @@
 import { InterestSignup } from '@/components/InterestSignup';
 import { PublicLink as Link } from '@/components/landing/PublicLink';
 import { SolutionLinks } from '@/components/landing/SolutionLinks';
+import { solutionTopics } from '@/lib/solutions';
 import {
   GraduationCap, ArrowRight, ArrowDown, CheckCircle, Users, Building2, Briefcase,
   Github, FlaskConical,
@@ -389,7 +390,7 @@ async function HomePage() {
               <p className="text-gray-600 mt-3">{L.demoFormSubtitle}</p>
             </div>
             {demoFormOpen ? (
-              <CompanyInquiryForm variant="marketing" />
+              <CompanyInquiryForm variant="marketing" topics={solutionTopics('marketing', locale)} />
             ) : (
               <div
                 data-testid="landing-demo-unavailable"

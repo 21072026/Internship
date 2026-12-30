@@ -9,7 +9,7 @@
 // before a file arrives); the script writes exactly these, so they only change
 // together with it.
 
-export type TourShotName = 'mentee' | 'mentor' | 'company' | 'mkt-pipeline' | 'mkt-rep' | 'mkt-insights';
+export type TourShotName = 'mentee' | 'mentor' | 'company' | 'mkt-pipeline' | 'mkt-rep' | 'mkt-insights' | 'mkt-partners';
 type Device = 'desktop' | 'phone';
 type Theme = 'light' | 'dark';
 
@@ -18,7 +18,7 @@ export const TOUR_SIZE: Record<Device, { width: number; height: number }> = {
   phone: { width: 780, height: 1688 },
 };
 
-export type TourShot = { name: TourShotName; path: string };
+export type TourShot = { name: TourShotName; path: string; /** No clip was recorded: the frame shows the still only. */ still?: true };
 
 /** The internship landing's three screens. `path` is the address shown in the desktop frame's address bar — where the screen lives. */
 export const PRODUCT_TOUR_SHOTS: TourShot[] = [
@@ -33,6 +33,9 @@ export const MARKETING_TOUR_SHOTS: TourShot[] = [
   { name: 'mkt-rep', path: '/sales' },
   { name: 'mkt-insights', path: '/admin/analytics' },
 ];
+
+/** Screens only a solution page shows (/solutions/<slug>), not the landing's tour. */
+export const SOLUTION_SHOTS: TourShot[] = [{ name: 'mkt-partners', path: '/admin/affiliates', still: true }];
 
 export type TourLocale = 'en' | 'tr' | 'de';
 

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { PublicClientLink as Link } from '@/components/landing/PublicClientLink';
 import { MailCheck } from 'lucide-react';
 import { useLocale, useT } from '@/i18n/client';
+import type { SolutionTopic } from '@/lib/solutions';
 import { CompanyInquiryForm } from '@/components/CompanyInquiryForm';
 import { EmailInput } from '@/components/ui/EmailInput';
 import { Input } from '@/components/ui/Input';
@@ -21,7 +22,7 @@ import { browserTimeZone } from '@/lib/timezone';
  * verification link. A 503 `not_enabled` (the flag was switched off after this
  * page rendered) falls back to the same honest state the server renders.
  */
-export function SignupClient() {
+export function SignupClient({ topics }: { topics: readonly SolutionTopic[] }) {
   const t = useT();
   const s = t.signup;
   const locale = useLocale();
@@ -34,7 +35,7 @@ export function SignupClient() {
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [closed, setClosed] = useState(false);
 
-  if (closed) return <SignupSoon />;
+  if (closed) return <SignupSoon topics={topics} />;
   if (sentTo) {
     return (
       <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center" data-testid="signup-check-email" role="status">
@@ -130,13 +131,13 @@ export function SignupClient() {
 }
 
 /** Flag off: we open the organization by hand, so ask for what that takes — here, not on the employers' page. */
-export function SignupSoon() {
+export function SignupSoon({ topics }: { topics: readonly SolutionTopic[] }) {
   const s = useT().signup;
   return (
     <div id="talk" className="scroll-mt-20" data-testid="signup-opening-soon">
       <h2 className="text-xl font-semibold text-gray-900">{s.soonTitle}</h2>
       <p className="mt-2 mb-6 text-gray-600">{s.soonBody}</p>
-      <CompanyInquiryForm variant="program" />
+      <CompanyInquiryForm variant="program" topics={topics} />
     </div>
   );
 }

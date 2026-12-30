@@ -243,6 +243,15 @@ const SCREENS = {
     ready: (page) => page.getByTestId('funnel-kpi-card'),
     scroll: { distance: 560, seconds: 2.4, hold: 1.4 },
   },
+  // Shown on /solutions/partner-programme only: a still, no clip.
+  'mkt-partners': {
+    base: MARKETING_BASE_URL,
+    email: 'admin.marketing@demo.example.com',
+    landing: '/admin',
+    open: (page, base) => page.goto(`${base}/admin/affiliates`),
+    ready: (page) => page.getByRole('link', { name: /280[.,]00/ }).or(page.getByText(/280[.,]00/)).first(),
+    stillOnly: true,
+  },
 };
 
 const CONSENT = JSON.stringify({ version: 3, necessary: true, analytics: false, marketing: false, ts: '2026-01-01T00:00:00.000Z' });
@@ -480,7 +489,7 @@ try {
     for (const theme of themes) {
       // Stills first: they show each screen before its clip changes the data.
       for (const device of Object.keys(VIEWPORTS)) await still(browser, name, device, theme);
-      if (withVideo) await clip(browser, name, theme);
+      if (withVideo && !SCREENS[name].stillOnly) await clip(browser, name, theme);
     }
   }
 } finally {

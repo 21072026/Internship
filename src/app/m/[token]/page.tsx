@@ -50,7 +50,11 @@ export default function EmailActionPage({ params }: { params: Promise<{ token: s
               ? { state: 'error', message: t.emailAction.expired }
               : data.code === 'stale'
                 ? { state: 'error', message: t.emailAction.extendStale }
-                : { state: 'error', message: apiFailure(res, data, t, { fallback: t.emailAction.failed }) },
+                : res.status === 400
+                  // The only 400 of this route is a link it cannot read; the
+                  // shared wording for a 400 talks about form fields.
+                  ? { state: 'error', message: t.emailAction.invalid }
+                  : { state: 'error', message: apiFailure(res, data, t, { fallback: t.emailAction.failed }) },
           );
           return;
         }

@@ -34,13 +34,29 @@ export default async function PortalProjectsPage() {
   // contributions, not about being a mentee.
   if (!(await hasAcceptedContributorTerms(session.user.id))) {
     return (
-      <div className="py-6">
+      <div>
+        {/* The page still says what it is: a first-time visitor used to meet
+            only the terms, with no word on what lies behind them. */}
+        <div className="mb-6">
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{t.portal.projects.title}</h1>
+          <p className="text-gray-500 mt-1">{t.portal.projects.subtitle}</p>
+        </div>
         <ContributorTermsGate
           title={t.contributorTerms.gateTitle}
           body={t.contributorTerms.gateBody}
           cta={t.contributorTerms.gateCta}
           next="/portal/projects"
         />
+        <p className="mt-6 text-center">
+          <Link
+            href="/projects"
+            data-testid="portal-projects-gate-showcase"
+            className="inline-flex items-center gap-1.5 text-sm text-blue-600 hover:underline"
+          >
+            {t.portal.projects.browseShowcase}
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </p>
       </div>
     );
   }

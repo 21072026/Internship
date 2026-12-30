@@ -191,7 +191,7 @@ const messages = {
     accepted: 'Accepted',
     versionChanged: 'The terms changed while you were reading them. The new text is shown above — please read it and accept again.',
     gateTitle: 'Accept the contributor terms to continue',
-    gateBody: 'This area is for contributors. Read and accept the terms once, and you will not be asked again until they change.',
+    gateBody: 'Here you see the projects you work on, and you can start your own. Because your own work goes into them, read and accept the terms once. You will not be asked again until they change.',
     gateCta: 'Read and accept',
     stepTitle: 'Contributor terms',
     stepSubtitle: 'One read, one checkbox — then it is done until the terms change.',

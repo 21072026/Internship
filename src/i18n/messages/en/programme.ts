@@ -94,6 +94,8 @@ const messages = {
     backDashboard: 'Back to dashboard',
     backHome: 'Back to home',
     noPublic: 'No public projects yet.',
+    showcaseJoinHint: 'Want to work on one of these? Open the project, sign in and ask to join. The team decides on your request.',
+    showcaseOpenHint: 'Open a project to ask to join it.',
     noPublicHint: 'Want to get involved? Ask your mentor about projects you can join.',
     by: 'by',
     confirmDelete: 'Delete project "{name}"? This cannot be undone.',

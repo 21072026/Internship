@@ -117,6 +117,7 @@ const messages: typeof en = {
   emailAction: {
     working: 'İşleniyor…',
     failed: 'Bu bağlantı çalışmadı',
+    invalid: 'Bağlantının bir kısmı eksik olabilir. E-postadan yeniden aç ya da sohbete uygulamadan gir.',
     expired: 'Bu bağlantının süresi doldu — e-posta bağlantıları 90 gün geçerli. Sohbeti uygulamadan açabilirsin.',
     readTitle: 'Okundu olarak işaretlendi',
     readBody: 'Bu sohbetteki {n} mesaj artık okundu sayılıyor. Okunmamış özetinde bir daha çıkmayacak.',
@@ -144,6 +145,11 @@ const messages: typeof en = {
     refusedBody: 'Teams burada oturumunu açamadı. Uygulamayı tarayıcında aç, hesap sayfanda Microsoft hesabının bağlı olduğunu kontrol et ve yeniden dene.',
     twoFactorTitle: 'Önce iki adımlı girişi kur',
     twoFactorBody: 'Kurumun iki adımlı giriş istiyor. Tarayıcında bir kez kur — sonra bu sekmeye dön.',
+  },
+  linkHelp: {
+    incomplete: 'Bağlantının bir kısmı eksik olabilir. E-postadan yeniden açmayı dene ya da bağlantıyı gönderen kişiye sor.',
+    expired: 'Yanıtın hâlâ gerekiyorsa bağlantıyı gönderen kişiye sor.',
+    home: 'Ana sayfaya dön',
   },
   rsvp: {
     notFound: 'Bu davet bulunamadı.',

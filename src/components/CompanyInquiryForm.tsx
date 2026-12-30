@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/Button';
 import { useT, useLocale } from '@/i18n/client';
 import { landingAttribution } from '@/lib/landingAttribution';
 import { useFormTimer } from '@/lib/useFormTimer';
+import type { SolutionTopic } from '@/lib/solutions';
 import { INQUIRY_REACH, inquiryPlan, type InquiryPlan, type InquiryReach } from '@/lib/inquiryPlan';
 
 // Demo/contact form for companies (#1104). Anti-spam is server-side (honeypot +
@@ -25,7 +26,11 @@ import { INQUIRY_REACH, inquiryPlan, type InquiryPlan, type InquiryReach } from 
 // starts unchecked, and the campaign parameters + referrer the visitor arrived
 // with. Which tenant receives it is decided by the server from the host, never
 // by anything this component sends.
-export function CompanyInquiryForm({ variant = 'internship' }: { variant?: 'internship' | 'marketing' | 'program' } = {}) {
+export function CompanyInquiryForm({ variant = 'internship', topics }: {
+  variant?: 'internship' | 'marketing' | 'program';
+  /** The solution pages of this product: the one the visitor came from starts their message. */
+  topics?: readonly SolutionTopic[];
+} = {}) {
   const isMarketing = variant === 'marketing';
   const isProgram = variant === 'program';
   const t = useT();
@@ -54,6 +59,13 @@ export function CompanyInquiryForm({ variant = 'internship' }: { variant?: 'inte
     setPlan(inquiryPlan(new URLSearchParams(search).get('plan'), isMarketing ? 'MARKETING' : isProgram ? 'PROGRAM' : 'EMPLOYER'));
   }, [isMarketing, isProgram]);
   const [message, setMessage] = useState('');
+  // Written into the message rather than kept beside it: the visitor sees what
+  // we are told, and can change it.
+  useEffect(() => {
+    const slug = new URLSearchParams(window.location.search).get('solution');
+    const topic = topics?.find((s) => s.slug === slug);
+    if (topic) setMessage((typed) => typed || `${topic.label}: `);
+  }, [topics]);
   const [consent, setConsent] = useState(false);
   const [website, setWebsite] = useState(''); // honeypot
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent'>('idle');

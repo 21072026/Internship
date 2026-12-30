@@ -193,7 +193,7 @@ const messages: typeof en = {
     accepted: 'Kabul edildi',
     versionChanged: 'Sen okurken şartlar değişti. Yeni metin yukarıda — lütfen oku ve yeniden kabul et.',
     gateTitle: 'Devam etmek için katkı şartlarını kabul et',
-    gateBody: 'Burası katkıcılara ait bir alan. Şartları bir kez oku ve kabul et; değişmedikçe bir daha sorulmayacak.',
+    gateBody: 'Burada çalıştığın projeleri görür, kendi projeni başlatırsın. Projelere kendi emeğini kattığın için şartları bir kez oku ve kabul et; değişmedikçe bir daha sorulmayacak.',
     gateCta: 'Oku ve kabul et',
     stepTitle: 'Katkı şartları',
     stepSubtitle: 'Bir kez oku, bir kutu işaretle — şartlar değişene kadar bu iş bitti.',

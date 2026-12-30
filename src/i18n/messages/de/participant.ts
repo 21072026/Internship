@@ -193,7 +193,7 @@ const messages: typeof en = {
     accepted: 'Akzeptiert',
     versionChanged: 'Die Bedingungen haben sich geändert, während du gelesen hast. Der neue Text steht oben — bitte lies ihn und stimme erneut zu.',
     gateTitle: 'Akzeptiere die Beitragsbedingungen, um fortzufahren',
-    gateBody: 'Dieser Bereich ist für Beitragende. Lies die Bedingungen einmal und akzeptiere sie; du wirst erst wieder gefragt, wenn sie sich ändern.',
+    gateBody: 'Hier siehst du die Projekte, an denen du arbeitest, und kannst ein eigenes starten. Weil deine eigene Arbeit hineinfließt, lies die Bedingungen einmal und akzeptiere sie; du wirst erst wieder gefragt, wenn sie sich ändern.',
     gateCta: 'Lesen und akzeptieren',
     stepTitle: 'Beitragsbedingungen',
     stepSubtitle: 'Einmal lesen, ein Häkchen — danach erst wieder bei einer Änderung.',

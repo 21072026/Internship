@@ -20,6 +20,11 @@ test('public project showcase shows public projects only', async ({ page }) => {
     await page.goto('/projects');
     await expect(page.getByText('Aurora Showcase')).toBeVisible({ timeout: 10_000 });
     await expect(page.getByText('Hidden Secret')).toHaveCount(0);
+    // The list itself says how somebody without an account gets into a project.
+    await expect(page.getByTestId('showcase-join-hint').getByRole('link', { name: 'Create Account' })).toHaveAttribute(
+      'href',
+      `/auth/register?callbackUrl=${encodeURIComponent('/projects')}`,
+    );
 
     // Public detail renders.
     await page.goto(`/projects/${pub.id}`);
@@ -59,7 +64,9 @@ test('public project showcase explains what to do when it is empty', async ({ pa
 
     await page.goto('/projects');
     await expect(page.getByText('No public projects yet.', { exact: true })).toBeVisible();
-    await expect(page.getByText('Want to get involved? Ask your mentor about projects you can join.', { exact: true })).toBeVisible();
+    // "Ask your mentor" is no help to a visitor who has none.
+    await expect(page.getByText('Want to get involved? Ask your mentor', { exact: false })).toHaveCount(0);
+    await expect(page.getByTestId('showcase-join-hint')).toBeVisible();
   } finally {
     if (publicIds.length > 0) {
       await prisma.project.updateMany({

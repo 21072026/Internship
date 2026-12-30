@@ -145,6 +145,14 @@ test('a request on the marketing host lands in the mapped MARKETING org, unowned
   const companyName = `Bazaar Handel ${stamp}`;
   const email = newInquiryEmail('demo-form-lead');
 
+  // From a solution page the message already says what they read about; an unknown name says nothing.
+  await openMarketingLanding(page, '/solutions/partner-programme');
+  await page.getByTestId('solution-cta').click();
+  await page.waitForURL(/\/\?solution=partner-programme#demo$/);
+  await expect(page.locator('#inquiry-message')).toHaveValue('Partner programme: ');
+  await openMarketingLanding(page, '/?solution=nope');
+  await expect(page.locator('#inquiry-message')).toHaveValue('');
+
   await openMarketingLanding(page, '/?utm_source=linkedin&utm_medium=social&utm_campaign=autumn-2026');
   const section = page.getByTestId('landing-demo-form');
   await expect(section.getByTestId('company-inquiry-form')).toBeVisible();

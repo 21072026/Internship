@@ -6,6 +6,7 @@ import { pageMetadata } from '@/lib/pageMetadata';
 import { PublicShell } from '@/components/landing/PublicShell';
 import { requireVerticalCapability } from '@/lib/verticalPage';
 import { selfServeSignupEnabled } from '@/lib/selfServeSignup';
+import { solutionTopics } from '@/lib/solutions';
 import { getPlan } from '@/lib/plans';
 import { SignupClient, SignupSoon } from './SignupClient';
 
@@ -23,12 +24,13 @@ export async function generateMetadata(): Promise<Metadata> {
 // read only decides which of the two states to show.
 export default async function SignupPage() {
   await requireVerticalCapability('mentorship');
-  const { t } = await getServerDictionary();
+  const { t, locale } = await getServerDictionary();
   const s = t.signup;
   // The numbers come from the price list, never from a string (#1730).
   const community = getPlan('community');
   const pairs = String(community?.limits.activePairs ?? '');
   const admins = String(community?.limits.adminSeats ?? '');
+  const topics = solutionTopics('internship', locale);
   const terms = [
     s.communityPairs.replace('{pairs}', pairs),
     s.communityAdmins.replace('{admins}', admins),
@@ -60,7 +62,7 @@ export default async function SignupPage() {
             </Link>
           </aside>
           <div className="md:col-span-3">
-            {selfServeSignupEnabled() ? <SignupClient /> : <SignupSoon />}
+            {selfServeSignupEnabled() ? <SignupClient topics={topics} /> : <SignupSoon topics={topics} />}
           </div>
         </div>
       </div>

@@ -65,7 +65,9 @@ export const PUBLIC_ROUTES: readonly {
   { path: '/solutions/internship-management', llms: 'Internship management: applications, stages with deadlines, weekly reports and offers', priority: 0.8, changeFrequency: 'monthly', needs: 'default-vertical' },
   { path: '/solutions/mentoring-software', llms: 'Mentoring software: matching by rule, goals, meetings and which pairs need attention', priority: 0.8, changeFrequency: 'monthly', needs: 'default-vertical' },
   { path: '/solutions/universities', llms: 'For universities: student internships, weekly reports and partner companies, and what is not integrated', priority: 0.7, changeFrequency: 'monthly', needs: 'default-vertical' },
+  { path: '/solutions/job-placement', llms: 'From course to job: graduates, employer roles, interviews, offers and a record of every hire', priority: 0.7, changeFrequency: 'monthly', needs: 'default-vertical' },
   { path: '/solutions/sales-pipeline', llms: 'Sales pipeline: one board, next steps with a date, deadlines per stage', priority: 0.8, changeFrequency: 'monthly', needs: 'marketing-vertical' },
+  { path: '/solutions/partner-programme', llms: 'Partner programme: commission plan, partner portal, refunds and payouts, and what stays manual', priority: 0.7, changeFrequency: 'monthly', needs: 'marketing-vertical' },
   { path: '/solutions/spreadsheet-to-crm', llms: 'Moving a lead list from a spreadsheet: import with a preview, duplicates, export', priority: 0.8, changeFrequency: 'monthly', needs: 'marketing-vertical' },
   // The public ROI calculator (#1755): the business case beside the price.
   { path: '/roi-calculator', llms: 'ROI calculator: build a business case with your own numbers and the published price', priority: 0.7, changeFrequency: 'monthly', needs: 'mentorship' },

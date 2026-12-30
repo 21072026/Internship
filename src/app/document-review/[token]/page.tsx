@@ -5,6 +5,7 @@ import { CheckCircle2 } from 'lucide-react';
 import { BrandTile } from '@/components/BrandMark';
 import { Button } from '@/components/ui/Button';
 import { Textarea } from '@/components/ui/Textarea';
+import { DeadLinkHelp } from '@/components/DeadLinkHelp';
 import { useT } from '@/i18n/client';
 import { sendRequest } from '@/lib/sendRequest';
 import { loadJson } from '@/lib/loadJson';
@@ -71,7 +72,10 @@ export default function DocumentReviewTokenPage({ params }: { params: Promise<{ 
             <CheckCircle2 className="h-5 w-5" aria-hidden="true" />{text.tokenDone}
           </p>
         ) : review === null ? (
-          <p className="text-sm text-gray-700 dark:text-gray-300" data-testid="document-review-gone">{text.tokenGone}</p>
+          <>
+            <p className="text-sm text-gray-700 dark:text-gray-300" data-testid="document-review-gone">{text.tokenGone}</p>
+            <DeadLinkHelp expired />
+          </>
         ) : (
           <div className="space-y-4">
             <p className="text-sm text-gray-700 dark:text-gray-300">

@@ -7,6 +7,7 @@ import { Github, ExternalLink, ArrowLeft } from 'lucide-react';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { getServerDictionary, resolveRequestVertical } from '@/i18n/server';
+import { JoinHint } from '@/components/landing/JoinHint';
 import { PublicShell } from '@/components/landing/PublicShell';
 import { hasSessionCookie } from '@/lib/sessionCookie';
 import { roleHome } from '@/lib/roleHome';
@@ -68,6 +69,8 @@ export default async function PublicProjectsPage() {
   // project detail page (#51 follow-up, #1159).
   const backHref = session ? roleHome(session.user.role) : '/';
   const backLabel = session ? t.projects.backDashboard : t.projects.backHome;
+  // Who may send a join request: the same roles as on the project page.
+  const canAskToJoin = session?.user.role === 'MENTEE' || session?.user.role === 'MENTOR';
   const projects = await prisma.project.findMany({
     where: { isPublic: true, ...verticalScope },
     orderBy: { updatedAt: 'desc' },
@@ -88,11 +91,15 @@ export default async function PublicProjectsPage() {
           <ArrowLeft className="h-4 w-4" /> {backLabel}
         </Link>
         <h1 className="text-3xl font-bold text-gray-900">{t.projects.showcaseTitle}</h1>
-        <p className="text-gray-500 mt-2 mb-8">{t.projects.showcaseSubtitle}</p>
+        <p className="text-gray-500 mt-2 mb-8">
+          {t.projects.showcaseSubtitle}
+          {canAskToJoin && projects.length > 0 && <> {t.projects.showcaseOpenHint}</>}
+        </p>
         {projects.length === 0 ? (
           <div>
             <p className="text-gray-400">{t.projects.noPublic}</p>
-            <p className="text-sm text-gray-500 mt-2">{t.projects.noPublicHint}</p>
+            {/* "Ask your mentor" only helps somebody who has one. */}
+            {session && <p className="text-sm text-gray-500 mt-2">{t.projects.noPublicHint}</p>}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -115,6 +122,13 @@ export default async function PublicProjectsPage() {
               );
             })}
           </div>
+        )}
+        {!session && (
+          <JoinHint
+            text={projects.length > 0 ? t.projects.showcaseJoinHint : t.landing.stories.joinHint}
+            backTo="/projects"
+            testId="showcase-join-hint"
+          />
         )}
       </div>
     </PublicShell>

@@ -19,10 +19,10 @@ import { brandProductName, hostBrand } from '@/lib/hostBrand';
 // origin, and the vertical follows the Host header.
 export const dynamic = 'force-dynamic';
 
-/** `/contributor-terms` → `Contributor terms`. */
+/** `/contributor-terms` → `Contributor terms`, `/solutions/job-placement` → `Solutions: job placement`. */
 function linkLabel(path: string): string {
   if (path === '/') return 'Home';
-  const words = path.slice(1).replace(/-/g, ' ');
+  const words = path.slice(1).replace(/-/g, ' ').replace(/\//g, ': ');
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
