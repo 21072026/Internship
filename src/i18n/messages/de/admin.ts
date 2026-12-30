@@ -433,7 +433,7 @@ const messages: typeof en = {
     import: {
       title: 'Werte importieren',
       hint: 'Eine Zeile pro Person, zugeordnet über die E-Mail-Spalte; jede weitere Spalte ist ein Attribut, benannt über Schlüssel oder Namen. Leere Zellen lassen einen Wert unverändert. Erst Vorschau — geschrieben wird erst beim Übernehmen.',
-      file: 'CSV-Datei',
+      file: 'Excel- oder CSV-Datei',
       text: 'CSV-Text',
       preview: 'Vorschau',
       apply: 'Übernehmen',

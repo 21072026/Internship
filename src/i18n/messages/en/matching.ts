@@ -230,7 +230,7 @@ const messages = {
   mentorLimitsImport: {
     title: 'Import mentor limits',
     hint: 'One row per mentor, matched on the email column. Columns: mentorCapacity, selfMatchLimit, acceptingMentees, minNoticeMinutes, maxPerMonth (minutes, not hours). An empty cell leaves the value as it is; a single “-” clears it. Preview first — nothing is written until you apply. Unknown addresses are reported, never created.',
-    file: 'CSV file',
+    file: 'Excel or CSV file',
     text: 'CSV text',
     preview: 'Preview',
     apply: 'Apply',

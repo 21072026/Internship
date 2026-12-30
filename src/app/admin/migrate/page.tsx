@@ -6,6 +6,8 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { ImportPreview, type PreviewReport } from '@/components/ImportPreview';
 import { useT } from '@/i18n/client';
+import { IMPORT_FILE_ACCEPT } from '@/components/ImportFileInput';
+import { ImportFileError, readImportFile } from '@/lib/importFile';
 import { parseDelimited } from '@/lib/importPreview';
 import { SHEETS, SHEET_FIELDS, sourceStages, suggestMapping, type Sheet } from '@/lib/migration/migrationRules';
 
@@ -62,7 +64,14 @@ export default function MigratePage() {
   const onFile = async (sheet: Sheet, file: File | undefined) => {
     setResult(null);
     if (!file) return;
-    const text = await file.text();
+    let text: string;
+    try {
+      text = (await readImportFile(file)).text;
+    } catch (e) {
+      setError(t.importFile.errors[e instanceof ImportFileError ? e.code : 'unreadable']);
+      return;
+    }
+    setError(null);
     const table = parseDelimited(text);
     setTexts((p) => ({ ...p, [sheet]: text }));
     setHeaders((p) => ({ ...p, [sheet]: table.header }));
@@ -118,7 +127,7 @@ export default function MigratePage() {
             <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{m.sheetHints[sheet]}</p>
             <label className="mt-2 inline-flex cursor-pointer items-center gap-2 text-sm text-blue-700 hover:underline dark:text-blue-300">
               <Upload className="h-4 w-4" aria-hidden="true" /> {m.upload}
-              <input type="file" accept=".csv,text/csv,text/plain" className="sr-only" data-testid={`migrate-upload-${sheet}`} onChange={(e) => onFile(sheet, e.target.files?.[0])} />
+              <input type="file" accept={IMPORT_FILE_ACCEPT} className="sr-only" data-testid={`migrate-upload-${sheet}`} onChange={(e) => onFile(sheet, e.target.files?.[0])} />
             </label>
             {texts[sheet] && (
               <p className="mt-1 text-xs text-gray-600 dark:text-gray-300" data-testid={`migrate-loaded-${sheet}`}>

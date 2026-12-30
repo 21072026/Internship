@@ -335,6 +335,9 @@ const messages = {
     },
   },
   companiesPage: {
+    exportExcel: 'Export (Excel)',
+    exportSheet: 'Companies',
+    exportColumns: { name: 'Company', size: 'Size', address: 'Address' },
     moreActions: 'More actions',
     verification: {
       filterLabel: 'Verification',

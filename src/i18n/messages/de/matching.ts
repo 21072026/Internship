@@ -218,7 +218,7 @@ const messages: typeof en = {
   mentorLimitsImport: {
     title: 'Mentoren-Limits importieren',
     hint: 'Eine Zeile pro Mentor, zugeordnet über die E-Mail-Spalte. Spalten: mentorCapacity, selfMatchLimit, acceptingMentees, minNoticeMinutes, maxPerMonth (Minuten, nicht Stunden). Eine leere Zelle lässt den Wert unverändert; ein einzelnes „-“ löscht ihn. Erst die Vorschau — geschrieben wird erst beim Übernehmen. Unbekannte Adressen werden gemeldet, nie angelegt.',
-    file: 'CSV-Datei',
+    file: 'Excel- oder CSV-Datei',
     text: 'CSV-Text',
     preview: 'Vorschau',
     apply: 'Übernehmen',

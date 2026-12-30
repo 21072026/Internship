@@ -433,7 +433,7 @@ const messages = {
     import: {
       title: 'Import values',
       hint: 'One row per person, matched on the email column; every other column is an attribute, named by its key or its name. Empty cells leave a value as it is. Preview first — nothing is written until you apply.',
-      file: 'CSV file',
+      file: 'Excel or CSV file',
       text: 'CSV text',
       preview: 'Preview',
       apply: 'Apply',

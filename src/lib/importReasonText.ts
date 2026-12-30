@@ -20,6 +20,7 @@ const REASONS: ReadonlyArray<readonly [key: string, pattern: RegExp, ...names: s
   ['localeUnknown', /^locale must be one of (.*?), got "(.*)"$/, 'list', 'value'],
   ['stageUnknown', /^stage "(.*)" is not one of this organization's pipeline stages \((.*)\)$/, 'value', 'list'],
   ['transactionsWhole', /^monthly_transactions must be a whole number, got "(.*)"$/, 'value'],
+  ['mrrCurrency', /^mrr is not in euros: "(.*)"$/, 'value'],
   ['mrrNumber', /^mrr is not a number: "(.*)"$/, 'value'],
   ['mrrNegative', /^mrr must not be negative: "(.*)"$/, 'value'],
   ['mrrLarge', /^mrr is too large: "(.*)"$/, 'value'],
@@ -72,21 +73,41 @@ const REASONS: ReadonlyArray<readonly [key: string, pattern: RegExp, ...names: s
 /** A row diff appends this to a conflict it found inside the file itself. */
 const IN_FILE = ' (conflicts with an earlier row of this file)';
 
-function one(sentence: string, copy: Record<string, string>): string | null {
+/** How a screen names what the engine writes as a key; without it the key stays. */
+export interface ReasonNames {
+  /** A list of changed columns ("funnelRecord.trialEndsAt, country"). */
+  fields?: (names: string[]) => string;
+  /** One stage key. */
+  stage?: (key: string) => string;
+}
+
+/** Which stage keys a sentence holds: `value`, `stage` and, for the refusal, the allowed `list`. */
+const STAGE_NOTES = new Set(['stageUnknown', 'stageNoEmail', 'stageOwnerUnknown', 'stageContactTaken', 'contractStage']);
+
+function named(key: string, name: string, raw: string, names: ReasonNames): string {
+  if (name === 'fields' && names.fields) return names.fields(raw.split(', '));
+  if (STAGE_NOTES.has(key) && names.stage && ['value', 'stage', 'list'].includes(name)) return raw.split(', ').map(names.stage).join(', ');
+  return raw;
+}
+
+function one(sentence: string, copy: Record<string, string>, show: ReasonNames): string | null {
   for (const [key, pattern, ...names] of REASONS) {
     const match = pattern.exec(sentence);
     const text = match && copy[key];
     // One pass, so a value that itself looks like a placeholder stays a value.
-    if (match && text) return text.replace(/\{(\w+)\}/g, (all, name: string) => match[names.indexOf(name) + 1 || match.length] ?? all);
+    if (match && text) return text.replace(/\{(\w+)\}/g, (all, name: string) => {
+      const raw = match[names.indexOf(name) + 1 || match.length];
+      return raw === undefined ? all : named(key, name, raw, show);
+    });
   }
   return null;
 }
 
-/** `reason` in the words of `copy` (`t.importReasons`), or unchanged when unknown. */
-export function importReasonText(reason: string, copy: Record<string, string>): string {
+/** `reason` in the words of `copy` (`t.importReasons`), or unchanged when unknown. `show` names columns and stages. */
+export function importReasonText(reason: string, copy: Record<string, string>, show: ReasonNames = {}): string {
   const inFile = reason.endsWith(IN_FILE);
   const sentence = inFile ? reason.slice(0, -IN_FILE.length) : reason;
-  const whole = one(sentence, copy);
+  const whole = one(sentence, copy, show);
   // A row that still lands joins its notes with "; ". The whole sentence is tried
   // first because a single refusal may carry a semicolon of its own; "left alone"
   // is the one open-ended pattern, so a joined note is always split.
@@ -94,5 +115,5 @@ export function importReasonText(reason: string, copy: Record<string, string>): 
     return inFile ? `${whole} ${copy.inFile}` : whole;
   }
   const parts = sentence.split('; ');
-  return parts.length > 1 ? parts.map((part) => one(part, copy) ?? part).join('; ') : reason;
+  return parts.length > 1 ? parts.map((part) => one(part, copy, show) ?? part).join('; ') : reason;
 }

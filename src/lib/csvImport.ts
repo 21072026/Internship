@@ -16,7 +16,8 @@
 // the database lookup the route does in bulk.
 
 import { TEXT_LIMITS } from './textLimits';
-import { headerIndex, parseDelimited, type ParsedRow, type ParsedTable, type PlannedRow, type ValidatedRow } from './importPreview';
+import { matchColumns, type ImportColumn } from './importColumns';
+import { parseDelimited, type ParsedRow, type ParsedTable, type PlannedRow, type ValidatedRow } from './importPreview';
 
 export interface ImportRow {
   /** 1-based, counted after the header — the number the report shows. */
@@ -31,27 +32,43 @@ export interface ImportRow {
 /** The columns, in the order a header-less file gives them. */
 export const CANDIDATE_COLUMNS = ['fullName', 'email', 'phone', 'university', 'department'] as const;
 
+/** The names they go by in a file, plus the two halves of a name (#4371). */
+export const CANDIDATE_IMPORT_COLUMNS: readonly ImportColumn[] = [
+  { field: 'fullName', header: 'fullName', aliases: ['name', 'ad soyad', 'adı soyadı', 'isim soyisim', 'isim', 'vollständiger name', 'vor- und nachname', 'contact', 'kişi'] },
+  { field: 'firstName', header: 'firstName', aliases: ['given name', 'ad', 'adı', 'vorname'] },
+  { field: 'lastName', header: 'lastName', aliases: ['surname', 'family name', 'soyad', 'soyadı', 'soyisim', 'nachname', 'familienname'] },
+  { field: 'email', header: 'email', required: true, aliases: ['email address', 'mail', 'e-posta', 'e-posta adresi', 'eposta', 'e-mail-adresse'] },
+  { field: 'phone', header: 'phone', aliases: ['phone number', 'mobile', 'telefon', 'telefon numarası', 'cep telefonu', 'gsm', 'telefonnummer', 'handy', 'mobil'] },
+  { field: 'university', header: 'university', aliases: ['school', 'üniversite', 'okul', 'universität', 'hochschule', 'uni'] },
+  { field: 'department', header: 'department', aliases: ['major', 'field of study', 'bölüm', 'studiengang', 'fachbereich', 'fach'] },
+];
+
 /**
  * Columns: fullName,email[,phone,university,department]. A first line naming
- * an `email` column is a header — then each column is found by its name, in
- * any order — and is dropped; without one, the first line is data and the
- * columns are positional. A UTF-8 BOM and blank lines are ignored.
+ * the e-mail column — in any of the spellings above — is a header: each column
+ * is then found by its name, in any order, and one the file does not name stays
+ * empty. Without one, the first line is data and the columns are positional. A
+ * UTF-8 BOM and blank lines are ignored.
  *
  * The table it returns is normalized: the header is CANDIDATE_COLUMNS and
  * every row's values are in that order, numbered from 1 after the header.
  */
 export function candidateTable(csv: string): ParsedTable {
   const raw = parseDelimited(csv);
-  const hasHeader = raw.header.some((cell) => cell.trim().toLowerCase() === 'email');
+  const found = matchColumns(raw.header, CANDIDATE_IMPORT_COLUMNS);
+  const hasHeader = found.email !== null;
   const records = hasHeader ? raw.rows.map((r) => r.values) : [raw.header, ...raw.rows.map((r) => r.values)].filter((v) => v.length > 0);
-  const index = CANDIDATE_COLUMNS.map((name, position) => {
-    if (!hasHeader) return position;
-    const found = headerIndex(raw.header, name);
-    return found >= 0 ? found : position;
-  });
+  const cell = (values: string[], at: number | null) => (at === null ? '' : (values[at] ?? '').trim());
   return {
     header: [...CANDIDATE_COLUMNS],
-    rows: records.map((values, i) => ({ row: i + 1, values: index.map((at) => (values[at] ?? '').trim()) })),
+    rows: records.map((values, i) => ({
+      row: i + 1,
+      values: CANDIDATE_COLUMNS.map((name, position) => {
+        const value = cell(values, hasHeader ? found[name] : position);
+        if (name !== 'fullName' || !hasHeader || value) return value;
+        return [cell(values, found.firstName), cell(values, found.lastName)].filter(Boolean).join(' ');
+      }),
+    })),
     delimiter: raw.delimiter,
   };
 }

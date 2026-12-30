@@ -218,7 +218,7 @@ const messages: typeof en = {
   mentorLimitsImport: {
     title: 'Mentor limitlerini içe aktar',
     hint: 'Her satır bir mentor, e-posta sütunuyla eşleşir. Sütunlar: mentorCapacity, selfMatchLimit, acceptingMentees, minNoticeMinutes, maxPerMonth (saat değil dakika). Boş hücre değeri değiştirmez; tek bir “-” değeri temizler. Önce önizleyin — uygulayana kadar hiçbir şey yazılmaz. Bilinmeyen adresler raporlanır, asla oluşturulmaz.',
-    file: 'CSV dosyası',
+    file: 'Excel veya CSV dosyası',
     text: 'CSV metni',
     preview: 'Önizle',
     apply: 'Uygula',

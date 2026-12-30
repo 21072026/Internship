@@ -604,6 +604,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         externalId: { hint: 'The id this account carries in the product you sell. It is how usage data finds this account, so it must be unique within your organization.' },
       },
       companiesPage: {
+        exportSheet: 'Accounts',
         subtitle: 'Manage the accounts you sell to and what each one needs',
         addLoginHint: 'Create a read-only login for a company to follow its linked leads.',
         mentorships: 'deals',
@@ -1858,6 +1859,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         externalId: { hint: 'Bu hesabın sattığın üründeki kimliği. Kullanım verisi hesabı bununla bulur; bu yüzden kurumun içinde benzersiz olmalı.' },
       },
       companiesPage: {
+        exportSheet: 'Hesaplar',
         subtitle: 'Sattığın müşteri firmalarını ve ihtiyaçlarını yönet',
         addLoginHint: 'Bir şirketin kendi müşteri adaylarını izlemesi için salt-okunur giriş oluştur.',
         mentorships: 'fırsat',
@@ -3095,6 +3097,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         externalId: { hint: 'Die ID dieses Accounts in dem Produkt, das du verkaufst. Nutzungsdaten finden den Account darüber, daher muss sie in deiner Organisation eindeutig sein.' },
       },
       companiesPage: {
+        exportSheet: 'Konten',
         subtitle: 'Kunden-Accounts und ihren Bedarf verwalten',
         addLoginHint: 'Erstelle einen Zugang mit Lesezugriff, damit ein Unternehmen seine verknüpften Leads einsehen kann.',
         mentorships: 'Deals',

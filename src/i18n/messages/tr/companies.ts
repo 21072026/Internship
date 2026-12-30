@@ -333,6 +333,9 @@ const messages: typeof en = {
     },
   },
   companiesPage: {
+    exportExcel: 'Dışa aktar (Excel)',
+    exportSheet: 'Şirketler',
+    exportColumns: { name: 'Şirket', size: 'Büyüklük', address: 'Adres' },
     moreActions: 'Diğer işlemler',
     verification: {
       filterLabel: 'Doğrulama',

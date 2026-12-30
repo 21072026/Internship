@@ -433,7 +433,7 @@ const messages: typeof en = {
     import: {
       title: 'Değerleri içe aktar',
       hint: 'Her satır bir kişi, e-posta sütunuyla eşleşir; diğer her sütun anahtarı veya adıyla bir özniteliktir. Boş hücreler mevcut değeri değiştirmez. Önce önizleyin — uygulayana kadar hiçbir şey yazılmaz.',
-      file: 'CSV dosyası',
+      file: 'Excel veya CSV dosyası',
       text: 'CSV metni',
       preview: 'Önizle',
       apply: 'Uygula',

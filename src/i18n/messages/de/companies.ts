@@ -333,6 +333,9 @@ const messages: typeof en = {
     },
   },
   companiesPage: {
+    exportExcel: 'Exportieren (Excel)',
+    exportSheet: 'Unternehmen',
+    exportColumns: { name: 'Unternehmen', size: 'Größe', address: 'Adresse' },
     moreActions: 'Weitere Aktionen',
     verification: {
       filterLabel: 'Verifizierung',
