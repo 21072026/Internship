@@ -103,7 +103,7 @@ export default async function ForCompaniesPage() {
         <section className="mt-14 rounded-2xl border border-gray-200 bg-white p-6 sm:p-8">
           <h2 className="text-xl font-semibold text-gray-900 mb-2">{c.pilotTitle}</h2>
           <p className="text-gray-600 leading-relaxed">{c.pilotBody}</p>
-          <Link href="/pricing" className="mt-3 inline-block text-sm font-medium text-blue-600 hover:underline">
+          <Link href="/pricing#employers" className="mt-3 inline-block text-sm font-medium text-blue-600 hover:underline">
             {c.pilotLink}
           </Link>
         </section>
