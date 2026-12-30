@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requirePermission } from '@/lib/authz';
+import { requireCapability } from '@/lib/capabilityGate';
 import { prisma } from '@/lib/prisma';
 import { logActivity } from '@/lib/activity';
 import { withTenantScope } from '@/lib/orgContext';
@@ -17,6 +18,8 @@ import { feedWriteData, listPublicFeeds, loadPublicFeed, prepareFeedWrite } from
 export async function GET(request: Request) {
   const gate = await requirePermission('org.integrations.read', { request });
   if ('error' in gate) return gate.error;
+  const refusal = await requireCapability(gate.session.user.orgId, 'mentorship');
+  if (refusal) return refusal;
   const { session } = gate;
   return withTenantScope(session, async () => {
     const feeds = await listPublicFeeds(await settingsOrgOf(session));
@@ -32,6 +35,8 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const gate = await requirePermission('org.integrations.write', { request });
   if ('error' in gate) return gate.error;
+  const refusal = await requireCapability(gate.session.user.orgId, 'mentorship');
+  if (refusal) return refusal;
   const { session } = gate;
   const body = await request.json().catch(() => null);
   if (!body || typeof body !== 'object') return NextResponse.json({ error: 'Validation failed' }, { status: 400 });

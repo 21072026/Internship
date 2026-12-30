@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma';
 import { logger } from '@/lib/logger';
 import { logActivity } from '@/lib/activity';
 import { runWithOrg } from '@/lib/orgContext';
+import { capabilitiesMemo } from '@/lib/shellCapabilities';
 import { runRosterFeed } from '@/lib/rosterIngestStore';
 import type { RosterIngestResult } from '@/lib/rosterIngest';
 import { alertRosterFailure } from '@/lib/rosterAlert';
@@ -134,7 +135,9 @@ export async function runFeed(feedId: string, options: RunFeedOptions = {}): Pro
 /**
  * The waker's handler: run every enabled feed whose schedule is due. One feed
  * failing never stops the others, and a feed another process holds is simply
- * skipped — it is being run.
+ * skipped — it is being run. A feed of an organization whose vertical has no
+ * mentorship is left alone too (#4554): its screen and API are closed there, so
+ * nobody could see or stop what it does. The feed row stays as it is.
  */
 export async function sweepDueRosterFeeds(
   now: Date = new Date(),
@@ -142,15 +145,17 @@ export async function sweepDueRosterFeeds(
   const feeds = await runWithOrg(null, () =>
     prisma.rosterFeed.findMany({
       where: { enabled: true, cronExpression: { not: null } },
-      select: { id: true, enabled: true, cronExpression: true, lastRunAt: true, createdAt: true },
+      select: { id: true, orgId: true, enabled: true, cronExpression: true, lastRunAt: true, createdAt: true },
     }),
   );
+  const capabilitiesOf = capabilitiesMemo();
   const out: { feedId: string; status: RunFeedOutcome['status'] }[] = [];
   for (const feed of feeds) {
     if (!isFeedDue(feed, now)) continue;
     // runFeed() answers a failed import itself; what can still escape it is its
     // own bookkeeping, and that must not cost the feeds after it their run.
     try {
+      if (!(await capabilitiesOf(feed.orgId)).includes('mentorship')) continue;
       const outcome = await runFeed(feed.id, { now });
       out.push({ feedId: feed.id, status: outcome.status });
     } catch (e) {

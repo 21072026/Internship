@@ -360,8 +360,9 @@ export const ADMIN_NAV_LINKS: NavLink[] = [
   // Segmentation attributes the reports slice by (#1920). Untagged: every vertical reports.
   { href: '/admin/attributes', icon: SlidersHorizontal, key: 'orgAttributes', group: 'settings' },
   { href: '/admin/integrations', icon: Webhook, key: 'integrations', group: 'settings' },
-  // Scheduled HR roster sync (#1967): config, runs, row-level outcomes.
-  { href: '/admin/roster-feeds', icon: RefreshCw, key: 'rosterFeeds', group: 'settings' },
+  // Scheduled HR roster sync (#1967): config, runs, row-level outcomes. It brings in
+  // mentors and mentees, so a vertical without mentorship has no use for it (#4554).
+  { href: '/admin/roster-feeds', icon: RefreshCw, key: 'rosterFeeds', capability: 'mentorship', group: 'settings' },
   // The whole deployment's API map — the operator's (#1575).
   { href: '/admin/api-explorer', icon: Braces, key: 'apiExplorer', superAdminOnly: true, group: 'settings' },
   // The operations console (#1607): for the deployment's operators.

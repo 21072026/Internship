@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "- **A double click no longer sends twice (#4554).** `useOnce()` (`src/lib/useOnce.ts`) lets one action run at a time and gives the button its busy state. Used where nothing guarded the request: creating API keys and webhooks, rotating a secret, test and replay deliveries, saved views, days away, and suggesting another time from an invitation.",
+  "notes": {
+    "en": ["Double-clicking no longer creates two API keys, webhooks, saved views or days away. The button shows that it is working until the first request is done."],
+    "tr": ["Çift tıklamak artık iki API anahtarı, webhook, kayıtlı görünüm ya da izin günü oluşturmuyor. İlk istek bitene kadar düğme çalıştığını gösteriyor."],
+    "de": ["Ein Doppelklick erstellt nicht mehr zwei API-Schlüssel, Webhooks, gespeicherte Ansichten oder Abwesenheiten. Die Schaltfläche zeigt, dass sie arbeitet, bis die erste Anfrage fertig ist."]
+  }
+}

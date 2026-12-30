@@ -1,5 +1,6 @@
 'use client';
 
+import { useOnce } from '@/lib/useOnce';
 import { useCallback, useEffect, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -99,12 +100,13 @@ export function AuditDrainsCard({ onLocked }: { onLocked?: () => void }) {
     await write(`/api/admin/audit-drains?id=${id}`, { method: 'DELETE' });
     await load();
   };
-  const rotate = async (id: string) => {
+  const [acting, once] = useOnce();
+  const rotate = (id: string) => once(async () => {
     if (!(await confirm({ message: t.integrations.rotateSecretConfirm, confirmLabel: t.integrations.rotateSecret, danger: true }))) return;
     const res = await write(`/api/admin/audit-drains/rotate-secret?id=${id}`, { method: 'POST' });
     if (res.ok) setSecret((await res.json()).secret);
-  };
-  const sendTest = async (id: string) => {
+  });
+  const sendTest = (id: string) => once(async () => {
     const res = await sendRequest(`/api/admin/audit-drains/test?id=${id}`, { method: 'POST' });
     const d = await res.json().catch(() => ({}));
     const message = res.status === 429
@@ -114,7 +116,7 @@ export function AuditDrainsCard({ onLocked }: { onLocked?: () => void }) {
         : t.integrations.auditStreamTestFailed.replace('{error}', String(d.error ?? ''));
     setTestResult((p) => ({ ...p, [id]: message }));
     await load();
-  };
+  });
 
   const formatLabel = (f: string) => (f === 'ecs' ? t.integrations.auditStreamFormatEcs : t.integrations.auditStreamFormatJson);
 
@@ -190,8 +192,8 @@ export function AuditDrainsCard({ onLocked }: { onLocked?: () => void }) {
                     <Button size="sm" variant="ghost" data-testid={`audit-drain-pause-${d.id}`} onClick={() => patch(d.id, { active: !d.active })}>
                       {d.active ? t.integrations.pause : t.integrations.resume}
                     </Button>
-                    <Button size="sm" variant="ghost" data-testid={`audit-drain-test-${d.id}`} onClick={() => sendTest(d.id)}>{t.integrations.auditStreamSendTest}</Button>
-                    <Button size="sm" variant="ghost" onClick={() => rotate(d.id)}>{t.integrations.rotateSecret}</Button>
+                    <Button size="sm" variant="ghost" data-testid={`audit-drain-test-${d.id}`} disabled={acting} onClick={() => sendTest(d.id)}>{t.integrations.auditStreamSendTest}</Button>
+                    <Button size="sm" variant="ghost" disabled={acting} onClick={() => rotate(d.id)}>{t.integrations.rotateSecret}</Button>
                     <button onClick={() => remove(d.id)} aria-label={t.common.delete} data-testid={`audit-drain-delete-${d.id}`} className="p-1.5 text-gray-400 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
                   </div>
                 </div>

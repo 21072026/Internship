@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
-import { gotoSettled, signInAndSettle } from './helpers/auth';
-import { claimFeed, releaseFeed, runFeed } from '@/lib/rosterFeedRunner';
+import { asHost, gotoSettled, MARKETING_HOST, signInAndSettle } from './helpers/auth';
+import { claimFeed, releaseFeed, runFeed, sweepDueRosterFeeds } from '@/lib/rosterFeedRunner';
 import { E2E_ROSTER_SOURCE_PORT } from '../playwright.config';
 
 // The roster feeds console and its runner (#1967):
@@ -34,6 +34,50 @@ async function serve(name: string, csv: string) {
   const res = await fetch(`${SOURCE}/__roster`, { method: 'POST', body: JSON.stringify({ name, csv }) });
   expect(res.ok).toBe(true);
 }
+
+// #4554: a feed brings in mentors and mentees, so a MARKETING organization has
+// neither the screen nor the API, and a feed it once set up rests untouched.
+test('a marketing organization has no roster feeds: menu, page, API and schedule', async ({ page }) => {
+  const m = await orgWithAdmin('mkt');
+  const due = { enabled: true, cronExpression: '* * * * *', columnMap: {}, createdAt: new Date(Date.now() - 86_400_000) };
+  try {
+    await prisma.organization.update({ where: { id: m.org.id }, data: { vertical: 'MARKETING' } });
+    const feed = await prisma.rosterFeed.create({ data: { orgId: m.org.id, name: 'Old feed', ...due } });
+
+    const headers = asHost(MARKETING_HOST);
+    await page.setExtraHTTPHeaders(headers);
+    await signInAndSettle(page, m.email, PASSWORD, '/admin');
+    await gotoSettled(page, '/admin/import');
+    await expect(page.locator('a[href="/admin/roster-feeds"]')).toHaveCount(0);
+    // The not-found page (src/app/admin/loading.tsx streams first, so the status stays 200).
+    await gotoSettled(page, '/admin/roster-feeds');
+    await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+    await expect(page.getByTestId('roster-feed-new')).toHaveCount(0);
+
+    const base = '/api/admin/roster-feeds';
+    const answers = [
+      await page.request.get(base, { headers }),
+      await page.request.post(base, { headers, data: { name: 'New' } }),
+      await page.request.get(`${base}/${feed.id}`, { headers }),
+      await page.request.patch(`${base}/${feed.id}`, { headers, data: { enabled: false } }),
+      await page.request.delete(`${base}/${feed.id}`, { headers }),
+      await page.request.post(`${base}/${feed.id}/run`, { headers, data: { dryRun: true } }),
+      await page.request.get(`${base}/${feed.id}/runs`, { headers }),
+      await page.request.get(`${base}/${feed.id}/runs/none`, { headers }),
+      await page.request.post(`${base}/${feed.id}/runs/none/approve`, { headers }),
+      await page.request.post(`${base}/${feed.id}/runs/none/acknowledge`, { headers }),
+    ];
+    expect(answers.map((r) => r.status())).toEqual(answers.map(() => 403));
+    expect(await answers[0].json()).toMatchObject({ code: 'capability_unavailable' });
+
+    expect((await sweepDueRosterFeeds()).map((r) => r.feedId)).not.toContain(feed.id);
+    expect(await prisma.rosterFeed.findUniqueOrThrow({ where: { id: feed.id } })).toMatchObject({ enabled: true, lastRunAt: null });
+  } finally {
+    await prisma.rosterFeed.deleteMany({ where: { orgId: m.org.id } });
+    await cleanupByEmail(m.email);
+    await prisma.organization.deleteMany({ where: { id: m.org.id } });
+  }
+});
 
 test('create a feed from a sample header, dry run, run, and read the run detail', async ({ page }) => {
   const a = await orgWithAdmin('ui');

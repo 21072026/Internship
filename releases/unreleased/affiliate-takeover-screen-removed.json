@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **The affiliate module has one import (#4554).** The old three-CSV takeover screen, its API route and its writer are gone; `/admin/affiliates/migration` redirects to the workbook import, which covers a first takeover too. No data is deleted. The cell rules both imports share live in `src/lib/affiliateImportCells.ts`.",
+  "notes": {
+    "en": [
+      "The affiliate module has one import now: the workbook under Import, for a first takeover as well as later deliveries. The older screen with three CSV files is gone; everything it imported stays."
+    ],
+    "tr": [
+      "Affiliate modülünde artık tek bir içe aktarma var: hem ilk devir hem sonraki teslimatlar için İçe aktar ekranındaki çalışma kitabı. Üç CSV dosyalı eski ekran kaldırıldı; onunla aktarılan her şey duruyor."
+    ],
+    "de": [
+      "Das Affiliate-Modul hat jetzt einen einzigen Import: die Arbeitsmappe unter Import, für die erste Übernahme und jede spätere Lieferung. Die ältere Ansicht mit drei CSV-Dateien ist weg; alles, was damit importiert wurde, bleibt."
+    ]
+  }
+}

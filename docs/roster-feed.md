@@ -9,6 +9,11 @@ crash halfway through does not apply anything twice.
 This document is the map. The code is the authority, and the two properties below are the
 ones to preserve if you change any of it.
 
+**Only where there is mentorship** (#4554): a feed brings in mentors and mentees, so the menu
+entry, the page (not found), every `/api/admin/roster-feeds` route (403 `capability_unavailable`)
+and the scheduled sweep need the `mentorship` capability. In the MARKETING vertical a feed
+row that already exists stays in the database, untouched and not run.
+
 ## Where the pieces live
 
 | File | Owns |

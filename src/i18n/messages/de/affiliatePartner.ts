@@ -498,17 +498,13 @@ const messages: typeof en = {
         body: [
           'Eine Arbeitsmappe für die erste Übernahme und jede spätere Lieferung: Partner, Kunden, Rechnungen, Provisionen bis zum Stichtag und Auszahlungen, jede Tabelle an ihren Spalten erkannt. Die Vorlage in der Ansicht Import erklärt jede Spalte auf Englisch, Deutsch und Türkisch.',
           'Rechnungen, die am oder vor dem Stichtag bezahlt wurden oder eine Provisionszeile haben, werden als Historie unverändert übernommen. Später bezahlte Rechnungen werden nach dem Plan und den Konditionen der Partner berechnet.',
-          'Sie können dieselbe Datei erneut hochladen: Bereits Erfasstes bleibt unverändert, unbezahlte Rechnungen werden übersprungen, sodass eine spätere Lieferung nur das seither Bezahlte hinzufügt. Ein Problem an irgendeiner Stelle stoppt die ganze Lieferung; nichts wird halb geschrieben.',
+          'Sie können dieselbe Datei erneut hochladen: Bereits Erfasstes bleibt unverändert, unbezahlte Rechnungen werden übersprungen, sodass eine spätere Lieferung nur das seither Bezahlte hinzufügt. Ein Problem an irgendeiner Stelle stoppt die ganze Lieferung; nichts wird halb geschrieben. Partner werden danach eingeladen; Passwörter aus einem anderen System werden nie übernommen.',
         ],
         steps: [
           'Wählen Sie die Datei und den Stichtag.',
           'Starten Sie die Prüfung (Probelauf) und lesen Sie das Ergebnis.',
           'Korrigieren Sie die Datei, bis die Prüfung sauber ist, und importieren Sie dann.',
         ],
-      },
-      migration: {
-        title: 'Umzug aus einem früheren System',
-        body: ['Die einmalige Übernahme mit drei CSV-Dateien (Partner, Provisionen, Auszahlungen) ist in der Ansicht Import verlinkt. Nutzen Sie für eine neue Übernahme lieber die Arbeitsmappe. Partner werden eingeladen; Passwörter aus einem anderen System werden nie übernommen.'],
       },
       commissions: {
         title: 'Provisionen freigeben',

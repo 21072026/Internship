@@ -138,3 +138,9 @@ test('keys keep their inner spaces; a percent-formatted cell is refused', () => 
   const p = readDataSheet('partners', table(['partner_code', 'name', 'special_from', 'special_percent'], ['acme', 'Acme', '2025-01-01', '0.25']), NOW);
   assert.deepEqual(codes(p), ['1:special_percent:invalid_terms']);
 });
+
+test('a partner code keeps . and @; one with a space is refused (#3550)', () => {
+  const p = readDataSheet('partners', table(['partner_code', 'name'], ['ada@example', 'Ada'], ['max.muster', 'Max'], ['old name', 'Old']), NOW);
+  assert.deepEqual(codes(p), ['3:partner_code:invalid_code']);
+  assert.deepEqual(p.rows.map((r) => r.code), ['ada@example', 'max.muster']);
+});

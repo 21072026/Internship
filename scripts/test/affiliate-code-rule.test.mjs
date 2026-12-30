@@ -27,7 +27,7 @@ test('a code from a path is decoded once: %40 and @ are the same code', () => {
   assert.equal(isPartnerCode(codeFromPath('ada%E0%A4%A')), false);
 });
 
-test('no copy of the rule is left: the page, the click link and the migration read the same one', async () => {
+test('no copy of the rule is left: the page, the click link and the import read the same one', async () => {
   const { REFERRAL_CODE_RE } = await import('../../src/lib/affiliateLandingRule.ts');
   const { CLICK_CODE_RE, clickRedirectTarget } = await import('../../src/lib/affiliateClickRule.ts');
   assert.equal(REFERRAL_CODE_RE, PARTNER_CODE_RE);
@@ -42,16 +42,6 @@ test('no copy of the rule is left: the page, the click link and the migration re
     .filter((f) => f.startsWith('affiliate') && f.endsWith('.ts') && f !== 'affiliateCodeRule.ts')
     .filter((f) => /\[A-Za-z0-9\]\[A-Za-z0-9[._@-]*\]/.test(readFileSync(new URL(f, dir), 'utf8')));
   assert.deepEqual(copies, []);
-});
-
-test('the migration keeps . and @ and names a code with a space as needing a new one', async () => {
-  const { parseDelimited } = await import('../../src/lib/importPreview.ts');
-  const { readPartners } = await import('../../src/lib/affiliateMigrationRule.ts');
-  const header = 'code,name,paid_total,unpaid_total';
-  const csv = [header, 'ada@example,Ada,0,0', 'max.muster,Max,0,0', 'old name,Old,0,0'].join('\n');
-  const { partners, issues } = readPartners(parseDelimited(csv));
-  assert.deepEqual(partners.map((p) => p.code), ['ada@example', 'max.muster']);
-  assert.deepEqual(issues.map((i) => [i.row, i.code]), [[3, 'code_needs_new']]);
 });
 
 test('a random code is a valid code of unambiguous characters (#3961)', () => {

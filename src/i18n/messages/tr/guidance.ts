@@ -35,7 +35,6 @@ const messages: typeof en = {
       affiliatePayments: 'Ödemeler genellikle kendiliğinden gelir. Yalnızca başka bir yoldan geldiyse elle gir; komisyon kaydettiğin anda hesaplanır.',
       affiliateInvoices: 'Ayda bir, geçen ayın faturaları tek bir CSV dosyası olarak. Önce önizlemeyi oku: ödenmemiş, sıfır ve iade faturası satırları atlanır.',
       affiliateImport: 'İlk devir ve sonraki her teslimat için tek bir çalışma kitabı. Kesim gününde veya öncesinde ödenmiş faturalar olduğu gibi alınır, sonrakiler hesaplanır. Aynı dosyayı yeniden yüklemek yalnızca yenileri ekler.',
-      affiliateMigration: 'Üç CSV dosyasıyla tek seferlik devir. Yeni bir devir için İçe aktar ekranındaki çalışma kitabını tercih et.',
       affiliateCommissions: 'Müşterinin gerçek ve ödeme yapıyor olduğunu, tutarın doğru olduğunu kontrol ettikten sonra onayla: onaylandı, partnere borçlu olduğun anlamına gelir. Reddetmek kalıcıdır.',
       affiliateDrift: 'Güncel planın farklı hesaplayacağı dondurulmuş komisyonlar. Yalnızca okur; hiçbir şey değişmez.',
       affiliatePayouts: 'Önce parayı bankandan gönder, sonra burada kaydet: partneri seç, onaylanmış komisyonlarını seç ve havale gününü gir. CRM para göndermez.',

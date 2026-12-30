@@ -504,17 +504,13 @@ const messages = {
         body: [
           'One workbook for the first takeover and every later delivery: partners, customers, invoices, commissions up to the cut-off day and payouts, each table recognised by its columns. The template on the Import screen explains every column in English, German and Turkish.',
           'Invoices paid on or before the cut-off day, or that carry a commission row, are taken over as history, as they are. Invoices paid later are calculated by the plan and the partners’ terms.',
-          'You can upload the same file again: what is already recorded stays unchanged and unpaid invoices are skipped, so a later delivery only adds what was paid since. Any problem anywhere blocks the whole delivery; nothing is written halfway.',
+          'You can upload the same file again: what is already recorded stays unchanged and unpaid invoices are skipped, so a later delivery only adds what was paid since. Any problem anywhere blocks the whole delivery; nothing is written halfway. Partners are invited afterwards; no password from another system is taken over.',
         ],
         steps: [
           'Choose the file and the cut-off day.',
           'Run the check (dry run) and read the result.',
           'Correct the file until the check is clean, then import.',
         ],
-      },
-      migration: {
-        title: 'Moving from a previous system',
-        body: ['The one-off takeover with three CSV files (partners, commissions, payouts) is linked from the Import screen. For a new takeover, prefer the workbook. Partners are invited; no password from another system is taken over.'],
       },
       commissions: {
         title: 'Approving commissions',
