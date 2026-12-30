@@ -5,6 +5,7 @@ import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
 import { requireCapability } from '@/lib/capabilityGate';
 import { PORTAL_JOB_SELECT, visibleJobsWhere } from '@/lib/portalJobs';
+import { employerPagesFor } from '@/lib/employerPageStore';
 import { applicationProfileGaps } from '@/lib/applicationProfileGaps';
 import { parseScreeningQuestions } from '@/lib/screeningQuestions';
 
@@ -23,6 +24,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   return withTenantScope(session, async () => {
     const job = await prisma.requisition.findFirst({ where: { AND: [{ id }, visibleJobsWhere(orgId)] }, select: { ...PORTAL_JOB_SELECT, company: { select: { id: true, name: true, logoUrl: true, description: true, slug: true, isPublicProfile: true } } } });
     if (!job) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    // No link to an employer page this host does not serve (#4611).
+    if (!(await employerPagesFor(_request.headers, orgId)).here) job.company.slug = null;
     // The apply form (#1832): the role's screening questions, and whether this mentee already applied.
     const [extra, mine, profileGaps] = await Promise.all([
       prisma.requisition.findUnique({ where: { id: job.id }, select: { screeningQuestions: true } }),

@@ -1,4 +1,5 @@
-import { publicRolePath } from '@/lib/employerPage';
+import { publicRolePath, roleCouldBePublic } from '@/lib/employerPage';
+import { employerPagesFor } from '@/lib/employerPageStore';
 import { NextResponse } from 'next/server';
 import { requireCompanySeat, seatScopedActor } from '@/lib/companySeatGate';
 import { visibleApplicationsWhere } from '@/lib/applicationStage';
@@ -91,11 +92,17 @@ export async function GET(request: Request) {
     const counts = visible && items.length > 0
       ? await prisma.application.groupBy({ by: ['requisitionId', 'stage'], where: { orgId: scope.orgId, AND: [visible, { requisitionId: { in: items.map((i) => i.id) }, stage: { not: 'WITHDRAWN' } }] }, _count: { _all: true } })
       : [];
+    // A public address only where it opens: on the host that serves this tenant (#4611).
+    const { here } = await employerPagesFor(request.headers, scope.orgId);
     const requisitions = items.map((item) => {
       const own = counts.filter((c) => c.requisitionId === item.id);
-      return { ...item, publicPath: publicRolePath(item, item.company), applications: { total: own.reduce((n, c) => n + c._count._all, 0), new: own.find((c) => c.stage === 'APPLIED')?._count._all ?? 0 } };
+      return { ...item, publicPath: here ? publicRolePath(item, item.company) : null, applications: { total: own.reduce((n, c) => n + c._count._all, 0), new: own.find((c) => c.stage === 'APPLIED')?._count._all ?? 0 } };
     });
-    return NextResponse.json({ requisitions, companies, owners, page, pageSize, total, totalPages, hasMore: page < totalPages });
+    // The switch lives on the company profile, where nobody looks while posting a role.
+    const couldPublishRoles = here && scope.session.user.role === 'COMPANY'
+      && items.some((item) => roleCouldBePublic(item, item.company))
+      && !(await requireCompanySeat(scope.session, 'company.profile.write'));
+    return NextResponse.json({ requisitions, couldPublishRoles, companies, owners, page, pageSize, total, totalPages, hasMore: page < totalPages });
   });
 }
 
