@@ -49,7 +49,7 @@ test('a company inquiry beyond the first hundred can be reached', async ({ page 
 test('the subscriber file holds every subscriber, the screen says it does not', async ({ page }) => {
   await signInAndSettle(page, admin, 'AdminPass123', '/admin');
   const csv = await (await page.request.get('/api/admin/subscribers?format=csv')).text();
-  expect(csv.split('\r\n')).toHaveLength(1003); // the header line and 1002 people
+  expect(csv.split('\n')).toHaveLength(1003); // the header line and 1002 people
 
   await page.goto('/admin/subscribers');
   await expect(page.getByTestId('subscribers-capped')).toContainText('1000');

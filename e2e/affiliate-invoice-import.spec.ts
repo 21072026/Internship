@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import * as XLSX from 'xlsx';
 import { test, expect, type APIRequestContext } from '@playwright/test';
 import { prisma, seedUser, uniqueEmail, cleanupByEmail } from './helpers/db';
 import { signInViaApi, signInAndSettle, gotoSettled, MARKETING_HOST, asHost } from './helpers/auth';
@@ -210,4 +211,24 @@ test('the form explains itself: the paid value is picked from the file, an amoun
   await expect(page.getByTestId('invoice-import-blocked')).toHaveCount(0);
   await page.getByTestId('invoice-preview').click();
   await expect(page.getByTestId('invoice-import-blocked')).toHaveAttribute('data-reason', 'nothing_new');
+});
+
+// #4583: the same list as a workbook. Dates and amounts are real cells there, and a
+// computed 12.505 shown as 12.51 is imported as what the person sees.
+test('an Excel file is read like the CSV; an amount counts as Excel shows it', async ({ page }) => {
+  await page.context().setExtraHTTPHeaders(host);
+  await signInAndSettle(page, email, PW, '/admin');
+  await gotoSettled(page, '/admin/affiliates/invoices');
+  const sheet = XLSX.utils.aoa_to_sheet([
+    ['Bill No', 'Bill Date', 'Client', 'Net', 'Gross', 'Cur', 'State', 'Settled', 'Tx'],
+    [ref(8), new Date(Date.UTC(2026, 10, 6)), C2, 10, 12.505, 'EUR', 'settled', 12.505, null],
+  ]);
+  sheet.H2.z = '#,##0.00';
+  const book = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(book, sheet, 'Bills');
+  const buffer = XLSX.write(book, { type: 'buffer', bookType: 'xlsx' }) as Buffer;
+  await page.getByTestId('invoice-file').setInputFiles({ name: 'invoices.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer });
+  const row = page.getByTestId('invoice-row').filter({ hasText: ref(8) });
+  await expect(row).toHaveAttribute('data-status', 'CREATE');
+  await expect(row).toContainText('12.51');
 });

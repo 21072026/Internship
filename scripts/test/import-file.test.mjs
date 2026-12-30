@@ -32,6 +32,14 @@ test('numbers: a day, a padded postcode, a long id, a float', () => {
   assert.equal(numberText('1067', fmt(171, '00000'), false), '01067');
   assert.equal(numberText('4.91701112222E+11', fmt(0), false), '491701112222');
   assert.equal(numberText('0.30000000000000004', fmt(0), false), '0.3');
+  // What Excel shows is what is read: a computed amount is rounded to its format's decimals.
+  assert.equal(numberText('45.225', fmt(4), false), '45.23');
+  assert.equal(numberText('1.005', fmt(180, '#,##0.00 [$€-407];[Red]-#,##0.00 [$€-407]'), false), '1.01');
+  assert.equal(numberText('-45.225', fmt(2), false), '-45.23');
+  assert.equal(numberText('49', fmt(4), false), '49');
+  assert.equal(numberText('0.125', fmt(10, '0.00%'), false), '0.1250');
+  // Without one it stays exact, and never looks like a thousands group.
+  assert.equal(numberText('45.225', fmt(0), false), '45.2250');
   assert.equal(isDateFormat('#,##0.00 "Day"'), false);
   assert.equal(isDateFormat('[Red]General'), false);
 });

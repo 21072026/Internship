@@ -739,8 +739,8 @@ const messages = {
   affiliateInvoices: {
     tab: 'Invoice import',
     title: 'Monthly invoice import',
-    hint: 'Once a month, import last month\'s invoices as a CSV file. Every paid invoice becomes a customer payment and earns its commission like a typed one. You first see a preview; nothing is written until you import.',
-    chooseFile: 'Choose CSV file',
+    hint: 'Once a month, import last month\'s invoices as an Excel or CSV file. Every paid invoice becomes a customer payment and earns its commission like a typed one. You first see a preview; nothing is written until you import.',
+    chooseFile: 'Choose file',
     noFile: 'No file chosen',
     columnsTitle: 'Which column holds what',
     columnsHint: 'Pick the columns from your file. The choice is saved with the first import and comes back next month. Fields marked * are required.',

@@ -8,6 +8,8 @@ import { FileField } from '@/components/ui/FileField';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { useToast } from '@/components/ui/Toast';
+import { IMPORT_FILE_ACCEPT } from '@/components/ImportFileInput';
+import { ImportFileError, readImportFile } from '@/lib/importFile';
 import { useLocale, useT } from '@/i18n/client';
 import { formatMinorAmount } from '@/lib/money';
 import { formatDate } from '@/lib/relativeTime';
@@ -145,7 +147,13 @@ export default function AffiliateInvoicesPage() {
   async function pick(files: FileList | null) {
     const f = files?.[0];
     if (!f) return;
-    const text = await f.text();
+    let text: string;
+    try {
+      ({ text } = await readImportFile(f));
+    } catch (error) {
+      toast(t.importFile.errors[error instanceof ImportFileError ? error.code : 'unreadable'], 'error');
+      return;
+    }
     setFile({ name: f.name, text });
     try {
       setTable(parseDelimited(text));
@@ -194,7 +202,7 @@ export default function AffiliateInvoicesPage() {
         <div className="space-y-4">
           <FileField
             id="invoice-file"
-            accept=".csv,text/csv,text/plain"
+            accept={IMPORT_FILE_ACCEPT}
             chooseLabel={L.chooseFile}
             noneLabel={L.noFile}
             fileName={file?.name ?? null}

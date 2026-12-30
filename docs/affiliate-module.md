@@ -1207,7 +1207,7 @@ through `evaluatePartner()`). The board adds only admin-only pieces on top, in
 
 ## Monthly invoice import (#3846)
 
-Once a month the admin imports last month's invoices as one CSV file at
+Once a month the admin imports last month's invoices as one Excel or CSV file at
 `/admin/affiliates/invoices` (`POST /api/admin/affiliate/invoices/import`,
 `affiliate.write`). The rule is pure in `src/lib/affiliateInvoiceImportRule.ts`, the
 run in `src/lib/affiliateInvoiceImport.ts` on the shared engine (`runImport`): the
