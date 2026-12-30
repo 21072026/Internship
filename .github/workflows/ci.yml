@@ -331,6 +331,18 @@ jobs:
           # main, where it falls back to origin/main and finds no diff).
           SCHEMA_PUSH_SAFETY_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
         run: npm run check:schema-push
+      # The SQL this PR's schema change will run on production, in the job
+      # summary, with the verdict of the gate that would otherwise first speak
+      # mid-deploy (infra/schema-guard.sh): a destructive step used to stop prod
+      # after the merge, for every commit behind it (#1515). A deliberate one is
+      # acknowledged with the `migration:dangerous` label, read live so that a
+      # re-run after labelling is enough.
+      - name: the SQL of a schema change, and nothing that destroys data (#1515)
+        env:
+          SCHEMA_PUSH_SAFETY_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
+        run: npm run check:schema-sql
       # A zod cap wider than the column behind it is a Prisma P2000 that no
       # route handles, i.e. a 500 for text the form had just accepted (#1433,
       # #2262). The invariant was checked only by the scheduled full suite, so
