@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma';
 import type { ChannelAdapter, ChatCard } from './types';
 import { logger } from '@/lib/logger';
 import { getDictionary } from '@/i18n/dictionaries';
+import { emailDictionary } from '@/i18n/emailDictionary';
 import type { Locale } from '@/i18n/config';
 import { renderNotification } from '@/lib/notificationText';
 import { appOriginForOrg } from '@/lib/orgLinkOrigin';
@@ -65,7 +66,7 @@ function errorCode(e: unknown): string {
 
 /** The card: the same sentence the bell shows, and the link into the recipient's own product. */
 async function cardText(eventKey: string, params: Record<string, string | number>, link: string, locale: Locale, orgId: string | null) {
-  const sentence = renderNotification({ type: eventKey, params }, getDictionary(locale), locale);
+  const sentence = renderNotification({ type: eventKey, params }, await emailDictionary(locale, orgId), locale);
   const origin = await appOriginForOrg(orgId);
   return `${sentence}\n${origin}${link}`;
 }

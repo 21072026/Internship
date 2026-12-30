@@ -5,6 +5,7 @@ register('./ts-extensionless-resolve.mjs', import.meta.url);
 
 const { summarizeOutcomes, readDestinationAnswer, DESTINATIONS } = await import('../../src/lib/outcomeDestination.ts');
 const { outcomeSurveyInput } = await import('../../src/lib/outcomeSurvey.ts');
+const { getDictionary } = await import('../../src/i18n/dictionaries.ts');
 
 const person = (id, cohort = 'Spring', source = null) => ({ personId: id, cohort, source });
 
@@ -73,7 +74,7 @@ test('a stored response parses only with a known destination code', () => {
 });
 
 test('the instrument stores codes, in all three languages, within the three-question cap', () => {
-  const input = outcomeSurveyInput();
+  const input = outcomeSurveyInput({ en: getDictionary('en'), tr: getDictionary('tr'), de: getDictionary('de') });
   assert.equal(input.questions.length, 3);
   const dest = input.questions.find((q) => q.key === 'destination');
   assert.equal(dest.type, 'SELECT');
