@@ -12,11 +12,11 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useToast } from '@/components/ui/Toast';
 import { CustomerName } from '@/components/affiliate/CustomerName';
 import { AffiliateListToolbar, useAffiliateListQuery } from '@/components/affiliate/AffiliateListControls';
+import { AffiliatePager } from '@/components/affiliate/AffiliatePager';
 import { CUSTOMER_LIST, hasListFilter, listQueryParams } from '@/lib/affiliateListQueryRule';
 import { useLocale, useT } from '@/i18n/client';
 import { formatMinorAmount } from '@/lib/money';
 import { formatDate } from '@/lib/relativeTime';
-import { interpolate } from '@/lib/interpolate';
 import { AffiliateTabs } from '../AffiliateTabs';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { HelpTip } from '@/components/guidance/HelpTip';
@@ -239,13 +239,7 @@ function AffiliateCustomers() {
               </tbody>
             </table>
           </div>
-          {pages > 1 && (
-            <div className="flex items-center justify-between px-4 py-2 text-sm">
-              <Button type="button" size="sm" variant="ghost" disabled={page <= 1} onClick={() => set({ page: page - 1 })}>{L.prev}</Button>
-              <span>{interpolate(L.page, { page: String(page), pages: String(pages) })}</span>
-              <Button type="button" size="sm" variant="ghost" disabled={page >= pages} onClick={() => set({ page: page + 1 })}>{L.next}</Button>
-            </div>
-          )}
+          <AffiliatePager page={page} pages={pages} labels={L} onPage={(next) => set({ page: next })} />
         </Card>
       )}
       <ConfirmDialog

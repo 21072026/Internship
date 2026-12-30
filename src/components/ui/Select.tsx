@@ -1,5 +1,6 @@
-import { ReactNode, SelectHTMLAttributes, forwardRef, useId } from 'react';
+import { ReactNode, SelectHTMLAttributes, forwardRef } from 'react';
 import { cn } from './cn';
+import { FieldLabel, FieldNote, useFieldIds } from './Field';
 
 interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   label?: string;
@@ -37,35 +38,11 @@ function chunkOptions(options: Opt[]): ({ group: null; option: Opt } | { group: 
 
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(
   ({ className, label, labelAside, error, hint, id, options, placeholder, 'aria-describedby': ariaDescribedBy, ...props }, ref) => {
-    // Never from the label text: two fields with the same label on one page then
-    // shared an id, and the second one's label named (and focused) the first.
-    const autoId = useId();
-    const selectId = id || (label ? autoId : undefined);
-    // The error (or hint) is the field's description, so it is read with the
-    // field and not only seen under it (WCAG 3.3.1 / 1.3.1).
-    const noteId = useId();
-    const describedBy = [ariaDescribedBy, (error || hint) && noteId].filter(Boolean).join(' ') || undefined;
+    const { fieldId: selectId, noteId, describedBy } = useFieldIds({ id, label, note: error || hint, describedBy: ariaDescribedBy });
 
     return (
       <div className="w-full">
-        {label && !labelAside && (
-          <label
-            htmlFor={selectId}
-            className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5"
-          >
-            {label}
-            {props.required && <span aria-hidden="true" className="text-red-600 dark:text-red-400 ml-1">*</span>}
-          </label>
-        )}
-        {label && labelAside && (
-          <div className="mb-1.5 flex items-center gap-1">
-            <label htmlFor={selectId} className="text-sm font-medium text-gray-700 dark:text-gray-300">
-              {label}
-              {props.required && <span aria-hidden="true" className="text-red-600 dark:text-red-400 ml-1">*</span>}
-            </label>
-            {labelAside}
-          </div>
-        )}
+        <FieldLabel htmlFor={selectId} label={label} aside={labelAside} required={props.required} />
         <select
           ref={ref}
           id={selectId}
@@ -105,8 +82,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             )
           )}
         </select>
-        {hint && !error && <p id={noteId} className="mt-1.5 text-xs text-gray-500">{hint}</p>}
-        {error && <p id={noteId} className="mt-1.5 text-xs text-red-600">{error}</p>}
+        <FieldNote id={noteId} error={error} hint={hint} />
       </div>
     );
   }

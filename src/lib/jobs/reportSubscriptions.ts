@@ -247,8 +247,7 @@ async function claimLegacySeed(orgId: string, now: Date): Promise<boolean> {
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );
   } catch (error) {
-    const code = (error as { code?: string }).code;
-    if (code === 'P2034' || code === 'P2002') return false; // another pass won the claim
+    if (isUniqueViolation(error) || (error as { code?: string }).code === 'P2034') return false; // another pass won the claim
     throw error;
   }
 }
