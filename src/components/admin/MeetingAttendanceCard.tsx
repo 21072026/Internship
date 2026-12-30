@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { CalendarCheck } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { useT } from '@/i18n/client';
 import type { ProgrammeAttendance, Ratio } from '@/lib/meetingCadence';
 import { useNumberFormat } from '@/lib/useNumberFormat';
+import { usePanelData } from '@/lib/usePanelData';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 // Meeting attendance (#2014): the cadence number a sponsor asks for, with the
 // count behind each figure. Counted, never predicted (src/lib/meetingCadence.ts);
@@ -14,21 +15,10 @@ export function MeetingAttendanceCard() {
   const t = useT();
   const nf = useNumberFormat();
   const a = t.meetingAttendance;
-  const [data, setData] = useState<ProgrammeAttendance | null>(null);
+  const { data: answer, failed, reload } = usePanelData<{ attendance?: ProgrammeAttendance }>('/api/admin/analytics/attendance');
+  const data = answer?.attendance;
 
-  useEffect(() => {
-    let cancelled = false;
-    fetch('/api/admin/analytics/attendance')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (!cancelled) setData(d?.attendance ?? null);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
+  if (failed) return <LoadErrorCard title={a.title} onRetry={reload} testId="meeting-attendance-error" />;
   if (!data || data.activePairs === 0) return null;
 
   const pct = (r: Ratio, empty: string) => (r.basis === 0 ? empty : r.pct === null ? a.suppressed : nf.rate(r.pct));

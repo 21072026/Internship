@@ -37,3 +37,17 @@ test('/developers renders signed-out from the public spec, and the admin spec st
   const admin = await request.get('/api/admin/openapi');
   expect([401, 403]).toContain(admin.status());
 });
+
+test('a path in the endpoint table stays on one line on a phone, inside its own scroll box', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/developers');
+  const cell = page.getByTestId('developers-endpoints').locator('tbody td').nth(1);
+  expect((await cell.boundingBox())!.height).toBeLessThan(80);
+  const lines = await cell.evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return range.getClientRects().length;
+  });
+  expect(lines).toBe(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});

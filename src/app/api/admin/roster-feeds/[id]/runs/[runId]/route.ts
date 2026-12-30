@@ -4,6 +4,7 @@ import { requireCapability } from '@/lib/capabilityGate';
 import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
 import { settingsOrgOf } from '@/lib/settingsOrg';
+import { getLocale } from '@/i18n/server';
 import { loadRun, toRunCsv } from '@/lib/rosterFeedAdmin';
 
 // One run and its per-row outcomes (#1967): filterable by action, paginated,
@@ -52,7 +53,7 @@ export async function GET(request: Request, { params }: Ctx) {
         take: CSV_MAX_ROWS,
         select: ROW_SELECT,
       });
-      return new NextResponse(toRunCsv(rows), {
+      return new NextResponse(toRunCsv(rows, await getLocale()), {
         headers: {
           'Content-Type': 'text/csv; charset=utf-8',
           'Content-Disposition': `attachment; filename="roster-run-${run.id}.csv"`,

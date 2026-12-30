@@ -1,11 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
 import { PREMIUM_FEATURES } from '@/lib/entitlementsCatalog';
 import { useModalFocus } from '@/components/ui/useModalFocus';
+import { usePanelData } from '@/lib/usePanelData';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 type Sources = Record<string, { enabled: boolean; fromPlan: boolean; override: boolean }>;
 
@@ -26,17 +28,10 @@ export function CompanyEntitlements({
 }) {
   const t = useT();
   const e = t.entitlements;
-  const [sources, setSources] = useState<Sources>({});
-  const [loading, setLoading] = useState(true);
+  // A failed read used to show every feature as off.
+  const { data, failed, reload } = usePanelData<{ sources?: Sources }>(`/api/admin/companies/${companyId}/entitlements`);
+  const sources = data?.sources ?? {};
   const dialogRef = useModalFocus<HTMLDivElement>(true, onClose);
-
-  useEffect(() => {
-    fetch(`/api/admin/companies/${companyId}/entitlements`)
-      .then((r) => r.json())
-      .then((d: { sources?: Sources }) => setSources(d.sources ?? {}))
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, [companyId]);
 
   const labels = e.features as Record<string, string>;
 
@@ -60,7 +55,9 @@ export function CompanyEntitlements({
           </Link>
         </p>
 
-        {loading ? (
+        {failed ? (
+          <LoadErrorLine onRetry={reload} testId="entitlements-error" />
+        ) : !data ? (
           <p className="text-center py-8 text-gray-400">{t.common.loading}</p>
         ) : (
           <ul className="divide-y divide-gray-100 dark:divide-gray-800">

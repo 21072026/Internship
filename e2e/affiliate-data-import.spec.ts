@@ -137,6 +137,11 @@ test('check, then import: history as recorded, later invoices by the rules', asy
   expect(dry.sheets.commissions.counts).toMatchObject({ CREATE: 2 });
   expect(dry.sheets.payouts.counts).toMatchObject({ CREATE: 1 });
   expect(await prisma.affiliatePartner.count({ where: { orgId } })).toBe(0);
+  // What the file adds up to per partner, to compare with the source.
+  expect(dry.partnerTotals).toEqual([
+    { code: A, name: 'Acme Partner', paidMinor: 300, openMinor: 0 },
+    { code: B, name: 'Beta Partner', paidMinor: 0, openMinor: 1000 },
+  ]);
 
   const real = await (await upload(file, false)).json();
   expect(real.written).toBe(true);
@@ -294,12 +299,18 @@ test('the screen checks first and imports only what it checked', async ({ page }
   await page.context().setExtraHTTPHeaders(host);
   await signInAndSettle(page, email, PW, '/admin');
   await gotoSettled(page, '/admin/affiliates/import');
-  const file = workbook({ partners: [['partner_code', 'name'], [`delta-${S}`, 'Delta Partner']] });
+  const file = workbook({
+    partners: [['partner_code', 'name'], [`delta-${S}`, 'Delta Partner']],
+    customers: [['customer_no', 'partner_code'], [`K-D-${S}`, `delta-${S}`]],
+    invoices: [['invoice_no', 'customer_no', 'invoice_date', 'paid_amount'], [`RE-D1-${S}`, `K-D-${S}`, '2026-03-01', '20,00']],
+    commissions: [['partner_code', 'customer_no', 'invoice_no', 'commission_amount', 'status'], [`delta-${S}`, `K-D-${S}`, `RE-D1-${S}`, '5,00', 'APPROVED']],
+  });
   await page.getByTestId('data-import-file').setInputFiles({ name: 'delta.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: file });
   await expect(page.getByTestId('data-import-run')).toBeDisabled();
   await page.getByTestId('data-import-check').click();
   await expect(page.getByTestId('data-import-status')).toContainText('No issues');
   await expect(page.getByTestId('data-import-sheet-partners')).toContainText('1');
+  await expect(page.getByTestId('data-import-totals').getByRole('row').nth(1)).toContainText(/Delta Partner.*0\.00.*5\.00/);
   expect(await prisma.affiliatePartner.count({ where: { orgId, code: `delta-${S}` } })).toBe(0);
   await page.getByTestId('data-import-run').click();
   await page.getByRole('dialog').getByRole('button', { name: 'Import' }).click();

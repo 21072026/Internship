@@ -5,7 +5,8 @@ import { Phone, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
-import { useT } from '@/i18n/client';
+import { dialNumber, whatsAppNumber } from '@/lib/telHref';
+import { useLocale, useT } from '@/i18n/client';
 import { useToast } from '@/components/ui/Toast';
 import { apiErrorMessage } from '@/lib/apiErrorMessage';
 import { stageAdvanceFrom, useStageAdvanceToast, type StageAdvance } from '@/components/useStageAdvanceToast';
@@ -49,12 +50,15 @@ const EMPTY_NEXT: FollowUpValue = { action: 'call', date: '', time: '', note: ''
 export function ContactActions({
   relationId,
   phone,
+  whatsapp,
   onLogged,
   trigger,
   followUp,
 }: {
   relationId: string;
   phone: string;
+  /** The person's own WhatsApp number, when it is not the phone number. */
+  whatsapp?: string | null;
   onLogged?: () => void;
   trigger?: (prompt: (channel: Channel) => void) => ReactNode;
   followUp?: ContactFollowUp | null;
@@ -62,8 +66,7 @@ export function ContactActions({
   const t = useT();
   const c = t.contact;
   const toast = useToast();
-  const digits = phone.replace(/[^\d+]/g, '');
-  const wa = digits.replace(/^\+/, '');
+  const locale = useLocale();
   const [step, setStep] = useState<Step>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -81,7 +84,12 @@ export function ContactActions({
   };
 
   const open = (channel: Channel) => {
-    const url = channel === 'Call' ? `tel:${digits}` : `https://wa.me/${wa}`;
+    const wa = whatsAppNumber(whatsapp || phone, locale);
+    if (channel === 'WhatsApp' && !wa) {
+      toast(c.noCountryCode, 'error');
+      return;
+    }
+    const url = channel === 'Call' ? `tel:${dialNumber(phone)}` : `https://wa.me/${wa}`;
     window.open(url, channel === 'Call' ? '_self' : '_blank');
     ask(channel);
   };
@@ -217,7 +225,7 @@ export function ContactActions({
     }
   };
 
-  if (!digits) return null;
+  if (!dialNumber(phone)) return null;
 
   const box = 'flex flex-col gap-2 text-sm bg-blue-50 border border-blue-100 rounded-lg px-3 py-2 dark:border-blue-900';
   const link = 'font-medium hover:underline disabled:opacity-50';

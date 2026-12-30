@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { hasConsent } from '@/lib/consent';
 import { prisma } from '@/lib/prisma';
 import { requireRoleOrPermission } from '@/lib/authz';
 import { getThreadIfAllowed } from '@/lib/messaging';
@@ -40,6 +41,9 @@ export async function GET(request: Request) {
     if (isOperatorUse(session.user, rel.mentorId) && !(await entitled(orgId, AI_PACK_FEATURE))) {
       return NextResponse.json({ latest: null, locked: true });
     }
+    // A withdrawn consent is not answered from a stored copy (docs/ai.md). The
+    // withdrawal deletes it (#4575); this covers one made before it did.
+    if (!(await hasConsent(rel.menteeId, 'AI_INTERACTION_SUMMARY'))) return NextResponse.json({ latest: null });
     const latest = await latestArtifact({ orgId, taskId: 'interaction_summary', subjectUserId: rel.menteeId, relationId: rel.id });
     return NextResponse.json({ latest: latest ? toArtifactDto(latest, session.user.id) : null });
   });

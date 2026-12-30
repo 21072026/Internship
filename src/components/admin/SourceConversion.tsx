@@ -1,10 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Share2 } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { useT } from '@/i18n/client';
 import { useNumberFormat } from '@/lib/useNumberFormat';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
 
 interface SourceRow {
   id: string;
@@ -40,18 +42,19 @@ export function SourceConversion() {
   // used only when the tenant renamed it — see CohortComparison.
   const [outcomeName, setOutcomeName] = useState<string | null>(null);
 
-  useEffect(() => {
-    fetch('/api/admin/analytics/sources')
-      .then(async (r) => {
-        if (!r.ok) return; // tier switched off mid-session, or a transient error
-        const d = await r.json();
-        setRows(d.sources ?? []);
-        setUnsourced(d.unsourced ?? 0);
-        setOutcomeName(d.finishedLabelIsCustom ? (d.finishedLabel as string) || null : null);
-      })
-      .catch(() => {});
+  const [failed, setFailed] = useState(false);
+  const load = useCallback(async () => {
+    const got = await loadJson<{ sources?: SourceRow[]; unsourced?: number; finishedLabelIsCustom?: boolean; finishedLabel?: string }>('/api/admin/analytics/sources');
+    setFailed(got.state === 'failed');
+    if (got.state !== 'ok') return; // `closed`: the tier was switched off mid-session
+    const d = got.data;
+    setRows(d.sources ?? []);
+    setUnsourced(d.unsourced ?? 0);
+    setOutcomeName(d.finishedLabelIsCustom ? d.finishedLabel || null : null);
   }, []);
+  useEffect(() => { void load(); }, [load]);
 
+  if (failed) return <LoadErrorCard title={c.sourceConversionTitle} onRetry={() => void load()} testId="source-conversion-error" />;
   if (!rows) return null;
 
   return (

@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 import { scanMessageForSafeguarding } from '@/lib/safeguardingScan';
 import { notificationCategoryAllowed } from '@/lib/notificationPrefs';
 import { canPostToConversation, conversationForRelation, mutedParticipants, otherConversationParticipants } from '@/lib/conversations';
@@ -132,7 +133,7 @@ export async function routeInboundEmail(input: InboundEmail): Promise<InboundRes
     ).id;
   } catch (e) {
     // Unique violation on inboundMessageId — another tick won the race.
-    if (inboundMessageId && (e as { code?: string }).code === 'P2002') {
+    if (inboundMessageId && isUniqueViolation(e)) {
       return { ok: true, relationId, duplicate: true };
     }
     throw e;
@@ -235,7 +236,7 @@ async function routeConversationReply(input: InboundEmail, conversationId: strin
       })
     ).id;
   } catch (e) {
-    if (inboundMessageId && (e as { code?: string }).code === 'P2002') {
+    if (inboundMessageId && isUniqueViolation(e)) {
       return { ok: true, relationId: null, conversationId, duplicate: true };
     }
     throw e;

@@ -26,6 +26,7 @@ const messages: typeof en = {
     brandingLocked: 'Beyaz etiket marka ve destek adresi {plan} planının parçası. Bir önceki adımda o planı seç ya da markayı sonra ekle.',
     brandName: 'Marka adı',
     brandLogoUrl: 'Logo URL’si',
+    brandLogoHint: 'https:// adresi yalnızca e-postalarda ve sertifikalarda görünür. Uygulamanın kendisi için logo işaretini yükle.',
     brandColor: 'Marka rengi',
     supportEmail: 'Destek e-postası',
     preview: 'Önizleme',
@@ -249,6 +250,7 @@ const messages: typeof en = {
     errOwnArchive: 'Oturum açtığın kurumu arşivleyemezsin.',
   },
   organizations: {
+    ssoMappingRemoveConfirm: '“{claim}” eşlemesi kaldırılsın mı? Bir sonraki girişten itibaren uygulanmaz.',
     planRequestsLink: 'Plan değişikliği talepleri →',
     title: 'Kurumlar',
     subtitle: 'Bu örnekteki kiracılar — kurum oluştur ve her birinin ne kadar veri tuttuğunu gör. İzolasyon aşamalı olarak devreye alınıyor.',
@@ -265,6 +267,7 @@ const messages: typeof en = {
     brandName: 'Marka adı',
     brandColor: 'Vurgu rengi (hex)',
     brandLogoUrl: 'Logo URL',
+    brandLogoHint: 'https:// adresi yalnızca e-postalarda ve sertifikalarda görünür. Uygulamanın kendisi için logo işaretini yükle.',
     brandSupportEmail: 'Destek e-postası',
     brandingSaved: 'Markalama kaydedildi.',
     brandingLocked: 'White-label markalama Enterprise planına dahildir. Düzenlemek için bu kurumun planını yükselt — kayıtlı markalama uygulanmaya devam eder, dilersen kaldırabilirsin.',

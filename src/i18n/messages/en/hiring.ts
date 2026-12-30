@@ -217,6 +217,7 @@ const messages = {
       pdfFooter: 'Click-to-accept record — not a qualified electronic signature.',
       previewHint: 'Preview with the built-in or your organisation\'s template; the candidate gets it in their own language when you send.',
       editor: {
+        resetConfirm: 'Go back to the built-in letter? Your own text for this language is deleted.',
         title: 'Offer letter template',
         subtitle: 'The letter a candidate reads and accepts. Sent offers keep the text they were sent with.',
         localeLabel: 'Language',

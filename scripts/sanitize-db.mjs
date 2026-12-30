@@ -63,6 +63,12 @@
  *   ApplicationEvent.note, CandidateOutreach.firstMessage,
  *   MatchFeedback.reasonNote, Placement.note, SessionAgendaItem.text (#2098)
  *
+ *   Everything below "Added in #4577" in run() — the tables that arrived after
+ *   this header was written. The list is no longer kept here by hand:
+ *   scripts/test/sanitize-coverage.test.mjs compares this script with the
+ *   decisions in scripts/check-erasure-coverage.mjs and fails on a column about
+ *   a person, or a credential, that it neither deletes nor overwrites.
+ *
  * Neutralised (a live link to a customer's system):
  *   RosterFeed — secretEnc dropped and every feed switched off, so a preview
  *   never fetches from a customer's HR server with a copied credential.
@@ -82,7 +88,7 @@
  *   GoogleCalendarConnection, SignInDevice, Subscriber
  *
  * Left alone on purpose (structure, not people — this is the test value):
- *   Organization, PipelineStage, StageSla, UserConsent, MentorshipRelation,
+ *   Organization (except SSO and contact addresses), PipelineStage, StageSla, UserConsent, MentorshipRelation,
  *   StatusChange (except reasonNote), Evaluation scores, InterviewPanel(+Member),
  *   EvaluationTemplate/Criterion, Goal.status/dates, Project, ProjectMember,
  *   ProjectTaskTemplate, Cohort, CompanyNeed, CompanyNeedAlert, Requisition,
@@ -174,6 +180,12 @@ async function sanitizeUsers() {
         // feed URL keeps working forever.
         icsFeedToken: null,
         referralCode: null,
+        personalMeetingUrl: null,
+        externalId: null,
+        // What an admin wrote about them.
+        reEngageNote: null,
+        benchedReason: null,
+        ssoSyncError: null,
       },
     });
   }
@@ -197,6 +209,7 @@ async function run() {
   const deletions = [
     ['cvFile', () => prisma.cvFile.deleteMany({})],
     ['avatarFile', () => prisma.avatarFile.deleteMany({})],
+    ['companyLogo', () => prisma.companyLogo.deleteMany({})],
     ['document', () => prisma.document.deleteMany({})],
     ['announcementImage', () => prisma.announcementImage.deleteMany({})],
     ['messageAttachment', () => prisma.messageAttachment.deleteMany({})],
@@ -223,6 +236,47 @@ async function run() {
     ['calendarConnection', () => prisma.calendarConnection.deleteMany({})],
     ['signInDevice', () => prisma.signInDevice.deleteMany({})],
     ['subscriber', () => prisma.subscriber.deleteMany({})], // consent credentials and external contact PII (#1406)
+    // ── Added in #4577, measured against scripts/check-erasure-coverage.mjs ──
+    // Text a model wrote about a person, and what a person reported or answered.
+    ['aiArtifact', () => prisma.aiArtifact.deleteMany({})],
+    ['profileDigest', () => prisma.profileDigest.deleteMany({})],
+    ['requisitionFit', () => prisma.requisitionFit.deleteMany({})],
+    ['supportReport', () => prisma.supportReport.deleteMany({})], // the screenshot files cascade
+    ['formResponse', () => prisma.formResponse.deleteMany({})],
+    ['userAttributeValue', () => prisma.userAttributeValue.deleteMany({})],
+    ['practiceSession', () => prisma.practiceSession.deleteMany({})],
+    ['affiliateApplication', () => prisma.affiliateApplication.deleteMany({})],
+    ['savedView', () => prisma.savedView.deleteMany({})],
+    // Address lists and delivery logs.
+    ['newsletterSend', () => prisma.newsletterSend.deleteMany({})],
+    ['reportSubscription', () => prisma.reportSubscription.deleteMany({})],
+    ['accountLockout', () => prisma.accountLockout.deleteMany({})],
+    ['emailSuppression', () => prisma.emailSuppression.deleteMany({})],
+    ['emailDeliveryEvent', () => prisma.emailDeliveryEvent.deleteMany({})],
+    ['contactPermission', () => prisma.contactPermission.deleteMany({})],
+    // Work that would still be DONE for a real person: queued mail, held mail,
+    // and the event log that feeds webhooks.
+    ['outboundDraft', () => prisma.outboundDraft.deleteMany({})],
+    ['job', () => prisma.job.deleteMany({})],
+    ['domainEvent', () => prisma.domainEvent.deleteMany({})],
+    ['apiImport', () => prisma.apiImport.deleteMany({})],
+    ['apiIdempotencyKey', () => prisma.apiIdempotencyKey.deleteMany({})],
+    // Ways in, and real people's phones.
+    ['userIdentity', () => prisma.userIdentity.deleteMany({})],
+    ['loginLinkToken', () => prisma.loginLinkToken.deleteMany({})],
+    ['twoFactorRecoveryCode', () => prisma.twoFactorRecoveryCode.deleteMany({})],
+    ['chatLoginGrant', () => prisma.chatLoginGrant.deleteMany({})],
+    ['pushSubscription', () => prisma.pushSubscription.deleteMany({})],
+    ['nativePushToken', () => prisma.nativePushToken.deleteMany({})],
+    // A customer's other systems: the copied key would sync, post or stream
+    // from preview. Children first, for what does not cascade.
+    ['externalEvent', () => prisma.externalEvent.deleteMany({})],
+    ['externalProfileLink', () => prisma.externalProfileLink.deleteMany({})],
+    ['externalSyncState', () => prisma.externalSyncState.deleteMany({})],
+    ['externalConnection', () => prisma.externalConnection.deleteMany({})],
+    ['chatIdentity', () => prisma.chatIdentity.deleteMany({})],
+    ['chatWorkspace', () => prisma.chatWorkspace.deleteMany({})],
+    ['auditDrain', () => prisma.auditDrain.deleteMany({})],
   ];
   for (const [label, fn] of deletions) {
     const { count } = await fn();
@@ -248,37 +302,68 @@ async function run() {
     ['mentorQuestion', () => prisma.mentorQuestion.updateMany({ data: { question: PLACEHOLDER, answer: null } })],
     ['meetingRequest', () => prisma.meetingRequest.updateMany({ data: { topic: PLACEHOLDER } })],
     ['weeklyReport', () => prisma.weeklyReport.updateMany({ data: { summary: PLACEHOLDER, blockers: null, mentorComment: null } })],
-    ['goal', () => prisma.goal.updateMany({ data: { description: null } })],
-    ['projectJoinRequest', () => prisma.projectJoinRequest.updateMany({ data: { message: null } })],
-    ['mentorshipRequest', () => prisma.mentorshipRequest.updateMany({ data: { message: null, rematchNote: null } })],
+    ['goal', () => prisma.goal.updateMany({ data: { title: PLACEHOLDER, description: null, successCriteria: null } })],
+    ['projectJoinRequest', () => prisma.projectJoinRequest.updateMany({ data: { message: null, decisionNote: null } })],
+    ['mentorshipRequest', () => prisma.mentorshipRequest.updateMany({ data: { message: null, rematchNote: null, cancelReason: null, targetPosition: null, preferredField: null } })],
     ['companyInterest', () => prisma.companyInterest.updateMany({ data: { note: null } })],
     ['interviewRequest', () => prisma.interviewRequest.updateMany({ data: { note: null, declineNote: null, cancelReason: null } })],
     // Free text added after #2106, swept by erasure since #2098.
     ['surveyAnswer', () => prisma.surveyAnswer.updateMany({ data: { text: null } })],
     ['meetingFeedback', () => prisma.meetingFeedback.updateMany({ data: { note: null } })],
-    ['application', () => prisma.application.updateMany({ data: { coverNote: null, dispositionNote: null } })],
+    ['application', () => prisma.application.updateMany({ data: { coverNote: null, dispositionNote: null, screeningAnswers: Prisma.DbNull } })],
     ['applicationEvent', () => prisma.applicationEvent.updateMany({ data: { note: null } })],
     ['candidateOutreach', () => prisma.candidateOutreach.updateMany({ data: { firstMessage: null } })],
     ['matchFeedback', () => prisma.matchFeedback.updateMany({ data: { reasonNote: null } })],
     ['placement', () => prisma.placement.updateMany({ data: { note: null } })],
     ['sessionAgendaItem', () => prisma.sessionAgendaItem.updateMany({ data: { text: PLACEHOLDER } })],
-    ['offer', () => prisma.offer.updateMany({ data: { compensationNote: null, declineNote: null } })],
+    ['offer', () => prisma.offer.updateMany({ data: { compensationNote: null, declineNote: null, equityNote: null, letterSnapshot: null, acceptedIp: null, acceptedUserAgent: null } })],
     ['statusChange', () => prisma.statusChange.updateMany({ data: { reasonNote: null } })],
     ['rosterRun', () => prisma.rosterRun.updateMany({ data: { absentKeys: Prisma.DbNull } })],
     // A copied credential and a live schedule against a customer's HR server.
-    ['rosterFeed', () => prisma.rosterFeed.updateMany({ data: { secretEnc: null, enabled: false } })],
+    ['rosterFeed', () => prisma.rosterFeed.updateMany({ data: { secretEnc: null, enabled: false, url: null, sftpHost: null, sftpUsername: null, sftpPath: null } })],
     ['menteeOnboarding', () => prisma.menteeOnboarding.updateMany({ data: { steps: {} } })],
     // A meeting title often names the person; the link is a live room.
-    ['meeting', () => prisma.meeting.updateMany({ data: { title: PLACEHOLDER, meetLink: null } })],
+    ['meeting', () => prisma.meeting.updateMany({ data: { title: PLACEHOLDER, meetLink: null, cancelReason: null } })],
     ['announcement', () => prisma.announcement.updateMany({ data: { text: PLACEHOLDER, translations: {}, link: null } })],
     // A notification's text and params are a rendered sentence about somebody.
     ['notification', () => prisma.notification.updateMany({ data: { text: null, params: {} } })],
     ['auditLog', () => prisma.auditLog.updateMany({ data: { detail: null } })],
     ['emailLog', () => prisma.emailLog.updateMany({ data: { to: `user@${DEMO_DOMAIN}`, subject: PLACEHOLDER, error: null } })],
     ['activityLog', () => prisma.activityLog.updateMany({ data: { actorEmail: null, detail: null, ip: null, userAgent: null } })],
-    ['companyInquiry', () => prisma.companyInquiry.updateMany({ data: { contactName: PLACEHOLDER, email: `inquiry@${DEMO_DOMAIN}`, phone: null, message: null } })],
-    ['company', () => prisma.company.updateMany({ data: { contactEmail: null, address: null, description: null } })],
+    ['companyInquiry', () => prisma.companyInquiry.updateMany({ data: { contactName: PLACEHOLDER, email: `inquiry@${DEMO_DOMAIN}`, phone: null, message: null, note: null } })],
+    ['company', () => prisma.company.updateMany({ data: { contactEmail: null, contactName: null, contactPhone: null, contactPosition: null, address: null, description: null } })],
     ['source', () => prisma.source.updateMany({ data: { contactName: null, contactEmail: null } })],
+    // ── Added in #4577 ──
+    ['sessionNote', () => prisma.sessionNote.updateMany({ data: { body: PLACEHOLDER } })],
+    ['sessionNoteRevision', () => prisma.sessionNoteRevision.updateMany({ data: { body: PLACEHOLDER } })],
+    ['sessionNoteActionItem', () => prisma.sessionNoteActionItem.updateMany({ data: { text: PLACEHOLDER } })],
+    ['projectTask', () => prisma.projectTask.updateMany({ data: { title: PLACEHOLDER } })],
+    ['mentorshipRelation', () => prisma.mentorshipRelation.updateMany({ data: { closurePlan: null, nextActionNote: null } })],
+    ['followUpEvent', () => prisma.followUpEvent.updateMany({ data: { fromNote: null, toNote: null } })],
+    ['relationLifecycleEvent', () => prisma.relationLifecycleEvent.updateMany({ data: { reasonNote: null } })],
+    ['mentorOffer', () => prisma.mentorOffer.updateMany({ data: { message: null } })],
+    ['matchProposal', () => prisma.matchProposal.updateMany({ data: { note: null } })],
+    ['matchDecision', () => prisma.matchDecision.updateMany({ data: { note: null } })],
+    ['interviewPanel', () => prisma.interviewPanel.updateMany({ data: { title: null } })],
+    ['meetingSeries', () => prisma.meetingSeries.updateMany({ data: { title: PLACEHOLDER, fixedLink: null } })],
+    ['meetingAttendance', () => prisma.meetingAttendance.updateMany({ data: { note: null } })],
+    ['availabilitySlot', () => prisma.availabilitySlot.updateMany({ data: { note: null } })],
+    ['availabilityException', () => prisma.availabilityException.updateMany({ data: { reason: null } })],
+    ['documentReview', () => prisma.documentReview.updateMany({ data: { reviewerEmail: null, reviewToken: null, note: null } })],
+    ['companyContact', () => prisma.companyContact.updateMany({ data: { name: PLACEHOLDER, email: null, phone: null } })],
+    ['postCampaignRecipient', () => prisma.postCampaignRecipient.updateMany({ data: { recipientName: null, addressBlock: PLACEHOLDER } })],
+    // A person's own canned replies; the org-wide ones are configuration.
+    ['messageTemplate', () => prisma.messageTemplate.updateMany({ where: { ownerId: { not: null } }, data: { title: PLACEHOLDER, translations: Prisma.DbNull, subjects: Prisma.DbNull } })],
+    ['affiliatePartner', () => prisma.affiliatePartner.updateMany({ data: { displayName: PLACEHOLDER, contactEmail: null, payoutDetailsCipher: null } })],
+    // Sign-in at a customer's identity provider, with their keys. Off, or
+    // nobody could use the preview password in that organisation.
+    ['organization', () => prisma.organization.updateMany({
+      data: {
+        ssoEnabled: false, ssoEnforced: false, ssoEntryPoint: null, ssoLogoutUrl: null, ssoCertificate: null,
+        ssoSpKey: null, ssoSpCert: null, ssoClientId: null, ssoClientSecretEnc: null, ssoDiscoveryUrl: null,
+        supportEmail: null, billingEmail: null,
+      },
+    })],
   ];
   for (const [label, fn] of blanks) {
     const { count } = await fn();
@@ -301,6 +386,17 @@ async function run() {
     });
   }
   if (guests.length) console.log(`  rewrote ${guests.length} meetingGuest`);
+
+  // Survey invitees: an address and a live answer link, unique per survey and
+  // round, so one row at a time like the guests.
+  const invitees = await prisma.surveyInvitation.findMany({ select: { id: true } });
+  for (const [n, i] of invitees.entries()) {
+    await prisma.surveyInvitation.update({
+      where: { id: i.id },
+      data: { email: `invitee${n + 1}@${DEMO_DOMAIN}`, tokenHash: randomBytes(32).toString('hex') },
+    });
+  }
+  if (invitees.length) console.log(`  rewrote ${invitees.length} surveyInvitation`);
 
   // MentorApplication carries an applicant's own words plus their contact
   // details, and its email column is indexed, so it is rewritten per row to
@@ -328,6 +424,7 @@ async function run() {
         referenceName: null,
         referenceContact: null,
         referenceOutcome: null,
+        formAnswers: Prisma.DbNull,
       },
     });
   }
@@ -351,6 +448,19 @@ async function verify() {
     where: { NOT: { email: { endsWith: `@${DEMO_DOMAIN}` } } },
   });
   if (guestEmails > 0) problems.push(`${guestEmails} meeting guests still have a non-demo email`);
+
+  // Tables that must be empty, and addresses outside the User table (#4577).
+  for (const [label, count] of [
+    ['copied credentials of other systems', (await prisma.externalConnection.count()) + (await prisma.chatWorkspace.count()) + (await prisma.auditDrain.count())],
+    ['queued or held mails', (await prisma.job.count()) + (await prisma.outboundDraft.count())],
+    ['AI texts about people', (await prisma.aiArtifact.count()) + (await prisma.profileDigest.count())],
+    ['company contacts with a name or number', await prisma.company.count({ where: { OR: [{ contactName: { not: null } }, { contactPhone: { not: null } }, { contactEmail: { not: null } }] } })],
+    ['address book entries with an address', await prisma.companyContact.count({ where: { OR: [{ email: { not: null } }, { phone: { not: null } }] } })],
+    ['survey invitees with a non-demo email', await prisma.surveyInvitation.count({ where: { NOT: { email: { endsWith: `@${DEMO_DOMAIN}` } } } })],
+    ['organisations with single sign-on switched on', await prisma.organization.count({ where: { OR: [{ ssoEnabled: true }, { ssoSpKey: { not: null } }, { ssoClientSecretEnc: { not: null } }] } })],
+  ]) {
+    if (count > 0) problems.push(`${count} ${label}`);
+  }
 
   const realEmails = await prisma.user.count({ where: { NOT: { email: { endsWith: `@${DEMO_DOMAIN}` } } } });
   if (realEmails > 0) problems.push(`${realEmails} users still have a non-demo email`);

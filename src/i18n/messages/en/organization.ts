@@ -24,6 +24,7 @@ const messages = {
     brandingLocked: 'White-label branding and a support address are part of the {plan} plan. Choose that plan in the previous step, or add branding later.',
     brandName: 'Brand name',
     brandLogoUrl: 'Logo URL',
+    brandLogoHint: 'An https:// address appears in e-mails and certificates only. For the app itself, upload the logo mark.',
     brandColor: 'Brand color',
     supportEmail: 'Support e-mail',
     preview: 'Preview',
@@ -252,6 +253,7 @@ const messages = {
     errOwnArchive: 'You cannot archive the organization you are signed in through.',
   },
   organizations: {
+    ssoMappingRemoveConfirm: 'Remove the mapping for “{claim}”? It no longer applies from the next sign-in on.',
     planRequestsLink: 'Plan change requests →',
     title: 'Organizations',
     subtitle: 'Tenants on this instance — create organizations and see how much data each one holds. Isolation is being rolled out in phases.',
@@ -268,6 +270,7 @@ const messages = {
     brandName: 'Brand name',
     brandColor: 'Accent color (hex)',
     brandLogoUrl: 'Logo URL',
+    brandLogoHint: 'An https:// address appears in e-mails and certificates only. For the app itself, upload the logo mark.',
     brandSupportEmail: 'Support email',
     brandingSaved: 'Branding saved.',
     brandingLocked: 'White-label branding is included in the Enterprise plan. Upgrade this organization to edit it — stored branding stays applied, and you can still remove it.',

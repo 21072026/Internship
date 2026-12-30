@@ -15,6 +15,7 @@ import type { EmailGroupId } from '@/lib/emailGroups';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { sendRequest } from '@/lib/sendRequest';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
 
 // The notification template editor (#1719, data #1718, docs/notification-templates.md).
 //
@@ -43,6 +44,7 @@ const LANGUAGE_NAMES: Record<Locale, string> = { en: 'English', tr: 'Türkçe', 
 
 export default function NotificationTemplatesPage() {
   const t = useT();
+  const confirm = useConfirm();
   const n = t.notificationTemplates;
   const uiLocale = useLocale();
   const [groups, setGroups] = useState<Group[] | null>(null);
@@ -100,6 +102,11 @@ export default function NotificationTemplatesPage() {
     }, 400);
     return () => clearTimeout(id);
   }, [event, lang, subject, body]);
+
+  const reset = async () => {
+    if (!(await confirm({ message: n.resetConfirm, confirmLabel: n.reset, danger: true }))) return;
+    await write('DELETE');
+  };
 
   const write = async (method: 'PUT' | 'DELETE') => {
     if (!event) return;
@@ -318,7 +325,7 @@ export default function NotificationTemplatesPage() {
                 <Button type="button" variant="outline" disabled={busy} onClick={sendTest} data-testid="template-test">
                   {n.sendTest}
                 </Button>
-                <Button type="button" variant="outline" disabled={busy || !state.overridden} onClick={() => write('DELETE')} data-testid="template-reset">
+                <Button type="button" variant="outline" disabled={busy || !state.overridden} onClick={reset} data-testid="template-reset">
                   {n.reset}
                 </Button>
                 {message && (

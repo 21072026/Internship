@@ -423,6 +423,32 @@ export function checkDataSet(set: DataSet, known: KnownData): DataIssue[] {
   return issues;
 }
 
+export interface PartnerTotal {
+  code: string;
+  name: string | null;
+  paidMinor: number;
+  openMinor: number;
+}
+
+/**
+ * Per partner, what the file's commissions add up to (#4568): paid and still owed.
+ * The admin compares them with the previous system's own totals before importing;
+ * a row missing from the export shows here and nowhere else.
+ */
+export function partnerTotals(set: Pick<DataSet, 'partners' | 'commissions'>): PartnerTotal[] {
+  const names = new Map(set.partners.map((p) => [sameKey(p.code), p]));
+  const totals = new Map<string, PartnerTotal>();
+  for (const c of set.commissions) {
+    const key = sameKey(c.partnerCode);
+    const known = names.get(key);
+    const total = totals.get(key) ?? { code: known?.code ?? c.partnerCode, name: known?.name ?? null, paidMinor: 0, openMinor: 0 };
+    if (c.status === 'PAID') total.paidMinor += c.amountMinor;
+    else total.openMinor += c.amountMinor;
+    totals.set(key, total);
+  }
+  return [...totals.values()].sort((a, b) => (a.code < b.code ? -1 : 1));
+}
+
 /**
  * How one invoice is taken (#4080). New: not paid → SKIP (a later delivery that
  * says PAID brings it); with a commission row, or paid on or before the cut-off

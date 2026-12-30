@@ -277,6 +277,8 @@ const messages: typeof en = {
       rsvp: { PENDING: 'Henüz yanıt yok', ACCEPTED: 'Katılıyor', DECLINED: 'Katılmıyor' },
     },
     icsFeed: {
+      rotateConfirm: 'Yeni bağlantı oluşturulsun mu? Eski bağlantıyı kullanan takvimler, yenisini ekleyene kadar güncellenmez.',
+      revokeConfirm: 'Bağlantı iptal edilsin mi? Onu kullanan takvimler artık güncellenmez.',
       title: 'Takvim uygulamana abone ol',
       hint: 'Kişisel bir akış bağlantısı oluştur ve Google Takvim, Outlook veya Apple Takvim’e ekle — toplantıların, düzenli görüşmelerin ve aşama son tarihlerin otomatik senkronize kalır.',
       create: 'Akış bağlantısı oluştur',
@@ -399,6 +401,14 @@ const messages: typeof en = {
     },
   },
   profileForm: {
+    errors: {
+      required: 'Bu alan zorunlu.',
+      phone: 'Bu bir telefon numarası değil. Rakam, boşluk ve + ( ) - / . kullanılabilir.',
+      url: 'Bir web adresi gir, ör. https://example.com.',
+      birthDate: 'Gelecekte olmayan geçerli bir tarih gir.',
+      graduationYear: '2010 ile beş yıl sonrası arasında bir yıl gir.',
+      invalid: 'Lütfen bu alanı kontrol et.',
+    },
     title: 'Profilim',
     subtitle: 'Kişisel bilgilerini ve tercihlerini güncelle',
     profileInformation: 'Profil Bilgileri',

@@ -13,7 +13,12 @@ test.describe('Admin lists when the filters match nothing', () => {
   const company = `No Match Co ${Date.now()}`;
 
   test.beforeAll(async () => {
-    await seedUser(admin, PASSWORD, 'ADMIN', 'No Match Admin');
+    // In an organization: /api/admin/placements answers 400 to an account without one,
+    // so its retry could never succeed.
+    const org = await prisma.organization.upsert({
+      where: { slug: 'default' }, update: {}, create: { slug: 'default', name: 'Default Organization' },
+    });
+    await seedUser(admin, PASSWORD, 'ADMIN', 'No Match Admin', org.id);
     await seedUser(mentee, PASSWORD, 'MENTEE', 'No Match Mentee');
     await prisma.company.create({ data: { name: company } });
   });
@@ -67,7 +72,12 @@ test.describe('Admin lists when the filters match nothing', () => {
         const failed = page.locator('main').getByTestId('load-error');
         await expect(failed).toBeVisible();
         down = false;
-        await failed.getByTestId('load-error-retry').click();
+        // The error card also leaves while the retry is loading, so wait for the answer itself.
+        const [answer] = await Promise.all([
+          page.waitForResponse(api),
+          failed.getByTestId('load-error-retry').click(),
+        ]);
+        expect(answer.status()).toBe(200);
         await expect(failed).toHaveCount(0);
         await page.unroute(api);
       });

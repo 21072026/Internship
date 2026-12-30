@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { Gauge } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { useT } from '@/i18n/client';
 import { useNumberFormat } from '@/lib/useNumberFormat';
+import { usePanelData } from '@/lib/usePanelData';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 interface Benchmark {
   you: { conversion: number; dropRate: number; total: number; hired: number } | null;
@@ -28,16 +29,9 @@ export function ProgramBenchmark() {
   const t = useT();
   const nf = useNumberFormat();
   const c = t.analytics;
-  const [data, setData] = useState<Benchmark | null>(null);
+  const { data, failed, reload } = usePanelData<Benchmark>('/api/admin/analytics/benchmark');
 
-  useEffect(() => {
-    fetch('/api/admin/analytics/benchmark')
-      .then(async (r) => {
-        if (r.ok) setData(await r.json());
-      })
-      .catch(() => {});
-  }, []);
-
+  if (failed) return <LoadErrorCard title={c.benchmarkTitle} onRetry={reload} testId="program-benchmark-error" />;
   if (!data) return null;
 
   const you = data.you;

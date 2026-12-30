@@ -220,6 +220,7 @@ export default function MentorshipPage() {
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => setPrograms(Array.isArray(d?.cohorts) ? d.cohorts.map((c: { id: string; name: string }) => ({ id: c.id, name: c.name })) : []))
         .catch(() => setPrograms([]));
+      if (!usersRes.ok || !companiesRes.ok) throw new Error('pickers');
       const [usersData, companiesData] = await Promise.all([usersRes.json(), companiesRes.json()]);
       // Admins mentor too (#1141); `sortForPicker` keeps mentors first. The
       // mentee picker offers admins and mentors as well (a mentor can be

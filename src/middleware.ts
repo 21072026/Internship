@@ -121,7 +121,7 @@ function wantsResume(req: NextRequest, pathname: string): boolean {
  * or no cookie), and the root metadata builds the canonical and hreflang URLs
  * from the path. An unprefixed page request carries the path alone. A prefix on
  * a page that is not public (`/tr/admin`) is not rewritten — it 404s, because
- * only the public site has language URLs. The pure rules are in
+ * only the public site has language URLs — but the 404 keeps the language. The pure rules are in
  * src/lib/localePath.ts.
  */
 type PageRouting = { locale: Locale | null; path: string; rewriteTo: string | null };
@@ -130,6 +130,9 @@ function pageRouting(pathname: string): PageRouting | null {
   if (pathname.startsWith('/api/')) return null;
   const { locale, rest } = splitLocalePrefix(pathname);
   if (locale && isPrefixablePath(rest)) return { locale, path: rest, rewriteTo: rest };
+  // Nothing lives under a language prefix but the pages above, so this is a 404.
+  // It still says so in the language of the link the visitor followed.
+  if (locale) return { locale, path: pathname, rewriteTo: null };
   return { locale: null, path: pathname, rewriteTo: null };
 }
 

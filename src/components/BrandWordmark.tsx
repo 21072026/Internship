@@ -4,6 +4,7 @@ import { BrandMark } from '@/components/BrandMark';
 import { HydrationSlot } from '@/components/HydrationSlot';
 import { authOptions } from '@/lib/auth';
 import { getOrgBranding } from '@/lib/orgBranding';
+import { shownLogoUrl } from '@/lib/logoUrl';
 import { brandProductName, hostBrand } from '@/lib/hostBrand';
 import { getServerDictionary } from '@/i18n/server';
 
@@ -36,11 +37,12 @@ async function Wordmark({ className, oneLine = false, href }: Props) {
   // so single-tenant chrome is unchanged.
   const noOrgFallbackName = orgId ? undefined : brandProductName(await hostBrand());
   const brand = await getOrgBranding(orgId, noOrgFallbackName);
+  const logoUrl = shownLogoUrl(brand.logoUrl);
   const content = (
     <span className={`flex items-center gap-2 ${oneLine ? 'min-w-0' : ''} ${className ?? ''}`}>
-      {brand.logoUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element -- tenant logo is an arbitrary external/stored URL
-        <img src={brand.logoUrl} alt={brand.name} className="h-7 w-auto max-w-[150px] flex-shrink-0 object-contain" />
+      {logoUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element -- a stored or inline tenant logo, not a local asset
+        <img src={logoUrl} alt="" className="h-7 w-auto max-w-[150px] flex-shrink-0 object-contain" />
       ) : (
         <BrandMark className="h-7 w-7 flex-shrink-0 text-blue-600" />
       )}

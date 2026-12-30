@@ -199,6 +199,8 @@ const messages: typeof en = {
     },
   },
   common: {
+    listCapped: 'İlk {count} kayıt gösteriliyor. Daha fazlası var.',
+    listCappedMore: 'Daha fazla göster',
     unsavedLeave: 'Bu sayfada kaydedilmemiş değişikliklerin var. Kaydetmeden çıkılsın mı?',
     unsavedLeaveAction: 'Kaydetmeden çık',
     listSort: { label: 'Sırala', newest: 'En yeni önce', oldest: 'En eski önce', name: 'Ad (A–Z)' },
@@ -419,6 +421,8 @@ const messages: typeof en = {
     extended: 'Oturumun 12 saat daha açık kalacak.',
   },
   savedViews: {
+    removeConfirm: '“{name}” görünümü silinsin mi?',
+    removeSharedConfirm: '“{name}” görünümü silinsin mi? Paylaşıldığı herkes için kaybolur.',
     save: 'Görünümü kaydet',
     namePrompt: 'Bu görünüme ad ver',
     share: 'Ekibimle paylaş',

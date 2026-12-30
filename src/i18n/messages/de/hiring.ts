@@ -218,6 +218,7 @@ const messages: typeof en = {
       pdfFooter: 'Klick-Zustimmungsprotokoll — keine qualifizierte elektronische Signatur.',
       previewHint: 'Vorschau mit der eingebauten oder eurer Vorlage; die Person erhält das Schreiben beim Senden in ihrer Sprache.',
       editor: {
+        resetConfirm: 'Zur mitgelieferten Vorlage zurückkehren? Dein eigener Text für diese Sprache wird gelöscht.',
         title: 'Vorlage für Angebotsschreiben',
         subtitle: 'Das Schreiben, das eine Person liest und annimmt. Gesendete Angebote behalten ihren Text.',
         localeLabel: 'Sprache',

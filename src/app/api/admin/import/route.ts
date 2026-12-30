@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 import { createUser } from '@/lib/userCreate';
 import { z } from 'zod';
 import bcrypt from 'bcryptjs';
@@ -116,7 +117,7 @@ export async function POST(request: Request) {
           out.push(result);
         } catch (error) {
           // Another request took the address between the check and the write.
-          const raced = (error as { code?: string }).code === 'P2002';
+          const raced = isUniqueViolation(error);
           if (!raced) logger.error('Import row failed', { row: p.row, error });
           out.push({ ...result, status: raced ? 'SKIP' : 'ERROR', reason: raced ? 'already exists' : 'could not be saved' });
         }

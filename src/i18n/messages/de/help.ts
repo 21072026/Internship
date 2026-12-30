@@ -293,7 +293,7 @@ const messages: typeof en = {
           'clean-up': {
             title: 'Duplikate und alte Daten',
             body: [
-              '„Duplikate“ listet Personen und Unternehmen, die wahrscheinlich doppelt erfasst sind. „Vergleichen & zusammenführen“ zeigt beide Datensätze nebeneinander; du wählst, welcher bleibt. Das Zusammenführen ist endgültig und verlangt dein Passwort. Sind es zwei verschiedene, klick auf „Kein Duplikat“, dann verschwindet das Paar von der Liste. „Aufbewahrung“ listet Interessenten, zu denen lange kein Kontakt bestand; nichts wird automatisch gelöscht, du entscheidest.',
+              '„Duplikate“ listet Personen und Unternehmen, die wahrscheinlich doppelt erfasst sind. „Vergleichen & zusammenführen“ zeigt beide Datensätze nebeneinander; du wählst, welcher bleibt. „Zwei Einträge selbst wählen“ macht dasselbe für zwei, die nicht in der Liste stehen. Das Zusammenführen ist endgültig und verlangt dein Passwort. Sind es zwei verschiedene, klick auf „Kein Duplikat“, dann verschwindet das Paar von der Liste. „Aufbewahrung“ listet Interessenten, zu denen lange kein Kontakt bestand; nichts wird automatisch gelöscht, du entscheidest.',
             ],
           },
         },
@@ -844,7 +844,7 @@ const messages: typeof en = {
       'clean-up': {
         title: 'Duplikate und alte Daten',
         body: [
-          '„Duplikate“ listet Personen und Unternehmen, die wahrscheinlich doppelt erfasst sind. „Vergleichen & zusammenführen“ zeigt beide Datensätze nebeneinander; du wählst, welcher bleibt. Das Zusammenführen ist endgültig und verlangt dein Passwort. Sind es zwei verschiedene, klick auf „Kein Duplikat“, dann verschwindet das Paar von der Liste. „Aufbewahrung“ listet Kandidaten mit zu alter Einwilligung; nichts wird automatisch gelöscht, du entscheidest.',
+          '„Duplikate“ listet Personen und Unternehmen, die wahrscheinlich doppelt erfasst sind. „Vergleichen & zusammenführen“ zeigt beide Datensätze nebeneinander; du wählst, welcher bleibt. „Zwei Einträge selbst wählen“ macht dasselbe für zwei, die nicht in der Liste stehen. Das Zusammenführen ist endgültig und verlangt dein Passwort. Sind es zwei verschiedene, klick auf „Kein Duplikat“, dann verschwindet das Paar von der Liste. „Aufbewahrung“ listet Kandidaten mit zu alter Einwilligung; nichts wird automatisch gelöscht, du entscheidest.',
         ],
       },
       settings: {

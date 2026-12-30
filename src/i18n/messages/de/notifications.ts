@@ -690,6 +690,7 @@ const messages: typeof en = {
   },
   // The notification template editor (#1719, /admin/notification-templates).
   notificationTemplates: {
+    resetConfirm: 'Zum Standardtext zurückkehren? Dein eigener Text für diese Sprache wird gelöscht.',
     search: 'E-Mail suchen…',
     title: 'Benachrichtigungs-E-Mails',
     subtitle: 'Ändere den Text der E-Mails, die die Plattform verschickt, je Sprache. Was du nicht anfasst, behält den Standardtext.',

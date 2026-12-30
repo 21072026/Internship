@@ -1,5 +1,6 @@
 'use client';
 
+import { shownLogoUrl } from '@/lib/logoUrl';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -57,7 +58,12 @@ export default function PortalJobDetailPage() {
         <p className="py-10 text-center text-gray-700 dark:text-gray-300" data-testid="portal-job-not-found">{J.notFound}</p>
       ) : (
         <div className="mt-4 space-y-5">
-          <div>
+          <div className="flex items-start gap-4">
+            {shownLogoUrl(job.company.logoUrl) && (
+              // eslint-disable-next-line @next/next/no-img-element -- the company's uploaded logo, not a local asset
+              <img src={shownLogoUrl(job.company.logoUrl)!} alt="" className="h-14 w-14 flex-shrink-0 rounded-lg border border-gray-200 bg-white object-contain" data-testid="portal-job-logo" />
+            )}
+            <div className="min-w-0">
             <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{job.title}</h1>
             <p className="mt-1 text-gray-700 dark:text-gray-300">
               {/* The employer page (#1867), when the company published one. */}
@@ -74,6 +80,7 @@ export default function PortalJobDetailPage() {
               {job.workMode && <span>{job.workMode}</span>}
               {job.startDate && <span>{J.starts.replace('{date}', formatDate(job.startDate, locale))}</span>}
             </p>
+            </div>
           </div>
           {job.description && <Card><p className="whitespace-pre-line text-sm text-gray-800 dark:text-gray-200">{job.description}</p></Card>}
           {skillsOf(job.requiredSkills).length > 0 && (

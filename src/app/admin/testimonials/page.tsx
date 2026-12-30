@@ -10,6 +10,7 @@ import { RelativeTime } from '@/components/ui/RelativeTime';
 import { adminFailure } from '@/lib/adminFailure';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { sendRequest } from '@/lib/sendRequest';
+import { ListCapNote } from '@/components/ui/ListCapNote';
 
 // Testimonial moderation (#1098). Only consented-on-both-sides evaluations
 // ever reach this screen (the API enforces it — moderation never overrides
@@ -39,13 +40,16 @@ export default function AdminTestimonialsPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
 
+  const [limit, setLimit] = useState(100);
+  const [hasMore, setHasMore] = useState(false);
+
   const load = useCallback(() => {
     setFailed(false);
-    fetch('/api/admin/testimonials')
+    fetch(`/api/admin/testimonials?limit=${limit}`)
       .then((r) => { if (!r.ok) throw new Error('load'); return r.json(); })
-      .then((d) => setRows(d.testimonials ?? []))
+      .then((d) => { setRows(d.testimonials ?? []); setHasMore(Boolean(d.hasMore)); })
       .catch(() => setFailed(true));
-  }, []);
+  }, [limit]);
   useEffect(() => {
     load();
   }, [load]);
@@ -193,6 +197,7 @@ export default function AdminTestimonialsPage() {
           </ul>
         )}
       </Card>
+      <ListCapNote hasMore={hasMore} limit={limit} step={100} onLimit={setLimit} />
     </div>
   );
 }

@@ -23,11 +23,19 @@ test.describe('One request per click', () => {
   const admin = uniqueEmail('one-click');
   const name = `One click ${Date.now()}`;
 
-  test.beforeAll(async () => { await seedUser(admin, PASSWORD, 'ADMIN', 'One Click Admin'); });
+  // Its own organization: API keys need a plan that includes them, and the
+  // default organization of an empty database does not have one.
+  const slug = `one-click-${Date.now()}`;
+
+  test.beforeAll(async () => {
+    const org = await prisma.organization.create({ data: { name: 'One Click Org', slug, plan: 'ENTERPRISE' } });
+    await seedUser(admin, PASSWORD, 'ADMIN', 'One Click Admin', org.id);
+  });
   test.afterAll(async () => {
     await prisma.apiKey.deleteMany({ where: { name } });
     await prisma.savedView.deleteMany({ where: { name } });
     await cleanupByEmail(admin);
+    await prisma.organization.deleteMany({ where: { slug } });
   });
 
   test('a double click makes one API key and one saved view', async ({ page }) => {

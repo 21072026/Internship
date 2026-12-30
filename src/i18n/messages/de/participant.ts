@@ -277,6 +277,8 @@ const messages: typeof en = {
       rsvp: { PENDING: 'Noch keine Antwort', ACCEPTED: 'Nimmt teil', DECLINED: 'Nimmt nicht teil' },
     },
     icsFeed: {
+      rotateConfirm: 'Neuen Link erzeugen? Kalender mit dem alten Link werden nicht mehr aktualisiert, bis du dort den neuen einträgst.',
+      revokeConfirm: 'Link widerrufen? Kalender, die ihn nutzen, werden nicht mehr aktualisiert.',
       title: 'In deiner Kalender-App abonnieren',
       hint: 'Erstelle eine persönliche Feed-URL und füge sie zu Google Kalender, Outlook oder Apple Kalender hinzu — deine Meetings, wiederkehrenden Calls und Phasenfristen bleiben automatisch synchron.',
       create: 'Feed-Link erstellen',
@@ -399,6 +401,14 @@ const messages: typeof en = {
     },
   },
   profileForm: {
+    errors: {
+      required: 'Dieses Feld ist erforderlich.',
+      phone: 'Das ist keine Telefonnummer. Erlaubt sind Ziffern, Leerzeichen und + ( ) - / .',
+      url: 'Gib eine Webadresse ein, z. B. https://example.com.',
+      birthDate: 'Gib ein gültiges Datum ein, das nicht in der Zukunft liegt.',
+      graduationYear: 'Gib ein Jahr zwischen 2010 und in fünf Jahren ein.',
+      invalid: 'Bitte prüfe dieses Feld.',
+    },
     title: 'Mein Profil',
     subtitle: 'Aktualisiere deine persönlichen Daten und Einstellungen',
     profileInformation: 'Profilinformationen',

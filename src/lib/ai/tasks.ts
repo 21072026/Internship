@@ -153,6 +153,11 @@ export type AiTaskId = keyof typeof AI_TASKS;
 
 export const AI_TASK_IDS = Object.keys(AI_TASKS) as AiTaskId[];
 
+/** The tasks a consent covers: what `setConsent()` deletes when it is withdrawn (#4575). */
+export function aiTasksUnderConsent(type: ConsentType): AiTaskId[] {
+  return AI_TASK_IDS.filter((id) => AI_TASKS[id].consent === type);
+}
+
 export function isAiTaskId(value: unknown): value is AiTaskId {
   return typeof value === 'string' && Object.prototype.hasOwnProperty.call(AI_TASKS, value);
 }

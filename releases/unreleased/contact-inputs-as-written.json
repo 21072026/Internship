@@ -1,0 +1,18 @@
+{
+  "bump": "patch",
+  "changelog": "**Phone numbers and web addresses as people write them** (#4585) — the WhatsApp button builds its link through `whatsAppNumber()` (`src/lib/telHref.ts`): `0176 …`, `0049 …` and `+49 (0)176 …` open the right chat, a number that names no country says so instead of opening a wrong one. `isValidPhone()` takes `/` and `.`; the profile and onboarding forms explain a refusal in the reader's language. A shared `<Input type=\"url\">` completes a bare domain with `https://`.",
+  "notes": {
+    "en": [
+      "The WhatsApp button opens the right chat for numbers without a country code where the country is clear, and tells you when it is missing.",
+      "The profile accepts phone numbers like 030/123 45-67, and links without https://. Error messages appear in your language."
+    ],
+    "tr": [
+      "WhatsApp düğmesi, ülkesi belli olan numaralarda ülke kodu yazılmamış olsa da doğru sohbeti açıyor; belli değilse ülke kodunun eksik olduğunu söylüyor.",
+      "Profil 030/123 45-67 gibi yazılmış telefonları ve https:// olmadan yazılan bağlantıları kabul ediyor. Hata mesajları artık kendi dilinde."
+    ],
+    "de": [
+      "Der WhatsApp-Knopf öffnet auch ohne Ländervorwahl den richtigen Chat, wenn das Land eindeutig ist, und sagt sonst, dass die Vorwahl fehlt.",
+      "Das Profil nimmt Telefonnummern wie 030/123 45-67 und Links ohne https:// an. Fehlermeldungen erscheinen in deiner Sprache."
+    ]
+  }
+}

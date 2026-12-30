@@ -2414,6 +2414,9 @@ model Company {
   // Webhooks a COMPANY owner registered for their own hiring events (#2006).
   webhooks Webhook[]
 
+  // The uploaded logo (#4558); `logoUrl` above points at it.
+  logo CompanyLogo?
+
   // Org-scoped, not global — see the `vatId` comment above.
   @@unique([orgId, vatId])
   // The employer page's address, per tenant (#1867).
@@ -2426,6 +2429,22 @@ model Company {
   @@index([orgId, createdBySource])
   // The /api/v1 keyset (#1990).
   @@index([orgId, updatedAt, id])
+}
+
+// A company's logo, stored in the database like AvatarFile (#4558). The page
+// policy (`img-src 'self'`) blocks an address on the company's own website, so
+// the picture has to come from us. Served via /api/company-logo/[id]; every
+// upload is a new row and so a new id, which is why the response may be cached
+// for good. Reached through its company, whose tenant is the boundary.
+model CompanyLogo {
+  id          String   @id @default(cuid())
+  companyId   String   @unique
+  contentType String
+  size        Int
+  data        Bytes
+  uploadedAt  DateTime @default(now())
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
 }
 
 // One sales channel of one account (#2408): a marketplace, a shop system or a

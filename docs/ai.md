@@ -267,7 +267,10 @@ deploy's `prisma/backfill-ai-usage-task.mjs` copies `scope` into `taskId`.
 `AiArtifact` holds what a call **produced**. `AiUsage` stays the meter.
 `runAiGated({ persist })` handles the artefact in four steps:
 
-1. **Consent first.** A withdrawn consent is not answered from a stored copy.
+1. **Consent first.** A withdrawn consent is not answered from a stored copy, and
+   withdrawing deletes the copies (#4575): `setConsent()` removes the person's artefacts of
+   every task registered under that consent, their profile digest, and the org's
+   subject-less thread copies. A call that was already running stores nothing afterwards.
 2. **Cache.** An artefact with the same `taskId` (the gate's `scope`) and
    `inputHash`, younger than the task's TTL (`TASK_TTL_MS` in
    `src/lib/ai/artifacts.ts`), is returned with `cached: true`. That skips the

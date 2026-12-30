@@ -144,7 +144,7 @@ export async function sendReportSubscription(
     const sheet = reportSheet(view.title, view, loaded);
     const stamp = now.toISOString().slice(0, 10);
     if (sub.format === 'CSV') {
-      attachments.push({ filename: `${def.key}-${stamp}.csv`, content: Buffer.from(toCsv(sheet), 'utf8'), contentType: 'text/csv; charset=utf-8' });
+      attachments.push({ filename: `${def.key}-${stamp}.csv`, content: Buffer.from(toCsv(sheet, locale), 'utf8'), contentType: 'text/csv; charset=utf-8' });
     } else if (sub.format === 'XLSX') {
       const XLSX = await import('xlsx');
       const wb = XLSX.utils.book_new();
@@ -247,8 +247,7 @@ async function claimLegacySeed(orgId: string, now: Date): Promise<boolean> {
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );
   } catch (error) {
-    const code = (error as { code?: string }).code;
-    if (code === 'P2034' || code === 'P2002') return false; // another pass won the claim
+    if (isUniqueViolation(error) || (error as { code?: string }).code === 'P2034') return false; // another pass won the claim
     throw error;
   }
 }

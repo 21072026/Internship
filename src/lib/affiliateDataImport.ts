@@ -36,6 +36,7 @@ import { sameKey } from '@/lib/affiliateImportCells';
 import {
   checkDataSet,
   invoiceTreatment,
+  partnerTotals,
   readDataSheet,
   sheetKindOf,
   type DataIssue,
@@ -47,6 +48,7 @@ import {
   type ImportPartner,
   type ImportPayout,
   type InvoiceTreatment,
+  type PartnerTotal,
 } from '@/lib/affiliateDataImportRule';
 import { logger } from '@/lib/logger';
 
@@ -82,6 +84,9 @@ export type DataImportResult =
       sheets: Record<DataSheet, SheetReport>;
       /** Which sheet of the workbook each table came from. */
       found: Partial<Record<DataSheet, string>>;
+      /** What the file's commissions add up to per partner, to compare with the source. */
+      partnerTotals: PartnerTotal[];
+      currency: string;
     };
 
 /** Reads an .xlsx (or .xls/.ods) workbook into one table per recognised sheet. */
@@ -397,6 +402,8 @@ export async function runDataImport(input: { orgId: string; actorId: string; fil
     failed: writeFailed,
     issues,
     found: book.found,
+    partnerTotals: partnerTotals(set),
+    currency,
     sheets: {
       partners: summarise(withIssues('partners', partnerPlan)),
       customers: summarise(withIssues('customers', customerPlan)),

@@ -408,6 +408,7 @@ const messages = {
     cloneFailed: 'Could not clone this cohort.',
   },
   eligibility: {
+    deleteConfirm: 'Delete the rule on “{attribute}”? To stop it for a while, untick “{active}” instead.',
     appliesTo: 'Applies to',
     targets: { MENTEE: 'Mentees', MENTOR: 'Mentors', BOTH: 'Both' },
     previewMentors: 'Mentors: {admitted} of {total} would be admitted.',

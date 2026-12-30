@@ -2,8 +2,13 @@ const messages = {
   sourceIntegrations: {
     navLink: 'API keys',
     scopeCandidates: 'Your referred candidates (read)',
+    subtitle: 'Connect your own system and read what became of the candidates you referred. A key reads only those candidates, and it always expires.',
+    namePlaceholder: 'e.g. Student system sync',
+    notAssigned: 'Your account is not linked to a source yet.',
+    hooksSubtitle: 'We send a signed request to your URL when something changes for a candidate you referred.',
   },
   sources: {
+    removeConfirm: 'Delete the source “{name}”? People who came through it stay, but no longer show where they came from. This cannot be undone.',
     title: 'Referral sources',
     subtitle: 'Where mentees came from — track volume and conversion by source',
     newSource: 'New source',

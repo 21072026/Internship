@@ -62,6 +62,8 @@ import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { sendRequest } from '@/lib/sendRequest';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
+import { interpolate } from '@/lib/interpolate';
 
 interface Interaction { id: string; date: string; notes: string; type: string; autoLogged?: boolean; callDirection?: string | null; callMinutes?: number | null }
 interface StatusChange { id: string; fromStatus: string; toStatus: string; createdAt: string; changedBy: { fullName: string } | null }
@@ -145,6 +147,7 @@ function Field({ label, value, personal = false }: { label: string; value?: stri
 export default function AdminMenteeDetailPage() {
   const id = useParams().id as string;
   const t = useT();
+  const confirm = useConfirm();
   const write = useAdminWrite();
   const vertical = useVertical();
   const locale = useLocale();
@@ -353,7 +356,8 @@ export default function AdminMenteeDetailPage() {
   };
 
   const deleteHistory = useCallback(
-    async (changeId: string) => {
+    async (changeId: string, message: string) => {
+      if (!(await confirm({ message: message, confirmLabel: t.common.delete, danger: true }))) return;
       try {
         const res = await fetch(`/api/status-changes/${changeId}`, { method: 'DELETE' });
         if (!res.ok) {
@@ -365,7 +369,7 @@ export default function AdminMenteeDetailPage() {
         toast(t.common.error, 'error');
       }
     },
-    [load, toast, t.common.error]
+    [load, toast, confirm, t.common.error, t.common.delete]
   );
 
   useEffect(() => {
@@ -531,7 +535,7 @@ export default function AdminMenteeDetailPage() {
                 rep's lead page, for an admin the server says may log. */}
             {vertical === 'MARKETING' && user.phone && activeRelationId && user.canLogInteraction && (
               <div data-testid="candidate-contact-actions">
-                <ContactActions relationId={activeRelationId} phone={user.phone} onLogged={load} />
+                <ContactActions relationId={activeRelationId} phone={user.phone} whatsapp={user.whatsapp} onLogged={load} />
               </div>
             )}
             <Field label={t.candidateDetail.whatsapp} value={user.whatsapp} personal />
@@ -708,7 +712,7 @@ export default function AdminMenteeDetailPage() {
                           <span className="text-xs text-gray-400"> · {sc.changedBy?.fullName ?? t.common.systemActor} · <RelativeTime date={sc.createdAt} /></span>
                         </span>
                         <button
-                          onClick={() => deleteHistory(sc.id)}
+                          onClick={() => deleteHistory(sc.id, interpolate(t.candidateDetail.deleteEntryConfirm, { from: label(sc.fromStatus), to: label(sc.toStatus) }))}
                           title={t.candidateDetail.deleteEntry}
                           className="-m-1 p-1.5 text-gray-400 hover:text-red-500 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition"
                         >
@@ -813,6 +817,11 @@ export default function AdminMenteeDetailPage() {
           <DocumentsManager targetUserId={id} />
         </div>
         <UserActivityPanel userId={id} />
+        {user?.role === 'MENTEE' && (
+          <Link href={`/admin/duplicates?with=${id}`} data-testid="merge-candidate" className="text-sm text-blue-600 hover:underline dark:text-blue-300">
+            {t.candidateDetail.mergeWith}
+          </Link>
+        )}
         {user && <CandidateEraseDangerZone userId={id} fullName={user.fullName} onAnonymized={load} />}
       </div>
 

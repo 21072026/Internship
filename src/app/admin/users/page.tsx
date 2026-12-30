@@ -285,10 +285,26 @@ export default function AdminUsersPage() {
     }
   };
 
-  // Grant or revoke the break-glass exemption from enforced SSO (#1950). The
-  // confirmation is not ceremony: an exemption is a password door into a tenant
-  // that has told its auditors it has none, and revoking the last one while
-  // enforcement is on is refused server-side for the opposite reason.
+  // One switch on the person's account: post it, then show the list as it is now.
+  const postSwitch = async (u: AdminUser, path: 'sales-dispatcher' | 'lead-handoffs' | 'sso-exempt', body: Record<string, boolean>) => {
+    setBusyId(u.id);
+    setActionError(null);
+    try {
+      const res = await fetch(`/api/admin/users/${u.id}/${path}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new ShownError(adminFailure(res, data, t));
+      await load();
+    } catch (e) {
+      setActionError({ userId: u.id, message: shownMessage(e, t.common.error) });
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   // The sales dispatcher (#3656, POST /api/admin/users/[id]/sales-dispatcher):
   // offered on active sales reps of a vertical with the sales board only.
   const salesBoard = hasSalesSurface('MENTOR', verticalCapabilities(vertical));
@@ -297,22 +313,7 @@ export default function AdminUsersPage() {
     const next = !u.salesDispatcher;
     const question = (next ? t.usersAdmin.salesDispatcherGrantConfirm : t.usersAdmin.salesDispatcherRevokeConfirm).replace('{name}', u.fullName);
     if (!(await confirm({ message: question, confirmLabel: next ? t.usersAdmin.salesDispatcherGrant : t.usersAdmin.salesDispatcherRevoke }))) return;
-    setBusyId(u.id);
-    setActionError(null);
-    try {
-      const res = await fetch(`/api/admin/users/${u.id}/sales-dispatcher`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ enabled: next }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new ShownError(adminFailure(res, data, t));
-      await load();
-    } catch (e) {
-      setActionError({ userId: u.id, message: shownMessage(e, t.common.error) });
-    } finally {
-      setBusyId(null);
-    }
+    await postSwitch(u, 'sales-dispatcher', { enabled: next });
   };
 
   // Lead hand-offs to this person on or off (#3979, POST /api/admin/users/[id]/lead-handoffs).
@@ -321,24 +322,13 @@ export default function AdminUsersPage() {
     const next = u.acceptsLeadHandoffs === false;
     const question = (next ? t.usersAdmin.leadHandoffsOpenConfirm : t.usersAdmin.leadHandoffsCloseConfirm).replace(/\{name\}/g, u.fullName);
     if (!(await confirm({ message: question, confirmLabel: next ? t.usersAdmin.leadHandoffsOpen : t.usersAdmin.leadHandoffsClose }))) return;
-    setBusyId(u.id);
-    setActionError(null);
-    try {
-      const res = await fetch(`/api/admin/users/${u.id}/lead-handoffs`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ enabled: next }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new ShownError(adminFailure(res, data, t));
-      await load();
-    } catch (e) {
-      setActionError({ userId: u.id, message: shownMessage(e, t.common.error) });
-    } finally {
-      setBusyId(null);
-    }
+    await postSwitch(u, 'lead-handoffs', { enabled: next });
   };
 
+  // Grant or revoke the break-glass exemption from enforced SSO (#1950). The
+  // confirmation is not ceremony: an exemption is a password door into a tenant
+  // that has told its auditors it has none, and revoking the last one while
+  // enforcement is on is refused server-side for the opposite reason.
   const toggleSsoExempt = async (u: AdminUser) => {
     if (busyId) return;
     const next = !u.ssoExempt;
@@ -346,22 +336,7 @@ export default function AdminUsersPage() {
       ? t.usersAdmin.ssoExemptGrantConfirm.replace('{name}', u.fullName)
       : t.usersAdmin.ssoExemptRevokeConfirm.replace('{name}', u.fullName);
     if (!(await confirm({ message: question, confirmLabel: next ? t.usersAdmin.ssoExemptGrant : t.usersAdmin.ssoExemptRevoke }))) return;
-    setBusyId(u.id);
-    setActionError(null);
-    try {
-      const res = await fetch(`/api/admin/users/${u.id}/sso-exempt`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ exempt: next }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new ShownError(adminFailure(res, data, t));
-      await load();
-    } catch (e) {
-      setActionError({ userId: u.id, message: shownMessage(e, t.common.error) });
-    } finally {
-      setBusyId(null);
-    }
+    await postSwitch(u, 'sso-exempt', { exempt: next });
   };
 
   // Last resort for "I lost my phone and never saved the recovery codes"

@@ -37,6 +37,10 @@ concurrency:
 jobs:
   setup:
     name: Configure and initialise the R2 repository
+    # One at a time, so production never queues behind it (infra/README.md).
+    concurrency:
+      group: server-runner-secondary
+      queue: max
     runs-on: ${{ vars.DEPLOY_RUNNER || 'self-hosted' }}
     steps:
       - name: Write credentials and initialise

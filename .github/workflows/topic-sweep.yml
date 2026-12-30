@@ -43,6 +43,10 @@ jobs:
     # Both hosts run a self-hosted runner during the #2166 migration, and a bare
     # `self-hosted` label would send this job to whichever one happens to be
     # online — at random, mid-cutover. vars.DEPLOY_RUNNER names the intended box.
+    # One at a time, so production never queues behind it (infra/README.md).
+    concurrency:
+      group: server-runner-secondary
+      queue: max
     runs-on: ${{ vars.DEPLOY_RUNNER || 'self-hosted' }}
     outputs:
       numbers: ${{ steps.list.outputs.numbers }}
@@ -125,6 +129,10 @@ jobs:
     needs: [collect, resolve]
     if: needs.resolve.outputs.stale != ''
     # See the note on the first runs-on in this file (#2166).
+    # One at a time, so production never queues behind it (infra/README.md).
+    concurrency:
+      group: server-runner-secondary
+      queue: max
     runs-on: ${{ vars.DEPLOY_RUNNER || 'self-hosted' }}
     steps:
       # #1239 — NO `uses:` in a self-hosted job. Downloading an action archive

@@ -39,6 +39,8 @@ const NOT_EXPORTED = {
   RosterRowResult: 'import log',
   GoogleCalendarConnection: 'an access token',
   CalendarConnection: 'an access token',
+  DocumentReview: 'a note on somebody else\'s document; the reviews of their own documents show on the document',
+  PostCampaignRecipient: 'a letter to a company account, not to a person account',
 };
 
 const model = (column) => column.split('.')[0];

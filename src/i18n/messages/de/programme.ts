@@ -410,6 +410,7 @@ const messages: typeof en = {
     cloneFailed: 'Diese Kohorte konnte nicht kopiert werden.',
   },
   eligibility: {
+    deleteConfirm: 'Regel zu „{attribute}“ löschen? Um sie nur eine Zeit lang auszusetzen, entferne stattdessen das Häkchen bei „{active}“.',
     appliesTo: 'Gilt für',
     targets: { MENTEE: 'Mentees', MENTOR: 'Mentoren', BOTH: 'Beide' },
     previewMentors: 'Mentoren: {admitted} von {total} würden zugelassen.',

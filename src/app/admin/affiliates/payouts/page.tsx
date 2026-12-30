@@ -19,6 +19,7 @@ import { AffiliateTabs } from '../AffiliateTabs';
 import { CustomerName } from '@/components/affiliate/CustomerName';
 import { AffiliateExportLink } from '@/components/affiliate/AffiliateExportLink';
 import { AffiliateListToolbar, SortHeader, useAffiliateListQuery } from '@/components/affiliate/AffiliateListControls';
+import { AffiliatePager } from '@/components/affiliate/AffiliatePager';
 import { PAYOUT_LIST, hasListFilter, listQueryParams } from '@/lib/affiliateListQueryRule';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { HelpTip } from '@/components/guidance/HelpTip';
@@ -295,13 +296,7 @@ function AffiliatePayouts() {
                 ))}
               </tbody>
             </table>
-            {payouts.total > payouts.perPage && (
-              <div className="flex items-center justify-between px-4 py-2 text-sm">
-                <Button type="button" size="sm" variant="ghost" disabled={query.page <= 1} onClick={() => set({ page: query.page - 1 })}>{A.prev}</Button>
-                <span>{interpolate(A.page, { page: String(query.page), pages: String(Math.ceil(payouts.total / payouts.perPage)) })}</span>
-                <Button type="button" size="sm" variant="ghost" disabled={query.page >= Math.ceil(payouts.total / payouts.perPage)} onClick={() => set({ page: query.page + 1 })}>{A.next}</Button>
-              </div>
-            )}
+            <AffiliatePager page={query.page} pages={Math.ceil(payouts.total / payouts.perPage)} labels={A} onPage={(next) => set({ page: next })} />
           </div>
         )}
       </Card>

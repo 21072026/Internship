@@ -787,6 +787,22 @@ and docker (builds, tests, linting) goes to `ubuntu-latest`, which is free for t
 public repo. Moving builds onto the runner in 2026-06 was a quota workaround
 (#636), and it made the production host compile on every PR push.
 
+**Production goes first.** There is one runner, and GitHub does not hand it the queued
+jobs in order. On 2026-12-30 a finished production image waited 23 minutes while five
+topic jobs and a preview swap ran. So every other job on this runner carries
+
+```yaml
+concurrency:
+  group: server-runner-secondary
+  queue: max
+```
+
+and at most one of them is running or queued for the runner; the rest wait in the group
+(up to 100, none cancelled). A production job then waits for one job at most. Every member needs
+`queue: max`: without it, GitHub cancels the job that was waiting in the group.
+The two drift gates (seconds) and the production swap stay outside.
+`scripts/test/runner-priority.test.mjs` fails on a new self-hosted job that is in neither list.
+
 ### When the box is full (memory admission, 2026-10-22)
 On 2026-10-21 a preview deploy's tool container was OOM-killed mid-`prisma db push`
 (exit 137) while many topic environments were up. The runner never took another

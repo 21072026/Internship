@@ -1,6 +1,7 @@
 // The public employer page (#1867) — the Prisma half: the slug assignment and
 // the one read the page and its API share. Server-only.
 
+import { shownLogoUrl } from '@/lib/logoUrl';
 import { prisma } from '@/lib/prisma';
 import { EMPLOYER_SLUG_MAX, employerSlugBase, employerSlugCandidate, isEmployerSlug, isPublicEmployer } from '@/lib/employerPage';
 import { requestHostHeader, resolvePublicInquiryTarget } from '@/lib/publicHostOrg';
@@ -84,7 +85,7 @@ export async function loadPublicEmployer(orgId: string, slug: string): Promise<P
   });
   return {
     name: company.name,
-    logoUrl: company.logoUrl,
+    logoUrl: shownLogoUrl(company.logoUrl),
     about: company.about,
     industry: company.industry,
     size: company.size,

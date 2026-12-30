@@ -26,6 +26,7 @@ const messages: typeof en = {
     brandingLocked: 'White-Label-Branding und eine Support-Adresse gehören zum Plan {plan}. Wähle diesen Plan im vorherigen Schritt oder ergänze das Branding später.',
     brandName: 'Markenname',
     brandLogoUrl: 'Logo-URL',
+    brandLogoHint: 'Eine https://-Adresse erscheint nur in E-Mails und Zertifikaten. Für die App selbst das Logo-Zeichen hochladen.',
     brandColor: 'Markenfarbe',
     supportEmail: 'Support-E-Mail',
     preview: 'Vorschau',
@@ -249,6 +250,7 @@ const messages: typeof en = {
     errOwnArchive: 'Du kannst die Organisation, über die du angemeldet bist, nicht archivieren.',
   },
   organizations: {
+    ssoMappingRemoveConfirm: 'Zuordnung für „{claim}“ entfernen? Ab der nächsten Anmeldung gilt sie nicht mehr.',
     planRequestsLink: 'Anfragen zum Planwechsel →',
     title: 'Organisationen',
     subtitle: 'Mandanten dieser Instanz — Organisationen anlegen und sehen, wie viele Daten jede enthält. Die Isolierung wird schrittweise eingeführt.',
@@ -265,6 +267,7 @@ const messages: typeof en = {
     brandName: 'Markenname',
     brandColor: 'Akzentfarbe (Hex)',
     brandLogoUrl: 'Logo-URL',
+    brandLogoHint: 'Eine https://-Adresse erscheint nur in E-Mails und Zertifikaten. Für die App selbst das Logo-Zeichen hochladen.',
     brandSupportEmail: 'Support-E-Mail',
     brandingSaved: 'Branding gespeichert.',
     brandingLocked: 'White-Label-Branding ist im Enterprise-Plan enthalten. Stufe diese Organisation hoch, um es zu bearbeiten — gespeichertes Branding bleibt aktiv und lässt sich weiterhin entfernen.',

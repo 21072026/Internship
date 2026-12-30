@@ -152,6 +152,7 @@ const messages = {
     next: 'Next',
   },
   adminRoles: {
+    revokeConfirm: 'Revoke access to “{scope}”? This administrator loses it immediately.',
     title: 'Admin tiers',
     subtitle: 'Who may do what across the organisation. Org admins manage everything, programme admins only the cohorts and companies granted to them, observers read without changing anything.',
     person: 'Admin',

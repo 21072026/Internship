@@ -14,6 +14,7 @@ import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT } from '@/i18n/client';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
+import { ListCapNote } from '@/components/ui/ListCapNote';
 
 // Postal campaigns (#2697): the list and the "new campaign" form. Design and
 // the legal frame: docs/marketing-vertical/postal-campaigns.md.
@@ -62,13 +63,17 @@ export default function PostCampaignsPage() {
   const [templateBusy, setTemplateBusy] = useState(false);
   const [templateNote, setTemplateNote] = useState<{ ok: boolean; text: string } | null>(null);
 
+  const [limit, setLimit] = useState(100);
+  const [hasMore, setHasMore] = useState(false);
+
   const load = useCallback(async () => {
     setFailed(false);
-    const got = await loadJson<{ campaigns?: CampaignRow[]; defaults?: CampaignDefaults }>('/api/admin/post-campaigns');
+    const got = await loadJson<{ campaigns?: CampaignRow[]; defaults?: CampaignDefaults; hasMore?: boolean }>(`/api/admin/post-campaigns?limit=${limit}`);
     if (got.state !== 'ok') { setFailed(true); return; }
     setRows(got.data.campaigns ?? []);
+    setHasMore(Boolean(got.data.hasMore));
     if (got.data.defaults) setDefaults(got.data.defaults);
-  }, []);
+  }, [limit]);
 
   useEffect(() => {
     void load();
@@ -256,6 +261,7 @@ export default function PostCampaignsPage() {
           </table>
         </Card>
       )}
+      <ListCapNote hasMore={hasMore} limit={limit} step={100} onLimit={setLimit} />
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { settingsOrgOf } from '@/lib/settingsOrg';
 import { require2faModeOf } from '@/lib/twoFactorPolicy';
 import { coverageFor, coveragePercentage, rolesCoveredBy, TWO_FACTOR_ROLES, type RoleCoverage } from '@/lib/twoFactorPolicyRule';
 import { toCsv } from '@/lib/reports/render';
+import { getLocale } from '@/i18n/server';
 
 const PER_PAGE_DEFAULT = 25;
 const PER_PAGE_MAX = 100;
@@ -58,7 +59,7 @@ export async function GET(request: Request) {
         name: '2fa-coverage',
         columns: ['name', 'email', 'role', 'last_sign_in'],
         rows: users.map((u) => [u.fullName, u.email, u.role, u.lastLoginAt ? u.lastLoginAt.toISOString() : '']),
-      });
+      }, await getLocale());
       return new NextResponse(csv, {
         headers: {
           'Content-Type': 'text/csv; charset=utf-8',

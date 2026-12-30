@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
+import { signInAndSettle } from './helpers/auth';
 
 test.afterAll(async () => {
   await prisma.$disconnect();
@@ -28,6 +29,31 @@ test('mentee can save the new profile fields (city, whatsapp)', async ({ page })
     const user = await prisma.user.findFirst({ where: { email } });
     expect(user?.city).toBe('Monheim');
     expect(user?.whatsapp).toBe('+491631681948');
+  } finally {
+    await cleanupByEmail(email);
+  }
+});
+
+test('the profile takes a phone and a link as people write them, and explains a refusal in their language', async ({ page, context }) => {
+  const email = uniqueEmail('mentee-contact');
+  await seedUser(email, 'ProfPass123!', 'MENTEE', 'Contact Mentee');
+  try {
+    await signInAndSettle(page, email, 'ProfPass123!', '/portal');
+    await context.addCookies([{ name: 'locale', value: 'de', url: page.url() }]);
+    await page.goto('/portal/profile');
+    const phone = page.getByLabel('Telefonnummer');
+    await phone.fill('ruf mich an');
+    const linkedin = page.getByLabel('LinkedIn');
+    await linkedin.fill('linkedin.com/in/jane');
+    // Enter submits without leaving the field.
+    await linkedin.press('Enter');
+    await expect(linkedin).toHaveValue('https://linkedin.com/in/jane');
+    await expect(page.getByText('Das ist keine Telefonnummer.', { exact: false })).toBeVisible();
+
+    await phone.fill('030/123 45-67');
+    await linkedin.press('Enter');
+    await expect.poll(async () => prisma.user.findFirst({ where: { email }, select: { phone: true, linkedinUrl: true } }))
+      .toEqual({ phone: '030/123 45-67', linkedinUrl: 'https://linkedin.com/in/jane' });
   } finally {
     await cleanupByEmail(email);
   }
