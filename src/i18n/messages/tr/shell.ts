@@ -337,7 +337,7 @@ const messages: typeof en = {
       title: 'Henüz açık pozisyon yok',
       adminBody: 'Bir talep, tek bir şirketteki tek bir pozisyondur: kaç kişi, hangi yetkinlikler, kim sorumlu. Birini oluştur ki adaylar onunla eşleştirilebilsin.',
       adminCta: 'Pozisyon oluştur',
-      companyBody: 'Bir talep, mentorlara hangi pozisyon için işe aldığını, kaç kişiye ihtiyacın olduğunu ve hangi yetkinliklerin önemli olduğunu anlatır. Birini oluştur ki sana uygun adaylar önerilebilsin.',
+      companyBody: 'Bir talep, mentorlara hangi pozisyon için işe aldığınızı, kaç kişiye ihtiyacınız olduğunu ve hangi yetkinliklerin önemli olduğunu anlatır. Bir talep oluşturun ki size uygun adaylar önerilebilsin.',
       companyCta: 'Pozisyon oluştur',
     },
     interviewRequests: {

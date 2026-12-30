@@ -7,6 +7,8 @@ import { withTenantScope } from '@/lib/orgContext';
 import { requireCapability } from '@/lib/capabilityGate';
 import { resolveOrgId } from '@/lib/orgScope';
 import { requireRoleOrPermission } from '@/lib/authz';
+import { visibleApplicationsWhere } from '@/lib/applicationStage';
+import { seatScopedActor } from '@/lib/companySeatGate';
 import { isApplicationStage, isDispositionCode } from '@/lib/applications';
 
 const PAGE_MAX = 200;
@@ -16,7 +18,9 @@ const PAGE_MAX = 200;
 // rejected for one role can be rediscovered when the next one opens (#1836).
 // A COMPANY session is scoped to its own company in the handler; an ADMIN sees
 // the org and may narrow with ?companyId=. The disposition note is the
-// company's own text and stays inside the company and the programme.
+// company's own text and stays inside the company and the programme. An
+// INTERVIEWER seat reads only its panels' candidates, as on the role's board
+// (docs/company-team-seats.md).
 export async function GET(request: Request) {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -31,6 +35,9 @@ export async function GET(request: Request) {
   const orgId = resolveOrgId(session);
   if (!orgId) return NextResponse.json({ error: 'Organization is required', code: 'organization_required' }, { status: 403 });
 
+  const visible = visibleApplicationsWhere(await seatScopedActor({ id: session.user.id, role, orgId, companyId: session.user.companyId ?? null }));
+  if (!visible) return NextResponse.json({ error: 'Forbidden', code: 'forbidden' }, { status: 403 });
+
   const q = new URL(request.url).searchParams;
   const stage = q.get('stage') || undefined;
   const dispositionCode = q.get('dispositionCode') || undefined;
@@ -42,19 +49,19 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'Unknown dispositionCode', code: 'unknown_disposition' }, { status: 400 });
   }
   if (since && Number.isNaN(since.getTime())) return NextResponse.json({ error: 'Invalid since', code: 'validation_failed' }, { status: 400 });
-  const companyId = role === 'COMPANY' ? session.user.companyId! : q.get('companyId') || undefined;
+  const companyId = role === 'COMPANY' ? undefined : q.get('companyId') || undefined;
   const take = Math.min(PAGE_MAX, Math.max(1, Number(q.get('pageSize')) || PAGE_MAX));
 
   return withTenantScope(session, async () => {
     const where: Prisma.ApplicationWhereInput = {
-      orgId,
+      ...visible,
       ...(companyId ? { requisition: { companyId } } : {}),
       ...(stage ? { stage } : {}),
       ...(dispositionCode ? { dispositionCode } : {}),
       ...(requisitionId ? { requisitionId } : {}),
       ...(since ? { updatedAt: { gte: since } } : {}),
     };
-    const applications = await prisma.application.findMany({
+    const [total, applications] = await Promise.all([prisma.application.count({ where }), prisma.application.findMany({
       where,
       orderBy: { updatedAt: 'desc' },
       take,
@@ -64,7 +71,7 @@ export async function GET(request: Request) {
         requisition: { select: { id: true, title: true, status: true, companyId: true } },
         mentee: { select: { id: true, fullName: true } },
       },
-    });
-    return NextResponse.json({ applications });
+    })]);
+    return NextResponse.json({ applications, total });
   });
 }

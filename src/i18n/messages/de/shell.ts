@@ -337,7 +337,7 @@ const messages: typeof en = {
       title: 'Noch keine offenen Stellen',
       adminBody: 'Eine Anforderung ist eine Stelle in einem Unternehmen — mit Anzahl, Skills und verantwortlicher Person. Lege eine an, damit Kandidaten dazu gematcht werden können.',
       adminCta: 'Stelle anlegen',
-      companyBody: 'Eine Anforderung sagt den Mentoren, für welche Stelle ihr einstellt, wie viele Leute ihr braucht und welche Skills zählen. Lege eine an, damit euch passende Kandidaten vorgeschlagen werden.',
+      companyBody: 'Eine Anforderung sagt den Mentoren, für welche Stelle Sie einstellen, wie viele Leute Sie brauchen und welche Skills zählen. Legen Sie eine an, damit Ihnen passende Kandidaten vorgeschlagen werden.',
       companyCta: 'Stelle anlegen',
     },
     interviewRequests: {

@@ -5,6 +5,8 @@ const messages = {
     candidates: 'Candidates',
     mentor: 'Mentor',
     none: 'No candidates linked yet. They appear here once the programme team links them to your company.',
+    newApplications: 'New applications',
+    allRequisitions: 'All requisitions',
     searchPlaceholder: 'Search by name or university...',
     allStages: 'All stages',
     back: 'Back to candidates',

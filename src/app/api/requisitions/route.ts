@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { requireCompanySeat } from '@/lib/companySeatGate';
+import { requireCompanySeat, seatScopedActor } from '@/lib/companySeatGate';
+import { visibleApplicationsWhere } from '@/lib/applicationStage';
 import { getServerSession } from 'next-auth';
 import { requireCapability } from '@/lib/capabilityGate';
 import type { Prisma } from '@prisma/client';
@@ -83,7 +84,17 @@ export async function GET(request: Request) {
       }),
     ]);
     const totalPages = Math.max(1, Math.ceil(total / pageSize));
-    return NextResponse.json({ requisitions: items, companies, owners, page, pageSize, total, totalPages, hasMore: page < totalPages });
+    // How many applied, and how many of them nobody has looked at yet. Counted
+    // over what this seat may see, so the number and the role's board agree.
+    const visible = visibleApplicationsWhere(await seatScopedActor({ id: scope.session.user.id, role: scope.session.user.role, orgId: scope.orgId, companyId: scope.session.user.companyId ?? null }));
+    const counts = visible && items.length > 0
+      ? await prisma.application.groupBy({ by: ['requisitionId', 'stage'], where: { orgId: scope.orgId, AND: [visible, { requisitionId: { in: items.map((i) => i.id) }, stage: { not: 'WITHDRAWN' } }] }, _count: { _all: true } })
+      : [];
+    const requisitions = items.map((item) => {
+      const own = counts.filter((c) => c.requisitionId === item.id);
+      return { ...item, applications: { total: own.reduce((n, c) => n + c._count._all, 0), new: own.find((c) => c.stage === 'APPLIED')?._count._all ?? 0 } };
+    });
+    return NextResponse.json({ requisitions, companies, owners, page, pageSize, total, totalPages, hasMore: page < totalPages });
   });
 }
 
