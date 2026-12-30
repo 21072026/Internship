@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getServerDictionary } from '@/i18n/server';
 import { PublicShell } from '@/components/landing/PublicShell';
+import { SignedInNote } from '@/components/landing/SignedInNote';
 import { CompanySignupForm } from '@/components/CompanySignupForm';
 import { requestVerticalHas, requireVerticalCapability } from '@/lib/verticalPage';
 
@@ -25,6 +26,7 @@ export default async function CompanySignupPage() {
         <h1 className="text-3xl font-bold text-gray-900">{s.title}</h1>
         <p className="mt-3 text-gray-600">{s.subtitle}</p>
         <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{s.verificationNote}</p>
+        <SignedInNote className="mt-6" />
         <div className="mt-8">
           <CompanySignupForm />
         </div>

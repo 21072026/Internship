@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
-import { prisma, uniqueEmail } from './helpers/db';
+import { cleanupByEmail, prisma, seedUser, uniqueEmail } from './helpers/db';
+import { signInViaApi } from './helpers/auth';
+import { freshIp } from './helpers/rateLimit';
 
 // #905: public, unauthenticated "become a mentor" form against the #904 API
 // (POST /api/mentor-applications). The happy path below is the only real
@@ -83,4 +85,34 @@ test('a duplicate pending application (409) gets a distinct message from a rate 
   await fillMinimalForm();
   await page.getByRole('button', { name: /submit application/i }).click();
   await expect(page.getByText(/too many attempts/i)).toBeVisible();
+});
+
+test('somebody signed in is told so by the forms that open a new account', async ({ page }) => {
+  const email = uniqueEmail('apply-mentor-own');
+  await seedUser(email, 'OwnAccount123!', 'MENTEE', 'Own Account');
+  try {
+    await page.goto('/apply-as-mentor');
+    await expect(page.getByTestId('signed-in-note')).toHaveCount(0);
+
+    expect((await signInViaApi(page.request, email, 'OwnAccount123!')).ok).toBe(true);
+    await page.goto('/apply-as-mentor');
+    await expect(page.getByTestId('signed-in-note')).toContainText(email);
+    await expect(page.getByTestId('signed-in-note').getByRole('link')).toHaveAttribute('href', '/messages/support');
+    for (const path of ['/auth/register', '/for-companies/signup']) {
+      await page.goto(path);
+      await expect(page.getByTestId('signed-in-note'), path).toContainText(email);
+      await expect(page.getByTestId('signed-in-note').getByRole('link'), path).toHaveAttribute('href', '/portal');
+    }
+
+    // Their own address is answered; the same address from a stranger is not.
+    const data = { fullName: 'Own Account', email, expertise: ['React'], consent: true, elapsedMs: 10_000 };
+    const own = await page.request.post('/api/mentor-applications', { headers: freshIp('apply-mentor own'), data });
+    expect([own.status(), (await own.json()).code]).toEqual([409, 'own_account']);
+    await page.context().clearCookies();
+    const stranger = await page.request.post('/api/mentor-applications', { headers: freshIp('apply-mentor stranger'), data });
+    expect([stranger.status(), await stranger.json()]).toEqual([200, { ok: true }]);
+    expect(await prisma.mentorApplication.count({ where: { email } })).toBe(0);
+  } finally {
+    await cleanupByEmail(email);
+  }
 });

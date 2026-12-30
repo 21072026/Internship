@@ -4,6 +4,7 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { CLOSED_JOIN_PATH, referralDetour, signUpDoorForHost } from '@/lib/joinLink';
 import { requestHostHeader } from '@/lib/publicHostOrg';
+import { SignedInNote } from '@/components/landing/SignedInNote';
 import RegisterClient from './RegisterClient';
 import { demoFormOpen } from '@/lib/demoForm';
 import { socialButtonsForHeaders } from '@/lib/socialSignIn';
@@ -35,6 +36,6 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
   const social = socialButtonsForHeaders((n) => h.get(n));
   const offerDemo = await demoFormOpen();
   const invitation = landing && { inviter: landing.inviter, role: landing.role, boundToEmail: landing.boundToEmail, company: landing.company };
-  const form = <RegisterClient social={social} offerDemo={offerDemo} invitation={invitation} deadInvitation={found === 'dead'} />;
+  const form = <RegisterClient social={social} offerDemo={offerDemo} invitation={invitation} deadInvitation={found === 'dead'} signedIn={<SignedInNote className="mb-6" />} />;
   return landing?.brand ? <BrandProvider brand={landing.brand}>{form}</BrandProvider> : form;
 }

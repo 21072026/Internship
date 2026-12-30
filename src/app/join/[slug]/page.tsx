@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { SignedInNote } from '@/components/landing/SignedInNote';
 import RegisterClient from '@/app/auth/register/RegisterClient';
 import { interpolate } from '@/lib/interpolate';
 import { BrandProvider } from '@/lib/brandClient';
@@ -24,6 +25,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function JoinPage({ params }: Props) {
   const programme = await openJoinLink((await params).slug);
   if (!programme) notFound();
-  const form = <RegisterClient programme={{ slug: programme.slug, name: programme.name }} />;
+  const form = <RegisterClient programme={{ slug: programme.slug, name: programme.name }} signedIn={<SignedInNote className="mb-6" />} />;
   return programme.brand ? <BrandProvider brand={programme.brand}>{form}</BrandProvider> : form;
 }
