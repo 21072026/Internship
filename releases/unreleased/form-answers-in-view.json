@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **Partner application and profile contact form answer where the person looks.** A refused partner application moves to the first field the server names (on a phone nothing visible happened), and the confirmation of both forms takes the focus (`OutcomePanel`). The profile contact form now says when too many messages were sent or there is no connection, instead of one general error.",
+  "notes": {
+    "en": [
+      "On a phone, the partner application now takes you to the field that needs attention, and its confirmation is always in view."
+    ],
+    "tr": [
+      "Telefonda ortaklık başvurusu artık eksik alana götürüyor ve gönderim onayı hep görünen alanda çıkıyor."
+    ],
+    "de": [
+      "Auf dem Handy führt die Partnerbewerbung jetzt zum Feld, das noch fehlt, und die Bestätigung steht immer im sichtbaren Bereich."
+    ]
+  }
+}

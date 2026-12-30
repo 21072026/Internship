@@ -174,6 +174,7 @@ test('after a send the tab remembers it, and "send another" clears it', async ({
   await page.goto('/partner/apply');
   const sentFlag = () => page.evaluate(() => sessionStorage.getItem('affiliate-apply-sent'));
   expect(await sentFlag()).toBeNull();
+  await page.setViewportSize({ width: 390, height: 844 });
 
   await page.getByTestId('affiliate-apply-firstName').fill('Ada');
   await page.getByTestId('affiliate-apply-lastName').fill('Example');
@@ -181,7 +182,8 @@ test('after a send the tab remembers it, and "send another" clears it', async ({
   await page.getByTestId('affiliate-apply-heardFrom').selectOption('recommendation');
   await page.getByTestId('affiliate-apply-consent').check();
   await page.getByTestId('affiliate-apply-form').getByRole('button', { name: 'Send application' }).click();
-  await expect(page.getByTestId('affiliate-apply-sent')).toBeVisible();
+  // The page is shorter without the form: the answer must be on screen, not above it.
+  await expect(page.getByTestId('affiliate-apply-sent')).toBeInViewport();
   expect(await sentFlag()).toBe('1');
   await page.reload();
   await expect(page.getByTestId('affiliate-apply-sent')).toBeVisible();
@@ -193,6 +195,17 @@ test('after a send the tab remembers it, and "send another" clears it', async ({
   await page.reload();
   await expect(page.getByTestId('affiliate-apply-form')).toBeVisible();
   await expect(page.getByTestId('affiliate-apply-sent')).toHaveCount(0);
+  await page.context().setExtraHTTPHeaders({});
+});
+
+test('a refused application takes a phone to the first field it names', async ({ page }) => {
+  await page.context().setExtraHTTPHeaders(asHost(MARKETING_HOST));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route('**/api/partner/apply', (route) => route.fulfill({ status: 400, contentType: 'application/json', body: '{"fields":["firstName","consent"]}' }));
+  await page.goto('/partner/apply');
+  await page.getByTestId('affiliate-apply-submit').click();
+  await expect(page.getByTestId('affiliate-apply-firstName')).toBeFocused();
+  await expect(page.getByTestId('affiliate-apply-firstName')).toBeInViewport();
   await page.context().setExtraHTTPHeaders({});
 });
 
