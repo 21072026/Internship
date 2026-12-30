@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "**Admin downloads say what the screen says** (#4743): the lead file carries the account's real address instead of the generated `@import.local` stand-in and follows the order of the list; sheet names and headers of the candidate, analytics, invitation, subscriber, two-factor and AI usage files come from the `fileText` dictionary (language and vertical), roles and states are words, instants are `YYYY-MM-DD HH:MM` in UTC. The two-factor coverage report leaves out records nobody can sign in to (`HAS_LOGIN_WHERE`), so marketing leads no longer count as accounts without 2FA.",
+  "notes": {
+    "en": ["Files you download from the admin pages now have headers in your language, and the lead list carries each lead's real e-mail address in the order you see on screen.", "The two-factor report counts only people who can sign in."],
+    "tr": ["Yönetim sayfalarından indirdiğin dosyaların başlıkları artık senin dilinde; müşteri adayı listesi her adayın gerçek e-posta adresini, ekrandaki sırayla içeriyor.", "İki adımlı doğrulama raporu yalnızca giriş yapabilen kişileri sayıyor."],
+    "de": ["Dateien, die du auf den Verwaltungsseiten herunterlädst, haben jetzt Überschriften in deiner Sprache, und die Lead-Liste enthält die echte E-Mail-Adresse jedes Leads in der Reihenfolge auf dem Bildschirm.", "Der Bericht zur Zwei-Faktor-Anmeldung zählt nur Personen, die sich anmelden können."]
+  }
+}

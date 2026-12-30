@@ -1,0 +1,75 @@
+import type en from '../en/downloads.ts';
+
+const messages: typeof en = {
+  fileText: {
+    sheets: {
+      candidates: 'Kandidaten',
+      destinations: 'Verbleib',
+      surveys: 'Umfragen',
+      health: 'Programmgesundheit',
+      funnel: 'Funnel',
+      conversion: 'Konversion',
+      timeToHire: 'Zeit bis zur Einstellung',
+      trials: 'Test zu bezahlt',
+      trialSources: 'Tests nach Quelle',
+      capacity: 'Kapazität',
+      dropReasons: 'Abbruchgründe',
+      trends: 'Trends',
+      mentors: 'Mentoren',
+      cohorts: 'Kohorten',
+      sources: 'Quellen',
+    },
+    person: {
+      name: 'Name',
+      email: 'E-Mail',
+      phone: 'Telefon',
+      whatsapp: 'WhatsApp',
+      city: 'Stadt',
+      university: 'Hochschule',
+      department: 'Studiengang',
+      graduation: 'Abschluss',
+      skills: 'Kenntnisse',
+      stage: 'Phase',
+      company: 'Unternehmen',
+      project: 'Projekt',
+      mentor: 'Mentor',
+    },
+    dropReasons: {
+      stage: 'Phase',
+      reason: 'Grund',
+      count: 'Anzahl',
+    },
+    invitation: {
+      note: 'Notiz',
+      expires: 'Gültig bis (UTC)',
+      revoked: 'Widerrufen (UTC)',
+    },
+    subscriber: {
+      role: 'Rolle',
+      language: 'Sprache',
+      signedUp: 'Eingetragen (UTC)',
+      consent: 'Einwilligung (UTC)',
+      confirmed: 'Adresse bestätigt (UTC)',
+      withdrawn: 'Abgemeldet (UTC)',
+      source: 'Quelle',
+      campaign: 'Kampagne',
+    },
+    account: {
+      role: 'Rolle',
+      lastSignIn: 'Letzte Anmeldung (UTC)',
+    },
+    aiCall: {
+      time: 'Zeit (UTC)',
+      result: 'Ergebnis',
+      model: 'Modell',
+      tokensIn: 'Tokens ein',
+      tokensOut: 'Tokens aus',
+      cost: 'Kosten (USD)',
+      duration: 'Antwortzeit (ms)',
+      flags: 'Markierungen',
+      ok: 'Beantwortet',
+    },
+  },
+};
+
+export default messages;

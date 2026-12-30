@@ -6,6 +6,7 @@ import affiliatePartner from './affiliatePartner.ts';
 import ai from './ai.ts';
 import candidates from './candidates.ts';
 import companies from './companies.ts';
+import downloads from './downloads.ts';
 import guidance from './guidance.ts';
 import help from './help.ts';
 import hiring from './hiring.ts';
@@ -38,6 +39,7 @@ const en = {
   ...ai,
   ...candidates,
   ...companies,
+  ...downloads,
   ...guidance,
   ...help,
   ...hiring,

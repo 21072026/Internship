@@ -549,7 +549,7 @@ const messages: typeof en = {
     "confirmed": "Onaylı",
     "withdrawn": "Abonelikten çıktı",
     "source": "Kaynak / kampanya",
-    "export": "CSV indir (son 1.000)",
+    "export": "CSV indir",
     "empty": "İlgi kaydı yok.",
     "loadError": "Liste yüklenemedi.",
     "featureTitle": "Ürün haberlerine kayıt",

@@ -9,7 +9,8 @@
 // download cannot disagree, and the cohort and source sheets carry the privacy
 // floor (a full report is exactly the file that leaves the building). The
 // remaining sheets (conversion, time to hire, trials, capacity, trends, drop
-// reasons) are screen-specific KPI tables, moved here unchanged.
+// reasons) are screen-specific KPI tables. Sheet names and headers come from the
+// `fileText` dictionary, in the caller's language and vertical.
 
 import type { Dictionary } from '@/i18n/dictionaries';
 import type { ScorecardRow, ScorecardUnit } from '@/lib/programScorecard';
@@ -33,37 +34,6 @@ async function registrySheet(name: string, key: string, ctx: ReportContext, t: D
     if (error instanceof ReportUnavailable && error.status === 404) return null;
     throw error;
   }
-}
-
-// ── Candidates ───────────────────────────────────────────────────────────────
-
-interface CandidateRow {
-  fullName: string;
-  email: string;
-  phone?: string | null;
-  whatsapp?: string | null;
-  city?: string | null;
-  university?: string | null;
-  department?: string | null;
-  graduationYear?: number | null;
-  skills?: string[];
-  menteeRelations?: { pipelineStatus?: string; mentor?: { fullName: string } | null; company?: { name: string } | null }[];
-}
-
-export function candidatesSheet(candidates: CandidateRow[], stageLabel: StageLabel): Sheet {
-  return {
-    name: 'Candidates',
-    columns: ['Name', 'Email', 'Phone', 'WhatsApp', 'City', 'University', 'Department', 'Graduation', 'Skills', 'Stage', 'Project', 'Mentor'],
-    rows: candidates.map((c) => {
-      const rel = c.menteeRelations?.[0];
-      return [
-        c.fullName, c.email, c.phone ?? '', c.whatsapp ?? '', c.city ?? '', c.university ?? '', c.department ?? '',
-        c.graduationYear ?? '', (c.skills ?? []).join('; '),
-        rel?.pipelineStatus ? stageLabel(rel.pipelineStatus) : '',
-        rel?.company?.name ?? '', rel?.mentor?.fullName ?? '',
-      ];
-    }),
-  };
 }
 
 // ── Skills gap (#1823) ───────────────────────────────────────────────────────
@@ -138,7 +108,7 @@ function outcomesSheet(src: OutcomeSummary | null | undefined, t: Dictionary): S
   ];
   return [
     {
-      name: 'Destinations',
+      name: t.fileText.sheets.destinations,
       columns: [o.colGroup, '', o.colEligible, o.colKnown, o.withheld, o.colRate, ...DESTINATIONS.map((d) => labels[d])],
       rows: [
         bucketRow(o.overall, { ...src.overall, label: null }).map((c, i) => (i === 1 ? '' : c)),
@@ -157,7 +127,7 @@ function surveysSheet(rows: SurveyOverviewRow[] | null | undefined, t: Dictionar
   const label = (prefix: string, v: string) => (s as Record<string, string>)[`${prefix}_${v}`] ?? v;
   return [
     {
-      name: 'Surveys',
+      name: t.fileText.sheets.surveys,
       columns: [s.colSurvey, s.colStatus, s.colAnonymity, s.colInvited, s.colResponses, s.colRate, s.colNps, s.colNpsN],
       rows: rows.map((r): Cell[] => [
         r.title,
@@ -184,7 +154,7 @@ function scorecardSheet(rows: ScorecardRow[] | null | undefined, t: Dictionary):
     (r.direction === 'higher' ? s.targetAtLeast : s.targetAtMost).replace('{v}', fmt(r.target, r.unit));
   return [
     {
-      name: 'Programme health',
+      name: t.fileText.sheets.health,
       columns: [s.colIndicator, s.colValue, s.colTarget, s.colBand, s.colBasis],
       rows: rows.map((r): Cell[] =>
         r.status === 'ok'
@@ -204,7 +174,7 @@ function kpiSheets(src: FunnelKpi | null, t: Dictionary, stageLabel: StageLabel)
   const k = t.analytics.funnelKpi;
   const sheets: Sheet[] = [
     {
-      name: 'Conversion',
+      name: t.fileText.sheets.conversion,
       columns: [k.stage, k.entered, k.advanced, k.conversion],
       rows: src.conversions.map((c) => [
         stageLabel(c.key),
@@ -216,7 +186,7 @@ function kpiSheets(src: FunnelKpi | null, t: Dictionary, stageLabel: StageLabel)
   ];
   if (src.timeToHire.completed > 0) {
     sheets.push({
-      name: 'Time to hire',
+      name: t.fileText.sheets.timeToHire,
       columns: [k.timeToHireMedian, k.timeToHireAvg, k.entered],
       // The population comes along, so a spreadsheet cannot quote the median
       // without the caveat the screen shows.
@@ -233,13 +203,13 @@ function kpiSheets(src: FunnelKpi | null, t: Dictionary, stageLabel: StageLabel)
   if (src.trialConversion) {
     const tk = t.analytics.trialKpi;
     sheets.push({
-      name: 'Trial to paid',
+      name: t.fileText.sheets.trials,
       columns: [tk.month, tk.started, tk.paid, tk.rate],
       rows: src.trialConversion.months.map((m) => [m.month, m.started, m.paid, m.rate === null ? '—' : `${m.rate}%`]),
     });
     if (src.trialConversion.bySource && src.trialConversion.bySource.length > 0) {
       sheets.push({
-        name: 'Trial by source',
+        name: t.fileText.sheets.trialSources,
         columns: [tk.source, tk.started, tk.paid, tk.rate],
         rows: src.trialConversion.bySource.map((s) => [s.name ?? tk.noSource, s.trials, s.paid, s.rate === null ? '—' : `${s.rate}%`]),
       });
@@ -247,7 +217,7 @@ function kpiSheets(src: FunnelKpi | null, t: Dictionary, stageLabel: StageLabel)
   }
   if (src.capacity.length > 0) {
     sheets.push({
-      name: 'Capacity',
+      name: t.fileText.sheets.capacity,
       columns: [k.mentor, k.activeMentees, k.ceiling, k.overloaded],
       rows: src.capacity.map((m) => [
         m.fullName,
@@ -297,13 +267,14 @@ function dealValueSheet(src: DealValueSource | null | undefined, t: Dictionary):
 
 function dropReasonSheet(src: AnalyticsSources['aging'], t: Dictionary, stageLabel: StageLabel): Sheet[] {
   const reasons = t.dropoff.reasons as Record<string, string>;
+  const h = t.fileText.dropReasons;
   const rows: Cell[][] = (src?.dropReasons ?? []).map((d) => [stageLabel(d.pipelineStatus), reasons[d.reasonCode] ?? d.reasonCode, d.count]);
-  return rows.length > 0 ? [{ name: 'Drop reasons', columns: ['Stage', 'Reason', 'Count'], rows }] : [];
+  return rows.length > 0 ? [{ name: t.fileText.sheets.dropReasons, columns: [h.stage, h.reason, h.count], rows }] : [];
 }
 
 /** The basic analytics workbook: funnel, KPI tables, drop reasons. */
 export async function analyticsWorkbook(src: AnalyticsSources, ctx: ReportContext, t: Dictionary, stageLabel: StageLabel): Promise<Sheet[]> {
-  const funnel = await registrySheet('Funnel', 'pipeline-funnel', ctx, t);
+  const funnel = await registrySheet(t.fileText.sheets.funnel, 'pipeline-funnel', ctx, t);
   return [
     ...scorecardSheet(src.scorecard, t),
     ...surveysSheet(src.surveys, t),
@@ -324,10 +295,10 @@ export async function fullAnalyticsWorkbook(src: AnalyticsSources, ctx: ReportCo
   const a = t.analytics;
   const trends = src.analytics.trends;
   const [funnel, mentors, cohorts, sources] = await Promise.all([
-    registrySheet('Funnel', 'pipeline-funnel', ctx, t),
-    registrySheet('Mentors', 'mentor-workload', ctx, t),
-    registrySheet('Cohorts', 'cohort-comparison', ctx, t),
-    registrySheet('Sources', 'source-conversion', ctx, t),
+    registrySheet(t.fileText.sheets.funnel, 'pipeline-funnel', ctx, t),
+    registrySheet(t.fileText.sheets.mentors, 'mentor-workload', ctx, t),
+    registrySheet(t.fileText.sheets.cohorts, 'cohort-comparison', ctx, t),
+    registrySheet(t.fileText.sheets.sources, 'source-conversion', ctx, t),
   ]);
   return [
     ...scorecardSheet(src.scorecard, t),
@@ -338,7 +309,7 @@ export async function fullAnalyticsWorkbook(src: AnalyticsSources, ctx: ReportCo
     ...dealValueSheet(src.dealValue, t),
     ...(trends
       ? [{
-          name: 'Trends',
+          name: t.fileText.sheets.trends,
           columns: [a.fullReportMonth, a.trendNewRelations, a.trendInteractions],
           rows: trends.months.map((m, i) => [m, trends.newRelations[i], trends.interactions[i]]),
         }]

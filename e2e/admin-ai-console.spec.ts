@@ -87,9 +87,9 @@ test('usage is broken down by task and outcome for this month and the last, stat
   const csv = await ctx.admin.get('/api/admin/ai/usage?format=csv');
   expect(csv.headers()['content-type']).toContain('text/csv');
   const lines = (await csv.text()).trim().split('\n');
-  expect(lines[0]).toContain('"createdAt","task","outcome"');
+  expect(lines[0]).toContain('"Time (UTC)","Task","Result"');
   expect(lines).toHaveLength(7);
-  expect(lines.filter((l) => l.includes('"provider_error"'))).toHaveLength(2);
+  expect(lines.filter((l) => l.includes('"Provider failed"'))).toHaveLength(2);
 });
 
 test('an admin reads spend and failures per task and changes the monthly quota from the screen', { tag: '@smoke' }, async ({ page }) => {

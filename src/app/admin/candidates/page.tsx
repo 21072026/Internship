@@ -151,6 +151,7 @@ export default function CandidatesPage() {
   // (src/lib/reports/workbooks.ts, #1903); this screen only saves them.
   const fetchExport = async (format: 'csv' | 'json'): Promise<Response | null> => {
     const params = buildFilterParams();
+    params.set('sort', sort);
     if (format === 'csv') params.set('format', 'csv');
     const res = await sendRequest(`/api/admin/export/candidates?${params}`);
     if (!res.ok) {

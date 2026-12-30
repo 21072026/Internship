@@ -69,7 +69,7 @@ test.describe('report export gate', () => {
       expect(await csv.text()).toContain(menteeEmail);
       // A German Excel splits on the semicolon (#4573); an English one on the comma.
       const german = await page.request.get('/api/admin/export/candidates?format=csv', { headers: { cookie: await cookiesWith(page, 'locale=de') } });
-      expect((await german.text()).split('\n')[0]).toContain('"Name";"Email";"Phone"');
+      expect((await german.text()).split('\n')[0]).toContain('"Name";"E-Mail";"Telefon"');
 
       const basic = await (await page.request.get('/api/admin/export/analytics')).json();
       expect(Object.keys(basic)).toEqual(['sheets']);

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getLocale } from '@/i18n/server';
-import { csvRow, csvSeparator } from '@/lib/csvCell';
+import { getServerDictionary } from '@/i18n/server';
+import { csvRow, csvTime } from '@/lib/csvCell';
 import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { enforceRateLimit } from '@/lib/rateLimit';
@@ -61,10 +61,6 @@ interface BoardRow {
 }
 
 const ROLE_VALUES = ['ADMIN', 'MENTOR', 'MENTEE'] as const;
-
-function iso(value: Date | null): string {
-  return value ? value.toISOString() : '';
-}
 
 export async function GET(request: Request) {
   try {
@@ -147,22 +143,28 @@ export async function GET(request: Request) {
         .filter((entry) => !status || entry.status === status);
 
       if (format === 'csv') {
-        const header = ['email', 'label', 'role', 'status', 'sent', 'opened', 'registered', 'verified', 'expires', 'revoked', 'invited_by'];
-        const locale = await getLocale();
+        const { locale, t } = await getServerDictionary();
+        const c = t.invitations.columns;
+        const h = t.fileText.invitation;
+        const utc = (name: string) => `${name} (UTC)`;
+        const header = [
+          t.fileText.person.email, h.note, c.role, c.status, utc(c.sent), utc(c.opened), utc(c.registered), utc(c.verified),
+          h.expires, h.revoked, c.invitedBy,
+        ];
         const lines = [
-          header.join(csvSeparator(locale)),
+          csvRow(header, locale),
           ...withStatus.map(({ row, status: s }) =>
             csvRow([
               row.email,
               row.label,
-              row.role,
-              s,
-              iso(row.createdAt),
-              iso(row.openedAt),
-              iso(row.registeredAt),
-              iso(row.verifiedAt),
-              iso(row.expiresAt),
-              iso(row.revokedAt),
+              t.search.roles[row.role as keyof typeof t.search.roles] ?? row.role,
+              t.invitations.status[s],
+              csvTime(row.createdAt),
+              csvTime(row.openedAt),
+              csvTime(row.registeredAt),
+              csvTime(row.verifiedAt),
+              csvTime(row.expiresAt),
+              csvTime(row.revokedAt),
               row.invitedBy?.fullName ?? null,
             ], locale),
           ),
