@@ -91,6 +91,11 @@ export const SETTING_DEFAULTS = {
   // which is the escape hatch if sign-ups ever need vetting or get spammed.
   // Invited users are unaffected — an invitation already proves the email.
   selfRegistration: 'auto',
+  // The programme's own sign-up link, /join/<slug> (docs/join-link.md): 'true'
+  // lets anybody holding it register into this organization as a participant.
+  // Off until an admin switches it on; `selfRegistration` above decides whether
+  // they wait for an approval.
+  joinLink: 'false',
   // Monthly cap on AI provider calls across the org (Faz 2, #537). Every AI
   // feature consumes from this pool via runAiGated; '0' disables AI calls
   // entirely. Metered in AiUsage; resets each calendar month.
@@ -482,6 +487,7 @@ export const SETTING_SCHEMA = {
   earlyAccessWindowDays: { type: 'number', scopes: O },
   hiringStallDays: { type: 'number', scopes: P },
   selfRegistration: { type: 'enum', values: ['auto', 'manual'], scopes: O },
+  joinLink: { type: 'boolean', scopes: O },
   aiMonthlyQuota: { type: 'number', scopes: O },
   aiEnabled: { type: 'boolean', scopes: O },
   outcomeAutoSend: { type: 'boolean', scopes: P },

@@ -1,0 +1,106 @@
+import { test, expect } from '@playwright/test';
+import bcrypt from 'bcryptjs';
+import { prisma, uniqueEmail } from './helpers/db';
+import { asHost, MARKETING_HOST, signInViaApi } from './helpers/auth';
+import { linkTokenFor } from './helpers/mailedToken';
+
+// The programme's sign-up link (docs/join-link.md): closed until an admin opens
+// it, registers into that organization only, and one 404 for every link that is
+// not open.
+
+const PW = 'JoinLink123!';
+const stamp = `${Date.now()}-${Math.round(Math.random() * 10000)}`;
+const slug = `join-link-${stamp}`;
+const name = `Join Programme ${stamp}`;
+const emails = { admin: uniqueEmail('jl-admin'), mentor: uniqueEmail('jl-mentor'), one: uniqueEmail('jl-one'), two: uniqueEmail('jl-two') };
+let orgId: string;
+
+test.describe.configure({ mode: 'serial' });
+
+test.beforeAll(async () => {
+  orgId = (await prisma.organization.create({ data: { name, slug } })).id;
+  const password = await bcrypt.hash(PW, 10);
+  await prisma.user.create({ data: { email: emails.admin, password, role: 'ADMIN', orgId, fullName: 'JL Admin', skills: [] } });
+  await prisma.user.create({ data: { email: emails.mentor, password, role: 'MENTOR', orgId, fullName: 'JL Mentor', skills: [] } });
+});
+
+test.afterAll(async () => {
+  await prisma.user.deleteMany({ where: { orgId } }).catch(() => {});
+  await prisma.setting.deleteMany({ where: { orgId } }).catch(() => {});
+  await prisma.organization.delete({ where: { id: orgId } }).catch(() => {});
+  await prisma.$disconnect();
+});
+
+const register = (email: string, join: string) => ({ data: { email, join, password: PW, fullName: 'JL Person', consent: true } });
+
+test('closed until an admin opens it, and only an admin can', async ({ page, request }) => {
+  expect((await request.get(`/join/${slug}`)).status()).toBe(404);
+  const refused = await request.post('/api/register', register(emails.one, slug));
+  expect([refused.status(), (await refused.json()).code]).toEqual([403, 'join_closed']);
+  expect(await prisma.user.count({ where: { email: emails.one } })).toBe(0);
+
+  expect((await signInViaApi(page.request, emails.mentor, PW)).ok).toBe(true);
+  expect((await page.request.get('/api/admin/join-link')).status()).toBe(403);
+  expect((await page.request.put('/api/admin/settings', { data: { joinLink: 'true' } })).status()).toBe(403);
+  await page.context().clearCookies();
+
+  expect((await signInViaApi(page.request, emails.admin, PW)).ok).toBe(true);
+  await page.goto('/admin/invite?role=MENTEE');
+  const card = page.getByTestId('join-link-card');
+  await expect(card.getByTestId('join-link-closed')).toBeVisible();
+  await card.getByTestId('join-link-toggle').click();
+  await expect(card.getByTestId('join-link-url')).toHaveValue(new RegExp(`/join/${slug}$`));
+});
+
+test('a person signs up into that organization, in one form', async ({ page }) => {
+  await page.goto(`/join/${slug}`);
+  await expect(page).toHaveTitle(new RegExp(name));
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(name);
+  await expect(page.getByTestId('have-invite-toggle')).toHaveCount(0);
+  await expect(page.getByTestId('apply-as-mentor-link')).toHaveCount(0);
+  await page.fill('input[name="fullName"]', 'JL One');
+  await page.fill('input[name="email"]', emails.one);
+  await page.fill('input[name="password"]', PW);
+  await page.fill('input[name="confirmPassword"]', PW);
+  await page.check('input[name="consent"]');
+  await page.click('button[type="submit"]');
+  await page.waitForURL((u) => u.pathname === '/auth/signin' && u.searchParams.has('verify'), { timeout: 20_000 });
+  const user = await prisma.user.findFirstOrThrow({ where: { email: emails.one } });
+  expect(user).toMatchObject({ orgId, role: 'MENTEE', isActive: false, emailVerified: false, pendingApproval: false });
+
+  const token = await prisma.emailVerificationToken.findFirstOrThrow({ where: { userId: user.id, used: false } });
+  expect((await page.request.post('/api/auth/verify-email', { data: { token: await linkTokenFor('emailVerificationToken', token.id) } })).ok()).toBe(true);
+  expect((await signInViaApi(page.request, emails.one, PW)).ok).toBe(true);
+});
+
+test('with approval on, the account waits; closing the link closes the form that is still open', async ({ page, request }) => {
+  expect((await signInViaApi(page.request, emails.admin, PW)).ok).toBe(true);
+  await page.goto('/admin/invite');
+  const card = page.getByTestId('join-link-card');
+  const saved = page.waitForResponse((r) => r.url().includes('/api/admin/settings') && r.request().method() === 'PUT');
+  await card.getByTestId('join-link-approval').click();
+  expect((await saved).status()).toBe(200);
+  await expect(card.getByTestId('join-link-approval')).toBeChecked();
+  const res = await request.post('/api/register', register(emails.two, slug));
+  expect([res.status(), (await res.json()).pending]).toEqual([201, true]);
+  expect(await prisma.user.findFirstOrThrow({ where: { email: emails.two } })).toMatchObject({ orgId, pendingApproval: true, isActive: false });
+
+  // A dead link never offers the general sign-up: that is another organization.
+  const closed = await request.get('/join/default');
+  expect(await closed.text()).not.toContain('href="/auth/register"');
+  // The other product, the default organization and an archived one have no link.
+  expect((await request.get(`/join/${slug}`, { headers: asHost(MARKETING_HOST) })).status()).toBe(404);
+  expect((await request.get('/join/default')).status()).toBe(404);
+  await prisma.organization.update({ where: { id: orgId }, data: { eligibilityMode: 'RULES' } });
+  expect((await request.get(`/join/${slug}`)).status()).toBe(404);
+  await page.reload();
+  await expect(card.getByTestId('join-link-closed')).toContainText('eligibility rules');
+  await prisma.organization.update({ where: { id: orgId }, data: { eligibilityMode: 'OPEN' } });
+
+  await page.reload();
+  await card.getByTestId('join-link-toggle').click();
+  await expect(card.getByTestId('join-link-closed')).toBeVisible();
+  expect((await request.get(`/join/${slug}`)).status()).toBe(404);
+  expect((await request.post('/api/register', register(uniqueEmail('jl-late'), slug))).status()).toBe(403);
+});

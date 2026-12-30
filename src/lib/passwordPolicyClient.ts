@@ -30,12 +30,12 @@ const FALLBACK: ClientPasswordPolicy = {
   loaded: false,
 };
 
-/** `token` is the invitation token on /auth/register, which decides the account's org. */
-export function usePasswordPolicy(token?: string | null): ClientPasswordPolicy {
+/** `token` (an invitation) or `join` (a programme's sign-up link) decides the org of an account not created yet. */
+export function usePasswordPolicy(token?: string | null, join?: string | null): ClientPasswordPolicy {
   const [state, setState] = useState<ClientPasswordPolicy>(FALLBACK);
   useEffect(() => {
     let cancelled = false;
-    const qs = token ? `?token=${encodeURIComponent(token)}` : '';
+    const qs = token ? `?token=${encodeURIComponent(token)}` : join ? `?join=${encodeURIComponent(join)}` : '';
     fetch(`/api/auth/password-policy${qs}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
@@ -46,7 +46,7 @@ export function usePasswordPolicy(token?: string | null): ClientPasswordPolicy {
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [token, join]);
   return state;
 }
 

@@ -11,6 +11,8 @@ export type NotFoundScreenProps = {
   copy: { title: string; description: string; backHome: string };
   /** Where a reader of this area goes instead of home. */
   forward?: { href: string; label: string };
+  /** False where the general sign-up doors would lead a reader into the wrong place. */
+  offerDoors?: boolean;
   /** The showcase link's label, or null where the product has no showcase. */
   showcase: string | null;
   header: { showRegister: boolean; showDemo: boolean; showSignup: boolean; dashboardHref?: string };
@@ -22,13 +24,13 @@ export type NotFoundScreenProps = {
  * <PublicShell> and is not one, because PublicShell is a server component. Why
  * that matters here is explained in src/app/not-found.tsx.
  */
-export function NotFoundScreen({ copy, forward, showcase, header, footer }: NotFoundScreenProps) {
+export function NotFoundScreen({ copy, forward, offerDoors = true, showcase, header, footer }: NotFoundScreenProps) {
   const t = useT();
   const n = t.publicNav;
   // Somebody signed in has an account already: "Register" and "Become a mentor"
   // are not for them. Their way out of a dead link is their own dashboard.
   const dashboardHref = header.dashboardHref;
-  const doors = footer.isMarketing || dashboardHref
+  const doors = footer.isMarketing || dashboardHref || !offerDoors
     ? []
     : [
         { href: '/auth/register', label: n.register },
