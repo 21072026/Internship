@@ -33,7 +33,7 @@ const PAGE_SIZE = 50;
 const STATUSES = ['PENDING', 'UNDER_REVIEW', 'APPROVED', 'REJECTED'] as const;
 
 const applySchema = z.object({
-  fullName: z.string().min(1).max(191),
+  fullName: z.string().trim().min(1).max(191),
   email: z.email(),
   phone: z.string().max(191).optional(),
   // A list from the current form, a comma-joined string from an older bundle

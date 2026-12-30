@@ -12,7 +12,7 @@ import { requireCapability } from '@/lib/capabilityGate';
 // 404 and nothing is written.
 
 const schema = z.object({
-  name: z.string().min(1).max(120).optional(),
+  name: z.string().trim().min(1).max(120).optional(),
   term: z.string().max(60).nullable().optional(),
 });
 

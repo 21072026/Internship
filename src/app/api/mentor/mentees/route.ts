@@ -30,13 +30,13 @@ import { logger } from '@/lib/logger';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 
 const schema = z.object({
-  fullName: z.string().min(1).max(TEXT_LIMITS.userFullName),
+  fullName: z.string().trim().min(1).max(TEXT_LIMITS.userFullName),
   email: z.email().optional().or(z.literal('')),
   phone: z.string().max(TEXT_LIMITS.userPhone).optional(),
   whatsapp: z.string().max(TEXT_LIMITS.userPhone).optional(),
-  city: z.string().max(TEXT_LIMITS.profileShortText).optional(),
-  university: z.string().max(TEXT_LIMITS.profileShortText).optional(),
-  department: z.string().max(TEXT_LIMITS.profileShortText).optional(),
+  city: z.string().trim().max(TEXT_LIMITS.profileShortText).optional(),
+  university: z.string().trim().max(TEXT_LIMITS.profileShortText).optional(),
+  department: z.string().trim().max(TEXT_LIMITS.profileShortText).optional(),
   // Legacy free-text referral. Still accepted so older clients keep working;
   // the form now sends the merged referrer below instead (#1296).
   referralSource: z.string().max(TEXT_LIMITS.profileShortText).optional(),

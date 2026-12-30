@@ -70,7 +70,7 @@ const schema = z.object({
   done: z.boolean().optional(),
   // Finished and put away — leaves the active list without losing the record.
   archived: z.boolean().optional(),
-  title: z.string().min(1).max(TEXT_LIMITS.todoTitle).optional(),
+  title: z.string().trim().min(1).max(TEXT_LIMITS.todoTitle).optional(),
   // null clears the assignment (back to an unassigned project goal).
   assigneeId: z.string().min(1).nullable().optional(),
   // A day, not an instant (#2440): `YYYY-MM-DD` as an <input type="date"> sends

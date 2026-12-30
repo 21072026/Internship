@@ -43,7 +43,7 @@ const COMPANY_NAME_ORDER: Prisma.CompanyOrderByWithRelationInput[] = [
 ];
 
 const companySchema = z.object({
-  name: z.string().min(1, 'Company name is required').max(TEXT_LIMITS.companyName),
+  name: z.string().trim().min(1, 'Company name is required').max(TEXT_LIMITS.companyName),
   description: z.string().max(TEXT_LIMITS.companyDescription).optional(),
   contactEmail: z
     .string()

@@ -72,7 +72,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
 const stageSchema = z.object({
   key: z.string().min(1).max(60).regex(/^[A-Za-z0-9_]+$/, 'Key must be alphanumeric/underscore'),
-  label: z.string().min(1).max(120),
+  label: z.string().trim().min(1).max(120),
   order: z.number().int().min(0).max(1000),
   isTerminal: z.boolean().optional(),
   isOffPath: z.boolean().optional(),

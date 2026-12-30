@@ -41,7 +41,7 @@ const registerSchema = z.object({
   ref: z.string().max(64).optional(),
   email: z.string().email('Invalid email'),
   password: passwordSchema,
-  fullName: z.string().min(1, 'Full name is required').max(TEXT_LIMITS.userFullName),
+  fullName: z.string().trim().min(1, 'Full name is required').max(TEXT_LIMITS.userFullName),
   // Consent to the privacy notice/terms. Optional for backward compatibility;
   // when sent it must be true. `privacyVersion` records which notice version
   // was shown (GDPR Art. 7 demonstrability).

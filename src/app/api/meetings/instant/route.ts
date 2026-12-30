@@ -29,7 +29,7 @@ import { TEXT_LIMITS } from '@/lib/textLimits';
 //
 // POST /api/meetings is untouched — its contract has other callers.
 const schema = z.object({
-  title: z.string().min(1).max(TEXT_LIMITS.meetingTopic),
+  title: z.string().trim().min(1).max(TEXT_LIMITS.meetingTopic),
   relationIds: z.array(z.string().min(1)).optional(),
   projectId: z.string().min(1).optional(),
   conversationId: z.string().min(1).optional(),

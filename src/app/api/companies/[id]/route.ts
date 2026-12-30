@@ -26,7 +26,7 @@ import { logger } from '@/lib/logger';
 // until #3588.
 
 const updateCompanySchema = z.object({
-  name: z.string().min(1).max(TEXT_LIMITS.companyName).optional(),
+  name: z.string().trim().min(1).max(TEXT_LIMITS.companyName).optional(),
   description: z.string().max(TEXT_LIMITS.companyDescription).optional(),
   contactEmail: z.email().max(TEXT_LIMITS.companyContactEmail).optional().or(z.literal('')),
   industry: z.string().max(TEXT_LIMITS.companyIndustry).optional(),

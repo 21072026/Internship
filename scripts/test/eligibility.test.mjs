@@ -134,3 +134,13 @@ test('appliesTo at write time: defaulted to MENTEE, whitelisted', () => {
   assert.equal(parseRuleInput({ ...base, appliesTo: 'BOTH' }).rule.appliesTo, 'BOTH');
   assert.deepEqual(parseRuleInput({ ...base, appliesTo: 'ADMIN' }), { ok: false, code: 'invalid_target' });
 });
+
+test('a city is one city however it is typed; an organisation code stays exact', () => {
+  const rule = (attribute, operator, value) => ({ attribute, operator, value });
+  for (const [want, have] of [['İstanbul', 'Istanbul'], ['Diyarbakir', 'DİYARBAKIR '], ['Diyarbakır', 'diyarbakir'], ['Köln', 'Koeln']]) {
+    assert.equal(ruleMatches(rule('city', 'EQUALS', want), { city: have }), true, `${want} / ${have}`);
+    assert.equal(ruleMatches(rule('city', 'NOT_IN', [want]), { city: have }), false, `${want} / ${have}`);
+  }
+  assert.equal(ruleMatches(rule('city', 'EQUALS', 'Berlin'), { city: 'Bern' }), false);
+  assert.equal(ruleMatches(rule('attr:track', 'EQUALS', 'ROE'), { 'attr:track': 'RO' }), false);
+});

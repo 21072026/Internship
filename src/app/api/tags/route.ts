@@ -35,7 +35,7 @@ export async function GET(request: Request) {
 }
 
 const createSchema = z.object({
-  name: z.string().min(1).max(80),
+  name: z.string().trim().min(1).max(80),
   color: z.string().max(9).optional().nullable(),
 });
 

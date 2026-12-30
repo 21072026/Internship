@@ -97,7 +97,6 @@ export async function GET(request: Request) {
     if (project) relSome.project = { name: { contains: project } };
     if (cohortId) relSome.cohortId = cohortId;
     if (Object.keys(relSome).length) where.menteeRelations = { some: relSome };
-    if (city) where.city = { contains: city };
 
     // Skill terms (#1820): every term must match — a canonical skill's label or
     // alias, or a substring of the free text ("docke" → "Docker") — expressed as
@@ -173,6 +172,7 @@ export async function GET(request: Request) {
       AND: [
         where,
         searchFilter,
+        searchWhere<Prisma.UserWhereInput>(city ?? '', (text) => [{ city: text }]),
         ...(orphanOnly ? [orphanApplicantWhere()] : []),
         ...(unassignedOnly ? [unassignedMenteeWhere()] : []),
         ...programScope,

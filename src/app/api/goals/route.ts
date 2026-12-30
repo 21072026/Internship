@@ -90,7 +90,7 @@ export async function GET(request: Request) {
 const schema = z.object({
   relationId: z.string().min(1),
   // Optional only when `templateId` names the wording (#1860).
-  title: z.string().min(1).max(TEXT_LIMITS.goalTitle).optional(),
+  title: z.string().trim().min(1).max(TEXT_LIMITS.goalTitle).optional(),
   description: z.string().max(TEXT_LIMITS.goalDescription).optional(),
   dueDate: z.string().optional(),
   // #1858 — all optional: the one-line "title + due date" form still works.

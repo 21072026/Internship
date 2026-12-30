@@ -33,7 +33,7 @@ const translationsSchema = z.object({ en: localeText, tr: localeText, de: locale
 // `title` alone is still accepted: that is how the automatic capture and the
 // older clients add a template.
 const createSchema = z.object({
-  title: z.string().min(1).max(TEXT_LIMITS.todoTitle).optional(),
+  title: z.string().trim().min(1).max(TEXT_LIMITS.todoTitle).optional(),
   translations: translationsSchema.optional(),
 });
 const updateSchema = z.object({ id: z.string().min(1), translations: translationsSchema });
