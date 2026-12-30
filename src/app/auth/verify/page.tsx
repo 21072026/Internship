@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { CheckCircle2, XCircle } from 'lucide-react';
@@ -8,17 +8,41 @@ import { BrandTile } from '@/components/BrandMark';
 import { ResendVerification } from '@/components/auth/ResendVerification';
 import { track, ANALYTICS_EVENTS } from '@/lib/track';
 import { useT } from '@/i18n/client';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { rememberSignInEmail } from '@/lib/signInEmailHint';
 import { peekSignInTarget, withTarget } from '@/lib/signInTarget';
 
 function VerifyInner() {
   const t = useT();
   const token = useSearchParams().get('token') || '';
-  const [state, setState] = useState<'loading' | 'ok' | 'pending' | 'fail'>('loading');
+  const [state, setState] = useState<'loading' | 'ok' | 'pending' | 'fail' | 'unreached'>('loading');
 
   // The mail usually opens in the browser that registered: the page asked for
   // before that is still kept there. Read after mount, storage is not on the server.
   const [signIn, setSignIn] = useState('/auth/signin');
   useEffect(() => setSignIn(withTarget('/auth/signin', peekSignInTarget())), []);
+
+  const confirm = useCallback(() => {
+    setState('loading');
+    fetch('/api/auth/verify-email', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token }),
+    })
+      .then(async (r) => {
+        const body: { pending?: boolean; code?: string; email?: string } | null = await r.json().catch(() => null);
+        if (r.ok) {
+          track(ANALYTICS_EVENTS.SIGNUP_VERIFIED);
+          if (body?.email) rememberSignInEmail(body.email);
+        } else if (r.status >= 500) {
+          setState('unreached');
+          return;
+        }
+        setState(!r.ok && body?.code !== 'already_verified' ? 'fail' : body?.pending ? 'pending' : 'ok');
+      })
+      // No answer says nothing about the link, which is still good.
+      .catch(() => setState('unreached'));
+  }, [token]);
 
   const attempted = useRef<string | null>(null);
   useEffect(() => {
@@ -28,20 +52,8 @@ function VerifyInner() {
     }
     if (attempted.current === token) return;
     attempted.current = token;
-    fetch('/api/auth/verify-email', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token }),
-    })
-      .then(async (r) => {
-        const body: { pending?: boolean; code?: string } | null = await r.json().catch(() => null);
-        if (r.ok) {
-          track(ANALYTICS_EVENTS.SIGNUP_VERIFIED);
-        }
-        setState(!r.ok && body?.code !== 'already_verified' ? 'fail' : body?.pending ? 'pending' : 'ok');
-      })
-      .catch(() => setState('fail'));
-  }, [token]);
+    confirm();
+  }, [token, confirm]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-50 flex items-center justify-center p-4">
@@ -61,6 +73,7 @@ function VerifyInner() {
               <p className="text-gray-500 text-sm">{state === 'pending' ? t.auth.pendingApproval : t.auth.verifiedBody}</p>
             </>
           )}
+          {state === 'unreached' && <LoadErrorLine onRetry={confirm} testId="verify-unreached" />}
           {state === 'fail' && (
             <>
               <XCircle className="h-12 w-12 text-red-500 mx-auto mb-3" />

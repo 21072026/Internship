@@ -27,10 +27,8 @@ import { PasswordRules } from '@/components/auth/PasswordRules';
 import { passwordPolicyError, passwordRefusalText, usePasswordPolicy, type PasswordPolicyDict } from '@/lib/passwordPolicyClient';
 import type { PasswordPolicy } from '@/lib/passwordPolicyRule';
 import { randomPartnerCode, type CodeAvailability } from '@/lib/affiliateCodeRule';
-import { roleHome } from '@/lib/roleHome';
 import { rememberSignInTarget, takeSignInTarget, withTarget } from '@/lib/signInTarget';
-import { landsOnSalesAfterSignIn, SALES_HOME } from '@/lib/salesSurface';
-import { verticalCapabilities } from '@/lib/verticals';
+import { homeAfterSignIn } from '@/lib/homeAfterSignIn';
 import { rememberSignInEmail } from '@/lib/signInEmailHint';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 import { TEXT_LIMITS } from '@/lib/textLimits';
@@ -278,7 +276,7 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null, deadI
       if (signedIn && !signedIn.error) {
         // A full navigation: the fresh cookie accompanies the next request.
         const role: string | undefined = body.user?.role;
-        window.location.assign(takeSignInTarget(landsOnSalesAfterSignIn(role, verticalCapabilities(vertical)) ? SALES_HOME : roleHome(role)));
+        window.location.assign(takeSignInTarget(homeAfterSignIn(role, vertical)));
         return;
       }
       rememberSignInEmail(data.email);
