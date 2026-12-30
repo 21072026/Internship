@@ -109,6 +109,11 @@ custom fields, page views, devices, sign-in links and the calendar feed link.
   automatic scope and **reviewed on request**, as the privacy notice says
   (`privacy.erasureScope`).
 
+Rows left by erasures and withdrawals that ran before the current scope can be
+**counted** with `node prisma/count-erasure-leftovers.mjs` (#4580): read-only,
+prints numbers only, and no deploy runs it. The part that searches by address is
+a lower bound, because it depends on what the activity log still holds.
+
 ## 4. Organisation export and offboarding
 
 Full mechanics: [`../tenant-lifecycle.md`](../tenant-lifecycle.md).
