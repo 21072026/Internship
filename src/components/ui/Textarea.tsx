@@ -32,6 +32,24 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       defaultValue === undefined ? '' : String(defaultValue)
     );
 
+    // A form library also fills an uncontrolled field without an input event
+    // (react-hook-form's `reset()` with the loaded record), so the counter said 0
+    // under a text that was there. The element is read after every render.
+    const element = React.useRef<HTMLTextAreaElement | null>(null);
+    const setElement = React.useCallback(
+      (node: HTMLTextAreaElement | null) => {
+        element.current = node;
+        if (typeof ref === 'function') ref(node);
+        else if (ref) ref.current = node;
+      },
+      [ref]
+    );
+    // Settles by itself: setting the text it already holds renders nothing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    React.useEffect(() => {
+      if (!isControlled && element.current) setUncontrolledText(element.current.value);
+    });
+
     const text = isControlled ? String(value) : uncontrolledText;
     const counter = useCharacterCounter(text, maxLength);
     const shouldShowCounter = showCounter && maxLength < 65535;
@@ -65,7 +83,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     return (
       <div className={`relative ${wrapperClassName}`}>
         <textarea
-          ref={ref}
+          ref={setElement}
           {...(isControlled ? { value } : {})}
           {...(defaultValue === undefined ? {} : { defaultValue })}
           onChange={handleChange}

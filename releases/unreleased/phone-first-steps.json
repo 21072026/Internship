@@ -1,6 +1,6 @@
 {
   "bump": "patch",
-  "changelog": "- **Two pages fit a phone better.** The mentor's profile steps ran out of the screen on a phone: the skip link now stands above them and the step line takes the width there is. The feature catalogue sets the icon beside the title there, which saves several screens of scrolling.",
+  "changelog": "- **Two pages fit a phone better.** The mentor's profile steps ran out of the screen on a phone: the skip link now stands above them and the step line takes the width there is. The feature catalogue sets the icon beside the title there, which saves several screens of scrolling. The character counter of a text area counts a text the form loaded, not only typed characters.",
   "notes": {
     "en": [
       "On a phone, new mentors can reach “Skip” in the profile steps again, and the feature list takes less scrolling."
