@@ -16,6 +16,7 @@ import { formatDate } from '@/lib/relativeTime';
 import { interpolate } from '@/lib/interpolate';
 import { AffiliateTabs } from '../AffiliateTabs';
 import { CustomerName } from '@/components/affiliate/CustomerName';
+import { AffiliateExportLink } from '@/components/affiliate/AffiliateExportLink';
 import { AffiliateListToolbar, SortHeader, useAffiliateListQuery } from '@/components/affiliate/AffiliateListControls';
 import { PAYOUT_LIST, hasListFilter, listQueryParams } from '@/lib/affiliateListQueryRule';
 import { useLatestRequest } from '@/lib/useLatestRequest';
@@ -257,6 +258,12 @@ function AffiliatePayouts() {
       <Card padding="none">
         <div className="px-4 pt-4">
           <AffiliateListToolbar spec={PAYOUT_LIST} query={query} set={set} partners={partners} searchLabel={A.searchPayouts} dateLabel={A.datePaid} resultCount={payouts?.total ?? null} />
+          {/* Exporting needs `audit.export`, which only the tier that may also write holds. */}
+          {payouts?.canWrite && payouts.rows.length > 0 && (
+            <div className="flex justify-end py-2">
+              <AffiliateExportLink dataset="affiliate-payouts" qs={qs} />
+            </div>
+          )}
         </div>
         {!payouts ? (
           <div className="p-4"><SkeletonRows rows={3} /></div>
