@@ -41,6 +41,9 @@ the marketing product simply stops existing:
 | `/etc/caddy/sites/<preview marketing host>.caddy` | same, to `:3201` | the marketing test domain answers nothing |
 | `MARKETING_HOSTS='<preview marketing host>'` in `/etc/internship-crm/preview.env` | which host preview dresses as MARKETING | preview falls back to the code default and starts answering for the **live** marketing domain |
 
+After writing those two site files by hand, run `sudo infra/server/proxy-compression.sh on --port 3200`
+(and `3201`): it adds the lines that let Caddy compress (`infra/README.md` § Compression happens in Caddy).
+
 The real hostnames are not written in this repo; the operator keeps them with the rest of
 the box's runbook notes.
 

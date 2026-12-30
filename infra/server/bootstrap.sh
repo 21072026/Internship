@@ -425,6 +425,9 @@ EOF
       fi
     fi
 
+    # `encode` + `Accept-Encoding identity`: Caddy compresses, not the Node
+    # process. Both lines or neither — see infra/server/proxy-compression.sh.
+    #
     # No `tls` directive: Caddy obtains and renews a real certificate itself.
     # An explicit `tls` line belongs only on names that cannot be validated that
     # way — the wildcard the topic environments use (see topic-deploy.sh).
@@ -439,7 +442,10 @@ EOF
       cat > "/etc/caddy/sites/${host}.caddy" <<EOF
 # Managed by infra/server/bootstrap.sh — do not edit by hand.
 ${host} {
-    reverse_proxy 127.0.0.1:${APP_PORT}
+    encode zstd gzip
+    reverse_proxy 127.0.0.1:${APP_PORT} {
+        header_up Accept-Encoding identity
+    }
 }
 EOF
     fi

@@ -102,7 +102,7 @@ if route --host interncrm.com --ports "3200"; then
   # One replica: the same single `reverse_proxy` line bootstrap.sh writes, and
   # NOTHING else. No lb_policy, no health checks — a one-container environment
   # must not inherit any of the two-replica machinery.
-  eq 'one replica is one plain upstream' 'reverse_proxy 127.0.0.1:3200' "$(sed -n 's/^ *//; /^reverse_proxy/p' "$file")"
+  eq 'one replica is one plain upstream' 'reverse_proxy 127.0.0.1:3200 {' "$(sed -n 's/^ *//; /^reverse_proxy/p' "$file")"
   if grep -q 'lb_policy' "$file"; then bad 'one replica must not get a load-balancer stanza'; else ok 'one replica gets no load-balancer stanza'; fi
 else
   bad 'routing a single replica failed'
@@ -129,7 +129,7 @@ fi
 # Draining is just a shorter port list, and going back to one replica restores
 # the single-upstream file — the reversibility claim, executed.
 if route --host interncrm.com --ports "3210"; then
-  eq 'a drained pool routes only to the survivor' 'reverse_proxy 127.0.0.1:3210' "$(sed -n 's/^ *//; /^reverse_proxy/p' "$SITES/interncrm.com.caddy")"
+  eq 'a drained pool routes only to the survivor' 'reverse_proxy 127.0.0.1:3210 {' "$(sed -n 's/^ *//; /^reverse_proxy/p' "$SITES/interncrm.com.caddy")"
 else
   bad 'draining to a single replica failed'
 fi

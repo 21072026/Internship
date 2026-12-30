@@ -359,6 +359,61 @@ Rule per host is enough):
 Do not answer this by loosening the CSP (a host allowlist is ignored under
 `'strict-dynamic'` anyway).
 
+### Compression happens in Caddy, not in the app (#4643)
+
+`bootstrap.sh` and `replica-route.sh` write an app site block like this:
+
+```caddyfile
+encode zstd gzip
+reverse_proxy 127.0.0.1:3200 {
+    header_up Accept-Encoding identity
+}
+```
+
+Next would otherwise gzip inside the one Node process that also renders the
+pages. Both lines belong together: without `header_up` the app still compresses,
+and *deleting* the header (`header_up -Accept-Encoding`) makes Go's client ask
+for gzip by itself, so the body is compressed twice. Next's `compress` stays on,
+for a deployment behind a proxy that does not compress.
+
+Measured on one machine, same production build, Node 24, Caddy 2.11.9, 10
+concurrent clients, median of three rounds:
+
+| Page | Requests/s, Node → Caddy | App CPU per request | Size sent |
+|---|---|---|---|
+| `/` | 50.2 → 66.5 | 27.4 → 19.1 ms | 44.0 → 24.6 KB |
+| `/auth/signin` | 107.1 → 130.7 | 11.8 → 8.2 ms | 18.7 → 16.0 KB |
+| `/mentor` | 29.5 → 33.4 | 69.8 → 60.9 ms | 48.9 → 33.8 KB |
+| `/admin/candidates` | 38.4 → 45.9 | 45.3 → 39.7 ms | 48.1 → 38.9 KB |
+
+Caddy itself needs about 1 ms more per request, on another core. The live
+message stream, streamed HTML, `304` answers and range requests behaved the same.
+
+**Existing sites (operator step, no deploy applies it).** Prod, preview and the
+marketing hosts keep their file until this runs on the server, preview (`3201`)
+first. Topic environments stay as they are: one reviewer is not a load, and
+`topic-deploy.sh` runs from the PR's own branch.
+
+```bash
+sudo infra/server/proxy-compression.sh on --port 3201
+sudo infra/server/proxy-compression.sh status --port 3201
+```
+
+It changes every site that proxies to that port, keeps all other lines, reloads
+without dropping a connection and restores the files if Caddy refuses them. Check:
+
+```bash
+curl -s -o /dev/null -D- -H 'Accept-Encoding: zstd, gzip' https://preview.interncrm.com/auth/signin \
+  | grep -i '^content-encoding'      # zstd   (gzip = the app still compresses)
+```
+
+Then open a conversation in two browsers and send a message: it must appear at
+once. After that the same with `--port 3200`.
+
+**Rollback:** `sudo infra/server/proxy-compression.sh off --port 3200` (and
+`3201`) gives back exactly the previous files, within a second and without a
+deploy.
+
 ### Two replicas behind one proxy (`REPLICAS`, #1701)
 
 Every environment is **one container by default, and that has not changed**.

@@ -133,12 +133,17 @@ route_caddy() {
     echo "# strand its sessions whenever that replica is drained."
     echo "${HOST} {"
     if [ -n "$tls_line" ]; then echo "$tls_line"; fi
+    # Caddy compresses, not the Node process: infra/server/proxy-compression.sh.
+    echo "    encode zstd gzip"
     if [ "$COUNT" = 1 ]; then
       # Byte-identical to what bootstrap.sh writes for a single-container
       # environment: one replica must not carry any of the machinery below.
-      echo "    reverse_proxy ${UPSTREAMS}"
+      echo "    reverse_proxy ${UPSTREAMS} {"
+      echo "        header_up Accept-Encoding identity"
+      echo "    }"
     else
       echo "    reverse_proxy ${UPSTREAMS} {"
+      echo "        header_up Accept-Encoding identity"
       echo "        lb_policy round_robin"
       # A replica that dies mid-request must cost that request nothing: Caddy
       # retries it on the other one within this window, which is what makes
