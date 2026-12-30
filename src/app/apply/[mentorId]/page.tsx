@@ -20,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
   // Emitted on the page's 404 too (see /for-companies).
   if (!(await requestVerticalHas('mentorship'))) return {};
   return {
-    ...(await pageMetadata((t) => ({ title: t.apply.title, description: t.apply.shareDescription }))),
+    ...(await pageMetadata((t) => ({ title: t.apply.title, description: t.apply.shareDescription }), '/apply/opengraph-image')),
     robots: { index: false, follow: true },
   };
 }

@@ -21,13 +21,14 @@
 //
 // Server-only.
 
+import { consentDueFor, recordPrivacyConsent } from '@/lib/firstUseConsent';
 import { isServedHost } from '@/lib/servedHosts';
 import { prisma } from '@/lib/prisma';
 import { open, seal } from '@/lib/secretBox';
 import { logActivity } from '@/lib/activity';
 import { createUser } from '@/lib/userCreate';
 import { defaultOrgId } from '@/lib/defaultOrg';
-import { findUserInWorld, emailTakenInWorld } from '@/lib/userWorld';
+import { findUserInWorld } from '@/lib/userWorld';
 import { resolveSetting } from '@/lib/settingsResolver';
 import { isOrgEnforcingSso, isPasswordLoginBlocked } from '@/lib/ssoEnforcement';
 import { configuredOrigin } from '@/lib/servedHosts';
@@ -95,7 +96,7 @@ export type SocialOutcome =
   | { kind: 'needs_consent' }
   | { kind: 'refuse'; reason: 'unverified_email' | 'identity_taken' | 'no_email' | 'sso_required' | 'unavailable' };
 
-const userSelect = { id: true, orgId: true, ssoExempt: true, isActive: true } as const;
+const userSelect = { id: true, orgId: true, ssoExempt: true, isActive: true, password: true, consentAt: true } as const;
 
 async function link(provider: SocialProvider, identity: SocialIdentityClaims, userId: string, how: string) {
   await prisma.userIdentity.upsert({
@@ -144,6 +145,9 @@ export async function resolveSocialSignIn(
       if (!user) return { kind: 'refuse', reason: 'unavailable' };
       // Enforced SSO (#1950): this tenant's people sign in through its IdP only.
       if (await isPasswordLoginBlocked(user)) return { kind: 'refuse', reason: 'sso_required' };
+      // A mentor, an admin or the /apply form opened it, and its owner is here
+      // for the first time: they answer the consent page like a new account.
+      if (decision.action === 'link_and_sign_in' && user.isActive && (await consentDueFor(user))) return { kind: 'needs_consent' };
       if (decision.action === 'link_and_sign_in') await link(provider, identity, user.id, 'verified email match');
       else await prisma.userIdentity.update({ where: { provider_subject: { provider, subject: identity.subject } }, data: { lastUsedAt: new Date() } });
       return { kind: 'sign_in', userId: user.id };
@@ -154,7 +158,7 @@ export async function resolveSocialSignIn(
       // parks the verified identity in a sealed, browser-bound ticket and the
       // consent page creates the account once the person agrees
       // (createSocialAccount). Linking to an existing account needs no new
-      // consent — that person gave it when the account was made.
+      // consent, unless somebody else opened it (above).
       if (await isOrgEnforcingSso(orgId)) return { kind: 'refuse', reason: 'sso_required' };
       return { kind: 'needs_consent' };
   }
@@ -198,7 +202,9 @@ export async function createSocialAccount(ticket: ConsentTicket, privacyVersion:
   const orgId = await defaultOrgId();
   if (await isOrgEnforcingSso(orgId)) return { kind: 'refuse', reason: 'sso_required' };
   const taken = await prisma.userIdentity.findUnique({ where: { provider_subject: { provider: ticket.provider, subject: ticket.subject } }, select: { id: true } });
-  if (taken || (await emailTakenInWorld(ticket.email, 'INTERNSHIP'))) return { kind: 'refuse', reason: 'unavailable' };
+  if (taken) return { kind: 'refuse', reason: 'unavailable' };
+  const opened = await findUserInWorld(ticket.email, 'INTERNSHIP', userSelect);
+  if (opened) return firstUse(ticket, opened, privacyVersion);
   const pending = String(await resolveSetting('selfRegistration', { orgId })) === 'manual';
   const now = new Date();
   const user = await createUser(
@@ -226,6 +232,24 @@ export async function createSocialAccount(ticket: ConsentTicket, privacyVersion:
   await prisma.userConsent.create({ data: { userId: user.id, type: 'PRIVACY_POLICY', version: privacyVersion, grantedAt: now } });
   await link(ticket.provider, { subject: ticket.subject, email: ticket.email, emailVerified: true, name: ticket.name }, user.id, 'new account');
   return pending ? { kind: 'pending' } : { kind: 'sign_in', userId: user.id };
+}
+
+/** The account somebody else opened for this address, taken over by its owner. Any other account is simply taken. */
+async function firstUse(
+  ticket: ConsentTicket,
+  user: { id: string; orgId: string | null; ssoExempt: boolean; isActive: boolean; password: string; consentAt: Date | null },
+  privacyVersion: string,
+): Promise<SocialOutcome> {
+  if (!user.isActive || !(await consentDueFor(user))) return { kind: 'refuse', reason: 'unavailable' };
+  if (await isPasswordLoginBlocked(user)) return { kind: 'refuse', reason: 'sso_required' };
+  const now = new Date();
+  await prisma.$transaction([
+    // The provider asserted the address, as for a new account.
+    prisma.user.update({ where: { id: user.id }, data: { consentAt: now, emailVerified: true } }),
+    recordPrivacyConsent(user.id, privacyVersion, now),
+  ]);
+  await link(ticket.provider, { subject: ticket.subject, email: ticket.email, emailVerified: true, name: ticket.name }, user.id, 'first use of an account opened for them');
+  return { kind: 'sign_in', userId: user.id };
 }
 
 /** An account's password is usable when it is a bcrypt hash (the sentinels start with "!"). */

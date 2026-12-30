@@ -88,6 +88,12 @@ export function readInquiryAttribution(
   return out;
 }
 
+/** The origin as one line, "newsletter / email / spring · https://partner.example/blog", or null when nothing is known. */
+export function originLine(origin: InquiryAttribution): string | null {
+  const campaign = [origin.utmSource, origin.utmMedium, origin.utmCampaign, origin.utmTerm, origin.utmContent].filter(Boolean).join(' / ');
+  return [campaign, origin.referrer].filter(Boolean).join(' · ') || null;
+}
+
 /**
  * The browser half: the `utm_*` parameters of a query string, as the object the
  * form posts. Unknown parameters are ignored; the server cleans the values.

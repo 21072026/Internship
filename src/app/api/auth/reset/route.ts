@@ -14,7 +14,7 @@ import {
 } from '@/lib/ssoEnforcement';
 import { logActivity } from '@/lib/activity';
 import { logger } from '@/lib/logger';
-import { consentDueFor } from '@/lib/firstUseConsent';
+import { consentDueFor, recordPrivacyConsent } from '@/lib/firstUseConsent';
 import { PRIVACY_POLICY_VERSION } from '@/lib/privacy';
 
 const schema = z.object({
@@ -128,13 +128,7 @@ export async function POST(request: Request) {
         data: { used: true },
       }),
       // The same record a registration writes: which notice, and when.
-      ...(consentDue
-        ? [prisma.userConsent.upsert({
-            where: { userId_type: { userId: record.userId, type: 'PRIVACY_POLICY' } },
-            create: { userId: record.userId, type: 'PRIVACY_POLICY', version: PRIVACY_POLICY_VERSION, grantedAt: now },
-            update: { version: PRIVACY_POLICY_VERSION, grantedAt: now, revokedAt: null },
-          })]
-        : []),
+      ...(consentDue ? [recordPrivacyConsent(record.userId, PRIVACY_POLICY_VERSION, now)] : []),
     ]);
 
     // Every remembered device of the account too (#1495): a reset is a

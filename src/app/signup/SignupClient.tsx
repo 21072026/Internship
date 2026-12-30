@@ -13,6 +13,7 @@ import { OutcomePanel } from '@/components/ui/OutcomePanel';
 import { ResendVerification } from '@/components/auth/ResendVerification';
 import { PasswordRules } from '@/components/auth/PasswordRules';
 import { passwordPolicyError, passwordRefusalText, usePasswordPolicy } from '@/lib/passwordPolicyClient';
+import { landingAttribution } from '@/lib/landingAttribution';
 import { PRIVACY_POLICY_VERSION } from '@/lib/privacy';
 import { browserTimeZone } from '@/lib/timezone';
 
@@ -80,6 +81,8 @@ export function SignupClient({ topics }: { topics: readonly SolutionTopic[] }) {
           // sends them (#1720, #1210).
           locale,
           timezone: browserTimeZone() ?? undefined,
+          utm: landingAttribution(window.location.search),
+          referrer: document.referrer || undefined,
         }),
       });
       const body = await res.json().catch(() => ({}));

@@ -38,7 +38,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: t.employerPage.metaTitle.replace('{company}', employer.name),
     description: snippet(employer.about) ?? t.employerPage.metaDescription.replace('{company}', employer.name),
   };
-  return { ...copy, ...(await socialMetadata(copy)) };
+  return { ...copy, ...(await socialMetadata(copy, `/employers/${slug}/opengraph-image`)) };
 }
 
 // /employers/[slug] (#1867, docs/employer-page.md) — what a candidate may learn
@@ -57,7 +57,7 @@ export default async function EmployerPage({ params }: Props) {
     employer.publicRoles ? `/employers/${slug}/jobs/${id}` : reader === 'owner' ? `/company/requisitions/${id}` : reader === 'other' ? null : `/portal/jobs/${id}`;
 
   return (
-    <PublicShell breadcrumb={{ name: employer.name, path: `/employers/${slug}` }}>
+    <PublicShell breadcrumb={{ name: employer.name, path: `/employers/${slug}`, parent: listed ? { name: e.directoryTitle, path: '/employers' } : undefined }}>
       <JsonLd
         data={{
           '@context': 'https://schema.org',

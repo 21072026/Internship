@@ -42,7 +42,10 @@ test('signup creates org + unverified ADMIN + consent + subscription; verify adm
   const defaultOrg = await prisma.organization.findUnique({ where: { slug: 'default' } });
   const defaultUsersBefore = defaultOrg ? await prisma.user.count({ where: { orgId: defaultOrg.id } }) : 0;
 
-  const res = await signup(request, body(email, `Acme Sales ${Date.now()}`));
+  const res = await signup(request, body(email, `Acme Sales ${Date.now()}`, {
+    utm: { source: 'newsletter', campaign: 'spring' },
+    referrer: 'https://partner.example/blog?token=secret',
+  }));
   expect(res.status()).toBe(201);
   const json = await res.json();
   expect(json.ok).toBe(true);
@@ -55,6 +58,9 @@ test('signup creates org + unverified ADMIN + consent + subscription; verify adm
   orgIds.add(org.id);
   expect(org.plan).toBe('FREE');
   expect(org.vertical).toBe('INTERNSHIP');
+  // Which campaign brought them, without the other site's query string and without the person.
+  const line = await prisma.activityLog.findFirstOrThrow({ where: { action: 'org.self_signup', targetId: org.id } });
+  expect(line.detail).toBe(`${org.slug} · newsletter / spring · https://partner.example/blog`);
   const users = await prisma.user.findMany({ where: { orgId: org.id } });
   expect(users).toHaveLength(1);
   const admin = users[0];

@@ -21,7 +21,7 @@ export default async function CompanySignupPage() {
   const { t } = await getServerDictionary();
   const s = t.companySignup;
   return (
-    <PublicShell showRegister={false} breadcrumb={{ name: s.title, path: '/for-companies/signup' }}>
+    <PublicShell showRegister={false} breadcrumb={{ name: s.title, path: '/for-companies/signup', parent: { name: t.landing.audCompanyTitle, path: '/for-companies' } }}>
       <div className="mx-auto max-w-xl px-4 py-12">
         <h1 className="text-3xl font-bold text-gray-900">{s.title}</h1>
         <p className="mt-3 text-gray-600">{s.subtitle}</p>

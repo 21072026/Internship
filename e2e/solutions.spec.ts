@@ -36,7 +36,9 @@ test('the German address answers in German and keeps its links there', async ({ 
 
   const blocks = (await page.locator('script[type="application/ld+json"]').allTextContents()).map((r) => JSON.parse(r));
   const crumbs = blocks.find((b) => b['@type'] === 'BreadcrumbList');
-  expect(new URL(crumbs.itemListElement[1].item).pathname).toBe('/de/solutions/internship-management');
+  // Home, the list of solutions, this page: the path as it is.
+  expect(crumbs.itemListElement.map((i: { position: number; item: string }) => [i.position, new URL(i.item).pathname]))
+    .toEqual([[1, '/de'], [2, '/de/solutions'], [3, '/de/solutions/internship-management']]);
 });
 
 test('/solutions lists the pages of its own product', async ({ page, request }) => {

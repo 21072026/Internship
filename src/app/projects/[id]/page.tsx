@@ -342,7 +342,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
   // the site's own header and footer, like the list this project comes from.
   if (!session) {
     return (
-      <PublicShell breadcrumb={{ name: p.name, path: `/projects/${id}` }}>
+      <PublicShell breadcrumb={{ name: p.name, path: `/projects/${id}`, parent: { name: t.projects.showcaseTitle, path: '/projects' } }}>
         <div className="px-3 py-6 sm:px-4 sm:py-12">{body}</div>
       </PublicShell>
     );
