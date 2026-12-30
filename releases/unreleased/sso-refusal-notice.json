@@ -1,0 +1,18 @@
+{
+  "bump": "patch",
+  "changelog": "- **Single sign-on says why it did not work** — an unknown organization code, a broken-off sign-on or an address no account could be opened for used to end on the sign-in page without a word. Each has its sentence now, with the way back to the code; the page that asks for the code looks like the other sign-in pages. Connecting a Google, Microsoft or LinkedIn account from the account page reports its outcome there; a refusal used to be lost on the way home. A mentor's application link that is wrong or closed shows how to find another mentor.",
+  "notes": {
+    "en": [
+      "If single sign-on does not work, the sign-in page now tells you why and what to do next.",
+      "An application link of a mentor who is full now shows how to find another mentor."
+    ],
+    "tr": [
+      "Tek oturum açma çalışmadığında giriş sayfası artık nedenini ve ne yapabileceğini söylüyor.",
+      "Kontenjanı dolan bir mentorun başvuru bağlantısı artık başka bir mentoru nasıl bulacağını gösteriyor."
+    ],
+    "de": [
+      "Klappt Single Sign-on nicht, sagt dir die Anmeldeseite jetzt, warum und wie es weitergeht.",
+      "Der Bewerbungslink eines ausgelasteten Mentors zeigt jetzt, wie du ein anderes Mentoring findest."
+    ]
+  }
+}

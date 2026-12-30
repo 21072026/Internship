@@ -55,6 +55,7 @@ test('the application links the privacy notice, and a wrong link leads home', as
 
     await page.goto('/apply/not-a-mentor');
     await expect(page.getByText('This application link is invalid.')).toBeVisible();
+    await expect(page.getByTestId('apply-elsewhere').getByRole('link').first()).toHaveAttribute('href', /callbackUrl=%2Fmentors/);
     await page.getByTestId('apply-home').click();
     await page.waitForURL((u) => u.pathname === '/');
   } finally {

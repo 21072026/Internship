@@ -213,6 +213,7 @@ const messages = {
     privacyNote: 'How your data is handled:',
     privacyLink: 'Privacy notice',
     backHome: 'Back to home',
+    elsewhere: 'You do not need this link to find a mentor. With a free account you can browse the mentors who are open to requests and ask one yourself.',
     fullTitle: 'This mentor is not taking new applications right now',
     fullBody: '{mentor} has reached their current capacity or paused new applications. Please check back later — spots open up as mentorships complete.',
     emailTaken: 'There is already an account with this email address. Sign in and ask for a mentor from your portal.',

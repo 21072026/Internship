@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { pageMetadata } from '@/lib/pageMetadata';
 import { requestVerticalHas } from '@/lib/verticalPage';
 import { PublicShell } from '@/components/landing/PublicShell';
+import { JoinHint } from '@/components/landing/JoinHint';
+import { getServerDictionary } from '@/i18n/server';
 import { ApplyForm } from '@/components/forms/ApplyForm';
 
 // A link a mentor hands out: it gets its own share text, which never names the
@@ -17,9 +19,10 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function ApplyPage({ params }: { params: Promise<{ mentorId: string }> }) {
   const { mentorId } = await params;
+  const { t } = await getServerDictionary();
   return (
     <PublicShell>
-      <ApplyForm mentorId={mentorId} />
+      <ApplyForm mentorId={mentorId} elsewhere={<JoinHint text={t.apply.elsewhere} backTo="/mentors" testId="apply-elsewhere" />} />
     </PublicShell>
   );
 }

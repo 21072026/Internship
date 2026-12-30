@@ -24,8 +24,10 @@ import { enforceRateLimit } from '@/lib/rateLimit';
 //      browser redeems it through the `magic` provider — the door that applies
 //      every account rule, including the account's own second factor.
 
-function fail(origin: string, reason: string) {
-  const res = NextResponse.redirect(`${origin}/auth/signin?error=social_${reason}`, 303);
+// A refused CONNECT goes back to the account page it was started on: the sign-in
+// page sends somebody who is signed in straight home, and the reason with them.
+function fail(origin: string, reason: string, linking = false) {
+  const res = NextResponse.redirect(`${origin}${linking ? '/account?social=' : '/auth/signin?error=social_'}${reason}`, 303);
   res.cookies.delete({ name: SOCIAL_STATE_COOKIE, path: '/api/auth/social' });
   return res;
 }
@@ -45,7 +47,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ provider
   const origin = servedOrigin(request?.returnOrigin ?? null) ?? configuredOrigin();
   const refuse = async (reason: string, why: string) => {
     await logActivity({ action: 'auth.social_failed', level: 'warning', detail: `${provider.id}: ${why}`.slice(0, 180) });
-    return fail(origin, reason);
+    return fail(origin, reason, !!request?.linkUserId);
   };
 
   if (!request) return refuse('failed', 'unknown, used or expired state');
