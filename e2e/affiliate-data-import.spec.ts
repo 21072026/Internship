@@ -159,6 +159,24 @@ test('check, then import: history as recorded, later invoices by the rules', asy
   expect(await prisma.auditLog.count({ where: { orgId, action: 'affiliate.data_import.run' } })).toBe(1);
 });
 
+test('a plan change leaves the imported commissions as recorded', async () => {
+  const change = async (percentBps: number) =>
+    expect((await api.put('/api/admin/affiliate/settings/plan', { headers: host, data: { ...PLAN, percentBps } })).status()).toBe(200);
+  await change(2_000);
+  expect(await commissionOf(`RE-A1-${S}`)).toBe('IMPORT:IMPORTED:300:PAID:payout');
+  expect(await commissionOf(`RE-B1-${S}`)).toBe('IMPORT:IMPORTED:1000:APPROVED');
+  const drift = await (await api.get('/api/admin/affiliate/commissions/drift', { headers: host })).json();
+  expect(drift.drift).toEqual([]);
+  await change(PLAN.percentBps);
+});
+
+test('the removed three-file screen opens the workbook import, and its API is gone', async () => {
+  const old = await api.get('/admin/affiliates/migration', { headers: host, maxRedirects: 0 });
+  expect(old.status()).toBe(307);
+  expect(old.headers().location).toContain('/admin/affiliates/import');
+  expect((await api.post('/api/admin/affiliate/migration', { headers: host, data: {} })).status()).toBe(404);
+});
+
 test('the same file again writes nothing new; a later delivery adds only what is new', async () => {
   const counts = async () => ({
     payments: await prisma.affiliatePayment.count({ where: { orgId } }),

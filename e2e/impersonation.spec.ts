@@ -94,6 +94,13 @@ test('admin can impersonate a user and return to their own account', async ({ pa
     await page.goto('/account');
     await expect(page.getByTestId('impersonation-banner')).toBeVisible({ timeout: 10_000 });
 
+    // The person's own data file holds what they wrote for nobody else, so it is
+    // neither offered nor served to the admin behind their session (#4547).
+    await expect(page.locator('a[href="/api/account/export"]')).toHaveCount(0);
+    const exported = await page.request.get('/api/account/export');
+    expect(exported.status()).toBe(403);
+    expect(await exported.json()).toMatchObject({ code: 'impersonating' });
+
     // Return to the admin account — from a shell-less screen, which is the point.
     await page.getByRole('button', { name: /Return to your account/ }).click();
     await page.waitForURL((u) => u.pathname.startsWith('/admin'), { timeout: 20_000 });

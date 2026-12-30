@@ -22,7 +22,7 @@
 //     chosen by (#3845).
 
 import { headerIndex, type ParsedRow, type ParsedTable, type ValidatedRow } from './importPreview';
-import { parseMigrationAmount } from './affiliateMigrationRule';
+import { parseImportAmount } from './affiliateImportCells';
 
 export const INVOICE_IMPORT_MAX_ROWS = 10_000;
 /** Longest invoice number kept (the payment reference column). */
@@ -158,7 +158,7 @@ export function validateInvoiceRow(row: ParsedRow, header: string[], columns: In
 
   const rawAmount = cell(columns.paidAmount);
   if (/^-/.test(rawAmount)) return refuse('negative_amount', 'SKIP');
-  const paidMinor = parseMigrationAmount(rawAmount);
+  const paidMinor = parseImportAmount(rawAmount);
   if (paidMinor === null) return refuse('bad_amount');
   if (paidMinor === 0) return refuse('zero_amount', 'SKIP');
 

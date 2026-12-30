@@ -45,13 +45,29 @@ removed. Where a rule has a setting, the default comes from `SETTING_DEFAULTS`
 ## 2. Exporting your own data
 
 Any signed-in person can download their data as JSON from their account
-(`GET /api/account/export`, `src/app/api/account/export/route.ts`). The file
-contains the profile (name, contact details, education, skills, CV link,
-consent date), every mentorship as mentee or mentor with the company name,
-interaction logs, meetings and RSVPs, and notifications rendered as text. Each
-export is recorded (`account.export`). Messages, uploaded files and application
-records are not in this file today; they are part of the organisation export
-(§ 4) and are provided on request.
+(`GET /api/account/export`; the content is `src/lib/personalExport.ts`). The file
+contains:
+
+- the profile (name, contact details, education, skills, languages, links,
+  preferences) and the consents with their dates;
+- every mentorship as mentee or mentor with the company name, interaction logs,
+  meetings and RSVPs, the pair's minutes, goals, evaluations, questions, thank-yous
+  and weekly reports;
+- what the person wrote: messages, private notes, support messages, bug reports,
+  mentorship requests, project join requests, survey and form answers, meeting
+  feedback;
+- applications with their stage, offers they received, tasks, project and event participation;
+- the CV and every document by name, size and date. The files themselves are
+  downloaded where they were uploaded;
+- notifications rendered as text.
+
+Not in the file, because the application does not show it to the person either or
+because it belongs to someone else (`scripts/test/personal-export.test.mjs` holds the
+list with the reasons): messages other people sent, a mentor's own notes
+about a mentorship, another person's private goal, interview scorecards, the reason
+code of a rejected application, and safeguarding cases. A request that goes further
+is answered by the organisation (§ 4). Each export is recorded (`account.export`),
+and an administrator signed in as somebody else cannot run it.
 
 ## 3. Deleting an account
 

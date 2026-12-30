@@ -1,5 +1,6 @@
 'use client';
 
+import { useOnce } from '@/lib/useOnce';
 import { use, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { CheckCircle2, XCircle } from 'lucide-react';
@@ -42,19 +43,22 @@ export default function RsvpPage({ params }: { params: Promise<{ token: string }
   // Called off or over: say so, ask nothing (#4280).
   const [closed, setClosed] = useState<RsvpAnswer['closed']>(null);
 
-  const suggest = async (e: React.FormEvent) => {
+  const [suggesting, once] = useOnce();
+  const suggest = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!counterAt) return;
-    setSuggestFailed(false);
-    const res = await sendRequest('/api/rsvp', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      // The wall clock as typed, with the clock it was typed on.
-      body: JSON.stringify({ token, response: 'no', proposedAt: counterAt, timeZone: browserTimeZone() }),
+    void once(async () => {
+      if (!counterAt) return;
+      setSuggestFailed(false);
+      const res = await sendRequest('/api/rsvp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        // The wall clock as typed, with the clock it was typed on.
+        body: JSON.stringify({ token, response: 'no', proposedAt: counterAt, timeZone: browserTimeZone() }),
+      });
+      const body = await res.json().catch(() => null);
+      if (res.ok && body?.counterProposal) setSuggested(body.counterProposal.proposedAt);
+      else setSuggestFailed(true);
     });
-    const body = await res.json().catch(() => null);
-    if (res.ok && body?.counterProposal) setSuggested(body.counterProposal.proposedAt);
-    else setSuggestFailed(true);
   };
 
   const respond = useCallback(
@@ -141,7 +145,7 @@ export default function RsvpPage({ params }: { params: Promise<{ token: string }
                           data-testid="rsvp-suggest-at"
                           className="min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm"
                         />
-                        <button type="submit" disabled={!counterAt} data-testid="rsvp-suggest-submit" className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50">
+                        <button type="submit" disabled={!counterAt || suggesting} data-testid="rsvp-suggest-submit" className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50">
                           {t.rsvp.suggestSubmit}
                         </button>
                       </div>

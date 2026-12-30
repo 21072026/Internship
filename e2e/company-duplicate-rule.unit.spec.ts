@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { companyNameKey, findCompanyPairs, websiteDomain, type CompanyRecord } from '@/lib/companyDuplicateRule';
+import { companyNameKey, findCompanyMatches, findCompanyPairs, websiteDomain, type CompanyRecord } from '@/lib/companyDuplicateRule';
 import { normalizePhoneKey } from '@/lib/duplicateDetection';
 import { keepsFirstPermission } from '@/lib/contactPermissionRule';
 
@@ -76,4 +76,15 @@ test('a merge never turns a no into a yes', { tag: '@smoke' }, () => {
   const other = row({ basis: 'INQUIRY_REPLY', address: 'jan@acme.test' });
   expect(keepsFirstPermission(doi, other, 'jan@acme.test')).toBe(false);
   expect(keepsFirstPermission(doi, other, null)).toBe(true);
+});
+
+test('a new company is compared with those on file, strongest first (#4541)', { tag: '@smoke' }, () => {
+  const byName = company({ name: 'Acme GmbH' });
+  const byMail = company({ contactEmail: 'info@acme.test' });
+  const typed = company({ name: 'ACME', contactEmail: 'info@acme.test' });
+  expect(findCompanyMatches(typed, [byName, byMail, company({})]).map((m) => m.company.id)).toEqual([byMail.id, byName.id]);
+  // An address that many companies share is no sign, and a free mailbox is not either.
+  const clients = Array.from({ length: 5 }, (_, i) => company({ contactEmail: `kunde${i}@agentur.test` }));
+  expect(findCompanyMatches(company({ contactEmail: 'neu@agentur.test' }), clients)).toEqual([]);
+  expect(findCompanyMatches(company({ contactEmail: 'a@gmail.com' }), [company({ contactEmail: 'b@gmail.com' })])).toEqual([]);
 });

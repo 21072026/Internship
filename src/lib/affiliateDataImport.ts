@@ -32,7 +32,7 @@ import { createPartnerLocked, lockOrganization } from '@/lib/affiliatePartners';
 import { addPartnerTerms, PartnerTermsError } from '@/lib/affiliatePartnerTerms';
 import { checkNewPeriod } from '@/lib/affiliatePartnerTermsRule';
 import type { RecordedInvoicePart } from '@/lib/affiliateInvoiceTotalRule';
-import { sameKey } from '@/lib/affiliateMigrationRule';
+import { sameKey } from '@/lib/affiliateImportCells';
 import {
   checkDataSet,
   invoiceTreatment,

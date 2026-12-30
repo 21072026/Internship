@@ -3,8 +3,8 @@
 // Manual entry by an ADMIN today and an API import later both call
 // recordAffiliatePayment(); a plan or termination change calls
 // resyncPartnerCommissions(). Nothing else creates a payment or creates, changes
-// the amount of, or removes a commission — except the one-off migration
-// (src/lib/affiliateMigration.ts), which writes a previous system's history once,
+// the amount of, or removes a commission — except the workbook import
+// (src/lib/affiliateDataImport.ts), which writes a previous system's history
 // as recorded (source IMPORT), and which this writer then leaves alone. Status changes — approve, reject,
 // un-approve (transitionCommissions) and a partner's state (changePartnerState) —
 // live here too and take the same partner lock (lockPartner below), so they

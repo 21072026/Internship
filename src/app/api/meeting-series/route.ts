@@ -23,6 +23,7 @@ import { withdrawMeetings } from '@/lib/googleCalendarSync';
 import { syncSeriesBounded, syncSeriesInBackground } from '@/lib/googleCalendarSeriesSync';
 import { durationMinutesField } from '@/lib/meetingDurationField';
 import { logger } from '@/lib/logger';
+import { TEXT_LIMITS } from '@/lib/textLimits';
 
 // A recurring project meeting is a *rule*, not a pile of rows (#1110).
 //
@@ -56,7 +57,7 @@ const recurrenceSchema = z.object({
   intervalWeeks: z.number().int().min(1).max(MAX_INTERVAL_WEEKS).optional(),
   untilDate: z.string().regex(datePattern).nullable().optional(),
   maxOccurrences: z.number().int().min(1).max(MAX_OCCURRENCES_LIMIT).nullable().optional(),
-  title: z.string().min(1),
+  title: z.string().min(1).max(TEXT_LIMITS.meetingTopic),
   daysOfWeek: z.array(z.number().int().min(0).max(6)).min(1),
   timeOfDay: z.string().regex(timePattern),
   // The clock `timeOfDay` is on. The browser sends its own IANA zone; an API

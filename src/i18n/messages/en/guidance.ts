@@ -40,7 +40,6 @@ const messages = {
       affiliatePayments: 'Payments usually arrive on their own. Enter one by hand only when it came another way; the commission is calculated as soon as you save.',
       affiliateInvoices: 'Once a month, last month’s invoices as one CSV file. Read the preview first: unpaid, zero and credit-note rows are skipped.',
       affiliateImport: 'One workbook for the first takeover and every later delivery. Invoices paid on or before the cut-off day are taken over as they are; later ones are calculated. Uploading the same file again adds only what is new.',
-      affiliateMigration: 'The one-off takeover with three CSV files. For a new takeover, prefer the workbook on the Import screen.',
       affiliateCommissions: 'Approve after checking that the customer is real and paying and the amount is right: approved means owed to the partner. A rejection is final.',
       affiliateDrift: 'Frozen commissions the current plan would calculate differently. This only reads; nothing is changed.',
       affiliatePayouts: 'First transfer the money from your bank, then record it here: choose the partner, select its approved commissions and enter the transfer day. The CRM does not send money.',

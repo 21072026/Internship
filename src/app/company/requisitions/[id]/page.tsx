@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useOnce } from '@/lib/useOnce';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { X } from 'lucide-react';
@@ -101,19 +102,7 @@ export default function CompanyRequisitionBoardPage() {
 
   // One change at a time (#4195): a second click would race the first and be told
   // somebody else had moved the applicant.
-  const [busy, setBusy] = useState(false);
-  const busyRef = useRef(false);
-  const once = async (change: () => Promise<void>) => {
-    if (busyRef.current) return;
-    busyRef.current = true;
-    setBusy(true);
-    try {
-      await change();
-    } finally {
-      busyRef.current = false;
-      setBusy(false);
-    }
-  };
+  const [busy, once] = useOnce();
   // The page's error line sits above a long board, so a refusal is a toast too.
   const refuse = (message: string) => { setError(message); toast(message, 'error'); };
 

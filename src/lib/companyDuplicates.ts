@@ -2,7 +2,8 @@
 // companies and leaves out the pairs somebody ruled out. The comparison is
 // src/lib/companyDuplicateRule.ts.
 import { prisma } from '@/lib/prisma';
-import { findCompanyPairs } from '@/lib/companyDuplicateRule';
+import type { Prisma } from '@prisma/client';
+import { findCompanyMatches, findCompanyPairs } from '@/lib/companyDuplicateRule';
 import { orderedPair } from '@/lib/duplicateDetection';
 
 const SELECT = {
@@ -29,4 +30,14 @@ export async function scanCompanyPairs(orgId: string | null, { dismissed = false
   return findCompanyPairs(companies)
     .filter((p) => keys.has(orderedPair(p.a.id, p.b.id).join('|')) === dismissed)
     .slice(0, limit);
+}
+
+/** The caller's companies that a new one looks like (#4541). `where` is the caller's tenant filter. */
+export async function findSimilarCompanies(where: Prisma.CompanyWhereInput, typed: { name: string; contactEmail?: string | null }) {
+  const companies = await prisma.company.findMany({ where, select: SELECT, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] });
+  const candidate = {
+    id: '', name: typed.name, contactEmail: typed.contactEmail || null,
+    country: null, vatId: null, externalId: null, websiteUrl: null, signupDomain: null, contactPhone: null, sampleData: false,
+  };
+  return findCompanyMatches(candidate, companies);
 }

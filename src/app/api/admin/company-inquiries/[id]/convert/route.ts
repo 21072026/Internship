@@ -40,7 +40,8 @@ const convertSchema = z.object({
   // ADMIN/MENTOR of the caller's own org; anything else is a 400.
   ownerId: z.string().trim().min(1).max(64).optional(),
   companyName: z.string().trim().min(1).max(TEXT_LIMITS.companyName).optional(),
-  contactFullName: z.string().trim().min(1).max(200).optional(),
+  // Stored as the invitation's label (src/lib/companyProvisioning.ts).
+  contactFullName: z.string().trim().min(1).max(TEXT_LIMITS.invitationLabel).optional(),
   email: z.string().trim().email().max(TEXT_LIMITS.companyContactEmail).optional(),
   industry: z.string().trim().max(TEXT_LIMITS.companyIndustry).optional(),
   size: z.string().trim().max(TEXT_LIMITS.companySize).optional(),

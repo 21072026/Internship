@@ -35,7 +35,6 @@ const messages: typeof en = {
       affiliatePayments: 'Zahlungen kommen meist von selbst. Erfasse eine nur von Hand, wenn sie auf anderem Weg kam; die Provision wird beim Speichern berechnet.',
       affiliateInvoices: 'Einmal im Monat die Rechnungen des Vormonats als eine CSV-Datei. Lies zuerst die Vorschau: unbezahlte, Null- und Gutschriftzeilen werden übersprungen.',
       affiliateImport: 'Eine Arbeitsmappe für die erste Übernahme und jede spätere Lieferung. Bis zum Stichtag bezahlte Rechnungen werden unverändert übernommen, spätere berechnet. Dieselbe Datei erneut hochzuladen fügt nur Neues hinzu.',
-      affiliateMigration: 'Die einmalige Übernahme mit drei CSV-Dateien. Nutze für eine neue Übernahme lieber die Arbeitsmappe in der Ansicht Import.',
       affiliateCommissions: 'Gib frei, nachdem du geprüft hast, dass der Kunde echt ist und zahlt und der Betrag stimmt: Freigegeben heißt, die Provision steht dem Partner zu. Eine Ablehnung ist endgültig.',
       affiliateDrift: 'Eingefrorene Provisionen, die der aktuelle Plan anders berechnen würde. Es wird nur gelesen; nichts wird geändert.',
       affiliatePayouts: 'Überweise zuerst von deiner Bank und erfasse es dann hier: Partner wählen, freigegebene Provisionen auswählen, Überweisungstag eingeben. Das CRM verschickt kein Geld.',
