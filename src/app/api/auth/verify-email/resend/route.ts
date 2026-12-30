@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
@@ -68,11 +68,15 @@ export async function POST(request: Request) {
   for (const user of targets) {
     if (user.emailVerified) continue;
     const token = await createEmailVerificationToken(user.id);
-    try {
-      await sendVerificationEmail({ to: user.email, token, fullName: user.fullName, orgId: user.orgId, locale: user.preferredLanguage });
-    } catch (e) {
-      logger.error('Resend verification email failed (public path)', { error: e });
-    }
+    // Sent AFTER the response, like the magic link: an SMTP round-trip on the known
+    // path only would be a timing oracle for "this address has an account".
+    after(async () => {
+      try {
+        await sendVerificationEmail({ to: user.email, token, fullName: user.fullName, orgId: user.orgId, locale: user.preferredLanguage });
+      } catch (e) {
+        logger.error('Resend verification email failed (public path)', { error: e });
+      }
+    });
   }
   // Unknown email or already verified → still return ok (no enumeration).
   return NextResponse.json({ ok: true });

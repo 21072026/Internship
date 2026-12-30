@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { z } from 'zod';
 import { ORG_LEVEL_ADMIN_WHERE } from '@/lib/programScopeRule';
 import type { Prisma } from '@prisma/client';
@@ -191,20 +191,26 @@ export async function POST(request: Request) {
   // from (a served host only), so the confirmation page carries that site's
   // branding. Like the placement above, a failure never becomes an error for
   // the sender, and the answer below does not say whether a mail went out.
+  //
+  // Every mail of this route leaves after the response: the enquiry is stored,
+  // and a slow relay times out per admin, with the visitor watching a spinner.
+  const origin = requestOrigin((name) => request.headers.get(name));
   if (optInRequested) {
-    try {
-      await sendDoiConfirmation({
-        inquiryId: inquiry.id,
-        orgId,
-        email,
-        contactName,
-        companyName,
-        locale: locale || null,
-        origin: requestOrigin((name) => request.headers.get(name)),
-      });
-    } catch (e) {
-      logger.error('Company inquiry confirmation mail failed', { error: e });
-    }
+    after(async () => {
+      try {
+        await sendDoiConfirmation({
+          inquiryId: inquiry.id,
+          orgId,
+          email,
+          contactName,
+          companyName,
+          locale: locale || null,
+          origin,
+        });
+      } catch (e) {
+        logger.error('Company inquiry confirmation mail failed', { error: e });
+      }
+    });
   }
 
   // Two more places, so it cannot go unnoticed: the TARGET ORG'S active admins
@@ -228,35 +234,37 @@ export async function POST(request: Request) {
       notify(a.id, 'signup.companyInquiry', { companyName, contactName }, '/admin/company-inquiries')
     )
   );
-  for (const a of admins) {
-    if (!a.email) continue;
-    try {
-      await sendCompanyInquiryEmail({
-        to: a.email,
-        adminName: a.fullName,
-        companyName,
-        contactName,
-        fromEmail: email,
-        phone: phone || null,
-        openRoles,
-        marketplaces,
-        message: message || null,
-        locale: a.preferredLanguage,
-        orgId: a.orgId ?? orgId,
-        // The admin being written to on this iteration. `email` / `contactName`
-        // are the enquiring company's, from an unauthenticated public form.
-        // No call-site preference check exists here and the select deliberately
-        // stays narrow (no notificationPrefs): sendEmail() reads the preferences
-        // itself from this id, so the inbound_requests opt-out is honoured
-        // without a second query per admin in this route.
-        userId: a.id,
-      });
-    } catch (e) {
-      // A mail failure must not turn a captured enquiry into a 500 for the
-      // sender — the row and the in-app notification already exist.
-      logger.error('Company inquiry email failed', { error: e });
+  after(async () => {
+    for (const a of admins) {
+      if (!a.email) continue;
+      try {
+        await sendCompanyInquiryEmail({
+          to: a.email,
+          adminName: a.fullName,
+          companyName,
+          contactName,
+          fromEmail: email,
+          phone: phone || null,
+          openRoles,
+          marketplaces,
+          message: message || null,
+          locale: a.preferredLanguage,
+          orgId: a.orgId ?? orgId,
+          // The admin being written to on this iteration. `email` / `contactName`
+          // are the enquiring company's, from an unauthenticated public form.
+          // No call-site preference check exists here and the select deliberately
+          // stays narrow (no notificationPrefs): sendEmail() reads the preferences
+          // itself from this id, so the inbound_requests opt-out is honoured
+          // without a second query per admin in this route.
+          userId: a.id,
+        });
+      } catch (e) {
+        // A mail failure must not turn a captured enquiry into a 500 for the
+        // sender — the row and the in-app notification already exist.
+        logger.error('Company inquiry email failed', { error: e });
+      }
     }
-  }
+  });
 
   // The SAME body as the honeypot drop above, and nothing that depends on what
   // the tenant already holds: whether the writer placed it (it refuses when the

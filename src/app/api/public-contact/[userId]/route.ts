@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { enforceRateLimit } from '@/lib/rateLimit';
@@ -69,22 +69,26 @@ export async function POST(request: Request, { params }: { params: Promise<{ use
   // inbound_requests.legacy, so that opt-out is honoured where it is visible.
   // The in-app row above keeps its own 'messages' check: that one IS a chat-bell
   // notification, and the legacy keys still govern the in-app channel (#1426).
-  try {
-    await sendPublicContactEmail({
-      ownerName: owner.fullName,
-      fromName: name,
-      fromEmail: email,
-      message,
-      orgId: owner.orgId,
-      // The profile owner. `email`/`name` above are the anonymous sender's,
-      // supplied by an unauthenticated form — they are not a User at all, and
-      // this is the one send site where confusing the two would hand a
-      // stranger an unsubscribe token for somebody else's account.
-      userId: owner.id,
-    });
-  } catch (e) {
-    logger.error('Public contact email failed', { error: e });
-  }
+  // After the response: how long the relay takes is neither the sender's wait nor
+  // a sign that the profile exists.
+  after(async () => {
+    try {
+      await sendPublicContactEmail({
+        ownerName: owner.fullName,
+        fromName: name,
+        fromEmail: email,
+        message,
+        orgId: owner.orgId,
+        // The profile owner. `email`/`name` above are the anonymous sender's,
+        // supplied by an unauthenticated form — they are not a User at all, and
+        // this is the one send site where confusing the two would hand a
+        // stranger an unsubscribe token for somebody else's account.
+        userId: owner.id,
+      });
+    } catch (e) {
+      logger.error('Public contact email failed', { error: e });
+    }
+  });
 
   return NextResponse.json({ ok: true });
 }

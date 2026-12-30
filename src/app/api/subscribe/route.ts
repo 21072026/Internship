@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { randomUUID } from 'crypto';
 import { z } from 'zod';
 import { locales } from '@/i18n/config';
@@ -56,9 +56,13 @@ export async function POST(request: Request) {
     if (isUniqueViolation(error)) return NextResponse.json({ ok: true });
     throw error;
   }
-  try { await sendSubscriberMail(id, true); } catch {
-    // No address/token/error payload in logs; receipt does not reveal delivery.
-    logger.error('Interest confirmation delivery failed');
-  }
+  // After the response: an address already on the list answers without a mail,
+  // and the difference in time would say so.
+  after(async () => {
+    try { await sendSubscriberMail(id, true); } catch {
+      // No address/token/error payload in logs; receipt does not reveal delivery.
+      logger.error('Interest confirmation delivery failed');
+    }
+  });
   return NextResponse.json({ ok: true });
 }

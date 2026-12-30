@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { ensureCompanyMembership } from '@/lib/companyTeam';
 import { enforceQuota } from '@/lib/quota';
 import { quotaError, takesAdminSeat } from '@/lib/quotaRule';
@@ -495,32 +495,38 @@ export async function POST(request: Request) {
       // already active, verification only settles the mailbox.
       if (!emailVerified) {
         const verifyToken = await createEmailVerificationToken(user.id);
-        try {
-          // WORLDS (#2590): an email-less link can invite into the MARKETING
-          // org, and this mail's button must open that product, not the
-          // internship one — the mail builder derives the link from the
-          // account's org. Handed over ONLY for a non-default world so an
-          // ordinary internship registration keeps the exact mail it always got
-          // (no org means the product-default brand, which a default org that
-          // carries its own brand name would otherwise change).
-          const mailOrgId = (await worldOfOrg(user.orgId)) === DEFAULT_VERTICAL ? undefined : user.orgId;
-          await sendVerificationEmail({ to: user.email, token: verifyToken, fullName: user.fullName, orgId: mailOrgId, locale: invitationLocale });
-        } catch (e) {
-          logger.error('Verification email failed', { error: e });
-        }
+        // After the response: a slow relay is not the wait of the person registering.
+        after(async () => {
+          try {
+            // WORLDS (#2590): an email-less link can invite into the MARKETING
+            // org, and this mail's button must open that product, not the
+            // internship one — the mail builder derives the link from the
+            // account's org. Handed over ONLY for a non-default world so an
+            // ordinary internship registration keeps the exact mail it always got
+            // (no org means the product-default brand, which a default org that
+            // carries its own brand name would otherwise change).
+            const mailOrgId = (await worldOfOrg(user.orgId)) === DEFAULT_VERTICAL ? undefined : user.orgId;
+            await sendVerificationEmail({ to: user.email, token: verifyToken, fullName: user.fullName, orgId: mailOrgId, locale: invitationLocale });
+          } catch (e) {
+            logger.error('Verification email failed', { error: e });
+          }
+        });
       }
     } else {
       const verifyToken = await createEmailVerificationToken(user.id);
-      try {
-        // Open self-registration: no invitation and no stored preference yet,
-        // so the language the form was filled in is the only signal there is
-        // (#1720). Absent (an API client, an old cached page) it still falls
-        // back to the deployment default.
-        // Through a programme's link the mail is that programme's: `invitedOrgId`.
-        await sendVerificationEmail({ to: user.email, token: verifyToken, fullName: user.fullName, orgId: invitedOrgId ?? undefined, locale: parsed.data.locale });
-      } catch (e) {
-        logger.error('Verification email failed', { error: e });
-      }
+      // After the response: a slow relay is not the wait of the person registering.
+      after(async () => {
+        try {
+          // Open self-registration: no invitation and no stored preference yet,
+          // so the language the form was filled in is the only signal there is
+          // (#1720). Absent (an API client, an old cached page) it still falls
+          // back to the deployment default.
+          // Through a programme's link the mail is that programme's: `invitedOrgId`.
+          await sendVerificationEmail({ to: user.email, token: verifyToken, fullName: user.fullName, orgId: invitedOrgId ?? undefined, locale: parsed.data.locale });
+        } catch (e) {
+          logger.error('Verification email failed', { error: e });
+        }
+      });
       // Let admins know someone signed up. Under 'manual' they have to act;
       // under 'auto' it is an FYI — the account admits itself once verified.
       // Only the admins of the org the account landed in (#2542) — the

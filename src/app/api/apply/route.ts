@@ -1,5 +1,5 @@
 import { requestExpiresAt } from '@/lib/requestExpiryRule';
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { enforceRateLimit } from '@/lib/rateLimit';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
@@ -226,36 +226,39 @@ export async function POST(request: Request) {
 
   // Let the applicant set a password so they can sign in to the portal.
   const token = await createPasswordResetToken(mentee.id, 'SET_INITIAL');
-  try {
-    // #1720: written in the language the applicant applied in, else in the
-    // MENTOR's, whose link they used (a page opened before a deploy sends none).
-    await sendPasswordResetEmail({
-      to: mentee.email,
-      token,
-      fullName: mentee.fullName,
-      purpose: 'SET_INITIAL',
-      orgId: mentee.orgId,
-      locale: locale ?? mentor.preferredLanguage,
+  // Both mails leave after the response, so a slow relay is nothing the applicant waits for.
+  after(async () => {
+    try {
+      // #1720: written in the language the applicant applied in, else in the
+      // MENTOR's, whose link they used (a page opened before a deploy sends none).
+      await sendPasswordResetEmail({
+        to: mentee.email,
+        token,
+        fullName: mentee.fullName,
+        purpose: 'SET_INITIAL',
+        orgId: mentee.orgId,
+        locale: locale ?? mentor.preferredLanguage,
+      });
+    } catch (e) {
+      logger.error('Applicant set-password email failed', { error: e });
+    }
+    // Notify the mentor by mail — through the router (#1711), which applies their
+    // e-mail opt-out (#668: this send used to ignore notificationPrefs entirely),
+    // the channel matrix and quiet hours, and records a ledger row. The MENTOR is
+    // the recipient: the applicant is the subject of the mail, and keying it to
+    // them would let a stranger's public form switch off a mentor's mail. The bell
+    // row is the notify() above, with its own /mentor/applications link.
+    const mentorLocale: Locale = isLocale(mentor.preferredLanguage ?? undefined) ? (mentor.preferredLanguage as Locale) : defaultLocale;
+    const M = (await emailDictionary(mentorLocale, mentor.orgId).catch(() => dictionaryFor(mentorLocale, null))).mentorshipMail.application;
+    await notifyEvent(mentor.id, 'application.received', { name: fullName }, {
+      channels: ['email'],
+      dedupeKey: `application-received:${mentee.id}:${mentor.id}`,
+      email: {
+        subject: interpolate(M.subject, { name: fullName }),
+        html: `<div style="font-family: Arial, sans-serif;"><p>${mailHtml(M.body, { name: fullName, email })}</p></div>`,
+        category: 'mentorship-request',
+      },
     });
-  } catch (e) {
-    logger.error('Applicant set-password email failed', { error: e });
-  }
-  // Notify the mentor by mail — through the router (#1711), which applies their
-  // e-mail opt-out (#668: this send used to ignore notificationPrefs entirely),
-  // the channel matrix and quiet hours, and records a ledger row. The MENTOR is
-  // the recipient: the applicant is the subject of the mail, and keying it to
-  // them would let a stranger's public form switch off a mentor's mail. The bell
-  // row is the notify() above, with its own /mentor/applications link.
-  const mentorLocale: Locale = isLocale(mentor.preferredLanguage ?? undefined) ? (mentor.preferredLanguage as Locale) : defaultLocale;
-  const M = (await emailDictionary(mentorLocale, mentor.orgId).catch(() => dictionaryFor(mentorLocale, null))).mentorshipMail.application;
-  await notifyEvent(mentor.id, 'application.received', { name: fullName }, {
-    channels: ['email'],
-    dedupeKey: `application-received:${mentee.id}:${mentor.id}`,
-    email: {
-      subject: interpolate(M.subject, { name: fullName }),
-      html: `<div style="font-family: Arial, sans-serif;"><p>${mailHtml(M.body, { name: fullName, email })}</p></div>`,
-      category: 'mentorship-request',
-    },
   });
 
   return NextResponse.json({ ok: true });
