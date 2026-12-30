@@ -1,0 +1,1 @@
+{"bump":"patch","changelog":"- **`js-yaml` 4.3.3** (development only, through ESLint): closes GHSA-2xrw-5p2q-h55j, which turned the audit gate red on every pull request."}

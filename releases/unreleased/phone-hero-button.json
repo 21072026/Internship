@@ -1,0 +1,4 @@
+{
+  "bump": "patch",
+  "changelog": "- **The landing page's first button is visible on a phone's first screen.** At 390 px the cookie notice covered it: the hero is tighter there (desktop unchanged). A long German feature title is hyphenated instead of losing its last letter to a new line, and the project showcase lists projects with a description before those that are only a name."
+}

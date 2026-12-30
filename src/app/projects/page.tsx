@@ -81,6 +81,9 @@ export default async function PublicProjectsPage() {
     },
   });
 
+  // A project that says what it is comes before one that is only a name so far.
+  const shown = [...projects.filter((p) => p.description?.trim()), ...projects.filter((p) => !p.description?.trim())];
+
   return (
     <PublicShell breadcrumb={{ name: t.projects.showcaseTitle, path: '/projects' }}>
       <div className="max-w-5xl mx-auto px-4 py-12">
@@ -104,7 +107,7 @@ export default async function PublicProjectsPage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {projects.map((p) => {
+            {shown.map((p) => {
               const tech = Array.isArray(p.technologies) ? (p.technologies as string[]) : [];
               const owner = p.ownerType === 'COMPANY' ? p.ownerCompany?.name : p.ownerUser?.fullName;
               return (

@@ -7,7 +7,8 @@ import assert from 'node:assert/strict';
 import { register } from 'node:module';
 
 register(new URL('./ts-extensionless-resolve.mjs', import.meta.url));
-const { partnerTotals, sheetKindOf, readDataSheet, checkDataSet, invoiceTreatment, parseDay } = await import('../../src/lib/affiliateDataImportRule.ts');
+const { partnerTotals, sheetKindOf, readDataSheet, checkDataSet, invoiceTreatment, parseDay, pricedTransactionCount, recordedCountDiffers } = await import('../../src/lib/affiliateDataImportRule.ts');
+const { listPriceMinor } = await import('../../src/lib/affiliatePriceListRule.ts');
 
 const NOW = new Date('2026-12-09T12:00:00Z');
 const table = (header, ...rows) => ({ header, rows: rows.map((values, i) => ({ row: i + 1, values })), delimiter: ',' });
@@ -175,4 +176,48 @@ test('totals per partner: paid and still owed, codes compared like the database 
     { code: 'zeta', name: null, paidMinor: 0, openMinor: 100 },
   ]);
   assert.deepEqual(partnerTotals({ partners, commissions: [] }), []);
+});
+
+test('free transactions of a partial month are read and priced with the paid ones (#4738)', () => {
+  const inv = readDataSheet(
+    'invoices',
+    table(
+      ['invoice_no', 'customer_no', 'invoice_date', 'paid_amount', 'transaction_count', 'free_transaction_count'],
+      ['RE-1', 'K-1', '2026-10-01', '49,74', '380', '7'],
+      ['RE-2', 'K-1', '2026-11-01', '63,55', '614', ''],
+      ['RE-3', 'K-1', '2026-11-02', '10', '', '5'],
+      ['RE-4', 'K-1', '2026-11-03', '10', '0', '25'],
+      ['RE-5', 'K-1', '2026-11-04', '10', '12', 'viele'],
+    ),
+    NOW,
+  );
+  assert.deepEqual(
+    inv.rows.map((r) => [r.ref, r.transactionCount, r.freeTransactionCount, pricedTransactionCount(r)]),
+    [
+      ['RE-1', 380, 7, 387],
+      ['RE-2', 614, null, 614],
+      ['RE-4', 0, 25, 25],
+    ],
+  );
+  assert.deepEqual(codes(inv), ['3:free_transaction_count:free_without_count', '5:free_transaction_count:invalid_count']);
+});
+
+test('the free part can move a first month into the next band (#4738)', () => {
+  // A synthetic price list: base 9.90 covers 11, then 0.20 up to 100, 0.05 up to 1000; 19 % VAT.
+  const list = { baseFeeMilli: 990000, baseCovers: 11, freeUpTo: 10, vatBps: 1900, reverseChargeAddsVat: true, steps: [{ upTo: 100, unitMilli: 20000 }, { upTo: 1000, unitMilli: 5000 }, { upTo: null, unitMilli: 3300 }] };
+  const paidOnly = listPriceMinor(list, pricedTransactionCount({ transactionCount: 380, freeTransactionCount: null }));
+  const withFree = listPriceMinor(list, pricedTransactionCount({ transactionCount: 380, freeTransactionCount: 7 }));
+  assert.equal(paidOnly.ok && paidOnly.amountMinor, 4962);
+  assert.equal(withFree.ok && withFree.amountMinor, 5004);
+});
+
+test('a recorded invoice counted differently is flagged, never repriced (#4738)', () => {
+  const part = (transactionCount) => [{ customerKey: 'k-1', amountMinor: 4974, source: 'INVOICE', transactionCount }];
+  assert.equal(recordedCountDiffers({ transactionCount: 380, freeTransactionCount: 7 }, part(380)), true);
+  assert.equal(recordedCountDiffers({ transactionCount: 380, freeTransactionCount: 7 }, part(387)), false);
+  assert.equal(recordedCountDiffers({ transactionCount: 380, freeTransactionCount: null }, part(380)), false);
+  // Nothing to compare: no stored count, no count in the file, not recorded.
+  assert.equal(recordedCountDiffers({ transactionCount: 380, freeTransactionCount: 7 }, part(null)), false);
+  assert.equal(recordedCountDiffers({ transactionCount: null, freeTransactionCount: null }, part(380)), false);
+  assert.equal(recordedCountDiffers({ transactionCount: 380, freeTransactionCount: 7 }, []), false);
 });

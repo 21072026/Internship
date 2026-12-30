@@ -9,6 +9,10 @@ import { slugifyOrg, ORG_SLUG_MAX } from '@/lib/orgSlug';
 import { getOrCreateSubscription } from '@/lib/subscription';
 import { emailTakenInWorld } from '@/lib/userWorld';
 import { hostVertical } from '@/lib/hostVertical';
+import { attributionFields } from '@/lib/inquiryAttributionSchema';
+import { originLine, readInquiryAttribution } from '@/lib/inquiryAttribution';
+import { normalizePublicHost } from '@/lib/publicHostRule';
+import { requestHostHeader } from '@/lib/publicHostOrg';
 import { DEFAULT_VERTICAL } from '@/lib/verticals';
 import { PRIVACY_POLICY_VERSION } from '@/lib/privacy';
 import { isValidTimeZone } from '@/lib/timezone';
@@ -58,6 +62,7 @@ const signupSchema = z.object({
   privacyVersion: z.string().max(TEXT_LIMITS.privacyVersion).optional(),
   locale: z.enum(locales).optional(),
   timezone: z.string().max(80).optional(),
+  ...attributionFields,
 });
 
 const UNAVAILABLE = { error: 'This sign-up could not be completed. If you already have an account, sign in instead.', code: 'signup_unavailable' } as const;
@@ -161,6 +166,9 @@ export async function POST(request: Request) {
       }
 
       const { organization, account } = result.value;
+      // Which campaign or page brought them: about the visit, not the person, so
+      // the operator may read it (rule: name and address stay in the tenant).
+      const origin = originLine(readInquiryAttribution(d, normalizePublicHost(requestHostHeader(request.headers))));
       if (account) {
         // The account exists and the sign-in page offers a resend
         // (EMAIL_NOT_VERIFIED), so a mail hiccup is not a failed signup.
@@ -181,9 +189,9 @@ export async function POST(request: Request) {
         actorId: account?.id ?? null,
         targetType: 'organization',
         targetId: organization.id,
-        detail: organization.slug,
+        detail: [organization.slug, origin].filter(Boolean).join(' · '),
       });
-      after(() => notifyOperator(organization));
+      after(() => notifyOperator(organization, origin));
       return NextResponse.json({ ok: true, orgSlug: organization.slug }, { status: 201 });
     }
     return NextResponse.json(UNAVAILABLE, { status: 409 });
@@ -191,16 +199,16 @@ export async function POST(request: Request) {
 }
 
 // A real signup is never invisible to the operator: one line to the operator
-// address. Organization name and slug only — the person's address and name
-// stay in the tenant.
-async function notifyOperator(organization: { id: string; name: string; slug: string }) {
+// address. Organization name, slug and where the visit came from — the person's
+// address and name stay in the tenant.
+async function notifyOperator(organization: { id: string; name: string; slug: string }, origin: string | null) {
   const alertTo = process.env.ALERT_EMAIL_TO;
   if (!alertTo) return;
   try {
     await sendEmail({
       to: alertTo,
       subject: `New self-serve organization: ${organization.slug}`,
-      html: `<p>A new Community organization signed up: <strong>${escapeHtml(organization.name)}</strong> (<code>${escapeHtml(organization.slug)}</code>).</p>`,
+      html: `<p>A new Community organization signed up: <strong>${escapeHtml(organization.name)}</strong> (<code>${escapeHtml(organization.slug)}</code>).</p>${origin ? `<p>Came from: ${escapeHtml(origin)}</p>` : ''}`,
       category: 'ops-alert',
       dedupeKey: `signup-org:${organization.id}`,
       queueOnly: true,

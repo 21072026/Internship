@@ -19,6 +19,8 @@ export type PublicFooterFacts = {
     '/code-of-conduct' | '/contributor-terms' | '/privacy' | '/terms' | '/ai' | '/trust' | '/status' | '/accessibility',
     string
   >;
+  /** The heading of /employers while a company is listed there; the page is a 404 otherwise. */
+  employers: string | null;
   /** The solution pages (src/lib/solutions.ts), already in the reader's language. */
   solutions: { title: string; links: { href: string; label: string }[] };
   /** The language of the URL (#1386): the footer's own links stay in it. */
@@ -37,7 +39,7 @@ export type PublicFooterFacts = {
  * only when a 404 is shown. It reads no dictionary, no request and no database;
  * everything arrives as props.
  */
-export function PublicFooterView({ nav: n, titles, solutions, urlLocale, productName, isMarketing, version, demoHref }: PublicFooterFacts & { nav: Dictionary['publicNav'] }) {
+export function PublicFooterView({ nav: n, titles, employers, solutions, urlLocale, productName, isMarketing, version, demoHref }: PublicFooterFacts & { nav: Dictionary['publicNav'] }) {
   // Destructured for the same reason as `titles`: all three are also namespaces.
   const { demo: demoLabel, imprint: imprintLabel, forCompanies: companiesLabel } = n;
 
@@ -59,6 +61,7 @@ export function PublicFooterView({ nav: n, titles, solutions, urlLocale, product
         // Both hosts: the marketing price list was published 2026-10-06.
         { href: '/pricing', label: n.pricing },
         ...(isMarketing ? [] : [{ href: '/projects', label: n.showcase }]),
+        ...(employers ? [{ href: '/employers', label: employers }] : []),
         // The release feed is the internship product's changelog and 404s on a
         // marketing host (#2544), so the marketing footer does not offer it.
         ...(isMarketing ? [] : [{ href: '/release-notes', label: n.whatsNew }]),

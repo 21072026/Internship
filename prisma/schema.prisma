@@ -9922,39 +9922,43 @@ model AffiliateCustomer {
 }
 
 model AffiliatePayment {
-  id                 String                 @id @default(cuid())
-  orgId              String
-  org                Organization           @relation(fields: [orgId], references: [id])
-  customerId         String
-  customer           AffiliateCustomer      @relation(fields: [customerId], references: [id])
+  id                   String                 @id @default(cuid())
+  orgId                String
+  org                  Organization           @relation(fields: [orgId], references: [id])
+  customerId           String
+  customer             AffiliateCustomer      @relation(fields: [customerId], references: [id])
   // The commission base (#3551), gross, VAT included: what the customer paid
   // (an invoice, #3846), or the list price when only a transaction count was
   // given (#3844). Always the resolved base (resolvePaymentBase()/priceByList()).
-  amountMinor        Int
+  amountMinor          Int
   // The breakdown, when the payment arrived as count × unit price (#3552):
   // both set or both null. Null on every payment recorded as a bare amount.
-  transactionCount   Int?
-  unitPriceMinor     Int?
+  transactionCount     Int?
+  unitPriceMinor       Int?
   // The price list's gross price for `transactionCount` (#3845), when the payment
   // was priced by it. A first payment's one-off commission is chosen by this
   // amount; the percent phase earns on `amountMinor` (what was paid). Null: the
   // one-off commission reads `amountMinor` too.
-  listAmountMinor    Int?
-  currency           String                 @db.VarChar(3)
+  listAmountMinor      Int?
+  // Of `transactionCount`, how many were free (#4738): a free period that ended
+  // mid-month. The list price above prices both together (#3551/#3842). Null:
+  // not given, or no count.
+  freeTransactionCount Int?
+  currency             String                 @db.VarChar(3)
   // Never in the future (the writer refuses it).
-  receivedAt         DateTime
-  source             AffiliatePaymentSource @default(MANUAL)
+  receivedAt           DateTime
+  source               AffiliatePaymentSource @default(MANUAL)
   // Required, manual entries included, and unique per ORGANISATION: a double
   // entry is caught even when typed under the wrong customer.
-  externalPaymentRef String                 @db.VarChar(120)
+  externalPaymentRef   String                 @db.VarChar(120)
   // Set on a later payment of an invoice already recorded (#4238): the invoice
   // number, i.e. the first payment's `externalPaymentRef`. This row holds only the
   // difference to the total recorded before; its own reference is `<invoice>#<n>`.
-  invoiceRef         String?                @db.VarChar(120)
-  enteredById        String?
-  createdAt          DateTime               @default(now())
-  commission         AffiliateCommission?
-  refunds            AffiliateRefund[]
+  invoiceRef           String?                @db.VarChar(120)
+  enteredById          String?
+  createdAt            DateTime               @default(now())
+  commission           AffiliateCommission?
+  refunds              AffiliateRefund[]
 
   @@unique([orgId, externalPaymentRef])
   @@index([customerId, receivedAt])

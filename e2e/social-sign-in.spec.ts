@@ -184,6 +184,30 @@ test('social sign-in: a verified match links; the subject keeps the account thro
   }
 });
 
+test('social sign-in: an account somebody else opened asks its owner for consent before it is linked', async ({ playwright, baseURL }) => {
+  const email = uniqueEmail('social-first-use').toLowerCase();
+  const { id } = await prisma.user.create({ data: { email, password: '!apply-no-login', role: 'MENTEE', fullName: 'First Use', skills: [], emailVerified: false } });
+  const ctx = await playwright.request.newContext({ baseURL });
+  try {
+    const identity = { email, sub: `google|${crypto.randomUUID()}` };
+    expect(await socialRoundTrip(ctx, 'google', identity)).toContain('/auth/social/consent');
+    expect(await prisma.userIdentity.count({ where: { userId: id } }), 'nothing is linked before the answer').toBe(0);
+
+    expect(await redeem(ctx, await consent(ctx))).toBeNull();
+    expect(await sessionEmail(ctx)).toBe(email);
+    const user = await prisma.user.findUniqueOrThrow({ where: { id }, include: { userIdentities: true, consents: true } });
+    expect(user.consentAt).toBeTruthy();
+    expect(user.emailVerified).toBe(true);
+    expect(user.userIdentities).toHaveLength(1);
+    expect(user.consents.map((c) => c.type)).toEqual(['PRIVACY_POLICY']);
+    // Asked once.
+    expect(await socialRoundTrip(ctx, 'google', identity)).toContain('/auth/magic/complete');
+  } finally {
+    await ctx.dispose();
+    await cleanupByEmail(email);
+  }
+});
+
 test('social sign-in: identities are listed and unlinkable, but never the last way in', { tag: '@smoke' }, async ({ playwright, baseURL }) => {
   const email = uniqueEmail('social-only').toLowerCase();
   try {

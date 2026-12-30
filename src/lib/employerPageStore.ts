@@ -2,11 +2,13 @@
 // the one read the page and its API share. Server-only.
 
 import { shownLogoUrl } from '@/lib/logoUrl';
+import { headers } from 'next/headers';
 import { prisma } from '@/lib/prisma';
 import { EMPLOYER_SLUG_MAX, employerSlugBase, employerSlugCandidate, isEmployerSlug, isPublicEmployer } from '@/lib/employerPage';
 import { requestHostHeader, resolvePublicInquiryTarget } from '@/lib/publicHostOrg';
 import { configuredOrigin, isServedHost } from '@/lib/servedHosts';
 import { verifiedTenantHosts } from '@/lib/hostOrg';
+import { matchesSearch } from '@/lib/searchText';
 import { skillsOf } from '@/lib/portalJobView';
 import { kebabSlug } from '@/lib/transliterate';
 import { isUniqueViolation } from '@/lib/prismaErrors';
@@ -176,7 +178,12 @@ export async function listPublicRoles(orgId: string): Promise<{ path: string; up
 export interface EmployerDirectory {
   employers: { slug: string; name: string; logoUrl: string | null; industry: string | null; openRoles: number }[];
   roles: { path: string; title: string; company: string; city: string | null; workMode: string | null }[];
+  /** Every role on the list, and how many of them match the search; `roles` holds the first of those. */
+  total: number;
+  matching: number;
 }
+
+const DIRECTORY_ROLES_SHOWN = 100;
 
 // `publicRoles` too: publishing only the page promised "linked from your roles", not a place in a list.
 const directoryWhere = (orgId: string) => ({ orgId, sampleData: false, slug: { not: null }, isPublicProfile: true, publicRoles: true, verificationStatus: 'VERIFIED' as const });
@@ -186,11 +193,22 @@ export async function hasEmployerDirectory(orgId: string | null): Promise<boolea
   return !!orgId && !!(await prisma.company.findFirst({ where: { ...directoryWhere(orgId), orgId }, select: { id: true } }));
 }
 
+/** The same question for the footer of whatever page this request is for. No answer is no link, never a page that fails. */
+export async function hasPublicEmployers(): Promise<boolean> {
+  const h = await headers();
+  try {
+    return await hasEmployerDirectory(await employerOrgId(h));
+  } catch {
+    return false;
+  }
+}
+
 /**
  * /employers: the companies of one tenant that opened their page AND their roles
- * to readers without an account, on one page.
+ * to readers without an account, on one page. `query` narrows the roles by title,
+ * company, place or skill.
  */
-export async function loadEmployerDirectory(orgId: string): Promise<EmployerDirectory> {
+export async function loadEmployerDirectory(orgId: string, query = ''): Promise<EmployerDirectory> {
   const [companies, roles] = await Promise.all([
     prisma.company.findMany({
       where: { ...directoryWhere(orgId), orgId },
@@ -204,12 +222,17 @@ export async function loadEmployerDirectory(orgId: string): Promise<EmployerDire
     prisma.requisition.findMany({
       where: { ...publicRolesWhere(orgId), orgId },
       orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
-      select: { id: true, title: true, city: true, workMode: true, company: { select: { name: true, slug: true } } },
-      take: 100,
+      select: { id: true, title: true, city: true, workMode: true, requiredSkills: true, company: { select: { name: true, slug: true } } },
+      take: 1000,
     }),
   ]);
+  const found = roles.filter((r) => matchesSearch(query, [r.title, r.company.name, r.city, r.workMode, ...skillsOf(r.requiredSkills)]));
   return {
+    total: roles.length,
+    matching: found.length,
     employers: companies.map(({ slug, logoUrl, _count, ...c }) => ({ ...c, slug: slug!, logoUrl: shownLogoUrl(logoUrl), openRoles: _count.requisitions })),
-    roles: roles.map(({ id, company, ...r }) => ({ ...r, company: company.name, path: `/employers/${company.slug}/jobs/${id}` })),
+    roles: found.slice(0, DIRECTORY_ROLES_SHOWN).map(({ id, company, title, city, workMode }) => ({
+      title, city, workMode, company: company.name, path: `/employers/${company.slug}/jobs/${id}`,
+    })),
   };
 }

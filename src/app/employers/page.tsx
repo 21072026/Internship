@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
-import { MapPin } from 'lucide-react';
+import { MapPin, Search } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 import { getServerDictionary } from '@/i18n/server';
 import { JoinHint } from '@/components/landing/JoinHint';
 import { PublicLink } from '@/components/landing/PublicLink';
@@ -20,9 +22,14 @@ export async function generateMetadata(): Promise<Metadata> {
 
 // /employers (docs/employer-page.md) — the companies of the host's tenant
 // that opened their page and their roles to everyone, and those roles.
-export default async function EmployersPage() {
+/** A handful of roles is read faster than it is searched. */
+const SEARCH_FROM = 6;
+
+export default async function EmployersPage({ searchParams }: { searchParams: Promise<{ q?: string | string[] }> }) {
+  const { q } = await searchParams;
+  const query = typeof q === 'string' ? q.trim().slice(0, 100) : '';
   const orgId = await employerOrgId(await headers());
-  const { employers, roles } = orgId ? await loadEmployerDirectory(orgId) : { employers: [], roles: [] };
+  const { employers, roles, total, matching } = orgId ? await loadEmployerDirectory(orgId, query) : { employers: [], roles: [], total: 0, matching: 0 };
   if (employers.length === 0) notFound();
   const { t } = await getServerDictionary();
   const e = t.employerPage;
@@ -33,10 +40,28 @@ export default async function EmployersPage() {
         <h1 className="text-3xl font-bold text-gray-900">{e.directoryTitle}</h1>
         <p className="mt-2 max-w-2xl text-gray-600">{e.directoryDescription}</p>
 
-        {roles.length > 0 && (
+        {total > 0 && (
           <section className="mt-10" aria-labelledby="directory-roles">
             <h2 id="directory-roles" className="text-xl font-semibold text-gray-900">{e.openRoles}</h2>
-            <ul className="mt-3 divide-y divide-gray-200 dark:divide-gray-700 rounded-lg border border-gray-200 bg-white" data-testid="directory-roles">
+            {(total >= SEARCH_FROM || query) && (
+              // A plain GET form: no script needed, and the result has an address to share.
+              <form role="search" method="get" className="mt-3 flex items-end gap-2" data-testid="directory-search">
+                <div className="min-w-0 flex-1">
+                  <Input name="q" type="search" label={e.searchLabel} defaultValue={query} maxLength={100} />
+                </div>
+                <Button type="submit" className="flex-shrink-0"><Search className="h-4 w-4" aria-hidden="true" /><span>{e.searchSubmit}</span></Button>
+              </form>
+            )}
+            {query && (
+              <p className="mt-3 text-sm text-gray-600" role="status" data-testid="directory-search-result">
+                {(matching > 0 ? e.searchFound : e.searchNone).replace('{count}', String(matching)).replace('{query}', () => query)}{' '}
+                <PublicLink href="/employers" className="text-blue-700 hover:underline dark:text-blue-400">{e.searchClear}</PublicLink>
+              </p>
+            )}
+            {matching > roles.length && (
+              <p className="mt-3 text-sm text-gray-600">{e.searchMore.replace('{shown}', String(roles.length)).replace('{total}', String(matching))}</p>
+            )}
+            {roles.length > 0 && <ul className="mt-3 divide-y divide-gray-200 dark:divide-gray-700 rounded-lg border border-gray-200 bg-white" data-testid="directory-roles">
               {roles.map((r) => (
                 <li key={r.path} className="p-4">
                   <PublicLink href={r.path} className="break-words font-medium text-blue-700 hover:underline dark:text-blue-400">{r.title}</PublicLink>
@@ -47,7 +72,7 @@ export default async function EmployersPage() {
                   </p>
                 </li>
               ))}
-            </ul>
+            </ul>}
           </section>
         )}
 

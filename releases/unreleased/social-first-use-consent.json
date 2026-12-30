@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **Social sign-in asks for the privacy notice on the first use of an account somebody else opened.** The callback sends such an account (no `consentAt`, opened by a mentor, an admin or `/apply`) to the consent page before anything is linked; the answer writes the consent, verifies the address, links the identity and signs in. It used to link silently, on the assumption that the owner had consented when the account was made.",
+  "notes": {
+    "en": [
+      "Signing in with Google, Microsoft or LinkedIn to an account somebody opened for you now shows the privacy notice first."
+    ],
+    "tr": [
+      "Senin için açılmış bir hesaba Google, Microsoft ya da LinkedIn ile ilk girişinde artık önce gizlilik koşulları soruluyor."
+    ],
+    "de": [
+      "Meldest du dich zum ersten Mal mit Google, Microsoft oder LinkedIn bei einem für dich angelegten Konto an, siehst du jetzt zuerst die Datenschutzbestimmungen."
+    ]
+  }
+}

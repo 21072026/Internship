@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **Open roles can be found and searched without an account.** `/employers` was linked from no page, only from the sitemap and its own sub-pages. The public footer now links to it while a company is listed (`hasPublicEmployers()`), and the page has a search over title, company, place, work mode and skills from six roles on (`?q=`, a plain GET form through `matchesSearch()`).",
+  "notes": {
+    "en": [
+      "Visitors find open roles from the footer of every public page and can search them by title, company, place or skill."
+    ],
+    "tr": [
+      "Ziyaretçiler açık pozisyonları her public sayfanın altındaki linkten bulup başlık, şirket, yer ya da beceriye göre arayabiliyor."
+    ],
+    "de": [
+      "Besucher finden offene Stellen über die Fußzeile jeder öffentlichen Seite und können sie nach Titel, Unternehmen, Ort oder Kenntnis durchsuchen."
+    ]
+  }
+}
