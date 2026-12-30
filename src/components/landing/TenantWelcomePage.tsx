@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { fillTemplate } from '@/components/ui/fillTemplate';
 import { welcomeParagraphs } from '@/lib/tenantWelcomeRule';
+import { shownLogoUrl } from '@/lib/logoUrl';
 import type { TenantWelcome } from '@/lib/tenantWelcome';
 
 // The page `/` shows on a tenant's own domain when the org wrote a welcome
@@ -22,13 +23,14 @@ export function TenantWelcomePage({
   copy: { signIn: string; apply: string; poweredBy: string };
 }) {
   const accent = welcome.color && HEX.test(welcome.color) ? welcome.color : null;
+  const logoUrl = shownLogoUrl(welcome.logoUrl);
   const paragraphs = welcomeParagraphs(welcome.body);
   return (
     <main className="flex min-h-screen flex-col bg-white dark:bg-gray-950" data-testid="tenant-welcome">
       <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-4 py-16 sm:px-6">
-        {welcome.logoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element -- an admin-supplied logo of any origin the write check allowed
-          <img src={welcome.logoUrl} alt={welcome.brandName} className="mb-8 h-12 w-auto self-start object-contain" />
+        {logoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- a stored or inline tenant logo, not a local asset
+          <img src={logoUrl} alt={welcome.brandName} className="mb-8 h-12 w-auto self-start object-contain" />
         ) : (
           <p className="mb-8 text-lg font-semibold text-gray-900 dark:text-gray-100">{welcome.brandName}</p>
         )}

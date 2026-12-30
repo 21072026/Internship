@@ -332,10 +332,12 @@ const messages: typeof en = {
       failed: 'Die externe ID konnte nicht gespeichert werden.',
     },
   },
+  similarCompanies: { hint: 'Dieses Unternehmen ist vielleicht schon erfasst. Sieh zuerst hier nach:', addAnyway: 'Trotzdem anlegen' },
   companiesPage: {
     exportExcel: 'Exportieren (Excel)',
     exportSheet: 'Unternehmen',
     exportColumns: { name: 'Unternehmen', size: 'Größe', address: 'Adresse' },
+    mergeWith: 'Mit einem anderen Eintrag zusammenführen',
     moreActions: 'Weitere Aktionen',
     verification: {
       filterLabel: 'Verifizierung',
@@ -364,7 +366,6 @@ const messages: typeof en = {
     loginCreated: 'Zugang erstellt — wir haben einen Link zum Setzen des Passworts per E-Mail gesendet.',
     loginCreatedNoEmail: 'Zugang erstellt, aber die E-Mail zum Setzen des Passworts konnte NICHT gesendet werden. Das Konto existiert und niemand kann sich anmelden — nutze „Passwort zurücksetzen“, sobald der Mailversand wieder geht.',
     loadFailed: 'Unternehmen konnten nicht geladen werden',
-    similar: { hint: 'Dieses Unternehmen ist vielleicht schon erfasst. Sieh zuerst hier nach:', addAnyway: 'Trotzdem anlegen' },
     createFailed: 'Unternehmen konnte nicht erstellt werden',
     updateFailed: 'Unternehmen konnte nicht aktualisiert werden',
     openFailed: 'Dieses Unternehmen konnte nicht geöffnet werden. Schließe dieses Fenster und versuche es erneut.',
@@ -453,7 +454,6 @@ const messages: typeof en = {
     contactEmail: 'Kontakt-E-Mail',
     size: 'Unternehmensgröße',
     sizePlaceholder: 'z. B. 11-50',
-    logoUrl: 'Logo-URL',
     quota: 'Praktikumskontingent',
     quotaPlaceholder: 'z. B. 5',
     address: 'Adresse',
@@ -533,6 +533,14 @@ const messages: typeof en = {
       generic: 'Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.',
     },
   },
+  companyLogo: {
+    label: 'Logo',
+    hint: 'PNG, JPEG oder WebP, bis 2 MB.',
+    upload: 'Logo hochladen',
+    replace: 'Ersetzen',
+    remove: 'Entfernen',
+    external: 'Das bisher gespeicherte Logo ist eine Adresse auf einer anderen Website, die Browser hier nicht laden. Bitte die Datei hochladen.',
+  },
   companyProfile: {
     navLink: 'Unternehmensprofil',
     title: 'Unternehmensprofil',
@@ -551,7 +559,6 @@ const messages: typeof en = {
     },
     fields: {
       description: 'Beschreibung',
-      logoUrl: 'Logo-URL',
       industry: 'Branche',
       size: 'Unternehmensgröße',
       address: 'Adresse',

@@ -11,15 +11,17 @@ import { COMPANY_SELF_EDITABLE_FIELDS } from '@/lib/companyVerification';
 import { PageLoading } from '@/components/ui/Skeleton';
 import { sendRequest } from '@/lib/sendRequest';
 import { loadJson } from '@/lib/loadJson';
+import { CompanyLogoField } from '@/components/CompanyLogoField';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 
-// The text fields; `isPublicProfile` is the one boolean and has its own state.
-type Field = Exclude<(typeof COMPANY_SELF_EDITABLE_FIELDS)[number], 'isPublicProfile'>;
+// The text fields. `isPublicProfile` is the one boolean and has its own state;
+// the logo is a file and saves itself (CompanyLogoField).
+type Field = Exclude<(typeof COMPANY_SELF_EDITABLE_FIELDS)[number], 'isPublicProfile' | 'logoUrl'>;
 type Form = Record<Field, string>;
-const TEXT_FIELDS = COMPANY_SELF_EDITABLE_FIELDS.filter((f): f is Field => f !== 'isPublicProfile');
+const TEXT_FIELDS = COMPANY_SELF_EDITABLE_FIELDS.filter((f): f is Field => f !== 'isPublicProfile' && f !== 'logoUrl');
 
-const EMPTY: Form = { description: '', logoUrl: '', industry: '', size: '', address: '', contactEmail: '', about: '', websiteUrl: '' };
+const EMPTY: Form = { description: '', industry: '', size: '', address: '', contactEmail: '', about: '', websiteUrl: '' };
 
 // /company/profile (#1865) — a COMPANY user edits its own company: exactly the
 // fields PUT /api/companies/[id] admits for that role, nothing else. The name,
@@ -32,6 +34,7 @@ export default function CompanyProfilePage() {
   const companyId = session?.user?.companyId ?? null;
   const [name, setName] = useState('');
   const [form, setForm] = useState<Form>(EMPTY);
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
   const [isPublic, setIsPublic] = useState(false);
   const [slug, setSlug] = useState<string | null>(null);
   const [verified, setVerified] = useState(false);
@@ -45,12 +48,13 @@ export default function CompanyProfilePage() {
   const load = useCallback(async () => {
     if (!companyId) return;
     setLoadFailed(false);
-    const got = await loadJson<{ company?: Partial<Form> & { name?: string; isPublicProfile?: boolean; slug?: string | null; verificationStatus?: string } }>(`/api/companies/${companyId}`);
+    const got = await loadJson<{ company?: Partial<Form> & { name?: string; logoUrl?: string | null; isPublicProfile?: boolean; slug?: string | null; verificationStatus?: string } }>(`/api/companies/${companyId}`);
     setLoading(false);
     const c = got.state === 'ok' ? got.data.company : null;
     if (!c) { setLoadFailed(true); return; }
     setName(c.name ?? '');
     setForm(Object.fromEntries(TEXT_FIELDS.map((f) => [f, c[f] ?? ''])) as Form);
+    setLogoUrl(c.logoUrl ?? null);
     setIsPublic(!!c.isPublicProfile);
     setSlug(c.slug ?? null);
     setVerified(c.verificationStatus === 'VERIFIED');
@@ -98,7 +102,7 @@ export default function CompanyProfilePage() {
               <label htmlFor="cp-description" className="mb-1 block text-sm font-medium text-gray-700">{p.fields.description}</label>
               <Textarea id="cp-description" rows={5} maxLength={2000} showCounter value={form.description} onChange={set('description')} />
             </div>
-            <Input id="cp-logo" type="url" label={p.fields.logoUrl} maxLength={191} value={form.logoUrl} onChange={set('logoUrl')} />
+            {companyId && <CompanyLogoField companyId={companyId} initialLogoUrl={logoUrl} />}
             <Input id="cp-industry" label={p.fields.industry} maxLength={191} value={form.industry} onChange={set('industry')} />
             <Input id="cp-size" label={p.fields.size} maxLength={TEXT_LIMITS.companySize} value={form.size} onChange={set('size')} />
             <Input id="cp-address" label={p.fields.address} maxLength={191} value={form.address} onChange={set('address')} />

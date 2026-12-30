@@ -8,7 +8,7 @@ import { resolveOrgId } from '@/lib/orgScope';
 import { emailTakenInOrgWorld } from '@/lib/userWorld';
 import { withTenantScope } from '@/lib/orgContext';
 import { isProjectOwner } from '@/lib/projectAccess';
-import { getMentorAvailability } from '@/lib/mentorAvailability';
+import { mentorLoadWarnings } from '@/lib/mentorLoadWarnings';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { locales } from '@/i18n/config';
 import { z } from 'zod';
@@ -129,20 +129,7 @@ export async function POST(request: Request) {
         if (!mentor?.isActive || (mentor.role !== 'MENTOR' && mentor.role !== 'ADMIN')) {
           return NextResponse.json({ error: 'The chosen mentor is not an active mentor', code: 'mentor_inactive' }, { status: 400 });
         }
-        const activeMenteeCount = await prisma.mentorshipRelation.count({
-          where: { mentorId, status: 'ACTIVE' },
-        });
-        const availability = getMentorAvailability({
-          mentorCapacity: mentor.mentorCapacity,
-          activeMenteeCount,
-          acceptingMentees: mentor.acceptingMentees,
-        });
-        warnings =
-          availability.status === 'at_capacity'
-            ? ['mentor_at_capacity']
-            : availability.status === 'not_accepting'
-              ? ['mentor_not_accepting']
-              : [];
+        warnings = await mentorLoadWarnings(mentorId, mentor);
       }
       if (menteeId) {
         const mentee = await prisma.user.findFirst({ where: withinTenant({ id: menteeId }, await tenantWhere(session)), select: { role: true, isActive: true } });

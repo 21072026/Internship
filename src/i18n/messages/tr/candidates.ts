@@ -51,6 +51,7 @@ const messages: typeof en = {
   },
   candidateDetail: {
     deleteEntryConfirm: '“{from} → {to}” kaydı aşama geçmişinden silinsin mi? Aşama geçişlerini sayan raporlarda artık yer almaz. Şu anki aşama değişmez.',
+    mergeWith: 'Başka bir kayıtla birleştir',
     companyInterest: { interested: 'Şirket ilgileniyor', shortlisted: 'Şirket kısa listeye aldı', pass: 'Şirket geçti' },
     saved: 'Değişiklikler kaydedildi',
     saveError: 'Kaydedilemedi — lütfen tekrar dene',
@@ -197,6 +198,8 @@ const messages: typeof en = {
     activeRelation: 'sürüyor',
     closedRelation: 'kapandı',
     noRelations: 'Henüz mentoru yok',
+    // Picking a pair the scan did not find (#4566).
+    pick: { open: 'İki kaydı kendin seç', hint: 'Aynı olduğunu bildiğin ama bu listede olmayan iki kayıt mı var? İkisini de bul ve karşılaştır.', search: 'Kayıt ara', choose: 'Seç', remove: 'Çıkar', none: 'Kayıt bulunamadı.' },
     notDuplicate: 'Yinelenen değil',
     restore: 'Listeye geri al',
     dismissedToast: 'Çift listeden çıkarıldı.',

@@ -7,6 +7,7 @@ import { getServerDictionary } from '@/i18n/server';
 import { PublicShell } from '@/components/landing/PublicShell';
 import { employerOrgId, loadPublicEmployer } from '@/lib/employerPageStore';
 import { socialMetadata } from '@/lib/pageMetadata';
+import { requestOrigin } from '@/lib/servedHosts';
 import { snippet } from '@/lib/snippet';
 import { JsonLd } from '@/components/JsonLd';
 import { JoinHint } from '@/components/landing/JoinHint';
@@ -46,7 +47,7 @@ export default async function EmployerPage({ params }: Props) {
   const { slug } = await params;
   const employer = await employerFor(slug);
   if (!employer) notFound();
-  const { t, locale } = await getServerDictionary();
+  const [{ t, locale }, requestHeaders] = await Promise.all([getServerDictionary(), headers()]);
   const e = t.employerPage;
 
   return (
@@ -57,14 +58,14 @@ export default async function EmployerPage({ params }: Props) {
           '@type': 'Organization',
           name: employer.name,
           ...(employer.about ? { description: employer.about } : {}),
-          ...(employer.logoUrl ? { logo: employer.logoUrl } : {}),
+          ...(employer.logoUrl ? { logo: new URL(employer.logoUrl, requestOrigin((name) => requestHeaders.get(name))).toString() } : {}),
           ...(employer.websiteUrl ? { url: employer.websiteUrl } : {}),
         }}
       />
       <div className="mx-auto max-w-3xl px-4 py-12" data-testid="employer-page">
         <div className="flex items-center gap-4">
           {employer.logoUrl && (
-            // eslint-disable-next-line @next/next/no-img-element -- a company's own logo URL, not a local asset
+            // eslint-disable-next-line @next/next/no-img-element -- the company's uploaded logo, not a local asset
             <img src={employer.logoUrl} alt="" className="h-16 w-16 rounded-lg border border-gray-200 object-contain bg-white" />
           )}
           <div className="min-w-0">

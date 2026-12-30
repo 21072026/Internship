@@ -4,6 +4,10 @@ const messages: typeof en = {
   sourceIntegrations: {
     navLink: 'API anahtarları',
     scopeCandidates: 'Yönlendirdiğiniz adaylar (okuma)',
+    subtitle: 'Kendi sisteminizi bağlayın ve yönlendirdiğiniz adayların durumunu okuyun. Bir anahtar yalnızca bu adayları okur ve her zaman süresi dolar.',
+    namePlaceholder: 'ör. Öğrenci sistemi senkronizasyonu',
+    notAssigned: 'Hesabınız henüz bir kaynağa bağlı değil.',
+    hooksSubtitle: 'Yönlendirdiğiniz bir adayda değişiklik olduğunda URL\'nize imzalı bir istek göndeririz.',
   },
   sources: {
     removeConfirm: '“{name}” kaynağı silinsin mi? Bu kaynaktan gelen kişiler kalır ama nereden geldikleri artık görünmez. Geri alınamaz.',

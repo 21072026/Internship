@@ -27,7 +27,7 @@ import { CompanyVerificationControl } from '@/components/admin/CompanyVerificati
 import { COMPANY_VERIFICATION_STATUSES, isCompanyVerificationStatus } from '@/lib/companyVerification';
 import { useVertical } from '@/lib/verticalClient';
 import { marketingEmailAllowed, type PermissionRow } from '@/lib/contactPermissionRule';
-import { Building2, Plus, Pencil, Trash2, Search, Sparkles, UserPlus, Download } from 'lucide-react';
+import { Building2, Plus, Pencil, Trash2, Search, Sparkles, UserPlus, Download, GitMerge } from 'lucide-react';
 import { useAnalyticsEntitlements } from '@/lib/analyticsEntitlementsClient';
 import { PhoneFilters } from '@/components/ui/PhoneFilters';
 import { SavedViews } from '@/components/SavedViews';
@@ -39,7 +39,7 @@ import { useListState, useListScroll } from '@/lib/useListState';
 import { knownValue } from '@/lib/listUrlState';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
-import { useConfirm } from '@/components/ui/ConfirmProvider';
+import { useConfirmSimilarCompanies } from '@/components/admin/SimilarCompanies';
 import { sendRequest } from '@/lib/sendRequest';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 
@@ -49,6 +49,7 @@ interface Company {
   description?: string;
   contactEmail?: string;
   industry?: string;
+  logoUrl?: string | null;
   // Open positions — Requisition only (#1875).
   requisitions: OpenPosition[];
   _count: { mentorships: number };
@@ -67,7 +68,7 @@ const PAGE_SIZE = 24;
 
 export default function CompaniesPage() {
   const t = useT();
-  const confirm = useConfirm();
+  const confirmSimilar = useConfirmSimilarCompanies();
   // The manual lead form is the MARKETING product's (#2562): an INTERNSHIP
   // tenant's "lead" is an applicant, with its own intake paths. The route
   // refuses a non-marketing org as well; this only keeps the button honest.
@@ -317,26 +318,8 @@ export default function CompaniesPage() {
     });
     let res = await post(false);
     let body = res.ok ? null : await res.json();
-    if (body?.code === 'possible_duplicate') {
-      const similar = body.possibleDuplicates as { id: string; name: string; contactEmail: string | null }[];
-      const anyway = await confirm({
-        message: (
-          <div data-testid="similar-companies">
-            <p>{t.companiesPage.similar.hint}</p>
-            <ul className="mt-2 list-disc space-y-1 pl-5">
-              {similar.map((c) => (
-                <li key={c.id}>
-                  <Link href={`/admin/companies/${c.id}`} target="_blank" className="font-medium text-blue-700 underline dark:text-blue-300">
-                    {c.name}
-                  </Link>
-                  {c.contactEmail && ` · ${c.contactEmail}`}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ),
-        confirmLabel: t.companiesPage.similar.addAnyway,
-      });
+    const anyway = await confirmSimilar(body);
+    if (anyway !== null) {
       // The form stays open with what was typed.
       if (!anyway) return;
       res = await post(true);
@@ -581,6 +564,7 @@ export default function CompaniesPage() {
                 onCancel={closeCompanyForm}
                 isEditing={!!editingCompany}
                 companyId={editingCompany?.id}
+                logoUrl={editingDetail?.logoUrl}
               />
             )}
           </div>
@@ -864,6 +848,14 @@ export default function CompaniesPage() {
                         <Download className="h-4 w-4" aria-hidden />
                         {t.companiesPage.exportJson}
                       </a>
+                      <Link
+                        href={`/admin/duplicates?tab=companies&with=${company.id}`}
+                        data-testid={`merge-company-${company.id}`}
+                        className="flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-100 max-lg:min-h-11 dark:text-gray-300 dark:hover:bg-gray-800"
+                      >
+                        <GitMerge className="h-4 w-4" aria-hidden />
+                        {t.companiesPage.mergeWith}
+                      </Link>
                       <Button variant="ghost" size="sm" className="text-red-600 dark:text-red-400" onClick={() => askDelete(company)} data-testid={`delete-company-${company.id}`}>
                         <Trash2 className="h-4 w-4" aria-hidden />
                         {dd.title}

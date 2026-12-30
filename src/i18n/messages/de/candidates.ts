@@ -51,6 +51,7 @@ const messages: typeof en = {
   },
   candidateDetail: {
     deleteEntryConfirm: 'Eintrag „{from} → {to}“ aus dem Phasenverlauf löschen? Berichte, die Phasenwechsel zählen, enthalten ihn dann nicht mehr. Die aktuelle Phase bleibt unverändert.',
+    mergeWith: 'Mit einem anderen Eintrag zusammenführen',
     companyInterest: { interested: 'Unternehmen interessiert', shortlisted: 'Vom Unternehmen auf die Shortlist gesetzt', pass: 'Unternehmen hat abgesagt' },
     saved: 'Änderungen gespeichert',
     saveError: 'Speichern fehlgeschlagen — bitte erneut versuchen',
@@ -197,6 +198,8 @@ const messages: typeof en = {
     activeRelation: 'laufend',
     closedRelation: 'abgeschlossen',
     noRelations: 'Noch kein Mentor',
+    // Picking a pair the scan did not find (#4566).
+    pick: { open: 'Zwei Einträge selbst wählen', hint: 'Du kennst zwei gleiche Einträge, die nicht in dieser Liste stehen? Suche beide und vergleiche sie.', search: 'Eintrag suchen', choose: 'Wählen', remove: 'Entfernen', none: 'Nichts gefunden.' },
     notDuplicate: 'Kein Duplikat',
     restore: 'Zurück auf die Liste',
     dismissedToast: 'Das Paar ist von der Liste.',

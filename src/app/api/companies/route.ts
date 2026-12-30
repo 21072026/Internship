@@ -10,7 +10,7 @@ import { resolveOrgId } from '@/lib/orgScope';
 import { enforceQuota } from '@/lib/quota';
 import { quotaError } from '@/lib/quotaRule';
 import { tenantWhere } from '@/lib/tenantFilter';
-import { findSimilarCompanies } from '@/lib/companyDuplicates';
+import { similarCompaniesRefusal } from '@/lib/companyDuplicates';
 import { requirePermission } from '@/lib/authz';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { openPositionsInclude } from '@/lib/openPositions';
@@ -358,17 +358,8 @@ export async function POST(request: Request) {
 
     // Warn, never block (#4541): the same pre-flight as a mentee added by hand (#841).
     if (!confirmDuplicate) {
-      const similar = await findSimilarCompanies((await tenantWhere(session)) as Prisma.CompanyWhereInput, parsed.data);
-      if (similar.length > 0) {
-        return NextResponse.json(
-          {
-            error: 'possible_duplicate',
-            code: 'possible_duplicate',
-            possibleDuplicates: similar.map(({ company: c, signals }) => ({ id: c.id, name: c.name, contactEmail: c.contactEmail, signals })),
-          },
-          { status: 409 },
-        );
-      }
+      const similar = await similarCompaniesRefusal((await tenantWhere(session)) as Prisma.CompanyWhereInput, parsed.data);
+      if (similar) return NextResponse.json(similar, { status: 409 });
     }
 
     const company = await prisma.company.create({

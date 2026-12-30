@@ -21,6 +21,7 @@ import { interpolate } from '@/lib/interpolate';
 import { AffiliateTabs } from '../AffiliateTabs';
 import { AffiliateExportLink } from '@/components/affiliate/AffiliateExportLink';
 import { AffiliateListToolbar, SortHeader, useAffiliateListQuery } from '@/components/affiliate/AffiliateListControls';
+import { AffiliatePager } from '@/components/affiliate/AffiliatePager';
 import { PAYMENT_LIST, hasListFilter, listQueryParams } from '@/lib/affiliateListQueryRule';
 import { listPriceMinor, type PriceList } from '@/lib/affiliatePriceListRule';
 import { defaultPaymentRef } from '@/lib/affiliatePaymentBaseRule';
@@ -479,13 +480,7 @@ function AffiliatePayments() {
               </tbody>
             </table>
           </div>
-          {pages > 1 && (
-            <div className="flex items-center justify-between px-4 py-2 text-sm">
-              <Button type="button" size="sm" variant="ghost" disabled={page <= 1} onClick={() => set({ page: page - 1 })}>{L.prev}</Button>
-              <span>{interpolate(L.page, { page: String(page), pages: String(pages) })}</span>
-              <Button type="button" size="sm" variant="ghost" disabled={page >= pages} onClick={() => set({ page: page + 1 })}>{L.next}</Button>
-            </div>
-          )}
+          <AffiliatePager page={page} pages={pages} labels={L} onPage={(next) => set({ page: next })} />
         </Card>
       )}
       <ConfirmDialog

@@ -166,7 +166,7 @@ export function scoreSignals(signals: DuplicateSignal[]): number {
   return signals.reduce((sum, s) => sum + SCORE[s], 0);
 }
 
-const CANDIDATE_SELECT = {
+export const CANDIDATE_SELECT = {
   id: true,
   fullName: true,
   email: true,

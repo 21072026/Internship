@@ -56,6 +56,7 @@ const messages = {
   },
   candidateDetail: {
     deleteEntryConfirm: 'Delete the entry “{from} → {to}” from the stage history? Reports that count stage changes no longer include it. The current stage stays as it is.',
+    mergeWith: 'Merge with another record',
     companyInterest: { interested: 'Company is interested', shortlisted: 'Shortlisted by company', pass: 'Company passed' },
     saved: 'Changes saved',
     saveError: 'Could not save — please try again',
@@ -202,6 +203,8 @@ const messages = {
     activeRelation: 'running',
     closedRelation: 'closed',
     noRelations: 'No mentor yet',
+    // Picking a pair the scan did not find (#4566).
+    pick: { open: 'Pick two records', hint: 'Know two records that are the same, but not on this list? Find both and compare them.', search: 'Find a record', choose: 'Choose', remove: 'Take out', none: 'Nothing found.' },
     notDuplicate: 'Not a duplicate',
     restore: 'Put back on the list',
     dismissedToast: 'The pair is off the list.',

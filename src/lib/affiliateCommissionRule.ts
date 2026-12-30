@@ -82,9 +82,11 @@ export interface PlanIssue {
 
 export type PlanParseResult = { ok: true; plan: CommissionPlan } | { ok: false; issues: PlanIssue[] };
 
-const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v);
+/** A whole number a JSON body really sent as a number. */
+export const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v);
 
-function intIn(issues: PlanIssue[], field: string, v: unknown, min: number, max: number): number {
+/** A required whole number in `min`…`max`; every problem goes to `issues`. */
+export function intIn(issues: { push(issue: { field: string; code: 'required' | 'type' | 'range' }): unknown }, field: string, v: unknown, min: number, max: number): number {
   if (v === undefined || v === null) {
     issues.push({ field, code: 'required' });
     return 0;

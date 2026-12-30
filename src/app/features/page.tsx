@@ -10,6 +10,7 @@ import { verticalCapabilities } from '@/lib/verticals';
 import { SolutionLinks } from '@/components/landing/SolutionLinks';
 import { FeaturesCta } from '@/components/landing/FeaturesCta';
 import { PublicShell } from '@/components/landing/PublicShell';
+import { SectionNav } from '@/components/ui/SectionNav';
 
 export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata((t) => ({ title: t.featureCatalog.title, description: t.seo.featuresDescription }), '/features/opengraph-image');
@@ -46,6 +47,7 @@ export default async function FeaturesPage() {
   const vertical = await resolveRequestVertical();
   const caps = verticalCapabilities(vertical);
   const features = getFeatures(t).filter((f) => isFeatureShown(f, caps));
+  const groups = FEATURE_CATEGORIES.map((cat) => ({ cat, items: features.filter((f) => f.category === cat) })).filter((g) => g.items.length > 0);
 
   return (
     <PublicShell breadcrumb={{ name: F.title, path: '/features' }}>
@@ -55,13 +57,16 @@ export default async function FeaturesPage() {
           <ArrowLeft className="h-4 w-4" /> {F.backHome}
         </Link>
         <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-2">{F.title}</h1>
-        <p className="text-gray-500 dark:text-gray-400 mb-10">{F.subtitle}</p>
+        <p className="text-gray-500 dark:text-gray-400 mb-6">{F.subtitle}</p>
+        {/* The catalogue is tens of screens long on a phone: say what is in it and lead there. */}
+        <SectionNav
+          testId="features-nav"
+          label={F.title}
+          sections={groups.map(({ cat, items }) => ({ id: cat, label: `${F.categories[cat]} (${items.length})` }))}
+        />
 
-        {FEATURE_CATEGORIES.map((cat) => {
-          const inCat = features.filter((f) => f.category === cat);
-          if (inCat.length === 0) return null;
-          return (
-            <section key={cat} className="mb-10" data-testid={`feature-cat-${cat}`}>
+        {groups.map(({ cat, items: inCat }) => (
+            <section key={cat} id={cat} className="mb-10 scroll-mt-20" data-testid={`feature-cat-${cat}`}>
               <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">{F.categories[cat]}</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {inCat.map((f) => (
@@ -75,8 +80,7 @@ export default async function FeaturesPage() {
                 ))}
               </div>
             </section>
-          );
-        })}
+        ))}
         <SolutionLinks marketing={vertical === 'MARKETING'} />
         <FeaturesCta marketing={vertical === 'MARKETING'} />
       </div>

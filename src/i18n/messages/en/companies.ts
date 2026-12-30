@@ -334,10 +334,12 @@ const messages = {
       failed: 'The external id could not be saved.',
     },
   },
+  similarCompanies: { hint: 'This company may already be on file. Check these first:', addAnyway: 'Add anyway' },
   companiesPage: {
     exportExcel: 'Export (Excel)',
     exportSheet: 'Companies',
     exportColumns: { name: 'Company', size: 'Size', address: 'Address' },
+    mergeWith: 'Merge with another record',
     moreActions: 'More actions',
     verification: {
       filterLabel: 'Verification',
@@ -366,7 +368,6 @@ const messages = {
     loginCreated: 'Login created — we emailed a set-password link.',
     loginCreatedNoEmail: 'Login created, but the set-password email could NOT be sent. The account exists and nobody can sign in to it yet — use “Reset password” on the user once mail is working.',
     loadFailed: 'Failed to load companies',
-    similar: { hint: 'This company may already be on file. Check these first:', addAnyway: 'Add anyway' },
     createFailed: 'Failed to create company',
     updateFailed: 'Failed to update company',
     openFailed: 'This company could not be opened. Close this window and try again.',
@@ -459,7 +460,6 @@ const messages = {
     contactEmail: 'Contact Email',
     size: 'Company Size',
     sizePlaceholder: 'e.g. 11-50',
-    logoUrl: 'Logo URL',
     quota: 'Internship Quota',
     quotaPlaceholder: 'e.g. 5',
     address: 'Address',
@@ -539,6 +539,14 @@ const messages = {
       generic: 'Something went wrong. Please try again.',
     },
   },
+  companyLogo: {
+    label: 'Logo',
+    hint: 'PNG, JPEG or WebP, up to 2 MB.',
+    upload: 'Upload logo',
+    replace: 'Replace',
+    remove: 'Remove',
+    external: 'The logo saved earlier is an address on another website, which browsers do not load here. Please upload the file.',
+  },
   companyProfile: {
     navLink: 'Company profile',
     title: 'Company profile',
@@ -557,7 +565,6 @@ const messages = {
     },
     fields: {
       description: 'Description',
-      logoUrl: 'Logo URL',
       industry: 'Industry',
       size: 'Company size',
       address: 'Address',
