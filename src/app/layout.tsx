@@ -5,7 +5,7 @@ import { getServerSession } from 'next-auth';
 import './globals.css';
 import { Providers } from './providers';
 import { getLocale, getServerDictionary } from '@/i18n/server';
-import { requestSiteUrl } from '@/lib/siteUrl';
+import { pageSiteUrl } from '@/lib/siteUrl';
 import { pageTitleFor } from '@/lib/pageTitles';
 import { LOCALE_PATH_HEADER } from '@/lib/localePath';
 import { pageAlternates, socialMetadata } from '@/lib/pageMetadata';
@@ -41,7 +41,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const metadata: Metadata = {
   // Absolute URLs for file-convention images (OG) follow the host that served
   // the page (#2488), never NEXTAUTH_URL.
-  metadataBase: new URL(await requestSiteUrl()),
+  metadataBase: new URL(await pageSiteUrl()),
   // Each public page names itself and the template appends the product (#1376);
   // the default is the home page's. MARKETING's title starts with the
   // product's name: the marketing content probe (#2579) looks for it there.

@@ -91,6 +91,15 @@ export const PUBLIC_ROUTES: readonly {
   { path: '/imprint', llms: 'Imprint (legal notice, § 5 DDG)', priority: 0.3, changeFrequency: 'monthly' },
 ];
 
+/**
+ * The public pages that show a tenant's own work when they are read on its own
+ * domain: its projects, stories and employers, and the way to become its mentor.
+ * Everything else a tenant's domain can serve is our page, whose one address is ours.
+ */
+export function isTenantPagePath(path: string): boolean {
+  return /^\/(projects|stories|employers|apply-as-mentor)(\/|$)/.test(path);
+}
+
 export function routeListedFor(vertical: VerticalKey, needs: RouteNeeds | undefined): boolean {
   if (!needs) return true;
   if (needs === 'default-vertical') return vertical === DEFAULT_VERTICAL;

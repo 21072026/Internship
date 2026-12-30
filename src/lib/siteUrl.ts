@@ -1,5 +1,8 @@
 import { headers } from 'next/headers';
 import { requestOrigin } from '@/lib/servedHosts';
+import { verifiedTenantHosts } from '@/lib/hostOrg';
+import { isTenantPagePath } from '@/lib/publicRoutes';
+import { LOCALE_PATH_HEADER } from '@/lib/localePath';
 
 // The absolute origin this deployment answers on.
 //
@@ -31,4 +34,26 @@ export function siteUrl(): string {
 export async function requestSiteUrl(): Promise<string> {
   const h = await headers();
   return requestOrigin((name) => h.get(name));
+}
+
+/**
+ * The origin of the tenant domain this request came in on, or null on one of
+ * our own hosts. Only a domain whose ownership is proven counts (hostOrg.ts).
+ */
+export async function tenantSiteUrl(): Promise<string | null> {
+  const h = await headers();
+  const proven = await verifiedTenantHosts(h.get('x-forwarded-host') ?? h.get('host'));
+  return proven.size > 0 ? requestOrigin((name) => h.get(name), proven) : null;
+}
+
+/**
+ * The origin the page being rendered names as its own (canonical, share card,
+ * structured data). A tenant's employers, projects and stories live at the
+ * tenant's address: on ours the same path is another organization's page or a
+ * 404. Our own pages read on a tenant's domain keep naming us, or every tenant
+ * would publish a second copy of our price list.
+ */
+export async function pageSiteUrl(): Promise<string> {
+  const path = (await headers()).get(LOCALE_PATH_HEADER);
+  return (path && isTenantPagePath(path) && (await tenantSiteUrl())) || requestSiteUrl();
 }

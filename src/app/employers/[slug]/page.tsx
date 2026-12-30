@@ -7,7 +7,7 @@ import { PublicLink as Link } from '@/components/landing/PublicLink';
 import { PublicShell } from '@/components/landing/PublicShell';
 import { employerOrgId, hasEmployerDirectory, loadPublicEmployer } from '@/lib/employerPageStore';
 import { socialMetadata } from '@/lib/pageMetadata';
-import { requestOrigin } from '@/lib/servedHosts';
+import { pageSiteUrl } from '@/lib/siteUrl';
 import { snippet } from '@/lib/snippet';
 import { JsonLd } from '@/components/JsonLd';
 import { JoinHint } from '@/components/landing/JoinHint';
@@ -59,7 +59,7 @@ export default async function EmployerPage({ params }: Props) {
           '@type': 'Organization',
           name: employer.name,
           ...(employer.about ? { description: employer.about } : {}),
-          ...(employer.logoUrl ? { logo: new URL(employer.logoUrl, requestOrigin((name) => requestHeaders.get(name))).toString() } : {}),
+          ...(employer.logoUrl ? { logo: new URL(employer.logoUrl, await pageSiteUrl()).toString() } : {}),
           ...(employer.websiteUrl ? { url: employer.websiteUrl } : {}),
         }}
       />

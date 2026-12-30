@@ -16,6 +16,7 @@ import { capSkills } from '@/lib/skills';
 import { syncUserSkills } from '@/lib/skillsResolve';
 import { emailTakenInOrgWorld } from '@/lib/userWorld';
 import { requireCapability } from '@/lib/capabilityGate';
+import { pickMenteeRelation } from '@/lib/menteeRelation';
 import { ownSourceId } from '@/lib/ownSource';
 import { logger } from '@/lib/logger';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
@@ -36,21 +37,24 @@ export async function GET() {
       select: {
         id: true, fullName: true, email: true, university: true, department: true, skills: true, createdAt: true,
         menteeRelations: {
-          where: { status: 'ACTIVE' },
-          select: { pipelineStatus: true, mentor: { select: { fullName: true } } },
-          take: 1,
+          select: { status: true, startDate: true, completedAt: true, pipelineStatus: true, mentor: { select: { fullName: true } } },
         },
       },
     });
     return NextResponse.json({
-      mentees: mentees.map((m) => ({
-        id: m.id, fullName: m.fullName, email: m.email, university: m.university, department: m.department,
-        skills: Array.isArray(m.skills) ? m.skills : [],
-        assigned: m.menteeRelations.length > 0,
-        mentor: m.menteeRelations[0]?.mentor.fullName ?? null,
-        pipelineStatus: m.menteeRelations[0]?.pipelineStatus ?? null,
-        createdAt: m.createdAt,
-      })),
+      mentees: mentees.map((m) => {
+        const { relation, isArchived } = pickMenteeRelation(m.menteeRelations);
+        return {
+          id: m.id, fullName: m.fullName, email: m.email, university: m.university, department: m.department,
+          skills: Array.isArray(m.skills) ? m.skills : [],
+          assigned: !!relation && !isArchived,
+          // A mentorship that is over is not one that never started.
+          ended: isArchived,
+          mentor: relation?.mentor.fullName ?? null,
+          pipelineStatus: relation?.pipelineStatus ?? null,
+          createdAt: m.createdAt,
+        };
+      }),
     });
   });
 }

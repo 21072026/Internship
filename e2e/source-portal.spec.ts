@@ -40,6 +40,20 @@ test('a source user can log in and submit mentees that show up for the admin', a
     const bell = await prisma.notification.findFirst({ where: { type: 'source.menteeSubmitted', link: `/admin/candidates/${mentee!.id}` } });
     expect(bell?.params).toEqual({ name: 'Sourced Mentee', source: source.name });
 
+    // Once a mentorship is over it says so: the partner's graduate is not waiting for a mentor.
+    const mentorship = await prisma.mentorshipRelation.create({ data: { mentorId: sourceUser.id, menteeId: mentee!.id, status: 'COMPLETED', completedAt: new Date(), startDate: new Date() } });
+    try {
+      await page.goto('/source');
+      const row = page.getByTestId(`src-mentee-${mentee!.id}`);
+      await expect(row).toContainText('Mentorship ended');
+      await expect(row).not.toContainText('Awaiting a mentor');
+      await prisma.mentorshipRelation.update({ where: { id: mentorship.id }, data: { status: 'ACTIVE' } });
+      await page.reload();
+      await expect(row).toContainText('Mentor: Fair Rep');
+    } finally {
+      await prisma.mentorshipRelation.delete({ where: { id: mentorship.id } });
+    }
+
     // Admin can filter candidates by this source and find the mentee.
     await signInAsFreshUser(page, adminEmail, 'AdminPass123', '/admin');
     const cands = await (await page.request.get(`/api/candidates?source=${source.id}`)).json();

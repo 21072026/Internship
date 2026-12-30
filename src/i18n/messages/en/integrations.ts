@@ -46,6 +46,7 @@ const messages = {
     none: 'No mentees submitted yet. Use the form above to submit the first one.',
     assignedTo: 'Mentor:',
     pending: 'Awaiting a mentor',
+    ended: 'Mentorship ended',
     submittedOn: 'submitted {when}',
   },
   sourceOutcomes: {

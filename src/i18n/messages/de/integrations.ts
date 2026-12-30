@@ -48,6 +48,7 @@ const messages: typeof en = {
     none: 'Noch keine Mentees eingereicht. Über das Formular oben reichen Sie die erste Person ein.',
     assignedTo: 'Mentor:',
     pending: 'Wartet auf einen Mentor',
+    ended: 'Mentoring beendet',
     submittedOn: 'eingereicht {when}',
   },
   sourceOutcomes: {
