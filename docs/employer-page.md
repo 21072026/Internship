@@ -58,6 +58,16 @@ and lands on `/portal/jobs/<id>`.
 only when the description, the country (`Company.country`, set on
 `/company/profile`) and a city or a fully remote work mode are all known.
 
+## The list at /employers
+
+`/employers` names the published companies of the host's tenant that also
+switched on `publicRoles`, and their open roles (`loadEmployerDirectory()`). The
+hint next to that switch says so; publishing only the page is no consent to be
+listed. The page is a 404 while there is no such company, and stands in the
+sitemap only when there is one. A dead address below `/employers` (a filled role, a withdrawn page)
+stays a 404 and offers the list (`src/app/employers/not-found.tsx`). Sample data
+is not listed.
+
 ## The logo
 
 The company uploads a **file** (PNG, JPEG or WebP, 2 MB) on `/company/profile`,

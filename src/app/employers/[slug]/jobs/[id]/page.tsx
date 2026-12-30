@@ -60,6 +60,7 @@ export default async function PublicRolePage({ params }: Props) {
     <PublicShell breadcrumb={{ name: role.title, path }}>
       {posting && <JsonLd data={posting} />}
       <div className="mx-auto max-w-3xl px-4 py-12" data-testid="public-role">
+        <PublicLink href="/employers" className="mb-6 inline-flex min-h-[44px] items-center text-sm text-blue-700 hover:underline dark:text-blue-400" data-testid="all-employers">← {e.all}</PublicLink>
         <div className="flex items-start gap-4">
           {employer.logoUrl && (
             // eslint-disable-next-line @next/next/no-img-element -- the company's uploaded logo, not a local asset

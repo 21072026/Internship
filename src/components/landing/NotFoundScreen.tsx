@@ -9,6 +9,8 @@ import { PublicHeader } from './PublicHeader';
 
 export type NotFoundScreenProps = {
   copy: { title: string; description: string; backHome: string };
+  /** Where a reader of this area goes instead of home. */
+  forward?: { href: string; label: string };
   /** The showcase link's label, or null where the product has no showcase. */
   showcase: string | null;
   header: { showRegister: boolean; showDemo: boolean; showSignup: boolean; dashboardHref?: string };
@@ -20,7 +22,7 @@ export type NotFoundScreenProps = {
  * <PublicShell> and is not one, because PublicShell is a server component. Why
  * that matters here is explained in src/app/not-found.tsx.
  */
-export function NotFoundScreen({ copy, showcase, header, footer }: NotFoundScreenProps) {
+export function NotFoundScreen({ copy, forward, showcase, header, footer }: NotFoundScreenProps) {
   const t = useT();
   const n = t.publicNav;
   // Somebody signed in has an account already: "Register" and "Become a mentor"
@@ -52,11 +54,11 @@ export function NotFoundScreen({ copy, showcase, header, footer }: NotFoundScree
             </p>
 
             <Link
-              href={dashboardHref ?? '/'}
+              href={forward?.href ?? dashboardHref ?? '/'}
               data-testid="not-found-back"
               className="mt-6 inline-block rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-blue-700"
             >
-              {dashboardHref ? n.dashboard : copy.backHome}
+              {forward?.label ?? (dashboardHref ? n.dashboard : copy.backHome)}
             </Link>
 
             {/* Every door can be gated away, and an empty grid would leave a
