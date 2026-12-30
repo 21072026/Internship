@@ -4,6 +4,8 @@ import { resolveSettingRaw } from '@/lib/settingsResolver';
 import { parseRequired } from '@/lib/mentorScreeningRule';
 import { z } from 'zod';
 import { locales } from '@/i18n/config';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { enforceRateLimit, rateLimit } from '@/lib/rateLimit';
 import { notify } from '@/lib/notify';
@@ -110,6 +112,12 @@ export async function POST(request: Request) {
   // address that has an INTERNSHIP account is silently accepted exactly as
   // before (same `{ ok: true }`, nothing created).
   if (await emailTakenInOrgWorld(email, orgId)) {
+    // Their own address, from their own session: nothing to hide, and "received"
+    // would have them wait for an answer that never comes.
+    const session = await getServerSession(authOptions);
+    if (session?.user?.email?.toLowerCase() === email) {
+      return NextResponse.json({ error: 'You already have an account with this address', code: 'own_account' }, { status: 409 });
+    }
     return NextResponse.json({ ok: true });
   }
 

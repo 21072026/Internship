@@ -229,6 +229,12 @@ const messages = {
     thanksTitle: 'Application received',
     thanksBody: 'Thanks! Your mentor will review your application and you will hear back either way. We also emailed you a link to set your password and access your portal.',
   },
+  signedInNote: {
+    signedInAs: 'You are signed in as {email}.',
+    newAccount: 'This form opens a new account.',
+    writeTeam: 'Write to the team',
+    dashboard: 'My dashboard',
+  },
   applyMentor: {
     title: 'Apply to become a mentor',
     subtitle: 'Tell us about yourself — no account is created yet, an admin reviews every application.',
@@ -254,6 +260,8 @@ const messages = {
     thanksTitle: 'Application received',
     thanksBody: 'Thanks for applying! An admin will review your application and follow up by email.',
     noAccountYet: 'This does not create an account — we just sent a confirmation email, and you will hear from us again once it has been reviewed.',
+    signedIn: 'To become a mentor with this account, write to the team: this form is for people without an account.',
+    haveAccount: 'Already have an account with this address? Then sign in and write to the team instead: an application only works for a new address.',
     duplicateError: 'You already have a pending application with this email address.',
     rateLimitError: 'Too many attempts. Please wait a while and try again.',
     genericError: 'Something went wrong. Please try again.',

@@ -90,8 +90,10 @@ export function ApplyMentorForm() {
       // (rate limited) both need a message distinct from a generic failure —
       // the same neutral `{ ok: true }` the API returns for an email tied to
       // an existing account, so there is nothing special to branch on there.
+      // The one exception: somebody signed in who typed their own address.
       if (res.status === 409) {
-        setError(t.applyMentor.duplicateError);
+        const own = (await res.json().catch(() => null))?.code === 'own_account';
+        setError(own ? t.applyMentor.signedIn : t.applyMentor.duplicateError);
         return;
       }
       if (res.status === 429) {
@@ -118,6 +120,8 @@ export function ApplyMentorForm() {
             <h1 className="text-xl font-bold text-gray-900 mb-1">{t.applyMentor.thanksTitle}</h1>
             <p className="text-gray-500 text-sm">{t.applyMentor.thanksBody}</p>
             <p className="text-gray-400 text-xs mt-3">{t.applyMentor.noAccountYet}</p>
+            {/* For everyone: the route may not say which address already has an account. */}
+            <p className="text-gray-500 text-xs mt-2" data-testid="apply-mentor-have-account">{t.applyMentor.haveAccount}</p>
           </OutcomePanel>
         ) : (
           <>

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { pageMetadata } from '@/lib/pageMetadata';
 import { PublicShell } from '@/components/landing/PublicShell';
+import { SignedInNote } from '@/components/landing/SignedInNote';
 import { ApplyMentorForm } from '@/components/forms/ApplyMentorForm';
 import { requestVerticalHas, requireVerticalCapability } from '@/lib/verticalPage';
 
@@ -20,6 +21,7 @@ export default async function ApplyAsMentorPage() {
   await requireVerticalCapability('mentorship');
   return (
     <PublicShell>
+      <div className="mx-auto w-full max-w-lg px-4 pt-8 empty:hidden"><SignedInNote mentorForm /></div>
       <ApplyMentorForm />
     </PublicShell>
   );

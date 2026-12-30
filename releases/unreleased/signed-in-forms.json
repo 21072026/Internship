@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **Forms that open a new account say so to somebody who is already signed in** (`SignedInNote` on registration, the join link, the employer sign-up and the mentor application): whose session it is and the way back to the dashboard. The mentor application accepts an address that already has an account silently, so a signed-in person read \"application received\" while nothing was stored: they are now sent to the team, their own address answers `409 own_account`, and the confirmation tells everyone that an application only works for a new address.",
+  "notes": {
+    "en": [
+      "If you are already signed in, the sign-up forms now tell you so. To become a mentor with an existing account, you are led straight to the team."
+    ],
+    "tr": [
+      "Zaten giriş yapmışsan kayıt formları artık bunu söylüyor. Var olan hesabınla mentor olmak istersen doğrudan ekibe yönlendiriliyorsun."
+    ],
+    "de": [
+      "Wer schon angemeldet ist, bekommt das in den Registrierungsformularen jetzt gesagt. Wer mit einem bestehenden Konto Mentor werden will, landet direkt beim Team."
+    ]
+  }
+}

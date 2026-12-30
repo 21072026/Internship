@@ -224,6 +224,12 @@ const messages: typeof en = {
     thanksTitle: 'Bewerbung erhalten',
     thanksBody: 'Danke! Dein Mentor prüft deine Bewerbung und du bekommst in jedem Fall Bescheid. Wir haben dir außerdem einen Link gesendet, um dein Passwort zu setzen und auf dein Portal zuzugreifen.',
   },
+  signedInNote: {
+    signedInAs: 'Angemeldet als {email}.',
+    newAccount: 'Dieses Formular legt ein neues Konto an.',
+    writeTeam: 'Dem Team schreiben',
+    dashboard: 'Mein Dashboard',
+  },
   applyMentor: {
     title: 'Als Mentor bewerben',
     subtitle: 'Erzähl uns von dir — es wird noch kein Konto angelegt, ein Admin prüft jede Bewerbung.',
@@ -249,6 +255,8 @@ const messages: typeof en = {
     thanksTitle: 'Bewerbung erhalten',
     thanksBody: 'Danke für deine Bewerbung! Ein Admin prüft sie und meldet sich per E-Mail.',
     noAccountYet: 'Dadurch wird noch kein Konto erstellt — wir haben dir gerade eine Bestätigungsmail geschickt und melden uns wieder, sobald deine Bewerbung geprüft wurde.',
+    signedIn: 'Um mit diesem Konto Mentor zu werden, schreib dem Team: Dieses Formular ist für Personen ohne Konto.',
+    haveAccount: 'Du hast mit dieser Adresse schon ein Konto? Dann melde dich an und schreib dem Team: Eine Bewerbung funktioniert nur mit einer neuen Adresse.',
     duplicateError: 'Mit dieser E-Mail-Adresse liegt bereits eine ausstehende Bewerbung vor.',
     rateLimitError: 'Zu viele Versuche. Bitte warte einen Moment und versuche es erneut.',
     genericError: 'Etwas ist schiefgelaufen. Bitte versuche es erneut.',

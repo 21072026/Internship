@@ -224,6 +224,12 @@ const messages: typeof en = {
     thanksTitle: 'Başvuru alındı',
     thanksBody: 'Teşekkürler! Mentorun başvurunu inceleyecek ve her iki durumda da sana haber verilecek. Ayrıca parolanı belirleyip portalına erişmen için bir bağlantı e-postaladık.',
   },
+  signedInNote: {
+    signedInAs: 'Açık oturum: {email}.',
+    newAccount: 'Bu form yeni bir hesap açar.',
+    writeTeam: 'Ekibe yaz',
+    dashboard: 'Panelim',
+  },
   applyMentor: {
     title: 'Mentor olmak için başvur',
     subtitle: 'Kendinden bahset — henüz bir hesap oluşturulmaz, her başvuruyu bir yönetici inceler.',
@@ -249,6 +255,8 @@ const messages: typeof en = {
     thanksTitle: 'Başvuru alındı',
     thanksBody: 'Başvurduğun için teşekkürler! Bir yönetici başvurunu inceleyip e-posta ile dönecek.',
     noAccountYet: 'Bu işlem bir hesap oluşturmaz — az önce bir onay e-postası gönderdik, başvurun incelendiğinde tekrar haber vereceğiz.',
+    signedIn: 'Bu hesapla mentor olmak için ekibe yazman yeterli: bu form hesabı olmayanlar içindir.',
+    haveAccount: 'Bu adresle zaten hesabın varsa giriş yapıp ekibe yaz: başvuru yalnızca yeni bir adresle işler.',
     duplicateError: 'Bu e-posta adresiyle bekleyen bir başvurun zaten var.',
     rateLimitError: 'Çok fazla deneme yapıldı. Lütfen bir süre bekleyip tekrar dene.',
     genericError: 'Bir şeyler ters gitti. Lütfen tekrar dene.',

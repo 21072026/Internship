@@ -5,7 +5,7 @@ import { SocialSignInButtons } from '@/components/SocialSignInButtons';
 import { useT, useLocale } from "@/i18n/client";
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useVertical } from '@/lib/verticalClient';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -73,9 +73,11 @@ interface RegisterProps {
   deadInvitation?: boolean;
   /** /join/<slug>: whose sign-up link this is (src/lib/joinLink.ts). */
   programme?: { slug: string; name: string } | null;
+  /** Said above the form to somebody who already has a session (SignedInNote). */
+  signedIn?: ReactNode;
 }
 
-function RegisterForm({ social = [], offerDemo = false, invitation = null, deadInvitation = false, programme = null }: RegisterProps) {
+function RegisterForm({ social = [], offerDemo = false, invitation = null, deadInvitation = false, programme = null, signedIn = null }: RegisterProps) {
   const t = useT();
   const locale = useLocale();
   const router = useRouter();
@@ -343,6 +345,7 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null, deadI
           </div>
         ) : (
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
+          {signedIn}
           <form method="post" onSubmit={onSubmit} className="space-y-4">
             {invitation || programme ? null : showToken ? (
               <Input
