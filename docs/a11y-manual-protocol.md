@@ -55,21 +55,21 @@ Each check names which setups it needs. "Pass" means: no instance on the page fa
 | 1.4.5 Images of Text | review | Fails: text shipped as an image (logos excepted). |
 | 1.4.10 Reflow | ZOOM | 320 px wide / 400 %. Fails: horizontal scrolling for anything but tables, maps, the board; content cut off or overlapping. |
 | 1.4.11 Non-text Contrast | review, both themes | Measure input borders, focus rings, icon buttons, chart marks against their background. Fails: under 3:1. |
-| 1.4.12 Text Spacing | bookmarklet | Apply the WCAG text-spacing bookmarklet. Fails: clipped or overlapping text. |
 | 1.4.13 Content on Hover or Focus | KB + mouse | Open every tooltip/popover. Fails: it cannot be dismissed with Esc without moving focus, it disappears when the pointer moves onto it, or it vanishes on its own. |
 | 2.1.1 Keyboard | KB | Do every task of the page (open, edit, save, delete, drag on the board via its select). Fails: anything reachable only with a mouse. |
 | 2.4.3 Focus Order | KB | Tab through the page and every dialog. Fails: an order that does not follow the reading order, focus lost to `<body>` after a dialog closes. |
 | 2.4.4 Link Purpose (In Context) | NVDA, VO | Open the links list. Fails: a link whose purpose is unclear even with its sentence/row ("here", a bare "more" in a list). |
 | 2.4.6 Headings and Labels | NVDA, VO | Headings and labels list. Fails: a heading or label that does not describe its section/field. |
 | 2.5.2 Pointer Cancellation | mouse | Press on a control, move off, release. Fails: the action fires on press. |
-| 2.5.3 Label in Name | VO (voice control) or DevTools | Fails: a control whose accessible name does not contain its visible label. |
-| 3.2.1 On Focus | KB | Tab onto every control. Fails: focus alone submits, navigates or opens a dialog. |
 | 3.2.2 On Input | KB | Change every select, checkbox, radio. Fails: a change of context without prior warning. |
 | 3.2.4 Consistent Identification | review | Fails: the same function named or iconed differently on two pages. |
 | 3.3.1 Error Identification | NVDA, VO | Submit each form empty and with bad values. Fails: an error not announced, or not tied to its field. |
 | 3.3.2 Labels or Instructions | NVDA, VO | Fails: a field whose format or requirement is only discoverable after an error. |
 | 3.3.3 Error Suggestion | NVDA, VO | Fails: an error that says *that* something is wrong but not *how* to fix it, where a fix is known. |
 | 4.1.2 Name, Role, Value | NVDA, VO | Operate every custom widget (search combobox, calendar grid, board stage select, dialogs, tabs, toggles). Fails: missing role, name or state; a state change not announced. |
+
+1.4.12 Text Spacing, 2.5.3 Label in Name and 3.2.1 On Focus are not in this table: a machine can decide
+them, and `e2e/a11y-menu-sweep.spec.ts` does so on every menu screen.
 
 ## Results log
 
