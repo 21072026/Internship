@@ -147,7 +147,11 @@ export default function PostCampaignPage({ params }: { params: Promise<{ id: str
   const save = async () => {
     const { ok, data } = await call(`/api/admin/post-campaigns/${id}`, { method: 'PATCH', body: JSON.stringify(draft) });
     setNotice(ok ? c.saved : data?.code === 'invalid' ? c.invalid : c.failed);
-    if (ok) void load();
+    if (!ok) return;
+    // Still busy until the draft is read back, or a word typed now would vanish.
+    setBusy(true);
+    await load();
+    setBusy(false);
   };
 
   const remove = async () => {
@@ -270,7 +274,7 @@ export default function PostCampaignPage({ params }: { params: Promise<{ id: str
           <CardHeader>
             <CardTitle>{c.settings}</CardTitle>
           </CardHeader>
-          <div className="space-y-4">
+          <fieldset disabled={busy} className="min-w-0 space-y-4">
             <Input label={c.name} id="pc-name" value={draft.name} disabled={!editable} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
               {c.dataSource}
@@ -292,7 +296,7 @@ export default function PostCampaignPage({ params }: { params: Promise<{ id: str
                 <Button variant="outline" onClick={remove} disabled={busy} data-testid="post-campaign-delete">{c.delete}</Button>
               </div>
             )}
-          </div>
+          </fieldset>
         </Card>
 
         <Card>

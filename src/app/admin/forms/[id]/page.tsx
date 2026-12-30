@@ -182,7 +182,9 @@ export default function FormBuilderPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <EditableFields permission="content.write" className="min-w-0 space-y-4"><div className="space-y-4">
+        <EditableFields permission="content.write" className="min-w-0 space-y-4">
+          {/* Closed while a save runs: the answer reloads the fields, so a word typed in between would vanish. */}
+          <fieldset disabled={saving} className="min-w-0 space-y-4">
           {fields.map((f, i) => (
             <Card key={`${f.id ?? 'new'}-${i}`} data-testid={`builder-field-${i}`}>
               <div className="mb-3 flex flex-wrap items-end gap-2">
@@ -249,7 +251,7 @@ export default function FormBuilderPage() {
             <Button onClick={save} loading={saving} data-testid="builder-save">{F.save}</Button>
             <Button variant="outline" onClick={() => setConfirm(true)} disabled={saving || isPublished || untranslated.length > 0} data-testid="builder-publish">{F.publish}</Button>
           </div></May>
-        </div></EditableFields>
+        </fieldset></EditableFields>
 
         <div className="lg:sticky lg:top-4 lg:self-start">
           <Card data-testid="builder-preview">

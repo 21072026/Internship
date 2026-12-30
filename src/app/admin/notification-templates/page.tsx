@@ -269,7 +269,7 @@ export default function NotificationTemplatesPage() {
                   {n.unused}
                 </p>
               )}
-              <Input id="template-subject" label={n.subject} value={subject} onChange={(e) => setSubject(e.target.value)} data-testid="template-subject" maxLength={255} readOnly={event.unused} />
+              <Input id="template-subject" label={n.subject} value={subject} onChange={(e) => setSubject(e.target.value)} data-testid="template-subject" maxLength={255} readOnly={event.unused} disabled={busy} />
               <label htmlFor="template-body" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
                 {n.body}
               </label>
@@ -280,6 +280,8 @@ export default function NotificationTemplatesPage() {
                 onChange={(e) => setBody(e.target.value)}
                 rows={8}
                 readOnly={event.unused}
+                // Closed while a save runs: the answer reloads the fields, so a word typed in between would vanish.
+                disabled={busy}
                 data-testid="template-body"
               />
               {!event.unused && (
@@ -291,6 +293,7 @@ export default function NotificationTemplatesPage() {
                       key={tag}
                       type="button"
                       onClick={() => insertTag(tag)}
+                      disabled={busy}
                       className="rounded border border-gray-300 px-1.5 py-0.5 font-mono text-xs dark:border-gray-600"
                       data-testid={`template-tag-${tag}`}
                     >

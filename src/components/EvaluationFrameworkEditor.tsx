@@ -46,7 +46,9 @@ export function EvaluationFrameworkEditor() {
   // Saving a list that did not load would retire every criterion.
   const [loaded, setLoaded] = useState<'loading' | 'ready' | 'failed'>('loading');
 
-  const load = useCallback(async () => {
+  // `only`: after a save, the list that was saved. The other one may hold edits
+  // of its own that nobody has saved yet.
+  const load = useCallback(async (only?: EvaluationScope) => {
     const got = await loadJson<{ scopes: Record<string, { isCustom?: boolean; criteria?: { key: string; labels: Record<string, string> | null }[] } | undefined> }>('/api/admin/evaluation-templates');
     // A reload after a save that failed keeps what is on the screen: it was just stored.
     if (got.state !== 'ok') return setLoaded((was) => (was === 'ready' ? was : 'failed'));
@@ -63,7 +65,7 @@ export function EvaluationFrameworkEditor() {
         })),
       };
     }
-    setState(next);
+    setState((was) => (only ? { ...was, [only]: next[only] } : next));
     setLoaded('ready');
   }, []);
   useEffect(() => {
@@ -111,7 +113,7 @@ export function EvaluationFrameworkEditor() {
       const data = await res.json();
       if (!res.ok) throw new ShownError(adminFailure(res, data, t));
       setFlash(t.settings.saved);
-      await load();
+      await load(scope);
     } catch (e) {
       setError(shownMessage(e, t.common.error));
     } finally {
@@ -129,7 +131,8 @@ export function EvaluationFrameworkEditor() {
       {error && <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
 
       {loaded === 'failed' && <LoadErrorLine onRetry={() => void load()} testId="framework-load-error" />}
-      <div className="space-y-8">
+      {/* Closed while a save runs: the answer reloads the fields, so a word typed in between would vanish. */}
+      <fieldset disabled={saving !== null} className="min-w-0 space-y-8">
         {EVALUATION_SCOPES.map((scope) => (
           <section key={scope} data-testid={`framework-${scope}`}>
             <div className="flex items-baseline justify-between gap-2 mb-2">
@@ -199,7 +202,7 @@ export function EvaluationFrameworkEditor() {
             <p className="mt-2 text-xs text-gray-500">{t.evaluationFramework.retireHint}</p>
           </section>
         ))}
-      </div>
+      </fieldset>
     </Card>
   );
 }

@@ -136,7 +136,7 @@ export function PriceListSettings({ initial, currency, readOnly }: { initial: Pr
         <p className="text-sm text-gray-600 dark:text-gray-400">{L.priceListHint}</p>
         {!configured && <p className="text-sm text-amber-700 dark:text-amber-400" data-testid="affiliate-price-list-none">{L.priceListNone}</p>}
       </CardHeader>
-      <fieldset disabled={readOnly} className="space-y-4">
+      <fieldset disabled={readOnly || busy} className="space-y-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <Input label={L.priceFreeUpTo} hint={L.priceFreeUpToHint} inputMode="numeric" value={form.freeUpTo} error={err('freeUpTo')} onChange={(e) => setForm({ ...form, freeUpTo: e.target.value })} data-testid="affiliate-price-free-up-to" />
           <Input label={L.priceBaseCovers} hint={L.priceBaseCoversHint} inputMode="numeric" value={form.baseCovers} error={err('baseCovers')} onChange={(e) => setForm({ ...form, baseCovers: e.target.value })} data-testid="affiliate-price-base-covers" />

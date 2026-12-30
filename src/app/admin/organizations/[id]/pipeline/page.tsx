@@ -203,7 +203,9 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
         {loading ? (
           <p className="text-sm text-gray-400" data-testid="page-loading">{t.common.loading}</p>
         ) : (
-          <EditableFields permission="org.settings.write" className="min-w-0"><div className="space-y-2">
+          <EditableFields permission="org.settings.write" className="min-w-0">
+            {/* Closed while a save runs: the answer reloads the fields, so a word typed in between would vanish. */}
+            <fieldset disabled={saving} className="min-w-0 space-y-2">
             {stages.map((s, i) => (
               <div key={s.uid ?? s.key} className="flex flex-wrap items-center gap-2 border border-gray-100 rounded-lg p-2" data-testid={`stage-row-${s.key}`}>
                 <May permission="org.settings.write"><div className="flex flex-col">
@@ -319,7 +321,7 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
                 )}
               </div>
             ))}
-          </div></EditableFields>
+          </fieldset></EditableFields>
         )}
 
         {/* The PUT replaces the whole stage set (deleteMany + createMany) and
@@ -327,7 +329,7 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
             that made this sound like a partial edit would be a lie. */}
         {!loading && mayWrite && (
           <div className="mt-3">
-            <Button variant="outline" size="sm" onClick={addStage} disabled={locked || stages.length >= 50} data-testid="stage-add">
+            <Button variant="outline" size="sm" onClick={addStage} disabled={saving || locked || stages.length >= 50} data-testid="stage-add">
               {t.pipelineStages.addStage}
             </Button>
           </div>

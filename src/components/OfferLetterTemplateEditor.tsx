@@ -105,6 +105,7 @@ export function OfferLetterTemplateEditor() {
             <Select
               label={e.localeLabel}
               value={locale}
+              disabled={busy}
               onChange={(ev) => setLocale(ev.target.value as Locale)}
               options={locales.map((l) => ({ value: l, label: l.toUpperCase() }))}
               data-testid="offer-letter-template-locale"
@@ -121,6 +122,8 @@ export function OfferLetterTemplateEditor() {
             rows={14}
             maxLength={OFFER_TEMPLATE_MAX}
             value={draft}
+            // Closed while a save runs: the answer reloads the fields, so a word typed in between would vanish.
+            disabled={busy}
             onChange={(ev) => setDraft(ev.target.value)}
             data-testid="offer-letter-template-body"
           />
