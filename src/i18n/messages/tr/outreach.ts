@@ -260,6 +260,8 @@ const messages: typeof en = {
     reply: 'Yanıtla',
     call: 'Ara',
     replySubject: 'Talebiniz — {company}',
+    replyBody: 'Merhaba {name},\n\ntalebiniz için teşekkür ederiz.',
+    replySent: 'Yanıtını gönderdin mi?',
     language: 'Formu doldurduğu dil',
     markContacted: 'İletişime geçildi işaretle',
     markClosed: 'Kapat',

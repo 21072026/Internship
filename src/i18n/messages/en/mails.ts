@@ -131,6 +131,7 @@ const messages = {
     openRoles: 'Roles they are hiring for',
     marketplaces: 'Marketplaces they sell on',
     replyHint: 'Reply to this email to answer them directly. The enquiry is also listed under Admin → Company enquiries.',
+    cta: 'Open the request',
   },
   mentorApplicationEmail: {
     greeting: 'Hi {name},',

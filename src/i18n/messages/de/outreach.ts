@@ -260,6 +260,8 @@ const messages: typeof en = {
     reply: 'Antworten',
     call: 'Anrufen',
     replySubject: 'Ihre Anfrage — {company}',
+    replyBody: 'Guten Tag {name},\n\nvielen Dank für Ihre Anfrage.',
+    replySent: 'Hast du deine Antwort abgeschickt?',
     language: 'Sprache im Formular',
     markContacted: 'Als kontaktiert markieren',
     markClosed: 'Schließen',

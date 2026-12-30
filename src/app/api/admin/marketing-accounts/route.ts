@@ -119,7 +119,7 @@ async function handlePost(request: Request) {
       switch (outcome.kind) {
         case 'created':
           // The owner hears about a lead somebody else put on their book (#3968).
-          await announceLeadAssigned({ ownerId: owner.id, actorId: session.user.id, leadName: fields.contactName || fields.name });
+          await announceLeadAssigned({ ownerId: owner.id, actorId: session.user.id, leadName: fields.contactName || fields.name, leadId: outcome.leadId });
           return NextResponse.json(
             { status: 'created', companyId: outcome.companyId, leadId: outcome.leadId, stage: outcome.stage, ownerId: owner.id },
             { status: 201 },

@@ -1,0 +1,18 @@
+{
+  "bump": "patch",
+  "changelog": "**A public enquiry is answered faster** (#4619): the reply draft on `/admin/company-inquiries` is in the language the sender filled the form in, greets them and quotes their message (`src/lib/inquiryReply.ts`); after it was opened the row asks whether it was sent and marks the request in one click. The enquiry mail links to the list, a lead somebody else assigned opens the lead itself from the bell and the mail, and the notice about a self-registered employer opens the verification queue, goes to org-level admins only, and the company keeps the contact name.",
+  "notes": {
+    "en": [
+      "Replying to an enquiry now opens a draft in the sender's language with their question quoted, and marking it as contacted is one click.",
+      "The notice about a new lead opens the lead itself."
+    ],
+    "tr": [
+      "Gelen bir talebi yanıtlarken taslak artık talebi gönderenin dilinde ve sorusu alıntılanmış olarak açılıyor; ardından tek tıkla iletişime geçildi olarak işaretliyorsun.",
+      "Yeni müşteri adayı bildirimi doğrudan adayın kendisini açıyor."
+    ],
+    "de": [
+      "Die Antwort auf eine Anfrage öffnet sich jetzt als Entwurf in der Sprache des Absenders, mit der Frage als Zitat. Danach markierst du sie mit einem Klick als kontaktiert.",
+      "Die Benachrichtigung über einen neuen Lead öffnet direkt den Lead."
+    ]
+  }
+}

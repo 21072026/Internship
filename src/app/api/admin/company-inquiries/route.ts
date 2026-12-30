@@ -6,6 +6,9 @@ import { logActivity } from '@/lib/activity';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { requirePermission } from '@/lib/authz';
 import { capRows, readListLimit } from '@/lib/listLimit';
+import { emailDictionary } from '@/i18n/emailDictionary';
+import { isLocale, type Locale } from '@/i18n/config';
+import type { InquiryReplyTexts } from '@/lib/inquiryReply';
 
 // Admin view of the enquiries left on /for-companies (#1104). Read + a status
 // change; the reply itself happens by email (the notification mail is sent with
@@ -64,7 +67,15 @@ export async function GET(request: Request) {
     const unownedCount = await prisma.companyInquiry.count({
       where: withinTenant({ convertedCompanyId: null, status: { not: 'CLOSED' as const } }, tenant),
     });
-    return NextResponse.json({ items, hasMore, newCount, unownedCount });
+    // The answer opens in the language the sender filled the form in, which is
+    // often not the one the admin's screen is in.
+    const replyTexts: Partial<Record<Locale, InquiryReplyTexts>> = {};
+    for (const locale of new Set(items.map((i) => i.locale))) {
+      if (!isLocale(locale)) continue;
+      const m = (await emailDictionary(locale, session.user.orgId)).companyInquiriesAdmin;
+      replyTexts[locale] = { subject: m.replySubject, body: m.replyBody };
+    }
+    return NextResponse.json({ items, hasMore, newCount, unownedCount, replyTexts });
   });
 }
 

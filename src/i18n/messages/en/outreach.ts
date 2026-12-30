@@ -265,6 +265,8 @@ const messages = {
     reply: 'Reply',
     call: 'Call',
     replySubject: 'Your request — {company}',
+    replyBody: 'Hello {name},\n\nthank you for your request.',
+    replySent: 'Have you sent your answer?',
     language: 'Filled in the form in',
     markContacted: 'Mark as contacted',
     markClosed: 'Close',
