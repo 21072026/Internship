@@ -2,12 +2,15 @@
 
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { CheckCircle2 } from 'lucide-react';
+import { OutcomePanel } from '@/components/ui/OutcomePanel';
 import { EmailInput } from '@/components/ui/EmailInput';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { SkillsField } from '@/components/ui/SkillsField';
 import { useLocale, useT } from '@/i18n/client';
 import { PublicClientLink } from '@/components/landing/PublicClientLink';
+import { MailSentNote } from '@/components/MailSentNote';
+import { sendRequest } from '@/lib/sendRequest';
 import { useFormTimer } from '@/lib/useFormTimer';
 import { DynamicFields, useDynamicFields } from '@/components/forms/DynamicFields';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
@@ -86,9 +89,17 @@ export function ApplyForm({ mentorId, elsewhere }: { mentorId: string; elsewhere
           <h1 className="text-lg font-semibold text-gray-900 text-center">{t.apply.invalid}</h1>
         ) : done ? (
           <div className="text-center">
-            <CheckCircle2 className="h-12 w-12 text-green-500 mx-auto mb-3" />
-            <h1 className="text-xl font-bold text-gray-900 mb-1">{t.apply.thanksTitle}</h1>
-            <p className="text-gray-500 text-sm">{t.apply.thanksBody}</p>
+            <OutcomePanel testid="apply-success">
+              <CheckCircle2 className="h-12 w-12 text-green-500 mx-auto mb-3" />
+              <h1 className="text-xl font-bold text-gray-900 mb-1">{t.apply.thanksTitle}</h1>
+              <p className="text-gray-500 text-sm">{t.apply.thanksBody}</p>
+            </OutcomePanel>
+            {/* The account exists by now, so a lost link is replaced the way a forgotten password is. */}
+            <MailSentNote
+              email={form.email.trim()}
+              resend={() => sendRequest('/api/auth/forgot', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: form.email.trim() }) })}
+              onCorrect={() => setDone(false)}
+            />
           </div>
         ) : !accepting ? (
           <div className="text-center" data-testid="apply-closed">

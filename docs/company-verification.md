@@ -68,6 +68,10 @@ posts to `POST /api/public/signup/company`. The flow:
   ordinary `/auth/register?token=…` flow.
 - **No probing:** the answer is the same 202 `check_inbox` for a new address,
   an existing account or a live invitation.
+- **Lost mail:** the form sent again for an address whose own sign-up link is
+  still open mails that **same** link again (3 times a day per link). An
+  invitation an admin or a colleague sent is not repeated. The page shows the
+  address, "Send the link again" and "Correct the address" (`MailSentNote`).
 - **Admin notice:** the org-level admins are told through `notifyEvent()` with
   `signup.companySelf` (in-app + mail); it opens `/admin/companies?verification=PENDING`.
 

@@ -7,6 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { PublicClientLink as Link } from '@/components/landing/PublicClientLink';
 import { CheckCircle2 } from 'lucide-react';
+import { OutcomePanel } from '@/components/ui/OutcomePanel';
 import { EmailInput } from '@/components/ui/EmailInput';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
@@ -112,12 +113,12 @@ export function ApplyMentorForm() {
     <div className="w-full max-w-lg mx-auto px-4 py-12">
       <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-800 p-6 sm:p-8">
         {done ? (
-          <div className="text-center" data-testid="apply-mentor-success">
+          <OutcomePanel className="text-center" testid="apply-mentor-success">
             <CheckCircle2 className="h-12 w-12 text-green-500 mx-auto mb-3" />
             <h1 className="text-xl font-bold text-gray-900 mb-1">{t.applyMentor.thanksTitle}</h1>
             <p className="text-gray-500 text-sm">{t.applyMentor.thanksBody}</p>
             <p className="text-gray-400 text-xs mt-3">{t.applyMentor.noAccountYet}</p>
-          </div>
+          </OutcomePanel>
         ) : (
           <>
             <h1 className="text-2xl font-bold text-gray-900 text-center">{t.applyMentor.title}</h1>

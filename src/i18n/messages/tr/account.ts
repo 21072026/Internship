@@ -320,6 +320,13 @@ const messages: typeof en = {
     sampleRemove: 'Örnek verileri kaldır',
     sampleError: 'İşlem tamamlanamadı. Lütfen tekrar dene.',
   },
+  mailSent: {
+    sentTo: 'E-posta şu adrese gitti: {email}',
+    notThere: 'Birkaç dakika içinde gelmediyse spam klasöründe olabilir.',
+    resend: 'Bağlantıyı yeniden gönder',
+    sentAgain: 'Bu adres kullanılabiliyorsa bağlantı yeniden yola çıktı.',
+    correct: 'Adresi düzelt',
+  },
   companySignup: {
     metaTitle: 'İşveren kaydı',
     title: 'İşveren hesabınızı oluşturun',
@@ -335,6 +342,8 @@ const messages: typeof en = {
     consentLink: 'gizlilik bildirimi',
     submit: 'Hesap oluştur',
     done: 'Teşekkürler. Bu adres kullanılabiliyorsa ona bir bağlantı gönderdik — parolanızı belirleyip giriş yapmak için bağlantıyı açın.',
+    haveAccount: 'Zaten hesabınız var mı?',
+    signIn: 'Giriş yapın',
     errors: {
       consent_required: 'Lütfen gizlilik bildirimini kabul edin.',
       free_mail_domain: 'Lütfen ücretsiz bir e-posta sağlayıcısı değil, şirket e-posta adresinizi kullanın.',

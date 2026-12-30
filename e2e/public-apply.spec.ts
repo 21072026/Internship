@@ -25,6 +25,10 @@ test('public application form creates a mentee linked to the mentor', async ({ p
     await page.getByRole('button', { name: 'Submit application' }).click();
     await submitted;
     await expect(page.getByText('Application received')).toBeVisible({ timeout: 10_000 });
+    // Where the set-password link went, and another one when it never arrives.
+    await expect(page.getByTestId('mail-sent-note')).toContainText(applicantEmail);
+    await page.getByTestId('mail-sent-resend').click();
+    await expect(page.getByTestId('mail-sent-again')).toBeVisible();
 
     // A mentee account was created and a PENDING application awaits the
     // mentor's accept/decline (#1188) — no instant relation any more.

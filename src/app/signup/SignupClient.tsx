@@ -9,6 +9,7 @@ import { CompanyInquiryForm } from '@/components/CompanyInquiryForm';
 import { EmailInput } from '@/components/ui/EmailInput';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
+import { OutcomePanel } from '@/components/ui/OutcomePanel';
 import { ResendVerification } from '@/components/auth/ResendVerification';
 import { PasswordRules } from '@/components/auth/PasswordRules';
 import { passwordPolicyError, passwordRefusalText, usePasswordPolicy } from '@/lib/passwordPolicyClient';
@@ -38,10 +39,12 @@ export function SignupClient({ topics }: { topics: readonly SolutionTopic[] }) {
   if (closed) return <SignupSoon topics={topics} />;
   if (sentTo) {
     return (
-      <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center" data-testid="signup-check-email" role="status">
-        <MailCheck className="h-10 w-10 text-blue-600 mx-auto" />
-        <h2 className="mt-4 text-xl font-semibold text-gray-900">{s.successTitle}</h2>
-        <p className="mt-2 text-gray-600">{s.successBody.replace('{email}', sentTo)}</p>
+      <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center" data-testid="signup-check-email">
+        <OutcomePanel>
+          <MailCheck className="h-10 w-10 text-blue-600 mx-auto" />
+          <h2 className="mt-4 text-xl font-semibold text-gray-900">{s.successTitle}</h2>
+          <p className="mt-2 text-gray-600">{s.successBody.replace('{email}', sentTo)}</p>
+        </OutcomePanel>
         <ResendVerification email={sentTo} />
         <Link href="/auth/signin" className="mt-6 inline-block text-sm font-medium text-blue-600 hover:underline">
           {s.signInLink}

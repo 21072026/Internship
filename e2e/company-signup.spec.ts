@@ -45,6 +45,7 @@ test.afterAll(async () => {
     await prisma.requisition.deleteMany({ where: { companyId: company.id } }).catch(() => {});
   }
   await prisma.invitationToken.deleteMany({ where: { email: contactEmail } }).catch(() => {});
+  await prisma.emailLog.deleteMany({ where: { to: contactEmail } }).catch(() => {});
   await prisma.user.deleteMany({ where: { email: { in: [...Object.values(emails), contactEmail] } } }).catch(() => {});
   if (company) await prisma.company.deleteMany({ where: { id: company.id } }).catch(() => {});
   await prisma.$disconnect();
@@ -81,6 +82,11 @@ test('sign-up → PENDING and invisible → registered → verified and visible'
     const again = await anon.post('/api/public/signup/company', { headers: freshIp('company-signup again'), data: body() });
     expect(again.status()).toBe(202);
     expect(await prisma.company.count({ where: { name: companyName } })).toBe(1);
+
+    // What it does is repeat the lost mail: the SAME link, not a second invitation
+    // (SMTP is blank under e2e, so each attempt is one EmailLog row).
+    await expect.poll(() => prisma.emailLog.count({ where: { to: contactEmail } })).toBe(2);
+    expect(await prisma.invitationToken.findMany({ where: { email: contactEmail }, select: { token: true } })).toEqual([{ token: invitation.token }]);
 
     // The admins were told.
     const admin = await prisma.user.findFirstOrThrow({ where: { email: emails.admin } });
@@ -149,4 +155,59 @@ test('the public page renders the form and the for-companies page links to it', 
   await expect(page.getByTestId('for-companies-signup-link')).toBeVisible();
   await page.goto('/for-companies/signup');
   await expect(page.getByTestId('company-signup-form')).toBeVisible();
+});
+
+test('after signing up the address is shown and can be corrected', async ({ page }) => {
+  const other = `other-${stamp}.example`;
+  const wrong = `hr@wrong-${other}`;
+  const right = `hr@${other}`;
+  const name = `Acme Typo ${stamp}`;
+  try {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/for-companies/signup');
+    await expect(page.getByTestId('company-signup-signin')).toHaveAttribute('href', /\/auth\/signin/);
+    await page.getByLabel('Company name').fill(name);
+    await page.getByLabel('Your name').fill('Ada Lovelace');
+    await page.getByLabel(/^Work e-mail/).fill(wrong);
+    await page.getByTestId('company-signup-consent').check();
+    // Faster than a person could fill it is dropped as a bot (@/lib/formTiming).
+    await page.waitForTimeout(3200);
+    await page.getByTestId('company-signup-submit').click();
+    // The form is gone and the page shorter: the answer must still be on screen.
+    await expect(page.getByTestId('company-signup-done')).toBeInViewport();
+    await expect(page.getByTestId('mail-sent-note')).toContainText(wrong);
+
+    await page.getByTestId('mail-sent-resend').click();
+    await expect(page.getByTestId('mail-sent-again')).toBeVisible();
+    await expect.poll(() => prisma.emailLog.count({ where: { to: wrong } })).toBe(2);
+
+    // Back to the form with everything still filled in.
+    await page.getByTestId('mail-sent-correct').click();
+    await expect(page.getByLabel('Company name')).toHaveValue(name);
+    await page.getByLabel(/^Work e-mail/).fill(right);
+    await page.getByTestId('company-signup-submit').click();
+    await expect(page.getByTestId('mail-sent-note')).toContainText(right);
+    expect(await prisma.invitationToken.count({ where: { email: right } })).toBe(1);
+  } finally {
+    await prisma.invitationToken.deleteMany({ where: { email: { in: [wrong, right] } } });
+    await prisma.emailLog.deleteMany({ where: { to: { in: [wrong, right] } } });
+    await prisma.company.deleteMany({ where: { name } });
+  }
+});
+
+test('an invitation an admin sent is not repeated by the public form', async ({ request }) => {
+  const email = `hr@invited-${stamp}.example`;
+  const company = await prisma.company.create({ data: { orgId, name: `Acme Invited ${stamp}` } });
+  const admin = await prisma.user.findFirstOrThrow({ where: { email: emails.admin } });
+  try {
+    await prisma.invitationToken.create({ data: { token: `inv-${stamp}`, email, role: 'COMPANY', orgId, companyId: company.id, invitedById: admin.id, expiresAt: new Date(Date.now() + 86_400_000) } });
+    const res = await request.post('/api/public/signup/company', { headers: freshIp('company-signup invited'), data: body({ email }) });
+    expect(res.status()).toBe(202);
+    // Nothing to wait for: the absence is what is asked, after a fair moment.
+    await new Promise((r) => setTimeout(r, 1500));
+    expect(await prisma.emailLog.count({ where: { to: email } })).toBe(0);
+  } finally {
+    await prisma.invitationToken.deleteMany({ where: { email } });
+    await prisma.company.deleteMany({ where: { id: company.id } });
+  }
 });

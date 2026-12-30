@@ -320,6 +320,13 @@ const messages: typeof en = {
     sampleRemove: 'Beispieldaten entfernen',
     sampleError: 'Das hat nicht geklappt. Bitte versuche es noch einmal.',
   },
+  mailSent: {
+    sentTo: 'Die E-Mail ging an {email}.',
+    notThere: 'Nach ein paar Minuten nichts da? Oft liegt sie im Spam-Ordner.',
+    resend: 'Link erneut senden',
+    sentAgain: 'Sofern diese Adresse verwendet werden kann, ist der Link erneut unterwegs.',
+    correct: 'Adresse korrigieren',
+  },
   companySignup: {
     metaTitle: 'Arbeitgeber-Registrierung',
     title: 'Arbeitgeberkonto erstellen',
@@ -335,6 +342,8 @@ const messages: typeof en = {
     consentLink: 'Datenschutzhinweis',
     submit: 'Konto erstellen',
     done: 'Vielen Dank. Sofern diese Adresse verwendet werden kann, haben wir einen Link dorthin geschickt – öffnen Sie ihn, um Ihr Passwort festzulegen und sich anzumelden.',
+    haveAccount: 'Sie haben schon ein Konto?',
+    signIn: 'Anmelden',
     errors: {
       consent_required: 'Bitte akzeptieren Sie den Datenschutzhinweis.',
       free_mail_domain: 'Bitte verwenden Sie Ihre geschäftliche E-Mail-Adresse, keinen Freemail-Anbieter.',
