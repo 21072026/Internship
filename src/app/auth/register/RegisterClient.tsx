@@ -318,20 +318,14 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null, deadI
             >
               {t.auth.signinLink}
             </Link>
-            {isMarketing ? (
-              offerDemo && (
-                <p className="text-center text-sm">
-                  <Link href="/#demo" className="text-blue-600 underline font-medium">{t.auth.requestDemo}</Link>
-                </p>
-              )
-            ) : (
-              <p className="text-center text-sm">
-                {/* A full load: the form reads its token once, from the address. */}
-                <a href="/auth/register" className="text-blue-600 underline font-medium" data-testid="register-without-invitation">
-                  {t.auth.registerWithoutInvitation}
-                </a>
-              </p>
-            )}
+            <p className="text-center text-sm">
+              {/* The empty form: open sign-up, or (where accounts are by invitation)
+                  the field for a code the link got wrong. A full load, because the
+                  form reads its token once, from the address. */}
+              <a href="/auth/register" className="text-blue-600 underline font-medium" data-testid="register-without-invitation">
+                {t.auth.registerWithoutInvitation}
+              </a>
+            </p>
           </div>
         ) : partnerHasAccount && inviteToken ? (
           <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8 space-y-4" data-testid="partner-existing-account">

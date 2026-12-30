@@ -112,8 +112,13 @@ test('the register form hides the invitation field unless you arrived with one',
   await toggle.click();
   await expect(page.locator('input[name="token"]')).toBeVisible();
 
-  // A link whose token opens nothing keeps the field, so it can be corrected.
+  // A link whose token opens nothing says so, and leads to the form with the
+  // field, so a code can still be typed in.
   // (A live invitation shows who invites instead: e2e/invited-first-day.spec.ts.)
   await page.goto('/auth/register?token=e2e-not-a-real-token');
+  await expect(page.getByTestId('invitation-dead')).toBeVisible();
+  await page.getByTestId('register-without-invitation').click();
+  await page.waitForURL((u) => u.pathname === '/auth/register' && !u.search);
+  await page.getByTestId('have-invite-toggle').click();
   await expect(page.locator('input[name="token"]')).toBeVisible();
 });
