@@ -535,7 +535,7 @@ export default function AdminMenteeDetailPage() {
                 rep's lead page, for an admin the server says may log. */}
             {vertical === 'MARKETING' && user.phone && activeRelationId && user.canLogInteraction && (
               <div data-testid="candidate-contact-actions">
-                <ContactActions relationId={activeRelationId} phone={user.phone} onLogged={load} />
+                <ContactActions relationId={activeRelationId} phone={user.phone} whatsapp={user.whatsapp} onLogged={load} />
               </div>
             )}
             <Field label={t.candidateDetail.whatsapp} value={user.whatsapp} personal />

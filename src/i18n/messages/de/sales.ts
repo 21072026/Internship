@@ -650,6 +650,7 @@ const messages: typeof en = {
     loggedCall: 'Telefonat',
     loggedWhatsApp: 'WhatsApp-Kontakt',
     logged: 'Kontakt protokolliert',
+    noCountryCode: 'Dieser Nummer fehlt die Ländervorwahl, deshalb kann WhatsApp sie nicht öffnen. Speichere sie mit Vorwahl, z. B. +49.',
     logFailed: 'Kontakt konnte nicht protokolliert werden. Es wurde nichts gespeichert.',
   },
 };

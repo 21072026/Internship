@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { isValidPastOrTodayDate, isValidPhone } from '../../src/lib/profileFieldRule.ts';
 
 test('a phone number has 7 to 15 digits and only phone punctuation', () => {
-  for (const ok of ['+49 151 2345678', '(030) 123-4567', '1234567', '123456789012345']) assert.equal(isValidPhone(ok), true, ok);
-  for (const bad of ['123456', '1234567890123456', '+49 151 CALL-ME', '030/1234567']) assert.equal(isValidPhone(bad), false, bad);
+  for (const ok of ['+49 151 2345678', '(030) 123-4567', '1234567', '030/1234567', '0176.1234567', '123456789012345']) assert.equal(isValidPhone(ok), true, ok);
+  for (const bad of ['123456', '1234567890123456', '+49 151 CALL-ME']) assert.equal(isValidPhone(bad), false, bad);
 });
 
 test('a birth date is a real calendar day, today or earlier', () => {

@@ -1,5 +1,6 @@
-import { InputHTMLAttributes, ReactNode, forwardRef } from 'react';
+import { InputHTMLAttributes, ReactNode, forwardRef, type FocusEvent, type KeyboardEvent } from 'react';
 import { cn } from './cn';
+import { withHttps } from '@/lib/webAddress';
 import { FieldLabel, FieldNote, useFieldIds } from './Field';
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -11,9 +12,24 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   hint?: string;
 }
 
+/** Completes a web address in place; the event tells a controlled field and react-hook-form alike. */
+function completeAddress(el: HTMLInputElement) {
+  const next = withHttps(el.value);
+  if (next === el.value) return;
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(el, next);
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
 export const Input = forwardRef<HTMLInputElement, InputProps>(
   ({ className, label, labelAside, error, hint, id, 'aria-describedby': ariaDescribedBy, ...props }, ref) => {
     const { fieldId: inputId, noteId, describedBy } = useFieldIds({ id, label, note: error || hint, describedBy: ariaDescribedBy });
+
+    // The browser refuses "example.com" in a url field, so it is completed on
+    // leaving the field, and on Enter, which submits without leaving it.
+    const address = props.type === 'url' ? {
+      onBlur: (e: FocusEvent<HTMLInputElement>) => { completeAddress(e.currentTarget); props.onBlur?.(e); },
+      onKeyDown: (e: KeyboardEvent<HTMLInputElement>) => { if (e.key === 'Enter') completeAddress(e.currentTarget); props.onKeyDown?.(e); },
+    } : {};
 
     return (
       // `min-w-0` so the field can shrink when it is a flex item. Without it a
@@ -39,6 +55,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             className
           )}
           {...props}
+          {...address}
         />
         <FieldNote id={noteId} error={error} hint={hint} />
       </div>

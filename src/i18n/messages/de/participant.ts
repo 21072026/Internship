@@ -401,6 +401,14 @@ const messages: typeof en = {
     },
   },
   profileForm: {
+    errors: {
+      required: 'Dieses Feld ist erforderlich.',
+      phone: 'Das ist keine Telefonnummer. Erlaubt sind Ziffern, Leerzeichen und + ( ) - / .',
+      url: 'Gib eine Webadresse ein, z. B. https://example.com.',
+      birthDate: 'Gib ein gültiges Datum ein, das nicht in der Zukunft liegt.',
+      graduationYear: 'Gib ein Jahr zwischen 2010 und in fünf Jahren ein.',
+      invalid: 'Bitte prüfe dieses Feld.',
+    },
     title: 'Mein Profil',
     subtitle: 'Aktualisiere deine persönlichen Daten und Einstellungen',
     profileInformation: 'Profilinformationen',
