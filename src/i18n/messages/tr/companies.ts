@@ -7,6 +7,8 @@ const messages: typeof en = {
     candidates: 'Adaylar',
     mentor: 'Mentor',
     none: 'Henüz bağlı aday yok. Program ekibi şirketinize aday bağladığında burada görünür.',
+    searchYourself: 'Adayları kendiniz de arayabilirsiniz:',
+    searchYourselfLink: 'yetenek havuzu',
     newApplications: 'Yeni başvurular',
     allRequisitions: 'Tüm iş talepleri',
     searchPlaceholder: 'Ad veya üniversiteye göre ara...',
@@ -56,7 +58,7 @@ const messages: typeof en = {
       sources: { SELF: 'Kendisi başvurdu', SHORTLIST: 'Kısa listeniz', ADMIN: 'Program ekledi' },
       trendTitle: 'Aylık eğilim', trendApplications: 'Başvurular', trendAdvances: 'İlerlemeler', trendHires: 'İşe alımlar', colMonth: 'Ay',
       benchmarkTitle: 'Kıyaslama', benchmarkYou: 'İşe alım oranınız', benchmarkAverage: 'Diğer işverenlerin ortalaması', benchmarkPercentile: 'Onların %{p} kadarı kadar ya da daha iyi dönüştürüyorsunuz.',
-      benchmarkLocked: 'Kıyaslama Employer Plus paketinin parçasıdır.', benchmarkUnavailable: 'Bu dönemde kimseyi tanınır kılmadan kıyaslama yapacak kadar başvurusu olan başka işveren yok.',
+      benchmarkUnavailable: 'Bu dönemde kimseyi tanınır kılmadan kıyaslama yapacak kadar başvurusu olan başka işveren yok.',
     },
   },
   entitlements: {
@@ -84,6 +86,7 @@ const messages: typeof en = {
     },
   },
   talentPool: {
+    seatRefused: 'Şirketinizdeki rolünüz yetenek havuzunu kapsamıyor. Değiştirmesi için şirketinizin sahibine başvurun.',
     showing: '{total} adaydan {from}–{to} gösteriliyor',
     navLink: 'Yetenek havuzu',
     title: 'Yetenek havuzu',

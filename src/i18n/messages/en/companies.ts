@@ -5,6 +5,8 @@ const messages = {
     candidates: 'Candidates',
     mentor: 'Mentor',
     none: 'No candidates linked yet. They appear here once the programme team links them to your company.',
+    searchYourself: 'You can also look for candidates yourself in the',
+    searchYourselfLink: 'talent pool',
     newApplications: 'New applications',
     allRequisitions: 'All requisitions',
     searchPlaceholder: 'Search by name or university...',
@@ -54,7 +56,7 @@ const messages = {
       sources: { SELF: 'Applied themselves', SHORTLIST: 'Shortlisted by you', ADMIN: 'Added by the programme' },
       trendTitle: 'Monthly trend', trendApplications: 'Applications', trendAdvances: 'Advances', trendHires: 'Hires', colMonth: 'Month',
       benchmarkTitle: 'Benchmark', benchmarkYou: 'Your hire rate', benchmarkAverage: 'Average of other employers', benchmarkPercentile: 'You convert as well as or better than {p}% of them.',
-      benchmarkLocked: 'The benchmark is part of Employer Plus.', benchmarkUnavailable: 'Not enough other employers had enough applications in this period to compare without identifying anyone.',
+      benchmarkUnavailable: 'Not enough other employers had enough applications in this period to compare without identifying anyone.',
     },
   },
   entitlements: {
@@ -83,6 +85,7 @@ const messages = {
     },
   },
   talentPool: {
+    seatRefused: 'Your role at this company does not include the talent pool. Ask an owner of your company to change it.',
     showing: 'Showing {from}–{to} of {total} candidates',
     navLink: 'Talent pool',
     title: 'Talent pool',

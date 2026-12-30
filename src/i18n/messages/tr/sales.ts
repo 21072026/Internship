@@ -208,6 +208,7 @@ const messages: typeof en = {
       enquiry: {
         title: 'Talepte ne yazdı',
         from: '{name}, web sitesi formu, {when}',
+        fromApp: '{name}, kendi hesabından, {when}',
         marketplaces: 'Satış yaptığı pazaryerleri',
         language: 'Kullandığı dil',
       },

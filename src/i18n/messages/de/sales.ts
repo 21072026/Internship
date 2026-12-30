@@ -208,6 +208,7 @@ const messages: typeof en = {
       enquiry: {
         title: 'Was in der Anfrage steht',
         from: '{name}, Website-Formular, {when}',
+        fromApp: '{name}, aus dem eigenen Konto, {when}',
         marketplaces: 'Genutzte Marktplätze',
         language: 'Verwendete Sprache',
       },

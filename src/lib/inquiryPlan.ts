@@ -22,6 +22,9 @@ export function inquiryPlan(key: unknown, audience: PlanAudience | 'MARKETING'):
 export const INQUIRY_REACH = ['email', 'morning', 'afternoon'] as const;
 export type InquiryReach = (typeof INQUIRY_REACH)[number];
 
+/** The `referrer` of a request a signed-in company made inside the app; a public one carries a full URL or nothing. */
+export const IN_APP_REQUEST_REFERRER = '/company';
+
 /** The line an admin reads above the visitor's own message, or null for a plain company enquiry. */
 export function inquirySubjectLine(isProgram: boolean, plan: InquiryPlan | null, reach: InquiryReach = 'email'): string | null {
   const parts = [
