@@ -44,7 +44,13 @@ hedefteki id ile). Başka kiracının hesabı yokmuş gibi `404`.
   (`scopeForRole(user, 'company')`). ADMIN dışındaki okur `name`, `phone`, `position`
   görmez (`redactContactForReader`, `src/lib/companyVisibility.ts`) — birincilin
   `contactName`/`contactPhone`/`contactPosition` kolonlarıyla aynı kural.
-- **Yazma** (ekle, düzenle, sil, birincil yap, taşı): yalnızca ADMIN, `companies`
+- **Ekle, düzenle** (#4273): ADMIN ve satış ürününde hesabın notunu yazabilen kişi
+  (`mayWriteAccountNote`: hesaba bakan ya da orada kendi kaydı olan) — `contactEditor()`.
+  Bu kişi `/sales/accounts/[id]` sayfasında o hesabın muhataplarını maskesiz görür;
+  `GET` yanıtı yine maskelidir. Başka hesap `404`. **Birincil muhatabı** burada yalnızca ADMIN
+  düzenler: satışçı onu lead sayfasında düzeltir, orada lead'in adı ve telefonu da birlikte
+  değişir (`src/lib/salesLeadContact.ts`).
+- **Sil, birincil yap, taşı**: yalnızca ADMIN, `companies`
   capability'si olan bir org, ve kendi kiracısındaki firma (`adminCompany()`,
   `src/lib/companyContactsAccess.ts`). `check:capability-writers` modeli `companies`
   modülüne bağlar.
@@ -63,4 +69,5 @@ hedefteki id ile). Başka kiracının hesabı yokmuş gibi `404`.
 
 `/admin/companies/[id]` → **Muhataplar** kartı: liste (birincil rozetli), ekle,
 düzenle, kaldır, birincil yap, başka hesaba taşı (`CompanyContactsEditor`). Satış
-temsilcisinin hesap görünümü aynı listeyi salt okunur ve maskelenmiş gösterir.
+temsilcisi kendi hesabında aynı kartta ekler ve düzenler; başkasının hesabında liste
+salt okunur ve maskelidir.

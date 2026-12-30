@@ -1,8 +1,9 @@
 /**
- * The door every address-book write (#2442) goes through: a signed-in admin who
- * holds `company.write`, of an org whose product has the `companies` module,
- * and a company inside that admin's tenant. Another tenant's company id is the
- * same 404 as one that does not exist (#2542). Reads have their own, wider door in the GET handler.
+ * The doors of the address-book writes (#2442). Removing, moving and making
+ * somebody primary go through adminCompany(): a signed-in admin
+ * who holds `company.write`, of an org whose product has the `companies` module, and a company inside that
+ * admin's tenant. Another tenant's company id is the same 404 as one that does
+ * not exist (#2542). Reads have their own, wider door in the GET handler.
  */
 import { NextResponse } from 'next/server';
 import type { Session } from 'next-auth';
@@ -14,6 +15,9 @@ import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { normalizeContact, type ContactFields } from '@/lib/companyContactsRule';
 import type { CompanyRef } from '@/lib/companyContacts';
+import { salesPoolGate } from '@/lib/salesPoolGate';
+import { accountNoteFacts } from '@/lib/accountNotes';
+import { mayWriteAccountNote } from '@/lib/accountNoteRule';
 
 export type AdminCompany = { session: Session; company: CompanyRef & { name: string } };
 
@@ -29,6 +33,21 @@ export async function adminCompany(session: Session | null, companyId: string): 
   const gated = await requireCapability(session.user.orgId, 'companies');
   if (gated) return gated;
   const company = await findTenantCompany(session, companyId);
+  if (!company) return NextResponse.json({ error: 'Company not found' }, { status: 404 });
+  return { session, company };
+}
+
+/**
+ * Adding and editing a contact (#4273): the admin above, and in a sales product
+ * whoever may write the account's notes — they look after it or have a record of
+ * their own there (src/lib/accountNoteRule.ts). Any other account is a 404.
+ */
+export async function contactEditor(session: Session | null, companyId: string): Promise<AdminCompany | NextResponse> {
+  if (!session || session.user.role !== 'MENTOR') return adminCompany(session, companyId);
+  const gate = await salesPoolGate(session);
+  if (!gate.ok) return gate.response;
+  const found = await accountNoteFacts(session, companyId);
+  const company = found && mayWriteAccountNote(found.facts) ? await findTenantCompany(session, companyId) : null;
   if (!company) return NextResponse.json({ error: 'Company not found' }, { status: 404 });
   return { session, company };
 }

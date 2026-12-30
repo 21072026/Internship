@@ -24,7 +24,8 @@ import { CompanyDetailView } from '@/components/CompanyDetailView';
 //     answer as another tenant's id or an id that does not exist;
 //   - the funnel and interaction lists hold the rep's own records only;
 //   - the ADMIN-only columns (VAT id, contact name, contact phone) are stripped
-//     by src/lib/companyVisibility.ts exactly as on GET /api/companies/[id].
+//     by src/lib/companyVisibility.ts exactly as on GET /api/companies/[id] —
+//     except the contacts of an account whose contacts they may edit (#4273).
 //
 // The team read (src/lib/salesBookRule.ts — an admin, the dispatcher, a rep
 // while the org's `salesTeamBookForReps` is on) widens only the READ: any
@@ -54,6 +55,7 @@ export default async function SalesAccountPage({ params }: { params: Promise<{ i
   if (!data) notFound();
 
   const { locale, t } = await getServerDictionary();
+  const accountNotes = await accountNotesFor(session, id);
   const stages = await resolvePipelineStages(session.user.orgId, locale);
   return (
     <CompanyDetailView
@@ -67,7 +69,8 @@ export default async function SalesAccountPage({ params }: { params: Promise<{ i
       personHref={(r) => `/sales/leads/${r.id}`}
       showAdminEditors={false}
       accountOwner={await accountOwnerView(session, id)}
-      accountNotes={await accountNotesFor(session, id)}
+      accountNotes={accountNotes}
+      contactsEditable={accountNotes?.canWrite}
     />
   );
 }

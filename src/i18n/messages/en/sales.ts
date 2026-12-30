@@ -190,7 +190,7 @@ const messages = {
       permissionYes: 'Yes',
       title: 'My companies',
       subtitle: 'The companies you look after or have records at.',
-      search: 'Search company or e-mail',
+      search: 'Search company or contact',
       count: 'Companies: {n}',
       noMatch: 'No company matches.',
       openValue: 'Open value / month',

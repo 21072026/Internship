@@ -134,7 +134,7 @@ test('a contact moves to another account of the tenant, on record, and never to 
   expect((await prisma.companyContact.findUniqueOrThrow({ where: { id: doraId } })).companyId).toBe(secondCompanyId);
 });
 
-test('a non-ADMIN reader sees the addresses, not the people; writes are ADMIN-only', async ({ page }) => {
+test('a non-ADMIN reader sees the addresses, not the people; a rep adds at their own account, the rest is ADMIN-only', async ({ page }) => {
   const { orgA } = tenants;
   // The relation ties this company to the mentor, so it is inside their scope.
   await prisma.mentorshipRelation.update({ where: { id: orgA.relation.id }, data: { companyId: orgA.company.id } });
@@ -150,7 +150,18 @@ test('a non-ADMIN reader sees the addresses, not the people; writes are ADMIN-on
     expect(c).not.toHaveProperty('position');
     expect(c).toHaveProperty('email');
   }
-  expect((await add(page.request, orgA.company.id, 'Sneaky', mail('sneaky'))).status()).toBe(403);
+  // Their own record is at this account, so they may add to it (#4273)…
+  const added = await add(page.request, orgA.company.id, 'Rep Added', mail('rep-added'));
+  expect(added.status()).toBe(201);
+  const { id } = await added.json();
+  // …but removing and making primary stay with the ADMIN.
+  const row = `/api/companies/${orgA.company.id}/contacts/${id}`;
+  expect((await page.request.delete(row)).status()).toBe(403);
+  expect((await page.request.post(`${row}/primary`)).status()).toBe(403);
+  // Without a record there and without looking after it, the account is a 404.
+  await prisma.mentorshipRelation.update({ where: { id: orgA.relation.id }, data: { companyId: null } });
+  expect((await add(page.request, orgA.company.id, 'Sneaky', mail('sneaky'))).status()).toBe(404);
+  await prisma.companyContact.delete({ where: { id } });
 });
 
 test('the account page lists the contacts and the ADMIN adds one and makes it primary', async ({ page }) => {

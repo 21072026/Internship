@@ -252,12 +252,13 @@ test('a MARKETING sales rep lands on the sales surface and sees only their own r
   await gotoSettled(page, `/sales/accounts/${ids.ownCompanyId}`);
   await expect(page.getByTestId('company-detail-name')).toHaveText(`Own Account ${STAMP}`);
   await expect(page.getByTestId('company-detail-relations')).toContainText(NAMES.expired);
-  // Deals first, paperwork after; no list repeating the one contact, no empty
+  // Deals first, paperwork after; no empty
   // open-positions card (#4183).
   const relationsBox = (await page.getByTestId('company-detail-relations').boundingBox())!;
   const permissionBox = (await page.getByTestId('company-detail-permission').boundingBox())!;
   expect(relationsBox.y).toBeLessThan(permissionBox.y);
-  await expect(page.getByTestId('company-detail-contacts')).toHaveCount(0);
+  // The account is theirs, so the card offers adding a contact (#4273).
+  await expect(page.getByTestId('contact-add')).toBeVisible();
   // No admin editor on the rep's view.
   await expect(page.getByRole('button', { name: 'Save' })).toHaveCount(0);
 
