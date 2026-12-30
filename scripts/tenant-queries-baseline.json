@@ -9,10 +9,6 @@
       "count": 1,
       "reason": "The acceptance is keyed on partnerId_version with partner.id from portalPartner(), which reads the caller's own AffiliatePartner by { orgId: session.user.orgId, userId: session.user.id }."
     },
-    "src/app/api/account/export/route.ts": {
-      "count": 3,
-      "reason": "Self-service GDPR export: every read keys on `id = session.user.id` (the user row, and relations where menteeId/mentorId is the caller), so only the caller's own data is returned."
-    },
     "src/app/api/account/impersonations/route.ts": {
       "count": 4,
       "reason": "All AuditLog reads key on targetId = userId (session.user.id), the caller's own access record; the User.findMany only resolves display names of the actorIds on those rows, and those actors may be super admins outside the org by design (the route returns fullName only)."

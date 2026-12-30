@@ -46,7 +46,7 @@ const SECRET = 'a credential or cursor of an integration; goes with the connecti
 const OPS = 'operational error/diagnostic text of the platform, bounded by its own retention or row lifetime';
 const BUSINESS = "the organisation's commercial record, not text about a person";
 
-const DECISIONS = new Map([
+export const DECISIONS = new Map([
   // ── Reached by the sweep ────────────────────────────────────────────────────
   ['User.bio', ERASED],
   ['User.interests', ERASED],
