@@ -61,6 +61,7 @@ import {
   type ValidatedRow,
 } from './importPreview';
 import { planFieldUpdates } from './externalSyncPolicy';
+import { isErasedAccount } from './menteeAccount';
 import { assertPublicHttpsUrl } from './ssrfGuard';
 import {
   canDeprovision,
@@ -454,6 +455,21 @@ export function diffRoster(
     }
 
     matchedTargetIds.add(target.id);
+    // An erased person whose row stayed (`anonymizeUser`) keeps the external id
+    // for exactly this line: matching it and writing the row would put the name,
+    // the address and the phone number back the night after they asked for them
+    // to be gone. Reported, never written (#4572).
+    if (isErasedAccount(target)) {
+      plan.push({
+        row,
+        key,
+        status: 'SKIP',
+        targetId: target.id,
+        reason: 'erased on request: not written back',
+        value: { feed: value, changes: {}, withheld: [] },
+      });
+      continue;
+    }
     const currentFields: Required<RosterWritableFields> = {
       email: target.email ?? '',
       externalId: target.externalId ?? '',
@@ -493,6 +509,8 @@ export function diffRoster(
 
   const absentRows = current.filter((target) => {
     if (matchedTargetIds.has(target.id)) return false;
+    // Nobody is waiting for an erased person to come back.
+    if (isErasedAccount(target)) return false;
     const key = targetKey(feed, target);
     return !key || !seenKeys.has(key);
   });

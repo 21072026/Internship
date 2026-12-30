@@ -34,6 +34,10 @@ export const IMPORTED_NO_LOGIN_PASSWORD = '!imported-no-login';
 // never offered to correct the address of an apply-link mentee.
 export const APPLY_NO_LOGIN_PASSWORD = '!apply-no-login';
 
+// Written by `anonymizeUser`. Deliberately NOT in the list below: those are
+// records somebody may still turn into a login, and an erased one never is.
+export const ERASED_NO_LOGIN_PASSWORD = '!erased-no-login';
+
 const NO_LOGIN_PASSWORDS: readonly string[] = [
   NO_LOGIN_PASSWORD,
   IMPORTED_NO_LOGIN_PASSWORD,

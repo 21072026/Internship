@@ -82,7 +82,12 @@ and an administrator signed in as somebody else cannot run it.
 Both modes run one module, `src/lib/accountErasure.ts`: text the person wrote is
 emptied in place (so the other side of a conversation keeps its shape), text
 written about them is cleared, and their delivery log, newsletter history,
-queued mail and held drafts are removed.
+queued mail and held drafts are removed. Rows that know the person only by their
+address go too, inside that organisation: open invitations, survey and meeting guest
+entries, external report recipients, partner applications, the contact person of a
+source, the name and address kept with a sent letter (`src/lib/addressErasure.ts`).
+Anonymising also removes what only a full deletion used to remove: form answers,
+custom fields, page views, devices, sign-in links and the calendar feed link.
 
 **What erasure deliberately keeps:**
 
