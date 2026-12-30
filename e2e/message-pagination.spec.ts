@@ -146,6 +146,14 @@ test('search finds a line in your own thread and never one from a thread you are
   expect(anon.status()).toBe(401);
 
   // The hit opens its thread at the message, paging back to reach it.
+  // React renders late here, as on a busy phone: the jump has to wait for the
+  // drawn page, not for the next frame.
+  await page.addInitScript(() => {
+    const post = MessagePort.prototype.postMessage;
+    MessagePort.prototype.postMessage = function (this: MessagePort, ...args: unknown[]) {
+      setTimeout(() => (post as (...a: unknown[]) => void).apply(this, args), 60);
+    } as typeof post;
+  });
   await signInAsFreshUser(page, pair.menteeEmail, PASSWORD, '/portal');
   await page.goto('/messages');
   await page.getByTestId('message-search-input').fill(TOKEN);
