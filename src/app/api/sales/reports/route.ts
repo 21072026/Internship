@@ -34,7 +34,7 @@ export async function GET(request: Request) {
           o.at.toISOString().slice(0, 10),
           o.days ?? '',
         ]),
-      });
+      }, locale);
       const filename = `sales-report-${report.range.gte.toISOString().slice(0, 10)}.csv`;
       return new NextResponse(csv, {
         headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${filename}"` },

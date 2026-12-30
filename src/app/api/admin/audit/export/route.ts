@@ -5,6 +5,7 @@ import { requirePermission } from '@/lib/authz';
 import { withinTenant } from '@/lib/tenantFilter';
 import { auditWhereFor } from '@/lib/auditQuery';
 import { logActivity } from '@/lib/activity';
+import { getLocale } from '@/i18n/server';
 import { AUDIT_EXPORT_MAX_ROWS, auditCsvHeader, auditCsvLine } from '@/lib/auditRetentionRule';
 
 const CHUNK = 1000;
@@ -52,11 +53,12 @@ export async function GET(request: Request) {
     request,
   });
 
+  const locale = await getLocale();
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       try {
-        controller.enqueue(encoder.encode(auditCsvHeader()));
+        controller.enqueue(encoder.encode(auditCsvHeader(locale)));
         let sent = 0;
         let after: { createdAt: Date; id: string } | null = null;
         while (sent < limit) {
@@ -88,7 +90,7 @@ export async function GET(request: Request) {
           });
           const emailOf = new Map(people.map((p) => [p.id, p.email]));
           controller.enqueue(
-            encoder.encode(page.map((r) => auditCsvLine({ ...r, actorEmail: emailOf.get(r.actorId) ?? null })).join('')),
+            encoder.encode(page.map((r) => auditCsvLine({ ...r, actorEmail: emailOf.get(r.actorId) ?? null }, locale)).join('')),
           );
           sent += page.length;
           const last = page[page.length - 1];

@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "**CSV downloads follow the reader's language** (#4573) — candidates, placements, reports (also as mail attachment), sales report, invitations, audit log, 2FA coverage, AI usage and roster runs use `;` and a decimal comma in German and Turkish, through the shared `csvRow()` in `src/lib/csvCell.ts`. English files are unchanged.",
+  "notes": {
+    "en": [
+      "CSV downloads now open in proper columns in a German or Turkish Excel, and decimal numbers stay numbers. If you use the app in English, nothing changes."
+    ],
+    "tr": [
+      "CSV dosyaları Türkçe ve Almanca Excel'de artık tek sütunda değil, düzgün sütunlarla açılır; ondalıklı sayılar da tarihe dönüşmez."
+    ],
+    "de": [
+      "CSV-Dateien öffnen sich in einem deutschen oder türkischen Excel jetzt mit richtigen Spalten statt in einer einzigen, und Dezimalzahlen bleiben Zahlen."
+    ]
+  }
+}
