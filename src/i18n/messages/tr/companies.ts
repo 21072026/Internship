@@ -241,6 +241,7 @@ const messages: typeof en = {
       moveTo: 'Başka bir hesaba taşı',
       chooseCompany: 'Bir hesap seç…',
       duplicate: 'Bu adres hesabın muhatapları arasında zaten var.',
+      hasLead: 'Bu muhataba bağlı bir lead var, bu yüzden bu hesapta kalır.',
       failed: 'Olmadı. Lütfen tekrar dene.',
     },
     permission: {

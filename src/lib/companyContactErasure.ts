@@ -151,6 +151,11 @@ export function companyContactErasureData() {
   return { contactEmail: null, contactName: null, contactPhone: null, contactPosition: null };
 }
 
+/** What an address-book row that a lead is bound to is rewritten to (#4273); an unbound row is deleted. */
+export function addressBookErasureData() {
+  return { name: ERASED_CONTACT_NAME, email: null, phone: null, position: null };
+}
+
 // ── A lead on a stand-in address (#3136) ─────────────────────────────────────
 //
 // The address match above assumes the erased `User` carries the person's real

@@ -2952,6 +2952,9 @@ model CompanyContact {
   createdAt DateTime      @default(now())
   updatedAt DateTime      @updatedAt
 
+  // The leads whose contact this person is (#4273).
+  leads MentorshipRelation[]
+
   @@unique([companyId, email])
   @@index([orgId])
 }
@@ -4772,6 +4775,10 @@ model MentorshipRelation {
   // manager made". Shown to both sides on the archived record. Prose about the
   // pairing: scrubbed on the mentee's erasure (accountErasure.ts).
   closurePlan                String?          @db.Text
+  // Which person of the account this lead is about (#4273): null = the
+  // account's primary contact, as every lead before the column. Read through
+  // src/lib/leadContact.ts only; docs/company-contacts.md § Leads.
+  contactId                  String?
   // What SHAPE the relation is (#1804): ONE_TO_ONE | GROUP | PEER | REVERSE |
   // FLASH. Not the same question as `kind` above, which says WHY it exists
   // (placement or coaching) — keep both, never merge them. Free String with
@@ -4784,6 +4791,7 @@ model MentorshipRelation {
   mentor                User                           @relation("MentorRelations", fields: [mentorId], references: [id])
   mentee                User                           @relation("MenteeRelations", fields: [menteeId], references: [id])
   company               Company?                       @relation(fields: [companyId], references: [id])
+  contact               CompanyContact?                @relation(fields: [contactId], references: [id], onDelete: SetNull)
   project               Project?                       @relation(fields: [projectId], references: [id])
   cohort                Cohort?                        @relation(fields: [cohortId], references: [id])
   interactions          InteractionLog[]
@@ -4848,6 +4856,7 @@ model MentorshipRelation {
   // The /api/v1 keyset (#1990).
   @@index([orgId, updatedAt, id])
   @@index([relationType])
+  @@index([contactId])
 }
 
 // A mentor's structured evaluation of a mentee within a mentorship.

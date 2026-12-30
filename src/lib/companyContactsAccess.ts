@@ -73,5 +73,9 @@ export async function readContact(request: Request): Promise<ContactFields | nul
   return parsed.success ? normalizeContact(parsed.data) : null;
 }
 
+/** A lead is about this person (#4273): the lead has to move on first. */
+export const CONTACT_HAS_LEAD = () =>
+  NextResponse.json({ code: 'contact_has_lead', error: 'A lead is linked to this contact.' }, { status: 409 });
+
 export const DUPLICATE_EMAIL = () =>
   NextResponse.json({ code: 'duplicate_email', error: 'This address is already in the account’s contacts.' }, { status: 409 });

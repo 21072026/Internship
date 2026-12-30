@@ -532,6 +532,8 @@ test('two entries of one company: compare, merge, and nothing on either is lost'
     expect(kept.contactPermissions).toMatchObject([{ basis: 'NONE', revokedVia: 'LINK' }]);
     expect((await prisma.user.findUniqueOrThrow({ where: { id: login.id } })).companyId).toBe(fed.id);
     expect((await prisma.mentorshipRelation.findUniqueOrThrow({ where: { id: relation.id } })).companyId).toBe(fed.id);
+    // The lead stays about Jan, who is no longer a primary contact (#4273).
+    expect((await prisma.mentorshipRelation.findUniqueOrThrow({ where: { id: relation.id } })).contactId).toBe(kept.contacts[0].id);
     const audit = await prisma.auditLog.findFirstOrThrow({ where: { action: 'COMPANY_MERGE', targetId: fed.id } });
     expect(audit.detail).toContain('DOI_CONFIRMED');
     expect(audit.detail).not.toContain('eva@nordlicht.test');

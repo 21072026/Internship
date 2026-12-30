@@ -59,7 +59,7 @@ export async function winBack(input: {
     await lockRelationAndMentee(tx, input.relationId);
     const old = await tx.mentorshipRelation.findUniqueOrThrow({
       where: { id: input.relationId },
-      select: { id: true, orgId: true, mentorId: true, menteeId: true, companyId: true, status: true, lifecycleState: true, pipelineStatus: true },
+      select: { id: true, orgId: true, mentorId: true, menteeId: true, companyId: true, contactId: true, status: true, lifecycleState: true, pipelineStatus: true },
     });
     // Every refusal is decided BEFORE the first write and answered, not thrown
     // from inside the unit: joined to a caller's transaction (the batch dry
@@ -100,6 +100,7 @@ export async function winBack(input: {
         mentorId: old.mentorId,
         menteeId: old.menteeId,
         companyId: old.companyId,
+        contactId: old.contactId,
         pipelineStatus: input.toStage,
         startDate: now,
         previousRelationId: old.id,

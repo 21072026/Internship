@@ -46,6 +46,7 @@ import { mayNoteLead, noteRecipients } from '@/lib/leadNotes';
 import { imagesByEvent } from '@/lib/followUpImageRule';
 import { markAssignmentSeen } from '@/lib/assignedToYou';
 import { RefreshRouterCache } from '@/components/RefreshRouterCache';
+import { LEAD_CONTACT_SELECT, leadContactOf } from '@/lib/leadContact';
 
 // One of the rep's own records (#2580): who the lead is, the account behind it,
 // its stage, the follow-up, trial-end and estimated-value (#2422) editors, what happened last and a
@@ -116,6 +117,7 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
       // Through the tenant filter too: a record pointing at another tenant's
       // company (a bad import) shows no account rather than a foreign one.
       companyId: true,
+      contact: { select: LEAD_CONTACT_SELECT },
       previousRelationId: true,
     },
   });
@@ -146,8 +148,9 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
     relation.companyId
       ? prisma.company.findFirst({
           where: withinTenant({ id: relation.companyId }, tenant),
-          // The account's primary contact IS the lead's contact (#3655): the lead
-          // row carries a stand-in address (src/lib/leadEmail.ts).
+          // The lead's contact is the account's primary one unless the lead is
+          // bound to another person (src/lib/leadContact.ts): the lead row
+          // carries a stand-in address (src/lib/leadEmail.ts).
           select: { id: true, name: true, industry: true, contactName: true, contactEmail: true, contactPhone: true, contactPosition: true },
         })
       : null,
@@ -311,15 +314,15 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
     }
   }
   // Never the `@import.local` stand-in: the account's address, else none.
-  const leadEmail = shownEmail(relation.mentee.email, company?.contactEmail);
+  const person = leadContactOf(relation.contact, company, relation.mentee);
+  const leadEmail = shownEmail(relation.mentee.email, person.email);
   // A colleague's record: the contact's name only — unless the org lets the team
   // read the whole record (#4095/#4105, salesTeamContactsForReps), still read-only.
   const contactShown = writable || teamDetail;
   const contact = {
-    name: company?.contactName ?? relation.mentee.fullName,
-    email: contactShown ? company?.contactEmail ?? (leadEmail.toLowerCase().endsWith('@import.local') ? null : leadEmail) : null,
-    phone: contactShown ? company?.contactPhone ?? relation.mentee.phone : null,
-    position: company?.contactPosition ?? null,
+    ...person,
+    email: contactShown ? person.email ?? (leadEmail.toLowerCase().endsWith('@import.local') ? null : leadEmail) : null,
+    phone: contactShown ? person.phone : null,
   };
   // What the prospect wrote on the public form (#4213): their own words may hold
   // a phone or an address, so it follows the contact's e-mail and phone.

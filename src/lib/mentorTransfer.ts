@@ -142,6 +142,7 @@ export async function transferMentorship(opts: {
       mentorId: true,
       menteeId: true,
       companyId: true,
+      contactId: true,
       projectId: true,
       cohortId: true,
       pipelineStatus: true,

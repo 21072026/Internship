@@ -37,6 +37,7 @@ import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { sendRequest } from '@/lib/sendRequest';
 import { OptionsError } from '@/components/ui/OptionsError';
 import { useOptions } from '@/lib/useOptions';
+import { leadAddress } from '@/lib/leadContact';
 
 interface Candidate {
   id: string;
@@ -68,6 +69,7 @@ interface Candidate {
     kind?: string | null;
     mentor: { id: string; fullName: string };
     company: { id: string; name: string } | null;
+    contact?: { email: string | null } | null;
   }[];
 }
 
@@ -799,7 +801,7 @@ export default function CandidatesPage() {
                         {candidate.fullName}
                       </Link>
                       <p className="flex items-center gap-1.5 text-sm text-gray-500">
-                        <span className="truncate">{shownEmail(candidate.email, candidate.company?.contactEmail)}</span>
+                        <span className="truncate">{shownEmail(candidate.email, leadAddress(candidate))}</span>
                         {/* Which language to write to them in (#1164). */}
                         <LanguageBadge language={candidate.preferredLanguage} />
                       </p>

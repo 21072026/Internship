@@ -5,7 +5,8 @@
 // `@import.local` address that can neither sign in nor be mailed
 // (src/lib/marketingImportStore.ts, src/lib/leadEmail.ts). The person the rep
 // calls is the ACCOUNT's primary contact — the four `Company.contact*` columns
-// (#2407, #2442). So "edit the lead's contact" writes those columns, and never
+// (#2407, #2442) — unless the lead is bound to another person of the account
+// (`contactId`, #4273, src/lib/leadContact.ts): then that address-book row. So "edit the lead's contact" writes those columns, and never
 // `User.email`: a login identity is not something a rep may change, and leaving
 // it alone removes the takeover a writable login address would open.
 //
@@ -31,7 +32,7 @@ import { prisma } from '@/lib/prisma';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { normalizeContact, type ContactFields } from '@/lib/companyContactsRule';
 import { withinTenant, type TenantWhere } from '@/lib/tenantFilter';
-import { asContactEmailTaken, ContactEmailTaken, writePrimaryContactTx } from '@/lib/companyContacts';
+import { asContactEmailTaken, ContactEmailTaken, writeContactRowTx, writePrimaryContactTx } from '@/lib/companyContacts';
 
 export { ContactEmailTaken };
 
@@ -47,12 +48,7 @@ export function parseLeadContact(raw: unknown): ContactFields | null {
   return parsed.success ? normalizeContact(parsed.data) : null;
 }
 
-const FIELDS = [
-  ['name', 'contactName'],
-  ['email', 'contactEmail'],
-  ['phone', 'contactPhone'],
-  ['position', 'contactPosition'],
-] as const;
+const FIELDS = ['name', 'email', 'phone', 'position'] as const;
 
 export type LeadContactResult =
   | { ok: true; changed: string[]; leadRow: string[]; contact: ContactFields }
@@ -83,7 +79,7 @@ export async function updateLeadContact(input: {
     .$transaction(async (tx) => {
       const relation = await tx.mentorshipRelation.findFirst({
         where: withinTenant({ id: input.relationId, ...(input.ownerId ? { mentorId: input.ownerId } : {}) }, input.tenant),
-        select: { id: true, companyId: true, menteeId: true, mentee: { select: { fullName: true, phone: true } } },
+        select: { id: true, companyId: true, contactId: true, menteeId: true, mentee: { select: { fullName: true, phone: true } } },
       });
       if (!relation) return { ok: false as const, code: 'not_found' as const };
       // A record with no account has no contact to correct (the stand-in row is
@@ -93,8 +89,17 @@ export async function updateLeadContact(input: {
         : null;
       if (!company) return { ok: false as const, code: 'no_account' as const };
 
-      const { before } = await writePrimaryContactTx(tx, company.id, fields);
-      const changed = FIELDS.filter(([field, column]) => (before[column] ?? null) !== fields[field]).map(([field]) => field);
+      // The person this lead is about: a row of the address book, or the primary (#4273).
+      let before: ContactFields;
+      if (relation.contactId) {
+        const row = await writeContactRowTx(tx, company.id, relation.contactId, fields);
+        if (!row) return { ok: false as const, code: 'not_found' as const };
+        before = row.before;
+      } else {
+        const primary = (await writePrimaryContactTx(tx, company.id, fields)).before;
+        before = { name: primary.contactName ?? '', email: primary.contactEmail, phone: primary.contactPhone, position: primary.contactPosition };
+      }
+      const changed = FIELDS.filter((field) => (before[field] ?? null) !== fields[field]);
 
       // The same person on the record's lead row: heading, board card, phone matcher.
       const leadData: { fullName?: string; phone?: string | null } = {};
