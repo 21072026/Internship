@@ -35,6 +35,8 @@ import { useLatestRequest } from '@/lib/useLatestRequest';
 import { useListState, useListScroll } from '@/lib/useListState';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { sendRequest } from '@/lib/sendRequest';
+import { OptionsError } from '@/components/ui/OptionsError';
+import { useOptions } from '@/lib/useOptions';
 
 interface Candidate {
   id: string;
@@ -85,9 +87,13 @@ export default function CandidatesPage() {
   const stages = useResolvedStages();
   const label = useStageLabel();
   const { data: session } = useSession();
-  const [mentors, setMentors] = useState<
-    { id: string; fullName: string; mentorCapacity: number | null; activeMenteeCount: number; availability: MentorAvailability }[]
-  >([]);
+  // Everyone a candidate can be assigned to (admins can mentor too), with
+  // capacity/availability so AssignMentorInline can label each option (#942).
+  // Full or paused mentors are kept in the list, never dropped or disabled —
+  // getMentorAvailability() is only advisory here.
+  const mentorOptions = useOptions<{ id: string; fullName: string; mentorCapacity: number | null; activeMenteeCount: number; availability: MentorAvailability }>(
+    '/api/users?view=mentorAvailability&roles=ADMIN,MENTOR', 'users');
+  const mentors = mentorOptions.items;
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [total, setTotal] = useState(0);
   // Every filter and the page live in the address (docs/lists.md): `status` and
@@ -99,10 +105,12 @@ export default function CandidatesPage() {
   const PAGE_SIZE = 24;
   const [loading, setLoading] = useState(true);
   const { search, skills: skillFilter, graduationYear: yearFilter, status: statusFilter, city: cityFilter, project: projectFilter, source: sourceFilter } = f;
-  const [sources, setSources] = useState<{ id: string; name: string }[]>([]);
+  const sourceOptions = useOptions<{ id: string; name: string }>('/api/admin/sources', 'sources');
+  const sources = sourceOptions.items;
   // The org's tag vocabulary and the current selection (#887). `tagMode`
   // decides whether the selection means "any of these" or "all of these".
-  const [tags, setTags] = useState<TagOption[]>([]);
+  const tagOptions = useOptions<TagOption>('/api/tags', 'tags');
+  const tags = tagOptions.items;
   const tagFilter = useMemo(() => f.tags.split(',').filter(Boolean), [f.tags]);
   const tagMode = f.tagMode === 'and' ? 'and' : 'or';
   const [bulkTagId, setBulkTagId] = useState('');
@@ -212,46 +220,6 @@ export default function CandidatesPage() {
       if (isLatest()) setLoading(false);
     }
   }, [buildFilterParams, sort, page, beginRequest]);
-
-  useEffect(() => {
-    fetch('/api/tags')
-      .then((r) => (r.ok ? r.json() : { tags: [] }))
-      .then((d) => setTags(d.tags ?? []))
-      .catch(() => {});
-    fetch('/api/admin/sources')
-      .then((r) => (r.ok ? r.json() : { sources: [] }))
-      .then((d) => setSources(d.sources ?? []))
-      .catch(() => {});
-    // Mentors available to assign a candidate to (admins can mentor too), with
-    // capacity/availability so AssignMentorInline can label each option (#942).
-    // Full or paused mentors are kept in the list, never dropped or disabled —
-    // getMentorAvailability() is only advisory here.
-    fetch('/api/users?view=mentorAvailability&roles=ADMIN,MENTOR')
-      .then((r) => (r.ok ? r.json() : { users: [] }))
-      .then((d) =>
-        setMentors(
-          (
-            (d.users ?? []) as {
-              id: string;
-              fullName: string;
-              role: string;
-              mentorCapacity: number | null;
-              activeMenteeCount: number;
-              availability: MentorAvailability;
-            }[]
-          )
-            .filter((u) => u.role === 'MENTOR' || u.role === 'ADMIN')
-            .map((u) => ({
-              id: u.id,
-              fullName: u.fullName,
-              mentorCapacity: u.mentorCapacity,
-              activeMenteeCount: u.activeMenteeCount,
-              availability: u.availability,
-            }))
-        )
-      )
-      .catch(() => {});
-  }, []);
 
   useEffect(() => {
     const timeout = setTimeout(fetchCandidates, 300);
@@ -463,6 +431,7 @@ export default function CandidatesPage() {
             onChange={(e) => setFilter({ status: e.target.value })}
           />
         </div>
+        <OptionsError of={[sourceOptions, tagOptions, mentorOptions]} />
         {filtered && (
           <Button
             variant="ghost"

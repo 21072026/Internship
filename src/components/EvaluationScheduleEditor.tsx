@@ -1,10 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
 import { useT } from '@/i18n/client';
 import { useResolvedStages } from '@/lib/pipelineStagesClient';
 import { DEFAULT_EVALUATION_SCHEDULE } from '@/lib/evaluationDueRule';
@@ -19,19 +21,21 @@ export function EvaluationScheduleEditor() {
   const [interimStage, setInterimStage] = useState('');
   const [interimDays, setInterimDays] = useState('30');
   const [finalStage, setFinalStage] = useState('');
-  const [state, setState] = useState<'loading' | 'ready' | 'saving' | 'saved' | 'error'>('loading');
+  const [state, setState] = useState<'loading' | 'ready' | 'saving' | 'saved' | 'error' | 'unloaded'>('loading');
 
-  useEffect(() => {
-    fetch('/api/admin/settings')
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then(({ settings }) => {
-        setInterimStage(settings.evaluationInterimStage ?? '');
-        setInterimDays(settings.evaluationInterimDays ?? '30');
-        setFinalStage(settings.evaluationFinalStage ?? '');
-        setState('ready');
-      })
-      .catch(() => setState('error'));
+  // A form that did not load stays closed: saving it would write the defaults
+  // over the stored values.
+  const load = useCallback(async () => {
+    setState('loading');
+    const got = await loadJson<{ settings: Record<string, string | undefined> }>('/api/admin/settings');
+    if (got.state !== 'ok') return setState('unloaded');
+    const { settings } = got.data;
+    setInterimStage(settings.evaluationInterimStage ?? '');
+    setInterimDays(settings.evaluationInterimDays ?? '30');
+    setFinalStage(settings.evaluationFinalStage ?? '');
+    setState('ready');
   }, []);
+  useEffect(() => { void load(); }, [load]);
 
   const has = (key: string) => stages.some((s) => s.key === key);
   const defaultLabel = (type: 'INTERIM' | 'FINAL') => {
@@ -62,8 +66,9 @@ export function EvaluationScheduleEditor() {
         <CardTitle>{e.title}</CardTitle>
         <p className="mt-1 text-sm text-gray-500">{e.subtitle}</p>
       </CardHeader>
+      {state === 'unloaded' && <LoadErrorLine onRetry={() => void load()} testId="evaluation-schedule-load-error" />}
       <form onSubmit={save} className="space-y-4">
-        <fieldset disabled={state === 'loading' || state === 'saving'} className="min-w-0 space-y-4">
+        <fieldset disabled={state === 'loading' || state === 'saving' || state === 'unloaded'} className="min-w-0 space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <Select label={e.interimStage} value={interimStage} onChange={(ev) => setInterimStage(ev.target.value)} options={options('INTERIM')} data-testid="evaluation-interim-stage" />
             <Input label={e.interimDays} type="number" min={0} max={365} value={interimDays} onChange={(ev) => setInterimDays(ev.target.value)} data-testid="evaluation-interim-days" />

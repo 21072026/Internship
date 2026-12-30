@@ -84,6 +84,13 @@ test.describe('Admin screens say when something failed', () => {
       { url: '/admin/sla', api: '/api/admin/sla/compliance', testId: 'sla-compliance-error' },
       { url: '/admin/analytics', api: '/api/admin/analytics/attendance', testId: 'meeting-attendance-error' },
       { url: '/admin/invite', api: '/api/users', testId: 'invite-mentors-error' },
+      // The choices of a picker: an empty picker reads as "there are none".
+      { url: '/admin/candidates', api: '/api/admin/sources', testId: 'options-load-error' },
+      { url: '/admin/offers', api: '/api/companies', testId: 'options-load-error' },
+      { url: '/admin/placements', api: '/api/companies', testId: 'options-load-error' },
+      { url: '/admin/matching/rounds', api: '/api/cohorts', testId: 'options-load-error' },
+      { url: '/admin/newsletters', api: '/api/admin/newsletters/templates', testId: 'options-load-error' },
+      { url: '/admin/board', api: '/api/users', testId: 'options-load-error' },
     ];
     try {
       await signIn(page, email);
@@ -104,6 +111,64 @@ test.describe('Admin screens say when something failed', () => {
         });
       }
     } finally {
+      await cleanupByEmail(email);
+    }
+  });
+
+  test('the safeguarding keywords cannot be saved before they were read', async ({ page }) => {
+    const email = uniqueEmail('keywords-failure');
+    try {
+      await signIn(page, email);
+      let down = true;
+      await page.route('**/api/admin/safeguarding/settings', (route) =>
+        down && route.request().method() === 'GET' ? route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }) : route.fallback(),
+      );
+      await page.goto('/admin/safeguarding');
+      await expect(page.getByTestId('safeguarding-settings-load-error')).toBeVisible();
+      await expect(page.getByTestId('safeguarding-settings-save')).toBeDisabled();
+      down = false;
+      await page.getByTestId('safeguarding-settings-load-error-retry').click();
+      await expect(page.getByTestId('safeguarding-settings-save')).toBeEnabled();
+    } finally {
+      await cleanupByEmail(email);
+    }
+  });
+
+  test('a settings form that did not load cannot be saved', async ({ page }) => {
+    const email = uniqueEmail('settings-unloaded');
+    const mentorEmail = uniqueEmail('settings-unloaded-mentor');
+    try {
+      await signIn(page, email);
+      const org = await prisma.organization.findFirstOrThrow({ where: { slug: 'default' } });
+      const mentor = await seedUser(mentorEmail, PASSWORD, 'MENTOR', `Scope Mentor ${Date.now()}`, org.id);
+      let down = true;
+      const fail = (route: import('@playwright/test').Route) =>
+        down && route.request().method() === 'GET' ? route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }) : route.fallback();
+      await page.route('**/api/admin/settings', fail);
+      await page.route('**/api/admin/evaluation-templates', fail);
+      await page.goto('/admin/settings?tab=evaluation');
+      await expect(page.getByTestId('evaluation-schedule-load-error')).toBeVisible();
+      await expect(page.getByTestId('evaluation-schedule-save')).toBeDisabled();
+      await expect(page.getByTestId('framework-save-MENTEE')).toBeDisabled();
+      down = false;
+      await page.getByTestId('framework-load-error-retry').click();
+      await expect(page.getByTestId('framework-save-MENTEE')).toBeEnabled();
+      await page.getByTestId('evaluation-schedule-load-error-retry').click();
+      await expect(page.getByTestId('evaluation-schedule-save')).toBeEnabled();
+
+      // A scope whose rows did not load still shows the previous scope's numbers.
+      await page.goto('/admin/settings?tab=pipeline');
+      await expect(page.getByTestId('stage-sla-save')).toBeEnabled();
+      down = true;
+      await page.route('**/api/admin/stage-sla?*', fail);
+      await page.getByTestId('stage-sla-mentor').selectOption(mentor.id);
+      await expect(page.getByTestId('stage-sla-load-error')).toBeVisible();
+      await expect(page.getByTestId('stage-sla-save')).toBeDisabled();
+      down = false;
+      await page.getByTestId('stage-sla-load-error-retry').click();
+      await expect(page.getByTestId('stage-sla-save')).toBeEnabled();
+    } finally {
+      await cleanupByEmail(mentorEmail);
       await cleanupByEmail(email);
     }
   });

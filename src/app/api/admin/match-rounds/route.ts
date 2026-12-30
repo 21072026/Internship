@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
+import { capRows, readListLimit } from '@/lib/listLimit';
 import { requirePermission } from '@/lib/authz';
 import { withTenantScope } from '@/lib/orgContext';
 import { withRequestScope } from '@/lib/requestContext';
@@ -27,13 +28,15 @@ export async function GET(request: Request) {
     const denied = await requireCapability(session.user.orgId, 'mentorship');
     if (denied) return denied;
     return withTenantScope(session, async () => {
-      const rounds = await prisma.matchRound.findMany({
+      const limit = readListLimit(request, 100);
+      const found = await prisma.matchRound.findMany({
         where: withinTenant({}, await tenantWhere(session)),
         orderBy: { createdAt: 'desc' },
-        take: 100,
+        take: limit + 1,
         include: { cohort: { select: { id: true, name: true } }, _count: { select: { proposals: true } } },
       });
-      return NextResponse.json({ rounds });
+      const { rows: rounds, hasMore } = capRows(found, limit);
+      return NextResponse.json({ rounds, hasMore });
     });
   });
 }

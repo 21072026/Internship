@@ -26,6 +26,10 @@ return with Back. It does nothing on a normal visit.
 **Requests.** A list that reloads on a filter change guards its answers with
 `useLatestRequest()`.
 
+**Pickers.** The choices of a filter or picker come from `useOptions(url, key)` (staff:
+`useStaffOptions()`), with `<OptionsError of={[…]} />` beside it: an empty picker reads as "there are
+none", so a failed read has to say so. Not `fetch(…).catch(() => {})`.
+
 **Past the last page.** `useLastPage()` (`src/lib/useLastPage.ts`) returns to the last page
 that has rows when the current one no longer exists (its last row was deleted, an old
 link). Every paged list calls it; a list rendered on the server clamps the page there.

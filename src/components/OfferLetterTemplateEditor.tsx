@@ -132,7 +132,7 @@ export function OfferLetterTemplateEditor() {
             </p>
           )}
           <div className="flex flex-wrap gap-2">
-            <Button onClick={save} loading={busy} disabled={!draft.trim()} data-testid="offer-letter-template-save">
+            <Button onClick={save} loading={busy} disabled={!rows || !draft.trim()} data-testid="offer-letter-template-save">
               {e.save}
             </Button>
             {current?.custom && (

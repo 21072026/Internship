@@ -1406,7 +1406,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       // The webhook picker's family heading (#1998), in the sales word.
       integrations: { familyMentorship: 'Müşteri yolculukları' },
       upgrade: {
-        limitBody: '{plan} paketinde {limit} aktif kayıttan {usage} tanesini kullanıyorsunuz.',
+        limitBody: '{plan} planında {limit} aktif kayıttan {usage} tanesini kullanıyorsun.',
         reassurance: 'Mevcut lead ve hesaplar etkilenmez — yalnızca yeni bir aktif kayıt eklemek bekletilir.',
       },
       documentRequirements: { search: 'Müşteri adayı ara', roles: { MENTEE: 'Müşteri adayı', MENTOR: 'Satış temsilcisi', COMPANY: 'Hesap' }, reviewerRoles: {
@@ -2593,7 +2593,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       // The webhook picker's family heading (#1998), in the sales word.
       integrations: { familyMentorship: 'Kundenreisen' },
       upgrade: {
-        limitBody: 'Sie nutzen {usage} von {limit} aktiven Datensätzen im Plan {plan}.',
+        limitBody: 'Du nutzt {usage} von {limit} aktiven Datensätzen im Plan {plan}.',
         reassurance: 'Bestehende Leads und Konten sind nicht betroffen — nur ein neuer aktiver Datensatz wird angehalten.',
       },
       documentRequirements: { search: 'Leads suchen', roles: { MENTEE: 'Lead', MENTOR: 'Vertriebsmitarbeiter', COMPANY: 'Account' }, reviewerRoles: {

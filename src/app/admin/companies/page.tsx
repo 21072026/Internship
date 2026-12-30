@@ -42,6 +42,8 @@ import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { useConfirmSimilarCompanies } from '@/components/admin/SimilarCompanies';
 import { sendRequest } from '@/lib/sendRequest';
 import { TEXT_LIMITS } from '@/lib/textLimits';
+import { OptionsError } from '@/components/ui/OptionsError';
+import { useOptions } from '@/lib/useOptions';
 
 interface Company {
   id: string;
@@ -109,14 +111,8 @@ export default function CompaniesPage() {
   // "My accounts" (#2397) — MARKETING only, where an admin can own leads too.
   const owner = knownValue(values.owner, ['me', 'none'] as const, 'all');
   const [selected, setSelected] = useState<string[]>([]);
-  const [team, setTeam] = useState<{ id: string; fullName: string }[]>([]);
-  useEffect(() => {
-    if (!isMarketing) return;
-    fetch('/api/sales/team')
-      .then((r) => (r.ok ? r.json() : { members: [] }))
-      .then((d) => setTeam(d.members ?? []))
-      .catch(() => {});
-  }, [isMarketing]);
+  const teamOptions = useOptions<{ id: string; fullName: string }>(isMarketing ? '/api/sales/team' : null, 'members');
+  const team = teamOptions.items;
   // "From Klaviyo" (docs/integrations/klaviyo.md) — MARKETING only, server-side
   // like the other filters. Pre-set by the new-leads bell's ?source=klaviyo link.
   const source = values.source === 'klaviyo' ? 'klaviyo' : 'all';
@@ -744,6 +740,7 @@ export default function CompaniesPage() {
         />
       </div>
 
+      <OptionsError of={[teamOptions]} />
       {isMarketing && !loading && companies.length > 0 && team.length > 0 && (
         <AccountOwnerBar
           ids={companies.map((c) => c.id)}

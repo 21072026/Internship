@@ -1,7 +1,7 @@
 'use client';
 
 import { daysUntilExpiry, isLivePending } from '@/lib/requestExpiryRule';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -18,6 +18,7 @@ import { DynamicFields, useDynamicFields } from '@/components/forms/DynamicField
 import { apiFailure } from '@/lib/apiFailure';
 import { askedMentor, forgetAskedMentor, keepAskedMentor } from '@/lib/askedMentor';
 import { loadJson } from '@/lib/loadJson';
+import { usePanelData } from '@/lib/usePanelData';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 interface Gate { profile: boolean; cv: boolean; complete: boolean; missing: ('profile' | 'cv')[] }
@@ -92,7 +93,6 @@ export function MentorshipRequestPanel({ rematchRelationId }: { rematchRelationI
   const [preferredField, setPreferredField] = useState('');
   const [preferredLanguages, setPreferredLanguages] = useState('');
   const [preferredMentorId, setPreferredMentorId] = useState('');
-  const [mentors, setMentors] = useState<DirectoryMentor[]>([]);
   // The ?mentor=<id> deep link is resolved by its OWN lookup, kept separate
   // from the picker's page of options — see the effects below.
   const [requestedMentor, setRequestedMentor] = useState<DirectoryMentor | null>(null);
@@ -112,18 +112,13 @@ export function MentorshipRequestPanel({ rematchRelationId }: { rematchRelationI
   useEffect(() => { void load(); }, []);
 
   // Only directory-visible mentors are offered — the same set the server
-  // accepts as preferredMentorId. A failed fetch just leaves the picker empty.
-  // This is the picker's page of OPTIONS, nothing more: it is capped at the
-  // API's maximum of 50 while the directory itself pages through up to 500, so
-  // "not in here" says nothing about whether a given mentor exists.
-  useEffect(() => {
-    let cancelled = false;
-    fetch('/api/mentors?pageSize=50')
-      .then((r) => (r.ok ? r.json() : { mentors: [] }))
-      .then((d) => { if (!cancelled) setMentors(d.mentors ?? []); })
-      .catch(() => {});
-    return () => { cancelled = true; };
-  }, []);
+  // accepts as preferredMentorId. This is one page of OPTIONS, nothing more: it
+  // is capped at the API's maximum of 50 while the directory itself pages
+  // through all of them, so "not in here" says nothing about whether a given
+  // mentor exists, and a longer directory is linked below the picker.
+  const mentorPage = usePanelData<{ mentors?: DirectoryMentor[]; total?: number }>('/api/mentors?pageSize=50');
+  const mentors = useMemo(() => mentorPage.data?.mentors ?? [], [mentorPage.data]);
+  const moreMentors = (mentorPage.data?.total ?? 0) > mentors.length;
 
   // Resolve ?mentor=<id> with a lookup of its own (`mentorId=` re-runs the same
   // consent-gated where-clause for that one id). Deriving this from the paged
@@ -461,6 +456,10 @@ export function MentorshipRequestPanel({ rematchRelationId }: { rematchRelationI
               data-testid="request-preferred-mentor"
             />
           </div>
+          {mentorPage.failed && <LoadErrorLine onRetry={mentorPage.reload} testId="request-mentors-load-error" />}
+          {moreMentors && (
+            <Link href="/mentors" className="mb-2 inline-block py-1.5 text-xs text-blue-600 hover:underline" data-testid="request-all-mentors">{q.allMentors}</Link>
+          )}
           <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">{q.preferencesHint}</p>
           <div className="mb-3">
             <DynamicFields state={customFields} />

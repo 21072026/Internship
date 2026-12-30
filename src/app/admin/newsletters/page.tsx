@@ -42,6 +42,8 @@ import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { adminFailure } from '@/lib/adminFailure';
 import { sendRequest } from '@/lib/sendRequest';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
+import { OptionsError } from '@/components/ui/OptionsError';
+import { useOptions } from '@/lib/useOptions';
 
 /**
  * The newsletter composer and the issue history (#1469).
@@ -103,7 +105,8 @@ export default function AdminNewslettersPage() {
   const locale = useLocale();
   const n = t.newsletter;
 
-  const [templates, setTemplates] = useState<TemplateRecord[]>([]);
+  const templateOptions = useOptions<TemplateRecord>('/api/admin/newsletters/templates', 'templates');
+  const templates = templateOptions.items;
   const [bodies, setBodies] = useState<Bodies>({ [locale]: emptyIssue() } as Bodies);
   const [tab, setTab] = useState<Locale>(locale);
   const [audience, setAudience] = useState<NewsletterAudience>('MENTEE');
@@ -167,10 +170,6 @@ export default function AdminNewslettersPage() {
 
   useEffect(() => {
     fetchHistory();
-    fetch('/api/admin/newsletters/templates')
-      .then((r) => (r.ok ? r.json() : { templates: [] }))
-      .then((d) => setTemplates(d.templates ?? []))
-      .catch(() => setTemplates([]));
     void loadCadence();
   }, [fetchHistory, loadCadence]);
 
@@ -387,7 +386,7 @@ export default function AdminNewslettersPage() {
           <p className="text-sm text-gray-500 mt-1">{n.libraryHint}</p>
         </CardHeader>
         <div className="p-4 pt-0">
-          {templates.length === 0 ? (
+          {templateOptions.failed ? <OptionsError of={[templateOptions]} /> : templates.length === 0 ? (
             <p className="text-sm text-gray-500">{n.libraryEmpty}</p>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="newsletter-library">

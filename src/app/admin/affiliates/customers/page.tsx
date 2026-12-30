@@ -24,6 +24,8 @@ import { affiliateGuideHref } from '@/lib/affiliateGuide';
 import { sendRequest } from '@/lib/sendRequest';
 import { adminFailure } from '@/lib/adminFailure';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { OptionsError } from '@/components/ui/OptionsError';
+import { useOptions } from '@/lib/useOptions';
 
 // The programme's referred customers, one row each (docs/affiliate-module.md
 // § Customers, #3538). Payments are recorded, and the partner-facing label edited,
@@ -72,7 +74,8 @@ function AffiliateCustomers() {
   const page = query.page;
   const qs = listQueryParams(CUSTOMER_LIST, query).toString();
   useLastPage(data?.rows, data?.total ?? 0, data?.perPage ?? 1, page, (last) => set({ page: last }));
-  const [partners, setPartners] = useState<{ id: string; code: string; displayName: string }[]>([]);
+  const partnerOptions = useOptions<{ id: string; code: string; displayName: string }>('/api/admin/affiliate/partners', 'partners');
+  const partners = partnerOptions.items;
   const [failed, setFailed] = useState(false);
   const [forbidden, setForbidden] = useState(false);
   const [archived, setArchived] = useState(false);
@@ -98,14 +101,6 @@ function AffiliateCustomers() {
   useEffect(() => {
     void load();
   }, [load]);
-
-  // The partner filter's choices; a failure leaves the rest of the screen working.
-  useEffect(() => {
-    void fetch('/api/admin/affiliate/partners')
-      .then((r) => (r.ok ? r.json() : { partners: [] }))
-      .then((b) => setPartners(b.partners ?? []))
-      .catch(() => {});
-  }, []);
 
   async function apply() {
     if (!pending) return;
@@ -144,6 +139,7 @@ function AffiliateCustomers() {
       </h1>
       <AffiliateTabs />
       <p className="text-sm text-gray-600 dark:text-gray-400">{L.intro}</p>
+      <OptionsError of={[partnerOptions]} />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <AffiliateListToolbar
           spec={CUSTOMER_LIST}

@@ -26,6 +26,8 @@ import { affiliateGuideHref } from '@/lib/affiliateGuide';
 import { sendRequest } from '@/lib/sendRequest';
 import { adminFailure } from '@/lib/adminFailure';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { OptionsError } from '@/components/ui/OptionsError';
+import { useOptions } from '@/lib/useOptions';
 
 // Commissions (docs/affiliate-module.md, #3116): by status, oldest due first;
 // approve / reject / back to pending in bulk; and the drift list — frozen rows
@@ -94,7 +96,8 @@ function AffiliateCommissions() {
   const status: Status = STATUSES.find((s) => s === query.status) ?? 'PENDING';
   const page = query.page;
   const qs = listQueryParams(COMMISSION_LIST, { ...query, status }).toString();
-  const [partners, setPartners] = useState<{ id: string; code: string; displayName: string; payoutIban?: string | null }[]>([]);
+  const partnerOptions = useOptions<{ id: string; code: string; displayName: string; payoutIban?: string | null }>('/api/admin/affiliate/partners', 'partners');
+  const partners = partnerOptions.items;
   const [data, setData] = useState<Data | null>(null);
   useLastPage(data?.rows, data?.total ?? 0, data?.perPage ?? 1, page, (last) => set({ page: last }));
   const [drift, setDrift] = useState<Drift[] | null>(null);
@@ -144,14 +147,6 @@ function AffiliateCommissions() {
   useEffect(() => {
     void load();
   }, [load]);
-  // The partner filter's choices; a failure leaves the rest of the screen working.
-  useEffect(() => {
-    void fetch('/api/admin/affiliate/partners')
-      .then((r) => (r.ok ? r.json() : { partners: [] }))
-      .then((b) => setPartners(b.partners ?? []))
-      .catch(() => {});
-  }, []);
-
   const money = (minor: number) => formatMinorAmount(minor, 'EUR', locale);
 
   async function act(transition: Transition) {
@@ -246,6 +241,7 @@ function AffiliateCommissions() {
         ))}
       </div>
 
+      <OptionsError of={[partnerOptions]} />
       <AffiliateListToolbar
         spec={COMMISSION_LIST}
         query={query}

@@ -16,6 +16,8 @@ import { INVOICE_STATES, effectiveAttribution, formatMinor, nextInvoiceStates, t
 import type { PlacementRow } from '@/lib/placementQuery';
 import { useAskText } from '@/components/ui/ConfirmProvider';
 import { sendRequest } from '@/lib/sendRequest';
+import { OptionsError } from '@/components/ui/OptionsError';
+import { useOptions } from '@/lib/useOptions';
 
 const STATE_VARIANT: Record<string, 'default' | 'success' | 'warning' | 'info'> = {
   NOT_INVOICEABLE: 'default',
@@ -45,7 +47,9 @@ export default function PlacementsPage() {
   const [failed, setFailed] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [companies, setCompanies] = useState<{ id: string; name: string }[]>([]);
+  // `all=1`: this is a <select> of every company, not a paged list (#2437).
+  const companyOptions = useOptions<{ id: string; name: string }>('/api/companies?all=1', 'companies');
+  const companies = companyOptions.items;
 
   const query = (() => {
     const sp = new URLSearchParams();
@@ -70,15 +74,6 @@ export default function PlacementsPage() {
   }, [query]);
 
   useEffect(() => load(), [load]);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch('/api/companies?all=1')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((d) => { if (!cancelled) setCompanies(d?.companies ?? []); })
-      .catch(() => {});
-    return () => { cancelled = true; };
-  }, []);
 
   async function changeState(row: PlacementRow, to: ManualInvoiceState) {
     let invoiceRef: string | null = null;
@@ -127,6 +122,7 @@ export default function PlacementsPage() {
         </a>
       </div>
 
+      <OptionsError of={[companyOptions]} />
       <div className="flex flex-wrap items-end gap-3" data-testid="placements-filters">
         <label className="flex flex-col gap-1 text-xs font-medium">
           {p.filters.from}

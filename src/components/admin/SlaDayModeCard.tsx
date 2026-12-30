@@ -11,6 +11,8 @@ import { CalendarDays } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { LoadErrorCard, LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { useLatestRequest } from '@/lib/useLatestRequest';
 import { fillTemplate } from '@/components/ui/fillTemplate';
 import { useLocale, useT } from '@/i18n/client';
 import { addBusinessDays, DEFAULT_WORKING_DAYS } from '@/lib/businessDays';
@@ -56,18 +58,31 @@ export function SlaDayModeCard() {
   const [flash, setFlash] = useState('');
   const [error, setError] = useState('');
 
+  // The scope on the screen: another programme's numbers must not be saved
+  // before they were read.
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const beginRequest = useLatestRequest();
+
   const load = useCallback(async () => {
+    const isLatest = beginRequest();
     const [mode, cals] = await Promise.all([
       sendRequest(`/api/admin/sla-day-mode${programId ? `?programId=${encodeURIComponent(programId)}` : ''}`),
       sendRequest('/api/admin/holiday-calendars'),
     ]);
-    if (mode.ok) setState(await mode.json());
+    if (!isLatest()) return;
+    // 403/404: not this reader's card, as before nothing is shown.
+    setLoadFailed([mode, cals].some((r) => !r.ok && r.status !== 403 && r.status !== 404));
+    if (mode.ok) {
+      setState(await mode.json());
+      setLoadedFor(programId);
+    }
     if (cals.ok) {
       const list: Calendar[] = (await cals.json()).calendars ?? [];
       setCalendars(list);
       setDrafts(Object.fromEntries([...list.map((c) => [c.id, { name: c.name, text: toText(c) }]), ['new', { name: '', text: '' }]]));
     }
-  }, [programId]);
+  }, [programId, beginRequest]);
   useEffect(() => { load(); }, [load]);
 
   const call = async (key: string, url: string, method: string, body?: unknown) => {
@@ -103,7 +118,7 @@ export function SlaDayModeCard() {
 
   const zones = useMemo(() => timeZoneOptions(state?.timeZone), [state?.timeZone]);
 
-  if (!state) return null;
+  if (!state) return loadFailed ? <LoadErrorCard title={S.title} onRetry={() => void load()} testId="sla-day-load-error" /> : null;
   const set = (patch: Partial<ModeState>) => setState({ ...state, ...patch });
   const toggleDay = (day: number) => {
     const next = state.workingDays.includes(day) ? state.workingDays.filter((d) => d !== day) : [...state.workingDays, day];
@@ -120,6 +135,7 @@ export function SlaDayModeCard() {
       </CardHeader>
       <p className="mb-4 text-sm text-gray-600 dark:text-gray-300">{S.hint}</p>
 
+      {loadFailed && <LoadErrorLine onRetry={() => void load()} testId="sla-day-load-error" />}
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="text-sm">
           <span className="mb-1 block font-medium">{S.scope}</span>
@@ -174,6 +190,7 @@ export function SlaDayModeCard() {
       <div className="mt-4 flex flex-wrap gap-2">
         <Button
           loading={busy === 'mode'}
+          disabled={loadedFor !== programId}
           data-testid="sla-day-save"
           onClick={async () => {
             if (await call('mode', '/api/admin/sla-day-mode', 'PUT', { programId: programId || null, mode: state.mode, workingDays: state.workingDays, timeZone: state.timeZone, calendarId: state.calendarId })) await load();
@@ -185,6 +202,7 @@ export function SlaDayModeCard() {
           <Button
             variant="outline"
             loading={busy === 'inherit'}
+            disabled={loadedFor !== programId}
             onClick={async () => {
               if (await call('inherit', `/api/admin/sla-day-mode?programId=${encodeURIComponent(programId)}`, 'DELETE')) await load();
             }}

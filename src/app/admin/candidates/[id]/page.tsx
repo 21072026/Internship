@@ -64,6 +64,8 @@ import { loadJson } from '@/lib/loadJson';
 import { sendRequest } from '@/lib/sendRequest';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { interpolate } from '@/lib/interpolate';
+import { OptionsError } from '@/components/ui/OptionsError';
+import { useOptions } from '@/lib/useOptions';
 
 interface Interaction { id: string; date: string; notes: string; type: string; autoLogged?: boolean; callDirection?: string | null; callMinutes?: number | null }
 interface StatusChange { id: string; fromStatus: string; toStatus: string; createdAt: string; changedBy: { fullName: string } | null }
@@ -170,8 +172,10 @@ export default function AdminMenteeDetailPage() {
   // Whether the last reset attempt got its email out. The link itself is never
   // returned to the browser any more (#875).
   const [resetSent, setResetSent] = useState<boolean | null>(null);
-  const [projects, setProjects] = useState<{ id: string; name: string }[]>([]);
-  const [cohorts, setCohorts] = useState<{ id: string; name: string }[]>([]);
+  const projectOptions = useOptions<{ id: string; name: string }>(hasProjects ? '/api/projects' : null, 'projects');
+  const projects = projectOptions.items;
+  const cohortOptions = useOptions<{ id: string; name: string }>(hasMentorship ? '/api/cohorts' : null, 'cohorts');
+  const cohorts = cohortOptions.items;
 
   const load = useCallback(async () => {
     const got = await loadJson<{ user?: MenteeDetail }>(`/api/users/${id}`);
@@ -384,17 +388,6 @@ export default function AdminMenteeDetailPage() {
       document.getElementById('relation-stage')?.scrollIntoView({ block: 'start' });
     }
   }, [loading]);
-
-  useEffect(() => {
-    if (hasProjects) fetch('/api/projects')
-      .then((r) => (r.ok ? r.json() : { projects: [] }))
-      .then((d) => setProjects(d.projects ?? []))
-      .catch((e) => console.error('[candidate] projects load failed', e));
-    if (hasMentorship) fetch('/api/cohorts')
-      .then((r) => (r.ok ? r.json() : { cohorts: [] }))
-      .then((d) => setCohorts(d.cohorts ?? []))
-      .catch((e) => console.error('[candidate] cohorts load failed', e));
-  }, [id, hasProjects, hasMentorship]);
 
   // One field, one write (#1296): whichever kind was picked is set and the other
   // is cleared, so a candidate never carries both a referring person and a
@@ -631,6 +624,7 @@ export default function AdminMenteeDetailPage() {
                   disabled={saving}
                   onChange={(e) => changeRelField(rel.id, { cohortId: e.target.value || null })}
                 />}
+                <OptionsError of={[projectOptions, cohortOptions]} />
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1.5">{t.candidateDetail.stageDeadline}</label>
                   <input

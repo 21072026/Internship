@@ -17,6 +17,8 @@ import { attributeLabel } from '@/lib/orgAttributesRule';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { useNumberFormat } from '@/lib/useNumberFormat';
 import { sendRequest } from '@/lib/sendRequest';
+import { OptionsError } from '@/components/ui/OptionsError';
+import { useOptions } from '@/lib/useOptions';
 
 // The report registry, readable and sliceable (#1920, part 3): pick a named
 // report, optionally slice it by one of the org's attributes (all segments
@@ -54,7 +56,8 @@ export default function AdminReportsPage() {
   const [reportKey, setReportKey] = useState(reports[0].key);
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
-  const [attributes, setAttributes] = useState<Attribute[]>([]);
+  const attributeOptions = useOptions<Attribute>('/api/admin/attributes', 'attributes');
+  const attributes = useMemo(() => attributeOptions.items.filter((a) => a.isSegmentable), [attributeOptions.items]);
   const [segmentBy, setSegmentBy] = useState('');
   const [segment, setSegment] = useState('');
   const [report, setReport] = useState<Report | null>(null);
@@ -62,13 +65,6 @@ export default function AdminReportsPage() {
   const [error, setError] = useState('');
   // The entitlement a refusal named: the plan notice takes the report's place.
   const [locked, setLocked] = useState<PremiumFeature | null>(null);
-
-  useEffect(() => {
-    fetch('/api/admin/attributes')
-      .then((r) => (r.ok ? r.json() : { attributes: [] }))
-      .then((j) => setAttributes((j.attributes ?? []).filter((a: Attribute) => a.isSegmentable)))
-      .catch(() => setAttributes([]));
-  }, []);
 
   const def = reports.find((d) => d.key === reportKey) ?? reports[0];
   const attr = attributes.find((a) => a.key === segmentBy);
@@ -139,7 +135,8 @@ export default function AdminReportsPage() {
             onChange={(e) => setReportKey(e.target.value)}
             data-testid="report-picker"
           />
-          <Select
+          {/* A report the plan does not include has nothing to slice or date. */}
+          {!locked && <Select
             label={L.sliceBy}
             options={[{ value: '', label: L.noSlice }, ...attributes.map((a) => ({ value: a.key, label: attributeLabel(a, locale) }))]}
             value={segmentBy}
@@ -150,8 +147,8 @@ export default function AdminReportsPage() {
               setSegment('');
             }}
             data-testid="segment-by-picker"
-          />
-          {segmentValues ? (
+          />}
+          {locked ? null : segmentValues ? (
             <Select
               label={L.segment}
               options={[{ value: '', label: L.allSegments }, ...segmentValues.map((v) => ({ value: v, label: attr?.type === 'DATE' ? tenure[v] ?? v : v }))]}
@@ -171,7 +168,7 @@ export default function AdminReportsPage() {
             />
           )}
         </div>
-        <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3">
+        {!locked && <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3">
           <Input
             type="date"
             label={L.from}
@@ -192,8 +189,9 @@ export default function AdminReportsPage() {
             onChange={(e) => setTo(e.target.value)}
             data-testid="report-to"
           />
-        </div>
-        {attributes.length === 0 && <p className="mt-3 text-xs text-gray-500">{L.noAttributes}</p>}
+        </div>}
+        {!locked && <OptionsError of={[attributeOptions]} />}
+        {!locked && attributes.length === 0 && !attributeOptions.failed && <p className="mt-3 text-xs text-gray-500">{L.noAttributes}</p>}
       </Card>
 
       {locked ? <PremiumAnalyticsLocked feature={locked} /> : (

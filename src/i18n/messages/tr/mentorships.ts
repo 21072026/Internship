@@ -551,7 +551,7 @@ const messages: typeof en = {
     gateTitle: 'Mentor talep edebilmek için önce şunları tamamla:',
     gateProfile: 'Profil temellerini (üniversite + en az bir yetenek)',
     gateCv: 'CV’ni yükle',
-    preferredFieldLabel: 'Alan (isteğe bağlı)', preferredFieldPlaceholder: 'örn. Frontend, Veri Bilimi', preferredLanguagesLabel: 'Mentorluk dilleri (isteğe bağlı)', preferredLanguagesPlaceholder: 'örn. Türkçe, İngilizce — virgülle ayır', preferredMentorLabel: 'Tercih edilen mentor (isteğe bağlı)', preferredMentorNone: 'Tercih yok', preferencesHint: 'Tercihler ekibin eşleştirmesine yardımcı olur — bağlayıcı değildir.', prefField: 'Alan', prefLanguages: 'Diller', prefMentor: 'Tercih edilen mentor', queueTitle: 'Mentorluk talepleri',
+    preferredFieldLabel: 'Alan (isteğe bağlı)', preferredFieldPlaceholder: 'örn. Frontend, Veri Bilimi', preferredLanguagesLabel: 'Mentorluk dilleri (isteğe bağlı)', preferredLanguagesPlaceholder: 'örn. Türkçe, İngilizce — virgülle ayır', preferredMentorLabel: 'Tercih edilen mentor (isteğe bağlı)', preferredMentorNone: 'Tercih yok', allMentors: 'Dizindeki bütün mentorları gör', preferencesHint: 'Tercihler ekibin eşleştirmesine yardımcı olur — bağlayıcı değildir.', prefField: 'Alan', prefLanguages: 'Diller', prefMentor: 'Tercih edilen mentor', queueTitle: 'Mentorluk talepleri',
     chooseMentor: 'Mentor seç…',
     approve: 'Onayla',
     reject: 'Reddet',
