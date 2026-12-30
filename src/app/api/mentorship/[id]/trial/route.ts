@@ -9,7 +9,7 @@ import { withRequestScope } from '@/lib/requestContext';
 import { requireCapability } from '@/lib/capabilityGate';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { logActivity } from '@/lib/activity';
-import { commitStageMove, recordStageMove } from '@/lib/stageMove';
+import { commitStageMove, lockForStageMove, recordStageMove } from '@/lib/stageMove';
 import { trialActiveStageKey } from '@/lib/trialReminders';
 import { parseTrialEndDate, planTrialEndChange } from '@/lib/trialReminderRule';
 import { logger } from '@/lib/logger';
@@ -125,6 +125,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         // overwritten with a stale plan (and the audit's "old" day stays true).
         const mover = { id: session.user.id, email: session.user.email };
         const written = await prisma.$transaction(async (tx) => {
+          if (reopenTo) await lockForStageMove(tx, { relation, toStatus: reopenTo });
           const { count } = await tx.mentorshipRelation.updateMany({
             where: { id: relation.id, pipelineStatus: relation.pipelineStatus, trialEndsAt: relation.trialEndsAt },
             data: { trialEndsAt: plan.trialEndsAt, ...(reopenTo ? { pipelineStatus: reopenTo } : {}) },

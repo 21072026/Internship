@@ -1,4 +1,4 @@
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 
 // ---------------------------------------------------------------------------
 // ONE MENTEE, AT MOST ONE ACTIVE MENTOR (EPIC F / #419).
@@ -25,16 +25,14 @@ import type { Prisma } from '@prisma/client';
 // `scripts/`, so a .mjs file cannot import this TS module. It carries the same
 // filter inline with a comment pointing here.
 //
-// THE BACKSTOP IS NOT HERE YET. MySQL has no partial unique index, so the
-// technique is a nullable `activeMenteeKey` (= menteeId while ACTIVE, NULL
-// otherwise) with @@unique — MySQL permits many NULLs. That is a deliberate
-// FOLLOW-UP: if the live database already holds a mentee with two ACTIVE
-// relations, adding the constraint makes `prisma db push --accept-data-loss`
-// fail, and that push is how this app deploys. The constraint lands once the
-// integrity report (GET /api/admin/relation-integrity, or the deploy's
-// `prisma/check-active-mentor-duplicates.mjs` step) reads clean on prod AND on
-// the shared preview. Until then these guards are the whole enforcement — see
-// docs/one-active-mentor.md.
+// TWO AT THE SAME TIME (#2286). A read inside a transaction is not enough: both
+// transactions can read "no active mentor", both write and both commit. So every
+// transaction that is about to make a mentee's relation ACTIVE (or to seat a
+// mentee in a group) calls `lockMentees()` as its FIRST statement and asks the
+// question after it; the second one waits, and then sees what the first wrote.
+// A unique index over a `menteeId while ACTIVE` column was the other candidate:
+// it cannot see a mentee's seat in a GROUP (#1804), which is mentored just as
+// much, and each of the many writers would have to keep the column right.
 // ---------------------------------------------------------------------------
 
 /**
@@ -44,6 +42,29 @@ import type { Prisma } from '@prisma/client';
  * Same convention as `type Tx` in src/lib/mergeUsers.ts.
  */
 export type RelationDb = Prisma.TransactionClient;
+
+/**
+ * Makes every other assignment of these mentees wait until the transaction ends.
+ *
+ * It must be the transaction's FIRST statement: under REPEATABLE READ the first
+ * plain read fixes what the whole transaction sees, so a guard asked after an
+ * earlier read would not see the relation it waited for. The person's own row is
+ * locked because it always exists; locking the missing relation would take gap
+ * locks and turn two unrelated assignments into a deadlock.
+ */
+export async function lockMentees(tx: RelationDb, menteeIds: readonly string[]): Promise<void> {
+  // In one order, so two transactions over the same people cannot block each other.
+  const ids = [...new Set(menteeIds)].sort();
+  if (ids.length === 0) return;
+  await tx.$queryRaw`SELECT id FROM \`User\` WHERE id IN (${Prisma.join(ids)}) ORDER BY id FOR UPDATE`;
+}
+
+/** The same for a caller that knows the relation, not its mentee: locks both rows. */
+export async function lockRelationAndMentee(tx: RelationDb, relationId: string): Promise<void> {
+  await tx.$queryRaw`
+    SELECT r.id FROM \`MentorshipRelation\` r JOIN \`User\` u ON u.id = r.menteeId
+    WHERE r.id = ${relationId} FOR UPDATE`;
+}
 
 export interface ActiveMentorship {
   id: string;
@@ -181,7 +202,7 @@ export interface RelationIntegrityReport {
   clean: boolean;
   /** Mentees holding more than one ACTIVE mentorship. */
   offendingMentees: number;
-  /** Sum of (count - 1): exactly the rows the future unique index would reject. */
+  /** Sum of (count - 1): the ACTIVE relations beyond the one each mentee may have. */
   extraRelations: number;
   groups: RelationIntegrityGroup[];
   truncated: boolean;
@@ -190,18 +211,15 @@ export interface RelationIntegrityReport {
 const MAX_GROUPS = 100;
 
 /**
- * READ-ONLY. The report that tells an operator whether live data already
- * violates the invariant — the precondition for the DB-level constraint. Same
- * `status: 'ACTIVE'` filter as the guards above, on purpose: if the guard's
- * definition and the report's definition drift by one status value, the report
- * says clean and the constraint fails on deploy.
+ * READ-ONLY. The report that tells an operator whether live data violates the
+ * invariant. Same `status: 'ACTIVE'` filter as the guards above, on purpose: a
+ * definition that drifts by one status value would call a violation clean.
  */
 export async function findMenteesWithMultipleActiveMentors(
   db: RelationDb,
   /**
    * Narrows the report to part of the database — the admin route passes the
-   * caller's tenant (#2542 follow-up). Omitted, the whole database, which is
-   * what the future global index sees.
+   * caller's tenant (#2542 follow-up). Omitted, the whole database.
    */
   scope: Prisma.MentorshipRelationWhereInput = {},
 ): Promise<RelationIntegrityReport> {

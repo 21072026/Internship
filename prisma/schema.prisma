@@ -7154,9 +7154,8 @@ model WeeklyReportReminder {
   // the cap structural is the deliberate CONTRACT step and is NOT here: deploys
   // run `db push` BEFORE the backfills, so the index would be created against
   // rows that are still NULL — and, worse, against exactly the duplicate rows
-  // this issue is about. Same sequencing as the one-active-mentor backstop
-  // (#2286): expand, backfill, verify clean on prod and shared preview, then
-  // contract.
+  // this issue is about. Expand, backfill, verify clean on prod
+  // and shared preview, then contract.
   recipientId String?
   weekStart   DateTime @db.Date
   createdAt   DateTime @default(now())
@@ -8588,8 +8587,7 @@ model PlanChangeRequest {
 
   // ONE open request per org: equal to orgId while NEW, NULL once handled. A
   // second submit therefore updates the open row instead of piling up — the
-  // unique index, not a read-then-write, is what holds that under a race (the
-  // same shape as MentorshipRelation.activeMenteeKey).
+  // unique index, not a read-then-write, is what holds that under a race.
   openKey String? @unique
 
   handledById String?

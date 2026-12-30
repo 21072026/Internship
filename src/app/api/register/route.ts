@@ -26,7 +26,7 @@ import { findPossibleDuplicates } from '@/lib/duplicateDetection';
 import { resolveStartStage } from '@/lib/pipelineStages';
 import { stageTrialWindow } from '@/lib/trialWindow';
 import { logActivity } from '@/lib/activity';
-import { findActiveMentorship } from '@/lib/activeMentorship';
+import { findActiveMentorship, lockMentees } from '@/lib/activeMentorship';
 import { isOrgEnforcingSso, SSO_REQUIRED_CODE, SSO_REQUIRED_MESSAGE } from '@/lib/ssoEnforcement';
 import { PartnerInviteError, linkPartnerAccount } from '@/lib/affiliateInvite';
 import type { Prisma } from '@prisma/client';
@@ -397,7 +397,35 @@ export async function POST(request: Request) {
           // here — the registration itself is valid and the account is already
           // usable — so the refusal is an ActivityLog entry plus an admin
           // notification, and above all NO "connected" message to either side.
-          const active = await findActiveMentorship(prisma, pair.menteeId);
+          //
+          // The invitation auto-link creates a real relation, so it starts on
+          // the tenant's own first on-path stage too (#1634), with the trial
+          // window if that stage is TRIAL_ACTIVE (#2551).
+          const pipelineStatus = await resolveStartStage(user.orgId);
+          const trialWindow = await stageTrialWindow({ orgId: user.orgId, toStage: pipelineStatus, enteredAt: new Date() });
+          const { active, connected } = await prisma.$transaction(async (tx) => {
+            await lockMentees(tx, [pair.menteeId]);
+            const existing = await findActiveMentorship(tx, pair.menteeId);
+            // A COMPLETED relation for this exact pair means the two have
+            // already been through a mentorship together. Still not recreated —
+            // resurrecting a finished mentorship would re-open its `completedAt`
+            // window (#854) — but the bug being fixed is the notification: the
+            // counterpart used to be told "you are now connected" for a link
+            // that created nothing at all.
+            const closed = existing ? null : await tx.mentorshipRelation.findFirst({ where: { ...pair, status: 'COMPLETED' }, select: { id: true } });
+            if (existing || closed) return { active: existing, connected: false };
+            await tx.mentorshipRelation.create({
+              data: {
+                ...pair,
+                orgId: user.orgId,
+                pipelineStatus,
+                // Placement by default; it enters the funnel now (#1503).
+                funnelEnteredAt: new Date(),
+                ...trialWindow,
+              },
+            });
+            return { active: null, connected: true };
+          });
           const counterpartId = pair.mentorId === user.id ? pair.menteeId : pair.mentorId;
           if (active && active.mentorId !== pair.mentorId) {
             await logActivity({
@@ -416,39 +444,13 @@ export async function POST(request: Request) {
                 notify(id, 'mentorship.autoLinkSkipped', { name: user.fullName }, '/admin/mentorship')
               )
             );
-          } else if (!active) {
-            // A COMPLETED relation for this exact pair means the two have
-            // already been through a mentorship together. Still not recreated —
-            // resurrecting a finished mentorship would re-open its `completedAt`
-            // window (#854) — but the bug being fixed is the notification: the
-            // counterpart used to be told "you are now connected" for a link
-            // that created nothing at all.
-            const alreadyClosed = await prisma.mentorshipRelation.findFirst({
-              where: { ...pair, status: 'COMPLETED' },
-              select: { id: true },
-            });
-            if (!alreadyClosed) {
-              // The invitation auto-link creates a real relation, so it starts on
-              // the tenant's own first on-path stage too (#1634).
-              const pipelineStatus = await resolveStartStage(user.orgId);
-              await prisma.mentorshipRelation.create({
-                data: {
-                  ...pair,
-                  orgId: user.orgId,
-                  pipelineStatus,
-                  // Placement by default; it enters the funnel now (#1503).
-                  funnelEnteredAt: new Date(),
-                  // Trial window if the start stage is TRIAL_ACTIVE (#2551).
-                  ...(await stageTrialWindow({ orgId: user.orgId, toStage: pipelineStatus, enteredAt: new Date() })),
-                },
-              });
-              await notify(
-                counterpartId,
-                'mentorship.connected',
-                { name: user.fullName },
-                role === 'MENTEE' ? '/mentor/mentees' : '/portal'
-              );
-            }
+          } else if (connected) {
+            await notify(
+              counterpartId,
+              'mentorship.connected',
+              { name: user.fullName },
+              role === 'MENTEE' ? '/mentor/mentees' : '/portal'
+            );
           }
           // `active && active.mentorId === pair.mentorId` falls through
           // deliberately: the mentorship is already live, so there is nothing

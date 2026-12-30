@@ -548,11 +548,9 @@ marketing names redirect there, and their apex now serves **mail only**.
   EPIC F / #419): the invariant is enforced by `src/lib/activeMentorship.ts` and **every**
   write path calls it — no hand-rolled `findFirst`. A duplicate merge whose two records have
   different active mentors is **refused** (`active_mentor_conflict`), never auto-completed.
-  The DB-level `@@unique([activeMenteeKey])` backstop is a deliberate follow-up, gated on the
-  integrity report (`GET /api/admin/relation-integrity`, or the deploy's
-  `prisma/check-active-mentor-duplicates.mjs` line) reading clean on prod AND shared preview —
-  a `db push --accept-data-loss` that fails on the constraint is a failed deploy. Read the doc
-  before touching any of it; the sequencing is the load-bearing part.
+  A transaction that makes a relation `ACTIVE` or seats a mentee in a group starts with
+  `lockMentees()` (#2286) as its **first statement** and asks after it; without the lock two
+  admins at the same moment both succeed. The unit test names a file that forgets it.
 - **Admin permissions are one rule and one guard** (`docs/role-access-matrix.md` § Admin tiers,
   #1567/#1569): `User.adminLevel` (`ORG_ADMIN` · `PROGRAM_ADMIN` · `OBSERVER`, an empty column on an
   ADMIN = `ORG_ADMIN`) + `AdminScopeGrant` rows; the catalogue, the tier table and every allow/deny

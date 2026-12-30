@@ -28,7 +28,7 @@ import { prisma } from '@/lib/prisma';
 import { isUniqueViolation } from '@/lib/prismaErrors';
 import { createUser } from '@/lib/userCreate';
 import { runImport, type ImportReport, type PlannedRow, type RowResult } from '@/lib/importPreview';
-import { findActiveMentorship } from '@/lib/activeMentorship';
+import { findActiveMentorship, lockMentees, lockRelationAndMentee } from '@/lib/activeMentorship';
 import { resolvePipelineStages, startStageKey } from '@/lib/pipelineStages';
 import { worldOfOrg, worldUserWhere } from '@/lib/userWorld';
 import { sameTenant } from '@/lib/orgScope';
@@ -326,6 +326,7 @@ async function runLocked(input: MigrationInput, opts: MigrationOptions): Promise
               const menteeId = people.get(v.menteeEmail)?.id;
               if (!mentorId || !menteeId) throw new Error('person not created');
               const created = await prisma.$transaction(async (tx) => {
+                await lockMentees(tx, [menteeId]);
                 if (v.status === 'ACTIVE' && (await findActiveMentorship(tx, menteeId))) throw new AlreadyActive();
                 return tx.mentorshipRelation.create({
                   data: {
@@ -347,7 +348,8 @@ async function runLocked(input: MigrationInput, opts: MigrationOptions): Promise
               pairs.set(p.key, { relationId: created.id, status: v.status, startingStage: startStage, existed: false });
             } else if (p.status === 'UPDATE' && v.relationId) {
               await prisma.$transaction(async (tx) => {
-                if (v.status === 'ACTIVE') {
+                if (v.status === 'ACTIVE' && v.relationId) {
+                  await lockRelationAndMentee(tx, v.relationId);
                   const rel = await tx.mentorshipRelation.findUnique({ where: { id: v.relationId }, select: { menteeId: true } });
                   if (rel && (await findActiveMentorship(tx, rel.menteeId, { exceptRelationId: v.relationId }))) throw new AlreadyActive();
                 }

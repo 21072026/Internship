@@ -19,8 +19,7 @@
 //   It does not add `@@unique([recipientId, weekStart])`, and it does not
 //   delete the duplicate rows that unique would reject. Both are the CONTRACT
 //   step, and both are gated on this backfill reading clean on prod AND the
-//   shared preview first — the same sequencing docs/one-active-mentor.md uses
-//   for its own DB backstop (#2286). Deploys run `db push` BEFORE the backfills,
+//   shared preview first. Deploys run `db push` BEFORE the backfills,
 //   so an index added in the same change would be built against rows that are
 //   still NULL, and against precisely the duplicates the issue is about.
 //

@@ -14,6 +14,7 @@ import { resolveStartStage } from '@/lib/pipelineStages';
 import { stageTrialWindow } from '@/lib/trialWindow';
 import {
   findActiveMentorship,
+  lockMentees,
   ALREADY_MENTORED_ERROR,
   AlreadyMentoredError,
 } from '@/lib/activeMentorship';
@@ -239,6 +240,7 @@ export async function decideMentorshipRequest(opts: {
     let relation;
     try {
       relation = await prisma.$transaction(async (tx) => {
+        await lockMentees(tx, [req.menteeId]);
         const active = await findActiveMentorship(tx, req.menteeId);
         // Same exception as the pre-flight: the pairing this re-match replaces
         // may still be live, any other one may not.

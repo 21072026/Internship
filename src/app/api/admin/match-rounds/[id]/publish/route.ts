@@ -9,7 +9,7 @@ import { checkActiveRelationLimit, planLimitError } from '@/lib/planGate';
 import { resolveStartStage } from '@/lib/pipelineStages';
 import { stageTrialWindow } from '@/lib/trialWindow';
 import { DEFAULT_RELATION_KIND } from '@/lib/placementKind';
-import { AlreadyMentoredError } from '@/lib/activeMentorship';
+import { AlreadyMentoredError, lockMentees } from '@/lib/activeMentorship';
 import { announceNewRelation, createGuardedRelation } from '@/lib/relationCreate';
 import { canTransitionRound, type RoundStatus } from '@/lib/matching/round';
 import { getLocale } from '@/i18n/server';
@@ -97,6 +97,7 @@ export async function POST(request: Request, { params }: Ctx) {
       try {
         created = await prisma.$transaction(
           async (tx) => {
+            await lockMentees(tx, locked.map((p) => p.menteeId));
             const claimed = await tx.matchRound.updateMany({
               where: { id: round.id, status: 'REVIEW' },
               data: { status: 'PUBLISHED', publishedAt: start, publishedById: session.user.id },

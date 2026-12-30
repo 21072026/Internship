@@ -57,6 +57,7 @@ import { findOrCreateSource } from './leadSource';
 import {
   AlreadyMentoredError,
   findActiveMentorship,
+  lockMentees,
 } from './activeMentorship';
 import {
   applyPlannedAccounts,
@@ -581,6 +582,8 @@ function databaseWriter(context: WriterContext): MarketingAccountWriter {
       if (!targetId) throw new Error('an UPDATE row reached the writer without a target id');
       const sourceId = await leadSourceIdFor(row, context);
       return inTransaction(context.db ?? prisma, async (tx) => {
+        // A lead already known may be assigned by somebody else right now (#2286).
+        if (row.value.funnel?.pending && row.value.funnel.leadId) await lockMentees(tx, [row.value.funnel.leadId]);
         if (Object.keys(row.value.account.changes).length > 0) {
           await tx.company.update({ where: { id: targetId }, data: row.value.account.changes });
         }

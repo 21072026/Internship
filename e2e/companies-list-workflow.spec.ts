@@ -44,9 +44,7 @@ test('the list is ordered by the server, and accounts that never moved stage com
   // mentee, at most one ACTIVE mentorship" is a hard invariant (#419,
   // docs/one-active-mentor.md), so three relations sharing one mentee would
   // plant exactly the row shape `prisma/check-active-mentor-duplicates.mjs`
-  // exists to find — in whatever database the full suite runs against — and
-  // would start failing outright the day the `@@unique([activeMenteeKey])`
-  // backstop lands. The ordering keys are `startDate` and `statusChanges`, so
+  // exists to find — in whatever database the full suite runs against. The ordering keys are `startDate` and `statusChanges`, so
   // who the mentee is makes no difference to what is under test.
   const relationFor = async (companyId: string, startedDaysAgo: number) => {
     const email = uniqueEmail('co-sort-mentee');

@@ -5,7 +5,7 @@ import { emitInTransaction } from '@/lib/events/emit';
 import { runStageChangeEffects } from '@/lib/stageChangeEffects';
 import { stageTrialWindow } from '@/lib/trialWindow';
 import { statusChangeData } from '@/lib/stageChange';
-import { AlreadyMentoredError, findActiveMentorship } from '@/lib/activeMentorship';
+import { AlreadyMentoredError, findActiveMentorship, lockMentees } from '@/lib/activeMentorship';
 import { raiseLifecycleChanged } from '@/lib/lifecycleEvents';
 import { ACTIVE, ENDED_EARLY, effectiveLifecycleState, type RelationLifecycleState } from '@/lib/relationLifecycle';
 import { lossColumns, lossTransition } from '@/lib/winBackRule';
@@ -77,6 +77,15 @@ interface StageMove {
   actor: StageMoveActor;
   reasonCode?: string | null;
   reasonNote?: string | null;
+}
+
+/**
+ * The FIRST statement of a transaction that ends in `commitStageMove()`: a move out
+ * of DEAL_LOST reopens the record, and an assignment of the same person running at
+ * the same moment must wait for it (#2286). Any other move locks nothing.
+ */
+export async function lockForStageMove(tx: Prisma.TransactionClient, move: Pick<StageMove, 'relation' | 'toStatus'>): Promise<void> {
+  if (lifecycleMove(move.relation, move.toStatus)?.to === ACTIVE) await lockMentees(tx, [move.relation.menteeId]);
 }
 
 /**
@@ -189,6 +198,7 @@ export async function moveStage(
   const { relation, toStatus } = move;
   const data = await stageMoveData(relation, toStatus);
   const moved = await prisma.$transaction(async (tx) => {
+    await lockForStageMove(tx, move);
     const { count } = await tx.mentorshipRelation.updateMany({
       where: { ...where, id: relation.id, pipelineStatus: relation.pipelineStatus },
       data,

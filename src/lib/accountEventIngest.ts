@@ -73,7 +73,7 @@ import { runWithOrg } from '@/lib/orgContext';
 import { orgWhere, withinTenant } from '@/lib/tenantFilter';
 import { resolvePipelineStages } from '@/lib/pipelineStages';
 import { statusChangeData, validateDropoffReason } from '@/lib/stageChange';
-import { commitStageMove, recordStageMove } from '@/lib/stageMove';
+import { commitStageMove, lockForStageMove, recordStageMove } from '@/lib/stageMove';
 import { lossColumns } from '@/lib/winBackRule';
 import { stageDeadlineUpdate } from '@/lib/stageSla';
 import { winBack, WinBackConflictError } from '@/lib/winBack';
@@ -892,6 +892,7 @@ async function moveRelation(ctx: Ctx, relation: RelationRow, plan: Extract<Event
       reasonNote: plan.reasonNote ?? null,
     };
     await inTransaction(ctx.db, async (tx) => {
+      await lockForStageMove(tx, move);
       await tx.mentorshipRelation.update({ where: { id: relation.id }, data: { pipelineStatus: toStage, ...lossColumns(relation, toStage, new Date()), ...window } });
       await commitStageMove(tx, move);
     });

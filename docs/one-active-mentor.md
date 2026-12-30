@@ -1,7 +1,8 @@
 # One mentee, at most one active mentor
 
-**Status:** application-level guards shipped; the DB-level constraint is a
-deliberate follow-up (see [Sequencing](#sequencing)). Tracking: EPIC F / #419.
+**Status:** enforced on every write path, and serialised per mentee
+(see [Two assignments at the same moment](#two-assignments-at-the-same-moment-2286)).
+Tracking: EPIC F / #419, #2286.
 
 ## The rule
 
@@ -99,12 +100,12 @@ fix is the invariant.
 
 ## Reading the integrity report
 
-The guards stop *new* violations and touch no existing rows, so the live data
-has to be looked at. Three read paths, one shared query:
+The guards stop *new* violations and touch no existing rows, so the report shows
+whether the live data holds an older one. Three read paths, one shared query:
 
 - **`GET /api/admin/relation-integrity`** — ADMIN-only, read-only JSON. Returns
-  `clean`, `offendingMentees`, `extraRelations` (exactly the number of rows the
-  future unique index would reject) and a group per mentee naming every `ACTIVE`
+  `clean`, `offendingMentees`, `extraRelations` (the `ACTIVE` relations beyond the
+  one each mentee may have) and a group per mentee naming every `ACTIVE`
   relation with its mentor, `startDate`, stage, `dormantSince` and
   `dormantNudgeCount`. There is no `POST` on that route and there never should
   be: remediation is "Mark complete" on `/admin/mentorship`.
@@ -118,41 +119,45 @@ has to be looked at. Three read paths, one shared query:
 Clean output looks like
 `check-active-mentors: OK — no mentee has more than one ACTIVE mentorship (N active relations checked).`
 
-## Sequencing
+If it ever comes back dirty, which mentor is the real one is a decision only a
+person can make: close the other relation with "Mark complete".
 
-**This order is load-bearing.**
+## Two assignments at the same moment (#2286)
 
-1. **The guards deploy first** (this change). Reading a clean report before the
-   back doors are closed proves nothing: a merge or an invitation can dirty the
-   data the next day.
-2. **Then read the report** — on production *and* on the shared preview, whose
-   database is separate. Record both numbers.
-3. **Then, and only then, add the constraint.** MySQL has no partial unique
-   index, so the technique is a nullable `activeMenteeKey String?`
-   (`= menteeId` while `ACTIVE`, `NULL` otherwise) with
-   `@@unique([activeMenteeKey])`, since MySQL permits many `NULL`s. It needs an
-   idempotent backfill of the same shape the deploy already runs for other
-   columns.
+Asking inside the transaction is not enough on its own. MySQL InnoDB runs
+`REPEATABLE READ`, where a plain `SELECT` takes no lock: two transactions could both
+read "no active mentor", both insert and both commit.
 
-Step 3 must not be folded into step 1. If the live database already holds a
-mentee with two `ACTIVE` relations, adding the constraint makes
-`prisma db push --accept-data-loss` **fail** — and that push is how this app
-ships. A failed push is a failed deploy.
+So every transaction that makes a mentee's relation `ACTIVE`, or seats a mentee in a
+group, starts with **`lockMentees(tx, [menteeId])`** (a `SELECT … FOR UPDATE` on the
+mentee's own `User` row) and asks `findActiveMentorship()` after it. The second
+transaction waits, then sees what the first one wrote and answers 409.
 
-If the report comes back dirty, resolving it is a data decision (which mentor is
-the real one?) only the maintainer can make, and it likely wants a small admin
-surface first — a filter on `/admin/mentorship` listing mentees with more than
-one `ACTIVE` relation — before the constraint PR, not after.
+Two rules when you add a write path:
 
-## What is *not* closed
+- **The lock is the transaction's first statement.** The first plain read fixes what the
+  whole transaction sees; a guard asked after an earlier read would miss the relation it
+  had just waited for. A caller that only knows the relation uses
+  `lockRelationAndMentee()`, a stage move `lockForStageMove()` (it locks only when the
+  move reopens a lost record).
+- **Several mentees are locked in one call**, which orders them, so two admins working on
+  the same people cannot deadlock.
 
-The race is narrowed, not eliminated, and this document will not pretend
-otherwise. MySQL InnoDB runs `REPEATABLE READ`, where a plain `SELECT` inside a
-transaction is a consistent **non-locking** read: two concurrent transactions
-can both see "no active mentor", both insert, and both commit. What the
-transactions above do buy is atomicity (no half-state, and in the approval path
-no request marked `APPROVED` with no relation behind it) and a read-to-write
-window shrunk from several awaits to two adjacent statements. Only the unique
-index — or an explicit `SELECT … FOR UPDATE` on the mentee's own row, which was
-considered and deferred because the index supersedes it — makes two
-simultaneous assignments of two different mentors genuinely impossible.
+`scripts/test/active-mentorship.test.mjs` fails when a file asks the guard inside a
+transaction without one of these locks.
+
+### Why not a unique index
+
+The first plan was a nullable `activeMenteeKey` column (`menteeId` while `ACTIVE`, `NULL`
+otherwise) with `@@unique`. It was dropped for the lock because:
+
+- a mentee can also be mentored from a **seat in a GROUP** (#1804), a row in another
+  table that no index on the relation can see;
+- every writer that creates, closes, reopens or re-points a relation would have to keep
+  the column right, and one that forgets protects the wrong person;
+- `prisma db push` refuses the index as long as one violating row exists, which stops the
+  deploy.
+
+The lock covers both kinds of mentorship, needs no schema change and cannot fail a
+deploy. What it does not cover is SQL written by hand past the application; the report
+above finds that.

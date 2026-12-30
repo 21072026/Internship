@@ -11,9 +11,11 @@
 // unordered findFirst would name a different offender between two calls.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import {
   findActiveMentorship,
   hasOtherActiveMentorship,
+  lockMentees,
   ALREADY_MENTORED_ERROR,
 } from '../../src/lib/activeMentorship.ts';
 
@@ -85,4 +87,38 @@ test('the refusal body keeps the exact sentence the smoke test matches on', () =
   // 409 from POST /api/mentorship. Tidying this string reds the PR gate.
   assert.match(ALREADY_MENTORED_ERROR.error, /active mentorship/i);
   assert.equal(ALREADY_MENTORED_ERROR.code, 'already_mentored');
+});
+
+test('lockMentees locks each person once, in one order, and does nothing for nobody (#2286)', async () => {
+  const calls = [];
+  const tx = { $queryRaw: (strings, ids) => (calls.push([strings.join('?'), ids.values]), Promise.resolve([])) };
+  await lockMentees(tx, []);
+  assert.equal(calls.length, 0);
+  await lockMentees(tx, ['b', 'a', 'b']);
+  assert.deepEqual(calls[0][1], ['a', 'b']);
+  assert.match(calls[0][0], /ORDER BY id FOR UPDATE/);
+});
+
+test('whoever asks the guard inside a transaction locks the mentee first (#2286)', () => {
+  // The two modules asked INSIDE somebody else's transaction, and who locks for them.
+  const LOCKED_BY_CALLER = {
+    'src/lib/groupRelations.ts': /assertNotMentored\(tx/,
+    'src/lib/stageMove.ts': /commitStageMove\(tx/,
+  };
+  // The person was created in the same transaction: nobody else knows them yet.
+  const NEW_PERSON = ['src/app/api/mentor/mentees/route.ts'];
+  const LOCK = /\b(lockMentees|lockRelationAndMentee|lockForStageMove)\(tx/;
+  const files = readdirSync('src', { recursive: true, withFileTypes: true })
+    .filter((f) => f.isFile() && /\.tsx?$/.test(f.name))
+    .map((f) => `${f.parentPath ?? f.path}/${f.name}`.replaceAll('\\', '/'));
+  const asks = [/findActiveMentorship\(tx/, ...Object.values(LOCKED_BY_CALLER)];
+  let checked = 0;
+  for (const file of files) {
+    if (file === 'src/lib/groupRelations.ts' || NEW_PERSON.includes(file)) continue;
+    const code = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+    if (!asks.some((a) => a.test(code))) continue;
+    checked += 1;
+    assert.match(code, LOCK, `${file}: asks for the active mentorship inside a transaction without lockMentees() first (docs/one-active-mentor.md)`);
+  }
+  assert.ok(checked >= 10, `only ${checked} files matched: the pattern went stale`);
 });
