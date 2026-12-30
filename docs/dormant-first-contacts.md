@@ -104,8 +104,7 @@ küçük `id`, böylece çakışan iki tur aynı satırda yarışır) ve
 artık sorulabiliyor. `@@unique([recipientId, weekStart])` bilinçli olarak **daha
 eklenmedi**: dağıtım önce `db push` sonra backfill çalıştırıyor, dolayısıyla indeks
 henüz NULL olan satırların — ve tam da bu işin konusu olan mükerrerlerin — üzerine
-kurulurdu. Sıralama #2286'daki DB backstop'ıyla aynı: genişlet → doldur → temiz
-olduğunu doğrula → daralt.
+kurulurdu. Sıralama: genişlet → doldur → temiz olduğunu doğrula → daralt.
 
 **Mentöre giden hatırlatmalar bilerek ilişki başınadır** (`checkMentorInteractionReminders`,
 `checkStageDeadlineReminders`): oradaki alıcı mentör ve her mesaj *farklı* bir mentee

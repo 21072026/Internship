@@ -7,7 +7,7 @@ import { resolveOrgId } from '@/lib/orgScope';
 import { inCallerTenant } from '@/lib/tenantFilter';
 import { isStageTransition, statusChangeData, validateDropoffReason, validateEmploymentAttribution } from '@/lib/stageChange';
 import { runStageChangeEffects } from '@/lib/stageChangeEffects';
-import { commitStageMove, raiseStageLifecycle, stageMoveData } from '@/lib/stageMove';
+import { commitStageMove, lockForStageMove, raiseStageLifecycle, stageMoveData } from '@/lib/stageMove';
 import { AlreadyMentoredError, alreadyMentoredBody } from '@/lib/activeMentorship';
 import { recordPairActivity } from '@/lib/metering';
 
@@ -102,6 +102,7 @@ export async function POST(request: Request) {
     // a backdated correction is the history row alone.
     const change = applyToRelation
       ? await prisma.$transaction(async (tx) => {
+          await lockForStageMove(tx, { relation, toStatus });
           await tx.mentorshipRelation.update({
             where: { id: relationId },
             data: {

@@ -5,17 +5,12 @@
 // place now (src/lib/activeMentorship.ts); this reports whether the data that
 // existed BEFORE them already violates it.
 //
-// Why it matters operationally: the real backstop is a DB-level unique index
-// (MySQL has no partial unique index, so the technique is a nullable
-// `activeMenteeKey` = menteeId while ACTIVE, NULL otherwise, with @@unique —
-// MySQL permits many NULLs). Adding it while a violating row exists makes
-// `prisma db push --accept-data-loss` FAIL, and that push is how this app
-// deploys. So the constraint waits until this reports clean on prod AND on the
-// shared preview. See docs/one-active-mentor.md.
+// The guards serialise per mentee (`lockMentees()`, #2286), so a violation here is
+// older than them or was written past the application. See docs/one-active-mentor.md.
 //
 // It NEVER writes, and it ALWAYS exits 0 — a detector that can red a deploy is
-// a detector that gets removed the first time it fires. `extraRelations` is
-// exactly the number of rows the future unique index would reject.
+// a detector that gets removed the first time it fires. `extra` counts
+// the ACTIVE relations beyond the one each mentee may have.
 //
 // The same report is available in the app as GET /api/admin/relation-integrity,
 // which shares the filter with the guards via src/lib/activeMentorship.ts. This
@@ -45,7 +40,7 @@ async function main() {
     `${TAG}: VIOLATION — ${grouped.length} mentee(s) with more than one ACTIVE mentorship; ` +
       `${extra} relation row(s) more than the invariant allows (of ${totalActive} active).`
   );
-  console.log(`${TAG}: the @@unique([activeMenteeKey]) backstop CANNOT be added until this is 0.`);
+  console.log(`${TAG}: close the wrong ones with "Mark complete" on /admin/mentorship.`);
 
   const rows = await prisma.mentorshipRelation.findMany({
     where: { menteeId: { in: grouped.map((g) => g.menteeId) }, status: 'ACTIVE' },

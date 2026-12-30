@@ -19,7 +19,7 @@ import { prisma } from '@/lib/prisma';
 import { withWriteConflictRetry } from '@/lib/writeConflictRetry';
 import { companyInterestScopeKey } from '@/lib/companyInterests';
 import { interviewActiveKey } from '@/lib/interviewRequests';
-import { findActiveMentorship } from '@/lib/activeMentorship';
+import { findActiveMentorship, lockMentees } from '@/lib/activeMentorship';
 import { capSkills } from '@/lib/skills';
 import { hasValue, inheritsLogin, type MergeChoiceField } from '@/lib/mergeFieldRule';
 import { moveUserSkills } from '@/lib/skillLevels';
@@ -224,6 +224,8 @@ export async function mergeUsers(input: {
       // A retried attempt counts from zero: the one before was rolled back.
       counts = {};
       promoted = [];
+      // First: nobody assigns either record a mentor while they become one (#2286).
+      await lockMentees(tx, [primaryId, duplicateId]);
       // ── 1. Unique-constrained per-user rows: dedupe, then re-point ────────
       // UserConsent @@unique([userId, type]) — privacy-conservative merge: a
       // revocation on either account stays revoked on the survivor.

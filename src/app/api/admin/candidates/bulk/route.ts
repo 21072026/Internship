@@ -4,7 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { logActivity } from '@/lib/activity';
 import { nextOnPathStage, type ResolvedStage } from '@/lib/pipeline';
 import { resolvePipelineStages } from '@/lib/pipelineStages';
-import { commitStageMove, recordStageMove, stageMoveData } from '@/lib/stageMove';
+import { commitStageMove, lockForStageMove, recordStageMove, stageMoveData } from '@/lib/stageMove';
 import { withTenantScope } from '@/lib/orgContext';
 import { statusChangeData, validateDropoffReason } from '@/lib/stageChange';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
@@ -387,6 +387,7 @@ export async function POST(request: Request) {
       const data = await stageMoveData(rel, nextStatus);
       const move = { relation: rel, toStatus: nextStatus, actor: { id: session.user.id, email: session.user.email } };
       await prisma.$transaction(async (tx) => {
+        await lockForStageMove(tx, move);
         await tx.mentorshipRelation.update({ where: { id: rel.id }, data });
         await commitStageMove(tx, move);
       });

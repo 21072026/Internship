@@ -10,7 +10,7 @@ import { checkActiveRelationLimit, planLimitError } from '@/lib/planGate';
 import { resolveStartStage } from '@/lib/pipelineStages';
 import { stageTrialWindow } from '@/lib/trialWindow';
 import { DEFAULT_RELATION_KIND } from '@/lib/placementKind';
-import { AlreadyMentoredError, alreadyMentoredBody } from '@/lib/activeMentorship';
+import { AlreadyMentoredError, alreadyMentoredBody, lockMentees } from '@/lib/activeMentorship';
 import { announceNewRelation, createGuardedRelation } from '@/lib/relationCreate';
 import { addSeat } from '@/lib/relationParticipants';
 import { checkGroupMembers, GROUP_MAX_MENTEES } from '@/lib/relationShapes';
@@ -75,6 +75,7 @@ export async function POST(request: Request) {
       let relation;
       try {
         relation = await prisma.$transaction(async (tx) => {
+          await lockMentees(tx, menteeIds);
           // Every further mentee first, so a refusal names whoever is in the way
           // before anything is written; the pair's guard runs in createGuardedRelation.
           for (const id of rest) await assertNotMentored(tx, id);

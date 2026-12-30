@@ -13,6 +13,7 @@ import {
 import { mentorLoadWarnings } from '@/lib/mentorLoadWarnings';
 import {
   findActiveMentorship,
+  lockMentees,
   ALREADY_MENTORED_ERROR,
   AlreadyMentoredError,
 } from '@/lib/activeMentorship';
@@ -257,11 +258,11 @@ export async function transferMentorship(opts: {
   // and a rollback is what keeps the mentee from ending up with two live
   // mentors or with none. That indivisibility is the whole point of the
   // operation: close-then-create over two HTTP requests has a window where
-  // neither is true, and it is the shape that would trip the future
-  // `@@unique([activeMenteeKey])` backstop (#2286).
+  // neither is true.
   let createdId: string | null = null;
   try {
     createdId = await prisma.$transaction(async (tx) => {
+      await lockMentees(tx, [relation.menteeId]);
       const other = await findActiveMentorship(tx, relation.menteeId, { exceptRelationId: relation.id });
       if (other) throw new AlreadyMentoredError(relation.menteeId, other.id);
 

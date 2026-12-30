@@ -8,7 +8,7 @@ import { logActivity } from '@/lib/activity';
 import { raiseLifecycleChanged } from '@/lib/lifecycleEvents';
 import { notify } from '@/lib/notify';
 import { CLOSURE_PLAN_MAX } from '@/lib/closureReport';
-import { AlreadyMentoredError, ALREADY_MENTORED_ERROR, findActiveMentorship } from '@/lib/activeMentorship';
+import { AlreadyMentoredError, ALREADY_MENTORED_ERROR, findActiveMentorship, lockMentees } from '@/lib/activeMentorship';
 import {
   ACTIVE,
   PAUSED,
@@ -106,6 +106,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
           // A reopen is a second assignment by another name (#419): it owes
           // the same 409 every other assignment path answers.
           if (reopening) {
+            await lockMentees(tx, [relation.menteeId]);
             const active = await findActiveMentorship(tx, relation.menteeId, { exceptRelationId: id });
             if (active) throw new AlreadyMentoredError(relation.menteeId, active.id);
           }
