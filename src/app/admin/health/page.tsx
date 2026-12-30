@@ -9,6 +9,7 @@ import { useRouter } from 'next/navigation';
 import { HeartPulse, ArrowRight } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { PhoneFilters } from '@/components/ui/PhoneFilters';
 import { Select } from '@/components/ui/Select';
 import { useT } from '@/i18n/client';
 import { HEALTH_RULES, HEALTH_RULES_VERSION, type HealthBand, type HealthReason } from '@/lib/relationHealth';
@@ -170,6 +171,7 @@ export default function AdminHealthPage() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 mb-4">
+        <PhoneFilters label={t.candidates.filters} active={[band, mentorId, cohortId, stage].filter(Boolean).length}>
         <Select
           label={h.filterBand}
           data-testid="health-filter-band"
@@ -198,6 +200,7 @@ export default function AdminHealthPage() {
           onChange={(e) => set({ stage: e.target.value })}
           options={[{ value: '', label: h.all }, ...(data?.filters.stages ?? []).map((s) => ({ value: s.key, label: s.label }))]}
         />
+        </PhoneFilters>
       </div>
 
       {error && <p role="alert" className="mb-4 text-sm text-red-600">{error}</p>}

@@ -72,6 +72,19 @@ test('a broken row falls back to the code default and says why', async () => {
   expect(scripted.html).not.toContain('<script');
 });
 
+test('the sales product’s default says lead, not mentee', async () => {
+  const org = await prisma.organization.create({ data: { name: `Templates sales ${RUN}`, slug: `tpl-sales-${RUN}`, vertical: 'MARKETING' } });
+  try {
+    const named = { params: { menteeName: 'Ada' }, brand: BRAND };
+    const sales = await resolveTemplate('mentorship_request.menteeAssigned', 'en', { orgId: org.id, ...named });
+    expect(sales).toMatchObject({ source: 'default', subject: 'A new lead was assigned to you: Ada.' });
+    const mentoring = await resolveTemplate('mentorship_request.menteeAssigned', 'en', { orgId: null, ...named });
+    expect(mentoring.subject).not.toContain('lead');
+  } finally {
+    await prisma.organization.delete({ where: { id: org.id } });
+  }
+});
+
 test('an unknown event key is a programming error, not a silent default', async () => {
   await expect(resolveTemplate('no.such.event', 'en', { orgId: orgA })).rejects.toThrow(/Unknown notification event/);
 });

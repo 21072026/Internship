@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Bug, GitPullRequest, MessageSquareReply, MessageSquareText, Paperclip, Star } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
+import { PhoneFilters } from '@/components/ui/PhoneFilters';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT } from '@/i18n/client';
 import { SupportTabs } from '@/components/SupportTabs';
@@ -87,6 +88,7 @@ export default function AdminSupportReportsPage() {
       <SupportTabs />
 
       <div className="mb-4 flex flex-wrap items-end gap-3" data-testid="report-filters">
+        <PhoneFilters label={t.candidates.filters} active={[type, status, pr, from, to, q.trim(), sort === 'oldest' ? sort : ''].filter(Boolean).length}>
         <label className="flex flex-col text-xs text-gray-600 dark:text-gray-400">{a.filterType}
           <select className={field} value={type} onChange={(e) => setType(e.target.value)} data-testid="report-filter-type">
             <option value="">{a.all}</option>
@@ -122,6 +124,7 @@ export default function AdminSupportReportsPage() {
             <option value="oldest">{a.sortOldest}</option>
           </select>
         </label>
+        </PhoneFilters>
       </div>
 
       {failed ? (

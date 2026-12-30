@@ -52,7 +52,7 @@ const messages: typeof en = {
     createSubtitle: 'Hazır bir şablon seç — soruları İngilizce, Türkçe ve Almanca hazır; herkes kendi dilinde yanıtlar.',
     createInstrument: 'Şablon',
     createAudience: 'Kim yanıtlayacak',
-    audience_BOTH: 'Mentiler ve mentorlar',
+    audience_BOTH: 'Mentee’ler ve mentorlar',
     createOnePerRole: 'Bu anket mentorlara soruyu farklı sözcüklerle soruyor, bu yüzden her rol için ayrı bir anket gerekir — diğer rol için ikincisini oluştur.',
     createSendNow: 'Hemen aç ve hedef kitlede aktif eşleşmesi olan herkesi davet et',
     createSubmit: 'Anketi oluştur',

@@ -741,7 +741,7 @@ const messages = {
     scopeOrg: 'The whole organization',
     events: 'E-mails',
     loading: 'Loading…',
-    pickEvent: 'Pick an e-mail on the left to edit it.',
+    pickEvent: 'Pick an e-mail from the list to edit it.',
     customized: 'Customized',
     changedBy: 'Customized by {who} {when}',
     someone: 'an administrator',

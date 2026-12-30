@@ -698,7 +698,7 @@ const messages: typeof en = {
     scopeOrg: 'Tüm kurum',
     events: 'E-postalar',
     loading: 'Yükleniyor…',
-    pickEvent: 'Düzenlemek için soldan bir e-posta seç.',
+    pickEvent: 'Düzenlemek için listeden bir e-posta seç.',
     customized: 'Özelleştirildi',
     changedBy: '{who} tarafından {when} özelleştirildi',
     someone: 'bir yönetici',

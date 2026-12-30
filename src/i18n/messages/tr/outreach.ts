@@ -49,7 +49,7 @@ const messages: typeof en = {
   // "Gönderdiğim geri bildirimler" (#3877).
   mailLog: {
     title: 'E-posta kaydı',
-    subtitle: 'Org\'undaki kişilere giden her e-posta: gönderildi, onay bekliyor, atlandı ve nedeni, ya da başarısız.',
+    subtitle: 'Kurumundaki kişilere giden her e-posta: gönderildi, onay bekliyor, atlandı ve nedeni, ya da başarısız.',
     filterStatus: 'Durum',
     filterCategory: 'Tür',
     filterTo: 'Alıcı',

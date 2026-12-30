@@ -155,7 +155,7 @@ export function OperationsConsole() {
                   [o.deadLetter, view.errors.deadLetter],
                 ] as const
               ).map(([label, n]) => (
-                <div key={label} className="min-w-0">
+                <div key={label} className="flex min-w-0 items-baseline justify-between gap-3 sm:block">
                   <dt className="text-xs text-gray-500">{label}</dt>
                   <dd className={`text-xl font-semibold ${n > 0 ? 'text-red-700 dark:text-red-400' : 'text-gray-900 dark:text-gray-100'}`}>{n}</dd>
                 </div>

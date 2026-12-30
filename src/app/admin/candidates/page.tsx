@@ -22,7 +22,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
-import { Users, ExternalLink, Search, Filter, Download, Ghost } from 'lucide-react';
+import { Users, ExternalLink, Search, Filter, Download, Ghost, ChevronDown } from 'lucide-react';
 import { LanguageBadge } from '@/components/LanguageBadge';
 import { TagFilter, TagChips, type TagOption } from '@/components/TagFilter';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
@@ -359,7 +359,7 @@ export default function CandidatesPage() {
             <Filter className="h-4 w-4 text-gray-500" />
             <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{t.candidates.filters}</span>
           </span>
-          <span aria-hidden className="text-sm text-gray-500">{filtersOpen ? '−' : '+'}</span>
+          <ChevronDown className={`h-4 w-4 text-gray-500 transition-transform ${filtersOpen ? 'rotate-180' : ''}`} aria-hidden />
         </button>
         <div className="hidden items-center gap-2 mb-3 md:flex">
           <Filter className="h-4 w-4 text-gray-500" />
@@ -481,8 +481,9 @@ export default function CandidatesPage() {
         </div>
       </div>
 
+      <div className="mb-4 flex flex-wrap items-center gap-2 sm:gap-3">
       {/* Active vs. archive (deactivated) view */}
-      <div className="mb-4 inline-flex rounded-lg border border-gray-300 dark:border-gray-700 overflow-hidden text-sm" role="tablist" onKeyDown={tabKeys} aria-label={t.candidates.viewLabel}>
+      <div className="inline-flex rounded-lg border border-gray-300 dark:border-gray-700 overflow-hidden text-sm" role="tablist" onKeyDown={tabKeys} aria-label={t.candidates.viewLabel}>
         {([false, true] as const).map((isArchive) => (
           <button
             key={String(isArchive)}
@@ -520,7 +521,7 @@ export default function CandidatesPage() {
             setFilter({ orphan: orphanOnly ? '' : '1' });
             setSelected(new Set());
           }}
-          className={`mb-4 ml-0 inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-4 py-1.5 text-sm sm:ml-3 ${
+          className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-4 py-1.5 text-sm ${
             orphanOnly
               ? 'border-amber-300 bg-amber-100 text-amber-900 dark:border-amber-700 dark:bg-amber-900/40 dark:text-amber-100'
               : 'border-gray-300 bg-white text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800'
@@ -543,7 +544,7 @@ export default function CandidatesPage() {
           setFilter({ mine: mine ? '' : '1' });
           setSelected(new Set());
         }}
-        className={`mb-4 ml-0 inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-4 py-1.5 text-sm sm:ml-3 ${
+        className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-4 py-1.5 text-sm ${
           mine
             ? 'border-blue-300 bg-blue-100 text-blue-900 dark:border-blue-700 dark:bg-blue-900/40 dark:text-blue-100'
             : 'border-gray-300 bg-white text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800'
@@ -552,9 +553,8 @@ export default function CandidatesPage() {
         <Users className="h-4 w-4" aria-hidden />
         {t.candidates.mineFilter}
       </button>
-      <span className="mb-4 ml-0 inline-block sm:ml-3">
-        <ListSortSelect value={sort} onChange={(v) => setFilter({ sort: v })} testId="candidates-sort" />
-      </span>
+      <ListSortSelect value={sort} onChange={(v) => setFilter({ sort: v })} testId="candidates-sort" />
+      </div>
 
       {/* Results count + bulk selection */}
       <div className="flex flex-wrap items-center justify-between gap-2 mb-4">

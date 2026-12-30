@@ -75,7 +75,7 @@ const messages: typeof en = {
   },
   planRequests: {
     title: 'Plan değişikliği talepleri',
-    subtitle: 'Dünyanızdaki kurumlardan başka bir plana geçme talepleri. Bir talebi uygulamak planı hemen değiştirir.',
+    subtitle: 'Ürünündeki kurumlardan başka bir plana geçme talepleri. Bir talebi uygulamak planı hemen değiştirir.',
     operatorsOnly: 'Plan değişikliği taleplerini yalnızca bir süper yönetici görebilir ve işleyebilir.',
     empty: 'Burada talep yok.',
     filters: { NEW: 'Açık', ALL: 'Tümü' },
@@ -570,7 +570,7 @@ const messages: typeof en = {
     earlyAccessWindow: 'Erken erişim penceresi (gün)',
     earlyAccessWindowHint: 'Yeni işe alınabilir adaylar, tüm abonelere açılmadan önce bu kadar gün boyunca yalnızca erken erişimli premium şirketlere gösterilir. 0 devre dışı bırakır.',
     aiMonthlyQuota: 'Aylık AI çağrı sınırı',
-    aiMonthlyQuotaHint: 'AI sağlayıcısına bir takvim ayında yapılabilecek çağrı sayısı. CV okuma, CV geri bildirimi, mülakat hazırlığı, görüşme özetleri ve mentor önerisi aynı havuzdan harcar; yalnızca başarıyla tamamlanan çağrılar sayılır ve sayaç her ayın 1’inde sıfırlanır. Kullanım kurum bazında ölçülür; /admin/ai göreve göre gösterir. Havuz tükendiğinde AI kapısı sonraki çağrıları ay sonuna kadar reddeder — uygulamanın geri kalanı etkilenmez. 0 yazmak AI’yı tamamen kapatır.',
+    aiMonthlyQuotaHint: 'Kurumundaki tüm yapay zekâ özellikleri bu çağrıları paylaşır. Başarısız çağrılar sayılmaz, sayaç her ayın 1’inde sıfırlanır. Hak bitince yapay zekâ ay sonuna kadar durur, gerisi çalışmaya devam eder. 0 yapay zekâyı kapatır.',
     aiMonthlyQuotaInvalid: '0 ile 999999 arasında bir tam sayı gir.',
     loadFailed: 'Mevcut ayarlar yüklenemedi, bu yüzden form kilitli — şimdi kaydetmek onları varsayılanlarla ezerdi.',
     retryLoad: 'Tekrar dene',

@@ -53,33 +53,33 @@ export function ProgramScorecard() {
         <p className="text-sm text-gray-500 mt-1">{s.subtitle}</p>
       </CardHeader>
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-gray-200 dark:border-gray-800 text-left text-xs text-gray-500">
-              <th className="py-2 pr-3 font-medium">{s.colIndicator}</th>
-              <th className="py-2 pr-3 font-medium text-right">{s.colValue}</th>
-              <th className="py-2 pr-3 font-medium">{s.colTarget}</th>
-              <th className="py-2 pr-3 font-medium">{s.colBand}</th>
-              <td className="py-2 font-medium" />
+        <table role="table" className="stack-table w-full text-sm">
+          <thead role="rowgroup">
+            <tr role="row" className="border-b border-gray-200 dark:border-gray-800 text-left text-xs text-gray-500">
+              <th role="columnheader" className="py-2 pr-3 font-medium">{s.colIndicator}</th>
+              <th role="columnheader" className="py-2 pr-3 font-medium text-right">{s.colValue}</th>
+              <th role="columnheader" className="py-2 pr-3 font-medium">{s.colTarget}</th>
+              <th role="columnheader" className="py-2 pr-3 font-medium">{s.colBand}</th>
+              <td role="cell" className="py-2 font-medium" />
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             {rows.map((row) => (
-              <tr key={row.key} data-testid={`scorecard-row-${row.key}`} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
-                <td className="py-2 pr-3 text-gray-900 dark:text-gray-100">{s.indicators[row.key]}</td>
+              <tr role="row" key={row.key} data-testid={`scorecard-row-${row.key}`} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
+                <td role="cell" className="py-2 pr-3 font-medium text-gray-900 md:font-normal dark:text-gray-100">{s.indicators[row.key]}</td>
                 {row.status === 'ok' ? (
                   <>
-                    <td className="py-2 pr-3 text-right whitespace-nowrap">
+                    <td role="cell" data-label={s.colValue} className="py-2 pr-3 text-right whitespace-nowrap">
                       <span className="font-semibold text-gray-900 dark:text-gray-100" data-testid={`scorecard-value-${row.key}`}>{fmt(row.value, row.unit)}</span>
                       <span className="ml-1 text-xs text-gray-400">{s.basis.replace('{n}', String(row.basis))}</span>
                     </td>
-                    <td className="py-2 pr-3 text-gray-500 whitespace-nowrap">{target(row)}</td>
-                    <td className="py-2 pr-3">
+                    <td role="cell" data-label={s.colTarget} className="py-2 pr-3 text-gray-500 whitespace-nowrap">{target(row)}</td>
+                    <td role="cell" data-label={s.colBand} className="py-2 pr-3">
                       <Badge variant={BAND_VARIANT[row.band]} data-testid={`scorecard-band-${row.key}`} data-band={row.band}>
                         {s.bands[row.band]}
                       </Badge>
                     </td>
-                    <td className="py-2 text-right whitespace-nowrap">
+                    <td role="cell" data-empty={row.nextAction ? undefined : ''} className="py-2 text-right whitespace-nowrap">
                       {row.nextAction && (
                         <Link
                           href={row.nextAction}
@@ -93,15 +93,15 @@ export function ProgramScorecard() {
                   </>
                 ) : row.status === 'insufficient' ? (
                   <>
-                    <td className="py-2 pr-3 text-right text-xs text-gray-400" data-testid={`scorecard-value-${row.key}`}>{s.notEnough}</td>
-                    <td className="py-2 pr-3 text-gray-500 whitespace-nowrap">{target(row)}</td>
-                    <td className="py-2 pr-3" />
-                    <td className="py-2" />
+                    <td role="cell" data-label={s.colValue} className="py-2 pr-3 text-right text-xs text-gray-400" data-testid={`scorecard-value-${row.key}`}>{s.notEnough}</td>
+                    <td role="cell" data-label={s.colTarget} className="py-2 pr-3 text-gray-500 whitespace-nowrap">{target(row)}</td>
+                    <td role="cell" className="py-2 pr-3" />
+                    <td role="cell" className="py-2" />
                   </>
                 ) : (
                   <>
-                    <td className="py-2 pr-3 text-right text-xs text-gray-400" data-testid={`scorecard-value-${row.key}`}>{s.notMeasurable}</td>
-                    <td className="py-2 pr-3 text-xs text-gray-400" colSpan={3}>
+                    <td role="cell" data-label={s.colValue} className="py-2 pr-3 text-right text-xs text-gray-400" data-testid={`scorecard-value-${row.key}`}>{s.notMeasurable}</td>
+                    <td role="cell" className="py-2 pr-3 text-xs text-gray-400" colSpan={3}>
                       {row.dependsOn.map((n) => s.needs.replace('{n}', String(n))).join(' · ')}
                     </td>
                   </>
