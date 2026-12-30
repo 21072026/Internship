@@ -1,7 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import { test, expect } from '@playwright/test';
 import { recipientHash } from '@/lib/mailDeliveryRule';
-import { drainOnce, enqueueMail } from '@/lib/mailOutbox';
+import { enqueueMail } from '@/lib/mailOutbox';
+import { drainMail } from './helpers/mailDrain';
 import { applyDraftAction, type OutboxActor } from '@/lib/outboundDrafts';
 import { triggerFor } from '@/lib/outboundApprovalRule';
 import { encodeEnvelope, type Envelope } from '@/lib/mailWorkerRule';
@@ -364,7 +365,7 @@ test.describe('mail safety net', () => {
     // A queued row: the drain cancels it unsent and records why.
     const job = await enqueueMail(prepared, { reason: 'approved', dedupeKey: `sn-legacy-job-${STAMP}` });
     for (let i = 0; i < 5; i++) {
-      await drainOnce({ maxMs: 5_000, deps: mailDrainDeps() });
+      await drainMail({ maxMs: 5_000, deps: mailDrainDeps() });
       if ((await prisma.job.findUniqueOrThrow({ where: { id: job.id } })).status !== 'PENDING') break;
     }
     const settled = await prisma.job.findUniqueOrThrow({ where: { id: job.id } });

@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { recipientHash } from '@/lib/mailDeliveryRule';
 import { clearExpiredEnvelopes, drainOnce, resetDrainStateForTests } from '@/lib/mailOutbox';
+import { drainMail } from './helpers/mailDrain';
 import { evaluateMailOps, resetMailOpsAlertsForTests } from '@/lib/mailOpsAlert';
 import { noteRelayAuthRejected, takeRelayAuthRejected } from '@/lib/mailOpsSignal';
 import { mailDrainDeps, mailMeterIdleForTests, resetMailTransportsForTests, sendEmail } from '@/services/emailService';
@@ -137,7 +138,7 @@ test.describe('mail sink and operator alerts', () => {
     // The drain tries the sink again, never the relay.
     await prisma.job.update({ where: { id: job.id }, data: { runAt: new Date(Date.now() - 1000) } });
     await clearBudget();
-    await drainOnce({ maxMs: 5_000, deps: mailDrainDeps() });
+    await drainMail({ maxMs: 5_000, deps: mailDrainDeps() });
     expect(relay.to(to)).toHaveLength(0);
     expect((await prisma.job.findUniqueOrThrow({ where: { id: job.id } })).status).toBe('PENDING');
 
@@ -146,7 +147,7 @@ test.describe('mail sink and operator alerts', () => {
     resetMailTransportsForTests();
     await clearBudget();
     await prisma.job.update({ where: { id: job.id }, data: { runAt: new Date(Date.now() - 1000) } });
-    await drainOnce({ maxMs: 5_000, deps: mailDrainDeps() });
+    await drainMail({ maxMs: 5_000, deps: mailDrainDeps() });
     expect(sink.to(to)).toHaveLength(1);
     expect(relay.to(to)).toHaveLength(0);
     expect((await prisma.job.findUniqueOrThrow({ where: { id: job.id } })).status).toBe('SUCCEEDED');

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { asHost, gotoSettled, MARKETING_HOST, signInAndSettle } from './helpers/auth';
 
@@ -57,6 +57,22 @@ async function breakRequests(page: Page, url: RegExp, method = 'GET') {
   return { restore: () => { down = false; } };
 }
 
+/**
+ * Click once the button has stopped moving. The cards above it are still filling
+ * in, and a card that grows between mouse down and mouse up takes the button away
+ * from under the pointer: the button has the focus and nobody clicked it.
+ */
+async function clickAtRest(target: Locator) {
+  let last = '';
+  await expect.poll(async () => {
+    const now = JSON.stringify(await target.boundingBox());
+    const still = now === last;
+    last = now;
+    return still;
+  }, { intervals: [300] }).toBe(true);
+  await target.click();
+}
+
 test('the mentee wizard starts from the stored profile and answers, or not at all', async ({ page }) => {
   await signInAndSettle(page, menteeEmail, PASSWORD, '/portal');
   const profile = await breakRequests(page, /\/api\/profile$/);
@@ -66,7 +82,7 @@ test('the mentee wizard starts from the stored profile and answers, or not at al
   await expect(page.locator('input[name="fullName"]')).toHaveCount(0);
 
   profile.restore();
-  await page.getByTestId('onboarding-load-error-retry').click();
+  await clickAtRest(page.getByTestId('onboarding-load-error-retry'));
   await expect(page.locator('input[name="fullName"]')).toHaveValue('Failed Daily Mentee');
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.locator('input[name="university"]')).toHaveValue('TU Berlin');
@@ -82,7 +98,7 @@ test('the mentee wizard starts from the stored profile and answers, or not at al
   expect(puts).toBe(0);
 
   answers.restore();
-  await page.getByTestId('dynamic-fields-load-error-retry').click();
+  await clickAtRest(page.getByTestId('dynamic-fields-load-error-retry'));
   await expect(page.getByLabel('Favourite topic')).toHaveValue('Optics');
   await finish.click();
   await page.waitForURL((u) => u.pathname.startsWith('/portal'));
@@ -99,7 +115,7 @@ test('the availability editor does not call a failed read "no hours", nor a save
   await expect(page.getByTestId('availability-away-load-error')).toBeVisible();
   await expect(page.getByText('No availability set')).toHaveCount(0);
   reads.restore();
-  await page.getByTestId('availability-load-error-retry').click();
+  await clickAtRest(page.getByTestId('availability-load-error-retry'));
   await expect(page.getByText('14:00–15:00')).toBeVisible();
   await expect(page.getByTestId('availability-load-error')).toHaveCount(0);
 });
@@ -111,7 +127,7 @@ test('the talent pool is not "empty" without an answer', async ({ page }) => {
   await expect(page.getByTestId('talent-pool-load-error')).toBeVisible();
   await expect(page.getByTestId('talent-pool-empty-state')).toHaveCount(0);
   reads.restore();
-  await page.getByTestId('talent-pool-load-error-retry').click();
+  await clickAtRest(page.getByTestId('talent-pool-load-error-retry'));
   await expect(page.getByTestId('talent-pool-empty-state')).toBeVisible();
 });
 
@@ -123,7 +139,7 @@ test('a candidate\'s stored note survives a failed read, and a refused save is s
   const interested = page.getByRole('button', { name: 'Interested', exact: true });
   await expect(interested).toBeDisabled();
   reads.restore();
-  await page.getByTestId('company-interest-load-error-retry').click();
+  await clickAtRest(page.getByTestId('company-interest-load-error-retry'));
   const note = page.locator('textarea').last();
   await expect(note).toHaveValue('Ask about the thesis');
   await expect(interested).toBeEnabled();
@@ -150,7 +166,7 @@ test('a waiting mentor request does not look unsent without an answer', async ({
     await expect(page.getByTestId('mentorship-request-load-error')).toBeVisible();
     await expect(page.getByTestId('mentorship-request')).toHaveCount(0);
     reads.restore();
-    await page.getByTestId('mentorship-request-load-error-retry').click();
+    await clickAtRest(page.getByTestId('mentorship-request-load-error-retry'));
     await expect(page.getByTestId('mentorship-request')).toBeVisible();
     await expect(page.getByTestId('mentorship-request-load-error')).toHaveCount(0);
   } finally {
@@ -173,7 +189,7 @@ test('planning a meeting does not claim the rep has no leads', async ({ page }) 
     await expect(page.getByTestId('plan-meeting-load-error')).toBeVisible();
     await expect(page.getByTestId('plan-meeting-no-leads')).toHaveCount(0);
     reads.restore();
-    await page.getByTestId('plan-meeting-load-error-retry').click();
+    await clickAtRest(page.getByTestId('plan-meeting-load-error-retry'));
     await expect(page.getByTestId('plan-meeting-lead').locator(`option[value="${relation.id}"]`)).toHaveCount(1);
   } finally {
     await prisma.mentorshipRelation.deleteMany({ where: { id: relation.id } }).catch(() => {});
@@ -191,14 +207,14 @@ test('a failed read never says a mentee was never active, and never hides waitin
   await expect(page.getByTestId('user-activity-load-error')).toBeVisible();
   await expect(page.getByText('No recorded activity yet.')).toHaveCount(0);
   reads.restore();
-  await page.getByTestId('user-activity-load-error-retry').click();
+  await clickAtRest(page.getByTestId('user-activity-load-error-retry'));
   await expect(page.getByTestId('user-activity-load-error')).toHaveCount(0);
 
   const outreach = await breakRequests(page, /\/api\/company\/outreach$/);
   await gotoSettled(page, '/messages');
   await expect(page.getByTestId('outreach-load-error')).toBeVisible();
   outreach.restore();
-  await page.getByTestId('outreach-load-error-retry').click();
+  await clickAtRest(page.getByTestId('outreach-load-error-retry'));
   await expect(page.getByTestId('outreach-load-error')).toHaveCount(0);
 });
 
@@ -214,7 +230,7 @@ test('the portal says when an offer could not be read, and never shows the offer
     await gotoSettled(page, '/portal');
     await expect(page.getByTestId('offer-load-error')).toBeVisible();
     offers.restore();
-    await page.getByTestId('offer-load-error-retry').click();
+    await clickAtRest(page.getByTestId('offer-load-error-retry'));
     await expect(page.getByText('Synthetic role').first()).toBeVisible();
     await expect(page.getByTestId('offer-load-error')).toHaveCount(0);
   } finally {
@@ -233,7 +249,7 @@ test('a mentee without a mentor: the offers switch waits for its stored value', 
     await expect(page.getByTestId('mentor-offers-load-error')).toBeVisible();
     await expect(page.getByTestId('open-to-offers-toggle')).toHaveCount(0);
     reads.restore();
-    await page.getByTestId('mentor-offers-load-error-retry').click();
+    await clickAtRest(page.getByTestId('mentor-offers-load-error-retry'));
     await expect(page.getByTestId('open-to-offers-toggle')).toHaveAttribute('aria-checked', 'true');
   } finally {
     await cleanupByEmail(email).catch(() => {});
@@ -248,14 +264,14 @@ test('the referrer picker and the connected calendars say when they could not be
     await gotoSettled(page, '/mentor/mentees/new');
     await expect(page.getByTestId('referrer-load-error')).toBeVisible();
     sources.restore();
-    await page.getByTestId('referrer-load-error-retry').click();
+    await clickAtRest(page.getByTestId('referrer-load-error-retry'));
     await expect(page.locator(`option[value="source:${source.id}"]`)).toHaveCount(1);
 
     const calendars = await breakRequests(page, /\/api\/integrations\/calendar\/status$/);
     await gotoSettled(page, '/account');
     await expect(page.getByTestId('connected-calendars-load-error')).toBeVisible();
     calendars.restore();
-    await page.getByTestId('connected-calendars-load-error-retry').click();
+    await clickAtRest(page.getByTestId('connected-calendars-load-error-retry'));
     await expect(page.getByTestId('connected-calendars-load-error')).toHaveCount(0);
   } finally {
     await prisma.source.delete({ where: { id: source.id } }).catch(() => {});
@@ -273,7 +289,7 @@ test('a calendar link, a recurring meeting and a pair\'s records are not "none" 
   await expect(page.getByTestId('ics-feed-error')).toBeVisible();
   await expect(page.getByTestId('ics-feed-create')).toHaveCount(0);
   feed.restore();
-  await page.getByTestId('ics-feed-error-retry').click();
+  await clickAtRest(page.getByTestId('ics-feed-error-retry'));
   await expect(page.getByTestId('ics-feed-create')).toBeVisible();
 
   const series = await breakRequests(page, /\/api\/meeting-series\?/);
@@ -281,7 +297,7 @@ test('a calendar link, a recurring meeting and a pair\'s records are not "none" 
   await expect(page.getByTestId('relation-series-error')).toBeVisible();
   await expect(page.getByTestId('relation-series')).toHaveCount(0);
   series.restore();
-  await page.getByTestId('relation-series-error-retry').click();
+  await clickAtRest(page.getByTestId('relation-series-error-retry'));
   await expect(page.getByTestId('relation-series')).toBeVisible();
 });
 
@@ -292,7 +308,7 @@ test('projects say when they could not be read (#4226)', async ({ page }) => {
   await expect(page.getByTestId('projects-load-error')).toBeVisible();
   await expect(page.getByText('No projects yet')).toHaveCount(0);
   projects.restore();
-  await page.getByTestId('projects-load-error-retry').click();
+  await clickAtRest(page.getByTestId('projects-load-error-retry'));
   await expect(page.getByTestId('projects-load-error')).toHaveCount(0);
 });
 
@@ -314,6 +330,6 @@ test('a reset link is not called invalid because the check got no answer (#4226)
   await expect(page.getByTestId('reset-check-error')).toBeVisible();
   await expect(page.getByText(/invalid or has expired|invalid or expired/i)).toHaveCount(0);
   check.restore();
-  await page.getByTestId('reset-check-error-retry').click();
+  await clickAtRest(page.getByTestId('reset-check-error-retry'));
   await expect(page.getByText(/invalid or has expired|invalid or expired/i)).toBeVisible();
 });
