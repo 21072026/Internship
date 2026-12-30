@@ -9,6 +9,7 @@ import { PersonPicker } from '@/components/ui/PersonPicker';
 import { PICKER_ROLES } from '@/lib/userPickerQuery';
 import { formatDate } from '@/lib/relativeTime';
 import { sendRequest } from '@/lib/sendRequest';
+import { May } from '@/lib/adminTierClient';
 
 interface Participant {
   id: string | null;
@@ -100,9 +101,9 @@ export function RelationParticipantsPanel({ relationId, active }: { relationId: 
                   {r.leftAt && <span className="ml-1 text-xs">{g.leftOn.replace('{date}', formatDate(r.leftAt, locale))}</span>}
                 </span>
                 {active && !r.primary && !r.leftAt && (
-                  <Button size="sm" variant="outline" disabled={busy} data-testid={`group-remove-${r.userId}`} onClick={() => remove(r.userId)}>
+                  <May permission="relation.write"><Button size="sm" variant="outline" disabled={busy} data-testid={`group-remove-${r.userId}`} onClick={() => remove(r.userId)}>
                     {g.remove}
-                  </Button>
+                  </Button></May>
                 )}
               </li>
             ))}
@@ -133,9 +134,9 @@ export function RelationParticipantsPanel({ relationId, active }: { relationId: 
                 options={(['MENTEE', 'MENTOR', 'FACILITATOR'] as const).map((r) => ({ value: r, label: g.roles[r] }))}
                 className="sm:w-40"
               />
-              <Button size="sm" onClick={add} loading={busy} disabled={!userId} data-testid={`group-add-${relationId}`}>
+              <May permission="relation.write"><Button size="sm" onClick={add} loading={busy} disabled={!userId} data-testid={`group-add-${relationId}`}>
                 {g.add}
-              </Button>
+              </Button></May>
             </div>
           )}
         </div>

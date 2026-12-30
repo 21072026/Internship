@@ -5,6 +5,7 @@ import { PackageCheck } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
+import { May } from '@/lib/adminTierClient';
 
 // The tenant starter pack (#2066), from settings: one button that applies the
 // pack (POST /api/admin/organizations/[id]/starter-pack) and the per-model
@@ -73,12 +74,12 @@ export function StarterPackCard({ orgId }: { orgId: string }) {
         </span>
       </label>
       <div className="mt-3 flex flex-wrap gap-2">
-        <Button variant="outline" onClick={apply} loading={busy} data-testid="starter-pack-apply">
+        <May permission="org.settings.write"><Button variant="outline" onClick={apply} loading={busy} data-testid="starter-pack-apply">
           <PackageCheck className="mr-1 h-4 w-4" aria-hidden="true" /> {s.apply}
         </Button>
         <Button variant="ghost" onClick={removeSample} loading={busy} data-testid="starter-pack-remove-sample">
           {s.removeSample}
-        </Button>
+        </Button></May>
       </div>
       {removed !== null && <p className="mt-2 text-sm text-gray-700 dark:text-gray-200" data-testid="starter-pack-removed">{s.removed.replace('{n}', String(removed))}</p>}
       {error && <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-400">{s.error}</p>}

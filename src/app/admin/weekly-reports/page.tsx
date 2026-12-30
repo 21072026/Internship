@@ -16,6 +16,7 @@ import { useLocale, useT } from '@/i18n/client';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { useNumberFormat } from '@/lib/useNumberFormat';
+import { May } from '@/lib/adminTierClient';
 
 // /admin/weekly-reports (#1918) — "every intern's submission status this term"
 // on one screen. Every number comes from GET /api/admin/weekly-reports, i.e.
@@ -288,12 +289,12 @@ export default function AdminWeeklyReportsPage() {
       <div className="no-print flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs text-gray-500">{T.remindHint}</p>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" disabled={remindable.length === 0} onClick={() => setSelected(new Set(remindable.map((r) => r.relationId)))} data-testid="weekly-reports-select-behind">
+          <May permission="relation.write"><Button variant="outline" size="sm" disabled={remindable.length === 0} onClick={() => setSelected(new Set(remindable.map((r) => r.relationId)))} data-testid="weekly-reports-select-behind">
             {T.selectBehind}
           </Button>
           <Button size="sm" disabled={selected.size === 0 || sending} onClick={remind} data-testid="weekly-reports-remind">
             <Bell className="h-4 w-4" /> {T.remind.replace('{count}', String(selected.size))}
-          </Button>
+          </Button></May>
         </div>
       </div>
 

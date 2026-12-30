@@ -19,6 +19,7 @@ import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { adminFailure } from '@/lib/adminFailure';
 import { ShownError, shownMessage } from '@/lib/apiFailure';
+import { May } from '@/lib/adminTierClient';
 
 interface Row {
   key: string;
@@ -151,7 +152,7 @@ export function EvaluationFrameworkEditor() {
                       aria-label={t.evaluationFramework.key}
                       className="w-40 rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-800 px-2 py-1 text-sm font-mono"
                     />
-                    <button
+                    <May permission="org.settings.write"><button
                       type="button"
                       onClick={() => removeRow(scope, i)}
                       aria-label={t.evaluationFramework.remove}
@@ -159,7 +160,7 @@ export function EvaluationFrameworkEditor() {
                       className="-m-1 p-1.5 ml-auto text-gray-400 hover:text-red-600"
                     >
                       <Trash2 className="h-4 w-4" />
-                    </button>
+                    </button></May>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     {locales.map((l) => (
@@ -180,7 +181,7 @@ export function EvaluationFrameworkEditor() {
             </div>
 
             <div className="mt-3 flex items-center gap-2">
-              <Button type="button" size="sm" variant="secondary" onClick={() => addRow(scope)}>
+              <May permission="org.settings.write"><Button type="button" size="sm" variant="secondary" onClick={() => addRow(scope)}>
                 <Plus className="h-4 w-4" />
                 {t.evaluationFramework.add}
               </Button>
@@ -193,7 +194,7 @@ export function EvaluationFrameworkEditor() {
                 data-testid={`framework-save-${scope}`}
               >
                 {t.common.save}
-              </Button>
+              </Button></May>
             </div>
             <p className="mt-2 text-xs text-gray-500">{t.evaluationFramework.retireHint}</p>
           </section>

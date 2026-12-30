@@ -64,6 +64,11 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           body: 'It has been more than {months} months since you agreed to us storing your data (profile and activity history). To keep it, please confirm below. If you don\'t, an administrator will review your record for deletion.',
         },
       },
+      adminTier: {
+        noScope: 'No company has been assigned to you yet. Ask an organization admin.',
+        closedScoped: 'It covers the whole organization, and your account covers only the companies assigned to you.',
+        closedUnassigned: 'It opens once a company is assigned to you.',
+      },
       adminRoles: {
         subtitle: 'Who may do what across the organisation. Org admins manage everything, area admins only the companies granted to them, observers read without changing anything.',
         noGrants: 'No scope yet — this admin can open nothing until a company is granted.',
@@ -1440,6 +1445,11 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           footer: 'Verilerinizi istediğiniz zaman Hesap ayarlarından indirebilir veya silebilirsiniz.',
         },
       },
+      adminTier: {
+        noScope: 'Sana henüz bir şirket verilmedi. Kurum yöneticinden iste.',
+        closedScoped: 'Bu sayfa tüm kurumu kapsıyor; hesabın yalnızca sana verilen şirketlere açık.',
+        closedUnassigned: 'Sana bir şirket verildiğinde açılır.',
+      },
       adminRoles: {
         subtitle: 'Kurum içinde kimin neyi yapabileceği. Kurum yöneticileri her şeyi, alan yöneticileri yalnızca kendilerine verilen şirketleri yönetir, gözlemciler değiştirmeden okur.',
         noGrants: 'Henüz kapsam yok — bir şirket verilene kadar bu yönetici hiçbir şey açamaz.',
@@ -2701,6 +2711,11 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           heading: 'Sollen Ihre Daten bei uns bleiben?',
           footer: 'In den Kontoeinstellungen können Sie Ihre Daten jederzeit herunterladen oder löschen.',
         },
+      },
+      adminTier: {
+        noScope: 'Dir wurde noch kein Unternehmen zugewiesen. Frag einen Organisations-Admin.',
+        closedScoped: 'Sie betrifft die ganze Organisation, und dein Konto nur die dir zugewiesenen Unternehmen.',
+        closedUnassigned: 'Sie öffnet sich, sobald dir ein Unternehmen zugewiesen ist.',
       },
       adminRoles: {
         subtitle: 'Wer in der Organisation was darf. Org-Admins verwalten alles, Bereichs-Admins nur die ihnen zugewiesenen Unternehmen, Beobachter lesen, ohne etwas zu ändern.',

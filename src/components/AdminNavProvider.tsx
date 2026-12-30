@@ -2,8 +2,9 @@
 
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { ADMIN_NAV_LINKS, navAudienceAllows, visibleNavLinks, type NavLink } from '@/lib/navLinks';
-import { TIER_PERMISSIONS, type AdminTier } from '@/lib/authzRule';
+import { ADMIN_NAV_LINKS, navAudienceAllows, tierAudience, visibleNavLinks, type NavLink } from '@/lib/navLinks';
+import { AdminTierProvider } from '@/lib/adminTierClient';
+import type { AdminTier } from '@/lib/authzRule';
 import type { VerticalCapability } from '@/lib/verticals';
 import { useOutboxPending } from '@/components/outbox/OutboxBadge';
 
@@ -64,9 +65,7 @@ export function AdminNavProvider({
   // means "not passed" — treated as the full product, so nothing is hidden by
   // capability. Super-admin-only links (#1575) need `superAdmin` either way.
   const links = useMemo(() => {
-    // No tier at all (an ADMIN never lacks one) holds nothing.
-    const permissions = adminTier === undefined ? undefined : adminTier ? TIER_PERMISSIONS[adminTier] : new Set<never>();
-    const audience = { superAdmin, operator, permissions };
+    const audience = { superAdmin, operator, ...tierAudience(adminTier) };
     return capabilities
       ? visibleNavLinks(ADMIN_NAV_LINKS, capabilities, audience)
       : ADMIN_NAV_LINKS.filter((l) => navAudienceAllows(l, audience));
@@ -85,5 +84,9 @@ export function AdminNavProvider({
     () => ({ links, counts: { mentorApplications, offers, hiring, outbox } }),
     [links, mentorApplications, offers, hiring, outbox],
   );
-  return <AdminNavContext.Provider value={value}>{children}</AdminNavContext.Provider>;
+  return (
+    <AdminTierProvider value={adminTier}>
+      <AdminNavContext.Provider value={value}>{children}</AdminNavContext.Provider>
+    </AdminTierProvider>
+  );
 }

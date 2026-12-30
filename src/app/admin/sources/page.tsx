@@ -20,6 +20,7 @@ import { sendRequest } from '@/lib/sendRequest';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { interpolate } from '@/lib/interpolate';
+import { May } from '@/lib/adminTierClient';
 
 interface Source {
   id: string;
@@ -180,14 +181,14 @@ export default function AdminSourcesPage() {
                     <td role="cell" data-label={t.sources.hired} className="py-2 pr-4">{s.hired}</td>
                     <td role="cell" data-label={t.sources.conversion} className="py-2 pr-4">{nf.rate(s.conversion)}</td>
                     <td role="cell" className="py-2 text-right">
-                      <button
+                      <May permission="user.write"><button
                         onClick={() => remove(s)}
                         disabled={saving}
                         aria-label={t.common.delete}
                         className="text-gray-400 hover:text-red-600 transition-colors"
                       >
                         <Trash2 className="h-4 w-4" />
-                      </button>
+                      </button></May>
                     </td>
                   </tr>
                 ))}
@@ -197,7 +198,7 @@ export default function AdminSourcesPage() {
         )}
       </Card>
 
-      <Card className="mt-6 max-w-2xl">
+      <May permission="user.write"><Card className="mt-6 max-w-2xl">
         <CardHeader><CardTitle>{t.sources.newSource}</CardTitle></CardHeader>
         <form onSubmit={create} className="flex flex-wrap items-end gap-3">
           <div className="flex-1 min-w-[160px]"><Input id="name" label={t.sources.name} value={name} onChange={(e) => setName(e.target.value)} required /></div>
@@ -224,7 +225,7 @@ export default function AdminSourcesPage() {
           <Button type="submit" loading={saving}>{t.sources.createLogin}</Button>
         </form>
         {loginMsg && <p className="text-sm text-gray-600 mt-2">{loginMsg}</p>}
-      </Card>
+      </Card></May>
     </div>
   );
 }

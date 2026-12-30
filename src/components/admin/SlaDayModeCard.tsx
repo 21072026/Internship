@@ -18,6 +18,7 @@ import { useLocale, useT } from '@/i18n/client';
 import { addBusinessDays, DEFAULT_WORKING_DAYS } from '@/lib/businessDays';
 import { formatInTimeZone, timeZoneOptions, viewerTimeZone } from '@/lib/timezone';
 import { sendRequest } from '@/lib/sendRequest';
+import { May } from '@/lib/adminTierClient';
 
 interface Option { id: string; name: string }
 interface ModeState {
@@ -188,7 +189,7 @@ export function SlaDayModeCard() {
       )}
 
       <div className="mt-4 flex flex-wrap gap-2">
-        <Button
+        <May permission="org.settings.write"><Button
           loading={busy === 'mode'}
           disabled={loadedFor !== programId}
           data-testid="sla-day-save"
@@ -197,9 +198,9 @@ export function SlaDayModeCard() {
           }}
         >
           {S.save}
-        </Button>
+        </Button></May>
         {programId && state.overridden && (
-          <Button
+          <May permission="org.settings.write"><Button
             variant="outline"
             loading={busy === 'inherit'}
             disabled={loadedFor !== programId}
@@ -208,7 +209,7 @@ export function SlaDayModeCard() {
             }}
           >
             {S.inherit}
-          </Button>
+          </Button></May>
         )}
       </div>
 
@@ -241,7 +242,7 @@ export function SlaDayModeCard() {
                   />
                 </label>
                 <div className="flex gap-2">
-                  <Button
+                  <May permission="org.settings.write"><Button
                     size="sm"
                     loading={busy === `cal-${id}`}
                     disabled={!draft.name.trim()}
@@ -253,9 +254,9 @@ export function SlaDayModeCard() {
                     }}
                   >
                     {id === 'new' ? S.add : S.save}
-                  </Button>
+                  </Button></May>
                   {existing && (
-                    <Button
+                    <May permission="org.settings.write"><Button
                       size="sm"
                       variant="ghost"
                       loading={busy === `del-${id}`}
@@ -264,7 +265,7 @@ export function SlaDayModeCard() {
                       }}
                     >
                       {S.delete}
-                    </Button>
+                    </Button></May>
                   )}
                 </div>
               </div>

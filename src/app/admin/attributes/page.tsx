@@ -17,6 +17,7 @@ import { adminFailure } from '@/lib/adminFailure';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { sendRequest } from '@/lib/sendRequest';
+import { May } from '@/lib/adminTierClient';
 
 // The org's segmentation attributes (#1920): the dimensions a report can be
 // sliced by — a department, a level, a location, a start date. The admin names
@@ -230,7 +231,7 @@ export default function AdminAttributesPage() {
                         )}
                       </div>
                       <div className="flex shrink-0 items-center gap-1">
-                        <button
+                        <May permission="content.write"><button
                           type="button"
                           disabled={index === 0 || !!busy}
                           onClick={() => move(index, -1)}
@@ -269,7 +270,7 @@ export default function AdminAttributesPage() {
                           data-testid={`delete-attribute-${a.key}`}
                         >
                           <Trash2 className="h-4 w-4" />
-                        </button>
+                        </button></May>
                       </div>
                     </div>
                   )}
@@ -279,7 +280,7 @@ export default function AdminAttributesPage() {
           )}
         </Card>
 
-        <Card className="mt-6 max-w-4xl">
+        <May permission="content.write"><Card className="mt-6 max-w-4xl">
           <CardHeader>
             <CardTitle>{L.newAttribute}</CardTitle>
             <CardDescription>{L.newAttributeHint}</CardDescription>
@@ -313,7 +314,7 @@ export default function AdminAttributesPage() {
             </div>
           </form>
           {error && !editingId && <p className="mt-2 text-sm text-red-600" role="alert" data-testid="attribute-error">{error}</p>}
-        </Card>
+        </Card></May>
       </div>
       <ConfirmDialog
         open={!!pendingDelete}

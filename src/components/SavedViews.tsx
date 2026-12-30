@@ -8,6 +8,7 @@ import { useT } from '@/i18n/client';
 import { isOwnListSurface, type SavedViewDto, type SavedViewSurface } from '@/lib/savedViews';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { interpolate } from '@/lib/interpolate';
+import { May, useWholeOrg } from '@/lib/adminTierClient';
 
 type Filters = Record<string, string>;
 interface LocalView { name: string; filters: Filters }
@@ -53,7 +54,12 @@ export function SavedViews({
     }
   }, [storageKey]);
 
+  // The shared list is the whole organization's; a PROGRAM_ADMIN is refused it.
+  const wholeOrg = useWholeOrg();
+  const closed = !!surface && !wholeOrg;
+
   const load = useCallback(async () => {
+    if (closed) return;
     if (!surface) {
       setViews(readLocal().map((v) => ({ id: v.name, name: v.name, filters: v.filters, visibility: 'PRIVATE', mine: true, author: null })));
       return;
@@ -80,7 +86,7 @@ export function SavedViews({
       if (again?.ok) list = (await again.json()).views ?? [];
     }
     setViews(list);
-  }, [surface, storageKey, readLocal]);
+  }, [surface, storageKey, readLocal, closed]);
 
   useEffect(() => {
     load();
@@ -125,9 +131,10 @@ export function SavedViews({
     await load();
   };
 
+  if (closed) return null;
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <button
+      <May permission="content.write"><button
         type="button"
         onClick={() => setDialog((open) => !open)}
         data-testid="saved-views-save"
@@ -136,7 +143,7 @@ export function SavedViews({
       >
         <Bookmark className="h-4 w-4" />
         {s.save}
-      </button>
+      </button></May>
       {views.map((v) => (
         <span
           key={v.id}
@@ -147,9 +154,9 @@ export function SavedViews({
           {v.visibility === 'ORG' && <Users className="h-3.5 w-3.5" aria-label={s.shared} />}
           <button type="button" onClick={() => onApply(v.filters)} className="font-medium hover:underline">{v.name}</button>
           {v.mine && (
-            <button type="button" onClick={() => remove(v)} aria-label={s.remove} className="text-blue-400 hover:text-blue-700" data-testid={`saved-view-remove-${v.id}`}>
+            <May permission="content.write"><button type="button" onClick={() => remove(v)} aria-label={s.remove} className="text-blue-400 hover:text-blue-700" data-testid={`saved-view-remove-${v.id}`}>
               <X className="h-3 w-3" />
-            </button>
+            </button></May>
           )}
         </span>
       ))}

@@ -165,6 +165,17 @@ const messages = {
     failed: 'Could not load people. Try again.',
     clear: 'Clear selection',
   },
+  // What a narrower admin tier is told (src/components/AdminTier.tsx).
+  adminTier: {
+    observer: 'Read-only account: you can see everything and change nothing.',
+    scoped: 'You see only what was assigned to you: {list}',
+    noScope: 'No cohort or company has been assigned to you yet. Ask an organization admin.',
+    closedTitle: 'This page is not open to your account',
+    closedObserver: 'It needs permission to make changes, and your account is read-only.',
+    closedScoped: 'It covers the whole organization, and your account covers only the cohorts and companies assigned to you.',
+    closedUnassigned: 'It opens once a cohort or company is assigned to you.',
+    back: 'Back to the dashboard',
+  },
   offline: { title: 'You are offline', body: 'Check your connection and try again. Some pages you have visited may still work.', home: 'Go to the home page' },
   // A refused request in words (#4188): src/lib/apiFailure.ts reads the code, then the status.
   apiErrors: {
@@ -173,6 +184,7 @@ const messages = {
     tooMany: 'Too many attempts. Please wait a moment and try again.',
     pastInvite: 'This time has already passed. The invitation would still go out.',
     codes: {
+      permission_denied: 'Your account may not make this change.',
       note_changed: 'Somebody saved a newer version in the meantime. Your text is kept; check it against theirs and save again.',
       no_connection: 'No connection. This did not go through. Check your connection and try again.',
       invalid_date: 'Enter a valid date.',

@@ -21,6 +21,7 @@ import {
 } from '@/lib/terminology';
 import { loadJson } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { May } from '@/lib/adminTierClient';
 
 type Draft = Record<Locale, Record<TermToken, Record<TermForm, string>>>;
 type Program = { id: string; name: string };
@@ -237,7 +238,7 @@ export function TerminologyCard() {
       </div>
       <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">{s.terminologyNote}</p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <Button type="button" loading={busy} disabled={loadedFor !== programId} onClick={() => save(draft)} data-testid="terminology-save">
+        <May permission="org.settings.write"><Button type="button" loading={busy} disabled={loadedFor !== programId} onClick={() => save(draft)} data-testid="terminology-save">
           {s.terminologySave}
         </Button>
         <Button type="button" variant="outline" disabled={busy || loadedFor !== programId} onClick={resetLocale} data-testid="terminology-reset-locale">
@@ -245,7 +246,7 @@ export function TerminologyCard() {
         </Button>
         <Button type="button" variant="outline" disabled={busy || loadedFor !== programId} onClick={() => save(null)} data-testid="terminology-reset">
           {s.terminologyReset}
-        </Button>
+        </Button></May>
         {message && (
           <span role="status" className="text-sm text-gray-600 dark:text-gray-300" data-testid="terminology-message">
             {message}

@@ -50,6 +50,7 @@ import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { loadJson } from '@/lib/loadJson';
 import { useOptions } from '@/lib/useOptions';
 import { OptionsError } from '@/components/ui/OptionsError';
+import { May } from '@/lib/adminTierClient';
 
 // The assign dropdowns show a name plus capacity/availability (#942), so this
 // asks the API for the `mentorAvailability` field set — still no email/phone/
@@ -479,12 +480,12 @@ export default function MentorshipPage() {
         </div>
         <div className="flex flex-wrap gap-2">
         <GroupRelationDialog mentors={mentors} onCreated={fetchRelations} />
-        <Button
+        <May permission="relation.write"><Button
           onClick={openAssign}
         >
           <Plus className="h-4 w-4" />
           {t.mentorships.assign}
-        </Button>
+        </Button></May>
         </div>
       </div>
 
@@ -504,7 +505,7 @@ export default function MentorshipPage() {
         </div>
       )}
 
-      <MentorshipRequestQueue mentors={mentors} onApproved={() => fetchRelations()} />
+      <May permission="program.read" wholeOrg><MentorshipRequestQueue mentors={mentors} onApproved={() => fetchRelations()} /></May>
 
       {/* Create Modal */}
       {showForm && (
@@ -894,7 +895,7 @@ export default function MentorshipPage() {
                       label: t.usersAdmin.moreActions.replace('{name}', rel.mentee.fullName),
                       testId: `mentorship-actions-${rel.id}`,
                       extra: rel.status === 'ACTIVE' && (
-                        <Button
+                        <May permission="relation.write"><Button
                           variant="ghost"
                           size="sm"
                           data-testid={`change-mentor-${rel.id}`}
@@ -909,7 +910,7 @@ export default function MentorshipPage() {
                           }
                         >
                           {t.changeMentor.action}
-                        </Button>
+                        </Button></May>
                       ),
                     }}
                   />

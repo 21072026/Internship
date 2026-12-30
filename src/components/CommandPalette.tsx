@@ -6,7 +6,8 @@ import { Building2, HelpCircle, Keyboard, Mail, MessageSquare, Search, Sun, User
 import { useT } from '@/i18n/client';
 import { useModalFocus } from '@/components/ui/useModalFocus';
 import { ShortcutsSheet } from '@/components/ShortcutsSheet';
-import { navAudienceAllows, navLinksForRole, visibleNavLinks, type NavRole } from '@/lib/navLinks';
+import type { AdminTier } from '@/lib/authzRule';
+import { navAudienceAllows, navLinksForRole, pageClosedForTier, tierAudience, visibleNavLinks, type NavRole } from '@/lib/navLinks';
 import type { VerticalCapability } from '@/lib/verticals';
 import { isMacPlatform, isTypingTarget, readSingleKeyShortcutsEnabled, writeSingleKeyShortcutsEnabled } from '@/lib/shortcuts';
 import { THEME_CYCLE, applyTheme, readStoredTheme } from '@/lib/theme';
@@ -58,6 +59,7 @@ export function CommandPalette({
   capabilities,
   superAdmin = false,
   operator = false,
+  adminTier,
 }: {
   role: NavRole;
   capabilities?: readonly VerticalCapability[];
@@ -65,6 +67,8 @@ export function CommandPalette({
   superAdmin?: boolean;
   /** Shows the operator destinations (#1607); off unless the layout says so. */
   operator?: boolean;
+  /** An ADMIN's tier: a narrower one loses the destinations it cannot open. */
+  adminTier?: AdminTier | null;
 }) {
   const t = useT();
   const router = useRouter();
@@ -186,7 +190,7 @@ export function CommandPalette({
   // already offers, so none of them can 403.
   const actions = useMemo<PaletteOption[]>(() => {
     const list: PaletteOption[] = [];
-    if (role === 'ADMIN') {
+    if (role === 'ADMIN' && !pageClosedForTier('/admin/invite', adminTier)) {
       list.push({ key: 'action-invite', group: 'actions', label: t.commandPalette.actions.invite, icon: Mail, href: '/admin/invite' });
       list.push({ key: 'action-add-company', group: 'actions', label: t.commandPalette.actions.addCompany, icon: Building2, href: '/admin/companies' });
     } else if (role === 'MENTOR') {
@@ -203,15 +207,16 @@ export function CommandPalette({
       run: () => { setOpen(false); setSheetOpen(true); },
     });
     return list;
-  }, [role, t, cycleTheme, pathname]);
+  }, [role, t, cycleTheme, pathname, adminTier]);
 
   const options = useMemo<PaletteOption[]>(() => {
     const needle = q.trim();
     const matches = (label: string) => matchesSearch(needle, [label]);
 
+    const audience = { superAdmin, operator, ...tierAudience(adminTier) };
     const baseLinks = capabilities
-      ? visibleNavLinks(navLinksForRole(role), capabilities, { superAdmin, operator })
-      : navLinksForRole(role).filter((l) => navAudienceAllows(l, { superAdmin, operator }));
+      ? visibleNavLinks(navLinksForRole(role), capabilities, audience)
+      : navLinksForRole(role).filter((l) => navAudienceAllows(l, audience));
     const links = baseLinks
       .map((l) => ({ link: l, label: navLabels[l.key] ?? l.key }))
       .filter(({ label }) => matches(label));
@@ -234,7 +239,7 @@ export function CommandPalette({
     ];
 
     return [...goTo, ...hits, ...actions.filter((a) => matches(a.label))];
-  }, [q, role, navLabels, users, companies, actions, t.search.company, capabilities, superAdmin, operator]);
+  }, [q, role, navLabels, users, companies, actions, t.search.company, capabilities, superAdmin, operator, adminTier]);
 
   // Reset the cursor whenever the candidate set changes shape, so the highlight
   // can never point past the end of the list.

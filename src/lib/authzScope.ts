@@ -243,6 +243,16 @@ export async function programGrantsFor(user: { id: string; role: string; orgId?:
   return prisma.adminScopeGrant.findMany({ where: { userId: user.id, orgId }, select: { orgId: true, cohortId: true, companyId: true } });
 }
 
+/** The names of what a PROGRAM_ADMIN was granted, for the line on their pages. */
+export async function adminScopeNames(user: { id: string; orgId?: string | null }): Promise<string[]> {
+  const rows = await prisma.adminScopeGrant.findMany({
+    where: { userId: user.id, orgId: user.orgId || (await defaultOrgId()) },
+    select: { cohort: { select: { name: true } }, company: { select: { name: true } } },
+    orderBy: { createdAt: 'asc' },
+  });
+  return rows.map((r) => [r.cohort?.name, r.company?.name].filter(Boolean).join(' · ')).filter(Boolean);
+}
+
 /**
  * The `where` fragment this user may read for `resource`, or `null` when the
  * role has no defined scope — which the caller must turn into a 403.

@@ -37,6 +37,7 @@ import { useListState, useListScroll } from '@/lib/useListState';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { sendRequest } from '@/lib/sendRequest';
 import { OptionsError } from '@/components/ui/OptionsError';
+import { useWholeOrg } from '@/lib/adminTierClient';
 import { useOptions } from '@/lib/useOptions';
 import { leadAddress } from '@/lib/leadContact';
 
@@ -108,11 +109,13 @@ export default function CandidatesPage() {
   const PAGE_SIZE = 24;
   const [loading, setLoading] = useState(true);
   const { search, skills: skillFilter, graduationYear: yearFilter, status: statusFilter, city: cityFilter, project: projectFilter, source: sourceFilter } = f;
-  const sourceOptions = useOptions<{ id: string; name: string }>('/api/admin/sources', 'sources');
+  // Both lists answer for the whole organization only.
+  const wholeOrg = useWholeOrg();
+  const sourceOptions = useOptions<{ id: string; name: string }>(wholeOrg ? '/api/admin/sources' : null, 'sources');
   const sources = sourceOptions.items;
   // The org's tag vocabulary and the current selection (#887). `tagMode`
   // decides whether the selection means "any of these" or "all of these".
-  const tagOptions = useOptions<TagOption>('/api/tags', 'tags');
+  const tagOptions = useOptions<TagOption>(wholeOrg ? '/api/tags' : null, 'tags');
   const tags = tagOptions.items;
   const tagFilter = useMemo(() => f.tags.split(',').filter(Boolean), [f.tags]);
   const tagMode = f.tagMode === 'and' ? 'and' : 'or';

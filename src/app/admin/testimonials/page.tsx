@@ -11,6 +11,7 @@ import { adminFailure } from '@/lib/adminFailure';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { sendRequest } from '@/lib/sendRequest';
 import { ListCapNote } from '@/components/ui/ListCapNote';
+import { May } from '@/lib/adminTierClient';
 
 // Testimonial moderation (#1098). Only consented-on-both-sides evaluations
 // ever reach this screen (the API enforces it — moderation never overrides
@@ -155,7 +156,7 @@ export default function AdminTestimonialsPage() {
                   />
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <Button
+                  <May permission="content.write"><Button
                     size="sm"
                     variant="outline"
                     loading={busy === r.id}
@@ -165,9 +166,9 @@ export default function AdminTestimonialsPage() {
                   >
                     <Send className="h-4 w-4" />
                     {t.testimonials.admin.sendForApproval}
-                  </Button>
+                  </Button></May>
                   {r.publicExcerpt && !r.publishedAt && (
-                    <Button
+                    <May permission="content.write"><Button
                       size="sm"
                       loading={busy === r.id}
                       disabled={!r.excerptApprovedAt}
@@ -177,13 +178,13 @@ export default function AdminTestimonialsPage() {
                     >
                       <Upload className="h-4 w-4" />
                       {t.testimonials.admin.publish}
-                    </Button>
+                    </Button></May>
                   )}
                   {r.publishedAt && (
-                    <Button size="sm" variant="outline" loading={busy === r.id} onClick={() => act(r.id, 'unpublish')} data-testid={`testimonial-unpublish-${r.id}`}>
+                    <May permission="content.write"><Button size="sm" variant="outline" loading={busy === r.id} onClick={() => act(r.id, 'unpublish')} data-testid={`testimonial-unpublish-${r.id}`}>
                       <Undo2 className="h-4 w-4" />
                       {t.testimonials.admin.unpublish}
-                    </Button>
+                    </Button></May>
                   )}
                   {r.publicExcerpt && !r.excerptApprovedAt && !r.publishedAt && (
                     <span className="text-xs text-amber-600 dark:text-amber-400">{t.testimonials.admin.awaitingAuthor}</span>

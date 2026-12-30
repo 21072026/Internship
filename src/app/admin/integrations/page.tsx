@@ -24,6 +24,7 @@ import { TabStrip, useUrlTab } from '@/components/ui/UrlTabs';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { sendRequest } from '@/lib/sendRequest';
+import { May } from '@/lib/adminTierClient';
 
 interface Hook {
   id: string;
@@ -433,11 +434,11 @@ export default function IntegrationsPage() {
               )}
             </div>
           )}
-          <form onSubmit={addHook} className="space-y-2 mb-4">
+          <May permission="org.integrations.write"><form onSubmit={addHook} className="space-y-2 mb-4">
             <Input label={t.integrations.webhookUrl} placeholder="https://example.com/webhook" value={url} onChange={(e) => setUrl(e.target.value)} />
             <EventPicker eventTypes={eventTypes} selected={events} onToggle={toggleEvent} />
             <Button type="submit" size="sm" loading={busy} disabled={!url || events.length === 0}>{t.integrations.addWebhook}</Button>
-          </form>
+          </form></May>
           {failed.hooks ? <LoadErrorLine onRetry={() => void load()} /> : hooks.length === 0 ? <p className="text-sm text-gray-400">{t.integrations.noWebhooks}</p> : (
             <div className="divide-y divide-gray-50">
               {hooks.map((h) => (
@@ -468,24 +469,24 @@ export default function IntegrationsPage() {
                           <span>
                             {t.integrations.autoDisabled} — <RelativeTime date={h.disabledAt} />: {h.disabledReason}
                           </span>
-                          <button type="button" className="text-blue-600 hover:underline" data-testid={`webhook-reenable-${h.id}`} onClick={() => patchHook(h.id, { active: true })}>
+                          <May permission="org.integrations.write"><button type="button" className="text-blue-600 hover:underline" data-testid={`webhook-reenable-${h.id}`} onClick={() => patchHook(h.id, { active: true })}>
                             {t.integrations.reenable}
-                          </button>
+                          </button></May>
                         </p>
                       )}
                       {testResult[h.id] && <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{testResult[h.id]}</p>}
                     </div>
                     <div className="-ml-3 flex flex-wrap items-center gap-1">
-                      <Button size="sm" variant="ghost" onClick={() => startEdit(h)}>{t.integrations.editWebhook}</Button>
+                      <May permission="org.integrations.write"><Button size="sm" variant="ghost" onClick={() => startEdit(h)}>{t.integrations.editWebhook}</Button>
                       <Button size="sm" variant="ghost" data-testid={`webhook-pause-${h.id}`} onClick={() => patchHook(h.id, { active: !h.active })}>
                         {h.active ? t.integrations.pause : t.integrations.resume}
                       </Button>
                       <Button size="sm" variant="ghost" data-testid={`webhook-test-${h.id}`} disabled={busy} onClick={() => sendTest(h.id)}>{t.integrations.sendTest}</Button>
-                      <Button size="sm" variant="ghost" disabled={busy} onClick={() => rotate(h.id)}>{t.integrations.rotateSecret}</Button>
+                      <Button size="sm" variant="ghost" disabled={busy} onClick={() => rotate(h.id)}>{t.integrations.rotateSecret}</Button></May>
                       <Button size="sm" variant="ghost" data-testid={`webhook-deliveries-toggle-${h.id}`} onClick={() => setShowDeliveries((cur) => (cur === h.id ? null : h.id))}>
                         {showDeliveries === h.id ? t.integrations.deliveriesHide : t.integrations.deliveries}
                       </Button>
-                      <button onClick={() => delHook(h.id)} aria-label={t.common.delete} className="p-1.5 text-gray-400 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
+                      <May permission="org.integrations.write"><button onClick={() => delHook(h.id)} aria-label={t.common.delete} className="p-1.5 text-gray-400 hover:text-red-600"><Trash2 className="h-4 w-4" /></button></May>
                     </div>
                   </div>
                   {showDeliveries === h.id && <WebhookDeliveries hookId={h.id} />}
@@ -512,7 +513,7 @@ export default function IntegrationsPage() {
               {t.integrations.keyOnce}: <code>{newKey}</code>
             </div>
           )}
-          <form onSubmit={addKey} className="space-y-2 mb-4" data-testid="api-key-form">
+          <May permission="org.integrations.write"><form onSubmit={addKey} className="space-y-2 mb-4" data-testid="api-key-form">
             <Input aria-label={t.integrations.keyName} placeholder={t.integrations.keyName} value={keyName} onChange={(e) => setKeyName(e.target.value)} data-testid="api-key-name" />
             <div>
               <p className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">{t.integrations.keyScopes}</p>
@@ -578,7 +579,7 @@ export default function IntegrationsPage() {
               </p>
             )}
             <Button type="submit" size="sm" loading={busy} disabled={!keyName || keyScopes.length === 0}>{t.integrations.generate}</Button>
-          </form>
+          </form></May>
           {failed.keys ? <LoadErrorLine onRetry={() => void load()} /> : keys.length === 0 ? <p className="text-sm text-gray-400">{t.integrations.noKeys}</p> : (
             <div className="divide-y divide-gray-50" data-testid="api-key-list">
               {keys.map((k) => (
@@ -637,16 +638,16 @@ export default function IntegrationsPage() {
                           <input type="number" min={1} step={1} aria-label={t.integrations.keyQuotaLimit} value={quotaEdit.limit} onChange={(e) => setQuotaEdit((q) => ({ ...q, limit: e.target.value }))} className="w-24 rounded border border-gray-300 bg-white px-1.5 py-1 text-xs dark:border-gray-600 dark:bg-gray-800" />
                         )}
                         <button type="button" onClick={() => void saveQuota(k.id)} className="text-xs text-blue-600 hover:underline">{t.integrations.keyQuotaSave}</button>
-                        <button type="button" onClick={() => setQuotaEdit({ id: null, period: '', limit: '' })} className="text-xs text-gray-500 hover:underline">{t.integrations.keyQuotaCancel}</button>
+                        <May permission="org.integrations.write"><button type="button" onClick={() => setQuotaEdit({ id: null, period: '', limit: '' })} className="text-xs text-gray-500 hover:underline">{t.integrations.keyQuotaCancel}</button></May>
                       </div>
                     ) : (
-                      <button type="button" onClick={() => setQuotaEdit({ id: k.id, period: k.quotaPeriod ?? '', limit: k.quotaLimit ? String(k.quotaLimit) : '' })} className="mt-0.5 text-xs text-blue-600 hover:underline" data-testid={`api-key-quota-edit-button-${k.id}`}>
+                      <May permission="org.integrations.write"><button type="button" onClick={() => setQuotaEdit({ id: k.id, period: k.quotaPeriod ?? '', limit: k.quotaLimit ? String(k.quotaLimit) : '' })} className="mt-0.5 text-xs text-blue-600 hover:underline" data-testid={`api-key-quota-edit-button-${k.id}`}>
                         {t.integrations.keyQuotaEdit}
-                      </button>
+                      </button></May>
                     ))}
                   </div>
                   {!k.revokedAt && (
-                    <button
+                    <May permission="org.integrations.write"><button
                       onClick={() => delKey(k.id)}
                       aria-label={t.integrations.keyRevoke}
                       title={t.integrations.keyRevoke}
@@ -654,7 +655,7 @@ export default function IntegrationsPage() {
                       className="p-1.5 text-gray-400 hover:text-red-600"
                     >
                       <Trash2 className="h-4 w-4" />
-                    </button>
+                    </button></May>
                   )}
                 </div>
               ))}

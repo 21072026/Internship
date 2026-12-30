@@ -17,6 +17,7 @@ import { useSave } from '@/lib/useSave';
 import { loadJson } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useNumberFormat } from '@/lib/useNumberFormat';
+import { May } from '@/lib/adminTierClient';
 
 interface Task {
   id: string;
@@ -140,9 +141,9 @@ export function ProjectsManager({ isAdmin }: { isAdmin: boolean }) {
           <p className="text-gray-500 mt-1">{t.projects.subtitle}</p>
         </div>
         {!showForm && (
-          <Button type="button" onClick={() => { reset(); setShowForm(true); }} data-testid="add-project">
+          <May permission="program.write"><Button type="button" onClick={() => { reset(); setShowForm(true); }} data-testid="add-project">
             <Plus className="h-4 w-4 mr-1" /> {t.projects.newProject}
-          </Button>
+          </Button></May>
         )}
       </div>
 
@@ -187,10 +188,10 @@ export function ProjectsManager({ isAdmin }: { isAdmin: boolean }) {
                         <a href={`/projects/${p.id}`} aria-label={t.projects.manageOwners} data-testid="manage-owners" className="p-2 text-gray-400 hover:text-blue-600"><Users2 className="h-4 w-4" /></a>
                       )}
                       {canEdit(p) && (
-                        <button onClick={() => edit(p)} aria-label={t.projects.editProject} className="p-2 text-gray-400 hover:text-blue-600"><Pencil className="h-4 w-4" /></button>
+                        <May permission="program.write"><button onClick={() => edit(p)} aria-label={t.projects.editProject} className="p-2 text-gray-400 hover:text-blue-600"><Pencil className="h-4 w-4" /></button></May>
                       )}
                       {isOwnerOf(p) && (
-                        <button onClick={() => remove(p)} aria-label={t.projects.deleteProject} className="p-2 text-gray-400 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
+                        <May permission="program.write"><button onClick={() => remove(p)} aria-label={t.projects.deleteProject} className="p-2 text-gray-400 hover:text-red-600"><Trash2 className="h-4 w-4" /></button></May>
                       )}
                     </div>
                   </div>

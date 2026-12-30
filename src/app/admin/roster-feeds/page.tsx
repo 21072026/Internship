@@ -31,6 +31,7 @@ import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { sendRequest } from '@/lib/sendRequest';
+import { May } from '@/lib/adminTierClient';
 
 // The roster feeds console (#1967): what each feed is, when it runs, what its
 // last run did, and every row it touched. Schedules are stored and evaluated in
@@ -428,9 +429,9 @@ export default function AdminRosterFeedsPage() {
           <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{L.title}</h1>
           <p className="mt-1 max-w-3xl text-gray-500">{L.subtitle}</p>
         </div>
-        <Button type="button" onClick={openCreate} data-testid="roster-feed-new">
+        <May permission="org.integrations.write"><Button type="button" onClick={openCreate} data-testid="roster-feed-new">
           <Plus className="mr-1 h-4 w-4" /> {L.newFeed}
-        </Button>
+        </Button></May>
       </div>
 
       {banners.map((f) => (
@@ -447,9 +448,9 @@ export default function AdminRosterFeedsPage() {
               reason: f.lastRun!.safetyReason ?? f.lastRun!.error ?? statusLabel(f.lastRun!.status),
             })}
           </span>
-          <Button type="button" size="sm" variant="outline" onClick={() => acknowledge(f, f.lastRun!)}>
+          <May permission="org.integrations.write"><Button type="button" size="sm" variant="outline" onClick={() => acknowledge(f, f.lastRun!)}>
             {L.acknowledge}
-          </Button>
+          </Button></May>
         </div>
       ))}
 
@@ -663,21 +664,21 @@ export default function AdminRosterFeedsPage() {
                   {f.pausedReason && <p className="text-sm text-amber-700">{interpolate(L.pausedReason, { reason: f.pausedReason })}</p>}
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Button type="button" size="sm" variant="outline" loading={busy === `dry-${f.id}`} onClick={() => run(f, true)} data-testid={`roster-dry-run-${f.id}`}>
+                  <May permission="org.integrations.write"><Button type="button" size="sm" variant="outline" loading={busy === `dry-${f.id}`} onClick={() => run(f, true)} data-testid={`roster-dry-run-${f.id}`}>
                     <RefreshCw className="mr-1 h-3.5 w-3.5" /> {L.dryRun}
                   </Button>
                   <Button type="button" size="sm" loading={busy === `run-${f.id}`} onClick={() => run(f, false)} data-testid={`roster-run-${f.id}`}>
                     <Play className="mr-1 h-3.5 w-3.5" /> {L.runNow}
-                  </Button>
+                  </Button></May>
                   <Button type="button" size="sm" variant="ghost" onClick={() => openHistory(f)} data-testid={`roster-history-${f.id}`}>
                     {L.history}
                   </Button>
-                  <Button type="button" size="sm" variant="ghost" onClick={() => openEdit(f)} aria-label={L.edit}>
+                  <May permission="org.integrations.write"><Button type="button" size="sm" variant="ghost" onClick={() => openEdit(f)} aria-label={L.edit}>
                     <Pencil className="h-3.5 w-3.5" />
                   </Button>
                   <Button type="button" size="sm" variant="ghost" onClick={() => setPendingDelete(f)} aria-label={L.delete}>
                     <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
+                  </Button></May>
                 </div>
               </li>
             ))}
@@ -721,7 +722,7 @@ export default function AdminRosterFeedsPage() {
                       <td className="py-2 pr-3 text-gray-600 dark:text-gray-300">{summary(r)}</td>
                       <td className="py-2 text-right whitespace-nowrap">
                         {r.status === 'ABORTED_SAFETY' && !r.dryRun && r.safetyReason?.startsWith('deactivation_ceiling') && (
-                          <Button
+                          <May permission="org.integrations.write"><Button
                             type="button"
                             size="sm"
                             variant="danger"
@@ -731,7 +732,7 @@ export default function AdminRosterFeedsPage() {
                             data-testid={`roster-approve-${r.id}`}
                           >
                             {L.approve}
-                          </Button>
+                          </Button></May>
                         )}
                         <Button type="button" size="sm" variant="outline" onClick={() => openDetail(historyFeed, r)} data-testid={`roster-detail-${r.id}`}>
                           {L.view}

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { useT } from '@/i18n/client';
 import { useSave } from '@/lib/useSave';
+import { May } from '@/lib/adminTierClient';
 
 type State = { enabled: boolean; explicit: boolean; address: string | null; domainConfigured: boolean };
 
@@ -93,12 +94,12 @@ export function CrmBccCard() {
           )}
           <div className="flex flex-wrap gap-2">
             {state.enabled && state.address && (
-              <Button type="button" variant="outline" size="sm" loading={busy} onClick={() => act('rotate')} data-testid="crm-bcc-rotate">
+              <May permission="org.settings.write"><Button type="button" variant="outline" size="sm" loading={busy} onClick={() => act('rotate')} data-testid="crm-bcc-rotate">
                 <RefreshCw className="h-4 w-4" />
                 {s.crmBccRotate}
-              </Button>
+              </Button></May>
             )}
-            <Button
+            <May permission="org.settings.write"><Button
               type="button"
               variant="outline"
               size="sm"
@@ -107,11 +108,11 @@ export function CrmBccCard() {
               data-testid="crm-bcc-toggle"
             >
               {state.enabled ? s.crmBccDisable : s.crmBccEnable}
-            </Button>
+            </Button></May>
             {state.explicit && (
-              <Button type="button" variant="outline" size="sm" loading={busy} onClick={() => act('default')} data-testid="crm-bcc-default">
+              <May permission="org.settings.write"><Button type="button" variant="outline" size="sm" loading={busy} onClick={() => act('default')} data-testid="crm-bcc-default">
                 {s.crmBccReset}
-              </Button>
+              </Button></May>
             )}
           </div>
         </div>

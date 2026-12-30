@@ -13,6 +13,7 @@ import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { sendRequest } from '@/lib/sendRequest';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
+import { May } from '@/lib/adminTierClient';
 
 // The mentoring agreement editor (#1790). Every save publishes a NEW version
 // (the server numbers it); there is no edit control because there is no edit
@@ -187,7 +188,7 @@ export default function AdminAgreementsPage() {
             </label>
           </div>
           {message && <p role={message.ok ? 'status' : 'alert'} className={message.ok ? 'text-sm text-green-700' : 'text-sm text-red-600'} data-testid="agreement-message">{message.text}</p>}
-          <Button type="submit" loading={saving} disabled={!report} data-testid="agreement-save">{A.newVersion}</Button>
+          <May permission="content.write"><Button type="submit" loading={saving} disabled={!report} data-testid="agreement-save">{A.newVersion}</Button></May>
         </form>
       </Card>
     </div>

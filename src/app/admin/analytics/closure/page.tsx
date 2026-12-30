@@ -11,6 +11,7 @@ import { useNumberFormat } from '@/lib/useNumberFormat';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
+import { May } from '@/lib/adminTierClient';
 
 // How pairings ended (#1795): the pairings that ended in the period by outcome
 // and end reason, with the close-loop survey's answers above the response
@@ -97,9 +98,9 @@ export default function ClosureReportPage() {
         </CardHeader>
         <p className="text-sm text-gray-600 dark:text-gray-300" data-testid="closure-setup-state">{on ? c.setupOn : c.setupOff}</p>
         {!on && (
-          <Button className="mt-3" size="sm" loading={busy} onClick={setup} data-testid="closure-setup">
+          <May permission="content.write"><Button className="mt-3" size="sm" loading={busy} onClick={setup} data-testid="closure-setup">
             {c.setupButton}
-          </Button>
+          </Button></May>
         )}
       </Card>}
 

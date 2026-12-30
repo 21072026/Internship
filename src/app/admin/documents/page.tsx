@@ -2,15 +2,20 @@
 
 import { DocumentsManager } from '@/components/DocumentsManager';
 import { TemplatesLibrary } from '@/components/TemplatesLibrary';
+import { May, useWholeOrg } from '@/lib/adminTierClient';
 import { useT } from '@/i18n/client';
 import { DocumentRequirementsAdmin } from '@/components/DocumentRequirementsAdmin';
 import { DocumentReviewQueue } from '@/components/DocumentReviewQueue';
 import { TabStrip, useUrlTab } from '@/components/ui/UrlTabs';
 
 const TABS = ['templates', 'requirements'] as const;
+/** The required documents are set for the whole organization. */
+const SCOPED_TABS = ['templates'] as const;
 
 export default function AdminDocumentsPage() {
-  const [tab, setTab] = useUrlTab(TABS);
+  const wholeOrg = useWholeOrg();
+  const tabs: readonly (typeof TABS)[number][] = wholeOrg ? TABS : SCOPED_TABS;
+  const [tab, setTab] = useUrlTab(tabs);
   const t = useT();
   return (
     <div>
@@ -19,11 +24,11 @@ export default function AdminDocumentsPage() {
         <p className="text-gray-500 mt-1">{t.documents.templatesSubtitle}</p>
       </div>
       {/* The review steps waiting on this admin (#1859): above the tabs, and only when there are any. */}
-      <DocumentReviewQueue hideWhenEmpty />
+      <May permission="content.read" wholeOrg><DocumentReviewQueue hideWhenEmpty /></May>
       <TabStrip
         className="mb-6"
         label={t.documents.templates}
-        tabs={TABS.map((key) => ({ key, label: t.documents.adminTabs[key] }))}
+        tabs={tabs.map((key) => ({ key, label: t.documents.adminTabs[key] }))}
         active={tab}
         onSelect={setTab}
         idPrefix="documents-tab"
@@ -37,7 +42,7 @@ export default function AdminDocumentsPage() {
         </div>
       </div>
       <div role="tabpanel" aria-labelledby="documents-tab-requirements" hidden={tab !== 'requirements'}>
-        <DocumentRequirementsAdmin />
+        {wholeOrg && <DocumentRequirementsAdmin />}
       </div>
     </div>
   );

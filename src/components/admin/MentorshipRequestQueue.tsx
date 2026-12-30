@@ -18,6 +18,7 @@ import type { MatchScore } from '@/lib/matching/types';
 import { ListCapNote } from '@/components/ui/ListCapNote';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
+import { May } from '@/lib/adminTierClient';
 
 interface RequestRow {
   id: string;
@@ -435,7 +436,7 @@ export function MentorshipRequestQueue({ mentors, onApproved }: {
                 data-testid={`request-decision-note-${r.id}`}
                 className="min-w-0 max-w-full rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-800 px-2.5 py-1.5 text-sm"
               />
-              <Button
+              <May permission="relation.write"><Button
                 size="sm"
                 variant="ghost"
                 loading={suggesting === r.id}
@@ -452,7 +453,7 @@ export function MentorshipRequestQueue({ mentors, onApproved }: {
               </Button>
               <Button size="sm" variant="ghost" onClick={() => { setCancelling(r.id); setCancelReason(''); }} data-testid={`request-cancel-${r.id}`}>
                 {q.cancel}
-              </Button>
+              </Button></May>
               <span className="text-xs text-gray-600 dark:text-gray-400" data-testid={`request-expires-${r.id}`}>
                 {(() => {
                   const left = daysUntilExpiry({ createdAt: new Date(r.createdAt), expiresAt: r.expiresAt ? new Date(r.expiresAt) : null }, new Date());

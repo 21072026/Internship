@@ -8,6 +8,7 @@ import { useT, useLocale } from '@/i18n/client';
 import { adminFailure } from '@/lib/adminFailure';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { sendRequest } from '@/lib/sendRequest';
+import { May } from '@/lib/adminTierClient';
 
 // Tenant lifecycle (#1580, docs/tenant-lifecycle.md): rename / re-slug,
 // archive / unarchive and export one organization. Rename and archive are the
@@ -180,12 +181,12 @@ export function OrgLifecycleCard({
                 </label>
               </div>
             )}
-            <Button type="submit" loading={busy} disabled={!!org.archivedAt} data-testid="org-lifecycle-rename">{L.renameSave}</Button>
+            <May permission="org.settings.write"><Button type="submit" loading={busy} disabled={!!org.archivedAt} data-testid="org-lifecycle-rename">{L.renameSave}</Button></May>
           </form>
 
           <div className="border-t border-gray-100 pt-4 dark:border-gray-800">
             <p className="text-sm text-gray-500 mb-2">{org.archivedAt ? L.archivedState : L.archiveHint}</p>
-            <Button
+            <May permission="org.settings.write"><Button
               type="button"
               variant={org.archivedAt ? 'outline' : 'danger'}
               loading={busy}
@@ -193,7 +194,7 @@ export function OrgLifecycleCard({
               data-testid="org-lifecycle-archive"
             >
               {org.archivedAt ? L.unarchive : L.archive}
-            </Button>
+            </Button></May>
           </div>
 
           {hardDelete.enabled && org.archivedAt && (
@@ -217,15 +218,15 @@ export function OrgLifecycleCard({
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
                 {!org.deletionRequestedAt ? (
-                  <Button type="button" variant="danger" loading={busy} disabled={delSlug.trim() !== org.slug} onClick={() => deletion('POST')}>
+                  <May permission="org.settings.write"><Button type="button" variant="danger" loading={busy} disabled={delSlug.trim() !== org.slug} onClick={() => deletion('POST')}>
                     {L.deleteRequest}
-                  </Button>
+                  </Button></May>
                 ) : (
                   <>
-                    <Button type="button" variant="outline" loading={busy} onClick={() => deletion('DELETE')}>{L.deleteCancel}</Button>
-                    <Button type="button" variant="danger" loading={busy} disabled={delSlug.trim() !== org.slug || !delPassword} onClick={() => deletion('EXECUTE')}>
+                    <May permission="org.settings.write"><Button type="button" variant="outline" loading={busy} onClick={() => deletion('DELETE')}>{L.deleteCancel}</Button></May>
+                    <May permission="org.settings.write"><Button type="button" variant="danger" loading={busy} disabled={delSlug.trim() !== org.slug || !delPassword} onClick={() => deletion('EXECUTE')}>
                       {L.deleteExecute}
-                    </Button>
+                    </Button></May>
                   </>
                 )}
               </div>

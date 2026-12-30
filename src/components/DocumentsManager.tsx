@@ -17,6 +17,7 @@ import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 import { useSave } from '@/lib/useSave';
 import { loadJson, type LoadState } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { May } from '@/lib/adminTierClient';
 
 interface Doc {
   id: string;
@@ -175,7 +176,7 @@ export function DocumentsManager({
               {!templates && <Badge variant="info">{typeLabel(d.type)}</Badge>}
               <a href={`/api/documents/${d.id}`} target="_blank" rel="noopener noreferrer" aria-label={t.documents.download} className="text-gray-400 hover:text-blue-600"><Download className="h-4 w-4" /></a>
               {canDelete && (
-                <button onClick={() => remove(d)} aria-label={t.common.delete} className="-m-1 p-1.5 text-gray-400 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
+                <May permission="content.write"><button onClick={() => remove(d)} aria-label={t.common.delete} className="-m-1 p-1.5 text-gray-400 hover:text-red-600"><Trash2 className="h-4 w-4" /></button></May>
               )}
             </div>
           ))}
@@ -183,7 +184,7 @@ export function DocumentsManager({
       )}
 
       {canUpload && (
-        <form onSubmit={upload} className="flex flex-wrap items-end gap-2 border-t border-gray-100 pt-3">
+        <May permission="content.write"><form onSubmit={upload} className="flex flex-wrap items-end gap-2 border-t border-gray-100 pt-3">
           {/* aria-label, not a visible <label>: the row is a compact inline
               form and both controls are self-evident sighted — but a file input
               with no accessible name is a `label` CRITICAL, and a screen reader
@@ -213,7 +214,7 @@ export function DocumentsManager({
           )}
           <div className="w-40"><Input aria-label={t.documents.titlePlaceholder} placeholder={t.documents.titlePlaceholder} value={title} onChange={(e) => setTitle(e.target.value)} /></div>
           <Button type="submit" size="sm" loading={uploading}><Upload className="h-4 w-4 mr-1" />{t.documents.upload}</Button>
-        </form>
+        </form></May>
       )}
     </Card>
     <ConfirmDialog

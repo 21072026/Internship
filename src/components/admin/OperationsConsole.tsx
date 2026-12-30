@@ -13,6 +13,7 @@ import { formatDateTime } from '@/lib/relativeTime';
 import { useNumberFormat } from '@/lib/useNumberFormat';
 import { usePanelData } from '@/lib/usePanelData';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { May } from '@/lib/adminTierClient';
 
 // The operations console (#1607). Fed by GET /api/admin/operations, which
 // decides the scope (the mail queue's operator rule) and computes every alarm;
@@ -284,9 +285,9 @@ export function OperationsConsole() {
                       <td role="cell" className="block py-0.5 md:table-cell md:py-1.5 pr-3 whitespace-nowrap"><PhoneLabel>{o.colNext}</PhoneLabel>{s.nextSlot ? formatDateTime(s.nextSlot, locale) : '—'}</td>
                       <td role="cell" className="block py-0.5 md:table-cell md:py-1.5">
                         {s.rerunKey && (
-                          <Button size="sm" variant="outline" disabled={busy !== null} onClick={() => rerun(s.rerunKey!)} data-testid={`operations-rerun-${s.key}`}>
+                          <May permission="org.settings.write"><Button size="sm" variant="outline" disabled={busy !== null} onClick={() => rerun(s.rerunKey!)} data-testid={`operations-rerun-${s.key}`}>
                             {o.rerun}
-                          </Button>
+                          </Button></May>
                         )}
                       </td>
                     </tr>

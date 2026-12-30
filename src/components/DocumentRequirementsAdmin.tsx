@@ -12,6 +12,7 @@ import { useLatestRequest } from '@/lib/useLatestRequest';
 import { sendRequest } from '@/lib/sendRequest';
 import { useSave } from '@/lib/useSave';
 import { adminFailure } from '@/lib/adminFailure';
+import { May } from '@/lib/adminTierClient';
 
 interface Organization { id: string; name: string }
 interface Stage { key: string; label: string }
@@ -137,7 +138,7 @@ export function DocumentRequirementsAdmin() {
 
     <Card>
       <CardHeader><CardTitle>{d.configurationTitle}</CardTitle></CardHeader>
-      <form onSubmit={save} className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-5">
+      <May permission="content.write"><form onSubmit={save} className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-5">
         <Input label={d.key} required value={form.key} onChange={(e) => setForm({ ...form, key: e.target.value })} />
         <Input label={d.labelEn} lang="en" required value={form.en} onChange={(e) => setForm({ ...form, en: e.target.value })} />
         <Input label={d.labelTr} lang="tr" required value={form.tr} onChange={(e) => setForm({ ...form, tr: e.target.value })} />
@@ -169,7 +170,7 @@ export function DocumentRequirementsAdmin() {
           </fieldset>
         )}
         <div className="md:col-span-3 flex gap-2"><Button type="submit" loading={saving}>{editingId ? d.save : d.add}</Button>{editingId && <Button type="button" variant="outline" onClick={() => { setEditingId(''); setForm(emptyForm); }}>{t.common.cancel}</Button>}</div>
-      </form>
+      </form></May>
       <div className="divide-y divide-gray-100 dark:divide-gray-800">
         {requirements.length === 0 && <p className="py-4 text-sm text-gray-500">{d.noneConfigured}</p>}
         {requirements.map((requirement) => <div key={requirement.id} className="flex flex-wrap items-center gap-3 py-3">
@@ -178,7 +179,7 @@ export function DocumentRequirementsAdmin() {
           {requirement.approvalMode && requirement.approvalMode !== 'NONE' && <Badge variant="purple">{d.approvalModes[requirement.approvalMode as keyof typeof d.approvalModes] ?? requirement.approvalMode}</Badge>}
           {requirement.mandatory && <Badge variant="warning">{d.mandatory}</Badge>}
           <span className="text-xs text-gray-500">#{requirement.order}</span>
-          <div className="ml-auto flex gap-2"><Button size="sm" variant="outline" onClick={() => edit(requirement)}>{d.edit}</Button><Button size="sm" variant="outline" onClick={() => toggle(requirement)}>{requirement.active ? d.disable : d.enable}</Button></div>
+          <div className="ml-auto flex gap-2"><May permission="content.write"><Button size="sm" variant="outline" onClick={() => edit(requirement)}>{d.edit}</Button></May><Button size="sm" variant="outline" onClick={() => toggle(requirement)}>{requirement.active ? d.disable : d.enable}</Button></div>
         </div>)}
       </div>
     </Card>

@@ -70,3 +70,25 @@ test('the admin nav hides a write-only page from a tier that cannot open it (cos
   assert.equal(navAudienceAllows(users, { permissions: TIER_PERMISSIONS.OBSERVER }), true);
   assert.equal(navAudienceAllows(automations, {}), true, 'not judged without a tier');
 });
+
+test('a PROGRAM_ADMIN loses the whole-organization pages, an OBSERVER only the write-only ones', async () => {
+  const { ADMIN_NAV_LINKS, navAudienceAllows, pageClosedForTier, tierAudience } = await import('../../src/lib/navLinks.ts');
+  const shown = (tier) => ADMIN_NAV_LINKS.filter((l) => navAudienceAllows(l, { superAdmin: true, ...tierAudience(tier) })).map((l) => l.href);
+  assert.equal(shown('ORG_ADMIN').length, ADMIN_NAV_LINKS.length);
+  assert.equal(shown(undefined).length, ADMIN_NAV_LINKS.length);
+  const scoped = shown('PROGRAM_ADMIN');
+  for (const href of ['/admin', '/admin/board', '/admin/candidates', '/admin/mentorship', '/admin/cohorts', '/admin/companies', '/admin/analytics']) assert.ok(scoped.includes(href), href);
+  for (const href of ['/admin/settings', '/admin/hiring', '/admin/offers', '/admin/mentor-applications', '/admin/affiliates', '/admin/outbox']) assert.ok(!scoped.includes(href), href);
+  const observer = shown('OBSERVER');
+  assert.ok(observer.includes('/admin/settings') && observer.includes('/admin/offers'));
+  for (const href of ['/admin/invite', '/admin/import', '/admin/migrate', '/admin/automations']) assert.ok(!observer.includes(href), href);
+  // Closed by address too — the page and the ones without a menu row, never a single record.
+  assert.equal(pageClosedForTier('/admin/settings', 'PROGRAM_ADMIN'), true);
+  assert.equal(pageClosedForTier('/admin/matching/rounds', 'PROGRAM_ADMIN'), true);
+  assert.equal(pageClosedForTier('/admin/affiliates/payouts', 'PROGRAM_ADMIN'), true);
+  assert.equal(pageClosedForTier('/admin/requisitions/r1', 'PROGRAM_ADMIN'), false);
+  assert.equal(pageClosedForTier('/admin/settings', 'OBSERVER'), false);
+  assert.equal(pageClosedForTier('/admin/invite/bulk', 'OBSERVER'), true);
+  assert.equal(pageClosedForTier('/admin/settings', 'ORG_ADMIN'), false);
+  assert.equal(pageClosedForTier('/admin/operations', 'ORG_ADMIN'), false, 'an audience tag is not a tier matter');
+});

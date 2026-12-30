@@ -15,6 +15,8 @@ import { AdminNavProvider } from '@/components/AdminNavProvider';
 import { AdminSectionTabs } from '@/components/AdminSectionTabs';
 import { isSuperAdmin } from '@/lib/superAdmin';
 import { adminTierFor } from '@/lib/authzRule';
+import { adminScopeNames } from '@/lib/authzScope';
+import { AdminTierGate, AdminTierStrip } from '@/components/AdminTier';
 import { resolveQueueScope } from '@/lib/mailQueueAdmin';
 import { CapabilitiesProvider } from '@/lib/capabilitiesClient';
 import { shellCapabilities } from '@/lib/shellCapabilities';
@@ -70,13 +72,17 @@ async function AdminLayout({ children }: { children: React.ReactNode }) {
     redirect('/security-setup');
   }
 
+  // A narrower admin tier is told what it covers (src/components/AdminTier.tsx).
+  const adminTier = adminTierFor(session.user.role, session.user.adminLevel);
+  const scope = adminTier === 'PROGRAM_ADMIN' ? await adminScopeNames(session.user) : [];
+
   return (
     <TourProvider role="ADMIN" autostart={!session.user.impersonatorId}>
       {/* The first-run tour (#2067): offered once per person, recorded server-side. Not
           while impersonating — the tour belongs to the person, not to whoever is looking. */}
       {/* Mounted once per authenticated shell: ⌘K / Ctrl+K and `?` (#2079). */}
-      <CommandPalette role="ADMIN" capabilities={capabilities} superAdmin={superAdmin} operator={operator} />
-    <AdminNavProvider capabilities={capabilities} superAdmin={superAdmin} operator={operator} adminTier={adminTierFor(session.user.role, session.user.adminLevel)}>
+      <CommandPalette role="ADMIN" capabilities={capabilities} superAdmin={superAdmin} operator={operator} adminTier={adminTier} />
+    <AdminNavProvider capabilities={capabilities} superAdmin={superAdmin} operator={operator} adminTier={adminTier}>
     <ResponsiveShell
       brand={<BrandWordmark oneLine href={'/admin'} />}
       headerExtra={<GlobalSearch />}
@@ -109,12 +115,15 @@ async function AdminLayout({ children }: { children: React.ReactNode }) {
         </aside>
       }
     >
+      <AdminTierStrip scope={scope} />
       <AdminSectionTabs />
       <PipelineStagesProvider stages={customStages}>
         <EvaluationCriteriaProvider criteria={customCriteria}>
           {/* The capability list the sidebar and palette already read, for the
               client pages inside the shell (#2348). Presentation only. */}
-          <CapabilitiesProvider capabilities={capabilities}>{children}</CapabilitiesProvider>
+          <CapabilitiesProvider capabilities={capabilities}>
+            <AdminTierGate scope={scope}>{children}</AdminTierGate>
+          </CapabilitiesProvider>
         </EvaluationCriteriaProvider>
       </PipelineStagesProvider>
     </ResponsiveShell>

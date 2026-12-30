@@ -8,6 +8,7 @@ import { useLocale, useT } from '@/i18n/client';
 import { formatDateTime } from '@/lib/relativeTime';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
+import { May } from '@/lib/adminTierClient';
 
 // The mail queue tab (#2953): what is waiting, what could not be delivered,
 // and the relay's pause — next to the delivery health it explains. Fed by
@@ -135,7 +136,7 @@ export function MailQueuePanel() {
                 <td className="py-1.5 pr-2 whitespace-nowrap font-mono text-gray-500 dark:text-gray-400">{r.rcpt ?? '—'}</td>
                 <td className="py-1.5 whitespace-nowrap text-right">
                   {r.actionable ? (
-                    <Button
+                    <May permission="mail.write"><Button
                       type="button"
                       size="sm"
                       variant={action === 'cancel' ? 'outline' : 'secondary'}
@@ -144,7 +145,7 @@ export function MailQueuePanel() {
                       data-testid={`mail-queue-${action}-${r.id}`}
                     >
                       {action === 'retry' ? s.mailQueueRetry : s.mailQueueCancel}
-                    </Button>
+                    </Button></May>
                   ) : r.refusal === 'expired' ? (
                     <span className="text-gray-400">{s.mailQueueExpired}</span>
                   ) : r.refusal === 'no_envelope' ? (

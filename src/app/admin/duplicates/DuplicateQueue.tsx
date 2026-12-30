@@ -15,6 +15,7 @@ import type { FieldComparison } from '@/lib/mergeFieldRule';
 import { useSave } from '@/lib/useSave';
 import { AlertTriangle, GitMerge, RefreshCw } from 'lucide-react';
 import { ManualPair } from './ManualPair';
+import { May } from '@/lib/adminTierClient';
 
 // The review queue for records that look like one (#841, #4352), shared by the
 // people and the company tab: the pairs a scan found, a side-by-side comparison,
@@ -252,7 +253,7 @@ export function DuplicatePairCard<R extends QueueRecord, P extends { id: string 
       {!open ? (
         <div className="mt-4 flex flex-wrap gap-2">
           {!dismissed && (
-            <Button
+            <May permission="user.merge"><Button
               variant="outline"
               size="sm"
               onClick={() => {
@@ -262,12 +263,12 @@ export function DuplicatePairCard<R extends QueueRecord, P extends { id: string 
             >
               <GitMerge className="h-4 w-4" />
               {t.duplicates.mergeAction}
-            </Button>
+            </Button></May>
           )}
           {onMoved && (
-            <Button variant="outline" size="sm" loading={moving} onClick={move} data-testid="duplicate-dismiss">
+            <May permission="user.merge"><Button variant="outline" size="sm" loading={moving} onClick={move} data-testid="duplicate-dismiss">
               {dismissed ? t.duplicates.restore : t.duplicates.notDuplicate}
-            </Button>
+            </Button></May>
           )}
         </div>
       ) : previewState !== 'ready' || !preview ? (

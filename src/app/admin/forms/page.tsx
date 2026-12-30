@@ -15,6 +15,7 @@ import { localized } from '@/components/forms/FormFieldInput';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { sendRequest } from '@/lib/sendRequest';
+import { May } from '@/lib/adminTierClient';
 
 // The programme's admin-defined forms (#1802): one row per form key, its live
 // and newest versions, and the way into the builder. The rules live in
@@ -86,7 +87,7 @@ export default function AdminFormsPage() {
         <p className="mt-1 text-gray-500">{F.subtitle}</p>
       </div>
 
-      <Card>
+      <May permission="content.write"><Card>
         <CardHeader><CardTitle>{F.newForm}</CardTitle></CardHeader>
         <form onSubmit={create} className="grid gap-3 sm:grid-cols-3" data-testid="form-create">
           <Input id="form-create-key" label={F.key} hint={F.keyHint} value={key} onChange={(e) => setKey(e.target.value.trim())} required pattern={FORM_KEY_RE.source} data-testid="form-create-key" />
@@ -98,7 +99,7 @@ export default function AdminFormsPage() {
           {error && <p role="alert" className="text-sm text-red-600 sm:col-span-3">{error}</p>}
           <div className="sm:col-span-3"><Button type="submit" loading={saving} data-testid="form-create-submit">{F.create}</Button></div>
         </form>
-      </Card>
+      </Card></May>
 
       <Card>
         {failed ? <LoadErrorLine onRetry={() => void load()} /> : rows === null ? <SkeletonRows rows={3} /> : byKey.size === 0 ? (

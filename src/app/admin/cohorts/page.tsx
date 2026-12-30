@@ -23,6 +23,7 @@ import { loadJson } from '@/lib/loadJson';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { useAskText } from '@/components/ui/ConfirmProvider';
 import { sendRequest } from '@/lib/sendRequest';
+import { May } from '@/lib/adminTierClient';
 
 interface Cohort {
   id: string;
@@ -168,14 +169,14 @@ export default function AdminCohortsPage() {
         </p>
       )}
 
-      <Card className="mb-6 max-w-xl">
+      <May permission="program.write" wholeOrg><Card className="mb-6 max-w-xl">
         <CardHeader><CardTitle>{t.cohorts.newCohort}</CardTitle></CardHeader>
         <form onSubmit={create} className="flex flex-wrap items-end gap-3">
           <div className="flex-1 min-w-[160px]"><Input label={t.cohorts.name} value={name} onChange={(e) => setName(e.target.value)} required /></div>
           <div className="flex-1 min-w-[140px]"><Input label={t.cohorts.term} placeholder={t.cohorts.termPlaceholder} value={term} onChange={(e) => setTerm(e.target.value)} /></div>
           <Button type="submit" loading={saving}>{t.cohorts.create}</Button>
         </form>
-      </Card>
+      </Card></May>
 
       {!loading && cohorts.length > 0 && (
         <div className="flex items-center mb-4">
@@ -228,9 +229,9 @@ export default function AdminCohortsPage() {
                       <td role="cell" className="py-2 text-right whitespace-nowrap">
                         <Link href={`/admin/cohorts/eligibility?programId=${encodeURIComponent(c.id)}`} aria-label={t.eligibility.link} title={t.eligibility.link} data-testid={`cohort-eligibility-${c.id}`} className="text-gray-400 hover:text-blue-600 mr-3"><ShieldCheck className="h-4 w-4 inline" /></Link>
                         <Link href={`/admin/programs/${c.id}/journey`} aria-label={t.programJourney.journeyLink} title={t.programJourney.journeyLink} data-testid={`cohort-journey-${c.id}`} className="text-gray-400 hover:text-blue-600 mr-3"><Route className="h-4 w-4 inline" /></Link>
-                        <button onClick={() => startClone(c)} disabled={saving} aria-label={t.cohorts.clone} title={t.cohorts.clone} data-testid={`cohort-clone-${c.id}`} className="text-gray-400 hover:text-blue-600 mr-3"><Copy className="h-4 w-4 inline" /></button>
+                        <May permission="program.write"><button onClick={() => startClone(c)} disabled={saving} aria-label={t.cohorts.clone} title={t.cohorts.clone} data-testid={`cohort-clone-${c.id}`} className="text-gray-400 hover:text-blue-600 mr-3"><Copy className="h-4 w-4 inline" /></button>
                         <button onClick={() => rename(c)} disabled={saving} aria-label={t.common.edit} className="text-gray-400 hover:text-blue-600 mr-3"><Pencil className="h-4 w-4 inline" /></button>
-                        <button onClick={() => remove(c)} disabled={saving} aria-label={t.common.delete} className="text-gray-400 hover:text-red-600"><Trash2 className="h-4 w-4 inline" /></button>
+                        <button onClick={() => remove(c)} disabled={saving} aria-label={t.common.delete} className="text-gray-400 hover:text-red-600"><Trash2 className="h-4 w-4 inline" /></button></May>
                       </td>
                     </tr>
                   );

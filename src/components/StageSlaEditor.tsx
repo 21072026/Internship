@@ -18,6 +18,7 @@ import { ShownError, shownMessage } from '@/lib/apiFailure';
 import { LoadErrorCard, LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { useLatestRequest } from '@/lib/useLatestRequest';
+import { May } from '@/lib/adminTierClient';
 
 interface StageRow {
   key: string;
@@ -280,9 +281,9 @@ export function StageSlaEditor() {
 
       <div className="mt-4">
         {loadFailed && <LoadErrorLine onRetry={() => void load()} testId="stage-sla-load-error" />}
-        <Button size="sm" loading={saving} disabled={loadedScope !== scope} onClick={save} data-testid="stage-sla-save">
+        <May permission="org.settings.write"><Button size="sm" loading={saving} disabled={loadedScope !== scope} onClick={save} data-testid="stage-sla-save">
           {t.common.save}
-        </Button>
+        </Button></May>
       </div>
       <p className="mt-3 text-xs text-gray-500">{t.stageSla.calendarDays}</p>
       <p className="mt-1 text-xs text-gray-500">{t.stageSla.escalateHint}</p>

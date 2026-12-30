@@ -10,6 +10,7 @@ import { formatDateTime } from '@/lib/relativeTime';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { loadJson } from '@/lib/loadJson';
+import { May } from '@/lib/adminTierClient';
 
 // The bounce/complaint suppression list (#1692), next to the mail queue in the
 // admin mail settings. Fed by GET /api/admin/email-suppressions, which decides
@@ -158,9 +159,9 @@ export function EmailSuppressionPanel({ scopeOrg }: { scopeOrg?: boolean }) {
                         {s.suppressionsReleasedOn} <RelativeTime date={r.releasedAt} title={formatDateTime(r.releasedAt, locale)} />
                       </span>
                     ) : (
-                      <Button type="button" size="sm" variant="outline" onClick={() => setTarget(r)} data-testid={`email-suppression-delist-${r.id}`}>
+                      <May permission="mail.write"><Button type="button" size="sm" variant="outline" onClick={() => setTarget(r)} data-testid={`email-suppression-delist-${r.id}`}>
                         {s.suppressionsDelist}
-                      </Button>
+                      </Button></May>
                     )}
                   </td>
                 </tr>

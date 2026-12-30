@@ -9,6 +9,7 @@ import { loadJson } from '@/lib/loadJson';
 import { useT } from '@/i18n/client';
 import { useResolvedStages } from '@/lib/pipelineStagesClient';
 import { DEFAULT_FIRST_CONTACT_TARGET } from '@/lib/firstContactAdvanceRule';
+import { May } from '@/lib/adminTierClient';
 
 // First-contact auto-advance (#3746): the switch and its target stage, MARKETING
 // only (the settings page renders this for that vertical; the API refuses the
@@ -76,7 +77,7 @@ export function FirstContactAdvanceEditor() {
           {noTarget && <p className="text-sm text-amber-700 dark:text-amber-400" role="status">{f.noTargetNote}</p>}
           <p className="text-xs text-gray-500">{f.boundsNote}</p>
           <div className="flex items-center gap-3">
-            <Button type="submit" loading={state === 'saving'} data-testid="first-contact-advance-save">{t.common.save}</Button>
+            <May permission="org.settings.write"><Button type="submit" loading={state === 'saving'} data-testid="first-contact-advance-save">{t.common.save}</Button></May>
             {state === 'saved' && <span className="text-sm text-green-700 dark:text-green-400" role="status">{f.saved}</span>}
             {state === 'error' && <span className="text-sm text-red-600" role="alert">{t.common.error}</span>}
           </div>

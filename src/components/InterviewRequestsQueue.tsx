@@ -22,6 +22,7 @@ import { loadJson } from '@/lib/loadJson';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { ListCapNote } from '@/components/ui/ListCapNote';
 import { PageLoading } from '@/components/ui/Skeleton';
+import { May } from '@/lib/adminTierClient';
 
 type Item = {
   id: string;
@@ -113,7 +114,7 @@ function ScheduleForm({ item, slots, zone, locale, text, onDone }: {
       </div>
       {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
       {notice && <p role="status" className="text-sm text-amber-700 dark:text-amber-300">{notice}</p>}
-      <Button size="sm" loading={busy} onClick={() => void submit()} data-testid="interview-schedule">{text.scheduleConfirm}</Button>
+      <May permission="company.write"><Button size="sm" loading={busy} onClick={() => void submit()} data-testid="interview-schedule">{text.scheduleConfirm}</Button></May>
     </div>
   );
 }
@@ -141,7 +142,7 @@ function CancelForm({ item, text, onDone }: { item: Item; text: Text; onDone: ()
     }
   };
   if (!open) {
-    return <Button size="sm" variant="outline" onClick={() => setOpen(true)} data-testid="interview-cancel">{text.cancelRequest}</Button>;
+    return <May permission="company.write"><Button size="sm" variant="outline" onClick={() => setOpen(true)} data-testid="interview-cancel">{text.cancelRequest}</Button></May>;
   }
   return (
     <div className="mt-2 w-full space-y-2" data-testid="interview-cancel-form">
@@ -276,8 +277,8 @@ export function InterviewRequestsQueue({ mentor = false }: { mentor?: boolean })
                 </div>
                 {item.status === 'PENDING' && (
                   <div className="mt-3 flex gap-2">
-                    <Button size="sm" loading={savingId === item.id} onClick={() => void decide(item.id, 'approve')}>{text.approve}</Button>
-                    <Button size="sm" variant="outline" disabled={savingId === item.id} onClick={() => setDecliningId(item.id)}>{text.decline}</Button>
+                    <May permission="company.write"><Button size="sm" loading={savingId === item.id} onClick={() => void decide(item.id, 'approve')}>{text.approve}</Button>
+                    <Button size="sm" variant="outline" disabled={savingId === item.id} onClick={() => setDecliningId(item.id)}>{text.decline}</Button></May>
                   </div>
                 )}
                 {item.status === 'APPROVED' && (

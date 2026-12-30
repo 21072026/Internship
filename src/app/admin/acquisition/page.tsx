@@ -15,6 +15,7 @@ import { useT } from '@/i18n/client';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { ListCapNote } from '@/components/ui/ListCapNote';
+import { May } from '@/lib/adminTierClient';
 
 // Postal campaigns (#2697): the list and the "new campaign" form. Design and
 // the legal frame: docs/marketing-vertical/postal-campaigns.md.
@@ -145,9 +146,9 @@ export default function PostCampaignsPage() {
           <p className="mt-1 text-gray-500">{c.subtitle}</p>
         </div>
         {!showForm && (
-          <Button onClick={() => setShowForm(true)} data-testid="post-campaign-new">
+          <May permission="content.write"><Button onClick={() => setShowForm(true)} data-testid="post-campaign-new">
             {c.newCampaign}
-          </Button>
+          </Button></May>
         )}
       </div>
 

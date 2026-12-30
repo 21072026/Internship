@@ -24,6 +24,7 @@ import {
 import { sendRequest } from '@/lib/sendRequest';
 import { loadJson } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { May } from '@/lib/adminTierClient';
 
 type Action = 'pause' | 'end' | 'reopen';
 
@@ -152,24 +153,24 @@ export function RelationLifecycleControls({
   const buttons = (
     <>
       {state === 'ACTIVE' && (
-        <Button variant={variant} size="sm" className={btn} data-testid="lifecycle-pause" onClick={() => open('pause')}>
+        <May permission="relation.write"><Button variant={variant} size="sm" className={btn} data-testid="lifecycle-pause" onClick={() => open('pause')}>
           {L.pause}
-        </Button>
+        </Button></May>
       )}
       {state === 'PAUSED' && (
-        <Button variant={variant} size="sm" className={btn} data-testid="lifecycle-resume" loading={saving} onClick={() => post('ACTIVE')}>
+        <May permission="relation.write"><Button variant={variant} size="sm" className={btn} data-testid="lifecycle-resume" loading={saving} onClick={() => post('ACTIVE')}>
           {L.resume}
-        </Button>
+        </Button></May>
       )}
       {!terminal && (
-        <Button variant={variant} size="sm" className={btn} data-testid="lifecycle-end" onClick={() => open('end')}>
+        <May permission="relation.write"><Button variant={variant} size="sm" className={btn} data-testid="lifecycle-end" onClick={() => open('end')}>
           {L.end}
-        </Button>
+        </Button></May>
       )}
       {terminal && isAdmin && (
-        <Button variant={variant} size="sm" className={btn} data-testid="lifecycle-reopen" onClick={() => open('reopen')}>
+        <May permission="relation.write"><Button variant={variant} size="sm" className={btn} data-testid="lifecycle-reopen" onClick={() => open('reopen')}>
           {L.reopen}
-        </Button>
+        </Button></May>
       )}
     </>
   );

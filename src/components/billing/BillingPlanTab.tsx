@@ -10,6 +10,7 @@ import { fillTemplate } from '@/components/ui/fillTemplate';
 import { useLocale, useT } from '@/i18n/client';
 import { formatCount, formatEur, formatEurCents } from '@/lib/money';
 import { formatDate, formatDateTime } from '@/lib/relativeTime';
+import { May } from '@/lib/adminTierClient';
 import { PlanChangeRequestCard } from '@/components/billing/PlanChangeRequestCard';
 import { useOrgBilling } from '@/components/billing/OrgBillingContext';
 import { METERING_DEFINITION_HREF } from '@/lib/meteringRules';
@@ -153,7 +154,7 @@ export function BillingPlanTab() {
       </Card>
 
       <div id="plan-change" className="scroll-mt-4">
-        <PlanChangeRequestCard currentPlan={data.plan.key} />
+        <May permission="org.settings.write"><PlanChangeRequestCard currentPlan={data.plan.key} /></May>
       </div>
 
       <div className="flex items-start gap-2 rounded-lg border border-gray-200 p-3 text-sm text-gray-700 dark:border-gray-700 dark:text-gray-200" data-testid="billing-free-core">

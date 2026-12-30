@@ -11,6 +11,7 @@ import { MachineTranslatedChip } from '@/components/ai/TranslationFill';
 import { afterEdit } from '@/lib/machineTranslation';
 import { locales, type Locale } from '@/i18n/config';
 import { resolveTemplateTitle } from '@/lib/goalTemplates';
+import { May } from '@/lib/adminTierClient';
 
 // Management for the shared goal-template pool (#51 follow-up). Every project
 // sees these on top of its own, and a mentor hands them to a new member in one
@@ -102,7 +103,7 @@ export default function AdminGoalTemplatesPage() {
         <p className="text-gray-500 mt-1">{t.goalTemplateAdmin.subtitle}</p>
       </div>
 
-      <Card className="mb-6 max-w-3xl">
+      <May permission="content.write"><Card className="mb-6 max-w-3xl">
         <CardHeader>
           <CardTitle>{t.goalTemplateAdmin.newTemplate}</CardTitle>
           <CardDescription>{t.goalTemplateAdmin.newTemplateHint}</CardDescription>
@@ -116,7 +117,7 @@ export default function AdminGoalTemplatesPage() {
           </div>
         </form>
         {error && <p role="alert" className="mt-2 text-sm text-red-600">{error}</p>}
-      </Card>
+      </Card></May>
 
       <TemplateList
         pool={pool}

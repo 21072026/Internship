@@ -44,6 +44,7 @@ import { sendRequest } from '@/lib/sendRequest';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { OptionsError } from '@/components/ui/OptionsError';
 import { useOptions } from '@/lib/useOptions';
+import { May } from '@/lib/adminTierClient';
 
 interface Company {
   id: string;
@@ -427,15 +428,15 @@ export default function CompaniesPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           {isMarketing && (
-            <Button data-testid="new-lead-button" onClick={() => setShowNewLead(true)}>
+            <May permission="company.write"><Button data-testid="new-lead-button" onClick={() => setShowNewLead(true)}>
               <UserPlus className="h-4 w-4" />
               {t.companiesPage.newLead.button}
-            </Button>
+            </Button></May>
           )}
-          <Button variant={isMarketing ? 'outline' : 'primary'} onClick={() => setShowForm(true)}>
+          <May permission="company.write"><Button variant={isMarketing ? 'outline' : 'primary'} onClick={() => setShowForm(true)}>
             <Plus className="h-4 w-4" />
             {t.companiesPage.addCompany}
-          </Button>
+          </Button></May>
           <Button
             variant="outline"
             onClick={exportExcel}
@@ -473,7 +474,7 @@ export default function CompaniesPage() {
       {/* Provision a read-only company login — only where the company portal exists
           (#2348 MKT-2): in a vertical without `placements` the API refuses it too. */}
       {canProvisionLogins && (
-      <Card className="mb-6" data-testid="company-login-card">
+      <May permission="company.write"><Card className="mb-6" data-testid="company-login-card">
         <CardHeader>
           <CardTitle>{t.companiesPage.addLogin}</CardTitle>
           <CardDescription>{t.companiesPage.addLoginHint}</CardDescription>
@@ -521,7 +522,7 @@ export default function CompaniesPage() {
             {t.companiesPage.createLogin}
           </Button>
         </div>
-      </Card>
+      </Card></May>
       )}
 
       {/* Create/Edit Modal */}
@@ -819,7 +820,7 @@ export default function CompaniesPage() {
                     )}
                   </div>
                   <div className="flex shrink-0 items-center">
-                    <button
+                    <May permission="company.write"><button
                       onClick={() => void openEdit(company)}
                       data-testid={`edit-company-${company.id}`}
                       title={t.companiesPage.editCompany}
@@ -857,7 +858,7 @@ export default function CompaniesPage() {
                         <Trash2 className="h-4 w-4" aria-hidden />
                         {dd.title}
                       </Button>
-                    </MoreMenu>
+                    </MoreMenu></May>
                   </div>
                 </div>
               </CardHeader>
