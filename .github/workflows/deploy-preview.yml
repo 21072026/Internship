@@ -196,6 +196,10 @@ jobs:
     name: Swap preview container
     needs: [gate, build]
     # See the note on the first runs-on in this file (#2166).
+    # One at a time, so production never queues behind it (infra/README.md).
+    concurrency:
+      group: server-runner-secondary
+      queue: max
     runs-on: ${{ vars.DEPLOY_RUNNER || 'self-hosted' }}
     permissions:
       contents: read
@@ -319,6 +323,10 @@ jobs:
     if: needs.gate.outputs.deploy == 'true'
     continue-on-error: true
     # See the note on the first runs-on in this file (#2166).
+    # One at a time, so production never queues behind it (infra/README.md).
+    concurrency:
+      group: server-runner-secondary
+      queue: max
     runs-on: ${{ vars.DEPLOY_RUNNER || 'self-hosted' }}
     steps:
       - name: Fetch the repo (no action download)
