@@ -132,6 +132,8 @@ const messages: typeof en = {
       viewAll: 'Tüm hikâyeler',
       pageTitle: 'Başarı hikâyeleri',
       pageSubtitle: 'Buradaki her hikâye gerçek bir değerlendirme alıntısıdır — yalnızca iki tarafın rızası ve yazarın birebir metin onayıyla yayınlanır.',
+      joinHint: 'Yanında bir mentorla staj yapmak ya da bildiklerini aktarmak ister misin? İkisi için de ücretsiz.',
+      joinCompany: 'Eleman arıyorum',
       roles: { mentor: 'Mentor', mentee: 'Mentee' },
     },
     faqTitle: 'Gerçekten sorulan sorular',

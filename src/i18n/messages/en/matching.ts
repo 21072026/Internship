@@ -182,8 +182,6 @@ const messages = {
     requestedMentorPending: 'You already have a request waiting for an answer, so this mentor was not added to it.',
     requestedMentorActiveMentorship: 'You already have a mentor, so this request was not started.',
     empty: 'No mentors are listed yet. Mentors appear here once they opt in.',
-    noMatches: 'No mentors match these filters.',
-    loadError: 'Failed to load the mentor directory',
     languagesLabel: 'Languages',
     skillsLabel: 'Expertise',
     showing: 'Showing {from}–{to} of {total} mentors',

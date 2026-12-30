@@ -170,8 +170,6 @@ const messages: typeof en = {
     requestedMentorPending: 'Yanıt bekleyen bir talebin zaten var, bu yüzden bu mentor talebine eklenmedi.',
     requestedMentorActiveMentorship: 'Zaten bir mentorun var, bu yüzden bu talep başlatılmadı.',
     empty: 'Henüz listelenen mentor yok. Mentorlar onay verdikçe burada görünür.',
-    noMatches: 'Bu filtrelerle eşleşen mentor yok.',
-    loadError: 'Mentor dizini yüklenemedi',
     languagesLabel: 'Diller',
     skillsLabel: 'Uzmanlık',
     showing: '{total} mentordan {from}–{to} gösteriliyor',
