@@ -54,7 +54,7 @@ test('every link on the MARKETING admin dashboard opens a page', { tag: '@smoke'
 
   // The conditional links really rendered — otherwise the sweep proves little.
   expect(links).toContain('/admin/board');
-  expect(links).toContain('/admin/users');
+  expect(links).toContain('/admin/users?role=MENTOR');
   expect(links).toContain(`/admin/candidates/${tenants.orgA.mentee.id}`);
   // And the mentorship segments are not linked at all.
   expect(links.filter((h) => /^\/admin\/(mentors|mentorship)(\/|\?|$)/.test(h))).toEqual([]);

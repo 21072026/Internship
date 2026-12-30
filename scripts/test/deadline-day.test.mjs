@@ -24,3 +24,18 @@ test('a stage deadline is not overdue on its own day, and is on the next', () =>
   assert.equal(overdueAt('2027-02-15T23:59:00Z'), false);
   assert.equal(overdueAt('2027-02-16T00:00:00Z'), true);
 });
+
+test('the SQL half of "overdue" leaves out exactly the stages whose clock stopped', async () => {
+  const { overdueStageWhere, stageClockStopped, stoppedStageKeys } = await import('../../src/lib/stageClock.ts');
+  const stages = [
+    { key: 'A', label: 'A', isTerminal: false, isOffPath: false },
+    { key: 'WON', label: 'Won', isTerminal: true, isOffPath: false },
+    { key: 'LOST', label: 'Lost', isTerminal: false, isOffPath: true },
+  ];
+  const stopped = stoppedStageKeys(stages);
+  for (const s of stages) assert.equal(stopped.includes(s.key), stageClockStopped(s.key, stages), s.key);
+  assert.ok(stoppedStageKeys(null).includes('HIRED_660'));
+  const where = overdueStageWhere(stages, Date.parse('2027-02-15T12:00:00Z'));
+  assert.deepEqual(where.stageDeadline, { lt: typed });
+  assert.equal(where.status, 'ACTIVE');
+});

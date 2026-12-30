@@ -156,6 +156,27 @@ export function stageClockStopped(
   return CANONICAL_STOPPED.has(pipelineStatus);
 }
 
+/** Every stage key whose clock has stopped, for a `notIn`: the SQL half of `stageClockStopped()`. */
+export function stoppedStageKeys(stages?: ReadonlyArray<ResolvedStage> | null): string[] {
+  const keys = new Set([...ALWAYS_STOPPED, ...CANONICAL_STOPPED, ...(stages ?? []).map((s) => s.key)]);
+  return [...keys].filter((k) => stageClockStopped(k, stages));
+}
+
+/**
+ * The relation `where` of "past its stage deadline", the SQL twin of
+ * `isStageOverdue()` on an open relation.
+ */
+export function overdueStageWhere(stages?: ReadonlyArray<ResolvedStage> | null, now: number = Date.now()) {
+  return {
+    status: 'ACTIVE' as const,
+    stageDeadline: { lt: startOfUtcDay(now) },
+    pipelineStatus: { notIn: stoppedStageKeys(stages) },
+  };
+}
+
+/** Whose clock counts at all: not an archived person, not one with an agreed later date (#834). */
+export const CLOCK_RUNS_FOR = { isActive: true, reEngageAt: null };
+
 export type StageClockTone = 'normal' | 'overdue';
 
 export interface StageClockInput {

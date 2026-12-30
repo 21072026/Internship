@@ -84,7 +84,7 @@ export async function GET(request: Request) {
       pipelineStatus: true,
       startDate: true,
       stageDeadline: true,
-      mentee: { select: { id: true, fullName: true } },
+      mentee: { select: { id: true, fullName: true, isActive: true } },
       statusChanges: {
         orderBy: { createdAt: 'asc' },
         select: { fromStatus: true, toStatus: true, createdAt: true, reasonCode: true },
@@ -146,7 +146,8 @@ export async function GET(request: Request) {
       select: { id: true },
     })).map((u) => u.id)
   );
-  const active = relations.filter((r) => r.status === 'ACTIVE' && !pooledIds.has(r.mentee.id));
+  // Nor is an archived person waiting for anybody.
+  const active = relations.filter((r) => r.status === 'ACTIVE' && r.mentee.isActive && !pooledIds.has(r.mentee.id));
   const items = active.map((r) => {
     return {
       relationId: r.id,

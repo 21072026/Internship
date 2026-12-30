@@ -13,6 +13,7 @@ const messages: typeof en = {
     title: 'Kandidaten',
     subtitle: 'Mentees durchsuchen und finden',
     unassigned: 'Nicht zugewiesen',
+    stageOverdue: 'Phasenfrist überschritten',
     classOf: 'Jahrgang',
     mentor: 'Mentor',
     viewCv: 'Lebenslauf ansehen',

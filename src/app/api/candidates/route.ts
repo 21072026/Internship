@@ -12,7 +12,9 @@ import { searchWhere } from '@/lib/searchText';
 import type { Prisma } from '@prisma/client';
 import { programMenteeWhere, programRelationWhere } from '@/lib/programScopeRule';
 import { userOrderBy } from '@/lib/listSort';
-import { candidateSort, isUnassignedFilter, unassignedMenteeWhere } from '@/lib/unassignedCandidates';
+import { CLOCK_RUNS_FOR, overdueStageWhere } from '@/lib/stageClock';
+import { resolvePipelineStages } from '@/lib/pipelineStages';
+import { candidateSort, isOverdueFilter, isUnassignedFilter, unassignedMenteeWhere } from '@/lib/unassignedCandidates';
 import { logger } from '@/lib/logger';
 import { leadAddressWhere } from '@/lib/leadContact';
 
@@ -89,7 +91,14 @@ export async function GET(request: Request) {
     // `unassigned` (#1440) is not a stage: it is "no ACTIVE relation", a
     // conjunct of its own below (src/lib/unassignedCandidates.ts).
     const unassignedOnly = isUnassignedFilter(pipelineStatus);
-    if (pipelineStatus && !unassignedOnly) {
+    // `overdue` is the set behind the dashboard's "N overdue": the same where.
+    const overdueOnly = isOverdueFilter(pipelineStatus);
+    if (overdueOnly) {
+      relSome.AND = [
+        overdueStageWhere(await resolvePipelineStages(resolveOrgId(session))),
+        ...(grants ? [programRelationWhere(grants)] : []),
+      ];
+    } else if (pipelineStatus && !unassignedOnly) {
       relSome.pipelineStatus = pipelineStatus;
       // The stage the record is at now, not the one it was handed over on.
       relSome.AND = [CURRENT_LINK_WHERE];
@@ -170,21 +179,30 @@ export async function GET(request: Request) {
     const tenant = await tenantWhere(session);
     const skillWhere = skillList.length ? await skillTermsWhere(resolveOrgId(session), skillList) : null;
     const programScope = grants ? [programMenteeWhere(grants)] : [];
-    const base = {
-      AND: [
-        where,
-        searchFilter,
-        searchWhere<Prisma.UserWhereInput>(city ?? '', (text) => [{ city: text }]),
-        ...(orphanOnly ? [orphanApplicantWhere()] : []),
-        ...(unassignedOnly ? [unassignedMenteeWhere()] : []),
-        ...programScope,
-      ],
+    const queryFor = (person: Record<string, unknown>) => {
+      const base = {
+        AND: [
+          person,
+          searchFilter,
+          searchWhere<Prisma.UserWhereInput>(city ?? '', (text) => [{ city: text }]),
+          ...(orphanOnly ? [orphanApplicantWhere()] : []),
+          ...(unassignedOnly ? [unassignedMenteeWhere()] : []),
+          ...(overdueOnly ? [CLOCK_RUNS_FOR] : []),
+          ...programScope,
+        ],
+      };
+      return withinTenant(skillWhere ? { AND: [base, skillWhere] } : base, tenant);
     };
-    const query = withinTenant(skillWhere ? { AND: [base, skillWhere] } : base, tenant);
+    const query = queryFor(where);
 
     // One branch: every filter, the skill terms included, is SQL (#1820), so the
     // database counts and pages the same set.
-    const total = await prisma.user.count({ where: query });
+    // The other tab under the same filters: a stage bar counts archived people
+    // too, and without this number the list behind it just looks short.
+    const [total, archivedCount] = await Promise.all([
+      prisma.user.count({ where: query }),
+      all || archived ? undefined : prisma.user.count({ where: queryFor({ ...where, isActive: false }) }),
+    ]);
     const raw = await prisma.user.findMany({
       where: query,
       select,
@@ -206,7 +224,7 @@ export async function GET(request: Request) {
       orphan: orphanIds ? orphanIds.has(c.id) : orphanOnly,
     }));
 
-    return NextResponse.json({ candidates: withOrphan, total, page, pageSize });
+    return NextResponse.json({ candidates: withOrphan, total, archivedCount: archived ? total : archivedCount, page, pageSize });
     });
   } catch (error) {
     logger.error('Get candidates error', { error });

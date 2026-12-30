@@ -3,7 +3,6 @@ import { OnboardingChecklist } from '@/components/OnboardingChecklist';
 import { UpcomingMeetingBanner } from '@/components/UpcomingMeetingBanner';
 import type { Session } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-import { startOfUtcDay } from '@/lib/calendarDay';
 import { prisma } from '@/lib/prisma';
 import { CURRENT_LINK_WHERE } from '@/lib/dealChainWhere';
 import { withTenantScope } from '@/lib/orgContext';
@@ -29,7 +28,8 @@ import { May } from '@/lib/adminTierClient';
 import { FirstRunPanel } from '@/components/FirstRunPanel';
 import { invitationProgress } from '@/lib/invitationProgress';
 import { RelationLifecycleBadge } from '@/components/ui/RelationLifecycleBadge';
-import { UNASSIGNED_FILTER, unassignedMenteeWhere } from '@/lib/unassignedCandidates';
+import { CLOCK_RUNS_FOR, overdueStageWhere } from '@/lib/stageClock';
+import { OVERDUE_FILTER, UNASSIGNED_FILTER, unassignedMenteeWhere } from '@/lib/unassignedCandidates';
 import { I18nScope } from '@/i18n/scope';
 
 // Bound to the caller's org (#2356): this is a server component, so its Prisma
@@ -41,7 +41,7 @@ import { I18nScope } from '@/i18n/scope';
 // first screen every admin opens, and with the flag off it listed the newest
 // mentees of every tenant (name, e-mail, university, skills) to a MARKETING
 // admin. `tenantWhere` is the same rule the scoped API routes use.
-async function getStats(session: Session | null) {
+async function getStats(session: Session | null, stages: Awaited<ReturnType<typeof resolvePipelineStages>>) {
   const tenant = await tenantWhere(session);
   // A PROGRAM_ADMIN's dashboard counts and lists only its programmes (#1577):
   // every query below takes these conjuncts, `{}` for every other tier.
@@ -57,8 +57,8 @@ async function getStats(session: Session | null) {
   return withTenantScope(session, async () => {
   const [menteeCount, mentorCount, companyCount, activeRelations, recentRelations, recentCandidates, pipelineGroups, overdueCount, totalRelations, unassignedCount, sampleCount] =
     await Promise.all([
-      prisma.user.count({ where: withinTenant<Prisma.UserWhereInput>({ AND: [{ role: 'MENTEE' }, mentees] }, tenant) }),
-      prisma.user.count({ where: withinTenant<Prisma.UserWhereInput>({ AND: [{ role: 'MENTOR' }, mentors] }, tenant) }),
+      prisma.user.count({ where: withinTenant<Prisma.UserWhereInput>({ AND: [{ role: 'MENTEE', isActive: true }, mentees] }, tenant) }),
+      prisma.user.count({ where: withinTenant<Prisma.UserWhereInput>({ AND: [{ role: 'MENTOR', isActive: true }, mentors] }, tenant) }),
       prisma.company.count({ where: withinTenant<Prisma.CompanyWhereInput>(companies, tenant) }),
       prisma.mentorshipRelation.count({ where: withinTenant<Prisma.MentorshipRelationWhereInput>({ AND: [{ status: 'ACTIVE' }, rel] }, tenant) }),
       prisma.mentorshipRelation.findMany({
@@ -72,7 +72,7 @@ async function getStats(session: Session | null) {
         },
       }),
       prisma.user.findMany({
-        where: withinTenant<Prisma.UserWhereInput>({ AND: [{ role: 'MENTEE' }, mentees] }, tenant),
+        where: withinTenant<Prisma.UserWhereInput>({ AND: [{ role: 'MENTEE', isActive: true }, mentees] }, tenant),
         take: 5,
         orderBy: { createdAt: 'desc' },
         select: {
@@ -94,8 +94,12 @@ async function getStats(session: Session | null) {
       // Stage service levels (#817): the overdue count existed only inside the
       // analytics page, which is one click too far for the number that means
       // "somebody is waiting and nobody noticed".
-      prisma.mentorshipRelation.count({
-        where: withinTenant<Prisma.MentorshipRelationWhereInput>({ AND: [{ status: 'ACTIVE', stageDeadline: { lt: startOfUtcDay(new Date()) } }, rel] }, tenant),
+      // People, by the where of the list it opens (?status=overdue).
+      prisma.user.count({
+        where: withinTenant<Prisma.UserWhereInput>(
+          { AND: [{ role: 'MENTEE' }, CLOCK_RUNS_FOR, { menteeRelations: { some: { AND: [overdueStageWhere(stages), rel] } } }, mentees] },
+          tenant,
+        ),
       }),
       // Any relation of its own, in any state (#1751): zero means a brand-new
       // tenant, which gets the first-run panel. A sample pair is not a first pair.
@@ -131,9 +135,9 @@ async function getStats(session: Session | null) {
 
 async function AdminDashboard() {
   const session = await getServerSession(authOptions);
-  const stats = await getStats(session);
   const { locale, t } = await getServerDictionary();
   const stages = await resolvePipelineStages(session?.user.orgId, locale);
+  const stats = await getStats(session, stages);
   // The first-run panel (#1751): three steps to the first pair, or — in a
   // vertical without `mentorship` — to the first deal.
   // Never for a PROGRAM_ADMIN (#1577): zero rows in its scope is not a new tenant.
@@ -148,7 +152,7 @@ async function AdminDashboard() {
   // /admin/mentorship are mentorship segments, closed by gatePage in a vertical
   // without the module — a MARKETING admin clicking them got a 404. There the
   // reps are users and the relations are deals on the board.
-  const mentorsHref = hasMentorship ? '/admin/mentors' : '/admin/users';
+  const mentorsHref = hasMentorship ? '/admin/mentors' : '/admin/users?role=MENTOR';
   const relationsHref = hasMentorship ? '/admin/mentorship' : '/admin/board';
   const waiting = stats.programScoped ? null : await waitingInquiries(session);
   // Loading and removing the sample programme is the org admin's own action
@@ -254,7 +258,7 @@ async function AdminDashboard() {
                 badge trains people to stop reading it. */}
             {stats.overdueCount > 0 && (
               <Link
-                href="/admin/analytics"
+                href={`/admin/candidates?status=${OVERDUE_FILTER}`}
                 data-testid="dashboard-overdue"
                 className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 px-3 py-1 text-xs font-medium text-amber-800 dark:text-amber-200 hover:bg-amber-100"
               >
