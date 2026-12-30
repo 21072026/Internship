@@ -17,7 +17,7 @@ import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 import { useSave } from '@/lib/useSave';
 import { loadJson, type LoadState } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
-import { May } from '@/lib/adminTierClient';
+import { May, useMay } from '@/lib/adminTierClient';
 
 interface Doc {
   id: string;
@@ -50,6 +50,7 @@ export function DocumentsManager({
   canDelete?: boolean;
 }) {
   const t = useT();
+  const mayUpload = useMay('content.write');
   const sendSave = useSave();
   const locale = useLocale();
   const { data: session } = useSession();
@@ -147,7 +148,7 @@ export function DocumentsManager({
             role={session?.user?.role}
             title={t.emptyStates.documents.title}
             byRole={{
-              ADMIN: { body: t.emptyStates.documents.adminBody },
+              ADMIN: { body: mayUpload ? t.emptyStates.documents.adminBody : undefined },
               MENTOR: { body: t.emptyStates.documents.mentorBody },
               MENTEE: { body: t.emptyStates.documents.menteeBody },
             }}

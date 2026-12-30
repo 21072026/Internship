@@ -6,6 +6,7 @@ import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Ca
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useT, useLocale } from '@/i18n/client';
+import { useShortList } from '@/components/ui/ShortList';
 import { resolveTemplateTitle } from '@/lib/goalTemplates';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import type { Locale } from '@/i18n/config';
@@ -61,6 +62,7 @@ export function PersonTodos({
   const [error, setError] = useState('');
   const [pendingDelete, setPendingDelete] = useState<{ id: string; title: string } | null>(null);
   const name = fullName ?? '';
+  const list = useShortList(todos, 8, 'person-todos-more');
 
   const load = useCallback(async () => {
     const got = await loadJson<{ todos?: Todo[] }>(`/api/todos?userId=${encodeURIComponent(userId)}`);
@@ -97,6 +99,7 @@ export function PersonTodos({
     if (await call('/api/todos', 'POST', { title, assigneeId: userId, dueDate: dueDraft || null }, 'assign')) {
       setDraft('');
       setDueDraft('');
+      list.open();
     }
   };
 
@@ -112,6 +115,7 @@ export function PersonTodos({
     ) {
       setPicked([]);
       setDueDraft('');
+      list.open();
     }
   };
 
@@ -142,11 +146,11 @@ export function PersonTodos({
 
       {loadFailed && <LoadErrorLine onRetry={() => void load()} testId="person-todos-load-error" />}
       {todos.length > 0 && (
-        <ul className="mb-4 divide-y divide-gray-100 dark:divide-gray-800">
-          {todos.map((todo) => (
+        <div className="mb-4"><ul className="divide-y divide-gray-100 dark:divide-gray-800">
+          {list.shown.map((todo) => (
             <TodoRow key={todo.id} todo={todo} busy={busy === todo.id} onToggle={mayWrite ? toggle : undefined} onDelete={mayWrite ? remove : undefined} />
           ))}
-        </ul>
+        </ul>{list.more}</div>
       )}
 
       {mayWrite && <div className="space-y-3 border-t border-gray-100 pt-3 dark:border-gray-800">

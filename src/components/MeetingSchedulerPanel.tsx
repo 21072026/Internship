@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Copy, Check, Video } from 'lucide-react';
 import { useT, useLocale } from '@/i18n/client';
+import { useShortList } from '@/components/ui/ShortList';
 import { formatDateTime } from '@/lib/relativeTime';
 import { StartMeetingButton } from '@/components/meeting/StartMeetingButton';
 import { browserTimeZone, viewerWallClock, wallClockToInstantISO } from '@/lib/timezone';
@@ -149,6 +150,7 @@ export function MeetingSchedulerPanel({
 
   // Still to come first, soonest at the top; what is over below it (#4284).
   const { open, past } = splitMeetings(meetings);
+  const earlier = useShortList(past, 4, 'pair-meetings-more');
 
   return (
     <Card className="lg:col-span-2">
@@ -254,7 +256,7 @@ export function MeetingSchedulerPanel({
       {!mayWrite && !failed && meetings.length === 0 && <p className="text-sm text-gray-500">{t.meetings.none}</p>}
       {meetings.length > 0 && (
         <div className="mt-4 divide-y divide-gray-50 dark:divide-gray-800 border-t border-gray-100 dark:border-gray-800 pt-2">
-          {[...open, ...past].map((m) => {
+          {[...open, ...earlier.shown].map((m) => {
             const closed = listedMeetingClosed(m) !== null;
             return (
             <div key={m.id} className="flex items-center justify-between gap-3 py-2">
@@ -280,6 +282,7 @@ export function MeetingSchedulerPanel({
           })}
         </div>
       )}
+      {earlier.more}
     </Card>
   );
 }
