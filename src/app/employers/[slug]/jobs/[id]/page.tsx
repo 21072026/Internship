@@ -28,14 +28,15 @@ async function roleFor({ slug, id }: { slug: string; id: string }) {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const role = await roleFor(await params);
+  const { slug, id } = await params;
+  const role = await roleFor({ slug, id });
   if (!role) return {};
   const { t } = await getServerDictionary();
   const copy = {
     title: t.employerPage.roleMetaTitle.replace('{role}', role.title).replace('{company}', role.employer.name),
     description: snippet(role.description) ?? t.employerPage.metaDescription.replace('{company}', role.employer.name),
   };
-  return { ...copy, ...(await socialMetadata(copy)) };
+  return { ...copy, ...(await socialMetadata(copy, `/employers/${slug}/jobs/${id}/opengraph-image`)) };
 }
 
 // /employers/[slug]/jobs/[id] (#4565, docs/employer-page.md) — one open role of

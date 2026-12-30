@@ -38,7 +38,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: t.employerPage.metaTitle.replace('{company}', employer.name),
     description: snippet(employer.about) ?? t.employerPage.metaDescription.replace('{company}', employer.name),
   };
-  return { ...copy, ...(await socialMetadata(copy)) };
+  return { ...copy, ...(await socialMetadata(copy, `/employers/${slug}/opengraph-image`)) };
 }
 
 // /employers/[slug] (#1867, docs/employer-page.md) — what a candidate may learn

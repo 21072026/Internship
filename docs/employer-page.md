@@ -74,6 +74,13 @@ The footer of every public page links to the list while it exists (`hasPublicEmp
 From six roles on the page has a search over title, company, place, work mode and skills
 (`?q=`, `matchesSearch()`), a plain GET form.
 
+## The share card
+
+`/employers/<slug>/opengraph-image` and `…/jobs/<id>/opengraph-image` draw the picture a
+shared link shows: name and industry, or title, company, place and skills (`renderCard()`).
+They ask the page's own loader, and anything that page would answer with a 404 gets the
+generic brand card.
+
 ## The logo
 
 The company uploads a **file** (PNG, JPEG or WebP, 2 MB) on `/company/profile`,

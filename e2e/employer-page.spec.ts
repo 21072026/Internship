@@ -179,6 +179,29 @@ test('/employers lists the companies that opened their roles, and those roles, a
   await prisma.company.update({ where: { id: ids.company }, data: { publicRoles: true } });
 });
 
+test('an employer and an open role are shared with their own card, a filled role with the generic one', async ({ page, request }) => {
+  const slug = (await prisma.company.findUniqueOrThrow({ where: { id: ids.company } })).slug!;
+  const card = async (path: string) => {
+    const res = await request.get(path);
+    expect(res.status(), path).toBe(200);
+    expect(res.headers()['content-type'], path).toContain('image/png');
+    return res.body();
+  };
+  const cards: Buffer[] = [];
+  for (const path of [`/de/employers/${slug}`, `/de/employers/${slug}/jobs/${ids.open}`]) {
+    await page.goto(path);
+    const image = await page.locator('meta[property="og:image"]').first().getAttribute('content');
+    expect(new URL(image!).pathname).toBe(`${path}/opengraph-image`);
+    cards.push(await card(new URL(image!).pathname));
+  }
+  const generic = await card(`/employers/nobody-${stamp}/opengraph-image`);
+  expect(cards[0].equals(generic)).toBe(false);
+  expect(cards[1].equals(generic)).toBe(false);
+  expect(cards[1].equals(cards[0])).toBe(false);
+  // The image never says that a role which is not public exists.
+  for (const id of [ids.full, ids.draft]) expect((await card(`/employers/${slug}/jobs/${id}/opengraph-image`)).equals(generic), id).toBe(true);
+});
+
 test('a visitor finds the open roles from the footer and searches them', async ({ page, request }) => {
   await prisma.requisition.createMany({
     data: [1, 2, 3, 4, 5, 6].map((n) => ({ orgId, companyId: ids.company, title: `Extra ${n} ${stamp}`, status: 'OPEN', openings: 1, city: n === 6 ? 'Köln' : 'Bonn', requiredSkills: n === 5 ? [`Kotlin${stamp}`] : [] })),

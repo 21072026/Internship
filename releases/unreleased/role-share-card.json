@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **A shared employer page or open role shows its own card.** Both were shared with the landing page's picture, while a company copies exactly these links to post them. `/employers/<slug>/opengraph-image` and `…/jobs/<id>/opengraph-image` draw name and industry, or title, company, place and skills, by the page's own visibility rule; anything else gets the generic card.",
+  "notes": {
+    "en": [
+      "An open role or employer page shared on LinkedIn or WhatsApp now shows its own picture with the title, company and place."
+    ],
+    "tr": [
+      "LinkedIn ya da WhatsApp'ta paylaşılan açık pozisyon ve işveren sayfası artık başlığı, şirketi ve yeri gösteren kendi görseliyle çıkıyor."
+    ],
+    "de": [
+      "Eine offene Stelle oder Arbeitgeberseite, die auf LinkedIn oder WhatsApp geteilt wird, zeigt jetzt ein eigenes Bild mit Titel, Unternehmen und Ort."
+    ]
+  }
+}
