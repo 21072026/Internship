@@ -301,8 +301,8 @@ sorularda kararlaştırılan varsayılan, ilkesiyle birlikte:
    bir aşama hareketinin bir insanı olmalı. Otomatik tetik, kaynağın `cancelled` olayı
    (uygulama task'ı 8) geldiğinde ayrı bir karar olarak yeniden açılır.
 4. **Kapanmış/feshetmiş eski hesaplar ilk içe aktarımda aktarılmaz** (tablo 7'deki öneri).
-5. **`DEAL_LOST`'a düşen kaydın `status`'u** — bu karardan bağımsız; ayrı issue olarak
-   açıldı, burada karar verilmedi.
+5. **`DEAL_LOST`'a düşen kayıt kapanır** (#2847): `COMPLETED` + `ENDED_EARLY`; aşamadan geri
+   çıkarsa yeniden açılır, geri kazanılırsa `ENDED_CHURNED` olur (`src/lib/winBackRule.ts`).
 6. **Transfer zinciri tek yolculuk olarak birleşir** (task 9): `ENDED_REASSIGNED` +
    `previousRelationId` zincirinin halefi kohortlarda ikinci kazanım sayılmaz; churn
    zincirin ilk kazanımına bağlanır.

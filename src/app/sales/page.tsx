@@ -53,7 +53,7 @@ async function SalesDashboard() {
 
   const { t, locale } = await getServerDictionary();
   const stages = await resolvePipelineStages(session.user.orgId, locale);
-  // Won and lost records stay ACTIVE (a won customer still has a notice period),
+  // A won record stays ACTIVE (the customer still has a notice period),
   // so "open" is read off the stage, not the status — else a closed deal counts as open.
   const closedStages = stages.filter((st) => st.isTerminal || st.isOffPath).map((st) => st.key);
 

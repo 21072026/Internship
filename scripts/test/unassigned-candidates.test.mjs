@@ -18,7 +18,17 @@ test('the filter value is reserved lower-case, never a stage key', () => {
 });
 
 test('unassigned means no ACTIVE relation — a finished one does not count', () => {
-  assert.deepEqual(unassignedMenteeWhere(), { menteeRelations: { none: { status: 'ACTIVE' } } });
+  assert.deepEqual(unassignedMenteeWhere(), {
+    menteeRelations: {
+      none: {
+        OR: [
+          { status: 'ACTIVE' },
+          // A lost deal is not a lead waiting for an owner (#2847).
+          { status: 'COMPLETED', lifecycleState: 'ENDED_EARLY', pipelineStatus: 'DEAL_LOST' },
+        ],
+      },
+    },
+  });
 });
 
 test('the unassigned queue reads oldest first; everything else newest first; ?sort= wins', () => {

@@ -59,6 +59,7 @@ import { countryCodeFromName } from './countryNames';
 import { MARKETING_IMPORT_COLUMNS, type MarketingColumnSpec } from './marketingImportColumns';
 import { normalizeEmailKey, normalizeNameKey, normalizePhoneKey } from './duplicateDetection';
 import { isPlaceholderEmail, PLACEHOLDER_EMAIL_DOMAIN } from './menteeAccount';
+import { isStandingLoss, lossColumns } from './winBackRule';
 import { planFieldUpdates } from './externalSyncPolicy';
 import { typedSourceName } from './leadSourceName';
 import { channelLabelList, channelsToAdd, resolveChannel } from './salesChannels';
@@ -705,8 +706,9 @@ export interface MarketingRelationTarget {
   menteeId: string;
   companyId: string | null;
   pipelineStatus: string;
-  /** Only ACTIVE relations are the funnel record; a COMPLETED one is history. */
+  /** The funnel record is the open relation, else a lost one nobody won back (#2847); any other closed one is history. */
   status: string;
+  lifecycleState?: string | null;
   /** The record's dates (#2554). Optional so an older snapshot still reads. */
   trialStartedAt?: Date | null;
   trialEndsAt?: Date | null;
@@ -787,7 +789,7 @@ export interface MarketingFunnelPlan {
    * a Source it will not use.
    */
   sourceName: string | null;
-  /** Existing ACTIVE relation with this owner, or null when one is created. */
+  /** The lead's existing funnel record, or null when one is created. */
   relationId: string | null;
   /** The relation's stage today; null when the relation is being created. */
   fromStage: string | null;
@@ -1461,10 +1463,13 @@ function planFunnel(
   }
 
   // ONE mentee, at most one ACTIVE mentor (#419). The relation this row means
-  // is the lead's ACTIVE one; if it belongs to somebody else, the store's
+  // is the lead's ACTIVE one, else its standing loss (#2847: the loss closed
+  // it, and re-running the file must not open a second record); if it belongs to somebody else, the store's
   // `findActiveMentorship` guard refuses the row rather than stealing it.
   const relation = lead
-    ? deps.relations.find((r) => r.menteeId === lead.id && r.status === 'ACTIVE') ?? null
+    ? deps.relations.find((r) => r.menteeId === lead.id && r.status === 'ACTIVE') ??
+      deps.relations.find((r) => r.menteeId === lead.id && isStandingLoss(r)) ??
+      null
     : null;
 
   // First touch (#2570): only a lead with no referrer of either kind gets one.
@@ -1709,6 +1714,7 @@ export function funnelRelationCreateData(
     menteeId: leadId,
     companyId: context.companyId,
     pipelineStatus: funnel.toStage,
+    ...lossColumns({ status: 'ACTIVE', pipelineStatus: null }, funnel.toStage, context.now),
     ...explicit,
     ...trialWindowFor({
       toStage: funnel.toStage,
@@ -1732,7 +1738,7 @@ export function funnelRelationCreateData(
  */
 export function funnelRelationUpdateData(
   funnel: Pick<MarketingFunnelPlan, 'toStage'> & Partial<Pick<MarketingFunnelPlan, 'relationChanges'>>,
-  current: ({ pipelineStatus: string } & ExistingTrialWindow) | null,
+  current: ({ pipelineStatus: string; status?: string; lifecycleState?: string | null } & ExistingTrialWindow) | null,
   context: Omit<FunnelWriteContext, 'orgId'>,
 ): { pipelineStatus: string; companyId: string } & TrialWindowData & MarketingRelationWrite {
   const explicit = funnel.relationChanges ?? {};
@@ -1744,6 +1750,7 @@ export function funnelRelationUpdateData(
   return {
     pipelineStatus: funnel.toStage,
     companyId: context.companyId,
+    ...(current ? lossColumns({ ...current, status: current.status ?? 'ACTIVE' }, funnel.toStage, context.now) : {}),
     ...explicit,
     ...(moving
       ? trialWindowFor({

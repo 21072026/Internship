@@ -22,6 +22,7 @@ import { salesTeamReadAllowed } from '@/lib/salesBook';
 import { salesTeamReadWhere } from '@/lib/salesBookRule';
 import { getLastContacts } from '@/lib/lastContact';
 import { handedOnBy } from '@/lib/leadHandoffRule';
+import { openOrStandingLossWhere } from '@/lib/winBackRule';
 
 export const SALES_TEAM_BOOK_LIMIT = 500;
 const DAY = 24 * 60 * 60 * 1000;
@@ -54,6 +55,7 @@ export interface SalesTeamBookRow {
   /** Stage key. */
   pipelineStatus: string;
   status: 'ACTIVE' | 'COMPLETED';
+  lifecycleState: string | null;
   /** Whole days since the last move into the current stage (startDate when it never moved). */
   daysInStage: number;
   /** ISO; the src/lib/lastContact.ts rule. */
@@ -138,7 +140,7 @@ export async function loadSalesTeamBook(session: Session, query: SalesTeamBookQu
   const tenant = await tenantWhere(session);
 
   const base: Prisma.MentorshipRelationWhereInput = withinTenant(
-    { ...narrow, ...(query.status === 'all' ? {} : { status: 'ACTIVE' as const }) },
+    query.status === 'all' ? { ...narrow } : { AND: [{ ...narrow }, openOrStandingLossWhere()] },
     tenant,
   );
   const handedOffIds = query.handedOff ? await relationsHandedOnBy(session.user.id, tenant) : null;
@@ -162,6 +164,7 @@ export async function loadSalesTeamBook(session: Session, query: SalesTeamBookQu
         mentorId: true,
         pipelineStatus: true,
         status: true,
+        lifecycleState: true,
         startDate: true,
         trialEndsAt: true,
         mentee: { select: { fullName: true } },
@@ -197,6 +200,7 @@ export async function loadSalesTeamBook(session: Session, query: SalesTeamBookQu
       ownerAvatarUrl: r.mentor.avatarUrl ?? null,
       pipelineStatus: r.pipelineStatus,
       status: r.status,
+      lifecycleState: r.lifecycleState,
       daysInStage: Math.max(0, Math.floor((now.getTime() - entered.getTime()) / DAY)),
       lastContactAt: lastContacts.get(r.id)?.at.toISOString() ?? null,
       trialEndsAt: r.trialEndsAt?.toISOString() ?? null,

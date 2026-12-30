@@ -45,7 +45,7 @@ type PipelineResult = { moved: boolean; from: string; to: string | null; toLabel
 async function advanceRelationStage(relationId: string, actor: { id: string; email: string | null }, cause: string): Promise<PipelineResult> {
   const relation = await prisma.mentorshipRelation.findUnique({
     where: { id: relationId },
-    select: { id: true, menteeId: true, orgId: true, pipelineStatus: true, status: true, trialStartedAt: true, trialEndsAt: true },
+    select: { id: true, menteeId: true, orgId: true, pipelineStatus: true, status: true, lifecycleState: true, trialStartedAt: true, trialEndsAt: true },
   });
   if (!relation) return { moved: false, from: '', to: null, reason: 'not_active' };
   if (relation.status !== 'ACTIVE') return { moved: false, from: relation.pipelineStatus, to: null, reason: 'not_active' };

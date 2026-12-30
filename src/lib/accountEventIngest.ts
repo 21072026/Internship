@@ -74,6 +74,7 @@ import { orgWhere, withinTenant } from '@/lib/tenantFilter';
 import { resolvePipelineStages } from '@/lib/pipelineStages';
 import { statusChangeData, validateDropoffReason } from '@/lib/stageChange';
 import { commitStageMove, recordStageMove } from '@/lib/stageMove';
+import { lossColumns } from '@/lib/winBackRule';
 import { stageDeadlineUpdate } from '@/lib/stageSla';
 import { winBack, WinBackConflictError } from '@/lib/winBack';
 import { AlreadyMentoredError } from '@/lib/activeMentorship';
@@ -217,6 +218,7 @@ interface Ctx {
 const RELATION_SELECT = {
   id: true,
   status: true,
+  lifecycleState: true,
   pipelineStatus: true,
   mentorId: true,
   menteeId: true,
@@ -835,14 +837,14 @@ async function moveRelation(ctx: Ctx, relation: RelationRow, plan: Extract<Event
     // A failure in those releases the claim, and the retry finds the record
     // already there — its history is never the part that went missing.
     const move = {
-      relation: { id: relation.id, menteeId: relation.menteeId, orgId, pipelineStatus: relation.pipelineStatus },
+      relation: { id: relation.id, menteeId: relation.menteeId, orgId, status: relation.status, lifecycleState: relation.lifecycleState, pipelineStatus: relation.pipelineStatus },
       toStatus: toStage,
       actor: null,
       reasonCode: plan.reasonCode ?? null,
       reasonNote: plan.reasonNote ?? null,
     };
     await inTransaction(ctx.db, async (tx) => {
-      await tx.mentorshipRelation.update({ where: { id: relation.id }, data: { pipelineStatus: toStage, ...window } });
+      await tx.mentorshipRelation.update({ where: { id: relation.id }, data: { pipelineStatus: toStage, ...lossColumns(relation, toStage, new Date()), ...window } });
       await commitStageMove(tx, move);
     });
     await recordStageMove({ ...move, cause: `${source.slug}: ${event.event_type}` });
@@ -885,7 +887,7 @@ async function moveRelation(ctx: Ctx, relation: RelationRow, plan: Extract<Event
       ...(plan.reasonCode ? { reasonCode: plan.reasonCode } : {}),
       ...(plan.reasonNote ? { reasonNote: plan.reasonNote } : {}),
     });
-    await tx.mentorshipRelation.update({ where: { id: relation.id }, data: { pipelineStatus: toStage, ...window, ...deadline } });
+    await tx.mentorshipRelation.update({ where: { id: relation.id }, data: { pipelineStatus: toStage, ...lossColumns(relation, toStage, createdAt), ...window, ...deadline } });
     if (history) await tx.statusChange.create({ data: history });
     return undoneExpiry;
   });
