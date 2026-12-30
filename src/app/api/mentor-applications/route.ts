@@ -59,7 +59,9 @@ const applySchema = z.object({
   formAnswers: publicAnswersSchema,
 });
 
-// POST — public application to become a mentor.
+// POST — public application to become a mentor (#904): open on purpose, no account
+// needed, and no User exists until an admin approves (#905). The session is read only
+// to recognise the applicant's own address, never as a condition.
 export async function POST(request: Request) {
   const limited = enforceRateLimit(request, 'mentor-application', { limit: 5, windowMs: 15 * 60 * 1000 });
   if (limited) return limited;

@@ -59,6 +59,10 @@ test('project detail: internal section for the admin, PII-free public view, 404 
     await expect(anonPage.getByRole('heading', { name: 'Public Detail Project' })).toBeVisible({ timeout: 10_000 });
     await expect(anonPage.getByTestId('project-internal')).toHaveCount(0);
     await expect(anonPage.getByText('Detail Member')).toHaveCount(0);
+    // A page a search result opens carries the site's own chrome: a way around, and the legal links.
+    await expect(anonPage.locator('header a[href="/auth/signin"]').first()).toBeVisible();
+    await expect(anonPage.locator('footer a[href="/imprint"]')).toHaveCount(1);
+    await expect(anonPage.locator('main')).toHaveCount(1);
   } finally {
     await adminCtx.close();
     await anonCtx.close();

@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "- **Employer sign-up can be found.** `/for-companies` shows both ways in (own account, enquiry) below its title instead of only at the end of the page; `/for-companies/signup` has a URL per language, a sitemap and llms.txt entry and its own share text; a refused free mailbox is pointed to the enquiry form, and a rate limit or a dropped connection is named. The pilot text no longer says that only we can open the account.",
+  "notes": {
+    "en": ["Employers see \"Create your employer account\" and \"Talk to us first\" at the top of the company page, and the sign-up page can be shared and found in English, Turkish and German."],
+    "tr": ["İşverenler, firma sayfasının en üstünde \"İşveren hesabınızı oluşturun\" ve \"Önce bizimle konuşun\" düğmelerini görür; kayıt sayfası Türkçe, Almanca ve İngilizce paylaşılabilir ve aramada bulunabilir."],
+    "de": ["Arbeitgeber sehen „Arbeitgeberkonto erstellen“ und „Erst mit uns sprechen“ oben auf der Unternehmensseite; die Registrierung lässt sich auf Deutsch, Türkisch und Englisch teilen und finden."]
+  }
+}

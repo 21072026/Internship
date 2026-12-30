@@ -342,6 +342,8 @@ const messages: typeof en = {
     consentLink: 'Datenschutzhinweis',
     submit: 'Konto erstellen',
     done: 'Vielen Dank. Sofern diese Adresse verwendet werden kann, haben wir einen Link dorthin geschickt – öffnen Sie ihn, um Ihr Passwort festzulegen und sich anzumelden.',
+    askFirst: 'Keine Firmenadresse oder erst eine Frage?',
+    askFirstLink: 'Schreiben Sie uns',
     haveAccount: 'Sie haben schon ein Konto?',
     signIn: 'Anmelden',
     errors: {

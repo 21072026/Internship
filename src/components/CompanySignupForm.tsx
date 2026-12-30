@@ -9,6 +9,7 @@ import { EmailInput } from '@/components/ui/EmailInput';
 import { Input } from '@/components/ui/Input';
 import { MailSentNote } from '@/components/MailSentNote';
 import { useT, useLocale } from '@/i18n/client';
+import { apiFailure } from '@/lib/apiFailure';
 import { sendRequest } from '@/lib/sendRequest';
 import { useFormTimer } from '@/lib/useFormTimer';
 import { TEXT_LIMITS } from '@/lib/textLimits';
@@ -59,8 +60,7 @@ export function CompanySignupForm() {
         return;
       }
       const body = await res.json().catch(() => null);
-      const code = body?.code as keyof typeof s.errors | undefined;
-      setError((code && s.errors[code]) || s.errors.generic);
+      setError(apiFailure(res, body, t, { codes: s.errors, fallback: s.errors.generic }));
     } finally {
       setBusy(false);
     }
@@ -110,6 +110,11 @@ export function CompanySignupForm() {
       {error && <p role="alert" className="text-sm text-red-600" data-testid="company-signup-error">{error}</p>}
       <Button type="submit" disabled={busy} data-testid="company-signup-submit">{s.submit}</Button>
     </form>
+    {/* A free mailbox is refused here, so the way that takes any address stands beside it. */}
+    <p className="mt-6 text-sm text-gray-600">
+      {s.askFirst}{' '}
+      <Link href="/for-companies#talk" className="text-blue-600 underline" data-testid="company-signup-ask">{s.askFirstLink}</Link>
+    </p>
     {signIn}
     </>
   );

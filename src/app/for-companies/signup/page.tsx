@@ -3,14 +3,14 @@ import { getServerDictionary } from '@/i18n/server';
 import { PublicShell } from '@/components/landing/PublicShell';
 import { SignedInNote } from '@/components/landing/SignedInNote';
 import { CompanySignupForm } from '@/components/CompanySignupForm';
+import { pageMetadata } from '@/lib/pageMetadata';
 import { requestVerticalHas, requireVerticalCapability } from '@/lib/verticalPage';
 
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
   if (!(await requestVerticalHas('placements'))) return {};
-  const { t } = await getServerDictionary();
-  return { title: t.companySignup.metaTitle, description: t.companySignup.subtitle };
+  return pageMetadata((t) => ({ title: t.companySignup.metaTitle, description: t.companySignup.subtitle }), '/for-companies/opengraph-image');
 }
 
 // Employer self-signup (#1865, docs/company-verification.md). The account starts

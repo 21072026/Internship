@@ -348,6 +348,8 @@ const messages = {
     consentLink: 'privacy notice',
     submit: 'Create account',
     done: 'Thank you. If this address can be used, we have sent a link to it — open it to set your password and sign in.',
+    askFirst: 'No company address, or a question first?',
+    askFirstLink: 'Write to us',
     haveAccount: 'Already have an account?',
     signIn: 'Sign in',
     errors: {
