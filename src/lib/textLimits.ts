@@ -226,6 +226,13 @@ export const TEXT_LIMITS = {
   /** Organization.brandName — VARCHAR(191) */
   orgBrandName: 191,
   /**
+   * Organization.mailFromAddress / mailReplyTo — VARCHAR(320), held to the same
+   * bound as every other address (see companyContactEmail on RFC 5321).
+   */
+  orgMailAddress: 191,
+  /** Organization.mailFromName — VARCHAR(160) */
+  orgMailFromName: 160,
+  /**
    * Organization.brandColor — VARCHAR(191), holds a CSS colour ("#1d4ed8").
    * Capped far below the column for the same reason as `companySize`: the
    * field has a shape, and 191 characters of it is not a colour.

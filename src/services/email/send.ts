@@ -1,3 +1,5 @@
+import { resolveMailIdentity } from '@/lib/orgMailIdentity';
+import { platformFromIdentity } from '@/lib/orgMailIdentityRule';
 import { subscriberDeliveryAllowed } from '@/lib/subscriberDelivery';
 import type { Transporter } from 'nodemailer';
 import addressparser from 'nodemailer/lib/addressparser';
@@ -597,11 +599,15 @@ export async function prepareEmail({
   // After the SMTP short-circuits on purpose: a mail that is not going out
   // costs no brand lookup.
   const senderName = fromName || (await recipientSenderName(orgId, userId, storedOrg));
-  const sender = fromIdentity(senderName || null, transport);
+  const effectiveOrgId = orgId !== undefined ? orgId : tenantOrgId;
+  const platform = fromIdentity(senderName || null, transport);
+  const identity = await resolveMailIdentity(effectiveOrgId, transport, senderName || null, platform);
+  const sender = identity.from;
 
   return {
     status: 'READY',
     prepared: {
+      ...(effectiveOrgId ? { mailIdentity: { platform, transport, barePlatform: senderName === false, explicitReplyTo: !!replyTo } } : {}),
       ...(subscriberId ? { subscriberId } : {}),
       to,
       subject,
@@ -610,19 +616,19 @@ export async function prepareEmail({
       lane: effectiveLane(category, lane),
       group: groupId ?? null,
       userId: userId ?? null,
-      orgId: orgId !== undefined ? orgId : (storedOrg?.orgId ?? null),
+      orgId: effectiveOrgId,
       world: storedWorld ?? null,
       message: {
         // `false`: the recipient's world could not be read — a bare address names
         // no product, where the default name might name the wrong one. An object,
         // not a formatted string, so a tenant brand with a comma or a quote in it
         // is encoded by nodemailer instead of splitting the header.
-        from: !sender.address ? '' : senderName === false ? sender.address : { name: sender.name, address: sender.address },
+        from: !sender.address ? '' : senderName === false && identity.source === 'platform' ? sender.address : { name: sender.name, address: sender.address },
         to,
         subject,
         html: mailDocument(body, { subject, locale: locale ? resolveLocale(locale) : null }),
         text: htmlToText(body),
-        ...(replyTo ? { replyTo } : {}),
+        ...((replyTo || identity.replyTo) ? { replyTo: replyTo || identity.replyTo } : {}),
         ...(attachments?.length ? { attachments } : {}),
         ...(mergedHeaders && Object.keys(mergedHeaders).length ? { headers: mergedHeaders } : {}),
       },
@@ -653,7 +659,7 @@ export async function deliverPrepared(
   const { to, subject, category, transport } = prepared;
   const transporterFor = via ?? transportForMail(prepared, mode);
   try {
-    await transporterFor.sendMail(prepared.message);
+    await transporterFor.sendMail(await currentMailIdentity(prepared));
   } catch (e) {
     // Record, then rethrow unchanged: callers that already catch (and the ones
     // that deliberately don't) keep behaving exactly as before.
@@ -1035,6 +1041,21 @@ async function sendCriticalCapped(
  * inline paths above decide what to record (#2944). `mode` picks the transport
  * (see `DeliveryMode`).
  */
+// Approval/queue envelopes can outlive proof. Re-resolve immediately before
+// transmission, also after a primary→bulk failover. Channel selection is untouched.
+async function currentMailIdentity(prepared: PreparedEmail): Promise<PreparedEmail['message']> {
+  if (!prepared.orgId || !prepared.mailIdentity) return prepared.message;
+  const meta = prepared.mailIdentity;
+  const platform = meta.transport === prepared.transport ? meta.platform
+    : platformFromIdentity(meta.platform.name, prepared.transport);
+  const identity = await resolveMailIdentity(prepared.orgId, prepared.transport, platform.name, platform, true);
+  const from = !identity.from.address ? '' : meta.barePlatform && identity.source === 'platform'
+    ? identity.from.address : identity.from;
+  const { replyTo, ...message } = prepared.message;
+  const resolvedReply = meta.explicitReplyTo ? replyTo : identity.replyTo;
+  return { ...message, from, ...(resolvedReply ? { replyTo: resolvedReply } : {}) };
+}
+
 // A held draft or paced inline mail may outlive its consent. Fail closed at
 // the transport boundary too; the queue also cancels it before consuming SMTP.
 async function assertSubscriberDelivery(prepared: PreparedEmail): Promise<void> {
@@ -1049,7 +1070,7 @@ export async function transmit(
   { mode = 'request', via }: { mode?: DeliveryMode; via?: Pick<Transporter, 'sendMail'> } = {},
 ): Promise<void> {
   await assertSubscriberDelivery(prepared);
-  await (via ?? transportForMail(prepared, mode)).sendMail(prepared.message);
+  await (via ?? transportForMail(prepared, mode)).sendMail(await currentMailIdentity(prepared));
 }
 
 /** The drain's ledger row for a queued mail (#2944): the same EmailLog row an

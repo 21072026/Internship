@@ -1,3 +1,4 @@
+import { platformFromIdentity, type MailIdentityContext } from '@/lib/orgMailIdentityRule';
 import nodemailer, { type Transporter } from 'nodemailer';
 import type Mail from 'nodemailer/lib/mailer';
 import addressparser from 'nodemailer/lib/addressparser';
@@ -277,21 +278,7 @@ export function noteAuthFailure(reason: string, err: unknown): void {
 // returned verbatim, which silently dropped every tenant's brand name — so on
 // such a deployment a marketing recipient got the internship name on every mail.
 export function fromIdentity(brandName?: string | null, transport: MailTransport = 'primary'): { name: string; address: string } {
-  // Bulk mail may carry its own sender identity (e.g. noreply@ersah.in) so that
-  // digest complaints never touch the domain the password-reset mail is signed
-  // with. Falls back to the primary address when unset, which keeps a
-  // single-identity setup working unchanged.
-  const configured =
-    (transport === 'bulk' ? process.env.SMTP_BULK_FROM : undefined) ||
-    process.env.SMTP_FROM ||
-    (transport === 'bulk' ? process.env.SMTP_BULK_USER : undefined) ||
-    process.env.SMTP_USER ||
-    '';
-  const angled = configured.match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/);
-  const address = (angled ? angled[2] : configured).trim();
-  const configuredName = angled?.[1].trim() || null;
-  const name = brandName || configuredName || process.env.MAIL_FROM_NAME || 'Internship CRM';
-  return { name, address };
+  return platformFromIdentity(brandName, transport);
 }
 
 export function fromHeader(brandName?: string | null, transport: MailTransport = 'primary'): string {
@@ -306,6 +293,7 @@ export function fromHeader(brandName?: string | null, transport: MailTransport =
  * into a queued row and hands it back to `deliverPrepared()`.
  */
 export interface PreparedEmail {
+  mailIdentity?: MailIdentityContext;
   subscriberId?: string;
   to: string;
   subject: string;
