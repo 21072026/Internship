@@ -445,3 +445,29 @@ test('legal links (#3363): https only, and an empty one falls back to this host\
   // …and the audit names the link, never the address.
   assert.deepEqual(changedLandingFields(EMPTY_LANDING, ok.landing), ['imprintUrl']);
 });
+
+test('external page (#4422): https only, stored, compared and audited by name', async () => {
+  const { changedLandingFields } = await import('../../src/lib/affiliateLandingRule.ts');
+  const ok = parseLanding({ externalUrl: ' https://partners.acme.example/programme ' });
+  assert.equal(ok.ok, true);
+  assert.equal(ok.landing.externalUrl, 'https://partners.acme.example/programme');
+  assert.deepEqual(fields(parseLanding({ externalUrl: 'http://partners.acme.example/' })), ['externalUrl:not_https']);
+  assert.deepEqual(fields(parseLanding({ externalUrl: 'https://u:p@partners.acme.example/' })), ['externalUrl:invalid']);
+  assert.deepEqual(fields(parseLanding({ externalUrl: `https://acme.example/${'a'.repeat(LANDING_LIMITS.url)}` })), ['externalUrl:too_long']);
+  assert.equal(parseLanding({ externalUrl: '' }).landing.externalUrl, null);
+  assert.equal(EMPTY_LANDING.externalUrl, null);
+  assert.notEqual(canonicalLanding(ok.landing), canonicalLanding(EMPTY_LANDING));
+  assert.deepEqual(changedLandingFields(EMPTY_LANDING, ok.landing), ['externalUrl']);
+});
+
+test('external page redirect carries a code and campaign tags, nothing else', async () => {
+  const { externalPageRedirect } = await import('../../src/lib/affiliateLandingRule.ts');
+  const base = 'https://partners.acme.example/';
+  assert.equal(externalPageRedirect(null, { ref: 'ada' }), null);
+  assert.equal(externalPageRedirect(base, {}), base);
+  assert.equal(externalPageRedirect(base, { ref: 'ada', utm_source: 'mail', c: 'spring-25' }), `${base}?ref=ada&c=spring-25&utm_source=mail`);
+  // Unknown keys, a malformed code and odd tag values are dropped; the host never comes from the request.
+  assert.equal(externalPageRedirect(base, { ref: '<x>', next: 'https://evil.example', utm_medium: 'a b' }), base);
+  assert.equal(externalPageRedirect(base, { ref: ['ada', 'bob'] }), `${base}?ref=ada`);
+  assert.equal(externalPageRedirect('http://partners.acme.example/', { ref: 'ada' }), null);
+});

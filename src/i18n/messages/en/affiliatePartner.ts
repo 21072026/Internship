@@ -431,6 +431,7 @@ const messages = {
         importAgain: { q: 'If I import the same file twice, is anything recorded twice?', a: 'No. Invoices already recorded are skipped as unchanged and unpaid invoices are not taken. For a later delivery it is enough to add the invoices paid since.' },
         payPartner: { q: 'How is a partner paid?', a: 'Approve the commissions on Commissions. Then transfer the money from your bank and record the payout under Partners → Payouts; the partner is told in its portal and by e-mail.' },
         refund: { q: 'What should I do when a customer gets a refund?', a: 'Choose “Record a refund” on the payment. An unpaid commission goes down by the same share or is cancelled; one already paid out is deducted from the partner’s next payouts. Refunds also arrive through the imports and the interface.' },
+        externalPage: { q: 'Can the programme page be our own website?', a: 'Yes. Settings → Public page → “On our own website”, then enter its https address. /partner and partner links to it send visitors there with the partner code and campaign tags. The application form (/partner/apply), the terms and the partner sign-in stay here, so link to them from your site. The content and design you made here are kept and come back when you switch to “On this system (designed here)”. Also set the referral base URL under Tracking & prices if partner links should point to your site.' },
       },
     },
     sections: {
@@ -565,6 +566,7 @@ const messages = {
         body: [
           'Besides the plan and the contract: the referral base URL, the public programme page (text per language, contact details, look), the price list and the customer-status thresholds (free months, passive after so many days). The thresholds are not part of the plan; changing them recalculates nothing.',
           'Settings can be exported to a file and imported into another organisation, for example from a test environment.',
+          'If your programme page already lives on your own website, choose “On our own website” on the public page tab and enter its address: /partner and partner links to it then send visitors there, with the partner code. The application form, the terms and the partner sign-in stay here, so link to /partner/apply and /auth/signin from your site.',
         ],
       },
       limits: {

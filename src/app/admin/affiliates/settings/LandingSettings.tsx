@@ -78,11 +78,15 @@ export function LandingSettings({ initial, initialMedia, readOnly, localeLabel }
   // The page's look (#3535): null = the standard look.
   const [theme, setTheme] = useState<LandingTheme | null>(initial.theme ?? null);
   const [media, setMedia] = useState<ThemeMedia>(initialMedia);
+  // Where the page lives (#4422): here, or on the organisation's own site. The
+  // content below is kept either way; only the address decides what /partner does.
+  const [external, setExternal] = useState(!!initial.externalUrl);
+  const [externalUrl, setExternalUrl] = useState(initial.externalUrl ?? '');
   const [lang, setLang] = useState<LandingLocale>('de');
   const [issues, setIssues] = useState<Map<string, LandingIssueCode>>(new Map());
   const [busy, setBusy] = useState(false);
 
-  const markSaved = useUnsavedChanges({ copy, phone, email, signupUrl, legal, stats, theme });
+  const markSaved = useUnsavedChanges({ copy, phone, email, signupUrl, legal, stats, theme, externalUrl: external ? externalUrl : null });
   const c: LandingCopy = copy[lang] ?? {};
   const setC = (patch: Partial<LandingCopy>) => setCopy({ ...copy, [lang]: { ...c, ...patch } });
   const err = (path: string) => {
@@ -92,13 +96,18 @@ export function LandingSettings({ initial, initialMedia, readOnly, localeLabel }
   const langHasIssue = (l: LandingLocale) => [...issues.keys()].some((k) => k.startsWith(`copy.${l}`));
 
   async function save() {
+    if (external && externalUrl.trim() === '') {
+      setIssues(new Map([['externalUrl', 'invalid']]));
+      toast(L.pageMode.required, 'error');
+      return;
+    }
     setBusy(true);
     setIssues(new Map());
     try {
       const res = await sendRequest('/api/admin/affiliate/settings/landing', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ landing: { copy, phone, email, productSignupUrl: signupUrl, ...legal, stats, theme } }),
+        body: JSON.stringify({ landing: { copy, phone, email, productSignupUrl: signupUrl, ...legal, stats, theme, externalUrl: external ? externalUrl : null } }),
       });
       const body = await res.json().catch(() => ({}));
       if (res.ok) {
@@ -111,6 +120,8 @@ export function LandingSettings({ initial, initialMedia, readOnly, localeLabel }
         setLegal({ imprintUrl: saved.imprintUrl ?? '', privacyUrl: saved.privacyUrl ?? '', termsUrl: saved.termsUrl ?? '' });
         setStats(saved.stats ?? {});
         setTheme(saved.theme ?? null);
+        setExternal(!!saved.externalUrl);
+        setExternalUrl(saved.externalUrl ?? '');
         markSaved();
       } else if (body.code === 'invalid_landing') {
         setIssues(new Map((body.issues as LandingIssue[]).map((i) => [i.field, i.code])));
@@ -131,6 +142,50 @@ export function LandingSettings({ initial, initialMedia, readOnly, localeLabel }
         <p className="text-sm text-gray-600 dark:text-gray-400">{L.hint}</p>
       </CardHeader>
       <fieldset disabled={readOnly} className="space-y-6" data-testid="affiliate-landing">
+        <div className="space-y-3" data-testid="affiliate-landing-page-mode">
+          <h3 className="text-sm font-semibold text-gray-800 dark:text-gray-200">{L.pageMode.title}</h3>
+          <div className="flex w-fit max-w-full flex-wrap gap-0.5 rounded-lg bg-gray-100 p-1 dark:bg-gray-800" role="radiogroup" aria-label={L.pageMode.title}>
+            {([false, true] as const).map((ext) => (
+              <button
+                key={String(ext)}
+                type="button"
+                role="radio"
+                aria-checked={external === ext}
+                onClick={() => setExternal(ext)}
+                data-testid={`affiliate-landing-mode-${ext ? 'external' : 'here'}`}
+                className={`rounded-md px-3 py-1.5 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                  external === ext
+                    ? 'bg-white text-gray-900 ring-1 ring-gray-200 dark:bg-gray-900 dark:text-gray-100 dark:ring-gray-700'
+                    : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100'
+                }`}
+              >
+                {ext ? L.pageMode.external : L.pageMode.here}
+              </button>
+            ))}
+          </div>
+          {external && (
+            <>
+              <Input
+                label={L.pageMode.url}
+                hint={L.pageMode.urlHint}
+                type="url"
+                inputMode="url"
+                placeholder="https://"
+                value={externalUrl}
+                error={err('externalUrl')}
+                onChange={(e) => setExternalUrl(e.target.value)}
+                data-testid="affiliate-landing-external-url"
+              />
+              {initial.externalUrl && (
+                <a href={initial.externalUrl} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-blue-700 underline dark:text-blue-300">
+                  {L.pageMode.open}
+                </a>
+              )}
+              <p className="text-sm text-gray-600 dark:text-gray-400">{L.pageMode.keptHint}</p>
+            </>
+          )}
+        </div>
+        <div className={external ? 'hidden' : 'space-y-6'} data-testid="affiliate-landing-content">
         <div className="flex gap-2" role="group" aria-label={L.language}>
           {LANDING_LOCALES.map((l) => (
             <Button
@@ -308,6 +363,7 @@ export function LandingSettings({ initial, initialMedia, readOnly, localeLabel }
         </div>
 
         <ThemeSettings theme={theme} onChange={setTheme} media={media} onMedia={setMedia} copy={c} err={err} />
+        </div>
 
         {!readOnly && (
           <Button type="button" onClick={() => void save()} disabled={busy} data-testid="affiliate-save-landing">

@@ -17,6 +17,7 @@ export const AFFILIATE_ADMIN_FAQ = [
   'importAgain',
   'payPartner',
   'refund',
+  'externalPage',
 ] as const;
 
 export const AFFILIATE_PARTNER_FAQ = [

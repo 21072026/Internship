@@ -177,3 +177,21 @@ test('a partner link sends the visitor to the sign-up page with the code only (#
   await prisma.affiliateProgramSettings.update({ where: { orgId }, data: { landing: { ...LANDING, productSignupUrl: null } } });
   expect((await get('?ref=demo-1')).status()).toBe(200);
 });
+
+test('an external programme page takes /partner over; the form stays here (#4422)', async ({ request }) => {
+  const get = (path: string) => request.get(path, { headers: asHost(MARKETING_HOST), maxRedirects: 0 });
+  await prisma.affiliateProgramSettings.update({ where: { orgId }, data: { landing: { ...LANDING, externalUrl: 'https://partners.acme.example/' } } });
+  try {
+    const plain = await get('/partner');
+    expect(plain.status()).toBeGreaterThanOrEqual(300);
+    expect(plain.status()).toBeLessThan(400);
+    expect(plain.headers()['location']).toBe('https://partners.acme.example/');
+    // The code and campaign tags travel; anything else from the request does not.
+    const withRef = await get('/partner?ref=demo-1&utm_campaign=spring&next=https://evil.example');
+    expect(withRef.headers()['location']).toBe('https://partners.acme.example/?ref=demo-1&utm_campaign=spring');
+    // The application form is still served by this system.
+    expect((await get('/partner/apply')).status()).toBe(200);
+  } finally {
+    await prisma.affiliateProgramSettings.update({ where: { orgId }, data: { landing: LANDING } });
+  }
+});

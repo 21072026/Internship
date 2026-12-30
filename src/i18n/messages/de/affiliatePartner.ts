@@ -425,6 +425,7 @@ const messages: typeof en = {
         importAgain: { q: 'Wird etwas doppelt erfasst, wenn ich dieselbe Datei zweimal importiere?', a: 'Nein. Bereits erfasste Rechnungen werden als unverändert übersprungen, unbezahlte nicht übernommen. Für eine spätere Lieferung genügt es, die seither bezahlten Rechnungen hinzuzufügen.' },
         payPartner: { q: 'Wie wird ein Partner ausgezahlt?', a: 'Geben Sie die Provisionen unter Provisionen frei. Überweisen Sie dann das Geld von Ihrer Bank und erfassen Sie die Auszahlung unter Partner → Auszahlungen; der Partner wird im Portal und per E-Mail benachrichtigt.' },
         refund: { q: 'Was tue ich, wenn ein Kunde eine Erstattung erhält?', a: 'Wählen Sie bei der Zahlung „Erstattung erfassen“. Eine nicht ausgezahlte Provision sinkt um denselben Anteil oder wird storniert; eine ausgezahlte wird mit den nächsten Auszahlungen des Partners verrechnet. Erstattungen kommen auch über die Importe und die Schnittstelle.' },
+        externalPage: { q: 'Kann die Programmseite unsere eigene Website sein?', a: 'Ja. Einstellungen → Öffentliche Seite → „Auf unserer eigenen Website“ und die https-Adresse eintragen. /partner und Partnerlinks darauf leiten Besucher mit Partnercode und Kampagnen-Tags dorthin. Bewerbungsformular (/partner/apply), Bedingungen und Partner-Anmeldung bleiben hier; verlinken Sie sie von Ihrer Website. Inhalt und Gestaltung, die Sie hier angelegt haben, bleiben gespeichert und kommen zurück, wenn Sie „In diesem System (hier gestaltet)“ wählen. Sollen Partnerlinks auf Ihre Website zeigen, tragen Sie auch die Empfehlungsadresse unter „Tracking & Preise“ ein.' },
       },
     },
     sections: {
@@ -559,6 +560,7 @@ const messages: typeof en = {
         body: [
           'Neben Plan und Vertrag: die Basisadresse der Empfehlungslinks, die öffentliche Programmseite (Text je Sprache, Kontaktdaten, Aussehen), die Preisliste und die Schwellen des Kundenstatus (kostenlose Monate, passiv nach so vielen Tagen). Die Schwellen gehören nicht zum Plan; eine Änderung berechnet nichts neu.',
           'Die Einstellungen lassen sich in eine Datei exportieren und in eine andere Organisation importieren, zum Beispiel aus einer Testumgebung.',
+          'Liegt Ihre Programmseite schon auf Ihrer eigenen Website, wählen Sie im Reiter „Öffentliche Seite“ die Option „Auf unserer eigenen Website“ und tragen die Adresse ein: /partner und Partnerlinks darauf leiten Besucher dann mit dem Partnercode dorthin. Bewerbungsformular, Bedingungen und Partner-Anmeldung bleiben hier; verlinken Sie von Ihrer Website auf /partner/apply und /auth/signin.',
         ],
       },
       limits: {
