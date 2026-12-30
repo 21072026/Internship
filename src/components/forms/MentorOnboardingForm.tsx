@@ -193,11 +193,11 @@ export function MentorOnboardingForm() {
       <div className="mb-8">
         {/* On a phone the four steps fill the row, so the way out stands above them. */}
         <div className="mb-2 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex justify-between flex-1">
+          <div className="flex flex-1 sm:justify-between">
             {steps.map((step, idx) => (
-              <div key={step} className="flex items-center">
+              <div key={step} className="flex flex-1 items-center last:flex-none sm:flex-none">
                 <div
-                  className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold transition-colors ${
+                  className={`w-8 h-8 flex-shrink-0 rounded-full flex items-center justify-center text-sm font-semibold transition-colors ${
                     idx < currentStep
                       ? 'bg-blue-600 text-white'
                       : idx === currentStep
@@ -209,7 +209,7 @@ export function MentorOnboardingForm() {
                 </div>
                 {idx < steps.length - 1 && (
                   <div
-                    className={`h-1 w-10 sm:w-16 mx-1 rounded ${
+                    className={`mx-1 h-1 flex-1 rounded sm:w-16 sm:flex-none ${
                       idx < currentStep ? 'bg-blue-600' : 'bg-gray-200'
                     }`}
                   />
