@@ -15,7 +15,7 @@ import { relationScheduleDefaults } from '@/lib/relationScheduleDefaults';
 import { isBenched, MENTOR_BENCHED_ERROR } from '@/lib/participantState';
 import { DEFAULT_RELATION_KIND, isRelationKind } from '@/lib/placementKind';
 import { checkActiveRelationLimit, planLimitError } from '@/lib/planGate';
-import { getMentorAvailability } from '@/lib/mentorAvailability';
+import { mentorLoadWarnings } from '@/lib/mentorLoadWarnings';
 import { openOrStandingLossWhere } from '@/lib/winBackRule';
 import { withTenantScope } from '@/lib/orgContext';
 import { scopeForRole, logScopeDenial, andScope } from '@/lib/authzScope';
@@ -507,20 +507,7 @@ export async function POST(request: Request) {
     // *before* this new relation is created, so it reflects the mentor's load
     // going into the assignment, not after it. Single source of truth for the
     // derivation: getMentorAvailability() (#941).
-    const activeMenteeCount = await prisma.mentorshipRelation.count({
-      where: { mentorId, status: 'ACTIVE' },
-    });
-    const availability = getMentorAvailability({
-      mentorCapacity: mentor.mentorCapacity,
-      activeMenteeCount,
-      acceptingMentees: mentor.acceptingMentees,
-    });
-    const warnings: string[] =
-      availability.status === 'at_capacity'
-        ? ['mentor_at_capacity']
-        : availability.status === 'not_accepting'
-          ? ['mentor_not_accepting']
-          : [];
+    const warnings = await mentorLoadWarnings(mentorId, mentor);
 
     // Start on the tenant's own first on-path stage, not the schema default
     // (#1634) — an org with custom stages has no `APPLICATION_100` column to

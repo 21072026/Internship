@@ -10,7 +10,7 @@ import {
   sendMenteeAssignedEmail,
   sendRematchMentorNoticeEmail,
 } from '@/services/emailService';
-import { getMentorAvailability } from '@/lib/mentorAvailability';
+import { mentorLoadWarnings } from '@/lib/mentorLoadWarnings';
 import {
   findActiveMentorship,
   ALREADY_MENTORED_ERROR,
@@ -239,20 +239,7 @@ export async function transferMentorship(opts: {
   // path: a full or paused mentor is still a valid destination — an admin
   // moving a mentee off a mentor who left has to put them somewhere. Counted
   // before the write, so it describes the load going in.
-  const activeMenteeCount = await prisma.mentorshipRelation.count({
-    where: { mentorId: toMentorId, status: 'ACTIVE' },
-  });
-  const availability = getMentorAvailability({
-    mentorCapacity: incoming.mentorCapacity,
-    activeMenteeCount,
-    acceptingMentees: incoming.acceptingMentees,
-  });
-  const warnings: string[] =
-    availability.status === 'at_capacity'
-      ? ['mentor_at_capacity']
-      : availability.status === 'not_accepting'
-        ? ['mentor_not_accepting']
-        : [];
+  const warnings = await mentorLoadWarnings(toMentorId, incoming);
 
   // No plan gate (#547) anywhere above, same reasoning as an approved re-match:
   // the tenant's ACTIVE relation count is unchanged — one closes as the other

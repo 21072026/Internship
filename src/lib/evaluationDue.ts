@@ -25,6 +25,7 @@
 import type { EvaluationType } from '@prisma/client';
 import { sweepFailures } from '@/lib/jobs/sweepFailures';
 import { prisma } from '@/lib/prisma';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 import { resolveSettingRaw } from '@/lib/settingsResolver';
 import { resolvePipelineStages } from '@/lib/pipelineStages';
 import { shellCapabilities } from '@/lib/shellCapabilities';
@@ -112,7 +113,7 @@ async function createDueRows(orgId: string | null, now: Date, result: Evaluation
         result.created++;
         if (written) result.alreadyWritten++;
       } catch (error) {
-        if ((error as { code?: string })?.code !== 'P2002') throw error; // another sweep claimed it
+        if (!isUniqueViolation(error)) throw error; // another sweep claimed it
       }
     }
   }

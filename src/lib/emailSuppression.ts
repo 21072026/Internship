@@ -25,8 +25,6 @@ import { isUniqueViolation } from '@/lib/prismaErrors';
 // Every query runs `runUnscoped`: the two tables carry no orgId on purpose
 // (the schema comment says why), and the admin view applies its own scope.
 
-const P2002 = (e: unknown) => isUniqueViolation(e);
-
 /**
  * Which of these addresses are suppressed right now, and why. One query for
  * the whole recipient list. FAILS OPEN on a database error — exactly like the
@@ -80,7 +78,7 @@ export async function ingestDeliveryEvents(events: DeliveryEvent[], now = new Da
         }),
       );
     } catch (e) {
-      if (P2002(e)) {
+      if (isUniqueViolation(e)) {
         summary.duplicates++;
         continue;
       }
@@ -139,7 +137,7 @@ async function suppress(
         return true;
       } catch (e) {
         // A concurrent event for the same address created it first: read again.
-        if (P2002(e)) continue;
+        if (isUniqueViolation(e)) continue;
         throw e;
       }
     }

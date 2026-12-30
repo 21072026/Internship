@@ -1,5 +1,6 @@
-import { InputHTMLAttributes, ReactNode, forwardRef, useId } from 'react';
+import { InputHTMLAttributes, ReactNode, forwardRef } from 'react';
 import { cn } from './cn';
+import { FieldLabel, FieldNote, useFieldIds } from './Field';
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
@@ -12,14 +13,7 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
   ({ className, label, labelAside, error, hint, id, 'aria-describedby': ariaDescribedBy, ...props }, ref) => {
-    // Never from the label text: two fields with the same label on one page then
-    // shared an id, and the second one's label named (and focused) the first.
-    const autoId = useId();
-    const inputId = id || (label ? autoId : undefined);
-    // The error (or hint) is the field's description, so it is read with the
-    // field and not only seen under it (WCAG 3.3.1 / 1.3.1).
-    const noteId = useId();
-    const describedBy = [ariaDescribedBy, (error || hint) && noteId].filter(Boolean).join(' ') || undefined;
+    const { fieldId: inputId, noteId, describedBy } = useFieldIds({ id, label, note: error || hint, describedBy: ariaDescribedBy });
 
     return (
       // `min-w-0` so the field can shrink when it is a flex item. Without it a
@@ -28,24 +22,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       // is how a 360px German screen ends up with nine overflowing boxes
       // (#2310). It changes nothing outside a flex/grid parent.
       <div className="w-full min-w-0">
-        {label && !labelAside && (
-          <label
-            htmlFor={inputId}
-            className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5"
-          >
-            {label}
-            {props.required && <span aria-hidden="true" className="text-red-600 dark:text-red-400 ml-1">*</span>}
-          </label>
-        )}
-        {label && labelAside && (
-          <div className="mb-1.5 flex items-center gap-1">
-            <label htmlFor={inputId} className="text-sm font-medium text-gray-700 dark:text-gray-300">
-              {label}
-              {props.required && <span aria-hidden="true" className="text-red-600 dark:text-red-400 ml-1">*</span>}
-            </label>
-            {labelAside}
-          </div>
-        )}
+        <FieldLabel htmlFor={inputId} label={label} aside={labelAside} required={props.required} />
         <input
           ref={ref}
           id={inputId}
@@ -63,8 +40,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           )}
           {...props}
         />
-        {hint && !error && <p id={noteId} className="mt-1.5 text-xs text-gray-500">{hint}</p>}
-        {error && <p id={noteId} className="mt-1.5 text-xs text-red-600">{error}</p>}
+        <FieldNote id={noteId} error={error} hint={hint} />
       </div>
     );
   }
