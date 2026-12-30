@@ -83,3 +83,74 @@ test('an observer and a scoped admin see only what their account can do', async 
     await prisma.organization.delete({ where: { id: org.id } }).catch(() => {});
   }
 });
+
+test('a record page shows an observer the values, not the controls', async ({ browser }) => {
+  test.setTimeout(180_000);
+  const stamp = `${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
+  const org = await prisma.organization.create({ data: { name: `Record ${stamp}`, slug: `record-${stamp}` } });
+  const emails = ['tr-org', 'tr-obs', 'tr-mentor', 'tr-mentee', 'tr-prg'].map((p) => uniqueEmail(p).toLowerCase());
+  const full = await seedUser(emails[0], PASSWORD, 'ADMIN', 'Full Admin', org.id);
+  const observer = await seedUser(emails[1], PASSWORD, 'ADMIN', 'Observing Admin', org.id);
+  const mentor = await seedUser(emails[2], PASSWORD, 'MENTOR', 'Record Mentor', org.id);
+  const mentee = await seedUser(emails[3], PASSWORD, 'MENTEE', 'Record Mentee', org.id);
+  await prisma.user.update({ where: { id: full.id }, data: { adminLevel: 'ORG_ADMIN' } });
+  await prisma.user.update({ where: { id: observer.id }, data: { adminLevel: 'OBSERVER' } });
+  const scoped = await seedUser(emails[4], PASSWORD, 'ADMIN', 'Scoped Admin', org.id);
+  await prisma.user.update({ where: { id: scoped.id }, data: { adminLevel: 'PROGRAM_ADMIN' } });
+  const cohort = await prisma.cohort.create({ data: { name: `Record ${stamp}`, orgId: org.id } });
+  await prisma.adminScopeGrant.create({ data: { userId: scoped.id, orgId: org.id, cohortId: cohort.id, createdById: full.id } });
+  const company = await prisma.company.create({ data: { name: `Record Co ${stamp}`, orgId: org.id } });
+  const relation = await prisma.mentorshipRelation.create({ data: { mentorId: mentor.id, menteeId: mentee.id, orgId: org.id, cohortId: cohort.id, status: 'ACTIVE' } });
+  await prisma.goal.create({ data: { relationId: relation.id, title: 'Read the handbook', createdByRole: 'MENTOR', createdById: mentor.id } });
+  const form = await prisma.formDefinition.create({ data: { orgId: org.id, key: `tier-${stamp}`, version: 1, audience: 'MENTEE', surface: 'PROFILE', fields: { create: [{ key: 'city', type: 'TEXT', labels: { en: 'City', tr: 'City', de: 'City' } }] } } });
+  const controls = ['stage-select', 'referrer-select', 'tag-editor-select', 'assign-todo-input', 'follow-up-add', 'offer-create-button', 'relation-cadence-interval', 'quick-login-as', 'start-meeting-candidate'];
+  const open = async (email: string) => {
+    const page = await (await browser.newContext()).newPage();
+    await signInAndSettle(page, email, PASSWORD, '/admin');
+    return page;
+  };
+  try {
+    const admin = await open(emails[0]);
+    await admin.goto(`/admin/candidates/${mentee.id}`);
+    await expect(admin.getByText('Read the handbook')).toBeVisible();
+    for (const id of controls) await expect(admin.getByTestId(id), id).toBeVisible();
+
+    const obs = await open(emails[1]);
+    const refused = refusals(obs);
+    await obs.goto(`/admin/candidates/${mentee.id}`);
+    await expect(obs.getByTestId('relation-facts')).toBeVisible();
+    await expect(obs.getByText('Read the handbook')).toBeVisible();
+    await expect(obs.getByTestId('relation-cadence')).toBeVisible();
+    for (const id of controls) await expect(obs.getByTestId(id), id).toHaveCount(0);
+
+    // An editor page keeps its values readable and takes no input.
+    await obs.goto(`/admin/forms/${form.id}`);
+    await expect(obs.getByTestId('builder-key-0')).toHaveValue('city');
+    await expect(obs.getByTestId('builder-key-0')).toBeDisabled();
+    await expect(obs.getByTestId('builder-save')).toHaveCount(0);
+    await obs.goto(`/admin/companies/${company.id}`);
+    await expect(obs.getByTestId('company-detail-permission')).toBeVisible();
+    await expect(obs.locator('main form')).toHaveCount(0);
+    await admin.goto(`/admin/companies/${company.id}`);
+    await expect(admin.locator('main form').first()).toBeVisible();
+    await obs.waitForLoadState('networkidle');
+    expect(refused).toEqual([]);
+
+    // A program admin works on the record, without the panels that read the whole organization.
+    const prg = await open(emails[4]);
+    const prgRefused = refusals(prg);
+    await prg.goto(`/admin/candidates/${mentee.id}`);
+    await expect(prg.getByTestId('stage-select')).toBeVisible();
+    await expect(prg.getByTestId('assign-todo-input')).toBeVisible();
+    await expect(prg.getByTestId('offer-management-panel')).toHaveCount(0);
+    await prg.waitForLoadState('networkidle');
+    expect(prgRefused).toEqual([]);
+  } finally {
+    await prisma.adminScopeGrant.deleteMany({ where: { orgId: org.id } });
+    await prisma.company.deleteMany({ where: { orgId: org.id } });
+    await prisma.formDefinition.deleteMany({ where: { orgId: org.id } });
+    for (const e of [emails[3], emails[4], emails[2], emails[1], emails[0]]) await cleanupByEmail(e);
+    await prisma.cohort.deleteMany({ where: { orgId: org.id } });
+    await prisma.organization.delete({ where: { id: org.id } }).catch(() => {});
+  }
+});

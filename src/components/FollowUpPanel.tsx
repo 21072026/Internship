@@ -22,6 +22,7 @@ import { followUpNoteMissing, isHandoffAction, type HandoffAction } from '@/lib/
 import { FollowUpFields } from '@/components/FollowUpFields';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { FollowUpImagePicker, FollowUpImageThumbs, useCurrentFollowUpImages, useFollowUpImageDrafts } from '@/components/FollowUpImages';
+import { useMay } from '@/lib/adminTierClient';
 
 /** The stored UTC day as the `YYYY-MM-DD` a date input reads. */
 export function followUpInputValue(at: string | null | undefined): string {
@@ -74,7 +75,7 @@ export function FollowUpPanel({
   onSaved,
   quickDates = false,
   onComplete,
-  readOnly = false,
+  readOnly: closed = false,
   actionPicks = false,
   nextActionType = null,
   images = false,
@@ -126,6 +127,9 @@ export function FollowUpPanel({
    */
   notifyRecipients?: { id: string; fullName: string }[];
 }) {
+  // An admin tier that only reads gets the record without its controls (#4697).
+  const mayWrite = useMay('relation.write');
+  const readOnly = closed || !mayWrite;
   const t = useT();
   const locale = useLocale();
   const vertical = useVertical();

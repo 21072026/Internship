@@ -24,6 +24,7 @@ import {
 } from '@/lib/supportReportStatus';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
+import { May } from '@/lib/adminTierClient';
 
 interface ReportFile { id: string; kind: 'SCREENSHOT' | 'ATTACHMENT' | 'REPLAY'; filename: string; contentType: string; size: number }
 interface Report {
@@ -156,7 +157,7 @@ export default function AdminSupportReportPage({ params }: { params: Promise<{ i
       </div>
 
       {/* Triage (#3130) and, when the reporter allowed it, telling them (#3132). */}
-      <Card className="mb-4">
+      <May permission="support.write"><Card className="mb-4">
         <div className="flex flex-wrap items-end gap-3">
           <label className="flex flex-col text-sm text-gray-700 dark:text-gray-300">
             {a.changeStatus}
@@ -187,7 +188,7 @@ export default function AdminSupportReportPage({ params }: { params: Promise<{ i
         )}
         {notice && <p role="status" className="mt-2 text-sm text-green-700 dark:text-green-400">{notice}</p>}
         {err && <p role="alert" className="mt-2 text-sm text-red-600">{err}</p>}
-      </Card>
+      </Card></May>
 
       {/* What the reporter reads in their own list (#4037): the last answer given,
           whether from this screen or the feedback review. */}

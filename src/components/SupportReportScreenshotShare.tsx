@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useT } from '@/i18n/client';
+import { useMay } from '@/lib/adminTierClient';
 
 // "Share the screenshot with the feedback review" (#3936), under a report's
 // screenshot on the admin's report page. The review reads a screenshot only
@@ -32,10 +33,11 @@ export function SupportReportScreenshotShare({ reportId, initial }: { reportId: 
     }
   };
 
+  const mayWrite = useMay('support.write');
   return (
     <div className="mt-3 space-y-1">
       <label className="inline-flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-        <input type="checkbox" checked={shared} disabled={busy} onChange={(e) => void toggle(e.target.checked)} data-testid="report-screenshot-share" />
+        <input type="checkbox" checked={shared} disabled={busy || !mayWrite} onChange={(e) => void toggle(e.target.checked)} data-testid="report-screenshot-share" />
         {a.screenshotShare}
       </label>
       <p className="text-xs text-gray-500 dark:text-gray-400">{shared ? a.screenshotShareOn : a.screenshotShareHint}</p>

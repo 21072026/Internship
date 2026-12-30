@@ -38,3 +38,11 @@ export function May({ permission, wholeOrg = false, children }: { permission: Pe
   const reachesOrg = useWholeOrg();
   return may && (reachesOrg || !wholeOrg) ? <>{children}</> : null;
 }
+
+/**
+ * A block of form fields the viewer may read but not change: every field in it
+ * shows its value and takes no input. Unchanged markup for somebody who may write.
+ */
+export function EditableFields({ permission, className = 'contents', children }: { permission: Permission; className?: string; children: ReactNode }) {
+  return useMay(permission) ? <>{children}</> : <fieldset disabled className={className} data-testid="read-only-fields">{children}</fieldset>;
+}

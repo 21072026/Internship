@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
 import { readPrLinks, type SupportPrLink } from '@/lib/supportReportPrLinks';
+import { May } from '@/lib/adminTierClient';
 
 // The PRs a report was worked in (#3928), on the admin's report page only:
 // typed in by hand, removed by hand. The reporter never sees them — their own
@@ -74,7 +75,7 @@ export function SupportReportPrLinksCard({ reportId, initial, reviewIssueUrl = n
               <a href={l.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-blue-600 hover:underline dark:text-blue-400" data-testid={`report-pr-${l.number}`}>
                 #{l.number} <ExternalLink className="h-3 w-3" aria-hidden="true" />
               </a>
-              <button
+              <May permission="support.write"><button
                 type="button"
                 disabled={busy}
                 onClick={() => call('DELETE', { number: l.number })}
@@ -83,12 +84,12 @@ export function SupportReportPrLinksCard({ reportId, initial, reviewIssueUrl = n
                 data-testid={`report-pr-remove-${l.number}`}
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
+              </button></May>
             </li>
           ))}
         </ul>
       )}
-      <form
+      <May permission="support.write"><form
         className="flex flex-wrap items-end gap-2"
         onSubmit={async (e) => {
           e.preventDefault();
@@ -109,7 +110,7 @@ export function SupportReportPrLinksCard({ reportId, initial, reviewIssueUrl = n
         <Button type="submit" size="sm" loading={busy} disabled={!url.trim()} data-testid="report-pr-add">
           {a.prAdd}
         </Button>
-      </form>
+      </form></May>
       {error && <p role="alert" className="mt-2 text-xs text-red-600 dark:text-red-400" data-testid="report-pr-error">{error}</p>}
     </Card>
   );

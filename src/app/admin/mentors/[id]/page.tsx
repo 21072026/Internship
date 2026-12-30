@@ -14,6 +14,7 @@ import { FormAnswersPanel } from '@/components/forms/FormAnswersPanel';
 import { useNumberFormat } from '@/lib/useNumberFormat';
 import { loadJson } from '@/lib/loadJson';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { May, useWholeOrg } from '@/lib/adminTierClient';
 
 interface MentorRelation {
   id: string;
@@ -37,6 +38,7 @@ interface MentorDetail {
 export default function AdminMentorDetailPage() {
   const id = useParams().id as string;
   const t = useT();
+  const wholeOrg = useWholeOrg();
   const nf = useNumberFormat();
   const label = useStageLabel();
   const [user, setUser] = useState<MentorDetail | null>(null);
@@ -90,7 +92,7 @@ export default function AdminMentorDetailPage() {
             {/* Message / view-as shortcuts, right where the profile is read (#51). */}
             <UserQuickActions userId={user.id} role={user.role} />
             {/* Convert right where the person is looked at (#1252). */}
-            <RoleConvertButton userId={user.id} fullName={user.fullName} role={user.role} onDone={load} />
+            <May permission="user.role_convert"><RoleConvertButton userId={user.id} fullName={user.fullName} role={user.role} onDone={load} /></May>
           </div>
         </div>
       </div>
@@ -145,7 +147,7 @@ export default function AdminMentorDetailPage() {
       </div>
       {/* Answers to the org's own questions (#1803); nothing when none is asked. */}
       <div className="mt-6">
-        <FormAnswersPanel userId={id} />
+        {wholeOrg && <FormAnswersPanel userId={id} />}
       </div>
     </div>
   );

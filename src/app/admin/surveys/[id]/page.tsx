@@ -11,6 +11,7 @@ import { useLocale, useT } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
 import type { SurveyCompletion } from '@/lib/surveyCompletion';
 import { interpolate } from '@/lib/interpolate';
+import { May } from '@/lib/adminTierClient';
 
 // A survey's completion console (#1889): who still owes an answer, and the
 // nudge. What the server leaves out stays out — an anonymous survey's payload
@@ -114,9 +115,9 @@ export default function SurveyCompletionPage() {
               ))}
             </ul>
             {pendingTotal > 0 && (
-              <Button className="mt-4" variant="outline" onClick={() => remind()} loading={busy === 'all'} disabled={!!busy} data-testid="remind-all">
+              <May permission="content.write"><Button className="mt-4" variant="outline" onClick={() => remind()} loading={busy === 'all'} disabled={!!busy} data-testid="remind-all">
                 <BellRing className="mr-1 h-4 w-4" /> {c.remindAll}
-              </Button>
+              </Button></May>
             )}
             <p className="mt-2 text-xs text-gray-500">{interpolate(c.capNote, { max: data.maxReminders })}</p>
             {status && <p className="mt-2 text-sm text-gray-700 dark:text-gray-200" role="status" data-testid="remind-status">{status}</p>}
@@ -145,9 +146,9 @@ export default function SurveyCompletionPage() {
                       {p.cannotRemind ? (
                         <span className="text-xs text-gray-500" data-testid={`cannot-remind-${p.invitationId}`}>{reason(p.cannotRemind)}</span>
                       ) : (
-                        <Button size="sm" variant="outline" onClick={() => remind([p.invitationId])} loading={busy === p.invitationId} disabled={!!busy} data-testid={`remind-${p.invitationId}`}>
+                        <May permission="content.write"><Button size="sm" variant="outline" onClick={() => remind([p.invitationId])} loading={busy === p.invitationId} disabled={!!busy} data-testid={`remind-${p.invitationId}`}>
                           {c.remind}
-                        </Button>
+                        </Button></May>
                       )}
                     </li>
                   ))}

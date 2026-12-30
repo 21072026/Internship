@@ -18,6 +18,7 @@ import type { CompensationFields } from '@/lib/compensation';
 import { CompensationSummary } from '@/components/CompensationSummary';
 import { loadJson } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { May, useMay } from '@/lib/adminTierClient';
 
 interface Offer extends Partial<CompensationFields> {
   id: string;
@@ -78,6 +79,7 @@ export function OfferManagementPanel({
   onMoveToStage,
 }: OfferManagementPanelProps) {
   const t = useT();
+  const mayMove = useMay('relation.write');
   const locale = useLocale();
   const toast = useToast();
   const [offers, setOffers] = useState<Offer[]>([]);
@@ -182,7 +184,7 @@ export function OfferManagementPanel({
     <Card data-testid="offer-management-panel">
       <CardHeader className="flex items-center justify-between">
         <CardTitle>{t.offers.title}</CardTitle>
-        <Button
+        <May permission="company.write"><Button
           size="sm"
           data-testid="offer-create-button"
           onClick={() => {
@@ -192,10 +194,10 @@ export function OfferManagementPanel({
         >
           <Plus className="h-4 w-4 mr-1" />
           {t.offers.create}
-        </Button>
+        </Button></May>
       </CardHeader>
 
-      {showSuggestion && hiredStage && (
+      {showSuggestion && hiredStage && mayMove && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-green-200 bg-green-50 dark:bg-green-900/20 dark:border-green-800 p-3">
           <p className="text-sm text-green-800 dark:text-green-200">
             {t.offers.suggestStage.replace('{stage}', hiredStage.label)}
@@ -251,18 +253,18 @@ export function OfferManagementPanel({
                 <div className="flex gap-2 flex-shrink-0">
                   {o.status === 'DRAFT' && (
                     <>
-                      <Button size="sm" variant="outline" onClick={() => openEdit(o)}>
+                      <May permission="company.write"><Button size="sm" variant="outline" onClick={() => openEdit(o)}>
                         {t.offers.actions.edit}
-                      </Button>
-                      <Button size="sm" loading={busyId === o.id} onClick={() => setConfirm({ id: o.id, action: 'send' })}>
+                      </Button></May>
+                      <May permission="company.write"><Button size="sm" loading={busyId === o.id} onClick={() => setConfirm({ id: o.id, action: 'send' })}>
                         {t.offers.actions.send}
-                      </Button>
+                      </Button></May>
                     </>
                   )}
                   {o.status === 'SENT' && (
-                    <Button size="sm" variant="outline" loading={busyId === o.id} onClick={() => setConfirm({ id: o.id, action: 'withdraw' })}>
+                    <May permission="company.write"><Button size="sm" variant="outline" loading={busyId === o.id} onClick={() => setConfirm({ id: o.id, action: 'withdraw' })}>
                       {t.offers.actions.withdraw}
-                    </Button>
+                    </Button></May>
                   )}
                   {/* The letter (#1857): ADMIN reads a draft as a live preview. */}
                   <a

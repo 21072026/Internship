@@ -19,6 +19,7 @@ import { SkeletonRows } from '@/components/ui/Skeleton';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { sendRequest } from '@/lib/sendRequest';
+import { useMay } from '@/lib/adminTierClient';
 
 // /admin/matching/rounds/[id] (#1796): the round board. Every proposal with
 // its score and reasons; swap a mentor (scored on the server — the browser
@@ -128,7 +129,8 @@ export default function MatchRoundBoardPage() {
     return true;
   };
 
-  const editable = round?.status === 'DRAFT' || round?.status === 'REVIEW';
+  const mayWrite = useMay('relation.write');
+  const editable = mayWrite && (round?.status === 'DRAFT' || round?.status === 'REVIEW');
   const visible = useMemo(() => {
     const list = round?.proposals ?? [];
     if (filter === 'all') return list;

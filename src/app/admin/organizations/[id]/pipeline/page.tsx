@@ -11,6 +11,7 @@ import { GATE_CAPABILITY_CHOICES } from '@/lib/stageGateRule';
 import { adminFailure } from '@/lib/adminFailure';
 import { sendRequest } from '@/lib/sendRequest';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
+import { EditableFields, May, useMay } from '@/lib/adminTierClient';
 
 // Admin editor for a tenant's pipeline stages (#747, Slice A.2). Relabel /
 // reorder / recolor / mark on-path/terminal over the canonical keys; reset to
@@ -73,6 +74,7 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
   const [builtInKeys, setBuiltInKeys] = useState<string[]>([]);
   const [confirmReset, setConfirmReset] = useState(false);
   // FREE (#1590): the stage set's look and shape is locked, the entry gates are not.
+  const mayWrite = useMay('org.settings.write');
   const locked = plan === 'FREE';
 
   const markSaved = useUnsavedChanges(loading ? null : stages);
@@ -201,13 +203,13 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
         {loading ? (
           <p className="text-sm text-gray-400" data-testid="page-loading">{t.common.loading}</p>
         ) : (
-          <div className="space-y-2">
+          <EditableFields permission="org.settings.write" className="min-w-0"><div className="space-y-2">
             {stages.map((s, i) => (
               <div key={s.uid ?? s.key} className="flex flex-wrap items-center gap-2 border border-gray-100 rounded-lg p-2" data-testid={`stage-row-${s.key}`}>
-                <div className="flex flex-col">
+                <May permission="org.settings.write"><div className="flex flex-col">
                   <button type="button" onClick={() => move(i, -1)} disabled={locked || i === 0} aria-label={t.pipelineStages.moveUp.replace('{key}', s.label)} className="flex h-6 w-6 items-center justify-center text-xs leading-none text-gray-400 hover:text-gray-700 disabled:opacity-30">▲</button>
                   <button type="button" onClick={() => move(i, 1)} disabled={locked || i === stages.length - 1} aria-label={t.pipelineStages.moveDown.replace('{key}', s.label)} className="flex h-6 w-6 items-center justify-center text-xs leading-none text-gray-400 hover:text-gray-700 disabled:opacity-30">▼</button>
-                </div>
+                </div></May>
                 <input
                   value={s.label}
                   onChange={(e) => relabel(i, e.target.value)}
@@ -246,7 +248,7 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
                   <input type="checkbox" className="h-4 w-4" checked={s.isTerminal} disabled={locked} onChange={(e) => update(i, { isTerminal: e.target.checked })} />
                   {t.pipelineStages.terminal}
                 </label>
-                {(() => {
+                {mayWrite && (() => {
                   const n = s.isNew ? 0 : usage[s.key] ?? 0;
                   return (
                     <button
@@ -317,13 +319,13 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
                 )}
               </div>
             ))}
-          </div>
+          </div></EditableFields>
         )}
 
         {/* The PUT replaces the whole stage set (deleteMany + createMany) and
             remaps nothing, so the copy says "replaces", not "updates" — a label
             that made this sound like a partial edit would be a lie. */}
-        {!loading && (
+        {!loading && mayWrite && (
           <div className="mt-3">
             <Button variant="outline" size="sm" onClick={addStage} disabled={locked || stages.length >= 50} data-testid="stage-add">
               {t.pipelineStages.addStage}
@@ -331,11 +333,11 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
           </div>
         )}
         <p className="text-xs text-gray-500 mt-5">{t.pipelineStages.gatesHint}</p>
-        <p className="text-xs text-gray-500 mt-2">{t.pipelineStages.saveReplacesHint}</p>
+        <May permission="org.settings.write"><p className="text-xs text-gray-500 mt-2">{t.pipelineStages.saveReplacesHint}</p>
         <div className="flex gap-3 mt-2">
           <Button onClick={save} loading={saving} disabled={loading} data-testid="pipeline-stages-save">{t.pipelineStages.save}</Button>
           <Button variant="secondary" onClick={() => setConfirmReset(true)} disabled={saving || loading || !custom} data-testid="pipeline-stages-reset">{t.pipelineStages.reset}</Button>
-        </div>
+        </div></May>
       </Card>
       <ConfirmDialog
         open={confirmReset}

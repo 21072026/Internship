@@ -16,6 +16,7 @@ import {
   type CertLocale,
 } from '@/lib/certificateTemplates';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { May } from '@/lib/adminTierClient';
 
 const LOCALES: CertLocale[] = ['en', 'tr', 'de'];
 
@@ -104,9 +105,9 @@ export function CertificateGenerator({
 
   return (
     <>
-      <Button size="sm" variant="outline" onClick={() => setOpen(true)} data-testid="generate-certificate-button">
+      <May permission="relation.write"><Button size="sm" variant="outline" onClick={() => setOpen(true)} data-testid="generate-certificate-button">
         <Award className="h-4 w-4" /> {c.action}
-      </Button>
+      </Button></May>
 
       {open && (
         <div

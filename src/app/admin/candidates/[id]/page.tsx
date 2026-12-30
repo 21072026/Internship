@@ -14,7 +14,7 @@ import { RoleConvertButton } from '@/components/RoleConvertButton';
 import { ArrowLeft, KeyRound, Trash2, Plus } from 'lucide-react';
 import { useResolvedStages, useStageLabel } from '@/lib/pipelineStagesClient';
 import { isStageOverdue } from '@/lib/stageClock';
-import { May } from '@/lib/adminTierClient';
+import { May, useMay, useWholeOrg } from '@/lib/adminTierClient';
 import { UserQuickActions } from '@/components/UserQuickActions';
 import { CvManager } from '@/components/CvManager';
 import { nextAction } from '@/lib/matching';
@@ -160,6 +160,10 @@ export default function AdminMenteeDetailPage() {
   // admin's lead page shows no offers, evaluations, goals, meeting cadence,
   // certificate or CV. Presentation only — each API keeps its own capability gate.
   const hasMentorship = useHasCapability('mentorship');
+  const mayWrite = useMay('relation.write');
+  // These panels read routes that name no cohort, so a PROGRAM_ADMIN is refused them.
+  const wholeOrg = useWholeOrg();
+  const mayEditPerson = useMay('user.write');
   const hasPlacements = useHasCapability('placements');
   const hasEvaluations = useHasCapability('evaluations');
   const hasProjects = useHasCapability('projects');
@@ -482,7 +486,7 @@ export default function AdminMenteeDetailPage() {
       <MenteeActivationPanel
         menteeId={user.id}
         email={user.email}
-        pending={user.role === 'MENTEE' && !!user.pendingActivation && !user.leadRecord}
+        pending={mayEditPerson && user.role === 'MENTEE' && !!user.pendingActivation && !user.leadRecord}
         onUpdated={load}
       />
 
@@ -506,7 +510,7 @@ export default function AdminMenteeDetailPage() {
         sections={[
           { id: 'relation-stage', label: t.candidateDetail.mentorship },
           ...(rel ? [{ id: 'timeline', label: t.relationTimeline.title }] : []),
-          ...(rel && hasPlacements ? [{ id: 'offers', label: t.offers.title }] : []),
+          ...(rel && hasPlacements && wholeOrg ? [{ id: 'offers', label: t.offers.title }] : []),
           ...(rel ? [{ id: 'meeting', label: t.meetings.schedule }] : []),
           ...(rel && hasEvaluations ? [{ id: 'evaluations', label: t.evaluation.title }] : []),
           ...(rel && hasMentorship ? [{ id: 'goals', label: t.goals.title }] : []),
@@ -548,14 +552,14 @@ export default function AdminMenteeDetailPage() {
             {/* Who brought this candidate in — ONE field (#1296). A registered
                 person (set automatically by invite/referral links) or a Source
                 row; new sources can be added right here. */}
-            <ReferrerPicker
+            {mayEditPerson ? <ReferrerPicker
               value={encodeReferrer(user)}
               valueLabel={referrerLabel(user)}
               excludeUserId={user.id}
               legacyText={user.referralSource}
               disabled={saving}
               onChange={changeReferrer}
-            />
+            /> : <Field label={t.referrer.label} value={referrerLabel(user) || user.referralSource} />}
             {/* Free-form labels (#887) — a cohort is the one official period
                 group this candidate belongs to; tags are as many free marks as
                 the team needs. */}
@@ -584,6 +588,7 @@ export default function AdminMenteeDetailPage() {
                 <div><RelationLifecycleBadge relation={rel} /></div>
               </div>
 
+              {mayWrite ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-lg">
                 {/* A coaching pair has no place in the hiring funnel (#1507): no
                     stage to pick, one way into the funnel instead. */}
@@ -641,6 +646,14 @@ export default function AdminMenteeDetailPage() {
                   )}
                 </div>
               </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-lg" data-testid="relation-facts">
+                  {rel.kind !== 'COACHING' && <Field label={t.candidateDetail.stage} value={label(rel.pipelineStatus)} />}
+                  {hasProjects && <Field label={t.candidateDetail.project} value={rel.project?.name} />}
+                  {hasMentorship && <Field label={t.candidateDetail.cohort} value={rel.cohort?.name} />}
+                  <Field label={t.candidateDetail.stageDeadline} value={rel.stageDeadline ? formatDate(rel.stageDeadline, locale, { timeZone: 'UTC' }) : null} />
+                </div>
+              )}
 
               <FollowUpPanel
                 relationId={rel.id}
@@ -719,7 +732,7 @@ export default function AdminMenteeDetailPage() {
                 )}
 
                 {/* Manually add a correcting history entry */}
-                <div className="mt-3 flex flex-wrap items-end gap-2 rounded-lg border border-gray-100 bg-gray-50 p-3">
+                <May permission="pipeline.transition"><div className="mt-3 flex flex-wrap items-end gap-2 rounded-lg border border-gray-100 bg-gray-50 p-3">
                   <div className="w-40">
                     <Select label={t.candidateDetail.from} options={stages.map((s) => ({ value: s.key, label: s.label }))} value={histFrom} onChange={(e) => setHistFrom(e.target.value)} />
                   </div>
@@ -739,7 +752,7 @@ export default function AdminMenteeDetailPage() {
                     <Plus className="h-4 w-4 mr-1" />
                     {t.candidateDetail.addEntry}
                   </Button>
-                </div>
+                </div></May>
               </div>
 
               <div>
@@ -771,8 +784,8 @@ export default function AdminMenteeDetailPage() {
             stage-history list above stays, this adds everything around it. */}
         {rel && <div id="timeline" className={SECTION}><RelationTimeline relationId={rel.id} /></div>}
         {/* The pairing's audit record (#1789); draws nothing for a reader without audit.read. */}
-        {rel && hasMentorship && <MatchDecisionPanel relationId={rel.id} />}
-        {rel && hasPlacements && (
+        {rel && hasMentorship && wholeOrg && <MatchDecisionPanel relationId={rel.id} />}
+        {rel && hasPlacements && wholeOrg && (
           <div id="offers" className={SECTION}><OfferManagementPanel
             relationId={rel.id}
             menteeName={user.fullName}
@@ -785,9 +798,9 @@ export default function AdminMenteeDetailPage() {
         )}
         {/* The hiring side (#1398): companies, roles, applications and interview
             requests — independent of a relation, so a candidate without one shows it too. */}
-        {hasPlacements && <CandidateHiringPanel candidateId={id} />}
+        {hasPlacements && wholeOrg && <CandidateHiringPanel candidateId={id} />}
         {/* Answers to the org's own questions (#1803); nothing when none is asked. */}
-        <FormAnswersPanel userId={id} />
+        {wholeOrg && <FormAnswersPanel userId={id} />}
         {rel && <div id="meeting" className={`${SECTION} lg:col-span-2`}><MeetingSchedulerPanel relationId={rel.id} menteeName={user.fullName} menteeTimezone={user.timezone ?? null} /></div>}
         {rel && hasEvaluations && <div id="evaluations" className={SECTION}><EvaluationPanel relationId={rel.id} /></div>}
         {rel && hasMentorship && <div id="goals" className={SECTION}><GoalsPanel relationId={rel.id} /></div>}
@@ -811,11 +824,11 @@ export default function AdminMenteeDetailPage() {
         <div id="documents" className={SECTION}>
           <DocumentsManager targetUserId={id} />
         </div>
-        <UserActivityPanel userId={id} />
+        {wholeOrg && <UserActivityPanel userId={id} />}
         {user?.role === 'MENTEE' && (
-          <Link href={`/admin/duplicates?with=${id}`} data-testid="merge-candidate" className="text-sm text-blue-600 hover:underline dark:text-blue-300">
+          <May permission="user.merge"><Link href={`/admin/duplicates?with=${id}`} data-testid="merge-candidate" className="text-sm text-blue-600 hover:underline dark:text-blue-300">
             {t.candidateDetail.mergeWith}
-          </Link>
+          </Link></May>
         )}
         {user && <May permission="user.erase"><CandidateEraseDangerZone userId={id} fullName={user.fullName} onAnonymized={load} /></May>}
       </div>

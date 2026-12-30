@@ -20,6 +20,7 @@ import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { sendRequest } from '@/lib/sendRequest';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
+import { useMay } from '@/lib/adminTierClient';
 
 // One postal campaign (#2697): its texts while it is a draft, the account
 // picker with each account's eligibility, the recipients, the print view and
@@ -119,11 +120,13 @@ export default function PostCampaignPage({ params }: { params: Promise<{ id: str
   }, [load]);
 
   const isDraft = campaign?.status === 'DRAFT';
+  const mayWrite = useMay('content.write');
+  const editable = isDraft && mayWrite;
   useEffect(() => {
-    if (!isDraft) return;
+    if (!editable) return;
     const timer = setTimeout(() => void loadCandidates(), 250);
     return () => clearTimeout(timer);
-  }, [isDraft, loadCandidates]);
+  }, [editable, loadCandidates]);
 
   const eligibleIds = useMemo(() => (candidates ?? []).filter((x) => !x.ineligible).map((x) => x.id), [candidates]);
 
@@ -226,7 +229,7 @@ export default function PostCampaignPage({ params }: { params: Promise<{ id: str
               <Printer className="h-4 w-4" aria-hidden="true" /> {c.print}
             </a>
           )}
-          {isDraft && recipients.length > 0 && (
+          {editable && recipients.length > 0 && (
             <Button onClick={markSent} loading={busy} data-testid="post-campaign-mark-sent">
               {c.markSent}
             </Button>
@@ -268,22 +271,22 @@ export default function PostCampaignPage({ params }: { params: Promise<{ id: str
             <CardTitle>{c.settings}</CardTitle>
           </CardHeader>
           <div className="space-y-4">
-            <Input label={c.name} id="pc-name" value={draft.name} disabled={!isDraft} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
+            <Input label={c.name} id="pc-name" value={draft.name} disabled={!editable} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
               {c.dataSource}
-              <textarea className={`${textarea} mt-1.5`} rows={2} disabled={!isDraft} value={draft.dataSource} onChange={(e) => setDraft({ ...draft, dataSource: e.target.value })} />
+              <textarea className={`${textarea} mt-1.5`} rows={2} disabled={!editable} value={draft.dataSource} onChange={(e) => setDraft({ ...draft, dataSource: e.target.value })} />
               <span className="mt-1 block text-xs font-normal text-gray-500">{c.dataSourceHint}</span>
             </label>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
               {c.balancingNote}
-              <textarea className={`${textarea} mt-1.5`} rows={4} disabled={!isDraft} value={draft.balancingNote} onChange={(e) => setDraft({ ...draft, balancingNote: e.target.value })} />
+              <textarea className={`${textarea} mt-1.5`} rows={4} disabled={!editable} value={draft.balancingNote} onChange={(e) => setDraft({ ...draft, balancingNote: e.target.value })} />
             </label>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
               {c.letterBody}
-              <textarea className={`${textarea} mt-1.5 font-mono`} rows={14} disabled={!isDraft} value={draft.letterBody} onChange={(e) => setDraft({ ...draft, letterBody: e.target.value })} />
+              <textarea className={`${textarea} mt-1.5 font-mono`} rows={14} disabled={!editable} value={draft.letterBody} onChange={(e) => setDraft({ ...draft, letterBody: e.target.value })} />
               <span className="mt-1 block text-xs font-normal text-gray-500">{c.letterHint}</span>
             </label>
-            {isDraft && (
+            {editable && (
               <div className="flex flex-wrap gap-2">
                 <Button onClick={save} loading={busy} data-testid="post-campaign-save">{c.save}</Button>
                 <Button variant="outline" onClick={remove} disabled={busy} data-testid="post-campaign-delete">{c.delete}</Button>
@@ -307,7 +310,7 @@ export default function PostCampaignPage({ params }: { params: Promise<{ id: str
                     <p className="whitespace-pre-line text-xs text-gray-500">{r.addressBlock}</p>
                     {r.sentAt && <p className="text-xs text-green-700">{c.statuses.SENT} <RelativeTime date={r.sentAt} /></p>}
                   </div>
-                  {isDraft && (
+                  {editable && (
                     <Button size="sm" variant="ghost" onClick={() => void takeOff(r.companyId)} disabled={busy}>{c.remove}</Button>
                   )}
                 </li>
@@ -317,7 +320,7 @@ export default function PostCampaignPage({ params }: { params: Promise<{ id: str
         </Card>
       </div>
 
-      {isDraft && (
+      {editable && (
         <Card className="mt-6">
           <CardHeader>
             <CardTitle>{c.candidatesTitle}</CardTitle>

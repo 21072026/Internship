@@ -5,6 +5,7 @@ import { ExternalLink, Github } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
+import { useMay } from '@/lib/adminTierClient';
 
 // "Create GitHub issue" for one bug report (#3132). The draft comes from the
 // server (public-safe by construction) and is shown in full, editable, next to
@@ -23,6 +24,7 @@ export function SupportReportGithubCard({ reportId }: { reportId: string }) {
   const t = useT();
   const a = t.adminReports;
   const [state, setState] = useState<State | null>(null);
+  const mayWrite = useMay('support.write');
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
@@ -63,7 +65,7 @@ export function SupportReportGithubCard({ reportId }: { reportId: string }) {
   if (!state) return null;
   const linked = state.issueUrl && !state.issueUrl.startsWith('pending:') ? state.issueUrl : null;
   // Where no repository is connected there is nothing the reader could do here.
-  if (!linked && !state.configured) return null;
+  if (!linked && (!state.configured || !mayWrite)) return null;
 
   return (
     <Card className="mt-4" data-testid="report-github">

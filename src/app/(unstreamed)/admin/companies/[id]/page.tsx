@@ -2,6 +2,7 @@ import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
+import { sessionCan } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
 import { LeadEnquiryCard } from '@/components/sales/LeadEnquiryCard';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
@@ -79,7 +80,8 @@ export default async function AdminCompanyDetailPage({ params }: { params: Promi
       backHref="/admin/companies"
       backLabel={t.companyDetail.back}
       personHref={(r) => `/admin/candidates/${r.mentee.id}`}
-      showAdminEditors
+      // The same question PUT /api/companies/[id] asks, so a read-only tier gets the values.
+      showAdminEditors={await sessionCan(session, 'company.write')}
       accountOwner={await accountOwnerView(session, id)}
       enquiry={<LeadEnquiryCard enquiries={enquiries} locale={locale} L={t.sales.lead.enquiry} openRolesLabel={t.companyInquiriesAdmin.openRoles} />}
       accountNotes={await accountNotesFor(session, id)}

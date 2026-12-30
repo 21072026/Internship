@@ -8,6 +8,7 @@ import { cvViewHref } from '@/lib/cvLink';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 import { useSave } from '@/lib/useSave';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
+import { May } from '@/lib/adminTierClient';
 
 // Upload / view / replace / delete a CV. Used by the mentee (self) on the
 // portal profile and by mentor/admin on a mentee's detail page.
@@ -86,18 +87,18 @@ export function CvManager({ targetUserId, initialCvUrl, onChange }: { targetUser
             if (f) upload(f);
           }}
         />
-        <Button type="button" variant="outline" size="sm" loading={busy} onClick={() => fileRef.current?.click()}>
+        <May permission="user.write"><Button type="button" variant="outline" size="sm" loading={busy} onClick={() => fileRef.current?.click()}>
           <Upload className="h-4 w-4 mr-1" />
           {cvUrl ? t.cv.replace : t.cv.upload}
-        </Button>
+        </Button></May>
         {cvUrl && (
-          <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={remove}>
+          <May permission="user.write"><Button type="button" variant="ghost" size="sm" disabled={busy} onClick={remove}>
             <Trash2 className="h-4 w-4 mr-1" />
             {t.cv.delete}
-          </Button>
+          </Button></May>
         )}
       </div>
-      <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">{t.cv.hint}</p>
+      <May permission="user.write"><p className="text-xs text-gray-600 dark:text-gray-400 mt-1">{t.cv.hint}</p></May>
     </div>
   );
 }

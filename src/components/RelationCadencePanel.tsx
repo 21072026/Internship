@@ -7,6 +7,7 @@ import { formatDate } from '@/lib/relativeTime';
 import { loadJson } from '@/lib/loadJson';
 import { useSave } from '@/lib/useSave';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { useMay } from '@/lib/adminTierClient';
 
 // A pair's meeting rhythm (#2014): the promised interval, when they last met,
 // and whether that is inside it — on the relation record, for the mentor and
@@ -30,6 +31,7 @@ const INTERVALS = [1, 2, 3, 4, 6, 8];
 
 export function RelationCadencePanel({ relationId }: { relationId: string }) {
   const t = useT();
+  const mayWrite = useMay('relation.write');
   const c = t.relationCadence;
   const locale = useLocale();
   const [data, setData] = useState<Cadence | null>(null);
@@ -98,7 +100,7 @@ export function RelationCadencePanel({ relationId }: { relationId: string }) {
         <CalendarCheck className="h-5 w-5 text-green-600" />
         <p className="font-medium text-gray-900 dark:text-gray-100">{c.title}</p>
         <span className={`text-sm font-medium ${tone}`} data-testid="relation-cadence-status">{status}</span>
-        <label className="ml-auto flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
+        {mayWrite && <label className="ml-auto flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
           {c.promise}
           <select
             value={data.expectedIntervalWeeks ?? ''}
@@ -112,7 +114,7 @@ export function RelationCadencePanel({ relationId }: { relationId: string }) {
               <option key={w} value={w}>{(w === 1 ? c.everyWeek : c.everyWeeks).replace('{n}', String(w))}</option>
             ))}
           </select>
-        </label>
+        </label>}
       </div>
       <p className="mt-1 text-sm text-gray-500" data-testid="relation-cadence-last">
         {data.lastMetAt ? c.lastMet.replace('{date}', formatDate(data.lastMetAt, locale)).replace('{n}', String(data.daysSinceLastMet ?? 0)) : c.noMeetingYet}
@@ -125,7 +127,7 @@ export function RelationCadencePanel({ relationId }: { relationId: string }) {
           {schedule.durationExtendedCount > 0 && (
             <span className="text-xs text-gray-500">{s.extendedTimes.replace('{n}', String(schedule.durationExtendedCount))}</span>
           )}
-          {schedule.expectedEndDate && schedule.extendMonths && (
+          {mayWrite && schedule.expectedEndDate && schedule.extendMonths && (
             <button
               type="button"
               onClick={extend}
@@ -136,7 +138,7 @@ export function RelationCadencePanel({ relationId }: { relationId: string }) {
               {s.extendBy.replace('{n}', String(schedule.extendMonths))}
             </button>
           )}
-          <label className="ml-auto flex items-center gap-2">
+          {mayWrite && <label className="ml-auto flex items-center gap-2">
             {s.endDate}
             <input
               type="date"
@@ -150,7 +152,7 @@ export function RelationCadencePanel({ relationId }: { relationId: string }) {
               data-testid="relation-end-date-input"
               className="min-h-[36px] rounded-lg border border-gray-300 px-2 text-sm dark:border-gray-700 dark:bg-gray-800"
             />
-          </label>
+          </label>}
           {extendError && <p role="alert" className="w-full text-sm text-red-600">{extendError}</p>}
         </div>
       )}

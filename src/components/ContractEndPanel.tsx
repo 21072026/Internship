@@ -10,6 +10,7 @@ import { useT, useLocale } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
 import { daysUntilUtcDay } from '@/lib/trialReminderRule';
 import { CONTRACT_STAGE_KEY, parseContractEndDate } from '@/lib/contractEndRule';
+import { useMay } from '@/lib/adminTierClient';
 
 // A won customer's notice period (#2841, PATCH /api/mentorship/[id]/contract-end).
 // Shown on a DEAL_WON record only. Setting the date is "the customer gave
@@ -19,7 +20,7 @@ export function ContractEndPanel({
   relationId,
   pipelineStatus,
   contractEndsAt,
-  canEdit = true,
+  canEdit: allowed = true,
   onSaved,
 }: {
   relationId: string;
@@ -28,6 +29,9 @@ export function ContractEndPanel({
   canEdit?: boolean;
   onSaved?: () => void | Promise<void>;
 }) {
+  // An admin tier that only reads gets the record without its controls (#4697).
+  const mayWrite = useMay('relation.write');
+  const canEdit = allowed && mayWrite;
   const t = useT();
   const c = t.contractEnd;
   const locale = useLocale();

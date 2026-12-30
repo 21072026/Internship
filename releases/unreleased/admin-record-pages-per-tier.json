@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "**Record pages follow the admin tier** (#4705): the page of one candidate or lead, and of one requisition, form, letter campaign, survey, match round, mentor application, bug report and stage set, no longer offers an admin the controls their tier would be refused. The shared panels (goals, evaluations, follow-up, deal value, trial and contract end, cadence, to-dos, meetings, tags, offers) read `useMay()` and fall back to their read-only view; editors keep their values readable through `<EditableFields>`. A record of an organization-wide list is closed for a program admin like the list itself (`ORG_WIDE_RECORDS`).",
+  "notes": {
+    "en": ["Read-only and program admins now see a candidate's page, a form or a campaign as plain information, without buttons that would be refused."],
+    "tr": ["Salt okunur ve program yöneticileri artık aday sayfasını, formu ya da kampanyayı düz bilgi olarak görüyor; basınca reddedilecek düğmeler çıkmıyor."],
+    "de": ["Admins mit Leserecht und Programm-Admins sehen die Seite eines Kandidaten, ein Formular oder eine Kampagne jetzt als reine Information, ohne Knöpfe, die abgelehnt würden."]
+  }
+}

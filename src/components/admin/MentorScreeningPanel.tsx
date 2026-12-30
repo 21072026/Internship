@@ -9,6 +9,7 @@ import { useT, useLocale } from '@/i18n/client';
 import { useToast } from '@/components/ui/Toast';
 import { formatDate } from '@/lib/relativeTime';
 import { SCREENING_ITEMS, parseChecklist, type ScreeningChecklist, type ScreeningItem } from '@/lib/mentorScreeningRule';
+import { EditableFields, useMay } from '@/lib/adminTierClient';
 
 // The screening record on a mentor application (#1807): the checklist (each
 // tick stamped by the server with who and when), the interview and the
@@ -37,6 +38,7 @@ export function MentorScreeningPanel({ applicationId, initial, required }: { app
   const S = t.mentorApplicationsAdmin.screening;
   const toast = useToast();
   const [checklist, setChecklist] = useState<ScreeningChecklist>(parseChecklist(initial.screeningChecklist));
+  const mayWrite = useMay('user.write');
   const [interviewAt, setInterviewAt] = useState(toLocalInput(initial.interviewAt));
   const [interviewNotes, setInterviewNotes] = useState(initial.interviewNotes ?? '');
   const [referenceName, setReferenceName] = useState(initial.referenceName ?? '');
@@ -84,7 +86,7 @@ export function MentorScreeningPanel({ applicationId, initial, required }: { app
     <Card data-testid="mentor-screening-panel">
       <CardHeader><CardTitle>{S.title}</CardTitle></CardHeader>
       <p className="text-xs text-gray-500 mb-3">{S.hint}</p>
-      <ul className="space-y-2">
+      <EditableFields permission="user.write"><ul className="space-y-2">
         {SCREENING_ITEMS.map((item) => {
           const entry = checklist[item];
           return (
@@ -126,10 +128,10 @@ export function MentorScreeningPanel({ applicationId, initial, required }: { app
           <label htmlFor="screening-reference-outcome" className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1.5">{S.referenceOutcome}</label>
           <Textarea id="screening-reference-outcome" rows={2} maxLength={2000} value={referenceOutcome} onChange={(e) => setReferenceOutcome(e.target.value)} />
         </div>
-        <Button variant="outline" size="sm" loading={busy === 'record'} onClick={saveRecord} data-testid="screening-save">
+        {mayWrite && <Button variant="outline" size="sm" loading={busy === 'record'} onClick={saveRecord} data-testid="screening-save">
           {S.save}
-        </Button>
-      </div>
+        </Button>}
+      </div></EditableFields>
     </Card>
   );
 }
