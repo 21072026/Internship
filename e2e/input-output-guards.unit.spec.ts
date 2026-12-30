@@ -20,7 +20,7 @@ test('numbers, phone numbers and ordinary text are left as they are', { tag: '@s
 });
 
 test('the shared report export uses it', { tag: '@smoke' }, () => {
-  expect(toCsv({ name: 's', columns: ['Name'], rows: [['=1+1'], [-2]] })).toBe('\uFEFF"Name"\n"\'=1+1"\n"-2"');
+  expect(toCsv({ name: 's', columns: ['Name'], rows: [['=1+1'], [-2]] }, 'en')).toBe('\uFEFF"Name"\n"\'=1+1"\n"-2"');
 });
 
 test('a stored link is http or https', { tag: '@smoke' }, () => {

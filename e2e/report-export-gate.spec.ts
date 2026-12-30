@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail, setOrgFeature } from './helpers/db';
 import { signInAndSettle } from './helpers/auth';
 
@@ -9,6 +9,13 @@ import { signInAndSettle } from './helpers/auth';
 // the premium sheets of the full report keep their own ADVANCED_ANALYTICS gate.
 
 const PW = 'ExportGate123!';
+
+// The page's own cookies, with one replaced: a request in another language.
+async function cookiesWith(page: Page, extra: string) {
+  const name = extra.split('=')[0];
+  const own = (await page.context().cookies()).filter((c) => c.name !== name);
+  return [...own.map((c) => `${c.name}=${c.value}`), extra].join('; ');
+}
 
 test.describe('report export gate', () => {
   const stamp = `${Date.now()}`;
@@ -60,6 +67,9 @@ test.describe('report export gate', () => {
       const csv = await page.request.get('/api/admin/export/candidates?format=csv');
       expect(csv.headers()['content-type']).toContain('text/csv');
       expect(await csv.text()).toContain(menteeEmail);
+      // A German Excel splits on the semicolon (#4573); an English one on the comma.
+      const german = await page.request.get('/api/admin/export/candidates?format=csv', { headers: { cookie: await cookiesWith(page, 'locale=de') } });
+      expect((await german.text()).split('\n')[0]).toContain('"Name";"Email";"Phone"');
 
       const basic = await (await page.request.get('/api/admin/export/analytics')).json();
       expect(Object.keys(basic)).toEqual(['sheets']);

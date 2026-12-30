@@ -144,7 +144,7 @@ export async function sendReportSubscription(
     const sheet = reportSheet(view.title, view, loaded);
     const stamp = now.toISOString().slice(0, 10);
     if (sub.format === 'CSV') {
-      attachments.push({ filename: `${def.key}-${stamp}.csv`, content: Buffer.from(toCsv(sheet), 'utf8'), contentType: 'text/csv; charset=utf-8' });
+      attachments.push({ filename: `${def.key}-${stamp}.csv`, content: Buffer.from(toCsv(sheet, locale), 'utf8'), contentType: 'text/csv; charset=utf-8' });
     } else if (sub.format === 'XLSX') {
       const XLSX = await import('xlsx');
       const wb = XLSX.utils.book_new();

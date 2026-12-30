@@ -101,7 +101,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ key:
     const period = range?.from || range?.to ? `${range.from ? from!.slice(0, 10) : 'start'}_${range.to ? to!.slice(0, 10) : new Date().toISOString().slice(0, 10)}` : new Date().toISOString().slice(0, 10);
     const filename = `${def.key}-${period}.${format}`;
     if (format === 'csv') {
-      return new NextResponse(toCsv(sheet), {
+      return new NextResponse(toCsv(sheet, locale), {
         headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${filename}"` },
       });
     }

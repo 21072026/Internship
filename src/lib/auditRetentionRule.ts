@@ -1,5 +1,5 @@
 import type { Prisma } from '@prisma/client';
-import { csvCell } from './csvCell';
+import { csvRow } from './csvCell';
 
 // The AuditLog rules of #1585 — the retention window, what the sweep may take,
 // and the CSV export's shape. Pure (a type import only), so the unit spec
@@ -118,10 +118,10 @@ export interface AuditExportRow {
 }
 
 /** Header line (with a BOM, so Excel reads UTF-8) — the first chunk of the file. */
-export function auditCsvHeader(): string {
-  return '﻿' + AUDIT_EXPORT_COLUMNS.map(csvCell).join(',') + '\r\n';
+export function auditCsvHeader(locale: string): string {
+  return '﻿' + csvRow(AUDIT_EXPORT_COLUMNS, locale) + '\r\n';
 }
 
-export function auditCsvLine(r: AuditExportRow): string {
-  return AUDIT_EXPORT_COLUMNS.map((c) => csvCell(r[c])).join(',') + '\r\n';
+export function auditCsvLine(r: AuditExportRow, locale: string): string {
+  return csvRow(AUDIT_EXPORT_COLUMNS.map((c) => r[c]), locale) + '\r\n';
 }
