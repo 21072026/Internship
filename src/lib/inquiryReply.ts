@@ -31,5 +31,5 @@ export function inquiryReplyHref(
   const quote = quotedEnquiry(inquiry.message);
   const body = `${texts.body.replace('{name}', () => inquiry.contactName)}\n\n\n${quote ? `\n${quote}\n` : ''}`;
   // A mailto body breaks its lines with CRLF (RFC 6068).
-  return `mailto:${encodeURIComponent(inquiry.email).replace('%40', '@')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body.replace(/\n/g, '\r\n'))}`;
+  return `mailto:${encodeURIComponent(inquiry.email).replace(/%40/g, '@')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body.replace(/\n/g, '\r\n'))}`;
 }

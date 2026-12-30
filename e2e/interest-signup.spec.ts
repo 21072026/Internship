@@ -162,9 +162,41 @@ test('landing signup is an optional collapsed control below the primary CTA', as
   const start = Date.now();
   // The form's three-second minimum is a product rule, not a network wait.
   await expect.poll(() => Date.now() - start).toBeGreaterThan(3000);
-  await signup.getByRole('button').click();
+  await signup.getByRole('button', { name: 'Keep me posted' }).click();
   await expect(signup.getByRole('status')).toBeVisible();
   expect(await prisma.subscriber.count({ where: { orgId, email, confirmedAt: null } })).toBe(1);
+});
+
+test('the campaign the visit started with survives a visit to another page, and a bad address is named', async ({ page }) => {
+  await page.setExtraHTTPHeaders({ ...freshIp('interest-campaign'), 'x-forwarded-host': host });
+  await page.goto('/?utm_source=fair&utm_campaign=spring');
+  await page.getByRole('banner').getByRole('link', { name: 'Features' }).first().click();
+  await page.waitForURL(/\/features/);
+  await page.goBack();
+  const signup = page.getByTestId('interest-signup');
+  // The address without its parameters, as a visitor who came back by a link has it.
+  await page.evaluate(() => window.history.replaceState(window.history.state, '', '/'));
+  await signup.locator('summary').click();
+  await expect(signup.getByRole('option')).toHaveText(['Student', 'Mentor', 'Company', 'Other']);
+  await signup.locator('input[name="consent"]').check();
+  const field = signup.locator('input[type="email"]');
+  await field.fill('name@company');
+  await signup.getByRole('button', { name: 'Keep me posted' }).click();
+  await expect(signup.getByText('Please check the e-mail address')).toBeVisible();
+  await expect(field).toBeFocused();
+  const start = Date.now();
+  await expect.poll(() => Date.now() - start).toBeGreaterThan(3000);
+  const email = address();
+  await field.fill(email);
+  await signup.getByRole('button', { name: 'Keep me posted' }).click();
+  await expect(signup.getByRole('status')).toBeFocused();
+  const row = await prisma.subscriber.findFirstOrThrow({ where: { orgId, email } });
+  expect(row).toMatchObject({ utmSource: 'fair', utmCampaign: 'spring' });
+
+  await page.goto(`/interest/confirm?t=${subscriberToken(row.id, 'confirm')}`);
+  await page.getByRole('button', { name: 'Confirm my subscription' }).click();
+  await expect(page.getByRole('link', { name: 'See all features' })).toBeVisible();
+  expect((await prisma.subscriber.findUniqueOrThrow({ where: { id: row.id } })).confirmedAt).not.toBeNull();
 });
 
 // This test owns a local sink; it never uses an external relay or real recipient.
