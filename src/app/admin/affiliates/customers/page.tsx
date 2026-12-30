@@ -1,5 +1,6 @@
 'use client';
 
+import { useLastPage } from '@/lib/useLastPage';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { Archive, ArchiveRestore, Trash2 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
@@ -70,6 +71,7 @@ function AffiliateCustomers() {
   const { query, set } = useAffiliateListQuery(CUSTOMER_LIST);
   const page = query.page;
   const qs = listQueryParams(CUSTOMER_LIST, query).toString();
+  useLastPage(data?.rows, data?.total ?? 0, data?.perPage ?? 1, page, (last) => set({ page: last }));
   const [partners, setPartners] = useState<{ id: string; code: string; displayName: string }[]>([]);
   const [failed, setFailed] = useState(false);
   const [forbidden, setForbidden] = useState(false);

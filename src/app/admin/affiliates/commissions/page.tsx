@@ -1,5 +1,6 @@
 'use client';
 
+import { useLastPage } from '@/lib/useLastPage';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -94,6 +95,7 @@ function AffiliateCommissions() {
   const qs = listQueryParams(COMMISSION_LIST, { ...query, status }).toString();
   const [partners, setPartners] = useState<{ id: string; code: string; displayName: string; payoutIban?: string | null }[]>([]);
   const [data, setData] = useState<Data | null>(null);
+  useLastPage(data?.rows, data?.total ?? 0, data?.perPage ?? 1, page, (last) => set({ page: last }));
   const [drift, setDrift] = useState<Drift[] | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [failed, setFailed] = useState(false);

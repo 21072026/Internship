@@ -1,5 +1,6 @@
 'use client';
 
+import { useLastPage } from '@/lib/useLastPage';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { NoMatches } from '@/components/ui/NoMatches';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -182,6 +183,7 @@ function OffersIndex() {
 
   const from = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
   const to = Math.min(page * PAGE_SIZE, total);
+  useLastPage(loading || failed ? null : rows, total, PAGE_SIZE, page, (last) => setParams({ page: String(last) }));
 
   const expiry = (value: string) => {
     const days = daysUntil(value);

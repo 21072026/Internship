@@ -1,5 +1,6 @@
 'use client';
 
+import { useLastPage } from '@/lib/useLastPage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Card } from '@/components/ui/Card';
@@ -118,6 +119,7 @@ export default function NotificationsPage() {
   }, [search, query]);
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  useLastPage(loading ? null : items, total, PAGE_SIZE, page, setPage);
   const rangeStart = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
   const rangeEnd = Math.min(page * PAGE_SIZE, total);
   const filtersActive = readFilter !== 'all' || typeFilter !== '' || search !== '';
