@@ -128,6 +128,7 @@ export function getFeatures(t: Dictionary): Feature[] {
     { key: 'timezones', category: 'platform', icon: Globe, color: 'sky', title: C.timezones.t, desc: C.timezones.d },
     { key: 'offers', category: 'tracking', icon: Briefcase, color: 'orange', capability: 'placements', title: C.offers.t, desc: C.offers.d },
     { key: 'weeklyReports', category: 'tracking', icon: NotebookPen, color: 'teal', capability: 'evaluations', title: C.weeklyReports.t, desc: C.weeklyReports.d },
+    { key: 'employerPages', category: 'companies', icon: Globe, color: 'purple', capability: 'placements', title: C.employerPages.t, desc: C.employerPages.d },
     { key: 'requisitions', category: 'companies', icon: BriefcaseBusiness, color: 'purple', capability: 'placements', title: C.requisitions.t, desc: C.requisitions.d },
     { key: 'requisitionFit', category: 'companies', icon: Target, color: 'purple', capability: 'placements', title: C.requisitionFit.t, desc: C.requisitionFit.d },
     { key: 'interviewRequests', category: 'companies', icon: CalendarCheck, color: 'blue', capability: 'placements', title: C.interviewRequests.t, desc: C.interviewRequests.d },

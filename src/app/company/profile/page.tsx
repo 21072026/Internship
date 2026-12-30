@@ -1,27 +1,29 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
 import { Textarea } from '@/components/ui/Textarea';
-import { useT } from '@/i18n/client';
+import { useLocale, useT } from '@/i18n/client';
 import { COMPANY_SELF_EDITABLE_FIELDS } from '@/lib/companyVerification';
 import { PageLoading } from '@/components/ui/Skeleton';
+import { countryCodes } from '@/lib/countryNames';
 import { sendRequest } from '@/lib/sendRequest';
 import { loadJson } from '@/lib/loadJson';
 import { CompanyLogoField } from '@/components/CompanyLogoField';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 
-// The text fields. `isPublicProfile` is the one boolean and has its own state;
+// The text fields. `isPublicProfile` and `publicRoles` are booleans with their own state;
 // the logo is a file and saves itself (CompanyLogoField).
-type Field = Exclude<(typeof COMPANY_SELF_EDITABLE_FIELDS)[number], 'isPublicProfile' | 'logoUrl'>;
+type Field = Exclude<(typeof COMPANY_SELF_EDITABLE_FIELDS)[number], 'isPublicProfile' | 'publicRoles' | 'logoUrl'>;
 type Form = Record<Field, string>;
-const TEXT_FIELDS = COMPANY_SELF_EDITABLE_FIELDS.filter((f): f is Field => f !== 'isPublicProfile' && f !== 'logoUrl');
+const TEXT_FIELDS = COMPANY_SELF_EDITABLE_FIELDS.filter((f): f is Field => f !== 'isPublicProfile' && f !== 'publicRoles' && f !== 'logoUrl');
 
-const EMPTY: Form = { description: '', industry: '', size: '', address: '', contactEmail: '', about: '', websiteUrl: '' };
+const EMPTY: Form = { description: '', industry: '', size: '', address: '', country: '', contactEmail: '', about: '', websiteUrl: '' };
 
 // /company/profile (#1865) — a COMPANY user edits its own company: exactly the
 // fields PUT /api/companies/[id] admits for that role, nothing else. The name,
@@ -29,6 +31,7 @@ const EMPTY: Form = { description: '', industry: '', size: '', address: '', cont
 // (#1867) is published from here: its copy, website and the opt-in.
 export default function CompanyProfilePage() {
   const t = useT();
+  const locale = useLocale();
   const p = t.companyProfile;
   const { data: session } = useSession();
   const companyId = session?.user?.companyId ?? null;
@@ -38,6 +41,7 @@ export default function CompanyProfilePage() {
   const [isPublic, setIsPublic] = useState(false);
   const [slug, setSlug] = useState<string | null>(null);
   const [verified, setVerified] = useState(false);
+  const [publicRoles, setPublicRoles] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -48,7 +52,7 @@ export default function CompanyProfilePage() {
   const load = useCallback(async () => {
     if (!companyId) return;
     setLoadFailed(false);
-    const got = await loadJson<{ company?: Partial<Form> & { name?: string; logoUrl?: string | null; isPublicProfile?: boolean; slug?: string | null; verificationStatus?: string } }>(`/api/companies/${companyId}`);
+    const got = await loadJson<{ company?: Partial<Form> & { name?: string; logoUrl?: string | null; isPublicProfile?: boolean; publicRoles?: boolean; slug?: string | null; verificationStatus?: string } }>(`/api/companies/${companyId}`);
     setLoading(false);
     const c = got.state === 'ok' ? got.data.company : null;
     if (!c) { setLoadFailed(true); return; }
@@ -56,10 +60,17 @@ export default function CompanyProfilePage() {
     setForm(Object.fromEntries(TEXT_FIELDS.map((f) => [f, c[f] ?? ''])) as Form);
     setLogoUrl(c.logoUrl ?? null);
     setIsPublic(!!c.isPublicProfile);
+    setPublicRoles(!!c.publicRoles);
     setSlug(c.slug ?? null);
     setVerified(c.verificationStatus === 'VERIFIED');
   }, [companyId]);
   useEffect(() => { void load(); }, [load]);
+
+  const countries = useMemo(() => {
+    const names = new Intl.DisplayNames([locale], { type: 'region' });
+    const all = countryCodes().map((value) => ({ value, label: names.of(value) ?? value }));
+    return [{ value: '', label: '–' }, ...all.sort((a, b) => a.label.localeCompare(b.label, locale))];
+  }, [locale]);
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -70,7 +81,7 @@ export default function CompanyProfilePage() {
       const res = await sendRequest(`/api/companies/${companyId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, isPublicProfile: isPublic }),
+        body: JSON.stringify({ ...form, isPublicProfile: isPublic, publicRoles: isPublic && publicRoles }),
       });
       if (res.ok) {
         const d = await res.json().catch(() => null);
@@ -106,6 +117,7 @@ export default function CompanyProfilePage() {
             <Input id="cp-industry" label={p.fields.industry} maxLength={191} value={form.industry} onChange={set('industry')} />
             <Input id="cp-size" label={p.fields.size} maxLength={TEXT_LIMITS.companySize} value={form.size} onChange={set('size')} />
             <Input id="cp-address" label={p.fields.address} maxLength={191} value={form.address} onChange={set('address')} />
+            <Select id="cp-country" label={p.fields.country} value={form.country} onChange={(e) => setForm((f) => ({ ...f, country: e.target.value }))} options={countries} />
             <Input id="cp-email" type="email" autoComplete="email" label={p.fields.contactEmail} maxLength={191} value={form.contactEmail} onChange={set('contactEmail')} />
 
             <fieldset className="space-y-4 border-t border-gray-200 pt-4">
@@ -120,6 +132,12 @@ export default function CompanyProfilePage() {
                 <input type="checkbox" className="mt-0.5" checked={isPublic} onChange={(e) => setIsPublic(e.target.checked)} data-testid="company-profile-public" />
                 <span>{p.publicPage.publish}</span>
               </label>
+              {isPublic && (
+                <label className="flex items-start gap-2 text-sm">
+                  <input type="checkbox" className="mt-0.5" checked={publicRoles} onChange={(e) => setPublicRoles(e.target.checked)} data-testid="company-profile-public-roles" />
+                  <span>{p.publicPage.publishRoles}<span className="block text-xs text-gray-500">{p.publicPage.publishRolesHint}</span></span>
+                </label>
+              )}
               {isPublic && !verified && <p className="text-xs text-amber-800">{p.publicPage.notVerified}</p>}
               {isPublic && verified && slug && (
                 <p className="text-sm">

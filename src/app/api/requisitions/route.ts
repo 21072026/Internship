@@ -1,3 +1,4 @@
+import { publicRolePath } from '@/lib/employerPage';
 import { NextResponse } from 'next/server';
 import { requireCompanySeat, seatScopedActor } from '@/lib/companySeatGate';
 import { visibleApplicationsWhere } from '@/lib/applicationStage';
@@ -71,7 +72,7 @@ export async function GET(request: Request) {
       prisma.requisition.findMany({
         where, skip: (page - 1) * pageSize, take: pageSize,
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-        include: { company: { select: { id: true, name: true } }, owner: { select: { id: true, fullName: true } } },
+        include: { company: { select: { id: true, name: true, slug: true, isPublicProfile: true, publicRoles: true, verificationStatus: true } }, owner: { select: { id: true, fullName: true } } },
       }),
       prisma.requisition.count({ where }),
       prisma.company.findMany({
@@ -92,7 +93,7 @@ export async function GET(request: Request) {
       : [];
     const requisitions = items.map((item) => {
       const own = counts.filter((c) => c.requisitionId === item.id);
-      return { ...item, applications: { total: own.reduce((n, c) => n + c._count._all, 0), new: own.find((c) => c.stage === 'APPLIED')?._count._all ?? 0 } };
+      return { ...item, publicPath: publicRolePath(item, item.company), applications: { total: own.reduce((n, c) => n + c._count._all, 0), new: own.find((c) => c.stage === 'APPLIED')?._count._all ?? 0 } };
     });
     return NextResponse.json({ requisitions, companies, owners, page, pageSize, total, totalPages, hasMore: page < totalPages });
   });

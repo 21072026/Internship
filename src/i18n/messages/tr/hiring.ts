@@ -50,6 +50,7 @@ const messages: typeof en = {
     UNSPECIFIED: 'Belirtilmemiş',
   },
   requisitions: {
+    publicPage: 'Herkese açık sayfa',
     title: 'İş talepleri', subtitle: 'İşe alım ihtiyaçları ve açık pozisyonlar bir arada.', create: 'İş talebi oluştur', edit: 'Düzenle', save: 'Kaydet', cancel: 'Vazgeç', close: 'İş talebini iptal et', closeConfirm: '“{title}” ilanı iptal edilsin mi? Sonrasında kimse başvuramaz. Adaylar ve geçmişleri kalır, Düzenle ile yeniden açabilirsin.', closeKeep: 'Vazgeç', details: 'Ayrıntılar',
     requisitionTitle: 'Başlık', description: 'Açıklama', openings: 'Kontenjan', filled: 'Dolan', requiredSkills: 'Gerekli yetkinlikler', skillsHint: 'Yapıştırılan liste otomatik bölünür.', city: 'Şehir', workMode: 'Çalışma şekli', startDate: 'Başlangıç tarihi', owner: 'Sorumlu', noOwner: 'Sorumlu yok', company: 'Şirket', status: 'Durum',
     applications: 'Başvurular', newApplications: '{n} yeni',

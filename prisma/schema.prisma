@@ -2377,6 +2377,9 @@ model Company {
   // Candidate-facing copy, separate from the internal `description`.
   about              String?       @db.Text
   isPublicProfile    Boolean       @default(false)
+  // Its open roles too, each at /employers/<slug>/jobs/<id>, found by search
+  // engines (#4565). A separate choice of the company, never implied by the page.
+  publicRoles        Boolean       @default(false)
   createdAt          DateTime      @default(now())
   updatedAt          DateTime      @updatedAt
 

@@ -4,6 +4,20 @@
 import { locales } from '@/i18n/config';
 import { transliterate } from './transliterate';
 
+/** Every ISO country code the runtime knows, without retired and grouping ones. */
+export function countryCodes(): string[] {
+  const names = new Intl.DisplayNames(['en'], { type: 'region', fallback: 'none' });
+  const codes: string[] = [];
+  for (let a = 65; a <= 90; a++) {
+    for (let b = 65; b <= 90; b++) {
+      const code = String.fromCharCode(a, b);
+      if (new Intl.Locale(`und-${code}`).region !== code || ['EU', 'EZ', 'UN', 'XA', 'XB', 'ZZ'].includes(code)) continue;
+      if (names.of(code)) codes.push(code);
+    }
+  }
+  return codes;
+}
+
 let byName: Map<string, string> | null = null;
 
 const nameKey = (s: string) => transliterate(s).toLowerCase().replace(/[^a-z]+/g, '');
@@ -11,16 +25,13 @@ const nameKey = (s: string) => transliterate(s).toLowerCase().replace(/[^a-z]+/g
 export function countryCodeFromName(raw: string): string {
   if (!byName) {
     byName = new Map();
+    // Retired and grouping codes share a name with the country itself.
+    const codes = countryCodes();
     for (const locale of locales) {
       const names = new Intl.DisplayNames([locale], { type: 'region', fallback: 'none' });
-      for (let a = 65; a <= 90; a++) {
-        for (let b = 65; b <= 90; b++) {
-          const code = String.fromCharCode(a, b);
-          // Retired and grouping codes share a name with the country itself.
-          if (new Intl.Locale(`und-${code}`).region !== code || ['EU', 'EZ', 'UN', 'XA', 'XB', 'ZZ'].includes(code)) continue;
-          const name = names.of(code);
-          if (name && !byName.has(nameKey(name))) byName.set(nameKey(name), code);
-        }
+      for (const code of codes) {
+        const name = names.of(code);
+        if (name && !byName.has(nameKey(name))) byName.set(nameKey(name), code);
       }
     }
     // What people write that CLDR names differently.
