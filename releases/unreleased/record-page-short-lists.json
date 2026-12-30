@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "**Long lists on a person's page are cut** (#4709): to-dos (8), active goals (5), earlier meetings (4), stage history (5) and interactions (5) show the first rows and one \"Show all (n)\" button (`useShortList()`, `src/components/ui/ShortList.tsx`); a row just added opens its list. The person's own pages keep the whole list.",
+  "notes": {
+    "en": ["A person's page is shorter: long lists of to-dos, goals and interactions show the first entries, and one click opens the rest."],
+    "tr": ["Kişi sayfası kısaldı: uzun yapılacak, hedef ve etkileşim listeleri ilk kayıtları gösteriyor, kalanı tek tıkla açılıyor."],
+    "de": ["Die Seite einer Person ist kürzer: Lange Listen mit Aufgaben, Zielen und Interaktionen zeigen die ersten Einträge, ein Klick öffnet den Rest."]
+  }
+}

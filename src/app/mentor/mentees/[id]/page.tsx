@@ -853,7 +853,7 @@ export default function MenteeDetailPage() {
           {/* Skill levels a mentor can confirm or correct (#1822). */}
           <MenteeSkillLevels relationId={id} />
 
-          <div id="goals" className="scroll-mt-20"><GoalsPanel relationId={id} /></div>
+          <div id="goals" className="scroll-mt-20"><GoalsPanel relationId={id} short /></div>
 
           {/* What the next session is about (#1843): a guide from the library,
               ticked live by both sides, unfinished lines carried forward. */}

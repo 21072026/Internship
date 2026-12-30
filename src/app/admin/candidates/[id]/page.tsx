@@ -44,6 +44,7 @@ import { ReferrerPicker } from '@/components/ReferrerPicker';
 import { TagEditor } from '@/components/TagEditor';
 import { encodeReferrer, referrerLabel } from '@/lib/referrer';
 import { useT, useLocale } from '@/i18n/client';
+import { useShortList } from '@/components/ui/ShortList';
 import { useToast } from '@/components/ui/Toast';
 import { formatDate } from '@/lib/relativeTime';
 import { RelativeTime } from '@/components/ui/RelativeTime';
@@ -439,6 +440,9 @@ export default function AdminMenteeDetailPage() {
   const activeRelationId = user?.menteeRelations.find((r) => r.status === 'ACTIVE')?.id;
   const health = useRelationHealth(activeRelationId && hasMentorship ? [activeRelationId] : []);
 
+  const stageHistory = useShortList(user?.menteeRelations[0]?.statusChanges ?? [], 5, 'stage-history-more');
+  const interactionList = useShortList(user?.menteeRelations[0]?.interactions ?? [], 5, 'interactions-more');
+
   if (loading) return <div className="text-center py-12 text-gray-400" data-testid="page-loading">{t.common.loading}</div>;
   if (failed && !user) return <LoadErrorCard onRetry={() => void load()} />;
   if (!user) return <div className="text-center py-12 text-gray-400">{t.common.notFound}</div>;
@@ -711,7 +715,7 @@ export default function AdminMenteeDetailPage() {
                   <p className="text-xs text-gray-400">{t.candidateDetail.noChanges}</p>
                 ) : (
                   <ol className="space-y-2">
-                    {rel.statusChanges.map((sc) => (
+                    {stageHistory.shown.map((sc) => (
                       <li key={sc.id} className="group flex items-center gap-2 text-sm border-l-2 border-blue-100 pl-3">
                         <span className="flex-1 min-w-0">
                           <span className="text-gray-400">{label(sc.fromStatus)}</span>
@@ -730,6 +734,7 @@ export default function AdminMenteeDetailPage() {
                     ))}
                   </ol>
                 )}
+                {stageHistory.more}
 
                 {/* Manually add a correcting history entry */}
                 <May permission="pipeline.transition"><div className="mt-3 flex flex-wrap items-end gap-2 rounded-lg border border-gray-100 bg-gray-50 p-3">
@@ -761,7 +766,7 @@ export default function AdminMenteeDetailPage() {
                   <p className="text-xs text-gray-400">{t.candidateDetail.noInteractions}</p>
                 ) : (
                   <div className="space-y-2">
-                    {rel.interactions.map((i) => (
+                    {interactionList.shown.map((i) => (
                       <div key={i.id} className="flex items-start gap-2 text-sm">
                         <InteractionTypeBadge type={i.type} className="text-xs flex-shrink-0" />
                         <div>
@@ -775,6 +780,7 @@ export default function AdminMenteeDetailPage() {
                     ))}
                   </div>
                 )}
+                {interactionList.more}
                 <May permission="relation.write"><AddInteractionForm relationId={rel.id} onAdded={load} /></May>
               </div>
             </div>
@@ -803,7 +809,7 @@ export default function AdminMenteeDetailPage() {
         {wholeOrg && <FormAnswersPanel userId={id} />}
         {rel && <div id="meeting" className={`${SECTION} lg:col-span-2`}><MeetingSchedulerPanel relationId={rel.id} menteeName={user.fullName} menteeTimezone={user.timezone ?? null} /></div>}
         {rel && hasEvaluations && <div id="evaluations" className={SECTION}><EvaluationPanel relationId={rel.id} /></div>}
-        {rel && hasMentorship && <div id="goals" className={SECTION}><GoalsPanel relationId={rel.id} /></div>}
+        {rel && hasMentorship && <div id="goals" className={SECTION}><GoalsPanel relationId={rel.id} short /></div>}
         <div id="todos" className={SECTION}><PersonTodos userId={id} fullName={user?.fullName} /></div>
         {rel && hasMentorship && canIssueCertificate(rel, stages) && (
           <Card data-testid="certificate-card">

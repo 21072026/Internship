@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useT, useLocale } from '@/i18n/client';
+import { useShortList } from '@/components/ui/ShortList';
 import { formatDate } from '@/lib/relativeTime';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { TEXT_LIMITS } from '@/lib/textLimits';
@@ -83,7 +84,8 @@ function parseProgress(raw: string): number | null {
 // goal the viewer may not see never reaches this component.
 // `starterGoals={false}` where the reader hands out no goals (the mentee's own
 // page): the pool route would answer 403 on every visit.
-export function GoalsPanel({ relationId, readOnly: closed = false, starterGoals: offered = true }: { relationId: string; readOnly?: boolean; starterGoals?: boolean }) {
+// `short` where the panel is one card among many (a person's record page).
+export function GoalsPanel({ relationId, readOnly: closed = false, starterGoals: offered = true, short = false }: { relationId: string; readOnly?: boolean; starterGoals?: boolean; short?: boolean }) {
   // An admin tier that only reads gets the goals without their controls (#4697).
   const mayWrite = useMay('relation.write');
   const readOnly = closed || !mayWrite;
@@ -132,7 +134,7 @@ export function GoalsPanel({ relationId, readOnly: closed = false, starterGoals:
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ relationId, templateId: poolPick }),
       });
-      if (res.ok) { setPoolPick(''); await load(); }
+      if (res.ok) { setPoolPick(''); activeList.open(); await load(); }
     } finally {
       setSaving(false);
     }
@@ -171,7 +173,7 @@ export function GoalsPanel({ relationId, readOnly: closed = false, starterGoals:
           visibility: details.visibility,
         }),
       });
-      if (res.ok) { setTitle(''); setDueDate(''); setDetails(EMPTY_DETAILS); await load(); }
+      if (res.ok) { setTitle(''); setDueDate(''); setDetails(EMPTY_DETAILS); activeList.open(); await load(); }
     } finally {
       setSaving(false);
     }
@@ -246,6 +248,7 @@ export function GoalsPanel({ relationId, readOnly: closed = false, starterGoals:
     return sortOrder === 'oldest' ? difference : -difference;
   });
   const activeGoals = sortGoals(goals.filter((g) => g.status === 'OPEN'));
+  const activeList = useShortList(activeGoals, 5, 'goals-more');
   const archivedGoals = sortGoals(goals.filter((g) => g.status === 'DONE'));
 
   // The optional fields, as one block the add form and the editor both show.
@@ -473,7 +476,8 @@ export function GoalsPanel({ relationId, readOnly: closed = false, starterGoals:
         loadState === 'ready' && <p className="text-sm text-gray-400 mb-4">{goals.length === 0 ? t.goals.none : t.goals.noneActive}</p>
       ) : (
         <div data-testid="active-goals" className="space-y-2 mb-4">
-          {activeGoals.map((g) => goalRow(g, true))}
+          {(short ? activeList.shown : activeGoals).map((g) => goalRow(g, true))}
+          {short && activeList.more}
         </div>
       )}
 
