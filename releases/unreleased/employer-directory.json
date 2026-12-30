@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **A public list of employers and open roles** at `/employers`: the companies of the host's tenant that opened their page and their roles to readers without an account, with those roles. A filled role or a withdrawn page still answers 404 and now leads to the list.",
+  "notes": {
+    "en": [
+      "Employers that publish their open roles now share one public page. A link to a role that has been filled leads there."
+    ],
+    "tr": [
+      "Açık pozisyonlarını yayımlayan işverenler artık tek bir herkese açık sayfada. Dolmuş bir pozisyonun linki de oraya götürüyor."
+    ],
+    "de": [
+      "Arbeitgeber, die ihre offenen Stellen veröffentlichen, stehen jetzt auf einer gemeinsamen öffentlichen Seite. Der Link zu einer besetzten Stelle führt dorthin."
+    ]
+  }
+}

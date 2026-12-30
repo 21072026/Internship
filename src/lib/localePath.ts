@@ -56,7 +56,7 @@ export function isPrefixablePath(rest: string): boolean {
   const page = rest.endsWith(CARD_SEGMENT) ? rest.slice(0, -CARD_SEGMENT.length) || '/' : rest;
   const path = page.length > 1 ? page.replace(/\/+$/, '') : page;
   if (STATIC_PREFIXABLE.has(path)) return true;
-  return /^\/(projects|employers)\/[A-Za-z0-9_-]+$/.test(path) || /^\/employers\/[a-z0-9-]+\/jobs\/[A-Za-z0-9_-]+$/.test(path);
+  return path === '/employers' || /^\/(projects|employers)\/[A-Za-z0-9_-]+$/.test(path) || /^\/employers\/[a-z0-9-]+\/jobs\/[A-Za-z0-9_-]+$/.test(path);
 }
 
 /** The URL path of `rest` in `locale`: unprefixed for the default language. */

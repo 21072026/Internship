@@ -4,7 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { IS_DEMO_MODE } from '@/lib/demoMode';
 import { getAllReleaseNotes } from '@/lib/releaseNotes';
 import { listPublishedStories } from '@/lib/testimonials';
-import { employerOrgId, listPublicEmployers, listPublicRoles } from '@/lib/employerPageStore';
+import { employerOrgId, hasEmployerDirectory, listPublicEmployers, listPublicRoles } from '@/lib/employerPageStore';
 import { requestSiteUrl } from '@/lib/siteUrl';
 import { hostVertical } from '@/lib/hostVertical';
 import { DEFAULT_VERTICAL } from '@/lib/verticals';
@@ -113,6 +113,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Employers that published their own page (#1867). It was reachable only
     // from a role on the signed-in job board, so nobody could find it.
     const employerOrg = await employerOrgId(await headers());
+    if (await hasEmployerDirectory(employerOrg)) entries.push(...inEveryLanguage(base, '/employers', { changeFrequency: 'daily', priority: 0.7 }));
     for (const c of employerOrg ? await listPublicEmployers(employerOrg) : []) {
       entries.push(
         ...inEveryLanguage(base, `/employers/${c.slug}`, { lastModified: c.updatedAt, changeFrequency: 'weekly', priority: 0.5 })

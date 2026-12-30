@@ -150,6 +150,35 @@ test('an open role has its own page, readable, shareable and found without an ac
   expect((await request.get(`/employers/pending-employer-${stamp}/jobs/${ids.open}`)).status()).toBe(404);
 });
 
+test('/employers lists the companies that opened their roles, and those roles, and a dead role link leads there', async ({ page, request }) => {
+  const slug = (await prisma.company.findUniqueOrThrow({ where: { id: ids.company } })).slug!;
+  await page.goto('/de/employers');
+  const companies = page.getByTestId('directory-employers');
+  await expect(companies.getByRole('link', { name: companyName })).toHaveAttribute('href', `/de/employers/${slug}`);
+  await expect(companies.locator('li', { hasText: companyName })).toContainText('Offene Stellen: 1');
+  await expect(page.getByText(`Pending Employer ${stamp}`)).toHaveCount(0);
+  const roles = page.getByTestId('directory-roles');
+  await expect(roles.getByRole('link', { name: `open role ${stamp}` })).toHaveAttribute('href', `/de/employers/${slug}/jobs/${ids.open}`);
+  await expect(roles.getByText(`full role ${stamp}`)).toHaveCount(0);
+  await expect(page.getByText(privateEmail)).toHaveCount(0);
+
+  const sitemap = await (await request.get('/sitemap.xml')).text();
+  for (const lang of ['', '/tr', '/de']) expect(sitemap).toContain(`${lang}/employers</loc>`);
+
+  // A filled role is still a 404, with the other roles as the way on.
+  expect((await page.goto(`/employers/${slug}/jobs/${ids.full}`))?.status()).toBe(404);
+  await page.getByTestId('not-found-back').click();
+  await expect(page.getByTestId('employer-directory')).toBeVisible();
+
+  // The page alone is no consent to be listed: that is the company's second choice.
+  await prisma.company.update({ where: { id: ids.company }, data: { publicRoles: false } });
+  const rest = await (await request.get('/employers')).text();
+  expect(rest).not.toContain(companyName);
+  expect(rest).not.toContain(`open role ${stamp}`);
+  expect((await request.get(`/employers/${slug}`)).status()).toBe(200);
+  await prisma.company.update({ where: { id: ids.company }, data: { publicRoles: true } });
+});
+
 test('the company opens and closes its roles from its profile', async ({ page }) => {
   const stored = async () => (await prisma.company.findUniqueOrThrow({ where: { id: ids.company } })).publicRoles;
   await page.context().addCookies((await owner.storageState()).cookies);

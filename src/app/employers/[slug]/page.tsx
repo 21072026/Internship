@@ -5,7 +5,7 @@ import { ExternalLink, MapPin } from 'lucide-react';
 import { getServerDictionary } from '@/i18n/server';
 import { PublicLink as Link } from '@/components/landing/PublicLink';
 import { PublicShell } from '@/components/landing/PublicShell';
-import { employerOrgId, loadPublicEmployer } from '@/lib/employerPageStore';
+import { employerOrgId, hasEmployerDirectory, loadPublicEmployer } from '@/lib/employerPageStore';
 import { socialMetadata } from '@/lib/pageMetadata';
 import { requestOrigin } from '@/lib/servedHosts';
 import { snippet } from '@/lib/snippet';
@@ -49,6 +49,7 @@ export default async function EmployerPage({ params }: Props) {
   if (!employer) notFound();
   const [{ t, locale }, requestHeaders] = await Promise.all([getServerDictionary(), headers()]);
   const e = t.employerPage;
+  const listed = await hasEmployerDirectory(await employerOrgId(requestHeaders));
 
   return (
     <PublicShell breadcrumb={{ name: employer.name, path: `/employers/${slug}` }}>
@@ -63,6 +64,7 @@ export default async function EmployerPage({ params }: Props) {
         }}
       />
       <div className="mx-auto max-w-3xl px-4 py-12" data-testid="employer-page">
+        {listed && <Link href="/employers" className="mb-6 inline-flex min-h-[44px] items-center text-sm text-blue-700 hover:underline dark:text-blue-400" data-testid="all-employers">← {e.all}</Link>}
         <div className="flex items-center gap-4">
           {employer.logoUrl && (
             // eslint-disable-next-line @next/next/no-img-element -- the company's uploaded logo, not a local asset

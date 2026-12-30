@@ -163,3 +163,44 @@ export async function listPublicRoles(orgId: string): Promise<{ path: string; up
   });
   return roles.map((r) => ({ path: `/employers/${r.company.slug}/jobs/${r.id}`, updatedAt: r.updatedAt }));
 }
+
+export interface EmployerDirectory {
+  employers: { slug: string; name: string; logoUrl: string | null; industry: string | null; openRoles: number }[];
+  roles: { path: string; title: string; company: string; city: string | null; workMode: string | null }[];
+}
+
+// `publicRoles` too: publishing only the page promised "linked from your roles", not a place in a list.
+const directoryWhere = (orgId: string) => ({ orgId, sampleData: false, slug: { not: null }, isPublicProfile: true, publicRoles: true, verificationStatus: 'VERIFIED' as const });
+
+/** Is there anything to list at /employers? Otherwise the address stays a 404. */
+export async function hasEmployerDirectory(orgId: string | null): Promise<boolean> {
+  return !!orgId && !!(await prisma.company.findFirst({ where: { ...directoryWhere(orgId), orgId }, select: { id: true } }));
+}
+
+/**
+ * /employers: the companies of one tenant that opened their page AND their roles
+ * to readers without an account, on one page.
+ */
+export async function loadEmployerDirectory(orgId: string): Promise<EmployerDirectory> {
+  const [companies, roles] = await Promise.all([
+    prisma.company.findMany({
+      where: { ...directoryWhere(orgId), orgId },
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
+      select: {
+        slug: true, name: true, logoUrl: true, industry: true,
+        _count: { select: { requisitions: { where: { status: 'OPEN', filled: { lt: prisma.requisition.fields.openings } } } } },
+      },
+      take: 200,
+    }),
+    prisma.requisition.findMany({
+      where: { ...publicRolesWhere(orgId), orgId },
+      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+      select: { id: true, title: true, city: true, workMode: true, company: { select: { name: true, slug: true } } },
+      take: 100,
+    }),
+  ]);
+  return {
+    employers: companies.map(({ slug, logoUrl, _count, ...c }) => ({ ...c, slug: slug!, logoUrl: shownLogoUrl(logoUrl), openRoles: _count.requisitions })),
+    roles: roles.map(({ id, company, ...r }) => ({ ...r, company: company.name, path: `/employers/${company.slug}/jobs/${id}` })),
+  };
+}
