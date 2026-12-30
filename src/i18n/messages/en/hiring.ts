@@ -6,6 +6,7 @@ const messages = {
     starts: 'Starts {date}', seatsLeft: '{n} open seats', seatLeftOne: '1 open seat', skills: 'Skills', about: 'About the company', back: 'All jobs', notFound: 'This role is not open any more.',
     applyTitle: 'Apply for this role', applyCta: 'Apply', coverNote: 'Cover note (optional)', required: 'Required', yes: 'Yes', no: 'No', choose: 'Choose…',
     applied: 'You applied for this role.', viewApplications: 'My applications', applyFailed: 'Your application could not be sent.', requiredMissing: 'Please answer every required question.',
+    profileGaps: 'The company sees your profile together with your application. Complete it first for a better chance:', gapCv: 'Upload your CV', gapSkills: 'Add your skills',
     previous: 'Previous', next: 'Next', page: 'Page {page} of {total}', loadFailed: 'Jobs could not be loaded.',
   },
   portalApplications: {

@@ -23,7 +23,10 @@ export type NotFoundScreenProps = {
 export function NotFoundScreen({ copy, showcase, header, footer }: NotFoundScreenProps) {
   const t = useT();
   const n = t.publicNav;
-  const doors = footer.isMarketing
+  // Somebody signed in has an account already: "Register" and "Become a mentor"
+  // are not for them. Their way out of a dead link is their own dashboard.
+  const dashboardHref = header.dashboardHref;
+  const doors = footer.isMarketing || dashboardHref
     ? []
     : [
         { href: '/auth/register', label: n.register },
@@ -49,10 +52,11 @@ export function NotFoundScreen({ copy, showcase, header, footer }: NotFoundScree
             </p>
 
             <Link
-              href="/"
+              href={dashboardHref ?? '/'}
+              data-testid="not-found-back"
               className="mt-6 inline-block rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-blue-700"
             >
-              {copy.backHome}
+              {dashboardHref ? n.dashboard : copy.backHome}
             </Link>
 
             {/* Every door can be gated away, and an empty grid would leave a

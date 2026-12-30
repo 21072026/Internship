@@ -8,6 +8,7 @@ const messages: typeof en = {
     starts: 'Başlangıç {date}', seatsLeft: '{n} boş kontenjan', seatLeftOne: '1 boş kontenjan', skills: 'Yetkinlikler', about: 'Şirket hakkında', back: 'Tüm ilanlar', notFound: 'Bu pozisyon artık açık değil.',
     applyTitle: 'Bu pozisyona başvur', applyCta: 'Başvur', coverNote: 'Ön yazı (isteğe bağlı)', required: 'Zorunlu', yes: 'Evet', no: 'Hayır', choose: 'Seç…',
     applied: 'Bu pozisyona başvurdun.', viewApplications: 'Başvurularım', applyFailed: 'Başvurun gönderilemedi.', requiredMissing: 'Lütfen tüm zorunlu soruları yanıtla.',
+    profileGaps: 'Şirket, başvurunla birlikte profilini de görür. Şansını artırmak için önce şunları tamamla:', gapCv: 'CV’ni yükle', gapSkills: 'Yetkinliklerini ekle',
     previous: 'Önceki', next: 'Sonraki', page: 'Sayfa {page} / {total}', loadFailed: 'İlanlar yüklenemedi.',
   },
   portalApplications: {
