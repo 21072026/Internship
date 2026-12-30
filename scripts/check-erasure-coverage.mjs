@@ -320,6 +320,9 @@ export const NAMED_DECISIONS = new Map(
   ].flatMap(([decision, columns]) => list(columns).map((c) => [c, decision])),
 );
 
+/** The shared reasons that mean "no person and no secret in it": what the preview sanitiser may leave (#4577). */
+export const NOT_ABOUT_A_PERSON = new Set([CONFIG, OPS, BUSINESS, CODE, CATALOGUE]);
+
 /** Tables that cascade from `User` and that anonymise leaves in place: ids, dates and codes under an anonymous row. */
 const NOT_A_MENTEE = 'belongs to a mentor, an admin or a company user; anonymise is offered for mentees only';
 const MEMBERSHIP = 'an id and dates: which thread, project or pair the anonymous row belongs to — the history anonymise exists to keep';

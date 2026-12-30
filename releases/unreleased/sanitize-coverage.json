@@ -1,0 +1,4 @@
+{
+  "bump": "patch",
+  "changelog": "- **The preview sanitiser covers every table again** (#4577). `scripts/sanitize-db.mjs` now deletes or overwrites the personal columns and the copied credentials of other systems added since its list was written, switches single sign-on off and empties the job queue. `scripts/test/sanitize-coverage.test.mjs` ties it to the erasure decisions."
+}

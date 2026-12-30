@@ -16,6 +16,7 @@
  */
 
 import { createHash } from 'node:crypto';
+import { hasConsent } from '@/lib/consent';
 import { prisma } from '@/lib/prisma';
 import { runAiGated } from '@/lib/aiGate';
 import { settingsOrgOfRow } from '@/lib/settingsOrg';
@@ -65,6 +66,9 @@ export async function refreshProfileDigest(userId: string, opts: { force?: boole
   });
   if (!gated.ok) return { status: 'denied', reason: gated.reason };
   if (!gated.result) return { status: 'denied', reason: 'unusable_reply' };
+
+  // Withdrawn while the provider was answering (#4575).
+  if (!(await hasConsent(userId, 'AI_CV_PARSING'))) return { status: 'denied', reason: 'no_consent' };
 
   const data = { digest: gated.result.digest, themes: gated.result.themes, sourceHash: sourceHash!, model: resolveModel('profile_digest') };
   await prisma.profileDigest.upsert({

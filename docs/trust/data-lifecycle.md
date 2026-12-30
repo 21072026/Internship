@@ -27,7 +27,7 @@ removed. Where a rule has a setting, the default comes from `SETTING_DEFAULTS`
 | Interaction logs, goals, evaluations, meetings, applications, offers, fit scores | **Not yet enforced** — kept with the record; free text removed on erasure | — |
 | Messages | Per organisation; default **kept** (`messageRetentionDays` = 0). When set, bodies are masked (minimum 30 days) | `message` (`messageRetentionDays`, `MESSAGE_RETENTION_FLOOR_DAYS`) |
 | In-app notifications (read) | **180 days**; unread never; nothing younger than 30 days | `notification` (`notificationRetentionDays`, `NOTIFICATION_RETENTION_FLOOR_DAYS`) |
-| Page-view history (only with activity-tracking consent) | **180 days** | `pageView` (`pageViewRetentionDays`) |
+| Page-view history (only with activity-tracking consent) | **180 days**, or at once when the person turns the consent off | `pageView` (`pageViewRetentionDays`), `setConsent()` |
 | Browser push subscription unused, owner inactive | **180 days** | `pushSubscription` (`pushSubscriptionStaleDays`) |
 | E-mail delivery log | **90 days** | `emailLog` (`EMAIL_LOG_RETENTION_DAYS`) |
 | Mail queue rows | **7 days**; failed **30 days** | `mailOutbox` (`MAIL_DEAD_RETENTION_DAYS`) |
