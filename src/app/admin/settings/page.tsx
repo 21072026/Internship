@@ -37,6 +37,8 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { coverageFor, isStricterMode, newlyHeldAtGate, parseRequire2faMode, rolesCoveredBy, type RoleCoverage } from '@/lib/twoFactorPolicyRule';
 import { parseOutboundApprovalMode, type OutboundApprovalMode } from '@/lib/outboundApprovalRule';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
+import { OptionsError } from '@/components/ui/OptionsError';
+import { useStaffOptions } from '@/lib/useOptions';
 
 // The delivery log answers "did our mail actually go out, and when?", and a
 // newsletter or announcement send writes one EmailLog row per recipient — 50
@@ -176,7 +178,6 @@ export default function AdminSettingsPage() {
   // length above. `''` = nobody: web requests wait in the unowned list.
   const [defaultLeadOwnerId, setDefaultLeadOwnerId] = useState('');
   const [loadedDefaultLeadOwnerId, setLoadedDefaultLeadOwnerId] = useState('');
-  const [leadOwners, setLeadOwners] = useState<{ id: string; fullName: string; role: string }[]>([]);
   // Sales won-deal target + team leaderboard (MARKETING only, like the two
   // above; the API refuses both for any other vertical). Same load/post dance:
   // an untouched inherited value is never posted.
@@ -385,17 +386,8 @@ export default function AdminSettingsPage() {
   // The people a lead may belong to: this org's active admins and reps — the
   // same set the API accepts (src/lib/leadOwner.ts). /api/users is
   // tenant-scoped, so another org's staff never reach the list.
-  useEffect(() => {
-    if (!hasTrialStage) return;
-    const fetchRole = (role: string) =>
-      fetch(`/api/users?view=picker&status=active&role=${role}`)
-        .then((r) => (r.ok ? r.json() : { users: [] }))
-        .then((d) => (d.users ?? []) as { id: string; fullName: string; role: string }[])
-        .catch(() => []);
-    Promise.all([fetchRole('ADMIN'), fetchRole('MENTOR')]).then(([admins, mentors]) =>
-      setLeadOwners([...admins, ...mentors].sort((a, b) => a.fullName.localeCompare(b.fullName))),
-    );
-  }, [hasTrialStage]);
+  const leadOwnerOptions = useStaffOptions(hasTrialStage);
+  const leadOwners = leadOwnerOptions.items;
   useEffect(() => { load(); }, [load]);
   // The launch list links to one field (#4149): focus it once the form is enabled.
   useEffect(() => {
@@ -719,6 +711,7 @@ export default function AdminSettingsPage() {
                         <option key={o.id} value={o.id}>{o.fullName}</option>
                       ))}
                     </select>
+                    <OptionsError of={[leadOwnerOptions]} />
                     <p className="text-xs text-gray-500 mt-1">{t.settings.defaultLeadOwnerHint}</p>
                   </div>
                 )}

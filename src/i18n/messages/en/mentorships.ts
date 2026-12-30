@@ -561,7 +561,7 @@ const messages = {
     gateTitle: 'Before you can request a mentor, complete:',
     gateProfile: 'Your profile basics (university + at least one skill)',
     gateCv: 'Upload your CV',
-    preferredFieldLabel: 'Subject area (optional)', preferredFieldPlaceholder: 'e.g. Frontend, Data Science', preferredLanguagesLabel: 'Mentoring languages (optional)', preferredLanguagesPlaceholder: 'e.g. Turkish, English — comma separated', preferredMentorLabel: 'Preferred mentor (optional)', preferredMentorNone: 'No preference', preferencesHint: 'Preferences help the team match you — they are not binding.', prefField: 'Area', prefLanguages: 'Languages', prefMentor: 'Preferred mentor', queueTitle: 'Mentorship requests',
+    preferredFieldLabel: 'Subject area (optional)', preferredFieldPlaceholder: 'e.g. Frontend, Data Science', preferredLanguagesLabel: 'Mentoring languages (optional)', preferredLanguagesPlaceholder: 'e.g. Turkish, English — comma separated', preferredMentorLabel: 'Preferred mentor (optional)', preferredMentorNone: 'No preference', allMentors: 'See all mentors in the directory', preferencesHint: 'Preferences help the team match you — they are not binding.', prefField: 'Area', prefLanguages: 'Languages', prefMentor: 'Preferred mentor', queueTitle: 'Mentorship requests',
     chooseMentor: 'Choose mentor…',
     approve: 'Approve',
     reject: 'Reject',

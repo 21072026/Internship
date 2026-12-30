@@ -20,6 +20,8 @@ import { CADENCES, FORMATS, SUBSCRIPTION_LOCALES } from '@/lib/reportSubscriptio
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { sendRequest } from '@/lib/sendRequest';
+import { OptionsError } from '@/components/ui/OptionsError';
+import { useStaffOptions } from '@/lib/useOptions';
 
 // /admin/reports/subscriptions (#1905): the org's scheduled reports. The
 // rules — what is valid, who may receive, when it is due — are all server-side
@@ -81,7 +83,7 @@ export default function ReportSubscriptionsPage() {
   const [locked, setLocked] = useState(false);
   // Which entitlement the 403 named (#1745): export or analytics, read from its `code` body.
   const [lockedFeature, setLockedFeature] = useState<PremiumFeature>('REPORT_EXPORT');
-  const [people, setPeople] = useState<{ id: string; fullName: string }[]>([]);
+  const staffOptions = useStaffOptions(!locked);
   const [form, setForm] = useState<typeof BLANK>({ ...BLANK, locale });
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -101,14 +103,6 @@ export default function ReportSubscriptionsPage() {
     else setFailed(true);
   }, []);
   useEffect(() => { load(); }, [load]);
-  useEffect(() => {
-    // The org's active admins and mentors — /api/users is tenant-scoped.
-    const role = (r: string) =>
-      fetch(`/api/users?view=picker&status=active&role=${r}`).then((x) => (x.ok ? x.json() : { users: [] })).then((d) => d.users ?? []).catch(() => []);
-    Promise.all([role('ADMIN'), role('MENTOR')]).then(([a, m]) =>
-      setPeople([...a, ...m].sort((x: { fullName: string }, y: { fullName: string }) => x.fullName.localeCompare(y.fullName))),
-    );
-  }, []);
 
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => setForm((f) => ({ ...f, [key]: value }));
   const errorText = (code: string | undefined) => (code && (U.errors as Record<string, string>)[code]) || U.errors.generic;
@@ -295,13 +289,16 @@ export default function ReportSubscriptionsPage() {
             options={[{ value: 'external', label: U.recipientExternal }, { value: 'team', label: U.recipientTeam }]}
           />
           {form.kind === 'team' ? (
+            <div>
             <Select
               label={U.teamMember}
               value={form.recipientUserId}
               onChange={(e) => set('recipientUserId', e.target.value)}
               placeholder={U.pickMember}
-              options={people.map((p) => ({ value: p.id, label: p.fullName }))}
+              options={staffOptions.items.map((p) => ({ value: p.id, label: p.fullName }))}
             />
+            <OptionsError of={[staffOptions]} />
+            </div>
           ) : (
             <>
               <Input label={U.email} type="email" value={form.recipientEmail} onChange={(e) => set('recipientEmail', e.target.value)} maxLength={320} required />

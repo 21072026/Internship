@@ -28,6 +28,8 @@ import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { sendRequest } from '@/lib/sendRequest';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
+import { OptionsError } from '@/components/ui/OptionsError';
+import { useOptions } from '@/lib/useOptions';
 
 // The journey builder (#1853): a programme's steps in order, grouped under
 // their milestones, edited in three languages, previewed against a real pair
@@ -124,15 +126,8 @@ export default function ProgramJourneyPage() {
   useEffect(() => { load(); }, [load]);
 
   // This programme's upcoming sessions, for a GROUP_SESSION step (#1856).
-  const [sessions, setSessions] = useState<{ id: string; title: string }[]>([]);
-  useEffect(() => {
-    fetch('/api/events')
-      .then((r) => (r.ok ? r.json() : { events: [] }))
-      .then((b: { events?: { id: string; title: string; cancelledAt: string | null; program: { id: string } | null }[] }) =>
-        setSessions((b.events ?? []).filter((e) => e.program?.id === id && !e.cancelledAt).map((e) => ({ id: e.id, title: e.title }))),
-      )
-      .catch(() => setSessions([]));
-  }, [id]);
+  const eventOptions = useOptions<{ id: string; title: string; cancelledAt: string | null; program: { id: string } | null }>('/api/events', 'events');
+  const sessions = eventOptions.items.filter((e) => e.program?.id === id && !e.cancelledAt);
 
   const loadPreview = useCallback(async () => {
     if (!relationId) { setTimeline(new Map()); return; }
@@ -224,6 +219,7 @@ export default function ProgramJourneyPage() {
           {draft.action === 'PUBLISH_CONTENT' && (
             <Input label={T.url} hint={T.urlHint} value={draft.url} maxLength={500} onChange={(e) => set('url', e.target.value)} data-testid="journey-url" />
           )}
+          {draft.action === 'GROUP_SESSION' && <OptionsError of={[eventOptions]} />}
           {draft.action === 'GROUP_SESSION' && (
             <Select
               label={T.event}

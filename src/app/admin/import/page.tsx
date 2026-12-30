@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -14,6 +14,8 @@ import { toCsv } from '@/lib/importFile';
 import { useT } from '@/i18n/client';
 import { adminFailure } from '@/lib/adminFailure';
 import { useVertical } from '@/lib/verticalClient';
+import { OptionsError } from '@/components/ui/OptionsError';
+import { useStaffOptions } from '@/lib/useOptions';
 
 // The one entry for bringing lists in. It used to be a card at the end of the
 // settings page; the programme migration and the scheduled roster feed are the
@@ -35,18 +37,7 @@ export default function AdminImportPage() {
 
   // The people an account may belong to: this org's active admins and reps, the
   // same set the API accepts (src/lib/leadOwner.ts).
-  const [owners, setOwners] = useState<{ id: string; fullName: string; role: string }[]>([]);
-  useEffect(() => {
-    if (!marketing) return;
-    const fetchRole = (role: string) =>
-      fetch(`/api/users?view=picker&status=active&role=${role}`)
-        .then((r) => (r.ok ? r.json() : { users: [] }))
-        .then((d) => (d.users ?? []) as { id: string; fullName: string; role: string }[])
-        .catch(() => []);
-    Promise.all([fetchRole('ADMIN'), fetchRole('MENTOR')]).then(([admins, reps]) =>
-      setOwners([...admins, ...reps].sort((a, b) => a.fullName.localeCompare(b.fullName))),
-    );
-  }, [marketing]);
+  const ownerOptions = useStaffOptions(marketing);
 
   return (
     <div>
@@ -75,7 +66,7 @@ export default function AdminImportPage() {
 
       <Card>
         <CardHeader><CardTitle>{mode === 'marketing' ? s.importModeMarketing : s.bulkImport}</CardTitle></CardHeader>
-        {mode === 'marketing' ? <MarketingAccountImport owners={owners} selfId={session?.user?.id ?? null} /> : <PeopleCsvImport />}
+        {mode === 'marketing' ? <><OptionsError of={[ownerOptions]} /><MarketingAccountImport owners={ownerOptions.items} selfId={session?.user?.id ?? null} /></> : <PeopleCsvImport />}
       </Card>
 
       <p className="mt-4 text-sm text-gray-600 dark:text-gray-400">

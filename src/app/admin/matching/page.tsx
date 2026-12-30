@@ -20,6 +20,8 @@ import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { sendRequest } from '@/lib/sendRequest';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
+import { OptionsError } from '@/components/ui/OptionsError';
+import { useOptions } from '@/lib/useOptions';
 
 // /admin/matching (#1783): the org's matching rule sets — weights, hard rules,
 // per-dimension settings — and a dry run of the draft on screen. Nothing on
@@ -79,7 +81,8 @@ export default function MatchingRulesPage() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [archiving, setArchiving] = useState(false);
-  const [cohorts, setCohorts] = useState<{ id: string; name: string }[]>([]);
+  const cohortOptions = useOptions<{ id: string; name: string }>('/api/cohorts', 'cohorts');
+  const cohorts = cohortOptions.items;
   const [scope, setScope] = useState('unmatched');
   const [sim, setSim] = useState<{ results: SimulatedMentee[]; summary: SimulationSummary; truncated: boolean } | null>(null);
   const [simBusy, setSimBusy] = useState(false);
@@ -95,12 +98,6 @@ export default function MatchingRulesPage() {
     setBuiltIn((d.builtIn?.rules ?? []).map((r: MatchRuleDraft) => ({ ...r, config: { ...(r.config ?? {}) } })));
   }, []);
   useEffect(() => { void load(); }, [load]);
-  useEffect(() => {
-    fetch('/api/cohorts')
-      .then((r) => (r.ok ? r.json() : { cohorts: [] }))
-      .then((d) => setCohorts((d.cohorts ?? []).map((c: { id: string; name: string }) => ({ id: c.id, name: c.name }))))
-      .catch(() => {});
-  }, []);
 
   const markSaved = useUnsavedChanges(draft ? body(draft) : null);
 
@@ -462,6 +459,8 @@ export default function MatchingRulesPage() {
                   {L.run}
                 </Button>
               </div>
+
+              <OptionsError of={[cohortOptions]} />
 
               {sim && (
                 <div className="mt-4" data-testid="matching-sim-result">

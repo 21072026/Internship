@@ -551,7 +551,7 @@ const messages: typeof en = {
     gateTitle: 'Bevor du einen Mentor anfragen kannst, vervollständige:',
     gateProfile: 'Deine Profil-Basics (Universität + mindestens eine Fähigkeit)',
     gateCv: 'Lade deinen Lebenslauf hoch',
-    preferredFieldLabel: 'Fachgebiet (optional)', preferredFieldPlaceholder: 'z. B. Frontend, Data Science', preferredLanguagesLabel: 'Mentoring-Sprachen (optional)', preferredLanguagesPlaceholder: 'z. B. Türkisch, Englisch — kommagetrennt', preferredMentorLabel: 'Wunsch-Mentor (optional)', preferredMentorNone: 'Keine Präferenz', preferencesHint: 'Präferenzen helfen beim Matching — sie sind nicht bindend.', prefField: 'Gebiet', prefLanguages: 'Sprachen', prefMentor: 'Wunsch-Mentor', queueTitle: 'Mentoring-Anfragen',
+    preferredFieldLabel: 'Fachgebiet (optional)', preferredFieldPlaceholder: 'z. B. Frontend, Data Science', preferredLanguagesLabel: 'Mentoring-Sprachen (optional)', preferredLanguagesPlaceholder: 'z. B. Türkisch, Englisch — kommagetrennt', preferredMentorLabel: 'Wunsch-Mentor (optional)', preferredMentorNone: 'Keine Präferenz', allMentors: 'Alle Mentor:innen im Verzeichnis ansehen', preferencesHint: 'Präferenzen helfen beim Matching — sie sind nicht bindend.', prefField: 'Gebiet', prefLanguages: 'Sprachen', prefMentor: 'Wunsch-Mentor', queueTitle: 'Mentoring-Anfragen',
     chooseMentor: 'Mentor wählen…',
     approve: 'Genehmigen',
     reject: 'Ablehnen',

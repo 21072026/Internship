@@ -31,10 +31,12 @@ import { SavedViews } from '@/components/SavedViews';
 import { isWipSaturated, type WipColumn } from '@/lib/boardWip';
 import { HelpTip } from '@/components/guidance/HelpTip';
 import { HandoffCardButton, useLeadHandoff } from '@/components/board/LeadHandoff';
-import { BoardOwnerFilter, useOwnerOptions } from '@/components/board/BoardOwnerFilter';
+import { BoardOwnerFilter } from '@/components/board/BoardOwnerFilter';
 import { matchesSearch } from '@/lib/searchText';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
+import { OptionsError } from '@/components/ui/OptionsError';
+import { useStaffOptions } from '@/lib/useOptions';
 
 interface Relation {
   id: string;
@@ -92,7 +94,7 @@ export default function AdminBoardPage() {
   // The owner filter (#3658): which owners' records the board shows. Kept in
   // the URL (`?owners=`) so a filtered board can be bookmarked and shared, and
   // sent to the server so counts and paging match what is on screen.
-  const ownerOptions = useOwnerOptions();
+  const ownerOptions = useStaffOptions();
   const [owners, setOwnersState] = useState<string[]>([]);
   useEffect(() => {
     const fromUrl = new URLSearchParams(window.location.search).get('owners');
@@ -234,10 +236,11 @@ export default function AdminBoardPage() {
   // negative/off-path stage collects a reason first (#810); everything else
   // goes straight to moveTo as before.
   // The colleague strip (LeadHandoff.tsx): a MARKETING board only — the team
-  // endpoint answers 403 in every other vertical, which leaves it disabled. An
+  // endpoint answers 403 in every other vertical, so it is not asked there. An
   // admin may also take a record onto their own book, so they are on it too.
   const leadHandoff = useLeadHandoff({
     includeSelf: true,
+    active: isMarketing,
     nameOf: useCallback((id: string) => relationsRef.current.find((r) => r.id === id)?.mentee.fullName, []),
     onHandedOff: fetchRelations,
     // A name on the strip sets the owner filter to that person; again, takes them off (#3906).
@@ -441,7 +444,8 @@ export default function AdminBoardPage() {
             setOwners((f.owners || '').split(',').filter(Boolean));
           }}
         />
-        <BoardOwnerFilter options={ownerOptions} selected={owners} onChange={setOwners} />
+        <OptionsError of={[ownerOptions]} />
+        <BoardOwnerFilter options={ownerOptions.items} selected={owners} onChange={setOwners} />
         <label className="flex items-center gap-2 text-sm text-gray-600">
           <input type="checkbox" data-testid="board-hide-empty" checked={hideEmpty} onChange={(e) => setHideEmpty(e.target.checked)} />
           {t.adminBoard.hideEmpty}

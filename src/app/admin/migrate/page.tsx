@@ -10,6 +10,8 @@ import { IMPORT_FILE_ACCEPT } from '@/components/ImportFileInput';
 import { ImportFileError, readImportFile } from '@/lib/importFile';
 import { parseDelimited } from '@/lib/importPreview';
 import { SHEETS, SHEET_FIELDS, sourceStages, suggestMapping, type Sheet } from '@/lib/migration/migrationRules';
+import { OptionsError } from '@/components/ui/OptionsError';
+import { useOptions } from '@/lib/useOptions';
 
 // /admin/migrate (#2073): upload → map columns → map stages → preview →
 // confirm, over POST /api/admin/migrate. Everything a person decides here is
@@ -37,17 +39,11 @@ export default function MigratePage() {
   const [rowCounts, setRowCounts] = useState<Partial<Record<Sheet, number>>>({});
   const [mapping, setMapping] = useState<Partial<Record<Sheet, Record<string, string>>>>({});
   const [stageMap, setStageMap] = useState<Record<string, string>>({});
-  const [stages, setStages] = useState<Stage[]>([]);
+  const stageOptions = useOptions<Stage>('/api/admin/migrate', 'stages');
+  const stages = stageOptions.items;
   const [result, setResult] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    fetch('/api/admin/migrate')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => d && setStages(d.stages ?? []))
-      .catch(() => {});
-  }, []);
 
   const loaded = SHEETS.filter((s) => texts[s]);
   const historyStages = useMemo(() => (texts.stageHistory ? sourceStages(texts.stageHistory, mapping.stageHistory) : []), [texts.stageHistory, mapping.stageHistory]);
@@ -182,6 +178,7 @@ export default function MigratePage() {
         <Card className="p-4">
           <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{m.stagesTitle}</h2>
           <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{m.stagesHint}</p>
+          <OptionsError of={[stageOptions]} />
           <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
             {historyStages.map((source) => (
               <label key={source} className="flex items-center justify-between gap-2 text-sm text-gray-700 dark:text-gray-200">
