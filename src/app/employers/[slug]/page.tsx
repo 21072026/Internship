@@ -57,7 +57,7 @@ export default async function EmployerPage({ params }: Props) {
     employer.publicRoles ? `/employers/${slug}/jobs/${id}` : reader === 'owner' ? `/company/requisitions/${id}` : reader === 'other' ? null : `/portal/jobs/${id}`;
 
   return (
-    <PublicShell breadcrumb={{ name: employer.name, path: `/employers/${slug}` }}>
+    <PublicShell breadcrumb={{ name: employer.name, path: `/employers/${slug}`, parent: listed ? { name: e.directoryTitle, path: '/employers' } : undefined }}>
       <JsonLd
         data={{
           '@context': 'https://schema.org',

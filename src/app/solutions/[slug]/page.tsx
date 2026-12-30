@@ -88,7 +88,7 @@ export default async function SolutionPage({ params }: Params) {
   const quietLink = 'inline-flex min-h-[44px] items-center font-medium text-blue-600 hover:underline';
 
   return (
-    <PublicShell showRegister={false} breadcrumb={{ name: copy.nav, path: solutionPath(solution.slug) }}>
+    <PublicShell showRegister={false} breadcrumb={{ name: copy.nav, path: solutionPath(solution.slug), parent: { name: labels.column, path: '/solutions' } }}>
       <article data-testid="solution-page">
         <header className="px-4 pt-16 pb-12 sm:pt-24 sm:pb-16">
           <div className="mx-auto max-w-3xl text-center">

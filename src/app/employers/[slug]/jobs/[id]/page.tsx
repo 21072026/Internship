@@ -59,7 +59,7 @@ export default async function PublicRolePage({ params }: Props) {
   const apply = `/portal/jobs/${id}`;
 
   return (
-    <PublicShell breadcrumb={{ name: role.title, path }}>
+    <PublicShell breadcrumb={{ name: role.title, path, parent: { name: employer.name, path: `/employers/${slug}` } }}>
       {posting && <JsonLd data={posting} />}
       <div className="mx-auto max-w-3xl px-4 py-12" data-testid="public-role">
         <PublicLink href="/employers" className="mb-6 inline-flex min-h-[44px] items-center text-sm text-blue-700 hover:underline dark:text-blue-400" data-testid="all-employers">← {e.all}</PublicLink>

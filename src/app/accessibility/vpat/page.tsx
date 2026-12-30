@@ -104,7 +104,7 @@ export default async function VpatPage() {
   );
 
   return (
-    <PublicShell breadcrumb={{ name: v.title, path: '/accessibility/vpat' }}>
+    <PublicShell breadcrumb={{ name: v.title, path: '/accessibility/vpat', parent: { name: t.accessibility.title, path: '/accessibility' } }}>
       <div className="max-w-6xl mx-auto my-12 px-4">
         <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6 sm:p-8 space-y-8">
           <header>
