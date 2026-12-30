@@ -22,3 +22,11 @@ invite people one by one, upload a list, or give out a single mentor's `/apply` 
 - **Rate limit.** 60 sign-ups per 15 minutes and address, in a bucket of its own,
   because a class signs up from one school network.
 - An invitation token always wins over a `join` value in the same request.
+
+## Personal referral links (#51)
+
+`/auth/register?ref=<code>` signs up into the default organization. A member of any
+other organization therefore shares `/join/<slug>?ref=<code>` (`memberReferralUrl()`),
+and sees no "Invite your circle" card while the link is closed. An old
+`/auth/register?ref=` link of such a member is sent on by `referralDetour()`. A
+referrer is credited only for a person who lands in the referrer's own organization.

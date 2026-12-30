@@ -226,14 +226,18 @@ export async function POST(request: Request) {
       const programme = await openJoinLink(parsed.data.join);
       if (!programme) return NextResponse.json({ error: 'This sign-up link is closed', code: 'join_closed' }, { status: 403 });
       invitedOrgId = programme.orgId;
+      const referrer = await resolveReferrer(parsed.data.ref, await worldOfOrg(programme.orgId));
+      if (referrer?.isActive && referrer.orgId === programme.orgId) referredById = referrer.id;
     } else {
       // An open registration may still carry a referral link.
       // WORLDS (#2590): an open registration lands in the DEFAULT org, so only a
       // referrer of that org's world counts. Referral codes are globally unique;
       // without the world a marketing user's code pasted here would stamp
       // `referredById` with a person of the other product's tenant.
-      const referrer = await resolveReferrer(parsed.data.ref, await worldOfOrg(await defaultOrgId()));
-      if (referrer?.isActive) referredById = referrer.id;
+      // …and of that very org: a member of another one is no referrer here.
+      const home = await defaultOrgId();
+      const referrer = await resolveReferrer(parsed.data.ref, await worldOfOrg(home));
+      if (referrer?.isActive && (referrer.orgId ?? home) === home) referredById = referrer.id;
     }
 
     // Assign the tenant at creation time (#1272): invited users inherit the

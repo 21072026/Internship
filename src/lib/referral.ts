@@ -73,7 +73,7 @@ export async function ensureReferralCode(userId: string): Promise<string | null>
 export async function resolveReferrer(code: string | null | undefined, world?: VerticalKey) {
   const trimmed = (code ?? '').trim().toUpperCase();
   if (!trimmed) return null;
-  const select = { id: true, fullName: true, role: true, isActive: true } as const;
+  const select = { id: true, fullName: true, role: true, isActive: true, orgId: true } as const;
   if (world) {
     // findFirst, not findUnique: the world filter is a relation condition, and
     // the code stays unique so this still matches at most one row.

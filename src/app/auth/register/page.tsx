@@ -1,6 +1,8 @@
 import { BrandProvider } from '@/lib/brandClient';
 import { invitationLanding } from '@/lib/invitationBrand';
 import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { referralDetour } from '@/lib/joinLink';
 import RegisterClient from './RegisterClient';
 import { demoFormOpen } from '@/lib/demoForm';
 import { socialButtonsForHeaders } from '@/lib/socialSignIn';
@@ -11,8 +13,12 @@ import { socialButtonsForHeaders } from '@/lib/socialSignIn';
 // this host's world overrides it for this page; anything else (no token, an
 // unknown, used, expired, revoked or other-world one) leaves the request's
 // brand as it was — the same answer, so the page says nothing about a token.
-export default async function RegisterPage({ searchParams }: { searchParams: Promise<{ token?: string | string[] }> }) {
-  const { token } = await searchParams;
+export default async function RegisterPage({ searchParams }: { searchParams: Promise<{ token?: string | string[]; ref?: string | string[] }> }) {
+  const { token, ref } = await searchParams;
+  // A referral link shared by a member of another organization: signing up here
+  // would open the account in the default one.
+  const detour = !token && typeof ref === 'string' ? await referralDetour(ref) : null;
+  if (detour) redirect(detour);
   const found = await invitationLanding(typeof token === 'string' ? token : null);
   const landing = found === 'dead' ? null : found;
   const h = await headers();
