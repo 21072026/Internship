@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { hasConsent } from '@/lib/consent';
 import { prisma } from '@/lib/prisma';
-import { requireRoleOrPermission } from '@/lib/authz';
+import { requireRoleOrPermission, programOfRelation, programOfBody } from '@/lib/authz';
 import { getThreadIfAllowed } from '@/lib/messaging';
 import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
@@ -25,7 +25,7 @@ const schema = z.object({
 // month's visit opens on it instead of an empty card. Same gate as POST: the
 // mentor of the pair or an admin of its org; anything else reads as missing.
 export async function GET(request: Request) {
-  const gate = await requireRoleOrPermission(['MENTOR'], 'program.read', { request });
+  const gate = await requireRoleOrPermission(['MENTOR'], 'program.read', { request, subject: programOfRelation(new URL(request.url).searchParams.get('relationId') ?? '') });
   if ('error' in gate) return gate.error;
   const { session } = gate;
   const relationId = new URL(request.url).searchParams.get('relationId') ?? '';
@@ -65,7 +65,7 @@ function isOperatorUse(user: { id: string; role: string }, mentorId: string): bo
   return user.role === 'ADMIN' && user.id !== mentorId;
 }
 export async function POST(request: Request) {
-  const gate = await requireRoleOrPermission(['MENTOR'], 'relation.write', { request });
+  const gate = await requireRoleOrPermission(['MENTOR'], 'relation.write', { request, subject: programOfBody(request) });
   if ('error' in gate) return gate.error;
   const { session } = gate;
 

@@ -3,6 +3,7 @@
 // targets, next actions) is src/lib/programScorecard.ts. docs/program-scorecard.md
 // is the human-readable copy of both.
 
+import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { withinTenant, type TenantWhere } from '@/lib/tenantFilter';
 import { assessRelations, HEALTH_RELATION_SELECT, reminderDaysReader } from '@/lib/relationHealthLive';
@@ -25,14 +26,21 @@ const SURVEY_SETTLE_DAYS = 7;
 
 type Metrics = Partial<Record<keyof typeof SCORECARD_THRESHOLDS, ScorecardMetric>>;
 
-export async function loadProgramScorecard(tenant: TenantWhere, now = new Date()): Promise<ScorecardRow[]> {
+/**
+ * `relation` narrows the card to a PROGRAM_ADMIN's granted relations (#1577).
+ * Invitations and surveys belong to the org and carry no programme, so their
+ * three indicators stay unmeasured there instead of showing the org's number.
+ */
+export async function loadProgramScorecard(tenant: TenantWhere, now = new Date(), relation?: Prisma.MentorshipRelationWhereInput): Promise<ScorecardRow[]> {
   const ago = (days: number) => new Date(now.getTime() - days * DAY);
-  const active = withinTenant({ status: 'ACTIVE' as const }, tenant);
+  const inReach = relation ?? {};
+  const people: Prisma.UserWhereInput = relation ? { menteeRelations: { some: relation } } : {};
+  const active = withinTenant({ AND: [{ status: 'ACTIVE' as const }, inReach] }, tenant);
   const metrics: Metrics = {};
 
   // Activation — invitations sent in the window whose outcome is known: used,
   // or expired unused. One still open is in flight, not a failure.
-  const invites = await prisma.invitationToken.findMany({
+  const invites = relation ? [] : await prisma.invitationToken.findMany({
     where: withinTenant({ createdAt: { gte: ago(INVITE_WINDOW_DAYS) }, OR: [{ used: true }, { expiresAt: { lt: now } }] }, tenant),
     select: { used: true },
   });
@@ -40,8 +48,8 @@ export async function loadProgramScorecard(tenant: TenantWhere, now = new Date()
 
   // Match rate — active mentee accounts that have an active mentor.
   const [mentees, matched] = await Promise.all([
-    prisma.user.count({ where: withinTenant({ role: 'MENTEE' as const, isActive: true }, tenant) }),
-    prisma.user.count({ where: withinTenant({ role: 'MENTEE' as const, isActive: true, menteeRelations: { some: { status: 'ACTIVE' as const } } }, tenant) }),
+    prisma.user.count({ where: withinTenant({ AND: [{ role: 'MENTEE' as const, isActive: true }, people] }, tenant) }),
+    prisma.user.count({ where: withinTenant({ AND: [{ role: 'MENTEE' as const, isActive: true, menteeRelations: { some: { AND: [{ status: 'ACTIVE' as const }, inReach] } } }, people] }, tenant) }),
   ]);
   metrics.matchRate = { value: percentOf(matched, mentees), basis: mentees };
 
@@ -50,7 +58,7 @@ export async function loadProgramScorecard(tenant: TenantWhere, now = new Date()
   // cancelled. A pair that has not met yet is not in the median (it has no
   // number to contribute); a long wait shows up in meeting cadence instead.
   const recent = await prisma.mentorshipRelation.findMany({
-    where: withinTenant({ startDate: { gte: ago(FIRST_MEETING_WINDOW_DAYS) } }, tenant),
+    where: withinTenant({ AND: [{ startDate: { gte: ago(FIRST_MEETING_WINDOW_DAYS) } }, inReach] }, tenant),
     select: { id: true, startDate: true },
   });
   const firstMeetings = recent.length
@@ -71,7 +79,7 @@ export async function loadProgramScorecard(tenant: TenantWhere, now = new Date()
   // Meeting cadence — active relationships older than the cadence window with
   // a (not cancelled) meeting inside it.
   const established = await prisma.mentorshipRelation.findMany({
-    where: withinTenant({ status: 'ACTIVE' as const, startDate: { lt: ago(CADENCE_DAYS) } }, tenant),
+    where: withinTenant({ AND: [{ status: 'ACTIVE' as const, startDate: { lt: ago(CADENCE_DAYS) } }, inReach] }, tenant),
     select: { id: true },
   });
   const met = established.length
@@ -85,7 +93,7 @@ export async function loadProgramScorecard(tenant: TenantWhere, now = new Date()
   // Stalled pairs — active relationships older than the window with no stage
   // change inside it (the health table's `stage_movement` rule).
   const old = await prisma.mentorshipRelation.findMany({
-    where: withinTenant({ status: 'ACTIVE' as const, startDate: { lt: ago(STALL_DAYS) } }, tenant),
+    where: withinTenant({ AND: [{ status: 'ACTIVE' as const, startDate: { lt: ago(STALL_DAYS) } }, inReach] }, tenant),
     select: { id: true },
   });
   const moved = old.length
@@ -120,7 +128,7 @@ export async function loadProgramScorecard(tenant: TenantWhere, now = new Date()
 
   // Survey response rate — invitations sent 7-90 days ago (both reminders have
   // had their chance) that were answered.
-  const surveyInvites = await prisma.surveyInvitation.findMany({
+  const surveyInvites = relation ? [] : await prisma.surveyInvitation.findMany({
     where: withinTenant({ createdAt: { gte: ago(SURVEY_WINDOW_DAYS), lte: ago(SURVEY_SETTLE_DAYS) } }, tenant),
     select: { respondedAt: true },
   });
@@ -130,7 +138,7 @@ export async function loadProgramScorecard(tenant: TenantWhere, now = new Date()
   // pooled. A survey counts only once its own answers in the window reach its
   // own floor (a survey that raised its floor to 10 is not read at 7 through
   // the back door of a pooled number).
-  const npsSurveys = await prisma.survey.findMany({
+  const npsSurveys = relation ? [] : await prisma.survey.findMany({
     where: withinTenant({ questions: { some: { type: 'NPS' as const } } }, tenant),
     select: { id: true, minResponses: true, questions: { where: { type: 'NPS' as const }, orderBy: { sortOrder: 'asc' as const }, take: 1, select: { key: true } } },
   });
@@ -148,12 +156,12 @@ export async function loadProgramScorecard(tenant: TenantWhere, now = new Date()
   metrics.nps = { value: nps.suppressed ? null : nps.score, basis: nps.n };
 
   // Evaluation coverage — due 7-90 days ago and written (#1891).
-  const coverage = await evaluationCoverage(tenant, now);
+  const coverage = await evaluationCoverage(tenant, now, undefined, relation);
   metrics.evaluationCoverage = { value: percentOf(coverage.written, coverage.due), basis: coverage.due };
 
   // Destination known — completions of the last twelve months with a
   // consented first-destination answer (#1912); the report's own number.
-  const outcomes = await loadOutcomeReport(tenant, defaultOutcomePeriod(now));
+  const outcomes = await loadOutcomeReport(tenant, defaultOutcomePeriod(now), relation);
   metrics.destinationKnown = { value: percentOf(outcomes.overall.known, outcomes.overall.eligible), basis: outcomes.overall.eligible };
 
   return buildScorecard(metrics);

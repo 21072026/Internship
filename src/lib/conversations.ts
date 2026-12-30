@@ -9,6 +9,7 @@ import { shellCapabilities } from '@/lib/shellCapabilities';
 import { hasSalesSurface } from '@/lib/salesSurface';
 import { isSalesStaffOf, orgOfSalesTeamKey, salesColleaguesMayMessage, salesTeamKey } from '@/lib/salesTeamMessagingRule';
 import { isUniqueViolation } from '@/lib/prismaErrors';
+import { outsideProgram } from '@/lib/programReach';
 
 interface SessionUser {
   id: string;
@@ -197,6 +198,8 @@ export async function getConversationIfAllowed(user: SessionUser, conversationId
   for (const person of people) {
     if (!(await inCallerTenant(person.orgId, user.orgId))) return null;
   }
+  // …and a PROGRAM_ADMIN only the thread of a pair in its programmes (#1577).
+  if (await outsideProgram(user, { pair: conversation.participants.map((p) => p.userId) })) return null;
   return conversation;
 }
 

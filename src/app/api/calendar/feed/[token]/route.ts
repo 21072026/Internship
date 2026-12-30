@@ -11,6 +11,8 @@ import { defaultOrgId } from '@/lib/defaultOrg';
 import { productNameForOrg } from '@/lib/orgBrand';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import { hasSalesSurface } from '@/lib/salesSurface';
+import { programGrantsFor } from '@/lib/authzScope';
+import { reportRelationScope } from '@/lib/programScopeRule';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Overall event cap, kept from #915 and applied to the whole fan-out, not per query. */
@@ -58,9 +60,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
   // mentee, and the feed before #2015 matched either side for everyone. Scoping
   // to `mentorId` alone would silently drop their own internship meetings and
   // deadline from a calendar they had already subscribed to.
+  // An ADMIN the tenant — a PROGRAM_ADMIN its programmes, as in the app (#1577).
+  const reach = reportRelationScope((await programGrantsFor({ ...user, orgId })) ?? undefined) as Prisma.MentorshipRelationWhereInput | undefined;
   const roleRelWhere: Prisma.MentorshipRelationWhereInput =
     user.role === 'ADMIN'
-      ? {}
+      ? reach
+        ? { OR: [reach, { mentorId: user.id }, { menteeId: user.id }] }
+        : {}
       : user.role === 'MENTOR'
         ? { OR: [{ mentorId: user.id }, { menteeId: user.id }] }
         : { menteeId: user.id };
@@ -118,7 +124,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
             projectId: { not: null },
             project: {
               is: withinTenant<Prisma.ProjectWhereInput>(
-                user.role === 'ADMIN'
+                user.role === 'ADMIN' && !reach
                   ? {}
                   : {
                       OR: [
@@ -173,7 +179,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
             startsAt: { gte: since },
             OR: [
               { hostId: user.id },
-              { publishedAt: { not: null }, ...(user.role === 'ADMIN' ? {} : { registrations: { some: { userId: user.id, state: 'REGISTERED' } } }) },
+              { publishedAt: { not: null }, ...(user.role === 'ADMIN' && !reach ? {} : { registrations: { some: { userId: user.id, state: 'REGISTERED' } } }) },
             ],
           },
           select: { id: true, title: true, startsAt: true, durationMinutes: true },

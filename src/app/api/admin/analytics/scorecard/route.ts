@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { requirePermission } from '@/lib/authz';
 import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere } from '@/lib/tenantFilter';
+import { reportRelationScope } from '@/lib/programScopeRule';
 import { loadProgramScorecard } from '@/lib/programScorecardData';
 
 // GET /api/admin/analytics/scorecard — "is this programme healthy?" (#1908):
@@ -12,14 +13,14 @@ import { loadProgramScorecard } from '@/lib/programScorecardData';
 //
 // Part of basic analytics: free on every plan, like the screen it heads.
 export async function GET(request: Request) {
-  const gate = await requirePermission('analytics.read', { request });
+  const gate = await requirePermission('analytics.read', { request, listing: true });
   if ('error' in gate) return gate.error;
-  const { session } = gate;
+  const { session, grants } = gate;
 
   return withTenantScope(session, async () => {
     // The tenant is a hand-written conjunct (#2542): the middleware's filter is
     // a no-op while MT_ENFORCE_ISOLATION is off.
-    const rows = await loadProgramScorecard(await tenantWhere(session));
+    const rows = await loadProgramScorecard(await tenantWhere(session), new Date(), reportRelationScope(grants));
     return NextResponse.json({ rows });
   });
 }

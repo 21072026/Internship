@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { isParticipant, memberIdsOf } from '@/lib/relationParticipants';
 import { inCallerTenant } from '@/lib/tenantFilter';
+import { outsideProgram } from '@/lib/programReach';
 
 interface SessionUser {
   id: string;
@@ -35,7 +36,9 @@ export async function getThreadIfAllowed(user: SessionUser, relationId: string |
   if (await isParticipant(rel, user.id)) return rel;
   if (user.role !== 'ADMIN') return null;
   // An admin who is not in the thread: their own tenant's threads only.
-  return (await inCallerTenant(rel.orgId, user.orgId)) ? rel : null;
+  if (!(await inCallerTenant(rel.orgId, user.orgId))) return null;
+  // …and a PROGRAM_ADMIN its own programmes' (#1577).
+  return (await outsideProgram(user, { relationId })) ? null : rel;
 }
 
 // The "other" participant to notify when someone posts to a thread.

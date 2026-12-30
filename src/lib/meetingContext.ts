@@ -3,6 +3,9 @@ import { canPostToConversation, getConversationIfAllowed } from '@/lib/conversat
 import { projectInCallerTenant } from '@/lib/projectAccess';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import type { Session } from 'next-auth';
+import type { Prisma } from '@prisma/client';
+import { programGrantsFor } from '@/lib/authzScope';
+import { reportRelationScope } from '@/lib/programScopeRule';
 
 // A meeting hangs off exactly one context (#1051). MySQL can't express
 // "exactly one of three columns is set" as a CHECK constraint, so the rule is
@@ -188,9 +191,11 @@ export async function resolveMeetingContext(
   // Same scoping rule as /api/meetings: an admin schedules for any relation of
   // their tenant, a mentor only for their own. The tenant is a term of its own
   // (#2627): with the middleware dormant, an admin's "any" was every tenant's.
-  const where =
+  // A PROGRAM_ADMIN its programmes' (#1577); null grants = the whole tenant.
+  const grants = await programGrantsFor(user);
+  const where: Prisma.MentorshipRelationWhereInput =
     user.role === 'ADMIN'
-      ? { id: { in: relationIds } }
+      ? { AND: [{ id: { in: relationIds } }, reportRelationScope(grants ?? undefined) ?? {}] }
       : { id: { in: relationIds }, mentorId: user.id };
   const relations = await prisma.mentorshipRelation.findMany({
     where: withinTenant(where, await tenantWhere({ user } as Session)),

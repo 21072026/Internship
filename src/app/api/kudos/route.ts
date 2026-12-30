@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { z } from 'zod';
 import { authOptions } from '@/lib/auth';
-import { sessionCan } from '@/lib/authz';
+import { sessionCan, programOfRelation, programOfBody } from '@/lib/authz';
 import { requireCapability } from '@/lib/capabilityGate';
 import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
@@ -44,7 +44,7 @@ async function relationInTenant(relationId: string, callerOrgId: string | null) 
 export async function GET(request: Request) {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  const isAdmin = await sessionCan(session, 'program.read');
+  const isAdmin = await sessionCan(session, 'program.read', programOfRelation(new URL(request.url).searchParams.get('relationId') ?? ''));
 
   return await withTenantScope(session, async () => {
     const relationId = new URL(request.url).searchParams.get('relationId');
@@ -84,7 +84,7 @@ export async function POST(request: Request) {
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const capGate = await requireCapability(session.user.orgId, 'mentorship');
   if (capGate) return capGate;
-  const isAdmin = await sessionCan(session, 'relation.write');
+  const isAdmin = await sessionCan(session, 'relation.write', programOfBody(request));
 
   return await withTenantScope(session, async () => {
     const parsed = sendSchema.safeParse(await request.json().catch(() => null));

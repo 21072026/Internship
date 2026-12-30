@@ -30,9 +30,10 @@ export function defaultOutcomePeriod(now = new Date()): { from: Date; to: Date }
   return { from: new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000), to: now };
 }
 
-export async function loadOutcomeReport(tenant: TenantWhere, period: { from: Date; to: Date }): Promise<OutcomeSummary & { from: string; to: string }> {
+/** `relation` narrows whose completions count (a PROGRAM_ADMIN's grants, #1577). */
+export async function loadOutcomeReport(tenant: TenantWhere, period: { from: Date; to: Date }, relation?: Prisma.MentorshipRelationWhereInput): Promise<OutcomeSummary & { from: string; to: string }> {
   const relations = await prisma.mentorshipRelation.findMany({
-    where: withinTenant<Prisma.MentorshipRelationWhereInput>({ AND: [{ status: 'COMPLETED', completedAt: { gte: period.from, lte: period.to } }, CURRENT_LINK_WHERE] }, tenant),
+    where: withinTenant<Prisma.MentorshipRelationWhereInput>({ AND: [{ status: 'COMPLETED', completedAt: { gte: period.from, lte: period.to } }, CURRENT_LINK_WHERE, relation ?? {}] }, tenant),
     orderBy: { completedAt: 'desc' },
     select: { menteeId: true, cohort: { select: { name: true } }, mentee: { select: { source: { select: { name: true } } } } },
   });

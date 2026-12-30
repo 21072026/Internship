@@ -1,6 +1,7 @@
 import type { Session } from 'next-auth';
 import { prisma } from '@/lib/prisma';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
+import { outsideProgram } from '@/lib/programReach';
 
 interface SessionUser {
   id: string;
@@ -107,5 +108,9 @@ export async function projectInCallerTenant(
     where: withinTenant({ id }, await tenantWhere(session as Session)),
     select: { id: true },
   });
-  return !!project;
+  if (!project) return false;
+  // A PROGRAM_ADMIN's tenant ends at its programmes (#1577): the same 404. A
+  // caller that passes only an org asks about the tenant alone.
+  const user = session.user as { id?: string; role?: string; orgId?: string | null };
+  return !user.id || !user.role || !(await outsideProgram({ id: user.id, role: user.role, orgId: user.orgId }, { projectId: id }));
 }

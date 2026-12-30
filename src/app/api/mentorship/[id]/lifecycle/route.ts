@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
-import { requireRoleOrPermission } from '@/lib/authz';
+import { requireRoleOrPermission, programOfRelation } from '@/lib/authz';
 import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { logActivity } from '@/lib/activity';
@@ -49,7 +49,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   try {
     const { id } = await params;
     // Only staff move a pairing; a mentee's way out is the re-match request (#1801).
-    const gate = await requireRoleOrPermission(['MENTOR'], 'relation.write', { request });
+    const gate = await requireRoleOrPermission(['MENTOR'], 'relation.write', { request, subject: programOfRelation(id) });
     if ('error' in gate) return gate.error;
     const { session, admin } = gate;
 
@@ -184,7 +184,7 @@ class LifecycleConflict extends Error {}
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
-    const gate = await requireRoleOrPermission(['MENTOR'], 'program.read', { request: _request });
+    const gate = await requireRoleOrPermission(['MENTOR'], 'program.read', { request: _request, subject: programOfRelation(id) });
     if ('error' in gate) return gate.error;
     const { session, admin } = gate;
     return await withTenantScope(session, async () => {

@@ -31,7 +31,7 @@ const mentorSchema = z.strictObject({
 async function loadReport(id: string, session: Session) {
   return prisma.weeklyReport.findFirst({
     where: { id, orgId: await settingsOrgOf(session) },
-    include: { relation: { select: { mentorId: true, menteeId: true, status: true, mentee: { select: { preferredLanguage: true, notificationPrefs: true } } } } },
+    include: { relation: { select: { id: true, mentorId: true, menteeId: true, status: true, mentee: { select: { preferredLanguage: true, notificationPrefs: true } } } } },
   });
 }
 
@@ -41,7 +41,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   return withTenantScope(session, async () => {
     const report = await loadReport((await params).id, session);
     if (!report) return NextResponse.json({ error: 'Report not found' }, { status: 404 });
-    if (!canReadWeeklyReports(session.user, report.relation)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    if (!(await canReadWeeklyReports(session.user, report.relation))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     return NextResponse.json({ report });
   });
 }

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { sessionCan } from '@/lib/authz';
+import { sessionCan, programOfRelation } from '@/lib/authz';
 import { withTenantScope } from '@/lib/orgContext';
 import { requireCapability } from '@/lib/capabilityGate';
 import { inCallerTenant } from '@/lib/tenantFilter';
@@ -33,7 +33,7 @@ export async function GET(request: Request) {
       : null;
     if (!rel || !(await inCallerTenant(rel.orgId, session.user.orgId))) return NextResponse.json({ error: 'Not found' }, { status: 404 });
     // Admin reach from the permission rule, not the role string (#1571).
-    const isAdmin = await sessionCan(session, 'program.read');
+    const isAdmin = await sessionCan(session, 'program.read', programOfRelation(rel.id));
     const seat = rel.mentorId === session.user.id ? 'MENTOR' : rel.menteeId === session.user.id ? 'MENTEE' : isAdmin ? 'ADMIN' : null;
     if (!seat) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 

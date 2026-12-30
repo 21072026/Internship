@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { register } from 'node:module';
 
 register(new URL('./ts-extensionless-resolve.mjs', import.meta.url));
-const { grantRelationTerms, programRelationWhere, programMenteeWhere, programPeopleWhere, NOBODY, adminReceives, ORG_LEVEL_ADMIN_WHERE } = await import(
+const { grantRelationTerms, programRelationWhere, programMenteeWhere, programPeopleWhere, NOBODY, adminReceives, ORG_LEVEL_ADMIN_WHERE, reportRelationScope, grantCohortIds, wholeCohortIds } = await import(
   '../../src/lib/programScopeRule.ts'
 );
 
@@ -46,6 +46,18 @@ test('people: either side of a relation, plus a company-only grant\'s own accoun
   });
   // A cohort+company grant does not hand over the company's whole account list.
   assert.equal(JSON.stringify(programPeopleWhere([both])).includes('"role":"COMPANY"'), false);
+});
+
+test('a report: no conjunct without grants, the covered relations with them — and NOBODY for an empty list', () => {
+  assert.equal(reportRelationScope(undefined), undefined);
+  assert.deepEqual(reportRelationScope([cohortA]), { OR: [{ cohortId: 'c-a' }] });
+  assert.deepEqual(reportRelationScope([]), NOBODY);
+});
+
+test('the programmes a picker offers, and the ones whose costs are wholly the caller\'s', () => {
+  assert.deepEqual(grantCohortIds([cohortA, cohortA, both, company1]), ['c-a', 'c-b']);
+  // One company inside a programme does not own the programme's cost lines.
+  assert.deepEqual(wholeCohortIds([cohortA, both, company1]), ['c-a']);
 });
 
 // ── Who hears about it (#3485) ──────────────────────────────────────────────

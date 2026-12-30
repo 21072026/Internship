@@ -3,7 +3,7 @@ import { getServerSession } from 'next-auth';
 import { z } from 'zod';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { actorFromSession, can, dispatcherMay } from '@/lib/authz';
+import { actorFromSession, can, dispatcherMay, programOfRelation } from '@/lib/authz';
 import { withTenantScope } from '@/lib/orgContext';
 import { withRequestScope } from '@/lib/requestContext';
 import { requireCapability } from '@/lib/capabilityGate';
@@ -58,7 +58,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
       // Admin reach from the permission rule, not the role string (#1571).
       const actor = await actorFromSession(session);
-      const isAdmin = !!actor && (await can(actor, 'relation.write', undefined, session));
+      const isAdmin = !!actor && (await can(actor, 'relation.write', programOfRelation(id), session));
 
       const denied = await requireCapability(session.user.orgId ?? null, 'pipeline');
       if (denied) return denied;

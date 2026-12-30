@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { DOCUMENT_TYPES } from '@/lib/documentAccess';
+import { DOCUMENT_TYPES } from '@/lib/documentFileRule';
 import { useLocale, useT } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';

@@ -22,6 +22,7 @@
 import 'server-only';
 import { NextResponse } from 'next/server';
 import { getServerSession, type Session } from 'next-auth';
+import type { Prisma } from '@prisma/client';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { logActivity } from '@/lib/activity';
@@ -87,13 +88,43 @@ export async function actorFromSession(session: Session | null | undefined): Pro
   };
 }
 
+/**
+ * A subject that is looked up only when the answer depends on it: for a
+ * PROGRAM_ADMIN. Every other tier is judged without one, exactly as if the
+ * route had passed none — no extra query, no changed answer.
+ */
+export type SubjectLookup = () => Promise<Subject>;
+
+/**
+ * The programme of one relation, as a lazy subject (#1577) — for a route that
+ * asks its permission before (or without) loading the relation's cohort. No
+ * org: the route's own tenant filter answers for that, with its 404. A relation
+ * that does not exist names nothing and is refused as `unscoped_subject`.
+ */
+export function programOfRelation(where: string | Prisma.MentorshipRelationWhereInput): SubjectLookup {
+  return async () =>
+    (await prisma.mentorshipRelation.findFirst({
+      where: typeof where === 'string' ? { id: where } : where,
+      select: { cohortId: true, companyId: true },
+    })) ?? {};
+}
+
+/** The programme of the relation a JSON body names (`relationId`) — read from a clone, so the handler still gets its body. */
+export function programOfBody(request: Request): SubjectLookup {
+  return async () => {
+    const body = (await request.clone().json().catch(() => null)) as { relationId?: unknown } | null;
+    return typeof body?.relationId === 'string' ? programOfRelation(body.relationId)() : {};
+  };
+}
+
 async function decideFor(
   actor: Actor,
   permission: Permission,
-  subject: Subject | undefined,
+  given: Subject | SubjectLookup | undefined,
   session: Session | null | undefined,
   listing = false,
 ): Promise<{ decision: Decision; grants?: ScopeGrant[] }> {
+  const subject = typeof given === 'function' ? (actor.adminLevel === 'PROGRAM_ADMIN' ? await given() : undefined) : given;
   let platformReach = false;
   if (isPlatformPermission(permission) && session) {
     const world = await superAdminWorld(session);
@@ -113,7 +144,7 @@ async function decideFor(
 export async function can(
   actor: Actor,
   action: Permission,
-  subject?: Subject,
+  subject?: Subject | SubjectLookup,
   session?: Session | null,
 ): Promise<boolean> {
   return (await decideFor(actor, action, subject, session)).decision.allow;
@@ -124,10 +155,19 @@ export async function can(
  * actor behind it, then the rule. False for no session, a deleted account or an
  * inactive one. It writes no denial row; a route that refuses on the permission
  * alone uses `requirePermission()`.
+ *
+ * `reached: true` is for a row that is not a relation (a person's to-do) and
+ * that the caller has ALREADY held to a PROGRAM_ADMIN's grants with
+ * `outsideProgram()` (src/lib/programReach.ts): only the tier is asked then.
  */
-export async function sessionCan(session: Session | null | undefined, action: Permission, subject?: Subject): Promise<boolean> {
+export async function sessionCan(
+  session: Session | null | undefined,
+  action: Permission,
+  subject?: Subject | SubjectLookup,
+  opts: { reached?: boolean } = {},
+): Promise<boolean> {
   const actor = await actorFromSession(session);
-  return !!actor && (await can(actor, action, subject, session));
+  return !!actor && (await decideFor(actor, action, subject, session, opts.reached === true)).decision.allow;
 }
 
 /** One warning-level `authz.capability_denied` row per refusal. Never throws (logActivity). */
@@ -163,7 +203,7 @@ async function judge(
   actor: Actor,
   session: Session,
   action: Permission,
-  opts: { subject?: Subject; request?: Request | null; listing?: boolean },
+  opts: { subject?: Subject | SubjectLookup; request?: Request | null; listing?: boolean },
 ): Promise<{ grants?: ScopeGrant[] } | { error: NextResponse }> {
   // A misspelt name in a caller is a deny, not a crash — and the row says so.
   const { decision, grants } = isPermission(action)
@@ -202,7 +242,7 @@ async function judge(
  */
 export async function requirePermission(
   action: Permission,
-  opts: { subject?: Subject; request?: Request | null; listing?: boolean } = {},
+  opts: { subject?: Subject | SubjectLookup; request?: Request | null; listing?: boolean } = {},
 ): Promise<{ actor: Actor; session: Session; grants?: ScopeGrant[] } | { error: NextResponse }> {
   const session = await getServerSession(authOptions);
   const actor = await actorFromSession(session);
@@ -235,7 +275,7 @@ export async function requireRoleOrPermission(
   roles: readonly NonAdminRole[],
   action: Permission,
   opts: {
-    subject?: Subject;
+    subject?: Subject | SubjectLookup;
     request?: Request | null;
     listing?: boolean;
     /**

@@ -7,6 +7,7 @@
 // occurrence nobody recorded and the reminder job never materialized is not
 // visible to anything here — said plainly in docs/meeting-attendance.md).
 
+import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { withinTenant, type TenantWhere } from '@/lib/tenantFilter';
 import { GAP_WINDOW_DAYS, programmeAttendance, type PairMeeting, type ProgrammeAttendance } from '@/lib/meetingCadence';
@@ -39,9 +40,9 @@ export async function loadPairMeetings(relationIds: string[], now: Date): Promis
   return [...meetings, ...byOccurrence.values()];
 }
 
-export async function loadProgrammeAttendance(tenant: TenantWhere, now = new Date()): Promise<ProgrammeAttendance> {
+export async function loadProgrammeAttendance(tenant: TenantWhere, now = new Date(), relation?: Prisma.MentorshipRelationWhereInput): Promise<ProgrammeAttendance> {
   const relations = await prisma.mentorshipRelation.findMany({
-    where: withinTenant({ status: 'ACTIVE' as const }, tenant),
+    where: withinTenant({ AND: [{ status: 'ACTIVE' as const }, relation ?? {}] }, tenant),
     select: { id: true, expectedMeetingIntervalWeeks: true },
   });
   const meetings = await loadPairMeetings(relations.map((r) => r.id), now);

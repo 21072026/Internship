@@ -52,6 +52,12 @@ export interface AnalyticsScope {
    * (#1652). Absent everywhere else, so those numbers do not change.
    */
   relation?: Prisma.MentorshipRelationWhereInput;
+  /**
+   * The relations a PROGRAM_ADMIN's grants reach (#1577) — the reader's limit,
+   * not a filter it chose, so the programme and source comparisons honour it
+   * where they deliberately ignore `relation`.
+   */
+  reach?: Prisma.MentorshipRelationWhereInput;
 }
 
 export interface CohortComparisonRow {
@@ -154,7 +160,7 @@ export async function cohortComparison(scope: AnalyticsScope): Promise<{ rows: C
       name: true,
       term: true,
       relations: {
-        where: withinTenant({ ...PLACEMENT_RELATION_WHERE, ...(scope.person ? { mentee: { is: scope.person } } : {}) }, tenant),
+        where: withinTenant({ AND: [PLACEMENT_RELATION_WHERE, scope.reach ?? {}], ...(scope.person ? { mentee: { is: scope.person } } : {}) }, tenant),
         select: COMPARISON_RELATION_SELECT(outcome.finished),
       },
     },
@@ -170,7 +176,7 @@ export async function cohortComparison(scope: AnalyticsScope): Promise<{ rows: C
  */
 export async function unassignedProgramRow(scope: AnalyticsScope, outcome: OutcomeStageKeys): Promise<CohortComparisonRow> {
   const relations = await prisma.mentorshipRelation.findMany({
-    where: withinTenant({ cohortId: null, ...PLACEMENT_RELATION_WHERE, ...(scope.person ? { mentee: { is: scope.person } } : {}) }, scope.tenant),
+    where: withinTenant({ AND: [{ cohortId: null }, PLACEMENT_RELATION_WHERE, scope.reach ?? {}], ...(scope.person ? { mentee: { is: scope.person } } : {}) }, scope.tenant),
     select: COMPARISON_RELATION_SELECT(outcome.finished),
   });
   return comparisonRow({ id: 'unassigned', name: '', term: null }, relations, outcome);
@@ -189,7 +195,7 @@ export async function sourceConversion(scope: AnalyticsScope) {
         where: withinTenant(scope.person ? { AND: [attributedLeadWhere(), scope.person] } : attributedLeadWhere(), tenant),
         // The placement funnel only (#1504): a COACHING relation says nothing
         // about whether a source's leads get placed.
-        select: { menteeRelations: { where: PLACEMENT_RELATION_WHERE, select: { pipelineStatus: true, employmentAttribution: true } } },
+        select: { menteeRelations: { where: { AND: [PLACEMENT_RELATION_WHERE, scope.reach ?? {}] }, select: { pipelineStatus: true, employmentAttribution: true } } },
       },
     },
   });

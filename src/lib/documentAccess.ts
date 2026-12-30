@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { accessGrantingRelation } from '@/lib/retention';
 import { userInCallerOrg } from '@/lib/ownerOrg';
+import { outsideProgram } from '@/lib/programReach';
 
 interface SessionUser {
   id: string;
@@ -17,7 +18,7 @@ interface SessionUser {
 // backstop for any caller that does not.
 export async function canAccessUserDocs(user: SessionUser, ownerId: string) {
   if (user.id === ownerId) return true;
-  if (user.role === 'ADMIN') return userInCallerOrg(ownerId, user.orgId);
+  if (user.role === 'ADMIN') return (await userInCallerOrg(ownerId, user.orgId)) && !(await outsideProgram(user, { personId: ownerId }));
   if (user.role === 'MENTOR') {
     const rel = await prisma.mentorshipRelation.findFirst({
       where: { mentorId: user.id, menteeId: ownerId, ...accessGrantingRelation() },
@@ -28,6 +29,4 @@ export async function canAccessUserDocs(user: SessionUser, ownerId: string) {
   return false;
 }
 
-export const DOCUMENT_TYPES = ['CV', 'CONTRACT', 'CERTIFICATE', 'OTHER'] as const;
-
-export { ALLOWED_DOC_MIME, MAX_DOC_BYTES } from '@/lib/documentFileRule';
+export { ALLOWED_DOC_MIME, DOCUMENT_TYPES, MAX_DOC_BYTES } from '@/lib/documentFileRule';

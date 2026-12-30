@@ -3,7 +3,7 @@ import { getServerSession, type Session } from 'next-auth';
 import { z } from 'zod';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { actorFromSession, can, dispatcherMay, type Permission } from '@/lib/authz';
+import { actorFromSession, can, dispatcherMay, type Permission, programOfRelation } from '@/lib/authz';
 import { withTenantScope } from '@/lib/orgContext';
 import { withRequestScope } from '@/lib/requestContext';
 import { requireCapability } from '@/lib/capabilityGate';
@@ -56,7 +56,7 @@ type StoredValue = { valueMinor: number; currency: string; source: string; updat
 async function loadForEditor(session: Session, id: string, perm: Permission) {
   // Admin reach from the permission rule, not the role string (#1571).
   const actor = await actorFromSession(session);
-  const isAdmin = !!actor && (await can(actor, perm, undefined, session));
+  const isAdmin = !!actor && (await can(actor, perm, programOfRelation(id), session));
   const relation = await prisma.mentorshipRelation.findFirst({
     where: withinTenant({ id }, await tenantWhere(session)),
     select: { id: true, orgId: true, mentorId: true, value: { select: VALUE_SELECT } },
