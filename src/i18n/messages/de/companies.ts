@@ -554,9 +554,11 @@ const messages: typeof en = {
     saveFailed: 'Speichern fehlgeschlagen. Bitte prüfen Sie die Felder.',
     publicPage: {
       title: 'Öffentliche Arbeitgeberseite',
-      intro: 'Kandidat:innen können sich auf Ihrer eigenen Seite über Sie informieren – verlinkt aus jeder ausgeschriebenen Stelle. Damit sind auch Ihre offenen Stellen öffentlich, jede auf einer eigenen Seite zum Teilen. Sie ist aus, bis Sie sie einschalten, und erst sichtbar, wenn Ihr Unternehmen verifiziert ist.',
+      intro: 'Kandidat:innen können sich auf Ihrer eigenen Seite über Sie informieren – verlinkt aus jeder ausgeschriebenen Stelle. Sie ist aus, bis Sie sie einschalten, und erst sichtbar, wenn Ihr Unternehmen verifiziert ist.',
       websiteHint: 'https://-Adresse Ihrer Website oder Karriereseite',
       publish: 'Unsere Arbeitgeberseite veröffentlichen',
+      publishRoles: 'Auch unsere offenen Stellen veröffentlichen',
+      publishRolesHint: 'Jede offene Stelle bekommt eine eigene Seite mit Beschreibung und Kenntnissen. Alle können sie ohne Konto lesen und teilen, und Suchmaschinen können sie anzeigen.',
       notVerified: 'Ihre Seite geht online, sobald Ihr Unternehmen verifiziert ist.',
       view: 'Öffentliche Seite ansehen',
     },

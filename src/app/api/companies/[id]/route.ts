@@ -46,6 +46,7 @@ const updateCompanySchema = z.object({
   about: z.string().max(TEXT_LIMITS.companyAbout).optional(),
   websiteUrl: z.string().max(TEXT_LIMITS.companyWebsiteUrl).refine((v) => v === '' || isSafeWebsiteUrl(v), 'https URL').optional(),
   isPublicProfile: z.boolean().optional(),
+  publicRoles: z.boolean().optional(),
   // No `needs` any more (#1875). This PUT used to delete every CompanyNeed of
   // the company and recreate them — new ids on every save, so each edit handed
   // the deploy's converter a fresh set of rows to turn into requisitions. Open

@@ -553,9 +553,11 @@ const messages: typeof en = {
     saveFailed: 'Kaydedilemedi. Lütfen alanları kontrol edin.',
     publicPage: {
       title: 'Herkese açık işveren sayfası',
-      intro: 'Adaylar, yayımladığınız her pozisyondan bağlantı verilen kendi sayfanızda sizi tanıyabilir. Açık pozisyonlarınız da bu sayfayla birlikte herkese açılır, her birinin paylaşabileceğiniz kendi adresi olur. Siz açana kadar kapalıdır ve yalnızca şirketiniz doğrulandıktan sonra görünür.',
+      intro: 'Adaylar, yayımladığınız her pozisyondan bağlantı verilen kendi sayfanızda sizi tanıyabilir. Siz açana kadar kapalıdır ve yalnızca şirketiniz doğrulandıktan sonra görünür.',
       websiteHint: 'Web sitenizin veya kariyer sayfanızın https:// adresi',
       publish: 'İşveren sayfamızı yayımla',
+      publishRoles: 'Açık pozisyonlarımızı da yayımla',
+      publishRolesHint: 'Her açık pozisyon, açıklaması ve yetkinlikleriyle kendi sayfasını alır. Herkes hesap olmadan okuyup paylaşabilir, arama motorları listeleyebilir.',
       notVerified: 'Sayfanız, şirketiniz doğrulanır doğrulanmaz yayına girer.',
       view: 'Herkese açık sayfayı görüntüle',
     },

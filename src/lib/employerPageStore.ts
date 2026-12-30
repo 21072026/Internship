@@ -59,6 +59,8 @@ export interface PublicEmployer {
   industry: string | null;
   size: string | null;
   websiteUrl: string | null;
+  /** The company opened its roles to readers without an account (#4565). */
+  publicRoles: boolean;
   roles: { id: string; title: string; city: string | null; workMode: string | null; startDate: string | null }[];
 }
 
@@ -74,7 +76,7 @@ export async function loadPublicEmployer(orgId: string, slug: string): Promise<P
     where: { orgId, slug, isPublicProfile: true, verificationStatus: 'VERIFIED' },
     select: {
       id: true, name: true, logoUrl: true, about: true, industry: true, size: true, websiteUrl: true,
-      slug: true, isPublicProfile: true, verificationStatus: true,
+      slug: true, isPublicProfile: true, publicRoles: true, verificationStatus: true,
     },
   });
   if (!company || !isPublicEmployer(company)) return null;
@@ -91,6 +93,7 @@ export async function loadPublicEmployer(orgId: string, slug: string): Promise<P
     industry: company.industry,
     size: company.size,
     websiteUrl: company.websiteUrl,
+    publicRoles: company.publicRoles,
     roles: roles.map((r) => ({ ...r, startDate: r.startDate?.toISOString() ?? null })),
   };
 }
@@ -107,13 +110,13 @@ export interface PublicRole {
   employer: { name: string; logoUrl: string | null; country: string | null; websiteUrl: string | null };
 }
 
-/** The employer page's own rule for company and role (#4565): anything else is null, a 404. */
+/** The employer page's own rule plus the company's `publicRoles` choice (#4565): anything else is null, a 404. */
 const publicRolesWhere = (orgId: string) => ({
   orgId,
   status: 'OPEN',
   sampleData: false,
   filled: { lt: prisma.requisition.fields.openings },
-  company: { orgId, isPublicProfile: true, verificationStatus: 'VERIFIED' as const, slug: { not: null } },
+  company: { orgId, isPublicProfile: true, publicRoles: true, verificationStatus: 'VERIFIED' as const, slug: { not: null } },
 });
 
 export async function loadPublicRole(orgId: string, slug: string, id: string): Promise<PublicRole | null> {

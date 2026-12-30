@@ -17,11 +17,11 @@ import { CompanyLogoField } from '@/components/CompanyLogoField';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 
-// The text fields. `isPublicProfile` is the one boolean and has its own state;
+// The text fields. `isPublicProfile` and `publicRoles` are booleans with their own state;
 // the logo is a file and saves itself (CompanyLogoField).
-type Field = Exclude<(typeof COMPANY_SELF_EDITABLE_FIELDS)[number], 'isPublicProfile' | 'logoUrl'>;
+type Field = Exclude<(typeof COMPANY_SELF_EDITABLE_FIELDS)[number], 'isPublicProfile' | 'publicRoles' | 'logoUrl'>;
 type Form = Record<Field, string>;
-const TEXT_FIELDS = COMPANY_SELF_EDITABLE_FIELDS.filter((f): f is Field => f !== 'isPublicProfile' && f !== 'logoUrl');
+const TEXT_FIELDS = COMPANY_SELF_EDITABLE_FIELDS.filter((f): f is Field => f !== 'isPublicProfile' && f !== 'publicRoles' && f !== 'logoUrl');
 
 const EMPTY: Form = { description: '', industry: '', size: '', address: '', country: '', contactEmail: '', about: '', websiteUrl: '' };
 
@@ -41,6 +41,7 @@ export default function CompanyProfilePage() {
   const [isPublic, setIsPublic] = useState(false);
   const [slug, setSlug] = useState<string | null>(null);
   const [verified, setVerified] = useState(false);
+  const [publicRoles, setPublicRoles] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -51,7 +52,7 @@ export default function CompanyProfilePage() {
   const load = useCallback(async () => {
     if (!companyId) return;
     setLoadFailed(false);
-    const got = await loadJson<{ company?: Partial<Form> & { name?: string; logoUrl?: string | null; isPublicProfile?: boolean; slug?: string | null; verificationStatus?: string } }>(`/api/companies/${companyId}`);
+    const got = await loadJson<{ company?: Partial<Form> & { name?: string; logoUrl?: string | null; isPublicProfile?: boolean; publicRoles?: boolean; slug?: string | null; verificationStatus?: string } }>(`/api/companies/${companyId}`);
     setLoading(false);
     const c = got.state === 'ok' ? got.data.company : null;
     if (!c) { setLoadFailed(true); return; }
@@ -59,6 +60,7 @@ export default function CompanyProfilePage() {
     setForm(Object.fromEntries(TEXT_FIELDS.map((f) => [f, c[f] ?? ''])) as Form);
     setLogoUrl(c.logoUrl ?? null);
     setIsPublic(!!c.isPublicProfile);
+    setPublicRoles(!!c.publicRoles);
     setSlug(c.slug ?? null);
     setVerified(c.verificationStatus === 'VERIFIED');
   }, [companyId]);
@@ -79,7 +81,7 @@ export default function CompanyProfilePage() {
       const res = await sendRequest(`/api/companies/${companyId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, isPublicProfile: isPublic }),
+        body: JSON.stringify({ ...form, isPublicProfile: isPublic, publicRoles: isPublic && publicRoles }),
       });
       if (res.ok) {
         const d = await res.json().catch(() => null);
@@ -130,6 +132,12 @@ export default function CompanyProfilePage() {
                 <input type="checkbox" className="mt-0.5" checked={isPublic} onChange={(e) => setIsPublic(e.target.checked)} data-testid="company-profile-public" />
                 <span>{p.publicPage.publish}</span>
               </label>
+              {isPublic && (
+                <label className="flex items-start gap-2 text-sm">
+                  <input type="checkbox" className="mt-0.5" checked={publicRoles} onChange={(e) => setPublicRoles(e.target.checked)} data-testid="company-profile-public-roles" />
+                  <span>{p.publicPage.publishRoles}<span className="block text-xs text-gray-500">{p.publicPage.publishRolesHint}</span></span>
+                </label>
+              )}
               {isPublic && !verified && <p className="text-xs text-amber-800">{p.publicPage.notVerified}</p>}
               {isPublic && verified && slug && (
                 <p className="text-sm">

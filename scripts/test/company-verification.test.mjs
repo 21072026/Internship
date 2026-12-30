@@ -54,7 +54,7 @@ test('availableVerificationActions offers exactly what the transition allows', (
 
 test('a COMPANY self-edit may name exactly these fields', () => {
   assert.deepEqual([...COMPANY_SELF_EDITABLE_FIELDS].sort(), [
-    'about', 'address', 'contactEmail', 'country', 'description', 'industry', 'isPublicProfile', 'logoUrl', 'size', 'websiteUrl',
+    'about', 'address', 'contactEmail', 'country', 'description', 'industry', 'isPublicProfile', 'logoUrl', 'publicRoles', 'size', 'websiteUrl',
   ]);
   assert.deepEqual(companySelfEditRefusedFields({ slug: 'mine' }), ['slug']);
   assert.deepEqual(companySelfEditRefusedFields({ description: 'x', logoUrl: '' }), []);

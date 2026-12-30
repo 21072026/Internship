@@ -560,9 +560,11 @@ const messages = {
     saveFailed: 'Could not save. Please check the fields.',
     publicPage: {
       title: 'Public employer page',
-      intro: 'Candidates can read about you on your own page, linked from every role you post. Your open roles are public with it, each on a page you can share. It is off until you switch it on, and only visible once your company is verified.',
+      intro: 'Candidates can read about you on your own page, linked from every role you post. It is off until you switch it on, and only visible once your company is verified.',
       websiteHint: 'https:// address of your website or careers page',
       publish: 'Publish our employer page',
+      publishRoles: 'Also publish our open roles',
+      publishRolesHint: 'Each open role gets its own page with description and skills. Anyone can read and share it without an account, and search engines can list it.',
       notVerified: 'Your page goes live as soon as your company is verified.',
       view: 'View the public page',
     },

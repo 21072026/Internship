@@ -82,7 +82,7 @@ export const COMPANY_COPY_IF_EMPTY: readonly (readonly string[])[] = [
   ['accountOwnerId'],
   ['signupDomain'],
   ['productPlan', 'productPlanAt'],
-  ['slug', 'isPublicProfile'],
+  ['slug', 'isPublicProfile', 'publicRoles'],
 ];
 
 export interface PrimaryContact {

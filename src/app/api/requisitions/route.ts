@@ -72,7 +72,7 @@ export async function GET(request: Request) {
       prisma.requisition.findMany({
         where, skip: (page - 1) * pageSize, take: pageSize,
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-        include: { company: { select: { id: true, name: true, slug: true, isPublicProfile: true, verificationStatus: true } }, owner: { select: { id: true, fullName: true } } },
+        include: { company: { select: { id: true, name: true, slug: true, isPublicProfile: true, publicRoles: true, verificationStatus: true } }, owner: { select: { id: true, fullName: true } } },
       }),
       prisma.requisition.count({ where }),
       prisma.company.findMany({

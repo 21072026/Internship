@@ -31,10 +31,10 @@ test('only a fully remote role is marked as remote', () => {
   assert.deepEqual(ld.applicantLocationRequirements, { '@type': 'Country', name: 'DE' });
 });
 
-test('a role has a public address only while it is open and its company is published', () => {
+test('a role has a public address only while it is open and its company publishes its roles', () => {
   const role = { id: 'r1', status: 'OPEN', filled: 0, openings: 1 };
-  const company = { slug: 'acme', isPublicProfile: true, verificationStatus: 'VERIFIED' };
+  const company = { slug: 'acme', isPublicProfile: true, publicRoles: true, verificationStatus: 'VERIFIED' };
   assert.equal(publicRolePath(role, company), '/employers/acme/jobs/r1');
   for (const change of [{ status: 'DRAFT' }, { filled: 1 }]) assert.equal(publicRolePath({ ...role, ...change }, company), null);
-  for (const change of [{ slug: null }, { isPublicProfile: false }, { verificationStatus: 'SUSPENDED' }]) assert.equal(publicRolePath(role, { ...company, ...change }), null);
+  for (const change of [{ slug: null }, { isPublicProfile: false }, { publicRoles: false }, { verificationStatus: 'SUSPENDED' }]) assert.equal(publicRolePath(role, { ...company, ...change }), null);
 });

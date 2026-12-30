@@ -80,7 +80,7 @@ test('the page renders the open roles only, without contact details', async ({ p
   await expect(page.getByTestId('employer-page')).toBeVisible();
   await expect(page).toHaveTitle(new RegExp(companyName));
   const roles = page.getByTestId('employer-roles');
-  await expect(roles.getByRole('link', { name: `open role ${stamp}` })).toHaveAttribute('href', `/employers/${slug}/jobs/${ids.open}`);
+  await expect(roles.getByRole('link', { name: `open role ${stamp}` })).toHaveAttribute('href', `/portal/jobs/${ids.open}`);
   await expect(roles.getByText(`draft role ${stamp}`)).toHaveCount(0);
   await expect(roles.getByText(`full role ${stamp}`)).toHaveCount(0);
   await expect(page.getByTestId('employer-website')).toHaveAttribute('rel', 'noopener nofollow');
@@ -109,6 +109,13 @@ test('an open role has its own page, readable, shareable and found without an ac
   const path = `/employers/${slug}/jobs/${ids.open}`;
   const postings = async () =>
     (await page.locator('script[type="application/ld+json"]').allTextContents()).map((s) => JSON.parse(s)).filter((d) => d['@type'] === 'JobPosting');
+
+  // Publishing the employer page does not open the roles: that is the company's second choice.
+  const ownPath = async () => (await (await owner.get('/api/requisitions')).json()).requisitions.find((r: { id: string }) => r.id === ids.open).publicPath;
+  expect((await request.get(path)).status()).toBe(404);
+  expect(await (await request.get('/sitemap.xml')).text()).not.toContain(`/jobs/${ids.open}<`);
+  expect(await ownPath()).toBeNull();
+  expect((await owner.put(`/api/companies/${ids.company}`, { data: { publicRoles: true } })).status()).toBe(200);
 
   await page.goto(`/de/employers/${slug}`);
   await page.getByTestId('employer-roles').getByRole('link', { name: `open role ${stamp}` }).click();
@@ -141,6 +148,23 @@ test('an open role has its own page, readable, shareable and found without an ac
     expect(sitemap).not.toContain(`/jobs/${id}<`);
   }
   expect((await request.get(`/employers/pending-employer-${stamp}/jobs/${ids.open}`)).status()).toBe(404);
+});
+
+test('the company opens and closes its roles from its profile', async ({ page }) => {
+  const stored = async () => (await prisma.company.findUniqueOrThrow({ where: { id: ids.company } })).publicRoles;
+  await page.context().addCookies((await owner.storageState()).cookies);
+  await page.goto('/company/profile');
+  const roles = page.getByTestId('company-profile-public-roles');
+  await expect(roles).toBeChecked();
+  await roles.uncheck();
+  await page.getByTestId('company-profile-save').click();
+  await expect(page.getByTestId('company-profile-message')).toBeVisible();
+  expect(await stored()).toBe(false);
+  await page.reload();
+  await expect(roles).not.toBeChecked();
+  // Without the page there is nothing to open.
+  await page.getByTestId('company-profile-public').uncheck();
+  await expect(roles).toHaveCount(0);
 });
 
 test('an unverified or unpublished company is a 404, not an empty page', async ({ request, page }) => {

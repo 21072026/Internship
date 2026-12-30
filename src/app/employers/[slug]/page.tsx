@@ -105,7 +105,7 @@ export default async function EmployerPage({ params }: Props) {
             <ul className="mt-3 divide-y divide-gray-200 rounded-lg border border-gray-200" data-testid="employer-roles">
               {employer.roles.map((r) => (
                 <li key={r.id} className="p-4">
-                  <Link href={`/employers/${slug}/jobs/${r.id}`} className="font-medium text-blue-700 hover:underline dark:text-blue-400">{r.title}</Link>
+                  <Link href={employer.publicRoles ? `/employers/${slug}/jobs/${r.id}` : `/portal/jobs/${r.id}`} className="font-medium text-blue-700 hover:underline dark:text-blue-400">{r.title}</Link>
                   <p className="mt-1 flex flex-wrap items-center gap-3 text-sm text-gray-600">
                     {r.city && <span className="inline-flex items-center gap-1"><MapPin className="h-4 w-4" aria-hidden="true" />{r.city}</span>}
                     {r.workMode && <span>{r.workMode}</span>}
