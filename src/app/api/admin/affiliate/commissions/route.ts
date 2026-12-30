@@ -21,6 +21,6 @@ export async function GET(request: Request) {
   const parsed = parseListQuery(COMMISSION_LIST, new URL(request.url).searchParams);
   if (!parsed.ok) return NextResponse.json({ code: 'invalid_query', field: parsed.field }, { status: 400 });
   const { status, kind, ...query } = parsed.query;
-  const result = await listCommissions(orgId, { ...query, status: status as CommissionStatus | null, kind: kind as CommissionRow['kind'] | null });
+  const result = await listCommissions(orgId, { ...query, status: status as CommissionStatus | null, kind: kind as CommissionRow['kind'] | null, withNote: true });
   return NextResponse.json({ ...result, canWrite: decide({ actor: auth.actor, permission: 'affiliate.write' }).allow });
 }

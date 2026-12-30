@@ -41,6 +41,7 @@ interface Row {
   ref: string;
   label: string | null;
   campaign: string | null;
+  country: string | null;
   partner: { id: string; code: string; displayName: string };
   firstPaymentAt: string | null;
   lastPaymentAt: string | null;
@@ -193,6 +194,11 @@ function AffiliateCustomers() {
                   <tr key={r.id} className="border-t border-gray-100 dark:border-gray-800" data-testid="affiliate-customer-row" data-customer-id={r.id}>
                     <td className="px-4 py-2">
                       <CustomerName label={r.label} reference={r.ref} />
+                      {r.country && (
+                        <span className="mt-0.5 inline-block rounded border border-gray-200 px-1 text-[10px] font-medium uppercase text-gray-500 dark:border-gray-700 dark:text-gray-400" title={L.countryTitle} data-testid="affiliate-customer-country">
+                          {r.country}
+                        </span>
+                      )}
                       {r.campaign && (
                         <span className="block text-xs text-gray-500 dark:text-gray-400" data-testid="affiliate-customer-campaign">
                           {interpolate(L.campaign, { tag: r.campaign })}

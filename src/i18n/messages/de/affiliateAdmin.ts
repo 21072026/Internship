@@ -434,6 +434,7 @@ const messages: typeof en = {
   },
   affiliateCustomers: {
     campaign: 'Kampagne: {tag}',
+    countryTitle: 'Land (aus dem Datenimport)',
     colActions: 'Aktionen',
     showArchived: 'Archivierte Kunden anzeigen',
     showActive: 'Zurück zur Kundenliste',
@@ -508,6 +509,7 @@ const messages: typeof en = {
     laterPaymentOf: 'Spätere Zahlung zu Rechnung {invoice}',
     refundedLine: 'erstattet: {amount}',
     beforeRefund: 'vor der Erstattung: {amount}',
+    calculationNoteTitle: 'Notiz aus dem bisherigen System (Datenimport); Partner sehen sie nicht',
   },
   affiliatePayments: {
     closeForm: 'Formular schließen',
@@ -983,6 +985,7 @@ const messages: typeof en = {
       refund_day_without_amount: 'ein Erstattungstag braucht refunded_amount (oder payment_status REFUNDED)',
       refund_exceeds_paid: 'mehr erstattet als bezahlt',
       refund_before_payment: 'vor der Zahlung erstattet',
+      invalid_country: 'kein Ländercode (zwei Buchstaben, z. B. DE)',
       free_without_count: 'kostenlose Transaktionen brauchen die bezahlten in transaction_count (0, wenn keine)',
       invalid_date: 'kein gültiger Tag (JJJJ-MM-TT oder TT.MM.JJJJ)',
       future_date: 'in der Zukunft',

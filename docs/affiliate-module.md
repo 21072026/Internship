@@ -1572,13 +1572,24 @@ same call with a writer that does not write.
   columns and other sheets are ignored): partners (`partner_code, name` + `email,
   status ACTIVE|ENDED, registered_on, ended_on` and the special-terms columns of
   #4076, `readTermColumns()`), customers (`customer_no, partner_code` + `customer_name`
-  (the company — #4079), `registered_on, status ACTIVE|CANCELLED, cancelled_on`),
+  (the company — #4079), `registered_on, status ACTIVE|CANCELLED, cancelled_on`,
+  `free_until` (#4740: the free period's last day, may lie ahead; stored as
+  `AffiliateCustomer.freeUntil` and then the customer status's FREE_PERIOD end
+  instead of registration + `freeMonths`) and `country` (ISO alpha-2, shown on the
+  admin customer list; informational, reverse charge stays its own flag)),
   invoices (`invoice_no, customer_no, invoice_date, paid_amount` + `paid_on,
   payment_status PAID|PARTIAL|OPEN|REFUNDED, transaction_count, free_transaction_count,
   gross_amount, reverse_charge, refunded_amount, refunded_on, …`; free transactions need
   `transaction_count` beside them, `free_without_count`), commissions up to the cut-off (`partner_code, customer_no,
-  invoice_no, commission_amount, status PAID|APPROVED` + `payout_ref`) and payouts
-  (`payout_ref, partner_code, amount, paid_on` + `bank_reference`). Days
+  invoice_no, commission_amount, status PAID|APPROVED` + `payout_ref`, `calculation_note`
+  — #4740, ≤ 300 characters, stored on the imported commission and shown on the
+  admin commission list only: `listCommissions()` carries it with `withNote`, which
+  no partner view sets) and payouts (`payout_ref, partner_code, amount, paid_on` +
+  `bank_reference`, `deducted_amount` — #4740: a debt the transfer was reduced by,
+  `amount + deducted_amount` = its commissions, stored as `deductedMinor`; after the
+  run's refunds it settles, oldest first, the partner's open debts whose refund is
+  dated on or before the transfer, so the previous system's deduction is not taken
+  again; what is left of it stays on the transfer as a figure only). Days
   YYYY-MM-DD or DD.MM.YYYY (or a date cell), amounts in an unambiguous shape only (`1234`, `19,99`, `1.234,56`, `1,234.56`; `parseImportAmount()`).
 - **Keys**: partner code, customer number, invoice number (= the payment
   reference). What exists is UNCHANGED; a partner's name/address and a customer's

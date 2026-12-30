@@ -28,7 +28,8 @@ import { prisma } from '@/lib/prisma';
 import { runImport, type ImportReport, type ParsedTable, type PlannedRow, type RowResult, type RowStatus } from '@/lib/importPreview';
 import { monthStartInZone, parseCommissionPlan, termsPlan } from '@/lib/affiliateCommissionRule';
 import { listPriceMinor, readStoredPriceList } from '@/lib/affiliatePriceListRule';
-import { AffiliateWriteError, nextDifferenceRef, recordAffiliatePayment, resyncPartnerCommissions } from '@/lib/affiliatePaymentWriter';
+import { AffiliateWriteError, lockPartner, nextDifferenceRef, recordAffiliatePayment, resyncPartnerCommissions } from '@/lib/affiliatePaymentWriter';
+import { debtSum, settleDebts } from '@/lib/affiliateDebtLedger';
 import { createPartnerLocked, lockOrganization } from '@/lib/affiliatePartners';
 import { addPartnerTerms, PartnerTermsError } from '@/lib/affiliatePartnerTerms';
 import { checkNewPeriod } from '@/lib/affiliatePartnerTermsRule';
@@ -157,7 +158,7 @@ function cellText(v: unknown): string {
 interface Known {
   partnerId: Map<string, string>;
   partnerFields: Map<string, { displayName: string; contactEmail: string | null; hasTerms: boolean; latestPaymentAt: Date | null; endsAt: Date | null }>;
-  customer: Map<string, { id: string; partnerId: string; partnerCode: string; sourceName: string | null; endedAt: Date | null; reverseCharge: boolean }>;
+  customer: Map<string, { id: string; partnerId: string; partnerCode: string; sourceName: string | null; endedAt: Date | null; reverseCharge: boolean; freeUntil: Date | null; country: string | null }>;
   invoices: Set<string>;
   /** The payments recorded for each invoice: the first one and its later differences (#4238). */
   parts: Map<string, RecordedInvoicePart[]>;
@@ -173,7 +174,7 @@ async function readKnown(orgId: string, set: DataSet): Promise<Known> {
   const invoiceRefs = [...new Set([...set.invoices.map((i) => i.ref), ...set.commissions.map((c) => c.invoiceRef)])];
   const [partners, customers, payments, later] = await Promise.all([
     codes.length ? prisma.affiliatePartner.findMany({ where: { orgId, code: { in: codes } }, select: { id: true, code: true, displayName: true, contactEmail: true, noticeEffectiveAt: true, _count: { select: { termPeriods: true } } } }) : [],
-    refs.length ? prisma.affiliateCustomer.findMany({ where: { orgId, externalRef: { in: refs } }, select: { id: true, externalRef: true, sourceName: true, endedAt: true, reverseCharge: true, partnerId: true, partner: { select: { code: true } } } }) : [],
+    refs.length ? prisma.affiliateCustomer.findMany({ where: { orgId, externalRef: { in: refs } }, select: { id: true, externalRef: true, sourceName: true, endedAt: true, reverseCharge: true, freeUntil: true, country: true, partnerId: true, partner: { select: { code: true } } } }) : [],
     invoiceRefs.length
       ? prisma.affiliatePayment.findMany({
           where: { orgId, externalPaymentRef: { in: invoiceRefs } },
@@ -205,7 +206,7 @@ async function readKnown(orgId: string, set: DataSet): Promise<Known> {
     partnerFields: new Map(
       partners.map((p) => [sameKey(p.code), { displayName: p.displayName, contactEmail: p.contactEmail, hasTerms: p._count.termPeriods > 0, latestPaymentAt: latestBy.get(p.id) ?? null, endsAt: p.noticeEffectiveAt }]),
     ),
-    customer: new Map(customers.map((c) => [sameKey(c.externalRef), { id: c.id, partnerId: c.partnerId, partnerCode: c.partner.code, sourceName: c.sourceName, endedAt: c.endedAt, reverseCharge: c.reverseCharge }])),
+    customer: new Map(customers.map((c) => [sameKey(c.externalRef), { id: c.id, partnerId: c.partnerId, partnerCode: c.partner.code, sourceName: c.sourceName, endedAt: c.endedAt, reverseCharge: c.reverseCharge, freeUntil: c.freeUntil, country: c.country }])),
     invoices: new Set(payments.map((p) => sameKey(p.externalPaymentRef))),
     commissionOf: new Map(
       payments.map((p) => [sameKey(p.externalPaymentRef), p.commission ? { amountMinor: p.commission.amountMinor, status: p.commission.status, paid: p.commission.status === 'PAID' && p.commission.payoutId !== null, beforeRefund: p.commission.grossAmountMinor } : null]),
@@ -294,7 +295,7 @@ export async function runDataImport(input: { orgId: string; actorId: string; fil
   const customerPlan: Planned[] = set.customers.map((c) => {
     const existing = known.customer.get(sameKey(c.ref));
     if (!existing) return { row: c.row, key: c.ref, status: 'CREATE' };
-    const changed = (c.name !== null && existing.sourceName !== c.name) || (c.cancelledOn !== null && existing.endedAt?.getTime() !== c.cancelledOn.getTime());
+    const changed = Object.keys(customerChanges(c, existing)).length > 0;
     return { row: c.row, key: c.ref, status: changed ? 'UPDATE' : 'UNCHANGED' };
   });
   const commissionByInvoice = new Map(set.commissions.map((c) => [sameKey(c.invoiceRef), c]));
@@ -344,13 +345,16 @@ export async function runDataImport(input: { orgId: string; actorId: string; fil
   };
 
   let written = false;
+  let deductions: HistoricDeduction[] = [];
   let writeFailed: string | null = null;
   let writeAttempted = false;
   // Steps 1 and 2. Called once; a failure is kept (the transaction rolled back, nothing written).
   const write = async (): Promise<boolean> => {
     writeAttempted = true;
     try {
-      const touched = await writeHistory({ orgId, actorId, set, known, treatment, differenceOf, commissionByInvoice, currency, payoutRecorded });
+      const history = await writeHistory({ orgId, actorId, set, known, treatment, differenceOf, commissionByInvoice, currency, payoutRecorded });
+      const touched = history.touched;
+      deductions = history.deducted;
       written = true;
       // An earlier (history) payment can change a later customer's ordinal: re-judge those partners.
       for (const partnerId of touched) {
@@ -418,6 +422,8 @@ export async function runDataImport(input: { orgId: string; actorId: string; fil
   });
   // A delivery without invoices still writes its partners, customers and history.
   if (!dryRun && !blocked && !writeAttempted) await write();
+  // Debts this run's refunds created, settled by the historic transfers that deducted them (#4740).
+  if (written && deductions.length > 0) await settleHistoricDeductions(orgId, actorId, deductions);
 
   return {
     ok: true,
@@ -530,6 +536,58 @@ async function recordRefunded(orgId: string, actorId: string, r: PlannedRow<Impo
   }
 }
 
+/** A historic transfer reduced by a debt (#4740): settled after the run's refunds. */
+interface HistoricDeduction {
+  id: string;
+  partnerId: string;
+  paidAt: Date;
+  deductedMinor: number;
+  currency: string;
+}
+
+/** What a delivery changes on a known customer: name, end, free period, country (#4740). */
+function customerChanges(
+  c: ImportCustomer,
+  existing: { sourceName: string | null; endedAt: Date | null; freeUntil: Date | null; country: string | null },
+): Prisma.AffiliateCustomerUpdateManyMutationInput {
+  const data: Prisma.AffiliateCustomerUpdateManyMutationInput = {};
+  if (c.name !== null && existing.sourceName !== c.name) data.sourceName = c.name;
+  if (c.cancelledOn !== null && existing.endedAt?.getTime() !== c.cancelledOn.getTime()) data.endedAt = c.cancelledOn;
+  if (c.freeUntil !== null && existing.freeUntil?.getTime() !== c.freeUntil.getTime()) data.freeUntil = c.freeUntil;
+  if (c.country !== null && existing.country !== c.country) data.country = c.country;
+  return data;
+}
+
+/**
+ * A historic transfer with `deducted_amount` (#4740) settles the partner's open
+ * debts that this delivery's refunds created up to the transfer's day, oldest
+ * first — the previous system took them off already, so they must not be taken
+ * off again here. What is left of the deduction (a debt from before, never in
+ * this system) stays on the transfer as a figure only.
+ */
+async function settleHistoricDeductions(orgId: string, actorId: string, deductions: readonly HistoricDeduction[]): Promise<void> {
+  for (const d of [...deductions].sort((a, b) => a.paidAt.getTime() - b.paidAt.getTime())) {
+    try {
+      await prisma.$transaction(async (tx) => {
+        await lockPartner(tx, orgId, d.partnerId);
+        const endOfDay = new Date(Date.UTC(d.paidAt.getUTCFullYear(), d.paidAt.getUTCMonth(), d.paidAt.getUTCDate(), 23, 59, 59, 999));
+        const rows = await tx.affiliateClawback.findMany({
+          where: { orgId, partnerId: d.partnerId, currency: d.currency, openMinor: { gt: 0 }, refund: { refundedAt: { lte: endOfDay } } },
+          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+          select: { id: true, openMinor: true, currency: true },
+        });
+        const amountMinor = Math.min(d.deductedMinor, debtSum(rows));
+        if (amountMinor === 0) return;
+        const settled = await settleDebts(tx, { orgId, partnerId: d.partnerId, debts: rows, amountMinor, kind: 'PAYOUT', payoutId: d.id, actorId });
+        if (!settled) throw new Error('settle_conflict');
+      }, TX_OPTIONS);
+    } catch (e) {
+      // The import itself stands; the debt stays open for a person to settle.
+      logger.error('Data import: settling a historic deduction failed', { payoutId: d.id, error: e instanceof Error ? e.message : 'failed' });
+    }
+  }
+}
+
 /** Step 1: partners, customers and the history, in one transaction. */
 async function writeHistory(args: {
   orgId: string;
@@ -541,10 +599,11 @@ async function writeHistory(args: {
   commissionByInvoice: Map<string, ImportCommission>;
   currency: string;
   payoutRecorded: (ref: string) => boolean;
-}): Promise<Set<string>> {
+}): Promise<{ touched: Set<string>; deducted: HistoricDeduction[] }> {
   const { orgId, actorId, set, known, treatment, differenceOf, commissionByInvoice, currency, payoutRecorded } = args;
   const fileCustomerPartner = new Map(set.customers.map((c) => [sameKey(c.ref), sameKey(c.partnerCode)]));
   const touched = new Set<string>();
+  const deducted: HistoricDeduction[] = [];
   await prisma.$transaction(async (tx) => {
     await lockOrganization(tx, orgId);
     const partnerId = new Map(known.partnerId);
@@ -586,6 +645,8 @@ async function writeHistory(args: {
             externalRef: c.ref,
             sourceName: c.name,
             endedAt: c.cancelledOn,
+            freeUntil: c.freeUntil,
+            country: c.country,
             createdAt: c.registeredOn ?? firstInvoice.get(key) ?? new Date(),
           },
           select: { id: true },
@@ -593,9 +654,7 @@ async function writeHistory(args: {
         customerId.set(key, row.id);
         continue;
       }
-      const data: Prisma.AffiliateCustomerUpdateManyMutationInput = {};
-      if (c.name !== null && existing.sourceName !== c.name) data.sourceName = c.name;
-      if (c.cancelledOn !== null && existing.endedAt?.getTime() !== c.cancelledOn.getTime()) data.endedAt = c.cancelledOn;
+      const data = customerChanges(c, existing);
       if (Object.keys(data).length) await tx.affiliateCustomer.updateMany({ where: { id: existing.id, orgId }, data });
     }
 
@@ -644,11 +703,13 @@ async function writeHistory(args: {
     const payoutId = new Map<string, { id: string; paidAt: Date }>();
     for (const p of set.payouts) {
       if (payoutRecorded(p.ref)) continue; // a repeat delivery
+      const pid = partnerId.get(sameKey(p.partnerCode))!;
       const row = await tx.affiliatePayout.create({
-        data: { orgId, partnerId: partnerId.get(sameKey(p.partnerCode))!, amountMinor: p.amountMinor, currency, paidAt: p.paidAt, reference: p.bankReference, paidById: actorId },
+        data: { orgId, partnerId: pid, amountMinor: p.amountMinor, deductedMinor: p.deductedMinor, currency, paidAt: p.paidAt, reference: p.bankReference, paidById: actorId },
         select: { id: true, paidAt: true },
       });
       payoutId.set(sameKey(p.ref), row);
+      if (p.deductedMinor > 0) deducted.push({ id: row.id, partnerId: pid, paidAt: row.paidAt, deductedMinor: p.deductedMinor, currency });
     }
     for (const i of history) {
       const c = commissionByInvoice.get(sameKey(i.ref));
@@ -673,6 +734,7 @@ async function writeHistory(args: {
           status: c.status,
           payoutId: payout?.id ?? null,
           paidAt: payout?.paidAt ?? null,
+          calculationNote: c.note,
         },
       });
     }
@@ -681,7 +743,7 @@ async function writeHistory(args: {
       const row = payoutId.get(sameKey(p.ref));
       if (!row) continue;
       const sum = await tx.affiliateCommission.aggregate({ where: { orgId, payoutId: row.id }, _sum: { amountMinor: true } });
-      if ((sum._sum.amountMinor ?? 0) !== p.amountMinor) throw new Error('payout_sum_after_write');
+      if ((sum._sum.amountMinor ?? 0) !== p.amountMinor + p.deductedMinor) throw new Error('payout_sum_after_write');
     }
 
     await tx.auditLog.create({
@@ -703,6 +765,6 @@ async function writeHistory(args: {
     if (e instanceof PartnerTermsError) throw new Error(`terms_refused: ${e.code}`);
     throw e;
   });
-  return touched;
+  return { touched, deducted };
 }
 
