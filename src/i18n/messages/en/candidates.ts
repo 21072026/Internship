@@ -11,6 +11,7 @@ const messages = {
     title: 'Candidates',
     subtitle: 'Browse and search mentees',
     unassigned: 'Unassigned',
+    stageOverdue: 'Past the stage deadline',
     classOf: 'Class of',
     mentor: 'Mentor',
     viewCv: 'View CV',

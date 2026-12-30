@@ -21,6 +21,13 @@ export function isUnassignedFilter(value: string | null | undefined): boolean {
   return value === UNASSIGNED_FILTER;
 }
 
+/** The other reserved value: an open relation past its stage deadline (`overdueStageWhere()`). */
+export const OVERDUE_FILTER = 'overdue';
+
+export function isOverdueFilter(value: string | null | undefined): boolean {
+  return value === OVERDUE_FILTER;
+}
+
 /** The User `where` fragment: no open relation and no lost deal. */
 export function unassignedMenteeWhere() {
   return { menteeRelations: { none: openOrStandingLossWhere() } };

@@ -1,0 +1,18 @@
+{
+  "bump": "patch",
+  "changelog": "**A dashboard number and the list it opens are one set** (#4734) — \"N overdue\" counted every open relation with a passed deadline, terminal and off-path stages, the re-engagement pool and archived people included, and opened the analytics page, which counts differently and has no such list. It now counts people by `overdueStageWhere()` + `CLOCK_RUNS_FOR` (`src/lib/stageClock.ts`) and opens the new reserved filter `/admin/candidates?status=overdue`, which uses the same where; the ageing report leaves archived people out as well and links there. The people cards count active accounts only, the marketing \"Reps\" card opens the reps instead of all users, and the archive tab of the candidate list shows how many people match there.",
+  "notes": {
+    "en": [
+      "\"Overdue\" on the dashboard now opens the list of exactly those people. Hired, dropped and archived people no longer count as overdue. You can also pick \"Past the stage deadline\" in the stage filter.",
+      "The people cards on the dashboard count active accounts, like the lists behind them, and the archive tab shows how many people match your filter there."
+    ],
+    "tr": [
+      "Panodaki \"süresi geçmiş\" artık tam olarak o kişilerin listesini açıyor. İşe alınan, ayrılan ve arşivdeki kişiler süresi geçmiş sayılmıyor. Aşama filtresinde de \"Aşama süresi geçmiş\" seçebilirsin.",
+      "Panodaki kişi kartları, açtıkları listeler gibi yalnızca aktif hesapları sayıyor. Arşiv sekmesi de filtrene orada kaç kişinin uyduğunu gösteriyor."
+    ],
+    "de": [
+      "\"Überfällig\" auf dem Dashboard öffnet jetzt die Liste genau dieser Personen. Eingestellte, ausgeschiedene und archivierte Personen gelten nicht mehr als überfällig. Im Phasenfilter kannst du auch \"Phasenfrist überschritten\" wählen.",
+      "Die Personenkarten auf dem Dashboard zählen nur aktive Konten, wie die Listen dahinter, und der Archiv-Tab zeigt, wie viele Personen dort zu deinem Filter passen."
+    ]
+  }
+}

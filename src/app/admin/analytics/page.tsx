@@ -833,11 +833,17 @@ export default function AdminAnalyticsPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 {t.analytics.aging.stageAging}
-                {aging.overdueCount > 0 && (
+                {aging.overdueCount > 0 && (program === 'all' ? (
+                  <Link href="/admin/candidates?status=overdue" data-testid="stage-aging-overdue">
+                    <Badge variant="danger" className="flex items-center gap-1 underline">
+                      <AlertTriangle className="h-3 w-3" /> {aging.overdueCount} {t.analytics.aging.overdue}
+                    </Badge>
+                  </Link>
+                ) : (
                   <Badge variant="danger" className="flex items-center gap-1">
                     <AlertTriangle className="h-3 w-3" /> {aging.overdueCount} {t.analytics.aging.overdue}
                   </Badge>
-                )}
+                ))}
               </CardTitle>
             </CardHeader>
             {aging.stageAging.length === 0 ? (

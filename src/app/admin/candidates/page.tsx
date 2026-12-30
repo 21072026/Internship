@@ -31,7 +31,7 @@ import { clipSkillLabel } from '@/lib/skills';
 import { useAnalyticsEntitlements } from '@/lib/analyticsEntitlementsClient';
 import { shownEmail } from '@/lib/leadEmail';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
-import { UNASSIGNED_FILTER, candidateSort, isUnassignedFilter } from '@/lib/unassignedCandidates';
+import { OVERDUE_FILTER, UNASSIGNED_FILTER, candidateSort, isOverdueFilter, isUnassignedFilter } from '@/lib/unassignedCandidates';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { useListState, useListScroll } from '@/lib/useListState';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
@@ -89,6 +89,7 @@ export default function CandidatesPage() {
   // the list import there, not an invitation (#4350).
   const isMarketing = useVertical() === 'MARKETING';
   const stages = useResolvedStages();
+  const [archivedCount, setArchivedCount] = useState(0);
   const label = useStageLabel();
   const { data: session } = useSession();
   // Everyone a candidate can be assigned to (admins can mentor too), with
@@ -218,6 +219,7 @@ export default function CandidatesPage() {
       if (!isLatest()) return;
       setLoadFailed(false);
       setCandidates(data.candidates || []);
+      setArchivedCount(data.archivedCount ?? 0);
       setTotal(typeof data.total === 'number' ? data.total : (data.candidates?.length ?? 0));
     } catch {
       if (!isLatest()) return;
@@ -318,7 +320,7 @@ export default function CandidatesPage() {
         <p className="text-gray-500 mt-1">{t.candidates.subtitle}</p>
         {statusFilter && (
           <div data-testid="candidates-status-filter-chip" className="mt-3 inline-flex items-center gap-2 bg-blue-50 border border-blue-200 rounded-full px-3 py-1 text-sm text-blue-700">
-            {isUnassignedFilter(statusFilter) ? t.candidates.unassigned : label(statusFilter)}
+            {isUnassignedFilter(statusFilter) ? t.candidates.unassigned : isOverdueFilter(statusFilter) ? t.candidates.stageOverdue : label(statusFilter)}
             <button
               type="button"
               onClick={() => setFilter({ status: '' })}
@@ -435,6 +437,7 @@ export default function CandidatesPage() {
             options={[
               { value: '', label: t.candidates.allStages },
               { value: UNASSIGNED_FILTER, label: t.candidates.unassigned },
+              { value: OVERDUE_FILTER, label: t.candidates.stageOverdue },
               ...stages.map((s) => ({ value: s.key, label: s.label })),
             ]}
             value={statusFilter}
@@ -509,7 +512,7 @@ export default function CandidatesPage() {
                 : 'bg-white dark:bg-gray-900 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800'
             }`}
           >
-            {isArchive ? t.candidates.archivedTab : t.candidates.activeTab}
+            {isArchive ? t.candidates.archivedTab + (archivedCount > 0 ? ` (${archivedCount})` : '') : t.candidates.activeTab}
           </button>
         ))}
       </div>

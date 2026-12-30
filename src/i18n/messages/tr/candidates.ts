@@ -13,6 +13,7 @@ const messages: typeof en = {
     title: 'Adaylar',
     subtitle: 'Mentee’leri görüntüle ve ara',
     unassigned: 'Atanmadı',
+    stageOverdue: 'Aşama süresi geçmiş',
     classOf: 'Mezuniyet',
     mentor: 'Mentor',
     viewCv: 'CV’yi gör',
