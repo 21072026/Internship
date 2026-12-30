@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInAndSettle } from './helpers/auth';
+import { confirmDialog, acceptConfirmDialog, cancelConfirmDialog } from './helpers/confirm';
 import { freshIp } from './helpers/rateLimit';
 
 test.afterAll(async () => {
@@ -237,8 +238,13 @@ test('a second enquiry from an address that already has a live invitation is ref
     // rule /api/invite applies (#2071), and the reason this is a refusal rather
     // than a hard block.
     await prisma.invitationToken.updateMany({ where: { email: contactEmail }, data: { revokedAt: new Date() } });
+    // The first company still holds the address, so the admin is asked first (#4550).
+    const again = { companyName: secondName, contactFullName: 'Ada Lovelace', email: contactEmail };
+    const asked = await page.request.post(`/api/admin/company-inquiries/${second.id}/convert`, { data: again });
+    expect(asked.status()).toBe(409);
+    expect((await asked.json()).possibleDuplicates.map((c: { name: string }) => c.name)).toContain(firstName);
     const afterRevoke = await page.request.post(`/api/admin/company-inquiries/${second.id}/convert`, {
-      data: { companyName: secondName, contactFullName: 'Ada Lovelace', email: contactEmail },
+      data: { ...again, confirmDuplicate: true },
     });
     expect(afterRevoke.status()).toBe(201);
   } finally {
@@ -285,6 +291,44 @@ test('a COMPANY invitation whose company was deleted is refused at registration,
     await dropInquiry(inquiry.id);
     await prisma.company.deleteMany({ where: { name: companyName } });
     await cleanupByEmail(contactEmail);
+    await cleanupByEmail(adminEmail);
+  }
+});
+
+test('converting an enquiry from a company on file asks before anything is created or mailed', async ({ page }) => {
+  const adminEmail = uniqueEmail('convert-similar-admin');
+  const admin = await seedUser(adminEmail, PASSWORD, 'ADMIN', 'Convert Similar Admin');
+  const contactEmail = uniqueEmail('convert-similar-contact');
+  const stem = `Convert Similar ${Date.now()}`;
+  const existing = await prisma.company.create({ data: { orgId: admin.orgId, name: `${stem} GmbH` } });
+  const inquiry = await seedInquiry(contactEmail, stem);
+  const companies = () => prisma.company.count({ where: { name: { startsWith: stem } } });
+  const invitations = () => prisma.invitationToken.count({ where: { email: contactEmail } });
+
+  try {
+    await signInAndSettle(page, adminEmail, PASSWORD, '/admin');
+    await page.goto('/admin/company-inquiries');
+    await page.getByTestId(`convert-inquiry-${inquiry.id}`).click();
+    await page.getByTestId('convert-industry').fill('Software');
+    await page.getByTestId('convert-inquiry-submit').click();
+    await expect(confirmDialog(page)).toContainText(existing.name);
+    await cancelConfirmDialog(page);
+
+    // Nothing happened, and the form still holds what was typed.
+    await expect(page.getByTestId('convert-industry')).toHaveValue('Software');
+    await expect(page.getByTestId('convert-inquiry-error')).toHaveCount(0);
+    expect(await companies()).toBe(1);
+    expect(await invitations()).toBe(0);
+
+    await page.getByTestId('convert-inquiry-submit').click();
+    await acceptConfirmDialog(page);
+    await expect(page.getByTestId('convert-inquiry-success')).toBeVisible({ timeout: 20_000 });
+    expect(await companies()).toBe(2);
+    expect(await invitations()).toBe(1);
+  } finally {
+    await prisma.invitationToken.deleteMany({ where: { email: contactEmail } });
+    await dropInquiry(inquiry.id);
+    await prisma.company.deleteMany({ where: { name: { startsWith: stem } } });
     await cleanupByEmail(adminEmail);
   }
 });

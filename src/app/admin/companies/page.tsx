@@ -39,7 +39,7 @@ import { useListState, useListScroll } from '@/lib/useListState';
 import { knownValue } from '@/lib/listUrlState';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
-import { useConfirm } from '@/components/ui/ConfirmProvider';
+import { useConfirmSimilarCompanies } from '@/components/admin/SimilarCompanies';
 import { sendRequest } from '@/lib/sendRequest';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 
@@ -67,7 +67,7 @@ const PAGE_SIZE = 24;
 
 export default function CompaniesPage() {
   const t = useT();
-  const confirm = useConfirm();
+  const confirmSimilar = useConfirmSimilarCompanies();
   // The manual lead form is the MARKETING product's (#2562): an INTERNSHIP
   // tenant's "lead" is an applicant, with its own intake paths. The route
   // refuses a non-marketing org as well; this only keeps the button honest.
@@ -317,26 +317,8 @@ export default function CompaniesPage() {
     });
     let res = await post(false);
     let body = res.ok ? null : await res.json();
-    if (body?.code === 'possible_duplicate') {
-      const similar = body.possibleDuplicates as { id: string; name: string; contactEmail: string | null }[];
-      const anyway = await confirm({
-        message: (
-          <div data-testid="similar-companies">
-            <p>{t.companiesPage.similar.hint}</p>
-            <ul className="mt-2 list-disc space-y-1 pl-5">
-              {similar.map((c) => (
-                <li key={c.id}>
-                  <Link href={`/admin/companies/${c.id}`} target="_blank" className="font-medium text-blue-700 underline dark:text-blue-300">
-                    {c.name}
-                  </Link>
-                  {c.contactEmail && ` · ${c.contactEmail}`}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ),
-        confirmLabel: t.companiesPage.similar.addAnyway,
-      });
+    const anyway = await confirmSimilar(body);
+    if (anyway !== null) {
       // The form stays open with what was typed.
       if (!anyway) return;
       res = await post(true);

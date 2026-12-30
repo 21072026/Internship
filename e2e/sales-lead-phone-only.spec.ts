@@ -16,9 +16,11 @@ test.describe.configure({ mode: 'serial' });
 
 const PW = 'PhoneOnlyLead123!';
 const STAMP = `${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`;
-const PHONE = `+49 30 55${String(Date.now()).slice(-6)}`;
+// Read once: two reads can land on different milliseconds, and then these are two numbers.
+const DIGITS = String(Date.now()).slice(-6);
+const PHONE = `+49 30 55${DIGITS}`;
 // The same number as a German landline is often written.
-const PHONE_AGAIN = `0049 (30) 55-${String(Date.now()).slice(-6)}`;
+const PHONE_AGAIN = `0049 (30) 55-${DIGITS}`;
 const emails: string[] = [];
 const ids: Record<string, string> = {};
 let orgId = '';

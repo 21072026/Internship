@@ -332,6 +332,7 @@ const messages: typeof en = {
       failed: 'Die externe ID konnte nicht gespeichert werden.',
     },
   },
+  similarCompanies: { hint: 'Dieses Unternehmen ist vielleicht schon erfasst. Sieh zuerst hier nach:', addAnyway: 'Trotzdem anlegen' },
   companiesPage: {
     exportExcel: 'Exportieren (Excel)',
     exportSheet: 'Unternehmen',
@@ -364,7 +365,6 @@ const messages: typeof en = {
     loginCreated: 'Zugang erstellt — wir haben einen Link zum Setzen des Passworts per E-Mail gesendet.',
     loginCreatedNoEmail: 'Zugang erstellt, aber die E-Mail zum Setzen des Passworts konnte NICHT gesendet werden. Das Konto existiert und niemand kann sich anmelden — nutze „Passwort zurücksetzen“, sobald der Mailversand wieder geht.',
     loadFailed: 'Unternehmen konnten nicht geladen werden',
-    similar: { hint: 'Dieses Unternehmen ist vielleicht schon erfasst. Sieh zuerst hier nach:', addAnyway: 'Trotzdem anlegen' },
     createFailed: 'Unternehmen konnte nicht erstellt werden',
     updateFailed: 'Unternehmen konnte nicht aktualisiert werden',
     openFailed: 'Dieses Unternehmen konnte nicht geöffnet werden. Schließe dieses Fenster und versuche es erneut.',
