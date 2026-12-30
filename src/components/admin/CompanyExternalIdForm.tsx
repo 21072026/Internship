@@ -37,6 +37,7 @@ export function CompanyExternalIdForm({
 }) {
   const router = useRouter();
   const [value, setValue] = useState(initial ?? '');
+  const [stored, setStored] = useState(initial ?? '');
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
 
@@ -55,6 +56,7 @@ export function CompanyExternalIdForm({
         // Show what was stored (the route trims), and re-render the server
         // page so its header badge follows the new id instead of the old one.
         setValue(normalized);
+        setStored(normalized);
         setStatus({ kind: 'saved' });
         router.refresh();
         return;
@@ -90,7 +92,7 @@ export function CompanyExternalIdForm({
           aria-describedby="company-external-id-hint"
           className="min-w-[12rem] flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm font-mono"
         />
-        <Button type="submit" size="sm" loading={saving} data-testid="company-external-id-save">
+        <Button type="submit" size="sm" loading={saving} disabled={value.trim() === stored} data-testid="company-external-id-save">
           {labels.save}
         </Button>
       </div>

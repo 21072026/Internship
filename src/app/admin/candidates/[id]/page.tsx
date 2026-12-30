@@ -267,6 +267,7 @@ export default function AdminMenteeDetailPage() {
   const [histTo, setHistTo] = useState(stages[0]?.key ?? '');
   const [histDate, setHistDate] = useState('');
   const [histBusy, setHistBusy] = useState(false);
+  const [histOpen, setHistOpen] = useState(false);
 
   const addHistory = useCallback(
     async (relationId: string, reasonCode?: string, reasonNote?: string) => {
@@ -288,6 +289,7 @@ export default function AdminMenteeDetailPage() {
           return;
         }
         setHistDate('');
+        setHistOpen(false);
         await load();
       } finally {
         setHistBusy(false);
@@ -471,9 +473,10 @@ export default function AdminMenteeDetailPage() {
             {rel && rel.kind !== 'COACHING' && <Badge variant="info">{label(rel.pipelineStatus)}</Badge>}
             {activeRelationId && hasMentorship && <RelationHealthBadge health={health[activeRelationId]} testId="relation-health" />}
             {/* Message / view-as shortcuts, right where the profile is read (#51). */}
-            <UserQuickActions userId={user.id} role={user.role} />
+            {/* A marketing lead is a record without a login: no inbox to message, no account to view as or to make a rep. */}
+            {!user.leadRecord && <UserQuickActions userId={user.id} role={user.role} />}
             {/* Convert right where the person is looked at (#1252). */}
-            {user.role && <May permission="user.role_convert"><RoleConvertButton userId={user.id} fullName={user.fullName} role={user.role} onDone={load} /></May>}
+            {user.role && !user.leadRecord && <May permission="user.role_convert"><RoleConvertButton userId={user.id} fullName={user.fullName} role={user.role} onDone={load} /></May>}
             {!user.leadRecord && (
               <May permission="user.reset_password"><Button variant="outline" size="sm" loading={resetting} onClick={resetPassword}>
                 <KeyRound className="h-4 w-4 mr-1" />
@@ -737,7 +740,12 @@ export default function AdminMenteeDetailPage() {
                 {stageHistory.more}
 
                 {/* Manually add a correcting history entry */}
-                <May permission="pipeline.transition"><div className="mt-3 flex flex-wrap items-end gap-2 rounded-lg border border-gray-100 bg-gray-50 p-3">
+                <May permission="pipeline.transition">{!histOpen ? (
+                  <button type="button" onClick={() => setHistOpen(true)} data-testid="stage-history-open" className="mt-2 text-xs text-blue-600 hover:underline">
+                    + {t.candidateDetail.addEntry}
+                  </button>
+                ) : (
+                <div data-testid="stage-history-form" className="mt-3 flex flex-wrap items-end gap-2 rounded-lg border border-gray-100 bg-gray-50 p-3">
                   <div className="w-40">
                     <Select label={t.candidateDetail.from} options={stages.map((s) => ({ value: s.key, label: s.label }))} value={histFrom} onChange={(e) => setHistFrom(e.target.value)} />
                   </div>
@@ -757,7 +765,10 @@ export default function AdminMenteeDetailPage() {
                     <Plus className="h-4 w-4 mr-1" />
                     {t.candidateDetail.addEntry}
                   </Button>
-                </div></May>
+                  <Button size="sm" variant="ghost" disabled={histBusy} onClick={() => setHistOpen(false)}>
+                    {t.common.cancel}
+                  </Button>
+                </div>)}</May>
               </div>
 
               <div>

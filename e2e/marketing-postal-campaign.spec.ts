@@ -65,6 +65,7 @@ test('a postal campaign: eligibility, objection + block list, print, lock, short
 
     // The owner of one account objected by phone: recorded on the account page.
     await gotoSettled(page, `/admin/companies/${objecting.id}`);
+    await page.getByTestId('contact-permission-open').click();
     await page.getByTestId('contact-permission-objection').click();
     await page.getByTestId('confirm-dialog-confirm').click();
     await expect(page.getByTestId('contact-permission-objection-done')).toBeVisible({ timeout: 20_000 });
