@@ -650,6 +650,7 @@ const messages: typeof en = {
     loggedCall: 'Telefon görüşmesi',
     loggedWhatsApp: 'WhatsApp iletişimi',
     logged: 'İletişim kaydedildi',
+    noCountryCode: 'Bu numarada ülke kodu yok, bu yüzden WhatsApp açamıyor. Numarayı ülke koduyla kaydet, ör. +90.',
     logFailed: 'İletişim kaydedilemedi. Hiçbir şey kaydedilmedi.',
   },
 };

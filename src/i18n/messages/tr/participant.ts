@@ -401,6 +401,14 @@ const messages: typeof en = {
     },
   },
   profileForm: {
+    errors: {
+      required: 'Bu alan zorunlu.',
+      phone: 'Bu bir telefon numarası değil. Rakam, boşluk ve + ( ) - / . kullanılabilir.',
+      url: 'Bir web adresi gir, ör. https://example.com.',
+      birthDate: 'Gelecekte olmayan geçerli bir tarih gir.',
+      graduationYear: '2010 ile beş yıl sonrası arasında bir yıl gir.',
+      invalid: 'Lütfen bu alanı kontrol et.',
+    },
     title: 'Profilim',
     subtitle: 'Kişisel bilgilerini ve tercihlerini güncelle',
     profileInformation: 'Profil Bilgileri',

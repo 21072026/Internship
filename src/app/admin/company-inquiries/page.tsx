@@ -18,6 +18,7 @@ import { Building2, Mail, Phone, UserPlus, Kanban, Reply } from 'lucide-react';
 import { ContactForgetForm } from '@/components/ContactForgetForm';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
+import { telHref } from '@/lib/telHref';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { ListCapNote } from '@/components/ui/ListCapNote';
 
@@ -270,7 +271,7 @@ export default function CompanyInquiriesPage() {
                 {r.phone && (
                   <p className="flex items-center gap-2 text-gray-700">
                     <Phone className="h-4 w-4 text-gray-400" />
-                    <a href={`tel:${r.phone.replace(/[^+\d]/g, '')}`} aria-label={`${a.call}: ${r.phone}`} className="text-blue-600 hover:underline">{r.phone}</a>
+                    <a href={telHref(r.phone)} aria-label={`${a.call}: ${r.phone}`} className="text-blue-600 hover:underline">{r.phone}</a>
                   </p>
                 )}
                 {isLocale(r.locale) && r.locale !== uiLocale && (

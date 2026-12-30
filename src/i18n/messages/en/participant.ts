@@ -402,6 +402,14 @@ const messages = {
     },
   },
   profileForm: {
+    errors: {
+      required: 'This field is required.',
+      phone: 'This is not a phone number. Digits, spaces and + ( ) - / . are allowed.',
+      url: 'Enter a web address, e.g. https://example.com.',
+      birthDate: 'Enter a real date that is not in the future.',
+      graduationYear: 'Enter a year between 2010 and five years from now.',
+      invalid: 'Please check this field.',
+    },
     title: 'My Profile',
     subtitle: 'Update your personal information and preferences',
     profileInformation: 'Profile Information',

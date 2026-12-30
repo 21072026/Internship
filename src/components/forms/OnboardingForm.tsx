@@ -16,24 +16,25 @@ import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 import { loadJson, type LoadState } from '@/lib/loadJson';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { SkeletonRows } from '@/components/ui/Skeleton';
+import { profileFieldErrorText } from '@/lib/profileFieldRule';
 
 // Graduation-year bounds: allow well before 2020, cap at this year + 5.
 const MIN_GRAD_YEAR = 2010;
 const MAX_GRAD_YEAR = new Date().getFullYear() + 5;
 
 const step1Schema = z.object({
-  fullName: z.string().min(1, 'Full name is required'),
+  fullName: z.string().min(1, 'required'),
   phone: z.string().optional(),
 });
 
 const step2Schema = z.object({
-  university: z.string().min(1, 'University is required'),
-  department: z.string().min(1, 'Department is required'),
+  university: z.string().min(1, 'required'),
+  department: z.string().min(1, 'required'),
   graduationYear: z.coerce.number().int().min(MIN_GRAD_YEAR).max(MAX_GRAD_YEAR),
 });
 
 const step3Schema = z.object({
-  cvUrl: z.string().url('Please enter a valid URL').optional().or(z.literal('')),
+  cvUrl: z.string().url('url').optional().or(z.literal('')),
 });
 
 type Step1Data = z.infer<typeof step1Schema>;
@@ -54,6 +55,7 @@ interface StoredProfile {
 
 export function OnboardingForm() {
   const t = useT();
+  const fieldError = (code?: string) => profileFieldErrorText(code, t.profileForm.errors);
   const steps = [t.onboarding.personalInfo, t.onboarding.education, t.onboarding.skillsCv];
   const router = useRouter();
   const customFields = useDynamicFields('ONBOARDING');
@@ -228,7 +230,7 @@ export function OnboardingForm() {
             required
             autoComplete="name"
             {...step1Form.register('fullName')}
-            error={step1Form.formState.errors.fullName?.message}
+            error={fieldError(step1Form.formState.errors.fullName?.message)}
           />
           <Input
             label={t.onboarding.phone}
@@ -236,7 +238,7 @@ export function OnboardingForm() {
             placeholder={t.onboarding.phonePlaceholder}
             autoComplete="tel"
             {...step1Form.register('phone')}
-            error={step1Form.formState.errors.phone?.message}
+            error={fieldError(step1Form.formState.errors.phone?.message)}
           />
           <Button type="submit" className="w-full" size="lg">
             {t.onboarding.continue}
@@ -253,14 +255,14 @@ export function OnboardingForm() {
             required
             placeholder={t.onboarding.universityPlaceholder}
             {...step2Form.register('university')}
-            error={step2Form.formState.errors.university?.message}
+            error={fieldError(step2Form.formState.errors.university?.message)}
           />
           <Input
             label={t.onboarding.department}
             required
             placeholder={t.onboarding.departmentPlaceholder}
             {...step2Form.register('department')}
-            error={step2Form.formState.errors.department?.message}
+            error={fieldError(step2Form.formState.errors.department?.message)}
           />
           <Select
             label={t.onboarding.graduationYear}
@@ -268,7 +270,7 @@ export function OnboardingForm() {
             options={graduationYearOptions}
             placeholder={t.onboarding.graduationYearPlaceholder}
             {...step2Form.register('graduationYear')}
-            error={step2Form.formState.errors.graduationYear?.message}
+            error={fieldError(step2Form.formState.errors.graduationYear?.message)}
           />
           <div className="flex gap-3">
             <Button type="button" variant="outline" onClick={() => setCurrentStep(0)} className="flex-1" size="lg">
@@ -299,7 +301,7 @@ export function OnboardingForm() {
             placeholder="https://drive.google.com/..."
             hint={t.onboarding.cvUrlHint}
             {...step3Form.register('cvUrl')}
-            error={step3Form.formState.errors.cvUrl?.message}
+            error={fieldError(step3Form.formState.errors.cvUrl?.message)}
           />
           <DynamicFields state={customFields} />
           {userId && (

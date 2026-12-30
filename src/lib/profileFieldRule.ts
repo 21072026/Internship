@@ -1,8 +1,17 @@
 // Checks of the profile fields, for the form and for PUT /api/profile alike.
 
-// Allows only +, digits, spaces, hyphens and parentheses, and requires 7-15 digits.
+// The punctuation people write a number with ("030/123 45-67", "+49 (0)30 …"), and 7-15 digits.
+/** The keys of `profileForm.errors`: what a form's schema carries as its message. */
+export type ProfileFieldError = 'required' | 'phone' | 'url' | 'birthDate' | 'graduationYear' | 'invalid';
+
+export function profileFieldErrorText(code: string | undefined, texts: Record<ProfileFieldError, string>): string | undefined {
+  if (!code) return undefined;
+  // Anything else is zod's own English sentence.
+  return Object.hasOwn(texts, code) ? texts[code as ProfileFieldError] : texts.invalid;
+}
+
 export function isValidPhone(v: string): boolean {
-  if (!/^[0-9+\s()-]+$/.test(v)) return false;
+  if (!/^[0-9+\s()/.-]+$/.test(v)) return false;
   const digitCount = (v.match(/\d/g) || []).length;
   return digitCount >= 7 && digitCount <= 15;
 }
