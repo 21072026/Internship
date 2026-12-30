@@ -27,7 +27,7 @@ export type LeadDialogSurface = 'admin' | 'sales';
 
 type Outcome =
   | { kind: 'created'; leadHref: string | null }
-  | { kind: 'exists'; companyId: string | null; leadHref: string | null; ownerName?: string | null }
+  | { kind: 'exists'; companyId: string | null; canAddLead?: boolean; leadHref: string | null; ownerName?: string | null }
   | { kind: 'contact_in_funnel'; leadHref: string | null; ownerName?: string | null }
   | { kind: 'message'; text: string };
 
@@ -84,8 +84,11 @@ export function NewMarketingLeadDialog({
   const dialogRef = useModalFocus<HTMLDivElement>(true, onClose);
 
   const chosenStage = stage || startStageKey(stages);
-  const set = (key: keyof typeof EMPTY) => (e: React.ChangeEvent<HTMLInputElement>) =>
+  const set = (key: keyof typeof EMPTY) => (e: React.ChangeEvent<HTMLInputElement>) => {
     setFields((f) => ({ ...f, [key]: e.target.value }));
+    // Another company typed in: "this account already exists" no longer speaks about it.
+    if (key === 'name' || key === 'country' || key === 'vatId') setOutcome((o) => (o?.kind === 'exists' ? null : o));
+  };
 
   // A company name OR a contact name (#3821) — the routes ask the same rule.
   const nameMissing = !resolveNewLeadNames(fields).ok;
@@ -94,8 +97,13 @@ export function NewMarketingLeadDialog({
   // address (its field is `required`).
   const contactMissing = isSales && !fields.contactEmail.trim() && !fields.contactPhone.trim();
 
-  const submit = async (e: FormEvent) => {
+  const submit = (e: FormEvent) => {
     e.preventDefault();
+    void send();
+  };
+
+  /** `companyId`: a further lead at that existing account (#4273), asked for from the "already exists" notice. */
+  const send = async (companyId?: string) => {
     setAttempted(true);
     if (nameMissing || contactMissing) {
       setOutcome(null);
@@ -106,7 +114,7 @@ export function NewMarketingLeadDialog({
     try {
       // Blank optional fields are left out, so the import reads them as
       // "the form said nothing" rather than as an empty value.
-      const body: Record<string, string> = { stage: chosenStage };
+      const body: Record<string, string> = { stage: chosenStage, ...(companyId ? { companyId } : {}) };
       for (const [key, value] of Object.entries(fields)) {
         if (value.trim()) body[key] = value.trim();
       }
@@ -125,6 +133,7 @@ export function NewMarketingLeadDialog({
         setOutcome({
           kind: 'exists',
           companyId: typeof data.companyId === 'string' ? data.companyId : null,
+          canAddLead: data.canAddLead === true,
           leadHref: isSales ? null : adminLeadHref(data.leadId),
           ownerName: typeof data.ownerName === 'string' ? data.ownerName : null,
         });
@@ -224,6 +233,17 @@ export function NewMarketingLeadDialog({
               <Link href={outcome.leadHref} className="underline font-medium">
                 {nl.openLead}
               </Link>
+            )}
+            {outcome.companyId && outcome.canAddLead && (
+              <button
+                type="button"
+                className="underline font-medium disabled:opacity-60"
+                data-testid="new-lead-add-to-account"
+                disabled={busy}
+                onClick={() => void send(outcome.companyId!)}
+              >
+                {nl.addToAccount}
+              </button>
             )}
           </div>
         )}

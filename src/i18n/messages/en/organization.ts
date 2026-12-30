@@ -602,6 +602,8 @@ const messages = {
     salesTeamBookForRepsHint: 'On by default. Every rep can open every record of the team read-only — the team board, the team page and a colleague’s lead. Only the owner, the dispatcher and admins can change a record. When off, a colleague’s record is not found.',
     salesTeamContactsForReps: 'Reps see everything in a colleague’s lead',
     salesTeamContactsForRepsHint: 'Off by default: in a colleague’s lead a rep sees the stage and the interactions, and of the contact only the name. When on, they read the whole lead — the e-mail and phone, the follow-up and its history, notes, meeting titles, the notice period and the estimated value — read-only: nothing can be edited, logged or handed on.',
+    leadsPerAccount: 'Allow several leads at one account',
+    leadsPerAccountHint: 'Off by default: a new lead at an account that already exists is refused. When on, the “New lead” form offers to add one for another contact of that account, with its own stage and follow-up.',
     salesLeaderboardForRepsHint: 'On by default. When on, every rep sees the team’s names and deals won this month on their dashboard. Admins always see it. Deal values are never shown.',
     outboundApproval: 'Approve automated mail to leads and customers',
     outboundApprovalOff: 'Off — automated mail leaves when it is due',

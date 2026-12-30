@@ -403,6 +403,7 @@ const messages: typeof en = {
       openBoard: 'Panoyu aç',
       exists: 'Bu hesap zaten var — hiçbir şey oluşturulmadı.',
       openAccount: 'Mevcut hesabı aç',
+      addToAccount: 'Bu kişi için yeni lead ekle',
       contactInFunnel: 'Bu muhatap panoda zaten bir lead olarak duruyor — hiçbir şey oluşturulmadı.',
       contactIsUser: 'Bu adres bu çalışma alanındaki bir ekip üyesine ait, bir lead’e değil. Muhatabın kendi e-posta adresini gir.',
       alreadyMentored: "Bu muhatap başka bir sahibe ait. Yeniden oluşturmak yerine lead'i devredin.",

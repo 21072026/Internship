@@ -407,6 +407,7 @@ const messages = {
       openBoard: 'Open board',
       exists: 'This account already exists — nothing was created.',
       openAccount: 'Open existing account',
+      addToAccount: 'Add a new lead for this contact',
       contactInFunnel: 'This contact is already on the board as a lead — nothing was created.',
       contactIsUser: 'This address belongs to a team member of this workspace, not to a lead. Enter the contact’s own e-mail address.',
       alreadyMentored: 'This contact already belongs to another owner. Transfer the lead instead of creating it again.',

@@ -192,6 +192,9 @@ export default function AdminSettingsPage() {
   // A colleague's lead with its contact's e-mail and phone (#4095); off by default.
   const [salesTeamContactsForReps, setSalesTeamContactsForReps] = useState(false);
   const [loadedSalesTeamContactsForReps, setLoadedSalesTeamContactsForReps] = useState(false);
+  // Several leads at one account (#4273); off by default.
+  const [manyLeads, setManyLeads] = useState(false);
+  const [loadedManyLeads, setLoadedManyLeads] = useState(false);
   const [loadedSalesLeaderboardForReps, setLoadedSalesLeaderboardForReps] = useState(false);
   // Outbound approval (#2960) — MARKETING only, same load/post dance.
   const [outboundApproval, setOutboundApproval] = useState<OutboundApprovalMode>('off');
@@ -326,7 +329,7 @@ export default function AdminSettingsPage() {
     passwordRequireLower, passwordRequireDigit, passwordRequireSymbol, breachedPasswordCheck, earlyAccessWindowDays,
     aiMonthlyQuota, boardWipLimit, outcomeAutoSend, blindReview, autoAdvanceOnOfferAccept,
     broadcastQuota, trialLengthDays, decisionWindowDays, defaultLeadOwnerId, salesWonTarget,
-    salesLeaderboardForReps, salesTeamBookForReps, salesTeamContactsForReps, outboundApproval,
+    salesLeaderboardForReps, salesTeamBookForReps, salesTeamContactsForReps, manyLeads, outboundApproval,
   ] : null);
 
   const load = useCallback(async () => {
@@ -392,6 +395,8 @@ export default function AdminSettingsPage() {
     setLoadedSalesTeamBookForReps(settings.salesTeamBookForReps !== 'false');
     setSalesTeamContactsForReps(settings.salesTeamContactsForReps === 'true');
     setLoadedSalesTeamContactsForReps(settings.salesTeamContactsForReps === 'true');
+    setManyLeads(settings.leadsPerAccount === 'many');
+    setLoadedManyLeads(settings.leadsPerAccount === 'many');
     const approval = parseOutboundApprovalMode(settings.outboundApproval);
     setOutboundApproval(approval);
     setLoadedOutboundApproval(approval);
@@ -475,10 +480,11 @@ export default function AdminSettingsPage() {
     const boardChanged = hasTrialStage && salesLeaderboardForReps !== loadedSalesLeaderboardForReps;
     const teamBookChanged = hasTrialStage && salesTeamBookForReps !== loadedSalesTeamBookForReps;
     const teamContactsChanged = hasTrialStage && salesTeamContactsForReps !== loadedSalesTeamContactsForReps;
+    const manyLeadsChanged = hasTrialStage && manyLeads !== loadedManyLeads;
     const approvalChanged = hasTrialStage && outboundApproval !== loadedOutboundApproval;
     setSavingSettings(true);
     try {
-      const payload: Record<string, string> = { reminderDays, meetingReminderLeadsMinutes: meetingLeads, relationDefaultDurationMonths: defaultDuration.trim(), relationDefaultCadenceWeeks: defaultCadence.trim(), relationEndingLeadDays: endingLead.trim(), retentionMonths, notificationRetentionDays, supportEmail, weeklyDigest: weeklyDigest ? 'true' : 'false', notificationBlackoutDates: blackoutDates.trim(), notificationBlackoutWeekends: blackoutWeekends ? 'true' : 'false', require2fa, selfRegistration, passwordMinLength, passwordRequireUpper: passwordRequireUpper ? 'true' : 'false', passwordRequireLower: passwordRequireLower ? 'true' : 'false', passwordRequireDigit: passwordRequireDigit ? 'true' : 'false', passwordRequireSymbol: passwordRequireSymbol ? 'true' : 'false', breachedPasswordCheck: breachedPasswordCheck ? 'true' : 'false', earlyAccessWindowDays, outcomeAutoSend: outcomeAutoSend ? 'true' : 'false', blindReview: blindReview ? 'true' : 'false', autoAdvanceOnOfferAccept: autoAdvanceOnOfferAccept ? 'true' : 'false', ...(quotaChanged ? { aiMonthlyQuota: quota } : {}), ...(wipChanged ? { boardWipLimit: wip } : {}), ...(broadcastChanged ? { broadcastMonthlyRecipients: broadcast } : {}), ...(trialChanged ? { trialLengthDays: trialDays } : {}), ...(windowChanged ? { decisionWindowDays: windowDays } : {}), ...(ownerChanged ? { defaultLeadOwnerId } : {}), ...(wonTargetChanged ? { salesMonthlyWonTarget: wonTarget } : {}), ...(boardChanged ? { salesLeaderboardForReps: salesLeaderboardForReps ? 'true' : 'false' } : {}), ...(teamBookChanged ? { salesTeamBookForReps: salesTeamBookForReps ? 'true' : 'false' } : {}), ...(teamContactsChanged ? { salesTeamContactsForReps: salesTeamContactsForReps ? 'true' : 'false' } : {}), ...(approvalChanged ? { outboundApproval } : {}) };
+      const payload: Record<string, string> = { reminderDays, meetingReminderLeadsMinutes: meetingLeads, relationDefaultDurationMonths: defaultDuration.trim(), relationDefaultCadenceWeeks: defaultCadence.trim(), relationEndingLeadDays: endingLead.trim(), retentionMonths, notificationRetentionDays, supportEmail, weeklyDigest: weeklyDigest ? 'true' : 'false', notificationBlackoutDates: blackoutDates.trim(), notificationBlackoutWeekends: blackoutWeekends ? 'true' : 'false', require2fa, selfRegistration, passwordMinLength, passwordRequireUpper: passwordRequireUpper ? 'true' : 'false', passwordRequireLower: passwordRequireLower ? 'true' : 'false', passwordRequireDigit: passwordRequireDigit ? 'true' : 'false', passwordRequireSymbol: passwordRequireSymbol ? 'true' : 'false', breachedPasswordCheck: breachedPasswordCheck ? 'true' : 'false', earlyAccessWindowDays, outcomeAutoSend: outcomeAutoSend ? 'true' : 'false', blindReview: blindReview ? 'true' : 'false', autoAdvanceOnOfferAccept: autoAdvanceOnOfferAccept ? 'true' : 'false', ...(quotaChanged ? { aiMonthlyQuota: quota } : {}), ...(wipChanged ? { boardWipLimit: wip } : {}), ...(broadcastChanged ? { broadcastMonthlyRecipients: broadcast } : {}), ...(trialChanged ? { trialLengthDays: trialDays } : {}), ...(windowChanged ? { decisionWindowDays: windowDays } : {}), ...(ownerChanged ? { defaultLeadOwnerId } : {}), ...(wonTargetChanged ? { salesMonthlyWonTarget: wonTarget } : {}), ...(boardChanged ? { salesLeaderboardForReps: salesLeaderboardForReps ? 'true' : 'false' } : {}), ...(teamBookChanged ? { salesTeamBookForReps: salesTeamBookForReps ? 'true' : 'false' } : {}), ...(teamContactsChanged ? { salesTeamContactsForReps: salesTeamContactsForReps ? 'true' : 'false' } : {}), ...(manyLeadsChanged ? { leadsPerAccount: manyLeads ? 'many' : 'one' } : {}), ...(approvalChanged ? { outboundApproval } : {}) };
       const changed = Object.fromEntries(Object.entries(payload).filter(([k, v]) => v !== loadedRaw[k]));
       const res = await fetch('/api/admin/settings', {
         method: 'PUT', headers: { 'Content-Type': 'application/json' },
@@ -492,7 +498,7 @@ export default function AdminSettingsPage() {
         if (saved?.settings) setLoadedRaw(saved.settings);
         if (saved?.sources) setSources(saved.sources);
       }
-      if (res.ok) { markSaved(); setFlash(t.settings.saved); setLoadedRequire2fa(require2fa); setCoverageReload((n) => n + 1); setLoadedQuota(quota); setLoadedWipLimit(wip); setLoadedBroadcastQuota(broadcast); if (trialChanged) setLoadedTrialLengthDays(trialDays); if (windowChanged) setLoadedDecisionWindowDays(windowDays); if (ownerChanged) setLoadedDefaultLeadOwnerId(defaultLeadOwnerId); if (wonTargetChanged) setLoadedSalesWonTarget(wonTarget); if (boardChanged) setLoadedSalesLeaderboardForReps(salesLeaderboardForReps); if (teamBookChanged) setLoadedSalesTeamBookForReps(salesTeamBookForReps); if (teamContactsChanged) setLoadedSalesTeamContactsForReps(salesTeamContactsForReps); if (approvalChanged) setLoadedOutboundApproval(outboundApproval); }
+      if (res.ok) { markSaved(); setFlash(t.settings.saved); setLoadedRequire2fa(require2fa); setCoverageReload((n) => n + 1); setLoadedQuota(quota); setLoadedWipLimit(wip); setLoadedBroadcastQuota(broadcast); if (trialChanged) setLoadedTrialLengthDays(trialDays); if (windowChanged) setLoadedDecisionWindowDays(windowDays); if (ownerChanged) setLoadedDefaultLeadOwnerId(defaultLeadOwnerId); if (wonTargetChanged) setLoadedSalesWonTarget(wonTarget); if (boardChanged) setLoadedSalesLeaderboardForReps(salesLeaderboardForReps); if (teamBookChanged) setLoadedSalesTeamBookForReps(salesTeamBookForReps); if (teamContactsChanged) setLoadedSalesTeamContactsForReps(salesTeamContactsForReps); if (manyLeadsChanged) setLoadedManyLeads(manyLeads); if (approvalChanged) setLoadedOutboundApproval(outboundApproval); }
       else setSaveError(t.settings.saveFailed);
     } catch {
       setSaveError(t.settings.saveFailed);
@@ -776,6 +782,21 @@ export default function AdminSettingsPage() {
                       {t.settings.salesTeamContactsForReps}
                     </label>
                     <p id="sales-team-contacts-for-reps-hint" className="text-xs text-gray-500 mt-1">{t.settings.salesTeamContactsForRepsHint}</p>
+                  </div>
+                )}
+                {hasTrialStage && (
+                  <div>
+                    <label className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">
+                      <input
+                        type="checkbox"
+                        checked={manyLeads}
+                        onChange={(e) => setManyLeads(e.target.checked)}
+                        aria-describedby="leads-per-account-hint"
+                        data-testid="leads-per-account"
+                      />
+                      {t.settings.leadsPerAccount}
+                    </label>
+                    <p id="leads-per-account-hint" className="text-xs text-gray-500 mt-1">{t.settings.leadsPerAccountHint}</p>
                   </div>
                 )}
                 {hasTrialStage && (

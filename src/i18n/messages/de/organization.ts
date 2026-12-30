@@ -597,6 +597,8 @@ const messages: typeof en = {
     salesTeamBookForRepsHint: 'Standardmäßig an. Jede Vertriebsperson kann jeden Datensatz des Teams schreibgeschützt öffnen — Team-Board, Teamseite und den Lead einer Kollegin oder eines Kollegen. Ändern können ihn nur die zuständige Person, die Disposition und Admins. Ausgeschaltet ist ein fremder Datensatz nicht auffindbar.',
     salesTeamContactsForReps: 'Vertriebspersonen sehen alles im Lead einer Kollegin oder eines Kollegen',
     salesTeamContactsForRepsHint: 'Standardmäßig aus: Im fremden Lead sieht eine Vertriebsperson die Phase und die Interaktionen, vom Kontakt nur den Namen. Eingeschaltet liest sie den ganzen Lead — E-Mail und Telefon, Wiedervorlage und Verlauf, Notizen, Termintitel, Kündigungsfrist und geschätzten Wert — schreibgeschützt: Nichts lässt sich bearbeiten, protokollieren oder übergeben.',
+    leadsPerAccount: 'Mehrere Leads pro Account erlauben',
+    leadsPerAccountHint: 'Standardmäßig aus: Für einen vorhandenen Account wird kein neuer Lead angelegt. Eingeschaltet bietet das Formular „Neuer Lead“ an, für einen weiteren Kontakt dieses Accounts einen Lead mit eigener Phase und Wiedervorlage anzulegen.',
     salesLeaderboardForRepsHint: 'Standardmäßig an. Eingeschaltet sieht jede Vertriebsperson im Dashboard die Namen des Teams und die diesen Monat gewonnenen Deals. Admins sehen sie immer. Deal-Werte werden nie gezeigt.',
     outboundApproval: 'Automatische E-Mails an Leads und Kunden freigeben',
     outboundApprovalOff: 'Aus — automatische E-Mails gehen raus, sobald sie fällig sind',

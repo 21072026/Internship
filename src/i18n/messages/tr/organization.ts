@@ -597,6 +597,8 @@ const messages: typeof en = {
     salesTeamBookForRepsHint: 'Varsayılan olarak açık. Her temsilci ekibin her kaydını salt-okunur açabilir — ekip panosu, ekip sayfası ve bir meslektaşın lead’i. Kaydı yalnızca sahibi, dağıtıcı ve yöneticiler değiştirebilir. Kapalıyken meslektaşın kaydı bulunamaz.',
     salesTeamContactsForReps: 'Temsilciler meslektaşın lead’indeki her şeyi görsün',
     salesTeamContactsForRepsHint: 'Varsayılan olarak kapalı: meslektaşın lead’inde temsilci aşamayı ve etkileşimleri, kişiden yalnızca adını görür. Açıkken lead’in tamamını görür — e-posta ve telefon, takip ve geçmişi, notlar, toplantı başlıkları, ihbar süresi ve tahmini değer — salt-okunur: hiçbir şey düzenlenemez, kaydedilemez ya da devredilemez.',
+    leadsPerAccount: 'Bir hesapta birden fazla lead olabilsin',
+    leadsPerAccountHint: 'Varsayılan olarak kapalı: zaten var olan bir hesaba yeni lead açılmaz. Açıkken “Yeni lead” formu, o hesaptaki başka bir kişi için kendi aşaması ve takip tarihi olan yeni bir lead eklemeyi önerir.',
     salesLeaderboardForRepsHint: 'Varsayılan olarak açık. Açıkken her temsilci panosunda ekibin isimlerini ve bu ay kazanılan anlaşma sayılarını görür. Yöneticiler her zaman görür. Anlaşma değerleri hiçbir zaman gösterilmez.',
     outboundApproval: 'Müşteri adaylarına ve müşterilere giden otomatik e-postaları onayla',
     outboundApprovalOff: 'Kapalı — otomatik e-postalar zamanı gelince gider',
