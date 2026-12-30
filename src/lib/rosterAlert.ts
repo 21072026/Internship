@@ -1,5 +1,5 @@
-import { prisma } from '@/lib/prisma';
 import { logger } from '@/lib/logger';
+import { orgSupportEmail } from '@/lib/orgSupportEmail';
 import { sendEmail } from '@/services/emailService';
 import { dedupeKeyFor } from '@/lib/mailDeliveryRule';
 import type { RosterIngestResult } from '@/lib/rosterIngest';
@@ -8,7 +8,7 @@ import type { RosterIngestResult } from '@/lib/rosterIngest';
 // feature is designed against, so two outcomes always mail somebody: a run a
 // safety valve stopped, and any run that switched an account off. Recipients
 // are the operator (`ALERT_EMAIL_TO`, the convention of every other ops alert)
-// and the tenant's own `Organization.supportEmail` — the person who has to fix
+// and the tenant's own support address (orgSupportEmail) — the person who has to fix
 // the export. Category `ops-alert`: essential, never held for approval.
 //
 // The mail names counts and the feed, never a person: it goes to an address
@@ -57,10 +57,8 @@ export async function alertRosterRun(
 ): Promise<number> {
   if (!rosterAlertDue(result)) return 0;
   const message = buildRosterAlert(feed.name, result);
-  const org = await prisma.organization
-    .findUnique({ where: { id: feed.orgId }, select: { supportEmail: true } })
-    .catch(() => null);
-  const recipients = [...new Set([process.env.ALERT_EMAIL_TO, org?.supportEmail].filter((a): a is string => Boolean(a)))];
+  const support = await orgSupportEmail(feed.orgId).catch(() => null);
+  const recipients = [...new Set([process.env.ALERT_EMAIL_TO, support].filter((a): a is string => Boolean(a)))];
   if (!recipients.length) {
     logger.warning('Roster feed alert has no recipient', { feedId: feed.id, outcome: result.outcome });
     return 0;
@@ -97,10 +95,8 @@ export async function alertRosterFailure(
   message: string,
   paused: boolean,
 ): Promise<void> {
-  const org = await prisma.organization
-    .findUnique({ where: { id: feed.orgId }, select: { supportEmail: true } })
-    .catch(() => null);
-  const recipients = [...new Set([process.env.ALERT_EMAIL_TO, org?.supportEmail].filter((a): a is string => Boolean(a)))];
+  const support = await orgSupportEmail(feed.orgId).catch(() => null);
+  const recipients = [...new Set([process.env.ALERT_EMAIL_TO, support].filter((a): a is string => Boolean(a)))];
   const subject = paused
     ? `Roster feed "${feed.name}" was paused after repeated failures`
     : `Roster feed "${feed.name}" failed`;

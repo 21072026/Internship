@@ -26,6 +26,10 @@ test('admin saves system settings and bulk-imports mentees from CSV', async ({ p
     expect(got.settings.reminderDays).toBe('21');
     expect(got.settings.weeklyDigest).toBe('false');
 
+    // The address is not only stored: the support page shows it.
+    await page.goto('/messages/support');
+    await expect(page.getByTestId('support-email').getByRole('link')).toHaveAttribute('href', 'mailto:help@example.com');
+
     // Bulk import two mentees (with a header row + one duplicate of admin to skip).
     const csv = `fullName,email,phone,university,department\nImported A,${importedA},,Uni,CS\nImported B,${importedB},,Uni,EE\nDup,${adminEmail},,,`;
     const imp = await page.request.post('/api/admin/import', { data: { csv } });

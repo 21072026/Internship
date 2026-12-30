@@ -154,6 +154,7 @@ const messages: typeof en = {
     attachmentTooLarge: '{name} ist zu groß. Die maximale Dateigröße beträgt 10 MB.',
     attachmentUnreadable: '{name} ist leer, beschädigt oder nicht lesbar.',
     attachmentTooMany: 'Du kannst bis zu {count} Dateien anhängen.',
+    byEmail: 'Per E-Mail:',
     pinnedHint: 'Fragen oder Probleme? Schreib uns.',
     placeholder: 'Beschreibe deine Frage oder dein Problem…',
     empty: 'Noch keine Unterhaltungen — sende unten deine erste Nachricht.',
