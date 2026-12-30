@@ -813,6 +813,11 @@ export default function AdminMenteeDetailPage() {
           <DocumentsManager targetUserId={id} />
         </div>
         <UserActivityPanel userId={id} />
+        {user?.role === 'MENTEE' && (
+          <Link href={`/admin/duplicates?with=${id}`} data-testid="merge-candidate" className="text-sm text-blue-600 hover:underline dark:text-blue-300">
+            {t.candidateDetail.mergeWith}
+          </Link>
+        )}
         {user && <CandidateEraseDangerZone userId={id} fullName={user.fullName} onAnonymized={load} />}
       </div>
 

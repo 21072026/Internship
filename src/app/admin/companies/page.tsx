@@ -27,7 +27,7 @@ import { CompanyVerificationControl } from '@/components/admin/CompanyVerificati
 import { COMPANY_VERIFICATION_STATUSES, isCompanyVerificationStatus } from '@/lib/companyVerification';
 import { useVertical } from '@/lib/verticalClient';
 import { marketingEmailAllowed, type PermissionRow } from '@/lib/contactPermissionRule';
-import { Building2, Plus, Pencil, Trash2, Search, Sparkles, UserPlus, Download } from 'lucide-react';
+import { Building2, Plus, Pencil, Trash2, Search, Sparkles, UserPlus, Download, GitMerge } from 'lucide-react';
 import { useAnalyticsEntitlements } from '@/lib/analyticsEntitlementsClient';
 import { PhoneFilters } from '@/components/ui/PhoneFilters';
 import { SavedViews } from '@/components/SavedViews';
@@ -848,6 +848,14 @@ export default function CompaniesPage() {
                         <Download className="h-4 w-4" aria-hidden />
                         {t.companiesPage.exportJson}
                       </a>
+                      <Link
+                        href={`/admin/duplicates?tab=companies&with=${company.id}`}
+                        data-testid={`merge-company-${company.id}`}
+                        className="flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-100 max-lg:min-h-11 dark:text-gray-300 dark:hover:bg-gray-800"
+                      >
+                        <GitMerge className="h-4 w-4" aria-hidden />
+                        {t.companiesPage.mergeWith}
+                      </Link>
                       <Button variant="ghost" size="sm" className="text-red-600 dark:text-red-400" onClick={() => askDelete(company)} data-testid={`delete-company-${company.id}`}>
                         <Trash2 className="h-4 w-4" aria-hidden />
                         {dd.title}

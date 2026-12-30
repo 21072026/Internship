@@ -337,6 +337,7 @@ const messages: typeof en = {
     exportExcel: 'Exportieren (Excel)',
     exportSheet: 'Unternehmen',
     exportColumns: { name: 'Unternehmen', size: 'Größe', address: 'Adresse' },
+    mergeWith: 'Mit einem anderen Eintrag zusammenführen',
     moreActions: 'Weitere Aktionen',
     verification: {
       filterLabel: 'Verifizierung',

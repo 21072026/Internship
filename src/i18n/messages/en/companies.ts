@@ -339,6 +339,7 @@ const messages = {
     exportExcel: 'Export (Excel)',
     exportSheet: 'Companies',
     exportColumns: { name: 'Company', size: 'Size', address: 'Address' },
+    mergeWith: 'Merge with another record',
     moreActions: 'More actions',
     verification: {
       filterLabel: 'Verification',

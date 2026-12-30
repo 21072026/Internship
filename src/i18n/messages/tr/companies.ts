@@ -337,6 +337,7 @@ const messages: typeof en = {
     exportExcel: 'Dışa aktar (Excel)',
     exportSheet: 'Şirketler',
     exportColumns: { name: 'Şirket', size: 'Büyüklük', address: 'Adres' },
+    mergeWith: 'Başka bir kayıtla birleştir',
     moreActions: 'Diğer işlemler',
     verification: {
       filterLabel: 'Doğrulama',
