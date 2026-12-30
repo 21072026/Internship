@@ -32,7 +32,7 @@ import { TEXT_LIMITS } from '@/lib/textLimits';
 
 const schema = z.object({
   relationIds: z.array(z.string().min(1)).min(1),
-  title: z.string().min(1).max(TEXT_LIMITS.meetingTopic),
+  title: z.string().trim().min(1).max(TEXT_LIMITS.meetingTopic),
   // Optional: omit/empty → a no-time meeting (just a link, no RSVP/reminder).
   scheduledAt: z.string().optional().or(z.literal('')),
   meetLink: z.url().optional().or(z.literal('')),

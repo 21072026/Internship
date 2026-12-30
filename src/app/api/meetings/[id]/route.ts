@@ -56,7 +56,7 @@ const patchSchema = z.strictObject({
   // to `new Date()` directly — see the parse below (#1061).
   scheduledAt: z.string().min(1).optional(),
   timeZone: z.string().max(80).optional(),
-  title: z.string().min(1).max(TEXT_LIMITS.meetingTopic).optional(),
+  title: z.string().trim().min(1).max(TEXT_LIMITS.meetingTopic).optional(),
   meetLink: z.url().max(TEXT_LIMITS.profileUrl).optional().or(z.literal('')),
   // A new length (#1984); the mirror is re-pushed with the new end.
   durationMinutes: durationMinutesField,

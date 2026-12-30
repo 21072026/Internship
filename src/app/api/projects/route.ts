@@ -95,7 +95,7 @@ export async function GET() {
 }
 
 const schema = z.object({
-  name: z.string().min(1).max(TEXT_LIMITS.projectName),
+  name: z.string().trim().min(1).max(TEXT_LIMITS.projectName),
   description: z.string().max(TEXT_LIMITS.projectDescription).optional().nullable(),
   technologies: z.array(z.string()).max(50).optional(),
   repoUrl: httpUrl().max(TEXT_LIMITS.projectUrl).optional().or(z.literal('')),

@@ -39,7 +39,7 @@ const criterionSchema = z.object({
 
 const bodySchema = z.object({
   scope: z.string().refine(isEvaluationScope, 'Unknown scope'),
-  name: z.string().min(1).max(120).optional(),
+  name: z.string().trim().min(1).max(120).optional(),
   criteria: z.array(criterionSchema).max(30),
 });
 

@@ -34,6 +34,9 @@ test('a dimension with nothing to compare is not applicable — neither penalty 
   const f = scoreFit(noCity, cand({ city: 'Hamburg' }), edges);
   expect(f.score).toBe(100);
   expect(f.breakdown.find((b) => b.dimension === 'location')).toMatchObject({ weight: 0, contribution: 0 });
+  // One city, typed by a Turkish and by a German keyboard.
+  expect(scoreFit({ ...role, city: 'İstanbul' }, cand({ city: 'istanbul ' }), edges).score).toBe(100);
+  expect(scoreFit({ ...role, city: 'Köln' }, cand({ city: 'Koeln' }), edges).score).toBe(100);
   // Remote makes the city irrelevant.
   expect(scoreFit({ ...role, workMode: 'REMOTE' }, cand({ city: 'Hamburg' }), edges).score).toBe(100);
   // No stage, no target position: still scored on what exists.

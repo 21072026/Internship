@@ -34,6 +34,19 @@ test('mentee can save the new profile fields (city, whatsapp)', async ({ page })
   }
 });
 
+test('a name of spaces is refused, spaces around a name go', async ({ page }) => {
+  const email = uniqueEmail('mentee-name');
+  await seedUser(email, 'ProfPass123!', 'MENTEE', 'Name Mentee');
+  try {
+    await signInAndSettle(page, email, 'ProfPass123!', '/portal');
+    expect((await page.request.put('/api/profile', { data: { fullName: '   ' } })).status()).toBe(400);
+    expect((await page.request.put('/api/profile', { data: { fullName: ' Ayşe Yılmaz ', city: ' Köln ' } })).status()).toBe(200);
+    expect(await prisma.user.findFirst({ where: { email }, select: { fullName: true, city: true } })).toEqual({ fullName: 'Ayşe Yılmaz', city: 'Köln' });
+  } finally {
+    await cleanupByEmail(email);
+  }
+});
+
 test('the profile takes a phone and a link as people write them, and explains a refusal in their language', async ({ page, context }) => {
   const email = uniqueEmail('mentee-contact');
   await seedUser(email, 'ProfPass123!', 'MENTEE', 'Contact Mentee');

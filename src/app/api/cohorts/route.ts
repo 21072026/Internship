@@ -48,7 +48,7 @@ export async function GET(request: Request) {
   });
 }
 
-const schema = z.object({ name: z.string().min(1).max(120), term: z.string().max(60).optional() });
+const schema = z.object({ name: z.string().trim().min(1).max(120), term: z.string().max(60).optional() });
 
 // POST — create a cohort (admin).
 export async function POST(request: Request) {

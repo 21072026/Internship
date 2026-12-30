@@ -9,7 +9,7 @@ import { isValidTagName, normalizeTagName, tagKey } from '@/lib/tags';
 import { isHexColor } from '@/lib/branding';
 
 const patchSchema = z.object({
-  name: z.string().min(1).max(80).optional(),
+  name: z.string().trim().min(1).max(80).optional(),
   color: z.string().max(9).nullable().optional(),
 });
 

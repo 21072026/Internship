@@ -23,14 +23,14 @@ import { checkPastedMeetingLink } from '@/lib/meetingRoom';
 import { logger } from '@/lib/logger';
 
 const updateProfileSchema = z.object({
-  fullName: z.string().min(1).max(TEXT_LIMITS.userFullName).optional(),
+  fullName: z.string().trim().min(1).max(TEXT_LIMITS.userFullName).optional(),
   phone: z.string().max(TEXT_LIMITS.userPhone).optional().refine((v) => !v || isValidPhone(v), 'Invalid phone number'),
   whatsapp: z.string().max(TEXT_LIMITS.userPhone).optional().refine((v) => !v || isValidPhone(v), 'Invalid phone number'),
-  city: z.string().max(TEXT_LIMITS.profileShortText).optional(),
+  city: z.string().trim().max(TEXT_LIMITS.profileShortText).optional(),
   birthDate: z.string().optional().refine((v) => !v || isValidPastOrTodayDate(v), 'Birth date must be a valid date and cannot be in the future'),
   referralSource: z.string().max(TEXT_LIMITS.profileShortText).optional(),
-  university: z.string().max(TEXT_LIMITS.profileShortText).optional(),
-  department: z.string().max(TEXT_LIMITS.profileShortText).optional(),
+  university: z.string().trim().max(TEXT_LIMITS.profileShortText).optional(),
+  department: z.string().trim().max(TEXT_LIMITS.profileShortText).optional(),
   graduationYear: z.number().int().nullable().optional(),
   // Bounded below rather than here: the caps live in `@/lib/skills` (one copy
   // for the client and the server), and a refusal has to carry a code the form
@@ -45,7 +45,7 @@ const updateProfileSchema = z.object({
   // publicProfile; this lets the user turn just that section off.
   publicShowProjects: z.boolean().optional(),
   // Extended profile fields (EPIC 32).
-  displayName: z.string().max(120).optional(),
+  displayName: z.string().trim().max(120).optional(),
   bio: z.string().max(TEXT_LIMITS.bio).optional(),
   country: z.string().max(80).optional(),
   timezone: z.string().max(80).optional().refine(

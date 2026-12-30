@@ -57,7 +57,7 @@ const recurrenceSchema = z.object({
   intervalWeeks: z.number().int().min(1).max(MAX_INTERVAL_WEEKS).optional(),
   untilDate: z.string().regex(datePattern).nullable().optional(),
   maxOccurrences: z.number().int().min(1).max(MAX_OCCURRENCES_LIMIT).nullable().optional(),
-  title: z.string().min(1).max(TEXT_LIMITS.meetingTopic),
+  title: z.string().trim().min(1).max(TEXT_LIMITS.meetingTopic),
   daysOfWeek: z.array(z.number().int().min(0).max(6)).min(1),
   timeOfDay: z.string().regex(timePattern),
   // The clock `timeOfDay` is on. The browser sends its own IANA zone; an API

@@ -61,7 +61,8 @@ A higher-priority `ALLOW` is therefore how you write an exception to a `DENY`.
   - `attr:<key>` for one of the org's own attributes (#1920). These are filled by SSO directory sync (#1943) or by the roster feed.
 - **Operators:** `EQUALS`, `IN`, `NOT_IN`, `GTE`, `LTE`, `EXISTS`.
 - **Comparison:**
-  - Values are trimmed and compared case-insensitively.
+  - Values are trimmed and compared case-insensitively. A profile field (city, university …) is
+    compared by its plain spelling as well: `İstanbul` = `Istanbul`, `Köln` = `Koeln`.
   - `GTE` / `LTE` compare numbers, or ISO dates as dates, and nothing else.
   - A person with no value never matches `NOT_IN`.
 

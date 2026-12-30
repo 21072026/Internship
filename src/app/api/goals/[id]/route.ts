@@ -21,7 +21,7 @@ import {
 
 const patchSchema = z.object({
   status: z.enum(['OPEN', 'DONE']).optional(),
-  title: z.string().min(1).max(TEXT_LIMITS.goalTitle).optional(),
+  title: z.string().trim().min(1).max(TEXT_LIMITS.goalTitle).optional(),
   description: z.string().max(TEXT_LIMITS.goalDescription).nullable().optional(),
   dueDate: z.string().nullable().optional(),
   // #1858

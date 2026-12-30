@@ -74,12 +74,12 @@ export async function GET(request: Request) {
 
 const schema = z.object({
   mentorId: z.string().min(1),
-  fullName: z.string().min(1).max(TEXT_LIMITS.userFullName),
+  fullName: z.string().trim().min(1).max(TEXT_LIMITS.userFullName),
   email: z.email(),
   phone: z.string().max(TEXT_LIMITS.userPhone).optional(),
-  city: z.string().max(TEXT_LIMITS.profileShortText).optional(),
-  university: z.string().max(TEXT_LIMITS.profileShortText).optional(),
-  department: z.string().max(TEXT_LIMITS.profileShortText).optional(),
+  city: z.string().trim().max(TEXT_LIMITS.profileShortText).optional(),
+  university: z.string().trim().max(TEXT_LIMITS.profileShortText).optional(),
+  department: z.string().trim().max(TEXT_LIMITS.profileShortText).optional(),
   // A list from the current form, a comma-joined string from an older cached
   // bundle or a hand-rolled POST. Both are split by `capSkills` (#2314).
   skills: z.union([z.string(), z.array(z.string())]).optional(),

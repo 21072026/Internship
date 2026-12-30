@@ -17,7 +17,7 @@ import { TEXT_LIMITS } from '@/lib/textLimits';
 const schema = z.object({
   sourceId: z.string().min(1),
   email: z.email(),
-  fullName: z.string().min(1).max(TEXT_LIMITS.userFullName),
+  fullName: z.string().trim().min(1).max(TEXT_LIMITS.userFullName),
 });
 
 // POST — admin provisions a SOURCE login for a referral source. Unlike company
