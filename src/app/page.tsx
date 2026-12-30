@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { InterestSignup } from '@/components/InterestSignup';
 import { PublicLink as Link } from '@/components/landing/PublicLink';
 import { SolutionLinks } from '@/components/landing/SolutionLinks';
@@ -34,8 +35,15 @@ import { formatMinorPrice } from '@/lib/money';
 import { marketingPriceListForHost } from '@/lib/marketingPriceList';
 import { priceListFromSeatMinor } from '@/lib/marketingPriceListRule';
 import { I18nScope } from '@/i18n/scope';
-import { tenantWelcomeFor } from '@/lib/tenantWelcome';
+import { tenantWelcomeFor, welcomeMetadata } from '@/lib/tenantWelcome';
 import { TenantWelcomePage } from '@/components/landing/TenantWelcomePage';
+
+// Our landing is described by the root layout; a tenant's welcome describes itself.
+export async function generateMetadata(): Promise<Metadata> {
+  const h = await headers();
+  const welcome = await tenantWelcomeFor(requestHostHeader(h));
+  return welcome ? welcomeMetadata(welcome, (n) => h.get(n)) : {};
+}
 
 async function HomePage() {
   // Only decode a session when one could exist — this is the most-hit page in

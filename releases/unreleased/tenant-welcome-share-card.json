@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **A tenant's own domain is shared as the tenant's**: the welcome page now carries the organization's title, description, address and share card; a link to it used to preview, and be indexed, as our landing page.",
+  "notes": {
+    "en": [
+      "A link to your organisation's own domain now previews with your organisation's name and welcome text."
+    ],
+    "tr": [
+      "Kurumunun kendi alan adına verilen link artık önizlemede kurumunun adını ve karşılama metnini gösteriyor."
+    ],
+    "de": [
+      "Ein Link auf die eigene Domain deiner Organisation zeigt in der Vorschau jetzt ihren Namen und Begrüßungstext."
+    ]
+  }
+}

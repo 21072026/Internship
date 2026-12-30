@@ -69,6 +69,16 @@ test('a verified tenant host with a title shows the welcome page, as plain text'
   expect(hrefOf(r.html, 'tenant-welcome-signin')).toBe('/auth/signin');
   // The organization's sign-up link is closed, so there is no second door yet.
   expect(hrefOf(r.html, 'tenant-welcome-apply')).toBeNull();
+  // A shared link to their domain previews as theirs, at their address.
+  const meta = (prop: string) => new RegExp(`<meta (?:property|name)="${prop}" content="([^"]*)"`).exec(r.html)?.[1];
+  expect(/<title>([^<]*)/.exec(r.html)?.[1]).toMatch(/^Grow with Acme mentors · Acme /);
+  expect(meta('og:title')).toBe('Grow with Acme mentors');
+  expect(meta('og:site_name')).toMatch(/^Acme /);
+  expect(meta('description')).toMatch(/^Find your mentor here\. It takes five minutes\./);
+  expect(meta('og:image')).toContain(`://${host}`);
+  expect(new RegExp(`<link rel="canonical" href="https?://${host}[/:"]`).test(r.html)).toBe(true);
+  const card = await request.get('/opengraph-image', { headers: { 'x-forwarded-host': host } });
+  expect([card.status(), card.headers()['content-type']]).toEqual([200, 'image/png']);
   // None of our pitch on their door.
   expect(r.html).not.toContain('Everything you need');
 });

@@ -24,8 +24,11 @@ export type CardCopy = { title: string; subtitle?: string; chips?: string[] };
 // satori has no line clamping; cut in JS, between two words, so a long subtitle cannot overflow.
 const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1).replace(/[\s,;:.]+\S*$/, '')}…` : text);
 
-/** Render one card. `copy` null → the generic brand card (no page content). */
-export async function renderCard(copy: CardCopy | null): Promise<ImageResponse> {
+/**
+ * Render one card. `copy` null → the generic brand card (no page content).
+ * `as`: a page that speaks for a tenant, which may carry no brand record.
+ */
+export async function renderCard(copy: CardCopy | null, as?: { name: string; color: string | null }): Promise<ImageResponse> {
   const vertical = await resolveRequestVertical();
   let brand = themeColorFor(vertical);
   let productName = productNameFor(vertical);
@@ -41,6 +44,10 @@ export async function renderCard(copy: CardCopy | null): Promise<ImageResponse> 
     productName = host.productName;
     const src = await brandAssetDataUri(host.markVersion, 'mark-128');
     if (src) mark = { src, tile: host.tileColor };
+  }
+  if (as) {
+    productName = as.name;
+    brand = as.color ?? brand;
   }
 
   return new ImageResponse(
