@@ -195,6 +195,7 @@ const messages: typeof en = {
         '{name} hat sich über eine Einladung registriert, aber der vorverknüpfte Kandidat hat bereits einen aktiven Mentor — es wurde keine Mentorschaft angelegt.',
       'signup.pendingApproval': 'Neue Selbstregistrierung wartet auf Freigabe: {name}.',
       'signup.new': 'Neue Selbstregistrierung: {name} — aktiv nach E-Mail-Bestätigung.',
+      'source.menteeSubmitted': '{source} hat eine Person eingereicht: {name}. Weise eine Mentorin oder einen Mentor zu.',
       'signup.companyInquiry': 'Unternehmensanfrage von {companyName} ({contactName}).',
       'signup.companySelf': '{companyName} (@{domain}) hat sich als Arbeitgeber registriert und wartet unter „Unternehmen“ auf die Verifizierung.',
       'integration.newLeads': '{count} neue Leads aus {provider}.',

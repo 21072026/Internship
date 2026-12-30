@@ -8,10 +8,12 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { SkeletonRows } from '@/components/ui/Skeleton';
+import { RelativeTime } from '@/components/ui/RelativeTime';
 import { SkillsField } from '@/components/ui/SkillsField';
-import { useT } from '@/i18n/client';
+import { useLocale, useT } from '@/i18n/client';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 import { loadJson } from '@/lib/loadJson';
+import { fillTemplate } from '@/components/ui/fillTemplate';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 interface Mentee {
@@ -23,10 +25,12 @@ interface Mentee {
   skills: string[];
   assigned: boolean;
   mentor: string | null;
+  createdAt: string;
 }
 
 export default function SourcePortal() {
   const t = useT();
+  const locale = useLocale();
   const [mentees, setMentees] = useState<Mentee[]>([]);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState({ fullName: '', email: '', university: '', department: '' });
@@ -89,7 +93,7 @@ export default function SourcePortal() {
       <Card className="mb-6 max-w-2xl">
         <CardHeader><CardTitle>{t.sourcePortal.addMentee}</CardTitle></CardHeader>
         {error && <div role="alert" className="mb-3 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
-        {ok && <div className="mb-3 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">✓ {ok}</div>}
+        {ok && <div role="status" className="mb-3 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">✓ {ok}</div>}
         <form onSubmit={submit} className="space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Input label={t.sourcePortal.fullName} required value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} />
@@ -98,6 +102,7 @@ export default function SourcePortal() {
             <Input label={t.sourcePortal.department} value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} />
           </div>
           <SkillsField label={t.sourcePortal.skills} hint={t.sourcePortal.skillsHint} value={skills} onChange={setSkills} />
+          <p className="text-xs text-gray-500">{t.sourcePortal.consent}</p>
           <Button type="submit" loading={saving}>{t.sourcePortal.submit}</Button>
         </form>
       </Card>
@@ -116,6 +121,7 @@ export default function SourcePortal() {
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-gray-900 truncate">{m.fullName}</p>
                   <p className="text-xs text-gray-500 truncate">{m.email}{m.university ? ` · ${m.university}` : ''}</p>
+                  <p className="text-xs text-gray-400">{fillTemplate(t.sourcePortal.submittedOn, { when: <RelativeTime date={m.createdAt} locale={locale} /> })}</p>
                 </div>
                 {m.assigned ? (
                   <Badge variant="success">{t.sourcePortal.assignedTo} {m.mentor}</Badge>

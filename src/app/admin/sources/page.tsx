@@ -2,6 +2,7 @@
 
 import { NoMatches } from '@/components/ui/NoMatches';
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { Trash2 } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
@@ -171,7 +172,11 @@ export default function AdminSourcesPage() {
                         <span>{s.contactName}{s.contactName && s.contactEmail ? ' · ' : ''}{s.contactEmail}</span>
                       ) : '—'}
                     </td>
-                    <td role="cell" data-label={t.sources.mentees} className="py-2 pr-4">{s.mentees}</td>
+                    <td role="cell" data-label={t.sources.mentees} className="py-2 pr-4">
+                      {s.mentees > 0 ? (
+                        <Link href={`/admin/candidates?source=${s.id}`} className="font-medium text-blue-600 hover:underline" data-testid={`source-mentees-${s.id}`}>{s.mentees}</Link>
+                      ) : s.mentees}
+                    </td>
                     <td role="cell" data-label={t.sources.hired} className="py-2 pr-4">{s.hired}</td>
                     <td role="cell" data-label={t.sources.conversion} className="py-2 pr-4">{nf.rate(s.conversion)}</td>
                     <td role="cell" className="py-2 text-right">

@@ -36,11 +36,22 @@ test('a source user can log in and submit mentees that show up for the admin', a
     expect(mentee?.role).toBe('MENTEE');
     expect(mentee?.sourceId).toBe(source.id);
 
+    // The org's admins hear about it, with the way to the record; no e-mail.
+    const bell = await prisma.notification.findFirst({ where: { type: 'source.menteeSubmitted', link: `/admin/candidates/${mentee!.id}` } });
+    expect(bell?.params).toEqual({ name: 'Sourced Mentee', source: source.name });
+
     // Admin can filter candidates by this source and find the mentee.
     await signInAsFreshUser(page, adminEmail, 'AdminPass123', '/admin');
     const cands = await (await page.request.get(`/api/candidates?source=${source.id}`)).json();
     expect(cands.candidates.some((c: { id: string }) => c.id === mentee!.id)).toBeTruthy();
+
+    // The count on the source list opens exactly these candidates.
+    await page.goto('/admin/sources');
+    await page.getByTestId(`source-mentees-${source.id}`).click();
+    await page.waitForURL(`**/admin/candidates?source=${source.id}`);
+    await expect(page.getByTestId('candidates-desktop-list').getByTestId(`candidate-card-${mentee!.id}`)).toBeVisible();
   } finally {
+    await prisma.notification.deleteMany({ where: { type: 'source.menteeSubmitted', params: { path: '$.source', equals: source.name } } });
     await cleanupByEmail(menteeEmail);
     await prisma.user.updateMany({ where: { id: sourceUser.id }, data: { sourceId: null } });
     await prisma.source.deleteMany({ where: { id: source.id } });

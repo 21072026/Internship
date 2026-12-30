@@ -394,6 +394,9 @@ export const NOTIFICATION_EVENTS = [
   { key: 'plan_limit.project_held', category: 'announcements', emailGroup: 'inbound_requests', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['limit'] },
   { key: 'signup.pendingApproval', category: 'mentorship', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'dashboard', params: ['name'] },
   { key: 'signup.new', category: 'mentorship', emailGroup: 'inbound_requests', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['name'] },
+  // A referral partner submitted a candidate on /source. Nobody else learns of
+  // it: the candidate has no account to sign in with and no mentor yet.
+  { key: 'source.menteeSubmitted', category: 'mentorship', emailGroup: 'inbound_requests', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['name', 'source'] },
   // An operational anomaly rather than news: somebody registered through an
   // invitation that pre-linked a candidate who already has an active mentor,
   // so no mentorship was created and an admin has to decide what should have

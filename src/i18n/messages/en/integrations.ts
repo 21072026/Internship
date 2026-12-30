@@ -31,7 +31,7 @@ const messages = {
   sourcePortal: {
     notLinked: 'This account cannot submit anyone at the moment because it is not linked to a source. Please ask the team that gave you access.',
     title: 'My mentees',
-    subtitle: 'Submit mentees you refer; a mentor will pick them up and assign them.',
+    subtitle: 'Submit the mentees you refer. The programme team is told straight away and assigns a mentor.',
     addMentee: 'Add a mentee',
     fullName: 'Full name',
     email: 'Email',
@@ -40,11 +40,13 @@ const messages = {
     skills: 'Skills',
     skillsHint: 'One per line or comma-separated',
     submit: 'Submit mentee',
-    added: 'Mentee submitted',
+    added: 'Submitted. The programme team has been told. As soon as a mentor is assigned, you see it in the list below.',
+    consent: 'Please only submit people who know about it and agree.',
     myMentees: 'Submitted mentees',
     none: 'No mentees submitted yet. Use the form above to submit the first one.',
     assignedTo: 'Mentor:',
     pending: 'Awaiting a mentor',
+    submittedOn: 'submitted {when}',
   },
   sourceOutcomes: {
     navLink: 'Outcomes',
