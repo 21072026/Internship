@@ -5,6 +5,9 @@ import { prisma } from '@/lib/prisma';
 import type { Prisma } from '@prisma/client';
 import { findCompanyMatches, findCompanyPairs, type CompanySignal } from '@/lib/companyDuplicateRule';
 import { orderedPair } from '@/lib/duplicateDetection';
+import { PICK_LIMIT, type RecordPick } from '@/lib/recordPick';
+import { searchWhere } from '@/lib/searchText';
+import { withinTenant, type TenantWhere } from '@/lib/tenantFilter';
 
 const SELECT = {
   id: true,
@@ -20,6 +23,14 @@ const SELECT = {
   sampleData: true,
   createdAt: true,
 } as const;
+
+/** Companies for picking a pair by hand (#4566): by id, or by what was typed. */
+export async function pickableCompanies(tenant: TenantWhere, pick: RecordPick) {
+  const wanted: Prisma.CompanyWhereInput = pick.id
+    ? { id: pick.id }
+    : searchWhere<Prisma.CompanyWhereInput>(pick.q, (text) => [{ name: text }, { contactEmail: text }, { contactName: text }, { websiteUrl: text }]);
+  return prisma.company.findMany({ where: withinTenant(wanted, tenant), select: SELECT, orderBy: [{ name: 'asc' }, { id: 'asc' }], take: PICK_LIMIT });
+}
 
 export async function scanCompanyPairs(orgId: string | null, { dismissed = false, limit = 200 } = {}) {
   const [companies, ruledOut] = await Promise.all([
