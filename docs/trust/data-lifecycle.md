@@ -113,6 +113,8 @@ Rows left by erasures and withdrawals that ran before the current scope can be
 **counted** with `node prisma/count-erasure-leftovers.mjs` (#4580): read-only,
 prints numbers only, and no deploy runs it. The part that searches by address is
 a lower bound, because it depends on what the activity log still holds.
+The workflow `erasure-leftovers.yml` runs it on production by hand and prints
+the answer encrypted to the caller's certificate, because run logs are public.
 
 ## 4. Organisation export and offboarding
 
