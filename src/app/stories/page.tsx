@@ -6,6 +6,7 @@ import { PublicLink as Link } from '@/components/landing/PublicLink';
 import { getServerDictionary } from '@/i18n/server';
 import { requestSession } from '@/lib/requestSession';
 import { listPublishedStories } from '@/lib/testimonials';
+import { publicOrgWhere } from '@/lib/publicScope';
 import { PublicShell } from '@/components/landing/PublicShell';
 import { requestVerticalHas, requireVerticalCapability } from '@/lib/verticalPage';
 
@@ -23,11 +24,12 @@ export async function generateMetadata(): Promise<Metadata> {
 export const dynamic = 'force-dynamic';
 
 export default async function StoriesPage() {
-  // Mentees' and mentors' stories, read from every organization — the
+  // Mentees' and mentors' stories, read from every organization on our own host, and from
+  // the tenant's on its own domain — the
   // `mentorship` module's page (src/lib/verticalPage.ts); the marketing host's
   // sitemap and landing already leave it out, and so does its URL now.
   await requireVerticalCapability('mentorship');
-  const stories = await listPublishedStories(50);
+  const stories = await listPublishedStories(50, await publicOrgWhere());
   if (stories.length === 0) notFound();
   const { t, locale } = await getServerDictionary();
   const S = t.landing.stories;

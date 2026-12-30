@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **The landing page's live numbers count real people only**: \"N mentors\" also counted the reps of sales organizations and the sample people every new organization starts with. On a tenant's own verified domain, `/projects`, `/stories` and the sitemap now list that tenant's published work instead of everybody's.",
+  "notes": {
+    "en": [
+      "On your organisation's own domain, the project showcase and the stories now show your organisation's only."
+    ],
+    "tr": [
+      "Kurumunun kendi alan adında proje vitrini ve hikâyeler artık yalnız kendi kurumunu gösteriyor."
+    ],
+    "de": [
+      "Auf der eigenen Domain deiner Organisation zeigen Projektschau und Geschichten jetzt nur noch eure eigenen."
+    ]
+  }
+}

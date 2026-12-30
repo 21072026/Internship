@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { buildLiveStripPieces } from '@/lib/liveStrip';
+import { getPublicStats } from '@/lib/publicStats';
+import { cleanupByEmail, prisma, seedUser, uniqueEmail } from './helpers/db';
 import { getDictionary } from '@/i18n/dictionaries';
 
 // #1099: the hero's live status strip. The zero-hiding rule is unit-tested
@@ -52,5 +54,22 @@ test('GET /api/public/stats is session-less, integer-only and PII-free', async (
   for (const value of Object.values(body)) {
     expect(Number.isInteger(value)).toBe(true);
     expect(value as number).toBeGreaterThanOrEqual(0);
+  }
+});
+
+test('sales reps and sample people are not counted as mentors', async () => {
+  const org = await prisma.organization.create({ data: { name: 'Live Sales', slug: `live-sales-${Date.now()}`, vertical: 'MARKETING' } });
+  const [rep, sample] = [uniqueEmail('live-rep'), uniqueEmail('live-sample')];
+  try {
+    await seedUser(rep, 'LiveStats123', 'MENTOR', 'Live Rep', org.id);
+    await seedUser(sample, 'LiveStats123', 'MENTOR', 'Live Sample');
+    await prisma.user.updateMany({ where: { email: sample }, data: { sampleData: true } });
+    const everybody = await prisma.user.count({ where: { role: 'MENTOR', isActive: true } });
+    expect((await getPublicStats()).mentors).toBeLessThanOrEqual(everybody - 2);
+  } finally {
+    await cleanupByEmail(rep);
+    await cleanupByEmail(sample);
+    await prisma.organization.delete({ where: { id: org.id } });
+    await prisma.$disconnect();
   }
 });

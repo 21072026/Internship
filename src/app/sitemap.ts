@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { headers } from 'next/headers';
 import { prisma } from '@/lib/prisma';
+import { publicOrgWhere } from '@/lib/publicScope';
 import { IS_DEMO_MODE } from '@/lib/demoMode';
 import { getAllReleaseNotes } from '@/lib/releaseNotes';
 import { listPublishedStories } from '@/lib/testimonials';
@@ -85,7 +86,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // such row at the top of the list answers "no stories" while the page
     // renders content, and the sitemap would silently omit a live page.
     // Mentee success stories are the internship product's (#2495).
-    const stories = routeListedFor(vertical, 'mentorship') ? await listPublishedStories(STORIES_PAGE_LIMIT) : [];
+    const stories = routeListedFor(vertical, 'mentorship') ? await listPublishedStories(STORIES_PAGE_LIMIT, await publicOrgWhere()) : [];
     if (stories.length > 0) {
       entries.push(
         ...inEveryLanguage(base, '/stories', {
@@ -100,7 +101,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // ACTIVE keeps drafts, cancelled and archived work out of the index even
     // though their pages would render.
     const projects = !routeListedFor(vertical, 'projects') ? [] : await prisma.project.findMany({
-      where: { isPublic: true, status: 'ACTIVE' },
+      where: { isPublic: true, status: 'ACTIVE', ...(await publicOrgWhere()) },
       orderBy: { updatedAt: 'desc' },
       select: { id: true, updatedAt: true },
     });

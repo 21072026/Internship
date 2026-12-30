@@ -829,10 +829,6 @@
       "count": 5,
       "reason": "The two counts AND the caller's visibleDraftsWhere(actor); the others are the hourly expiry and prune sweeps over every org, and an erasure limited to one person's drafts."
     },
-    "src/lib/publicStats.ts": {
-      "count": 2,
-      "reason": "Three public landing counts, no row and no name; computed over the deployment on purpose (#1099)."
-    },
     "src/lib/relationTimeline.ts": {
       "count": 4,
       "reason": "`base` is { relationId } of the relation the caller was admitted to; where() ANDs the rest onto it."

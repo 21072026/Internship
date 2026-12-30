@@ -6,6 +6,7 @@ import { getServerSession } from 'next-auth';
 import { Github, ExternalLink, ArrowLeft } from 'lucide-react';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { publicOrgWhere } from '@/lib/publicScope';
 import { getServerDictionary, resolveRequestVertical } from '@/i18n/server';
 import { JoinHint } from '@/components/landing/JoinHint';
 import { PublicShell } from '@/components/landing/PublicShell';
@@ -72,7 +73,7 @@ export default async function PublicProjectsPage() {
   // Who may send a join request: the same roles as on the project page.
   const canAskToJoin = session?.user.role === 'MENTEE' || session?.user.role === 'MENTOR';
   const projects = await prisma.project.findMany({
-    where: { isPublic: true, ...verticalScope },
+    where: { isPublic: true, ...verticalScope, ...(await publicOrgWhere()) },
     orderBy: { updatedAt: 'desc' },
     select: {
       id: true, name: true, description: true, technologies: true, repoUrl: true, demoUrl: true,
