@@ -5,8 +5,8 @@ import { z } from 'zod';
 import { withTenantScope } from '@/lib/orgContext';
 import { withRequestScope } from '@/lib/requestContext';
 import { logActivity } from '@/lib/activity';
-import { ContactEmailTaken, moveCompanyContact } from '@/lib/companyContacts';
-import { adminCompany, DUPLICATE_EMAIL, findTenantCompany } from '@/lib/companyContactsAccess';
+import { ContactEmailTaken, ContactHasLead, moveCompanyContact } from '@/lib/companyContacts';
+import { adminCompany, CONTACT_HAS_LEAD, DUPLICATE_EMAIL, findTenantCompany } from '@/lib/companyContactsAccess';
 
 // POST { companyId } — people change jobs: move a contact (a row, or `primary`)
 // to another account of the same tenant (#2442). The history is the
@@ -36,6 +36,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         movedId = await moveCompanyContact(company.id, contactId, target.id);
       } catch (e) {
         if (e instanceof ContactEmailTaken) return DUPLICATE_EMAIL();
+        if (e instanceof ContactHasLead) return CONTACT_HAS_LEAD();
         throw e;
       }
       if (!movedId) return NextResponse.json({ error: 'Contact not found' }, { status: 404 });

@@ -96,7 +96,7 @@ export function CompanyContactsEditor({
         return true;
       }
       const data = await res.json().catch(() => ({}));
-      setError(data?.code === 'duplicate_email' ? labels.duplicate : labels.failed);
+      setError(data?.code === 'duplicate_email' ? labels.duplicate : data?.code === 'contact_has_lead' ? labels.hasLead : labels.failed);
       return false;
     } catch {
       setError(labels.failed);

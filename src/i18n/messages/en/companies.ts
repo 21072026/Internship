@@ -242,6 +242,7 @@ const messages = {
       moveTo: 'Move to another account',
       chooseCompany: 'Choose an account…',
       duplicate: 'This address is already in the account’s contacts.',
+      hasLead: 'A lead is linked to this contact, so it stays with this account.',
       failed: 'That did not work. Please try again.',
     },
     // #2577 — the account's contact permission and its evidence.

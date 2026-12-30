@@ -55,6 +55,22 @@ export async function mergeCompanies(input: { primaryId: string; duplicateId: st
       // logins to a cleared one: the check (#1865) comes first.
       if (primary.verificationStatus !== duplicate.verificationStatus) throw new CompanyMergeError('verification_differs');
 
+      // Every lead keeps its person (#4273). Read before anything moves: the
+      // leads that follow the primary contact which is about to lose its place,
+      // and the absorbed contacts the kept account already has a row for.
+      const followers = await tx.mentorshipRelation.findMany({
+        where: { companyId: take.includes('contact') ? primaryId : duplicateId, contactId: null },
+        select: { id: true },
+      });
+      const bound = await tx.companyContact.findMany({
+        where: { companyId: duplicateId, email: { not: null }, leads: { some: {} } },
+        select: { id: true, email: true },
+      });
+      for (const contact of bound) {
+        const same = await tx.companyContact.findFirst({ where: { companyId: primaryId, email: contact.email }, select: { id: true } });
+        if (same) await tx.mentorshipRelation.updateMany({ where: { contactId: contact.id }, data: { contactId: same.id } });
+      }
+
       await repointAll(tx, COMPANY_REPOINT, duplicateId, primaryId, counts, '');
       await repointUnique(tx, COMPANY_REPOINT_UNIQUE, duplicateId, primaryId, counts, '');
 
@@ -84,12 +100,16 @@ export async function mergeCompanies(input: { primaryId: string; duplicateId: st
         const email = extra.contactEmail?.trim() || null;
         const name = extra.contactName?.trim() || email || extra.contactPhone?.trim() || '';
         const known = await tx.companyContact.findFirst({ where: { companyId: primaryId, ...(email ? { email } : { name }) }, select: { id: true } });
-        if (!known) {
-          await tx.companyContact.create({
+        let personId = known?.id;
+        if (!personId) {
+          const row = await tx.companyContact.create({
             data: { orgId: primary.orgId, companyId: primaryId, name, email, phone: extra.contactPhone, position: extra.contactPosition },
+            select: { id: true },
           });
+          personId = row.id;
           addCount(counts, 'companyContact', 1);
         }
+        await tx.mentorshipRelation.updateMany({ where: { id: { in: followers.map((r) => r.id) } }, data: { contactId: personId } });
       }
       const permissions = await mergeContactPermissions(tx, { fromId: duplicateId, toId: primaryId, contactEmail: contact.contactEmail });
       addCount(counts, 'contactPermission', permissions.moved);

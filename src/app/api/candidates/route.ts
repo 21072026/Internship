@@ -14,6 +14,7 @@ import { programMenteeWhere, programRelationWhere } from '@/lib/programScopeRule
 import { userOrderBy } from '@/lib/listSort';
 import { candidateSort, isUnassignedFilter, unassignedMenteeWhere } from '@/lib/unassignedCandidates';
 import { logger } from '@/lib/logger';
+import { leadAddressWhere } from '@/lib/leadContact';
 
 export async function GET(request: Request) {
   try {
@@ -116,7 +117,7 @@ export async function GET(request: Request) {
       { fullName: text },
       { email: text },
       // A marketing lead's real address is on its account (src/lib/leadEmail.ts).
-      { company: { contactEmail: text } },
+      ...leadAddressWhere(text),
       { university: text },
       { department: text },
     ]);
@@ -149,6 +150,7 @@ export async function GET(request: Request) {
         include: {
           mentor: { select: { id: true, fullName: true } },
           company: { select: { id: true, name: true } },
+          contact: { select: { email: true } },
           project: { select: { id: true, name: true } },
         },
       },

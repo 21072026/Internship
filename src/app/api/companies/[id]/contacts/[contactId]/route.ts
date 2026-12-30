@@ -4,9 +4,9 @@ import { NextResponse } from 'next/server';
 import { withTenantScope } from '@/lib/orgContext';
 import { withRequestScope } from '@/lib/requestContext';
 import { logActivity } from '@/lib/activity';
-import { ContactEmailTaken, deleteCompanyContact, updateCompanyContact } from '@/lib/companyContacts';
+import { ContactEmailTaken, ContactHasLead, deleteCompanyContact, updateCompanyContact } from '@/lib/companyContacts';
 import { PRIMARY_CONTACT_ID } from '@/lib/companyContactsRule';
-import { adminCompany, contactEditor, DUPLICATE_EMAIL, readContact } from '@/lib/companyContactsAccess';
+import { adminCompany, contactEditor, CONTACT_HAS_LEAD, DUPLICATE_EMAIL, readContact } from '@/lib/companyContactsAccess';
 
 // One address-book entry (#2442). `contactId` is a row id, or `primary` for the
 // account's primary contact (the Company.contact* columns). PATCH of
@@ -55,8 +55,13 @@ export async function DELETE(request: Request, { params }: Params) {
     if (access instanceof NextResponse) return access;
     const { session, company } = access;
     return withTenantScope(session, async () => {
-      if (!(await deleteCompanyContact(company.id, contactId))) {
-        return NextResponse.json({ error: 'Contact not found' }, { status: 404 });
+      try {
+        if (!(await deleteCompanyContact(company.id, contactId))) {
+          return NextResponse.json({ error: 'Contact not found' }, { status: 404 });
+        }
+      } catch (e) {
+        if (e instanceof ContactHasLead) return CONTACT_HAS_LEAD();
+        throw e;
       }
       await logActivity({
         action: 'company_contact.delete',

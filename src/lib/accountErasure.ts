@@ -11,6 +11,7 @@ import { forgetOutboundDrafts } from '@/lib/outboundDrafts';
 import { stampContactProofsErased } from '@/lib/contactPermission';
 import {
   accountlessTombstoneId,
+  addressBookErasureData,
   companyContactErasureData,
   erasedAddress,
   erasureOrgId,
@@ -125,7 +126,7 @@ async function companyContactOps(userId: string): Promise<Prisma.PrismaPromise<u
   });
   if (!user?.email) return [];
   const fallbackOrgId = await defaultOrgId();
-  const { realAddresses, nameOnlyCompanyIds } = await leadAccountContacts(userId, user, fallbackOrgId);
+  const { realAddresses, nameOnlyCompanyIds, contactIds } = await leadAccountContacts(userId, user, fallbackOrgId);
   // The rows that carry the address and nothing else that leads to the person
   // (#4572, src/lib/addressErasure.ts). Awaited here: they are matched on the
   // address and on the contact name the ops below rewrite.
@@ -146,6 +147,8 @@ async function companyContactOps(userId: string): Promise<Prisma.PrismaPromise<u
     // account it is linked to. Forgotten through the same builder as any other
     // contact address — the account, its address book and its enquiries.
     ...realAddresses.flatMap((address) => contactScrubOps(address, user.orgId, userId, fallbackOrgId)),
+    // The person a lead of theirs is bound to (#4273), with or without an address.
+    ...(contactIds.length ? [prisma.companyContact.updateMany({ where: { id: { in: contactIds } }, data: addressBookErasureData() })] : []),
     ...(nameOnlyCompanyIds.length
       ? [
           prisma.accountNote.updateMany({
@@ -195,11 +198,11 @@ async function leadAccountContacts(
   userId: string,
   user: { email: string; orgId: string | null; fullName: string | null; companyId: string | null },
   fallbackOrgId: string,
-): Promise<{ realAddresses: string[]; nameOnlyCompanyIds: string[] }> {
+): Promise<{ realAddresses: string[]; nameOnlyCompanyIds: string[]; contactIds: string[] }> {
   const [relations, links] = await Promise.all([
     prisma.mentorshipRelation.findMany({
       where: { menteeId: userId, companyId: { not: null } },
-      select: { companyId: true },
+      select: { companyId: true, contact: { select: { id: true, email: true } } },
     }),
     prisma.externalProfileLink.findMany({
       where: { leadUserId: userId, erasedAt: null, companyId: { not: null } },
@@ -213,14 +216,15 @@ async function leadAccountContacts(
       ),
     ),
   ];
-  if (!ids.length) return { realAddresses: [], nameOnlyCompanyIds: [] };
+  if (!ids.length) return { realAddresses: [], nameOnlyCompanyIds: [], contactIds: [] };
   const companies = await runUnscoped(() =>
     prisma.company.findMany({
       where: erasureScoped({ id: { in: ids } }, user.orgId, fallbackOrgId),
       select: { id: true, contactEmail: true, contactName: true },
     }),
   );
-  const realAddresses = new Set<string>();
+  const bound = relations.flatMap((r) => (r.contact ? [r.contact] : []));
+  const realAddresses = new Set<string>(bound.flatMap((c) => (c.email ? [normalizeContactEmail(c.email)] : [])));
   const nameOnlyCompanyIds: string[] = [];
   for (const company of companies) {
     if (!leadIsAccountContact(user, company, leadStandInEmail)) continue;
@@ -228,7 +232,7 @@ async function leadAccountContacts(
     if (!address) nameOnlyCompanyIds.push(company.id);
     else if (address !== normalizeContactEmail(user.email)) realAddresses.add(address);
   }
-  return { realAddresses: [...realAddresses], nameOnlyCompanyIds };
+  return { realAddresses: [...realAddresses], nameOnlyCompanyIds, contactIds: [...new Set(bound.map((c) => c.id))] };
 }
 
 /**
@@ -332,6 +336,7 @@ function contactScrubOps(
   Prisma.PrismaPromise<Prisma.BatchPayload>,
   Prisma.PrismaPromise<Prisma.BatchPayload>,
   Prisma.PrismaPromise<Prisma.BatchPayload>,
+  Prisma.PrismaPromise<Prisma.BatchPayload>,
 ] {
   return [
     // Before the address goes, like the proof below: what was written on an
@@ -374,7 +379,13 @@ function contactScrubOps(
     // line, title — so it is deleted rather than scrubbed; the account keeps
     // its other contacts. Addresses are stored lower-cased, like `email` here.
     prisma.companyContact.deleteMany({
-      where: erasureScoped({ email }, subjectOrgId, fallbackOrgId),
+      where: erasureScoped({ email, leads: { none: {} } }, subjectOrgId, fallbackOrgId),
+    }),
+    // Unless a lead is about this person (#4273): without its row the lead would
+    // show the account's primary contact — somebody else. The row stays, empty.
+    prisma.companyContact.updateMany({
+      where: erasureScoped({ email, leads: { some: {} } }, subjectOrgId, fallbackOrgId),
+      data: addressBookErasureData(),
     }),
   ];
 }
@@ -401,7 +412,7 @@ export async function forgetCompanyContact(
   // Everything else in this tenant that knows the person by this address only
   // (#4572) — the same builder as an erased account's.
   const byAddress = await addressErasureOps({ address, orgId, fallbackOrgId, tombstoneId });
-  const [, , inquiries, companies, contacts] = await prisma.$transaction([
+  const [, , inquiries, companies, contacts, leadContacts] = await prisma.$transaction([
     ...contactScrubOps(address, orgId, tombstoneId, fallbackOrgId),
     // The pull connector's profile of this address: a tombstone, so the next
     // sync does not write the contact straight back onto the account.
@@ -418,7 +429,7 @@ export async function forgetCompanyContact(
   // A held mail to this contact (#2960) carries their address and the words
   // about them: it goes with them, inside the requesting org only.
   await forgetOutboundDrafts({ address: normalizeContactEmail(email), orgId: orgId ?? (await defaultOrgId()) });
-  return { inquiries: inquiries.count, companies: companies.count, contacts: contacts.count };
+  return { inquiries: inquiries.count, companies: companies.count, contacts: contacts.count + leadContacts.count };
 }
 
 // ── Free text: what each surface gets, and why (#2052) ───────────────────────

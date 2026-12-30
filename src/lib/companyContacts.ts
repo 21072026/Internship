@@ -37,6 +37,13 @@ export class ContactEmailTaken extends Error {
   }
 }
 
+/** A lead is about this person (#4273): removing or moving them would leave the lead showing somebody else. */
+export class ContactHasLead extends Error {
+  constructor() {
+    super('contact_has_lead');
+  }
+}
+
 export type CompanyRef = { id: string; orgId: string | null };
 
 export const CONTACT_SELECT = {
@@ -151,6 +158,27 @@ export async function writePrimaryContactTx(
   return { before, written: true };
 }
 
+/**
+ * Write one address-book row INSIDE a caller's transaction: the contact of a
+ * lead that is about this person rather than the primary (#4273). Same lock and
+ * duplicate test as `writePrimaryContactTx`. Null when the row is not in this
+ * account.
+ */
+export async function writeContactRowTx(
+  tx: Tx,
+  companyId: string,
+  contactId: string,
+  contact: ContactFields,
+): Promise<{ before: ContactFields } | null> {
+  await lock(tx, [companyId]);
+  const book = await bookOf(tx, companyId);
+  const row = await tx.companyContact.findFirst({ where: { id: contactId, companyId }, select: CONTACT_SELECT });
+  if (!row) return null;
+  if (emailTaken(contact.email, book.company, book.rows, contactId)) throw new ContactEmailTaken();
+  await tx.companyContact.update({ where: { id: contactId }, data: contact });
+  return { before: { name: row.name, email: row.email, phone: row.phone, position: row.position } };
+}
+
 /** `ContactEmailTaken` for a unique-index race too — for callers that run their own transaction. */
 export const asContactEmailTaken = rethrowDuplicate;
 
@@ -183,6 +211,7 @@ export async function deleteCompanyContact(companyId: string, contactId: string)
       await tx.company.update({ where: { id: companyId }, data: CLEARED_PRIMARY });
       return true;
     }
+    if (await tx.mentorshipRelation.count({ where: { contactId, companyId } })) throw new ContactHasLead();
     const { count } = await tx.companyContact.deleteMany({ where: { id: contactId, companyId } });
     return count > 0;
   });
@@ -193,6 +222,11 @@ export async function deleteCompanyContact(companyId: string, contactId: string)
  * the previous primary becomes a new row. Returns false when the row is not
  * (or no longer) in this account — e.g. a second, concurrent request for the
  * same row, which finds it already consumed by the first.
+ *
+ * Leads keep their person (#4273). Without a lead of its own, the new primary
+ * takes over the account's leads, as always. When a lead IS about the chosen
+ * person, the leads that followed the previous primary are bound to that
+ * person's new row — otherwise both would show the chosen one.
  */
 export async function makeContactPrimary(companyId: string, contactId: string): Promise<boolean> {
   return prisma
@@ -202,10 +236,17 @@ export async function makeContactPrimary(companyId: string, contactId: string): 
       if (!row) return false;
       const { company } = await bookOf(tx, companyId);
       const { primary, demoted } = primarySwap(company, row);
+      const followers = (await tx.mentorshipRelation.count({ where: { contactId: row.id } }))
+        ? await tx.mentorshipRelation.findMany({ where: { companyId, contactId: null }, select: { id: true } })
+        : [];
+      // The chosen person's own leads fall back to null = the primary (onDelete: SetNull).
       await tx.companyContact.delete({ where: { id: row.id } });
       await tx.company.update({ where: { id: companyId }, data: primary });
       if (demoted) {
-        await tx.companyContact.create({ data: { ...demoted, companyId, orgId: company.orgId } });
+        const previous = await tx.companyContact.create({ data: { ...demoted, companyId, orgId: company.orgId }, select: { id: true } });
+        if (followers.length) {
+          await tx.mentorshipRelation.updateMany({ where: { id: { in: followers.map((r) => r.id) } }, data: { contactId: previous.id } });
+        }
       }
       return true;
     })
@@ -230,6 +271,7 @@ export async function moveCompanyContact(fromCompanyId: string, contactId: strin
       } else {
         const row = await tx.companyContact.findFirst({ where: { id: contactId, companyId: fromCompanyId }, select: CONTACT_SELECT });
         if (!row) return null;
+        if (await tx.mentorshipRelation.count({ where: { contactId } })) throw new ContactHasLead();
         person = { name: row.name, email: row.email, phone: row.phone, position: row.position };
       }
       const target = await bookOf(tx, toCompanyId);

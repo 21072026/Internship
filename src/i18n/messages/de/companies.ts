@@ -241,6 +241,7 @@ const messages: typeof en = {
       moveTo: 'Zu einem anderen Konto verschieben',
       chooseCompany: 'Konto wählen…',
       duplicate: 'Diese Adresse ist bereits unter den Ansprechpartnern des Kontos.',
+      hasLead: 'Mit diesem Ansprechpartner ist ein Lead verknüpft, deshalb bleibt er bei diesem Konto.',
       failed: 'Das hat nicht geklappt. Bitte erneut versuchen.',
     },
     permission: {

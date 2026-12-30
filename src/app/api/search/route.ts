@@ -10,6 +10,7 @@ import { salesBookScope, salesTeamReadAllowed } from '@/lib/salesBook';
 import { likeLiteral, searchRank, searchSpellings, searchWhere, searchWords } from '@/lib/searchText';
 import { shownEmail } from '@/lib/leadEmail';
 import type { Prisma } from '@prisma/client';
+import { LEAD_ADDRESS_SELECT, leadAddress, leadAddressWhere, leadContactWhere } from '@/lib/leadContact';
 
 const USER_LIMIT = 8;
 const COMPANY_LIMIT = 5;
@@ -73,7 +74,7 @@ export async function GET(request: Request) {
     const userWhere: Prisma.UserWhereInput = searchWhere<Prisma.UserWhereInput>(q, (text) => [
       { fullName: text },
       { email: text },
-      ...(admin ? [{ phone: text }, { company: { name: text } }, { company: { contactEmail: text } }] : []),
+      ...(admin ? [{ phone: text }, { company: { name: text } }, ...leadAddressWhere(text)] : []),
     ]);
     if (isMentor) {
       userWhere.role = 'MENTEE';
@@ -93,8 +94,8 @@ export async function GET(request: Request) {
     const starts = titleStarts(q);
     const userSelect = {
       id: true, fullName: true, email: true, role: true, isActive: true,
-      company: { select: { contactEmail: true } },
-      menteeRelations: isMentor ? { where: { mentorId: session.user.id }, select: { id: true }, take: 1 } : false,
+      ...LEAD_ADDRESS_SELECT,
+      menteeRelations: { ...LEAD_ADDRESS_SELECT.menteeRelations, where: isMentor ? { mentorId: session.user.id } : { contactId: { not: null } }, select: { id: true, contact: { select: { email: true } } } },
     } satisfies Prisma.UserSelect;
     const companyWhere = searchWhere<Prisma.CompanyWhereInput>(q, (text) => [{ name: text }, { contactEmail: text }]);
     const [userRows, companyRows] = await Promise.all([
@@ -123,12 +124,12 @@ export async function GET(request: Request) {
     const companies = ranked(q, companyRows.flat(), (c) => c.name, COMPANY_LIMIT);
 
     const usersOut: UserHit[] = users.map((u) => {
-      const relationId = isMentor ? ((u as { menteeRelations?: { id: string }[] }).menteeRelations?.[0]?.id ?? null) : null;
+      const relationId = isMentor ? (u.menteeRelations[0]?.id ?? null) : null;
       return {
         id: u.id,
         fullName: u.fullName,
         // A marketing lead's own row holds a stand-in address; show the real one.
-        email: shownEmail(u.email, u.company?.contactEmail),
+        email: shownEmail(u.email, leadAddress(u)),
         role: u.role,
         relationId,
         href: relationId
@@ -163,7 +164,7 @@ async function searchSalesBook(session: Session, q: string) {
             searchWhere<Prisma.MentorshipRelationWhereInput>(q, (text) => [
               { mentee: { fullName: text } },
               { company: { name: text } },
-              { AND: [own, { OR: [{ mentee: { email: text } }, { mentee: { phone: text } }, { company: { contactEmail: text } }] }] },
+              { AND: [own, { OR: [{ mentee: { email: text } }, { mentee: { phone: text } }, ...leadContactWhere('email', text)] }] },
             ]),
           ],
         },

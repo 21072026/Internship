@@ -61,6 +61,8 @@ export const CARRIED_OVER_FIELDS = [
   'pipelineStatus',
   'stageDeadline',
   'companyId',
+  // Which person of the account the lead is about (#4273).
+  'contactId',
   'projectId',
   'cohortId',
   'trialStartedAt',
