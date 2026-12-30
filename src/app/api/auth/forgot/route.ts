@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { enforceRateLimit } from '@/lib/rateLimit';
 import { z } from 'zod';
 import { createPasswordResetToken, findAccountsForMailedLink } from '@/lib/passwordReset';
@@ -61,19 +61,23 @@ export async function POST(request: Request) {
       // point of this endpoint and must not become an enumeration oracle here.
       if (await isPasswordLoginBlocked(user)) continue;
       const token = await createPasswordResetToken(user.id, 'RESET');
-      try {
-        // `orgId` points the mail's brand and link at this account's product,
-        // which is — by the lookup above — the product of the host it was asked on.
-        await sendPasswordResetEmail({
-          to: user.email,
-          token,
-          fullName: user.fullName,
-          orgId: user.orgId,
-          locale: user.preferredLanguage,
-        });
-      } catch (e) {
-        logger.error('Password reset email failed', { error: e });
-      }
+      // Sent AFTER the response, like the magic link: an SMTP round-trip on the known
+      // path only would be a timing oracle for "this address has an account".
+      after(async () => {
+        try {
+          // `orgId` points the mail's brand and link at this account's product,
+          // which is — by the lookup above — the product of the host it was asked on.
+          await sendPasswordResetEmail({
+            to: user.email,
+            token,
+            fullName: user.fullName,
+            orgId: user.orgId,
+            locale: user.preferredLanguage,
+          });
+        } catch (e) {
+          logger.error('Password reset email failed', { error: e });
+        }
+      });
     }
 
     return NextResponse.json({ ok: true });

@@ -5,6 +5,8 @@ import { shownLogoUrl } from '@/lib/logoUrl';
 import { prisma } from '@/lib/prisma';
 import { EMPLOYER_SLUG_MAX, employerSlugBase, employerSlugCandidate, isEmployerSlug, isPublicEmployer } from '@/lib/employerPage';
 import { requestHostHeader, resolvePublicInquiryTarget } from '@/lib/publicHostOrg';
+import { configuredOrigin, isServedHost } from '@/lib/servedHosts';
+import { verifiedTenantHosts } from '@/lib/hostOrg';
 import { skillsOf } from '@/lib/portalJobView';
 import { kebabSlug } from '@/lib/transliterate';
 import { isUniqueViolation } from '@/lib/prismaErrors';
@@ -44,15 +46,22 @@ export async function employerOrgId(headers: Headers): Promise<string | null> {
 
 /**
  * Where a signed-in member of `orgId` can meet the tenant's employer pages
- * (#4611). `here`: on the host of this request, so a link to one works.
- * `anywhere`: here or on the tenant's own address. A tenant without an address
- * of its own has no public pages at all; offering to publish one is a dead end.
+ * (#4611). `origin`: what to put before a page's path, '' on the host of this
+ * request, the tenant's own domain once it is proven, null while no link works.
+ * `anywhere`: here or on the tenant's own address, proven or not. A tenant
+ * without an address of its own has no public pages at all; offering to publish
+ * one is a dead end.
  */
-export async function employerPagesFor(headers: Headers, orgId: string | null | undefined): Promise<{ here: boolean; anywhere: boolean }> {
-  if (!orgId) return { here: false, anywhere: false };
-  if ((await employerOrgId(headers)) === orgId) return { here: true, anywhere: true };
-  const org = await prisma.organization.findUnique({ where: { id: orgId }, select: { publicHost: true, slug: true } });
-  return { here: false, anywhere: !!org?.publicHost || org?.slug === 'default' };
+export async function employerPagesFor(headers: Headers, orgId: string | null | undefined): Promise<{ origin: string | null; anywhere: boolean }> {
+  if (!orgId) return { origin: null, anywhere: false };
+  if ((await employerOrgId(headers)) === orgId) return { origin: '', anywhere: true };
+  const org = await prisma.organization.findUnique({ where: { id: orgId }, select: { publicHost: true, slug: true, vertical: true } });
+  const host = org?.vertical === 'INTERNSHIP' ? org.publicHost : null;
+  const proven = !!host && (isServedHost(host) || (await verifiedTenantHosts(host)).has(host));
+  return {
+    origin: proven ? `${new URL(configuredOrigin()).protocol}//${host}` : null,
+    anywhere: !!org?.publicHost || org?.slug === 'default',
+  };
 }
 
 /** The published employer pages of one tenant, for the sitemap: the page's own rule. */

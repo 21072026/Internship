@@ -59,7 +59,8 @@ test('normalized duplicate signup returns the same receipt and preserves consent
   expect(second.status()).toBe(first.status());
   expect(await second.json()).toEqual(await first.json());
   expect(await prisma.subscriber.count({ where: { orgId, email: body.email } })).toBe(1);
-  expect(await prisma.emailLog.count({ where: { to: body.email, category: 'consent' } })).toBe(1);
+  // The mail leaves after the response, so its row is waited for.
+  await expect.poll(() => prisma.emailLog.count({ where: { to: body.email, category: 'consent' } })).toBe(1);
   expect(row.consent).toBe(true);
   expect(row.consentAt.getTime()).toBeLessThanOrEqual(Date.now());
   expect(row.consentAt.getTime()).toBeGreaterThan(Date.now() - 60000);

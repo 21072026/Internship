@@ -51,6 +51,8 @@ const messages: typeof en = {
   },
   requisitions: {
     publicPage: 'Herkese açık sayfa',
+    copyPublicLink: 'Linki kopyala', publicLinkCopied: 'Link kopyalandı. Hesabı olmayanlar da açabilir.',
+    publicLinkCopyFailed: 'Link kopyalanamadı. Herkese açık sayfayı açıp adresini kopyalayın.',
     publishHint: 'Açık pozisyonlarınızı yalnızca giriş yapmış adaylar görüyor. İsterseniz her birine paylaşabileceğiniz herkese açık bir sayfa verebilirsiniz.',
     publishHintLink: 'Ayarı aç',
     title: 'İş talepleri', subtitle: 'İşe alım ihtiyaçları ve açık pozisyonlar bir arada.', create: 'İş talebi oluştur', edit: 'Düzenle', save: 'Kaydet', cancel: 'Vazgeç', close: 'İş talebini iptal et', closeConfirm: '“{title}” ilanı iptal edilsin mi? Sonrasında kimse başvuramaz. Adaylar ve geçmişleri kalır, Düzenle ile yeniden açabilirsin.', closeKeep: 'Vazgeç', details: 'Ayrıntılar',

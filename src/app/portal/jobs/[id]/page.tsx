@@ -67,8 +67,8 @@ export default function PortalJobDetailPage() {
             <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{job.title}</h1>
             <p className="mt-1 text-gray-700 dark:text-gray-300">
               {/* The employer page (#1867), when the company published one. */}
-              {job.company.isPublicProfile && job.company.slug ? (
-                <Link href={`/employers/${job.company.slug}`} className="text-blue-700 hover:underline dark:text-blue-300" data-testid="portal-job-employer-link">
+              {job.company.pageHref ? (
+                <Link href={job.company.pageHref} className="text-blue-700 hover:underline dark:text-blue-300" data-testid="portal-job-employer-link">
                   {job.company.name}
                 </Link>
               ) : (

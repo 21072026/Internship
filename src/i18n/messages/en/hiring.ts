@@ -49,6 +49,8 @@ const messages = {
   },
   requisitions: {
     publicPage: 'Public page',
+    copyPublicLink: 'Copy link', publicLinkCopied: 'Link copied. Anyone can open it without an account.',
+    publicLinkCopyFailed: 'The link could not be copied. Open the public page and copy its address.',
     publishHint: 'Only signed-in candidates see your open roles. You can also give each one a public page to share.',
     publishHintLink: 'Open the setting',
     title: 'Requisitions', subtitle: 'Manage structured hiring demand and open positions.', create: 'Create requisition', edit: 'Edit', save: 'Save', cancel: 'Cancel', close: 'Cancel requisition', closeConfirm: 'Cancel “{title}”? Nobody can apply to it afterwards. The applicants and their history stay, and you can reopen it through Edit.', closeKeep: 'Keep it', details: 'Details',

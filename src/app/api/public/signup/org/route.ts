@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { randomBytes } from 'crypto';
 import { z } from 'zod';
@@ -162,13 +162,18 @@ export async function POST(request: Request) {
 
       const { organization, account } = result.value;
       if (account) {
+        // The account exists and the sign-in page offers a resend
+        // (EMAIL_NOT_VERIFIED), so a mail hiccup is not a failed signup.
+        const failed = (e: unknown) =>
+          logger.error('signup_org.verification_mail_failed', { orgId: organization.id, error: e instanceof Error ? e.name : 'unknown' });
         try {
           const token = await createEmailVerificationToken(account.id);
-          await sendVerificationEmail({ to: account.email, token, fullName: d.fullName, orgId: organization.id, locale: d.locale ?? null });
+          // After the response: a slow relay is not the wait of the person signing up.
+          after(() =>
+            sendVerificationEmail({ to: account.email, token, fullName: d.fullName, orgId: organization.id, locale: d.locale ?? null }).catch(failed),
+          );
         } catch (e) {
-          // The account exists and the sign-in page offers a resend
-          // (EMAIL_NOT_VERIFIED), so a mail hiccup is not a failed signup.
-          logger.error('signup_org.verification_mail_failed', { orgId: organization.id, error: e instanceof Error ? e.name : 'unknown' });
+          failed(e);
         }
       }
       await logActivity({
@@ -178,7 +183,7 @@ export async function POST(request: Request) {
         targetId: organization.id,
         detail: organization.slug,
       });
-      await notifyOperator(organization);
+      after(() => notifyOperator(organization));
       return NextResponse.json({ ok: true, orgSlug: organization.slug }, { status: 201 });
     }
     return NextResponse.json(UNAVAILABLE, { status: 409 });

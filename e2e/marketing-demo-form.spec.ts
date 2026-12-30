@@ -404,8 +404,9 @@ test('a ticked box mails ONE confirmation a day; the click makes the account DOI
   expect(first.marketingOptInConfirmedAt).toBeNull();
   // SMTP is blank under e2e, so the mail is attempted (one SKIPPED consent
   // row) but not SENT — and a mail that was not sent neither stamps the
-  // evidence column nor spends the address's daily slot.
-  expect(await confirmMails()).toBe(1);
+  // evidence column nor spends the address's daily slot. It leaves after the
+  // response, so the row is waited for.
+  await expect.poll(confirmMails).toBe(1);
   expect(first.marketingOptInMailSentAt).toBeNull();
   const capKey = doiMailCapKey(email, new Date());
   expect(await prisma.contactConfirmationMailCap.count({ where: { key: capKey } })).toBe(0);

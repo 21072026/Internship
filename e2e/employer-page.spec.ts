@@ -202,6 +202,19 @@ test('the company opens and closes its roles from its profile', async ({ page })
   await expect(roles).toHaveCount(0);
 });
 
+test('the company copies the address of a public role from its list', async ({ page }) => {
+  await page.context().addCookies((await owner.storageState()).cookies);
+  await prisma.company.update({ where: { id: ids.company }, data: { isPublicProfile: true, publicRoles: true } });
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/company/requisitions');
+  await page.getByTestId(`requisition-copy-link-${ids.open}`).click();
+  await expect(page.getByText('Link copied. Anyone can open it without an account.')).toBeVisible();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toBe(new URL((await page.getByTestId(`requisition-public-${ids.open}`).getAttribute('href'))!, page.url()).toString());
+  // A draft has no public page, so nothing to copy.
+  await expect(page.getByTestId(`requisition-copy-link-${ids.draft}`)).toHaveCount(0);
+});
+
 test('a programme without a public address is offered no page and gets no dead link', async ({ page }) => {
   const org = await prisma.organization.create({ data: { name: `No Host ${stamp}`, slug: `no-host-${stamp}` } });
   const company = await prisma.company.create({ data: { orgId: org.id, name: `No Host Co ${stamp}`, isPublicProfile: true, publicRoles: true, slug: `no-host-co-${stamp}` } });
@@ -223,6 +236,21 @@ test('a programme without a public address is offered no page and gets no dead l
     await page.goto(`/portal/jobs/${role.id}`);
     await expect(page.getByTestId('portal-job-detail')).toContainText(company.name);
     await expect(page.getByTestId('portal-job-employer-link')).toHaveCount(0);
+
+    // Its own domain, claimed but not proven: still no address to hand out.
+    const host = `no-host-${stamp}.tenant.example.test`;
+    await prisma.organization.update({ where: { id: org.id }, data: { publicHost: host } });
+    const employerHref = async () => (await (await page.request.get(`/api/portal/requisitions/${role.id}`)).json()).job.company.pageHref;
+    expect(await employerHref()).toBeNull();
+    // Proven, the pages are on that domain, and so are the links from here.
+    const claimed = `proven-${host}`;
+    await prisma.organization.update({ where: { id: org.id }, data: { publicHost: claimed, publicHostVerifiedAt: new Date() } });
+    await prisma.company.update({ where: { id: company.id }, data: { verificationStatus: 'VERIFIED' } });
+    expect(await employerHref()).toMatch(new RegExp(`^https?://${claimed}/employers/no-host-co-${stamp}$`));
+    await page.context().clearCookies();
+    expect((await signInViaApi(page.request, people.co, PW)).ok).toBe(true);
+    const listed = await (await page.request.get('/api/requisitions')).json();
+    expect(listed.requisitions[0].publicPath).toMatch(new RegExp(`^https?://${claimed}/employers/no-host-co-${stamp}/jobs/${role.id}$`));
   } finally {
     await prisma.requisition.deleteMany({ where: { orgId: org.id } });
     await prisma.user.deleteMany({ where: { orgId: org.id } });

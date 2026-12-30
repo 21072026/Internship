@@ -42,7 +42,7 @@ export default function CompanyProfilePage() {
   const [slug, setSlug] = useState<string | null>(null);
   const [verified, setVerified] = useState(false);
   const [publicRoles, setPublicRoles] = useState(false);
-  const [publicPages, setPublicPages] = useState({ here: false, anywhere: false });
+  const [publicPages, setPublicPages] = useState<{ origin: string | null; anywhere: boolean }>({ origin: null, anywhere: false });
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -53,7 +53,7 @@ export default function CompanyProfilePage() {
   const load = useCallback(async () => {
     if (!companyId) return;
     setLoadFailed(false);
-    const got = await loadJson<{ company?: Partial<Form> & { name?: string; logoUrl?: string | null; isPublicProfile?: boolean; publicRoles?: boolean; slug?: string | null; verificationStatus?: string }; publicPages?: { here: boolean; anywhere: boolean } }>(`/api/companies/${companyId}`);
+    const got = await loadJson<{ company?: Partial<Form> & { name?: string; logoUrl?: string | null; isPublicProfile?: boolean; publicRoles?: boolean; slug?: string | null; verificationStatus?: string }; publicPages?: { origin: string | null; anywhere: boolean } }>(`/api/companies/${companyId}`);
     setLoading(false);
     const c = got.state === 'ok' ? got.data.company : null;
     if (!c) { setLoadFailed(true); return; }
@@ -147,9 +147,9 @@ export default function CompanyProfilePage() {
                 </label>
               )}
               {isPublic && !verified && <p className="text-xs text-amber-800">{p.publicPage.notVerified}</p>}
-              {publicPages.here && isPublic && verified && slug && (
+              {publicPages.origin !== null && isPublic && verified && slug && (
                 <p className="text-sm">
-                  <a href={`/employers/${slug}`} className="text-blue-600 hover:underline" data-testid="company-profile-public-link">
+                  <a href={`${publicPages.origin}/employers/${slug}`} className="text-blue-600 hover:underline" data-testid="company-profile-public-link">
                     {p.publicPage.view}
                   </a>
                 </p>
