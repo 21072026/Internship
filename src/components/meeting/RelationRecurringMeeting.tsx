@@ -12,6 +12,7 @@ import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 import { useSave } from '@/lib/useSave';
 import { loadJson } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { TEXT_LIMITS } from '@/lib/textLimits';
 
 // A standing 1:1 on a relation (#2013). Slice 1 gave MeetingSeries a relation
 // context and a cadence (every N weeks, until a date or after N meetings); this
@@ -233,6 +234,7 @@ export function RelationRecurringMeeting({ relationId, canManage }: { relationId
         {form && (
           <div className="mt-3 max-w-md space-y-2 rounded-xl border border-gray-200 p-3 dark:border-gray-800" data-testid="relation-series-form">
             <input
+              maxLength={TEXT_LIMITS.meetingTopic}
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
               placeholder={t.projects.meetingTitle}

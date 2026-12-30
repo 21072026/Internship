@@ -43,7 +43,7 @@ import { logger } from '@/lib/logger';
 const inviteSchema = z.object({
   // '' is the "no address" case the form sends for an untouched field; a
   // non-empty value still has to be a real address.
-  email: z.union([z.string().email('Invalid email'), z.literal('')]).optional().nullable(),
+  email: z.union([z.string().email('Invalid email').max(TEXT_LIMITS.invitationEmail), z.literal('')]).optional().nullable(),
   // The sender's private note about the link — how they recognise it later.
   label: z.string().trim().max(TEXT_LIMITS.invitationLabel).optional().nullable(),
   role: z.enum(['MENTOR', 'MENTEE', 'ADMIN']),

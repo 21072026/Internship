@@ -12,6 +12,7 @@ import { PageLoading } from '@/components/ui/Skeleton';
 import { sendRequest } from '@/lib/sendRequest';
 import { loadJson } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { TEXT_LIMITS } from '@/lib/textLimits';
 
 // The text fields; `isPublicProfile` is the one boolean and has its own state.
 type Field = Exclude<(typeof COMPANY_SELF_EDITABLE_FIELDS)[number], 'isPublicProfile'>;
@@ -99,7 +100,7 @@ export default function CompanyProfilePage() {
             </div>
             <Input id="cp-logo" type="url" label={p.fields.logoUrl} maxLength={191} value={form.logoUrl} onChange={set('logoUrl')} />
             <Input id="cp-industry" label={p.fields.industry} maxLength={191} value={form.industry} onChange={set('industry')} />
-            <Input id="cp-size" label={p.fields.size} maxLength={191} value={form.size} onChange={set('size')} />
+            <Input id="cp-size" label={p.fields.size} maxLength={TEXT_LIMITS.companySize} value={form.size} onChange={set('size')} />
             <Input id="cp-address" label={p.fields.address} maxLength={191} value={form.address} onChange={set('address')} />
             <Input id="cp-email" type="email" autoComplete="email" label={p.fields.contactEmail} maxLength={191} value={form.contactEmail} onChange={set('contactEmail')} />
 

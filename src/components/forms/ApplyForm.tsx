@@ -12,6 +12,7 @@ import { DynamicFields, useDynamicFields } from '@/components/forms/DynamicField
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 import { loadJson } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { TEXT_LIMITS } from '@/lib/textLimits';
 
 /** The application behind a mentor's own link. The page around it (chrome, share card) is the server's. */
 export function ApplyForm({ mentorId }: { mentorId: string }) {
@@ -102,13 +103,13 @@ export function ApplyForm({ mentorId }: { mentorId: string }) {
             <form onSubmit={submit} className="space-y-4">
               {/* Honeypot: visually hidden, off-tab; real users never fill it. */}
               <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" value={website} onChange={(e) => setWebsite(e.target.value)} />
-              <Input label={t.apply.fullName} autoComplete="name" required value={form.fullName} onChange={(e) => set('fullName', e.target.value)} />
+              <Input label={t.apply.fullName} autoComplete="name" required maxLength={TEXT_LIMITS.userFullName} value={form.fullName} onChange={(e) => set('fullName', e.target.value)} />
               <Input label={t.apply.email} type="email" autoComplete="email" required value={form.email} onChange={(e) => set('email', e.target.value)} />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Input label={t.apply.phone} type="tel" autoComplete="tel" value={form.phone} onChange={(e) => set('phone', e.target.value)} />
-                <Input label={t.apply.city} autoComplete="address-level2" value={form.city} onChange={(e) => set('city', e.target.value)} />
-                <Input label={t.apply.university} value={form.university} onChange={(e) => set('university', e.target.value)} />
-                <Input label={t.apply.department} value={form.department} onChange={(e) => set('department', e.target.value)} />
+                <Input label={t.apply.phone} type="tel" autoComplete="tel" maxLength={TEXT_LIMITS.userPhone} value={form.phone} onChange={(e) => set('phone', e.target.value)} />
+                <Input label={t.apply.city} autoComplete="address-level2" maxLength={TEXT_LIMITS.profileShortText} value={form.city} onChange={(e) => set('city', e.target.value)} />
+                <Input label={t.apply.university} maxLength={TEXT_LIMITS.profileShortText} value={form.university} onChange={(e) => set('university', e.target.value)} />
+                <Input label={t.apply.department} maxLength={TEXT_LIMITS.profileShortText} value={form.department} onChange={(e) => set('department', e.target.value)} />
               </div>
               <SkillsField
                 label={t.apply.skills}
