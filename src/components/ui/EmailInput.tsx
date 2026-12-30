@@ -14,7 +14,7 @@ const SETTLE_MS = 700;
  * blocks the form. The offer comes when typing pauses, not on leaving the field:
  * a line that appears then moves the button the person is about to press.
  */
-export const EmailInput = forwardRef<HTMLInputElement, Omit<InputProps, 'type'>>(({ onChange, ...props }, ref) => {
+export const EmailInput = forwardRef<HTMLInputElement, Omit<InputProps, 'type'>>(({ onChange, autoComplete, ...props }, ref) => {
   const t = useT();
   const box = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -33,6 +33,7 @@ export const EmailInput = forwardRef<HTMLInputElement, Omit<InputProps, 'type'>>
       <Input
         ref={ref}
         type="email"
+        autoComplete={autoComplete}
         {...props}
         onChange={(e) => {
           const typed = e.target.value;
