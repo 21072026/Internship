@@ -70,12 +70,15 @@ export default async function FeaturesPage() {
               <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">{F.categories[cat]}</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {inCat.map((f) => (
-                  <div key={f.key} className="rounded-xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 p-5">
-                    <div className={`w-10 h-10 rounded-lg flex items-center justify-center mb-3 ${iconBg[f.color] ?? iconBg.blue}`}>
+                  // On a phone the icon stands beside the text: above it, it made the page a third longer.
+                  <div key={f.key} className="flex gap-3 rounded-xl border border-gray-100 bg-white p-4 dark:border-gray-800 dark:bg-gray-900 sm:block sm:p-5">
+                    <div className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg sm:mb-3 ${iconBg[f.color] ?? iconBg.blue}`}>
                       <f.icon className="h-5 w-5" />
                     </div>
-                    <p className="font-semibold text-gray-900 dark:text-gray-100">{f.title}</p>
-                    <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{f.desc}</p>
+                    <div className="min-w-0">
+                      <p className="font-semibold text-gray-900 dark:text-gray-100">{f.title}</p>
+                      <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{f.desc}</p>
+                    </div>
                   </div>
                 ))}
               </div>

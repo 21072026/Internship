@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs';
 import { assertSafeDemoTarget } from './demoTarget.mjs';
 import { assignDefaultOrg } from './backfill-organization.mjs';
 import { seedMarketingDemo } from './seed-demo-marketing.mjs';
-import { seedInternshipFeatures, seedAffiliateDemo } from './seed-demo-features.mjs';
+import { seedInternshipFeatures, seedDailyLife, seedAffiliateDemo } from './seed-demo-features.mjs';
 
 // Rich DEMO seed (#550) — fully synthetic data for local development and demos,
 // so nobody needs real user PII to work on the app. Idempotent: every record it
@@ -33,9 +33,9 @@ function assertSafeTarget() {
 }
 
 const MENTORS = [
-  { email: `mentor.aylin@${DEMO_DOMAIN}`, fullName: 'Aylin Demo (Mentor)', skills: ['React', 'TypeScript', 'Next.js'], interests: 'Frontend architecture, mentoring juniors', mentorCapacity: 4 },
-  { email: `mentor.baran@${DEMO_DOMAIN}`, fullName: 'Baran Demo (Mentor)', skills: ['Java', 'Spring', 'SQL'], interests: 'Backend systems, databases', mentorCapacity: 3 },
-  { email: `mentor.ceyda@${DEMO_DOMAIN}`, fullName: 'Ceyda Demo (Mentor)', skills: ['Python', 'Data Engineering'], interests: 'Data pipelines, analytics', mentorCapacity: 2 },
+  { email: `mentor.aylin@${DEMO_DOMAIN}`, fullName: 'Aylin Demo (Mentor)', bio: 'Frontend developer for ten years. I like clear pull requests and good questions. (demo)', skills: ['React', 'TypeScript', 'Next.js'], interests: 'Frontend architecture, mentoring juniors', mentorCapacity: 4 },
+  { email: `mentor.baran@${DEMO_DOMAIN}`, fullName: 'Baran Demo (Mentor)', bio: "I build payment backends and help juniors read other people's code. (demo)", skills: ['Java', 'Spring', 'SQL'], interests: 'Backend systems, databases', mentorCapacity: 3 },
+  { email: `mentor.ceyda@${DEMO_DOMAIN}`, fullName: 'Ceyda Demo (Mentor)', bio: 'Data engineer. Happy to talk about pipelines, SQL and first jobs. (demo)', skills: ['Python', 'Data Engineering'], interests: 'Data pipelines, analytics', mentorCapacity: 2 },
 ];
 
 const MENTEES = [
@@ -262,7 +262,7 @@ async function main() {
   for (const m of MENTORS) {
     mentors.push(await upsertUser({
       email: m.email, fullName: m.fullName, role: 'MENTOR',
-      extra: { skills: m.skills, interests: m.interests, mentorCapacity: m.mentorCapacity, emailVerified: true },
+      extra: { skills: m.skills, interests: m.interests, mentorCapacity: m.mentorCapacity, bio: m.bio, emailVerified: true, mentorOnboardingSeenAt: new Date() },
     }));
   }
 
@@ -970,6 +970,14 @@ async function main() {
     cohortId: cohort.id,
   });
   console.log(`newer surfaces: ${JSON.stringify(featureCounts)}`);
+  const dailyCounts = await seedDailyLife({
+    prisma,
+    orgId: defaultOrg.id,
+    adminId: demoAdmin.id,
+    relations: demoRelations.filter((r) => r.orgId === defaultOrg.id),
+    relationOf,
+  });
+  console.log(`meetings, messages, announcements: ${JSON.stringify(dailyCounts)}`);
 
   // ---------------------------------------------------------------------------
   // The SECOND tenant: the MARKETING vertical (#2443, story #2398). Everything

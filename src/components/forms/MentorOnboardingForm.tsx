@@ -191,7 +191,8 @@ export function MentorOnboardingForm() {
     <div className="w-full max-w-lg">
       {/* Progress */}
       <div className="mb-8">
-        <div className="flex items-center justify-between mb-2">
+        {/* On a phone the four steps fill the row, so the way out stands above them. */}
+        <div className="mb-2 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex justify-between flex-1">
             {steps.map((step, idx) => (
               <div key={step} className="flex items-center">
@@ -220,7 +221,7 @@ export function MentorOnboardingForm() {
             type="button"
             onClick={skip}
             data-testid="mentor-onboarding-skip"
-            className="ml-4 text-sm text-gray-400 hover:text-gray-600 flex-shrink-0"
+            className="self-end text-sm text-gray-500 hover:text-gray-700 sm:ml-4 sm:flex-shrink-0 sm:self-auto"
           >
             {t.onboarding.mentor.skip}
           </button>

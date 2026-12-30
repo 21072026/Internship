@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **Two pages fit a phone better.** The skip link of the mentor's profile steps ran out of the screen on a phone and now stands above the steps; the feature catalogue sets the icon beside the text there, which makes the page much shorter.",
+  "notes": {
+    "en": [
+      "On a phone, new mentors can reach “Skip” in the profile steps again, and the feature list is much shorter to scroll."
+    ],
+    "tr": [
+      "Telefonda yeni mentorlar profil adımlarındaki “Atla” düğmesine yeniden ulaşabiliyor; özellik listesi de çok daha kısa."
+    ],
+    "de": [
+      "Auf dem Handy ist „Überspringen“ in den Profilschritten für neue Mentoren wieder erreichbar, und die Funktionsliste ist deutlich kürzer."
+    ]
+  }
+}
