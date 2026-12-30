@@ -98,3 +98,48 @@ test('a message posted by the other side appears in an open thread with no reloa
     await cleanupByEmail(menteeEmail);
   }
 });
+
+// #1871 — "X is typing…": the other side sees it, it goes away by itself, it
+// stores nothing, and somebody who is not in the thread can neither send it nor
+// learn from the answer that the thread exists.
+test('typing shows on the other side only, expires, and is refused to outsiders', async ({ browser }) => {
+  const emails = { mentor: uniqueEmail('typementor'), mentee: uniqueEmail('typementee'), outsider: uniqueEmail('typeoutsider') };
+  const pw = 'RealtimePass123';
+  const mentor = await seedUser(emails.mentor, pw, 'MENTOR', 'Typing Mentor');
+  const mentee = await seedUser(emails.mentee, pw, 'MENTEE', 'Rana Mentee');
+  await seedUser(emails.outsider, pw, 'MENTEE', 'Typing Outsider');
+  const relation = await prisma.mentorshipRelation.create({ data: { mentorId: mentor.id, menteeId: mentee.id } });
+
+  const mentorSide = await signedInPage(browser, emails.mentor, pw, '/mentor');
+  const menteeSide = await signedInPage(browser, emails.mentee, pw, '/portal');
+  const outsider = await signedInPage(browser, emails.outsider, pw, '/portal');
+
+  try {
+    // The indicator has no polling fallback, so the stream must be up first.
+    const listening = mentorSide.page.waitForResponse((r) => r.url().includes('/api/realtime/stream') && r.status() === 200);
+    await mentorSide.page.goto(`/messages/${relation.id}`);
+    await mentorSide.page.waitForURL((u) => u.pathname.startsWith('/messages/c/'));
+    await listening;
+    const conversationId = new URL(mentorSide.page.url()).pathname.split('/').pop()!;
+    await menteeSide.page.goto(`/messages/c/${conversationId}`);
+    const indicator = (page: typeof mentorSide.page) => page.getByTestId('typing-indicator');
+    await expect(indicator(mentorSide.page)).toHaveText('');
+
+    await menteeSide.page.getByTestId('messages-frame').getByRole('textbox').last().pressSequentially('Hel');
+    await expect(indicator(mentorSide.page)).toHaveText('Rana is typing…');
+    await expect(indicator(menteeSide.page)).toHaveText('');
+    await expect(indicator(mentorSide.page)).toHaveText('', { timeout: 15_000 });
+    expect(await prisma.message.count({ where: { conversationId } })).toBe(0);
+
+    const announce = (data: Record<string, string>) => outsider.page.request.post('/api/realtime/typing', { data });
+    for (const data of [{ conversationId }, { relationId: relation.id }, { conversationId: 'no-such-thread' }]) {
+      const res = await announce(data);
+      expect(res.status(), JSON.stringify(data)).toBe(403);
+      expect(await res.json()).toEqual({ error: 'Forbidden' });
+    }
+    expect((await announce({})).status()).toBe(400);
+  } finally {
+    await Promise.all([mentorSide, menteeSide, outsider].map((s) => s.context.close()));
+    for (const email of Object.values(emails)) await cleanupByEmail(email);
+  }
+});
