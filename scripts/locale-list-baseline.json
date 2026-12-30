@@ -30,7 +30,6 @@
     "src/lib/reportSubscriptions.ts": 1,
     "src/lib/skillSeed.ts": 1,
     "src/lib/skillTaxonomyRule.ts": 1,
-    "src/lib/surveyTemplateInput.ts": 1,
     "src/lib/templates.ts": 1
   }
 }

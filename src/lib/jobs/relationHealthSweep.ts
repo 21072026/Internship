@@ -16,6 +16,7 @@ import { adminReceives } from '@/lib/programScopeRule';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { settingsOrgOfRow } from '@/lib/settingsOrg';
+import { capabilitiesMemo } from '@/lib/shellCapabilities';
 import { orgWhere } from '@/lib/tenantFilter';
 import { assessRelations, HEALTH_RELATION_SELECT, reminderDaysReader, type HealthRelationRow } from '@/lib/relationHealthLive';
 import { resolvePipelineStages, stageLabel } from '@/lib/pipelineStages';
@@ -170,9 +171,13 @@ async function mailCrossingDigests(crossings: Crossing[], today: Date): Promise<
     return labels.get(key)!;
   };
 
+  const capabilitiesOf = capabilitiesMemo();
   let mailed = 0;
   for (const admin of admins) {
     const org = await settingsOrgOfRow(admin.orgId);
+    // The health score belongs to the mentoring programme (#4624): without that
+    // module /admin/health is closed, so the mail would name a score nobody can open.
+    if (byOrg.has(org) && !(await capabilitiesOf(org)).includes('mentorship')) continue;
     const own = grants.filter((g) => g.userId === admin.id && g.orgId === org);
     const tier = adminTierFor('ADMIN', admin.adminLevel);
     const list = (byOrg.get(org) ?? []).filter((c) => adminReceives(tier, own, { cohortId: c.cohortId, companyId: c.companyId }));

@@ -64,7 +64,31 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           body: 'It has been more than {months} months since you agreed to us storing your data (profile and activity history). To keep it, please confirm below. If you don\'t, an administrator will review your record for deletion.',
         },
       },
+      adminRoles: {
+        subtitle: 'Who may do what across the organisation. Org admins manage everything, area admins only the companies granted to them, observers read without changing anything.',
+        noGrants: 'No scope yet — this admin can open nothing until a company is granted.',
+        addScope: 'Grant a company…',
+        tiers: {
+          PROGRAM_ADMIN: 'Area admin',
+        },
+        errors: {
+          not_program_admin: 'Scopes apply to area admins only.',
+          empty_grant: 'Choose a company.',
+          outside_org: 'That company is not in this organisation.',
+        },
+      },
+      apiErrors: {
+        codes: {
+          already_mentored: 'This person already has an active owner.',
+        },
+      },
+      chatInteraction: {
+        statusPairs: 'Active leads ({count}):',
+        statusCount: 'Active leads in your organisation: {count}.',
+        bookNotYours: 'Booking from chat needs an active lead on your side.',
+      },
       adminErrors: {
+        promotion_conflict: 'An assignment changed in the meantime. Reload the page and try again.',
         mentor_inactive: 'The chosen sales rep is not active.',
         mentee_inactive: 'The chosen lead is not active.',
         role_not_convertible: 'Only sales rep and lead accounts can be converted.',
@@ -152,7 +176,8 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       surveyResults: {
         byMentor: 'By sales rep',
-        noRelationBreakdowns: 'Anonymous responses carry no cohort or owner, so those breakdowns do not exist for this survey.',
+        noRelationBreakdowns: 'Anonymous responses carry no owner, so that breakdown does not exist for this survey.',
+        createSendNow: 'Open it now and invite everyone in the audience with an active deal',
         role_MENTEE: 'Leads',
         role_MENTOR: 'Sales reps',
         audience_BOTH: 'Leads and sales reps',
@@ -242,6 +267,9 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           'mentorship.assignmentCorrected': 'An admin took the {menteeName} record from you.',
           'mentorship.bulkAssigned': 'New leads assigned to you: {count}.',
           'mentorship.bulkReassignedAway': 'Deals handed over to another rep: {count}.',
+          'meeting.feedbackAsk': 'How was “{title}”? One tap tells us.',
+          'mentorship.matched.mentee': '{name} is now your contact person. Say hello, or book your first meeting right here.',
+          'mentorship.matched.mentor': '{name} ({skills}) is now your lead. Say hello to get started.',
           'mentorship.autoLinkSkipped': '{name} registered through an invitation, but the pre-linked lead already has a rep — no deal was created.',
           'role_changed.toMentor': 'An administrator converted your account to a sales rep account.',
           'role_changed.toMentee': 'An administrator converted your account to a lead account.',
@@ -390,6 +418,9 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         emptyBody: 'Demo requests from your website land here, and every admin is notified by email as they arrive.',
       },
       candidates: {
+        advanceSkip: {
+          no_active_relation: '{n} with no active deal',
+        },
         title: 'Leads',
         found: 'leads found',
         subtitle: 'Browse and search leads',
@@ -428,6 +459,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       authoringAssist: { briefPlaceholder: 'Brief, e.g. "Demo day Thursday 6pm, online"' },
       reportSubscriptions: { ui: { subtitle: 'Send a report on a schedule to someone on your team or to an outside stakeholder — management, an investor, a partner — in their language.' } },
       dashboard: {
+        pipelineCountsNote: 'Stage counts are deals ({n} in total), not people.',
         subtitle: 'Overview of your marketing pipeline',
         mentees: 'Leads',
         mentors: 'Reps',
@@ -1203,7 +1235,15 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         verifiedEvaluations: 'Rep evaluations',
       },
       programSurvey: {
+        npsQuestion: 'How likely are you to recommend us to a friend or colleague?',
+        invite: {
+          body: "Hi {name},\n\nWe'd love to hear how working with us has been for you — it's a quick 1-minute survey and helps us do better.\n\nThanks",
+        },
+        thankYou: {
+          message: 'Your feedback means a lot — it helps us keep getting better.',
+        },
         mentee: {
+          expectations: 'How well did working with us match what you expected going in?',
           communication: 'Was communication with your contact person there when you needed it?',
         },
         mentor: {
@@ -1211,19 +1251,27 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           workloadSustainability: 'Was your lead follow-up workload at a sustainable pace?',
         },
       },
+      surveyCampaign: {
+        reminderBody: 'Hi {name},\n\nYou have not answered our short survey yet — it takes about a minute, and every answer helps us do better.\n\nThanks',
+      },
+      surveyCampaigns: {
+        trigger_MANUAL: 'once to everyone with an active deal',
+      },
       surveyTemplates: {
         programPre: {
           q: {
+            goals: 'What do you most want to get out of working with us?',
             goalsMentor: 'What do you most want your lead to get out of this?',
           },
         },
         pulse: {
           q: {
-            mood: 'How is the deal going right now?',
+            mood: 'How is working together going right now?',
           },
         },
       },
       relationTimeline: {
+        empty: 'Nothing has been recorded for this deal yet.',
         description: 'Stage moves, interactions, call attempts, meetings and notes in one chronological record.',
         actorRole: {
           MENTOR: 'the rep',
@@ -1294,6 +1342,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         },
       },
       tags: {
+        vsCohort: 'A tag is a free label, and a lead can carry many. The source says where the lead came from; the two are independent.',
         notYourMentee: 'You can only tag your own leads.',
       },
       releaseNotes: {
@@ -1385,7 +1434,31 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           footer: 'Verilerinizi istediğiniz zaman Hesap ayarlarından indirebilir veya silebilirsiniz.',
         },
       },
+      adminRoles: {
+        subtitle: 'Kurum içinde kimin neyi yapabileceği. Kurum yöneticileri her şeyi, alan yöneticileri yalnızca kendilerine verilen şirketleri yönetir, gözlemciler değiştirmeden okur.',
+        noGrants: 'Henüz kapsam yok — bir şirket verilene kadar bu yönetici hiçbir şey açamaz.',
+        addScope: 'Şirket ver…',
+        tiers: {
+          PROGRAM_ADMIN: 'Alan yöneticisi',
+        },
+        errors: {
+          not_program_admin: 'Kapsam yalnızca alan yöneticileri içindir.',
+          empty_grant: 'Bir şirket seç.',
+          outside_org: 'Bu şirket bu kuruma ait değil.',
+        },
+      },
+      apiErrors: {
+        codes: {
+          already_mentored: 'Bu kişinin zaten aktif bir sorumlusu var.',
+        },
+      },
+      chatInteraction: {
+        statusPairs: 'Aktif müşteri adayları ({count}):',
+        statusCount: 'Kurumundaki aktif müşteri adayları: {count}.',
+        bookNotYours: 'Chat’ten randevu için sende aktif bir müşteri adayı olmalı.',
+      },
       adminErrors: {
+        promotion_conflict: 'Bu arada bir atama değişti. Sayfayı yenileyip tekrar dene.',
         mentor_inactive: 'Seçilen satış temsilcisi aktif değil.',
         mentee_inactive: 'Seçilen müşteri adayı aktif değil.',
         role_not_convertible: 'Yalnızca satış temsilcisi ve müşteri adayı hesapları dönüştürülebilir.',
@@ -1462,7 +1535,8 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       surveyResults: {
         byMentor: 'Satış temsilcisine göre',
-        noRelationBreakdowns: 'Anonim yanıtlar kohort ya da sorumlu bilgisi taşımaz; bu yüzden bu ankette o kırılımlar yok.',
+        noRelationBreakdowns: 'Anonim yanıtlar sorumlu bilgisi taşımaz; bu yüzden bu ankette o kırılım yok.',
+        createSendNow: 'Hemen aç ve hedef kitlede aktif fırsatı olan herkesi davet et',
         role_MENTEE: 'Müşteri adayları',
         role_MENTOR: 'Satış temsilcileri',
         audience_BOTH: 'Müşteri adayları ve satış temsilcileri',
@@ -1546,6 +1620,9 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           'mentorship.assignmentCorrected': 'Yönetici {menteeName} kaydını senden aldı.',
           'mentorship.bulkAssigned': 'Sana atanan yeni müşteri adayı sayısı: {count}.',
           'mentorship.bulkReassignedAway': 'Başka bir temsilciye devredilen fırsat sayısı: {count}.',
+          'meeting.feedbackAsk': '“{title}” nasıl geçti? Tek dokunuşla bize bildir.',
+          'mentorship.matched.mentee': 'Yeni muhatabın {name}. Bir merhaba de — ya da ilk görüşmeni doğrudan buradan ayarla.',
+          'mentorship.matched.mentor': 'Yeni müşteri adayın: {name} ({skills}). Başlamak için bir merhaba de.',
           'mentorship.autoLinkSkipped': '{name} bir davetle kayıt oldu, ancak ön-eşleştirilen müşteri adayının zaten bir temsilcisi var — fırsat oluşturulmadı.',
           'role_changed.toMentor': 'Bir yönetici hesabını satış temsilcisi hesabına dönüştürdü.',
           'role_changed.toMentee': 'Bir yönetici hesabını müşteri adayı hesabına dönüştürdü.',
@@ -1684,6 +1761,9 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         emptyBody: 'Web sitenden gelen demo talepleri buraya düşer ve geldikçe tüm yöneticilere e-postayla bildirilir.',
       },
       candidates: {
+        advanceSkip: {
+          no_active_relation: '{n} için aktif fırsat yok',
+        },
         title: 'Müşteri Adayları',
         found: 'müşteri adayı bulundu',
         subtitle: 'Müşteri adaylarını görüntüle ve ara',
@@ -1712,6 +1792,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       authoringAssist: { briefPlaceholder: 'Kısa not, ör. "Perşembe 18:00 ürün demosu, çevrim içi"' },
       reportSubscriptions: { ui: { subtitle: 'Bir raporu düzenli olarak ekibinden birine ya da dışarıdan bir paydaşa — yönetim, yatırımcı, iş ortağı — kendi dilinde gönder.' } },
       dashboard: {
+        pipelineCountsNote: 'Aşama sayıları kişileri değil fırsatları sayar (toplam {n}).',
         subtitle: 'Satış hattına genel bakış',
         mentees: 'Müşteri Adayları',
         mentors: 'Temsilciler',
@@ -2387,7 +2468,15 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         verifiedEvaluations: 'Temsilci değerlendirmeleri',
       },
       programSurvey: {
+        npsQuestion: 'Bizi bir arkadaşına veya iş arkadaşına önerme olasılığın nedir?',
+        invite: {
+          body: 'Merhaba {name},\n\nBizimle çalışma deneyimini kısa bir anketle paylaşır mısın? Sadece 1 dakika sürüyor ve kendimizi geliştirmemize yardımcı oluyor.\n\nTeşekkürler',
+        },
+        thankYou: {
+          message: 'Geri bildirimin bizim için değerli — kendimizi geliştirmemize yardımcı oluyor.',
+        },
         mentee: {
+          expectations: 'Bizimle çalışmak, başlamadan önceki beklentilerini ne kadar karşıladı?',
           communication: 'Muhatabınla iletişim, ihtiyaç duyduğunda yeterli miydi?',
         },
         mentor: {
@@ -2395,19 +2484,34 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           workloadSustainability: 'Müşteri takibi yükün sürdürülebilir bir tempoda mıydı?',
         },
       },
+      surveyCampaign: {
+        reminderBody: 'Merhaba {name},\n\nKısa anketimizi henüz yanıtlamadın — yaklaşık bir dakika sürüyor ve her yanıt kendimizi geliştirmemize yardımcı oluyor.\n\nTeşekkürler',
+      },
+      surveyCampaigns: {
+        trigger_MANUAL: 'aktif fırsatı olan herkese bir kez',
+      },
       surveyTemplates: {
         programPre: {
+          description: 'En başta bir kez sorulur: iki taraf bundan ne bekliyor ve bugün ne kadar umutlu.',
           q: {
+            goals: 'Bizimle çalışmaktan en çok ne kazanmak istiyorsun?',
             goalsMentor: 'Müşteri adayının bu süreçten en çok ne kazanmasını istiyorsun?',
           },
         },
+        programMid: {
+          description: 'Sürecin ortasında, bir şeyi düzeltmek için hâlâ zaman varken sorulur.',
+        },
+        programPost: {
+          description: 'Sürecin sonunda sorulur: beklentiyi karşıladı mı ve tavsiye eder mi.',
+        },
         pulse: {
           q: {
-            mood: 'Fırsat şu anda nasıl gidiyor?',
+            mood: 'Birlikte çalışmamız şu anda nasıl gidiyor?',
           },
         },
       },
       relationTimeline: {
+        empty: 'Bu fırsat için henüz hiçbir kayıt yok.',
         description: 'Aşama geçişleri, görüşmeler, arama denemeleri, toplantılar ve notlar tek bir kronolojik kayıtta.',
         actorRole: {
           MENTOR: 'temsilci',
@@ -2479,6 +2583,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         },
       },
       tags: {
+        vsCohort: 'Etiket serbest bir işarettir ve bir müşteri adayı birden çok etiket taşıyabilir. Kaynak, adayın nereden geldiğini söyler; ikisi birbirinden bağımsızdır.',
         notYourMentee: 'Yalnızca kendi müşteri adaylarını etiketleyebilirsin.',
       },
       releaseNotes: {
@@ -2573,7 +2678,31 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           footer: 'In den Kontoeinstellungen können Sie Ihre Daten jederzeit herunterladen oder löschen.',
         },
       },
+      adminRoles: {
+        subtitle: 'Wer in der Organisation was darf. Org-Admins verwalten alles, Bereichs-Admins nur die ihnen zugewiesenen Unternehmen, Beobachter lesen, ohne etwas zu ändern.',
+        noGrants: 'Noch kein Geltungsbereich – dieser Admin kann nichts öffnen, bis ein Unternehmen zugewiesen ist.',
+        addScope: 'Unternehmen zuweisen…',
+        tiers: {
+          PROGRAM_ADMIN: 'Bereichs-Admin',
+        },
+        errors: {
+          not_program_admin: 'Geltungsbereiche gelten nur für Bereichs-Admins.',
+          empty_grant: 'Wähle ein Unternehmen.',
+          outside_org: 'Dieses Unternehmen gehört nicht zu dieser Organisation.',
+        },
+      },
+      apiErrors: {
+        codes: {
+          already_mentored: 'Diese Person hat bereits eine aktive Ansprechperson.',
+        },
+      },
+      chatInteraction: {
+        statusPairs: 'Aktive Leads ({count}):',
+        statusCount: 'Aktive Leads in deiner Organisation: {count}.',
+        bookNotYours: 'Zum Buchen aus dem Chat brauchst du einen aktiven Lead.',
+      },
       adminErrors: {
+        promotion_conflict: 'Eine Zuweisung hat sich inzwischen geändert. Lade die Seite neu und versuche es erneut.',
         mentor_inactive: 'Der gewählte Vertriebsmitarbeiter ist nicht aktiv.',
         mentee_inactive: 'Der gewählte Lead ist nicht aktiv.',
         role_not_convertible: 'Nur Vertriebs- und Lead-Konten lassen sich umwandeln.',
@@ -2649,7 +2778,8 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       surveyResults: {
         byMentor: 'Nach Vertriebsmitarbeiter',
-        noRelationBreakdowns: 'Anonyme Antworten tragen weder Kohorte noch Zuständige, deshalb gibt es diese Aufschlüsselungen für diese Umfrage nicht.',
+        noRelationBreakdowns: 'Anonyme Antworten tragen keine Zuständigen, deshalb gibt es diese Aufschlüsselung für diese Umfrage nicht.',
+        createSendNow: 'Jetzt öffnen und alle aus der Zielgruppe mit einem aktiven Deal einladen',
         role_MENTEE: 'Leads',
         role_MENTOR: 'Vertriebsmitarbeiter',
         audience_BOTH: 'Leads und Vertriebsmitarbeiter',
@@ -2733,6 +2863,8 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           'mentorship.assignmentCorrected': 'Ein Admin hat dir den Datensatz {menteeName} abgenommen.',
           'mentorship.bulkAssigned': 'Neu zugewiesene Leads: {count}.',
           'mentorship.bulkReassignedAway': 'An einen anderen Vertriebsmitarbeiter übergebene Deals: {count}.',
+          'mentorship.matched.mentee': '{name} ist jetzt deine Ansprechperson. Sag Hallo – oder buche dein erstes Meeting direkt hier.',
+          'mentorship.matched.mentor': '{name} ({skills}) ist jetzt dein Lead. Sag Hallo, um loszulegen.',
           'mentorship.autoLinkSkipped': '{name} hat sich über eine Einladung registriert, aber der vorverknüpfte Lead hat bereits einen Vertriebsmitarbeiter — es wurde kein Deal angelegt.',
           'role_changed.toMentor': 'Ein Administrator hat dein Konto in ein Vertriebskonto umgewandelt.',
           'role_changed.toMentee': 'Ein Administrator hat dein Konto in ein Lead-Konto umgewandelt.',
@@ -2870,6 +3002,9 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         emptyBody: 'Demo-Anfragen von deiner Website landen hier, und alle Admins werden bei Eingang per E-Mail benachrichtigt.',
       },
       candidates: {
+        advanceSkip: {
+          no_active_relation: '{n} ohne aktiven Deal',
+        },
         title: 'Leads',
         found: 'Leads gefunden',
         subtitle: 'Leads durchsuchen',
@@ -2950,6 +3085,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       authoringAssist: { briefPlaceholder: 'Kurzinfo, z. B. „Produktdemo Do. 18 Uhr, online“' },
       reportSubscriptions: { ui: { subtitle: 'Sende einen Bericht regelmäßig an jemanden aus deinem Team oder an eine externe Person – Geschäftsführung, Investor, Partner – in deren Sprache.' } },
       dashboard: {
+        pipelineCountsNote: 'Die Phasenzahlen zählen Deals (insgesamt {n}), nicht Personen.',
         subtitle: 'Überblick über deine Marketing-Pipeline',
         mentees: 'Leads',
         mentors: 'Vertriebsmitarbeiter',
@@ -3621,7 +3757,15 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         verifiedEvaluations: 'Bewertungen des Vertriebsmitarbeiters',
       },
       programSurvey: {
+        npsQuestion: 'Wie wahrscheinlich ist es, dass du uns im Freundes- oder Kollegenkreis weiterempfiehlst?',
+        invite: {
+          body: 'Hallo {name},\n\nwir würden gern hören, wie die Zusammenarbeit mit uns für dich war — die Umfrage dauert nur 1 Minute und hilft uns, besser zu werden.\n\nDanke',
+        },
+        thankYou: {
+          message: 'Dein Feedback ist uns wichtig — es hilft uns, besser zu werden.',
+        },
         mentee: {
+          expectations: 'Wie gut hat die Zusammenarbeit mit uns deine Erwartungen vom Anfang erfüllt?',
           communication: 'War die Kommunikation mit deiner Ansprechperson da, wenn du sie gebraucht hast?',
         },
         mentor: {
@@ -3629,19 +3773,27 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           workloadSustainability: 'War dein Aufwand für die Lead-Betreuung in einem nachhaltigen Tempo?',
         },
       },
+      surveyCampaign: {
+        reminderBody: 'Hallo {name},\n\ndu hast unsere kurze Umfrage noch nicht beantwortet — sie dauert etwa eine Minute, und jede Antwort hilft uns, besser zu werden.\n\nDanke',
+      },
+      surveyCampaigns: {
+        trigger_MANUAL: 'einmal an alle mit einem aktiven Deal',
+      },
       surveyTemplates: {
         programPre: {
           q: {
+            goals: 'Was möchtest du aus der Zusammenarbeit mit uns vor allem mitnehmen?',
             goalsMentor: 'Was soll dein Lead aus diesem Prozess vor allem mitnehmen?',
           },
         },
         pulse: {
           q: {
-            mood: 'Wie läuft der Deal im Moment?',
+            mood: 'Wie läuft die Zusammenarbeit im Moment?',
           },
         },
       },
       relationTimeline: {
+        empty: 'Für diesen Deal wurde noch nichts erfasst.',
         description: 'Phasenwechsel, Interaktionen, Anrufversuche, Meetings und Notizen in einem chronologischen Verlauf.',
         actorRole: {
           MENTOR: 'vom Vertriebsmitarbeiter',
@@ -3712,6 +3864,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         },
       },
       tags: {
+        vsCohort: 'Ein Tag ist ein freies Label, und ein Lead kann viele tragen. Die Quelle sagt, woher der Lead kam; beides ist voneinander unabhängig.',
         notYourMentee: 'Du kannst nur deine eigenen Leads taggen.',
       },
       releaseNotes: {

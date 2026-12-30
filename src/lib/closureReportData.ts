@@ -13,6 +13,7 @@ import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { createSurvey, createSurveySchema } from '@/lib/surveys';
 import { surveyInputFromTemplate } from '@/lib/surveyTemplateInput';
+import { orgSurveyTexts } from '@/lib/surveyTexts';
 import { withinTenant, type TenantWhere } from '@/lib/tenantFilter';
 import { buildClosureReport, CLOSURE_TEMPLATE_KEY, type ClosureAnswer, type ClosureReport } from '@/lib/closureReport';
 
@@ -43,7 +44,7 @@ export async function setupClosureSurvey(tenant: TenantWhere, orgId: string | nu
   let survey = await prisma.survey.findFirst({ where: withinTenant({ templateKey: CLOSURE_TEMPLATE_KEY }, tenant), orderBy: { createdAt: 'desc' }, select: { id: true } });
   let created = false;
   if (!survey) {
-    const input = surveyInputFromTemplate(CLOSURE_TEMPLATE_KEY, { audience: 'BOTH', anonymity: 'CONFIDENTIAL' })!;
+    const input = surveyInputFromTemplate(CLOSURE_TEMPLATE_KEY, await orgSurveyTexts(orgId), { audience: 'BOTH', anonymity: 'CONFIDENTIAL' })!;
     const made = await createSurvey(orgId, createSurveySchema.parse(input));
     await prisma.survey.update({ where: { id: made.id }, data: { status: 'OPEN' } });
     survey = { id: made.id };

@@ -10,6 +10,7 @@ import { reportRelationScope } from '@/lib/programScopeRule';
 import { createSurvey, createSurveySchema } from '@/lib/surveys';
 import { OUTCOME_DEFAULT_OFFSET, OUTCOME_OFFSETS, OUTCOME_TEMPLATE_KEY } from '@/lib/outcomeDestination';
 import { outcomeSurveyInput } from '@/lib/outcomeSurvey';
+import { orgSurveyTexts } from '@/lib/surveyTexts';
 import { defaultOutcomePeriod, loadOutcomeReport } from '@/lib/outcomesData';
 
 // First destination (#1912): where participants ended up after their relation
@@ -74,7 +75,7 @@ export async function POST(request: Request) {
     let survey = await prisma.survey.findFirst({ where: withinTenant({ templateKey: OUTCOME_TEMPLATE_KEY }, tenant), orderBy: { createdAt: 'desc' }, select: { id: true } });
     const created = !survey;
     if (!survey) {
-      const made = await createSurvey(orgId, createSurveySchema.parse(outcomeSurveyInput()));
+      const made = await createSurvey(orgId, createSurveySchema.parse(outcomeSurveyInput(await orgSurveyTexts(orgId))));
       // Open at once: the campaign only sends for a survey that accepts answers.
       await prisma.survey.update({ where: { id: made.id }, data: { status: 'OPEN' } });
       survey = { id: made.id };

@@ -4,8 +4,8 @@
 // campaign (#1912) instantiate an instrument the same way.
 //
 // THE RULES
-//   • Every label is copied in all three languages, resolved now — the survey
-//     row holds the wording, exactly like a newsletter issue holds its copy.
+//   • Every label is copied in every language, resolved now from the wording of
+//     the survey's own organization (`texts`) — the survey row holds it, exactly like a newsletter issue holds its copy.
 //   • The template vocabulary maps onto the form engine's: SINGLE_CHOICE is a
 //     SELECT. A choice's stored value is its code (`optionValues`) where the
 //     template has one, otherwise its position — the template's own contract.
@@ -15,12 +15,14 @@
 //     is refused (`allowedAudiences`), and the admin creates one survey per role.
 
 import { getSurveyTemplate, renderSurveyTemplate, type SurveyTemplate } from '@/lib/surveyTemplates';
-import type { Locale } from '@/i18n/config';
+import { locales, type Locale } from '@/i18n/config';
+import type { Dictionary } from '@/i18n/dictionaries';
 
 export type InstrumentAudience = 'MENTEE' | 'MENTOR' | 'BOTH';
 export type InstrumentAnonymity = 'IDENTIFIED' | 'CONFIDENTIAL' | 'ANONYMOUS';
 
-const LOCALES: Locale[] = ['en', 'tr', 'de'];
+/** One organization's wording in every language; see `orgSurveyTexts()` (src/lib/surveyTexts.ts). */
+export type SurveyTexts = Record<Locale, Dictionary>;
 
 /** True when some question words itself differently for a mentor. */
 export function hasRoleWording(template: SurveyTemplate): boolean {
@@ -40,6 +42,7 @@ export function allowedAudiences(template: SurveyTemplate): InstrumentAudience[]
  */
 export function surveyInputFromTemplate(
   templateKey: string,
+  texts: SurveyTexts,
   opts: { audience?: InstrumentAudience; anonymity?: InstrumentAnonymity } = {},
 ) {
   const template = getSurveyTemplate(templateKey);
@@ -47,8 +50,8 @@ export function surveyInputFromTemplate(
   const audience = opts.audience ?? (template.audience === 'BOTH' && hasRoleWording(template) ? 'MENTEE' : template.audience);
   if (!allowedAudiences(template).includes(audience)) return null;
   const role = audience === 'MENTOR' ? 'MENTOR' : 'MENTEE';
-  const [en, tr, de] = LOCALES.map((l) => renderSurveyTemplate(template, l, role));
-  const tri = (pick: (r: typeof en) => string) => ({ en: pick(en), tr: pick(tr), de: pick(de) });
+  const rendered = locales.map((l) => [l, renderSurveyTemplate(template, texts[l], role)] as const);
+  const tri = (pick: (r: (typeof rendered)[number][1]) => string) => Object.fromEntries(rendered.map(([l, r]) => [l, pick(r)])) as Record<Locale, string>;
   return {
     key: template.key,
     templateKey: template.key,

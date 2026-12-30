@@ -7,6 +7,9 @@ import { z } from 'zod';
 import { createSurvey, createSurveySchema } from '@/lib/surveys';
 import { allowedAudiences, surveyInputFromTemplate } from '@/lib/surveyTemplateInput';
 import { listSurveyTemplates, renderSurveyTemplate } from '@/lib/surveyTemplates';
+import { orgSurveyTexts } from '@/lib/surveyTexts';
+import { emailDictionary } from '@/i18n/emailDictionary';
+import { shellCapabilities } from '@/lib/shellCapabilities';
 import { getLocale } from '@/i18n/server';
 import { requirePermission } from '@/lib/authz';
 
@@ -29,8 +32,11 @@ export async function GET(request: Request) {
   const locale = await getLocale();
   // The picker's choices, resolved here so the browser never ships the three
   // dictionaries the template selectors read.
-  const instruments = listSurveyTemplates().map((template) => {
-    const r = renderSurveyTemplate(template, locale);
+  // The wording and the choice follow the organization's product (#4624).
+  const orgId = resolveOrgId(session);
+  const [texts, capabilities] = await Promise.all([emailDictionary(locale, orgId), shellCapabilities(orgId)]);
+  const instruments = listSurveyTemplates(capabilities).map((template) => {
+    const r = renderSurveyTemplate(template, texts);
     return { key: template.key, title: r.title, description: r.description, questions: r.questions.length, audiences: allowedAudiences(template), anonymityDefault: template.anonymityDefault };
   });
   return withTenantScope(session, async () => {
@@ -52,8 +58,10 @@ export async function POST(request: Request) {
   if (body && typeof body === 'object' && !('questions' in body)) {
     const picked = fromTemplateSchema.safeParse(body);
     if (!picked.success) return NextResponse.json({ error: 'Invalid input', issues: picked.error.issues }, { status: 400 });
-    input = surveyInputFromTemplate(picked.data.templateKey, picked.data);
-    // An unknown instrument, or an audience it cannot address as one survey.
+    const orgId = resolveOrgId(session);
+    const offered = listSurveyTemplates(await shellCapabilities(orgId)).some((t) => t.key === picked.data.templateKey);
+    input = offered ? surveyInputFromTemplate(picked.data.templateKey, await orgSurveyTexts(orgId), picked.data) : null;
+    // An instrument this product does not have, or an audience it cannot address as one survey.
     if (!input) return NextResponse.json({ error: 'unsupported_template', code: 'unsupported_template' }, { status: 400 });
   }
   const parsed = createSurveySchema.safeParse(input);
