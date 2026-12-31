@@ -1,0 +1,18 @@
+{
+  "bump": "minor",
+  "changelog": "- **A sign-up that waits for review is told when it is let in** — opening an account that waited for an admin now sends the mail the sign-in page has always promised (`signup.approved`), from the account page and the bulk action. The admins hear about a waiting sign-up by mail once its address is confirmed, also for Google/Microsoft and SSO sign-ups that told nobody, and once more after two days. `/admin/users` gets a \"Waiting\" tab: these people used to be listed under \"Archived\" only.",
+  "notes": {
+    "en": [
+      "When an admin opens an account that was waiting for review, the person now gets an e-mail saying so.",
+      "People waiting to be let in have their own tab in the user list, and the admins get an e-mail about them."
+    ],
+    "tr": [
+      "Onay bekleyen bir hesabı yönetici açınca kişiye artık e-posta gidiyor.",
+      "Onay bekleyen kişilerin kullanıcı listesinde kendi sekmesi var; yöneticilere de e-posta geliyor."
+    ],
+    "de": [
+      "Schaltet ein Admin ein wartendes Konto frei, bekommt die Person jetzt eine E-Mail.",
+      "Wer auf die Freigabe wartet, steht in der Nutzerliste in einem eigenen Tab, und die Admins erhalten eine E-Mail."
+    ]
+  }
+}

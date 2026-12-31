@@ -73,6 +73,10 @@ test('submit → apply moves the plan; only a super admin may apply', { tag: '@s
     expect(rows[0].educationClaim).toBe(true);
     const requestId = rows[0].id;
 
+    // The operator is mailed once per plan asked for, not only told by the bell.
+    const mailed = (userId: string, eventKey: string) => prisma.notificationDelivery.count({ where: { userId, eventKey, channel: 'email' } });
+    expect(await mailed(operator.id, 'plan_change.requested')).toBe(2);
+
     // A refused combination: Enterprise is annual-only.
     const bad = await a.post('/api/org/plan-change', { data: { requestedPlan: 'enterprise', billingCycle: 'MONTHLY' } });
     expect(bad.status()).toBe(400);
@@ -100,6 +104,7 @@ test('submit → apply moves the plan; only a super admin may apply', { tag: '@s
     expect((await prisma.organization.findUnique({ where: { id: tenant.id } }))?.plan).toBe('ENTERPRISE');
     expect((await prisma.planChangeRequest.findUnique({ where: { id: requestId } }))?.status).toBe('APPLIED');
     expect(await prisma.notification.count({ where: { userId: admin.id, type: 'plan_change.applied' } })).toBe(1);
+    expect(await mailed(admin.id, 'plan_change.applied')).toBe(1);
     expect(await prisma.activityLog.count({ where: { action: 'org.plan_change_requested', targetId: tenant.id } })).toBeGreaterThan(0);
     expect(await prisma.activityLog.count({ where: { action: 'org.plan_change_applied', targetId: tenant.id } })).toBe(1);
 

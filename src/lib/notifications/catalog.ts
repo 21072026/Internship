@@ -243,9 +243,11 @@ export const NOTIFICATION_EVENTS = [
   // bell never says who wrote what; the queue behind its own route check does.
   { key: 'safeguarding.flagged', category: 'messages', emailGroup: 'inbound_requests', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: [] },
   { key: 'public_contact.message', category: 'messages', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'dashboard', params: ['name', 'email', 'preview'] },
-  { key: 'signup.companyInquiry', category: 'messages', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'dashboard', params: ['companyName', 'contactName'] },
+  { key: 'signup.companyInquiry', category: 'messages', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'inquiryQueue', params: ['companyName', 'contactName'] },
   // Nobody answered for two days (src/lib/jobs/inquiryWaiting.ts): to the org's admins, once per enquiry.
   { key: 'inquiry.waiting', category: 'messages', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'inquiryQueue', params: ['companyName', 'count'] },
+  // The same for a company that signed itself up and nobody verified (same job).
+  { key: 'signup.companyWaiting', category: 'messages', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'employerQueue', params: ['companyName', 'count'] },
   // A company already on file wrote again: to whoever looks after it (src/lib/inquiryAttach.ts).
   { key: 'company.inquiryAgain', category: 'messages', emailGroup: 'inbound_requests', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['companyName'] },
   // The sender of a website request picked a call (src/lib/inquiryCall.ts): booked on the
@@ -281,11 +283,11 @@ export const NOTIFICATION_EVENTS = [
   // seats that may see the candidate hear the answer. In-app — chat rides
   // along for anyone with a confirmed identity; their mail stays the admin's.
   { key: 'offer_sent.mentor', category: 'stageUpdates', emailGroup: 'pipeline_updates', defaultChannels: ['inApp'], delivery: 'immediate', link: 'relation', params: ['menteeName', 'position'], audience: ['MENTOR'] },
-  { key: 'offer_accepted.company', category: 'stageUpdates', emailGroup: 'pipeline_updates', defaultChannels: ['inApp'], delivery: 'immediate', link: 'requisition', params: ['menteeName', 'position'], audience: ['COMPANY'] },
-  { key: 'offer_declined.company', category: 'stageUpdates', emailGroup: 'pipeline_updates', defaultChannels: ['inApp'], delivery: 'immediate', link: 'requisition', params: ['menteeName', 'position'], audience: ['COMPANY'] },
-  { key: 'offer_expired.company', category: 'stageUpdates', emailGroup: 'pipeline_updates', defaultChannels: ['inApp'], delivery: 'immediate', link: 'requisition', params: ['menteeName', 'position'], audience: ['COMPANY'] },
+  { key: 'offer_accepted.company', category: 'stageUpdates', emailGroup: 'pipeline_updates', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'requisition', params: ['menteeName', 'position'], audience: ['COMPANY'] },
+  { key: 'offer_declined.company', category: 'stageUpdates', emailGroup: 'pipeline_updates', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'requisition', params: ['menteeName', 'position'], audience: ['COMPANY'] },
+  { key: 'offer_expired.company', category: 'stageUpdates', emailGroup: 'pipeline_updates', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'requisition', params: ['menteeName', 'position'], audience: ['COMPANY'] },
   // A mentee applied through the job board (#1832): the company's users and the mentee's mentor hear it.
-  { key: 'job_application.received', category: 'stageUpdates', emailGroup: 'pipeline_updates', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['candidate', 'role'], audience: ['COMPANY', 'MENTOR', 'ADMIN'] },
+  { key: 'job_application.received', category: 'stageUpdates', emailGroup: 'pipeline_updates', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'requisition', params: ['candidate', 'role'], audience: ['COMPANY', 'MENTOR', 'ADMIN'] },
   { key: 'job_application.mentee_applied', category: 'stageUpdates', emailGroup: 'pipeline_updates', defaultChannels: ['inApp'], delivery: 'immediate', link: 'mentee', params: ['candidate', 'role'], audience: ['MENTOR', 'ADMIN'] },
   { key: 'offer_expired.admin', category: 'stageUpdates', emailGroup: 'pipeline_updates', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'mentee', params: ['menteeName', 'position'], audience: ['ADMIN'] },
   { key: 'company_interest.mentee', category: 'stageUpdates', emailGroup: 'pipeline_updates', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: [] },
@@ -295,11 +297,11 @@ export const NOTIFICATION_EVENTS = [
   { key: 'company_interest.generic', category: 'stageUpdates', emailGroup: 'pipeline_updates', defaultChannels: ['inApp'], delivery: 'immediate', link: 'mentee', params: ['mentee'] },
   // Company → candidate message requests (#1840): in-app only — a mentor's
   // queue, the candidate's new channel, and the company's answer (never why).
-  { key: 'outreach.requested', category: 'stageUpdates', emailGroup: 'pipeline_updates', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['company', 'name'] },
-  { key: 'outreach.approvedCandidate', category: 'messages', emailGroup: 'inbound_requests', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['company'] },
-  { key: 'outreach.approvedCompany', category: 'messages', emailGroup: 'inbound_requests', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['name'] },
-  { key: 'outreach.declinedCompany', category: 'stageUpdates', emailGroup: 'pipeline_updates', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['name'] },
-  { key: 'outreach.revokedCompany', category: 'messages', emailGroup: 'inbound_requests', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['name'] },
+  { key: 'outreach.requested', category: 'stageUpdates', emailGroup: 'pipeline_updates', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'messages', params: ['company', 'name'] },
+  { key: 'outreach.approvedCandidate', category: 'messages', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'thread', params: ['company'] },
+  { key: 'outreach.approvedCompany', category: 'messages', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'thread', params: ['name'] },
+  { key: 'outreach.declinedCompany', category: 'stageUpdates', emailGroup: 'pipeline_updates', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'dashboard', params: ['name'] },
+  { key: 'outreach.revokedCompany', category: 'messages', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'dashboard', params: ['name'] },
 
   // Employer verification (#1865): the admin's decision, told to the company's
   // users in-app and by mail — with the reason on a refusal, because
@@ -362,9 +364,9 @@ export const NOTIFICATION_EVENTS = [
   { key: 'interview.panelComplete', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: [], audience: ['ADMIN', 'MENTOR', 'COMPANY'] },
   // The outcome of a closed panel, told to the company — the decision only, never a score (#1846).
   // In-app (and chat, #1944) — the channels these sends have always used; no mail.
-  { key: 'interview_panel.outcome.advance', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp'], delivery: 'immediate', link: 'requisition', params: ['title'], audience: ['COMPANY'] },
-  { key: 'interview_panel.outcome.offer', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp'], delivery: 'immediate', link: 'requisition', params: ['title'], audience: ['COMPANY'] },
-  { key: 'interview_panel.outcome.reject', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp'], delivery: 'immediate', link: 'requisition', params: ['title'], audience: ['COMPANY'] },
+  { key: 'interview_panel.outcome.advance', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'requisition', params: ['title'], audience: ['COMPANY'] },
+  { key: 'interview_panel.outcome.offer', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'requisition', params: ['title'], audience: ['COMPANY'] },
+  { key: 'interview_panel.outcome.reject', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'requisition', params: ['title'], audience: ['COMPANY'] },
   // A survey campaign's invitation, on chat (#1953). The invitation MAIL is
   // sent by the campaign itself (src/lib/surveyCampaigns.ts); this is the same
   // invitation offered where the person already is — chat only, to people with
@@ -372,9 +374,9 @@ export const NOTIFICATION_EVENTS = [
   { key: 'survey.invited', category: 'mentorship', emailGroup: 'surveys', defaultChannels: ['chat'], delivery: 'immediate', link: 'dashboard', params: [] },
   // A company asked to interview one of the mentor's mentees (#1949). In-app and
   // chat only — the chat card carries Approve/Decline; there is no mail for it.
-  { key: 'interview_request.received', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'chat'], delivery: 'immediate', link: 'dashboard', params: ['menteeName'], audience: ['MENTOR', 'ADMIN'] },
-  { key: 'interview_request.approved', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp'], delivery: 'immediate', link: 'requisition', params: [], audience: ['MENTEE', 'COMPANY'] },
-  { key: 'interview_request.declined', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp'], delivery: 'immediate', link: 'requisition', params: ['reasonCode'], audience: ['COMPANY'] },
+  { key: 'interview_request.received', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email', 'chat'], delivery: 'immediate', link: 'dashboard', params: ['menteeName'], audience: ['MENTOR', 'ADMIN'] },
+  { key: 'interview_request.approved', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'requisition', params: [], audience: ['MENTEE', 'COMPANY'] },
+  { key: 'interview_request.declined', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'requisition', params: ['reasonCode'], audience: ['COMPANY'] },
   // The confirmed interview time, on the recipient's own clock (#1844); the cancellation of it.
   { key: 'interview_request.scheduled', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email', 'push'], delivery: 'immediate', link: 'dashboard', params: ['title', 'when'], audience: ['MENTEE', 'MENTOR', 'COMPANY', 'ADMIN'] },
   { key: 'interview_request.cancelled', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email', 'push'], delivery: 'immediate', link: 'dashboard', params: ['title'], audience: ['MENTEE', 'MENTOR', 'COMPANY', 'ADMIN'] },
@@ -387,20 +389,26 @@ export const NOTIFICATION_EVENTS = [
   // An admin asks a partner to transfer refunded commission back (src/lib/affiliateRepaymentNotice.ts).
   { key: 'affiliate.repaymentRequested', category: 'stageUpdates', emailGroup: 'pipeline_updates', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'dashboard', params: ['amount', 'due'] },
   { key: 'mentor_application.new', category: 'mentorship', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'dashboard', params: ['name'] },
+  // Nobody opened it for two days (src/lib/jobs/inquiryWaiting.ts): to the org's admins.
+  { key: 'mentor_application.waiting', category: 'mentorship', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'mentorApplicationQueue', params: ['name', 'count'] },
   { key: 'mentor_application.approved', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'dashboard', params: [] },
   // Plan-change requests (#1743): to the operators of the org's world, and the
   // answer back to the requesting admin. In-app only — the operator queue and
   // the billing screen are where the request lives.
-  { key: 'plan_change.requested', category: 'announcements', emailGroup: 'inbound_requests', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['org', 'plan'] },
-  { key: 'plan_change.applied', category: 'announcements', emailGroup: 'announcements', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['plan'] },
-  { key: 'plan_change.rejected', category: 'announcements', emailGroup: 'announcements', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['plan'] },
+  { key: 'plan_change.requested', category: 'announcements', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'planQueue', params: ['org', 'plan'] },
+  { key: 'plan_change.applied', category: 'announcements', emailGroup: 'direct_messages', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'billing', params: ['plan'] },
+  { key: 'plan_change.rejected', category: 'announcements', emailGroup: 'direct_messages', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'billing', params: ['plan'] },
   // A public application held at the plan's active-pair cap (#1745): the
   // applicant is told only that the programme is full, the org's admins are
-  // told why. In-app only, at most one a day per admin (src/app/api/apply).
-  { key: 'plan_limit.application_held', category: 'announcements', emailGroup: 'inbound_requests', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['limit'] },
+  // told why, at most once a day each (src/lib/planGateNotify.ts).
+  { key: 'plan_limit.application_held', category: 'announcements', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'billing', params: ['limit'] },
   // The same for a project a mentee could not create at the project cap (#3270).
-  { key: 'plan_limit.project_held', category: 'announcements', emailGroup: 'inbound_requests', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['limit'] },
-  { key: 'signup.pendingApproval', category: 'mentorship', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'dashboard', params: ['name'] },
+  { key: 'plan_limit.project_held', category: 'announcements', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'billing', params: ['limit'] },
+  { key: 'signup.pendingApproval', category: 'mentorship', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'signupQueue', params: ['name'] },
+  // An admin let the person in: the mail the sign-in page promised (src/lib/accountOpened.ts).
+  { key: 'signup.approved', category: 'announcements', emailGroup: 'account_security', defaultChannels: ['email'], delivery: 'immediate', link: 'dashboard', params: [] },
+  // Nobody let them in for two days (src/lib/jobs/inquiryWaiting.ts): to the org's admins.
+  { key: 'signup.approvalWaiting', category: 'mentorship', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'signupQueue', params: ['name', 'count'] },
   { key: 'signup.new', category: 'mentorship', emailGroup: 'inbound_requests', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['name'] },
   // A referral partner submitted a candidate on /source. Nobody else learns of
   // it: the candidate has no account to sign in with and no mentor yet.

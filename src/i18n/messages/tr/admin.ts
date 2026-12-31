@@ -194,6 +194,7 @@ const messages: typeof en = {
     active: 'Aktif',
     inactive: 'Pasif',
     viewActive: 'Aktif',
+    viewWaiting: 'Onay bekleyen',
     viewArchived: 'Arşiv',
     activate: 'Aktifleştir',
     deactivate: 'Pasifleştir',

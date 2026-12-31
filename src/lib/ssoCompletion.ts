@@ -5,6 +5,7 @@
 // /auth/sso/complete. There is deliberately no second session-minting path:
 // every rule provisionSsoUser and the `sso` provider enforce applies to both.
 
+import { tellReviewers } from '@/lib/accountOpened';
 import { NextResponse, after } from 'next/server';
 import crypto from 'crypto';
 import { prisma } from '@/lib/prisma';
@@ -131,7 +132,8 @@ async function heldForApproval(user: { id: string; role: string }, created: bool
   if (user.role !== 'MENTEE') return false;
   const decision = await isEligible({ id: user.id, orgId });
   if (decision.ok) return false;
-  await prisma.user.update({ where: { id: user.id }, data: { isActive: false, pendingApproval: true } });
+  const held = await prisma.user.update({ where: { id: user.id }, data: { isActive: false, pendingApproval: true }, select: { id: true, fullName: true, orgId: true } });
+  await tellReviewers(held);
   await logActivity({
     action: 'eligibility.denied',
     level: 'warning',

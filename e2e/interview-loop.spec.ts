@@ -244,6 +244,7 @@ test('the panel convened with the meeting scores it; a closed panel\'s outcome m
   const told = await prisma.notification.findMany({ where: { userId: companyUser.id, type: { startsWith: 'interview_panel.outcome' } } });
   expect(told).toHaveLength(1);
   expect(told[0].type).toBe('interview_panel.outcome.offer');
+  expect(await prisma.notificationDelivery.count({ where: { userId: companyUser.id, eventKey: 'interview_panel.outcome.offer', channel: 'email' } })).toBe(1);
   expect(JSON.stringify(told[0].params)).not.toMatch(/score|divergence|spread/i);
   // Not asked for: the pipeline stage stays.
   expect((await prisma.mentorshipRelation.findUniqueOrThrow({ where: { id: relation.id } })).pipelineStatus).toBe(beforePipeline);

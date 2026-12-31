@@ -15,6 +15,11 @@ export type LinkKind =
   // Employers that registered themselves and wait for a check (#1865).
   | 'employerQueue'
   | 'inquiryQueue'
+  | 'mentorApplicationQueue'
+  | 'signupQueue'
+  | 'planQueue'
+  | 'messages'
+  | 'billing'
   | 'project'
   | 'dashboard'
   // The weekly reports of a pair (#4198): the mentee's panel, or the mentor's tab.
@@ -92,6 +97,11 @@ export function notificationLink(
   if (kind === 'support') return '/messages/support';
   if (kind === 'supportQueue') return role === 'ADMIN' ? ADMIN_SUPPORT_PATH : '/messages/support';
   if (kind === 'inquiryQueue') return role === 'ADMIN' ? '/admin/company-inquiries' : root;
+  if (kind === 'messages') return '/messages';
+  if (kind === 'planQueue') return role === 'ADMIN' ? '/admin/plan-requests' : root;
+  if (kind === 'billing') return role === 'ADMIN' ? '/admin/billing' : root;
+  if (kind === 'signupQueue') return role === 'ADMIN' ? '/admin/users?view=WAITING' : root;
+  if (kind === 'mentorApplicationQueue') return role === 'ADMIN' ? '/admin/mentor-applications' : root;
   if (kind === 'employerQueue') return role === 'ADMIN' ? '/admin/companies?verification=PENDING' : root;
   if (kind === 'project') return projectId ? `/projects/${projectId}` : root;
   if (kind === 'requisition') {

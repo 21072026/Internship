@@ -1,10 +1,12 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { supportAltText } from '@/lib/supportMessageRequest';
 import { requirePermission } from '@/lib/authz';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
+import { logger } from '@/lib/logger';
 import { notify } from '@/lib/notify';
+import { notifyEvent } from '@/lib/notifications/router';
 import { sendSupportPush } from '@/lib/messagePush';
 import { supportPushRecipients } from '@/lib/supportPushRule';
 import { notificationLink } from '@/lib/notificationLink';
@@ -202,6 +204,14 @@ export async function POST(request: Request) {
       sendSupportPush(requesterId, { type: 'support.replied', params: {}, preview: body, ticketId: ticket.id, messageId: message.id }),
     ),
   ]);
+
+  // And by mail: whoever asked has usually left the page. The mail says that
+  // there is an answer and links to it; the words stay in the app.
+  if (ticket.requesterId !== session.user.id) {
+    after(() =>
+      notifyEvent(ticket.requesterId, 'support.replied', {}, { channels: ['email'], dedupeKey: `support-mail:${message.id}` })
+        .catch((error) => logger.error('Support answer mail failed', { error })));
+  }
 
   return NextResponse.json({ messageId: message.id }, { status: 201 });
 }

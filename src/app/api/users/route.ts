@@ -1,3 +1,4 @@
+import { WAITING_FOR_REVIEW } from '@/lib/accountOpened';
 import { NextResponse } from 'next/server';
 import { lookedAfterWhere } from '@/lib/mentorHandover';
 import { programPeopleWhere, programRelationWhere } from '@/lib/programScopeRule';
@@ -199,6 +200,7 @@ export async function GET(request: Request) {
       if (role) filters.role = role;
       if (status === 'active') filters.isActive = true;
       if (status === 'archived') filters.isActive = false;
+      if (status === 'waiting') Object.assign(filters, WAITING_FOR_REVIEW);
       // The bench (#1778) — active accounts parked for this term.
       if (status === 'benched') {
         filters.isActive = true;
@@ -302,10 +304,12 @@ export async function GET(request: Request) {
       const page = Math.max(1, parseInt(pageParam, 10) || 1);
       const perPage = Math.min(100, Math.max(1, parseInt(searchParams.get('perPage') || '25', 10) || 25));
 
-      const [total, archivedCount, users] = await Promise.all([
+      const [total, archivedCount, waitingCount, users] = await Promise.all([
         prisma.user.count({ where }),
         // For the "Archived (N)" tab: same role/search filter, opposite status.
         prisma.user.count({ where: withinTenant<Prisma.UserWhereInput>({ AND: [{ ...filters, isActive: false }, rolesFilter, ...programScope] }, tenant) }),
+        // For the "Waiting (N)" tab, whatever the list is filtered by: somebody nobody lets in is easily missed.
+        prisma.user.count({ where: withinTenant<Prisma.UserWhereInput>({ AND: [WAITING_FOR_REVIEW, ...programScope] }, tenant) }),
         prisma.user.findMany({
           where,
           select,
@@ -315,7 +319,7 @@ export async function GET(request: Request) {
         }),
       ]);
 
-      return NextResponse.json({ users: view === 'picker' ? users : await withActiveMentees(await shownInDirectory(view, withAccountState(users)), tenant, grants), total, page, perPage, archivedCount });
+      return NextResponse.json({ users: view === 'picker' ? users : await withActiveMentees(await shownInDirectory(view, withAccountState(users)), tenant, grants), total, page, perPage, archivedCount, waitingCount });
     });
   } catch (error) {
     logger.error('Get users error', { error });

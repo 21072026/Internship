@@ -13,6 +13,7 @@ import { resolveOrgId } from '@/lib/orgScope';
 import { enforceRateLimit } from '@/lib/rateLimit';
 import { logActivity } from '@/lib/activity';
 import { notifyIfAllowed } from '@/lib/notify';
+import { notifyEvent } from '@/lib/notifications/router';
 import { APPLICATION_SELECT, visibleApplicationsWhere } from '@/lib/applicationStage';
 import { visibleJobsWhere } from '@/lib/portalJobs';
 import { SCREENING_LIMITS, parseScreeningQuestions, validateAnswers } from '@/lib/screeningQuestions';
@@ -118,7 +119,11 @@ export async function POST(request: Request) {
       ]);
       const params = { candidate: session.user.name ?? '', role: requisition.title };
       const companyRecipients = new Set([...companyUsers.map((u) => u.id), ...(requisition.ownerId ? [requisition.ownerId] : [])]);
-      for (const userId of companyRecipients) await notifyIfAllowed(userId, 'stageUpdates', 'job_application.received', params, `/company/requisitions/${requisition.id}`);
+      const received = { ...params, requisitionId: requisition.id };
+      await notifyEvent([...companyRecipients], 'job_application.received', received, { channels: ['inApp'], orgId, dedupeKey: `application:${application.id}` });
+      // The mail goes out for the first application of a day to this role: a
+      // popular role must not fill the employer's inbox. The bell has them all.
+      await notifyEvent([...companyRecipients], 'job_application.received', received, { channels: ['email'], orgId, dedupeKey: `application-mail:${requisition.id}:${new Date().toISOString().slice(0, 10)}` });
       for (const m of mentorships) await notifyIfAllowed(m.mentorId, 'stageUpdates', 'job_application.mentee_applied', params, await ownedRecordLink({ id: m.id, orgId }));
       return NextResponse.json({ application }, { status: 201 });
     });

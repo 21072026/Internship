@@ -64,6 +64,9 @@ test('a full FREE org: Turkish admin prompt, commerce-free /apply', async ({ pag
     await expect
       .poll(() => prisma.notification.count({ where: { userId: admin.id, type: 'plan_limit.application_held' } }))
       .toBe(1);
+    await expect
+      .poll(() => prisma.notificationDelivery.count({ where: { userId: admin.id, eventKey: 'plan_limit.application_held', channel: 'email' } }))
+      .toBe(1);
 
     // ── 1. The Turkish admin assigns one more mentorship. ──
     await signInAndSettle(page, adminEmail, pw, '/admin');

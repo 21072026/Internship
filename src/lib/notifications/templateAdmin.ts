@@ -32,6 +32,8 @@ const EVENT_MODULE: readonly (readonly [prefix: string, capability: VerticalCapa
   ['offer_', 'placements'],
   ['company.verification.', 'placements'],
   ['signup.companySelf', 'placements'],
+  ['signup.companyWaiting', 'placements'],
+  ['mentor_application.', 'mentorship'],
 ];
 
 /** Does a product with these modules send this event's mail? Trials are the sales product's only. */

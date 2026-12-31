@@ -9,7 +9,7 @@ import { enforceRateLimit } from '@/lib/rateLimit';
 import { getOrCreateSubscription } from '@/lib/subscription';
 import { currentPeriod } from '@/lib/meteringRules';
 import { logActivity } from '@/lib/activity';
-import { notify } from '@/lib/notify';
+import { notifyEvent } from '@/lib/notifications/router';
 import { getLocale } from '@/i18n/server';
 import { worldOfOrg } from '@/lib/userWorld';
 import { planChangeOperatorIds } from '@/lib/planChange';
@@ -147,9 +147,12 @@ export async function POST(request: Request) {
 
     const org = await prisma.organization.findUnique({ where: { id: orgId }, select: { name: true } });
     const operators = await planChangeOperatorIds(await worldOfOrg(orgId));
-    await Promise.all(
-      operators.map((id) => notify(id, 'plan_change.requested', { org: org?.name ?? '', plan: getPlan(requestedPlan)?.name ?? requestedPlan }, '/admin/plan-requests')),
-    );
+    // Bell and mail: somebody who wants to buy must not wait for the next sign-in.
+    // One mail per plan asked for: sending the same form twice is one request.
+    await notifyEvent(operators, 'plan_change.requested', { org: org?.name ?? '', plan: getPlan(requestedPlan)?.name ?? requestedPlan }, {
+      orgId,
+      dedupeKey: `plan-requested:${row.id}:${requestedPlan}:${billingCycle}`,
+    });
 
     return NextResponse.json({ request: row }, { status: 201 });
   });

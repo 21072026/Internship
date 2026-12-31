@@ -1,8 +1,9 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { requirePermission, sessionCan } from '@/lib/authz';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { handoverRefusal } from '@/lib/mentorHandover';
+import { tellAccountOpened, waitingForReview } from '@/lib/accountOpened';
 import { activationColumns } from '@/lib/accountActivation';
 import { programPeopleWhere, reportRelationScope } from '@/lib/programScopeRule';
 import { logActivity } from '@/lib/activity';
@@ -456,7 +457,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         // Reclassified as coaching: a hire on it leaves the placement ledger.
         await correctPlacements(promotion.changed);
       } else {
+        const waited = data.isActive === true && (await waitingForReview([id])).has(id);
         user = await prisma.user.update({ where: { id }, data, select: userSelect });
+        if (waited) after(() => tellAccountOpened(id));
       }
       // Dual-write the canonical twin of the list just saved (#1818).
       if (data.skills !== undefined) {

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { isSuperAdmin, isSuperAdminFor, logCrossTenantDenial } from '@/lib/superAdmin';
 import { logActivity } from '@/lib/activity';
-import { notify } from '@/lib/notify';
+import { notifyEvent } from '@/lib/notifications/router';
 import { getPlan } from '@/lib/plans';
 import { handlePlanChange } from '@/lib/planChange';
 import { PLAN_CHANGE_ACTIONS, PLAN_CHANGE_NOTE_MAX } from '@/lib/planChangeRule';
@@ -70,7 +70,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     request,
   });
   const plan = getPlan(r.requestedPlan)?.name ?? r.requestedPlan;
-  await notify(r.requestedById, action === 'apply' ? 'plan_change.applied' : 'plan_change.rejected', { plan }, '/admin/billing');
+  await notifyEvent(r.requestedById, action === 'apply' ? 'plan_change.applied' : 'plan_change.rejected', { plan }, { orgId: r.orgId, dedupeKey: `plan-answered:${r.id}` });
 
   return NextResponse.json({ ok: true, status: action === 'apply' ? 'APPLIED' : 'REJECTED' });
 }

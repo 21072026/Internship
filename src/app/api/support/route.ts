@@ -1,14 +1,16 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { z } from 'zod';
 import { authOptions } from '@/lib/auth';
 import { tenantAdminWhere } from '@/lib/tenantAdmins';
 import { prisma } from '@/lib/prisma';
 import { markSupportNotificationsRead } from '@/lib/messageNotifications';
+import { logger } from '@/lib/logger';
 import { notify } from '@/lib/notify';
 import { settingsOrgOf } from '@/lib/settingsOrg';
 import { orgSupportEmail } from '@/lib/orgSupportEmail';
 import { sendSupportPush } from '@/lib/messagePush';
+import { notifyEvent } from '@/lib/notifications/router';
 import { ADMIN_SUPPORT_PATH, supportPushRecipients } from '@/lib/supportPushRule';
 import {
   buildSupportAttachments,
@@ -257,6 +259,17 @@ export async function POST(request: Request) {
         }),
       ),
     ]);
+
+    // Opening a ticket is mailed too, so a question does not wait for the next
+    // admin who signs in. Its later messages are not: bell and push only.
+    if (result.isNew) {
+      const others = supportPushRecipients(admins.map((admin) => admin.id), session.user.id);
+      after(() =>
+        (from
+          ? notifyEvent(others, 'support.new', { from }, { channels: ['email'], orgId: ticketOrgId, dedupeKey: `support-mail:${result.messageId}` })
+          : notifyEvent(others, 'support.newGeneric', {}, { channels: ['email'], orgId: ticketOrgId, dedupeKey: `support-mail:${result.messageId}` }))
+          .catch((error) => logger.error('Support ticket mail failed', { error })));
+    }
 
     return NextResponse.json(result, { status: 201 });
   });

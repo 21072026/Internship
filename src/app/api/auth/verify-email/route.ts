@@ -1,8 +1,9 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { findByMailedToken } from '@/lib/mailedToken';
 import { invitationOrgWhere } from '@/lib/inviteCreate';
+import { tellReviewers } from '@/lib/accountOpened';
 import { logger } from '@/lib/logger';
 
 const schema = z.object({ token: z.string().min(1) });
@@ -49,7 +50,7 @@ export async function POST(request: Request) {
       prisma.user.update({
         where: { id: record.userId },
         data: { emailVerified: true, ...(admitNow ? { isActive: true } : {}) },
-        select: { email: true, orgId: true },
+        select: { id: true, fullName: true, email: true, orgId: true },
       }),
       prisma.emailVerificationToken.update({ where: { id: record.id }, data: { used: true } }),
     ]);
@@ -78,6 +79,10 @@ export async function POST(request: Request) {
       where: { email: user.email, ...(await invitationOrgWhere(user.orgId)), verifiedAt: null },
       data: { verifiedAt: new Date() },
     });
+
+    // From now on only an admin holds this person up: tell them by mail too.
+    // (The bell rang when the form was sent.)
+    if (before.pendingApproval && !before.emailVerified && !before.isActive) after(() => tellReviewers(user, { mailOnly: true }));
 
     // `pending`: confirmed, but an admin still has to open the account, so the
     // page must not promise access.

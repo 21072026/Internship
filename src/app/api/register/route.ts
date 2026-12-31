@@ -571,7 +571,7 @@ export async function POST(request: Request) {
       const adminIds = await tenantAdminIds(user.orgId);
       await Promise.all(
         adminIds.map((id) =>
-          notify(id, pending ? 'signup.pendingApproval' : 'signup.new', { name: user.fullName }, '/admin/users')
+          notify(id, pending ? 'signup.pendingApproval' : 'signup.new', { name: user.fullName }, pending ? '/admin/users?view=WAITING' : '/admin/users')
         )
       );
     }

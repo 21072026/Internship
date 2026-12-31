@@ -7,7 +7,7 @@ import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
 import { logActivity } from '@/lib/activity';
-import { notify } from '@/lib/notify';
+import { notifyEvent } from '@/lib/notifications/router';
 import { findOrCreateDirectConversation } from '@/lib/conversations';
 import { outreachActorWhere } from '@/lib/outreach';
 import { sessionCan } from '@/lib/authz';
@@ -74,7 +74,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       if (row.conversationId) {
         await prisma.conversationParticipant.deleteMany({ where: { conversationId: row.conversationId, userId: row.requestedById } });
       }
-      await notify(row.requestedById, 'outreach.revokedCompany', { name: row.mentee.fullName }, '/company');
+      await notifyEvent(row.requestedById, 'outreach.revokedCompany', { name: row.mentee.fullName }, { orgId });
       await logActivity({ action: 'outreach.revoked', actorId: session.user.id, actorEmail: session.user.email ?? null, targetType: 'candidate_outreach', targetId: row.id, orgId });
       await prisma.auditLog.create({ data: { actorId: session.user.id, action: 'OUTREACH_REVOKED', targetId: row.id, orgId } });
       return NextResponse.json({ request: { id: row.id, status: 'REVOKED' } });
@@ -89,7 +89,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (changed.count === 0) return NextResponse.json({ error: 'Request already decided', code: 'already_decided' }, { status: 409 });
 
     if (target === 'DECLINED') {
-      await notify(row.requestedById, 'outreach.declinedCompany', { name: row.mentee.fullName }, '/company');
+      await notifyEvent(row.requestedById, 'outreach.declinedCompany', { name: row.mentee.fullName }, { orgId });
       await logActivity({ action: 'outreach.declined', actorId: session.user.id, actorEmail: session.user.email ?? null, targetType: 'candidate_outreach', targetId: row.id, orgId });
       await prisma.auditLog.create({ data: { actorId: session.user.id, action: 'OUTREACH_DECLINED', targetId: row.id, orgId } });
       return NextResponse.json({ request: { id: row.id, status: target } });
@@ -113,8 +113,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       await prisma.conversation.update({ where: { id: conversation.id }, data: { updatedAt: now } });
     }
     await prisma.candidateOutreach.update({ where: { id: row.id }, data: { conversationId: conversation.id } });
-    await notify(row.menteeId, 'outreach.approvedCandidate', { company: row.company.name }, `/messages/c/${conversation.id}`);
-    await notify(row.requestedById, 'outreach.approvedCompany', { name: row.mentee.fullName }, `/messages/c/${conversation.id}`);
+    await notifyEvent(row.menteeId, 'outreach.approvedCandidate', { company: row.company.name, conversationId: conversation.id }, { orgId });
+    await notifyEvent(row.requestedById, 'outreach.approvedCompany', { name: row.mentee.fullName, conversationId: conversation.id }, { orgId });
     await logActivity({ action: 'outreach.approved', actorId: session.user.id, actorEmail: session.user.email ?? null, targetType: 'candidate_outreach', targetId: row.id, orgId });
     await prisma.auditLog.create({ data: { actorId: session.user.id, action: 'OUTREACH_APPROVED', targetId: row.id, orgId } });
     return NextResponse.json({ request: { id: row.id, status: target, conversationId: conversation.id } });

@@ -10,7 +10,7 @@ import { enforceRateLimit } from '@/lib/rateLimit';
 import { isPremiumFeature, type PremiumFeature } from '@/lib/entitlementsCatalog';
 import { featureRequestLine, IN_APP_REQUEST_REFERRER } from '@/lib/inquiryPlan';
 import { logActivity } from '@/lib/activity';
-import { notify } from '@/lib/notify';
+import { notifyEvent } from '@/lib/notifications/router';
 import { getLocale } from '@/i18n/server';
 import type { Prisma } from '@prisma/client';
 
@@ -21,7 +21,7 @@ import type { Prisma } from '@prisma/client';
 //
 // The request is an enquiry in the inbox of the organization that answers the
 // public form on this host, the same one a visitor's demo request reaches.
-// Nothing is switched on here. In-app notice only, no e-mail.
+// Nothing is switched on here. The operator hears of it by bell and mail; nobody else is written to.
 //
 // TAKES NO orgId. Who asks is the session's organization and account; the
 // reply says only whether THAT organization's own request is waiting.
@@ -79,7 +79,7 @@ export async function POST(request: Request) {
   const created = await runWithOrg(operatorId, async () => {
     // One waiting request per organization and feature: asking again keeps it.
     if (await prisma.companyInquiry.count({ where: { orgId: operatorId, ...waiting(message) } })) return false;
-    await prisma.companyInquiry.create({
+    const row = await prisma.companyInquiry.create({
       data: {
         orgId: operatorId,
         companyName: org.name,
@@ -96,9 +96,7 @@ export async function POST(request: Request) {
       where: { AND: [{ role: 'ADMIN', isActive: true }, await orgWhere(operatorId), ORG_LEVEL_ADMIN_WHERE as Prisma.UserWhereInput] },
       select: { id: true },
     });
-    await Promise.all(
-      admins.map((a) => notify(a.id, 'signup.companyInquiry', { companyName: org.name, contactName: user.fullName }, '/admin/company-inquiries')),
-    );
+    await notifyEvent(admins.map((a) => a.id), 'signup.companyInquiry', { companyName: org.name, contactName: user.fullName }, { orgId: operatorId, dedupeKey: `feature-request:${row.id}` });
     return true;
   });
   // The asking organization's own record; the operator's is the enquiry.

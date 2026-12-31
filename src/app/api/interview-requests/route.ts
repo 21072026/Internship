@@ -112,7 +112,7 @@ export async function POST(request: Request) {
         { orgId, actor: { id: session.user.id, type: 'user' } },
       );
       // The mentee's active mentor decides it (interviewRequestActorWhere), so
-      // they are told — in-app, and on chat with Approve/Decline on the card
+      // they are told — in-app, by mail, and on chat with Approve/Decline on the card
       // (#1949), which call decideInterviewRequest() as them.
       await notifyEvent(relation.mentorId, 'interview_request.received', { menteeName: relation.mentee.fullName }, {
         dedupeKey: `interview-request:${created.id}`,

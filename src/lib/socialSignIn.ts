@@ -21,6 +21,7 @@
 //
 // Server-only.
 
+import { tellReviewers } from '@/lib/accountOpened';
 import { consentDueFor, recordPrivacyConsent } from '@/lib/firstUseConsent';
 import { isServedHost } from '@/lib/servedHosts';
 import { prisma } from '@/lib/prisma';
@@ -226,13 +227,14 @@ export async function createSocialAccount(ticket: ConsentTicket, privacyVersion:
         skills: [],
         preferredLanguage: await languageToRemember(),
       },
-      select: { id: true },
+      select: { id: true, fullName: true, orgId: true },
     },
     { source: 'social' },
   );
   // The same auditable record the register form writes (GDPR Art. 7).
   await prisma.userConsent.create({ data: { userId: user.id, type: 'PRIVACY_POLICY', version: privacyVersion, grantedAt: now } });
   await link(ticket.provider, { subject: ticket.subject, email: ticket.email, emailVerified: true, name: ticket.name }, user.id, 'new account');
+  if (pending) await tellReviewers(user);
   return pending ? { kind: 'pending' } : { kind: 'sign_in', userId: user.id };
 }
 

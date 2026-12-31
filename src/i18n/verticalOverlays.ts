@@ -301,6 +301,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           'mentorship_request.rematchMentorNotice': 'Your deal with {menteeName} has ended — they are continuing with another rep.',
           'application.received': '{name} signed up as your lead.',
           'mentor_application.new': '{name} applied to join as a sales rep.',
+          'mentor_application.waiting': '{name} applied to join as a sales rep two days ago and nobody has looked at it yet. Applications waiting that long: {count}.',
           'mentor_application.approved': 'Your sales rep application was approved — welcome aboard!',
         },
         // The assignment mails (#2558): the rep is asked to book a demo; the
@@ -1728,6 +1729,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           'mentorship_request.rematchMentorNotice': '{menteeName} ile fırsatın sona erdi — başka bir temsilciyle devam ediyor.',
           'application.received': '{name} müşteri adayın olarak kaydoldu.',
           'mentor_application.new': '{name} satış temsilcisi olmak için başvurdu.',
+          'mentor_application.waiting': '{name} iki gün önce satış temsilcisi olmak için başvurdu, başvuruya henüz bakılmadı. Bu kadar bekleyen başvuru: {count}.',
           'mentor_application.approved': 'Satış temsilcisi başvurun onaylandı — aramıza hoş geldin!',
         },
         mentorOfferEmail: {
@@ -3037,6 +3039,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           'mentorship_request.rematchMentorNotice': 'Dein Deal mit {menteeName} ist beendet — die Person wird von einem anderen Vertriebsmitarbeiter weiter betreut.',
           'application.received': '{name} hat sich als dein Lead angemeldet.',
           'mentor_application.new': '{name} hat sich als Vertriebsmitarbeiter beworben.',
+          'mentor_application.waiting': '{name} hat sich vor zwei Tagen als Vertriebsmitarbeiter beworben, und niemand hat die Bewerbung bisher angesehen. So lange wartende Bewerbungen: {count}.',
           'mentor_application.approved': 'Deine Bewerbung als Vertriebsmitarbeiter wurde angenommen — willkommen an Bord!',
         },
         mentorOfferEmail: {

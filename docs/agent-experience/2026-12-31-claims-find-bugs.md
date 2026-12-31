@@ -60,3 +60,11 @@
   printed our generated `@import.local` address for every new lead, and the person card offered to write to it.
 - **A mail that a schedule sends asks for the vertical first.** The rule since 2026-12-31: nothing automatic reaches a lead of a MARKETING organization without an operator. So a new sweep selects `vertical: 'INTERNSHIP'` itself, and its category is `exempt: false` in `outboundApprovalRule.ts`, which holds it a second time. An empty library or a missing setting is not a guard.
 - **Look for the state that already says "sent once" before adding a column.** Every confirmation link leaves an `EmailVerificationToken` row, so "exactly one row" means "never reminded" and also leaves alone whoever asked for a second link.
+
+## A promise on a waiting screen needs its other end
+
+- "We will email you the moment it is opened" had no sender, and the person it was about was listed under "Archived"
+  only. Read every screen that says "we will …" and look for the code that does it: `grep` for the promise, then for
+  the sender. `notify()` rings the bell only; an event the catalogue lists with `email` gets no mail through it.
+- `pendingApproval` is also set when an admin switches off an unconfirmed account. Use `WAITING_FOR_REVIEW`
+  (`src/lib/accountOpened.ts`) for "nobody has decided yet".
