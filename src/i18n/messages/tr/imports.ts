@@ -365,7 +365,7 @@ const messages: typeof en = {
     notMapped: '— bu dosyada yok —',
     everyoneMentee: 'Bu listedeki herkes mentee',
     everyoneMentor: 'Bu listedeki herkes mentor',
-    pairsInside: 'Bu listede herkesin mentoru da yazıyor (“{column}”).',
+    pairsInside: 'Bu listede kiminle kimin ilgilendiği de yazıyor (“{column}”).',
     pairsInsideRead: 'Eşleşmeleri de buradan al',
     required: 'zorunlu',
     stagesTitle: 'Aşamalar',
@@ -453,7 +453,7 @@ const messages: typeof en = {
     },
   },
   peopleImport: {
-    namesMentors: 'Bu listede herkesin mentoru da yazıyor (“{column}”). Burada yalnız kişiler içe aktarılır. Eşleşmeleri ilk gün ve durumla birlikte almak için:',
+    namesMentors: 'Bu listede kiminle kimin ilgilendiği de yazıyor (“{column}”). Burada yalnız kişiler içe aktarılır. Eşleşmeleri ilk gün ve durumla birlikte almak için:',
     namesMentorsLink: 'Devam eden bir programı taşı',
     template: 'Excel için boş tablo',
     templateFile: 'kisiler',
