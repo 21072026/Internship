@@ -49,7 +49,9 @@ const embedSecurityHeaders = securityHeaders.filter((h) => h.key !== 'Content-Se
 const GUESSED_ADDRESSES = [
   ...['/login', '/log-in', '/signin', '/sign-in', '/auth', '/auth/login', '/anmelden', '/giris'].map((s) => [s, '/auth/signin']),
   ...['/register', '/registrieren', '/kayit'].map((s) => [s, '/auth/register']),
-  ['/sign-up', '/signup'],
+  ...['/sign-up', '/get-started', '/start'].map((s) => [s, '/signup']),
+  ...['/trial', '/free-trial', '/try', '/book-demo', '/request-demo'].map((s) => [s, '/demo']),
+  ...['/forgot-password', '/password-reset', '/reset-password', '/passwort-vergessen', '/sifremi-unuttum'].map((s) => [s, '/auth/forgot']),
   ['/dashboard', '/auth/signin'], // sends somebody signed in to their own home
   ['/profile', '/account'],
   ['/settings', '/account'],
@@ -58,7 +60,7 @@ const GUESSED_ADDRESSES = [
   ['/security', '/trust'],
   ['/docs', '/developers'],
   ['/changelog', '/release-notes'],
-  ['/contact', '/imprint'],
+  ...['/contact', '/support', '/contact-us'].map((s) => [s, '/imprint']),
   ...[
     ['de', 'impressum', 'imprint'], ['de', 'kontakt', 'imprint'], ['de', 'datenschutz', 'privacy'], ['de', 'agb', 'terms'],
     ['de', 'preise', 'pricing'], ['de', 'barrierefreiheit', 'accessibility'], ['de', 'loesungen', 'solutions'],

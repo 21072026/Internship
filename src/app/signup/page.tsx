@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
 import { PublicLink as Link } from '@/components/landing/PublicLink';
 import { CheckCircle } from 'lucide-react';
-import { getServerDictionary } from '@/i18n/server';
+import { getServerDictionary, urlLocale } from '@/i18n/server';
+import { localizeHref } from '@/lib/localePath';
 import { pageMetadata } from '@/lib/pageMetadata';
 import { PublicShell } from '@/components/landing/PublicShell';
-import { requireVerticalCapability } from '@/lib/verticalPage';
+import { requestVerticalHas } from '@/lib/verticalPage';
 import { selfServeSignupEnabled } from '@/lib/selfServeSignup';
 import { solutionTopics } from '@/lib/solutions';
 import { planLimits } from '@/lib/orgPlans';
@@ -18,13 +20,13 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 // Self-serve tenant signup, the client half (#1751; the endpoint is #1749).
-// INTERNSHIP-only: a MARKETING host is invitation-only (#2501), so the page is
-// a 404 there. With SELF_SERVE_SIGNUP off (production, until tenant isolation
+// INTERNSHIP-only: a MARKETING host is invitation-only (#2501), so there the
+// address leads to the enquiry form, like `/demo`: whoever types it wants to start. With SELF_SERVE_SIGNUP off (production, until tenant isolation
 // is enforced) it says that we open the organization by hand and carries the
 // programme enquiry form itself — never a dead form. The endpoint is the control; this flag
 // read only decides which of the two states to show.
 export default async function SignupPage() {
-  await requireVerticalCapability('mentorship');
+  if (!(await requestVerticalHas('mentorship'))) redirect(localizeHref('/#demo', await urlLocale()));
   const { t, locale } = await getServerDictionary();
   const s = t.signup;
   // The numbers come from the price list, never from a string (#1730).
