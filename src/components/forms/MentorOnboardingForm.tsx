@@ -191,12 +191,13 @@ export function MentorOnboardingForm() {
     <div className="w-full max-w-lg">
       {/* Progress */}
       <div className="mb-8">
-        <div className="flex items-center justify-between mb-2">
-          <div className="flex justify-between flex-1">
+        {/* The steps take the whole row, over their labels; the way out stands above them. */}
+        <div className="mb-2 flex flex-col-reverse gap-3">
+          <div className="flex">
             {steps.map((step, idx) => (
-              <div key={step} className="flex items-center">
+              <div key={step} className="flex flex-1 items-center last:flex-none">
                 <div
-                  className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold transition-colors ${
+                  className={`w-8 h-8 flex-shrink-0 rounded-full flex items-center justify-center text-sm font-semibold transition-colors ${
                     idx < currentStep
                       ? 'bg-blue-600 text-white'
                       : idx === currentStep
@@ -208,7 +209,7 @@ export function MentorOnboardingForm() {
                 </div>
                 {idx < steps.length - 1 && (
                   <div
-                    className={`h-1 w-10 sm:w-16 mx-1 rounded ${
+                    className={`mx-1 h-1 flex-1 rounded ${
                       idx < currentStep ? 'bg-blue-600' : 'bg-gray-200'
                     }`}
                   />
@@ -220,7 +221,7 @@ export function MentorOnboardingForm() {
             type="button"
             onClick={skip}
             data-testid="mentor-onboarding-skip"
-            className="ml-4 text-sm text-gray-400 hover:text-gray-600 flex-shrink-0"
+            className="self-end text-sm text-gray-500 hover:text-gray-700"
           >
             {t.onboarding.mentor.skip}
           </button>

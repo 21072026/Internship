@@ -70,12 +70,15 @@ export default async function FeaturesPage() {
               <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">{F.categories[cat]}</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {inCat.map((f) => (
-                  <div key={f.key} className="rounded-xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 p-5">
-                    <div className={`w-10 h-10 rounded-lg flex items-center justify-center mb-3 ${iconBg[f.color] ?? iconBg.blue}`}>
-                      <f.icon className="h-5 w-5" />
+                  // On a phone the icon shares the line of the title: a line of its own per card adds up to screens.
+                  <div key={f.key} className="rounded-xl border border-gray-100 bg-white p-4 dark:border-gray-800 dark:bg-gray-900 sm:p-5">
+                    <div className="flex items-center gap-3 sm:block">
+                      <div className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg sm:mb-3 sm:h-10 sm:w-10 ${iconBg[f.color] ?? iconBg.blue}`}>
+                        <f.icon className="h-5 w-5" />
+                      </div>
+                      <p className="min-w-0 font-semibold text-gray-900 dark:text-gray-100">{f.title}</p>
                     </div>
-                    <p className="font-semibold text-gray-900 dark:text-gray-100">{f.title}</p>
-                    <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{f.desc}</p>
+                    <p className="mt-2 text-sm text-gray-500 dark:text-gray-400 sm:mt-1">{f.desc}</p>
                   </div>
                 ))}
               </div>

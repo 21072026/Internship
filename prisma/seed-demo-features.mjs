@@ -14,12 +14,20 @@
 //
 // Called from seed-demo.mjs, which has already run assertSafeDemoTarget().
 
+import { randomUUID } from 'node:crypto';
 import { interestToApplication } from '../scripts/applications-backfill-lib.mjs';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const daysFromNow = (days) => new Date(Date.now() + days * DAY_MS);
 /** The calendar day `days` from today, at UTC midnight — how payment and click days are stored. */
 const utcMidnight = (days) => new Date(Math.floor(Date.now() / DAY_MS + days) * DAY_MS);
+
+/** `hour`:00 UTC, `days` from today, moved off a weekend. */
+const workday = (days, hour) => {
+  const at = new Date(utcMidnight(days).getTime() + hour * 60 * 60 * 1000);
+  const weekday = at.getUTCDay();
+  return new Date(at.getTime() + (weekday === 6 ? 2 : weekday === 0 ? 1 : 0) * DAY_MS);
+};
 
 /** 'YYYY-MM' of the UTC month `back` months before the current one. */
 function periodBack(back) {
@@ -44,19 +52,19 @@ export async function seedInternshipFeatures({ prisma, orgId, adminId, mentorIds
   const eventSpecs = [
     {
       id: 'demo-event-kickoff', title: 'Programme kick-off briefing (demo)', hostId: adminId, audience: 'ALL',
-      startsAt: daysFromNow(-14), durationMinutes: 60, capacity: null, location: 'Demo campus, room 1',
+      startsAt: workday(-14, 9), durationMinutes: 60, capacity: null, location: 'Demo campus, room 1',
       description: 'Synthetic demo event: what the programme looks like, who to ask, how weekly reports work.',
       registrants: menteeIds.slice(0, 5).map((userId, i) => ({ userId, state: 'REGISTERED', attendance: i === 4 ? 'NO_SHOW' : 'ATTENDED' })),
     },
     {
       id: 'demo-event-office-hour', title: 'Mentor office hour — CV review (demo)', hostId: mentorIds[0], audience: 'MENTEES',
-      startsAt: daysFromNow(3), durationMinutes: 45, capacity: 3, location: 'Online (demo)',
+      startsAt: workday(3, 15), durationMinutes: 45, capacity: 3, location: 'Online (demo)',
       description: 'Synthetic demo office hour. Bring one CV question.',
       registrants: menteeIds.slice(0, 4).map((userId, i) => ({ userId, state: i < 3 ? 'REGISTERED' : 'WAITLISTED' })),
     },
     {
       id: 'demo-event-employer', title: 'Employer info session (demo)', hostId: adminId, audience: 'MENTEES',
-      startsAt: daysFromNow(10), durationMinutes: 60, capacity: 20, location: 'Demo campus, auditorium', programId: cohortId,
+      startsAt: workday(10, 13), durationMinutes: 60, capacity: 20, location: 'Demo campus, auditorium', programId: cohortId,
       description: 'Synthetic demo session: a partner company presents its internship tracks.',
       registrants: menteeIds.slice(2, 4).map((userId) => ({ userId, state: 'REGISTERED' })),
     },
@@ -281,6 +289,124 @@ export async function seedInternshipFeatures({ prisma, orgId, adminId, mentorIds
     counts.applications++;
   }
 
+  return counts;
+}
+
+/**
+ * What a visitor looks at first in every role: the next meetings, a conversation
+ * already under way and an announcement. Without them the demo's inbox, calendar
+ * and news read as an empty product.
+ *
+ * Inert like the rest: no reminder (`reminderLeadMinutes: 0`), no "how was it?"
+ * mail (`feedbackAskedAt`), no unread digest (`digestedAt`), no broadcast.
+ */
+export async function seedDailyLife({ prisma, orgId, adminId, relations, relationOf }) {
+  const counts = { meetings: 0, messages: 0, announcements: 0 };
+  const now = new Date();
+  const meetings = [
+    { of: 'mentee.deniz', title: 'Weekly check-in (demo)', at: workday(1, 13), minutes: 30, rsvp: 'ACCEPTED' },
+    { of: 'mentee.kaan', title: 'First weeks at work (demo)', at: workday(2, 9), minutes: 30, rsvp: 'ACCEPTED' },
+    { of: 'mentee.gizem', title: 'Interview practice (demo)', at: workday(4, 14), minutes: 45, rsvp: 'PENDING' },
+    { of: 'mentee.hakan', title: 'Internship wrap-up (demo)', at: workday(5, 12), minutes: 45, rsvp: 'PENDING' },
+    { of: 'mentee.deniz', title: 'CV review (demo)', at: workday(8, 13), minutes: 30, rsvp: 'PENDING', key: 'cv' },
+  ];
+  for (const spec of meetings) {
+    const relation = relationOf(spec.of);
+    if (!relation) continue;
+    const id = `demo-meeting-${spec.of.split('.')[1]}${spec.key ? `-${spec.key}` : ''}`;
+    if (await prisma.meeting.findUnique({ where: { id }, select: { id: true } })) continue;
+    await prisma.meeting.create({
+      data: {
+        id, relationId: relation.id, title: spec.title, scheduledAt: spec.at, durationMinutes: spec.minutes,
+        timeZone: 'Europe/Berlin', rsvp: spec.rsvp, rsvpToken: randomUUID(), createdById: relation.mentorId,
+        reminderLeadMinutes: 0, feedbackAskedAt: now,
+      },
+    });
+    counts.meetings++;
+  }
+
+  // The company's own calendar: an interview it asked for, confirmed with a time.
+  const candidate = relationOf('mentee.gizem');
+  const role = await prisma.requisition.findUnique({ where: { id: 'demo-requisition-frontend' }, select: { id: true, companyId: true } });
+  const requestId = 'demo-interview-request-scheduled';
+  if (candidate && role && !(await prisma.interviewRequest.findUnique({ where: { id: requestId }, select: { id: true } }))) {
+    const at = workday(6, 9);
+    await prisma.$transaction(async (tx) => {
+      const meeting = await tx.meeting.create({
+        data: {
+          id: 'demo-meeting-interview', relationId: candidate.id, title: 'Frontend interview (demo)', scheduledAt: at, durationMinutes: 45,
+          timeZone: 'Europe/Berlin', rsvp: 'ACCEPTED', rsvpToken: randomUUID(), createdById: candidate.mentorId,
+          reminderLeadMinutes: 0, feedbackAskedAt: now,
+        },
+      });
+      await tx.interviewRequest.create({
+        data: {
+          id: requestId, orgId, companyId: role.companyId, requisitionId: role.id, menteeId: candidate.menteeId,
+          status: 'SCHEDULED', note: 'Synthetic demo interview request.', proposedSlots: [at.toISOString()],
+          createdAt: daysFromNow(-3), decidedAt: daysFromNow(-1), decidedById: candidate.mentorId,
+          meetingId: meeting.id, scheduledAt: at,
+        },
+      });
+    });
+    counts.meetings++;
+  }
+
+  // The thread belongs to the relation; the inbox opens its conversation on the
+  // first visit (conversationForRelation in src/lib/conversations.ts).
+  const threads = [
+    {
+      of: 'mentee.deniz',
+      lines: [
+        ['mentee', 50, 'Hi! I finished the first draft of my CV. Could you have a look before Friday? (demo)'],
+        ['mentor', 47, 'Of course. Upload it to your documents and I will leave comments there.'],
+        ['mentee', 46, 'Done. I was not sure how to describe the university project.'],
+        ['mentor', 3, 'Good start! Say what you built and what came out of it, then we polish it in our check-in.', 'unread'],
+      ],
+    },
+    {
+      of: 'mentee.kaan',
+      lines: [
+        ['mentor', 75, 'Congratulations on the offer! How was the first day? (demo)'],
+        ['mentee', 5, 'Great, thank you! The team is nice. Can we talk about my first review soon?', 'unread'],
+      ],
+    },
+    {
+      of: 'mentee.hakan',
+      lines: [
+        ['mentee', 28, 'My final report is ready. Which date works for the wrap-up? (demo)'],
+        ['mentor', 26, 'Well done. I sent you an invitation, please confirm if it suits you.'],
+      ],
+    },
+  ];
+  for (const thread of threads) {
+    const relation = relationOf(thread.of);
+    if (!relation) continue;
+    for (const [index, [from, hoursAgo, body, unread]] of thread.lines.entries()) {
+      const id = `demo-message-${thread.of.split('.')[1]}-${index + 1}`;
+      if (await prisma.message.findUnique({ where: { id }, select: { id: true } })) continue;
+      const createdAt = new Date(now.getTime() - hoursAgo * 60 * 60 * 1000);
+      await prisma.message.create({
+        data: {
+          id, relationId: relation.id, senderId: from === 'mentor' ? relation.mentorId : relation.menteeId, body,
+          createdAt, readAt: unread ? null : createdAt, digestedAt: now,
+        },
+      });
+      counts.messages++;
+    }
+  }
+
+  const people = new Set(relations.flatMap((r) => [r.mentorId, r.menteeId]));
+  const announcements = [
+    { id: 'demo-announcement-reports', days: 6, text: 'Weekly reports are due every Friday. Your mentor replies early the next week. (demo)' },
+    { id: 'demo-announcement-employers', days: 1, text: 'Two partner companies have opened new internship roles. Have a look and apply before the end of the month. (demo)' },
+  ];
+  for (const spec of announcements) {
+    if (await prisma.announcement.findUnique({ where: { id: spec.id }, select: { id: true } })) continue;
+    await prisma.announcement.create({
+      data: { id: spec.id, orgId, text: spec.text, sentById: adminId, recipientCount: people.size, createdAt: daysFromNow(-spec.days) },
+    });
+    counts.announcements++;
+  }
   return counts;
 }
 

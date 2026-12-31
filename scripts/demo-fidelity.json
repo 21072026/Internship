@@ -49,7 +49,7 @@
     },
     {
       "model": "InterviewRequest",
-      "minRows": 2,
+      "minRows": 3,
       "target": 3,
       "screen": "/admin/interview-requests, /mentor/interview-requests — interview request inbox",
       "issue": "#2062"
@@ -282,6 +282,27 @@
       "target": 1,
       "screen": "/admin/affiliates/payouts — one settled payout",
       "issue": "#3116"
+    },
+    {
+      "model": "Meeting",
+      "minRows": 6,
+      "target": 6,
+      "screen": "/mentor and /portal upcoming meetings, the calendars",
+      "issue": "#966"
+    },
+    {
+      "model": "Message",
+      "minRows": 8,
+      "target": 8,
+      "screen": "/messages: mentor and mentee inboxes",
+      "issue": "#966"
+    },
+    {
+      "model": "Announcement",
+      "minRows": 2,
+      "target": 2,
+      "screen": "/admin/announcements history, /portal announcements",
+      "issue": "#966"
     }
   ]
 }

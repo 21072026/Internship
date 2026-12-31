@@ -127,3 +127,24 @@ test('the existing mentee onboarding flow is unchanged', async ({ page }) => {
     await cleanupByEmail(email);
   }
 });
+
+test('on a phone the way out of the wizard stays on the screen, in the longest language', async ({ page, context, baseURL }) => {
+  const email = uniqueEmail('mentorwizardphone');
+  const mentor = await seedUser(email, 'WizardPass123!', 'MENTOR', 'Phone Mentor');
+  await prisma.user.update({ where: { id: mentor.id }, data: { bio: 'Twenty characters ok' } });
+  try {
+    await signInAndSettle(page, email, 'WizardPass123!', '/mentor');
+    await context.addCookies([{ name: 'locale', value: 'de', url: baseURL! }]);
+    await page.setViewportSize({ width: 320, height: 720 });
+    await page.goto('/onboarding');
+    // The saved text is loaded into the field, so its counter counts it.
+    await expect(page.getByTestId('textarea-counter')).toHaveText(/^20\s*\/\s*2/);
+    const skip = page.getByTestId('mentor-onboarding-skip');
+    await expect(skip).toHaveText('Überspringen');
+    const box = (await skip.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(320);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  } finally {
+    await cleanupByEmail(email);
+  }
+});

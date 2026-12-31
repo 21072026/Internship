@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **The demo opens on a product in use.** The demo mentor lands on the dashboard instead of the profile wizard, and the seed adds upcoming meetings, message threads and announcements (`seedDailyLife()`), pinned in `scripts/demo-fidelity.json`. They are inert: no reminder, digest or broadcast leaves because of them. Seeded group sessions start on a working day at a full hour.",
+  "notes": {
+    "en": [
+      "The live demo now shows upcoming meetings, conversations and announcements in every role, and the mentor starts on the dashboard."
+    ],
+    "tr": [
+      "Canlı demoda artık her rolde yaklaşan toplantılar, yazışmalar ve duyurular var; mentor doğrudan panosunda başlıyor."
+    ],
+    "de": [
+      "Die Live-Demo zeigt jetzt in jeder Rolle anstehende Meetings, Unterhaltungen und Ankündigungen, und Mentoren starten direkt im Dashboard."
+    ]
+  }
+}
