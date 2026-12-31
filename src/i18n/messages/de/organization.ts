@@ -470,6 +470,8 @@ const messages: typeof en = {
     invitePending: 'Für diese Adresse gibt es in dieser Organisation bereits eine offene Einladung.',
   },
   settings: {
+    find: 'Einstellung suchen',
+    findNone: 'Keine passende Einstellung.',
     testEmailTo: 'Empfänger der Test-E-Mail',
     firstContactAdvance: {
       title: 'Erstkontakt bringt den Lead weiter',

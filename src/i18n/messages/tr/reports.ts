@@ -799,6 +799,21 @@ const messages: typeof en = {
       invalidAmount: 'Tutarlardan biri tam sayı alt birim değil.',
     },
   },
+  period: {
+    label: 'Dönem',
+    any: 'Tüm zamanlar',
+    custom: 'Özel aralık',
+    last7: 'Son 7 gün',
+    last30: 'Son 30 gün',
+    last90: 'Son 90 gün',
+    last365: 'Son 365 gün',
+    thisMonth: 'Bu ay',
+    lastMonth: 'Geçen ay',
+    thisQuarter: 'Bu çeyrek',
+    lastQuarter: 'Geçen çeyrek',
+    thisYear: 'Bu yıl',
+    lastYear: 'Geçen yıl',
+  },
 };
 
 export default messages;

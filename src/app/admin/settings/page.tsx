@@ -5,6 +5,7 @@ import { SETTING_NUMBERS, isSettingNumber } from '@/lib/settingNumbers';
 import { tabKeys } from '@/components/ui/rovingKeys';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { SettingsFinder } from '@/components/admin/SettingsFinder';
 import { TabStrip, useUrlTab } from '@/components/ui/UrlTabs';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
@@ -570,6 +571,11 @@ export default function AdminSettingsPage() {
         onSelect={selectTab}
         idPrefix="settings-tab"
         testId="settings-tabs"
+      />
+      <SettingsFinder
+        tabs={tabs.map((key) => ({ key, label: t.settings.tabs[key] }))}
+        onSearch={() => setVisited(new Set(tabs))}
+        onOpen={(key) => selectTab(key as SettingsTab)}
       />
 
       <div className="max-w-4xl">

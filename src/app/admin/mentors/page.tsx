@@ -16,7 +16,7 @@ import { SavedViews } from '@/components/SavedViews';
 import { MentorLimitsImport } from '@/components/MentorLimitsImport';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { matchesSearch } from '@/lib/searchText';
-import { useListState, useListScroll } from '@/lib/useListState';
+import { useListState, useListScroll, useListWalk } from '@/lib/useListState';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
@@ -124,6 +124,7 @@ export default function MentorsPage() {
 
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
   // so the new result count is spoken (debounced) while a filter is active.
+  useListWalk(loading ? null : shown);
   useFilterAnnouncement(!loading && q !== '' ? resultCountMessage(t.a11y, shown.length) : null);
 
   return (

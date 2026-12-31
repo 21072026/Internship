@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "- **The empty search box lists the records opened last** (#4860): people, leads, companies, open roles and postal campaigns, in the admin, sales and mentor shells. The browser keeps ids only; `GET /api/search/recent` names the ones the caller may open now. Signing out empties the list.",
+  "notes": {
+    "en": ["Click the search box before typing: it lists the people and companies you opened last."],
+    "tr": ["Arama kutusuna yazmadan tıkla: son açtığın kişiler ve şirketler listelenir."],
+    "de": ["Klick in das Suchfeld, ohne zu tippen: Es zeigt die Personen und Unternehmen, die du zuletzt geöffnet hast."]
+  }
+}

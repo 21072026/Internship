@@ -41,11 +41,11 @@ test('mentorships list paginates server-side and search narrows results', async 
 
     // Page 1 shows exactly PAGE_SIZE (20) of the 22 matching relations.
     await expect(page.locator('[data-testid^="mentorship-row-"]')).toHaveCount(20, { timeout: 10_000 });
-    await expect(page.getByText('1 / 2')).toBeVisible();
+    await expect(page.getByTestId('list-pager-range')).toHaveText('1–20 / 22');
 
     await page.getByRole('button', { name: 'Next' }).click();
     await expect(page.locator('[data-testid^="mentorship-row-"]')).toHaveCount(2, { timeout: 10_000 });
-    await expect(page.getByText('2 / 2')).toBeVisible();
+    await expect(page.getByTestId('list-pager-range')).toHaveText('21–22 / 22');
   } finally {
     await prisma.mentorshipRelation.deleteMany({ where: { id: { in: relationIds } } });
     for (const email of menteeEmails) await cleanupByEmail(email);

@@ -1,5 +1,6 @@
 'use client';
 
+import { SortTh, useTableSort } from '@/components/ui/SortTh';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -85,7 +86,7 @@ export default function AdminWeeklyReportsPage() {
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   // In the address: a booklet opened from here leads back to the same rows.
-  const { values, set } = useListState({ cohortId: '', mentorId: '', companyId: '', status: '', search: '' });
+  const { values, set } = useListState({ cohortId: '', mentorId: '', companyId: '', status: '', search: '', sort: '' });
   const { search, cohortId, mentorId, companyId, status } = values;
   const filters = useMemo(() => ({ cohortId, mentorId, companyId, status }), [cohortId, mentorId, companyId, status]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -128,6 +129,8 @@ export default function AdminWeeklyReportsPage() {
   const visible = useMemo(() => {
     return rows.filter((r) => matchesSearch(search, [r.mentee.fullName]));
   }, [rows, search]);
+
+  const { rows: ordered, sort } = useTableSort(visible, { intern: (r) => r.mentee.fullName, rate: (r) => r.rate, missing: (r) => r.missing, late: (r) => r.late }, [values.sort, (next) => set({ sort: next })]);
 
   // One column per calendar week that any listed intern owes, oldest first.
   const weekColumns = useMemo(
@@ -246,7 +249,7 @@ export default function AdminWeeklyReportsPage() {
               className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
             />
           </label>
-          <PhoneFilters label={t.candidates.filters} active={[filters.cohortId, filters.mentorId, filters.companyId, filters.status].filter(Boolean).length}>
+          <PhoneFilters label={t.candidates.filters} active={[filters.cohortId, filters.mentorId, filters.companyId, filters.status].filter(Boolean).length} onClear={() => set({ cohortId: '', mentorId: '', companyId: '', status: '', search: '' })}>
           <Select label={T.cohort} value={filters.cohortId} onChange={(e) => set({ cohortId: e.target.value })}
             options={option((facets?.cohorts ?? []).map((c) => ({ id: c.id, label: c.name })))} data-testid="weekly-reports-cohort" />
           <Select label={T.mentor} value={filters.mentorId} onChange={(e) => set({ mentorId: e.target.value })}
@@ -321,10 +324,10 @@ export default function AdminWeeklyReportsPage() {
             <thead>
               <tr className="border-b border-gray-200 bg-gray-50 text-left text-xs font-semibold text-gray-600">
                 <th className="relative no-print w-8 px-2 py-2"><span className="sr-only">{T.selectBehind}</span></th>
-                <th className="sticky left-0 z-10 min-w-[11rem] bg-gray-50 px-3 py-2">{T.intern}</th>
-                <th className="px-2 py-2 text-right">{T.rateCol}</th>
-                <th className="px-2 py-2 text-right">{T.missing}</th>
-                <th className="px-2 py-2 text-right">{T.late}</th>
+                <SortTh sort={sort} by="intern" className="sticky left-0 z-10 min-w-[11rem] bg-gray-50 px-3 py-2">{T.intern}</SortTh>
+                <SortTh sort={sort} by="rate" className="px-2 py-2 text-right">{T.rateCol}</SortTh>
+                <SortTh sort={sort} by="missing" className="px-2 py-2 text-right">{T.missing}</SortTh>
+                <SortTh sort={sort} by="late" className="px-2 py-2 text-right">{T.late}</SortTh>
                 {weekColumns.map((w) => (
                   <th key={w} className="px-1 py-2 text-center font-medium" title={T.weekOf.replace('{date}', longDate.format(new Date(w)))}>
                     {dateFmt.format(new Date(w))}
@@ -333,7 +336,7 @@ export default function AdminWeeklyReportsPage() {
               </tr>
             </thead>
             <tbody>
-              {visible.map((r) => {
+              {ordered.map((r) => {
                 const byWeek = new Map(r.weeks.map((w) => [w.weekStart, w]));
                 const eligible = r.canRemind && !r.remindedThisWeek;
                 return (

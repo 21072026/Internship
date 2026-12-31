@@ -1,6 +1,7 @@
 'use client';
 
 import { useLastPage } from '@/lib/useLastPage';
+import { ListPager } from '@/components/ui/ListPager';
 import { NoMatches } from '@/components/ui/NoMatches';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -138,7 +139,6 @@ export default function AdminSlaPage() {
   };
 
   useListScroll(data !== null);
-  const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
   useLastPage(data?.items, data?.total ?? 0, data?.pageSize ?? 1, page, setPage);
   return (
     <div className="space-y-6">
@@ -162,7 +162,7 @@ export default function AdminSlaPage() {
             data-testid="sla-filter"
             onChange={(e) => set({ q: e.target.value })}
           />
-          <PhoneFilters label={t.candidates.filters} active={[stage, level, owner, ack].filter(Boolean).length}>
+          <PhoneFilters label={t.candidates.filters} active={[stage, level, owner, ack].filter(Boolean).length} onClear={() => set({ q: '', stage: '', level: '', owner: '', ack: '' })}>
           <Select
             aria-label={S.colStage}
             data-testid="sla-filter-stage"
@@ -312,17 +312,7 @@ export default function AdminSlaPage() {
           </div>
         )}
 
-        {data && data.total > data.pageSize && (
-          <div className="mt-4 flex items-center justify-between text-sm">
-            <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-              {S.prev}
-            </Button>
-            <span>{fillTemplate(S.page, { page: String(page), pages: String(pages) })}</span>
-            <Button size="sm" variant="outline" disabled={page >= pages} onClick={() => setPage((p) => p + 1)}>
-              {S.next}
-            </Button>
-          </div>
-        )}
+        {data && <ListPager page={page} pageSize={data.pageSize} total={data.total} onPage={setPage} />}
       </Card>
     </div>
   );

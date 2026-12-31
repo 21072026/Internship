@@ -245,10 +245,10 @@ const messages = {
             ],
           },
           accounts: {
-            title: 'Accounts',
+            title: 'Companies',
             body: [
-              '“Companies” is the list of all firms with their contacts and leads. “New lead / account” enters a lead from a call or a trade fair. A firm that already exists is not created twice.',
-              'To change who looks after several accounts at once, tick them, choose the owner and click “Set owner”. The filter “Nobody” shows accounts without an owner.',
+              '“Companies” is the list of all firms with their contacts and leads. “New lead / company” enters a lead from a call or a trade fair. A firm that already exists is not created twice.',
+              'To change who looks after several companies at once, tick them, choose the owner and click “Set owner”. The filter “Nobody” shows companies without an owner.',
             ],
           },
           outbox: {

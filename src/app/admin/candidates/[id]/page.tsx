@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
+import { RecordPager } from '@/components/ui/RecordPager';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { InteractionTypeBadge } from '@/components/InteractionTypeBadge';
@@ -11,7 +12,7 @@ import { AutoLoggedBadge } from '@/components/AutoLoggedBadge';
 import { Select } from '@/components/ui/Select';
 import { Button } from '@/components/ui/Button';
 import { RoleConvertButton } from '@/components/RoleConvertButton';
-import { ArrowLeft, KeyRound, Trash2, Plus } from 'lucide-react';
+import { KeyRound, Trash2, Plus } from 'lucide-react';
 import { useResolvedStages, useStageLabel } from '@/lib/pipelineStagesClient';
 import { isStageOverdue } from '@/lib/stageClock';
 import { May, useMay, useWholeOrg } from '@/lib/adminTierClient';
@@ -455,10 +456,7 @@ export default function AdminMenteeDetailPage() {
     <div>
       {gateDialog}
       <div className="mb-6">
-        <Link href="/admin/candidates" className="flex items-center gap-2 text-sm text-gray-500 hover:text-gray-700 mb-4">
-          <ArrowLeft className="h-4 w-4" />
-          {t.candidateDetail.back}
-        </Link>
+        <RecordPager list="/admin/candidates" id={user.id} label={t.candidateDetail.back} />
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 break-words">{user.fullName}</h1>

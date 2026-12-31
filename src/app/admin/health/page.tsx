@@ -1,6 +1,7 @@
 'use client';
 
 import { useListState } from '@/lib/useListState';
+import { ListPager } from '@/components/ui/ListPager';
 import { NoMatches } from '@/components/ui/NoMatches';
 import { knownValue } from '@/lib/listUrlState';
 import { useLastPage } from '@/lib/useLastPage';
@@ -9,7 +10,6 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { HeartPulse, ArrowRight } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
-import { Button } from '@/components/ui/Button';
 import { PhoneFilters } from '@/components/ui/PhoneFilters';
 import { Select } from '@/components/ui/Select';
 import { useT } from '@/i18n/client';
@@ -135,7 +135,6 @@ export default function AdminHealthPage() {
     }
   };
 
-  const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
   useLastPage(loading ? null : data?.rows, data?.total ?? 0, data?.pageSize ?? 1, page, setPage);
   const counters: { key: HealthBand; label: string }[] = [
     { key: 'AT_RISK', label: h.atRisk },
@@ -173,7 +172,7 @@ export default function AdminHealthPage() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 mb-4">
-        <PhoneFilters label={t.candidates.filters} active={[band, mentorId, cohortId, stage].filter(Boolean).length}>
+        <PhoneFilters label={t.candidates.filters} active={[band, mentorId, cohortId, stage].filter(Boolean).length} onClear={() => set({ band: '', mentorId: '', cohortId: '', stage: '' })}>
         <Select
           label={h.filterBand}
           data-testid="health-filter-band"
@@ -321,15 +320,7 @@ export default function AdminHealthPage() {
         </div>
       )}
 
-      {data && pages > 1 && (
-        <div className="mt-4 flex items-center justify-between text-sm text-gray-500">
-          <span>{h.page.replace('{p}', String(data.page)).replace('{n}', String(pages))}</span>
-          <div className="flex gap-2">
-            <Button type="button" size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>{h.prev}</Button>
-            <Button type="button" size="sm" variant="outline" disabled={page >= pages} onClick={() => setPage(page + 1)}>{h.next}</Button>
-          </div>
-        </div>
-      )}
+      {data && <ListPager page={page} pageSize={data.pageSize} total={data.total} onPage={setPage} />}
 
       {data && (
         <div className="mt-3 space-y-0.5 text-xs text-gray-500" data-testid="health-footnote">

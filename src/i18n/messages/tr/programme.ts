@@ -34,8 +34,6 @@ const messages: typeof en = {
     reopen: 'Yeniden aç',
     outcome: { NO_ACTION: 'İşlem yok', REVIEWED: 'İncelendi', ESCALATED: 'İletildi' },
     reviewedBy: '{outcome} — {name}',
-    previous: 'Önceki',
-    next: 'Sonraki',
     settingsTitle: 'İzleme listesi ve mesaj saklama',
     keywordsLabel: 'İzleme kelimeleri',
     keywordsHint: 'Her satıra bir kelime ya da ifade, en fazla {max}. Yalnızca tam kelimeler; büyük/küçük harf ve aksan fark etmez. Telefon numaraları ve e-posta adresleri liste olmadan da tespit edilir.',

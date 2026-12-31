@@ -1,5 +1,6 @@
 'use client';
 import { useLastPage } from '@/lib/useLastPage';
+import { ListPager } from '@/components/ui/ListPager';
 import { NoMatches } from '@/components/ui/NoMatches';
 import { useT } from "@/i18n/client";
 import { UpgradePrompt } from '@/components/UpgradePrompt';
@@ -37,7 +38,7 @@ import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnno
 import type { OpenPosition } from '@/lib/openPositions';
 import { adminFailure } from '@/lib/adminFailure';
 import { ShownError } from '@/lib/apiFailure';
-import { useListState, useListScroll } from '@/lib/useListState';
+import { useListState, useListScroll, useListWalk } from '@/lib/useListState';
 import { knownValue } from '@/lib/listUrlState';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
@@ -307,7 +308,7 @@ export default function CompaniesPage() {
   };
 
   useListScroll(!loading);
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  useListWalk(loading ? null : companies);
   useLastPage(loading || failed ? null : companies, total, PAGE_SIZE, page, setPage);
 
   const handleCreate = async (data: {
@@ -627,6 +628,7 @@ export default function CompaniesPage() {
         <PhoneFilters
           label={t.candidates.filters}
           active={[permission, isMarketing ? owner : verification, isMarketing ? source : 'all'].filter((v) => v !== 'all').length}
+          onClear={() => set({ search: '', permission: 'all', owner: 'all', source: 'all', verification: 'all' })}
         >
         {/* "Has provable e-mail permission" (#2577) — a server-side filter
             like search and sort, never a filter of the page on screen. */}
@@ -895,17 +897,7 @@ export default function CompaniesPage() {
         </div>
       )}
 
-      {!loading && totalPages > 1 && (
-        <div className="flex items-center justify-center gap-3 mt-8" data-testid="companies-pagination">
-          <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
-            {t.common.prev}
-          </Button>
-          <span className="text-sm text-gray-500">{page} / {totalPages}</span>
-          <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))}>
-            {t.common.next}
-          </Button>
-        </div>
-      )}
+      {!loading && <ListPager page={page} pageSize={PAGE_SIZE} total={total} onPage={setPage} />}
     </div>
   );
 }

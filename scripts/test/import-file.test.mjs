@@ -135,7 +135,7 @@ test('a note names columns and stages the way the screen does', () => {
     'Sürecinde “X” diye bir aşama yok. Olası değerler: Yeni, Kazanıldı.',
   );
   assert.equal(note('contract_ends_at is only for a LEAD_WON row (got stage "LEAD_NEW")'), 'contract_ends_at yalnızca Kazanıldı aşamasında olabilir; bu satırda “Yeni” var.');
-  assert.equal(importFieldLabels(['lead', 'name', 'pipelineStatus', 'value', 'lead.phone'], TR), 'ilgili kişi, Hesap adı, Aşama, Aylık gelir, İlgili kişinin telefonu');
+  assert.equal(importFieldLabels(['lead', 'name', 'pipelineStatus', 'value', 'lead.phone'], TR), 'ilgili kişi, Şirket adı, Aşama, Aylık gelir, İlgili kişinin telefonu');
 });
 
 // ── The exported account file is importable (#4376) ─────────────────────────

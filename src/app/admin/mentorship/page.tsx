@@ -1,5 +1,6 @@
 'use client';
 import { useLastPage } from '@/lib/useLastPage';
+import { ListPager } from '@/components/ui/ListPager';
 import { NoMatches } from '@/components/ui/NoMatches';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { WaitingInvitations } from '@/components/WaitingInvitations';
@@ -745,7 +746,7 @@ export default function MentorshipPage() {
                     : t.relationLifecycle.endedFilter}
           </button>
         ))}
-        <PhoneFilters label={t.candidates.filters} active={[agreementFilter, programFilter].filter(Boolean).length}>
+        <PhoneFilters label={t.candidates.filters} active={[agreementFilter, programFilter].filter(Boolean).length} onClear={() => set({ search: '', status: 'ALL', agreement: '', program: '' })}>
         {/* Filter by agreement status (#1792). A report, not a gate. */}
         <select
           aria-label={t.agreementCard.column}
@@ -827,7 +828,6 @@ export default function MentorshipPage() {
           )}
         </Card>
       ) : (() => {
-        const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
         return (
         <div className="space-y-4">
           {relations.map((rel) => (
@@ -918,13 +918,7 @@ export default function MentorshipPage() {
               </div>
             </Card>
           ))}
-          {totalPages > 1 && (
-            <div className="flex items-center justify-center gap-3 pt-2">
-              <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>{t.common.prev}</Button>
-              <span className="text-sm text-gray-500">{page} / {totalPages}</span>
-              <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>{t.common.next}</Button>
-            </div>
-          )}
+          <ListPager page={page} pageSize={PAGE_SIZE} total={total} onPage={setPage} />
         </div>
         );
       })()}

@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "- **One name for companies in the marketing administration** (#4860). The menu said Companies while the dashboard, the import, the list filters and the export sheet said Accounts, which on the Users page means logins. The administration now says Companies / Şirketler / Unternehmen everywhere on those screens.",
+  "notes": {
+    "en": ["Marketing administration: the dashboard, the import and the filters now say “Companies”, like the menu."],
+    "tr": ["Pazarlama yönetimi: panel, içe aktarma ve filtreler artık menüdeki gibi “Şirketler” diyor."],
+    "de": ["Marketing-Verwaltung: Dashboard, Import und Filter sagen jetzt „Unternehmen“, wie das Menü."]
+  }
+}

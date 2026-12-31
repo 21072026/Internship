@@ -62,6 +62,12 @@ test.describe('Admin lists when the filters match nothing', () => {
     await expect(page.getByTestId('companies-list')).toBeVisible();
     await expect(page.getByTestId('companies-search')).toHaveValue('');
 
+    // With rows on screen the filters are dropped where they were set.
+    await page.goto('/admin/audit?from=2020-01-01');
+    await page.getByTestId('filters-clear').click();
+    await expect(page).not.toHaveURL(/from=/);
+    await expect(page.getByTestId('filters-clear')).toHaveCount(0);
+
     for (const { url, api } of [
       { url: '/admin/candidates', api: '**/api/candidates?*' },
       { url: '/admin/offers', api: '**/api/offers?*' },

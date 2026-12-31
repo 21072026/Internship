@@ -243,10 +243,10 @@ const messages: typeof en = {
             ],
           },
           accounts: {
-            title: 'Accounts',
+            title: 'Unternehmen',
             body: [
-              '„Unternehmen“ listet alle Firmen mit Ansprechpersonen und Leads. Mit „Neuer Lead / Account“ erfasst du einen Lead aus einem Anruf oder von einer Messe. Eine vorhandene Firma wird nicht doppelt angelegt.',
-              'Um die Zuständigkeit für mehrere Accounts auf einmal zu ändern, markiere sie, wähle die Person und klicke auf „Zuweisen“. Der Filter „Niemand“ zeigt Accounts ohne zuständige Person.',
+              '„Unternehmen“ listet alle Firmen mit Ansprechpersonen und Leads. Mit „Neuer Lead / Unternehmen“ erfasst du einen Lead aus einem Anruf oder von einer Messe. Eine vorhandene Firma wird nicht doppelt angelegt.',
+              'Um die Zuständigkeit für mehrere Unternehmen auf einmal zu ändern, markiere sie, wähle die Person und klicke auf „Zuweisen“. Der Filter „Niemand“ zeigt Unternehmen ohne zuständige Person.',
             ],
           },
           outbox: {

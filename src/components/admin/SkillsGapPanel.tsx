@@ -5,6 +5,7 @@ import { Puzzle } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
+import { SortTh, useTableSort } from '@/components/ui/SortTh';
 import { useT } from '@/i18n/client';
 import { sendRequest } from '@/lib/sendRequest';
 import { useOptions } from '@/lib/useOptions';
@@ -67,50 +68,6 @@ export function SkillsGapPanel({ canExport }: { canExport: boolean }) {
   const noDemand = report.coverage.total === 0;
   const noSupply = report.supplyPeople === 0;
 
-  const table = (rows: GapRow[], testId: string) => (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm" data-testid={testId}>
-        <thead>
-          <tr className="text-left text-xs text-gray-500 dark:text-gray-400 border-b border-gray-100 dark:border-gray-800">
-            <th className="py-2 pr-3">{g.colSkill}</th>
-            <th className="py-2 pr-3">{g.colSeats}</th>
-            <th className="py-2 pr-3">{g.colPositions}</th>
-            <th className="py-2 pr-3">{g.colPeople}</th>
-            <th className="py-2 pr-3">{g.colGap}</th>
-            <th className="py-2 pr-3">{g.colAvgLevel}</th>
-            <th className="py-2">{g.colConfirmed}</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-gray-50 dark:divide-gray-800">
-          {rows.map((r) => (
-            <tr key={r.skillId}>
-              <td className="py-2 pr-3 font-medium text-gray-900 dark:text-gray-100">{r.label}</td>
-              <td className="py-2 pr-3">{r.demandOpenings}</td>
-              <td className="py-2 pr-3">{r.demandRequisitions}</td>
-              <td className="py-2 pr-3">
-                <span className="inline-flex items-center gap-2">
-                  {r.holders}
-                  {/* Supply against demand as one bar pair, no chart library. */}
-                  <span className="hidden sm:inline-flex h-1.5 w-20 overflow-hidden rounded bg-gray-100 dark:bg-gray-800" aria-hidden>
-                    <span
-                      className="bg-blue-500"
-                      style={{ width: `${Math.min(100, (r.holders / Math.max(r.holders, r.demandOpenings, 1)) * 100)}%` }}
-                    />
-                  </span>
-                </span>
-              </td>
-              <td className={`py-2 pr-3 font-semibold ${r.gap > 0 ? 'text-red-600 dark:text-red-400' : 'text-gray-700 dark:text-gray-300'}`}>
-                {r.gap > 0 ? `+${r.gap}` : r.gap}
-              </td>
-              <td className="py-2 pr-3">{r.avgLevel ?? '—'}</td>
-              <td className="py-2">{r.confirmed}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-
   return (
     <Card className="mt-6" data-testid="skills-gap">
       <CardHeader className="flex flex-wrap items-start justify-between gap-3">
@@ -153,13 +110,13 @@ export function SkillsGapPanel({ canExport }: { canExport: boolean }) {
             {g.coverage.replace('{covered}', String(report.coverage.covered)).replace('{total}', String(report.coverage.total))}
           </p>
           <h3 className="mb-1 text-sm font-semibold text-gray-900 dark:text-gray-100">{g.underTitle}</h3>
-          {report.underSupplied.length > 0 ? table(report.underSupplied, 'skills-gap-under') : (
+          {report.underSupplied.length > 0 ? <GapTable rows={report.underSupplied} testId="skills-gap-under" /> : (
             <p className="py-2 text-sm text-gray-500 dark:text-gray-400">{g.noneUnder}</p>
           )}
           {report.unused.length > 0 && (
             <>
               <h3 className="mt-5 mb-1 text-sm font-semibold text-gray-900 dark:text-gray-100">{g.unusedTitle}</h3>
-              {table(report.unused, 'skills-gap-unused')}
+              <GapTable rows={report.unused} testId="skills-gap-unused" />
             </>
           )}
         </>
@@ -171,5 +128,56 @@ export function SkillsGapPanel({ canExport }: { canExport: boolean }) {
       )}
       <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">{g.footnote}</p>
     </Card>
+  );
+}
+
+function GapTable({ rows, testId }: { rows: GapRow[]; testId: string }) {
+  const g = useT().skillsGap;
+  const { rows: ordered, sort } = useTableSort(rows, {
+    skill: (r) => r.label, seats: (r) => r.demandOpenings, positions: (r) => r.demandRequisitions, people: (r) => r.holders,
+    gap: (r) => r.gap, level: (r) => r.avgLevel, confirmed: (r) => r.confirmed,
+  });
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm" data-testid={testId}>
+        <thead>
+          <tr className="text-left text-xs text-gray-500 dark:text-gray-400 border-b border-gray-100 dark:border-gray-800">
+            <SortTh sort={sort} by="skill" className="py-2 pr-3">{g.colSkill}</SortTh>
+            <SortTh sort={sort} by="seats" className="py-2 pr-3">{g.colSeats}</SortTh>
+            <SortTh sort={sort} by="positions" className="py-2 pr-3">{g.colPositions}</SortTh>
+            <SortTh sort={sort} by="people" className="py-2 pr-3">{g.colPeople}</SortTh>
+            <SortTh sort={sort} by="gap" className="py-2 pr-3">{g.colGap}</SortTh>
+            <SortTh sort={sort} by="level" className="py-2 pr-3">{g.colAvgLevel}</SortTh>
+            <SortTh sort={sort} by="confirmed" className="py-2">{g.colConfirmed}</SortTh>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-gray-50 dark:divide-gray-800">
+          {ordered.map((r) => (
+            <tr key={r.skillId}>
+              <td className="py-2 pr-3 font-medium text-gray-900 dark:text-gray-100">{r.label}</td>
+              <td className="py-2 pr-3">{r.demandOpenings}</td>
+              <td className="py-2 pr-3">{r.demandRequisitions}</td>
+              <td className="py-2 pr-3">
+                <span className="inline-flex items-center gap-2">
+                  {r.holders}
+                  {/* Supply against demand as one bar pair, no chart library. */}
+                  <span className="hidden sm:inline-flex h-1.5 w-20 overflow-hidden rounded bg-gray-100 dark:bg-gray-800" aria-hidden>
+                    <span
+                      className="bg-blue-500"
+                      style={{ width: `${Math.min(100, (r.holders / Math.max(r.holders, r.demandOpenings, 1)) * 100)}%` }}
+                    />
+                  </span>
+                </span>
+              </td>
+              <td className={`py-2 pr-3 font-semibold ${r.gap > 0 ? 'text-red-600 dark:text-red-400' : 'text-gray-700 dark:text-gray-300'}`}>
+                {r.gap > 0 ? `+${r.gap}` : r.gap}
+              </td>
+              <td className="py-2 pr-3">{r.avgLevel ?? '—'}</td>
+              <td className="py-2">{r.confirmed}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Download } from 'lucide-react';
+import { PeriodSelect } from '@/components/ui/PeriodSelect';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 import { Select } from '@/components/ui/Select';
 import { Input } from '@/components/ui/Input';
@@ -168,6 +169,7 @@ export default function AdminReportsPage() {
             />
           )}
         </div>
+        {!locked && def.dateRange && <PeriodSelect from={from} to={to} onChange={({ from: f, to: u }) => { setFrom(f); setTo(u); }} clearable className="mt-3" />}
         {!locked && <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3">
           <Input
             type="date"

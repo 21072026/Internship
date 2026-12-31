@@ -148,9 +148,6 @@ const messages: typeof en = {
       weekly_reports: 'Staj boyunca haftalık raporlar gelmeye devam ediyor.',
       stage_movement: 'İlişki son 60 gün içinde aşama değiştirmiş.',
     },
-    page: 'Sayfa {p} / {n}',
-    prev: 'Önceki',
-    next: 'Sonraki',
   },
   adminRoles: {
     revokeConfirm: '“{scope}” erişimi kaldırılsın mı? Bu yönetici erişimini hemen kaybeder.',

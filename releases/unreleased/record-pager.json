@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "**Previous and next on a record page** (#4860): a person, mentor, company or open position opened from its list shows where it stands in that list, with arrows to the row before and after it, and its back link returns to the list with the filters, order and page it had. `useListWalk()` + `<RecordPager>`, see `docs/lists.md`.",
+  "notes": {
+    "en": ["Work through a list without going back each time: a record opened from a list has arrows to the previous and next one, and the back link keeps your filters."],
+    "tr": ["Bir listeyi her seferinde geri dönmeden gez: listeden açtığın kayıtta önceki ve sonraki kayda giden oklar var, geri bağlantısı da süzgeçlerini koruyor."],
+    "de": ["Geh eine Liste durch, ohne jedes Mal zurückzugehen: Ein aus der Liste geöffneter Eintrag hat Pfeile zum vorherigen und nächsten, und der Zurück-Link behält deine Filter."]
+  }
+}
