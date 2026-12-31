@@ -84,3 +84,6 @@
   routing switches the browser cache off.
   A lost cursor in React itself is fixed in the loader, not page by page; the spec runs the bundled file with
   a hand-made lazy reference, so it fails every time instead of one load in twenty.
+- **Hold the bundles back and use the page.** `page.route('**/_next/static/chunks/**')` with a gate shows what
+  a slow phone shows: the server's form without React. The fields still looked filled after hydration; only a
+  submit, or one more key press, showed that the state behind them was empty.
