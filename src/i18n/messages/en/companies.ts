@@ -85,6 +85,8 @@ const messages = {
     },
   },
   talentPool: {
+    notVerified: 'You can search candidates once your company is verified.',
+    notVerifiedLink: 'See where the verification stands',
     seatRefused: 'Your role at this company does not include the talent pool. Ask an owner of your company to change it.',
     showing: 'Showing {from}–{to} of {total} candidates',
     navLink: 'Talent pool',
@@ -475,6 +477,7 @@ const messages = {
       requisition: 'Draft your first role',
       teammate: 'Invite a teammate',
       verified: 'Get your company verified',
+      published: 'Publish a role, once your company is verified',
     },
     domainProofIntro: 'Verify faster: add this TXT record to the DNS of {domain}, then check it.',
     checkDomain: 'Check DNS record',

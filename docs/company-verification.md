@@ -22,6 +22,8 @@ as not verified.
 |---|---|
 | Mentee job board (`/api/portal/requisitions`, `[id]`, applying) | `visibleJobsWhere()` (`src/lib/portalJobs.ts`) adds `VERIFIED_COMPANY_WHERE` **inside** the Prisma `where`, so the total and the pages stay right; the detail answers 404 |
 | Publishing a role | `POST /api/requisitions` with `status: OPEN`, or a `PATCH` that sets `status: OPEN`, answers `403 company_not_verified`; drafts stay allowed |
+| Talent-pool search | `GET /api/company/talent-pool` answers `403 company_not_verified`: the plan is the organization's, so a company that signed itself up holds the entitlement at once |
+| Match alerts (`checkRequisitionMatches()`) | only companies with `VERIFIED`; a suspended one keeps its open rows |
 | Company→candidate channel | `POST /api/company/outreach` answers `403 company_not_verified` |
 
 A `PENDING` company can still sign in, edit its profile and draft roles.
@@ -97,7 +99,9 @@ company cannot use this path: an admin's decision is not overturned by DNS.
 ## Onboarding checklist
 
 The card on `/company` lists: complete the profile (`/company/profile`), draft
-the first role, get verified. Each item is **derived** from live data
+the first role, get verified, publish a role. The last one is there because a
+company can only draft before the approval, and an approval publishes nothing: the
+drafts wait for the Publish button on `/company/requisitions`. Each item is **derived** from live data
 (`onboardingChecklist()`), never a stored boolean, and the card disappears once
 every item is done. "Invite a teammate" joins the list with team seats (#1870);
 until then it would be an item nobody can tick.

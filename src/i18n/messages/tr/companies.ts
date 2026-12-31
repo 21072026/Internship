@@ -86,6 +86,8 @@ const messages: typeof en = {
     },
   },
   talentPool: {
+    notVerified: 'Adayları, şirketiniz doğrulandıktan sonra arayabilirsiniz.',
+    notVerifiedLink: 'Doğrulamanın durumunu görün',
     seatRefused: 'Şirketinizdeki rolünüz yetenek havuzunu kapsamıyor. Değiştirmesi için şirketinizin sahibine başvurun.',
     showing: '{total} adaydan {from}–{to} gösteriliyor',
     navLink: 'Yetenek havuzu',
@@ -468,6 +470,7 @@ const messages: typeof en = {
       requisition: 'İlk pozisyon taslağınızı hazırlayın',
       teammate: 'Bir ekip arkadaşınızı davet edin',
       verified: 'Şirketinizi doğrulatın',
+      published: 'Şirketiniz doğrulanınca bir pozisyon yayımlayın',
     },
     domainProofIntro: 'Daha hızlı doğrulama: bu TXT kaydını {domain} alan adının DNS ayarlarına ekleyin, sonra kontrol edin.',
     checkDomain: 'DNS kaydını kontrol et',

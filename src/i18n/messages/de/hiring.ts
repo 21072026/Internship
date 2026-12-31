@@ -50,6 +50,7 @@ const messages: typeof en = {
     UNSPECIFIED: 'Nicht angegeben',
   },
   requisitions: {
+    publish: 'Veröffentlichen', published: 'Veröffentlicht. Kandidat:innen sehen die Stelle jetzt.',
     publicPage: 'Öffentliche Seite',
     copyPublicLink: 'Link kopieren', publicLinkCopied: 'Link kopiert. Er lässt sich ohne Konto öffnen.',
     publicLinkCopyFailed: 'Der Link konnte nicht kopiert werden. Öffnen Sie die öffentliche Seite und kopieren Sie die Adresse.',

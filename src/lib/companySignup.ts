@@ -79,12 +79,14 @@ export interface OnboardingFacts {
   industry: string | null;
   size: string | null;
   requisitionCount: number;
+  /** Roles that ever left the draft stage. */
+  publishedCount: number;
   /** Active logins of the company plus its live teammate invitations (#1870). */
   seatCount: number;
   verificationStatus: string;
 }
 
-export const ONBOARDING_ITEMS = ['profile', 'requisition', 'teammate', 'verified'] as const;
+export const ONBOARDING_ITEMS = ['profile', 'requisition', 'teammate', 'verified', 'published'] as const;
 export type OnboardingItem = (typeof ONBOARDING_ITEMS)[number];
 
 export function onboardingChecklist(f: OnboardingFacts): Record<OnboardingItem, boolean> {
@@ -94,6 +96,8 @@ export function onboardingChecklist(f: OnboardingFacts): Record<OnboardingItem, 
     requisition: f.requisitionCount > 0,
     teammate: f.seatCount > 1,
     verified: f.verificationStatus === 'VERIFIED',
+    // An unverified company only drafts, so its roles wait for this after the approval.
+    published: f.publishedCount > 0,
   };
 }
 

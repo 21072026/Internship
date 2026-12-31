@@ -1,7 +1,7 @@
 import { test, expect, type APIRequestContext } from '@playwright/test';
 import bcrypt from 'bcryptjs';
 import { prisma, uniqueEmail } from './helpers/db';
-import { signInViaApi } from './helpers/auth';
+import { signInAndSettle, signInViaApi } from './helpers/auth';
 
 // Employer verification (#1865, docs/company-verification.md). A company that is
 // not VERIFIED reaches no candidate: its open roles are absent from the mentee
@@ -140,4 +140,26 @@ test('an admin approves it: audited, the company told, its roles appear', { tag:
   expect((await board()).ids).not.toContain(ids.pendingOpen);
   const note = await prisma.notification.findFirst({ where: { userId: ids.companyUser, type: 'company.verification.suspended' } });
   expect(note?.params).toMatchObject({ reason: 'Spam postings' });
+});
+
+test('a company approved with only a draft is led to publishing it', async ({ page }) => {
+  const own = await prisma.company.create({ data: { orgId: org.id, name: `Acme Draft ${stamp}` }, select: { id: true } });
+  const email = uniqueEmail('cv-draft');
+  await prisma.user.create({ data: { email, password: await bcrypt.hash(PW, 10), role: 'COMPANY', orgId: org.id, fullName: 'CV Draft', skills: [], companyId: own.id } });
+  const role = await prisma.requisition.create({ data: { orgId: org.id, companyId: own.id, title: `Waiting role ${stamp}`, status: 'DRAFT', openings: 1, requiredSkills: [] }, select: { id: true } });
+  try {
+    await signInAndSettle(page, email, PW, '/company');
+    const step = page.getByTestId('onboarding-item-published');
+    await expect(step).toHaveAttribute('data-done', 'false');
+    await step.getByRole('link').click();
+    await page.getByTestId(`requisition-publish-${role.id}`).click();
+    // It stays in sight, open and without the button.
+    await expect(page.getByTestId(`requisition-details-${role.id}`)).toBeVisible();
+    await expect(page.getByTestId(`requisition-publish-${role.id}`)).toHaveCount(0);
+    expect((await board()).ids).toContain(role.id);
+    await page.goto('/company');
+    await expect(page.getByTestId('onboarding-item-published')).toHaveAttribute('data-done', 'true');
+  } finally {
+    await prisma.user.deleteMany({ where: { email } });
+  }
 });

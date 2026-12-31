@@ -86,6 +86,8 @@ const messages: typeof en = {
     },
   },
   talentPool: {
+    notVerified: 'Sie können Kandidat:innen suchen, sobald Ihr Unternehmen verifiziert ist.',
+    notVerifiedLink: 'Stand der Verifizierung ansehen',
     seatRefused: 'Ihre Rolle im Unternehmen umfasst den Talentpool nicht. Bitten Sie eine Person mit Inhaber-Rolle, das zu ändern.',
     showing: 'Zeige {from}–{to} von {total} Kandidaten',
     navLink: 'Talentpool',
@@ -468,6 +470,7 @@ const messages: typeof en = {
       requisition: 'Ersten Stellenentwurf anlegen',
       teammate: 'Ein Teammitglied einladen',
       verified: 'Unternehmen verifizieren lassen',
+      published: 'Eine Stelle veröffentlichen, sobald Ihr Unternehmen verifiziert ist',
     },
     domainProofIntro: 'Schneller verifizieren: Legen Sie diesen TXT-Eintrag im DNS von {domain} an und prüfen Sie ihn dann.',
     checkDomain: 'DNS-Eintrag prüfen',

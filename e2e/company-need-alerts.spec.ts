@@ -99,6 +99,16 @@ test('need-match alerts fire once for premium companies only, on consenting cand
       },
     },
   });
+  // Suspended after it opened its role (#1865).
+  const suspendedCo = await prisma.company.create({
+    data: {
+      name: `Suspended Need Co ${stamp}`,
+      orgId: org.id,
+      verificationStatus: 'SUSPENDED',
+      entitlements: { create: { feature: 'COMPANY_NEED_MATCH_ALERTS' } },
+      requisitions: { create: openRole },
+    },
+  });
   const filledCo = await prisma.company.create({
     data: {
       name: `Filled Need Co ${stamp}`,
@@ -160,6 +170,7 @@ test('need-match alerts fire once for premium companies only, on consenting cand
     // an OPEN requisition with filled === openings has nobody to hire.
     expect(await prisma.companyNeedAlert.count({ where: { companyId: draftCo.id } })).toBe(0);
     expect(await prisma.companyNeedAlert.count({ where: { companyId: filledCo.id } })).toBe(0);
+    expect(await prisma.companyNeedAlert.count({ where: { companyId: suspendedCo.id } })).toBe(0);
 
     // Running again does not re-alert (deduped).
     const run2 = await page.request.get('/api/cron');
@@ -169,7 +180,7 @@ test('need-match alerts fire once for premium companies only, on consenting cand
     // The dedupe key is [companyId, menteeId]: the second run alerts nobody again.
     expect(await prisma.companyNeedAlert.count({ where: { companyId: reqCo.id, menteeId: mentee.id } })).toBe(1);
   } finally {
-    const companyIds = [premiumCo.id, freeCo.id, legacyCo.id, reqCo.id, draftCo.id, filledCo.id];
+    const companyIds = [premiumCo.id, freeCo.id, legacyCo.id, reqCo.id, draftCo.id, filledCo.id, suspendedCo.id];
     await prisma.notification.deleteMany({ where: { userId: { in: [premiumUser.id, reqUser.id] } } });
     await prisma.companyNeedAlert.deleteMany({ where: { menteeId: mentee.id } });
     await prisma.companyNeed.deleteMany({ where: { companyId: { in: companyIds } } });

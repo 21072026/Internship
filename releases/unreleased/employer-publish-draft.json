@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **A verified employer publishes its drafts.** Until the approval a company can only draft roles, and the approval then said its open roles were visible, while they stayed hidden as drafts. The message now says so, the first-steps card on `/company` keeps a \"publish a role\" step, and a draft has a Publish button.",
+  "notes": {
+    "en": [
+      "For employers: a draft role has a Publish button, and the first steps remind you once your company is verified."
+    ],
+    "tr": [
+      "Şirketler için: taslak pozisyonda “Yayımla” düğmesi var; şirketiniz doğrulanınca ilk adımlar bunu hatırlatır."
+    ],
+    "de": [
+      "Für Unternehmen: Ein Stellenentwurf hat jetzt eine Schaltfläche „Veröffentlichen“, und die ersten Schritte erinnern daran, sobald Ihr Unternehmen verifiziert ist."
+    ]
+  }
+}
