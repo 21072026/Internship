@@ -156,7 +156,7 @@ function memoryWriter(store) {
   };
   return {
     async createAccount(row) {
-      const account = { id: `co-${store.nextId++}`, name: row.value.input.name, ...blank, ...row.value.account.changes };
+      const account = { ofRow: row.row, id: `co-${store.nextId++}`, name: row.value.input.name, ...blank, ...row.value.account.changes };
       // Channels as the Prisma writer adds them (#2408): additive, keys only.
       account.channels = [...(row.value.account.channelsToAdd ?? [])];
       account.notes = row.value.account.noteToAdd ? [row.value.account.noteToAdd] : [];
@@ -165,6 +165,13 @@ function memoryWriter(store) {
       return account.id;
     },
     async updateAccount(row) {
+      const extra = row.value.extraContact;
+      if (extra) {
+        const of = store.accounts.find((a) => (row.value.account.targetId ? a.id === row.value.account.targetId : a.ofRow === extra.ofRow));
+        of.contacts = [...(of.contacts ?? []), extra.contact];
+        if (row.value.account.noteToAdd) of.notes = [...(of.notes ?? []), row.value.account.noteToAdd];
+        return of.id;
+      }
       const account = store.accounts.find((a) => a.id === row.value.account.targetId);
       Object.assign(account, row.value.account.changes);
       account.channels = [...(account.channels ?? []), ...(row.value.account.channelsToAdd ?? [])];
@@ -191,6 +198,7 @@ async function runFile(text, store, options = {}) {
         orgKey: ORG,
         authoritative: options.authoritative === true,
         trialLengthDays: store.trialLengthDays,
+        ...(options.extraContacts ? { extraContacts: true } : {}),
         ...(store.now ? { now: store.now } : {}),
       }),
     apply: (chunk) => applyPlannedAccounts(chunk, writer),
@@ -1532,4 +1540,40 @@ test('a nameless lead keyed on its phone is named after its account, never after
   assert.equal(leadFallbackName(key, '  Acme Sales  '), 'Acme Sales');
   // Only with no account name at all does the key survive (a required column needs a value).
   assert.equal(leadFallbackName(key, ''), key);
+});
+
+// ── One row per person: another CRM's contact export ─────────────────────────
+
+const PEOPLE = [
+  'First Name,Last Name,Company Name,Email,Phone Number,Job Title,Contact owner',
+  'Ada,Weber,Acme GmbH,ada@acme.example,+49 30 1,Purchasing,Sam Rep',
+  'Ben,Koch,Acme GmbH,ben@acme.example,,CEO,Sam Rep',
+  'Ada,Weber,ACME GmbH,ADA@acme.example,,,',
+  'Cem,,Acme GmbH,,,,',
+].join('\n');
+
+test('a file with one row per person: the account once, everyone else in its address book', async () => {
+  const store = memoryStore();
+  const preview = await runFile(PEOPLE, store, { extraContacts: true });
+  assert.deepEqual(preview.rows.map((r) => r.status), ['CREATE', 'UPDATE', 'SKIP', 'UPDATE']);
+  assert.equal(preview.rows[1].reason, 'added as another contact of the account in row 1');
+  assert.equal(marketingImportMetrics(preview.rows).accounts, 1);
+  assert.equal(store.accounts.length, 0);
+
+  await runFile(PEOPLE, store, { extraContacts: true, apply: true });
+  assert.equal(store.accounts.length, 1);
+  assert.equal(store.accounts[0].contactName, 'Ada Weber');
+  assert.equal(store.accounts[0].contactPosition, 'Purchasing');
+  assert.deepEqual(store.accounts[0].contacts, [
+    { name: 'Ben Koch', email: 'ben@acme.example', phone: null, position: 'CEO' },
+    { name: 'Cem', email: null, phone: null, position: null },
+  ]);
+  // The same file again finds everybody.
+  const again = await runFile(PEOPLE, store, { extraContacts: true });
+  assert.deepEqual(again.rows.map((r) => r.status), ['UNCHANGED', 'SKIP', 'SKIP', 'SKIP']);
+});
+
+test('a machine\'s batch still skips the second row of an account', async () => {
+  const report = await runFile(PEOPLE, memoryStore());
+  assert.deepEqual(report.rows.map((r) => r.status), ['CREATE', 'SKIP', 'SKIP', 'SKIP']);
 });

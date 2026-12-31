@@ -72,11 +72,13 @@ checked per field: a value past its cap is a row-level `ERROR`, never a silent t
 | `source` (`quelle`, `kaynak`) | no | free text, ≤ 191 | the lead's `User.referralSource` |
 | `monthly_transactions` (`transactions`, `bestellungen`) | no | whole number; `.`/`,`/spaces allowed as grouping | *nothing yet* |
 | `mrr` (`monthly_revenue`) | no | money; `1.250,00` and `1,250.50` both read, parsed to integer minor units; euros only (`€` or `EUR` may stand beside it, another currency is refused) | *nothing yet* |
-| `owner_email` (`owner`, `betreuer`) | no | e-mail of an `ADMIN`/`MENTOR` in this org; blank = `--owner` | `MentorshipRelation.mentorId` |
+| `owner_email` (`owner`, `contact owner`, `betreuer`) | no | e-mail **or full name** of an `ADMIN`/`MENTOR` in this org; a name must belong to exactly one active colleague; blank = `--owner` | `MentorshipRelation.mentorId` |
 | `channels` (`kanale`, `kanallar`) | no | `;`-separated list, trimmed and de-duplicated (`Amazon;eBay;OTTO`). Each name must resolve to the vocabulary in `src/lib/salesChannels.ts` (aliases: `Amazon FBA`, `ebay.de`, `Shopware 6` …); an unknown one fails the row with the valid list | `CompanyChannel` rows, status `USING` — **additive**: a re-run adds what is missing and never removes a channel or changes a status set on the account page (#2408) |
 | `contact_name` (`ansprechpartner`) | no | free text, ≤ 191 | `Company.contactName` **and** the lead's `User.fullName` |
+| `contact_first_name`, `contact_last_name` (`first name`, `vorname`, `ad`; `last name`, `nachname`, `soyad`) | no | joined into `contact_name` when that column is blank | as `contact_name` |
 | `contact_email` (`email`, `e-mail`) | no | an address; `@import.local` / `@erased.local` refused | `Company.contactEmail`. It is also the lead person's **identity** for matching — but a lead this importer *creates* is stored under a generated stand-in address, never this one (see "What it writes") |
 | `contact_phone` (`telefon`, `phone`) | no | free text, ≤ 40; compared by normalised digits, so a re-spelling is not a change | `Company.contactPhone` **and** the lead's `User.phone` |
+| `contact_position` (`job title`, `position`, `görev`) | no | free text, ≤ 120 | `Company.contactPosition` |
 | `external_id` (`external id`, `externalid`, `externe_id`, `externe id`, `harici_id`, `harici id`, plus the org's own `importExternalIdAliases` setting — a comma/newline list such as the name the tenant's export gives the column, default none) | no | the account's id in the upstream product the tenant sells — its stable key, which never changes for the account; ≤ 191, stored as written; matched trimmed and case-insensitively | `Company.externalId` — what the usage feed and the account-event ingest match on ([`usage-feed.md`](usage-feed.md), [`integrations/account-events.md`](integrations/account-events.md)) |
 | `trial_started_at` (`trial_start`, `trial start`, `testbeginn`, `test_beginn`, `deneme_baslangic`, `deneme başlangıç`) | no | ISO date — see [Dates](#dates-2554) | the funnel record's `trialStartedAt` |
 | `trial_ends_at` (`trial_end`, `trial end`, `testende`, `test_ende`, `deneme_bitis`, `deneme bitiş`) | no | ISO date; not before `trial_started_at` | the funnel record's `trialEndsAt` — what the trial reminders and the expiry sweep read |
@@ -85,6 +87,10 @@ checked per field: a value past its cap is a row-level `ERROR`, never a silent t
 | `follow_up_on` (`follow_up`, `next_follow_up`, `wiedervorlage`, `takip tarihi`) | no | ISO date, 2000–2100; a time is dropped, a follow-up is a day | the funnel record's `nextActionAt`. A day that has passed lands as an overdue step and sends **no** reminder |
 | `next_step` (`next action`, `nächster schritt`, `sıradaki adım`) | no | free text, ≤ 280 | the funnel record's `nextActionNote`; both columns write one line into the record's history. A record that has, or ever had, a follow-up keeps it unless the run overwrites: a finished step must not come back |
 | `note` (`notes`, `notiz`, `bemerkung`, `kommentar`, `not`, `açıklama`) | no | free text, ≤ 5000, line breaks allowed | one `AccountNote` on the company, written by the person who ran the import. Additive: a text the account already has is not added again, a new text is a further note |
+
+On the screen, a `Name` column beside a `Firma`/`Company` column is read as the person
+(`headerElse` in `marketingImportColumns.ts`); the mapping shows it. The CLI reads `name` as the
+account, always.
 
 ### Dates (#2554)
 
@@ -228,8 +234,13 @@ matched in memory because `normalizeNameKey()` is a JavaScript function; a `WHER
 from raw names would be a second, weaker normaliser, which is the bug this is here to
 prevent.)
 
-Two rows for the same account **in one file**: the first wins, the second is reported as
-`SKIP` naming the row it duplicates. The check is on the account a row **resolves to**, not
+Two rows for the same account **in one file**: the first one is the account. A later row that
+names **somebody new** (another `contact_email`, or another name when it has no address) is one
+more person of it: an `UPDATE` that writes a `CompanyContact` row, plus the row's `note` when it
+has one. Nothing else of that row is used, its stage, owner and dates included. This is the
+contact export of another CRM, one row per person (`extraContacts` in the diff context, on for the
+file import only; a connector's batch keeps one row per account). A later row that names nobody new
+is a `SKIP` naming the row it duplicates. The check is on the account a row **resolves to**, not
 on the identity it claims — one merchant listed twice with the VAT filled in on only one of
 the two lines holds two different claimed keys and is still one account.
 

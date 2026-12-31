@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **The account import reads another CRM's contact export: one row per person.** A later row of the same account that names somebody new becomes a `CompanyContact` instead of a `SKIP` (`extraContacts`, file import only). First and last name may be two columns, `contact_position` is new, and `owner_email` also takes the full name of exactly one active colleague. No schema change.",
+  "notes": {
+    "en": [
+      "Moving from another CRM: a contact export with one row per person works as it is. First and last name in separate columns, the owner by name, and every further person of a company lands in its contacts."
+    ],
+    "tr": [
+      "Başka bir CRM'den geçiş: her satırda bir kişi olan dışa aktarım olduğu gibi okunur. Ad ve soyad ayrı sütunlarda olabilir, sorumlu adıyla yazılabilir, aynı firmanın diğer kişileri firmanın kişilerine eklenir."
+    ],
+    "de": [
+      "Wechsel von einem anderen CRM: Ein Kontaktexport mit einer Zeile pro Person funktioniert, wie er ist. Vor- und Nachname in zwei Spalten, die zuständige Person mit Namen, und jede weitere Person einer Firma landet bei deren Kontakten."
+    ]
+  }
+}

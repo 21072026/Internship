@@ -44,6 +44,16 @@ export const CANDIDATE_IMPORT_COLUMNS: readonly ImportColumn[] = [
 ];
 
 /**
+ * One person's name from the columns a list has for it. "Name" beside a first
+ * name that it does not contain is the surname alone (Name;Vorname is how a
+ * German list writes it).
+ */
+export function joinedName(full: string, first: string, last: string): string {
+  if (!full) return [first, last].filter(Boolean).join(' ');
+  return first && !last && !full.toLowerCase().includes(first.toLowerCase()) ? `${first} ${full}` : full;
+}
+
+/**
  * Columns: fullName,email[,phone,university,department]. A first line naming
  * the e-mail column — in any of the spellings above — is a header: each column
  * is then found by its name, in any order, and one the file does not name stays
@@ -66,10 +76,7 @@ export function candidateTable(csv: string): ParsedTable {
       values: CANDIDATE_COLUMNS.map((name, position) => {
         const value = cell(values, hasHeader ? found[name] : position);
         if (name !== 'fullName' || !hasHeader) return value;
-        const first = cell(values, found.firstName);
-        if (!value) return [first, cell(values, found.lastName)].filter(Boolean).join(' ');
-        // "Name" beside "Vorname" is the surname alone.
-        return first && found.lastName === null && !value.toLowerCase().includes(first.toLowerCase()) ? `${first} ${value}` : value;
+        return joinedName(value, cell(values, found.firstName), cell(values, found.lastName));
       }),
     })),
     delimiter: raw.delimiter,

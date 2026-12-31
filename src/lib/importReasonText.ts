@@ -38,6 +38,8 @@ const REASONS: ReadonlyArray<readonly [key: string, pattern: RegExp, ...names: s
   ['externalOtherVat', /^external_id "(.*)" is given to row (\d+) with a different vat_id$/, 'value', 'row'],
   ['externalDiffersRow', /^external_id "(.*)" differs from the external_id row (\d+) gives the same account$/, 'value', 'row'],
   ['externalTaken', /^external_id "(.*)" is already given to a different account by row (\d+)$/, 'value', 'row'],
+  ['extraContact', /^added as another contact of the account in row (\d+)$/, 'row'],
+  ['extraNoAccount', /^the account of row (\d+) was not written$/, 'row'],
   ['duplicateRow', /^duplicate account in file \(first seen at row (\d+)\)$/, 'row'],
   ['duplicateName', /^duplicate account in file \(matches (\d+) earlier rows by name; add a country or vat_id\)$/, 'count'],
   ['ambiguous', /^ambiguous: (\d+) existing accounts are named "(.*)" — add a country or vat_id column$/, 'count', 'value'],

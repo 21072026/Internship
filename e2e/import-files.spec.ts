@@ -154,3 +154,23 @@ test('an imported person who signs up is led to choosing a password', async ({ p
     await cleanupByEmail(email);
   }
 });
+
+test('a list that names mentors points to the move of a whole programme', async ({ page }) => {
+  const email = uniqueEmail('if-mentor-col');
+  await seedUser(email, PW, 'ADMIN', 'IF Mentor Column');
+  try {
+    await signInAndSettle(page, email, PW, '/admin');
+    await gotoSettled(page, '/admin/import');
+    const box = page.getByTestId('import-csv');
+    await box.fill('Name;E-Mail\nAda Weber;ada@demo.example.com');
+    await expect(page.getByTestId('import-dry-run')).toBeEnabled();
+    await expect(page.getByTestId('import-names-mentors')).toHaveCount(0);
+    await box.fill('Name;E-Mail;Betreuung\nAda Weber;ada@demo.example.com;Eva Klein');
+    const hint = page.getByTestId('import-names-mentors');
+    await expect(hint).toContainText('Betreuung');
+    await hint.getByRole('link').click();
+    await expect(page).toHaveURL(/\/admin\/migrate$/);
+  } finally {
+    await cleanupByEmail(email);
+  }
+});

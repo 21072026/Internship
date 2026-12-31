@@ -113,7 +113,7 @@ test('every refusal of the validator has a translation', () => {
   const refused = [
     { name: '' }, { ...n, country: 'Atlantis' }, { ...n, vat_id: 'x1' }, { ...n, locale: 'xx' }, { ...n, stage: 'NOPE' },
     { ...n, monthly_transactions: 'çok' }, { ...n, mrr: '???' }, { ...n, mrr: '49 CHF' }, { ...n, mrr: '49,90 TL' }, { ...n, mrr: '-5' }, { ...n, mrr: '999999999999' }, { ...n, channels: 'Pazar; X' },
-    { ...n, contact_email: 'yok' }, { ...n, contact_email: 'x@import.local' }, { ...n, owner_email: 'yok' }, { ...n, trial_ends_at: '01/03/2026' },
+    { ...n, contact_email: 'yok' }, { ...n, contact_email: 'x@import.local' }, { ...n, owner_email: 'yok@' }, { ...n, trial_ends_at: '01/03/2026' },
     { ...n, trial_started_at: '2026-03-02', trial_ends_at: '2026-03-01' }, { ...n, stage: 'LEAD_NEW', contract_ends_at: '2026-03-01' }, { ...n, city: 'x'.repeat(400) },
   ];
   for (const fields of refused) {
@@ -180,3 +180,12 @@ test('an exported account comes back through the import as the same row', () => 
   assert.equal(check({ name: 'x', mrr: foreign.rows[0][at] }).ok, false);
 });
 
+
+test('"Name" beside "Firma" is the person, alone it is the company', () => {
+  const of = (...header) => { const m = matchColumns(header, MARKETING_IMPORT_COLUMNS); return [m.name, m.contactName, m.contactFirstName]; };
+  assert.deepEqual(of('Name', 'Firma', 'E-Mail'), [1, 0, null]);
+  assert.deepEqual(of('Name', 'Vorname', 'Unternehmen'), [2, 0, 1]);
+  assert.deepEqual(of('Name', 'E-Mail'), [0, null, null]);
+  assert.deepEqual(of('Name', 'Ansprechpartner', 'Firma'), [0, 1, null]);
+  assert.deepEqual(of('name', 'legal_name', 'contact_name'), [0, 2, null]);
+});

@@ -12,6 +12,8 @@ export interface ImportColumn {
   header: string;
   aliases: readonly string[];
   required?: boolean;
+  /** Beside a column with one of the aliases, the plain header ("Name") means this other field: the person, not the company. */
+  headerElse?: string;
 }
 
 /** `field` → position in the file, or null when no column carries it. */
@@ -25,12 +27,20 @@ export function matchColumns(header: readonly string[], columns: readonly Import
   const keys = header.map(headerKey);
   const used = new Set<number>();
   const mapping: ColumnMapping = Object.fromEntries(columns.map((c) => [c.field, null]));
+  const matchedAt = (c: ImportColumn) => keys.findIndex((k) => [c.header, ...c.aliases].some((n) => headerKey(n) === k));
   const claim = (column: ImportColumn, name: string) => {
     const at = keys.findIndex((k, i) => k === headerKey(name) && !used.has(i));
     if (at < 0 || mapping[column.field] !== null) return;
     mapping[column.field] = at;
     used.add(at);
   };
+  for (const column of columns) {
+    const other = columns.find((c) => c.field === column.headerElse);
+    // Only when the file has no name of its own for the other field.
+    if (!other || matchedAt(other) >= 0 || !keys.includes(headerKey(column.header))) continue;
+    for (const alias of column.aliases) claim(column, alias);
+    if (mapping[column.field] !== null) claim(other, column.header);
+  }
   for (const column of columns) claim(column, column.header);
   for (const column of columns) for (const alias of column.aliases) claim(column, alias);
   return mapping;
