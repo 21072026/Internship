@@ -1,9 +1,11 @@
 'use client';
 
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { forgetKept, keep, readKept } from '@/lib/keptInTab';
 
 type Field = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+const listOf = (name: string) => `${name}.list`;
+
 interface Kept { ms: number; values: Record<string, string> }
 
 /** What the field is stored under, or null for what is not ours to keep: secrets, files, ticks (a consent is given anew) and the trap. */
@@ -64,7 +66,22 @@ export function useKeptForm(name: string, timer?: { elapsedMs: () => number; add
   }, [name]);
 
   /** The form was sent: nothing of it stays. */
-  const forget = useCallback(() => forgetKept(name), [name]);
+  const forget = useCallback(() => { forgetKept(name); forgetKept(listOf(name)); }, [name]);
 
   return { ref, forget };
+}
+
+/** The same for a list beside the fields, such as skill chips, which are no form field. `forget` of the form drops it too. */
+export function useKeptList(name: string, list: string[], setList: (list: string[]) => void) {
+  const restored = useRef(false);
+  useEffect(() => {
+    if (!restored.current) {
+      restored.current = true;
+      const kept = readKept<string[]>(listOf(name));
+      if (kept?.length && list.length === 0) setList(kept);
+      return;
+    }
+    if (list.length > 0) keep(listOf(name), list);
+    else forgetKept(listOf(name));
+  }, [name, list, setList]);
 }

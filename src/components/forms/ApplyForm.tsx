@@ -13,7 +13,7 @@ import { PublicClientLink } from '@/components/landing/PublicClientLink';
 import { MailSentNote } from '@/components/MailSentNote';
 import { sendRequest } from '@/lib/sendRequest';
 import { useFormTimer } from '@/lib/useFormTimer';
-import { useKeptForm } from '@/lib/useKeptForm';
+import { useKeptForm, useKeptList } from '@/lib/useKeptForm';
 import { DynamicFields, useDynamicFields } from '@/components/forms/DynamicFields';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 import { loadJson } from '@/lib/loadJson';
@@ -27,7 +27,8 @@ export function ApplyForm({ mentorId, portal = '/portal', elsewhere }: { mentorI
   // Sent along so the welcome mail and the new account speak the language read here.
   const locale = useLocale();
   const timer = useFormTimer();
-  const kept = useKeptForm(`apply.${mentorId}`, timer);
+  const keptName = `apply.${mentorId}`;
+  const kept = useKeptForm(keptName, timer);
   const [website, setWebsite] = useState('');
   const [emailTaken, setEmailTaken] = useState(false);
   const [mentorName, setMentorName] = useState<string | null | undefined>(undefined);
@@ -38,6 +39,7 @@ export function ApplyForm({ mentorId, portal = '/portal', elsewhere }: { mentorI
   // A list, not a comma-joined string: a pasted CV block has to survive the
   // trip intact (@/lib/skills, #2314).
   const [skills, setSkills] = useState<string[]>([]);
+  useKeptList(keptName, skills, setSkills);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);

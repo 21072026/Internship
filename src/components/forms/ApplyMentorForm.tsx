@@ -21,7 +21,7 @@ import { TEXT_LIMITS } from '@/lib/textLimits';
 import { interpolate } from '@/lib/interpolate';
 import { NO_CONNECTION, sendRequest } from '@/lib/sendRequest';
 import { useFormTimer } from '@/lib/useFormTimer';
-import { useKeptForm } from '@/lib/useKeptForm';
+import { useKeptForm, useKeptList } from '@/lib/useKeptForm';
 import { LegalLink } from '@/components/LegalLink';
 
 const applyMentorSchema = z.object({
@@ -54,7 +54,9 @@ export function ApplyMentorForm({ programme }: { programme?: { slug: string; nam
   const [expertise, setExpertise] = useState<string[]>([]);
   const [expertiseError, setExpertiseError] = useState(false);
   const timer = useFormTimer();
-  const kept = useKeptForm(programme ? `mentor.${programme.slug}` : 'mentor', timer);
+  const keptName = programme ? `mentor.${programme.slug}` : 'mentor';
+  const kept = useKeptForm(keptName, timer);
+  useKeptList(keptName, expertise, setExpertise);
   const joinQuery = programme ? `&join=${encodeURIComponent(programme.slug)}` : '';
   // The org's own registration questions for mentors (#1803); staged with the application.
   const customFields = useDynamicFields('REGISTRATION', { publicQuery: `for=mentor-application${joinQuery}` });

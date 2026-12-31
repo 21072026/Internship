@@ -53,3 +53,16 @@ test('a sign-up keeps the name and the address, never the password', async ({ pa
   await expect(page.locator('input[name="email"]')).toHaveValue('jane@example.test');
   await expect(page.locator('input[name="password"]')).toHaveValue('');
 });
+
+test('a mentor application keeps its areas of expertise too', async ({ page }) => {
+  await page.goto('/apply-as-mentor');
+  await page.locator('input[name="fullName"]').fill('Jane Doe');
+  const expertise = page.getByLabel(/Expertise/i).first();
+  await expertise.fill('Kubernetes');
+  await expertise.press('Enter');
+  await page.locator('textarea[name="motivation"]').fill('I like to teach.');
+  await page.reload();
+  await expect(page.getByText('Kubernetes', { exact: true })).toBeVisible();
+  await expect(page.locator('input[name="fullName"]')).toHaveValue('Jane Doe');
+  await expect(page.locator('textarea[name="motivation"]')).toHaveValue('I like to teach.');
+});
