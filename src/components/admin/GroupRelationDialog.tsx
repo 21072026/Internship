@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useT } from '@/i18n/client';
 import { Button } from '@/components/ui/Button';
-import { Select } from '@/components/ui/Select';
+import { SearchSelect } from '@/components/ui/SearchSelect';
 import { useModalFocus } from '@/components/ui/useModalFocus';
 import { GROUP_MAX_MENTEES } from '@/lib/relationShapes';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
@@ -95,11 +95,11 @@ export function GroupRelationDialog({ mentors, onCreated }: { mentors: Person[];
             <h2 id="group-create-title" className="text-xl font-bold text-gray-900 mb-2">{g.create}</h2>
             <p className="text-sm text-gray-500 mb-4">{g.hint.replace('{max}', String(GROUP_MAX_MENTEES))}</p>
             {error && <div role="alert" data-testid="group-create-error" className="mb-3 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
-            <Select
+            <SearchSelect
               label={t.mentorships.mentor}
-              data-testid="group-mentor"
+              testId="group-mentor"
               value={mentorId}
-              onChange={(e) => setMentorId(e.target.value)}
+              onChange={setMentorId}
               placeholder={t.mentorships.selectMentor}
               options={mentors.map((m) => ({ value: m.id, label: m.fullName }))}
             />

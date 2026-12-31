@@ -28,6 +28,7 @@ import { ExportLockedNote } from '@/components/admin/ExportLockedNote';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
+import { SearchSelect } from '@/components/ui/SearchSelect';
 import { Users, ExternalLink, Search, Filter, Download, Ghost, KeyRound, ChevronDown } from 'lucide-react';
 import { LanguageBadge } from '@/components/LanguageBadge';
 import { TagFilter, TagChips, type TagOption } from '@/components/TagFilter';
@@ -480,12 +481,13 @@ export default function CandidatesPage() {
             value={statusFilter}
             onChange={(e) => setFilter({ status: e.target.value })}
           />
-          <Select
-            data-testid="candidates-owner-filter"
-            aria-label={t.candidates.bulkOwnerLabel}
+          <SearchSelect
+            testId="candidates-owner-filter"
+            label={t.candidates.bulkOwnerLabel}
+            hideLabel
             options={[{ value: '', label: t.candidates.allOwners }, ...ownerChoices.map((m) => ({ value: m.id, label: m.fullName }))]}
             value={ownerFilter}
-            onChange={(e) => setFilter({ owner: e.target.value })}
+            onChange={(owner) => setFilter({ owner })}
           />
         </div>
         <OptionsError of={[sourceOptions, tagOptions, mentorOptions]} />
@@ -713,18 +715,17 @@ export default function CandidatesPage() {
                 only names the destination. */}
             {mentors.length > 0 && (
               <>
-                <select
-                  data-testid="bulk-owner-select"
-                  aria-label={t.candidates.bulkOwnerLabel}
-                  value={bulkOwnerId}
-                  onChange={(e) => setBulkOwnerId(e.target.value)}
-                  className="rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-2 py-1 text-xs text-gray-700 dark:text-gray-200"
-                >
-                  <option value="">{t.candidates.bulkOwnerLabel}</option>
-                  {mentors.map((m) => (
-                    <option key={m.id} value={m.id}>{m.fullName}</option>
-                  ))}
-                </select>
+                <div className="w-52 max-w-full">
+                  <SearchSelect
+                    testId="bulk-owner-select"
+                    label={t.candidates.bulkOwnerLabel}
+                    hideLabel
+                    small
+                    value={bulkOwnerId}
+                    onChange={setBulkOwnerId}
+                    options={[{ value: '', label: t.candidates.bulkOwnerLabel }, ...mentors.map((m) => ({ value: m.id, label: m.fullName }))]}
+                  />
+                </div>
                 <Button
                   size="sm"
                   variant="outline"

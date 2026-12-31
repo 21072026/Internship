@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInAndSettle } from './helpers/auth';
 import { acceptConfirmDialog } from './helpers/confirm';
+import { chooseOption } from './helpers/searchSelect';
 
 test.afterAll(async () => {
   await prisma.$disconnect();
@@ -334,7 +335,7 @@ test('the "my candidates" filter composes with search, rides in the URL, and fol
     const theirCard = page.getByTestId(`candidate-card-${theirMentee.id}`);
     await expect(theirCard).toBeVisible({ timeout: 15_000 });
     await theirCard.getByRole('checkbox').check();
-    await page.getByTestId('bulk-owner-select').selectOption(admin.id);
+    await chooseOption(page, 'bulk-owner-select', { value: admin.id, label: admin.fullName });
     await page.getByTestId('bulk-assign-owner').click();
     await expect(page.getByTestId('bulk-tag-note')).toContainText('1 reassigned', { timeout: 15_000 });
 

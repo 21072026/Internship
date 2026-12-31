@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
+import { chooseOption } from './helpers/searchSelect';
 
 test.afterAll(async () => {
   await prisma.$disconnect();
@@ -68,7 +69,7 @@ test('a mis-assignment is corrected in place — no closed relation left behind'
     await page.getByTestId(`mentorship-actions-${relation.id}`).click();
     await page.getByTestId(`change-mentor-${relation.id}`).click();
     await expect(page.getByTestId('change-mentor-dialog')).toBeVisible();
-    await page.getByTestId('change-mentor-select').selectOption(rightMentor.id);
+    await chooseOption(page, 'change-mentor-select', { value: rightMentor.id, label: rightMentor.fullName });
     await page.getByTestId('change-mentor-reason').selectOption('wrong_assignment');
     await page.getByTestId('change-mentor-submit').click();
     await expect(page.getByTestId('mentorship-notice')).toBeVisible({ timeout: 15_000 });

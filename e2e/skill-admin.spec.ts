@@ -3,6 +3,7 @@ import { prisma, seedUser, uniqueEmail } from './helpers/db';
 import { signInAndSettle, signInViaApi } from './helpers/auth';
 import { resolveSkill } from '../src/lib/skillsResolve';
 import { prisma as appPrisma } from '../src/lib/prisma';
+import { chooseOption } from './helpers/searchSelect';
 
 // /admin/skills (#1817): create → alias → merge → retire through the screen,
 // the review-queue tab, and the role gate on every route — asserted against
@@ -112,7 +113,7 @@ test('an admin creates, aliases, merges and retires through the screen', async (
 
   // Merge: the dialog states the numbers before anything is written.
   await page.getByTestId('skill-merge-reakt').click();
-  await page.getByTestId('skill-merge-target').selectOption({ label: 'React' });
+  await chooseOption(page, 'skill-merge-target', { value: react.id, label: 'React' });
   await expect(page.getByTestId('skill-merge-preview')).toContainText('2');
   await expect(page.getByTestId('skill-merge-preview')).toContainText('1');
   expect(await prisma.userSkill.count({ where: { skillId: reakt.id } })).toBe(2);

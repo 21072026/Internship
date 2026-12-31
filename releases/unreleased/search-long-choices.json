@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "**Long choices are typed, not scrolled** (#4936): from 25 entries on, a choice among companies, mentors, mentees or skills is a field to type in (`SearchSelect`), with the same search as every list: word order, accents and umlauts do not matter. It covers matching, group matching, mentor change, mentorship requests, offers, placements, requisitions, candidates, project forms and members, and the skill catalogue. Shorter lists look as before. `PersonPicker` shares the field (`Combobox`).",
+  "notes": {
+    "en": ["With many companies, mentors or skills you now type a few letters to choose one instead of scrolling a long list."],
+    "tr": ["Çok sayıda şirket, mentor ya da beceri varsa artık uzun listede kaydırmak yerine birkaç harf yazarak seçiyorsun."],
+    "de": ["Bei vielen Firmen, Mentoren oder Skills tippst du jetzt ein paar Buchstaben, statt durch eine lange Liste zu scrollen."]
+  }
+}

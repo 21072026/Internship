@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInAsFreshUser } from './helpers/auth';
+import { chooseOption, expectChosen } from './helpers/searchSelect';
 
 // Switching off a mentor who still looks after people (#4795): the admin is told
 // first, the archived account says how many wait, and its link opens exactly those
@@ -57,10 +58,10 @@ test('a mentor with active mentees is deactivated knowingly and their people are
     await expect(page.getByTestId(`candidate-card-${done.id}`)).toHaveCount(0);
     await expect(page.getByTestId(`candidate-card-${gone.id}`)).toHaveCount(0);
     // A deactivated mentor is in no picker, yet the filter names them.
-    await expect(page.getByTestId('candidates-owner-filter')).toHaveValue(old.id);
+    await expectChosen(page, 'candidates-owner-filter', { value: old.id, label: old.fullName });
 
     await page.getByTestId(`candidate-card-${mentee.id}`).getByRole('checkbox').check();
-    await page.getByTestId('bulk-owner-select').selectOption(next.id);
+    await chooseOption(page, 'bulk-owner-select', { value: next.id, label: next.fullName });
     await page.getByTestId('bulk-assign-owner').click();
     await expect(page.getByTestId('bulk-tag-note')).toContainText('1 reassigned');
     await expect(page.getByTestId(`candidate-card-${mentee.id}`)).toHaveCount(0);

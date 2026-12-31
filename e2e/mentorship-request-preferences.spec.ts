@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'fs';
 import path from 'path';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
+import { expectChosen } from './helpers/searchSelect';
 
 test.afterAll(async () => {
   await prisma.$disconnect();
@@ -166,7 +167,7 @@ test('admin queue returns the preferences and renders chips with the preferred m
 
     // Preselected, non-binding: the row's mentor <select> already holds the
     // preferred mentor's id (its option list loads async with the pickers).
-    await expect(rowLocator.locator('select')).toHaveValue(mentor.id, { timeout: 15_000 });
+    await expectChosen(rowLocator, `request-mentor-${request.id}`, { value: mentor.id, label: mentor.fullName });
   } finally {
     await prisma.mentorshipRequest.deleteMany({ where: { id: request.id } });
     await cleanupByEmail(menteeEmail);

@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
+import { chooseOption } from './helpers/searchSelect';
 
 test.afterAll(async () => {
   await prisma.$disconnect();
@@ -49,8 +50,8 @@ test('owners panel: add an owner from the picker; last-owner removal shows the e
     await expect(members.getByText('Owners Admin')).toBeVisible();
 
     // Add the mentor as a second OWNER from the picker.
-    await panel.getByTestId('member-picker').selectOption(mentor.id);
-    await panel.locator('select').nth(1).selectOption('OWNER');
+    await chooseOption(panel, 'member-picker', { value: mentor.id, label: mentor.fullName });
+    await panel.getByTestId('member-role-picker').selectOption('OWNER');
     await panel.getByTestId('member-add').click();
     await expect(members.getByText('Owners Mentor')).toBeVisible({ timeout: 10_000 });
     expect(await prisma.projectMember.count({ where: { projectId: project.id, role: 'OWNER' } })).toBe(2);

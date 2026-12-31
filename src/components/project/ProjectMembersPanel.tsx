@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Trash2, UserPlus } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
+import { SearchSelect } from '@/components/ui/SearchSelect';
 import { useT, useLocale } from '@/i18n/client';
 import { durationSince, formatDateTime } from '@/lib/relativeTime';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
@@ -173,18 +174,19 @@ export function ProjectMembersPanel({
         {/* Owners & mentors. Stacked on a phone: three controls side by side leave
             the select ~60px wide and unreadable. */}
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-          <select aria-label={t.projects.manageOwners}
-            value={addUserId}
-            onChange={(e) => setAddUserId(e.target.value)}
-            data-testid="member-picker"
-            className="w-full min-w-0 rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-sm dark:border-gray-700 dark:bg-gray-900 sm:w-auto"
-          >
-            <option value="">—</option>
-            {mentors.filter((m) => !members.some((x) => x.user.id === m.id)).map((m) => (
-              <option key={m.id} value={m.id}>{m.fullName}</option>
-            ))}
-          </select>
+          <div className="w-full min-w-0 sm:w-56">
+            <SearchSelect
+              label={t.projects.manageOwners}
+              hideLabel
+              small
+              testId="member-picker"
+              value={addUserId}
+              onChange={setAddUserId}
+              options={[{ value: '', label: '—' }, ...mentors.filter((m) => !members.some((x) => x.user.id === m.id)).map((m) => ({ value: m.id, label: m.fullName }))]}
+            />
+          </div>
           <select aria-label={t.projects.memberRole}
+            data-testid="member-role-picker"
             value={addRole}
             onChange={(e) => setAddRole(e.target.value as 'OWNER' | 'MENTOR')}
             className="w-full min-w-0 rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-sm dark:border-gray-700 dark:bg-gray-900 sm:w-auto"
@@ -208,17 +210,17 @@ export function ProjectMembersPanel({
         <div className="mt-3 border-t border-gray-100 pt-3 dark:border-gray-800">
           <p className="mb-2 text-xs font-medium text-gray-500 dark:text-gray-400">{t.projects.addMenteeMember}</p>
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-            <select aria-label={t.projects.addMenteeMember}
-              value={addMenteeId}
-              onChange={(e) => setAddMenteeId(e.target.value)}
-              data-testid="mentee-picker"
-              className="w-full min-w-0 rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-sm dark:border-gray-700 dark:bg-gray-900 sm:w-auto"
-            >
-              <option value="">—</option>
-              {mentees.filter((m) => !members.some((x) => x.user.id === m.id)).map((m) => (
-                <option key={m.id} value={m.id}>{m.fullName}</option>
-              ))}
-            </select>
+            <div className="w-full min-w-0 sm:w-56">
+              <SearchSelect
+                label={t.projects.addMenteeMember}
+                hideLabel
+                small
+                testId="mentee-picker"
+                value={addMenteeId}
+                onChange={setAddMenteeId}
+                options={[{ value: '', label: '—' }, ...mentees.filter((m) => !members.some((x) => x.user.id === m.id)).map((m) => ({ value: m.id, label: m.fullName }))]}
+              />
+            </div>
             <select aria-label={t.projects.memberRole}
               value={addFunc}
               onChange={(e) => setAddFunc(e.target.value as 'DEVELOPER' | 'TESTER' | 'MARKETING')}
