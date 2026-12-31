@@ -1,5 +1,6 @@
 'use client';
 
+import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Archive, Plus, Trash2 } from 'lucide-react';
@@ -481,7 +482,7 @@ export default function MatchingRulesPage() {
                   <ul className="divide-y divide-gray-100 dark:divide-gray-800">
                     {sim.results.map((m) => (
                       <li key={m.menteeId} className="py-2" data-testid={`matching-sim-mentee-${m.menteeId}`}>
-                        <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{m.fullName}</p>
+                        <p className="text-sm font-medium text-gray-900 dark:text-gray-100"><PersonHoverCard personId={m.menteeId} name={m.fullName} role="MENTEE" /></p>
                         {m.top.length === 0 ? (
                           <p className="text-xs text-red-700">
                             {L.noneEligible.replace('{rule}', m.mostEliminating ? dimLabel(m.mostEliminating.dimension) : '—')}
@@ -490,7 +491,7 @@ export default function MatchingRulesPage() {
                           <ol className="mt-1 space-y-0.5">
                             {m.top.map((c) => (
                               <li key={c.mentorId} className="flex min-w-0 items-center gap-2 text-xs" data-testid={`matching-sim-candidate-${c.mentorId}`}>
-                                <span className="shrink-0 text-gray-700 dark:text-gray-300">{c.fullName}</span>
+                                <span className="shrink-0 text-gray-700 dark:text-gray-300"><PersonHoverCard personId={c.mentorId} name={c.fullName} role="MENTOR" /></span>
                                 <MatchScoreBreakdown compact {...c.match} />
                               </li>
                             ))}

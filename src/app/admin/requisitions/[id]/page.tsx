@@ -114,7 +114,7 @@ export default function AdminRequisitionDetailPage() {
           <Badge>{(t.requisitions.statuses as Record<string, string>)[requisition.status] ?? requisition.status}</Badge>
         </div>
         <p className="text-sm text-gray-700 dark:text-gray-300">
-          {t.requisitions.company}: <strong>{requisition.company.name}</strong> · {t.requisitions.filled}: <strong>{requisition.filled}/{requisition.openings}</strong>
+          {t.requisitions.company}: <strong><Link href={`/admin/companies/${requisition.company.id}`} className="text-blue-600 hover:underline dark:text-blue-400">{requisition.company.name}</Link></strong> · {t.requisitions.filled}: <strong>{requisition.filled}/{requisition.openings}</strong>
           {requisition.city ? ` · ${requisition.city}` : ''}
         </p>
         {skills.length > 0 && <div className="flex flex-wrap gap-1" aria-label={t.requisitions.requiredSkills}>{skills.map((s) => <Badge key={s}>{s}</Badge>)}</div>}

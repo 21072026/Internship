@@ -160,6 +160,8 @@ async function checkMentorInteractionRemindersInner() {
     const copy = (await dictionaryOf(loc, mentor.orgId)).mentorshipMail;
     const M = copy.interactionReminder;
 
+    // Each name opens that person's record, on the recipient's own product.
+    const capabilities = await capabilitiesOf(mentor.orgId);
     const rows = relations
       .map((relation) => {
         const lastDate = lastContacts.get(relation.id)?.at;
@@ -169,7 +171,7 @@ async function checkMentorInteractionRemindersInner() {
         const since = daysSince !== null
           ? daysSince === 1 ? M.sinceOne : interpolate(M.sinceMany, { n: String(daysSince) })
           : M.never;
-        return `<li style="margin-bottom:6px;"><strong>${esc(relation.mentee.fullName)}</strong> — ${esc(since)}</li>`;
+        return `<li style="margin-bottom:6px;"><a href="${base}${notificationLink('MENTOR', 'relation', { relationId: relation.id }, { capabilities })}" style="color:#2563eb;"><strong>${esc(relation.mentee.fullName)}</strong></a> — ${esc(since)}</li>`;
       })
       .join('');
 

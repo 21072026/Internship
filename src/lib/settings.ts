@@ -507,7 +507,7 @@ export const SETTING_SCHEMA = {
   domainEventRetentionDays: { type: 'number', scopes: G },
   supportReportRetentionDays: { type: 'number', scopes: G },
   auditLogRetentionDays: { type: 'number', scopes: G },
-  companyInquiryRetentionDays: { type: 'number', scopes: O },
+  companyInquiryRetentionDays: { type: 'number', scopes: G },
   viewLogWindowMinutes: { type: 'number', scopes: G },
   notificationRetentionDays: { type: 'number', scopes: O },
   messageRetentionDays: { type: 'number', scopes: O },

@@ -1,5 +1,6 @@
 'use client';
 
+import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { tabKeys } from '@/components/ui/rovingKeys';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, FlaskConical, Pencil, Plus, Trash2 } from 'lucide-react';
@@ -54,6 +55,7 @@ interface Run {
   id: string;
   ruleId: string;
   ruleName: string;
+  menteeId: string | null;
   menteeName: string;
   fromStage: string;
   toStage: string;
@@ -499,7 +501,7 @@ function SimulationPanel({ result, stageLabel, actionLabel }: { result: Simulati
             <li key={m.moveId} className="border-t border-gray-100 dark:border-gray-700 pt-2">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant={m.verdict === 'fire' ? 'info' : 'default'}>{m.verdict === 'fire' ? A.wouldFire : A.wouldSkip}</Badge>
-                <span className="font-medium">{m.menteeName}</span>
+                <PersonHoverCard personId={m.menteeId} name={m.menteeName} role="MENTEE" className="font-medium" />
                 <span className="text-gray-500">{stageLabel(m.from)} → {stageLabel(m.to)}</span>
                 <span className="text-xs text-gray-500"><RelativeTime date={m.at} /></span>
               </div>
@@ -562,7 +564,7 @@ function RunLog({ rules, stageLabel, actionLabel }: { rules: Rule[]; stageLabel:
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant={variant(r.status)} data-testid="automation-run-status">{(A.runStatus as Record<string, string>)[r.status] ?? r.status}</Badge>
                 <span className="font-medium">{r.ruleName}</span>
-                <span>{r.menteeName}</span>
+                {r.menteeId && <PersonHoverCard personId={r.menteeId} name={r.menteeName} role="MENTEE" />}
                 <span className="text-gray-500">{stageLabel(r.fromStage)} → {stageLabel(r.toStage)}</span>
                 <span className="text-xs text-gray-500"><RelativeTime date={r.createdAt} /></span>
               </div>

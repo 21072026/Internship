@@ -266,7 +266,7 @@ export async function acceptanceReport(rawOrgId: string | null, now = new Date()
     relations: relations.map((r) => {
       const mentorAcceptedAt = at(r.id, r.mentorId);
       const menteeAcceptedAt = at(r.id, r.menteeId);
-      return { relationId: r.id, mentorName: r.mentor.fullName, menteeName: r.mentee.fullName, mentorAcceptedAt, menteeAcceptedAt, bothAccepted: !!mentorAcceptedAt && !!menteeAcceptedAt };
+      return { relationId: r.id, mentorId: r.mentorId, menteeId: r.menteeId, mentorName: r.mentor.fullName, menteeName: r.mentee.fullName, mentorAcceptedAt, menteeAcceptedAt, bothAccepted: !!mentorAcceptedAt && !!menteeAcceptedAt };
     }),
   };
 }

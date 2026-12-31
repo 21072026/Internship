@@ -43,6 +43,7 @@ const move = (over: Partial<HistoryMove>): HistoryMove => ({
   kind: 'PLACEMENT',
   hasCompany: false,
   relationStart: at('2026-10-01T10:00:00Z'),
+  menteeId: 'mentee-1',
   menteeName: 'Synthetic Person',
   ...over,
 });

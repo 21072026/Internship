@@ -1,5 +1,6 @@
 'use client';
 
+import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -29,7 +30,7 @@ interface Version {
   acceptances: number;
   texts: { locale: string; isAuthoritative: boolean; body: string }[];
 }
-interface PairRow { relationId: string; mentorName: string; menteeName: string; mentorAcceptedAt: string | null; menteeAcceptedAt: string | null }
+interface PairRow { relationId: string; mentorId: string; menteeId: string; mentorName: string; menteeName: string; mentorAcceptedAt: string | null; menteeAcceptedAt: string | null }
 
 export default function AdminAgreementsPage() {
   const t = useT();
@@ -137,8 +138,8 @@ export default function AdminAgreementsPage() {
               <tbody>
                 {pairs.map((r) => (
                   <tr key={r.relationId} className="border-b border-gray-50">
-                    <td className="py-2 pr-4">{r.menteeName} · <span className={r.menteeAcceptedAt ? 'text-green-700' : 'text-gray-500'}>{r.menteeAcceptedAt ? `${A.accepted} ${fmt(r.menteeAcceptedAt)}` : A.notYet}</span></td>
-                    <td className="py-2 pr-4">{r.mentorName} · <span className={r.mentorAcceptedAt ? 'text-green-700' : 'text-gray-500'}>{r.mentorAcceptedAt ? `${A.accepted} ${fmt(r.mentorAcceptedAt)}` : A.notYet}</span></td>
+                    <td className="py-2 pr-4"><PersonHoverCard personId={r.menteeId} name={r.menteeName} role="MENTEE" /> · <span className={r.menteeAcceptedAt ? 'text-green-700' : 'text-gray-500'}>{r.menteeAcceptedAt ? `${A.accepted} ${fmt(r.menteeAcceptedAt)}` : A.notYet}</span></td>
+                    <td className="py-2 pr-4"><PersonHoverCard personId={r.mentorId} name={r.mentorName} role="MENTOR" /> · <span className={r.mentorAcceptedAt ? 'text-green-700' : 'text-gray-500'}>{r.mentorAcceptedAt ? `${A.accepted} ${fmt(r.mentorAcceptedAt)}` : A.notYet}</span></td>
                   </tr>
                 ))}
               </tbody>

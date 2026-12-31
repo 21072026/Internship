@@ -1,5 +1,6 @@
 'use client';
 
+import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Bell, Download, Printer, X } from 'lucide-react';
@@ -350,10 +351,10 @@ export default function AdminWeeklyReportsPage() {
                       )}
                     </td>
                     <td className="sticky left-0 z-10 min-w-[11rem] bg-white px-3 py-2 align-top">
-                      <button type="button" onClick={() => setOpenRow(r)} className="text-left font-medium text-blue-600 hover:underline" data-testid={`weekly-reports-open-${r.relationId}`}>
+                      <button type="button" onClick={() => setOpenRow(r)} className="inline-flex min-h-6 items-center text-left font-medium text-blue-600 hover:underline" data-testid={`weekly-reports-open-${r.relationId}`}>
                         {r.mentee.fullName}
                       </button>
-                      <p className="text-xs text-gray-500">{r.mentor.fullName}{r.company ? ` · ${r.company.name}` : ''}</p>
+                      <p className="text-xs text-gray-500"><PersonHoverCard personId={r.mentor.id} name={r.mentor.fullName} role="MENTOR" />{r.company && <> · <Link href={`/admin/companies/${r.company.id}`} className="text-blue-600 hover:underline dark:text-blue-400">{r.company.name}</Link></>}</p>
                       {r.remindedThisWeek && (
                         <span className="mt-1 inline-flex whitespace-nowrap rounded-full bg-gray-100 px-2 py-0.5 text-[11px] text-gray-700" data-testid={`weekly-reports-reminded-${r.relationId}`}>
                           {T.remindedBadge}

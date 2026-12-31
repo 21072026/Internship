@@ -145,7 +145,7 @@ export async function simulateOrgRule(
       fromStatus: true,
       toStatus: true,
       createdAt: true,
-      relation: { select: { kind: true, companyId: true, startDate: true, mentee: { select: { fullName: true } } } },
+      relation: { select: { kind: true, companyId: true, startDate: true, menteeId: true, mentee: { select: { fullName: true } } } },
     },
   });
   const relationIds = [...new Set(rows.map((r) => r.relationId))];
@@ -170,6 +170,7 @@ export async function simulateOrgRule(
     kind: r.relation.kind,
     hasCompany: Boolean(r.relation.companyId),
     relationStart: r.relation.startDate,
+    menteeId: r.relation.menteeId,
     menteeName: r.relation.mentee?.fullName ?? '',
   }));
   const outcome = new Set((await stageOptions(orgId)).filter((s) => s.isOutcome).map((s) => s.key));

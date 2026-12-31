@@ -855,7 +855,7 @@ export default function MentorshipPage() {
                   </div>
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-500">
                     {rel.company && (
-                      <span>🏢 {rel.company.name}</span>
+                      <span>🏢 <Link href={`/admin/companies/${rel.company.id}`} className="text-blue-600 hover:underline dark:text-blue-400">{rel.company.name}</Link></span>
                     )}
                     <span>📅 {t.mentorships.started} {formatDate(rel.startDate, locale)}</span>
                     <Badge variant="default">{rel._count.interactions} {t.mentorships.interactions}</Badge>
