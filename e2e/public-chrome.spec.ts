@@ -123,6 +123,26 @@ test.describe('phone width', () => {
     await expect(page.getByTestId('public-nav-mobile')).toHaveCount(0);
   });
 
+  // A phone held sideways, on a first visit: the menu was taller than the window
+  // and hung from a sticky header, so "Register" could not be scrolled into view.
+  test('in a low window the menu scrolls to its last entry, above the cookie notice', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 640, height: 325 }, storageState: { cookies: [], origins: [] } });
+    const page = await context.newPage();
+    await page.goto('/');
+    const notice = page.getByTestId('cookie-banner').locator('> div');
+    await expect(notice).toBeVisible();
+    await page.getByTestId('public-nav-toggle').click();
+    const last = page.getByTestId('public-nav-mobile').getByRole('link').last();
+    await last.scrollIntoViewIfNeeded();
+    await expect
+      .poll(async () => {
+        const [link, card] = [(await last.boundingBox())!, (await notice.boundingBox())!];
+        return card.y - (link.y + link.height);
+      })
+      .toBeGreaterThanOrEqual(0);
+    await context.close();
+  });
+
   test('no public page scrolls sideways on a phone', async ({ page }) => {
     for (const path of PUBLIC_PAGES) {
       await page.goto(path);

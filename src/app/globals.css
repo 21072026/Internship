@@ -38,6 +38,21 @@
     visibility: hidden;
   }
 
+  /*
+   * A dialog taller than the window scrolls inside itself. Centred in a fixed
+   * overlay it was cut at both ends, and nothing could scroll its Save button
+   * into view: a phone held sideways, or a laptop at 200 % zoom (WCAG 1.4.10).
+   * `:where` keeps the weight at zero, so a dialog's own height and overflow
+   * classes still win. Short windows only, because a scroller cuts off a list
+   * that opens over the dialog's edge. Verified by e2e/dialog-short-window.spec.ts.
+   */
+  @media (max-height: 640px) {
+    :where(.fixed.inset-0.items-center > [aria-modal='true'], .fixed.inset-0.items-center[aria-modal='true'] > *) {
+      max-height: 100%;
+      overflow-y: auto;
+    }
+  }
+
   body {
     @apply bg-gray-50 text-gray-900 antialiased;
     padding-bottom: var(--fixed-bottom-inset);
