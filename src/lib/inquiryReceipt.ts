@@ -5,8 +5,7 @@ import { logger } from '@/lib/logger';
 import { escapeHtml as esc } from '@/lib/escapeHtml';
 import { orgSupportEmail } from '@/lib/orgSupportEmail';
 import { emailDictionary } from '@/i18n/emailDictionary';
-import { brandHeader, emailBrand, resolveLocale } from '@/services/email/layout';
-import { sendEmail } from '@/services/emailService';
+import { brandHeader, emailBrand, resolveLocale, sendEmail } from '@/services/emailService';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
