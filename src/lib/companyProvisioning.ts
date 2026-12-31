@@ -81,7 +81,7 @@ export type ConvertInquiryRefusal =
   /** Already converted — names what it became so the admin can go look at it. */
   | { code: 'already_converted'; companyId: string | null; companyName: string | null }
   /** The address has an account — names its company so the admin can link instead. */
-  | { code: 'email_taken'; companyName: string | null }
+  | { code: 'email_taken'; companyId: string | null; companyName: string | null }
   /**
    * The address already has a live invitation. Not the same refusal as
    * `email_taken`: nobody has registered yet, so there is no User to point at —
@@ -90,7 +90,7 @@ export type ConvertInquiryRefusal =
    * with a second invitation to it, after which whichever token is redeemed
    * first decides which of the two duplicates the account belongs to.
    */
-  | { code: 'invitation_pending'; companyName: string | null }
+  | { code: 'invitation_pending'; companyId: string | null; companyName: string | null }
   // Not a no but a question: similar companies are on file (#4550).
   | SimilarCompaniesRefusal;
 
@@ -154,10 +154,12 @@ export async function convertInquiryToCompanyAccount(
   // the refusal below.
   const existingUser = await findUserInWorld(email, await worldOfOrg(input.orgId), {
     id: true,
-    company: { select: { name: true } },
+    company: { select: { id: true, name: true, orgId: true } },
   });
   if (existingUser) {
-    return { ok: false, refusal: { code: 'email_taken', companyName: existingUser.company?.name ?? null } };
+    // The id only where the enquiry can be linked to it: a company of this organization.
+    const own = existingUser.company && (existingUser.company.orgId ?? input.orgId) === input.orgId;
+    return { ok: false, refusal: { code: 'email_taken', companyId: own ? existingUser.company!.id : null, companyName: existingUser.company?.name ?? null } };
   }
 
   // Nor can an address that is already holding a live invitation be invited
@@ -181,9 +183,9 @@ export async function convertInquiryToCompanyAccount(
   });
   if (pendingInvitation) {
     const alreadyFor = pendingInvitation.companyId
-      ? await prisma.company.findUnique({ where: { id: pendingInvitation.companyId }, select: { name: true } })
+      ? await prisma.company.findUnique({ where: { id: pendingInvitation.companyId }, select: { id: true, name: true } })
       : null;
-    return { ok: false, refusal: { code: 'invitation_pending', companyName: alreadyFor?.name ?? null } };
+    return { ok: false, refusal: { code: 'invitation_pending', companyId: alreadyFor?.id ?? null, companyName: alreadyFor?.name ?? null } };
   }
 
   const similar = await input.askFirst?.();

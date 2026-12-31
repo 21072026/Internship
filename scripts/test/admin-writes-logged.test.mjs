@@ -14,6 +14,7 @@ const LOGGED_IN = {
   'attributes/import': 'lib/csvImportRoute',
   'mentors/limits/import': 'lib/csvImportRoute',
   'companies/[id]/contact-permission': 'lib/contactPermission',
+  'company-inquiries/[id]/attach': 'lib/inquiryAttach',
   'company-inquiries/[id]/convert': 'lib/companyProvisioning',
   'email-suppressions/[id]/release': 'lib/emailSuppression',
   'import/marketing-accounts': 'lib/marketingImportStore',

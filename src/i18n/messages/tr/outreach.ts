@@ -319,6 +319,10 @@ const messages: typeof en = {
       leadAlreadyMentored: 'Bu kişi zaten başka bir temsilcinin adayı — hiçbir şey oluşturulmadı.',
       leadInProgress: 'Bu talep şu anda başka biri tarafından pipeline\'a ekleniyor.',
       leadInvalid: 'Talep bu haliyle eklenemedi — firma adını ve e-postayı kontrol et.',
+      attach: 'Talebi bu firmaya bağla',
+      attaching: 'Bağlanıyor…',
+      attached: 'Talep {company} firmasına bağlandı.',
+      attachInstead: 'Ya da talebi kayıtlı bir firmaya bağla:',
     },
   },
   postCampaigns: {

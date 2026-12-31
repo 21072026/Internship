@@ -319,6 +319,10 @@ const messages: typeof en = {
       leadAlreadyMentored: 'Dieser Kontakt ist schon Lead einer anderen Person — es wurde nichts angelegt.',
       leadInProgress: 'Diese Anfrage wird gerade von jemand anderem in die Pipeline übernommen.',
       leadInvalid: 'Die Anfrage ließ sich so nicht übernehmen — prüfe Firmenname und E-Mail.',
+      attach: 'Anfrage mit diesem Unternehmen verknüpfen',
+      attaching: 'Wird verknüpft…',
+      attached: 'Die Anfrage ist mit {company} verknüpft.',
+      attachInstead: 'Oder verknüpfe die Anfrage mit einem Unternehmen, das du schon hast:',
     },
   },
   postCampaigns: {

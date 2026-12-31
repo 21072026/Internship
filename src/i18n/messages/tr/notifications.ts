@@ -198,6 +198,7 @@ const messages: typeof en = {
       'signup.new': 'Yeni kayıt: {name} — e-posta doğrulanınca etkinleşecek.',
       'source.menteeSubmitted': '{source} bir aday gönderdi: {name}. Bir mentor ata.',
       'signup.companyInquiry': '{companyName} firmasından kurumsal başvuru ({contactName}).',
+      'company.inquiryAgain': '{companyName} web sitesinden yeni bir talep gönderdi.',
       'signup.companySelf': '{companyName} (@{domain}) işveren olarak kaydoldu ve Şirketler altında doğrulama bekliyor.',
       'integration.newLeads': '{provider} kaynağından {count} yeni müşteri adayı.',
       'interview_request.approved': 'Mülakat talebin onaylandı. Program ekibi sonraki adımı koordine edecek.',

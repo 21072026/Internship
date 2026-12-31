@@ -7,7 +7,7 @@
 import { prisma } from '@/lib/prisma';
 import { isUniqueViolation } from '@/lib/prismaErrors';
 import { logActivity } from '@/lib/activity';
-import { refuseConfirmation, type DoiRefusal } from '@/lib/contactPermissionRule';
+import { normalizeAddress, refuseConfirmation, type DoiRefusal } from '@/lib/contactPermissionRule';
 import { revokeContactPermission, writeContactPermission } from '@/lib/contactPermission';
 import { contactPermissionUrl, doiMailCapKey as capKey } from '@/lib/contactPermissionTokens';
 import { sendContactPermissionConfirmationEmail } from '@/services/emailService';
@@ -143,10 +143,20 @@ export async function confirmDoi(inquiryId: string, now = new Date()): Promise<C
   } else if (inquiry.marketingOptOutAt) {
     return { kind: 'refused', reason: 'opted_out' };
   }
-  if (inquiry.convertedCompanyId) {
+  if (inquiry.convertedCompanyId && (await isContactOnFile(inquiry.convertedCompanyId, inquiry.email))) {
     await writeInquiryEvidence(claimedNow ? 'doi' : 'inquiry', inquiry, inquiry.convertedCompanyId);
   }
   return { kind: 'confirmed' };
+}
+
+/**
+ * The account holds one permission, for one address. An enquiry linked to it by
+ * hand (src/lib/inquiryAttach.ts) may come from somebody else there, whose
+ * consent must not replace what is on file for the contact.
+ */
+async function isContactOnFile(companyId: string, address: string): Promise<boolean> {
+  const company = await prisma.company.findUnique({ where: { id: companyId }, select: { contactEmail: true } });
+  return !!company && (!company.contactEmail || normalizeAddress(company.contactEmail) === normalizeAddress(address));
 }
 
 /**
