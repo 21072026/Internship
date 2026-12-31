@@ -89,6 +89,7 @@ test('manual mode parks a self-registration for an admin', async ({ page }) => {
       where: { userId: user!.id, used: false },
       orderBy: { createdAt: 'desc' },
     });
+    const admin = await seedUser(adminEmail, password, 'ADMIN', 'Olga Opens', user!.orgId ? { orgId: user!.orgId } : undefined);
     const res = await page.request.post('/api/auth/verify-email', { data: { token: await linkTokenFor('emailVerificationToken', token!.id) } });
     expect(res.ok()).toBeTruthy();
 
@@ -100,8 +101,7 @@ test('manual mode parks a self-registration for an admin', async ({ page }) => {
     // The admin is told by mail, finds the person under their own tab, and
     // opening the account sends the mail the sign-in page promised.
     const mailed = (userId: string, eventKey: string) => prisma.notificationDelivery.count({ where: { userId, eventKey, channel: 'email' } });
-    await seedUser(adminEmail, password, 'ADMIN', 'Olga Opens');
-    await expect.poll(() => prisma.notificationDelivery.count({ where: { eventKey: 'signup.pendingApproval', channel: 'email', dedupeKey: { contains: after!.id } } })).toBeGreaterThan(0);
+    await expect.poll(() => mailed(admin.id, 'signup.pendingApproval')).toBe(1);
     expect(await mailed(after!.id, 'signup.approved')).toBe(0);
     await signInAsFreshUser(page, adminEmail, password, '/admin');
     await page.goto('/admin/users?view=WAITING');
