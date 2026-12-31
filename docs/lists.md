@@ -54,6 +54,11 @@ are more and loads them. An export is never cut.
 A sum is not cut either: a total over a list adds up every record, not the rows on screen. The choices of a
 select or a checkbox list are complete; a long one gets a filter box (`AnnouncementAudiencePicker`).
 
+**Bulk actions.** With more than one row ticked, an action that sends mail, moves a stage, hands records over or
+closes them asks first and names the number (`useConfirm()`). The answer says how many changed. "Select all" on a list
+longer than the route's batch sends the ids in parts; what was done before an error is shown, and only the rest
+stays ticked.
+
 **Filters.** They sit in `<PhoneFilters label active onClear>`: folded behind one counted button on a phone, with
 "Clear filters" beside them while one is in use.
 

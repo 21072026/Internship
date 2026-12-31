@@ -599,6 +599,8 @@ const messages: typeof en = {
     select: '{name} kişisini seç',
     reinvite: 'Beklemedekileri yeniden davet et',
     reinvited: 'Tarihi gelen {n} kişi yeniden davet edildi.',
+    changed: 'Seçili {total} kişiden {done} tanesi değişti.',
+    reinviteConfirm: 'Beklemede olup tarihi gelen ve henüz sorulmamış herkese e-posta gider. Şimdi gönderilsin mi?',
     failed: 'Olmadı. Lütfen tekrar dene.',
   },
   closure: {

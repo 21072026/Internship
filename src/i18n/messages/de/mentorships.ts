@@ -599,6 +599,8 @@ const messages: typeof en = {
     select: '{name} auswählen',
     reinvite: 'Pausierte erneut einladen',
     reinvited: '{n} Personen, deren Termin gekommen ist, wurden erneut eingeladen.',
+    changed: '{done} von {total} ausgewählten Personen geändert.',
+    reinviteConfirm: 'Alle Pausierten, deren Termin gekommen ist und die noch nicht gefragt wurden, bekommen eine E-Mail. Jetzt senden?',
     failed: 'Das hat nicht geklappt. Bitte versuche es erneut.',
   },
   closure: {

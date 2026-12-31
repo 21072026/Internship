@@ -53,6 +53,8 @@ interface BoardInvitation {
 }
 
 type BulkAction = 'resend' | 'revoke' | 'delete';
+/** What the bulk route takes in one request. */
+const BULK_PART = 200;
 
 interface RowResult {
   id: string;
@@ -160,19 +162,33 @@ export default function AdminInvitationsPage() {
   const runAction = async (action: BulkAction) => {
     setBusy(true);
     setError('');
+    // The route takes a bounded batch; "select all" on a long board is several.
+    const done = { action, changed: 0, skipped: 0, results: [] as RowResult[] };
+    let failed = false;
     try {
-      const res = await fetch('/api/admin/invitations/bulk', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ids: selectedVisible, action }),
-      });
-      const data = await res.json().catch(() => null);
-      if (!res.ok || !data?.ok) throw new Error('failed');
-      setResult({ action, changed: data.changed ?? 0, skipped: data.skipped ?? 0, results: data.results ?? [] });
-      setSelected([]);
-      await load();
-    } catch {
-      setError(v.failed);
+      for (let i = 0; i < selectedVisible.length && !failed; i += BULK_PART) {
+        const res = await sendRequest('/api/admin/invitations/bulk', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ids: selectedVisible.slice(i, i + BULK_PART), action }),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data?.ok) {
+          failed = true;
+          break;
+        }
+        done.changed += data.changed ?? 0;
+        done.skipped += data.skipped ?? 0;
+        done.results.push(...(data.results ?? []));
+      }
+      // What was done before an error is done: it is shown, and only the rest stays ticked.
+      if (done.results.length > 0) {
+        const handled = new Set(done.results.map((r) => r.id));
+        setResult(done);
+        setSelected((prev) => prev.filter((id) => !handled.has(id)));
+        await load();
+      }
+      if (failed) setError(v.failed);
     } finally {
       setBusy(false);
       setPending(null);

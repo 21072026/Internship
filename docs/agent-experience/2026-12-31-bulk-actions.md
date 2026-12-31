@@ -1,8 +1,6 @@
-# 2026-12-31 · A bulk action beside a single one
+# "Select all" against the batch limit (#4900)
 
-- When a list action and a record page do "the same", compare every column they write. The bulk
-  deactivation wrote `isActive` alone, so the people it closed kept their session and their remembered
-  devices. Both now use `activationColumns()` (`src/lib/accountActivation.ts`).
-- `ActivityLog.targetId` holds 191 characters, and `logActivity()` swallows a failed insert. A joined id
-  list therefore lost the whole entry from eight people on. Write one entry per person.
-- A loop of writes reports `partial` when it stops early, and the screen has to read it.
+- For each bulk route compare its `.max(n)` with what the screen can tick: the page size, or the whole list.
+  Two of ten screens could tick more than the route takes, and the answer was one "failed" for all rows.
+- A bulk button sits beside harmless ones. If it mails, moves stages or closes accounts, more than one ticked
+  row needs a question with the number in it. One row stays one click, like the row's own button.
