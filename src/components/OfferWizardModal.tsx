@@ -186,6 +186,8 @@ export function OfferWizardModal({ open, relationId, menteeName, companyName, co
       if (!res.ok) throw new Error();
       const data = await res.json();
       const id: string = data.offer.id;
+      // From here on it exists: a retry after a failed send edits it, never adds a second one.
+      set({ id });
 
       if (send) {
         const sendRes = await fetch(`/api/offers/${id}`, {
@@ -206,7 +208,8 @@ export function OfferWizardModal({ open, relationId, menteeName, companyName, co
     }
   };
 
-  const canNext = step === 1 ? fields.position.trim().length > 0 : true;
+  const expiryPast = !!fields.expiresAt && fields.expiresAt < new Date().toISOString().slice(0, 10);
+  const canNext = step === 1 ? fields.position.trim().length > 0 : !expiryPast;
 
   return (
     <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
@@ -282,6 +285,7 @@ export function OfferWizardModal({ open, relationId, menteeName, companyName, co
               label={t.offers.wizard.expiresAt}
               type="date"
               value={fields.expiresAt}
+              error={expiryPast ? t.offers.expiryPast : undefined}
               onChange={(e) => set({ expiresAt: e.target.value })}
             />
             <div className="rounded-lg border border-gray-100 dark:border-gray-700 p-3 space-y-3" data-testid="offer-compensation-fields">

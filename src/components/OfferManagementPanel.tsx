@@ -18,6 +18,7 @@ import type { CompensationFields } from '@/lib/compensation';
 import { CompensationSummary } from '@/components/CompensationSummary';
 import { loadJson } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { apiFailure } from '@/lib/apiFailure';
 import { May, useMay } from '@/lib/adminTierClient';
 
 interface Offer extends Partial<CompensationFields> {
@@ -128,7 +129,10 @@ export function OfferManagementPanel({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action }),
       });
-      if (!res.ok) throw new Error();
+      if (!res.ok) {
+        toast(apiFailure(res, await res.json().catch(() => null), t, { codes: { offer_expiry_past: t.offers.expiryPast }, fallback: t.offers.saveError }), 'error');
+        return;
+      }
       await load();
       toast(t.offers.saved);
     } catch {
@@ -139,15 +143,17 @@ export function OfferManagementPanel({
     }
   };
 
-  const openEdit = (o: Offer) => {
+  // `again`: an offer that was declined, expired or withdrawn stays as it is; a
+  // new draft starts from its terms, without the old decide-by date.
+  const openWizard = (o: Offer, again = false) => {
     setEditing({
-      id: o.id,
+      id: again ? undefined : o.id,
       position: o.position,
       requisitionId: o.requisitionId ?? '',
       requisitionTitle: o.requisitionTitle,
       startDate: o.startDate ? o.startDate.slice(0, 10) : '',
       compensationNote: o.compensationNote ?? '',
-      expiresAt: o.expiresAt ? o.expiresAt.slice(0, 10) : '',
+      expiresAt: !again && o.expiresAt ? o.expiresAt.slice(0, 10) : '',
       // Minor units back to the typed form: 250000 → "2500.00" (the parser
       // accepts either separator, so the edit round-trips exactly).
       currency: o.currency ?? '',
@@ -253,7 +259,7 @@ export function OfferManagementPanel({
                 <div className="flex gap-2 flex-shrink-0">
                   {o.status === 'DRAFT' && (
                     <>
-                      <May permission="company.write"><Button size="sm" variant="outline" onClick={() => openEdit(o)}>
+                      <May permission="company.write"><Button size="sm" variant="outline" onClick={() => openWizard(o)}>
                         {t.offers.actions.edit}
                       </Button></May>
                       <May permission="company.write"><Button size="sm" loading={busyId === o.id} onClick={() => setConfirm({ id: o.id, action: 'send' })}>
@@ -264,6 +270,11 @@ export function OfferManagementPanel({
                   {o.status === 'SENT' && (
                     <May permission="company.write"><Button size="sm" variant="outline" loading={busyId === o.id} onClick={() => setConfirm({ id: o.id, action: 'withdraw' })}>
                       {t.offers.actions.withdraw}
+                    </Button></May>
+                  )}
+                  {['DECLINED', 'EXPIRED', 'WITHDRAWN'].includes(o.status) && (
+                    <May permission="company.write"><Button size="sm" variant="outline" data-testid={`offer-again-${o.id}`} onClick={() => openWizard(o, true)}>
+                      {t.offers.actions.again}
                     </Button></May>
                   )}
                   {/* The letter (#1857): ADMIN reads a draft as a live preview. */}

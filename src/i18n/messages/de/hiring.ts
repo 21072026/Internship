@@ -287,7 +287,7 @@ const messages: typeof en = {
       EXPIRED: 'Abgelaufen',
       WITHDRAWN: 'Zurückgezogen',
     },
-    actions: { send: 'Angebot senden', withdraw: 'Zurückziehen', viewHistory: 'Verlauf', edit: 'Bearbeiten', hideHistory: 'Verlauf ausblenden' },
+    actions: { again: 'Erneut anbieten', send: 'Angebot senden', withdraw: 'Zurückziehen', viewHistory: 'Verlauf', edit: 'Bearbeiten', hideHistory: 'Verlauf ausblenden' },
     confirmWithdrawTitle: 'Dieses Angebot zurückziehen?',
     confirmWithdraw: 'Der Kandidat kann dann nicht mehr darauf reagieren. Das kann nicht rückgängig gemacht werden.',
     confirmSendTitle: 'Dieses Angebot senden?',
@@ -306,6 +306,7 @@ const messages: typeof en = {
     suggestStageMove: 'In nächste Phase verschieben',
     suggestStageDismiss: 'Jetzt nicht',
     saved: 'Angebot gespeichert',
+    expiryPast: 'Die Entscheidungsfrist ist schon vorbei. Wähle einen späteren Tag.',
     saveError: 'Angebot konnte nicht gespeichert werden.',
     sensitiveNote: 'Der Vergütungshinweis wird Unternehmen nie angezeigt, nur dem Kandidaten, dem das Angebot gehört.',
     compensation: {

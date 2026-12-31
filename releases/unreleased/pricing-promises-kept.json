@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "- **The pricing page and the product agree again.** `/pricing` says a paid plan over its band is charged the overage and that no new match is blocked, but the plan gate refused match 201 on the paid legacy plan. It now stops only a plan that has no overage to charge (the free one, at 25), and the FAQ says so. The catalogue card called every AI assistant “Premium” although the participants' tools are free on every plan, and it counted twelve kinds of e-mail where there are thirteen; a unit test now compares the figures with the code. The cookie question no longer prints: it covered the foot of every printed page and pushed the last lines onto a second sheet.",
+  "notes": {
+    "en": ["Paid plans can match beyond their band; the extra pairs are charged as published.", "The cookie question no longer appears on printed pages."],
+    "tr": ["Ücretli paketler bandın üzerinde de eşleştirme yapabiliyor; fazla çiftler yayımlanan fiyattan hesaplanıyor.", "Çerez sorusu artık yazdırılan sayfalarda çıkmıyor."],
+    "de": ["Bezahlte Pläne können über ihr Band hinaus zuordnen; zusätzliche Paare kosten den veröffentlichten Preis.", "Die Cookie-Frage erscheint nicht mehr auf gedruckten Seiten."]
+  }
+}

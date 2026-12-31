@@ -398,6 +398,24 @@ test('admin can withdraw a sent offer', async ({ page }) => {
 
     const after = await prisma.offer.findUniqueOrThrow({ where: { id: offer.id } });
     expect(after.status).toBe('WITHDRAWN');
+
+    // The same terms again: a new draft, the withdrawn one stays as it is.
+    await page.getByTestId(`offer-again-${offer.id}`).click();
+    const wizard = page.getByRole('dialog');
+    await expect(wizard.locator('input[value="DevOps Engineer"]')).toBeVisible();
+    await wizard.getByRole('button', { name: 'Next', exact: true }).click();
+    // A decide-by day that is over would expire the offer the same night.
+    await wizard.getByLabel('Decision deadline').fill('2020-01-01');
+    await expect(wizard.getByRole('button', { name: 'Next', exact: true })).toBeDisabled();
+    await wizard.getByLabel('Decision deadline').fill('');
+    await wizard.getByRole('button', { name: 'Next', exact: true }).click();
+    await wizard.getByRole('button', { name: 'Save as draft' }).click();
+    const draft = () => prisma.offer.findFirst({ where: { relationId: s.relation.id, status: 'DRAFT' } });
+    await expect.poll(async () => (await draft())?.position).toBe('DevOps Engineer');
+    const { id } = (await draft())!;
+    await prisma.offer.update({ where: { id }, data: { expiresAt: new Date('2020-01-01') } });
+    const stale = await page.request.patch(`/api/offers/${id}`, { data: { action: 'send' } });
+    expect([stale.status(), (await stale.json()).code]).toEqual([400, 'offer_expiry_past']);
   } finally {
     await s.cleanup();
   }
