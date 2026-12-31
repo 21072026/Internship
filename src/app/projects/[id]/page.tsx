@@ -152,7 +152,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
         <header className="border-b border-gray-200 bg-white/80 backdrop-blur-sm">
           <div className="mx-auto flex h-16 max-w-2xl items-center gap-2 px-3 sm:px-4">
             <Link href={roleHome(role)} className="flex min-w-0 items-center gap-2">
-              <BrandWordmark />
+              <BrandWordmark oneLine />
             </Link>
           </div>
         </header>
@@ -358,7 +358,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
       <header className="border-b border-gray-200 bg-white/80 backdrop-blur-sm">
         <div className="mx-auto flex h-16 max-w-2xl items-center gap-2 px-3 sm:px-4">
           <Link href={roleHome(session.user.role)} className="flex min-w-0 items-center gap-2">
-            <BrandWordmark />
+            <BrandWordmark oneLine />
           </Link>
         </div>
       </header>
