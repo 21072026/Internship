@@ -273,6 +273,7 @@ const messages = {
     brandLogoHint: 'An https:// address appears in e-mails and certificates only. For the app itself, upload the logo mark.',
     brandSupportEmail: 'Support email',
     brandingSaved: 'Branding saved.',
+    brandingNotInPlan: 'Branding cannot be changed on this plan. What is stored stays applied, and you can still remove it.',
     brandingLocked: 'White-label branding is included in the Enterprise plan. Upgrade this organization to edit it — stored branding stays applied, and you can still remove it.',
     brandingClear: 'Remove stored branding',
     // The per-organization brand (#2922).
@@ -380,6 +381,7 @@ const messages = {
     spCopied: 'Copied',
     ssoEnable: 'Enable SSO for this organization',
     ssoSaved: 'SSO configuration saved.',
+    ssoNotInPlan: 'Single sign-on cannot be set up on this plan. A stored configuration is kept, and you can still switch it off.',
     ssoLocked: 'SAML single sign-on is included in the Enterprise plan. Upgrade this organization to configure it — the stored configuration is kept, and you can still switch SSO off.',
     ssoDisable: 'Switch SSO off',
     ssoEnforce: 'Require SSO — no password sign-in for this organization',

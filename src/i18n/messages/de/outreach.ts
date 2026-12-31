@@ -278,6 +278,7 @@ const messages: typeof en = {
     unownedAction: 'Standard-Zuständigkeit wählen',
     emptyTitle: 'Nichts offen',
     emptyOther: 'Hier sind keine Anfragen',
+    emptyNoForm: 'Deine Organisation hat noch kein eigenes öffentliches Formular. Was deine Unternehmen in der App anfragen, erscheint hier.',
     emptyBody: 'Anfragen von der öffentlichen Unternehmensseite landen hier; alle Admins werden beim Eingang per E-Mail benachrichtigt.',
     convert: {
       action: 'In Konto umwandeln',

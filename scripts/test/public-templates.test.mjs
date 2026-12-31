@@ -6,13 +6,15 @@ import { register } from 'node:module';
 // publicTemplates.ts imports `./mentoringAgreementDefault` without an extension.
 register(new URL('./ts-extensionless-resolve.mjs', import.meta.url));
 
-const { LEAD_LIST_FIELDS, TEMPLATES, TEMPLATE_LABELS, agreementBlocks, templatePath } = await import('../../src/lib/publicTemplates.ts');
+const { LEAD_LIST_FIELDS, PEOPLE_LIST_FIELDS, TEMPLATES, TEMPLATE_LABELS, agreementBlocks, listColumns, templatePath } = await import('../../src/lib/publicTemplates.ts');
 const { SOLUTIONS } = await import('../../src/lib/solutions.ts');
 const { DEFAULT_AGREEMENT_BODY } = await import('../../src/lib/mentoringAgreementDefault.ts');
 const { locales } = await import('../../src/i18n/config.ts');
 const { dictionaries } = await import('../../src/i18n/dictionaries.ts');
 const { matchColumns } = await import('../../src/lib/importColumns.ts');
 const { MARKETING_IMPORT_COLUMNS, makeMarketingValidator, stageNamesOf } = await import('../../src/lib/marketingImport.ts');
+const { CANDIDATE_IMPORT_COLUMNS, candidateTable, validateCandidate } = await import('../../src/lib/csvImport.ts');
+const { toCsv } = await import('../../src/lib/importFile.ts');
 const { PROGRAM_TEMPLATES } = await import('../../src/lib/programTemplates.ts');
 
 // The copy of these pages is outside the dictionaries, so `npm run check:i18n`
@@ -78,5 +80,21 @@ test('the lead list and its examples go through the import as they are, in every
     for (const s of ['LEAD_NEW', 'LEAD_CONTACTED', 'LEAD_QUALIFIED', 'DEAL_WON', 'DEAL_LOST']) {
       assert.ok(guide.stage[0].includes(stages.find((x) => x.key === s).labels[l]), `${l}: ${s}`);
     }
+  }
+});
+
+test('the intern tracker imports as it is: five columns are the person, none of the others is taken for one', () => {
+  const tracker = TEMPLATES.find((t) => t.slug === 'intern-tracker');
+  for (const l of locales) {
+    const columns = listColumns(tracker.copy[l].list, dictionaries[l].importFile);
+    assert.equal(columns.length, 12, l); // the copy says twelve
+    const headers = columns.map(([header]) => header);
+    const mapping = matchColumns(headers, CANDIDATE_IMPORT_COLUMNS);
+    PEOPLE_LIST_FIELDS.forEach((f, i) => assert.equal(mapping[f], i, `${l}: ${f}`));
+    assert.deepEqual([mapping.firstName, mapping.lastName], [null, null], l);
+    const { rows } = candidateTable(toCsv([headers, columns.map((c) => c[2])]));
+    const row = validateCandidate(rows[0]);
+    assert.equal(row.ok, true, l);
+    assert.deepEqual(PEOPLE_LIST_FIELDS.map((f) => row.value[f]), columns.slice(0, 5).map((c) => c[2]), l);
   }
 });

@@ -270,6 +270,7 @@ const messages: typeof en = {
     brandLogoHint: 'Eine https://-Adresse erscheint nur in E-Mails und Zertifikaten. Für die App selbst das Logo-Zeichen hochladen.',
     brandSupportEmail: 'Support-E-Mail',
     brandingSaved: 'Branding gespeichert.',
+    brandingNotInPlan: 'In diesem Plan lässt sich das Branding nicht ändern. Gespeichertes bleibt aktiv, und du kannst es weiterhin entfernen.',
     brandingLocked: 'White-Label-Branding ist im Enterprise-Plan enthalten. Stufe diese Organisation hoch, um es zu bearbeiten — gespeichertes Branding bleibt aktiv und lässt sich weiterhin entfernen.',
     brandingClear: 'Gespeichertes Branding entfernen',
     // Marke je Organisation (#2922).
@@ -377,6 +378,7 @@ const messages: typeof en = {
     spCopied: 'Kopiert',
     ssoEnable: 'SSO für diese Organisation aktivieren',
     ssoSaved: 'SSO-Konfiguration gespeichert.',
+    ssoNotInPlan: 'In diesem Plan lässt sich Single Sign-on nicht einrichten. Eine gespeicherte Konfiguration bleibt erhalten, und du kannst sie weiterhin abschalten.',
     ssoLocked: 'SAML-Single-Sign-on ist nur im Enterprise-Plan enthalten. Stufe diese Organisation hoch, um es zu konfigurieren — die gespeicherte Konfiguration bleibt erhalten und SSO lässt sich weiterhin abschalten.',
     ssoDisable: 'SSO abschalten',
     ssoEnforce: 'SSO erzwingen — keine Passwortanmeldung für diese Organisation',

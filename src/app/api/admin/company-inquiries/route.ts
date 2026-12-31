@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
 import { logActivity } from '@/lib/activity';
+import { defaultOrgId } from '@/lib/defaultOrg';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { requirePermission } from '@/lib/authz';
 import { resolveDefaultLeadOwner } from '@/lib/leadOwner';
@@ -93,6 +94,10 @@ export async function GET(request: Request) {
       .flatMap((e) => (e.entryPath ? [{ path: e.entryPath, count: e._count._all }] : []))
       .sort((x, y) => y.count - x.count || x.path.localeCompare(y.path))
       .slice(0, 5);
+    // Does a public form file into this organization at all? The one on its own
+    // host does, and the default organization's.
+    const org = orgId ? await prisma.organization.findUnique({ where: { id: orgId }, select: { publicHost: true } }) : null;
+    const hasPublicForm = !orgId || !!org?.publicHost || orgId === (await defaultOrgId());
     // The answer opens in the language the sender filled the form in, which is
     // often not the one the admin's screen is in.
     const replyTexts: Partial<Record<Locale, InquiryReplyTexts>> = {};
@@ -103,7 +108,7 @@ export async function GET(request: Request) {
     }
     return NextResponse.json({
       items: items.map((i) => ({ ...i, lead: (i.convertedCompany && leads[i.convertedCompany.id]) ?? null })),
-      hasMore, newCount, unownedCount, entryPages, replyTexts,
+      hasMore, newCount, unownedCount, entryPages, replyTexts, hasPublicForm,
       defaultOwnerId: marketing ? ((await resolveDefaultLeadOwner(orgId))?.id ?? null) : null,
     });
   });

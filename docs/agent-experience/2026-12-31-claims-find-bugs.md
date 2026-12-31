@@ -27,3 +27,4 @@
   organization somebody opens on `/signup`. Read a public claim as that new customer, not as the default organization.
 - A wall is part of the product too: open every locked state as an administrator of the *other* product and press its button. The
   marketing wall named a plan nobody could buy there and posted to a route that refuses that product.
+- A panel that asks "may I?" with a request asks every reader. Decide from the tier (`useMay`) or from a flag in the payload the page already loads; a 403 on opening is a red console line and an `authz.capability_denied` row each time.

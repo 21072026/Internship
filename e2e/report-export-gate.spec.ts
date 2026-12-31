@@ -51,6 +51,8 @@ test.describe('report export gate', () => {
     await page.goto('/admin/candidates');
     await expect(page.getByTestId('export-locked-note')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Export Excel' })).toBeDisabled();
+    await page.goto('/admin/companies');
+    await expect(page.getByTestId('export-locked-note').getByRole('link')).toHaveAttribute('href', '/admin/billing');
   });
 
   test('open with REPORT_EXPORT; the premium sheets keep their own gate', async ({ page }) => {

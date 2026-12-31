@@ -168,3 +168,12 @@ test('the company screen shows the report, with print, and export when the plan 
   await page.getByTestId('recruiting-export').click();
   expect((await download).suggestedFilename()).toMatch(/^recruiting-.*\.xlsx$/);
 });
+
+test('an employer without the benchmark reads that it is locked, with no refused request', async ({ page }) => {
+  const asked: string[] = [];
+  page.on('request', (r) => { if (r.url().includes('/api/company/analytics/benchmark')) asked.push(r.url()); });
+  await signInAsFreshUser(page, emails.b, PW, '/company');
+  await gotoSettled(page, '/company/analytics');
+  await expect(page.getByTestId('recruiting-benchmark-locked')).toBeVisible();
+  expect(asked).toEqual([]);
+});

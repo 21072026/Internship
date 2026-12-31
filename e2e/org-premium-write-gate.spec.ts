@@ -187,6 +187,8 @@ test('the plan, not the admin role, decides who may write branding and SSO', asy
     await page.getByTestId('org-settings-select').selectOption(org.id);
     await expect(page.getByTestId('branding-locked')).toBeVisible();
     await expect(page.getByTestId('brand-save')).toBeDisabled();
+    await page.getByTestId('upgrade-prompt-request').click();
+    await expect.poll(() => prisma.planChangeRequest.count({ where: { orgId: org.id, requestedPlan: 'program_plus' } })).toBe(1);
     await page.getByTestId('brand-clear').click();
     await expect.poll(async () => (await row())?.brandName, { timeout: 10_000 }).toBeNull();
 

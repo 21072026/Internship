@@ -50,6 +50,8 @@ export async function GET(request: Request) {
   });
   if (recruiting === 'not_found') return NextResponse.json({ error: 'Not found' }, { status: 404 });
   const canExport = companyId ? await hasFeature(companyId, 'REPORT_EXPORT') : await entitled(resolveOrgId(session), 'REPORT_EXPORT');
+  // Read here, so the page of an employer without it does not learn it from a refused request.
+  const canBenchmark = companyId ? await hasFeature(companyId, 'ADVANCED_ANALYTICS') : false;
 
   const relations = await prisma.mentorshipRelation.findMany({
     where: withinTenant(companyId ? { companyId } : {}, tenant),
@@ -67,6 +69,7 @@ export async function GET(request: Request) {
       interestCounts: { INTERESTED: 0, SHORTLISTED: 0, PASS: 0, pending: 0 },
       recruiting,
       canExport,
+      canBenchmark,
     });
   }
 
@@ -110,6 +113,7 @@ export async function GET(request: Request) {
     interestCounts,
     recruiting,
     canExport,
+    canBenchmark,
   });
   });
 }

@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **An intern tracker for Excel at `/templates/intern-tracker`** (EN/TR/DE): twelve columns, a guide with an example per column, no account. The first five columns carry the people import's own names, so the filled file imports as it is (`scripts/test/public-templates.test.mjs` runs it through the import); the page says which columns stay in the file. `GET /api/company/analytics` answers `canBenchmark`, so `/company/analytics` of an employer without the benchmark no longer sends a request that is refused on every opening.",
+  "notes": {
+    "en": [
+      "New free template: an intern tracker for Excel. Fill it in and import it when the list gets too long."
+    ],
+    "tr": [
+      "Yeni ücretsiz şablon: Excel stajyer takip listesi. Doldurun, liste uzadığında olduğu gibi içe aktarın."
+    ],
+    "de": [
+      "Neue kostenlose Vorlage: eine Praktikantenliste für Excel. Ausfüllen und importieren, wenn die Liste zu lang wird."
+    ]
+  }
+}

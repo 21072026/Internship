@@ -270,6 +270,7 @@ const messages: typeof en = {
     brandLogoHint: 'https:// adresi yalnızca e-postalarda ve sertifikalarda görünür. Uygulamanın kendisi için logo işaretini yükle.',
     brandSupportEmail: 'Destek e-postası',
     brandingSaved: 'Markalama kaydedildi.',
+    brandingNotInPlan: 'Bu planda marka ayarları değiştirilemez. Kayıtlı markalama uygulanmaya devam eder, dilersen kaldırabilirsin.',
     brandingLocked: 'White-label markalama Enterprise planına dahildir. Düzenlemek için bu kurumun planını yükselt — kayıtlı markalama uygulanmaya devam eder, dilersen kaldırabilirsin.',
     brandingClear: 'Kayıtlı markalamayı kaldır',
     // Kurum bazlı marka (#2922).
@@ -377,6 +378,7 @@ const messages: typeof en = {
     spCopied: 'Kopyalandı',
     ssoEnable: 'Bu kurum için SSO\'yu etkinleştir',
     ssoSaved: 'SSO yapılandırması kaydedildi.',
+    ssoNotInPlan: 'Bu planda tek oturum açma yapılandırılamaz. Kayıtlı yapılandırma korunur, istersen kapatabilirsin.',
     ssoLocked: 'SAML tek oturum açma yalnızca Enterprise planına dahildir. Yapılandırmak için bu kurumun planını yükselt — kayıtlı yapılandırma korunur, SSO\'yu yine de kapatabilirsin.',
     ssoDisable: 'SSO\'yu kapat',
     ssoEnforce: 'SSO zorunlu olsun — bu kurumda parolayla giriş yok',

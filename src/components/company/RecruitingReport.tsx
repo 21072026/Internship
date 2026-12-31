@@ -47,16 +47,22 @@ export function RecruitingReport() {
 
   const load = useCallback(async () => {
     const qs = new URLSearchParams(Object.entries(applied).filter(([, v]) => v)).toString();
+    let canBenchmark = true;
     try {
       const res = await fetch(`/api/company/analytics?${qs}`);
       if (!res.ok) throw new Error(String(res.status));
       const body = await res.json();
       setData(body.recruiting);
       setCanExport(Boolean(body.canExport));
+      canBenchmark = body.canBenchmark !== false;
       setFailed(false);
       if (!draft.from && body.recruiting) setDraft((d) => ({ ...d, from: day(body.recruiting.window.from), to: day(body.recruiting.window.to) }));
     } catch {
       setFailed(true);
+    }
+    if (!canBenchmark) {
+      setBenchmark('locked');
+      return;
     }
     const bq = new URLSearchParams(Object.entries({ from: applied.from, to: applied.to }).filter(([, v]) => v)).toString();
     const b = await fetch(`/api/company/analytics/benchmark?${bq}`).catch(() => null);

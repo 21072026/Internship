@@ -51,9 +51,23 @@ test('each product serves its own templates', async ({ request }) => {
   const headers = { 'x-forwarded-host': E2E_MARKETING_HOST, 'x-forwarded-proto': 'https' };
   expect((await request.get('/templates', { headers })).status()).toBe(404);
   expect((await request.get('/templates/mentoring-agreement', { headers })).status()).toBe(404);
+  expect((await request.get('/templates/intern-tracker', { headers })).status()).toBe(404);
   expect((await request.get('/templates/sales-lead-list')).status()).toBe(404);
   expect((await request.get('/templates/nope')).status()).toBe(404);
   expect(await (await request.get('/sitemap.xml', { headers })).text()).toContain('/de/templates/sales-lead-list</loc>');
+});
+
+test('the intern tracker is an Excel file with the import\'s own column names, and fits a phone', async ({ page }) => {
+  await page.goto('/tr/templates/intern-tracker');
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByTestId('template-download').click()]);
+  expect(file.suggestedFilename()).toBe('stajyer-takip-listesi.xlsx');
+  const book = XLSX.read(readFileSync(await file.path()));
+  const rows = XLSX.utils.sheet_to_json<string[]>(book.Sheets[book.SheetNames[0]], { header: 1 });
+  expect(rows).toHaveLength(1);
+  expect(rows[0].slice(0, 6)).toEqual(['Ad soyad', 'E-posta', 'Telefon', 'Üniversite', 'Bölüm', 'Staj yeri']);
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.getByTestId('template-sheet').evaluate((el) => { el.style.letterSpacing = '0.1em'; });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
 
 test('the marketing product gives its lead list away as an Excel file', async ({ browser }) => {

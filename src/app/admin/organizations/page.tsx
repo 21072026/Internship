@@ -12,10 +12,10 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { TEXT_LIMITS } from '@/lib/textLimits';
+import { UpgradePrompt } from '@/components/UpgradePrompt';
 import { Button } from '@/components/ui/Button';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { useT, useLocale } from '@/i18n/client';
-import { UpgradePrompt } from '@/components/UpgradePrompt';
 import { parseGateBody, type GateInfo } from '@/lib/upgradePrompt';
 import { locales, type Locale } from '@/i18n/config';
 import { copyToClipboard } from '@/lib/clipboard';
@@ -1012,7 +1012,8 @@ export default function AdminOrganizationsPage() {
                   <CardHeader><CardTitle>{t.organizations.branding}</CardTitle></CardHeader>
                   <p className="text-sm text-gray-500 mb-3">{t.organizations.brandingHint}</p>
                   <form onSubmit={saveBranding} className="space-y-3">
-                    {brandLocked && <LockedNote testId="branding-locked" text={t.organizations.brandingLocked} />}
+                    {brandLocked && <LockedNote testId="branding-locked" text={superAdmin ? t.organizations.brandingLocked : t.organizations.brandingNotInPlan} />}
+                    {brandLocked && !superAdmin && <UpgradePrompt gate={{ code: 'feature_locked', feature: 'WHITE_LABEL' }} viewer="admin" />}
                     {brandLocked && brandStored && (
                       <May permission="org.settings.write"><Button type="button" variant="outline" loading={saving} onClick={clearBranding} data-testid="brand-clear">
                         {t.organizations.brandingClear}
@@ -1139,7 +1140,8 @@ export default function AdminOrganizationsPage() {
                   <CardHeader><CardTitle>{t.organizations.sso}</CardTitle></CardHeader>
                   <p className="text-sm text-gray-500 mb-3">{t.organizations.ssoHint}</p>
                   <form onSubmit={saveSso} className="space-y-3">
-                    {ssoLocked && <LockedNote testId="sso-locked" text={t.organizations.ssoLocked} />}
+                    {ssoLocked && <LockedNote testId="sso-locked" text={superAdmin ? t.organizations.ssoLocked : t.organizations.ssoNotInPlan} />}
+                    {ssoLocked && !superAdmin && <UpgradePrompt gate={{ code: 'feature_locked', feature: 'SSO_SAML' }} viewer="admin" />}
                     {!ssoLocked && !superAdmin && ssoOrgId && <LockedNote testId="sso-trust-operator-only" text={t.organizations.ssoTrustOperatorOnly} />}
                     {ssoLocked && ssoOrg?.sso.ssoEnabled && (
                       <May permission="org.settings.write"><Button type="button" variant="outline" loading={saving} onClick={disableSso} data-testid="sso-disable">
