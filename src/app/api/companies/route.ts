@@ -1,3 +1,4 @@
+import { logAdminChange } from '@/lib/activity';
 import { myAccountsWhere } from '@/lib/accountOwner';
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
@@ -374,6 +375,7 @@ export async function POST(request: Request) {
       include: { requisitions: openPositionsInclude },
     });
 
+    await logAdminChange(session, request, 'company.create', { type: 'Company', id: company.id }, company.name);
     return NextResponse.json({ company }, { status: 201 });
     });
   } catch (error) {

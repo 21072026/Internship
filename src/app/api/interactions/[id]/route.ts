@@ -1,3 +1,4 @@
+import { logAdminChange } from '@/lib/activity';
 import { NextResponse } from 'next/server';
 import { callDetailsAllowed } from '@/lib/callDetails';
 import { outcomeAllowed } from '@/lib/interactionOutcome';
@@ -55,7 +56,7 @@ async function writableInteraction(id: string) {
   );
   if (!interaction) return { refusal: NextResponse.json({ error: 'Interaction not found' }, { status: 404 }) };
   if (!authorized) return { refusal: NextResponse.json({ error: 'Forbidden' }, { status: 403 }) };
-  return { interaction };
+  return { interaction, session };
 }
 
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -107,6 +108,8 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
     if ('refusal' in access) return access.refusal;
 
     await prisma.interactionLog.delete({ where: { id } });
+    // The kind and the pair, never what the entry said.
+    await logAdminChange(access.session, request, 'interaction.delete', { type: 'MentorshipRelation', id: access.interaction.relationId }, access.interaction.type);
 
     return NextResponse.json({ message: 'Interaction deleted successfully' });
   } catch (error) {

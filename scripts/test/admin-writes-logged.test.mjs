@@ -126,8 +126,18 @@ test('the lists name only routes that still need them', () => {
   assert.deepEqual(stale, []);
 });
 
+/** Outside /api/admin, where a write is mostly somebody's own work: these change or remove the organization's records. */
+const SHARED = ['companies', 'companies/[id]', 'cohorts', 'cohorts/[id]', 'interactions/[id]', 'invite/[id]', 'projects', 'projects/[id]', 'requisitions', 'requisitions/[id]', 'tags', 'tags/[id]'].map((key) => ({
+  key,
+  source: readFileSync(`src/app/api/${key}/route.ts`, 'utf8'),
+}));
+
+test('the shared records leave a line too', () => {
+  assert.deepEqual(SHARED.filter((r) => !LOGS.test(r.source)).map((r) => r.key), []);
+});
+
 test('every code logged by an admin change has a name in each language', () => {
-  const codes = new Set(writes.flatMap((r) => [...r.source.matchAll(/logAdminChange\([^']*'([\w.]+)'/g)].map((m) => m[1])));
+  const codes = new Set([...writes, ...SHARED].flatMap((r) => [...r.source.matchAll(/logAdminChange\([^']*'([\w.]+)'/g)].map((m) => m[1])));
   assert.ok(codes.size > 25);
   for (const locale of locales) {
     const names = readFileSync(`src/i18n/messages/${locale}/activityLog.ts`, 'utf8');

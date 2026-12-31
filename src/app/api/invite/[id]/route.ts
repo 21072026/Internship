@@ -1,3 +1,4 @@
+import { logAdminChange } from '@/lib/activity';
 import { NextResponse } from 'next/server';
 import { getServerSession, type Session } from 'next-auth';
 import { authOptions } from '@/lib/auth';
@@ -79,6 +80,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
         logger.error('Resend invitation email failed (token still valid)', { error: e });
       }
     }
+    await logAdminChange(session, _request, 'invite.resend', { type: 'InvitationToken', id });
     return NextResponse.json({ ok: true, registerUrl, emailSent });
   });
 }
@@ -96,7 +98,8 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
     });
     if (!invite) return NextResponse.json({ error: 'Not found' }, { status: 404 });
     if (!(await mayManage(session, invite))) return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
-    await prisma.invitationToken.delete({ where: { id } }).catch(() => null);
+    const { count } = await prisma.invitationToken.deleteMany({ where: { id } });
+    if (count > 0) await logAdminChange(session, _request, 'invite.delete', { type: 'InvitationToken', id });
     return NextResponse.json({ ok: true });
   });
 }

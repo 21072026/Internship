@@ -1,3 +1,4 @@
+import { logAdminChange } from '@/lib/activity';
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
@@ -39,6 +40,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         ...(parsed.data.term !== undefined ? { term: parsed.data.term || null } : {}),
       },
     });
+    await logAdminChange(g.session, request, 'program.update', { type: 'Program', id: cohort.id }, cohort.name);
     return NextResponse.json({ cohort });
   });
 }
@@ -60,7 +62,9 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
     // The programme is verified to be this tenant's, so every relation that
     // points at it is this programme's — a legacy NULL-org row included.
     await prisma.mentorshipRelation.updateMany({ where: { cohortId: g.program.id }, data: { cohortId: null } });
-    await prisma.cohort.delete({ where: { id: g.program.id } }).catch(() => null);
+    // Already gone is fine; a delete the database refuses is an error, not a success.
+    const { count } = await prisma.cohort.deleteMany({ where: { id: g.program.id } });
+    if (count > 0) await logAdminChange(g.session, request, 'program.delete', { type: 'Program', id: g.program.id }, g.program.name);
     return NextResponse.json({ ok: true });
   });
 }

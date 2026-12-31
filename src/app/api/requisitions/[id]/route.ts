@@ -1,3 +1,4 @@
+import { logAdminChange } from '@/lib/activity';
 import { NextResponse } from 'next/server';
 import { requireCompanySeat } from '@/lib/companySeatGate';
 import { getServerSession } from 'next-auth';
@@ -69,6 +70,7 @@ export async function PATCH(request: Request, { params }: Context) {
     // Set inside the transaction, mirrored AFTER it commits (#1818): the mirror
     // inserts rows that reference the requisition, and inside the transaction
     // that row is locked by this very write.
+    let saved: string | null = null;
     let mirror: { id: string; skills: string[] } | null = null;
     const response = await prisma.$transaction(async (tx) => {
       const current = await tx.requisition.findFirst({
@@ -110,10 +112,12 @@ export async function PATCH(request: Request, { params }: Context) {
       const requisition = await tx.requisition.findUnique({ where: { id: current.id }, include: { company: { select: { id: true, name: true } }, owner: { select: { id: true, fullName: true } } } });
       if (skills) mirror = { id: current.id, skills };
       await raiseRequisitionStatus(tx, { requisitionId: current.id, orgId: scope.orgId, from: current.status, to: status }, scope.session.user.id);
+      saved = `${requisition?.title ?? ''} · ${status}`;
       return NextResponse.json({ requisition });
     });
     const synced = mirror as { id: string; skills: string[] } | null;
     if (synced) await syncRequisitionSkills(synced.id, scope.orgId, synced.skills);
+    if (saved) await logAdminChange(scope.session, request, 'requisition.update', { type: 'Requisition', id }, saved);
     return response;
   });
 }
