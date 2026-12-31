@@ -20,6 +20,7 @@ import {
 } from '@/lib/activeMentorship';
 import { Prisma } from '@prisma/client';
 import { ENDED_REMATCHED, effectiveLifecycleState } from '@/lib/relationLifecycle';
+import { endRelation, RELATION_CHANGED_BODY, RelationChangedError } from '@/lib/relationEnd';
 import { raiseLifecycleChanged } from '@/lib/lifecycleEvents';
 import { recordMatchDecision } from '@/lib/matching/decision';
 import { scheduleCreateData, type RelationScheduleInput } from '@/lib/relationSchedule';
@@ -89,6 +90,8 @@ export async function decideMentorshipRequest(opts: {
           id: true,
           status: true,
           lifecycleState: true,
+          stageDeadline: true,
+          stageDeadlineRemainingDays: true,
           orgId: true,
           mentor: {
             select: {
@@ -259,10 +262,7 @@ export async function decideMentorshipRequest(opts: {
           data: { status: 'APPROVED', decidedById: actorId, decidedAt: new Date() },
         });
         if (replaced) {
-          await tx.mentorshipRelation.update({
-            where: { id: replaced.id },
-            data: { status: 'COMPLETED', completedAt: new Date(), lifecycleState: ENDED_REMATCHED },
-          });
+          if (!(await endRelation(tx, replaced, { to: ENDED_REMATCHED, actorId }))) throw new RelationChangedError();
         }
         return created;
       });
@@ -270,6 +270,8 @@ export async function decideMentorshipRequest(opts: {
       if (e instanceof AlreadyMentoredError) {
         return { status: 409, body: { ...ALREADY_MENTORED_ERROR } };
       }
+      // Paused or ended since it was read: nothing was written, the admin looks again.
+      if (e instanceof RelationChangedError) return { status: 409, body: { ...RELATION_CHANGED_BODY } };
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2025') {
         return { status: 409, body: { error: 'Request already decided', code: 'already_decided' } };
       }

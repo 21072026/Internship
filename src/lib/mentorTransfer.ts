@@ -18,6 +18,7 @@ import {
   AlreadyMentoredError,
 } from '@/lib/activeMentorship';
 import { ENDED_REASSIGNED, effectiveLifecycleState, type AdminEndReasonCode } from '@/lib/relationLifecycle';
+import { endRelation, RELATION_CHANGED_BODY, RelationChangedError } from '@/lib/relationEnd';
 import { raiseLifecycleChanged } from '@/lib/lifecycleEvents';
 import { emit } from '@/lib/events/emit';
 import { carriedOverFields, hasRelationHistory } from '@/lib/relationHistory';
@@ -147,6 +148,7 @@ export async function transferMentorship(opts: {
       cohortId: true,
       pipelineStatus: true,
       stageDeadline: true,
+      stageDeadlineRemainingDays: true,
       trialStartedAt: true,
       trialEndsAt: true,
       contractEndsAt: true,
@@ -279,17 +281,10 @@ export async function transferMentorship(opts: {
         return null;
       }
 
-      await tx.mentorshipRelation.update({
-        where: { id: relation.id, status: 'ACTIVE' },
-        data: {
-          status: 'COMPLETED',
-          completedAt: new Date(),
-          lifecycleState: ENDED_REASSIGNED,
-          // The code, not the note: see the column's comment in
-          // prisma/schema.prisma. The note is audited below instead.
-          endReasonCode: reasonCode,
-        },
-      });
+      const now = new Date();
+      // The code, not the note: see `endReasonCode` in prisma/schema.prisma.
+      // The note is audited below instead.
+      if (!(await endRelation(tx, relation, { to: ENDED_REASSIGNED, reasonCode, reasonHidden: true, actorId, now }))) throw new RelationChangedError();
       const created = await tx.mentorshipRelation.create({
         data: {
           mentorId: toMentorId,
@@ -301,6 +296,11 @@ export async function transferMentorship(opts: {
           // it was stamped with (#2551) — copied, never re-derived, so the
           // successor is not handed a fresh 30 days.
           ...carriedOverFields(relation),
+          // A paused pairing keeps its deadline as remaining days (#1772); the
+          // successor starts live, so it gets them back as a resume would.
+          ...(relation.stageDeadline === null && relation.stageDeadlineRemainingDays !== null
+            ? { stageDeadline: new Date(now.getTime() + relation.stageDeadlineRemainingDays * 86_400_000) }
+            : {}),
           previousRelationId: relation.id,
           // "Assigned to you" (#3874).
           assignedAt: new Date(),
@@ -330,6 +330,7 @@ export async function transferMentorship(opts: {
     if (e instanceof AlreadyMentoredError) {
       return { status: 409, body: { ...ALREADY_MENTORED_ERROR } };
     }
+    if (e instanceof RelationChangedError) return { status: 409, body: { ...RELATION_CHANGED_BODY } };
     // Zero rows matched the `status: 'ACTIVE'` update — somebody closed the
     // pairing while this ran. Same answer as finding it closed up front.
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2025') {

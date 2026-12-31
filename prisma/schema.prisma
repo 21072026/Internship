@@ -5959,8 +5959,9 @@ model StatusChange {
 }
 
 // One row per move between lifecycle states (#1770) — who paused, resumed,
-// ended or reopened a pairing, when, and why. Written ONLY by
-// POST /api/mentorship/[id]/lifecycle, in the same transaction as the move.
+// ended or reopened a pairing, when, and why. Written in the same transaction
+// as the move: by POST /api/mentorship/[id]/lifecycle, by a stage move that
+// closes or reopens a record, and by endRelation() (src/lib/relationEnd.ts).
 // Tenant data reached through its relation, like StatusChange: no orgId and no
 // TENANT_MODELS entry (only parents are registered).
 model RelationLifecycleEvent {

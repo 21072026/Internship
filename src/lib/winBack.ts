@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma';
 import { inTransaction, type Db } from '@/lib/dbHandle';
 import { findActiveMentorship, lockRelationAndMentee, AlreadyMentoredError } from '@/lib/activeMentorship';
 import { ENDED_CHURNED, effectiveLifecycleState } from '@/lib/relationLifecycle';
+import { endRelation } from '@/lib/relationEnd';
 import { raiseLifecycleChanged } from '@/lib/lifecycleEvents';
 import { stageTrialWindow } from '@/lib/trialWindow';
 import { stageDeadlineUpdate } from '@/lib/stageSla';
@@ -59,7 +60,7 @@ export async function winBack(input: {
     await lockRelationAndMentee(tx, input.relationId);
     const old = await tx.mentorshipRelation.findUniqueOrThrow({
       where: { id: input.relationId },
-      select: { id: true, orgId: true, mentorId: true, menteeId: true, companyId: true, contactId: true, status: true, lifecycleState: true, pipelineStatus: true },
+      select: { id: true, orgId: true, mentorId: true, menteeId: true, companyId: true, contactId: true, status: true, lifecycleState: true, pipelineStatus: true, stageDeadline: true, stageDeadlineRemainingDays: true },
     });
     // Every refusal is decided BEFORE the first write and answered, not thrown
     // from inside the unit: joined to a caller's transaction (the batch dry
@@ -77,11 +78,13 @@ export async function winBack(input: {
     if (!input.expect.closed) {
       // Still guarded: the authority on "changed" is this conditional write,
       // and as the unit's first write a refusal here leaves nothing behind.
-      const closed = await tx.mentorshipRelation.updateMany({
-        where: { id: old.id, status: 'ACTIVE', pipelineStatus: input.expect.pipelineStatus },
-        data: { status: 'COMPLETED', lifecycleState: ENDED_CHURNED, completedAt: now },
+      const closed = await endRelation(tx, old, {
+        to: ENDED_CHURNED,
+        actorId: input.actorId ?? null,
+        now,
+        where: { pipelineStatus: input.expect.pipelineStatus },
       });
-      if (closed.count === 0) return { refused: 'changed' as const };
+      if (!closed) return { refused: 'changed' as const };
     }
     // A loss that closed the record itself (#2847) becomes a churn the moment
     // the customer returns: the funnel cuts the chain on ENDED_CHURNED, and the
@@ -89,6 +92,11 @@ export async function winBack(input: {
     const churned = !!input.expect.closed && isStandingLoss(old);
     if (churned) {
       await tx.mentorshipRelation.update({ where: { id: old.id }, data: { lifecycleState: ENDED_CHURNED } });
+      if (input.actorId) {
+        await tx.relationLifecycleEvent.create({
+          data: { relationId: old.id, fromState: effectiveLifecycleState(old), toState: ENDED_CHURNED, changedById: input.actorId },
+        });
+      }
     }
 
     const trialWindow =

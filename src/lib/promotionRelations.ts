@@ -12,10 +12,9 @@ import {
   ENDED_EARLY,
   effectiveLifecycleState,
   lifecycleNotificationType,
-  stageClockPatch,
-  statusForLifecycle,
   type RelationLifecycleState,
 } from '@/lib/relationLifecycle';
+import { endRelation } from '@/lib/relationEnd';
 import { PROMOTION_END_REASON, type PromotionChoice } from '@/lib/promotionRelationsRule';
 
 type Db = Prisma.TransactionClient | typeof prisma;
@@ -91,27 +90,12 @@ export async function applyPromotionChoice(
     return { changed, ended: [] };
   }
 
-  // END: the lifecycle route's own write (src/app/api/mentorship/[id]/lifecycle),
-  // so the pairing reads exactly as if it had been ended there.
+  // END: the shared close (src/lib/relationEnd.ts), so the pairing reads exactly as if it had been ended there.
   const ended: EndedRelation[] = [];
   for (const r of rows) {
     // status ACTIVE reads as ACTIVE or PAUSED, never a terminal state.
     const from = effectiveLifecycleState(r) as EndedRelation['from'];
-    const moved = await tx.mentorshipRelation.updateMany({
-      where: { id: r.id, status: r.status, lifecycleState: r.lifecycleState },
-      data: {
-        lifecycleState: ENDED_EARLY,
-        status: statusForLifecycle(ENDED_EARLY),
-        pausedAt: null,
-        ...stageClockPatch(from, ENDED_EARLY, r, now),
-        completedAt: now,
-        endReasonCode: PROMOTION_END_REASON,
-      },
-    });
-    if (moved.count !== 1) throw new PromotionConflictError();
-    await tx.relationLifecycleEvent.create({
-      data: { relationId: r.id, fromState: from, toState: ENDED_EARLY, reasonCode: PROMOTION_END_REASON, reasonNote: null, changedById: input.actorId },
-    });
+    if (!(await endRelation(tx, r, { to: ENDED_EARLY, reasonCode: PROMOTION_END_REASON, actorId: input.actorId, now }))) throw new PromotionConflictError();
     ended.push({ relationId: r.id, orgId: r.orgId, from, mentorId: r.mentorId, menteeName: r.mentee.fullName });
   }
   return { changed: ended.map((e) => e.relationId), ended };
