@@ -143,5 +143,5 @@ export async function graphFetch(
  * links with it, so no orphan link survives a disconnect.
  */
 export async function disconnectMicrosoft(userId: string): Promise<void> {
-  await prisma.calendarConnection.deleteMany({ where: { userId, provider: 'MICROSOFT' } }).catch(() => {});
+  await prisma.calendarConnection.deleteMany({ where: { userId, provider: 'MICROSOFT' } });
 }

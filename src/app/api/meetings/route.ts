@@ -24,6 +24,7 @@ import { guestsField, inviteGuests, normalizeGuests } from '@/lib/meetingGuests'
 import { meetingEnd } from '@/lib/meetingDuration';
 import { durationMinutesField } from '@/lib/meetingDurationField';
 import { reminderLeadField } from '@/lib/meetingReminderLeadField';
+import { resolveOrgId } from '@/lib/orgScope';
 import { bookWithoutConflict, conflictBody, recordForcedBooking } from '@/lib/busyWindows';
 import { findPolicyViolation, policyBody, policyExempt, recordPolicyOverride } from '@/lib/bookingPolicy';
 import type { PolicyViolation } from '@/lib/bookingPolicyRule';
@@ -298,8 +299,8 @@ export async function POST(request: Request) {
           continue;
         }
         meeting = booked.result;
-        if (booked.forcedOver) await recordForcedBooking(session.user.id, meeting.id, booked.forcedOver);
-        if (booked.forcedRule) await recordPolicyOverride(session.user.id, meeting.id, booked.forcedRule);
+        if (booked.forcedOver) await recordForcedBooking(session.user.id, resolveOrgId(session), meeting.id, booked.forcedOver);
+        if (booked.forcedRule) await recordPolicyOverride(session.user.id, resolveOrgId(session), meeting.id, booked.forcedRule);
       } else {
         meeting = await prisma.meeting.create({ data });
       }

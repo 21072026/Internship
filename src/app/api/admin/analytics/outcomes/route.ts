@@ -114,7 +114,7 @@ export async function DELETE(request: Request) {
     });
     if (count > 0) {
       await prisma.auditLog
-        .create({ data: { actorId: session.user.id, action: 'outcome.withdraw', targetId: userId, detail: JSON.stringify({ responses: count }) } })
+        .create({ data: { orgId: resolveOrgId(session), actorId: session.user.id, action: 'outcome.withdraw', targetId: userId, detail: JSON.stringify({ responses: count }) } })
         .catch(() => {});
     }
     return NextResponse.json({ deleted: count });

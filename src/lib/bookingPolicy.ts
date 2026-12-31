@@ -91,8 +91,8 @@ export function policyBody(v: PolicyViolation): PolicyBody {
 }
 
 /** An admin booked over a mentor's rule on purpose — never silent (#2003). */
-export async function recordPolicyOverride(actorId: string, meetingId: string, v: PolicyViolation): Promise<void> {
+export async function recordPolicyOverride(actorId: string, orgId: string | null, meetingId: string, v: PolicyViolation): Promise<void> {
   await prisma.auditLog
-    .create({ data: { actorId, action: 'meeting.forcePolicy', targetId: meetingId, detail: JSON.stringify(v) } })
+    .create({ data: { actorId, orgId, action: 'meeting.forcePolicy', targetId: meetingId, detail: JSON.stringify(v) } })
     .catch(() => {});
 }

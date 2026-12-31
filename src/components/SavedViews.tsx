@@ -69,16 +69,21 @@ export function SavedViews({
     let list: SavedViewDto[] = (await res.json()).views ?? [];
     // One-time move of this browser's old presets (#1900).
     const local = readLocal();
-    if (local.length > 0 && !list.some((v) => v.mine)) {
-      for (const v of local) {
-        await fetch('/api/admin/saved-views', {
+    const toMove = local.filter((v) => !list.some((there) => there.mine && there.name === v.name));
+    if (toMove.length > 0) {
+      const kept: LocalView[] = [];
+      for (const v of toMove) {
+        const moved = await fetch('/api/admin/saved-views', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ surface, name: v.name, filters: v.filters, visibility: 'PRIVATE' }),
         }).catch(() => null);
+        // Not on the server yet: it stays in this browser and is tried again next time.
+        if (!moved?.ok) kept.push(v);
       }
       try {
-        localStorage.removeItem(storageKey);
+        if (kept.length > 0) localStorage.setItem(storageKey, JSON.stringify(kept));
+        else localStorage.removeItem(storageKey);
       } catch {
         /* storage unavailable — the server copy is what counts now */
       }

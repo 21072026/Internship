@@ -83,7 +83,7 @@ test('a saved result answers again at no cost, survives a reload, and is shared 
     await page.request.patch(`/api/ai/artifacts/${saved.id}`, { data: { visibility: 'PRIVATE' } });
     await signInAsFreshUser(page, mentorEmail, PW, '/mentor');
     expect((await page.request.get(`/api/ai/artifacts/${saved.id}`)).status()).toBe(403);
-    expect(await prisma.auditLog.count({ where: { actorId: mentee.id, action: 'ai_artifact.visibility', targetId: saved.id } })).toBe(2);
+    expect(await prisma.auditLog.count({ where: { actorId: mentee.id, action: 'ai_artifact.visibility', targetId: saved.id, orgId: saved.orgId } })).toBe(2);
   } finally {
     await prisma.mentorshipRelation.deleteMany({ where: { id: rel.id } });
     await prisma.auditLog.deleteMany({ where: { actorId: mentee.id } });
