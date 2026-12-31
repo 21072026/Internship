@@ -1,9 +1,9 @@
 {
   "bump": "patch",
-  "changelog": "- **On a phone the cookie notice no longer covers the button a first-time visitor came for.** The notice filled a third of the visible page (216 of 664 px) and lay over \"Sign in\", the live-demo button and the marketing product's demo request. It is about 140 px now: the heading is only read out, the links follow the sentence, and the three choices share one row of full 44 px targets. The sentence itself is unchanged and never cut. The landing hero and the sign-in page start a little higher on a phone. Larger screens look as before.",
+  "changelog": "- **On a phone the cookie notice no longer covers the button a first-time visitor came for.** The notice filled a third of the visible page (216 of 664 px) and lay over \"Sign in\", the live-demo button and the marketing product's demo request. It is about 140 px now: the heading is only read out, the links follow the sentence, and the three choices share one row of full 44 px targets. The sentence itself is unchanged and never cut. The landing hero and the sign-in page start a little higher on a phone. In a short window (a 1366×768 laptop) the hero is tighter for the same reason; taller screens keep their size.",
   "notes": {
-    "en": ["On a phone, the cookie notice takes less room and no longer covers the sign-in and demo buttons."],
-    "tr": ["Telefonda çerez bildirimi daha az yer kaplıyor, giriş ve demo düğmelerinin üstüne binmiyor."],
-    "de": ["Auf dem Handy braucht der Cookie-Hinweis weniger Platz und verdeckt die Anmelde- und Demo-Schaltfläche nicht mehr."]
+    "en": ["On a phone and on a small laptop, the cookie notice takes less room and no longer covers the sign-in and demo buttons."],
+    "tr": ["Telefonda ve küçük dizüstünde çerez bildirimi daha az yer kaplıyor, giriş ve demo düğmelerinin üstüne binmiyor."],
+    "de": ["Auf dem Handy und auf kleinen Laptops braucht der Cookie-Hinweis weniger Platz und verdeckt die Anmelde- und Demo-Schaltfläche nicht mehr."]
   }
 }

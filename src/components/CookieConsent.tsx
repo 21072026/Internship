@@ -92,7 +92,7 @@ export function CookieConsent() {
             {/* Never cut, on a phone either: this is the sentence somebody agrees to. */}
             <p className="text-xs text-gray-600 sm:mt-1">
               <span>{t.cookies.body}</span>{' '}
-              <span className="whitespace-nowrap sm:mt-2 sm:block">
+              <span className="whitespace-nowrap">
                 <Link href="/privacy" className="text-blue-600 underline">{t.cookies.privacyLink}</Link>
                 <Link href="/terms" className="ml-3 text-blue-600 underline">{t.cookies.termsLink}</Link>
               </span>

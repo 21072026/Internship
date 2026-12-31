@@ -23,19 +23,22 @@ function assertDemoLink(href: string | null, expectedContent: string) {
   expect(url.searchParams.get('utm_content')).toBe(expectedContent);
 }
 
-// 664: what a phone's browser leaves of 844 once its own bars are drawn.
-test('on a phone the first button stands above the cookie notice, in every language', async ({ browser }) => {
-  const context = await browser.newContext({ viewport: { width: 390, height: 664 }, storageState: { cookies: [], origins: [] } });
-  const page = await context.newPage();
-  for (const path of ['/', '/tr', '/de']) {
-    await page.goto(path);
-    const button = (await page.getByTestId('hero-demo-cta').boundingBox())!;
-    await expect(page.getByTestId('cookie-banner')).toBeVisible();
-    const notice = (await page.getByTestId('cookie-banner').boundingBox())!;
-    expect(button.y + button.height, path).toBeLessThanOrEqual(notice.y);
-  }
-  await context.close();
-});
+// What a browser leaves of the screen once its own bars are drawn: a phone of
+// 390 × 844, and the common small laptop of 1366 × 768.
+for (const viewport of [{ width: 390, height: 664 }, { width: 1366, height: 650 }]) {
+  test(`at ${viewport.width} × ${viewport.height} the first button stands above the cookie notice, in every language`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport, storageState: { cookies: [], origins: [] } });
+    const page = await context.newPage();
+    for (const path of ['/', '/tr', '/de']) {
+      await page.goto(path);
+      const button = (await page.getByTestId('hero-demo-cta').boundingBox())!;
+      await expect(page.getByTestId('cookie-banner')).toBeVisible();
+      const notice = (await page.getByTestId('cookie-banner').locator('> div').boundingBox())!;
+      expect(button.y + button.height, path).toBeLessThanOrEqual(notice.y);
+    }
+    await context.close();
+  });
+}
 
 test('the landing page links to the live demo (hero, CTA block, footer)', async ({ page }) => {
   await page.goto('/');
