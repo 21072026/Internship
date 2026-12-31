@@ -52,3 +52,7 @@
   page points to; a unit test now feeds it through in every language.
 - **A `ChunkLoadError` in a local walk is usually an old `next start`.** Killing the `npx` pid leaves the
   `next-server` child on the port, and it keeps serving the previous build. Kill the pid that listens on the port.
+- **The export of the tool a customer leaves is the test file.** A contact export has one row per person,
+  the name in two columns and the owner by name; our import skipped every second person of a company.
+- While a build runs in the checkout, write the next change in a `git worktree` (symlink `node_modules`,
+  the unit tests run there), instead of waiting or editing under the build.
