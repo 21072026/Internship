@@ -55,7 +55,7 @@ export function CompanyOnboardingCard() {
   const pending = data.verificationStatus !== 'VERIFIED';
 
   return (
-    <Card className="mb-6" data-testid="company-onboarding">
+    <Card className="mb-6" data-testid="company-onboarding" data-setup-list>
       <CardHeader>
         <CardTitle>{o.title}</CardTitle>
       </CardHeader>

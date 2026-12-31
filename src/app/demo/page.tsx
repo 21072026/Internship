@@ -46,12 +46,12 @@ export default async function DemoPage({ searchParams }: { searchParams: Promise
 
   return (
     <PublicShell breadcrumb={{ name: t.demo.title, path: '/demo' }}>
-      <div className="max-w-3xl mx-auto px-4 py-12">
+      <div className="max-w-3xl mx-auto px-4 pt-6 pb-12 sm:pt-12">
         <div className="flex items-center gap-3 mb-2">
           <FlaskConical className="h-7 w-7 text-amber-600" aria-hidden="true" />
-          <h1 className="text-3xl font-bold text-gray-900">{t.demo.title}</h1>
+          <h1 className="text-2xl font-bold sm:text-3xl text-gray-900">{t.demo.title}</h1>
         </div>
-        <p className="text-gray-600 mb-8">{t.demo.subtitle}</p>
+        <p className="text-gray-600 mb-5 sm:mb-8">{t.demo.subtitle}</p>
 
         <DemoRoleCards accounts={accounts.map((a) => ({ ...a }))} password={DEMO_PASSWORD} />
 

@@ -23,6 +23,12 @@ invite and reminder flows stay clickable and the admin email log even shows what
 would have gone out. Resetting is an **operational job**, not an endpoint: a
 scheduled workflow runs `prisma/reset-demo.mjs` on the server.
 
+The demo runs the **preview** image, but it is what a prospect judges the product by. So the root
+layout sets `html[data-demo]`, and there the product blue replaces the preview green, the "preview"
+badge is gone, and the setup lists (`data-setup-list`: "Getting started", the company's "First
+steps") are hidden: the dashboard opens on the product, not on somebody else's open chores. The
+rules are in `src/app/globals.css`.
+
 ## Why there is no `/api/demo/reset`
 
 A reset truncates every table in the database it is pointed at. Exposing that

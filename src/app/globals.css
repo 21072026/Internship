@@ -60,6 +60,14 @@
     }
   }
 
+  /* The public demo runs the preview image; its visitors are prospects. No
+     environment badge, and no setup list: on a phone "Getting started 6/9"
+     filled the first screen with somebody else's chores, above the product. */
+  html[data-demo] [data-env-badge],
+  html[data-demo] [data-setup-list] {
+    display: none;
+  }
+
   body {
     @apply bg-gray-50 text-gray-900 antialiased;
     padding-bottom: var(--fixed-bottom-inset);

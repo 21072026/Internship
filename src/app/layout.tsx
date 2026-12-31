@@ -179,7 +179,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // the accent ramp) — only when the brand comes from an organization. A
   // default brand takes the line it always took.
   const brand = await requestBrand();
-  const accentAttr = brand.source === 'org' ? resolveAccentChoice(accent, brand, isAccentColor) : resolveAccent(accent, vertical);
+  // The public demo runs the preview image. A prospect should see the product as
+  // it is sold, not our environment markers: the product blue, and no "preview"
+  // badge (globals.css, html[data-demo]). The demo banner says where they are.
+  const demoAccent = IS_DEMO_MODE ? 'blue' : undefined;
+  const accentAttr = brand.source === 'org' ? resolveAccentChoice(accent, brand, isAccentColor) : resolveAccent(accent ?? demoAccent, vertical);
   const brandStyle = brand.source === 'org' && brand.palette ? (paletteCssVars(brand.palette) as React.CSSProperties) : undefined;
 
   return (
@@ -197,6 +201,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       data-font-size-pref={fontSize || undefined}
       data-density-pref={density || undefined}
       data-embedded-app={embeddedApp ? '' : undefined}
+      data-demo={IS_DEMO_MODE ? '' : undefined}
       suppressHydrationWarning
     >
       <head>
