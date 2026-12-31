@@ -1,10 +1,10 @@
 'use client';
 import { track, ANALYTICS_EVENTS } from '@/lib/track';
 
+import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState } from 'react';
 import { PublicClientLink as Link, usePublicHref } from '@/components/landing/PublicClientLink';
 import { Send, Check } from 'lucide-react';
-import { InquiryCallPicker } from '@/components/InquiryCallPicker';
 import { EmailInput } from '@/components/ui/EmailInput';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
@@ -15,6 +15,9 @@ import { landingAttribution, landingEntryPath } from '@/lib/landingAttribution';
 import { useFormTimer } from '@/lib/useFormTimer';
 import type { SolutionTopic } from '@/lib/solutions';
 import { INQUIRY_REACH, inquiryPlan, type InquiryPlan, type InquiryReach } from '@/lib/inquiryPlan';
+
+// Shown only after a sent form, so the landing page does not carry it.
+const InquiryCallPicker = dynamic(() => import('@/components/InquiryCallPicker').then((m) => m.InquiryCallPicker), { ssr: false });
 
 // Demo/contact form for companies (#1104). Anti-spam is server-side (honeypot +
 // minimum render-to-submit time + rate limit); here we only capture the honeypot
