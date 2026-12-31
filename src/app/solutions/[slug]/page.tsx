@@ -16,6 +16,8 @@ import { demoFormOpen } from '@/lib/demoForm';
 import { primaryMarketingHost } from '@/lib/hostWorld';
 import { EDUCATION_DISCOUNT_RATE, getPlan } from '@/lib/plans';
 import { formatPercent } from '@/lib/money';
+import { TIP_LABELS } from '@/lib/careerTips';
+import { LEAD_CALCULATOR } from '@/lib/leadCalculatorCopy';
 import { TEMPLATES, templatePath } from '@/lib/publicTemplates';
 import { SOLUTION_LABELS, findSolution, solutionPath, solutionsFor } from '@/lib/solutions';
 
@@ -186,6 +188,8 @@ export default async function SolutionPage({ params }: Params) {
             {primary.href !== '/pricing' && <Link href={localizeHref('/pricing', lang)} className={quietLink}>{labels.pricing}</Link>}
             <Link href={localizeHref('/features', lang)} className={quietLink}>{labels.features}</Link>
             {template && <Link href={localizeHref(templatePath(template.slug), lang)} className={quietLink}>{template.copy[locale].title}</Link>}
+            {solution.slug === 'sales-pipeline' && <Link href={localizeHref('/lead-calculator', lang)} className={quietLink}>{LEAD_CALCULATOR[locale].nav}</Link>}
+            {solution.slug === 'mentoring-software' && <Link href={localizeHref('/career-tips', lang)} className={quietLink}>{TIP_LABELS[locale].nav}</Link>}
           </p>
           <nav aria-label={labels.more} className="mt-8 text-gray-600" data-testid="solution-more">
             <p className="text-sm">{labels.more}</p>

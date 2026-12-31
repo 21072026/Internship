@@ -125,7 +125,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ data
               select: {
                 pipelineStatus: true, startDate: true,
                 value: { select: { valueMinor: true, currency: true } },
-                trialStartedAt: true, trialEndsAt: true, contractEndsAt: true,
+                trialStartedAt: true, trialEndsAt: true, contractEndsAt: true, nextActionAt: true, nextActionNote: true,
                 mentor: { select: { email: true } },
                 mentee: { select: { city: true, preferredLanguage: true, referralSource: true } },
               },

@@ -266,6 +266,7 @@ const messages: typeof en = {
     communityTitle: 'Community — dauerhaft kostenlos',
     communityPairs: 'Bis zu {pairs} aktive Mentor–Mentee-Paare',
     communityAdmins: '{admins} Administrator-Plätze',
+    communityProjects: 'Bis zu {projects} Projekte',
     communityNoCard: 'Keine Kreditkarte, keine Testfrist',
     communityFreeCore: 'Mentoren und Mentees sind immer kostenlos — sie zählen nie als Plätze',
     pricingLink: 'Alle Pläne vergleichen',

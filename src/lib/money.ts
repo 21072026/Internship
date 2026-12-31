@@ -139,6 +139,17 @@ export function parseMinorUnits(raw: string): number | null {
 }
 
 /**
+ * A number typed into a calculator field, by the rule above: "20.000" and
+ * "20,000" are twenty thousand, "12,5" is twelve and a half. `null` when the
+ * field is empty, negative or not a number.
+ */
+export function parseTypedNumber(raw: string): number | null {
+  if (/\p{L}/u.test(raw)) return null;
+  const hundredths = parseMinorUnits(raw);
+  return hundredths === null || Number.isNaN(hundredths) || hundredths < 0 ? null : hundredths / 100;
+}
+
+/**
  * A rate that is already in percent points: `formatRate(12.5, 'de')` →
  * `"12,5 %"`. German and Turkish typography differ here and both are wrong in
  * the other's form — de writes a space before the sign, tr writes the sign

@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **Lead calculator** (`/lead-calculator`, marketing product) — from a monthly revenue target and three conversion rates to the leads, meetings and offers it takes, and which step is worth improving first; the figures live in the address, nothing is stored. The ROI calculator read \"20.000\" as twenty: both calculators now use the money rule of the import (`parseTypedNumber()`).",
+  "notes": {
+    "en": [
+      "The ROI calculator now understands thousands separators such as 20,000."
+    ],
+    "tr": [
+      "ROI hesaplayıcı artık 20.000 gibi binlik ayırıcılı sayıları doğru okuyor."
+    ],
+    "de": [
+      "Der ROI-Rechner versteht jetzt Tausenderpunkte wie in 20.000."
+    ]
+  }
+}

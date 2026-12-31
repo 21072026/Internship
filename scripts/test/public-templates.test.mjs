@@ -6,10 +6,14 @@ import { register } from 'node:module';
 // publicTemplates.ts imports `./mentoringAgreementDefault` without an extension.
 register(new URL('./ts-extensionless-resolve.mjs', import.meta.url));
 
-const { TEMPLATES, TEMPLATE_LABELS, agreementBlocks, templatePath } = await import('../../src/lib/publicTemplates.ts');
+const { LEAD_LIST_FIELDS, TEMPLATES, TEMPLATE_LABELS, agreementBlocks, templatePath } = await import('../../src/lib/publicTemplates.ts');
 const { SOLUTIONS } = await import('../../src/lib/solutions.ts');
 const { DEFAULT_AGREEMENT_BODY } = await import('../../src/lib/mentoringAgreementDefault.ts');
 const { locales } = await import('../../src/i18n/config.ts');
+const { dictionaries } = await import('../../src/i18n/dictionaries.ts');
+const { matchColumns } = await import('../../src/lib/importColumns.ts');
+const { MARKETING_IMPORT_COLUMNS, makeMarketingValidator, stageNamesOf } = await import('../../src/lib/marketingImport.ts');
+const { PROGRAM_TEMPLATES } = await import('../../src/lib/programTemplates.ts');
 
 // The copy of these pages is outside the dictionaries, so `npm run check:i18n`
 // does not see it: parity and length are checked here.
@@ -44,9 +48,35 @@ test('the agreement on the page is the whole starter agreement of the product', 
   }
 });
 
-test('each template leads to an internship solution page, and PUBLIC_ROUTES lists exactly these pages', () => {
-  for (const template of TEMPLATES) assert.ok(SOLUTIONS.some((s) => s.slug === template.solution && s.product === 'internship'), template.slug);
+test('each template leads to a solution page of its product, and PUBLIC_ROUTES lists exactly these pages', () => {
+  for (const template of TEMPLATES) assert.ok(SOLUTIONS.some((s) => s.slug === template.solution && s.product === (template.product ?? 'internship')), template.slug);
   const src = readFileSync(new URL('../../src/lib/publicRoutes.ts', import.meta.url), 'utf8');
-  const listed = [...src.matchAll(/path: '(\/templates\/[^']+)'.*needs: 'default-vertical'/g)].map((m) => m[1]);
-  assert.deepEqual(listed.sort(), TEMPLATES.map((t) => templatePath(t.slug)).sort());
+  for (const [needs, product] of [['default-vertical', undefined], ['marketing-vertical', 'marketing']]) {
+    const listed = [...src.matchAll(new RegExp(`path: '(/templates/[^']+)'.*needs: '${needs}'`, 'g'))].map((m) => m[1]);
+    assert.deepEqual(listed.sort(), TEMPLATES.filter((t) => t.product === product).map((t) => templatePath(t.slug)).sort());
+  }
+});
+
+test('the lead list and its examples go through the import as they are, in every language', () => {
+  const list = TEMPLATES.find((t) => t.slug === 'sales-lead-list');
+  const { stages } = PROGRAM_TEMPLATES.find((p) => p.stages.some((s) => s.key === 'LEAD_NEW'));
+  const validate = makeMarketingValidator({
+    stageKeys: stages.map((s) => s.key),
+    stageNames: stageNamesOf(locales.map((l) => stages.map((s) => ({ key: s.key, label: s.labels[l] })))),
+  });
+  for (const l of locales) {
+    const headers = LEAD_LIST_FIELDS.map((f) => dictionaries[l].importFile.accountFields[f]);
+    const mapping = matchColumns(headers, MARKETING_IMPORT_COLUMNS);
+    LEAD_LIST_FIELDS.forEach((f, i) => assert.equal(mapping[f], i, `${l}: ${f}`));
+    const guide = list.copy[l].list.guide;
+    const names = LEAD_LIST_FIELDS.map((f) => MARKETING_IMPORT_COLUMNS.find((c) => c.field === f).header);
+    const row = validate({ row: 1, values: LEAD_LIST_FIELDS.map((f) => guide[f][1]) }, names);
+    assert.equal(row.ok, true, `${l}: ${row.reason}`);
+    assert.equal(row.value.stage, 'LEAD_CONTACTED', l);
+    assert.ok(row.value.country && row.value.nextActionAt && row.value.nextActionNote, l);
+    // Every stage the text names is one the import knows.
+    for (const s of ['LEAD_NEW', 'LEAD_CONTACTED', 'LEAD_QUALIFIED', 'DEAL_WON', 'DEAL_LOST']) {
+      assert.ok(guide.stage[0].includes(stages.find((x) => x.key === s).labels[l]), `${l}: ${s}`);
+    }
+  }
 });

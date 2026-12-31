@@ -11,6 +11,7 @@ import { useT, useLocale } from '@/i18n/client';
 import { useAdvancedAnalytics } from '@/lib/analyticsEntitlementsClient';
 import { formatMinor, type RoiAssumptions, type RoiResult, type RoiStep } from '@/lib/roi';
 import { currencyDigits } from '@/lib/programCostForm';
+import { parseTypedNumber } from '@/lib/money';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { useNumberFormat } from '@/lib/useNumberFormat';
 
@@ -75,14 +76,12 @@ export default function RoiPage() {
     if (cohortId) params.set('cohortId', cohortId);
     if (currency) params.set('currency', currency);
     for (const a of ASSUMPTIONS) {
-      const raw = edits[a.key];
-      if (raw === undefined || raw.trim() === '') continue;
-      const n = Number(raw.replace(',', '.'));
-      if (!Number.isFinite(n)) continue;
+      const n = parseTypedNumber(edits[a.key] ?? '');
+      if (n === null) continue;
       params.set(a.key, String(a.money ? Math.round(n * 10 ** digits) : n));
     }
-    const hours = Number(mentorHours.replace(',', '.'));
-    if (Number.isFinite(hours) && hours > 0) params.set('mentorHours', String(hours));
+    const hours = parseTypedNumber(mentorHours);
+    if (hours) params.set('mentorHours', String(hours));
     return params.toString();
   }, [from, to, cohortId, currency, edits, mentorHours, digits]);
 

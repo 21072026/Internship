@@ -7,7 +7,7 @@ import type { SheetBlock } from '@/lib/publicTemplates';
 // Keeps an empty cell or line open when the sheet is pasted elsewhere.
 const BLANK = '\u00a0';
 
-const cell = 'border border-gray-400 px-2 py-1.5 text-left align-top';
+const cell = 'border border-gray-400 px-1.5 py-1.5 sm:px-2 text-left align-top';
 
 function Block({ block }: { block: SheetBlock }) {
   switch (block.kind) {
@@ -63,6 +63,24 @@ function Block({ block }: { block: SheetBlock }) {
           <h3 className="font-semibold">{block.label}</h3>
           <p className="mt-1 leading-relaxed">{block.body}</p>
         </div>
+      );
+    case 'guide':
+      // On a phone the columns have fixed shares and long words hyphenate or
+      // break, so the width never depends on the reader's font.
+      return (
+        <table className="w-full table-fixed border-collapse hyphens-auto break-words text-xs sm:table-auto sm:text-sm print:table-auto print:text-sm">
+          <thead>
+            <tr>{block.head.map((h) => <th key={h} scope="col" className={`${cell} font-semibold`}>{h}</th>)}</tr>
+          </thead>
+          <tbody>
+            {block.rows.map(([first, ...rest]) => (
+              <tr key={first}>
+                <th scope="row" className={`${cell} font-medium`}>{first}</th>
+                {rest.map((text, i) => <td key={i} className={`${cell} sm:last:[overflow-wrap:anywhere]`}>{text}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
       );
     case 'sign':
       return (

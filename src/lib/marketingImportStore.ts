@@ -47,6 +47,8 @@ import { startStageKey } from './pipeline';
 import { openOrStandingLossWhere } from './winBackRule';
 import { statusChangeData } from './stageChange';
 import { historicMoveAt } from './accountEventRule';
+import { followUpEventFor, type FollowUpState } from './followUpEventRule';
+import { followUpEventWrite } from './followUpEvents';
 import { trialLengthDaysFor } from './trialWindow';
 import { resolveSettingRaw } from './settingsResolver';
 import { NO_LOGIN_PASSWORD } from './menteeAccount';
@@ -221,6 +223,9 @@ async function loadSnapshot(
           trialEndsAt: true,
           startDate: true,
           contractEndsAt: true,
+          nextActionAt: true,
+          nextActionNote: true,
+          followUpEvents: { where: { kind: { not: 'NOTE' } }, take: 1, select: { id: true } },
           // The estimate the `mrr` column may gap-fill (#2422).
           value: { select: { valueMinor: true, currency: true } },
         },
@@ -230,8 +235,9 @@ async function loadSnapshot(
   return {
     accounts,
     leads,
-    relations: relations.map(({ value, ...r }) => ({
+    relations: relations.map(({ value, followUpEvents, ...r }) => ({
       ...r,
+      hadFollowUp: followUpEvents.length > 0,
       valueMinor: value?.valueMinor ?? null,
       valueCurrency: value?.currency ?? null,
     })),
@@ -372,6 +378,19 @@ async function writeImportedValue(
   });
 }
 
+/** The follow-up's line in the record's history, like every other write of these columns (#3819). */
+async function recordFollowUp(
+  tx: TxClient,
+  relationId: string,
+  recordUpdatedAt: Date,
+  before: FollowUpState,
+  funnel: NonNullable<MarketingPlannedRow['value']['funnel']>,
+): Promise<void> {
+  const { nextActionAt, nextActionNote } = funnel.relationChanges ?? {};
+  const facts = followUpEventFor(before, { at: nextActionAt ?? before.at, note: nextActionNote ?? before.note });
+  if (facts) await followUpEventWrite({ relationId, facts, recordUpdatedAt, actorId: funnel.ownerId }, tx);
+}
+
 /**
  * A backdated move of an EXISTING record (a historic account event that met a
  * record somebody already works on): dated at the event, but never before the
@@ -491,8 +510,9 @@ async function placeOnFunnel(
         }),
         ...datedAt('startDate', context.now),
       },
-      select: { id: true },
+      select: { id: true, updatedAt: true },
     });
+    await recordFollowUp(tx, created.id, created.updatedAt, { at: null, note: null }, funnel);
     await writeImportedValue(tx, created.id, funnel, context);
     // No StatusChange for a relation CREATED at this stage: `stageEnteredAt()`
     // already answers from `startDate` when there is no history
@@ -503,8 +523,9 @@ async function placeOnFunnel(
 
   const current = await tx.mentorshipRelation.findUnique({
     where: { id: active.id },
-    select: { pipelineStatus: true, status: true, lifecycleState: true, companyId: true, trialStartedAt: true, trialEndsAt: true },
+    select: { pipelineStatus: true, status: true, lifecycleState: true, companyId: true, trialStartedAt: true, trialEndsAt: true, nextActionAt: true, nextActionNote: true, updatedAt: true },
   });
+  if (current) await recordFollowUp(tx, active.id, current.updatedAt, { at: current.nextActionAt, note: current.nextActionNote }, funnel);
   const fromStatus = current?.pipelineStatus ?? funnel.fromStage ?? funnel.toStage;
   await writeImportedValue(tx, active.id, funnel, context);
   await tx.mentorshipRelation.update({

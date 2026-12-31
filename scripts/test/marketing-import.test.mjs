@@ -50,6 +50,7 @@ const {
   MARKETING_COLUMNS_WITHOUT_TARGET,
 } = await import('../../src/lib/marketingImport.ts');
 const { importErrorMessage, parseDelimited, runImport } = await import('../../src/lib/importPreview.ts');
+const { applyMapping, matchColumns } = await import('../../src/lib/importColumns.ts');
 // The real refusal the production writer throws — not a message this file
 // invents. Its `message` is the literal 'already_mentored', so a test asserting
 // an English sentence on a fake would prove nothing about what an operator sees.
@@ -1139,6 +1140,31 @@ test('the file writes external_id and the funnel-record dates; the second apply 
   assert.equal(second.counts.UNCHANGED, 1);
   assert.equal(second.counts.UPDATE, 0);
   assert.equal(store.relations.length, 1);
+});
+
+test('a lead list brings its follow-up and next step; a finished step stays finished', async () => {
+  const store = memoryStore({ now: D_NOW });
+  const list = (on, step) => `Firma;Phase;E-Mail;Wiedervorlage am;Nächster Schritt\nAlpha GmbH;TRIAL_ACTIVE;a@alpha.example;${on};${step}\nBeta GmbH;TRIAL_ACTIVE;b@beta.example;2026-05-01T18:00+02:00;\n`;
+  const text = list('2026-05-04', 'Angebot nachfassen');
+  const table = parseDelimited(text);
+  assert.deepEqual(Object.entries(matchColumns(table.header, MARKETING_IMPORT_COLUMNS)).filter(([, at]) => at !== null).map(([f]) => f).sort(), ['contactEmail', 'name', 'nextActionAt', 'nextActionNote', 'stage']);
+  await runFile(applyMapping(text, MARKETING_IMPORT_COLUMNS, matchColumns(table.header, MARKETING_IMPORT_COLUMNS)), store, { apply: true, stageKeys: TRIAL_STAGES });
+  const [today, passed] = store.relations;
+  assert.equal(today.nextActionAt.toISOString(), '2026-05-04T00:00:00.000Z');
+  assert.equal(today.nextActionNote, 'Angebot nachfassen');
+  assert.equal(today.nextActionRemindedAt, null, 'due today: the owner is reminded');
+  assert.equal(passed.nextActionAt.toISOString(), '2026-05-01T00:00:00.000Z', 'a day, not an instant');
+  assert.equal(passed.nextActionRemindedAt, D_NOW, 'a day that has passed sends no reminder');
+
+  const again = (on, step, options = {}) =>
+    runFile(applyMapping(list(on, step), MARKETING_IMPORT_COLUMNS, matchColumns(table.header, MARKETING_IMPORT_COLUMNS)), store, { apply: true, stageKeys: TRIAL_STAGES, ...options });
+  assert.equal((await again('2026-05-04', 'Angebot nachfassen')).counts.UNCHANGED, 2);
+  Object.assign(today, { nextActionAt: null, nextActionNote: null, hadFollowUp: true });
+  const rerun = await again('2026-05-04', 'Angebot nachfassen');
+  assert.match(rerun.rows[0].reason, /left alone: funnelRecord\.nextActionAt, funnelRecord\.nextActionNote/);
+  assert.equal(today.nextActionAt, null);
+  await again('2026-05-11', 'Anrufen', { authoritative: true });
+  assert.equal(today.nextActionNote, 'Anrufen');
 });
 
 test('an imported trial is in the reminder window (the file date, and the default window)', async () => {

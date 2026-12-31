@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "- **`/integrations`: what the product connects to, on one page** — calendars and meeting tools, Excel/CSV, the roster feed or Klaviyo and account events (per product), Slack/Teams, SSO, API and webhooks, the audit stream, and a list of what is not available. A connection that needs a provider's credentials reads \"on request\" where the installation has none. `sales-pipeline` and `mentoring-software` link their free tools. The admin ROI report reads a typed `20.000` as twenty thousand (it was read as 20).",
+  "notes": {
+    "en": ["A new page shows what the product connects to, and what it does not connect to yet.", "The ROI report reads amounts such as 20.000 or 20,000 correctly."],
+    "tr": ["Yeni bir sayfa, ürünün nelerle birlikte çalıştığını ve henüz nelerle çalışmadığını gösteriyor.", "ROI raporu 20.000 ya da 20,000 gibi tutarları doğru okuyor."],
+    "de": ["Eine neue Seite zeigt, womit das Produkt zusammenarbeitet und womit noch nicht.", "Der ROI-Bericht liest Beträge wie 20.000 oder 20,000 richtig."]
+  }
+}

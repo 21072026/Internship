@@ -82,6 +82,8 @@ checked per field: a value past its cap is a row-level `ERROR`, never a silent t
 | `trial_ends_at` (`trial_end`, `trial end`, `testende`, `test_ende`, `deneme_bitis`, `deneme bitiş`) | no | ISO date; not before `trial_started_at` | the funnel record's `trialEndsAt` — what the trial reminders and the expiry sweep read |
 | `customer_since` (`customer since`, `kunde_seit`, `kunde seit`, `musteri_tarihi`, `müşteri tarihi`) | no | ISO date | the funnel record's `startDate` — what the cohort, retention and aging reports read |
 | `contract_ends_at` (`contract_end`, `contract end`, `vertragsende`, `vertrag_ende`, `sozlesme_bitis`, `sözleşme bitiş`) | no | ISO date; **only on a `DEAL_WON` row** (an `ERROR` otherwise) | the funnel record's `contractEndsAt` — a won customer who gave notice (#2844); shown as `cancellation_pending` until a human moves the record |
+| `follow_up_on` (`follow_up`, `next_follow_up`, `wiedervorlage`, `takip tarihi`) | no | ISO date, 2000–2100; a time is dropped, a follow-up is a day | the funnel record's `nextActionAt`. A day that has passed lands as an overdue step and sends **no** reminder |
+| `next_step` (`next action`, `nächster schritt`, `sıradaki adım`) | no | free text, ≤ 280 | the funnel record's `nextActionNote`; both columns write one line into the record's history. A record that has, or ever had, a follow-up keeps it unless the run overwrites: a finished step must not come back |
 
 ### Dates (#2554)
 

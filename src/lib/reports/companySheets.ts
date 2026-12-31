@@ -23,6 +23,8 @@ export interface AccountExportRow {
     trialStartedAt: Date | null;
     trialEndsAt: Date | null;
     contractEndsAt: Date | null;
+    nextActionAt: Date | null;
+    nextActionNote: string | null;
     mentor: { email: string } | null;
     mentee: { city: string | null; preferredLanguage: string | null; referralSource: string | null };
   }[];
@@ -58,6 +60,8 @@ const ACCOUNT_CELLS: [string, (c: AccountExportRow, stage: StageLabel) => string
   ['trialEndsAt', (c) => isoDay(c.mentorships[0]?.trialEndsAt ?? null)],
   ['customerSince', (c) => isoDay(c.mentorships[0]?.startDate ?? null)],
   ['contractEndsAt', (c) => isoDay(c.mentorships[0]?.contractEndsAt ?? null)],
+  ['nextActionAt', (c) => isoDay(c.mentorships[0]?.nextActionAt ?? null)],
+  ['nextActionNote', (c) => c.mentorships[0]?.nextActionNote ?? ''],
 ];
 
 /**

@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **Career tips to read without an account** — `/career-tips` shows the ten curated newsletter issues (CV, profile, interview, first week) in EN/TR/DE, each with its own address, title, description and share card, and links to the mentoring solution page. One source: `src/lib/newsletterContent.ts`; `src/lib/careerTips.ts` adds the search titles. Internship product only (404 on the marketing hosts). An organisation's own issues stay private.",
+  "notes": {
+    "en": [
+      "Ten short career tips, from the CV to the first week of an internship, can now be read by anyone at /career-tips."
+    ],
+    "tr": [
+      "CV’den stajın ilk haftasına kadar on kısa kariyer ipucu artık /career-tips adresinde herkese açık."
+    ],
+    "de": [
+      "Zehn kurze Karriere-Tipps, vom Lebenslauf bis zur ersten Woche im Praktikum, sind jetzt unter /career-tips für alle lesbar."
+    ]
+  }
+}
