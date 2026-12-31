@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma';
+import { syncUserSkills } from '@/lib/skillsResolve';
 import { createUser } from '@/lib/userCreate';
 import { sourceOnly, withApiKey } from '@/lib/apiKey';
 import { randomBytes } from 'crypto';
@@ -100,6 +101,8 @@ export async function POST(request: Request) {
         },
         select: candidateSelect,
       }, { source: 'api' });
+      // The canonical twin of the list (#1818), as every form writes it.
+      if (skills) await syncUserSkills(created.id, key.orgId, skills);
       return writeOk(apiOk(serializeCandidate(created), undefined, undefined, { status: 201 }), {
         action: 'api.candidate.create',
         targetType: 'user',

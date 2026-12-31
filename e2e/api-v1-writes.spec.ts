@@ -142,6 +142,11 @@ test('POST /candidates refuses duplicates, is idempotent, stays in its org; PATC
   expect((await similar.json()).matches[0].id).toBe(candidate.id);
   expect((await request.post('/api/v1/candidates', { headers: keyA.headers, data: { ...lookalike, allowPossibleDuplicate: true } })).status()).toBe(201);
 
+  // The skills reach the catalogue at once, like a form's: known ones as rows, unknown ones in the admin's queue (#4784).
+  expect(await prisma.unmappedSkillTerm.count({ where: { orgId: orgA.org.id, term: { in: body.skills } } })).toBe(2);
+  expect((await request.patch(`/api/v1/candidates/${candidate.id}`, { headers: keyA.headers, data: { skills: ['Python'] } })).status()).toBe(200);
+  expect(await prisma.userSkill.count({ where: { userId: candidate.id } })).toBe(1);
+
   // PATCH: role, orgId, email and credentials are refused by name — never ignored.
   for (const forbidden of [{ role: 'ADMIN' }, { orgId: tenants.orgB.org.id }, { email: 'x@example.test' }, { password: 'hunter2' }]) {
     const res = await request.patch(`/api/v1/candidates/${candidate.id}`, { headers: keyA.headers, data: { department: 'Engines', ...forbidden } });
@@ -156,7 +161,8 @@ test('POST /candidates refuses duplicates, is idempotent, stays in its org; PATC
   const ok = await request.patch(`/api/v1/candidates/${candidate.id}`, { headers: keyA.headers, data: { department: 'Engines', graduationYear: 2027 } });
   expect(ok.status()).toBe(200);
   expect((await ok.json()).data).toMatchObject({ department: 'Engines', graduationYear: 2027 });
-  expect(await prisma.activityLog.count({ where: { action: 'api.candidate.update', targetId: candidate.id } })).toBe(1);
+  // The skills change above and this one.
+  expect(await prisma.activityLog.count({ where: { action: 'api.candidate.update', targetId: candidate.id } })).toBe(2);
 });
 
 test('POST /interactions logs through the app’s write path, in the key’s org only', async ({ request }) => {

@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma';
+import { syncUserSkills } from '@/lib/skillsResolve';
 import { sourceOnly, withApiKey } from '@/lib/apiKey';
 import { apiNotFound, apiOk } from '@/lib/api/v1';
 import { apiWrite, writeOk } from '@/lib/api/v1Write';
@@ -43,6 +44,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         data: { ...plan.changes, ...(skills ? { skills } : {}) },
         select: candidateSelect,
       });
+      if (skills) await syncUserSkills(id, key.orgId, skills);
       const changed = [...plan.changed, ...(skills ? ['skills'] : [])];
       return writeOk(apiOk(serializeCandidate(updated)), {
         action: 'api.candidate.update',
