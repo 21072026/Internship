@@ -1,9 +1,8 @@
 import crypto from 'crypto';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
-import { originForWorld } from '@/lib/hostWorld';
-import { worldOfOrg, worldUserWhere } from '@/lib/userWorld';
-import { DEFAULT_VERTICAL, type VerticalKey } from '@/lib/verticals';
+import { worldUserWhere } from '@/lib/userWorld';
+import { type VerticalKey } from '@/lib/verticals';
 import { isUniqueViolation } from '@/lib/prismaErrors';
 
 // Personal referral links (#51).
@@ -88,22 +87,10 @@ export async function resolveReferrer(code: string | null | undefined, world?: V
  * `origin` (#2590), optional and trailing: the host the link opens on. A
  * referral link is built FOR a user, and what it is for is bringing someone into
  * that user's own product — so a marketing user's link must open the marketing
- * host's sign-up, not the internship one. Callers that know the user resolve it
- * with `referralUrlForOrg`; without an origin this is the internship link it
- * always was.
+ * host's sign-up, not the internship one. `memberReferralUrl` (joinLink.ts)
+ * passes the host the member is on; without an origin this is the configured one.
  */
 export function referralUrl(code: string, origin?: string): string {
   const base = origin ?? (process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000');
   return `${base}/auth/register?ref=${code}`;
-}
-
-/**
- * The link to share for a user who belongs to this organization: their WORLD's
- * origin (#2590). INTERNSHIP — and a user with no org — get the exact string
- * `referralUrl(code)` has always returned (not `originForWorld()`'s normalised
- * form), so a single-world deployment's links do not change by a byte.
- */
-export async function referralUrlForOrg(code: string, orgId: string | null | undefined): Promise<string> {
-  const world = await worldOfOrg(orgId);
-  return referralUrl(code, world === DEFAULT_VERTICAL ? undefined : originForWorld(world));
 }

@@ -50,3 +50,24 @@ test('the mentee onboarding card collapses to a one-line summary', async ({ page
     await cleanupByEmail(mentorEmail);
   }
 });
+
+// A list brought in from elsewhere starts every pair today, whatever its stage:
+// the dashboard told the mentor to say hello to people who were already hired.
+test('the first-week list leaves out who has finished or left, and the invite link opens on this host', async ({ page }) => {
+  const mentor = await seedUser(uniqueEmail('firstweek-mentor'), 'MentorPass123', 'MENTOR', 'First Week Mentor');
+  const mentees = await Promise.all(['New', 'Hired', 'Dropped'].map((n) => seedUser(uniqueEmail(`firstweek-${n.toLowerCase()}`), 'MenteePass123', 'MENTEE', `First Week ${n}`)));
+  const stages = ['APPLICATION_100', 'HIRED_660', 'INTERNSHIP_DROPPED_460'] as const;
+  try {
+    await prisma.mentorshipRelation.createMany({ data: mentees.map((m, i) => ({ mentorId: mentor.id, menteeId: m.id, pipelineStatus: stages[i] })) });
+    await signInAsFreshUser(page, mentor.email, 'MentorPass123', '/mentor');
+    await expect(page.getByTestId(`onboarding-card-${mentees[0].id}`)).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId(`onboarding-card-${mentees[1].id}`)).toHaveCount(0);
+    await expect(page.getByTestId(`onboarding-card-${mentees[2].id}`)).toHaveCount(0);
+
+    const { url } = await (await page.request.get('/api/referral')).json();
+    expect(new URL(url).host).toBe(new URL(page.url()).host);
+  } finally {
+    await prisma.mentorshipRelation.deleteMany({ where: { mentorId: mentor.id } });
+    for (const u of [mentor, ...mentees]) await cleanupByEmail(u.email);
+  }
+});

@@ -8,7 +8,7 @@ import { resolveOrgFromHost } from '@/lib/hostOrg';
 import { isServedHost } from '@/lib/servedHosts';
 import { logger } from '@/lib/logger';
 import { appOriginForOrg } from '@/lib/orgLinkOrigin';
-import { referralUrlForOrg, resolveReferrer } from '@/lib/referral';
+import { referralUrl, resolveReferrer } from '@/lib/referral';
 import { brandForOrg } from '@/lib/orgBrand';
 import { clientBrandOf } from '@/lib/hostBrand';
 import { hostVertical } from '@/lib/hostVertical';
@@ -80,11 +80,15 @@ export async function mentorProgramme(hostHeader: string | null | undefined, slu
  * Where a member's personal referral link (#51) leads. `/auth/register` signs up
  * into the default organization, so a member of any other one shares its sign-up
  * link instead, and has nothing to share while that is closed.
+ *
+ * `origin`: the host the member is reading it on (`requestOrigin()`). A session is
+ * only valid on its own product's host, so that host is the right one to share,
+ * and it cannot go stale the way a configured address does.
  */
-export async function memberReferralUrl(code: string, orgId: string | null): Promise<string | null> {
-  if (!orgId || orgId === (await defaultOrgId())) return referralUrlForOrg(code, orgId);
+export async function memberReferralUrl(code: string, orgId: string | null, origin: string): Promise<string | null> {
+  if (!orgId || orgId === (await defaultOrgId())) return referralUrl(code, origin);
   const org = await prisma.organization.findUnique({ where: { id: orgId }, select: { slug: true, vertical: true } });
-  if (!org || !verticalHasCapability(toVerticalKey(org.vertical), 'mentorship')) return referralUrlForOrg(code, orgId);
+  if (!org || !verticalHasCapability(toVerticalKey(org.vertical), 'mentorship')) return referralUrl(code, origin);
   const open = await openJoinLink(org.slug);
   return open ? `${await appOriginForOrg(orgId)}/join/${open.slug}?ref=${code}` : null;
 }
