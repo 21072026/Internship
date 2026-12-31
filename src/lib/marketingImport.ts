@@ -935,8 +935,8 @@ export interface MarketingDiffContext {
   /**
    * Let a row without a contact e-mail key its lead on the contact PHONE
    * (`leadContactKey`) — a rep's hand-typed lead from a call or a trade fair
-   * (#3647). Off for the file import, whose contract places no funnel record
-   * without an address; on only for the one-row create a person typed.
+   * (#3647), and a customer list that has only numbers. Off for a machine's
+   * batch, whose contract places no funnel record without an address.
    */
   phoneLeadKey?: boolean;
   /**
@@ -954,8 +954,29 @@ export interface MarketingDiffContext {
 }
 
 /**
- * A row without a stage whose contact could become a lead: there is an address,
- * no record of that person yet, and the account's own contact is not somebody
+ * The key of the row's lead person. With the phone fallback on, two cases need
+ * the account: an address that arrived after the lead was stored under its
+ * number is still that lead, and a number alone opens no second lead beside an
+ * account whose contact has an address.
+ */
+function leadKeyOf(
+  value: MarketingAccountRow,
+  target: MarketingAccountTarget | undefined,
+  leadByEmail: ReadonlyMap<string, MarketingLeadTarget>,
+  context: MarketingDiffContext,
+): string {
+  const phoneAllowed = context.phoneLeadKey === true;
+  const own = leadContactKey(value, phoneAllowed);
+  const leadOf = (key: string) => leadByEmail.get(key) ?? leadByEmail.get(leadStandInEmail(key, context.orgKey));
+  if (!phoneAllowed || !own || !target || leadOf(own)) return own;
+  if (own.startsWith(PHONE_KEY)) return target.contactEmail ? '' : own;
+  const byPhone = leadContactKey({ contactPhone: value.contactPhone }, true);
+  return byPhone && leadOf(byPhone)?.companyId === target.id ? byPhone : own;
+}
+
+/**
+ * A row without a stage whose contact could become a lead: there is an address
+ * (or, for a file, a phone number), no record of that person yet, and the account's own contact is not somebody
  * else (that account's lead may stand under the other person).
  */
 function placeable(
@@ -966,9 +987,10 @@ function placeable(
   context: MarketingDiffContext,
 ): boolean {
   if (value.stage) return false;
-  const key = leadContactKey(value, false);
+  const key = leadKeyOf(value, target, leadByEmail, context);
   if (!key) return false;
-  if (target?.contactEmail && normalizeEmailKey(target.contactEmail) !== key) return false;
+  if (target?.contactEmail && normalizeEmailKey(target.contactEmail) !== leadContactKey(value, false)) return false;
+  if (key.startsWith(PHONE_KEY) && target?.contactPhone && !samePhone(target.contactPhone, value.contactPhone)) return false;
   const lead = leadByEmail.get(key) ?? leadByEmail.get(leadStandInEmail(key, context.orgKey));
   return !lead || !snapshot.relations.some((r) => r.menteeId === lead.id);
 }
@@ -979,6 +1001,8 @@ function personKeys(p: { name?: string | null; email?: string | null }): string[
   const name = normalizeNameKey(p.name ?? '');
   return [...(email ? [`e:${email}`] : []), ...(name ? [`n:${name}`] : [])];
 }
+
+const PHONE_KEY = 'tel.';
 
 /**
  * The key a lead person is found and created under: the contact e-mail's key,
@@ -994,7 +1018,7 @@ export function leadContactKey(
   const emailKey = normalizeEmailKey(value.contactEmail ?? '');
   if (emailKey || !phoneFallback) return emailKey;
   const phoneKey = normalizePhoneKey(value.contactPhone ?? '');
-  return phoneKey ? `tel.${phoneKey}` : '';
+  return phoneKey ? `${PHONE_KEY}${phoneKey}` : '';
 }
 
 /**
@@ -1004,7 +1028,7 @@ export function leadContactKey(
  * after its account instead, and only a row with neither keeps the key.
  */
 export function leadFallbackName(contactKey: string, accountName: string): string {
-  if (!contactKey.startsWith('tel.')) return contactKey;
+  if (!contactKey.startsWith(PHONE_KEY)) return contactKey;
   return accountName.trim() || contactKey;
 }
 
@@ -1541,9 +1565,15 @@ function planFunnel(
   // The relation's `menteeId` is a required FK, so a funnel record needs a
   // person. A row with a stage and no contact keeps its Company and loses only
   // the stage — the account is the thing that must not be dropped.
-  const emailKey = leadContactKey(value, context.phoneLeadKey === true);
+  const emailKey = leadKeyOf(value, target, deps.leadByEmail, context);
   if (!emailKey) {
-    warnings.push(`stage "${value.stage}" not placed: the row has no primary contact e-mail`);
+    warnings.push(
+      !context.phoneLeadKey
+        ? `stage "${value.stage}" not placed: the row has no primary contact e-mail`
+        : value.contactPhone && target?.contactEmail
+          ? `stage "${value.stage}" not placed: the account has a contact with an e-mail address, and the row names none`
+          : `stage "${value.stage}" not placed: the row has no contact e-mail and no phone number`,
+    );
     return null;
   }
 
@@ -1558,7 +1588,7 @@ function planFunnel(
 
   const firstSeen = deps.seenLeadKeys.get(emailKey);
   if (firstSeen !== undefined) {
-    warnings.push(`stage "${value.stage}" not placed: contact ${emailKey} is already the lead of row ${firstSeen}`);
+    warnings.push(`stage "${value.stage}" not placed: contact ${emailKey.replace(PHONE_KEY, '')} is already the lead of row ${firstSeen}`);
     return null;
   }
   deps.seenLeadKeys.set(emailKey, deps.row);

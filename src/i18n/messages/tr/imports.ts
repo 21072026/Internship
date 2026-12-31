@@ -32,6 +32,8 @@ const messages: typeof en = {
     ambiguous: '“{value}” adında {count} şirket var. Doğrusunun bulunması için country ya da vat_id ekle.',
     notStored: 'Satır süreçte kayıt açmadığı için kaydedilmedi: {fields}',
     stageNoEmail: '“{value}” aşaması verilmedi: satırda contact_email yok',
+    stageNoContact: '“{value}” aşaması verilmedi: satırda kişinin e-postası da telefonu da yok',
+    stageOtherContact: '“{value}” aşaması verilmedi: şirketin e-posta adresi olan bir kişisi zaten var, bu satırda adres yok',
     stageOwnerUnknown: '“{value}” aşaması verilmedi: owner_email “{owner}” kurumunda kayıtlı değil',
     stageContactTaken: '“{value}” aşaması verilmedi: {contact} zaten {row}. satırın kişisi',
     valueLeftAlone: 'Olduğu gibi kaldı: tahmini değer (mrr)',

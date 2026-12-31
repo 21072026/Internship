@@ -763,6 +763,7 @@ async function runMarketingAccountImportLocked(
     },
     mode: apply ? 'database' : 'preview',
     extraContacts: true,
+    phoneLeadKey: true,
     ...(options.defaultStage ? { defaultStage: options.defaultStage } : {}),
     authoritative: options.authoritative,
     chunkSize: options.chunkSize,
@@ -806,7 +807,7 @@ interface MarketingRunCore {
   createdBySource?: string | null;
   /** See `WriterContext.leadOnly`. */
   leadOnly?: boolean;
-  /** See `MarketingDiffContext.phoneLeadKey`: a phone-only hand-typed lead (#3647). */
+  /** See `MarketingDiffContext.phoneLeadKey`: a phone-only lead, typed by hand (#3647) or in a customer list. */
   phoneLeadKey?: boolean;
   /** See `MarketingDiffContext.extraContacts`. */
   extraContacts?: boolean;
@@ -861,7 +862,15 @@ async function runMarketingRows(core: MarketingRunCore) {
       validate,
       resolve: async (rows) => {
         const contactKeys = [
-          ...new Set(rows.map((r) => leadContactKey(r.value, core.phoneLeadKey === true)).filter(Boolean)),
+          ...new Set(
+            rows
+              .flatMap(({ value }) => [
+                leadContactKey(value, false),
+                // Beside the address too: the lead may have been stored under the number first.
+                ...(core.phoneLeadKey ? [leadContactKey({ contactPhone: value.contactPhone }, true)] : []),
+              ])
+              .filter(Boolean),
+          ),
         ];
         // Both addresses a lead of this file could be stored under: the real
         // one (an applicant, or a mentor-entered mentee) and the stand-in a

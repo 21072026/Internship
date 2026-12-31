@@ -32,6 +32,8 @@ const messages = {
     ambiguous: '{count} companies are named “{value}”. Add a country or vat_id so the right one is found.',
     notStored: 'Not saved, because the row creates no pipeline entry: {fields}',
     stageNoEmail: 'Stage “{value}” was not set: the row has no contact_email',
+    stageNoContact: 'Stage “{value}” was not set: the row has neither an e-mail address nor a phone number of a contact',
+    stageOtherContact: 'Stage “{value}” was not set: the company already has a contact with an e-mail address, and this row has none',
     stageOwnerUnknown: 'Stage “{value}” was not set: owner_email “{owner}” has no account in your organization',
     stageContactTaken: 'Stage “{value}” was not set: {contact} is already the contact of row {row}',
     valueLeftAlone: 'Kept as it is: estimated value (mrr)',

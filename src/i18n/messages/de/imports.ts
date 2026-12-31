@@ -32,6 +32,8 @@ const messages: typeof en = {
     ambiguous: '{count} Konten heißen „{value}“. Ergänze country oder vat_id, damit das richtige gefunden wird.',
     notStored: 'Nicht gespeichert, weil die Zeile keinen Eintrag in der Pipeline anlegt: {fields}',
     stageNoEmail: 'Phase „{value}“ wurde nicht gesetzt: Die Zeile hat keine contact_email',
+    stageNoContact: 'Phase „{value}“ nicht gesetzt: Die Zeile hat weder E-Mail-Adresse noch Telefonnummer einer Kontaktperson',
+    stageOtherContact: 'Phase „{value}“ nicht gesetzt: Das Unternehmen hat schon eine Kontaktperson mit E-Mail-Adresse, in dieser Zeile steht keine',
     stageOwnerUnknown: 'Phase „{value}“ wurde nicht gesetzt: owner_email „{owner}“ hat kein Konto in deiner Organisation',
     stageContactTaken: 'Phase „{value}“ wurde nicht gesetzt: {contact} ist bereits Kontakt der Zeile {row}',
     valueLeftAlone: 'Unverändert gelassen: geschätzter Wert (mrr)',

@@ -46,6 +46,8 @@ const REASONS: ReadonlyArray<readonly [key: string, pattern: RegExp, ...names: s
   // …and its funnel record (planFunnel)
   ['notStored', /^([\w, ]+) not stored: the row places no funnel record$/, 'fields'],
   ['stageNoEmail', /^stage "(.*)" not placed: the row has no primary contact e-mail$/, 'value'],
+  ['stageNoContact', /^stage "(.*)" not placed: the row has no contact e-mail and no phone number$/, 'value'],
+  ['stageOtherContact', /^stage "(.*)" not placed: the account has a contact with an e-mail address, and the row names none$/, 'value'],
   ['stageOwnerUnknown', /^stage "(.*)" not placed: owner_email "(.*)" is not a user of this organization$/, 'value', 'owner'],
   ['stageContactTaken', /^stage "(.*)" not placed: contact (\S+) is already the lead of row (\d+)$/, 'value', 'contact', 'row'],
   ['valueLeftAlone', /^left alone: estimated value \(mrr\)$/],
@@ -95,7 +97,7 @@ export function unknownStageWords(reasons: readonly (string | undefined)[]): str
 }
 
 /** Which stage keys a sentence holds: `value`, `stage` and, for the refusal, the allowed `list`. */
-const STAGE_NOTES = new Set(['stageUnknown', 'stageNoEmail', 'stageOwnerUnknown', 'stageContactTaken', 'contractStage']);
+const STAGE_NOTES = new Set(['stageUnknown', 'stageNoEmail', 'stageNoContact', 'stageOtherContact', 'stageOwnerUnknown', 'stageContactTaken', 'contractStage']);
 
 function named(key: string, name: string, raw: string, names: ReasonNames): string {
   if (name === 'fields' && names.fields) return names.fields(raw.split(', '));

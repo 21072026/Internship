@@ -125,7 +125,7 @@ the next sweep`. If that is not what the source system says, the date is wrong, 
 stage.
 
 The dates live on the **funnel record**, so they are written only when the row places one
-(a `stage` and a `contact_email`). A row that carries dates but places no record says so in
+(a `stage` and a contact with an address or a phone number). A row that carries dates but places no record says so in
 its reason — `trial_ends_at, customer_since not stored: the row places no funnel record` —
 and the account itself still lands.
 
@@ -272,9 +272,10 @@ The engine's own vocabulary, no new states:
 
 A row carries a `reason` even when it lands, for the two soft cases:
 
-- **a stage but no `contact_email`** — the `Company` is written, the stage is not placed,
-  because a funnel record needs a person (`menteeId` is a required FK). Losing the account
-  because nobody typed a contact would be the worse failure.
+- **a stage but neither `contact_email` nor `contact_phone`** — the `Company` is written, the stage
+  is not placed, because a funnel record needs a person (`menteeId` is a required FK). Losing the account
+  because nobody typed a contact would be the worse failure. A row with only a number is keyed on
+  that number, like a lead typed by hand; once a later file adds the address, it is still that lead.
 - **an `owner_email` nobody in the organisation has** — same: account written, stage not
   placed.
 
@@ -618,12 +619,14 @@ Reasons on a row that **still lands** — nothing is lost, but something was not
 | The reason says | What to do |
 | --- | --- |
 | `left alone: industry, contactPhone` | the CRM holds a different value and the file only fills gaps. If the file is right, correct the value in the app — or re-run with `--authoritative`, which overwrites **every** disagreeing field on **every** row, so dry-run that too and read all of it |
-| `stage "…" not placed: the row has no primary contact e-mail` | a funnel record needs a person. Add `contact_email`; the next run fills the account's gap and places the stage as an `UPDATE` |
+| `stage "…" not placed: the row has no contact e-mail and no phone number` | a funnel record needs a person. Add `contact_email` or `contact_phone`; the next run fills the account's gap and places the stage as an `UPDATE` |
+| `stage "…" not placed: the account has a contact with an e-mail address, and the row names none` | the account's lead may stand under that address, so a number alone opens no second one. Add the address to the row |
+| `stage "…" not placed: the row has no primary contact e-mail` | the same, from a connector's batch, which places a stage only with an address |
 | `stage "…" not placed: owner_email "…" is not a user of this organization` | not an `ADMIN`/`MENTOR` of this organisation: correct it, or blank it to fall back to `--owner` |
 | `stage "…" not placed: contact … is already the lead of row N` | two accounts share one contact, and one person leads one funnel record. Give the second account its own contact |
 | `trial_ends_at is blank: the default trial window applies (N days from …)` | the trial end is being made up from `trialLengthDays`. For a customer whose trial is already running, put the real `trial_ends_at` in the file |
 | `the record is in TRIAL_ACTIVE with no trial end and trial_ends_at is blank …` | a trial nobody will be reminded about. Add `trial_ends_at` to the row |
-| `… not stored: the row places no funnel record` | the row has dates but no `stage` or no `contact_email`; the dates have nowhere to go until it does |
+| `… not stored: the row places no funnel record` | the row has dates but no `stage` or no contact with an address or a number; the dates have nowhere to go until it does |
 | `left alone: funnelRecord.trialEndsAt` (or `.trialStartedAt`, `.startDate`) | the record already has a different date. Correct it in the app, or `--authoritative` |
 
 **Only under `--apply`.** Two kinds of refusal come from the write itself, so a dry run
