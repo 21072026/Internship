@@ -82,3 +82,5 @@
   that throws 418 in the built chunk under `.next/static` with one that logs the fiber chain, and load the
   pages in three browsers at once. Changing the chunk through `page.route()` hides the error, because
   routing switches the browser cache off.
+  A lost cursor in React itself is fixed in the loader, not page by page; the spec runs the bundled file with
+  a hand-made lazy reference, so it fails every time instead of one load in twenty.
