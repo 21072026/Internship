@@ -6,6 +6,9 @@ import { createLoginLinkToken } from '@/lib/magicLink';
 import { sendMagicLinkEmail } from '@/services/emailService';
 import { isPasswordLoginBlocked } from '@/lib/ssoEnforcement';
 import { worldForHeaders } from '@/lib/hostWorld';
+import { isPendingActivation } from '@/lib/menteeAccount';
+import { sendActivationLink } from '@/lib/menteeActivation';
+import { shellCapabilities } from '@/lib/shellCapabilities';
 import { logger } from '@/lib/logger';
 
 const schema = z.object({ email: z.email() });
@@ -30,6 +33,7 @@ const LINK_TARGET_SELECT = {
   isActive: true,
   emailVerified: true,
   pendingApproval: true,
+  password: true,
   preferredLanguage: true,
 } as const;
 
@@ -65,6 +69,21 @@ export async function POST(request: Request) {
       // a state can change inside the link's fifteen minutes.
       if (!user.isActive || !user.emailVerified || user.pendingApproval) continue;
       if (await isPasswordLoginBlocked(user)) continue;
+
+      // Somebody an organization entered, who has never had a password: a session
+      // now would skip the privacy notice their first password comes with. They
+      // get that link instead. A sales lead is a record and never signs in.
+      if (isPendingActivation(user)) {
+        if (!(await shellCapabilities(user.orgId)).includes('mentorship')) continue;
+        after(async () => {
+          try {
+            await sendActivationLink(user, null);
+          } catch (e) {
+            logger.error('Activation link request failed', { error: e });
+          }
+        });
+        continue;
+      }
 
       const token = await createLoginLinkToken(user.id, ip);
       // Sent AFTER the response has gone out: an SMTP round-trip on the known

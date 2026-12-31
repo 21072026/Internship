@@ -40,6 +40,7 @@ sequenceDiagram
 | Short-lived | 15 minutes (`LOGIN_LINK_TTL_MS`); requesting a new link retires every open one, so only the newest mail works |
 | Gone with the change | A new password or e-mail address retires every open sign-in and password link; "sign out everywhere" and an admin's 2FA reset retire the sign-in links (`src/lib/mailedSignInLinks.ts`, #4786) |
 | Not a 2FA bypass | an enrolled authenticator is asked for through the **same** `requireSecondFactor()` the password door uses (lockouts, both recovery buckets, the replay floor). The first visit answers `2FA_REQUIRED` without spending the link; a wrong code costs the TOTP bucket, never the link |
+| Not a way around the first password | a person an organization entered, who has never had one, gets the mail for choosing it (`sendActivationLink()`), because that is where the privacy notice is accepted; a sales lead never signs in and gets nothing, here and on `/api/auth/forgot` |
 | Not a way around enforced SSO | `isPasswordLoginBlocked()` refuses at request time and again at redemption (#1950) |
 | Not a way into the other product | `findAccountsForMailedLink()` picks the account of the host the form was served from; the provider runs `assertAccountMatchesHost()` (docs/worlds.md) |
 | Rate-limited twice | 5/15 min per IP **and** 5/15 min per address — per-address alone lets one machine spray a list, per-IP alone lets a botnet hammer one mailbox |
