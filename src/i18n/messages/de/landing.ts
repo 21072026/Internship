@@ -111,7 +111,7 @@ const messages: typeof en = {
     audCompany4T: 'Ein Bewerber-Zeugnis mit dem Namen eines Mentors darunter.',
     audCompany4D: 'Für jeden Bewerber, der bei Ihnen ein Praktikum beginnt, gibt sein Mentor zweimal — zwischendurch und am Ende — Punkte und einen schriftlichen Kommentar zu vier Themen ab: Fachkompetenz, Kommunikation, Verlässlichkeit, Entwicklung. Daneben stehen die tatsächlich erledigten Projektaufgaben. Das Zeugnis ist das Ergebnis gemeinsamer Zeit: Der Pool ist der Ort des Kennenlernens, nicht der Entscheidung. Der Zugriff von Unternehmen auf Bewertungen ist eine Premium-Berechtigung und wird heute von Hand freigeschaltet.',
     audCompany5T: 'Passt ein Bewerber zu Ihrer Stelle, sagen wir Ihnen Bescheid.',
-    audCompany5D: 'Ihre offenen Stellen tragen derzeit wir ein, das dauert Minuten. Kommt ein neuer Bewerber in den Pool, dessen Stichworte mit Ihren übereinstimmen, erhalten Sie eine Benachrichtigung im Panel und eine E-Mail: keine sortierte Shortlist, sondern ein „schauen Sie sich den an“.',
+    audCompany5D: 'Ihre offenen Stellen tragen Sie selbst ein, oder Sie schicken sie uns und wir übernehmen das. Kommt jemand Neues in den Pool, dessen Fähigkeiten zu einer davon passen, erhalten Sie eine Benachrichtigung im Panel und eine E-Mail: keine sortierte Shortlist, sondern ein „schauen Sie sich den an“. Die Hinweise gehören zum bezahlten Employer-Plan und werden heute von Hand freigeschaltet.',
     audCompany6T: 'Ein kleiner, aber echter Pool auf Basis von Einwilligungen.',
     audCompany6D: 'Im Pool sind ausschließlich Bewerber, die selbst „Unternehmen dürfen mich sehen“ angehakt haben. Er ist heute klein, das wissen wir — deshalb macht die Arbeit die Benachrichtigung und nicht die Suche. E-Mail-Adressen und Telefonnummern zeigen wir Ihnen nie.',
     howTitle: 'So läuft es',
@@ -147,7 +147,7 @@ const messages: typeof en = {
     faqMentor3Q: 'Gibt es das in einem Jahr noch?',
     faqMentor3A: 'Das schreibt ein kleines Team, und der Code ist vollständig offen (AGPL-3.0). Das einzige konkrete Versprechen gegen das Risiko, dass es endet: Jeden Eintrag, den du machst, kannst du mit einem Klick exportieren.',
     faqCompany1Q: 'Wie schnell sehe ich den ersten Bewerber?',
-    faqCompany1A: 'Wir legen den Zugang an und verknüpfen Ihre bestehenden Praktikanten selbst; wir schicken Ihnen keinen Link, bevor mindestens ein echter Bewerber im Panel steht.',
+    faqCompany1A: 'Arbeiten schon Praktikanten bei Ihnen, verknüpfen wir sie, und sie stehen vom ersten Tag an in Ihrem Panel. Wenn nicht, legen Sie das Konto selbst an, tragen Ihre offenen Stellen ein und sehen Bewerbungen, sobald sie eingehen. Der Pool ist heute klein, deshalb versprechen wir kein Datum.',
     faqCompany3Q: 'Was kostet das?',
     faqCompany3A: 'In der Pilotphase nichts — der kostenlose Unternehmens-Plan ist wirklich kostenlos. Darüber sind die Preise veröffentlicht und nicht verhandelt; einen Self-Service-Checkout gibt es noch nicht, ein bezahlter Plan beginnt also mit einem Gespräch und einer Rechnung.',
     // The marketing landing's own FAQ (the faqMentee*/faqMentor*/faqCompany* questions above are internship-only).

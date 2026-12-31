@@ -111,7 +111,7 @@ const messages: typeof en = {
     audCompany4T: 'Mentor imzalı aday karnesi.',
     audCompany4D: 'Şirketinizde stajı başlayan her aday için mentoru iki kez — ara ve final — dört başlıkta puan ve yazılı yorum girer: teknik, iletişim, güvenilirlik, gelişim. Yanında adayın tamamladığı gerçek proje görevleri durur. Karne, birlikte geçen zamanın ürünüdür: havuz tanışma yeridir, karar yeri değil. Değerlendirmelerin firmaya açılması premium bir yetkiye bağlı ve bugün elle açılıyor.',
     audCompany5T: 'Pozisyonunuza uyan aday çıkınca haber veriyoruz.',
-    audCompany5D: 'Pozisyonlarınızı şu an biz sisteme giriyoruz, dakikalar sürüyor. Anahtar kelimelerinizle örtüşen yeni bir aday havuza girdiğinde panelde bildirim ve e-posta alırsınız: sıralanmış kısa liste değil, “buna bir bak” uyarısı.',
+    audCompany5D: 'Açık pozisyonlarınızı kendiniz girersiniz ya da bize gönderirsiniz, biz gireriz. Becerileri bunlardan birine uyan yeni bir aday havuza katıldığında panelde bildirim ve e-posta alırsınız: sıralanmış kısa liste değil, “buna bir bak” uyarısı. Uyarılar ücretli Employer paketine dahildir ve bugün elle açılıyor.',
     audCompany6T: 'Rızaya dayalı, küçük ama gerçek bir havuz.',
     audCompany6D: 'Havuzda yalnızca “firmalar beni görsün” kutusunu kendi eliyle işaretlemiş adaylar var. Bugün küçük, biliyoruz; o yüzden asıl işi aramaya değil bildirime yaptırıyoruz. E-posta ve telefonlarını size hiç göstermiyoruz.',
     howTitle: 'Nasıl işliyor',
@@ -147,7 +147,7 @@ const messages: typeof en = {
     faqMentor3Q: 'Bu bir yıl sonra duruyor olacak mı?',
     faqMentor3A: 'Bunu küçük bir ekip yazıyor ve kod tamamen açık (AGPL-3.0). Kapanma riskine karşı verdiğimiz tek somut söz şu: girdiğin her kaydı tek tıkla dışa aktarabilirsin.',
     faqCompany1Q: 'Ne kadar sürede ilk adayı görürüm?',
-    faqCompany1A: 'Hesabınızı biz açıp mevcut stajyerlerinizi sisteme bağlıyoruz; panelde en az bir gerçek aday olmadan size link göndermiyoruz.',
+    faqCompany1A: 'Yanınızda çalışan stajyerler varsa onları biz bağlarız ve ilk günden panelinizde olurlar. Yoksa hesabınızı kendiniz açar, pozisyonlarınızı girer ve başvuruları geldikçe görürsünüz. Havuz bugün küçük, bu yüzden tarih sözü vermiyoruz.',
     faqCompany3Q: 'Kaça patlar?',
     faqCompany3A: 'Pilot dönemde ücretsiz — ücretsiz firma paketi gerçekten ücretsiz. Üstündeki fiyatlar pazarlıkla değil ilan edilerek belirlendi; self-servis ödeme henüz olmadığı için ücretli bir paket bir görüşme ve faturayla başlıyor.',
     // The marketing landing's own FAQ (the faqMentee*/faqMentor*/faqCompany* questions above are internship-only).
