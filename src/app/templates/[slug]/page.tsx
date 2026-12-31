@@ -9,7 +9,7 @@ import { TemplateActions } from '@/components/landing/TemplateActions';
 import { TEMPLATE_SHEET_ID, TemplateSheet } from '@/components/landing/TemplateSheet';
 import { pageMetadata } from '@/lib/pageMetadata';
 import { solutionPath } from '@/lib/solutions';
-import { LEAD_LIST_FIELDS, TEMPLATE_LABELS, findTemplate, templatePath, templatesFor, type SheetBlock } from '@/lib/publicTemplates';
+import { TEMPLATE_LABELS, findTemplate, listColumns, templatePath, templatesFor, type SheetBlock } from '@/lib/publicTemplates';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,9 +33,8 @@ export default async function TemplatePage({ params }: Params) {
   const { locale, t } = await getServerDictionary();
   const copy = template.copy[locale];
   const labels = TEMPLATE_LABELS[locale];
-  // The headers are the import mapping's own words, so the file fits it by construction.
-  const headers = LEAD_LIST_FIELDS.map((field) => t.importFile.accountFields[field]);
-  const guide: string[][] = copy.list ? LEAD_LIST_FIELDS.map((field, i) => [headers[i], ...copy.list!.guide[field]]) : [];
+  const guide = copy.list ? listColumns(copy.list, t.importFile) : [];
+  const headers = guide.map(([header]) => header);
   const guideHead = [labels.column1, labels.column2, labels.column3];
   const sheet: readonly SheetBlock[] = copy.list ? [{ kind: 'guide', head: guideHead, rows: guide }] : copy.sheet;
   // The index lists the forms of the internship product.

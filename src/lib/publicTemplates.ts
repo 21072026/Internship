@@ -1,5 +1,6 @@
 import type { Locale } from '@/i18n/config';
 import { INTERNSHIP_FORM_TEMPLATES } from './internshipFormTemplates';
+import { INTERN_TRACKER_TEMPLATE } from './internTrackerTemplate';
 import { DEFAULT_AGREEMENT_BODY } from './mentoringAgreementDefault';
 
 // The free templates (/templates/<slug>): a form somebody searches for before
@@ -40,7 +41,7 @@ export interface TemplateCopy {
   sheetTitle: string;
   sheet: readonly SheetBlock[];
   /** An Excel file instead of a sheet to print: what each column holds. */
-  list?: { file: string; guide: ColumnGuide };
+  list?: ListCopy;
   tips: readonly { t: string; d: string }[];
   /** What the template is not. */
   limit: string;
@@ -49,7 +50,28 @@ export interface TemplateCopy {
 }
 
 /** What goes into one column of a list, and an example. */
-export type ColumnGuide = Record<LeadListField, readonly [what: string, example: string]>;
+type ColumnNote = readonly [what: string, example: string];
+export type ColumnGuide = Record<LeadListField, ColumnNote>;
+
+/** The lead list (`guide`), or the intern list (`people`) with the columns the import does not read (`own`). */
+export type ListCopy = { file: string } & (
+  | { guide: ColumnGuide }
+  | { people: Record<PeopleListField, ColumnNote>; own: readonly (readonly [header: string, what: string, example: string])[] }
+);
+
+/** The columns of the intern list that the people import reads (csvImport.ts). */
+export const PEOPLE_LIST_FIELDS = ['fullName', 'email', 'phone', 'university', 'department'] as const;
+export type PeopleListField = (typeof PEOPLE_LIST_FIELDS)[number];
+
+/**
+ * One row per column of the file: its header, what goes in, an example. The
+ * headers of the imported columns are the import mapping's own words (the
+ * `importFile` texts), so the file fits it by construction.
+ */
+export function listColumns(list: ListCopy, names: { accountFields: Record<LeadListField, string>; peopleFields: Record<PeopleListField, string> }): [string, string, string][] {
+  if ('guide' in list) return LEAD_LIST_FIELDS.map((f) => [names.accountFields[f], ...list.guide[f]]);
+  return [...PEOPLE_LIST_FIELDS.map((f): [string, string, string] => [names.peopleFields[f], ...list.people[f]]), ...list.own.map(([a, b, c]): [string, string, string] => [a, b, c])];
+}
 
 /** The columns of the lead list, in the file's order. Names of the account import's fields (marketingImportColumns.ts), so the filled file is imported as it is. */
 export const LEAD_LIST_FIELDS = [
@@ -67,9 +89,9 @@ export interface Template {
 }
 
 export const TEMPLATE_LABELS: Record<Locale, { column: string; indexTitle: string; indexLead: string; print: string; copy: string; copied: string; copyFailed: string; tips: string; limit: string; online: string; onlineList: string; onlineLink: string; more: string; all: string; download: string; downloadFailed: string; column1: string; column2: string; column3: string }> = {
-  en: { column: 'Templates', indexTitle: 'Free templates for internships and mentoring', indexLead: 'Print them, save them as PDF or copy them into your own document. No account and no e-mail address needed.', print: 'Print or save as PDF', copy: 'Copy for Word or Docs', copied: 'Copied. Paste it into your document.', copyFailed: 'Copying did not work. Select the sheet and copy it by hand.', tips: 'How to use it', limit: 'What it is not', online: 'If paper is not enough', onlineList: 'When the list gets too long', onlineLink: 'See how it works online', more: 'More templates', all: 'All templates', download: 'Download for Excel', downloadFailed: 'The file could not be created. Reload the page and try again.', column1: 'Column', column2: 'What goes in', column3: 'Example' },
-  tr: { column: 'Şablonlar', indexTitle: 'Staj ve mentorluk için ücretsiz şablonlar', indexLead: 'Yazdırın, PDF olarak kaydedin ya da kendi belgenize kopyalayın. Hesap da e-posta adresi de gerekmez.', print: 'Yazdır ya da PDF kaydet', copy: 'Word veya Docs için kopyala', copied: 'Kopyalandı. Belgenize yapıştırın.', copyFailed: 'Kopyalanamadı. Sayfayı elle seçip kopyalayın.', tips: 'Nasıl kullanılır', limit: 'Ne değildir', online: 'Kâğıt yetmediğinde', onlineList: 'Liste uzadığında', onlineLink: 'Çevrimiçi nasıl çalıştığına bakın', more: 'Diğer şablonlar', all: 'Tüm şablonlar', download: 'Excel dosyasını indir', downloadFailed: 'Dosya oluşturulamadı. Sayfayı yenileyip yeniden deneyin.', column1: 'Sütun', column2: 'Ne yazılır', column3: 'Örnek' },
-  de: { column: 'Vorlagen', indexTitle: 'Kostenlose Vorlagen für Praktikum und Mentoring', indexLead: 'Drucken, als PDF speichern oder in Ihr eigenes Dokument kopieren. Ohne Konto und ohne E-Mail-Adresse.', print: 'Drucken oder als PDF speichern', copy: 'Für Word oder Docs kopieren', copied: 'Kopiert. Fügen Sie es in Ihr Dokument ein.', copyFailed: 'Das Kopieren hat nicht geklappt. Markieren und kopieren Sie das Blatt von Hand.', tips: 'So nutzen Sie die Vorlage', limit: 'Was sie nicht ist', online: 'Wenn Papier nicht reicht', onlineList: 'Wenn die Liste zu lang wird', onlineLink: 'So funktioniert es online', more: 'Weitere Vorlagen', all: 'Alle Vorlagen', download: 'Für Excel herunterladen', downloadFailed: 'Die Datei konnte nicht erstellt werden. Laden Sie die Seite neu und versuchen Sie es noch einmal.', column1: 'Spalte', column2: 'Was hineingehört', column3: 'Beispiel' },
+  en: { column: 'Templates', indexTitle: 'Free templates for internships and mentoring', indexLead: 'Print them, save them as PDF or copy them into your own document; the intern tracker is an Excel file. No account and no e-mail address needed.', print: 'Print or save as PDF', copy: 'Copy for Word or Docs', copied: 'Copied. Paste it into your document.', copyFailed: 'Copying did not work. Select the sheet and copy it by hand.', tips: 'How to use it', limit: 'What it is not', online: 'If paper is not enough', onlineList: 'When the list gets too long', onlineLink: 'See how it works online', more: 'More templates', all: 'All templates', download: 'Download for Excel', downloadFailed: 'The file could not be created. Reload the page and try again.', column1: 'Column', column2: 'What goes in', column3: 'Example' },
+  tr: { column: 'Şablonlar', indexTitle: 'Staj ve mentorluk için ücretsiz şablonlar', indexLead: 'Yazdırın, PDF olarak kaydedin ya da kendi belgenize kopyalayın; stajyer listesi bir Excel dosyasıdır. Hesap da e-posta adresi de gerekmez.', print: 'Yazdır ya da PDF kaydet', copy: 'Word veya Docs için kopyala', copied: 'Kopyalandı. Belgenize yapıştırın.', copyFailed: 'Kopyalanamadı. Sayfayı elle seçip kopyalayın.', tips: 'Nasıl kullanılır', limit: 'Ne değildir', online: 'Kâğıt yetmediğinde', onlineList: 'Liste uzadığında', onlineLink: 'Çevrimiçi nasıl çalıştığına bakın', more: 'Diğer şablonlar', all: 'Tüm şablonlar', download: 'Excel dosyasını indir', downloadFailed: 'Dosya oluşturulamadı. Sayfayı yenileyip yeniden deneyin.', column1: 'Sütun', column2: 'Ne yazılır', column3: 'Örnek' },
+  de: { column: 'Vorlagen', indexTitle: 'Kostenlose Vorlagen für Praktikum und Mentoring', indexLead: 'Drucken, als PDF speichern oder in Ihr eigenes Dokument kopieren; die Praktikantenliste ist eine Excel-Datei. Ohne Konto und ohne E-Mail-Adresse.', print: 'Drucken oder als PDF speichern', copy: 'Für Word oder Docs kopieren', copied: 'Kopiert. Fügen Sie es in Ihr Dokument ein.', copyFailed: 'Das Kopieren hat nicht geklappt. Markieren und kopieren Sie das Blatt von Hand.', tips: 'So nutzen Sie die Vorlage', limit: 'Was sie nicht ist', online: 'Wenn Papier nicht reicht', onlineList: 'Wenn die Liste zu lang wird', onlineLink: 'So funktioniert es online', more: 'Weitere Vorlagen', all: 'Alle Vorlagen', download: 'Für Excel herunterladen', downloadFailed: 'Die Datei konnte nicht erstellt werden. Laden Sie die Seite neu und versuchen Sie es noch einmal.', column1: 'Spalte', column2: 'Was hineingehört', column3: 'Beispiel' },
 };
 
 /**
@@ -286,6 +308,7 @@ export const TEMPLATES: readonly Template[] = [
     },
   },
   ...INTERNSHIP_FORM_TEMPLATES,
+  INTERN_TRACKER_TEMPLATE,
   {
     slug: 'sales-lead-list',
     product: 'marketing',
