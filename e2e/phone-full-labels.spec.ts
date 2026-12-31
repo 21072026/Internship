@@ -13,8 +13,14 @@ test.afterAll(async () => {
 });
 
 test('on a phone the consent sentence and the stage names are whole, in German too', async ({ page }) => {
-  const email = uniqueEmail('phone-labels');
-  await seedUser(email, PASSWORD, 'ADMIN', 'Phone Admin');
+  const [email, mentorEmail, menteeEmail] = ['phone-labels', 'phone-mentor', 'phone-mentee'].map((tag) => uniqueEmail(tag));
+  const stamp = Date.now();
+  const org = await prisma.organization.create({ data: { name: `Phone Org ${stamp}`, slug: `phone-${stamp}` } });
+  await seedUser(email, PASSWORD, 'ADMIN', 'Phone Admin', org.id);
+  // The stages show once somebody is in the pipeline; an empty organization has a start guide there.
+  const mentor = await seedUser(mentorEmail, PASSWORD, 'MENTOR', 'Phone Mentor', org.id);
+  const mentee = await seedUser(menteeEmail, PASSWORD, 'MENTEE', 'Phone Mentee', org.id);
+  await prisma.mentorshipRelation.create({ data: { orgId: org.id, mentorId: mentor.id, menteeId: mentee.id } });
   try {
     await page.goto('/auth/signin');
     await page.context().addCookies([{ name: 'locale', value: 'de', url: new URL('/', page.url()).href }]);
@@ -31,6 +37,8 @@ test('on a phone the consent sentence and the stage names are whole, in German t
     await expect(stage).toBeVisible();
     expect(await stage.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
   } finally {
-    await cleanupByEmail(email);
+    await prisma.mentorshipRelation.deleteMany({ where: { orgId: org.id } });
+    for (const each of [email, mentorEmail, menteeEmail]) await cleanupByEmail(each);
+    await prisma.organization.deleteMany({ where: { id: org.id } });
   }
 });
