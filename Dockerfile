@@ -52,10 +52,11 @@ ENV NEXT_TELEMETRY_DISABLED=1 \
     NEXTAUTH_SECRET="build-placeholder" \
     NEXTAUTH_URL="http://localhost:3000"
 
-# Build-only heap budget; the runtime stage keeps its own default.
+# Build-only heap ceiling; the runtime stage keeps its own default. Lint and tsc
+# run in one worker here and reach ~5 GB, so 4 GiB failed a preview deploy.
 # `1` skips lint and tsc inside `next build` (next.config.js). Topic images only.
 ARG NEXT_SKIP_BUILD_CHECKS=""
-RUN NODE_OPTIONS=--max-old-space-size=4096 NEXT_SKIP_BUILD_CHECKS=$NEXT_SKIP_BUILD_CHECKS npm run build
+RUN NODE_OPTIONS=--max-old-space-size=7168 NEXT_SKIP_BUILD_CHECKS=$NEXT_SKIP_BUILD_CHECKS npm run build
 
 # ---- runner ----
 FROM node:24-bookworm-slim AS runner
