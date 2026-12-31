@@ -58,6 +58,8 @@ test('ending a meeting writes its interaction log, and the mentor sees it marked
     expect(log?.subject).toBe('Weekly sync on the internship');
     // Dated when the meeting was held — not when the log happened to be written.
     expect(log?.date.getTime()).toBe(meeting.scheduledAt!.getTime());
+    // Raised once, for the nudge rules on it.
+    expect(await prisma.domainEvent.count({ where: { name: 'meeting.completed', subjectId: meeting.id } })).toBe(1);
 
     await page.goto(`/mentor/mentees/${relation.id}`);
     await expect(page.getByTestId('interaction-list').getByText('Weekly sync on the internship')).toBeVisible({ timeout: 20_000 });

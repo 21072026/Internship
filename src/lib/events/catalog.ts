@@ -562,7 +562,7 @@ export const EVENT_CATALOG = [
     subjectKey: 'relationId',
     payload: z.strictObject({ relationId: id, mentorId: id, menteeId: id }),
     visibility: 'internal',
-    description: 'A mentorship relation row was created by any path (assignment, transfer, import).',
+    description: 'A person opened a pairing or a deal, on any path: assignment, approved request, claim, second lead, win-back. Not an import or a change of mentor.',
   },
   {
     name: 'meeting.completed',
@@ -571,7 +571,7 @@ export const EVENT_CATALOG = [
     subjectKey: 'meetingId',
     payload: z.strictObject({ meetingId: id, relationId: id.nullable() }),
     visibility: 'internal',
-    description: 'A meeting took place.',
+    description: 'A meeting took place; raised once, when it is logged as held.',
   },
   {
     name: 'user.invited',

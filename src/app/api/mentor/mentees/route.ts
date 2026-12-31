@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requireRoleOrPermission } from '@/lib/authz';
+import { raiseRelationCreated } from '@/lib/relationCreatedEvent';
 import { prisma } from '@/lib/prisma';
 import { createUser } from '@/lib/userCreate';
 import crypto from 'crypto';
@@ -172,8 +173,9 @@ export async function POST(request: Request) {
       // (which the duplicate pre-flight above makes a natural next feature) the
       // guard is already in place.
       let mentee;
+      let relationId: string;
       try {
-        mentee = await prisma.$transaction(async (tx) => {
+        ({ mentee, relationId } = await prisma.$transaction(async (tx) => {
           const created = await createUser(tx, {
             data: {
               email: finalEmail,
@@ -207,14 +209,16 @@ export async function POST(request: Request) {
             },
           });
           await writePairSeats(tx, relation);
-          return created;
-        });
+          return { mentee: created, relationId: relation.id };
+        }));
       } catch (e) {
         if (e instanceof AlreadyMentoredError) {
           return NextResponse.json(ALREADY_MENTORED_ERROR, { status: 409 });
         }
         throw e;
       }
+
+      await raiseRelationCreated({ relationId, orgId: orgId ?? null, mentorId: session.user.id, menteeId: mentee.id, actorId: session.user.id });
 
       // If the mentee has a real email, send a "set your password" link so they
       // can activate their account. The link is also returned so the UI can show

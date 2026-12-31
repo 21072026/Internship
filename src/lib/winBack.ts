@@ -1,3 +1,4 @@
+import { raiseRelationCreated } from '@/lib/relationCreatedEvent';
 import { prisma } from '@/lib/prisma';
 import { inTransaction, type Db } from '@/lib/dbHandle';
 import { findActiveMentorship, lockRelationAndMentee, AlreadyMentoredError } from '@/lib/activeMentorship';
@@ -119,6 +120,7 @@ export async function winBack(input: {
     });
     return {
       newRelationId: created.id,
+      pair: { orgId: old.orgId, mentorId: old.mentorId, menteeId: old.menteeId },
       // Only a state written HERE is a lifecycle move; any other predecessor
       // that was already closed (`expect.closed`) moved earlier.
       ended: input.expect.closed && !churned ? null : { relationId: old.id, orgId: old.orgId, from: effectiveLifecycleState(old) },
@@ -133,6 +135,10 @@ export async function winBack(input: {
   // the only joined caller today is the ingest dry run, which never does.
   if (done.ended && (input.db ?? prisma) === prisma) {
     await raiseLifecycleChanged({ ...done.ended, to: ENDED_CHURNED, reasonCode: null, actorId: input.actorId ?? null });
+  }
+  // A person opened this deal; an ingested event is data arriving.
+  if (input.actorId && !input.quiet && (input.db ?? prisma) === prisma) {
+    await raiseRelationCreated({ relationId: done.newRelationId, ...done.pair, actorId: input.actorId });
   }
   return { newRelationId: done.newRelationId };
 }

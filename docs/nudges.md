@@ -19,7 +19,11 @@ after this delay, send this message — at most so often.* The authoring screen 
   `interaction.logged`, `evaluation.added`, `meeting.completed`,
   `mentorship.lifecycle_changed`). The event's relation gives two candidates, its mentor
   and its mentee; the segment filters them. `delayMinutes` is the send job's `runAt`
-  (event time + delay).
+  (event time + delay). `mentorship.created` is an admin's assignment only;
+  `relation.created` covers every way a person opens a pairing or a deal
+  (`src/lib/relationCreatedEvent.ts`). Rules on `relation.created` and
+  `meeting.completed` saved before those events were raised were switched off once
+  (`prisma/backfill-nudge-silent-triggers.mjs`): an admin turns them on again.
 - **Scan** — the daily `nudge.evaluate` job runs the segment over the org's people.
 
 **Stage changes are not nudges.** `pipeline.stage_change` (and every other stage event)
