@@ -21,6 +21,7 @@ import { TEXT_LIMITS } from '@/lib/textLimits';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { DeleteImpactLines, useDeleteImpact } from '@/components/DeleteImpact';
 import { interpolate } from '@/lib/interpolate';
+import { useListState } from '@/lib/useListState';
 import { May } from '@/lib/adminTierClient';
 
 interface Source {
@@ -45,7 +46,7 @@ export default function AdminSourcesPage() {
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [search, setSearch] = useState('');
+  const { values: { search }, set } = useListState({ search: '' });
 
   const load = useCallback(async () => {
     const got = await loadJson<{ sources?: Source[] }>('/api/admin/sources');
@@ -142,7 +143,7 @@ export default function AdminSourcesPage() {
             type="search"
             data-testid="source-search"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => set({ search: e.target.value })}
             aria-label={t.sources.searchPlaceholder}
             placeholder={t.sources.searchPlaceholder}
             className="w-full sm:w-64 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
@@ -159,7 +160,7 @@ export default function AdminSourcesPage() {
         ) : sources.length === 0 ? (
           <p className="text-center py-10 text-gray-400">{t.sources.none}</p>
         ) : filtered.length === 0 ? (
-          <NoMatches onClear={() => setSearch('')} />
+          <NoMatches onClear={() => set({ search: '' })} />
         ) : (
           <div className="overflow-x-auto">
             <table role="table" className="stack-table w-full text-sm">

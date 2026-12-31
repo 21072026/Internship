@@ -16,6 +16,8 @@ const status = knownValue(values.status, STATUSES, 'ALL');
 - `set()` returns to page 1; only `setPage()` moves the page. No reset effect.
 - An address can say anything: check a value with `knownValue()` before using it.
 
+**Tabs.** The open tab of a page is `useUrlTab()` (`src/components/ui/UrlTabs.tsx`), for the same reason.
+
 **Order.** People lists offer `<ListSortSelect>` (newest, oldest, name); the orders are in
 `src/lib/listSort.ts`. Any paged read ends its `orderBy` in `id`: rows written together share a
 timestamp, and without a last tiebreaker a row can show on two pages and another on none.
@@ -46,6 +48,7 @@ the page has as `current`, or applying the view silently drops one.
 
 Used by: candidates, users, companies, mentorships, mentors, SLA queue, talent pool,
 job board, the mentor directory, a mentor's mentees, activity, audit, relationship health, placements, company
-inquiries, mentor applications, notifications, the newsletter archive. The safeguarding queue stays out on purpose: its search is
-for what people wrote, which does not belong in an address. The board, offers, requisitions, sales and affiliate lists had their own
+inquiries, mentor applications, notifications, the newsletter archive, requisitions, weekly reports,
+programmes, sources. The safeguarding queue stays out on purpose: its search is
+for what people wrote, which does not belong in an address. The board, offers, sales and affiliate lists had their own
 address state before this hook and keep it.

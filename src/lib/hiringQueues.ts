@@ -6,6 +6,8 @@
 
 /** Rows shown per queue; the count beside it is the real total. */
 export const HIRING_QUEUE_TAKE = 20;
+/** Rows of the one queue the reader asked to see whole (`?all=<queue>`). */
+export const HIRING_QUEUE_ALL = 200;
 /** "Offers expiring" looks this many days ahead (the offers screen's own preset). */
 export const OFFER_EXPIRY_WINDOW_DAYS = 7;
 /** The acceptance rate looks back this far, by the day the candidate answered. */

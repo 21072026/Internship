@@ -11,7 +11,10 @@ import { interpolate } from '@/lib/interpolate';
 import { sendRequest } from '@/lib/sendRequest';
 import { useOptions } from '@/lib/useOptions';
 import { OptionsError } from '@/components/ui/OptionsError';
+import { useUrlTab } from '@/components/ui/UrlTabs';
 import { May } from '@/lib/adminTierClient';
+
+const TABS = ['vocabulary', 'queue'] as const;
 
 interface Edge {
   id: string;
@@ -90,12 +93,12 @@ function NeighbourChips({ edges, score, label, testId }: { edges: Edge[]; score:
 export function SkillManager() {
   const t = useT();
   const m = t.skillAdmin;
-  const [tab, setTab] = useState<'vocabulary' | 'queue'>('vocabulary');
+  const [tab, setTab] = useUrlTab(TABS);
 
   return (
     <div>
       <div role="tablist" onKeyDown={tabKeys} aria-label={m.title} className="mb-4 flex gap-1 border-b border-gray-200 dark:border-gray-800">
-        {(['vocabulary', 'queue'] as const).map((key) => (
+        {TABS.map((key) => (
           <button
             key={key}
             type="button"

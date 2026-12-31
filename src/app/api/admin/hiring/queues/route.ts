@@ -10,7 +10,7 @@ import { resolveSettingRaw } from '@/lib/settingsResolver';
 import { settingsOrgOf } from '@/lib/settingsOrg';
 import {
   ACCEPTANCE_WINDOW_DAYS,
-  HIRING_QUEUE_TAKE,
+  HIRING_QUEUE_ALL, HIRING_QUEUE_TAKE,
   OFFER_EXPIRY_WINDOW_DAYS,
   acceptanceRate,
   daysAgo,
@@ -18,6 +18,7 @@ import {
   monthStartUtc,
   stallDays,
   wholeDaysBetween,
+  type HiringQueue,
 } from '@/lib/hiringQueues';
 
 // GET — the four hiring queues a programme owner works through each morning
@@ -84,6 +85,10 @@ export async function GET(request: Request) {
         return NextResponse.json({ actionable: pendingCount + expiringCount });
       }
 
+      // One queue on request in full: these two have no list of their own to link to.
+      const all = new URL(request.url).searchParams.get('all');
+      const takeOf = (queue: HiringQueue) => (all === queue ? HIRING_QUEUE_ALL : HIRING_QUEUE_TAKE);
+
       const [
         pending, pendingTotal, stalled, stalledTotal, expiring, expiringTotal, empty, emptyTotal,
         openRoles, hiresThisMonth, offersOutstanding, decided,
@@ -103,7 +108,7 @@ export async function GET(request: Request) {
         prisma.application.findMany({
           where: stalledWhere,
           orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-          take: HIRING_QUEUE_TAKE,
+          take: takeOf('stalledApplications'),
           select: {
             id: true, stage: true, createdAt: true,
             mentee: { select: { id: true, fullName: true } },
@@ -126,7 +131,7 @@ export async function GET(request: Request) {
         prisma.requisition.findMany({
           where: emptyWhere,
           orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-          take: HIRING_QUEUE_TAKE,
+          take: takeOf('emptyRoles'),
           select: { id: true, title: true, openings: true, filled: true, createdAt: true, company: { select: { id: true, name: true } } },
         }),
         prisma.requisition.count({ where: emptyWhere }),
@@ -193,7 +198,7 @@ export async function GET(request: Request) {
               openings: q.openings,
               filled: q.filled,
               daysWaiting: wholeDaysBetween(q.createdAt, now),
-              href: '/admin/requisitions',
+              href: `/admin/requisitions/${q.id}`,
             })),
           },
         },

@@ -225,7 +225,7 @@ export async function checkReEngagementReminders(opts: { userIds?: readonly stri
     const org = accountOf.get(p.id)?.orgId ?? null;
     remindedByOrg.set(org, (remindedByOrg.get(org) ?? 0) + 1);
   }
-  await notifyAdminsPerOrg(remindedByOrg, 're_engagement.adminSummary', '/admin/candidates?view=pool');
+  await notifyAdminsPerOrg(remindedByOrg, 're_engagement.adminSummary', '/admin/re-engagement');
   return { checked: people.length, reminded };
 }
 

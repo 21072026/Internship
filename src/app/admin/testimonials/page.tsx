@@ -11,6 +11,7 @@ import { adminFailure } from '@/lib/adminFailure';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { sendRequest } from '@/lib/sendRequest';
 import { ListCapNote } from '@/components/ui/ListCapNote';
+import { useUrlTab } from '@/components/ui/UrlTabs';
 import { May } from '@/lib/adminTierClient';
 
 // Testimonial moderation (#1098). Only consented-on-both-sides evaluations
@@ -30,13 +31,14 @@ interface Row {
   subjectName: string;
 }
 
-type Tab = 'candidates' | 'review' | 'published';
+const TABS = ['candidates', 'review', 'published'] as const;
+type Tab = (typeof TABS)[number];
 
 export default function AdminTestimonialsPage() {
   const t = useT();
   const [rows, setRows] = useState<Row[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const [tab, setTab] = useState<Tab>('candidates');
+  const [tab, setTab] = useUrlTab(TABS);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
@@ -81,7 +83,6 @@ export default function AdminTestimonialsPage() {
     review: (rows ?? []).filter((r) => r.publicExcerpt && !r.publishedAt),
     published: (rows ?? []).filter((r) => !!r.publishedAt),
   };
-  const TABS: Tab[] = ['candidates', 'review', 'published'];
 
   return (
     <div>

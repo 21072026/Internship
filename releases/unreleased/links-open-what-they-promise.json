@@ -1,0 +1,18 @@
+{
+  "bump": "patch",
+  "changelog": "**Links and lists open what they promise** (#4819): on the hiring desk, stalled applications and open roles without applicants open in full on the desk (`?all=<queue>`) instead of leading to an unfiltered list, and a role leads to its own page; the requisition, weekly report, programme and source lists keep filters and page in the address, the billing, testimonial, automation and skill pages their tab; a requisition or weekly-report search without a hit says so; the re-engagement summary opens the pool instead of the candidate list.",
+  "notes": {
+    "en": [
+      "Hiring desk: “See all” now shows every stalled application and every open role without applicants.",
+      "Open positions, weekly reports, programmes and sources: going back brings you to the same search, filters and page."
+    ],
+    "tr": [
+      "İşe alım masası: “Tümünü gör” artık takılan başvuruların ve başvurusuz pozisyonların tamamını gösterir.",
+      "Açık pozisyonlar, haftalık raporlar, programlar ve kaynaklar: geri dönünce arama, filtre ve sayfa aynı kalır."
+    ],
+    "de": [
+      "Recruiting-Übersicht: „Alle anzeigen“ zeigt jetzt jede stockende Bewerbung und jede offene Stelle ohne Bewerbungen.",
+      "Offene Stellen, Wochenberichte, Programme und Quellen: Beim Zurückgehen bleiben Suche, Filter und Seite erhalten."
+    ]
+  }
+}
