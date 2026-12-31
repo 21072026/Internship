@@ -39,6 +39,7 @@ import { loadJson } from '@/lib/loadJson';
 import { sendRequest } from '@/lib/sendRequest';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { May } from '@/lib/adminTierClient';
+import { useRefusal } from '@/hooks/useRefusal';
 
 type Bodies = Partial<Record<Locale, string>>;
 
@@ -74,6 +75,7 @@ interface AnnouncementRecord {
 
 export default function AdminAnnouncementsPage() {
   const t = useT();
+  const refusal = useRefusal();
   const lightbox = useImageLightbox();
   const locale = useLocale();
   // One announcement, up to three languages (#1163). The composer keeps a body
@@ -239,7 +241,7 @@ export default function AdminAnnouncementsPage() {
     setResult(null);
     const res = await sendRequest(`/api/admin/announcements/${id}/cancel`, { method: 'POST' });
     if (res.ok) setResult(t.announcements.canceled);
-    else setError(t.common.error);
+    else setError(await refusal(res));
     await fetchHistory();
   };
 

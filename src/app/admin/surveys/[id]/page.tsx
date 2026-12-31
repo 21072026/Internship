@@ -13,6 +13,9 @@ import { formatDate } from '@/lib/relativeTime';
 import type { SurveyCompletion } from '@/lib/surveyCompletion';
 import { interpolate } from '@/lib/interpolate';
 import { May } from '@/lib/adminTierClient';
+import { useRefusal } from '@/hooks/useRefusal';
+import { sendRequest } from '@/lib/sendRequest';
+import { ShownError, shownMessage } from '@/lib/apiFailure';
 
 // A survey's completion console (#1889): who still owes an answer, and the
 // nudge. What the server leaves out stays out — an anonymous survey's payload
@@ -24,6 +27,7 @@ type Wire = Omit<SurveyCompletion, 'pending'> & {
 
 export default function SurveyCompletionPage() {
   const t = useT();
+  const refusal = useRefusal();
   const c = t.surveyCompletion;
   const r = t.surveyResults;
   const locale = useLocale();
@@ -52,17 +56,17 @@ export default function SurveyCompletionPage() {
     setBusy(invitationIds?.[0] ?? 'all');
     setStatus('');
     try {
-      const res = await fetch(`/api/admin/surveys/${id}/remind`, {
+      const res = await sendRequest(`/api/admin/surveys/${id}/remind`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(invitationIds ? { invitationIds } : {}),
       });
-      if (!res.ok) throw new Error(String(res.status));
+      if (!res.ok) throw new ShownError(await refusal(res, t.common.error));
       const { result } = await res.json();
       setStatus(interpolate(c.sent, { n: result.sent }));
       await load();
-    } catch {
-      setStatus(t.common.error);
+    } catch (err) {
+      setStatus(shownMessage(err, t.common.error));
     } finally {
       setBusy('');
     }

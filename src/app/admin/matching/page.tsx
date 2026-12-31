@@ -24,6 +24,7 @@ import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { OptionsError } from '@/components/ui/OptionsError';
 import { useOptions } from '@/lib/useOptions';
 import { May } from '@/lib/adminTierClient';
+import { useRefusal } from '@/hooks/useRefusal';
 
 // /admin/matching (#1783): the org's matching rule sets — weights, hard rules,
 // per-dimension settings — and a dry run of the draft on screen. Nothing on
@@ -52,6 +53,7 @@ const body = (d: Draft) => ({ name: d.name.trim(), description: d.description.tr
 
 export default function MatchingRulesPage() {
   const t = useT();
+  const refusal = useRefusal();
   const L = t.adminMatching;
   const dims = t.matchScore.dimensions as Record<string, string>;
   const kinds = t.matchScore.kinds as Record<string, string>;
@@ -145,8 +147,8 @@ export default function MatchingRulesPage() {
         body: JSON.stringify({ ...(draft.id ? { id: draft.id } : {}), ...body(draft), ...(makeDefault ? { isDefault: true } : {}) }),
       });
       if (!res.ok) {
-        const e = await res.json().catch(() => ({}));
-        setMsg(e.code === 'not_matchable_field' ? L.orphanedSaveRefused : t.common.error);
+        const e = await res.clone().json().catch(() => ({}));
+        setMsg(e.code === 'not_matchable_field' ? L.orphanedSaveRefused : await refusal(res));
         return;
       }
       const d = await res.json();
@@ -166,7 +168,7 @@ export default function MatchingRulesPage() {
     if (res.ok) {
       setDraft(null);
       await load();
-    } else setMsg(t.common.error);
+    } else setMsg(await refusal(res));
   };
 
   const simulate = async () => {
@@ -182,7 +184,7 @@ export default function MatchingRulesPage() {
         }),
       });
       setSim(res.ok ? await res.json() : null);
-      if (!res.ok) setMsg(t.common.error);
+      if (!res.ok) setMsg(await refusal(res));
     } finally {
       setSimBusy(false);
     }

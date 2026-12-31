@@ -13,6 +13,8 @@ import { formatUsd, recentPeriods, successRate, type TaskUsage, type UsageTotals
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { useNumberFormat } from '@/lib/useNumberFormat';
 import { May } from '@/lib/adminTierClient';
+import { useRefusal } from '@/hooks/useRefusal';
+import { sendRequest } from '@/lib/sendRequest';
 
 // /admin/ai (#2030) — what AI costs this organisation. Reads
 // GET /api/admin/ai/usage (the month and the one before, aggregated in SQL)
@@ -92,6 +94,7 @@ function UsageTable({ usage, labels, testId }: { usage: MonthUsage; labels: Reco
 
 export default function AdminAiPage() {
   const t = useT();
+  const refusal = useRefusal();
   const a = t.adminAi;
   const num = numIn(useLocale());
   const [month, setMonth] = useState(thisMonth);
@@ -143,8 +146,8 @@ export default function AdminAiPage() {
     setSaving(true);
     setQuotaMsg(null);
     try {
-      const res = await fetch('/api/admin/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aiMonthlyQuota: value }) });
-      if (!res.ok) throw new Error('save');
+      const res = await sendRequest('/api/admin/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aiMonthlyQuota: value }) });
+      if (!res.ok) return setQuotaMsg({ ok: false, text: await refusal(res) });
       setQuotaMsg({ ok: true, text: a.quotaSaved });
       await load();
     } catch {
@@ -159,10 +162,10 @@ export default function AdminAiPage() {
     setPolicyBusy(key);
     setPolicyMsg(null);
     try {
-      const res = await fetch('/api/admin/ai/policy', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(patch) });
-      const body = await res.json().catch(() => ({}));
+      const res = await sendRequest('/api/admin/ai/policy', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(patch) });
+      const body = await res.clone().json().catch(() => ({}));
       if (!res.ok) {
-        setPolicyMsg({ ok: false, text: body.code === 'invalid_quota' ? a.quotaInvalid : t.common.error });
+        setPolicyMsg({ ok: false, text: body.code === 'invalid_quota' ? a.quotaInvalid : await refusal(res) });
         return;
       }
       const pol = body as PolicyBody;

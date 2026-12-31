@@ -19,6 +19,7 @@ import { matchesSearch } from '@/lib/searchText';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
+import { useRefusal } from '@/hooks/useRefusal';
 import { sendRequest } from '@/lib/sendRequest';
 import { useMay } from '@/lib/adminTierClient';
 
@@ -71,6 +72,7 @@ const fill = (template: string, vars: Record<string, string | number | null | un
 export default function MatchRoundBoardPage() {
   const t = useT();
   const number = useNumberFormat();
+  const refusal = useRefusal();
   const L = t.matchRounds;
   const dims = t.matchScore.dimensions as Record<string, string>;
   const ruleName = (r: string) => dims[r] ?? r;
@@ -120,10 +122,10 @@ export default function MatchRoundBoardPage() {
     setBusy(true);
     setMsg('');
     const res = await sendRequest(url, { headers: { 'Content-Type': 'application/json' }, ...init });
-    const body = await res.json().catch(() => null);
+    const body = await res.clone().json().catch(() => null);
     setBusy(false);
     if (!res.ok) {
-      setMsg(errorText(body));
+      setMsg(typeof body?.code === 'string' && Object.hasOwn(L.errors, body.code) ? errorText(body) : await refusal(res, L.errors.generic));
       return false;
     }
     after?.(body);

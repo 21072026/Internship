@@ -21,6 +21,8 @@ import { LoadErrorCard, LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { useMay } from '@/lib/adminTierClient';
+import { useRefusal } from '@/hooks/useRefusal';
+import { sendRequest } from '@/lib/sendRequest';
 
 // One postal campaign (#2697): its texts while it is a draft, the account
 // picker with each account's eligibility, the recipients, the print view and
@@ -59,6 +61,7 @@ const textarea =
 export default function PostCampaignPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const t = useT();
+  const refusal = useRefusal();
   const confirm = useConfirm();
   const c = t.postCampaigns;
   const locale = useLocale();
@@ -139,19 +142,17 @@ export default function PostCampaignPage({ params }: { params: Promise<{ id: str
     setBusy(true);
     setNotice('');
     try {
-      const res = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...init });
-      const data = await res.json().catch(() => ({}));
-      return { ok: res.ok, data };
-    } catch {
-      return { ok: false, data: {} as Record<string, unknown> };
+      const res = await sendRequest(url, { headers: { 'Content-Type': 'application/json' }, ...init });
+      const data = await res.clone().json().catch(() => ({}));
+      return { ok: res.ok, data, why: res.ok ? '' : await refusal(res, c.failed) };
     } finally {
       setBusy(false);
     }
   };
 
   const save = async () => {
-    const { ok, data } = await call(`/api/admin/post-campaigns/${id}`, { method: 'PATCH', body: JSON.stringify(draft) });
-    setNotice(ok ? c.saved : data?.code === 'invalid' ? c.invalid : c.failed);
+    const { ok, data, why } = await call(`/api/admin/post-campaigns/${id}`, { method: 'PATCH', body: JSON.stringify(draft) });
+    setNotice(ok ? c.saved : data?.code === 'invalid' ? c.invalid : why);
     if (!ok) return;
     // Still busy until the draft is read back, or a word typed now would vanish.
     setBusy(true);
@@ -161,18 +162,18 @@ export default function PostCampaignPage({ params }: { params: Promise<{ id: str
 
   const remove = async () => {
     if (!(await confirm({ message: c.deleteConfirm, confirmLabel: c.delete, danger: true }))) return;
-    const { ok } = await call(`/api/admin/post-campaigns/${id}`, { method: 'DELETE' });
+    const { ok, why } = await call(`/api/admin/post-campaigns/${id}`, { method: 'DELETE' });
     if (ok) router.push('/admin/acquisition');
-    else setNotice(c.failed);
+    else setNotice(why);
   };
 
   const add = async () => {
-    const { ok, data } = await call(`/api/admin/post-campaigns/${id}/recipients`, {
+    const { ok, data, why } = await call(`/api/admin/post-campaigns/${id}/recipients`, {
       method: 'POST',
       body: JSON.stringify({ companyIds: [...selected] }),
     });
     if (!ok) {
-      setNotice(c.failed);
+      setNotice(why);
       return;
     }
     const refused = (data.refused ?? []) as { companyId: string; reason: string }[];
@@ -183,16 +184,16 @@ export default function PostCampaignPage({ params }: { params: Promise<{ id: str
   };
 
   const takeOff = async (companyId: string) => {
-    const { ok } = await call(`/api/admin/post-campaigns/${id}/recipients?companyId=${encodeURIComponent(companyId)}`, { method: 'DELETE' });
-    if (!ok) { setNotice(c.failed); return; }
+    const { ok, why } = await call(`/api/admin/post-campaigns/${id}/recipients?companyId=${encodeURIComponent(companyId)}`, { method: 'DELETE' });
+    if (!ok) { setNotice(why); return; }
     await Promise.all([load(), loadCandidates()]);
   };
 
   const markSent = async () => {
     if (!(await confirm({ message: c.markSentConfirm, confirmLabel: c.markSent }))) return;
-    const { ok, data } = await call(`/api/admin/post-campaigns/${id}/send`, { method: 'POST' });
+    const { ok, data, why } = await call(`/api/admin/post-campaigns/${id}/send`, { method: 'POST' });
     if (!ok) {
-      setNotice(data?.code === 'operator_missing' ? t.postCampaignOperator.sendRefused : c.failed);
+      setNotice(data?.code === 'operator_missing' ? t.postCampaignOperator.sendRefused : why);
       return;
     }
     setNotice(c.sentResult.replace('{sent}', String(data.sent)).replace('{skipped}', String(data.skipped)));

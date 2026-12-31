@@ -9,6 +9,7 @@ import { sendRequest } from '@/lib/sendRequest';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { interpolate } from '@/lib/interpolate';
 import { May } from '@/lib/adminTierClient';
+import { useRefusal } from '@/hooks/useRefusal';
 
 // The tenant's IdP role mapping (#1940), inside the Enterprise SSO card. Reads
 // and writes /api/admin/organizations/[id]/sso-role-mappings; the rule that
@@ -28,6 +29,7 @@ interface Mapping {
 
 export function SsoRoleMappings({ orgId, locked }: { orgId: string; locked: boolean }) {
   const t = useT();
+  const refusal = useRefusal();
   const confirm = useConfirm();
   const write = useAdminWrite();
   const [mappings, setMappings] = useState<Mapping[]>([]);
@@ -65,7 +67,7 @@ export function SsoRoleMappings({ orgId, locked }: { orgId: string; locked: bool
         body: JSON.stringify({ claim, matchValue, role, priority }),
       });
       if (res.status === 409) setError(t.organizations.ssoRoleDuplicate);
-      else if (!res.ok) setError(t.organizations.ssoRoleSaveFailed);
+      else if (!res.ok) setError(await refusal(res, t.organizations.ssoRoleSaveFailed));
       else {
         setMatchValue('');
         await load();

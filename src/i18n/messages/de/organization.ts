@@ -643,6 +643,7 @@ const messages: typeof en = {
     save: 'Einstellungen speichern',
     saved: 'Einstellungen gespeichert',
     saveFailed: 'Die Einstellungen konnten nicht gespeichert werden. Prüfe die Werte oben und versuche es erneut.',
+    fieldRefused: 'Der Wert bei „{field}“ ist nicht möglich. Es wurde noch nichts gespeichert.',
     backup: 'Backup',
     backupHint: 'Alles, was deine Organisation speichert, kannst du auf der Organisationsseite als eine JSON-Datei herunterladen. Datenbank-Backups werden auf dem Server erledigt.',
     exportData: 'Zum Organisationsexport',

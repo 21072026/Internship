@@ -7,6 +7,9 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
 import { May } from '@/lib/adminTierClient';
+import { useRefusal } from '@/hooks/useRefusal';
+import { sendRequest } from '@/lib/sendRequest';
+import { ShownError, shownMessage } from '@/lib/apiFailure';
 
 // The tenant starter pack (#2066), from settings: one button that applies the
 // pack (POST /api/admin/organizations/[id]/starter-pack) and the per-model
@@ -19,28 +22,29 @@ const MODELS: Model[] = ['stages', 'slas', 'documentRequirements', 'evaluationTe
 
 export function StarterPackCard({ orgId }: { orgId: string }) {
   const t = useT();
+  const refusal = useRefusal();
   const confirm = useConfirm();
   const s = t.orgStarterPack;
   const [busy, setBusy] = useState(false);
   const [summary, setSummary] = useState<Summary | null>(null);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState('');
   const [sample, setSample] = useState(false);
   const [removed, setRemoved] = useState<number | null>(null);
 
   const apply = async () => {
     setBusy(true);
-    setError(false);
+    setError('');
     try {
-      const res = await fetch(`/api/admin/organizations/${encodeURIComponent(orgId)}/starter-pack`, {
+      const res = await sendRequest(`/api/admin/organizations/${encodeURIComponent(orgId)}/starter-pack`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ sampleProgram: sample }),
       });
-      if (!res.ok) throw new Error(String(res.status));
+      if (!res.ok) throw new ShownError(await refusal(res, s.error));
       setSummary((await res.json()).summary);
       setRemoved(null);
-    } catch {
-      setError(true);
+    } catch (err) {
+      setError(shownMessage(err, s.error));
     } finally {
       setBusy(false);
     }
@@ -50,14 +54,14 @@ export function StarterPackCard({ orgId }: { orgId: string }) {
   const removeSample = async () => {
     if (!(await confirm({ message: s.removeSampleConfirm, confirmLabel: s.removeSample, danger: true }))) return;
     setBusy(true);
-    setError(false);
+    setError('');
     try {
-      const res = await fetch(`/api/admin/organizations/${encodeURIComponent(orgId)}/sample-data`, { method: 'DELETE' });
-      if (!res.ok) throw new Error(String(res.status));
+      const res = await sendRequest(`/api/admin/organizations/${encodeURIComponent(orgId)}/sample-data`, { method: 'DELETE' });
+      if (!res.ok) throw new ShownError(await refusal(res, s.error));
       const r = (await res.json()).removed as Record<string, number>;
       setRemoved(Object.values(r).reduce((n, v) => n + v, 0));
-    } catch {
-      setError(true);
+    } catch (err) {
+      setError(shownMessage(err, s.error));
     } finally {
       setBusy(false);
     }
@@ -85,7 +89,7 @@ export function StarterPackCard({ orgId }: { orgId: string }) {
         </Button></May>
       </div>
       {removed !== null && <p className="mt-2 text-sm text-gray-700 dark:text-gray-200" data-testid="starter-pack-removed">{s.removed.replace('{n}', String(removed))}</p>}
-      {error && <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-400">{s.error}</p>}
+      {error && <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-400">{error}</p>}
       {summary && (
         <ul className="mt-3 space-y-0.5 text-sm text-gray-700 dark:text-gray-200" data-testid="starter-pack-summary">
           {MODELS.map((m) => (

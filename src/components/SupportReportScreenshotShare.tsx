@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { useT } from '@/i18n/client';
 import { useMay } from '@/lib/adminTierClient';
+import { useRefusal } from '@/hooks/useRefusal';
+import { sendRequest } from '@/lib/sendRequest';
 
 // "Share the screenshot with the feedback review" (#3936), under a report's
 // screenshot on the admin's report page. The review reads a screenshot only
@@ -10,6 +12,7 @@ import { useMay } from '@/lib/adminTierClient';
 // takes it back. PUT /api/admin/support/reports/[id]/screenshot-share.
 export function SupportReportScreenshotShare({ reportId, initial }: { reportId: string; initial: boolean }) {
   const t = useT();
+  const refusal = useRefusal();
   const a = t.adminReports;
   const [shared, setShared] = useState(initial);
   const [busy, setBusy] = useState(false);
@@ -19,15 +22,13 @@ export function SupportReportScreenshotShare({ reportId, initial }: { reportId: 
     setBusy(true);
     setError('');
     try {
-      const res = await fetch(`/api/admin/support/reports/${reportId}/screenshot-share`, {
+      const res = await sendRequest(`/api/admin/support/reports/${reportId}/screenshot-share`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ shared: next }),
       });
-      if (!res.ok) throw new Error();
+      if (!res.ok) return setError(await refusal(res));
       setShared(next);
-    } catch {
-      setError(t.common.error);
     } finally {
       setBusy(false);
     }

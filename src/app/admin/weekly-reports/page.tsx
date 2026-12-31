@@ -22,6 +22,9 @@ import { useNumberFormat } from '@/lib/useNumberFormat';
 import { useListState } from '@/lib/useListState';
 import { matchesSearch } from '@/lib/searchText';
 import { May } from '@/lib/adminTierClient';
+import { useRefusal } from '@/hooks/useRefusal';
+import { sendRequest } from '@/lib/sendRequest';
+import { ShownError, shownMessage } from '@/lib/apiFailure';
 
 // /admin/weekly-reports (#1918) — "every intern's submission status this term"
 // on one screen. Every number comes from GET /api/admin/weekly-reports, i.e.
@@ -75,6 +78,7 @@ const PAGE_SIZE = 100;
 
 export default function AdminWeeklyReportsPage() {
   const t = useT();
+  const refusal = useRefusal();
   const nf = useNumberFormat();
   const T = t.adminWeeklyReports;
   const locale = useLocale();
@@ -165,17 +169,17 @@ export default function AdminWeeklyReportsPage() {
     if (selected.size === 0) return;
     setSending(true);
     try {
-      const res = await fetch('/api/admin/weekly-reports/remind', {
+      const res = await sendRequest('/api/admin/weekly-reports/remind', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ relationIds: [...selected] }),
       });
-      if (!res.ok) throw new Error(String(res.status));
+      if (!res.ok) throw new ShownError(await refusal(res, T.remindFailed));
       const body: { reminded: string[]; skipped: string[] } = await res.json();
       const sent = T.remindedCount.replace('{count}', String(body.reminded.length));
       toast(body.skipped.length > 0 ? `${sent} ${T.skippedCount.replace('{count}', String(body.skipped.length))}` : sent, 'success');
       await load();
-    } catch {
-      toast(T.remindFailed, 'error');
+    } catch (err) {
+      toast(shownMessage(err, T.remindFailed), 'error');
     } finally {
       setSending(false);
     }

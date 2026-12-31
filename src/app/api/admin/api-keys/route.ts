@@ -145,10 +145,10 @@ export async function POST(request: Request) {
     expiresAt = new Date(parsed.data.expiresAt);
     const now = new Date();
     if (expiresAt.getTime() <= now.getTime()) {
-      return NextResponse.json({ error: 'Expiry must be in the future' }, { status: 400 });
+      return NextResponse.json({ error: 'Expiry must be in the future', code: 'key_expiry_past' }, { status: 400 });
     }
     if (expiresAt.getTime() > maxApiKeyExpiry(now).getTime()) {
-      return NextResponse.json({ error: 'Expiry is too far in the future' }, { status: 400 });
+      return NextResponse.json({ error: 'Expiry is too far in the future', code: 'key_expiry_far' }, { status: 400 });
     }
   }
 

@@ -6,6 +6,9 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
 import { useMay } from '@/lib/adminTierClient';
+import { useRefusal } from '@/hooks/useRefusal';
+import { sendRequest } from '@/lib/sendRequest';
+import { ShownError, shownMessage } from '@/lib/apiFailure';
 
 // "Create GitHub issue" for one bug report (#3132). The draft comes from the
 // server (public-safe by construction) and is shown in full, editable, next to
@@ -22,6 +25,7 @@ interface State {
 
 export function SupportReportGithubCard({ reportId }: { reportId: string }) {
   const t = useT();
+  const refusal = useRefusal();
   const a = t.adminReports;
   const [state, setState] = useState<State | null>(null);
   const mayWrite = useMay('support.write');
@@ -46,17 +50,18 @@ export function SupportReportGithubCard({ reportId }: { reportId: string }) {
     setBusy(true);
     setErr('');
     try {
-      const res = await fetch(`/api/admin/support/reports/${reportId}/github`, {
+      const res = await sendRequest(`/api/admin/support/reports/${reportId}/github`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ title, body }),
       });
-      const d = await res.json().catch(() => null);
-      if (!res.ok || !d?.issueUrl) throw new Error();
+      const d = await res.clone().json().catch(() => null);
+      if (!res.ok) throw new ShownError(await refusal(res, a.githubFailed));
+      if (!d?.issueUrl) throw new Error();
       setState((s) => (s ? { ...s, issueUrl: d.issueUrl } : s));
       setEditing(false);
-    } catch {
-      setErr(a.githubFailed);
+    } catch (err) {
+      setErr(shownMessage(err, a.githubFailed));
     } finally {
       setBusy(false);
     }

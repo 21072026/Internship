@@ -22,6 +22,9 @@ import {
 import { loadJson } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { May } from '@/lib/adminTierClient';
+import { useRefusal } from '@/hooks/useRefusal';
+import { sendRequest } from '@/lib/sendRequest';
+import { ShownError, shownMessage } from '@/lib/apiFailure';
 
 type Draft = Record<Locale, Record<TermToken, Record<TermForm, string>>>;
 type Program = { id: string; name: string };
@@ -63,6 +66,7 @@ interface TerminologyAnswer { terminology?: Terminology; programs?: Program[]; i
 
 export function TerminologyCard() {
   const t = useT();
+  const refusal = useRefusal();
   const s = t.settings;
   const router = useRouter();
   const [lang, setLang] = useState<Locale>(useLocale());
@@ -117,7 +121,7 @@ export function TerminologyCard() {
     }
     setBusy(true);
     try {
-      const res = await fetch('/api/admin/terminology', {
+      const res = await sendRequest('/api/admin/terminology', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ terminology, ...(programId ? { programId } : {}) }),
@@ -127,14 +131,14 @@ export function TerminologyCard() {
         setMessage(s.terminologyPlanRequired);
         return;
       }
-      if (!res.ok) throw new Error(String(res.status));
+      if (!res.ok) throw new ShownError(await refusal(res, s.terminologyFailed));
       const d = await res.json();
       setDraft(draftFrom(d.terminology ?? {}));
       setInherited(d.inherited === true);
       setMessage(s.terminologySaved);
       router.refresh();
-    } catch {
-      setMessage(s.terminologyFailed);
+    } catch (err) {
+      setMessage(shownMessage(err, s.terminologyFailed));
     } finally {
       setBusy(false);
     }

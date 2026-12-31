@@ -10,6 +10,7 @@ import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { sendRequest } from '@/lib/sendRequest';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { interpolate } from '@/lib/interpolate';
+import { useRefusal } from '@/hooks/useRefusal';
 
 // The tenant's SSO directory sync (#1943), inside the Enterprise SSO card next
 // to the role mapping. Reads and writes
@@ -40,6 +41,7 @@ interface SyncError {
 
 export function SsoAttributeMappings({ orgId, locked }: { orgId: string; locked: boolean }) {
   const t = useT();
+  const refusal = useRefusal();
   const confirm = useConfirm();
   const write = useAdminWrite();
   const locale = useLocale();
@@ -105,7 +107,7 @@ export function SsoAttributeMappings({ orgId, locked }: { orgId: string; locked:
         body: JSON.stringify({ claim, target: selected }),
       });
       if (res.status === 409) setError(o.ssoSyncDuplicate);
-      else if (!res.ok) setError(o.ssoSyncSaveFailed);
+      else if (!res.ok) setError(await refusal(res, o.ssoSyncSaveFailed));
       else {
         setClaim('');
         await load();

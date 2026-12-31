@@ -643,6 +643,7 @@ const messages: typeof en = {
     save: 'Ayarları kaydet',
     saved: 'Ayarlar kaydedildi',
     saveFailed: 'Ayarlar kaydedilemedi. Yukarıdaki değerleri kontrol edip tekrar dene.',
+    fieldRefused: '“{field}” alanındaki değer kullanılamaz. Henüz hiçbir şey kaydedilmedi.',
     backup: 'Yedek',
     backupHint: 'Kurumunun tüm verisini kurum sayfasından tek bir JSON dosyası olarak indirebilirsin. Veritabanı yedekleri sunucuda yönetilir.',
     exportData: 'Kurum dışa aktarımına git',

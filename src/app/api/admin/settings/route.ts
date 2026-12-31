@@ -217,6 +217,10 @@ function isCalendarDate(s: string): boolean {
 // extra header aliases. Refused for any other vertical.
 const SALES_TARGET_KEYS = ['salesMonthlyWonTarget', 'salesLeaderboardForReps', 'salesTeamBookForReps', 'salesTeamContactsForReps', 'leadsPerAccount', 'importExternalIdAliases', 'inquiryCallBooking'] as const;
 
+/** One bad value refuses the whole save, so the answer names it: the form opens that field. */
+const refusedFields = (fields: string[]) =>
+  NextResponse.json({ error: 'Validation failed', code: 'invalid_setting', field: fields[0], fields }, { status: 400 });
+
 // PUT — write one or more settings for the CALLER'S OWN tenant.
 //
 // The layer written is never taken from the request body. A tenant key goes to
@@ -236,7 +240,7 @@ export async function PUT(request: Request) {
   const { session } = gate;
 
   const parsed = schema.safeParse(await request.json());
-  if (!parsed.success) return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
+  if (!parsed.success) return refusedFields([...new Set(parsed.error.issues.map((issue) => String(issue.path[0] ?? '')).filter(Boolean))]);
 
   const entries = Object.entries(parsed.data).filter(
     ([k, v]) => k in SETTING_DEFAULTS && v !== undefined,
@@ -252,18 +256,18 @@ export async function PUT(request: Request) {
   // A minimum below the floor would be clamped back up on read and silently
   // not be what the admin typed; refuse it instead (#1544).
   if (parsed.data.passwordMinLength !== undefined && !isStorableMinLength(parsed.data.passwordMinLength)) {
-    return NextResponse.json({ error: 'Validation failed', field: 'passwordMinLength' }, { status: 400 });
+    return refusedFields(['passwordMinLength']);
   }
 
   const ownerId = parsed.data.defaultLeadOwnerId;
   if (ownerId && !(await findLeadOwner(orgId, ownerId))) {
-    return NextResponse.json({ error: 'Validation failed', field: 'defaultLeadOwnerId' }, { status: 400 });
+    return refusedFields(['defaultLeadOwnerId']);
   }
 
   for (const field of ['evaluationInterimStage', 'evaluationFinalStage'] as const) {
     const key = parsed.data[field];
     if (key && key !== 'off' && !(await resolvePipelineStages(orgId)).some((stage) => stage.key === key)) {
-      return NextResponse.json({ error: 'unknown_stage', field }, { status: 400 });
+      return NextResponse.json({ error: 'unknown_stage', code: 'unknown_stage', field }, { status: 400 });
     }
   }
 
@@ -283,7 +287,7 @@ export async function PUT(request: Request) {
   }
   const firstContactTarget = parsed.data.firstContactTargetStage;
   if (firstContactTarget && !(await resolvePipelineStages(orgId)).some((stage) => stage.key === firstContactTarget)) {
-    return NextResponse.json({ error: 'unknown_stage', field: 'firstContactTargetStage' }, { status: 400 });
+    return NextResponse.json({ error: 'unknown_stage', code: 'unknown_stage', field: 'firstContactTargetStage' }, { status: 400 });
   }
 
   return withTenantScope(session, async () => {

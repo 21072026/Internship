@@ -17,6 +17,8 @@ import { useReportPeriod } from '@/lib/useReportPeriod';
 import { LoadErrorCard, LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { WithdrawOutcome } from '@/components/admin/WithdrawOutcome';
 import { May } from '@/lib/adminTierClient';
+import { useRefusal } from '@/hooks/useRefusal';
+import { sendRequest } from '@/lib/sendRequest';
 
 // First destination (#1912): where participants ended up, and — on the same
 // line, always — how many of them we know about. The page doubles as the
@@ -35,6 +37,7 @@ const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 
 export default function OutcomesPage() {
   const t = useT();
+  const refusal = useRefusal();
   const nf = useNumberFormat();
   const pct = (v: number | null) => (v === null ? '—' : nf.percent(v));
   const o = t.outcomes;
@@ -76,12 +79,12 @@ export default function OutcomesPage() {
     setBusy(true);
     setError('');
     try {
-      const res = await fetch('/api/admin/analytics/outcomes', {
+      const res = await sendRequest('/api/admin/analytics/outcomes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ dayOffset: Number(offset) }),
       });
-      if (!res.ok) throw new Error(String(res.status));
+      if (!res.ok) return setError(await refusal(res));
       await load();
     } catch {
       setError(t.common.error);
