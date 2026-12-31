@@ -124,6 +124,6 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
     return NextResponse.json({ error: 'This goal comes from the shared pool', code: 'pooled_goal' }, { status: 403 });
   }
 
-  await prisma.goal.delete({ where: { id } }).catch(() => null);
+  await prisma.goal.deleteMany({ where: { id } });
   return NextResponse.json({ ok: true });
 }

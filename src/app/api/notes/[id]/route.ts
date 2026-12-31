@@ -47,6 +47,6 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const { id } = await params;
   if (!(await ownNote(session.user.id, id))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-  await prisma.personalNote.delete({ where: { id } }).catch(() => null);
+  await prisma.personalNote.deleteMany({ where: { id } });
   return NextResponse.json({ ok: true });
 }

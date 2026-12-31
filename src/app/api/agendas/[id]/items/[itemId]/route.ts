@@ -75,7 +75,7 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
     const found = await openItem(session, id, itemId);
     if ('refusal' in found) return found.refusal;
     const { agenda, item } = found;
-    await prisma.sessionAgendaItem.delete({ where: { id: item.id } }).catch(() => null);
+    await prisma.sessionAgendaItem.deleteMany({ where: { id: item.id } });
     const updated = await prisma.sessionAgenda.findUniqueOrThrow({ where: { id: agenda.id }, include: agendaInclude });
     announceAgendaChange(agenda.relation, agenda.relationId, session.user.id);
     return NextResponse.json({ agenda: serializeAgenda(updated, agenda.relation, viewerOf(session)) });

@@ -37,7 +37,7 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
     if (menteeWriteClosed(agenda.relation, session.user.id)) {
       return NextResponse.json(INACTIVE_RELATION_ERROR, { status: 409 });
     }
-    await prisma.sessionAgenda.delete({ where: { id } }).catch(() => null);
+    await prisma.sessionAgenda.deleteMany({ where: { id } });
     announceAgendaChange(agenda.relation, agenda.relationId, session.user.id);
     return NextResponse.json({ ok: true });
   });
