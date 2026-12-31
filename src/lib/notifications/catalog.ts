@@ -246,6 +246,8 @@ export const NOTIFICATION_EVENTS = [
   { key: 'signup.companyInquiry', category: 'messages', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'dashboard', params: ['companyName', 'contactName'] },
   // Nobody answered for two days (src/lib/jobs/inquiryWaiting.ts): to the org's admins, once per enquiry.
   { key: 'inquiry.waiting', category: 'messages', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'inquiryQueue', params: ['companyName', 'count'] },
+  // The same for a company that signed itself up and nobody verified (same job).
+  { key: 'signup.companyWaiting', category: 'messages', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'employerQueue', params: ['companyName', 'count'] },
   // A company already on file wrote again: to whoever looks after it (src/lib/inquiryAttach.ts).
   { key: 'company.inquiryAgain', category: 'messages', emailGroup: 'inbound_requests', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['companyName'] },
   // The sender of a website request picked a call (src/lib/inquiryCall.ts): booked on the
@@ -387,6 +389,8 @@ export const NOTIFICATION_EVENTS = [
   // An admin asks a partner to transfer refunded commission back (src/lib/affiliateRepaymentNotice.ts).
   { key: 'affiliate.repaymentRequested', category: 'stageUpdates', emailGroup: 'pipeline_updates', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'dashboard', params: ['amount', 'due'] },
   { key: 'mentor_application.new', category: 'mentorship', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'dashboard', params: ['name'] },
+  // Nobody opened it for two days (src/lib/jobs/inquiryWaiting.ts): to the org's admins.
+  { key: 'mentor_application.waiting', category: 'mentorship', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'mentorApplicationQueue', params: ['name', 'count'] },
   { key: 'mentor_application.approved', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'dashboard', params: [] },
   // Plan-change requests (#1743): to the operators of the org's world, and the
   // answer back to the requesting admin. In-app only — the operator queue and

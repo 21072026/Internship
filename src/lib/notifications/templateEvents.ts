@@ -9,6 +9,8 @@
 export const CATALOGUE_MAIL_EVENTS = [
   'signup.companySelf',
   'inquiry.waiting',
+  'signup.companyWaiting',
+  'mentor_application.waiting',
   'company.verification.approved',
   'company.verification.rejected',
   'company.verification.suspended',
