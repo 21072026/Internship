@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { useT } from '@/i18n/client';
 import { sendRequest } from '@/lib/sendRequest';
+import { useRefusal } from '@/hooks/useRefusal';
 
 // An organization's impersonation policy (#1586) on /admin/organizations.
 // Reads and writes /api/admin/organizations/[id]/impersonation-policy; the
@@ -18,6 +19,7 @@ export function ImpersonationPolicyCard({ orgId }: { orgId: string }) {
   const [policy, setPolicy] = useState<string>('full');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  const refusal = useRefusal();
   const api = `/api/admin/organizations/${encodeURIComponent(orgId)}/impersonation-policy`;
 
   const load = useCallback(async () => {
@@ -38,7 +40,7 @@ export function ImpersonationPolicyCard({ orgId }: { orgId: string }) {
       if (res.ok) {
         setPolicy(next);
         setMsg(o.impersonationSaved);
-      } else setMsg(o.impersonationSaveFailed);
+      } else setMsg(await refusal(res, o.impersonationSaveFailed));
     } finally {
       setBusy(false);
     }

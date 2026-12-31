@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
 import { CONFERENCING_POLICIES, type ConferencingPolicyKey } from '@/lib/conferencingRule';
 import { May } from '@/lib/adminTierClient';
+import { useRefusal } from '@/hooks/useRefusal';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The tenant's conferencing policy (#2007), from /admin/organizations: see
 // which video room the selected organization's meetings get, change it. Reads
@@ -14,16 +16,17 @@ import { May } from '@/lib/adminTierClient';
 
 export function ConferencingPolicyCard({ orgId }: { orgId: string }) {
   const t = useT();
+  const refusal = useRefusal();
   const s = t.organizations;
   const [policy, setPolicy] = useState<ConferencingPolicyKey | null>(null);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     setPolicy(null);
     setMsg(null);
-    setError(false);
+    setError('');
     if (!orgId) return;
     let cancelled = false;
     fetch(`/api/admin/organizations/${encodeURIComponent(orgId)}/conferencing`)
@@ -32,29 +35,27 @@ export function ConferencingPolicyCard({ orgId }: { orgId: string }) {
         if (!cancelled) setPolicy(body.policy);
       })
       .catch(() => {
-        if (!cancelled) setError(true);
+        if (!cancelled) setError(t.common.error);
       });
     return () => {
       cancelled = true;
     };
-  }, [orgId]);
+  }, [orgId, t.common.error]);
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!orgId || !policy) return;
     setSaving(true);
     setMsg(null);
-    setError(false);
+    setError('');
     try {
-      const res = await fetch(`/api/admin/organizations/${encodeURIComponent(orgId)}/conferencing`, {
+      const res = await sendRequest(`/api/admin/organizations/${encodeURIComponent(orgId)}/conferencing`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ policy }),
       });
-      if (!res.ok) throw new Error(String(res.status));
+      if (!res.ok) return setError(await refusal(res));
       setMsg(s.conferencingSaved);
-    } catch {
-      setError(true);
     } finally {
       setSaving(false);
     }
@@ -95,7 +96,7 @@ export function ConferencingPolicyCard({ orgId }: { orgId: string }) {
         )}
       </form>
       {msg && <p role="status" className="text-sm text-gray-600 mt-2" data-testid="conferencing-saved">{msg}</p>}
-      {error && <p role="alert" className="text-sm text-red-600 mt-2">{t.common.error}</p>}
+      {error && <p role="alert" className="text-sm text-red-600 mt-2">{error}</p>}
     </Card>
   );
 }

@@ -11,6 +11,8 @@ import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { loadJson } from '@/lib/loadJson';
 import { May } from '@/lib/adminTierClient';
+import { useRefusal } from '@/hooks/useRefusal';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The bounce/complaint suppression list (#1692), next to the mail queue in the
 // admin mail settings. Fed by GET /api/admin/email-suppressions, which decides
@@ -33,6 +35,7 @@ interface Row {
 
 export function EmailSuppressionPanel({ scopeOrg }: { scopeOrg?: boolean }) {
   const t = useT();
+  const refusal = useRefusal();
   const s = t.settings;
   const locale = useLocale();
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -80,12 +83,12 @@ export function EmailSuppressionPanel({ scopeOrg }: { scopeOrg?: boolean }) {
     setBusy(true);
     setNote(null);
     try {
-      const res = await fetch(`/api/admin/email-suppressions/${encodeURIComponent(target.id)}/release`, {
+      const res = await sendRequest(`/api/admin/email-suppressions/${encodeURIComponent(target.id)}/release`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ reason, confirm: target.reason === 'COMPLAINT' ? understood : false }),
       });
-      setNote(res.ok ? { ok: true, text: s.suppressionsDelisted } : { ok: false, text: s.suppressionsDelistFailed });
+      setNote(res.ok ? { ok: true, text: s.suppressionsDelisted } : { ok: false, text: await refusal(res, s.suppressionsDelistFailed) });
     } catch {
       setNote({ ok: false, text: s.suppressionsDelistFailed });
     } finally {

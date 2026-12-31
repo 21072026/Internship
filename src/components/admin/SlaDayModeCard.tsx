@@ -20,6 +20,7 @@ import { addBusinessDays, DEFAULT_WORKING_DAYS } from '@/lib/businessDays';
 import { formatInTimeZone, timeZoneOptions, viewerTimeZone } from '@/lib/timezone';
 import { sendRequest } from '@/lib/sendRequest';
 import { May } from '@/lib/adminTierClient';
+import { useRefusal } from '@/hooks/useRefusal';
 
 interface Option { id: string; name: string }
 interface ModeState {
@@ -50,6 +51,7 @@ const toText = (c: Calendar) => c.holidays.map((h) => `${h.date}, ${h.label}`).j
 
 export function SlaDayModeCard() {
   const t = useT();
+  const refusal = useRefusal();
   const S = t.slaDays;
   const confirm = useConfirm();
   const locale = useLocale();
@@ -94,9 +96,9 @@ export function SlaDayModeCard() {
     setFlash('');
     try {
       const res = await sendRequest(url, { method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
-      const data = await res.json().catch(() => ({}));
+      const data = await res.clone().json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.code === 'invalid_lines' ? S.invalidLines.replace('{lines}', (data.invalidLines ?? []).join(', ')) : S.error);
+        setError(data.code === 'invalid_lines' ? S.invalidLines.replace('{lines}', (data.invalidLines ?? []).join(', ')) : await refusal(res, S.error));
         return false;
       }
       setFlash(S.saved);

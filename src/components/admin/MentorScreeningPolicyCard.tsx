@@ -8,12 +8,16 @@ import { SCREENING_ITEMS, type ScreeningItem } from '@/lib/mentorScreeningRule';
 import { loadJson } from '@/lib/loadJson';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { May } from '@/lib/adminTierClient';
+import { useRefusal } from '@/hooks/useRefusal';
+import { sendRequest } from '@/lib/sendRequest';
+import { ShownError, shownMessage } from '@/lib/apiFailure';
 
 // The org's screening policy (#1807): which checklist items must be done
 // before an application may be approved. The server's approve handler is the
 // enforcement; this card only edits the setting.
 export function MentorScreeningPolicyCard({ onSaved }: { onSaved: (required: ScreeningItem[]) => void }) {
   const t = useT();
+  const refusal = useRefusal();
   const S = t.mentorApplicationsAdmin.screening;
   const toast = useToast();
   const [required, setRequired] = useState<ScreeningItem[] | null>(null);
@@ -35,19 +39,19 @@ export function MentorScreeningPolicyCard({ onSaved }: { onSaved: (required: Scr
   const save = async () => {
     setSaving(true);
     try {
-      const res = await fetch('/api/mentor-applications/screening-policy', {
+      const res = await sendRequest('/api/mentor-applications/screening-policy', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ required }),
       });
-      if (!res.ok) throw new Error();
+      if (!res.ok) throw new ShownError(await refusal(res, S.saveError));
       const d = await res.json();
       setRequired(d.required);
       setSaved(d.required);
       onSaved(d.required);
       toast(S.policySaved);
-    } catch {
-      toast(S.saveError, 'error');
+    } catch (err) {
+      toast(shownMessage(err, S.saveError), 'error');
     } finally {
       setSaving(false);
     }

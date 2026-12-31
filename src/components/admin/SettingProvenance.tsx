@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { Badge } from '@/components/ui/Badge';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT } from '@/i18n/client';
+import { useRefusal } from '@/hooks/useRefusal';
+import { sendRequest } from '@/lib/sendRequest';
 import type { SettingSource } from '@/lib/settings';
 
 // Where one setting's value comes from, what happened to it, and the way back
@@ -34,11 +36,12 @@ export function SettingProvenance({
   onReverted: () => void;
 }) {
   const t = useT().settings.provenance;
+  const refusal = useRefusal();
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<HistoryItem[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [reverting, setReverting] = useState(false);
-  const [revertError, setRevertError] = useState(false);
+  const [revertError, setRevertError] = useState('');
   if (!source) return null;
 
   const setHere = source === 'org' || source === 'program';
@@ -60,11 +63,11 @@ export function SettingProvenance({
 
   const revert = async () => {
     setReverting(true);
-    setRevertError(false);
-    const res = await fetch(`/api/admin/settings?key=${encodeURIComponent(settingKey)}`, { method: 'DELETE' }).catch(() => null);
+    setRevertError('');
+    const res = await sendRequest(`/api/admin/settings?key=${encodeURIComponent(settingKey)}`, { method: 'DELETE' });
     setReverting(false);
-    if (!res?.ok) {
-      setRevertError(true);
+    if (!res.ok) {
+      setRevertError(await refusal(res, t.revertFailed));
       return;
     }
     setItems(null);
@@ -76,7 +79,7 @@ export function SettingProvenance({
   const who = (a: HistoryItem['actor']) => (a.name || a.email ? (a.name ?? a.email) : a.operator ? t.operator : t.system);
 
   return (
-    <div className="mt-1 text-xs" data-testid={`setting-provenance-${settingKey}`}>
+    <div className="mt-1 text-xs" data-setting-key={settingKey} data-testid={`setting-provenance-${settingKey}`}>
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant={setHere ? 'info' : 'default'} data-testid={`setting-source-${settingKey}`} data-source={source}>
           {label}
@@ -96,7 +99,7 @@ export function SettingProvenance({
           </button>
         )}
       </div>
-      {revertError && <p className="text-red-600 mt-1" role="alert">{t.revertFailed}</p>}
+      {revertError && <p className="text-red-600 mt-1" role="alert">{revertError}</p>}
       {open && (
         <div className="mt-1" data-testid={`setting-history-${settingKey}`}>
           {failed ? (

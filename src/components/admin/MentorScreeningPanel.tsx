@@ -10,6 +10,9 @@ import { useToast } from '@/components/ui/Toast';
 import { formatDate } from '@/lib/relativeTime';
 import { SCREENING_ITEMS, parseChecklist, type ScreeningChecklist, type ScreeningItem } from '@/lib/mentorScreeningRule';
 import { EditableFields, useMay } from '@/lib/adminTierClient';
+import { useRefusal } from '@/hooks/useRefusal';
+import { sendRequest } from '@/lib/sendRequest';
+import { ShownError, shownMessage } from '@/lib/apiFailure';
 
 // The screening record on a mentor application (#1807): the checklist (each
 // tick stamped by the server with who and when), the interview and the
@@ -34,6 +37,7 @@ const toLocalInput = (iso: string | null) => {
 
 export function MentorScreeningPanel({ applicationId, initial, required }: { applicationId: string; initial: ScreeningFields; required: ScreeningItem[] }) {
   const t = useT();
+  const refusal = useRefusal();
   const locale = useLocale();
   const S = t.mentorApplicationsAdmin.screening;
   const toast = useToast();
@@ -49,17 +53,17 @@ export function MentorScreeningPanel({ applicationId, initial, required }: { app
   const send = async (body: Record<string, unknown>, key: string) => {
     setBusy(key);
     try {
-      const res = await fetch(`/api/mentor-applications/${applicationId}/screening`, {
+      const res = await sendRequest(`/api/mentor-applications/${applicationId}/screening`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       });
-      if (!res.ok) throw new Error();
+      if (!res.ok) throw new ShownError(await refusal(res, S.saveError));
       const d = await res.json();
       setChecklist(parseChecklist(d.screening?.screeningChecklist));
       return true;
-    } catch {
-      toast(S.saveError, 'error');
+    } catch (err) {
+      toast(shownMessage(err, S.saveError), 'error');
       return false;
     } finally {
       setBusy('');

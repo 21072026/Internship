@@ -18,6 +18,8 @@ import { useLocale, useT } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { sendRequest } from '@/lib/sendRequest';
+import { useToast } from '@/components/ui/Toast';
+import { useRefusal } from '@/hooks/useRefusal';
 
 // /admin/insights (#2046) — the themes behind evaluation comments and the
 // weekly-report digest. Every number is drawn from GET /api/admin/insights/*
@@ -61,6 +63,8 @@ const fill = (s: string, vars: Record<string, string | number>) => s.replace(/\{
 
 function InsightPanel({ kind }: { kind: Kind }) {
   const t = useT();
+  const refusal = useRefusal();
+  const toast = useToast();
   const s = t.adminInsights;
   const locale = useLocale();
   const [range, setRange] = useState<{ from: string; to: string } | null>(null);
@@ -107,9 +111,10 @@ function InsightPanel({ kind }: { kind: Kind }) {
       } else if (res.status === 403) {
         // The pack went missing between the load and the click: the state the
         // GET would have carried, so the button goes and the line appears.
-        const d = await res.json().catch(() => ({}));
+        const d = await res.clone().json().catch(() => ({}));
         if (d.code === 'feature_locked') setData((b) => (b ? { ...b, locked: true, summary: null, cached: false, artifact: null, sources: [] } : b));
-      }
+        else toast(await refusal(res), 'error');
+      } else toast(await refusal(res), 'error');
     } finally {
       setRunning(false);
     }

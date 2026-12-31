@@ -25,6 +25,9 @@ import {
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { May } from '@/lib/adminTierClient';
+import { useRefusal } from '@/hooks/useRefusal';
+import { sendRequest } from '@/lib/sendRequest';
+import { ShownError, shownMessage } from '@/lib/apiFailure';
 
 interface ReportFile { id: string; kind: 'SCREENSHOT' | 'ATTACHMENT' | 'REPLAY'; filename: string; contentType: string; size: number }
 interface Report {
@@ -59,6 +62,7 @@ interface Report {
 export default function AdminSupportReportPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const t = useT();
+  const refusal = useRefusal();
   const a = t.adminReports;
   const [report, setReport] = useState<Report | null | 'missing'>(null);
   const [failed, setFailed] = useState(false);
@@ -86,12 +90,12 @@ export default function AdminSupportReportPage({ params }: { params: Promise<{ i
     setErr('');
     setNotice('');
     try {
-      const res = await fetch(`/api/admin/support/reports/${id}`, {
+      const res = await sendRequest(`/api/admin/support/reports/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status, notifyReporter: notify && report.contactAllowed, note: notify ? note : undefined }),
       });
-      if (!res.ok) throw new Error();
+      if (!res.ok) throw new ShownError(await refusal(res, t.common.error));
       const d = await res.json();
       // A note sent to the reporter is now their answer: shown below at once (#4037).
       const sentNote = notify && report.contactAllowed && note.trim() ? note.trim() : null;
@@ -100,8 +104,8 @@ export default function AdminSupportReportPage({ params }: { params: Promise<{ i
       if (d.notified) setNotice(a.reporterNotified);
       setNotify(false);
       setNote('');
-    } catch {
-      setErr(t.common.error);
+    } catch (err) {
+      setErr(shownMessage(err, t.common.error));
     } finally {
       setSaving(false);
     }

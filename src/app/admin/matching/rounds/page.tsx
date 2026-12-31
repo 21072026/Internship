@@ -18,6 +18,7 @@ import { sendRequest } from '@/lib/sendRequest';
 import { OptionsError } from '@/components/ui/OptionsError';
 import { useOptions } from '@/lib/useOptions';
 import { May } from '@/lib/adminTierClient';
+import { useRefusal } from '@/hooks/useRefusal';
 
 // /admin/matching/rounds (#1796): the tenant's bulk matching rounds and a form
 // to open a new one. A round only proposes; nothing here pairs anybody — the
@@ -37,6 +38,7 @@ const STATUS_VARIANT = { DRAFT: 'default', REVIEW: 'info', PUBLISHED: 'success',
 
 export default function MatchRoundsPage() {
   const t = useT();
+  const refusal = useRefusal();
   const L = t.matchRounds;
   const [rounds, setRounds] = useState<RoundRow[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -68,7 +70,7 @@ export default function MatchRoundsPage() {
       body: JSON.stringify({ name: name.trim(), ...(cohortId ? { cohortId } : {}) }),
     });
     setBusy(false);
-    if (!res.ok) return setError(L.errors.generic);
+    if (!res.ok) return setError(await refusal(res, L.errors.generic));
     const { round } = await res.json();
     window.location.href = `/admin/matching/rounds/${round.id}`;
   };

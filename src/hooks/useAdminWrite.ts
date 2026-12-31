@@ -2,8 +2,7 @@
 
 import { useCallback } from 'react';
 import { useToast } from '@/components/ui/Toast';
-import { useT } from '@/i18n/client';
-import { adminFailure } from '@/lib/adminFailure';
+import { useRefusal } from '@/hooks/useRefusal';
 import { sendRequest } from '@/lib/sendRequest';
 
 /**
@@ -14,14 +13,14 @@ import { sendRequest } from '@/lib/sendRequest';
  * A form keeps its own error line next to the fields and does not need this.
  */
 export function useAdminWrite() {
-  const t = useT();
+  const refusal = useRefusal();
   const toast = useToast();
   return useCallback(
     async (input: string, init: RequestInit): Promise<Response> => {
       const res = await sendRequest(input, init);
-      if (!res.ok) toast(adminFailure(res, await res.clone().json().catch(() => ({})), t), 'error');
+      if (!res.ok) toast(await refusal(res), 'error');
       return res;
     },
-    [t, toast],
+    [refusal, toast],
   );
 }

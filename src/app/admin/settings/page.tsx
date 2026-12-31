@@ -5,6 +5,8 @@ import { SETTING_NUMBERS, isSettingNumber } from '@/lib/settingNumbers';
 import { tabKeys } from '@/components/ui/rovingKeys';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { useRefusal } from '@/hooks/useRefusal';
+import { sendRequest } from '@/lib/sendRequest';
 import { SettingsFinder } from '@/components/admin/SettingsFinder';
 import { TabStrip, useUrlTab } from '@/components/ui/UrlTabs';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -64,6 +66,7 @@ const TAB_OF_HASH: Record<string, SettingsTab> = { '#email': 'email', '#first-co
 
 export default function AdminSettingsPage() {
   const t = useT();
+  const refusal = useRefusal();
   const locale = useLocale();
   const { kind: mailKind, reason: mailReasonText } = useMailText();
   const mailUse = (rows: { category: string; transport: string; count: number }[]) => {
@@ -450,6 +453,28 @@ export default function AdminSettingsPage() {
     />
   );
 
+  // One bad value refuses the whole save: open its tab, name it and put the
+  // cursor there. The mark beside each field (SettingProvenance) says which is which.
+  const showRefusedField = (body: { code?: string; fields?: string[] } | null) => {
+    if (body?.code !== 'invalid_setting') return false;
+    for (const key of body.fields ?? []) {
+      const mark = formRef.current?.querySelector(`[data-setting-key="${CSS.escape(key)}"]`);
+      // The nearest field above the mark: two of them may share one block.
+      let control: HTMLInputElement | null = null;
+      for (let el = mark?.previousElementSibling; el && !control; el = el.previousElementSibling) {
+        control = el.matches('input, select, textarea') ? (el as HTMLInputElement) : el.querySelector<HTMLInputElement>('input, select, textarea');
+      }
+      const label = control?.labels?.[0]?.textContent?.trim();
+      const on = mark?.closest<HTMLElement>('[data-settings-tab]')?.dataset.settingsTab;
+      if (!control || !label || !on) continue;
+      setSaveError(t.settings.fieldRefused.replace('{field}', label));
+      selectTab(on as SettingsTab);
+      requestAnimationFrame(() => requestAnimationFrame(() => control.focus()));
+      return true;
+    }
+    return false;
+  };
+
   const saveSettings = async (e?: React.FormEvent, opts?: { stricterConfirmed?: boolean }) => {
     e?.preventDefault();
     // LOCKOUT GUARD (#1644): a stricter policy holds every active account
@@ -528,7 +553,7 @@ export default function AdminSettingsPage() {
     try {
       const payload: Record<string, string> = { ...Object.fromEntries(numberFields.map(({ key }) => [key, numbers[key].trim()])), reminderDays, meetingReminderLeadsMinutes: meetingLeads, relationDefaultDurationMonths: defaultDuration.trim(), relationDefaultCadenceWeeks: defaultCadence.trim(), relationEndingLeadDays: endingLead.trim(), retentionMonths, notificationRetentionDays, supportEmail, weeklyDigest: weeklyDigest ? 'true' : 'false', notificationBlackoutDates: blackoutDates.trim(), notificationBlackoutWeekends: blackoutWeekends ? 'true' : 'false', require2fa, selfRegistration, passwordMinLength, passwordRequireUpper: passwordRequireUpper ? 'true' : 'false', passwordRequireLower: passwordRequireLower ? 'true' : 'false', passwordRequireDigit: passwordRequireDigit ? 'true' : 'false', passwordRequireSymbol: passwordRequireSymbol ? 'true' : 'false', breachedPasswordCheck: breachedPasswordCheck ? 'true' : 'false', earlyAccessWindowDays, outcomeAutoSend: outcomeAutoSend ? 'true' : 'false', blindReview: blindReview ? 'true' : 'false', autoAdvanceOnOfferAccept: autoAdvanceOnOfferAccept ? 'true' : 'false', ...(quotaChanged ? { aiMonthlyQuota: quota } : {}), ...(wipChanged ? { boardWipLimit: wip } : {}), ...(broadcastChanged ? { broadcastMonthlyRecipients: broadcast } : {}), ...(trialChanged ? { trialLengthDays: trialDays } : {}), ...(windowChanged ? { decisionWindowDays: windowDays } : {}), ...(ownerChanged ? { defaultLeadOwnerId } : {}), ...(wonTargetChanged ? { salesMonthlyWonTarget: wonTarget } : {}), ...(boardChanged ? { salesLeaderboardForReps: salesLeaderboardForReps ? 'true' : 'false' } : {}), ...(teamBookChanged ? { salesTeamBookForReps: salesTeamBookForReps ? 'true' : 'false' } : {}), ...(teamContactsChanged ? { salesTeamContactsForReps: salesTeamContactsForReps ? 'true' : 'false' } : {}), ...(manyLeadsChanged ? { leadsPerAccount: manyLeads ? 'many' : 'one' } : {}), ...(inquiryCallsChanged ? { inquiryCallBooking: inquiryCalls ? 'true' : 'false' } : {}), ...(approvalChanged ? { outboundApproval } : {}) };
       const changed = Object.fromEntries(Object.entries(payload).filter(([k, v]) => v !== loadedRaw[k]));
-      const res = await fetch('/api/admin/settings', {
+      const res = await sendRequest('/api/admin/settings', {
         method: 'PUT', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(changed),
       });
@@ -541,7 +566,7 @@ export default function AdminSettingsPage() {
         if (saved?.sources) setSources(saved.sources);
       }
       if (res.ok) { markSaved(); setFlash(t.settings.saved); setLoadedRequire2fa(require2fa); setCoverageReload((n) => n + 1); setLoadedQuota(quota); setLoadedWipLimit(wip); setLoadedBroadcastQuota(broadcast); if (trialChanged) setLoadedTrialLengthDays(trialDays); if (windowChanged) setLoadedDecisionWindowDays(windowDays); if (ownerChanged) setLoadedDefaultLeadOwnerId(defaultLeadOwnerId); if (wonTargetChanged) setLoadedSalesWonTarget(wonTarget); if (boardChanged) setLoadedSalesLeaderboardForReps(salesLeaderboardForReps); if (teamBookChanged) setLoadedSalesTeamBookForReps(salesTeamBookForReps); if (teamContactsChanged) setLoadedSalesTeamContactsForReps(salesTeamContactsForReps); if (manyLeadsChanged) setLoadedManyLeads(manyLeads); if (inquiryCallsChanged) setLoadedInquiryCalls(inquiryCalls); if (approvalChanged) setLoadedOutboundApproval(outboundApproval); }
-      else setSaveError(t.settings.saveFailed);
+      else if (!showRefusedField(await res.clone().json().catch(() => null))) setSaveError(await refusal(res, t.settings.saveFailed));
     } catch {
       setSaveError(t.settings.saveFailed);
     } finally {

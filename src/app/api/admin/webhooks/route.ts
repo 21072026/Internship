@@ -79,7 +79,7 @@ export async function POST(request: Request) {
     await assertPublicHttpsUrl(parsed.data.url);
   } catch (e) {
     return NextResponse.json(
-      { error: e instanceof SsrfBlockedError ? e.message : 'Invalid webhook URL' },
+      { error: e instanceof SsrfBlockedError ? e.message : 'Invalid webhook URL', code: 'webhook_url_refused' },
       { status: 400 }
     );
   }
@@ -143,7 +143,7 @@ export async function PATCH(request: Request) {
       await assertPublicHttpsUrl(parsed.data.url);
     } catch (e) {
       return NextResponse.json(
-        { error: e instanceof SsrfBlockedError ? e.message : 'Invalid webhook URL' },
+        { error: e instanceof SsrfBlockedError ? e.message : 'Invalid webhook URL', code: 'webhook_url_refused' },
         { status: 400 }
       );
     }

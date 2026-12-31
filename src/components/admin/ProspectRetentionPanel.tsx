@@ -8,6 +8,8 @@ import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT } from '@/i18n/client';
 import { PROSPECT_RETENTION_MONTHS } from '@/lib/postCampaignTemplates';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
+import { useRefusal } from '@/hooks/useRefusal';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface ProspectRow {
   id: string;
@@ -31,13 +33,14 @@ interface ProspectPayload {
  */
 export function ProspectRetentionPanel() {
   const t = useT();
+  const refusal = useRefusal();
   const confirm = useConfirm();
   const p = t.prospectRetention;
   const [data, setData] = useState<ProspectPayload | null>(null);
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [erasing, setErasing] = useState<string | null>(null);
-  const [eraseFailed, setEraseFailed] = useState(false);
+  const [eraseFailed, setEraseFailed] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -61,12 +64,10 @@ export function ProspectRetentionPanel() {
   const erase = async (row: ProspectRow) => {
     if (!(await confirm({ message: p.eraseConfirm.replace('{name}', row.name), confirmLabel: p.erase, danger: true }))) return;
     setErasing(row.id);
-    setEraseFailed(false);
+    setEraseFailed('');
     try {
-      const res = await fetch(`/api/admin/retention/prospects/${encodeURIComponent(row.id)}/erase`, { method: 'POST' });
-      if (!res.ok) setEraseFailed(true);
-    } catch {
-      setEraseFailed(true);
+      const res = await sendRequest(`/api/admin/retention/prospects/${encodeURIComponent(row.id)}/erase`, { method: 'POST' });
+      if (!res.ok) setEraseFailed(await refusal(res, p.eraseFailed));
     } finally {
       setErasing(null);
       await load();
@@ -94,7 +95,7 @@ export function ProspectRetentionPanel() {
         <p className="mt-1 text-sm text-gray-500">{p.subtitle.replace('{months}', String(PROSPECT_RETENTION_MONTHS))}</p>
         {eraseFailed && (
           <p role="alert" data-testid="prospect-retention-erase-failed" className="mt-2 text-sm text-red-700 dark:text-red-300">
-            {p.eraseFailed}
+            {eraseFailed}
           </p>
         )}
       </div>

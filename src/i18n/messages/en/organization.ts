@@ -648,6 +648,7 @@ const messages = {
     save: 'Save settings',
     saved: 'Settings saved',
     saveFailed: 'The settings could not be saved. Check the values above and try again.',
+    fieldRefused: '“{field}” has a value that cannot be used. Nothing was saved yet.',
     backup: 'Backup',
     backupHint: 'Everything your organization holds can be downloaded as one JSON file on the organization page. Database backups are handled on the server.',
     exportData: 'Go to the organization export',

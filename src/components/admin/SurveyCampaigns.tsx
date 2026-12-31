@@ -13,6 +13,7 @@ import { useLocale, useT } from '@/i18n/client';
 import { pickLocalized } from '@/lib/surveySchema';
 import { sendRequest } from '@/lib/sendRequest';
 import { May } from '@/lib/adminTierClient';
+import { useRefusal } from '@/hooks/useRefusal';
 
 // The programme's survey campaigns (#1887): which survey goes out when, how
 // many invitations it has sent, and the two things that may change afterwards,
@@ -33,6 +34,7 @@ interface Campaign {
 
 export function SurveyCampaigns({ reload }: { reload: number }) {
   const t = useT();
+  const refusal = useRefusal();
   const c = t.surveyCampaigns;
   const locale = useLocale();
   const stageLabel = useStageLabel();
@@ -61,7 +63,7 @@ export function SurveyCampaigns({ reload }: { reload: number }) {
       body: JSON.stringify(body),
     });
     setBusy(null);
-    if (!res.ok) return setError(t.common.error);
+    if (!res.ok) return setError(await refusal(res));
     setRenaming(null);
     await load();
   };
