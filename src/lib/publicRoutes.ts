@@ -87,6 +87,7 @@ export const PUBLIC_ROUTES: readonly {
   { path: '/career-tips/follow-up-24-hours', llms: 'The message after an interview', priority: 0.6, changeFrequency: 'monthly', needs: 'default-vertical' },
   { path: '/career-tips/first-week-internship', llms: 'The first week of an internship', priority: 0.6, changeFrequency: 'monthly', needs: 'default-vertical' },
   { path: '/career-tips/cold-outreach', llms: 'A cold message for an internship that gets answered', priority: 0.6, changeFrequency: 'monthly', needs: 'default-vertical' },
+  { path: '/lead-calculator', llms: 'Lead calculator: from a revenue target and conversion rates to the leads needed a month', priority: 0.8, changeFrequency: 'monthly', needs: 'marketing-vertical' },
   { path: '/solutions/sales-pipeline', llms: 'Sales pipeline: one board, next steps with a date, deadlines per stage', priority: 0.8, changeFrequency: 'monthly', needs: 'marketing-vertical' },
   { path: '/solutions/partner-programme', llms: 'Partner programme: commission plan, partner portal, refunds and payouts, and what stays manual', priority: 0.7, changeFrequency: 'monthly', needs: 'marketing-vertical' },
   { path: '/solutions/spreadsheet-to-crm', llms: 'Moving a lead list from a spreadsheet: import with a preview, duplicates, export', priority: 0.8, changeFrequency: 'monthly', needs: 'marketing-vertical' },

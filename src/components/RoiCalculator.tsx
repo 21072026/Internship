@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { useLocale, useT } from '@/i18n/client';
 import { fillTemplate } from '@/components/ui/fillTemplate';
 import { DEFAULT_ASSUMPTIONS, PROSPECT_WORKING_WEEKS_DEFAULT, computeRoi, formatMinor, prospectRoiInput } from '@/lib/roi';
+import { parseTypedNumber } from '@/lib/money';
 import { smallestProgramPlanFor } from '@/lib/plans';
 
 // The public ROI calculator's state and arithmetic (#1755). There is no model
@@ -57,15 +58,8 @@ const DEFAULTS: Record<Field, string> = {
   vacancyMonths: String(DEFAULT_ASSUMPTIONS.vacancyMonthsAvoidedPerPlacement),
 };
 
-/** A typed number, or null for empty / not a number. A German "12,5" is read as 12.5. */
-function num(raw: string): number | null {
-  const v = raw.trim().replace(',', '.');
-  if (v === '') return null;
-  const n = Number(v);
-  return Number.isFinite(n) && n >= 0 ? n : null;
-}
 const minor = (raw: string) => {
-  const n = num(raw);
+  const n = parseTypedNumber(raw);
   return n === null ? null : Math.round(n * 100);
 };
 
@@ -78,19 +72,19 @@ export function RoiCalculator() {
   const count = (n: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(n);
 
   const view = useMemo(() => {
-    const interns = num(values.internsPerYear) ?? 0;
-    const plan = smallestProgramPlanFor({ activePairs: Math.floor(interns), adminSeats: Math.max(1, Math.floor(num(values.admins) ?? 1)) });
+    const interns = parseTypedNumber(values.internsPerYear) ?? 0;
+    const plan = smallestProgramPlanFor({ activePairs: Math.floor(interns), adminSeats: Math.max(1, Math.floor(parseTypedNumber(values.admins) ?? 1)) });
     const annualEur = plan.prices.YEARLY ?? (plan.prices.MONTHLY !== null ? plan.prices.MONTHLY * 12 : 0);
     const prospect = prospectRoiInput({
-      internsPerYear: num(values.internsPerYear),
-      coordinatorHoursPerWeek: num(values.coordinatorHoursPerWeek),
+      internsPerYear: parseTypedNumber(values.internsPerYear),
+      coordinatorHoursPerWeek: parseTypedNumber(values.coordinatorHoursPerWeek),
       coordinatorHourCostMinor: minor(values.coordinatorHourCost),
       costPerHireMinor: minor(values.costPerHire),
-      currentConversionPct: num(values.currentConversion),
-      targetConversionPct: num(values.targetConversion),
-      workingWeeksPerYear: num(values.workingWeeks),
+      currentConversionPct: parseTypedNumber(values.currentConversion),
+      targetConversionPct: parseTypedNumber(values.targetConversion),
+      workingWeeksPerYear: parseTypedNumber(values.workingWeeks),
       unfilledRoleCostPerMonthMinor: minor(values.unfilledRoleCost),
-      vacancyMonthsAvoided: num(values.vacancyMonths),
+      vacancyMonthsAvoided: parseTypedNumber(values.vacancyMonths),
       annualPlanCostMinor: annualEur * 100,
     });
     return { plan, annualEur, prospect, result: computeRoi(prospect.input) };
