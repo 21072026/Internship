@@ -14,6 +14,7 @@ import { CANDIDATE_IMPORT_COLUMNS, candidateTable } from '@/lib/csvImport';
 import { AfterImport } from '@/components/admin/AfterImport';
 import { exportXlsx } from '@/lib/excel';
 import { toCsv } from '@/lib/importFile';
+import { suggestMapping } from '@/lib/migration/migrationRules';
 import { useT } from '@/i18n/client';
 import { adminFailure } from '@/lib/adminFailure';
 import { useVertical } from '@/lib/verticalClient';
@@ -69,7 +70,7 @@ export default function AdminImportPage() {
 
       <Card>
         <CardHeader><CardTitle>{mode === 'marketing' ? s.importModeMarketing : s.bulkImport}</CardTitle></CardHeader>
-        {mode === 'marketing' ? <><OptionsError of={[ownerOptions]} /><MarketingAccountImport owners={ownerOptions.items} selfId={session?.user?.id ?? null} /></> : <PeopleCsvImport />}
+        {mode === 'marketing' ? <><OptionsError of={[ownerOptions]} /><MarketingAccountImport owners={ownerOptions.items} selfId={session?.user?.id ?? null} /></> : <PeopleCsvImport canMigrate={!marketing} />}
       </Card>
 
       <p className="mt-4 text-sm text-gray-600 dark:text-gray-400">
@@ -90,7 +91,7 @@ const PART_ROWS = 500;
 
 type PeopleReport = PreviewReport & { counts: Record<string, number> };
 
-function PeopleCsvImport() {
+function PeopleCsvImport({ canMigrate }: { canMigrate: boolean }) {
   const t = useT();
   const s = t.peopleImport;
   const [csv, setCsv] = useState('');
@@ -157,6 +158,8 @@ function PeopleCsvImport() {
     return exportXlsx(s.templateFile, [f.fullName, f.email, f.phone, f.university, f.department], []);
   };
 
+  // A list that names each intern's mentor holds more than people: the pairs move over one tab further.
+  const mentorColumn = canMigrate && columns.header ? suggestMapping('pairs', columns.header).mentorEmail : undefined;
   const blocked = !csv.trim() || columns.missing.length > 0;
   return (
     <div className="space-y-3">
@@ -178,6 +181,12 @@ function PeopleCsvImport() {
         className="block w-full rounded-lg border border-gray-300 px-3 py-2 font-mono text-base sm:text-sm"
       />
       <ColumnMapping state={columns} columns={CANDIDATE_IMPORT_COLUMNS} labels={t.importFile.peopleFields} />
+      {mentorColumn && (
+        <p className="rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-800 dark:bg-blue-950/40 dark:text-blue-200" data-testid="import-names-mentors">
+          {s.namesMentors.replace('{column}', mentorColumn)}{' '}
+          <Link href="/admin/migrate" className="font-medium underline">{s.namesMentorsLink}</Link>
+        </p>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant="outline" loading={busy} disabled={blocked} onClick={() => void run(true)} data-testid="import-dry-run">{s.preview}</Button>
         <Button type="button" loading={busy} disabled={blocked} onClick={() => void run(false)} data-testid="import-run">{s.import}</Button>

@@ -17,6 +17,7 @@ test('comma, semicolon and tab read alike, and the first line may be a bare addr
 });
 
 test('a header row names the columns, in any order and language', () => {
+  assert.deepEqual(read('Name;Vorname;E-Mail\nLovelace;Ada;ada@x.example'), [['ada@x.example', 'Ada Lovelace', null, null]]);
   assert.deepEqual(read('\uFEFFVorname;Nachname;Rolle;E-Mail\nAda;Lovelace;MENTOR;ada@x.example'), [['ada@x.example', 'Ada Lovelace', 'MENTOR', null]]);
   assert.deepEqual(read('Ad Soyad\tE-posta\nAda Lovelace\tada@x.example'), [['ada@x.example', 'Ada Lovelace', null, null]]);
   assert.deepEqual(read('email\nlin@x.example'), [LIN]);

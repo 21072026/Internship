@@ -456,6 +456,8 @@ const messages = {
     },
   },
   peopleImport: {
+    namesMentors: "This list also names each person's mentor (“{column}”). Only the people are imported here. To bring the pairs with their first day and status along, use:",
+    namesMentorsLink: 'Migrate a running programme',
     template: 'Empty table for Excel',
     templateFile: 'people',
     nextTitle: 'What comes next',

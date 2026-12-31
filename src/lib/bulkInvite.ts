@@ -13,7 +13,7 @@
 //
 // Pure on purpose.
 import { TEXT_LIMITS } from './textLimits';
-import { CANDIDATE_IMPORT_COLUMNS } from './csvImport';
+import { CANDIDATE_IMPORT_COLUMNS, joinedName } from './csvImport';
 import { matchColumns, type ImportColumn } from './importColumns';
 import { personRoleOf } from './importWords';
 import { parseDelimited, sniffDelimiter, SUPPORTED_DELIMITERS } from './importPreview';
@@ -161,7 +161,7 @@ export function parseBulkInvite(text: string): ParsedBulkInvite {
   if (at.email !== null) {
     people = table.rows.map(({ values }) => {
       const cell = (field: string) => (at[field] === null ? '' : (values[at[field]] ?? '').trim());
-      const name = cell('fullName') || [cell('firstName'), cell('lastName')].filter(Boolean).join(' ');
+      const name = joinedName(cell('fullName'), cell('firstName'), cell('lastName'));
       return person(cell('email'), name, cell('role'), cell('label'));
     });
   } else {

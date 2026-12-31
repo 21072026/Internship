@@ -453,6 +453,8 @@ const messages: typeof en = {
     },
   },
   peopleImport: {
+    namesMentors: 'In dieser Liste steht auch, wer wen betreut („{column}“). Hier werden nur die Personen importiert. Mit Paaren, erstem Tag und Status geht es hier:',
+    namesMentorsLink: 'Ein laufendes Programm übernehmen',
     template: 'Leere Tabelle für Excel',
     templateFile: 'personen',
     nextTitle: 'Wie es weitergeht',

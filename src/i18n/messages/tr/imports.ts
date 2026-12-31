@@ -453,6 +453,8 @@ const messages: typeof en = {
     },
   },
   peopleImport: {
+    namesMentors: 'Bu listede herkesin mentoru da yazıyor (“{column}”). Burada yalnız kişiler içe aktarılır. Eşleşmeleri ilk gün ve durumla birlikte almak için:',
+    namesMentorsLink: 'Devam eden bir programı taşı',
     template: 'Excel için boş tablo',
     templateFile: 'kisiler',
     nextTitle: 'Sırada ne var',
