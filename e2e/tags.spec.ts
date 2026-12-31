@@ -144,7 +144,7 @@ test('a saved view remembers the tag filter and replays the same list', async ({
     await page.getByTestId('saved-views-save').click();
     await page.getByTestId('saved-views-name').fill('Tagged only');
     await page.getByTestId('saved-views-confirm').click();
-    const savedView = page.getByRole('button', { name: 'Tagged only' });
+    const savedView = page.getByRole('button', { name: 'Tagged only', exact: true });
     await expect(savedView).toBeVisible({ timeout: 10_000 });
     await chip.click();
     await expect(chip).toHaveAttribute('aria-pressed', 'false');

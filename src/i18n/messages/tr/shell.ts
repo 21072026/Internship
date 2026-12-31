@@ -455,6 +455,9 @@ const messages: typeof en = {
     extended: 'Oturumun 12 saat daha açık kalacak.',
   },
   savedViews: {
+    edit: '“{name}” görünümünü düzenle',
+    useCurrent: 'Şu anki filtreleri kullan',
+    nameTaken: 'Bu adda bir görünümün zaten var.',
     removeConfirm: '“{name}” görünümü silinsin mi?',
     removeSharedConfirm: '“{name}” görünümü silinsin mi? Paylaşıldığı herkes için kaybolur.',
     save: 'Görünümü kaydet',

@@ -3,6 +3,8 @@ import { requirePermission } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
 import { actionFilter, actionLabel } from '@/lib/activityLabels';
 import { getServerDictionary } from '@/i18n/server';
+import { accountIdsMatching } from '@/lib/auditQuery';
+import { searchWhere } from '@/lib/searchText';
 import type { Prisma } from '@prisma/client';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 
@@ -10,7 +12,7 @@ const PAGE_SIZE = 50;
 const LEVELS = ['DEBUG', 'INFO', 'WARNING', 'ERROR'] as const;
 
 // GET — admin activity feed with filters: level, action (a piece of the
-// code, or its name in the reader's language), q (actor email contains), and page.
+// code, or its name in the reader's language), q (the actor's name or e-mail address), and page.
 //
 // Only the caller's own tenant (cross-world isolation): an INTERNSHIP admin
 // and a MARKETING admin each see their own org's entries. A row still NULL —
@@ -24,15 +26,27 @@ export async function GET(request: Request) {
   const sp = new URL(request.url).searchParams;
   const level = sp.get('level');
   const action = sp.get('action');
-  const q = sp.get('q');
+  const q = sp.get('q')?.trim();
   const page = Math.max(1, Number(sp.get('page')) || 1);
 
+  const tenant = await tenantWhere(session);
   const where: Prisma.ActivityLogWhereInput = {};
+  const terms: Prisma.ActivityLogWhereInput[] = [];
   if (level && (LEVELS as readonly string[]).includes(level)) where.level = level as (typeof LEVELS)[number];
   const { activityActions } = (await getServerDictionary()).t;
-  if (action) where.AND = [actionFilter(activityActions, action)];
-  if (q) where.actorEmail = { contains: q };
-  const scoped = withinTenant(where, await tenantWhere(session));
+  if (action) terms.push(actionFilter(activityActions, action));
+  // The row keeps the address it was written with (a refused sign-in has nothing
+  // else); a name, or an address changed since, is found through the account.
+  if (q) {
+    terms.push({
+      OR: [
+        searchWhere<Prisma.ActivityLogWhereInput>(q, (text) => [{ actorEmail: text }]),
+        { actorId: { in: await accountIdsMatching(q, tenant) } },
+      ],
+    });
+  }
+  if (terms.length > 0) where.AND = terms;
+  const scoped = withinTenant(where, tenant);
 
   const [rows, total] = await Promise.all([
     prisma.activityLog.findMany({
@@ -44,6 +58,15 @@ export async function GET(request: Request) {
     prisma.activityLog.count({ where: scoped }),
   ]);
 
-  const items = rows.map((r) => ({ ...r, label: actionLabel(activityActions, r.action) }));
+  const actorIds = [...new Set(rows.map((r) => r.actorId).filter((id): id is string => Boolean(id)))];
+  const people = actorIds.length
+    ? await prisma.user.findMany({ where: withinTenant<Prisma.UserWhereInput>({ id: { in: actorIds } }, tenant), select: { id: true, fullName: true } })
+    : [];
+  const names = new Map(people.map((p) => [p.id, p.fullName]));
+  const items = rows.map((r) => ({
+    ...r,
+    label: actionLabel(activityActions, r.action),
+    actorName: (r.actorId && names.get(r.actorId)) || null,
+  }));
   return NextResponse.json({ items, total, page, pageSize: PAGE_SIZE });
 }

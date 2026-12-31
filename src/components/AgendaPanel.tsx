@@ -15,6 +15,8 @@ import { resolveItemText, resolveTemplateText, type AgendaTranslations } from '@
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { apiFailure } from '@/lib/apiFailure';
 import { sendRequest } from '@/lib/sendRequest';
+import { interpolate } from '@/lib/interpolate';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
 
 // The session agenda of a mentorship (#1843): what the pair is going to talk
 // about, picked from the guide library (#1841) or started empty, ticked live
@@ -62,6 +64,7 @@ interface Agenda {
 export function AgendaPanel({ relationId, readOnly = false }: { relationId: string; readOnly?: boolean }) {
   const t = useT();
   const locale = useLocale();
+  const confirm = useConfirm();
   const [agendas, setAgendas] = useState<Agenda[]>([]);
   const [writable, setWritable] = useState(true);
   const [loaded, setLoaded] = useState(false);
@@ -146,6 +149,13 @@ export function AgendaPanel({ relationId, readOnly = false }: { relationId: stri
   const removeItem = async (item: AgendaItem) => {
     if (!current) return;
     await call(item.id, `/api/agendas/${current.id}/items/${item.id}`, { method: 'DELETE' });
+  };
+
+  const removeSession = async () => {
+    if (!current) return;
+    const message = current.items.length > 0 ? t.agenda.deleteConfirm : t.agenda.deleteEmptyConfirm;
+    if (!(await confirm({ message: interpolate(message, { session: sessionLabel(current), n: current.items.length }), confirmLabel: t.common.delete, danger: true }))) return;
+    if (await call('remove', `/api/agendas/${current.id}`, { method: 'DELETE' })) setSelectedId(null);
   };
 
   const addItem = async (e: React.FormEvent) => {
@@ -285,6 +295,18 @@ export function AgendaPanel({ relationId, readOnly = false }: { relationId: stri
               <span data-testid="agenda-progress">
                 · {t.agenda.progress.replace('{done}', String(done)).replace('{total}', String(total))}
               </span>
+            )}
+            {canWrite && (
+              <button
+                type="button"
+                onClick={removeSession}
+                disabled={busy === 'remove'}
+                className="ml-auto inline-flex min-h-[24px] items-center gap-1 text-gray-500 hover:text-red-600"
+                data-testid="agenda-delete-session"
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                {t.agenda.deleteSession}
+              </button>
             )}
           </div>
 

@@ -283,6 +283,37 @@ test('the integrity report names a mentee with two active mentors and clears onc
   }
 });
 
+test('the mentorship list names a mentee with two active mentors, until one is closed', async ({ page }) => {
+  const stamp = Date.now();
+  const org = await prisma.organization.create({ data: { name: `OAM Panel ${stamp}`, slug: `oam-panel-${stamp}` } });
+  const emails = ['admin', 'a', 'b', 'mentee'].map((tag) => uniqueEmail(`oam-panel-${tag}`));
+  await seedUser(emails[0], PASSWORD, 'ADMIN', 'OAM Panel Admin', org.id);
+  const mentorA = await seedUser(emails[1], PASSWORD, 'MENTOR', 'OAM Panel A', org.id);
+  const mentorB = await seedUser(emails[2], PASSWORD, 'MENTOR', 'OAM Panel B', org.id);
+  const mentee = await seedUser(emails[3], PASSWORD, 'MENTEE', 'OAM Panel Mentee', org.id);
+  const pair = (mentorId: string) => prisma.mentorshipRelation.create({ data: { mentorId, menteeId: mentee.id, orgId: org.id, status: 'ACTIVE' } });
+  await pair(mentorA.id);
+  const second = await pair(mentorB.id);
+  try {
+    await signIn(page, emails[0], '/admin');
+    await page.goto('/admin/mentorship');
+    const panel = page.getByTestId('doubled-mentors');
+    await expect(panel).toContainText('OAM Panel Mentee: OAM Panel A, OAM Panel B');
+    await panel.getByRole('link', { name: 'OAM Panel Mentee' }).click();
+    await expect(page.getByTestId('mentorship-search')).toHaveValue('OAM Panel Mentee');
+
+    await prisma.mentorshipRelation.update({ where: { id: second.id }, data: { status: 'COMPLETED', completedAt: new Date() } });
+    await page.reload();
+    await expect(page.getByTestId(`mentorship-row-${second.id}`)).toHaveCount(0);
+    await expect(page.getByTestId('mentorship-search')).toBeVisible();
+    await expect(panel).toHaveCount(0);
+  } finally {
+    await prisma.mentorshipRelation.deleteMany({ where: { orgId: org.id } });
+    for (const email of emails) await cleanupByEmail(email);
+    await prisma.organization.deleteMany({ where: { id: org.id } });
+  }
+});
+
 test('a deactivated mentor cannot be assigned from a screen that was already open (#4789)', async ({ request }) => {
   const adminEmail = uniqueEmail('oam-off-admin');
   const mentorEmail = uniqueEmail('oam-off-mentor');

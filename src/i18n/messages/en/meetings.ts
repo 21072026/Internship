@@ -216,6 +216,9 @@ const messages = {
     duplicate: 'A guide with that title is already in the library.',
   },
   agenda: {
+    deleteSession: 'Delete this session',
+    deleteConfirm: 'Delete “{session}” and its {n} lines? This cannot be undone.',
+    deleteEmptyConfirm: 'Delete “{session}”? It has no lines.',
     title: 'Session agenda',
     noneYet: 'No agenda yet',
     noneYetHint: 'Pick a guide from the library or start with an empty list, then tick the lines off together during the call.',

@@ -109,6 +109,9 @@ const messages: typeof en = {
     noRatings: 'Noch keine Bewertungen',
   },
   mentorships: {
+    doubledTitle: 'Mehr als ein aktiver Mentor',
+    doubledHint: 'Ein Mentee hat jeweils einen Mentor. Schließe oder beende die Mentorings, die nicht mehr laufen:',
+    doubledMore: '… und {n} weitere Personen.',
     title: 'Mentorings',
     subtitle: 'Mentees Mentoren und Unternehmen zuweisen',
     assign: 'Mentoring zuweisen',

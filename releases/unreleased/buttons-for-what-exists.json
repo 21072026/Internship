@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "- **Buttons for what only the API could do** (#4885): a document requirement can be deleted (uploaded documents stay) and is listed in the reader's language; an admin withdraws a participant's first-destination answer on the outcomes page; the mentorship list names mentees who hold more than one active mentorship, with links to them.",
+  "notes": {
+    "en": ["A document requirement can be deleted; documents already uploaded stay.", "A participant's outcome answer can be withdrawn on the outcomes page.", "The mentorship list points out mentees with more than one active mentor."],
+    "tr": ["Belge gereksinimi silinebiliyor; yüklenmiş belgeler kalıyor.", "Bir katılımcının “İlk varış yeri” yanıtı o sayfadan geri çekilebiliyor.", "Eşleştirme listesi, birden fazla aktif mentoru olan mentee'leri gösteriyor."],
+    "de": ["Eine Dokumentanforderung lässt sich löschen; bereits hochgeladene Dokumente bleiben.", "Die Verbleibsantwort einer Person lässt sich auf der Verbleibsseite zurückziehen.", "Die Mentoring-Liste weist auf Mentees mit mehr als einem aktiven Mentor hin."]
+  }
+}

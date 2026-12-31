@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInAndSettle } from './helpers/auth';
+import { pickPerson } from './helpers/personPicker';
 import { createSurveyInvitation } from '../src/lib/surveyTokens';
 import { setOrgFeatureFor } from './helpers/entitlements';
 
@@ -105,6 +106,19 @@ test.describe('first destination report', () => {
     // …and so does the scorecard.
     const rows = (await (await page.request.get('/api/admin/analytics/scorecard')).json()).rows;
     expect(rows.find((r: { key: string }) => r.key === 'destinationKnown')).toMatchObject({ status: 'ok', value: 83, basis: 6, band: 'GREEN' });
+  });
+
+  test('an answer is taken back on the screen, and the person counts as unknown again', async ({ page }) => {
+    const answers = () => prisma.surveyResponse.count({ where: { orgId, respondentId: menteeIds[3] } });
+    test.skip((await answers()) === 0, 'answered in the previous test');
+    await signInAndSettle(page, admin, PW, '/admin');
+    await page.goto('/admin/analytics/outcomes');
+    await expect(page.getByTestId('outcomes-tile-known')).toContainText('5');
+    await pickPerson(page, 'outcomes-withdraw-person', { id: menteeIds[3], fullName: `OR Mentee 3 ${stamp}` });
+    await page.getByTestId('outcomes-withdraw-button').click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect(page.getByTestId('outcomes-tile-known')).toContainText('4');
+    expect(await answers()).toBe(0);
   });
 
   test('a hire our own pipeline recorded opens the question pre-selected — and only then', async ({ page }) => {

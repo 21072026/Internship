@@ -109,6 +109,9 @@ const messages: typeof en = {
     noRatings: 'Henüz değerlendirme yok',
   },
   mentorships: {
+    doubledTitle: 'Birden fazla aktif mentoru olanlar',
+    doubledHint: 'Bir mentee\'nin aynı anda tek mentoru olur. Artık sürmeyen eşleştirmeleri tamamla ya da bitir:',
+    doubledMore: '… ve {n} kişi daha.',
     title: 'Mentorluklar',
     subtitle: 'Mentee’leri mentor ve şirketlere ata',
     assign: 'Mentorluk ata',

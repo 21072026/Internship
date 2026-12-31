@@ -217,6 +217,9 @@ const messages: typeof en = {
     duplicate: 'Bu başlıkta bir rehber zaten kütüphanede.',
   },
   agenda: {
+    deleteSession: 'Bu oturumu sil',
+    deleteConfirm: '“{session}” ve {n} maddesi silinsin mi? Bu geri alınamaz.',
+    deleteEmptyConfirm: '“{session}” silinsin mi? Üzerinde madde yok.',
     title: 'Oturum gündemi',
     noneYet: 'Henüz gündem yok',
     noneYetHint: 'Kütüphaneden bir rehber seç ya da boş bir listeyle başla; görüşme sırasında maddeleri birlikte işaretleyin.',

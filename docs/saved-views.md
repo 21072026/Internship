@@ -17,6 +17,10 @@ shared with the team.
   visibility: `PATCH`/`DELETE /api/admin/saved-views/[id]` answer **403** to a
   colleague and **404** to another tenant. Checked in the handler — the chip
   offering no ✕ is presentation, not authorization.
+- **The open view** — the chip whose filters the list stands on now is filled
+  (`isViewOpen()`); a key one side lacks reads as empty. Its author's pencil opens the
+  same dialog to rename or share it, and offers to take over the filters set now when
+  they differ. A name the author already uses answers `409 name_taken`.
 - **API** — `GET /api/admin/saved-views?surface=…` (own views + the org's shared
   ones), `POST` (same author + surface + name replaces, as the old presets did),
   `PATCH`/`DELETE …/[id]`. `SavedView` is in `TENANT_MODELS`.

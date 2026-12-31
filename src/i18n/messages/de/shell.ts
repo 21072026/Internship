@@ -455,6 +455,9 @@ const messages: typeof en = {
     extended: 'Sie bleiben weitere 12 Stunden angemeldet.',
   },
   savedViews: {
+    edit: 'Ansicht „{name}“ bearbeiten',
+    useCurrent: 'Die jetzt gesetzten Filter übernehmen',
+    nameTaken: 'Du hast schon eine Ansicht mit diesem Namen.',
     removeConfirm: 'Gespeicherte Ansicht „{name}“ löschen?',
     removeSharedConfirm: 'Gespeicherte Ansicht „{name}“ löschen? Sie verschwindet für alle, mit denen sie geteilt ist.',
     save: 'Ansicht speichern',

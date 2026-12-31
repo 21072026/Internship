@@ -633,6 +633,7 @@ const messages = {
     tokenDone: 'Thank you — your decision has been recorded. You can close this page.', tokenGone: 'This link is no longer valid. It may have been used already, or the document is no longer waiting for this step.',
   },
   documentRequirements: {
+    deleteConfirm: 'Delete the requirement “{name}”? Nobody is asked for it any more. Documents already uploaded stay. To pause it, disable it instead.',
     approvalMode: 'Approval', approvalModes: { NONE: 'No review (an upload completes it)', SINGLE: 'One reviewer', CHAIN: 'Review chain (in order)' },
     validityDays: 'Valid for (days)', validityHint: 'Empty = never expires. After this many days an approved document expires and is asked for again.',
     reviewSteps: 'Review steps', singleHint: 'Only the first step is used. Without a step, an admin reviews.', chainHint: 'Every step decides in order. Without a step, an admin reviews.',

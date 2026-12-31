@@ -74,6 +74,14 @@ test('admin CRUD validates keys, roles, stages and organization boundaries', asy
     await expect.poll(() => requestedPages.at(-1)).toBe(2);
     await page.getByRole('textbox', { name: 'Search candidates' }).fill('someone');
     await expect.poll(() => requestedPages.at(-1)).toBe(1);
+
+    // Deleted on the screen, after a question that says what stays.
+    await page.getByTestId(`requirement-delete-${fallback.key}`).click();
+    const ask = page.getByRole('dialog');
+    await expect(ask).toContainText('Documents already uploaded stay');
+    await ask.getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect(page.getByTestId(`requirement-delete-${fallback.key}`)).toHaveCount(0);
+    expect(await prisma.documentRequirement.count({ where: { id: fallback.id } })).toBe(0);
   } finally {
     if (linkedDocumentId) await prisma.document.deleteMany({ where: { id: linkedDocumentId } });
     await prisma.documentRequirement.deleteMany({ where: { orgId: { in: [org.id, otherOrg.id] } } });

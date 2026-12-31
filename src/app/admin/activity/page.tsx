@@ -21,6 +21,8 @@ interface Entry {
   action: string;
   /** The action's name in the reader's language; the code where it has none. */
   label: string;
+  /** Null when nobody was signed in, or the account is gone. */
+  actorName?: string | null;
   actorEmail?: string | null;
   targetType?: string | null;
   targetId?: string | null;
@@ -115,7 +117,7 @@ export default function AdminActivityPage() {
                   {e.label !== e.action && <span className="ml-2 hidden font-mono text-xs font-normal text-gray-400 lg:inline">{e.action}</span>}
                 </span>
                 <RelativeTime date={e.createdAt} data-testid="activity-date" className="ml-auto text-xs text-gray-400 flex-shrink-0 sm:ml-0 sm:order-last" />
-                <span className="w-full min-w-0 truncate text-gray-500 sm:w-auto sm:flex-1">{e.actorEmail || '—'}</span>
+                <span className="w-full min-w-0 truncate text-gray-500 sm:w-auto sm:flex-1">{[e.actorName, e.actorEmail].filter(Boolean).join(' · ') || '—'}</span>
                 {e.ip && (
                   <span
                     className="hidden sm:inline font-mono text-xs text-gray-400 flex-shrink-0"

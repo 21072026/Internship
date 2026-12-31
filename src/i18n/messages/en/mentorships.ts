@@ -110,6 +110,9 @@ const messages = {
     noRatings: 'No evaluations yet',
   },
   mentorships: {
+    doubledTitle: 'More than one active mentor',
+    doubledHint: 'A mentee has one mentor at a time. Complete or end the mentorships that no longer run:',
+    doubledMore: '… and {n} more people.',
     title: 'Mentorships',
     subtitle: 'Assign mentees to mentors and companies',
     assign: 'Assign mentorship',

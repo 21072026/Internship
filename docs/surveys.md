@@ -372,8 +372,8 @@ follows the person:
   anonymising someone through it covers their destination answers as above.
   There is no separate timer.
 - **Withdrawal:** a participant can take their answer back at any time by asking
-  the programme. An admin calls `DELETE /api/admin/analytics/outcomes?userId=`,
-  which deletes that person's destination responses in the admin's tenant. From
+  the programme. An admin picks the person on `/admin/analytics/outcomes`
+  (*Withdraw an answer*, `DELETE /api/admin/analytics/outcomes?userId=`), which deletes that person's destination responses in the admin's tenant. From
   the next report on, they are eligible and unknown again, neither known nor
   withheld.
 

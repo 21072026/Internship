@@ -7,7 +7,9 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Badge } from '@/components/ui/Badge';
 import { withStoredStage } from '@/lib/pipelineStagesClient';
-import { useT } from '@/i18n/client';
+import { useLocale, useT } from '@/i18n/client';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
+import { interpolate } from '@/lib/interpolate';
 import { APPROVAL_MODES, MAX_REVIEW_STEPS, REVIEWER_ROLES, type ReviewerRole } from '@/lib/documentReview';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { sendRequest } from '@/lib/sendRequest';
@@ -40,6 +42,8 @@ const emptyForm = {
 
 export function DocumentRequirementsAdmin() {
   const t = useT();
+  const locale = useLocale();
+  const confirm = useConfirm();
   const sendSave = useSave();
   const d = t.documentRequirements;
   const [orgs, setOrgs] = useState<Organization[]>([]);
@@ -117,6 +121,14 @@ export function DocumentRequirementsAdmin() {
       steps: (requirement.reviewerRoles ?? []).map((step) => ({ role: step.role, label: step.label ?? '' })) });
   };
 
+  const remove = async (requirement: Requirement) => {
+    const message = interpolate(d.deleteConfirm, { name: requirement.labels[locale] || requirement.labels.en });
+    if (!(await confirm({ message, confirmLabel: t.common.delete, danger: true }))) return;
+    const res = await sendSave(`/api/admin/document-requirements/${requirement.id}?orgId=${encodeURIComponent(orgId)}`, { method: 'DELETE' });
+    if (res.ok && editingId === requirement.id) { setEditingId(''); setForm(emptyForm); }
+    await load();
+  };
+
   const toggle = async (requirement: Requirement) => {
     await sendSave(`/api/admin/document-requirements/${requirement.id}`, {
       method: 'PATCH', headers: { 'Content-Type': 'application/json' },
@@ -175,14 +187,16 @@ export function DocumentRequirementsAdmin() {
       <div className="divide-y divide-gray-100 dark:divide-gray-800">
         {requirements.length === 0 && <p className="py-4 text-sm text-gray-500">{d.noneConfigured}</p>}
         {requirements.map((requirement) => <div key={requirement.id} className="flex flex-wrap items-center gap-3 py-3">
-          <span className="font-medium text-gray-900 dark:text-gray-100">{requirement.labels.en}</span><code className="text-xs text-gray-500">{requirement.key}</code>
+          <span className="font-medium text-gray-900 dark:text-gray-100">{requirement.labels[locale] || requirement.labels.en}</span><code className="text-xs text-gray-500">{requirement.key}</code>
           {requirement.appliesToStage && (stages.length === 0 || stages.some((stage) => stage.key === requirement.appliesToStage)
             ? <Badge variant="info">{stageName(requirement.appliesToStage)}</Badge>
             : <Badge variant="danger" data-testid={`requirement-stage-gone-${requirement.key}`}>{t.common.removedStage}: {requirement.appliesToStage}</Badge>)}
           {requirement.approvalMode && requirement.approvalMode !== 'NONE' && <Badge variant="purple">{d.approvalModes[requirement.approvalMode as keyof typeof d.approvalModes] ?? requirement.approvalMode}</Badge>}
           {requirement.mandatory && <Badge variant="warning">{d.mandatory}</Badge>}
           <span className="text-xs text-gray-500">#{requirement.order}</span>
-          <div className="ml-auto flex gap-2"><May permission="content.write"><Button size="sm" variant="outline" onClick={() => edit(requirement)}>{d.edit}</Button></May><Button size="sm" variant="outline" onClick={() => toggle(requirement)}>{requirement.active ? d.disable : d.enable}</Button></div>
+          <div className="ml-auto flex gap-2"><May permission="content.write"><Button size="sm" variant="outline" onClick={() => edit(requirement)}>{d.edit}</Button>
+            <Button size="sm" variant="outline" onClick={() => toggle(requirement)}>{requirement.active ? d.disable : d.enable}</Button>
+            <Button size="sm" variant="outline" onClick={() => remove(requirement)} data-testid={`requirement-delete-${requirement.key}`}>{t.common.delete}</Button></May></div>
         </div>)}
       </div>
     </Card>
