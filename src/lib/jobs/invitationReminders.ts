@@ -2,7 +2,7 @@ import { prisma } from '@/lib/prisma';
 import { logger } from '@/lib/logger';
 import { isSyntheticInviteEmail } from '@/lib/invitationStatus';
 import { emailTakenInOrgWorld } from '@/lib/userWorld';
-import { sendInvitationEmail } from '@/services/emailService';
+import { renderInvitation, sendEmail } from '@/services/emailService';
 
 // The `invitation-reminders` job: an invitation ends after seven days, and an
 // invitee who missed the first mail never heard of it again. Whoever has not
@@ -61,7 +61,18 @@ export async function runInvitationReminders(
       continue;
     }
     try {
-      await sendInvitationEmail({ to: email, token: row.token, role: row.role, orgId: row.orgId, locale: row.locale, lane: 'BULK', endsOn: row.expiresAt });
+      const mail = await renderInvitation({ token: row.token, role: row.role, orgId: row.orgId, locale: row.locale, endsOn: row.expiresAt });
+      await sendEmail({
+        to: email,
+        orgId: row.orgId,
+        fromName: mail.fromName,
+        // no-user-row: the invitee has no account yet, so there is no preference to read.
+        category: 'invitation-reminder',
+        lane: 'BULK',
+        locale: mail.locale,
+        subject: mail.subject,
+        html: mail.html,
+      });
       result.sent += 1;
     } catch (error) {
       result.failed += 1;

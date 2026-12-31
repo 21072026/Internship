@@ -5,6 +5,14 @@
     "allowed: a raw send that stays by decision — { count, reason }."
   ],
   "allowed": {
+    "src/lib/jobs/invitationReminders.ts": {
+      "count": 1,
+      "reason": "The one reminder of an open invitation: the invitee has no User row for the ledger or the router, and InvitationToken.reminderSentAt is claimed before the send."
+    },
+    "src/lib/jobs/verificationReminders.ts": {
+      "count": 1,
+      "reason": "One fresh confirmation link for a sign-up that cannot sign in yet: like sendVerificationEmail it carries a one-time link the router's payload must not hold, and the second token row makes it once only."
+    },
     "src/lib/inquiryReceipt.ts": {
       "count": 1,
       "reason": "The receipt of a public company enquiry: its reader has no User row for the ledger or the router, and one mail per address and day is held by ContactConfirmationMailCap."

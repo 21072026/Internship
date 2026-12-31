@@ -2,7 +2,7 @@ import { prisma } from '@/lib/prisma';
 import { logger } from '@/lib/logger';
 import { createEmailVerificationToken } from '@/lib/emailVerification';
 import { isSyntheticInviteEmail } from '@/lib/invitationStatus';
-import { sendVerificationEmail } from '@/services/emailService';
+import { renderVerification, sendEmail } from '@/services/emailService';
 
 // The `verification-reminders` job: a sign-up is only an account once the
 // address is confirmed, and that link dies after 24 hours. Whoever signed up
@@ -50,7 +50,17 @@ export async function runVerificationReminders(
     }
     try {
       const token = await createEmailVerificationToken(user.id);
-      await sendVerificationEmail({ to: user.email, token, fullName: user.fullName, orgId: user.orgId, locale: user.preferredLanguage, reminder: true });
+      const mail = await renderVerification({ token, fullName: user.fullName, orgId: user.orgId, locale: user.preferredLanguage, reminder: true });
+      await sendEmail({
+        to: user.email,
+        orgId: user.orgId,
+        fromName: mail.fromName,
+        // no-opt-out: it finishes the person's own sign-up and is sent once, never again.
+        category: 'verification-reminder',
+        locale: mail.locale,
+        subject: mail.subject,
+        html: mail.html,
+      });
       result.sent += 1;
     } catch (error) {
       result.failed += 1;
