@@ -473,6 +473,7 @@ const messages: typeof en = {
       LTE: 'ist höchstens',
       EXISTS: 'ist gesetzt',
     },
+    attributeGone: '{key} (gelöschtes Attribut)',
     errors: {
       generic: 'Die Änderung konnte nicht gespeichert werden.',
       invalid_effect: 'Wähle Zulassen oder Ablehnen.',

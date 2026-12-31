@@ -214,6 +214,7 @@ const messages: typeof en = {
     },
   },
   common: {
+    removedStage: 'Entfernte Phase',
     showAllCount: 'Alle anzeigen ({n})',
     showLess: 'Weniger anzeigen',
     fieldErrors: { required: 'Dieses Feld ist erforderlich.', email: 'Das ist keine gültige E-Mail-Adresse.', mismatch: 'Die beiden Eingaben stimmen nicht überein.', number: 'Hier ist eine ganze Zahl ab 0 nötig.', tooLong: 'Dieser Text ist zu lang.', invalid: 'Diese Eingabe ist nicht gültig.' },

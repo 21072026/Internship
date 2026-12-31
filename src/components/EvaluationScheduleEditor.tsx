@@ -8,7 +8,7 @@ import { Select } from '@/components/ui/Select';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { useT } from '@/i18n/client';
-import { useResolvedStages } from '@/lib/pipelineStagesClient';
+import { useResolvedStages, withStoredStage } from '@/lib/pipelineStagesClient';
 import { DEFAULT_EVALUATION_SCHEDULE } from '@/lib/evaluationDueRule';
 import { May } from '@/lib/adminTierClient';
 
@@ -44,11 +44,12 @@ export function EvaluationScheduleEditor() {
     const stage = stages.find((s) => s.key === key);
     return stage ? e.defaultStage.replace('{stage}', stage.label) : e.defaultMissing;
   };
-  const options = (type: 'INTERIM' | 'FINAL') => [
+  const options = (type: 'INTERIM' | 'FINAL', stored: string) => withStoredStage([
     { value: '', label: defaultLabel(type) },
     { value: 'off', label: e.off },
     ...stages.map((s) => ({ value: s.key, label: s.label })),
-  ];
+  ], stored, t.common.removedStage);
+  const gone = (key: string) => key !== '' && key !== 'off' && !has(key);
 
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -71,11 +72,11 @@ export function EvaluationScheduleEditor() {
       <form onSubmit={save} className="space-y-4">
         <fieldset disabled={state === 'loading' || state === 'saving' || state === 'unloaded'} className="min-w-0 space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Select label={e.interimStage} value={interimStage} onChange={(ev) => setInterimStage(ev.target.value)} options={options('INTERIM')} data-testid="evaluation-interim-stage" />
+            <Select label={e.interimStage} value={interimStage} onChange={(ev) => setInterimStage(ev.target.value)} options={options('INTERIM', interimStage)} data-testid="evaluation-interim-stage" />
             <Input label={e.interimDays} type="number" min={0} max={365} value={interimDays} onChange={(ev) => setInterimDays(ev.target.value)} data-testid="evaluation-interim-days" />
           </div>
-          <Select label={e.finalStage} value={finalStage} onChange={(ev) => setFinalStage(ev.target.value)} options={options('FINAL')} data-testid="evaluation-final-stage" />
-          {interimStage && interimStage !== 'off' && !has(interimStage) && <p className="text-sm text-red-600">{e.unknownStage}</p>}
+          <Select label={e.finalStage} value={finalStage} onChange={(ev) => setFinalStage(ev.target.value)} options={options('FINAL', finalStage)} data-testid="evaluation-final-stage" />
+          {(gone(interimStage) || gone(finalStage)) && <p className="text-sm text-red-600" data-testid="evaluation-stage-gone">{e.unknownStage}</p>}
           <p className="text-xs text-gray-500">{e.capNote}</p>
           <div className="flex items-center gap-3">
             <May permission="org.settings.write"><Button type="submit" loading={state === 'saving'} data-testid="evaluation-schedule-save">{t.common.save}</Button></May>

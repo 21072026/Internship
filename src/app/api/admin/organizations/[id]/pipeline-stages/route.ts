@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { isHexColor } from '@/lib/branding';
 import { builtInStages, provisionStagePreset, resolvePipelineStages, replaceStages, stageUsage } from '@/lib/pipelineStages';
+import { stageReferences } from '@/lib/stageReferences';
 import { isSuperAdminFor, logCrossTenantDenial } from '@/lib/superAdmin';
 import { resolveOrgId } from '@/lib/orgScope';
 import { getLocale } from '@/i18n/server';
@@ -59,6 +60,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   // Records per stage key (#1635): the editor disables "remove" on a stage in
   // use and counts what a reset would strand. Only a hint — the PUT re-checks.
   const usage = await stageUsage(id);
+  // What else names a stage by its key (#4845): it stops once the stage is gone,
+  // so the editor says it before the save. Allowed on purpose, unlike `usage`.
+  const references = await stageReferences(id);
   // The entry gates per stage key (#1589/#1590). An org on the built-in stages
   // has no rows and so no gates.
   const gateRows = await prisma.pipelineStage.findMany({
@@ -73,7 +77,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     gateRows.length > 0 &&
     (!onlyGatesChanged(builtIn, stages, isDefaultLabel, isPipelinePhase, isCuratedStageDescription) ||
       gateRows.some((g) => g.gateCapability || g.gateDocuments || g.gateEvaluation || g.gateOffer));
-  return NextResponse.json({ stages, custom, builtInKeys: builtIn.map((s) => s.key), plan: gate.org.plan, usage, gates });
+  return NextResponse.json({ stages, custom, builtInKeys: builtIn.map((s) => s.key), plan: gate.org.plan, usage, references, gates });
 }
 
 const stageSchema = z.object({

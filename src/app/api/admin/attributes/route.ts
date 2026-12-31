@@ -24,9 +24,10 @@ import { requirePermission } from '@/lib/authz';
 //
 // No presets are offered or accepted: the vocabulary is generic on purpose.
 //
-// DELETE of an attribute a saved view or a scheduled report slices by answers
-// 409 `referenced` with the counts first; with `confirm: true` it deletes and
-// degrades those to the unsegmented report in the same transaction.
+// DELETE of an attribute something names answers 409 `referenced` with the
+// counts first; with `confirm: true` it deletes, and degrades saved views and
+// scheduled reports to the unsegmented report in the same transaction. One an
+// eligibility rule names is refused either way (409 `eligibility_rules`).
 
 const label = z.string().trim().max(MAX_LABEL_LENGTH);
 const labels = z.object({ en: label.optional(), tr: label.optional(), de: label.optional() });
@@ -164,14 +165,25 @@ export async function DELETE(request: Request) {
   return withTenantScope(session, async () => {
     const target = await prisma.orgAttribute.findFirst({ where: { id: parsed.data.id, orgId }, select: { id: true, key: true } });
     if (!target) return NextResponse.json({ error: 'Not found' }, { status: 404 });
-    if (!parsed.data.confirm) {
-      const refs = await attributeReferences(orgId, target.key);
-      if (refs.views.length + refs.subscriptions.length > 0) {
-        return NextResponse.json(
-          { error: 'Referenced by saved views or report subscriptions', code: 'referenced', views: refs.views.length, subscriptions: refs.subscriptions.length },
-          { status: 409 }
-        );
-      }
+    const refs = await attributeReferences(orgId, target.key);
+    // Not even with `confirm`: an admission rule without its attribute decides differently.
+    if (refs.eligibilityRules.length > 0) {
+      // Where they are: a programme's id and name, or null for the organisation-wide rules.
+      const scopes = [...new Map(refs.eligibilityRules.map((r) => [r.program?.id ?? null, r.program])).values()];
+      return NextResponse.json({ error: 'Eligibility rules name this attribute', code: 'eligibility_rules', count: refs.eligibilityRules.length, scopes }, { status: 409 });
+    }
+    if (!parsed.data.confirm && refs.views.length + refs.subscriptions.length + refs.ruleSets + refs.mappings > 0) {
+      return NextResponse.json(
+        {
+          error: 'Referenced by saved views, report subscriptions, matching rules or directory mappings',
+          code: 'referenced',
+          views: refs.views.length,
+          subscriptions: refs.subscriptions.length,
+          ruleSets: refs.ruleSets,
+          mappings: refs.mappings,
+        },
+        { status: 409 }
+      );
     }
     const degraded = await deleteOrgAttribute(orgId, target.id, target.key);
     await logAdminChange(session, request, 'attribute.delete', { type: 'OrgAttribute', id: target.id }, target.key);

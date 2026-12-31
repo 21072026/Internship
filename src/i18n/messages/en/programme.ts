@@ -471,6 +471,7 @@ const messages = {
       LTE: 'is at most',
       EXISTS: 'is set',
     },
+    attributeGone: '{key} (deleted attribute)',
     errors: {
       generic: 'The change could not be saved.',
       invalid_effect: 'Choose Allow or Deny.',

@@ -440,7 +440,7 @@ const messages = {
     off: "Off",
     never: "never",
     goneOption: "Deleted",
-    missingRef: "This rule names a tag or cohort that was deleted, so it does not run. Choose another one and save.",
+    missingRef: "This rule names a tag, cohort or stage that was deleted, so it does not run. Choose another one and save.",
     errorGone: "the tag or cohort it names was deleted",
     triggerScan: "Daily scan",
     triggerEventPrefix: "When:",

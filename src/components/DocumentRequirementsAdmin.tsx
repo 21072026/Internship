@@ -6,6 +6,7 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Badge } from '@/components/ui/Badge';
+import { withStoredStage } from '@/lib/pipelineStagesClient';
 import { useT } from '@/i18n/client';
 import { APPROVAL_MODES, MAX_REVIEW_STEPS, REVIEWER_ROLES, type ReviewerRole } from '@/lib/documentReview';
 import { useLatestRequest } from '@/lib/useLatestRequest';
@@ -143,7 +144,7 @@ export function DocumentRequirementsAdmin() {
         <Input label={d.labelEn} lang="en" required value={form.en} onChange={(e) => setForm({ ...form, en: e.target.value })} />
         <Input label={d.labelTr} lang="tr" required value={form.tr} onChange={(e) => setForm({ ...form, tr: e.target.value })} />
         <Input label={d.labelDe} lang="de" required value={form.de} onChange={(e) => setForm({ ...form, de: e.target.value })} />
-        <label className="text-sm text-gray-700 dark:text-gray-300">{d.stage}<select value={form.stage} onChange={(e) => setForm({ ...form, stage: e.target.value })} className="mt-1 block w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2"><option value="">{d.allStages}</option>{stages.map((stage) => <option key={stage.key} value={stage.key}>{stage.label}</option>)}</select></label>
+        <label className="text-sm text-gray-700 dark:text-gray-300">{d.stage}<select value={form.stage} onChange={(e) => setForm({ ...form, stage: e.target.value })} className="mt-1 block w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2"><option value="">{d.allStages}</option>{withStoredStage(stages.map((stage) => ({ value: stage.key, label: stage.label })), form.stage, t.common.removedStage).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>
         <label className="text-sm text-gray-700 dark:text-gray-300">{d.role}<select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} className="mt-1 block w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2"><option value="">{d.allRoles}</option>{ROLES.map((role) => <option key={role} value={role}>{d.roles[role]}</option>)}</select></label>
         <Input label={d.order} type="number" min={0} value={form.order} onChange={(e) => setForm({ ...form, order: e.target.value })} />
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.mandatory} onChange={(e) => setForm({ ...form, mandatory: e.target.checked })} />{d.mandatory}</label>
@@ -175,7 +176,9 @@ export function DocumentRequirementsAdmin() {
         {requirements.length === 0 && <p className="py-4 text-sm text-gray-500">{d.noneConfigured}</p>}
         {requirements.map((requirement) => <div key={requirement.id} className="flex flex-wrap items-center gap-3 py-3">
           <span className="font-medium text-gray-900 dark:text-gray-100">{requirement.labels.en}</span><code className="text-xs text-gray-500">{requirement.key}</code>
-          {requirement.appliesToStage && <Badge variant="info">{stageName(requirement.appliesToStage)}</Badge>}
+          {requirement.appliesToStage && (stages.length === 0 || stages.some((stage) => stage.key === requirement.appliesToStage)
+            ? <Badge variant="info">{stageName(requirement.appliesToStage)}</Badge>
+            : <Badge variant="danger" data-testid={`requirement-stage-gone-${requirement.key}`}>{t.common.removedStage}: {requirement.appliesToStage}</Badge>)}
           {requirement.approvalMode && requirement.approvalMode !== 'NONE' && <Badge variant="purple">{d.approvalModes[requirement.approvalMode as keyof typeof d.approvalModes] ?? requirement.approvalMode}</Badge>}
           {requirement.mandatory && <Badge variant="warning">{d.mandatory}</Badge>}
           <span className="text-xs text-gray-500">#{requirement.order}</span>

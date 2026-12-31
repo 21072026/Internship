@@ -7,7 +7,7 @@ import { Select } from '@/components/ui/Select';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { useT } from '@/i18n/client';
-import { useResolvedStages } from '@/lib/pipelineStagesClient';
+import { useResolvedStages, withStoredStage } from '@/lib/pipelineStagesClient';
 import { DEFAULT_FIRST_CONTACT_TARGET } from '@/lib/firstContactAdvanceRule';
 import { May } from '@/lib/adminTierClient';
 
@@ -38,10 +38,11 @@ export function FirstContactAdvanceEditor() {
 
   const preset = stages.find((s) => s.key === DEFAULT_FIRST_CONTACT_TARGET);
   const onPath = stages.filter((s) => !s.isTerminal && !s.isOffPath);
-  const options = [
+  const options = withStoredStage([
     { value: '', label: preset ? f.defaultTarget.replace('{stage}', preset.label) : f.defaultMissing },
     ...onPath.map((s) => ({ value: s.key, label: s.label })),
-  ];
+  ], target, t.common.removedStage);
+  const gone = target !== '' && !onPath.some((s) => s.key === target);
   const noTarget = !target && !preset;
 
   const save = async (event: React.FormEvent) => {
@@ -75,6 +76,7 @@ export function FirstContactAdvanceEditor() {
           </label>
           <Select label={f.target} value={target} onChange={(e) => setTarget(e.target.value)} options={options} data-testid="first-contact-advance-target" />
           {noTarget && <p className="text-sm text-amber-700 dark:text-amber-400" role="status">{f.noTargetNote}</p>}
+          {gone && <p className="text-sm text-red-600" data-testid="first-contact-stage-gone">{t.settings.evaluationSchedule.unknownStage}</p>}
           <p className="text-xs text-gray-500">{f.boundsNote}</p>
           <div className="flex items-center gap-3">
             <May permission="org.settings.write"><Button type="submit" loading={state === 'saving'} data-testid="first-contact-advance-save">{t.common.save}</Button></May>

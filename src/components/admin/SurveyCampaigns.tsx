@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/Input';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { fillTemplate } from '@/components/ui/fillTemplate';
-import { useStageLabel } from '@/lib/pipelineStagesClient';
+import { useResolvedStages, useStageLabel } from '@/lib/pipelineStagesClient';
 import { useLocale, useT } from '@/i18n/client';
 import { pickLocalized } from '@/lib/surveySchema';
 import { sendRequest } from '@/lib/sendRequest';
@@ -36,6 +36,7 @@ export function SurveyCampaigns({ reload }: { reload: number }) {
   const c = t.surveyCampaigns;
   const locale = useLocale();
   const stageLabel = useStageLabel();
+  const stages = useResolvedStages();
   const [rows, setRows] = useState<Campaign[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [error, setError] = useState('');
@@ -118,6 +119,8 @@ export function SurveyCampaigns({ reload }: { reload: number }) {
                 <Badge variant={row.active ? 'success' : 'default'} data-testid="survey-campaign-state">{row.active ? c.active : c.paused}</Badge>
                 {/* A campaign of a survey that is not open sends nothing, whatever its own switch says. */}
                 {row.active && row.survey.status !== 'OPEN' && <Badge variant="warning">{c.surveyNotOpen}</Badge>}
+                {/* Nobody can enter a stage that is gone, so this campaign invites nobody (#4845). */}
+                {row.active && row.trigger === 'STAGE_ENTERED' && !stages.some((s) => s.key === row.stageKey) && <Badge variant="warning" data-testid="survey-campaign-stage-gone">{t.common.removedStage}</Badge>}
                 <May permission="content.write"><Button type="button" size="sm" variant="outline" onClick={() => setRenaming({ id: row.id, name: row.name })} data-testid="survey-campaign-rename">{c.rename}</Button></May>
                 <May permission="content.write"><Button type="button" size="sm" variant="outline" loading={busy === row.id} onClick={() => void patch(row.id, { active: !row.active })} data-testid="survey-campaign-toggle">
                   {row.active ? c.pause : c.resume}

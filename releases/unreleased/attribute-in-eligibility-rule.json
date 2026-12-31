@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **An attribute that an eligibility rule uses cannot be deleted** (#4845). `ProgramEligibilityRule.attribute` holds `attr:<key>` as text; once the attribute was gone, a DENY rule matched nobody and the next ALLOW admitted the people it kept out. `DELETE /api/admin/attributes` answers 409 `eligibility_rules` with the programmes concerned. The delete dialog also counts matching rule sets and the directory mapping, which is deleted with the attribute.",
+  "notes": {
+    "en": [
+      "You can no longer delete an attribute that an eligibility rule uses. Without it, people a rule kept out could be admitted. The dialog links to the rules you need to change first, and also names matching rules and directory mappings that use the attribute."
+    ],
+    "tr": [
+      "Bir uygunluk kuralının kullandığı özniteliği artık silemezsin. Öznitelik silinince kuralın dışarıda bıraktığı kişiler kabul edilebiliyordu. Pencere önce değiştirmen gereken kurallara bağlantı verir, özniteliği kullanan eşleştirme kurallarını ve dizin eşlemelerini de söyler."
+    ],
+    "de": [
+      "Ein Attribut, das eine Zulassungsregel verwendet, kannst du nicht mehr löschen. Ohne das Attribut konnten Personen zugelassen werden, die eine Regel ausschloss. Der Dialog verlinkt die Regeln, die du zuerst ändern musst, und nennt auch Matching-Regeln und Verzeichniszuordnungen, die das Attribut verwenden."
+    ]
+  }
+}
