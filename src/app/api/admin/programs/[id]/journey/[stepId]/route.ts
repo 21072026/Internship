@@ -1,3 +1,4 @@
+import { logAdminChange } from '@/lib/activity';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
@@ -69,6 +70,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (archived !== undefined) data.archivedAt = archived ? current.archivedAt ?? new Date() : null;
 
     const step = await prisma.programStep.update({ where: { id: current.id }, data, select: STEP_SELECT });
+    await logAdminChange(session, request, 'program.journey_update', { type: 'Program', id: program.id });
     return NextResponse.json({ step: serializeStep(step) });
   });
 }
@@ -89,6 +91,7 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
     const current = await loadStep(program.id, stepId);
     if (!current) return NextResponse.json({ error: 'Not found' }, { status: 404 });
     const step = await prisma.programStep.update({ where: { id: current.id }, data: { archivedAt: current.archivedAt ?? new Date() }, select: STEP_SELECT });
+    await logAdminChange(session, _request, 'program.journey_update', { type: 'Program', id: program.id });
     return NextResponse.json({ step: serializeStep(step) });
   });
 }

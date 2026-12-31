@@ -1,3 +1,4 @@
+import { logAdminChange } from '@/lib/activity';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
@@ -101,6 +102,7 @@ export async function POST(request: Request) {
       select: { id: true },
     });
     const attribute = (await listOrgAttributes(orgId)).find((a) => a.id === created.id);
+    await logAdminChange(session, request, 'attribute.create', { type: 'OrgAttribute', id: created.id }, key);
     return NextResponse.json({ attribute }, { status: 201 });
   });
 }
@@ -128,7 +130,7 @@ export async function PATCH(request: Request) {
 
     const parsed = updateSchema.safeParse(body);
     if (!parsed.success) return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
-    const target = await prisma.orgAttribute.findFirst({ where: { id: parsed.data.id, orgId }, select: { id: true, type: true } });
+    const target = await prisma.orgAttribute.findFirst({ where: { id: parsed.data.id, orgId }, select: { id: true, key: true, type: true } });
     if (!target) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
     const data: Record<string, unknown> = {};
@@ -146,6 +148,7 @@ export async function PATCH(request: Request) {
     if (parsed.data.isSegmentable !== undefined) data.isSegmentable = parsed.data.isSegmentable;
     if (Object.keys(data).length > 0) await prisma.orgAttribute.update({ where: { id: target.id }, data });
     const attribute = (await listOrgAttributes(orgId)).find((a) => a.id === target.id);
+    await logAdminChange(session, request, 'attribute.update', { type: 'OrgAttribute', id: target.id }, target.key);
     return NextResponse.json({ attribute });
   });
 }
@@ -171,6 +174,7 @@ export async function DELETE(request: Request) {
       }
     }
     const degraded = await deleteOrgAttribute(orgId, target.id, target.key);
+    await logAdminChange(session, request, 'attribute.delete', { type: 'OrgAttribute', id: target.id }, target.key);
     return NextResponse.json({ ok: true, degraded });
   });
 }

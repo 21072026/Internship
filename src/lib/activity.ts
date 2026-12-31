@@ -65,6 +65,39 @@ export async function resolveActivityOrg(input: Pick<ActivityInput, 'orgId' | 'a
   return pickActivityOrg({ explicitOrgId: input.orgId, actorOrgId, targetType: input.targetType, targetUserOrgId });
 }
 
+/** How much of a title goes into the detail of an entry. */
+const DETAIL_TITLE_MAX = 120;
+
+/** A title as one string: itself, or the first language a `{ en, tr, de }` title was written in. */
+export function titleText(title: unknown): string | null {
+  if (typeof title === 'string') return title || null;
+  if (!title || typeof title !== 'object') return null;
+  return Object.values(title).find((v): v is string => typeof v === 'string' && v.length > 0) ?? null;
+}
+
+/**
+ * What an admin changed in the organization's own content: a template, a form,
+ * a survey, a match round. One line per successful write, with the title a
+ * reader recognises it by. Never pass what a person wrote about a person.
+ */
+export async function logAdminChange(
+  session: { user: { id: string; email?: string | null } },
+  request: HeaderSource,
+  action: string,
+  target: { type: string; id: string },
+  title?: string | null,
+): Promise<void> {
+  await logActivity({
+    action,
+    actorId: session.user.id,
+    actorEmail: session.user.email ?? null,
+    targetType: target.type,
+    targetId: target.id,
+    detail: title ? title.slice(0, DETAIL_TITLE_MAX) : null,
+    request,
+  });
+}
+
 // Record an activity entry (and mirror it to the structured logger). Never
 // throws — logging must not break the request it describes.
 export async function logActivity(input: ActivityInput): Promise<void> {

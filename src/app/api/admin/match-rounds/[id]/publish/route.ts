@@ -1,3 +1,4 @@
+import { logAdminChange } from '@/lib/activity';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requirePermission } from '@/lib/authz';
@@ -168,6 +169,7 @@ export async function POST(request: Request, { params }: Ctx) {
         });
       }
 
+      await logAdminChange(session, request, 'match_round.publish', { type: 'MatchRound', id: round.id }, `${created.length}`);
       return NextResponse.json({
         roundId: round.id,
         published: created.length,

@@ -1,5 +1,6 @@
 import { defaultOrgId } from '@/lib/defaultOrg';
 import { Prisma } from '@prisma/client';
+import { HAS_LOGIN_WHERE } from '@/lib/menteeAccount';
 import { prisma } from '@/lib/prisma';
 import { logger } from '@/lib/logger';
 import { logActivity } from '@/lib/activity';
@@ -260,7 +261,7 @@ export async function renderNewsletterFor(options: {
 
 /**
  * Everyone this issue would still mail: the active members of ITS tenant in its
- * audience, with an address, minus everyone a previous run already reached.
+ * audience who can sign in (a typed-in or imported record never signed up), minus everyone a previous run already reached.
  *
  * Shared by the dispatcher and by the history's "on hold" line
  * (`newsletterQuotaHold`), so the figure an admin is shown is the figure the
@@ -275,7 +276,7 @@ async function pendingRecipients(issue: { id: string; audience: string; orgId: s
   // reaches an internship tenant's members. A legacy issue with orgId = NULL
   // (backfilled to the default org on deploy) still resolves to one tenant.
   const users = (await prisma.user.findMany({
-    where: { isActive: true, role: { in: roles as ('MENTEE' | 'MENTOR')[] }, orgId: issue.orgId },
+    where: { isActive: true, ...HAS_LOGIN_WHERE, role: { in: roles as ('MENTEE' | 'MENTOR')[] }, orgId: issue.orgId },
     select: { id: true, email: true, role: true, orgId: true, preferredLanguage: true, emailNotifications: true, notificationPrefs: true },
   })) as Recipient[];
 

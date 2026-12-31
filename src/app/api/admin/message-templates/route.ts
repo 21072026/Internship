@@ -1,3 +1,4 @@
+import { logAdminChange } from '@/lib/activity';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
@@ -126,6 +127,7 @@ export async function POST(request: Request) {
         },
         select: rowSelect,
       });
+      await logAdminChange(session, request, 'message_template.create', { type: 'MessageTemplate', id: revived.id }, revived.title);
       return NextResponse.json({ template: serialize(revived) }, { status: 201 });
     }
     if (existing) return NextResponse.json({ error: 'That reply is already in the pool', code: 'already_in_list' }, { status: 409 });
@@ -143,6 +145,7 @@ export async function POST(request: Request) {
       },
       select: rowSelect,
     });
+    await logAdminChange(session, request, 'message_template.create', { type: 'MessageTemplate', id: template.id }, template.title);
     return NextResponse.json({ template: serialize(template) }, { status: 201 });
   });
 }
@@ -186,6 +189,7 @@ export async function PATCH(request: Request) {
       },
       select: rowSelect,
     });
+    await logAdminChange(session, request, 'message_template.update', { type: 'MessageTemplate', id: template.id }, template.title);
     return NextResponse.json({ template: serialize(template) });
   });
 }
@@ -209,6 +213,7 @@ export async function DELETE(request: Request) {
       data: { archivedAt: new Date() },
     });
     if (archived.count === 0) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    await logAdminChange(session, request, 'message_template.archive', { type: 'MessageTemplate', id: parsed.data.id });
     return NextResponse.json({ ok: true });
   });
 }

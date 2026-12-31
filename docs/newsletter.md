@@ -11,7 +11,7 @@ Both broadcast a body to many people, and that is where the similarity ends.
 | | Announcement | Newsletter |
 |---|---|---|
 | Purpose | operational, time-bound | content, stays useful |
-| Audience | every active user | `MENTEE` / `MENTOR` / `BOTH` |
+| Audience | every active user who can sign in | `MENTEE` / `MENTOR` / `BOTH` |
 | Reader feed | hides anything older than the account (#1161) | full archive, deliberately |
 | Editing after the fact | allowed — it fixes what people are about to read (#1162) | refused once `SENT` |
 | Opt-out | `announcements` category | its own `newsletter` category + one-click link |

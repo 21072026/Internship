@@ -1,3 +1,4 @@
+import { logAdminChange } from '@/lib/activity';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
@@ -142,6 +143,7 @@ export async function DELETE(request: Request, { params }: Ctx) {
         return NextResponse.json({ error: 'The primary pair is changed by a transfer, not by leaving', code: 'primary_pair' }, { status: 409 });
       }
       if (!(await leaveSeat(prisma, relation.id, userId))) return NextResponse.json({ error: 'No open seat', code: 'not_member' }, { status: 404 });
+      await logAdminChange(g.session, request, 'relation.member_removed', { type: 'MentorshipRelation', id: relation.id });
       return NextResponse.json({ participants: await participantsOf(relation) });
     });
   });

@@ -1,3 +1,4 @@
+import { logAdminChange } from '@/lib/activity';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
@@ -111,6 +112,7 @@ export async function POST(request: Request, { params }: Ctx) {
         { timeout: 30_000 },
       );
       if (!written) return NextResponse.json({ error: 'Changed meanwhile', code: 'round_conflict' }, { status: 409 });
+      await logAdminChange(session, request, 'match_round.run', { type: 'MatchRound', id: round.id }, `${result.proposals.length}`);
       return NextResponse.json({
         roundId: round.id,
         ruleSetId: ruleSet.id,

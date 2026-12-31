@@ -1,3 +1,4 @@
+import { logAdminChange } from '@/lib/activity';
 import { NextResponse } from 'next/server';
 import { locales } from '@/i18n/config';
 import { normalizeMachineList } from '@/lib/machineTranslation';
@@ -96,6 +97,7 @@ export async function POST(request: Request) {
         data: { archivedAt: null, translations, machineTranslated: normalizeMachineList(parsed.data.machineTranslated, translations) },
         select: { id: true, title: true, translations: true, machineTranslated: true, useCount: true },
       });
+      await logAdminChange(session, request, 'goal_template.create', { type: 'ProjectTaskTemplate', id: revived.id }, revived.title);
       return NextResponse.json({ template: serialize(revived) }, { status: 201 });
     }
     if (existing) return NextResponse.json({ error: 'That goal is already in the pool', code: 'already_in_list' }, { status: 409 });
@@ -111,6 +113,7 @@ export async function POST(request: Request) {
       },
       select: { id: true, title: true, translations: true, machineTranslated: true, useCount: true },
     });
+    await logAdminChange(session, request, 'goal_template.create', { type: 'ProjectTaskTemplate', id: template.id }, template.title);
     return NextResponse.json({ template: serialize(template) }, { status: 201 });
   });
 }
@@ -151,6 +154,7 @@ export async function PATCH(request: Request) {
       data: { title, translations, machineTranslated: normalizeMachineList(parsed.data.machineTranslated, translations) },
       select: { id: true, title: true, translations: true, machineTranslated: true, useCount: true },
     });
+    await logAdminChange(session, request, 'goal_template.update', { type: 'ProjectTaskTemplate', id: template.id }, template.title);
     return NextResponse.json({ template: serialize(template) });
   });
 }
@@ -177,6 +181,7 @@ export async function DELETE(request: Request) {
       data: { archivedAt: new Date() },
     });
     if (archived.count === 0) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    await logAdminChange(session, request, 'goal_template.archive', { type: 'ProjectTaskTemplate', id: parsed.data.id });
     return NextResponse.json({ ok: true });
   });
 }

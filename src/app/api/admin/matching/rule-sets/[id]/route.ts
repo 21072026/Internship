@@ -1,3 +1,4 @@
+import { logAdminChange } from '@/lib/activity';
 import { NextResponse } from 'next/server';
 import { withTenantScope } from '@/lib/orgContext';
 import { requireCapability } from '@/lib/capabilityGate';
@@ -19,6 +20,7 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
   return await withTenantScope(session, async () => {
     const orgId = resolveOrgId(session) ?? (await defaultOrgId());
     if (!(await archiveRuleSet(orgId, id))) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    await logAdminChange(session, _request, 'matching_rules.archive', { type: 'MatchRuleSet', id });
     return NextResponse.json({ ok: true });
   });
 }

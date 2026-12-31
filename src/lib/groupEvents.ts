@@ -13,6 +13,7 @@
 // an empty waitlist. The rules themselves are pure in groupEventRule.ts.
 
 import type { Prisma } from '@prisma/client';
+import { HAS_LOGIN_WHERE } from '@/lib/menteeAccount';
 import { programGrantsFor } from '@/lib/authzScope';
 import { grantCohortIds } from '@/lib/programScopeRule';
 import { prisma } from '@/lib/prisma';
@@ -315,7 +316,7 @@ export async function inAudience(
 export async function audienceUserIds(e: { orgId: string | null; audience: string; programId: string | null; hostId: string }): Promise<string[]> {
   if (!e.orgId) return [];
   const roles = e.audience === 'ALL' ? ['MENTEE', 'MENTOR'] : e.audience === 'MENTORS' ? ['MENTOR'] : ['MENTEE'];
-  const where: Prisma.UserWhereInput = { orgId: e.orgId, role: { in: roles as ('MENTEE' | 'MENTOR')[] }, isActive: true, id: { not: e.hostId } };
+  const where: Prisma.UserWhereInput = { orgId: e.orgId, role: { in: roles as ('MENTEE' | 'MENTOR')[] }, isActive: true, ...HAS_LOGIN_WHERE, id: { not: e.hostId } };
   if (e.programId) {
     where.OR = [
       { menteeRelations: { some: { cohortId: e.programId, status: 'ACTIVE' } } },

@@ -1,3 +1,4 @@
+import { logAdminChange } from '@/lib/activity';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
@@ -71,6 +72,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       data: { ...columns.data, orgId: program.orgId, programId: program.id, order: (last._max.order ?? -1) + 1 },
       select: STEP_SELECT,
     });
+    await logAdminChange(session, request, 'program.journey_update', { type: 'Program', id: program.id });
     return NextResponse.json({ step: serializeStep(step) }, { status: 201 });
   });
 }
@@ -96,6 +98,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (!parsed.success) return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
     if ('publish' in parsed.data) {
       const r = await prisma.programStep.updateMany({ where: { programId: program.id, publishedAt: null, archivedAt: null }, data: { publishedAt: new Date() } });
+      await logAdminChange(session, request, 'program.journey_update', { type: 'Program', id: program.id });
       return NextResponse.json({ published: r.count });
     }
     const ids = parsed.data.order;
@@ -103,6 +106,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     // Every id must be one of this programme's steps; a foreign id is not reordered into it.
     if (owned.length !== new Set(ids).size) return NextResponse.json({ error: 'Not found' }, { status: 404 });
     await prisma.$transaction(ids.map((id, order) => prisma.programStep.updateMany({ where: { id, programId: program.id }, data: { order } })));
+    await logAdminChange(session, request, 'program.journey_update', { type: 'Program', id: program.id });
     return NextResponse.json({ ok: true });
   });
 }

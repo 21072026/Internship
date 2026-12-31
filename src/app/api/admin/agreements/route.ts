@@ -1,3 +1,4 @@
+import { logAdminChange } from '@/lib/activity';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { withTenantScope } from '@/lib/orgContext';
@@ -53,6 +54,7 @@ export async function POST(request: Request) {
         effectiveFrom: parsed.data.effectiveFrom ? new Date(parsed.data.effectiveFrom) : undefined,
         createdById: session.user.id,
       });
+      await logAdminChange(session, request, 'agreement.publish', { type: 'MentoringAgreement', id: String(version) }, `v${version}`);
       return NextResponse.json({ version }, { status: 201 });
     } catch (error) {
       if (error instanceof AgreementWriteError) return NextResponse.json({ error: error.code, code: error.code }, { status: error.status });

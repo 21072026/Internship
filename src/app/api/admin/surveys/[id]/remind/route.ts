@@ -1,3 +1,4 @@
+import { logAdminChange } from '@/lib/activity';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
@@ -27,6 +28,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (survey.anonymity === 'ANONYMOUS' && parsed.data.invitationIds) {
       return NextResponse.json({ error: 'anonymous_bulk_only', code: 'anonymous_bulk_only' }, { status: 400 });
     }
-    return NextResponse.json({ result: await remindNow(survey.id, parsed.data.invitationIds ?? null) });
+    const result = await remindNow(survey.id, parsed.data.invitationIds ?? null);
+    await logAdminChange(session, request, 'survey.remind', { type: 'Survey', id: survey.id });
+    return NextResponse.json({ result });
   });
 }

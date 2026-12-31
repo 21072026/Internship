@@ -1,3 +1,4 @@
+import { logAdminChange } from '@/lib/activity';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
@@ -48,6 +49,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     if (!existing) return NextResponse.json({ error: 'Not found' }, { status: 404 });
     try {
       const { form, newVersion } = await saveFormDefinition(existing.id, parsed.data);
+      await logAdminChange(session, request, 'form.update', { type: 'FormDefinition', id: form.id }, `${form.key} v${form.version}`);
       return NextResponse.json({ form, newVersion }, { status: newVersion ? 201 : 200 });
     } catch (error) {
       if (error instanceof FormWriteError) return NextResponse.json({ error: error.code, code: error.code, ...error.detail }, { status: error.status });
@@ -67,6 +69,7 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
     const existing = await findForm(session, (await params).id);
     if (!existing) return NextResponse.json({ error: 'Not found' }, { status: 404 });
     await archiveFormDefinition(existing.id);
+    await logAdminChange(session, _request, 'form.archive', { type: 'FormDefinition', id: existing.id }, existing.key);
     return NextResponse.json({ ok: true });
   });
 }

@@ -1,3 +1,4 @@
+import { logAdminChange } from '@/lib/activity';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
@@ -72,6 +73,7 @@ export async function POST(request: Request) {
     if (refused) return refused;
     const orgId = resolveOrgId(session) ?? (await defaultOrgId());
     const row = await createRuleSet(orgId, parsed.data, parsed.data.isDefault ?? false);
+    await logAdminChange(session, request, 'matching_rules.create', { type: 'MatchRuleSet', id: row.id }, row.name);
     return NextResponse.json({ ruleSet: serializeRuleSet(row) }, { status: 201 });
   });
 }
@@ -89,6 +91,7 @@ export async function PUT(request: Request) {
     const row = await updateRuleSet(orgId, id, draft, isDefault);
     // Not this org's, or archived: the same 404 either way.
     if (!row) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    await logAdminChange(session, request, 'matching_rules.update', { type: 'MatchRuleSet', id: row.id }, row.name);
     return NextResponse.json({ ruleSet: serializeRuleSet(row) });
   });
 }

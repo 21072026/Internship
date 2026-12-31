@@ -1,3 +1,4 @@
+import { logAdminChange } from '@/lib/activity';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
@@ -67,6 +68,7 @@ export async function POST(request: Request) {
           createdById: session.user.id,
         },
       });
+      await logAdminChange(session, request, 'match_round.create', { type: 'MatchRound', id: round.id }, round.name);
       return NextResponse.json({ round }, { status: 201 });
     });
   });

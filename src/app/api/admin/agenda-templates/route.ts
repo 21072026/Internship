@@ -1,3 +1,4 @@
+import { logAdminChange } from '@/lib/activity';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
@@ -180,6 +181,7 @@ export async function POST(request: Request) {
       });
       await syncItems(existing.id, parsed.data.items);
       const revived = await prisma.agendaTemplate.findUniqueOrThrow({ where: { id: existing.id }, select });
+      await logAdminChange(session, request, 'agenda_template.create', { type: 'AgendaTemplate', id: revived.id }, revived.title);
       return NextResponse.json({ template: serialize(revived) }, { status: 201 });
     }
     if (existing) return NextResponse.json({ error: 'That guide is already in the library', code: 'duplicate' }, { status: 409 });
@@ -200,6 +202,7 @@ export async function POST(request: Request) {
       },
       select,
     });
+    await logAdminChange(session, request, 'agenda_template.create', { type: 'AgendaTemplate', id: created.id }, created.title);
     return NextResponse.json({ template: serialize(created) }, { status: 201 });
   });
 }
@@ -244,6 +247,7 @@ export async function PATCH(request: Request) {
     if (Object.keys(data).length > 0) await prisma.agendaTemplate.update({ where: { id: target.id }, data });
     if (parsed.data.items) await syncItems(target.id, parsed.data.items);
     const template = await prisma.agendaTemplate.findUniqueOrThrow({ where: { id: target.id }, select });
+    await logAdminChange(session, request, 'agenda_template.update', { type: 'AgendaTemplate', id: template.id }, template.title);
     return NextResponse.json({ template: serialize(template) });
   });
 }
@@ -264,6 +268,7 @@ export async function DELETE(request: Request) {
       data: { archivedAt: new Date() },
     });
     if (archived.count === 0) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    await logAdminChange(session, request, 'agenda_template.archive', { type: 'AgendaTemplate', id: parsed.data.id });
     return NextResponse.json({ ok: true });
   });
 }
