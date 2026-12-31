@@ -3,12 +3,16 @@
 import { useState } from 'react';
 import { Mail, Send, Check } from 'lucide-react';
 import { OutcomePanel } from '@/components/ui/OutcomePanel';
+import { Input } from '@/components/ui/Input';
+import { EmailInput } from '@/components/ui/EmailInput';
+import { fillTemplate } from '@/components/ui/fillTemplate';
 import { Textarea } from '@/components/ui/Textarea';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { useT } from '@/i18n/client';
 import { apiFailure } from '@/lib/apiFailure';
 import { sendRequest } from '@/lib/sendRequest';
 import { useFormTimer } from '@/lib/useFormTimer';
+import { useKeptForm } from '@/lib/useKeptForm';
 
 // Public contact form on a shared profile. Anti-spam is server-side (honeypot +
 // min-time + rate limit); here we just capture the honeypot and render time.
@@ -16,6 +20,7 @@ export function PublicContactForm({ userId }: { userId: string }) {
   const t = useT();
   const c = t.publicContact;
   const timer = useFormTimer();
+  const kept = useKeptForm(`contact-${userId}`, timer);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
@@ -38,8 +43,9 @@ export function PublicContactForm({ userId }: { userId: string }) {
         setError(apiFailure(res, await res.json().catch(() => null), t, { fallback: c.error }));
         return setStatus('error');
       }
+      kept.forget();
       setStatus('sent');
-      setName(''); setEmail(''); setMessage('');
+      setMessage('');
     } catch {
       setError(c.error);
       setStatus('error');
@@ -48,14 +54,20 @@ export function PublicContactForm({ userId }: { userId: string }) {
 
   if (status === 'sent') {
     return (
-      <OutcomePanel testid="public-contact-sent" className="mt-4 rounded-xl border border-green-200 dark:border-green-900/50 bg-green-50 dark:bg-green-900/20 p-4 text-sm text-green-800 dark:text-green-200 flex items-center gap-2">
-        <Check className="h-4 w-4" /> {c.sent}
+      <OutcomePanel testid="public-contact-sent" className="mt-4 rounded-xl border border-green-200 dark:border-green-900/50 bg-green-50 dark:bg-green-900/20 p-4 text-sm text-green-800 dark:text-green-200 flex items-start gap-2">
+        <Check className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+        {/* The answer comes by e-mail and nowhere else, so the address is read back:
+            a slip in it is the one mistake the sender would never hear about. */}
+        <span className="min-w-0">
+          {c.sent}{' '}
+          {fillTemplate(c.answerTo, { email: <strong key="email" className="break-all">{email}</strong> })}
+        </span>
       </OutcomePanel>
     );
   }
 
   return (
-    <form onSubmit={submit} className="mt-4 space-y-3">
+    <form ref={kept.ref} onSubmit={submit} className="mt-4 space-y-3">
       <p className="text-sm font-medium text-gray-800 dark:text-gray-200 flex items-center gap-2">
         <Mail className="h-4 w-4 text-gray-400" /> {c.title}
       </p>
@@ -66,27 +78,21 @@ export function PublicContactForm({ userId }: { userId: string }) {
         className="hidden" aria-hidden="true"
       />
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <input
-          required value={name} onChange={(e) => setName(e.target.value)} aria-label={c.name} autoComplete="name" placeholder={c.name}
-          className="rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm"
-        />
-        <input
-          required type="email" value={email} onChange={(e) => setEmail(e.target.value)} aria-label={c.email} autoComplete="email" placeholder={c.email}
-          className="rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm"
-        />
+        <Input required name="name" label={c.name} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={120} />
+        <EmailInput required name="email" label={c.email} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" maxLength={200} />
       </div>
       <Textarea
-        required value={message} onChange={(e) => setMessage(e.target.value)} aria-label={c.message} placeholder={c.message} rows={4}
+        required value={message} onChange={(e) => setMessage(e.target.value)} name="message" label={c.message} rows={4}
         maxLength={TEXT_LIMITS.publicContactMessage} showCounter
       />
-      {status === 'error' && <p role="alert" className="text-xs text-red-600">{error}</p>}
+      {status === 'error' && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
       <button
         type="submit" disabled={status === 'sending'}
-        className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
       >
         <Send className="h-4 w-4" /> {c.send}
       </button>
-      <p className="text-xs text-gray-400">{c.notice}</p>
+      <p className="text-xs text-gray-500 dark:text-gray-400">{c.notice}</p>
     </form>
   );
 }

@@ -148,20 +148,26 @@ test('public contact form notifies the owner; honeypot drops bots', async ({ pag
     await page.goto(`/p/${user.id}`);
     // Product link + contact form are present on the public page.
     await expect(page.getByRole('link', { name: /InternshipCRM/i }).first()).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByPlaceholder(/Your name|Adınız|Ihr Name/)).toBeVisible();
+    await expect(page.getByLabel(/Your name|Adınız|Ihr Name/)).toBeVisible();
 
     // What the sender reads: too many messages is its own sentence, a sent one is confirmed.
     let answer = 429;
     await page.route('**/api/public-contact/*', (route) => route.fulfill({ status: answer, contentType: 'application/json', body: '{}' }));
-    const form = page.locator('form').filter({ has: page.getByPlaceholder(/Your name/) });
-    await page.getByPlaceholder(/Your name/).fill('Recruiter');
-    await page.getByPlaceholder(/Your email/).fill('r@co.example');
-    await page.getByPlaceholder(/^Message/).fill('We have a role for you.');
+    const form = page.locator('form').filter({ has: page.getByLabel(/Your name/) });
+    await page.getByLabel(/Your name/).fill('Recruiter');
+    await page.getByLabel(/Your email/).fill('r@co.example');
+    await form.getByLabel(/^Message/).fill('We have a role for you.');
     await form.getByRole('button', { name: 'Send' }).click();
     await expect(form.getByRole('alert')).toContainText(/too many/i);
+    // A sender who comes back later finds the message as written.
+    await page.reload();
+    await expect(form.getByLabel(/^Message/)).toHaveValue('We have a role for you.');
     answer = 200;
     await form.getByRole('button', { name: 'Send' }).click();
     await expect(page.getByTestId('public-contact-sent')).toBeFocused();
+    await expect(page.getByTestId('public-contact-sent')).toContainText('r@co.example');
+    await page.reload();
+    await expect(form.getByLabel(/^Message/)).toHaveValue('');
     await page.unroute('**/api/public-contact/*');
 
     // Genuine submission → notification for the owner.

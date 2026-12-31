@@ -527,7 +527,7 @@ const messages: typeof en = {
     unavailableBody: 'Dieses Formular nimmt im Moment keine Anfragen an. Bitte schreiben Sie uns eine E-Mail, wir melden uns.',
     backHome: '← Zurück zur Startseite',
   },
-  publicContact: { title: 'Nachricht senden', name: 'Ihr Name', email: 'Ihre E-Mail', message: 'Nachricht', send: 'Senden', sent: 'Nachricht gesendet — danke!', error: 'Konnte nicht gesendet werden. Bitte später erneut versuchen.', notice: 'Spam-geschützt. Ihre Nachricht geht als Benachrichtigung an diese Person.' },
+  publicContact: { title: 'Nachricht senden', name: 'Ihr Name', email: 'Ihre E-Mail', message: 'Nachricht', send: 'Senden', sent: 'Nachricht gesendet — danke!', answerTo: 'Die Antwort kommt an {email}.', error: 'Konnte nicht gesendet werden. Bitte später erneut versuchen.', notice: 'Spam-geschützt. Ihre Nachricht geht als Benachrichtigung an diese Person.' },
   seo: {
     pricingTitle: 'Preise: für kleine Programme kostenlos',
     pricingDescription: 'Für kleine Programme kostenlos. Darüber zahlen Sie nur für Paare, die im Monat aktiv waren. Mentoren und Mentees kosten nie etwas.',
