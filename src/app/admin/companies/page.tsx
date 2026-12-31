@@ -40,6 +40,7 @@ import { knownValue } from '@/lib/listUrlState';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { useConfirmSimilarCompanies } from '@/components/admin/SimilarCompanies';
+import { changedFields } from '@/lib/changedFields';
 import { sendRequest } from '@/lib/sendRequest';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { OptionsError } from '@/components/ui/OptionsError';
@@ -339,10 +340,16 @@ export default function CompaniesPage() {
     industry?: string;
   }) => {
     if (!editingCompany) return;
+    // Only what was changed here: a colleague's edit of another field stays.
+    const changes = changedFields(data, editingDetail ?? {});
+    if (Object.keys(changes).length === 0) {
+      closeCompanyForm();
+      return;
+    }
     const res = await sendRequest(`/api/companies/${editingCompany.id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
+      body: JSON.stringify(changes),
     });
     if (!res.ok) {
       const body = await res.json();

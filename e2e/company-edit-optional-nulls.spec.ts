@@ -30,7 +30,9 @@ test('a company with empty optional fields edits and saves without a null valida
     await expect(page.getByRole('button', { name: 'Update Company' })).toBeVisible({ timeout: 10_000 });
     await expect(page.getByText('received null')).toHaveCount(0);
 
-    // Saving succeeds (PUT returns 2xx).
+    // Saving succeeds (PUT returns 2xx). A save without a change sends nothing,
+    // so one field is filled; the empty ones still pass the form's validation.
+    await page.getByRole('dialog').getByLabel('Industry').fill('Retail');
     const done = page.waitForResponse(
       (r) => r.url().includes(`/api/companies/${company.id}`) && r.request().method() === 'PUT',
       { timeout: 20_000 }

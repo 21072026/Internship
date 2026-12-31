@@ -34,6 +34,7 @@ import { adminFailure } from '@/lib/adminFailure';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
+import { changedFields } from '@/lib/changedFields';
 import { sendRequest } from '@/lib/sendRequest';
 import { May } from '@/lib/adminTierClient';
 
@@ -463,12 +464,15 @@ export default function AdminOrganizationsPage() {
   const [welcomeBody, setWelcomeBody] = useState('');
   const [markFile, setMarkFile] = useState<File | null>(null);
   const [markInputKey, setMarkInputKey] = useState(0);
+  // The branding as the form opened with it, so a save sends only what changed.
+  const [brandOpened, setBrandOpened] = useState<Partial<Record<string, unknown>>>({});
   const [brandMsg, setBrandMsg] = useState<string | null>(null);
 
   const selectBrandOrg = (id: string) => {
     setBrandOrgId(id);
     setBrandMsg(null);
     const o = orgs.find((x) => x.id === id);
+    setBrandOpened(o?.branding ?? {});
     setBrandName(o?.branding.brandName ?? '');
     setBrandLogoUrl(o?.branding.brandLogoUrl ?? '');
     setBrandColor(o?.branding.brandColor ?? '');
@@ -485,22 +489,31 @@ export default function AdminOrganizationsPage() {
   const saveBranding = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!brandOrgId) return;
+    const branding = {
+      brandName, brandLogoUrl, brandColor, supportEmail: brandSupport,
+      brandTileColor: brandTile, brandAccent, welcomeTitle, welcomeBody,
+      // The palette is the operator's (#2922): only a super admin sends it,
+      // so a tenant admin's save never clears one they cannot see change.
+      ...(superAdmin ? { brandPalette } : {}),
+    };
+    const changes = changedFields(branding, brandOpened);
+    if (Object.keys(changes).length === 0) {
+      setBrandMsg(t.organizations.brandingSaved);
+      return;
+    }
     setSaving(true); setBrandMsg(null);
     try {
       const res = await sendRequest('/api/admin/organizations', {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          id: brandOrgId, brandName, brandLogoUrl, brandColor, supportEmail: brandSupport,
-          brandTileColor: brandTile, brandAccent, welcomeTitle, welcomeBody,
-          // The palette is the operator's (#2922): only a super admin sends it,
-          // so a tenant admin's save never clears one they cannot see change.
-          ...(superAdmin ? { brandPalette } : {}),
-        }),
+        body: JSON.stringify({ id: brandOrgId, ...changes }),
       });
       const data = await res.json().catch(() => ({}));
       const failure = data.code === 'feature_locked' ? t.organizations.featureLocked : adminFailure(res, data, t);
       setBrandMsg(res.ok ? t.organizations.brandingSaved : failure);
-      if (res.ok) await load();
+      if (res.ok) {
+        setBrandOpened(branding);
+        await load();
+      }
     } finally {
       setSaving(false);
     }
@@ -663,6 +676,7 @@ export default function AdminOrganizationsPage() {
       if (res.ok) {
         setBrandName(''); setBrandLogoUrl(''); setBrandColor(''); setBrandSupport('');
         setBrandTile(''); setBrandAccent(''); setBrandPalette('');
+        setBrandOpened({});
         await load();
       }
     } finally {
