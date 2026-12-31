@@ -88,6 +88,19 @@ test('a mapping is proposed from foreign headers, one column per field', () => {
   });
 });
 
+test('the tabs of one workbook are proposed for the lists they hold', () => {
+  const people = { name: 'Tabelle1', header: ['E-Mail', 'Name', 'Rolle'] };
+  const pairs = { name: 'Tabelle2', header: ['Mentor', 'Praktikant', 'Status'] };
+  const history = { name: 'Tabelle3', header: ['Mentor', 'Praktikant', 'Phase', 'Datum'] };
+  const notes = { name: 'Tabelle4', header: ['Mentor', 'Praktikant', 'Datum', 'Art', 'Notizen'] };
+  // By their columns, whatever their order.
+  assert.deepEqual(R.suggestTabs([notes, history, pairs, people]), { people: 'Tabelle1', pairs: 'Tabelle2', stageHistory: 'Tabelle3', interactions: 'Tabelle4' });
+  // A tab that holds none of the lists is left alone.
+  assert.deepEqual(R.suggestTabs([{ name: 'Info', header: ['Stand', 'Autor'] }, people]), { people: 'Tabelle1' });
+  // Two that would do: the name decides.
+  assert.deepEqual(R.suggestTabs([{ ...pairs, name: 'Archiv' }, { ...pairs, name: 'Eşleşmeler' }]), { pairs: 'Eşleşmeler' });
+});
+
 test('the distinct source stages of a history sheet, through its mapping', () => {
   const csv = 'm,e,Phase,Von,When\na@x.de,b@x.de,Im Praktikum,Interview,2026-01-01\na@x.de,b@x.de,Interview,,2026-01-01';
   assert.deepEqual(R.sourceStages(csv, { toStage: 'Phase', fromStage: 'Von' }), ['Im Praktikum', 'Interview']);
