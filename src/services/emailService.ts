@@ -31,6 +31,8 @@ export {
 export {
   emailBrand,
   brandHeader,
+  dateLocale,
+  resolveLocale,
   ctaBlock,
 } from './email/layout';
 export {
