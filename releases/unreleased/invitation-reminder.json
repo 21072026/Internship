@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **An open invitation is reminded of once** — `invitations.reminders` mails an invitee who has not registered when at most two days are left (`InvitationToken.reminderSentAt`, claimed before the send). INTERNSHIP organizations only.",
+  "notes": {
+    "en": [
+      "Someone you invited who has not registered yet now gets one reminder, about two days before the link ends."
+    ],
+    "tr": [
+      "Davet ettiğin ama henüz kaydolmamış kişiye, bağlantının süresi dolmadan yaklaşık iki gün önce tek bir hatırlatma gidiyor."
+    ],
+    "de": [
+      "Wer eingeladen ist und sich noch nicht registriert hat, bekommt jetzt etwa zwei Tage vor Ablauf des Links eine Erinnerung."
+    ]
+  }
+}

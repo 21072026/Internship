@@ -214,6 +214,8 @@ export const OUTBOUND_CATEGORIES: Readonly<Record<string, CategoryEntry>> = {
   // INTERNSHIP only (src/lib/inquiryReceipt.ts). Not exempt like the other
   // acknowledgements, so a sales org could not send it by itself either.
   'company-inquiry-received': { exempt: false, trigger: 'request', why: 'the receipt of a public enquiry, which a sales org leaves to an operator' },
+  // A sweep, not a staff member's act like the invitation itself. INTERNSHIP only.
+  'invitation-reminder': { exempt: false, trigger: 'other', why: 'the automatic reminder of an open invitation' },
   'company-inquiry': { exempt: false, trigger: 'request', why: 'a demo / company enquiry forwarded by mail' },
   'project-join-request': { exempt: false, trigger: 'request', why: 'a join request forwarded by mail' },
 };

@@ -341,7 +341,7 @@ const messages: typeof en = {
         ],
         steps: [
           'Başvuru bağlantısı: “Başvurular” sayfasından kopyalayıp paylaş. Başvurular sen kabul ya da reddedene kadar orada bekler; başvurana her iki durumda da haber gider.',
-          'Davet: “Mentee davet et” e-posta gönderir ya da senin ileteceğin bir bağlantı oluşturur. O bağlantıyla kaydolan kişi senin mentee’n olur. Bağlantı bir kez ve 7 gün geçerlidir.',
+          'Davet: “Mentee davet et” e-posta gönderir ya da senin ileteceğin bir bağlantı oluşturur. O bağlantıyla kaydolan kişi senin mentee’n olur. Bağlantı bir kez ve 7 gün geçerlidir. E-postayla davet edilip kaydolmayan kişiye, süre dolmadan yaklaşık iki gün önce bir hatırlatma gider.',
           'Teklif: “Mentorluk teklif et” teklife açık kişileri listeler. Yanıt için 14 günleri var. Aynı anda 3 teklifin bekleyebilir, 7 günde 5 teklif gönderebilirsin.',
           'Elle: zaten birlikte çalıştığın biri için “Mentee’lerim” sayfasındaki “Mentee Ekle”. Kişiye parolasını belirleyeceği bir bağlantı gider.',
         ],

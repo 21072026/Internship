@@ -344,7 +344,7 @@ const messages = {
         ],
         steps: [
           'Application link: copy it on the “Applications” page and share it. Applications wait there until you accept or decline; the applicant hears about both.',
-          'Invitation: “Invite a mentee” sends an e-mail or creates a link you pass on yourself. Whoever registers through it becomes your mentee. It works once and for 7 days.',
+          'Invitation: “Invite a mentee” sends an e-mail or creates a link you pass on yourself. Whoever registers through it becomes your mentee. It works once and for 7 days. Whoever was invited by e-mail and has not registered gets one reminder about two days before.',
           'Offer: “Offer mentorship” lists people who are open to an offer. They have 14 days to answer. You can have 3 offers waiting and send 5 in 7 days.',
           'By hand: “Add Mentee” on the “My Mentees” page, for somebody you already work with. They get a link to set their password.',
         ],

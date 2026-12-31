@@ -448,6 +448,10 @@ const messages = {
       inMinutes: 'in about {n} minutes',
       inOneMinute: 'in about a minute',
     },
+    invitationReminder: {
+      subject: 'Reminder: {subject}',
+      expiry: 'This link works until {date}. We will not remind you again. If you did not expect this email, you can ignore it.',
+    },
     invitationEmail: {
       subject: 'You have been invited to {brand}',
       heading: 'Welcome to {brand}',

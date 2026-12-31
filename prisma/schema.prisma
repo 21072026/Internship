@@ -6138,6 +6138,10 @@ model InvitationToken {
   // revoked row from the list without refusing the token would leave the link
   // live for whoever already has it.
   revokedAt       DateTime?
+  // The one reminder before the link ends (src/lib/jobs/invitationReminders.ts).
+  // Claimed before the mail leaves and never cleared, a resend included: nobody
+  // is reminded twice of the same invitation.
+  reminderSentAt  DateTime?
 
   // Only the inviter gets a relation; mentorId/menteeId/projectId stay plain
   // columns (validated when the invitation is created) so the User model does

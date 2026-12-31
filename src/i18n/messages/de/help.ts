@@ -341,7 +341,7 @@ const messages: typeof en = {
         ],
         steps: [
           'Bewerbungslink: Kopiere ihn auf der Seite „Bewerbungen“ und teile ihn. Bewerbungen warten dort, bis du sie annimmst oder ablehnst; die Person erfährt beides.',
-          'Einladung: „Mentee einladen“ schickt eine E-Mail oder erzeugt einen Link, den du selbst weitergibst. Wer sich darüber registriert, wird dein Mentee. Der Link gilt einmal und 7 Tage lang.',
+          'Einladung: „Mentee einladen“ schickt eine E-Mail oder erzeugt einen Link, den du selbst weitergibst. Wer sich darüber registriert, wird dein Mentee. Der Link gilt einmal und 7 Tage lang. Wer per E-Mail eingeladen ist und sich nicht registriert hat, bekommt etwa zwei Tage vorher eine Erinnerung.',
           'Angebot: „Mentoring anbieten“ zeigt Personen, die offen dafür sind. Sie haben 14 Tage Zeit. Du kannst 3 offene Angebote haben und 5 in 7 Tagen senden.',
           'Von Hand: „Mentee hinzufügen“ auf der Seite „Meine Mentees“, wenn ihr schon zusammenarbeitet. Die Person bekommt einen Link, um ihr Passwort zu setzen.',
         ],

@@ -16,7 +16,7 @@
 
 import { emailDictionary } from '@/i18n/emailDictionary';
 import { isLocale, defaultLocale, type Locale } from '@/i18n/config';
-import { appUrlFor, brandHeader, ctaBlock, emailBrand, esc, invitationBody } from '@/services/emailService';
+import { appUrlFor, brandHeader, ctaBlock, dateLocale, emailBrand, esc, invitationBody } from '@/services/emailService';
 import { resolveTemplate, type ResolvedTemplate } from '@/lib/notifications/templates';
 import type { MergeValues } from '@/lib/notifications/templateRender';
 
@@ -40,6 +40,8 @@ export interface NotificationEmailInput {
   actionUrl?: string;
   /** Account mails only: the stored template is not consulted (SET_INITIAL). */
   bespokeOnly?: boolean;
+  /** The invitation only: this is its one reminder, and the link ends on this day. */
+  endsOn?: Date;
 }
 
 export interface RenderedNotificationEmail {
@@ -187,7 +189,12 @@ function accountMail(
 ): RenderedNotificationEmail {
   const copy = accountCopy(event, dict, brand.name, params, !!input.bespokeOnly);
   const own = t.source !== 'default';
-  const subject = own ? t.subject : copy.subject;
+  const R = dict.notifications.invitationReminder;
+  const sent = own ? t.subject : copy.subject;
+  const subject = input.endsOn ? R.subject.replace('{subject}', () => sent) : sent;
+  const expiry = input.endsOn
+    ? R.expiry.replace('{date}', new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: 'long', timeZone: 'Europe/Berlin' }).format(input.endsOn))
+    : copy.expiry;
   const url = esc(input.actionUrl ?? `${base}${ACCOUNT_MAIL_PATHS[event]}?token=preview`);
   const html = `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
@@ -195,7 +202,7 @@ function accountMail(
         ${own ? t.html : copy.bodyHtml}
         ${ctaBlock(brand, url, esc(copy.cta))}
         <p style="color: #6b7280; font-size: 14px;">
-          ${esc(copy.expiry)}
+          ${esc(expiry)}
         </p>
         <p style="color: #6b7280; font-size: 12px;">
           ${esc(copy.copyLink)} ${url}

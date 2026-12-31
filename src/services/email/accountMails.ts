@@ -63,6 +63,7 @@ export async function sendInvitationEmail({
   orgId,
   locale,
   lane,
+  endsOn,
 }: {
   to: string;
   token: string;
@@ -72,6 +73,8 @@ export async function sendInvitationEmail({
   locale?: string | null;
   /** A lower lane for a bulk run (#2951); omitted, the invitation's own. */
   lane?: MailLane;
+  /** Set by the reminder sweep only: the day the link ends. */
+  endsOn?: Date;
 }) {
   // WORLDS (#2590): the invitation opens the product of the organization that is
   // inviting — the invited person may already hold an account in the OTHER
@@ -85,14 +88,14 @@ export async function sendInvitationEmail({
   // there and cannot be templated away.
   const { renderNotificationEmail } = await import('@/lib/notifications/emailRender');
   const { selfSignup, ...sender } = await invitationSender(token);
-  const mail = await renderNotificationEmail({ eventKey: 'account.invitation', locale: resolved, orgId, params: { role, ...sender }, actionUrl: registerUrl, bespokeOnly: selfSignup });
+  const mail = await renderNotificationEmail({ eventKey: 'account.invitation', locale: resolved, orgId, params: { role, ...sender }, actionUrl: registerUrl, bespokeOnly: selfSignup, endsOn });
 
   return await sendEmail({
     to,
     // The recipient's tenant: an archived one is not mailed (#1582).
     orgId,
     fromName: mail.fromName,
-    category: 'invitation',
+    category: endsOn ? 'invitation-reminder' : 'invitation',
     lane,
     // An essential group, so there is no footer to translate here — but the
     // locale is passed anyway, so this send behaves like every other one if the

@@ -412,6 +412,10 @@ const messages: typeof en = {
       inMinutes: 'yaklaşık {n} dakika içinde',
       inOneMinute: 'yaklaşık bir dakika içinde',
     },
+    invitationReminder: {
+      subject: 'Hatırlatma: {subject}',
+      expiry: 'Bu bağlantı {date} tarihine kadar geçerli. Sana tekrar hatırlatma göndermeyeceğiz. Bu e-postayı beklemiyorsan dikkate almayabilirsin.',
+    },
     invitationEmail: {
       subject: '{brand} platformuna davet edildiniz',
       heading: '{brand} platformuna hoş geldiniz',

@@ -413,6 +413,10 @@ const messages: typeof en = {
       inMinutes: 'in etwa {n} Minuten',
       inOneMinute: 'in etwa einer Minute',
     },
+    invitationReminder: {
+      subject: 'Erinnerung: {subject}',
+      expiry: 'Dieser Link gilt bis zum {date}. Wir erinnern dich nicht noch einmal. Wenn du diese E-Mail nicht erwartet hast, kannst du sie ignorieren.',
+    },
     invitationEmail: {
       subject: 'Du wurdest zu {brand} eingeladen',
       heading: 'Willkommen bei {brand}',

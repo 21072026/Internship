@@ -81,7 +81,7 @@ test('exempt: account mail, the double-opt-in link and what a staff member wrote
 });
 
 test('what an application form or a cron sends by itself is held, essential group or not', () => {
-  for (const category of ['mentor-application-received', 'affiliate-application-received', 'company-inquiry-received', 'retention-reminder']) {
+  for (const category of ['mentor-application-received', 'affiliate-application-received', 'company-inquiry-received', 'invitation-reminder', 'verification-reminder', 'retention-reminder']) {
     assert.deepEqual(outboundDecision({ ...on, category, recipient: 'contact' }), { hold: true, block: false, code: 'held_contact' }, category);
     assert.equal(outboundDecision({ ...on, category, recipient: 'staff' }).hold, false, category);
   }
