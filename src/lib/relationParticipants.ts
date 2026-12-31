@@ -79,6 +79,44 @@ export async function writePairSeats(db: Db, relation: RelationPair): Promise<vo
   });
 }
 
+/** The open seats beyond the pair, with who sits there. */
+export function openSeatsOf(db: Db, relationId: string) {
+  return db.relationParticipant.findMany({
+    where: { relationId, leftAt: null, isPrimaryPair: false },
+    orderBy: [{ joinedAt: 'asc' }, { id: 'asc' }],
+    select: {
+      userId: true,
+      role: true,
+      user: { select: { id: true, fullName: true, email: true, orgId: true, emailNotifications: true, notificationPrefs: true } },
+    },
+  });
+}
+
+/**
+ * A handed-over group keeps its members (#2289, #1804): the successor gets its
+ * pair's mirrors and a copy of every open seat. The closed group keeps its own
+ * rows. The new mentor's former seat is not copied; the pair names them now.
+ */
+export async function carrySeats(db: Db, fromRelationId: string, to: RelationPair): Promise<void> {
+  await writePairSeats(db, to);
+  const seats = await openSeatsOf(db, fromRelationId);
+  await db.relationParticipant.createMany({
+    data: seats.filter((s) => s.userId !== to.mentorId && s.userId !== to.menteeId).map((s) => ({ relationId: to.id, userId: s.userId, role: s.role })),
+    skipDuplicates: true,
+  });
+}
+
+/** The mentor was corrected in place: the mirror follows, or the old mentor could never be seated here again. */
+export async function repointMentorSeat(db: Db, relationId: string, fromMentorId: string, toMentorId: string): Promise<void> {
+  await db.relationParticipant.deleteMany({ where: { relationId, userId: fromMentorId, isPrimaryPair: true } });
+  const seat = { role: 'MENTOR', isPrimaryPair: true, leftAt: null };
+  await db.relationParticipant.upsert({
+    where: { relationId_userId: { relationId, userId: toMentorId } },
+    create: { relationId, userId: toMentorId, ...seat },
+    update: seat,
+  });
+}
+
 /** Seat someone beyond the pair. A person who left and comes back gets their row reopened. */
 export async function addSeat(db: Db, relationId: string, userId: string, role: ParticipantRole): Promise<void> {
   await db.relationParticipant.upsert({

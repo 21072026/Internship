@@ -428,7 +428,6 @@ const messages: typeof en = {
     triggerScan: "Täglicher Durchlauf",
     triggerEventPrefix: "Wenn:",
     evMentorshipCreated: "ein Mentor zugewiesen wird",
-    evRelationCreated: "ein Tandem angelegt wird",
     evInteractionLogged: "eine Interaktion erfasst wird",
     evEvaluationAdded: "eine Bewertung hinzugefügt wird",
     evMeetingCompleted: "ein Termin endet",

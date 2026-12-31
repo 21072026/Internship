@@ -76,9 +76,8 @@ export async function POST(request: Request) {
     let survey = await prisma.survey.findFirst({ where: withinTenant({ templateKey: OUTCOME_TEMPLATE_KEY }, tenant), orderBy: { createdAt: 'desc' }, select: { id: true } });
     const created = !survey;
     if (!survey) {
-      const made = await createSurvey(orgId, createSurveySchema.parse(outcomeSurveyInput(await orgSurveyTexts(orgId))));
       // Open at once: the campaign only sends for a survey that accepts answers.
-      await prisma.survey.update({ where: { id: made.id }, data: { status: 'OPEN' } });
+      const made = await createSurvey(orgId, createSurveySchema.parse(outcomeSurveyInput(await orgSurveyTexts(orgId))), { open: true });
       survey = { id: made.id };
     }
     const existing = await prisma.surveyCampaign.findFirst({ where: { surveyId: survey.id, trigger: 'DAYS_AFTER_END', dayOffset }, select: { id: true } });

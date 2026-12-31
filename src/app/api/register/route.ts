@@ -4,6 +4,7 @@ import { enforceQuota } from '@/lib/quota';
 import { quotaError, takesAdminSeat } from '@/lib/quotaRule';
 import { enforceRateLimit } from '@/lib/rateLimit';
 import bcrypt from 'bcryptjs';
+import { raiseRelationCreated } from '@/lib/relationCreatedEvent';
 import { prisma } from '@/lib/prisma';
 import { createUser } from '@/lib/userCreate';
 import { defaultOrgId } from '@/lib/defaultOrg';
@@ -420,7 +421,7 @@ export async function POST(request: Request) {
           // window if that stage is TRIAL_ACTIVE (#2551).
           const pipelineStatus = await resolveStartStage(user.orgId);
           const trialWindow = await stageTrialWindow({ orgId: user.orgId, toStage: pipelineStatus, enteredAt: new Date() });
-          const { active, connected } = await prisma.$transaction(async (tx) => {
+          const { active, connectedId } = await prisma.$transaction(async (tx) => {
             await lockMentees(tx, [pair.menteeId]);
             const existing = await findActiveMentorship(tx, pair.menteeId);
             // A COMPLETED relation for this exact pair means the two have
@@ -430,8 +431,8 @@ export async function POST(request: Request) {
             // counterpart used to be told "you are now connected" for a link
             // that created nothing at all.
             const closed = existing ? null : await tx.mentorshipRelation.findFirst({ where: { ...pair, status: 'COMPLETED' }, select: { id: true } });
-            if (existing || closed) return { active: existing, connected: false };
-            await tx.mentorshipRelation.create({
+            if (existing || closed) return { active: existing, connectedId: null };
+            const created = await tx.mentorshipRelation.create({
               data: {
                 ...pair,
                 orgId: user.orgId,
@@ -440,8 +441,9 @@ export async function POST(request: Request) {
                 funnelEnteredAt: new Date(),
                 ...trialWindow,
               },
+              select: { id: true },
             });
-            return { active: null, connected: true };
+            return { active: null, connectedId: created.id };
           });
           const counterpartId = pair.mentorId === user.id ? pair.menteeId : pair.mentorId;
           if (active && active.mentorId !== pair.mentorId) {
@@ -461,7 +463,8 @@ export async function POST(request: Request) {
                 notify(id, 'mentorship.autoLinkSkipped', { name: user.fullName }, '/admin/mentorship')
               )
             );
-          } else if (connected) {
+          } else if (connectedId) {
+            await raiseRelationCreated({ relationId: connectedId, orgId: user.orgId, ...pair, companyId: null, actorId: user.id });
             await notify(
               counterpartId,
               'mentorship.connected',

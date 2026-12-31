@@ -93,6 +93,61 @@ test('an admin forms a group, seats and unseats members; the invariant and the p
   }
 });
 
+// A group whose mentor changes (#4779) is still that group. Before, the closed
+// relation was followed by a one-to-one with the first mentee, and the others
+// had no mentor without anybody being told.
+test('a group keeps its members when its mentor changes', async ({ playwright, baseURL }) => {
+  const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  const pw = 'GroupPass123!';
+  const org = await prisma.organization.create({ data: { name: `GroupMove ${stamp}`, slug: `group-move-${stamp}` } });
+  const admin = await playwright.request.newContext({ baseURL });
+  try {
+    const adminEmail = uniqueEmail('grpmv-admin');
+    await seedUser(adminEmail, pw, 'ADMIN', 'Group Move Admin', org.id);
+    const [first, second, third] = await Promise.all(['One', 'Two', 'Three'].map((n) => seedUser(uniqueEmail(`grpmv-m${n}`), pw, 'MENTOR', `Mentor ${n}`, org.id)));
+    const [a, b, c] = await Promise.all(['A', 'B', 'C'].map((n) => seedUser(uniqueEmail(`grpmv-${n}`), pw, 'MENTEE', `Mentee ${n}`, org.id)));
+    expect((await signInViaApi(admin, adminEmail, pw)).ok).toBe(true);
+    const formed = await admin.post('/api/admin/relations/group', { data: { mentorId: first.id, menteeIds: [a.id, b.id, c.id] } });
+    expect(formed.status(), await formed.text()).toBe(201);
+    const groupId = (await formed.json()).relation.id as string;
+    const move = (id: string, toMentorId: string, reasonCode: string) => admin.post(`/api/mentorship/${id}/transfer`, { data: { toMentorId, reasonCode } });
+    const open = async (id: string) =>
+      (await prisma.relationParticipant.findMany({ where: { relationId: id, leftAt: null }, select: { userId: true, role: true, isPrimaryPair: true } }))
+        .map((s) => `${s.userId}:${s.role}:${s.isPrimaryPair}`).sort();
+    const seats = (mentorId: string) => [`${mentorId}:MENTOR:true`, `${a.id}:MENTEE:true`, `${b.id}:MENTEE:false`, `${c.id}:MENTEE:false`].sort();
+
+    // A member cannot become the mentor of the group they sit in.
+    const self = await move(groupId, b.id, 'wrong_assignment');
+    expect(self.status()).toBe(400);
+    expect((await self.json()).code).toBe('self_mentor');
+
+    // Nothing recorded yet: corrected in place, and the first mentor may be seated here later.
+    const corrected = await move(groupId, second.id, 'wrong_assignment');
+    expect((await corrected.json()).mode).toBe('corrected');
+    expect(await open(groupId)).toEqual(seats(second.id));
+    expect((await admin.post(`/api/admin/relations/${groupId}/participants`, { data: { userId: first.id, role: 'FACILITATOR' } })).status()).toBe(201);
+    expect((await admin.delete(`/api/admin/relations/${groupId}/participants?userId=${first.id}`)).status()).toBe(200);
+
+    // With a history: a new relation, and it is the same group.
+    await prisma.interactionLog.create({ data: { relationId: groupId, date: new Date(), notes: 'Circle', type: 'Meeting' } });
+    const moved = await move(groupId, third.id, 'mentor_unavailable');
+    expect((await moved.json()).mode).toBe('transferred');
+    const live = await prisma.mentorshipRelation.findFirstOrThrow({ where: { orgId: org.id, status: 'ACTIVE' } });
+    expect(live).toMatchObject({ previousRelationId: groupId, relationType: 'GROUP', mentorId: third.id, menteeId: a.id });
+    expect(await open(live.id)).toEqual(seats(third.id));
+    // Every member hears it, both times.
+    for (const m of [a, b, c]) expect(await prisma.notification.count({ where: { userId: m.id, type: 'mentorship.mentorChanged' } })).toBe(2);
+  } finally {
+    await admin.dispose();
+    await prisma.matchDecision.deleteMany({ where: { orgId: org.id } });
+    await prisma.notification.deleteMany({ where: { user: { orgId: org.id } } });
+    await prisma.mentorshipRelation.deleteMany({ where: { orgId: org.id, previousRelationId: { not: null } } });
+    await prisma.mentorshipRelation.deleteMany({ where: { orgId: org.id } });
+    await prisma.user.deleteMany({ where: { orgId: org.id } });
+    await prisma.organization.deleteMany({ where: { id: org.id } });
+  }
+});
+
 // The screen (#1804): "Form a group" creates one, the card carries the Group
 // chip, and its members panel lists the pair and the seats.
 test('the admin forms a group from /admin/mentorship and sees its members', async ({ page }) => {

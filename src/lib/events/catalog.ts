@@ -562,7 +562,7 @@ export const EVENT_CATALOG = [
     subjectKey: 'relationId',
     payload: z.strictObject({ relationId: id, mentorId: id, menteeId: id }),
     visibility: 'internal',
-    description: 'A mentorship relation row was created by any path (assignment, transfer, import).',
+    description: 'Older name of `mentorship.created`. Never raised; a stored nudge rule on it answers to `mentorship.created`.',
   },
   {
     name: 'meeting.completed',

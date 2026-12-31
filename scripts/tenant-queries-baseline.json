@@ -26,7 +26,7 @@
       "reason": "The User.findMany keys on `id: { in: relations.map(r => r.mentee.id) }`, where `relations` was read with `withinTenant(..., tenant)` (L73)."
     },
     "src/app/api/admin/analytics/outcomes/route.ts": {
-      "count": 2,
+      "count": 1,
       "reason": "Survey.update keys on `made.id` just created by createSurvey(orgId, ...) for the caller's org, and SurveyCampaign.findFirst keys on `survey.id`, which was read with `withinTenant({templateKey}, tenant)` or just created."
     },
     "src/app/api/admin/analytics/skills-gap/route.ts": {

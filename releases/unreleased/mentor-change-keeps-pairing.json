@@ -1,0 +1,18 @@
+{
+  "bump": "patch",
+  "changelog": "- **A change of mentor keeps the whole pairing, and every new pairing is announced** (#4779). A handover now carries the pairing's kind, whose hire it was, the agreed end date and meeting rhythm, and a group keeps its members. An approved request, a mentor's own new mentee, an invitation link, a claimed lead, a second lead and a win-back raise `mentorship.created` like a direct assignment (`raiseRelationCreated()`). `meeting.completed` is raised when a meeting is logged as held, so nudge rules on it run; the duplicate trigger `relation.created` is no longer offered.",
+  "notes": {
+    "en": [
+      "When you change a group's mentor, all members stay in the group and are told about it. Coaching pairs stay coaching pairs, and the agreed end date and meeting rhythm are kept.",
+      "Nudge rules on \"a mentor is assigned\" and \"a meeting ends\" now run every time, also after an approved request or a claimed lead."
+    ],
+    "tr": [
+      "Bir grubun mentorunu değiştirdiğinde bütün üyeler grupta kalır ve haberdar edilir. Koçluk eşleşmesi koçluk olarak kalır, kararlaştırılan bitiş tarihi ve görüşme sıklığı korunur.",
+      "\"Bir mentor atandığında\" ve \"bir toplantı bittiğinde\" çalışan hatırlatma kuralları artık her durumda çalışır; onaylanan istek ve üstlenilen müşteri adayı da dahil."
+    ],
+    "de": [
+      "Wenn du den Mentor einer Gruppe wechselst, bleiben alle Mitglieder in der Gruppe und werden informiert. Coaching-Tandems bleiben Coaching, das vereinbarte Enddatum und der Treffen-Rhythmus bleiben erhalten.",
+      "Erinnerungsregeln zu \"ein Mentor zugewiesen wird\" und \"ein Termin endet\" laufen jetzt immer, auch nach einer genehmigten Anfrage oder einem übernommenen Lead."
+    ]
+  }
+}

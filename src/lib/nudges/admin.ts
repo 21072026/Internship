@@ -7,7 +7,7 @@ import { prisma } from '@/lib/prisma';
 import { resolvePipelineStages } from '@/lib/pipelineStages';
 import type { Locale } from '@/i18n/config';
 import { nudgeGuardStageKeys, nudgeRuleSelect } from './evaluate';
-import { NUDGE_EVENT_TRIGGERS, missingLocales, parseNudgeRuleInput, readStoredNudge, type NudgeRuleInputResult } from './rule';
+import { NUDGE_EVENT_CHOICES, missingLocales, parseNudgeRuleInput, readStoredNudge, type NudgeRuleInputResult } from './rule';
 
 /** The editor's pick lists: the org's stages, cohorts and tags, and the event triggers. */
 export async function nudgeEditorOptions(orgId: string, locale: Locale) {
@@ -22,7 +22,7 @@ export async function nudgeEditorOptions(orgId: string, locale: Locale) {
     stages: stages.map((s) => ({ key: s.key, label: s.label, guarded: guard.has(s.key) })),
     cohorts,
     tags,
-    events: [...NUDGE_EVENT_TRIGGERS],
+    events: [...NUDGE_EVENT_CHOICES],
   };
 }
 

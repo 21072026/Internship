@@ -22,6 +22,7 @@ import { Prisma } from '@prisma/client';
 import { ENDED_REMATCHED, effectiveLifecycleState } from '@/lib/relationLifecycle';
 import { endRelation, RELATION_CHANGED_BODY, RelationChangedError } from '@/lib/relationEnd';
 import { raiseLifecycleChanged } from '@/lib/lifecycleEvents';
+import { raiseRelationCreated } from '@/lib/relationCreatedEvent';
 import { recordMatchDecision } from '@/lib/matching/decision';
 import { scheduleCreateData, type RelationScheduleInput } from '@/lib/relationSchedule';
 import { isBenched, MENTOR_BENCHED_ERROR } from '@/lib/participantState';
@@ -93,6 +94,7 @@ export async function decideMentorshipRequest(opts: {
           stageDeadline: true,
           stageDeadlineRemainingDays: true,
           orgId: true,
+          kind: true,
           mentor: {
             select: {
               id: true,
@@ -251,7 +253,7 @@ export async function decideMentorshipRequest(opts: {
           throw new AlreadyMentoredError(req.menteeId, active.id);
         }
         const created = await tx.mentorshipRelation.create({
-          data: { mentorId, menteeId: req.menteeId, orgId: gate.orgId, cohortId: programId, pipelineStatus, ...trialWindow, ...schedule },
+          data: { mentorId, menteeId: req.menteeId, orgId: gate.orgId, cohortId: programId, pipelineStatus, ...(replaced ? { kind: replaced.kind } : {}), ...trialWindow, ...schedule },
         });
         // `status: 'PENDING'` in the where is the real serializer for THIS
         // request: the UPDATE takes the row lock MySQL grants anyway, so two
@@ -297,6 +299,7 @@ export async function decideMentorshipRequest(opts: {
       note: opts.decisionNote ?? null,
       locale: opts.locale,
     });
+    await raiseRelationCreated({ relationId: relation.id, orgId: relation.orgId, mentorId, menteeId: req.menteeId, companyId: relation.companyId, actorId });
     // The replaced pairing ended as a re-match (#1998), after the commit.
     if (replaced) {
       await raiseLifecycleChanged({ relationId: replaced.id, orgId: replaced.orgId, from: effectiveLifecycleState(replaced), to: ENDED_REMATCHED, reasonCode: null, actorId });

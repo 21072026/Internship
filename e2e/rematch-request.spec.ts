@@ -27,7 +27,7 @@ test('mentee asks for a different mentor → admin approves → old pairing read
   const newMentor = await seedUser(newMentorEmail, 'x', 'MENTOR', 'Rematch New Mentor');
 
   const relation = await prisma.mentorshipRelation.create({
-    data: { mentorId: oldMentor.id, menteeId: mentee.id },
+    data: { mentorId: oldMentor.id, menteeId: mentee.id, kind: 'COACHING' },
   });
 
   const menteeCtx = await browser.newContext();
@@ -96,6 +96,9 @@ test('mentee asks for a different mentor → admin approves → old pairing read
     const live = await prisma.mentorshipRelation.findMany({ where: { menteeId: mentee.id, status: 'ACTIVE' } });
     expect(live).toHaveLength(1);
     expect(live[0].mentorId).toBe(newMentor.id);
+    // A coaching pair stays one, and the new pairing is announced like any other.
+    expect(live[0].kind).toBe('COACHING');
+    expect(await prisma.domainEvent.count({ where: { name: 'mentorship.created', subjectId: live[0].id } })).toBe(1);
 
     // The outgoing mentor is told the pairing ended — and told nothing else.
     const notices = await prisma.notification.findMany({

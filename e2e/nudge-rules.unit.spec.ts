@@ -9,6 +9,7 @@ import {
   fillMessage,
   messageFor,
   missingLocales,
+  nudgeListensTo,
   nudgeSendJobKey,
   parseNudgeRuleInput,
   planRecipients,
@@ -79,6 +80,13 @@ test.describe('the nudge write-time gate', { tag: '@smoke' }, () => {
     expect(missingLocales({ channel: 'IN_APP', bodyEn: 'a', bodyTr: 'b', bodyDe: 'c' })).toEqual([]);
     expect(missingLocales({ channel: 'EMAIL', bodyEn: 'a', bodyTr: 'b', bodyDe: 'c' })).toEqual(['en', 'tr', 'de']);
   });
+});
+
+test('a rule on the older `relation.created` name answers to `mentorship.created`', { tag: '@smoke' }, () => {
+  expect(nudgeListensTo({ kind: 'event', event: 'relation.created' }, 'mentorship.created')).toBe(true);
+  expect(nudgeListensTo({ kind: 'event', event: 'mentorship.created' }, 'mentorship.created')).toBe(true);
+  expect(nudgeListensTo({ kind: 'event', event: 'meeting.completed' }, 'mentorship.created')).toBe(false);
+  expect(nudgeListensTo({ kind: 'scan' }, 'mentorship.created')).toBe(false);
 });
 
 test.describe('the per-person decision', { tag: '@smoke' }, () => {
