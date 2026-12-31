@@ -8,6 +8,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { PublicClientLink as Link } from '@/components/landing/PublicClientLink';
 import { CheckCircle2 } from 'lucide-react';
+import { AddressCheck } from '@/components/AddressCheck';
 import { OutcomePanel } from '@/components/ui/OutcomePanel';
 import { EmailInput } from '@/components/ui/EmailInput';
 import { Input } from '@/components/ui/Input';
@@ -58,6 +59,7 @@ export function ApplyMentorForm({ programme }: { programme?: { slug: string; nam
   const {
     register,
     handleSubmit,
+    getValues,
     formState: { errors },
   } = useForm<ApplyMentorData>({ resolver: zodResolver(applyMentorSchema) });
 
@@ -137,6 +139,7 @@ export function ApplyMentorForm({ programme }: { programme?: { slug: string; nam
             <CheckCircle2 className="h-12 w-12 text-green-500 mx-auto mb-3" />
             <h1 className="text-xl font-bold text-gray-900 mb-1">{t.applyMentor.thanksTitle}</h1>
             <p className="text-gray-500 text-sm">{t.applyMentor.thanksBody}</p>
+            <AddressCheck email={getValues('email')} onChange={() => setDone(false)} />
             <p className="text-gray-400 text-xs mt-3">{t.applyMentor.noAccountYet}</p>
             {/* For everyone: the route may not say which address already has an account. */}
             <p className="text-gray-500 text-xs mt-2" data-testid="apply-mentor-have-account">{t.applyMentor.haveAccount}</p>

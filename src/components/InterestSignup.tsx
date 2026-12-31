@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { PublicClientLink as Link } from '@/components/landing/PublicClientLink';
+import { AddressCheck } from '@/components/AddressCheck';
 import { Button } from '@/components/ui/Button';
 import { EmailInput } from '@/components/ui/EmailInput';
 import { Select } from '@/components/ui/Select';
@@ -20,6 +21,7 @@ export function InterestSignup({ marketing = false }: { marketing?: boolean }) {
   const timer = useFormTimer();
   const roles: readonly (typeof ROLES)[number][] = marketing ? MARKETING_ROLES : ROLES;
   const [sent, setSent] = useState(false);
+  const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [emailInvalid, setEmailInvalid] = useState(false);
@@ -44,7 +46,7 @@ export function InterestSignup({ marketing = false }: { marketing?: boolean }) {
           utm: landingAttribution(window.location.search), referrer: document.referrer,
         }),
       });
-      if (res.ok) { setSent(true); return; }
+      if (res.ok) { setTyped(String(data.get('email') ?? '').trim()); setSent(true); return; }
       const code = ((await res.json().catch(() => null)) as { code?: string } | null)?.code;
       if (code === 'invalid_email') {
         setEmailInvalid(true);
@@ -64,7 +66,10 @@ export function InterestSignup({ marketing = false }: { marketing?: boolean }) {
       <details>
         <summary className="flex min-h-11 cursor-pointer items-center justify-center text-center underline underline-offset-4">{t.title}</summary>
         {sent ? (
+          <>
           <p ref={receipt} tabIndex={-1} role="status" className="mt-4 rounded-lg border border-green-200 bg-green-50 p-4 text-center text-green-800 focus:outline-none">{t.received}</p>
+          <AddressCheck email={typed} onChange={() => setSent(false)} />
+          </>
         ) : (
           <form className="mt-4 space-y-4 text-left" onSubmit={submit}>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -72,6 +77,7 @@ export function InterestSignup({ marketing = false }: { marketing?: boolean }) {
                 ref={emailField}
                 label={t.email}
                 name="email"
+                defaultValue={typed}
                 required
                 maxLength={191}
                 autoComplete="email"

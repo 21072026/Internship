@@ -280,6 +280,12 @@ const messages: typeof en = {
     breached: 'Bu parola bilinen bir veri sızıntısında yer almış. Farklı bir parola seç.',
     failed: 'Parola politikaya uymuyor: {rules}.',
   },
+  // Under every "we have sent you a mail" (AddressCheck).
+  addressCheck: {
+    typed: 'Yazılan adres: {email}',
+    change: 'Adres yanlış mı? Düzelt',
+    spam: 'Birkaç dakika içinde gelmediyse spam klasörüne de bak.',
+  },
   signup: {
     metaTitle: 'Programınızı ücretsiz başlatın',
     title: 'Mentorluk programınızı başlatın',

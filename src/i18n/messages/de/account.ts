@@ -280,6 +280,12 @@ const messages: typeof en = {
     breached: 'Dieses Passwort ist in einem bekannten Datenleck aufgetaucht. Wähle ein anderes.',
     failed: 'Das Passwort erfüllt die Richtlinie nicht: {rules}.',
   },
+  // Under every "we have sent you a mail" (AddressCheck).
+  addressCheck: {
+    typed: 'Eingegebene Adresse: {email}',
+    change: 'Adresse falsch? Ändern',
+    spam: 'Nach ein paar Minuten nichts da? Schau auch im Spam-Ordner nach.',
+  },
   signup: {
     metaTitle: 'Programm kostenlos starten',
     title: 'Starten Sie Ihr Mentoring-Programm',

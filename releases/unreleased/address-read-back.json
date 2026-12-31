@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **\"We have sent you a mail\" reads the address back** — the confirmations of a password reset, a sign-in link, a product-news sign-up, a mentor application and a new organization show the typed address with a way back to the filled form (`AddressCheck`); a typo used to end in waiting for a mail that never came. The reset and sign-in link fields also offer the likely domain for a mistyped one.",
+  "notes": {
+    "en": [
+      "After you ask for a password or sign-in link, the page shows the address you typed and lets you correct it if it is wrong."
+    ],
+    "tr": [
+      "Parola ya da giriş linki istedikten sonra sayfa yazdığın adresi gösteriyor; yanlışsa hemen düzeltebiliyorsun."
+    ],
+    "de": [
+      "Nach der Anforderung eines Passwort- oder Anmeldelinks zeigt die Seite die eingegebene Adresse und lässt dich sie korrigieren."
+    ]
+  }
+}

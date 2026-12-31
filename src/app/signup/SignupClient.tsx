@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { PublicClientLink as Link } from '@/components/landing/PublicClientLink';
 import { MailCheck } from 'lucide-react';
+import { AddressCheck } from '@/components/AddressCheck';
 import { useLocale, useT } from '@/i18n/client';
 import { NO_CONNECTION, sendRequest } from '@/lib/sendRequest';
 import type { SolutionTopic } from '@/lib/solutions';
@@ -48,6 +49,7 @@ export function SignupClient({ topics }: { topics: readonly SolutionTopic[] }) {
           <p className="mt-2 text-gray-600">{s.successBody.replace('{email}', sentTo)}</p>
         </OutcomePanel>
         <ResendVerification email={sentTo} />
+        <AddressCheck email={sentTo} onChange={() => setSentTo(null)} />
         <Link href="/auth/signin" className="mt-6 inline-block text-sm font-medium text-blue-600 hover:underline">
           {s.signInLink}
         </Link>

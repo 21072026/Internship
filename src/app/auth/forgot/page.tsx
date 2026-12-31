@@ -3,10 +3,11 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { BrandTile } from '@/components/BrandMark';
-import { Input } from '@/components/ui/Input';
+import { EmailInput } from '@/components/ui/EmailInput';
 import { Button } from '@/components/ui/Button';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { useT, useLocale } from '@/i18n/client';
+import { AddressCheck } from '@/components/AddressCheck';
 import { apiFailure } from '@/lib/apiFailure';
 import { NO_CONNECTION, sendRequest } from '@/lib/sendRequest';
 import { takeSignInEmail } from '@/lib/signInEmailHint';
@@ -59,14 +60,16 @@ export default function ForgotPasswordPage() {
 
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
           {sent ? (
-            <div className="p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">
-              {t.auth.forgotSent}
-            </div>
+            <>
+              <div role="status" className="p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">
+                {t.auth.forgotSent}
+              </div>
+              <AddressCheck email={email} onChange={() => setSent(false)} spam />
+            </>
           ) : (
             <form method="post" onSubmit={onSubmit} className="space-y-4">
-              <Input
+              <EmailInput
                 label={t.auth.email}
-                type="email"
                 autoComplete="email"
                 required
                 value={email}

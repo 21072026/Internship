@@ -284,6 +284,12 @@ const messages = {
   },
   // Self-serve tenant signup (#1751): the public /signup page. INTERNSHIP-only
   // (the page answers 404 on a vertical without `mentorship`).
+  // Under every "we have sent you a mail" (AddressCheck).
+  addressCheck: {
+    typed: 'You entered: {email}',
+    change: 'Wrong address? Change it',
+    spam: 'Nothing there after a few minutes? Check the spam folder.',
+  },
   signup: {
     metaTitle: 'Start your programme free',
     title: 'Start your mentoring programme',

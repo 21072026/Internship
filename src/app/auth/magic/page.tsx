@@ -4,13 +4,13 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { BrandTile } from '@/components/BrandMark';
-import { Input } from '@/components/ui/Input';
+import { EmailInput } from '@/components/ui/EmailInput';
 import { Button } from '@/components/ui/Button';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { useT, useLocale } from '@/i18n/client';
 import { apiFailure } from '@/lib/apiFailure';
 import { NO_CONNECTION, sendRequest } from '@/lib/sendRequest';
-import { takeSignInEmail } from '@/lib/signInEmailHint';
+import { rememberSignInEmail, takeSignInEmail } from '@/lib/signInEmailHint';
 
 // "E-mail me a sign-in link" (#1959). The same shape as /auth/forgot: one
 // field, one POST, and a confirmation that says the same thing whether or not
@@ -47,6 +47,8 @@ export default function MagicLinkRequestPage() {
       setLoading(false);
       return;
     }
+    // The next page reads it back, so that a typo is noticed.
+    rememberSignInEmail(email);
     router.replace('/auth/magic/sent');
   };
 
@@ -63,9 +65,8 @@ export default function MagicLinkRequestPage() {
 
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
           <form method="post" onSubmit={onSubmit} className="space-y-4" data-testid="magic-link-form">
-            <Input
+            <EmailInput
               label={t.auth.email}
-              type="email"
               autoComplete="email"
               required
               value={email}
