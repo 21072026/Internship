@@ -222,8 +222,8 @@ export default function AdminSettingsPage() {
   const [loadedManyLeads, setLoadedManyLeads] = useState(false);
   const [loadedSalesLeaderboardForReps, setLoadedSalesLeaderboardForReps] = useState(false);
   // Outbound approval (#2960) — MARKETING only, same load/post dance.
-  const [outboundApproval, setOutboundApproval] = useState<OutboundApprovalMode>('off');
-  const [loadedOutboundApproval, setLoadedOutboundApproval] = useState<OutboundApprovalMode>('off');
+  const [outboundApproval, setOutboundApproval] = useState<OutboundApprovalMode>('lead_mail');
+  const [loadedOutboundApproval, setLoadedOutboundApproval] = useState<OutboundApprovalMode>('lead_mail');
   // Set when the box holds something the API's `\d{1,6}` would reject (empty is
   // the common one — clearing the box is how anybody retypes a number). Without
   // this the whole PUT 400s and every other change on the form is discarded.
@@ -897,7 +897,6 @@ export default function AdminSettingsPage() {
                       className="block w-full rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-800 px-3 py-2 text-sm"
                       data-testid="outbound-approval-select"
                     >
-                      <option value="off">{t.settings.outboundApprovalOff}</option>
                       <option value="lead_mail">{t.settings.outboundApprovalLeadMail}</option>
                       <option value="lead_mail_blocked">{t.settings.outboundApprovalLeadMailBlocked}</option>
                     </select>

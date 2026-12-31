@@ -76,12 +76,6 @@ test('the summary names the outbound-approval mode and the claimable-lead count'
   assert.deepEqual(r.gaps, []);
 });
 
-test('approval off is a gap that says where to switch it on', () => {
-  const r = marketingOrgReport({ ...READY, outboundApproval: 'off' });
-  assert.deepEqual(r.gaps, ['automated lead mail leaves without review: /admin/settings → outbound approval']);
-  assert.match(r.summary, /outboundApproval=off/);
-});
-
 test('outboundApprovalLabel reads a stored value exactly as the rule does', () => {
   for (const stored of [undefined, null, '', '  ', 'off', ' off ', 'lead_mail', 'LEAD_MAIL', 'lead_mail_blocked', ' lead_mail_blocked ', 'on', 'true', 'misspelt']) {
     assert.equal(outboundApprovalLabel(stored), parseOutboundApprovalMode(stored), JSON.stringify(stored));
@@ -90,14 +84,12 @@ test('outboundApprovalLabel reads a stored value exactly as the rule does', () =
   assert.deepEqual([...new Set(['', 'lead_mail', 'lead_mail_blocked'].map(outboundApprovalLabel))].sort(), [...OUTBOUND_APPROVAL_MODES].sort());
 });
 
-test("the setting's stored default is 'off' in settings.ts — the report's blank-means-off agrees", () => {
+test("the setting's default in settings.ts is what the report reads for a blank", () => {
   // Read as text so this report cannot drift from the defaults table unnoticed.
   const src = readFileSync(new URL('../../src/lib/settings.ts', import.meta.url), 'utf8');
   const m = /^\s*outboundApproval:\s*'([^']*)',/m.exec(src);
   assert.ok(m, 'outboundApproval default not found in src/lib/settings.ts');
-  assert.equal(m[1], 'off');
-  assert.equal(outboundApprovalLabel(m[1]), 'off');
-  assert.equal(outboundApprovalLabel(''), 'off');
+  assert.equal(m[1], outboundApprovalLabel(''));
 });
 
 // ── Claimable leads (#2578) ────────────────────────────────────────────────

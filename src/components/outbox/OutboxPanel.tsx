@@ -69,6 +69,8 @@ export function OutboxPanel() {
   const [approvalOn, setApprovalOn] = useState<boolean | null>(null);
   // #3771: lead mail blocked outright — nothing is drafted, so the page says so.
   const [blockedMode, setBlockedMode] = useState(false);
+  // The deployment's customer-mail lock: drafts are kept, sending is refused.
+  const [sendingLocked, setSendingLocked] = useState(false);
   const [scope, setScope] = useState<'org' | 'own'>('org');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -101,6 +103,7 @@ export function OutboxPanel() {
       setRows(data.drafts ?? []);
       setTotal(data.total ?? 0);
       setApprovalOn(!!data.approvalOn);
+      setSendingLocked(!!data.sendingLocked);
       setBlockedMode(data.mode === 'lead_mail_blocked');
       setScope(data.scope === 'own' ? 'own' : 'org');
       setSelected(new Set());
@@ -210,16 +213,17 @@ export function OutboxPanel() {
         <div
           data-testid="outbox-approval-state"
           data-on={approvalOn ? 'true' : 'false'}
-          data-mode={blockedMode ? 'lead_mail_blocked' : approvalOn ? 'lead_mail' : 'off'}
+          data-mode={blockedMode ? 'lead_mail_blocked' : 'lead_mail'}
+          data-locked={sendingLocked ? 'true' : 'false'}
           className={`rounded-lg border px-4 py-3 text-sm ${
             blockedMode
               ? 'border-blue-200 bg-blue-50 text-blue-900 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-100'
-              : approvalOn
+              : !sendingLocked
                 ? 'border-green-200 bg-green-50 text-green-900 dark:border-green-900 dark:bg-green-950 dark:text-green-100'
                 : 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100'
           }`}
         >
-          {blockedMode ? o.approvalBlocked : approvalOn ? o.approvalOn : o.approvalOff}
+          {blockedMode ? o.approvalBlocked : sendingLocked ? o.sendingLocked : o.approvalOn}
           {scope === 'own' && <span className="block mt-1">{o.repScope}</span>}
         </div>
       )}

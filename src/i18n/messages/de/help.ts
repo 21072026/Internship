@@ -142,8 +142,7 @@ const messages: typeof en = {
           outbox: {
             title: 'Postausgang',
             body: [
-              'Wenn deine Organisation automatische E-Mails erst freigibt, warten die E-Mails an deine Leads und Kunden hier. Lies die Vorschau und sende, plane oder verwirf sie dann. Eine E-Mail, über die niemand entscheidet, läuft ab und wird nicht gesendet.',
-              'Ist die Freigabe aus, steht das auf der Seite, und die E-Mails gehen von selbst raus.',
+              'E-Mails an deine Leads und Kunden warten hier, bis jemand sie freigibt. Lies die Vorschau und sende, plane oder verwirf sie dann. Eine E-Mail, über die niemand entscheidet, läuft ab und wird nicht gesendet.',
             ],
           },
           team: {
@@ -252,7 +251,7 @@ const messages: typeof en = {
           outbox: {
             title: 'E-Mails freigeben',
             body: [
-              'Ist die Freigabe eingeschaltet, warten automatische E-Mails an Leads und Kunden im „Postausgang“, bis jemand sie sendet, plant oder verwirft. Ein- und ausschalten kannst du das in den Einstellungen. E-Mails an das eigene Team gehen immer raus.',
+              'E-Mails an Leads und Kunden warten im „Postausgang“, bis jemand sie sendet, plant oder verwirft. In den Einstellungen kannst du sie auch ganz abschalten. E-Mails an das eigene Team gehen immer raus.',
             ],
           },
           deadlines: {

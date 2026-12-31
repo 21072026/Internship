@@ -12,6 +12,7 @@ import { recipientHash, unmailableRecipient } from '@/lib/mailDeliveryRule';
 import { MAIL_JOB_NAME, decodeEnvelope, encodeEnvelope, type Envelope } from '@/lib/mailWorkerRule';
 import { canQueue, enqueueMail } from '@/lib/mailOutbox';
 import { settleMailRef } from '@/lib/mailRefHooks';
+import { customerMailLocked } from '@/lib/customerMailLock';
 import {
   OUTBOUND_BULK_MAX,
   actionAllowed,
@@ -197,7 +198,6 @@ export async function holdIfRequired(prepared: PreparedEmail, opts: HoldOptions 
   if (!orgId) return { held: false, code: 'no_org' };
   if (!(await approvalAppliesTo(orgId))) return { held: false, code: 'approval_off' };
   const mode = parseOutboundApprovalMode(await resolveSettingRaw('outboundApproval', { orgId }));
-  if (mode === 'off') return { held: false, code: 'approval_off' };
   // The cheap exit: in the holding mode an exempt category needs no recipient
   // lookup. (No longer ahead of the org lookup, #3771: in 'lead_mail_blocked'
   // no category is exempt, so the mode must be known first. The org's vertical
@@ -434,7 +434,7 @@ export async function draftDetail(actor: OutboxActor, id: string): Promise<Draft
 
 export type DraftActionResult =
   | { ok: true; status: OutboundDraftStatus; jobId: string | null }
-  | { ok: false; httpStatus: 404 | 409 | 500; code: 'not_found' | 'conflict' | 'unreadable' | 'not_queueable' | 'unmailable' | 'outbound_blocked' | 'enqueue_failed' | 'send_failed' | ActionRefusal };
+  | { ok: false; httpStatus: 404 | 409 | 500; code: 'not_found' | 'conflict' | 'unreadable' | 'not_queueable' | 'unmailable' | 'outbound_blocked' | 'customer_mail_locked' | 'enqueue_failed' | 'send_failed' | ActionRefusal };
 
 const AUDIT_ACTION: Record<OutboundAction, string> = {
   send: 'outbound_draft.send',
@@ -482,6 +482,9 @@ export async function applyDraftAction(
     // it can become a draft, but a draft held before that net existed may
     // still carry one: it can only be discarded, never sent or scheduled.
     if (unmailableRecipient(prepared.to)) return { ok: false, httpStatus: 409, code: 'unmailable' };
+    // The deployment's customer-mail lock would drop the mail on its way out,
+    // after the draft gave up its copy: refuse here, and the draft keeps waiting.
+    if (await customerMailLocked(prepared)) return { ok: false, httpStatus: 409, code: 'customer_mail_locked' };
     // A mail whose attachments are over the queue's cap (a message copy with a
     // photo, a newsletter with a large image) cannot wait on the queue, so it
     // cannot be scheduled — but "send now" delivers it inline below.

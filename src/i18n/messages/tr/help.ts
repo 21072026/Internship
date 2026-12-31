@@ -142,8 +142,7 @@ const messages: typeof en = {
           outbox: {
             title: 'Giden kutusu',
             body: [
-              'Kurumun otomatik e-postaları önce onaylıyorsa lead’lerine ve müşterilerine gidecek e-postalar burada bekler. Önizlemeyi oku, sonra gönder, zamanla ya da sil. Kimsenin karar vermediği e-postanın süresi dolar ve gönderilmez.',
-              'Onay kapalıysa sayfa bunu söyler ve e-postalar kendiliğinden gider.',
+              'Lead’lerine ve müşterilerine gidecek e-postalar, biri onaylayana kadar burada bekler. Önizlemeyi oku, sonra gönder, zamanla ya da sil. Kimsenin karar vermediği e-postanın süresi dolar ve gönderilmez.',
             ],
           },
           team: {
@@ -252,7 +251,7 @@ const messages: typeof en = {
           outbox: {
             title: 'E-postaları onaylamak',
             body: [
-              'Onay açıksa lead’lere ve müşterilere gidecek otomatik e-postalar, biri gönderene, zamanlayana ya da silene kadar “Giden kutusu”nda bekler. Onayı ayarlardan açıp kapatırsın. Kendi ekibine giden e-postalar her zaman gider.',
+              'Lead’lere ve müşterilere gidecek e-postalar, biri gönderene, zamanlayana ya da silene kadar “Giden kutusu”nda bekler. Ayarlardan tamamen de kapatabilirsin. Kendi ekibine giden e-postalar her zaman gider.',
             ],
           },
           deadlines: {

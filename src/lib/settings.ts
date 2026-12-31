@@ -339,16 +339,16 @@ export const SETTING_DEFAULTS = {
   // src/lib/secondLead.ts)? 'one' (default) = a new lead at an existing account
   // is refused; 'many' = the form offers it.
   leadsPerAccount: 'one',
-  // Outbound approval (#2960, docs/outbound-approval.md): 'off' (default) =
-  // automated mail leaves as it always has; 'lead_mail' = every automated mail
-  // to one of the org's leads or customers becomes a draft in the outbox
+  // Outbound approval (#2960, docs/outbound-approval.md): 'lead_mail' (default)
+  // = mail to one of the org's leads or customers becomes a draft in the outbox
   // (/admin/outbox) until an operator sends, schedules or discards it;
   // 'lead_mail_blocked' (#3771) = the same mail is blocked outright — never
   // sent, never drafted, recorded SKIPPED. The
   // vocabulary and which mails are held: src/lib/outboundApprovalRule.ts.
   // MARKETING only: the settings API refuses it for any other vertical, and the
-  // rule reads it as 'off' there whatever a row says.
-  outboundApproval: 'off',
+  // rule reads it as 'off' there whatever a row says. Inside it there is no
+  // 'off': a lead only gets mail somebody approved.
+  outboundApproval: 'lead_mail',
   // First-contact auto-advance (#3746, docs/automation-rules.md § A fixed rule
   // outside the engine): 'off' (default) | 'on'. When on, logging a call,
   // meeting or e-mail on a lead still in the pipeline's FIRST stage moves it
@@ -532,7 +532,7 @@ export const SETTING_SCHEMA = {
   salesTeamBookForReps: { type: 'boolean', scopes: O },
   salesTeamContactsForReps: { type: 'boolean', scopes: O },
   leadsPerAccount: { type: 'enum', values: ['one', 'many'], scopes: O },
-  outboundApproval: { type: 'enum', values: ['off', 'lead_mail', 'lead_mail_blocked'], scopes: O },
+  outboundApproval: { type: 'enum', values: ['lead_mail', 'lead_mail_blocked'], scopes: O },
   firstContactAutoAdvance: { type: 'enum', values: ['off', 'on'], scopes: O },
   firstContactTargetStage: { type: 'string', scopes: O },
   lateCancelHours: { type: 'number', scopes: P },

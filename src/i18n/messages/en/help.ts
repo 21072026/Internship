@@ -144,8 +144,7 @@ const messages = {
           outbox: {
             title: 'Outbox',
             body: [
-              'If your organisation approves automated mail first, mails to your leads and customers wait here. Read the preview, then send, schedule or discard. A mail nobody decides on expires and is not sent.',
-              'If approval is off, the page says so and mail leaves by itself.',
+              'E-mails to your leads and customers wait here until somebody approves them. Read the preview, then send, schedule or discard. A mail nobody decides on expires and is not sent.',
             ],
           },
           team: {
@@ -254,7 +253,7 @@ const messages = {
           outbox: {
             title: 'Approving e-mails',
             body: [
-              'With approval switched on, automated e-mails to leads and customers wait in the “Outbox” until somebody sends, schedules or discards them. You switch it on or off in the settings. E-mails to your own team always go out.',
+              'E-mails to leads and customers wait in the “Outbox” until somebody sends, schedules or discards them. In the settings you can also stop them altogether. E-mails to your own team always go out.',
             ],
           },
           deadlines: {

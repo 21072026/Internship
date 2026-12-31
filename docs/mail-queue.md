@@ -506,8 +506,11 @@ reminder, no system mail (password link, invitation, consent confirmation, outbo
 draft). The organization's own staff (ADMIN / MENTOR) still get theirs. The internship
 product is never affected.
 
+- **What needs an approval is kept, not dropped** (#4869): it waits in the outbox
+  ([`outbound-approval.md`](outbound-approval.md)), and approving it is refused
+  (`409 customer_mail_locked`) until the lock opens.
 - **On by default, no in-app switch.** It opens only when the operator sets
-  `MARKETING_CUSTOMER_MAIL_ENABLED=1` on the server. No click, script or test can open it
+  `MARKETING_CUSTOMER_MAIL_ENABLED=1` in the server's env file and deploys. No click, script or test can open it
   on a deployment. The e2e web server sets it, because the mail specs assert deliveries
   to marketing leads.
 - **The decision** is pure in `src/lib/customerMailLockRule.ts`
@@ -520,9 +523,10 @@ product is never affected.
   against every MARKETING organization's accounts, account contacts and contact
   e-mails, so a sender that forgot its `orgId` is not a hole. Several recipients: one
   locked recipient locks the whole mail.
-- **Three doors, all checked.** `sendEmail()` checks right after `prepareEmail()` and
-  before the approval hold, so no draft is built either. `sendPrepared()` checks an
-  approved draft's inline send and throws, so the draft is not marked sent. The queue
+- **Three doors, all checked.** `sendEmail()` checks right after the approval
+  hold, before anything leaves. The outbox asks before it approves a draft, and
+  `sendPrepared()` checks its inline send once more and throws, so the draft is not
+  marked sent. The queue
   drain checks before the budget, so a mail queued before the lock, or an approved
   draft, is cancelled at the last moment. The `check:direct-sendmail` guard keeps those
   the only doors.

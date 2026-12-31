@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { withRequestScope } from '@/lib/requestContext';
 import { outboxActorFor } from '@/lib/outboxRoute';
 import { listDrafts, outboundApprovalModeFor, pendingDraftCount } from '@/lib/outboundDrafts';
+import { customerMailUnlocked } from '@/lib/customerMailLockRule';
 import { OUTBOUND_DRAFT_STATUSES, OUTBOUND_TRIGGERS, type OutboundDraftStatus } from '@/lib/outboundApprovalRule';
 import { requireRoleOrPermission } from '@/lib/authz';
 
@@ -30,6 +31,7 @@ export async function GET(request: Request) {
     const [list, mode] = await Promise.all([listDrafts(actor, { status, trigger }), outboundApprovalModeFor(actor.orgId)]);
     // `approvalOn` = mail is being held here; `mode` also tells the screen when
     // lead mail is blocked outright (#3771), so no drafts will appear.
-    return NextResponse.json({ ...list, approvalOn: mode === 'lead_mail', mode, scope: actor.role === 'ADMIN' ? 'org' : 'own' });
+    // `sendingLocked`: the deployment's customer-mail lock refuses every approval.
+    return NextResponse.json({ ...list, approvalOn: mode === 'lead_mail', mode, sendingLocked: !customerMailUnlocked(process.env), scope: actor.role === 'ADMIN' ? 'org' : 'own' });
   });
 }

@@ -836,7 +836,7 @@ exactly as they are.
   (`affiliate.read`; a PROGRAM_ADMIN without a grant is not told) get an in-app
   notice (`affiliate_application.new`) and the applicant an acknowledgement in the
   form's language (`affiliate-application-received`, `inbound_requests` group,
-  exempt from outbound approval as the person's own action).
+  held for approval in the outbox like every acknowledgement of an application).
 - **The decision** (#3362), on the **Applications** tab of `/admin/affiliates`
   (pending count as a badge): `src/lib/affiliateApplicationReview.ts` is the one
   writer. A decision moves `PENDING` → `APPROVED` | `REJECTED` once — a guarded

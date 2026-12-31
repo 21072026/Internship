@@ -9,8 +9,10 @@
 // the draft straight to the mail queue.
 //
 // THE SETTING. `outboundApproval`, per org through the settings chain:
-//   'off'       — default; mail behaves exactly as it always has.
-//   'lead_mail' — automated mail to a lead or a customer is held.
+//   'lead_mail' — the default: mail to a lead or a customer is held until an
+//               operator sends it. There is no way to switch this off for a sales
+//               org — a lead only ever gets mail a person approved. An 'off'
+//               written before that rule reads as 'lead_mail'.
 //   'lead_mail_blocked' — NO mail reaches a non-staff recipient (#3771): never
 //               sent, never drafted, never queued; recorded SKIPPED in the
 //               EmailLog. Same audience as 'lead_mail' (lead, customer, contact,
@@ -19,7 +21,7 @@
 //               there is no password reset or confirmation of theirs to protect
 //               — the decision is "no mail to leads at all". Staff are untouched.
 // Only a vertical with the sales surface (pipeline, no mentorship — MARKETING)
-// can turn it on: anywhere else the mode reads 'off' whatever a row says, so an
+// has it: anywhere else the effective mode is 'off' whatever a row says, so an
 // internship tenant can never stop its own mail by a stray setting.
 //
 // WHO IS STAFF. The org's own ADMIN and MENTOR accounts (a MENTOR of a MARKETING
@@ -32,13 +34,18 @@
 //   other    — any other role (SOURCE has no place in a sales org; held, fail safe).
 //
 // WHICH MAIL. Every category the product sends is listed below with a reason;
-// the exempt ones still leave with approval on:
-//   • the essential `account_security` group — sign-in, verification, password,
-//     invitation, security notices, operator alerts, and `consent`, which is
-//     the demo form's double-opt-in confirmation — EXCEPT `retention-reminder`,
-//     a cron's re-consent ask the person never triggered, which is held;
-//   • mail the person triggered themselves — the acknowledgement of their own
-//     application (`mentor-application-received`).
+// the exempt ones leave without waiting in the outbox:
+//   • account access — sign-in, verification, password, invitation, security
+//     notices, operator alerts: the person is waiting at a screen, or a staff
+//     member pressed the button — but NOT `retention-reminder`, a cron's
+//     re-consent ask the person never triggered;
+//   • `consent` — the double-opt-in link, sent only to somebody who ticked the
+//     box for product news on a form a moment ago. It advertises nothing, and
+//     without it that box does nothing;
+//   • `mentor-direct` — a mail a staff member wrote and sent by hand to leads
+//     they picked. Pressing "send" is the approval.
+// The other mails a public form sends by itself, the acknowledgement of an
+// application, are held like any other.
 // An UNKNOWN or missing category is HELD (fail safe): a new sender nobody
 // classified must not reach a lead unseen. The unit test pins that every
 // category of src/lib/emailGroups.ts has an entry here, so a new category is a
@@ -48,24 +55,22 @@
 
 import type { VerticalCapability } from '@/lib/verticals';
 
-export const OUTBOUND_APPROVAL_MODES = ['off', 'lead_mail', 'lead_mail_blocked'] as const;
-export type OutboundApprovalMode = (typeof OUTBOUND_APPROVAL_MODES)[number];
+/** What a sales org can choose between (the settings API accepts nothing else). */
+export const OUTBOUND_APPROVAL_MODES = ['lead_mail', 'lead_mail_blocked'] as const;
+/** The effective mode; 'off' only where approval does not apply (`outboundApprovalApplies`). */
+export type OutboundApprovalMode = (typeof OUTBOUND_APPROVAL_MODES)[number] | 'off';
 
 /**
- * The stored setting as a mode. Blank and 'off' are off; 'lead_mail' holds,
- * 'lead_mail_blocked' blocks. Anything else — a value written by hand that the API would have refused — is
- * read as ON: whoever wrote it meant to change the default, and the safe side
- * of a misspelt switch is a draft, not a mail.
+ * The stored setting as a sales org's mode: 'lead_mail_blocked' blocks, and
+ * everything else holds — nothing stored, a misspelt value, and an 'off' from
+ * before approval became the rule. Ask `outboundApprovalApplies()` first: in
+ * any other vertical the mode is 'off' and this is not read.
  */
-export function parseOutboundApprovalMode(value: unknown): OutboundApprovalMode {
-  if (value === undefined || value === null) return 'off';
-  const v = String(value).trim();
-  if (v === '' || v === 'off') return 'off';
-  if (v === 'lead_mail_blocked') return 'lead_mail_blocked';
-  return 'lead_mail';
+export function parseOutboundApprovalMode(value: unknown): Exclude<OutboundApprovalMode, 'off'> {
+  return String(value ?? '').trim() === 'lead_mail_blocked' ? 'lead_mail_blocked' : 'lead_mail';
 }
 
-/** Can this vertical turn approval on at all? The sales vertical only. */
+/** Does approval exist in this vertical at all? The sales vertical only. */
 export function outboundApprovalApplies(caps: readonly VerticalCapability[]): boolean {
   return caps.includes('pipeline') && !caps.includes('mentorship');
 }
@@ -96,6 +101,7 @@ export type OutboundTrigger =
   | 'content'
   | 'survey'
   | 'request'
+  | 'form'
   | 'other';
 
 export const OUTBOUND_TRIGGERS: readonly OutboundTrigger[] = [
@@ -109,6 +115,7 @@ export const OUTBOUND_TRIGGERS: readonly OutboundTrigger[] = [
   'content',
   'survey',
   'request',
+  'form',
   'other',
 ];
 
@@ -119,7 +126,7 @@ type CategoryEntry =
 const ESSENTIAL = 'account_security group: mail the account cannot function without';
 
 /**
- * Every mail category, explicitly. `exempt: true` leaves even with approval on;
+ * Every mail category, explicitly. `exempt: true` leaves without waiting;
  * `exempt: false` is held when its recipient is not staff.
  */
 export const OUTBOUND_CATEGORIES: Readonly<Record<string, CategoryEntry>> = {
@@ -131,11 +138,16 @@ export const OUTBOUND_CATEGORIES: Readonly<Record<string, CategoryEntry>> = {
   security: { exempt: true, why: `${ESSENTIAL} — security notices may never be silenced` },
   'ops-alert': { exempt: true, why: `${ESSENTIAL} — operator alerts go to staff addresses` },
   test: { exempt: true, why: `${ESSENTIAL} — the admin's own test mail` },
-  consent: { exempt: true, why: `${ESSENTIAL} — the demo form's double-opt-in confirmation, triggered by the person` },
+  consent: { exempt: true, why: `${ESSENTIAL} — the double-opt-in confirmation, asked for by the person who ticked the box` },
   'sso-certificate': { exempt: true, why: `${ESSENTIAL} — the IdP certificate-expiry warning, addressed to the org's admins and support address` },
-  // ── triggered by the person themselves ────────────────────────────────────
-  'mentor-application-received': { exempt: true, why: 'the acknowledgement of the person\'s own application' },
-  'affiliate-application-received': { exempt: true, why: 'the acknowledgement of the person\'s own partner application (#3361)' },
+  // ── written and sent by a staff member ────────────────────────────────────
+  // The composer (POST /api/mentor/email): their words, the leads they picked,
+  // their click. A second approval by the same person would add nothing.
+  'mentor-direct': { exempt: true, why: 'a mail a staff member wrote and sent by hand' },
+  // ── held: a public form's own answer ──────────────────────────────────────
+  // Nobody of the team has seen the person yet when these are built.
+  'mentor-application-received': { exempt: false, trigger: 'form', why: 'the automatic acknowledgement of an application' },
+  'affiliate-application-received': { exempt: false, trigger: 'form', why: 'the automatic acknowledgement of a partner application (#3361)' },
   // #3132: the answer to the person's own bug report, sent only when an admin
   // chooses to AND the person allowed contact. Held like `message` (a human's
   // words to a lead are still the product writing to a lead).
@@ -174,7 +186,6 @@ export const OUTBOUND_CATEGORIES: Readonly<Record<string, CategoryEntry>> = {
   // delivered as always; only the e-mail waits, because it is still the product
   // writing to a lead on its own.
   message: { exempt: false, trigger: 'message', why: 'the e-mail copy of an in-app message' },
-  'mentor-direct': { exempt: false, trigger: 'message', why: 'the e-mail copy of an in-app message' },
   'meeting-invite': { exempt: false, trigger: 'meeting', why: 'a meeting invitation' },
   'meeting-guest-invite': { exempt: false, trigger: 'meeting', why: 'a meeting invitation to a guest' },
   'meeting-request': { exempt: false, trigger: 'meeting', why: 'a meeting request' },

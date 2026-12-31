@@ -27,17 +27,14 @@ import { verticalCapabilities } from '../../src/lib/verticals.ts';
 const DAY = 24 * 60 * 60 * 1000;
 const on = { mode: 'lead_mail', applies: true, hasOrg: true };
 
-test('the mode: blank and off are off, lead_mail is on, a stray value is on (fail safe)', () => {
-  assert.equal(parseOutboundApprovalMode(undefined), 'off');
-  assert.equal(parseOutboundApprovalMode(null), 'off');
-  assert.equal(parseOutboundApprovalMode(''), 'off');
-  assert.equal(parseOutboundApprovalMode('off'), 'off');
-  assert.equal(parseOutboundApprovalMode(' off '), 'off');
-  assert.equal(parseOutboundApprovalMode('lead_mail'), 'lead_mail');
-  assert.equal(parseOutboundApprovalMode('LEAD_MAIL'), 'lead_mail');
-  assert.equal(parseOutboundApprovalMode('on'), 'lead_mail');
+test('the mode: held unless blocked — nothing stored, an old off and a stray value included', () => {
+  for (const stored of [undefined, null, '', 'off', ' off ', 'lead_mail', 'LEAD_MAIL', 'on']) {
+    assert.equal(parseOutboundApprovalMode(stored), 'lead_mail', JSON.stringify(stored));
+  }
   assert.equal(parseOutboundApprovalMode('lead_mail_blocked'), 'lead_mail_blocked');
   assert.equal(parseOutboundApprovalMode(' lead_mail_blocked '), 'lead_mail_blocked');
+  // Nobody can choose "off" for a sales org.
+  assert.deepEqual([...OUTBOUND_APPROVAL_MODES], ['lead_mail', 'lead_mail_blocked']);
 });
 
 test('only the sales vertical can hold mail; INTERNSHIP never does, whatever the row says', () => {
@@ -47,7 +44,7 @@ test('only the sales vertical can hold mail; INTERNSHIP never does, whatever the
   assert.deepEqual(d, { hold: false, block: false, code: 'approval_off' });
 });
 
-test('approval off: nothing is held, for any category or recipient', () => {
+test('outside the sales vertical (off): nothing is held, for any category or recipient', () => {
   for (const category of [...Object.keys(OUTBOUND_CATEGORIES), 'never-heard-of-it', undefined]) {
     for (const recipient of ['staff', 'lead', 'customer', 'contact', 'other']) {
       assert.equal(outboundDecision({ mode: 'off', applies: true, hasOrg: true, category, recipient }).hold, false);
@@ -75,26 +72,19 @@ test('staff is never held: the org\'s own ADMIN and MENTOR accounts', () => {
   }
 });
 
-test('exempt even when on: the account_security group and the person\'s own acknowledgement', () => {
-  const security = EMAIL_GROUPS.find((g) => g.id === 'account_security');
-  assert.ok(security);
-  // The one essential-grouped category that is held: a cron's re-consent ask.
-  const exemptSecurity = security.categories.filter((c) => c !== 'retention-reminder');
-  assert.equal(OUTBOUND_CATEGORIES['retention-reminder']?.exempt, false);
-  assert.deepEqual(outboundDecision({ ...on, category: 'retention-reminder', recipient: 'lead' }), { hold: true, block: false, code: 'held_lead' });
-  assert.equal(outboundDecision({ ...on, category: 'retention-reminder', recipient: 'staff' }).hold, false);
-  for (const category of exemptSecurity) {
-    assert.equal(OUTBOUND_CATEGORIES[category]?.exempt, true, `${category} must be exempt`);
+test('exempt: account mail, the double-opt-in link and what a staff member wrote by hand, nothing else', () => {
+  const exempt = Object.entries(OUTBOUND_CATEGORIES).filter(([, e]) => e.exempt).map(([c]) => c).sort();
+  assert.deepEqual(exempt, ['account', 'consent', 'invitation', 'mentor-direct', 'ops-alert', 'password-reset', 'security', 'sso-certificate', 'test', 'verification']);
+  for (const category of exempt) {
     assert.deepEqual(outboundDecision({ ...on, category, recipient: 'lead' }), { hold: false, block: false, code: 'exempt_category' });
   }
-  // The demo form's double opt-in confirmation is `consent`.
-  assert.equal(outboundDecision({ ...on, category: 'consent', recipient: 'contact' }).hold, false);
-  assert.equal(outboundDecision({ ...on, category: 'mentor-application-received', recipient: 'contact' }).hold, false);
-  // The acknowledgement of a public partner application (#3361): the person's own action.
-  assert.equal(outboundDecision({ ...on, category: 'affiliate-application-received', recipient: 'contact' }).hold, false);
-  // And nothing outside those is exempt.
-  const exempt = Object.entries(OUTBOUND_CATEGORIES).filter(([, e]) => e.exempt).map(([c]) => c).sort();
-  assert.deepEqual(exempt, [...exemptSecurity, 'mentor-application-received', 'affiliate-application-received'].sort());
+});
+
+test('what an application form or a cron sends by itself is held, essential group or not', () => {
+  for (const category of ['mentor-application-received', 'affiliate-application-received', 'retention-reminder']) {
+    assert.deepEqual(outboundDecision({ ...on, category, recipient: 'contact' }), { hold: true, block: false, code: 'held_contact' }, category);
+    assert.equal(outboundDecision({ ...on, category, recipient: 'staff' }).hold, false, category);
+  }
 });
 
 test('an unknown or missing category is HELD (fail safe), and an org-less mail is never held', () => {
@@ -117,7 +107,7 @@ test('triggers name the family the operator reads', () => {
   assert.equal(triggerFor('stage-deadline'), 'deadline');
   assert.equal(triggerFor('dormant-check-in'), 'check_in');
   assert.equal(triggerFor('re-engagement'), 'win_back');
-  assert.equal(triggerFor('consent'), 'other');
+  assert.equal(triggerFor('mentor-application-received'), 'form');
   assert.equal(triggerFor(null), 'other');
 });
 
@@ -172,10 +162,6 @@ test('the list masks the address', () => {
 // ── lead_mail_blocked (#3771): the held mail is blocked instead ─────────────
 
 const blocked = { mode: 'lead_mail_blocked', applies: true, hasOrg: true };
-
-test('the setting has exactly three values, and the blocking one is new', () => {
-  assert.deepEqual([...OUTBOUND_APPROVAL_MODES], ['off', 'lead_mail', 'lead_mail_blocked']);
-});
 
 test('blocked mode, every category × every recipient: staff passes, everybody else is blocked — no exemption', () => {
   // One assert per entry of OUTBOUND_CATEGORIES (and an unknown one), so a
