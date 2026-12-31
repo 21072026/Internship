@@ -32,3 +32,4 @@
 - Do not chain `git rebase` and `git push` with `;`: a conflicted rebase still leaves the old branch tip, and that is what gets pushed. Use `set -e` and check that the tree is clean before the push.
 - A small script over the sitemap (title, description, h1, inbound links) found that no page linked to `/roi-calculator`; `public-route-links.test.mjs` now catches such an orphan.
 - An entitlement belongs to the organization, so every company in it holds it, the one that signed itself up a minute ago included. A company-side read of people asks for the verification as well as the plan.
+- Follow every instruction an error text gives. "Link the enquiry to that company instead" stood on the convert dialog, and nothing in the product could link an enquiry.

@@ -184,12 +184,31 @@ test('converting an enquiry whose address already has an account is refused and 
     // account that exists, not invent a second one.
     expect(refusal.companyName).toBe(existingCompanyName);
 
+    expect(refusal.companyId).toBe(existing.id);
+
     // Nothing was created, and the enquiry was left alone.
     expect(await prisma.company.count({ where: { name: 'Duplicate Enquiry' } })).toBe(0);
     expect(await prisma.invitationToken.count({ where: { email: takenEmail } })).toBe(0);
     const untouched = await prisma.companyInquiry.findUnique({ where: { id: inquiry.id } });
     expect(untouched!.convertedCompanyId).toBeNull();
     expect(untouched!.status).toBe('NEW');
+
+    // …and the screen does what the refusal says: the enquiry goes to that company.
+    await page.goto('/admin/company-inquiries');
+    await page.getByTestId(`convert-inquiry-${inquiry.id}`).click();
+    await page.getByTestId('convert-inquiry-submit').click();
+    await expect(page.getByTestId('convert-inquiry-error')).toContainText(existingCompanyName);
+    await page.getByTestId(`convert-attach-${existing.id}`).click();
+    await expect(page.getByTestId('convert-inquiry-success')).toContainText(existingCompanyName);
+    await expect(page.getByTestId('convert-inquiry-open-company')).toHaveAttribute('href', `/admin/companies/${existing.id}`);
+    const linked = await prisma.companyInquiry.findUniqueOrThrow({ where: { id: inquiry.id } });
+    expect(linked.convertedCompanyId).toBe(existing.id);
+    // Nobody looks after the company, so the request still waits for an answer.
+    expect(linked.status).toBe('NEW');
+    const twice = await page.request.post(`/api/admin/company-inquiries/${inquiry.id}/attach`, { data: { companyId: existing.id } });
+    expect(twice.status()).toBe(409);
+    const unknown = await page.request.post(`/api/admin/company-inquiries/${inquiry.id}/attach`, { data: { companyId: 'nobody' } });
+    expect(unknown.status()).toBe(404);
   } finally {
     await dropInquiry(inquiry.id);
     await cleanupByEmail(takenEmail);
@@ -321,6 +340,8 @@ test('converting an enquiry from a company on file asks before anything is creat
     await expect(page.getByTestId('convert-inquiry-error')).toHaveCount(0);
     expect(await companies()).toBe(1);
     expect(await invitations()).toBe(0);
+    // It offers to link the enquiry to the one on file instead.
+    await expect(page.getByTestId(`convert-attach-${existing.id}`)).toHaveText(existing.name);
 
     await page.getByTestId('convert-inquiry-submit').click();
     await acceptConfirmDialog(page);

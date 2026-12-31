@@ -383,6 +383,49 @@ test('with a default lead owner, a request lands on that rep’s funnel by itsel
   }
 });
 
+test('a company that writes again reaches the rep who has its lead, not a second account', async ({ request, browser }) => {
+  test.setTimeout(120_000);
+  const name = `Again Handel ${stamp}`;
+  const email = newInquiryEmail('demo-form-again');
+  const context = await browser.newContext({ extraHTTPHeaders: { 'x-forwarded-host': MARKETING_HOST } });
+  const page = await context.newPage();
+  try {
+    await signInAndSettle(page, mktAdminEmail, PW, '/admin');
+    const made = await page.request.post('/api/admin/marketing-accounts', { data: { name, contactName: 'Ana Again', contactEmail: email, ownerId: mktRepId } });
+    expect(made.status()).toBe(201);
+    const { companyId } = await made.json();
+    const lead = await prisma.mentorshipRelation.findFirstOrThrow({ where: { companyId } });
+
+    // No default owner is set, and the company name is typed differently.
+    const again = await postInquiry(request, MARKETING_HOST, { companyName: `Again ${stamp}`, contactName: 'Ana Again', email, message: 'Noch eine Frage' });
+    expect(await again.json()).toEqual({ ok: true });
+    const linked = await prisma.companyInquiry.findFirstOrThrow({ where: { email } });
+    expect(linked.convertedCompanyId).toBe(companyId);
+    expect(linked.status).toBe('CLOSED');
+    const told = await prisma.notification.findFirstOrThrow({ where: { userId: mktRepId, type: 'company.inquiryAgain' } });
+    expect(told.params).toEqual({ companyName: name });
+    expect(told.link).toBe(`/sales/leads/${lead.id}`);
+    expect(await prisma.company.count({ where: { orgId, name: { contains: `Again ${stamp}` } } })).toBe(0);
+
+    // A colleague there writes: found by the name, linked by the admin.
+    const colleague = newInquiryEmail('demo-form-colleague');
+    expect((await postInquiry(request, MARKETING_HOST, { companyName: name, contactName: 'Cem Colleague', email: colleague })).ok()).toBeTruthy();
+    const second = await prisma.companyInquiry.findFirstOrThrow({ where: { email: colleague } });
+    expect(second.convertedCompanyId).toBeNull();
+    await gotoSettled(page, '/admin/company-inquiries');
+    await page.getByTestId(`convert-inquiry-${second.id}`).click();
+    await page.getByTestId(`inquiry-attach-${second.id}`).click();
+    await expect(page.getByTestId(`inquiry-converted-${second.id}`)).toContainText(name);
+    await expect(page.getByTestId(`inquiry-place-result-${second.id}`)).toHaveCount(0);
+    expect((await prisma.companyInquiry.findUniqueOrThrow({ where: { id: second.id } })).convertedCompanyId).toBe(companyId);
+    expect(await prisma.notification.count({ where: { userId: mktRepId, type: 'company.inquiryAgain' } })).toBe(2);
+    // The permission stays the contact's on file.
+    expect((await prisma.contactPermission.findFirst({ where: { companyId, channel: 'EMAIL' } }))?.address).toBe(email);
+  } finally {
+    await context.close();
+  }
+});
+
 // The double opt-in and the account's contact permission (#2577). Runs after
 // the default-owner test, so the request lands on the rep's funnel by itself
 // and the account exists before the click — the path where the click has to

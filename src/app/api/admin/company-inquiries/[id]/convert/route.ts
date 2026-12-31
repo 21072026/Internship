@@ -194,7 +194,13 @@ async function convertToLead(input: {
       return NextResponse.json({ error: 'in_progress', code: 'in_progress' }, { status: 409 });
     case 'exists':
       return NextResponse.json({ error: 'account_exists', code: 'account_exists', companyId: outcome.companyId }, { status: 409 });
-    case 'contact_in_funnel':
+    case 'contact_in_funnel': {
+      // The account that lead stands for, so the request can be linked to it.
+      const open = outcome.leadId
+        ? await prisma.mentorshipRelation.findFirst({ where: { menteeId: outcome.leadId, orgId, status: 'ACTIVE' }, select: { companyId: true } })
+        : null;
+      return NextResponse.json({ error: outcome.kind, code: outcome.kind, companyId: open?.companyId ?? null }, { status: 409 });
+    }
     case 'contact_is_user':
     case 'already_mentored':
       return NextResponse.json({ error: outcome.kind, code: outcome.kind }, { status: 409 });

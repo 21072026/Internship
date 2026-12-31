@@ -10,6 +10,7 @@ import { readInquiryAttribution } from '@/lib/inquiryAttribution';
 import { publicEntryPath } from '@/lib/publicRoutes';
 import { resolveDefaultLeadOwner } from '@/lib/leadOwner';
 import { convertInquiryToMarketingLead } from '@/lib/inquiryLead';
+import { attachInquiryToCompany, openAccountOfContact } from '@/lib/inquiryAttach';
 import { INQUIRY_REACH, inquiryPlan, inquirySubjectLine } from '@/lib/inquiryPlan';
 import { enforceRateLimit } from '@/lib/rateLimit';
 import { TEXT_LIMITS } from '@/lib/textLimits';
@@ -170,8 +171,14 @@ export async function POST(request: Request) {
   // enquiry into an error for the sender.
   if (isMarketing && orgId) {
     try {
-      const owner = await resolveDefaultLeadOwner(orgId);
-      if (owner) {
+      // Somebody a rep is already talking to: their words belong on that lead,
+      // and the rep hears of them (src/lib/inquiryAttach.ts).
+      const tenant = await orgWhere(orgId);
+      const known = await openAccountOfContact(email, tenant);
+      const owner = known ? null : await resolveDefaultLeadOwner(orgId);
+      if (known) {
+        await attachInquiryToCompany({ inquiryId: inquiry.id, companyId: known, orgId, tenant, actor: null });
+      } else if (owner) {
         // No `request`: the public visitor's IP must not reach the activity log
         // (the privacy notice promises this form stores none).
         await convertInquiryToMarketingLead({ inquiryId: inquiry.id, orgId, owner, actor: null });

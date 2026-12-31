@@ -48,6 +48,8 @@ interface InquiryRow {
   // of offering to create a second one.
   convertedAt: string | null;
   convertedCompany: { id: string; name: string } | null;
+  /** Linked on this screen just now, to a company that was on file. */
+  linked?: boolean;
   // MARKETING: the lead it became, by the lead person's id, and who has it.
   lead: { id: string; owner: string } | null;
   // The MARKETING demo form (#2569).
@@ -179,6 +181,27 @@ export default function CompanyInquiriesPage() {
       }
     } catch {
       setPlaceResult((prev) => ({ ...prev, [r.id]: { ok: false, text: a.convert.failed } }));
+    } finally {
+      setPlacing(null);
+    }
+  };
+  // A company already on file wrote again: the request goes to its account.
+  const attach = async (r: InquiryRow, companyId: string) => {
+    setPlacing(r.id);
+    try {
+      const res = await write(`/api/admin/company-inquiries/${r.id}/attach`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ companyId }),
+      });
+      if (!res.ok) return;
+      const d = (await res.json()) as { companyId: string; companyName: string; status: 'CLOSED' | null };
+      setPlaceResult(({ [r.id]: _done, ...rest }) => rest);
+      setRows((prev) =>
+        prev.map((x) =>
+          x.id === r.id ? { ...x, status: d.status ?? x.status, convertedAt: new Date().toISOString(), convertedCompany: { id: d.companyId, name: d.companyName }, linked: true } : x,
+        ),
+      );
     } finally {
       setPlacing(null);
     }
@@ -367,7 +390,7 @@ export default function CompanyInquiriesPage() {
                     className="flex flex-wrap items-center gap-2 bg-green-50 text-green-800 rounded-lg px-3 py-2"
                   >
                     <Building2 className="h-4 w-4" />
-                    {r.referrer === IN_APP_REQUEST_REFERRER ? r.convertedCompany.name : (isMarketing ? a.convert.leadDone : isSelfSignupRecord(r) ? a.convert.selfSignup : a.convert.convertedTo).replace('{company}', r.convertedCompany.name)}
+                    {r.referrer === IN_APP_REQUEST_REFERRER ? r.convertedCompany.name : (r.linked ? a.convert.attached : isMarketing ? a.convert.leadDone : isSelfSignupRecord(r) ? a.convert.selfSignup : a.convert.convertedTo).replace('{company}', r.convertedCompany.name)}
                     {r.lead?.owner && <span data-testid={`inquiry-lead-owner-${r.id}`}>{a.convert.leadOwner}: {r.lead.owner}</span>}
                     {r.lead && (
                       <Link href={`/admin/candidates/${r.lead.id}`} data-testid={`inquiry-open-lead-${r.id}`} className="font-medium text-blue-600 hover:underline">
@@ -381,7 +404,10 @@ export default function CompanyInquiriesPage() {
                   <p data-testid={`inquiry-place-result-${r.id}`} className="text-sm bg-red-50 text-red-700 rounded-lg px-3 py-2">
                     {placeResult[r.id].text}
                     {placeResult[r.id].companyId && (
-                      <>{' '}<Link href={`/admin/companies/${placeResult[r.id].companyId}`} className="font-medium underline">{a.convert.openCompany}</Link></>
+                      <>{' '}<Link href={`/admin/companies/${placeResult[r.id].companyId}`} className="font-medium underline">{a.convert.openCompany}</Link>{' '}
+                        <button type="button" onClick={() => void attach(r, placeResult[r.id].companyId!)} disabled={placing === r.id} data-testid={`inquiry-attach-${r.id}`} className="font-medium underline disabled:opacity-50">
+                          {placing === r.id ? a.convert.attaching : a.convert.attach}
+                        </button></>
                     )}
                   </p>
                 )}

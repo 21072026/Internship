@@ -244,6 +244,8 @@ export const NOTIFICATION_EVENTS = [
   { key: 'safeguarding.flagged', category: 'messages', emailGroup: 'inbound_requests', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: [] },
   { key: 'public_contact.message', category: 'messages', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'dashboard', params: ['name', 'email', 'preview'] },
   { key: 'signup.companyInquiry', category: 'messages', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'dashboard', params: ['companyName', 'contactName'] },
+  // A company already on file wrote again: to whoever looks after it (src/lib/inquiryAttach.ts).
+  { key: 'company.inquiryAgain', category: 'messages', emailGroup: 'inbound_requests', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['companyName'] },
   // An employer signed itself up and waits, PENDING, for an admin (#1865).
   { key: 'signup.companySelf', category: 'messages', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'employerQueue', params: ['companyName', 'domain'] },
   // New leads a pull connector imported in one run (docs/integrations/klaviyo.md):

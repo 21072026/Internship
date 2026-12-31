@@ -123,6 +123,23 @@ active ADMIN or MENTOR of the same org. A stale id reads as "none".
   and a claim older than ten minutes without a company is a crashed attempt that may be
   retaken (`src/lib/inquiryLead.ts`).
 
+## A company that writes again
+
+An enquiry from a company already on file is never a second account
+(`src/lib/inquiryAttach.ts`, both products):
+
+- **By itself, MARKETING only:** the sender's address is the contact of exactly one account
+  with an active lead. The enquiry is linked to that account, whether or not a default owner
+  is set, and closed; the lead's owner gets the in-app notice `company.inquiryAgain`.
+- **By hand:** when **Add to pipeline** or **Convert to account** finds the company on file, the
+  screen offers to link the enquiry to it (`POST /api/admin/company-inquiries/[id]/attach`,
+  `company.write`). It is closed only when somebody looks after the account (the lead's
+  owner, else `Company.accountOwnerId`), who is told; otherwise it keeps its status, because
+  linking is not answering.
+- The contact permission follows only when the sender is the contact on file: it is one row
+  per account, for one address.
+- The public answer stays `{ ok: true }`. No e-mail is sent.
+
 ## Rate limit
 
 The `company-inquiry` bucket (3 per hour per client IP) is unchanged. A ticked

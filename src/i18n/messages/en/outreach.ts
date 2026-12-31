@@ -324,6 +324,10 @@ const messages = {
       leadAlreadyMentored: 'This contact is already another rep’s lead — nothing was created.',
       leadInProgress: 'Somebody is adding this request to the pipeline right now.',
       leadInvalid: 'The request could not be added as it stands — check the company name and e-mail.',
+      attach: 'Link the request to this company',
+      attaching: 'Linking…',
+      attached: 'The request is linked to {company}.',
+      attachInstead: 'Or link the request to a company you already have:',
     },
   },
   postCampaigns: {

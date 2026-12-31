@@ -58,6 +58,8 @@ export function ConvertInquiryModal({
   // The account the conversion created: the success link opens it directly
   // (#2560), the same target the enquiries list links a converted row to.
   const [createdCompanyId, setCreatedCompanyId] = useState<string | null>(null);
+  // Companies on file the enquiry may belong to: offered instead of a second one.
+  const [onFile, setOnFile] = useState<{ id: string; name: string }[]>([]);
   const confirmSimilar = useConfirmSimilarCompanies();
   const dialogRef = useModalFocus<HTMLDivElement>(true, onClose);
 
@@ -70,6 +72,7 @@ export function ConvertInquiryModal({
     if (busy) return;
     setBusy(true);
     setError('');
+    setOnFile([]);
     try {
       const post = (confirmDuplicate: boolean) => fetch(`/api/admin/company-inquiries/${inquiry.id}/convert`, {
         method: 'POST',
@@ -86,7 +89,10 @@ export function ConvertInquiryModal({
       let res = await post(false);
       let data = await res.json().catch(() => ({}));
       const anyway = await confirmSimilar(data);
-      if (anyway === false) return;
+      if (anyway === false) {
+        setOnFile((data.possibleDuplicates ?? []).map((d: { id: string; name: string }) => ({ id: d.id, name: d.name })));
+        return;
+      }
       if (anyway) {
         res = await post(true);
         data = await res.json().catch(() => ({}));
@@ -118,6 +124,7 @@ export function ConvertInquiryModal({
         onConverted();
         return;
       }
+      if (typeof data.companyId === 'string' && data.companyName) setOnFile([{ id: data.companyId, name: data.companyName }]);
       if (data.error === 'invitation_pending') {
         // Nobody has registered yet, so this is not "taken" — it is "already in
         // flight", and the action is to wait or revoke, not to convert again.
@@ -137,6 +144,32 @@ export function ConvertInquiryModal({
         return;
       }
       setError(c.failed);
+    } catch {
+      setError(c.failed);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const attach = async (companyId: string) => {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      const res = await fetch(`/api/admin/company-inquiries/${inquiry.id}/attach`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ companyId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setSuccess(fill(c.attached, { company: data.companyName }));
+        setCreatedCompanyId(data.companyId);
+        onConverted();
+        return;
+      }
+      setError(data.code === 'already_converted' ? c.alreadyConvertedUnnamed : c.failed);
+      if (data.code === 'already_converted') onConverted();
     } catch {
       setError(c.failed);
     } finally {
@@ -225,6 +258,19 @@ export function ConvertInquiryModal({
               <p role="alert" data-testid="convert-inquiry-error" className="mt-4 bg-red-50 text-red-700 rounded-lg p-3 text-sm">
                 {error}
               </p>
+            )}
+
+            {onFile.length > 0 && (
+              <div className="mt-4 space-y-2 text-sm" data-testid="convert-inquiry-on-file">
+                <p className="text-gray-700 dark:text-gray-300">{c.attachInstead}</p>
+                <div className="flex flex-wrap gap-2">
+                  {onFile.map((company) => (
+                    <Button key={company.id} type="button" size="sm" variant="outline" disabled={busy} onClick={() => void attach(company.id)} aria-label={`${c.attach}: ${company.name}`} data-testid={`convert-attach-${company.id}`}>
+                      {company.name}
+                    </Button>
+                  ))}
+                </div>
+              </div>
             )}
 
             <div className="mt-6 flex justify-end gap-2">

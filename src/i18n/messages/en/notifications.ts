@@ -218,6 +218,7 @@ const messages = {
       'signup.new': 'New self-registration: {name} — active once the email is verified.',
       'source.menteeSubmitted': '{source} submitted a candidate: {name}. Assign a mentor.',
       'signup.companyInquiry': 'Company enquiry from {companyName} ({contactName}).',
+      'company.inquiryAgain': '{companyName} sent a new request through the website.',
       'signup.companySelf': '{companyName} (@{domain}) signed up as an employer and is waiting for verification under Companies.',
       'integration.newLeads': '{count} new leads from {provider}.',
       'interview_request.approved': 'Your interview request was approved. The program team will coordinate the next step.',
