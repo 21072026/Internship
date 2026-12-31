@@ -28,7 +28,7 @@ export default async function TemplatesPage() {
         <ul className="mt-10 grid gap-6 sm:grid-cols-2">
           {templatesFor('internship').map((template) => (
             <li key={template.slug} className="relative rounded-2xl border border-gray-200 bg-white p-6 hover:border-blue-300">
-              <h2 className="text-lg font-semibold">
+              <h2 className="text-lg font-semibold [overflow-wrap:anywhere]">
                 <PublicLink href={templatePath(template.slug)} className="inline-flex items-center gap-2 text-blue-700 after:absolute after:inset-0 hover:underline dark:text-blue-400">
                   {template.copy[locale].nav} <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </PublicLink>

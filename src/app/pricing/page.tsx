@@ -368,7 +368,7 @@ export default async function PricingPage() {
               <div key={addon.key} className="rounded-xl border border-gray-200 bg-white p-6">
                 <div className="flex items-start justify-between gap-4">
                   <h3 className="font-semibold text-gray-900">{p.addon[addon.key].t}</h3>
-                  <span className="text-sm font-semibold text-gray-900 whitespace-nowrap">
+                  <span className="text-right text-sm font-semibold text-gray-900 sm:whitespace-nowrap">
                     {addonPrice(addon, p, eur)}
                   </span>
                 </div>

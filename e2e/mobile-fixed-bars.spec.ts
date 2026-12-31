@@ -143,3 +143,19 @@ test('dismissing the banner leaves no leftover gap', async ({ page }) => {
   await expect(page.getByTestId('cookie-banner')).toHaveCount(0);
   await expect.poll(async () => parseFloat(await inset())).toBe(0);
 });
+
+// A browser font size of 24 px (150 %): the three choices stood in one row that
+// could not break, and "Accept all" ran off the screen.
+test('mobile: with a large font the cookie choices and the public pages stay inside the screen', async ({ page }) => {
+  await page.setViewportSize(IPHONE_13);
+  await page.addInitScript(() => {
+    document.addEventListener('DOMContentLoaded', () => document.documentElement.style.setProperty('font-size', '24px', 'important'));
+  });
+  for (const path of ['/', '/de/solutions', '/de/pricing', '/de/templates', '/de/career-tips']) {
+    await page.goto(path);
+    const banner = page.getByTestId('cookie-banner');
+    await expect(banner).toBeVisible();
+    for (const choice of await banner.getByRole('button').all()) await expect(choice, path).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(IPHONE_13.width);
+  }
+});
