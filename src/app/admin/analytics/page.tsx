@@ -533,7 +533,7 @@ export default function AdminAnalyticsPage() {
                     key={c.key}
                     className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 text-sm sm:flex sm:gap-y-0"
                   >
-                    <span className="min-w-0 truncate text-gray-600 dark:text-gray-400 sm:order-1 sm:w-44 sm:flex-shrink-0">{label(c.key)}</span>
+                    <span className="min-w-0 break-words text-gray-600 dark:text-gray-400 sm:truncate sm:order-1 sm:w-44 sm:flex-shrink-0">{label(c.key)}</span>
                     <span className="w-16 text-right text-gray-700 dark:text-gray-300 sm:order-3 sm:w-24 sm:flex-shrink-0" data-testid={`conversion-${c.key}`}>
                       {/* No rate to show in two cases: nobody reached the stage
                           (0% would claim they all dropped out of it), and the
@@ -778,7 +778,7 @@ export default function AdminAnalyticsPage() {
                 <>
                   {/* Half the row on a phone, a fixed 192px from `sm` up — the
                       fixed width left the bar a few pixels wide (#1305). */}
-                  <span className="w-1/2 sm:w-48 truncate text-gray-600 flex-shrink-0">{s.label}</span>
+                  <span className="w-1/2 sm:w-48 break-words sm:truncate text-gray-600 flex-shrink-0">{s.label}</span>
                   <div className="flex-1 bg-gray-100 rounded h-4 overflow-hidden">
                     <div className="bg-blue-500 h-full" style={{ width: `${(n / maxFunnel) * 100}%` }} />
                   </div>
