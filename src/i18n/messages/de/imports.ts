@@ -345,6 +345,8 @@ const messages: typeof en = {
     tab: 'Blatt',
     emptyFile: 'Leere Excel-Datei herunterladen',
     emptyFileName: 'programm-listen',
+    overPlan: 'Dein Tarif enthält {limit} aktive Paare, mit dieser Liste sind es {n}. Alle werden übernommen; für weitere Paare danach brauchst du einen größeren Tarif.',
+    overPlanLink: 'Tarife vergleichen',
     workbookHint: 'Alle Listen in einer Excel-Datei, je ein Blatt? Wähle sie einmal; jede Liste findet ihr Blatt, und du kannst es ändern.',
     tabNone: 'Diese Liste nicht übernehmen',
     loaded: '{n} Zeilen · {cols} Spalten',

@@ -149,5 +149,8 @@ switch-over.
 
 ## Limits
 
+A migration is not stopped by the plan's number of active pairs; the preview says so when
+the list goes past it (`overPlan`), because the next pair added by hand is refused.
+
 At most 5 000 rows per sheet (`413 too_many_rows`) and 1.5 MB of text per
 sheet. 20 runs per admin per 10 minutes.

@@ -270,3 +270,32 @@ test('the empty workbook, filled in, comes back without a single column or stage
     await prisma.organization.deleteMany({ where: { id: org.id } }).catch(() => {});
   }
 });
+
+test('a list past the free plan is announced in the preview, and a list within it is not', async ({ page }) => {
+  const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  const org = await prisma.organization.create({ data: { name: `Migrate Plan ${stamp}`, slug: `migrate-plan-${stamp}`, plan: 'FREE' } });
+  const adminEmail = uniqueEmail('migplan-admin');
+  const people = (n: number) => Array.from({ length: n }, (_, i) => `p${i}-${stamp}@demo.example.com`);
+  const sheets = (n: number) => ({
+    people: ['email,role', `m-${stamp}@demo.example.com,mentor`, ...people(n).map((e) => `${e},mentee`)].join('\n'),
+    pairs: ['mentorEmail,menteeEmail,status', ...people(n).map((e) => `m-${stamp}@demo.example.com,${e},active`)].join('\n'),
+  });
+  try {
+    await seedUser(adminEmail, PW, 'ADMIN', 'Migrate Plan Admin', org.id);
+    await signInAndSettle(page, adminEmail, PW, '/admin');
+    const within = await (await page.request.post('/api/admin/migrate', { data: { sheets: sheets(25) } })).json();
+    expect(within.sheets.pairs.counts.CREATE).toBe(25);
+    expect(within.overPlan).toBeUndefined();
+
+    await page.goto('/admin/migrate');
+    for (const [sheet, text] of Object.entries(sheets(26))) {
+      await page.getByTestId(`migrate-upload-${sheet}`).setInputFiles({ name: `${sheet}.csv`, mimeType: 'text/csv', buffer: Buffer.from(text) });
+    }
+    await page.getByTestId('migrate-preview').click();
+    await expect(page.getByTestId('migrate-over-plan')).toContainText('includes 25 active pairs, and with this list there are 26');
+    await expect(page.getByTestId('migrate-confirm')).toBeEnabled();
+  } finally {
+    await cleanupByEmail(adminEmail);
+    await prisma.organization.deleteMany({ where: { id: org.id } }).catch(() => {});
+  }
+});
