@@ -64,6 +64,7 @@ export function CompanyOnboardingCard() {
           <p className="font-medium">{o.status[data.verificationStatus as keyof typeof o.status] ?? data.verificationStatus}</p>
           <p className="mt-1">{data.verificationStatus === 'PENDING' ? o.pendingBody : o.blockedBody}</p>
           {data.rejectionReason && <p className="mt-1">{o.reason}: {data.rejectionReason}</p>}
+          <Link href="/messages/support" className="mt-2 inline-block font-medium underline" data-testid="company-verification-contact">{o.contactTeam}</Link>
         </div>
       )}
       <ul className="space-y-2">

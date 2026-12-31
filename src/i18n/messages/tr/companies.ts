@@ -454,6 +454,7 @@ const messages: typeof en = {
     create: 'Şirket oluştur',
   },
   companyOnboarding: {
+    contactTeam: 'Program ekibine yazın',
     title: 'Başlarken',
     reason: 'Gerekçe',
     done: 'tamamlandı',

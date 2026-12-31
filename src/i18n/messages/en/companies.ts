@@ -461,6 +461,7 @@ const messages = {
     create: 'Create Company',
   },
   companyOnboarding: {
+    contactTeam: 'Write to the programme team',
     title: 'Getting started',
     reason: 'Reason',
     done: 'done',

@@ -454,6 +454,7 @@ const messages: typeof en = {
     create: 'Unternehmen erstellen',
   },
   companyOnboarding: {
+    contactTeam: 'Dem Programmteam schreiben',
     title: 'Erste Schritte',
     reason: 'Begründung',
     done: 'erledigt',
