@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { requirePermission, sessionCan } from '@/lib/authz';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { handoverRefusal } from '@/lib/mentorHandover';
 import { activationColumns } from '@/lib/accountActivation';
 import { programPeopleWhere, reportRelationScope } from '@/lib/programScopeRule';
 import { logActivity } from '@/lib/activity';
@@ -397,6 +398,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
               );
             }
             promotionChoice = check.choice;
+          } else {
+            // The other way round: a mentee cannot open the people they looked after (#4806).
+            const refusal = await handoverRefusal(id, tenant);
+            if (refusal) return NextResponse.json(refusal, { status: 409 });
           }
           previousRole = target.role;
           convertedUser = target;

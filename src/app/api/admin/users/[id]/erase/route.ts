@@ -7,6 +7,7 @@ import { anonymizeUser, hardDeleteUser } from '@/lib/accountErasure';
 import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { requirePermission } from '@/lib/authz';
+import { handoverRefusal } from '@/lib/mentorHandover';
 import { logger } from '@/lib/logger';
 
 const bodySchema = z.object({
@@ -52,7 +53,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
 
   // Same tenant only (#2542): another tenant's account is a 404, flag or no flag.
-  const target = await prisma.user.findFirst({ where: withinTenant({ id }, await tenantWhere(session)), select: { role: true, fullName: true } });
+  const tenant = await tenantWhere(session);
+  const target = await prisma.user.findFirst({ where: withinTenant({ id }, tenant), select: { role: true, fullName: true } });
   if (!target) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 });
   }
@@ -69,6 +71,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
   if (confirmName.trim() !== target.fullName) {
     return NextResponse.json({ error: 'Name does not match — erasure cancelled', code: 'name_mismatch' }, { status: 400 });
+  }
+  // Deleting a mentor deletes the records of the people they look after (#4806).
+  if (mode === 'delete') {
+    const refusal = await handoverRefusal(id, tenant);
+    if (refusal) return NextResponse.json(refusal, { status: 409 });
   }
 
   try {

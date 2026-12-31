@@ -93,6 +93,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         bookNotYours: 'Booking from chat needs an active lead on your side.',
       },
       adminErrors: {
+        active_mentees: 'Hand over this person\'s active leads first. Nothing was changed.',
         promotion_conflict: 'An assignment changed in the meantime. Reload the page and try again.',
         mentor_inactive: 'The chosen sales rep is not active.',
         mentee_inactive: 'The chosen lead is not active.',
@@ -1331,6 +1332,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       erasure: {
         confirmDelete: 'This will permanently delete the account and its deal history. This cannot be undone.',
+        confirmDeleteMentor: 'This will permanently delete the account and, with it, the closed deals this person looked after. This cannot be undone.',
         hint: "Permanently remove this lead's personal data. Anonymizing keeps their pipeline history for reporting but scrubs all identifying details and files; deleting removes the record entirely and cannot be undone.",
       },
       todos: {
@@ -1513,6 +1515,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         bookNotYours: 'Chat’ten randevu için sende aktif bir müşteri adayı olmalı.',
       },
       adminErrors: {
+        active_mentees: 'Önce bu kişinin aktif müşteri adaylarını devret. Hiçbir şey değişmedi.',
         promotion_conflict: 'Bu arada bir atama değişti. Sayfayı yenileyip tekrar dene.',
         mentor_inactive: 'Seçilen satış temsilcisi aktif değil.',
         mentee_inactive: 'Seçilen müşteri adayı aktif değil.',
@@ -2633,6 +2636,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       erasure: {
         confirmDelete: 'Bu işlem hesabı ve fırsat geçmişini kalıcı olarak siler. Geri alınamaz.',
+        confirmDeleteMentor: 'Bu işlem hesabı ve bu kişinin ilgilendiği kapanmış fırsatları kalıcı olarak siler. Geri alınamaz.',
         hint: 'Bu müşteri adayının kişisel verilerini kalıcı olarak kaldır. Anonimleştirme, raporlama için süreç geçmişini korur ama tüm tanımlayıcı bilgileri ve dosyaları temizler; silme, kaydı tamamen kaldırır ve geri alınamaz.',
       },
       todos: {
@@ -2819,6 +2823,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         bookNotYours: 'Zum Buchen aus dem Chat brauchst du einen aktiven Lead.',
       },
       adminErrors: {
+        active_mentees: 'Übergib zuerst die aktiven Leads dieser Person. Es wurde nichts geändert.',
         promotion_conflict: 'Eine Zuweisung hat sich inzwischen geändert. Lade die Seite neu und versuche es erneut.',
         mentor_inactive: 'Der gewählte Vertriebsmitarbeiter ist nicht aktiv.',
         mentee_inactive: 'Der gewählte Lead ist nicht aktiv.',
@@ -3983,6 +3988,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       erasure: {
         confirmDelete: 'Dies löscht das Konto und seine Deal-Historie endgültig. Kann nicht rückgängig gemacht werden.',
+        confirmDeleteMentor: 'Dies löscht das Konto endgültig, zusammen mit den abgeschlossenen Deals, die diese Person betreut hat. Kann nicht rückgängig gemacht werden.',
         hint: 'Persönliche Daten dieses Leads dauerhaft entfernen. Anonymisieren behält den Pipeline-Verlauf für Berichte, entfernt aber alle identifizierenden Details und Dateien; Löschen entfernt den Datensatz vollständig und kann nicht rückgängig gemacht werden.',
       },
       todos: {

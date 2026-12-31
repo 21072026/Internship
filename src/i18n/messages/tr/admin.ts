@@ -27,6 +27,7 @@ const messages: typeof en = {
     name_mismatch: 'İsim eşleşmiyor. Hiçbir şey silinmedi.',
     confirm_mismatch: 'Adresler eşleşmiyor. Hiçbir şey silinmedi.',
     anonymize_mentee_only: 'Yalnızca aday hesapları anonimleştirilebilir.',
+    active_mentees: 'Önce bu kişinin aktif mentee\'lerini devret. Hiçbir şey değişmedi.',
     linked_records: 'Bu hesaba bağlı kayıtlar var, bu yüzden silinemez.',
     not_awaiting_verification: 'Bu hesap e-posta doğrulaması beklemiyor.',
     mail_failed: 'E-posta gönderilemedi. E-posta ayarlarını kontrol edip tekrar dene.',

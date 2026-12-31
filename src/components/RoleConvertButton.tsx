@@ -6,6 +6,7 @@ import { useT } from '@/i18n/client';
 import { PromotionRelationsChoice, type OpenRelationSummary } from '@/components/PromotionRelationsChoice';
 import type { PromotionChoice } from '@/lib/promotionRelationsRule';
 import { adminFailure } from '@/lib/adminFailure';
+import { HandoverFirst } from '@/components/admin/MentorHandover';
 import { ShownError, shownMessage } from '@/lib/apiFailure';
 
 // Convert a MENTOR ↔ MENTEE account (#1243), from anywhere an admin looks at
@@ -32,6 +33,7 @@ export function RoleConvertButton({
   // promotion_choice_required with them, and the panel asks before resending.
   const [openRelations, setOpenRelations] = useState<OpenRelationSummary[] | null>(null);
   const [choice, setChoice] = useState<PromotionChoice | null>(null);
+  const [waiting, setWaiting] = useState(0);
 
   // People-roles only: ADMIN is not grantable through the endpoint, and
   // COMPANY/SOURCE accounts carry structural links (it refuses them too).
@@ -42,6 +44,7 @@ export function RoleConvertButton({
     if (busy) return; // guard against a double-click firing two conversions
     setBusy(true);
     setError(null);
+    setWaiting(0);
     try {
       const res = await fetch(`/api/users/${userId}`, {
         method: 'PATCH',
@@ -54,6 +57,7 @@ export function RoleConvertButton({
           setOpenRelations(data.openRelations);
           return;
         }
+        if (data.code === 'active_mentees') setWaiting(Number(data.activeMentees) || 0);
         throw new ShownError(adminFailure(res, data, t));
       }
       setOpen(false);
@@ -95,6 +99,7 @@ export function RoleConvertButton({
           {error && (
             <p role="alert" className="text-xs text-red-600 mt-2" data-testid={`convert-role-error-${userId}`}>{error}</p>
           )}
+          {waiting > 0 && <HandoverFirst userId={userId} count={waiting} />}
           {openRelations && openRelations.length > 0 && (
             <PromotionRelationsChoice relations={openRelations} choice={choice} onChoice={setChoice} testIdPrefix={`convert-role-${userId}`} />
           )}

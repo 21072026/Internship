@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { lookedAfterWhere } from '@/lib/mentorHandover';
 import { programPeopleWhere, programRelationWhere } from '@/lib/programScopeRule';
 import { requireRoleOrPermission } from '@/lib/authz';
 import { parseListSort, userOrderBy } from '@/lib/listSort';
@@ -128,7 +129,7 @@ async function withActiveMentees<T extends { id: string }>(users: T[], tenant: A
         by: ['mentorId'],
         where: withinTenant<Prisma.MentorshipRelationWhereInput>({
           AND: [
-            { mentorId: { in: users.map((u) => u.id) }, status: 'ACTIVE', mentee: { isActive: true, role: 'MENTEE' } },
+            lookedAfterWhere(users.map((u) => u.id)),
             ...(grants ? [programRelationWhere(grants)] : []),
           ],
         }, tenant),

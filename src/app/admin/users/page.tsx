@@ -754,6 +754,7 @@ export default function AdminUsersPage() {
                     // Anonymizing keeps the pipeline history, which only means
                     // something for a candidate; other roles get delete or nothing.
                     allowAnonymize={u.role === 'MENTEE'}
+                    isMentor={u.role === 'MENTOR'}
                     onCancel={() => setEraseId(null)}
                     onDone={() => { setEraseId(null); load(); }}
                   />

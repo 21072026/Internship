@@ -70,3 +70,44 @@ test('a mentor with active mentees is deactivated knowingly and their people are
     for (const email of emails) await cleanupByEmail(email);
   }
 });
+
+test('a mentor who still has mentees is neither deleted nor turned into a mentee until they are handed over (#4806)', async ({ page }) => {
+  const emails = ['hd-admin', 'hd-old', 'hd-new', 'hd-a'].map((p) => uniqueEmail(p));
+  const [adminEmail, oldEmail, newEmail, aEmail] = emails;
+  const stamp = Date.now();
+  await seedUser(adminEmail, 'AdminPass123!', 'ADMIN', 'Delete Admin');
+  const old = await seedUser(oldEmail, 'MentorPass123!', 'MENTOR', `Deleted Mentor ${stamp}`);
+  const next = await seedUser(newEmail, 'MentorPass123!', 'MENTOR', `Next Mentor ${stamp}`);
+  const mentee = await seedUser(aEmail, 'x', 'MENTEE', `Kept Mentee ${stamp}`);
+  const relation = await prisma.mentorshipRelation.create({ data: { orgId: old.orgId, mentorId: old.id, menteeId: mentee.id } });
+
+  try {
+    await signInAsFreshUser(page, adminEmail, 'AdminPass123!', '/admin');
+
+    const converted = await page.request.patch(`/api/users/${old.id}`, { data: { role: 'MENTEE' } });
+    expect(converted.status()).toBe(409);
+    expect(await converted.json()).toMatchObject({ code: 'active_mentees', activeMentees: 1 });
+    expect((await prisma.user.findUnique({ where: { id: old.id } }))!.role).toBe('MENTOR');
+
+    await page.goto(`/admin/users?search=${encodeURIComponent(old.fullName)}`);
+    await page.getByTestId(`user-actions-${old.id}`).click();
+    await page.getByTestId(`erase-user-${old.id}`).click();
+    await page.getByRole('button', { name: /^Delete permanently$/i }).click();
+    await expect(page.getByTestId('erasure-form')).toContainText('finished mentorship records');
+    await page.getByTestId('erasure-confirm-name').fill(old.fullName);
+    await page.getByTestId('erasure-admin-password').fill('AdminPass123!');
+    await page.getByRole('button', { name: /^Yes, delete permanently$/i }).click();
+    await expect(page.getByTestId('erasure-error')).toContainText('Hand over');
+    await expect(page.getByTestId(`handover-first-${old.id}`)).toHaveAttribute('href', `/admin/candidates?owner=${old.id}`);
+    expect(await prisma.mentorshipRelation.count({ where: { id: relation.id } })).toBe(1);
+
+    const moved = await page.request.post('/api/admin/candidates/bulk', { data: { candidateIds: [mentee.id], action: 'assignOwner', ownerId: next.id } });
+    expect(moved.ok()).toBeTruthy();
+    await page.getByRole('button', { name: /^Yes, delete permanently$/i }).click();
+    await expect.poll(() => prisma.user.findUnique({ where: { id: old.id } })).toBeNull();
+    const live = await prisma.mentorshipRelation.findMany({ where: { menteeId: mentee.id, status: 'ACTIVE' } });
+    expect(live.map((r) => r.mentorId)).toEqual([next.id]);
+  } finally {
+    for (const email of emails) await cleanupByEmail(email);
+  }
+});

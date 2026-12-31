@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
 import { sendRequest } from '@/lib/sendRequest';
 import { adminFailure } from '@/lib/adminFailure';
+import { HandoverFirst } from '@/components/admin/MentorHandover';
 
 export type EraseMode = 'anonymize' | 'delete';
 
@@ -21,11 +22,13 @@ export type EraseMode = 'anonymize' | 'delete';
  *   target's password: an admin cannot know that one, which is exactly why
  *   trying to delete an account from an impersonated session was a dead end.
  */
-export function UserEraseForm({ userId, fullName, allowAnonymize, onDone, onCancel, autoOpenMode }: {
+export function UserEraseForm({ userId, fullName, allowAnonymize, isMentor, onDone, onCancel, autoOpenMode }: {
   userId: string;
   fullName: string;
   /** Anonymizing only preserves anything meaningful for candidates (MENTEE). */
   allowAnonymize: boolean;
+  /** Deleting a mentor also deletes the finished records of the people they looked after. */
+  isMentor?: boolean;
   onDone: (mode: EraseMode) => void;
   /** Set when the parent owns the open/closed state (the user-list row). */
   onCancel?: () => void;
@@ -39,6 +42,8 @@ export function UserEraseForm({ userId, fullName, allowAnonymize, onDone, onCanc
   const [adminPassword, setAdminPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // People this account still looks after: the server refuses until they are handed over.
+  const [waiting, setWaiting] = useState(0);
 
   const cancel = () => {
     setMode(autoOpenMode ?? null);
@@ -52,6 +57,7 @@ export function UserEraseForm({ userId, fullName, allowAnonymize, onDone, onCanc
     if (!mode) return;
     setBusy(true);
     setError('');
+    setWaiting(0);
     try {
       const res = await sendRequest(`/api/admin/users/${userId}/erase`, {
         method: 'POST',
@@ -61,6 +67,7 @@ export function UserEraseForm({ userId, fullName, allowAnonymize, onDone, onCanc
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(adminFailure(res, body, t, { fallback: c.failed }));
+        if (body.code === 'active_mentees') setWaiting(Number(body.activeMentees) || 0);
         return;
       }
       setAdminPassword('');
@@ -88,7 +95,7 @@ export function UserEraseForm({ userId, fullName, allowAnonymize, onDone, onCanc
   return (
     <div className="space-y-3 max-w-md" data-testid="erasure-form">
       <p className="text-sm text-red-700 dark:text-red-400">
-        {mode === 'delete' ? c.confirmDelete : c.confirmAnonymize}
+        {mode === 'delete' ? (isMentor ? c.confirmDeleteMentor : c.confirmDelete) : c.confirmAnonymize}
       </p>
       <div>
         <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">
@@ -115,6 +122,7 @@ export function UserEraseForm({ userId, fullName, allowAnonymize, onDone, onCanc
         <p className="text-xs text-gray-400 mt-1">{c.adminPasswordHint}</p>
       </div>
       {error && <p role="alert" className="text-xs text-red-600" data-testid="erasure-error">{error}</p>}
+      {waiting > 0 && <HandoverFirst userId={userId} count={waiting} />}
       <div className="flex items-center gap-2">
         <Button
           variant="danger"

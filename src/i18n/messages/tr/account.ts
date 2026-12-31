@@ -8,6 +8,7 @@ const messages: typeof en = {
     delete: 'Kalıcı olarak sil',
     confirmAnonymize: 'Bu işlem tüm kişisel bilgileri temizler ve yüklenen dosyaları kaldırır. Geri alınamaz.',
     confirmDelete: 'Bu işlem hesabı ve staj geçmişini kalıcı olarak siler. Geri alınamaz.',
+    confirmDeleteMentor: 'Bu işlem hesabı ve bu kişinin ilgilendiği herkesin bitmiş mentorluk kayıtlarını kalıcı olarak siler. Geri alınamaz.',
     typeNameToConfirm: 'Onaylamak için "{name}" yaz',
     adminPassword: 'Kendi parolan',
     adminPasswordHint: 'Kendi parolanla onayla — hesap sahibinin parolası değil.',

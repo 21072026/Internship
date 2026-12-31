@@ -36,6 +36,18 @@ export function useDeactivateQuestion(): (person: Person) => Promise<boolean> {
   );
 }
 
+/** Under a refusal (`active_mentees`): the people to hand over first. */
+export function HandoverFirst({ userId, count }: { userId: string; count: number }) {
+  const t = useT();
+  return (
+    <p className="mt-2 text-sm">
+      <Link href={`/admin/candidates?owner=${userId}`} data-testid={`handover-first-${userId}`} className="font-medium text-blue-600 underline hover:text-blue-700 dark:text-blue-400">
+        {t.usersAdmin.menteesToHandOver.replace('{n}', String(count))}
+      </Link>
+    </p>
+  );
+}
+
 /** On a deactivated account: the way to the people it left behind. */
 export function HandoverLink({ person }: { person: Person }) {
   const t = useT();

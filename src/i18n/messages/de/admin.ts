@@ -27,6 +27,7 @@ const messages: typeof en = {
     name_mismatch: 'Der Name stimmt nicht überein. Es wurde nichts gelöscht.',
     confirm_mismatch: 'Die Adressen stimmen nicht überein. Es wurde nichts gelöscht.',
     anonymize_mentee_only: 'Nur Konten von Kandidaten lassen sich anonymisieren.',
+    active_mentees: 'Übergib zuerst die aktiven Mentees dieser Person. Es wurde nichts geändert.',
     linked_records: 'Mit diesem Konto sind noch Einträge verknüpft, es lässt sich nicht löschen.',
     not_awaiting_verification: 'Dieses Konto wartet nicht auf eine E-Mail-Bestätigung.',
     mail_failed: 'Die E-Mail konnte nicht gesendet werden. Prüfe die E-Mail-Einstellungen und versuche es erneut.',
