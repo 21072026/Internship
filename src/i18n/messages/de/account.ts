@@ -119,6 +119,7 @@ const messages: typeof en = {
       sso_conflict: 'Deine Organisation hat dich bestätigt, wir konnten für deine Adresse hier aber kein Konto öffnen. Bitte wende dich an deine Administration.',
     },
     socialContinue: 'Weiter mit {provider}',
+    socialInAppBrowser: '{provider} erlaubt keine Anmeldung aus einer anderen App heraus. Öffne diese Seite im Browser, um mit {provider} weiterzumachen.',
     socialConsentTitle: 'Noch ein Schritt, bevor dein Konto erstellt wird',
     socialConsentExpired: 'Diese Registrierung ist abgelaufen. Bitte beginne erneut.',
     socialErrors: {

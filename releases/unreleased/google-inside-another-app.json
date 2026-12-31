@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "- **No dead Google button inside another app** — Google refuses its sign-in in the browser of another app (Instagram, LinkedIn, Facebook, an Android web view) with an error page of its own. There the sign-in and registration pages say to open the page in the browser instead (`src/lib/inAppBrowser.ts`).",
+  "notes": {
+    "en": ["When you open a link inside another app, the sign-in page now says that Google sign-in needs your browser."],
+    "tr": ["Bir linki başka bir uygulamanın içinde açtığında giriş sayfası artık Google ile giriş için tarayıcı gerektiğini söylüyor."],
+    "de": ["Öffnest du einen Link in einer anderen App, sagt die Anmeldeseite jetzt, dass die Google-Anmeldung den Browser braucht."]
+  }
+}

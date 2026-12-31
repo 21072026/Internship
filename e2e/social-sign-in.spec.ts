@@ -246,3 +246,19 @@ test('social sign-in: identities are listed and unlinkable, but never the last w
     await cleanupByEmail(email);
   }
 });
+
+test('social sign-in: inside another app Google is not offered, because Google refuses it there', async ({ browser }) => {
+  for (const [userAgent, refused] of [
+    ['Mozilla/5.0 (Linux; Android 15; Pixel 9; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/140.0 Mobile Safari/537.36 Instagram 390.0', true],
+    // A site added to the home screen of an iPhone: Google works there.
+    ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148', false],
+  ] as const) {
+    const context = await browser.newContext({ userAgent });
+    const page = await context.newPage();
+    await page.goto('/auth/signin');
+    await expect(page.getByTestId('social-sign-in-microsoft')).toBeVisible();
+    await expect(page.getByTestId('social-sign-in-google')).toHaveCount(refused ? 0 : 1);
+    await expect(page.getByTestId('social-refused-google')).toHaveCount(refused ? 1 : 0);
+    await context.close();
+  }
+});

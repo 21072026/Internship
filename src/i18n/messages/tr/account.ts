@@ -119,6 +119,7 @@ const messages: typeof en = {
       sso_conflict: 'Kurumun seni onayladı ama adresin için burada bir hesap açamadık. Lütfen yöneticinle iletişime geç.',
     },
     socialContinue: '{provider} ile devam et',
+    socialInAppBrowser: '{provider}, başka bir uygulamanın içinden girişe izin vermiyor. {provider} ile devam etmek için bu sayfayı tarayıcında aç.',
     socialConsentTitle: 'Hesabın oluşturulmadan önce bir adım',
     socialConsentExpired: 'Bu kayıt işleminin süresi doldu. Lütfen yeniden başla.',
     socialErrors: {

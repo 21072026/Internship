@@ -119,6 +119,7 @@ const messages = {
       sso_conflict: 'Your organisation confirmed you, but we could not open an account for your address here. Please contact your administrator.',
     },
     socialContinue: 'Continue with {provider}',
+    socialInAppBrowser: '{provider} does not allow signing in from inside another app. Open this page in your browser to continue with {provider}.',
     socialConsentTitle: 'One step before your account is created',
     socialConsentExpired: 'This sign-up has expired. Please start again.',
     socialErrors: {
