@@ -43,6 +43,13 @@ export const CANDIDATE_IMPORT_COLUMNS: readonly ImportColumn[] = [
   { field: 'department', header: 'department', aliases: ['major', 'field of study', 'bölüm', 'studiengang', 'fachbereich', 'fach'] },
 ];
 
+/** `Ada Lovelace <ada@example.com>` — how a mail program copies a recipient; a spreadsheet's link reads `mailto:…`. */
+export function mailbox(cell: string): { email: string; fullName: string } {
+  const text = cell.trim().replace(/^mailto:/i, '');
+  const m = /^([^<>]*)<([^<>\s]+@[^<>\s]+)>$/.exec(text);
+  return m ? { email: m[2], fullName: m[1].trim().replace(/^"(.*)"$/, '$1') } : { email: text, fullName: '' };
+}
+
 /**
  * One person's name from the columns a list has for it. "Name" beside a first
  * name that it does not contain is the surname alone (Name;Vorname is how a

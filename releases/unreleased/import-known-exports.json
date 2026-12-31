@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **The account import recognises the files of other CRMs and address books.** Column names of HubSpot, Pipedrive, Zoho, Salesforce, Google Contacts and Outlook exports, and the everyday ones of a hand-kept list (`Kunde`, `Mail`, `Tel.`, `Müşteri`, `Durum`, `Yetkili Kişi`), are matched without a click. A cell that says \"-\", \"n/a\", \"keine\" or \"yok\" is empty, and `Ada Lovelace <ada@example.com>` is an address with a name, `Deutsch` a language; each refused the whole row before.",
+  "notes": {
+    "en": [
+      "Importing customers: files from HubSpot, Pipedrive, Zoho, Salesforce, Google Contacts and Outlook are recognised by their column names. Cells such as “-” or “n/a” count as empty."
+    ],
+    "tr": [
+      "Müşteri içe aktarma: HubSpot, Pipedrive, Zoho, Salesforce, Google Kişiler ve Outlook dosyalarının sütunları kendiliğinden tanınıyor. “-” ya da “yok” yazan hücre boş sayılıyor."
+    ],
+    "de": [
+      "Kundenimport: Dateien aus HubSpot, Pipedrive, Zoho, Salesforce, Google Kontakte und Outlook werden an ihren Spaltennamen erkannt. Zellen wie „-“ oder „keine“ gelten als leer."
+    ]
+  }
+}

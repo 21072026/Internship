@@ -1635,3 +1635,38 @@ test('a number alone opens no second lead beside a contact with an address, and 
   await runFile(list, store, { apply: true, phoneLeadKey: true, defaultStage: STAGES[0] });
   assert.equal(store.relations.length, 2);
 });
+
+test('the files other tools write are recognised without a click, and so is a list kept by hand', async () => {
+  const { matchColumns } = await import('../../src/lib/importColumns.ts');
+  const { MARKETING_IMPORT_COLUMNS } = await import('../../src/lib/marketingImportColumns.ts');
+  const files = {
+    HubSpot: 'Record ID,First Name,Last Name,Company name,Email,Phone Number,Contact owner,Lifecycle Stage,Country/Region',
+    'HubSpot (German)': 'Vorname,Nachname,Unternehmensname,E-Mail,Telefonnummer,Zuständiger Mitarbeiter,Lead-Status,Land/Region',
+    'Pipedrive people': 'Person - Name,Person - Organization,Person - Email - Work,Person - Phone - Work,Person - Owner',
+    'Pipedrive deals': 'Deal - Title,Deal - Organization,Deal - Contact person,Deal - Stage,Deal - Owner,Person - Email,Person - Phone',
+    Zoho: 'Lead Owner,Company,First Name,Last Name,Email,Phone,Lead Source,Lead Status',
+    Salesforce: 'First Name,Last Name,Account Name,Phone,Email,Account Owner,Lead Status,Billing City,Billing Country',
+    'Google contacts': 'First Name,Last Name,Organization Name,E-mail 1 - Value,Phone 1 - Value',
+    Outlook: 'First Name,Last Name,Company,E-mail Address,Business Phone,Notes',
+    'by hand (German)': 'Kunde,Ansprechpartner,Tel.,Mail,Ort,Betreuer,Wiedervorlage,Status,Bemerkung',
+    'by hand (Turkish)': 'Müşteri,Yetkili Kişi,Cep Telefonu,E-posta,Şehir,Sorumlu,Takip Tarihi,Durum,Açıklama',
+  };
+  const staged = /status|stage|durum/i;
+  for (const [tool, header] of Object.entries(files)) {
+    const found = matchColumns(header.split(','), MARKETING_IMPORT_COLUMNS);
+    for (const field of ['name', 'contactEmail', 'contactPhone', ...(staged.test(header) ? ['stage'] : [])]) {
+      assert.notEqual(found[field], null, `${tool}: ${field}`);
+    }
+    assert.ok(found.contactName !== null || found.contactLastName !== null, `${tool}: the contact's name`);
+  }
+});
+
+test('a cell that says "nothing", and an address copied with its name, do not cost the customer', async () => {
+  const report = await runFile('name,contact_email,contact_phone,country,locale\nAcme,keine,-,n/a,Deutsch\nBolt,Ben Koch <Ben@bolt.example>,,NA,Turkish\nKeine,mailto:c@core.example,,,en-GB', memoryStore());
+  assert.deepEqual(report.rows.map((r) => r.status), ['CREATE', 'CREATE', 'CREATE']);
+  const [acme, bolt, core] = report.rows.map((r) => r.value.input);
+  assert.deepEqual([acme.contactEmail, acme.contactPhone, acme.country], ['', '', '']);
+  assert.deepEqual([bolt.contactEmail, bolt.contactName, bolt.country], ['ben@bolt.example', 'Ben Koch', 'NA']);
+  assert.deepEqual([acme.locale, bolt.locale, core.locale], ['de', 'tr', 'en']);
+  assert.deepEqual([core.name, core.contactEmail], ['Keine', 'c@core.example']);
+});
