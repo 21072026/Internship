@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 
 const FOCUSABLE_SELECTOR = [
   'button:not([disabled])',
@@ -49,19 +49,12 @@ export function useModalFocus<T extends HTMLElement>(open: boolean, onClose: () 
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
-  useEffect(() => {
-    if (!open) return;
-
-    const previouslyFocused = document.activeElement instanceof HTMLElement
-      ? document.activeElement
-      : null;
-    const currentDialog = dialogRef.current;
-    if (!currentDialog) return;
-    const dialog: HTMLElement = currentDialog;
-
+  // Before the browser paints: a key pressed as the dialog appears is its own. A
+  // passive effect runs a moment later, and an Escape in between was lost.
+  useLayoutEffect(() => {
+    if (!open || !dialogRef.current) return;
+    const dialog: HTMLElement = dialogRef.current;
     openDialogs.push(dialog);
-    const focusable = focusableElements(dialog);
-    (focusable[0] ?? dialog).focus();
 
     function handleKeyDown(event: KeyboardEvent) {
       if (openDialogs[openDialogs.length - 1] !== dialog) return;
@@ -93,6 +86,26 @@ export function useModalFocus<T extends HTMLElement>(open: boolean, onClose: () 
       }
     }
 
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      openDialogs.splice(openDialogs.indexOf(dialog), 1);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const previouslyFocused = document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null;
+    const currentDialog = dialogRef.current;
+    if (!currentDialog) return;
+    const dialog: HTMLElement = currentDialog;
+
+    const focusable = focusableElements(dialog);
+    (focusable[0] ?? dialog).focus();
+
     let typed = false;
     let pressedInside = false;
     function handleInput(event: Event) {
@@ -107,13 +120,10 @@ export function useModalFocus<T extends HTMLElement>(open: boolean, onClose: () 
       if (onBackdrop && (typed || pressedInside)) event.stopPropagation();
     }
 
-    document.addEventListener('keydown', handleKeyDown);
     dialog.addEventListener('input', handleInput);
     window.addEventListener('pointerdown', handlePointerDown, true);
     window.addEventListener('click', handleClick, true);
     return () => {
-      openDialogs.splice(openDialogs.indexOf(dialog), 1);
-      document.removeEventListener('keydown', handleKeyDown);
       dialog.removeEventListener('input', handleInput);
       window.removeEventListener('pointerdown', handlePointerDown, true);
       window.removeEventListener('click', handleClick, true);

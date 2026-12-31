@@ -1,0 +1,4 @@
+{
+  "bump": "patch",
+  "changelog": "- **An Escape pressed as a dialog appears closes it** — `useModalFocus()` started to listen after the first paint (a passive effect), so a key in between was lost and the dialog stayed; it listens from the moment the dialog is on the page. This was also what now and then failed `sales-first-day.spec.ts`."
+}
