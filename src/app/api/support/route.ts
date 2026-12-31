@@ -265,7 +265,9 @@ export async function POST(request: Request) {
     if (result.isNew) {
       const others = supportPushRecipients(admins.map((admin) => admin.id), session.user.id);
       after(() =>
-        notifyEvent(others, eventKey, from ? { from } : {}, { channels: ['email'], orgId: ticketOrgId, dedupeKey: `support-mail:${result.messageId}` })
+        (from
+          ? notifyEvent(others, 'support.new', { from }, { channels: ['email'], orgId: ticketOrgId, dedupeKey: `support-mail:${result.messageId}` })
+          : notifyEvent(others, 'support.newGeneric', {}, { channels: ['email'], orgId: ticketOrgId, dedupeKey: `support-mail:${result.messageId}` }))
           .catch((error) => logger.error('Support ticket mail failed', { error })));
     }
 

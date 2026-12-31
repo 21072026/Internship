@@ -204,6 +204,10 @@ test('apply checks the answers on the server, a second application is a 409, and
 
   // The company and the mentor are told; the mentee sees it in their own list, scoped server-side.
   expect(await prisma.notification.count({ where: { userId: users.owner, type: 'job_application.received' } })).toBe(1);
+  // By mail as well, once: the first application of the day to this role.
+  const mail = await prisma.notificationDelivery.findMany({ where: { userId: users.owner, eventKey: 'job_application.received', channel: 'email' } });
+  expect(mail).toHaveLength(1);
+  expect((await prisma.notification.findFirstOrThrow({ where: { userId: users.owner, type: 'job_application.received' } })).link).toBe(`/company/requisitions/${ids.open}`);
   expect(await prisma.notification.count({ where: { userId: users.mentor, type: 'job_application.mentee_applied' } })).toBe(1);
   // It opens the mentorship (it used to carry the mentee's account id, a page that does not exist).
   const pair = await prisma.mentorshipRelation.findFirstOrThrow({ where: { mentorId: users.mentor, menteeId: users.mentee, status: 'ACTIVE' }, select: { id: true } });

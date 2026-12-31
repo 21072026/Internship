@@ -89,6 +89,8 @@ test.describe('candidate outreach', () => {
     // The mentor was told.
     const mentorUser = await prisma.user.findFirstOrThrow({ where: { email: mentorEmail, orgId } });
     expect(await prisma.notification.count({ where: { userId: mentorUser.id, type: 'outreach.requested' } })).toBe(1);
+    const mailed = (userId: string, eventKey: string) => prisma.notificationDelivery.count({ where: { userId, eventKey, channel: 'email' } });
+    expect(await mailed(mentorUser.id, 'outreach.requested')).toBe(1);
 
     // The mentor approves on /messages → the message is delivered.
     const mentor = await browser.newPage();
@@ -104,6 +106,11 @@ test.describe('candidate outreach', () => {
     expect(delivered.conversationId).toBe(approved.conversationId);
     const named = await prisma.notification.findFirstOrThrow({ where: { userId: mentee.id, type: 'outreach.approvedCandidate' } });
     expect((named.params as { company?: string }).company).toBe(`Acme Hiring ${stamp}`);
+    expect(named.link).toBe(`/messages/c/${approved.conversationId}`);
+    // Whoever waited for this hears it by mail too: the company and the candidate.
+    const asker = await prisma.user.findFirstOrThrow({ where: { email: companyEmail, orgId } });
+    await expect.poll(() => mailed(asker.id, 'outreach.approvedCompany')).toBe(1);
+    expect(await mailed(mentee.id, 'outreach.approvedCandidate')).toBe(1);
     // A second decision is refused.
     expect((await mentor.request.patch(`/api/company/outreach/${row.id}`, { data: { action: 'decline' } })).status()).toBe(409);
 

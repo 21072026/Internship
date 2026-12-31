@@ -133,3 +133,14 @@ test('a reset template reaches the real reset mail; SET_INITIAL keeps its own co
   expect(back.source).toBe('default');
   expect(back.subject).toBe(dictionaries.en.notifications.passwordResetEmail.reset.subject.replace('{brand}', back.fromName));
 });
+
+test('a declined interview request says why in words, never as the stored code', async () => {
+  for (const [locale, code, words] of [
+    ['de', 'NO_CONSENT', dictionaries.de.interviewDeclineReasons.NO_CONSENT],
+    ['en', 'SOMETHING_OLD', dictionaries.en.interviewDeclineReasons.UNSPECIFIED],
+  ] as const) {
+    const mail = await renderNotificationEmail({ eventKey: 'interview_request.declined', locale, orgId: seeded.org.id, params: { reasonCode: code } });
+    expect(mail.html).toContain(words);
+    expect(mail.html).not.toContain(code);
+  }
+});

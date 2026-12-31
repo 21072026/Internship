@@ -155,7 +155,10 @@ export async function renderNotificationEmail(input: NotificationEmailInput): Pr
   // The invitation's {{role}} is the invitee's-language label, not the enum.
   if (input.eventKey === 'account.invitation') params.role = invitationBody(dict.notifications.invitationEmail, String(params.role ?? '')).roleLabel;
   // A stored code, read in the recipient's language, as the bell reads it.
-  if (input.eventKey === 'interview_request.declined') params.reasonCode = dict.interviewDeclineReasons[String(params.reasonCode)] ?? dict.interviewDeclineReasons.UNSPECIFIED;
+  if (input.eventKey === 'interview_request.declined') {
+    const reasons: Record<string, string> = dict.interviewDeclineReasons;
+    params.reasonCode = reasons[String(params.reasonCode)] ?? reasons.UNSPECIFIED;
+  }
   if (isAccountMailEvent(input.eventKey) && input.bespokeOnly) {
     return accountMail(input.eventKey, input, { subject: '', html: '', source: 'default' }, brand, base, dict, params, locale);
   }
