@@ -6,6 +6,7 @@ import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { logActivity } from '@/lib/activity';
 import { sendSecurityNotice } from '@/lib/securityNotices';
 import { revokeAllTrustedDevices } from '@/lib/trustedDevice';
+import { retireLoginLinks } from '@/lib/mailedSignInLinks';
 import { requirePermission } from '@/lib/authz';
 
 // POST — an admin forces a user out of the product, everywhere, right now.
@@ -67,6 +68,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     // HARD RULE (docs/remember-me.md): anything that sets sessionsValidFrom
     // must also revoke the trusted devices.
     await revokeAllTrustedDevices(user.id);
+    // And a sign-in link still waiting in a mailbox.
+    await retireLoginLinks(user.id);
 
     await prisma.auditLog.create({
       data: { actorId: session.user.id, action: 'ADMIN_SIGN_OUT_ALL', targetId: user.id, orgId: resolveOrgId(session) },

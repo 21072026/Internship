@@ -8,6 +8,7 @@ import { logActivity } from '@/lib/activity';
 import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { revokeAllTrustedDevices } from '@/lib/trustedDevice';
+import { correctPlacements } from '@/lib/placementLedger';
 import { checkPromotionChoice, type PromotionChoice } from '@/lib/promotionRelationsRule';
 import { afterPromotionEnded, applyPromotionChoice, openMenteeRelations, PromotionConflictError, type EndedRelation } from '@/lib/promotionRelations';
 import { isPendingActivation, isErasedAccount, isUnusableEmail, isPlaceholderEmail } from '@/lib/menteeAccount';
@@ -447,6 +448,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
           throw e;
         }
         await afterPromotionEnded(promotion.ended, session.user.id);
+        // Reclassified as coaching: a hire on it leaves the placement ledger.
+        await correctPlacements(promotion.changed);
       } else {
         user = await prisma.user.update({ where: { id }, data, select: userSelect });
       }

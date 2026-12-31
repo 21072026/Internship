@@ -34,6 +34,7 @@ import {
   type OpenMenteeRelation,
 } from '@/lib/promotionRelations';
 import { logger } from '@/lib/logger';
+import { correctPlacements } from '@/lib/placementLedger';
 
 // Admin decide endpoint for #904 mentor applications (#933): take into review,
 // approve (creates or upgrades the MENTOR account), or reject. Mirrors the
@@ -371,6 +372,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (result.outcome === 'promoted') {
       const user = result.user;
       await afterPromotionEnded(result.promotion.ended, session.user.id);
+      // Reclassified as coaching: a hire on it leaves the placement ledger.
+      await correctPlacements(result.promotion.changed);
       // Dual-write the canonical twin of the (possibly just copied) list (#1818).
       await syncUserSkills(user.id, user.orgId, Array.isArray(user.skills) ? (user.skills as string[]) : []);
       // The answers staged on the application (#1803) now have an account.

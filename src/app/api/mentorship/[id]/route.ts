@@ -28,6 +28,7 @@ import { followUpEventFor } from '@/lib/followUpEventRule';
 import { followUpEventWrite } from '@/lib/followUpEvents';
 import { applyImagePlan, clearCurrentImages, planFollowUpImages } from '@/lib/followUpImages';
 import { logger } from '@/lib/logger';
+import { correctPlacements } from '@/lib/placementLedger';
 
 // No `status` here any more (#1770): a pairing's state moves only through
 // POST /api/mentorship/[id]/lifecycle, which derives `status` from it. A body
@@ -482,6 +483,9 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
         // A deadline set by hand in this request is not overwritten with the
         // stage's default (#817).
         await recordStageMove({ ...move, deadlineSetByCaller: stageDeadline !== undefined });
+      } else if (kindChanging || employmentAttribution !== undefined || rest.companyId !== undefined) {
+        // A stage move reconciles the ledger by its event; these facts have none.
+        await correctPlacements([id]);
       }
 
       return NextResponse.json({ relation: updated });

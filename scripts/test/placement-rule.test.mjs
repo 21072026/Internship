@@ -16,6 +16,7 @@ import {
   isInvoiceState,
   nextInvoiceStates,
   formatMinor,
+  placementCorrection,
   reconcilePlacement,
 } from '../../src/lib/placementRule.ts';
 
@@ -116,4 +117,25 @@ test('formatMinor uses the currency’s own decimals and never a float', () => {
   assert.equal(formatMinor(5000, 'JPY'), '5000 JPY');
   assert.equal(formatMinor(null, 'EUR'), '');
   assert.equal(formatMinor(100, null), '');
+});
+
+const row = { attribution: 'THROUGH_US', companyId: 'c1', offerId: null, requisitionId: null, invoiceState: 'INVOICEABLE' };
+const facts = { attribution: 'THROUGH_US', companyId: 'c1', offer: null };
+
+test('correction: a row follows whose hire it was, its company and its offer', () => {
+  assert.equal(placementCorrection(row, facts), null);
+  assert.deepEqual(placementCorrection(row, { ...facts, attribution: 'SELF_FOUND' }), { attribution: 'SELF_FOUND', invoiceState: 'NOT_INVOICEABLE', feeModel: 'NONE' });
+  assert.deepEqual(
+    placementCorrection({ ...row, attribution: 'SELF_FOUND', invoiceState: 'NOT_INVOICEABLE' }, facts),
+    { attribution: 'THROUGH_US', invoiceState: 'INVOICEABLE', feeModel: null },
+  );
+  assert.deepEqual(placementCorrection(row, { ...facts, companyId: 'c2' }), { companyId: 'c2' });
+  assert.deepEqual(placementCorrection(row, { ...facts, offer: { id: 'o1', requisitionId: 'r1' } }), { offerId: 'o1', requisitionId: 'r1' });
+});
+
+test('correction: an invoiced row stays as billed, an old one gains no attribution, an unknown clears nothing', () => {
+  assert.equal(placementCorrection({ ...row, invoiceState: 'INVOICED' }, { attribution: 'SELF_FOUND', companyId: 'c2', offer: { id: 'o1', requisitionId: null } }), null);
+  assert.equal(placementCorrection({ ...row, attribution: null, invoiceState: 'NOT_INVOICEABLE' }, facts), null);
+  assert.equal(placementCorrection(row, { ...facts, companyId: null }), null);
+  assert.equal(placementCorrection({ ...row, offerId: 'o0' }, { ...facts, offer: { id: 'o1', requisitionId: null } }), null);
 });

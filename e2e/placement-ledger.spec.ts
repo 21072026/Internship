@@ -134,6 +134,42 @@ test('a custom pipeline stamps on its own hire stage, and a self-found job is no
   }
 });
 
+test('a placement follows a corrected attribution and company, until it is invoiced (#4786)', async ({ request }) => {
+  const s = await seed('correct');
+  const second = await prisma.company.create({ data: { orgId: s.org.id, name: 'Acme Second' } });
+  try {
+    await prisma.mentorshipRelation.update({ where: { id: s.relation.id }, data: { pipelineStatus: 'HIRED_660' } });
+    expect((await signInViaApi(request, s.adminEmail, PW)).ok).toBe(true);
+    const put = async (data: Record<string, unknown>) =>
+      expect((await request.put(`/api/mentorship/${s.relation.id}`, { data })).status()).toBe(200);
+
+    // Hired before the ledger knew it: an edit never stamps a hire with today's date.
+    await put({ companyId: second.id });
+    expect(await placementOf(s.relation.id)).toBeNull();
+
+    const { id } = await prisma.placement.create({
+      data: { orgId: s.org.id, relationId: s.relation.id, menteeId: s.mentee.id, placedAt: new Date('2026-10-01'), attribution: 'THROUGH_US', invoiceState: 'INVOICEABLE' },
+    });
+    await put({ employmentAttribution: 'SELF_FOUND' });
+    expect(await placementOf(s.relation.id)).toMatchObject({ attribution: 'SELF_FOUND', invoiceState: 'NOT_INVOICEABLE', feeModel: 'NONE', companyId: second.id, placedAt: new Date('2026-10-01') });
+    await put({ employmentAttribution: 'THROUGH_US', companyId: s.company.id });
+    expect(await placementOf(s.relation.id)).toMatchObject({ attribution: 'THROUGH_US', invoiceState: 'INVOICEABLE', feeModel: null, companyId: s.company.id });
+
+    // Coaching is no placement: the row is reversed, and back when it is put right.
+    await put({ kind: 'COACHING' });
+    expect((await placementOf(s.relation.id))!.reversedAt).not.toBeNull();
+    await put({ kind: 'PLACEMENT' });
+    expect((await placementOf(s.relation.id))!.reversedAt).toBeNull();
+
+    await prisma.placement.update({ where: { id }, data: { invoiceState: 'INVOICED', invoiceRef: 'INV-7' } });
+    await put({ employmentAttribution: 'SELF_FOUND', companyId: second.id });
+    expect(await placementOf(s.relation.id)).toMatchObject({ attribution: 'THROUGH_US', invoiceState: 'INVOICED', companyId: s.company.id });
+  } finally {
+    await s.cleanup();
+    await prisma.company.deleteMany({ where: { id: second.id } });
+  }
+});
+
 test('invoice state: a reference is required, the change is audited, another org’s id is 404', async ({ request }) => {
   const s = await seed('invoice');
   const other = await seed('other');

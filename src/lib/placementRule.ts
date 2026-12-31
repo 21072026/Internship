@@ -82,6 +82,43 @@ export function reconcilePlacement(input: {
   return { kind: 'none' };
 }
 
+export interface LedgerFacts {
+  attribution: string | null;
+  companyId: string | null;
+  offerId: string | null;
+  requisitionId: string | null;
+}
+
+export type LedgerCorrection = Partial<LedgerFacts> & { invoiceState?: InvoiceState; feeModel?: FeeModel | null };
+
+/**
+ * What a live row must take over from its relation, or null when it already
+ * says the same. Whose hire it was, the company and the accepted offer are
+ * often only known (or put right) after the hire was stamped.
+ *
+ * An INVOICED row is left exactly as it was billed; the admin undoes the
+ * invoice first. A row from before #1765 carries no attribution and keeps none,
+ * so an old hire never turns invoiceable by itself. A value the relation does
+ * not know never clears one the ledger has.
+ */
+export function placementCorrection(
+  row: LedgerFacts & { invoiceState: string },
+  now: { attribution: string | null | undefined; companyId: string | null; offer: { id: string; requisitionId: string | null } | null },
+): LedgerCorrection | null {
+  if (row.invoiceState === 'INVOICED') return null;
+  const out: LedgerCorrection = {};
+  const attribution = effectiveAttribution(now.attribution);
+  if (row.attribution !== null && row.attribution !== attribution) {
+    Object.assign(out, { attribution }, initialLedgerState(attribution));
+  }
+  if (now.companyId && now.companyId !== row.companyId) out.companyId = now.companyId;
+  if (now.offer && row.offerId === null) {
+    out.offerId = now.offer.id;
+    if (now.offer.requisitionId) out.requisitionId = now.offer.requisitionId;
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
 // Which invoice-state moves an admin may make by hand. NOT_INVOICEABLE is the
 // attribution's verdict and is never left by hand (the attribution is what to
 // correct); INVOICED is final apart from the explicit undo back to
