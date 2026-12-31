@@ -598,6 +598,9 @@ const messages = {
     decisionWindowDaysInvalid: 'Enter a whole number of days between 1 and 365.',
     defaultLeadOwner: 'Default lead owner',
     defaultLeadOwnerNone: 'Nobody — new requests wait in the unowned list',
+    inquiryCalls: 'Let the sender of a website request pick a call',
+    inquiryCallsHint: 'Off by default. After sending the demo form, visitors choose from the default lead owner’s free hours. The call is entered in that person’s calendar and the visitor gets an invitation by e-mail. Where the request did not become a lead of that person, the chosen time is shown on the request and an admin arranges the call.',
+    inquiryCallsHours: 'Set the hours',
     defaultLeadOwnerHint: 'Who a new lead belongs to when nobody chose an owner: demo requests from the website land straight on this person’s pipeline, and a lead typed in by hand goes to them unless another owner is named. With nobody chosen, website requests wait in Demo requests, marked unowned, until an admin places them.',
     numberRange: 'Enter a whole number from {min} to {max}.',
     numbers: {

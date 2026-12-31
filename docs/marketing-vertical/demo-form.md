@@ -140,6 +140,31 @@ An enquiry from a company already on file is never a second account
   per account, for one address.
 - The public answer stays `{ ok: true }`. No e-mail is sent.
 
+## Picking a call
+
+`inquiryCallBooking` (org setting, MARKETING, **off by default**, on the settings form's sales
+tab): after sending the form the visitor may pick a call from the default lead owner's free
+hours (`src/lib/inquiryCall.ts`, `GET|POST /api/company-inquiry/call`).
+
+- **While it is off** the form answers `{ ok: true }` as before: no token, no hours, no
+  invitation. It also reads as off without a default lead owner, and under
+  `outboundApproval = 'lead_mail_blocked'` (no invitation could leave).
+- **The hours** are the owner's availability of the next two weeks, minus their meetings, their
+  connected calendar, away days and booking rules, with at least two hours' notice. The admin
+  sets them on `/admin/company-inquiries/hours`, the rep on `/sales/calendar/hours`.
+- **Booked:** the request is a lead of that owner. The meeting is created on the lead through
+  `bookWithoutConflict()`, the visitor gets the guest invitation in the language of the form,
+  the owner the in-app notice `company.callBooked`.
+- **Asked for:** any other request (a known contact, a name on file, another owner). The hour
+  is kept on the enquiry, admins get `company.callAsked`, nothing is mailed, and somebody
+  arranges the call by hand.
+- **The visitor cannot tell the two apart.** Every accepted submission gets a token, the
+  honeypot's included, the answer to a choice is the same, and an hour asked for is no longer
+  offered, like a booked one. Otherwise the form would say who is already a contact.
+- One call per enquiry: `CompanyInquiry.note` is claimed with a conditional update
+  (`call-asked:<ISO>` / `call-booked:<ISO>`, `src/lib/inquiryCallRule.ts`). The token is signed
+  and lasts a day.
+
 ## Rate limit
 
 The `company-inquiry` bucket (3 per hour per client IP) is unchanged. A ticked

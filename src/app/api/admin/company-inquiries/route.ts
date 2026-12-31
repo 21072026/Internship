@@ -9,6 +9,7 @@ import { requirePermission } from '@/lib/authz';
 import { topOrigins } from '@/lib/inquiryAttribution';
 import { searchWhere } from '@/lib/searchText';
 import type { Prisma } from '@prisma/client';
+import { readCallNote } from '@/lib/inquiryCallRule';
 import { resolveDefaultLeadOwner } from '@/lib/leadOwner';
 import { verticalFor } from '@/lib/verticalContext';
 import { capRows, readListLimit } from '@/lib/listLimit';
@@ -71,6 +72,8 @@ export async function GET(request: Request) {
         // What the enquiry became, if it was converted (#1863) — the row shows a
         // link to the account instead of offering to create a second one.
         convertedAt: true,
+        // Read as the picked call only (readCallNote); any other text stays here.
+        note: true,
         convertedCompany: { select: { id: true, name: true } },
       },
     });
@@ -136,7 +139,7 @@ export async function GET(request: Request) {
     return NextResponse.json({
       // Somebody who asks for a programme of their own gets an organization, which a super admin opens.
       canOpenOrganization: !marketing && (await superAdminWorld(session)) !== null,
-      items: items.map((i) => ({ ...i, earlier: earlierOf(i), program: !marketing && isProgramRequest(i.message), lead: (i.convertedCompany && leads[i.convertedCompany.id]) ?? null })),
+      items: items.map(({ note, ...i }) => ({ ...i, call: readCallNote(note), earlier: earlierOf(i), program: !marketing && isProgramRequest(i.message), lead: (i.convertedCompany && leads[i.convertedCompany.id]) ?? null })),
       hasMore, newCount, unownedCount, entryPages, origins, replyTexts, hasPublicForm,
       defaultOwnerId: marketing ? ((await resolveDefaultLeadOwner(orgId))?.id ?? null) : null,
     });

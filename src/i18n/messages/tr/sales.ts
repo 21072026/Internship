@@ -427,6 +427,7 @@ const messages: typeof en = {
     allTodos: 'Tüm {n} yapılacak',
   },
   salesCalendar: {
+    websiteHours: 'Web sitesi görüşmeleri için saatlerim',
     title: 'Takvim',
     subtitle: 'Toplantıların, takiplerin ve deneme bitişlerin tek yerde.',
     newMeeting: 'Yeni toplantı',

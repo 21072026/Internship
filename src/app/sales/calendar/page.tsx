@@ -5,6 +5,7 @@ import { shellCapabilities } from '@/lib/shellCapabilities';
 import { hasSalesSurface } from '@/lib/salesSurface';
 import { salesTeamReadAllowed } from '@/lib/salesBook';
 import { SalesCalendarClient } from './SalesCalendarClient';
+import { callHost } from '@/lib/inquiryCall';
 import { signInHere } from '@/lib/signInHere';
 
 // The sales rep's calendar (#3778): their meetings, their records' follow-up
@@ -17,5 +18,7 @@ export default async function SalesCalendarPage() {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) redirect(await signInHere());
   if (!hasSalesSurface(session.user.role, await shellCapabilities(session.user.orgId))) notFound();
-  return <SalesCalendarClient teamAllowed={await salesTeamReadAllowed(session)} />;
+  // Offered only to the person whose hours the website shows (src/lib/inquiryCall.ts).
+  const websiteCalls = (await callHost(session.user.orgId ?? null))?.id === session.user.id;
+  return <SalesCalendarClient teamAllowed={await salesTeamReadAllowed(session)} websiteCalls={websiteCalls} />;
 }

@@ -33,3 +33,4 @@
 - A small script over the sitemap (title, description, h1, inbound links) found that no page linked to `/roi-calculator`; `public-route-links.test.mjs` now catches such an orphan.
 - An entitlement belongs to the organization, so every company in it holds it, the one that signed itself up a minute ago included. A company-side read of people asks for the verification as well as the plan.
 - Follow every instruction an error text gives. "Link the enquiry to that company instead" stood on the convert dialog, and nothing in the product could link an enquiry.
+- A public answer that must not say who is on file has to hold for every later question too: the same reply, a token for the dropped bot as well, and an hour that disappears from the list whether it was booked or only asked for.

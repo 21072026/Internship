@@ -427,6 +427,104 @@ test('a company that writes again reaches the rep who has its lead, not a second
   }
 });
 
+test('the sender picks a call from the default owner\'s free hours, only where the organization switched it on', async ({ page, request, browser }) => {
+  test.setTimeout(180_000);
+  const before = await prisma.setting.findFirstOrThrow({ where: { orgId, key: 'defaultLeadOwnerId' } });
+  const mailsTo = (to: string) => prisma.emailLog.count({ where: { to } });
+  const ask = async (email: string, extra: Record<string, unknown> = {}) => {
+    const res = await postInquiry(request, MARKETING_HOST, { companyName: `Call ${email}`, contactName: 'Cora Call', email, locale: 'de', ...extra });
+    expect(res.ok()).toBeTruthy();
+    return (await res.json()) as { ok: boolean; callToken?: string };
+  };
+  const free = async (token: string) => {
+    const res = await request.get(`/api/company-inquiry/call?token=${encodeURIComponent(token)}`, { headers: { 'x-forwarded-host': MARKETING_HOST, 'x-forwarded-for': clientIp() } });
+    return { status: res.status(), starts: ((await res.json()).slots ?? []).map((x: { start: string }) => x.start) as string[] };
+  };
+  const take = (token: string, start: string) =>
+    request.post('/api/company-inquiry/call', { headers: { 'x-forwarded-host': MARKETING_HOST, 'x-forwarded-for': clientIp() }, data: { token, start } });
+  await prisma.user.update({ where: { id: mktRepId }, data: { timezone: 'Europe/Berlin' } });
+  await prisma.availabilitySlot.createMany({ data: [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ mentorId: mktRepId, weekday, startTime: '09:00', endTime: '11:00' })) });
+  await prisma.setting.update({ where: { id: before.id }, data: { value: mktRepId } });
+  try {
+    // Off, as every organization starts: hours exist, and nothing is offered.
+    expect(await ask(newInquiryEmail('demo-form-call-off'))).toEqual({ ok: true });
+
+    await prisma.setting.create({ data: { orgId, key: 'inquiryCallBooking', value: 'true' } });
+    // On the page: send the form, pick an hour, read the confirmation.
+    const email = newInquiryEmail('demo-form-call');
+    await openMarketingLanding(page);
+    const section = page.getByTestId('landing-demo-form');
+    await section.locator('#company').fill(`Call Handel ${stamp}`);
+    await section.locator('#your-name').fill('Cora Call');
+    await section.locator('#work-email').fill(email);
+    await section.getByTestId('inquiry-consent').check();
+    await page.waitForTimeout(3200);
+    await section.getByRole('button', { name: 'Request a demo' }).click();
+    const picker = page.getByTestId('inquiry-call');
+    await expect(picker).toBeVisible({ timeout: 20_000 });
+    expect(await mailsTo(email)).toBe(0);
+    await picker.getByTestId('inquiry-call-time').first().click();
+    await picker.getByTestId('inquiry-call-confirm').click();
+    await expect(page.getByTestId('inquiry-call-outcome')).toContainText('The confirmation comes by email');
+
+    const row = await prisma.companyInquiry.findFirstOrThrow({ where: { email } });
+    const meeting = await prisma.meeting.findFirstOrThrow({ where: { createdById: mktRepId }, include: { relation: true, guests: true } });
+    expect(row.note).toBe(`call-booked:${meeting.scheduledAt!.toISOString()}`);
+    expect(meeting.relation?.companyId).toBe(row.convertedCompanyId);
+    await expect.poll(() => prisma.meetingGuest.count({ where: { meetingId: meeting.id, email } })).toBe(1);
+    await expect.poll(() => mailsTo(email)).toBe(1);
+    expect(await prisma.notification.count({ where: { userId: mktRepId, type: 'company.callBooked' } })).toBe(1);
+
+    // A dropped bot submission is answered alike, and leaves nothing behind.
+    const bot = await ask('bot@inquiry-call.example.com', { website: 'http://spam.example' });
+    expect(bot.callToken).toBeTruthy();
+    const hours = await free(bot.callToken!);
+    expect(hours.status).toBe(200);
+    expect(hours.starts).not.toContain(meeting.scheduledAt!.toISOString());
+    expect((await take(bot.callToken!, hours.starts[0])).status()).toBe(200);
+    expect(await prisma.meeting.count({ where: { createdById: mktRepId } })).toBe(1);
+
+    // The address is a staff member's: no lead, so the hour is kept for an admin.
+    inquiryEmails.push(mktAdminEmail);
+    const wish = await ask(mktAdminEmail);
+    const wished = hours.starts[0];
+    const answer = await take(wish.callToken!, wished);
+    expect(await answer.json()).toEqual({ ok: true });
+    expect(await prisma.meeting.count({ where: { createdById: mktRepId } })).toBe(1);
+    expect(await prisma.notification.count({ where: { userId: mktAdminId, type: 'company.callAsked' } })).toBe(1);
+    expect((await free(wish.callToken!)).starts).not.toContain(wished);
+    // One call per request, one request per hour, and only an hour that is offered.
+    expect((await (await take(wish.callToken!, hours.starts[1])).json()).code).toBe('already');
+    const late = await ask(newInquiryEmail('demo-form-call-late'));
+    const refused = await take(late.callToken!, wished);
+    expect(refused.status()).toBe(409);
+    expect((await refused.json()).code).toBe('slot_taken');
+    expect((await take(`${late.callToken}x`, hours.starts[2])).status()).toBe(404);
+
+    // The admin reads both on the requests, and finds the hours.
+    const context = await browser.newContext({ extraHTTPHeaders: { 'x-forwarded-host': MARKETING_HOST } });
+    const admin = await context.newPage();
+    try {
+      await signInAndSettle(admin, mktAdminEmail, PW, '/admin');
+      await gotoSettled(admin, '/admin/company-inquiries?status=ALL');
+      await expect(admin.getByTestId(`inquiry-call-${row.id}`)).toContainText('Call booked');
+      const wishRow = await prisma.companyInquiry.findFirstOrThrow({ where: { orgId, email: mktAdminEmail } });
+      await expect(admin.getByTestId(`inquiry-call-${wishRow.id}`)).toContainText('not arranged yet');
+      await gotoSettled(admin, '/admin/company-inquiries/hours');
+      await expect(admin.getByText('09:00').first()).toBeVisible();
+      await gotoSettled(admin, '/admin/settings?tab=sales');
+      await expect(admin.getByTestId('inquiry-calls')).toBeChecked();
+    } finally {
+      await context.close();
+    }
+  } finally {
+    await prisma.availabilitySlot.deleteMany({ where: { mentorId: mktRepId } });
+    await prisma.meeting.deleteMany({ where: { createdById: mktRepId } });
+    await prisma.setting.deleteMany({ where: { orgId, key: 'inquiryCallBooking' } });
+    await prisma.setting.update({ where: { id: before.id }, data: { value: before.value } });
+  }
+});
+
 // The double opt-in and the account's contact permission (#2577). Runs after
 // the default-owner test, so the request lands on the rep's funnel by itself
 // and the account exists before the click — the path where the click has to

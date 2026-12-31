@@ -145,6 +145,7 @@ export async function inviteGuests({
   organizerTimeZone,
   organizerName,
   durationMinutes,
+  locale: known,
 }: {
   meetingId: string;
   guests: { email: string; name: string | null }[];
@@ -157,6 +158,8 @@ export async function inviteGuests({
   // The meeting's stored length, for the guest's .ics (#1984). Optional so a
   // caller that has none gets the one default, never the old 30.
   durationMinutes?: number | null;
+  /** The guest's own language, where they told us (a request from the website). */
+  locale?: string | null;
 }): Promise<{ id: string; email: string; name: string | null; rsvp: string }[]> {
   const created: { id: string; email: string; name: string | null; rsvp: string }[] = [];
 
@@ -172,7 +175,7 @@ export async function inviteGuests({
     // included) belongs to the organizer's product (docs/worlds.md).
     select: { preferredLanguage: true, orgId: true },
   });
-  const locale = organizer?.preferredLanguage ?? null;
+  const locale = known ?? organizer?.preferredLanguage ?? null;
 
   for (const g of guests) {
     let row;

@@ -1197,6 +1197,10 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         empty: 'No possible duplicates found: the lead list looks clean.',
         possibleDuplicatesHint: 'These existing leads look like the same person. Review them before creating a new record.',
       },
+      adminAvailability: {
+        inZoneMentor: 'The times are in {zone}, the profile time zone of this person.',
+        zoneUnsetMentor: 'This person never set a time zone, so these hours are read as {zone}. Ask them to set theirs so leads see the right time.',
+      },
       availability: {
         subtitle: 'Your recurring weekly slots for lead meetings',
         zoneUnset: 'You have not set a time zone yet, so these hours are read as {zone}. Set yours so leads see the right time.',
@@ -2488,6 +2492,10 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         subtitle: 'Ad, e-posta ve telefon karşılaştırılarak bulunan olası yinelenen kayıtlar',
         empty: 'Olası yinelenen kayıt bulunamadı: müşteri adayı listesi temiz görünüyor.',
         possibleDuplicatesHint: 'Mevcut şu müşteri adayları aynı kişi gibi görünüyor. Yeni kayıt oluşturmadan önce kontrol et.',
+      },
+      adminAvailability: {
+        inZoneMentor: 'Saatler {zone} dilimine göre: bu kişinin profilindeki saat dilimi.',
+        zoneUnsetMentor: 'Bu kişi henüz saat dilimi seçmemiş, bu yüzden bu saatler {zone} kabul ediliyor. Müşteri adaylarının doğru saati görmesi için kendi dilimini ayarlamasını iste.',
       },
       availability: {
         subtitle: 'Müşteri adayı toplantıları için haftalık tekrarlayan saatlerin',
@@ -3853,6 +3861,10 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         subtitle: 'Mögliche Duplikate, gefunden über Name, E-Mail und Telefon',
         empty: 'Keine möglichen Duplikate gefunden: Die Lead-Liste sieht sauber aus.',
         possibleDuplicatesHint: 'Diese vorhandenen Leads sehen nach derselben Person aus. Bitte prüfen, bevor ein neuer Datensatz angelegt wird.',
+      },
+      adminAvailability: {
+        inZoneMentor: 'Die Zeiten gelten in {zone}, der Profil-Zeitzone dieser Person.',
+        zoneUnsetMentor: 'Diese Person hat noch keine Zeitzone gesetzt, daher gelten diese Zeiten als {zone}. Bitte sie, ihre eigene zu setzen, damit Leads die richtige Zeit sehen.',
       },
       availability: {
         subtitle: 'Deine wiederkehrenden wöchentlichen Zeitfenster für Lead-Meetings',
