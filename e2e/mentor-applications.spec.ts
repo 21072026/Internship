@@ -70,6 +70,11 @@ test('a second application while one is PENDING is rejected with 409', async ({ 
     const second = await request.post('/api/mentor-applications', { data: { fullName: 'Dup Mentor', email }, headers: freshIp('mentor-app duplicate 2') });
     expect(second.status()).toBe(409);
 
+    // An admin has started on it: still undecided, still one application.
+    await prisma.mentorApplication.updateMany({ where: { email }, data: { status: 'UNDER_REVIEW' } });
+    const third = await request.post('/api/mentor-applications', { data: { fullName: 'Dup Mentor', email }, headers: freshIp('mentor-app duplicate 3') });
+    expect(third.status()).toBe(409);
+
     expect(await prisma.mentorApplication.count({ where: { email } })).toBe(1);
   } finally {
     await prisma.mentorApplication.deleteMany({ where: { email } });
