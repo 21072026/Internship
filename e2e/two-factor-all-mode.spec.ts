@@ -260,7 +260,7 @@ test('switching to a stricter mode shows the coverage and asks for confirmation 
     await submit.click();
     const dialog = page.getByTestId('confirm-dialog');
     await expect(dialog).toBeVisible();
-    await expect(dialog).toContainText('#1542');
+    await expect(dialog).toContainText('recovery code');
     await dialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(dialog).toBeHidden();
     expect(await defaultOrgPolicy()).toBe('off');

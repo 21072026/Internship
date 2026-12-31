@@ -18,7 +18,6 @@ import { deltaOf, expressionOf, type Period, type ScorePoint } from '@/lib/execu
 // explicit "not yet measurable" until #1822/#1823 give it something real to
 // read. Prints to one A4 page (globals.css, #executive-print).
 
-const DOC_URL = 'https://github.com/21072026/Internship/blob/main/docs/executive-dashboard.md';
 
 interface ExecutiveResponse {
   window: Period;
@@ -179,9 +178,6 @@ export function ExecutiveDashboard({ hasMentorship }: { hasMentorship: boolean }
                 <p className="text-lg font-semibold text-gray-400 mt-1" data-testid="executive-capability-state">{e.scores.capability.notMeasurable}</p>
                 <p className="text-sm text-gray-600 dark:text-gray-400 mt-2">{e.scores.capability.notMeasurableBody}</p>
                 <p className="text-xs text-gray-500 mt-1">{e.scores.capability.formula}</p>
-                <a href={`${DOC_URL}#capability`} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs text-blue-600 hover:underline">
-                  {e.scores.capability.link}
-                </a>
               </section>
             )}
           </div>

@@ -44,7 +44,7 @@ import { loadJson } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { OptionsError } from '@/components/ui/OptionsError';
 import { useStaffOptions } from '@/lib/useOptions';
-import { groupForCategory } from '@/lib/emailGroups';
+import { useMailText } from '@/hooks/useMailText';
 import { May } from '@/lib/adminTierClient';
 
 // The delivery log answers "did our mail actually go out, and when?", and a
@@ -65,11 +65,7 @@ const TAB_OF_HASH: Record<string, SettingsTab> = { '#email': 'email', '#first-co
 export default function AdminSettingsPage() {
   const t = useT();
   const locale = useLocale();
-  // A mail's kind as the notification settings name it, not its internal category.
-  const mailKind = (category: string | null) => {
-    const group = groupForCategory(category);
-    return group ? t.emailGroups[group].name : category?.replace(/^\(.*\)$/, '—') ?? '—';
-  };
+  const { kind: mailKind, reason: mailReasonText } = useMailText();
   const mailUse = (rows: { category: string; transport: string; count: number }[]) => {
     const sums = new Map<string, { kind: string; transport: string; count: number }>();
     for (const { category, transport, count } of rows) {
@@ -1249,7 +1245,7 @@ export default function AdminSettingsPage() {
                                 </td>
                                 <td className="py-1.5 pr-2 truncate max-w-[16rem]" title={e.to}>{e.to}</td>
                                 <td className="py-1.5 text-gray-500 dark:text-gray-400 truncate max-w-[20rem]" title={e.error ?? e.subject}>
-                                  {e.error ?? e.subject}
+                                  {mailReasonText(e.error) ?? e.subject}
                                 </td>
                               </tr>
                             ))}

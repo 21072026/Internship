@@ -1,0 +1,18 @@
+{
+  "bump": "patch",
+  "changelog": "- **The mail log and the automation log speak the reader's language**: the mail log names each mail's kind and the reason it did not go out instead of a stored category and an English code, keeps its filters in the address and offers a retry when it cannot load; Admin → Settings → E-mail and the opt-out proof use the same words (`useMailText()`, `src/lib/mailReasonRule.ts`, checked against the writers by `scripts/test/mail-reasons.test.mjs`). An automation run says what each step did in words, and a run whose conditions did not hold is no longer red.",
+  "notes": {
+    "en": [
+      "The mail log says in plain words what kind of e-mail each one was and why it did not go out.",
+      "The automation log says in words what each step did."
+    ],
+    "tr": [
+      "E-posta günlüğü her e-postanın türünü ve neden gitmediğini artık açık bir dille söylüyor.",
+      "Otomasyon günlüğü her adımın ne yaptığını kelimelerle anlatıyor."
+    ],
+    "de": [
+      "Das E-Mail-Protokoll sagt jetzt verständlich, um welche Art von E-Mail es ging und warum sie nicht verschickt wurde.",
+      "Das Automatisierungsprotokoll beschreibt in Worten, was jeder Schritt getan hat."
+    ]
+  }
+}

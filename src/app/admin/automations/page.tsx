@@ -29,6 +29,7 @@ import {
 import type { SimulationResult } from '@/lib/automation/simulate';
 import { interpolate } from '@/lib/interpolate';
 import { useUrlTab } from '@/components/ui/UrlTabs';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { sendRequest } from '@/lib/sendRequest';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 
@@ -529,16 +530,19 @@ function RunLog({ rules, stageLabel, actionLabel }: { rules: Rule[]; stageLabel:
   const [runs, setRuns] = useState<Run[]>([]);
   const [next, setNext] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
   const fetchPage = useCallback(async (before: string | null) => {
     const qs = new URLSearchParams();
     if (ruleId) qs.set('ruleId', ruleId);
     if (before) qs.set('before', before);
     const res = await sendRequest(`/api/admin/automations/runs?${qs}`);
-    const data = res.ok ? await res.json() : { runs: [], nextBefore: null };
+    setLoading(false);
+    setFailed(!res.ok);
+    if (!res.ok) return;
+    const data = await res.json();
     setRuns((list) => (before ? [...list, ...data.runs] : data.runs));
     setNext(data.nextBefore);
-    setLoading(false);
   }, [ruleId]);
   useEffect(() => { setLoading(true); fetchPage(null); }, [fetchPage]);
 
@@ -548,6 +552,18 @@ function RunLog({ rules, stageLabel, actionLabel }: { rules: Rule[]; stageLabel:
     [],
   );
 
+  // A run stores codes; a text it does not know is an error's own message.
+  const detailText = (detail: string) => {
+    const told = /^notified:(\d+)$/.exec(detail);
+    if (told) return interpolate(A.stepDetail.notified, { n: told[1] });
+    return (A.stepDetail as Record<string, string>)[detail === 'mail:queued' ? 'queued' : detail] ?? detail;
+  };
+  const errorText = (error: string) => {
+    const unmet = /^conditions_not_met: (.+)$/.exec(error);
+    if (unmet) return interpolate(A.didNotHold, { fields: unmet[1].split(', ').map((f) => (A.fields as Record<string, string>)[f] ?? f).join(', ') });
+    return detailText(error);
+  };
+
   return (
     <Card data-testid="automation-run-log">
       <div className="mb-3 max-w-xs">
@@ -556,9 +572,10 @@ function RunLog({ rules, stageLabel, actionLabel }: { rules: Rule[]; stageLabel:
           {rules.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
         </select>
       </div>
+      {failed && <LoadErrorLine onRetry={() => void fetchPage(null)} />}
       {loading ? (
         <SkeletonRows rows={3} />
-      ) : runs.length === 0 ? (
+      ) : runs.length === 0 ? failed ? null : (
         <p className="text-sm text-gray-500">{A.runsEmpty}</p>
       ) : (
         <ul className="space-y-3">
@@ -575,12 +592,12 @@ function RunLog({ rules, stageLabel, actionLabel }: { rules: Rule[]; stageLabel:
                 <ul className="mt-1 text-xs text-gray-600 dark:text-gray-300">
                   {r.results.map((s) => (
                     <li key={s.index}>
-                      {s.index + 1}. {actionLabel(s.type)} — {A.stepStatus[s.status]}{s.detail ? ` (${s.detail})` : ''}
+                      {s.index + 1}. {actionLabel(s.type)} — {A.stepStatus[s.status]}{s.detail ? ` (${detailText(s.detail)})` : ''}
                     </li>
                   ))}
                 </ul>
               )}
-              {r.error && <p className="mt-1 break-words text-xs text-red-600" data-testid="automation-run-error">{r.error}</p>}
+              {r.error && <p className={`mt-1 break-words text-xs ${r.status === 'SKIPPED' ? 'text-gray-500' : 'text-red-600'}`} data-testid="automation-run-error">{errorText(r.error)}</p>}
             </li>
           ))}
         </ul>

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useLocale, useT } from '@/i18n/client';
 import { formatDateTime } from '@/lib/relativeTime';
 import type { EmailGroupId } from '@/lib/emailGroups';
+import { useMailText } from '@/hooks/useMailText';
 import { sendRequest } from '@/lib/sendRequest';
 
 // "Show me this person's opt-out was honoured" (#2054). Every bulk path now
@@ -22,6 +23,7 @@ const WINDOWS = [1, 7, 30, 90] as const;
 
 export function EmailOptOutProof() {
   const t = useT();
+  const mailText = useMailText();
   const o = t.emailOptOut;
   const locale = useLocale();
   const [days, setDays] = useState<number>(7);
@@ -85,8 +87,8 @@ export function EmailOptOutProof() {
           <ul className="mt-2 divide-y divide-gray-100 text-xs dark:divide-gray-800" data-testid="email-optout-entries">
             {body.entries.map((e) => (
               <li key={e.id} className="flex flex-wrap justify-between gap-2 py-1.5" data-testid="email-optout-entry">
-                <span className="truncate">{e.to} · {e.category ?? '—'}</span>
-                <span className="text-gray-500">{e.error} · {formatDateTime(e.createdAt, locale)}</span>
+                <span className="truncate">{e.to} · {mailText.kind(e.category)}</span>
+                <span className="text-gray-500">{mailText.reason(e.error)} · {formatDateTime(e.createdAt, locale)}</span>
               </li>
             ))}
           </ul>

@@ -70,6 +70,15 @@ test('the page is in the admin menu of a MARKETING org and lists the rows', asyn
   await signInAndSettle(page, mail.admin, PW, '/admin');
   await gotoSettled(page, '/admin/mail-log');
   await expect(page.getByTestId('mail-log-row').filter({ hasText: `rep-${STAMP}@shop.example` })).toHaveCount(2);
+  // Kind and reason in words, not the stored category and code.
+  await expect(page.getByText('Switched off by the recipient: ')).toBeVisible();
+  await expect(page.getByTestId('mail-log-table')).not.toContainText('mentee-assigned');
+  await page.getByTestId('mail-log-filter-category').selectOption('mentorship_lifecycle');
+  await expect(page.getByTestId('mail-log-row')).toHaveCount(2);
+  await expect(page).toHaveURL(/kind=mentorship_lifecycle/);
+  await page.reload();
+  await expect(page.getByTestId('mail-log-row')).toHaveCount(2);
+  await page.getByTestId('mail-log-filter-category').selectOption('');
   await page.getByTestId('mail-log-filter-status').selectOption('FAILED');
   await expect(page.getByTestId('mail-log-row')).toHaveCount(1);
   await expect(page.getByTestId('mail-log-row')).toHaveAttribute('data-status', 'FAILED');

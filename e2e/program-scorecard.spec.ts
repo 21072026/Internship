@@ -64,6 +64,12 @@ test.describe('programme health scorecard', () => {
     await expect(page.getByTestId('scorecard-value-nps')).toHaveText('Not enough data yet');
     await expect(page.getByTestId('scorecard-value-atRisk')).toHaveText('Not enough data yet');
 
+    // How each figure is counted is said on the page, not in a document elsewhere.
+    const how = page.getByTestId('scorecard-how');
+    await how.locator('summary').click();
+    await expect(how.getByText('On track from 80%, act now below 60%.')).toBeVisible();
+    await expect(how.getByText('On track up to 14 days, act now above 28 days.')).toBeVisible();
+
     // One unmatched participant more: 4 / 6 = 67 % — below 80, at or above 60.
     await prisma.user.update({ where: { id: sixthId }, data: { isActive: true } });
     await page.reload();

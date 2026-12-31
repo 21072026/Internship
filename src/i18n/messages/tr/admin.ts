@@ -136,7 +136,6 @@ const messages: typeof en = {
     howTitle: 'Bu skor nasıl hesaplanıyor',
     howLead: 'Skor sabit ve yayımlanmış bir kural tablosudur — bir tahmin değil. Aynı girdi her zaman aynı skoru verir ve kimsenin verisinden bir şey öğrenilmez.',
     howMissing: 'Henüz verisi olmayan bir sinyal kötü sayılmaz, hesaptan düşer; böylece yeni bir eşleşme kırmızıda başlamaz.',
-    howLink: 'Kuralların tamamını oku',
     howVersion: 'Kural sürümü {v}',
     weight: '{w} puan',
     rules: {
@@ -387,6 +386,21 @@ const messages: typeof en = {
       PARTIAL: "Kısmen başarısız",
       FAILED: "Başarısız",
       SKIPPED: "Atlandı",
+    },
+    // Codes a run stores (src/lib/automation/actions.ts, engine.ts).
+    stepDetail: {
+      notified: "{n} kişiye haber verildi",
+      queued: "e-posta kuyruğa alındı",
+      no_portal: "kişinin girişi yok",
+      no_recipient: "yazılacak kimse yok",
+      no_company: "kayıtta şirket yok",
+      mail_skipped: "e-posta gönderilmedi",
+      left_stage: "başka aşamaya geçmiş",
+      already_satisfied: "belge zaten var",
+      already_tagged: "etiket zaten var",
+      user_limit: "etiket sınırına ulaşmış",
+      outcome_stage: "sonuç aşaması",
+      invalid_rule: "Kural eksikti.",
     },
     stepStatus: {
       ok: "yapıldı",
