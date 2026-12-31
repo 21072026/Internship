@@ -48,3 +48,7 @@
   sample names the stages by key, so nobody had seen that "Angebot" or "Kunde" refused every row, or
   that a German spreadsheet's `15.01.2027` was not a date. A row reports only its first refusal, so
   the second problem hid behind the first.
+- **Try our own public template on our own importer.** The free intern tracker was refused by the screen the
+  page points to; a unit test now feeds it through in every language.
+- **A `ChunkLoadError` in a local walk is usually an old `next start`.** Killing the `npx` pid leaves the
+  `next-server` child on the port, and it keeps serving the previous build. Kill the pid that listens on the port.
