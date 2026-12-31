@@ -69,6 +69,7 @@ export const PUBLIC_ROUTES: readonly {
   { path: '/solutions/mentoring-software', llms: 'Mentoring software: matching by rule, goals, meetings and which pairs need attention', priority: 0.8, changeFrequency: 'monthly', needs: 'default-vertical' },
   { path: '/solutions/universities', llms: 'For universities: student internships, weekly reports and partner companies, and what is not integrated', priority: 0.7, changeFrequency: 'monthly', needs: 'default-vertical' },
   { path: '/solutions/job-placement', llms: 'From course to job: graduates, employer roles, interviews, offers and a record of every hire', priority: 0.7, changeFrequency: 'monthly', needs: 'default-vertical' },
+  { path: '/integrations', llms: 'What it connects to: calendars, Excel and CSV, single sign-on, API and webhooks, and what is not available', priority: 0.8, changeFrequency: 'monthly' },
   // The free templates (src/lib/publicTemplates.ts); scripts/test/public-templates.test.mjs compares the lists.
   { path: '/templates', llms: 'Free printable templates for internships and mentoring, no account needed', priority: 0.7, changeFrequency: 'monthly', needs: 'default-vertical' },
   { path: '/templates/weekly-internship-report', llms: 'Weekly internship report: a one-page form to print or copy', priority: 0.8, changeFrequency: 'monthly', needs: 'default-vertical' },

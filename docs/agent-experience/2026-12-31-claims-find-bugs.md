@@ -15,3 +15,7 @@
   `src/lib/ai/tasks.ts` had 22, and the marketing overlay named the one feature that product cannot reach.
   An overlay replaces an array whole, so a page can be right in one product and wrong in the other.
 - `tsc` in a fresh worktree reports `scopes.generated` as missing: run `node scripts/i18n-scopes.mjs` there first.
+- A public claim about a connection depends on the installation: `/integrations` reads the same
+  `is…Configured()` functions as the feature, so the page cannot promise what this server lacks.
+- A number bug found in one form (`20.000` read as 20) usually sits in its sibling: search for every
+  `Number(` / `parseFloat(` on a typed value before closing it.

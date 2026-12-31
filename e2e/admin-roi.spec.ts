@@ -104,6 +104,9 @@ test.describe('programme ROI', () => {
     // assumed placement → value 29,000, net 17,000, ROI 142%.
     await page.getByTestId('roi-assumption-recruiterFeeAvoidedPerPlacementMinor').fill('0');
     await expect(page.getByTestId('roi-percent')).toHaveText('142%');
+    // Typed with a thousands separator, the same assumption as without one.
+    await page.getByTestId('roi-assumption-recruiterFeeAvoidedPerPlacementMinor').fill('9.000');
+    await expect(page.getByTestId('roi-percent')).toHaveText('217%');
     await page.getByTestId('roi-reset').click();
     await expect(page.getByTestId('roi-percent')).toHaveText('217%');
 
