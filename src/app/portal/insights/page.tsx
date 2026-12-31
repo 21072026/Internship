@@ -28,7 +28,7 @@ export default async function PortalInsightsPage({
 }) {
   const session = await getServerSession(authOptions);
   if (!session) redirect(await signInHere());
-  const { t } = await getServerDictionary();
+  const { t, locale } = await getServerDictionary();
   const p = t.portalInsights;
 
   // A preset (`?days=`) or a date range (`?from=&to=`, #1909) — the same parse
@@ -54,7 +54,7 @@ export default async function PortalInsightsPage({
     [p.metrics.messages, `${activity?.messagesSent ?? 0}/${activity?.messagesReceived ?? 0}`],
     ...(trackingConsent && activity
       ? [
-          [p.metrics.timeOnSite, formatDuration(activity.timeOnSiteSec)],
+          [p.metrics.timeOnSite, formatDuration(activity.timeOnSiteSec, locale)],
           [p.metrics.pages, activity.pageViews],
         ]
       : []),
@@ -125,7 +125,7 @@ export default async function PortalInsightsPage({
         <Card className="mt-4" data-testid="portal-insights-tracking">
           <h2 className="text-sm font-medium text-gray-500 mb-3">{p.trackingTitle}</h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            <Metric label={p.metrics.timeOnSite} value={formatDuration(activity.timeOnSiteSec)} />
+            <Metric label={p.metrics.timeOnSite} value={formatDuration(activity.timeOnSiteSec, locale)} />
             <Metric label={p.metrics.pages} value={activity.pageViews} />
           </div>
           {activity.topPages.length > 0 && (
@@ -140,7 +140,7 @@ export default async function PortalInsightsPage({
                     <span className="font-mono">{page.path}</span>
                     <span className="text-gray-400">
                       {' '}
-                      · {page.views}× · {formatDuration(page.seconds)}
+                      · {page.views}× · {formatDuration(page.seconds, locale)}
                     </span>
                   </li>
                 ))}

@@ -165,11 +165,10 @@ export function activityDigestTable(
             ? A.loginToday
             : A.loginDaysAgo.replace('{n}', String(m.daysSinceLogin));
       const flag = m.daysSinceLogin !== null && m.daysSinceLogin >= 7 ? ' ⚠️' : '';
-      // NOT lib/activityReport.ts § formatDuration: that one hardcodes "2h 5m",
-      // which is the last English left in an otherwise translated row (#1720).
-      // Same arithmetic, dictionary units.
-      const hours = Math.floor(m.timeOnSiteSec / 3600);
-      const mins = Math.round((m.timeOnSiteSec % 3600) / 60);
+      // Rounded once, before the split: 1 h 59 min 40 s is 2 h, never "1 h 60 min".
+      const total = Math.round(m.timeOnSiteSec / 60);
+      const hours = Math.floor(total / 60);
+      const mins = total % 60;
       const onSite = `${
         hours > 0
           ? A.onSiteHours.replace('{h}', String(hours)).replace('{m}', String(mins))

@@ -253,6 +253,11 @@ const SUB_PAGE_OF: Record<string, string> = {
   '/admin/support/reports': '/admin/support',
 };
 
+/** The menu row a page belongs to, where its own address does not say so: the queue is opened from Organizations. */
+export function menuPathOf(pathname: string): string {
+  return pathname === '/admin/plan-requests' ? '/admin/organizations' : pathname;
+}
+
 /** Lists whose records belong to no cohort or company: a closed list closes them too. */
 const ORG_WIDE_RECORDS = [
   '/admin/acquisition',

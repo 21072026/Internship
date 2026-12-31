@@ -89,3 +89,22 @@ test('the menu opens on the active row, and a page ends clear of the feedback bu
     await cleanupByEmail(email);
   }
 });
+
+// Behind a tab the highlighted row is the section (`aria-current="true"`), and
+// the menu stayed at its top there: 26 admin pages showed no highlighted row.
+test('the admin menu shows the section of a page behind a tab', async ({ page }) => {
+  const email = uniqueEmail('shell-admin-menu');
+  await seedUser(email, 'Shell123!', 'ADMIN', 'Shell Admin Menu');
+  try {
+    await page.setViewportSize({ width: 1280, height: 620 });
+    await signInAndSettle(page, email, 'Shell123!', '/admin');
+    for (const [path, row] of [['/admin/insights', '/admin/analytics'], ['/admin/mail-log', '/admin/activity'], ['/admin/plan-requests', '/admin/organizations']]) {
+      await gotoSettled(page, path);
+      const active = page.locator('aside nav a[aria-current]');
+      await expect(active, path).toHaveAttribute('href', row);
+      await expect(active, path).toBeInViewport({ ratio: 1 });
+    }
+  } finally {
+    await cleanupByEmail(email);
+  }
+});

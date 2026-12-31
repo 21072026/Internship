@@ -449,7 +449,6 @@ const messages: typeof en = {
     relations: 'Mentorluklar',
     none: 'Henüz kurum yok',
     searchPlaceholder: 'Kurum ara...',
-    phaseNote: 'Çok kiracılılık aşama aşama geliyor. Kiracı bazlı planlar, beyaz etiket markalama ve SSO canlıda. Sorgu izolasyonu bir ortam değişkeninin arkasında: o kapalıyken tüm kayıtlar varsayılan kuruma ait olur.',
     tenantScopeNote: 'Kendi kurumunu yönetiyorsun. Yeni kurum oluşturmak ve başka kurumları düzenlemek süper yönetici yetkisi gerektirir.',
     admins: 'Yöneticiler',
     inviteAdmin: 'Yönetici davet et',

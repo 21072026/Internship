@@ -29,7 +29,7 @@ import { CompanyVerificationControl } from '@/components/admin/CompanyVerificati
 import { COMPANY_VERIFICATION_STATUSES, isCompanyVerificationStatus } from '@/lib/companyVerification';
 import { useVertical } from '@/lib/verticalClient';
 import { marketingEmailAllowed, type PermissionRow } from '@/lib/contactPermissionRule';
-import { Building2, Plus, Pencil, Trash2, Search, Sparkles, UserPlus, Download, GitMerge } from 'lucide-react';
+import { Building2, Plus, KeyRound, Pencil, Trash2, Search, Sparkles, UserPlus, Download, GitMerge } from 'lucide-react';
 import { useAnalyticsEntitlements } from '@/lib/analyticsEntitlementsClient';
 import { PhoneFilters } from '@/components/ui/PhoneFilters';
 import { SavedViews } from '@/components/SavedViews';
@@ -144,6 +144,19 @@ export default function CompaniesPage() {
   const [clName, setClName] = useState('');
   const [clMsg, setClMsg] = useState('');
   const [clBusy, setClBusy] = useState(false);
+  // The login form is a rare step, so it opens on request: empty from the page
+  // header, with its company filled in from that company's own menu.
+  const [loginOpen, setLoginOpen] = useState(false);
+  const loginPickerRef = useRef<HTMLSelectElement>(null);
+  const loginNameRef = useRef<HTMLInputElement>(null);
+  const openLogin = (companyId = '') => {
+    setClCompanyId(companyId);
+    setClMsg('');
+    setLoginOpen(true);
+    loadPickerOnce();
+    // After the form is on the page (it may be open already).
+    setTimeout(() => (companyId ? loginNameRef : loginPickerRef).current?.focus(), 0);
+  };
   const closeCompanyForm = () => {
     editForRef.current = null;
     setShowForm(false);
@@ -409,6 +422,14 @@ export default function CompaniesPage() {
             <Plus className="h-4 w-4" />
             {t.companiesPage.addCompany}
           </Button></May>
+          {/* Only where the company portal exists (#2348 MKT-2): in a vertical
+              without `placements` the API refuses a company login too. */}
+          {canProvisionLogins && (
+            <May permission="company.write"><Button variant="outline" onClick={() => openLogin()} aria-expanded={loginOpen} data-testid="company-login-open">
+              <KeyRound className="h-4 w-4" aria-hidden />
+              {t.companiesPage.addLogin}
+            </Button></May>
+          )}
           <Button
             variant="outline"
             onClick={exportExcel}
@@ -444,21 +465,22 @@ export default function CompaniesPage() {
         </div>
       )}
 
-      {/* Provision a read-only company login — only where the company portal exists
-          (#2348 MKT-2): in a vertical without `placements` the API refuses it too. */}
-      {canProvisionLogins && (
+      {canProvisionLogins && loginOpen && (
       <May permission="company.write"><Card className="mb-6" data-testid="company-login-card">
         <CardHeader>
-          <CardTitle>{t.companiesPage.addLogin}</CardTitle>
+          <div className="flex items-start justify-between gap-2">
+            <CardTitle>{t.companiesPage.addLogin}</CardTitle>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setLoginOpen(false)} data-testid="company-login-close">{t.common.cancel}</Button>
+          </div>
           <CardDescription>{t.companiesPage.addLoginHint}</CardDescription>
         </CardHeader>
-        {clMsg && <p className="text-sm text-gray-700 mb-3">{clMsg}</p>}
+        {clMsg && <p role="status" className="text-sm text-gray-700 mb-3">{clMsg}</p>}
         <div className="flex flex-wrap items-end gap-2">
           <select
+            ref={loginPickerRef}
             data-testid="company-login-picker"
             aria-label={t.companiesPage.selectCompany}
             value={clCompanyId}
-            onFocus={loadPickerOnce}
             onChange={(e) => setClCompanyId(e.target.value)}
             className="px-3 py-2 border border-gray-300 rounded-lg text-sm"
           >
@@ -470,6 +492,7 @@ export default function CompaniesPage() {
             ))}
           </select>
           <input
+            ref={loginNameRef}
             type="text"
             aria-label={t.companiesPage.loginName}
             placeholder={t.companiesPage.loginName}
@@ -784,6 +807,12 @@ export default function CompaniesPage() {
                         <Sparkles className="h-4 w-4" aria-hidden />
                         {t.entitlements.title}
                       </Button>
+                      {canProvisionLogins && (
+                        <Button variant="ghost" size="sm" onClick={() => openLogin(company.id)} data-testid={`add-company-login-${company.id}`}>
+                          <KeyRound className="h-4 w-4" aria-hidden />
+                          {t.companiesPage.addLogin}
+                        </Button>
+                      )}
                       {/* One company, one JSON file (#2435). A plain link, like the
                           account export on /admin/settings: the route answers with
                           Content-Disposition, so the browser saves it. */}

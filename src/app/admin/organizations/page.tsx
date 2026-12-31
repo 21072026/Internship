@@ -782,13 +782,6 @@ export default function AdminOrganizationsPage() {
         ))}
       </div>
 
-      {/* How isolation is rolled out is the operator's business, not a tenant's. */}
-      {superAdmin && (
-        <div data-testid="org-phase-note" className="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">
-          {t.organizations.phaseNote}
-        </div>
-      )}
-
       {superAdmin && (
         // The operator queue of plan-change requests (#1743) — a super-admin
         // surface, so it is linked from here rather than from every sidebar.

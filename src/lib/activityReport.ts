@@ -204,10 +204,11 @@ async function buildForRelations(
   });
 }
 
-// "1h 23m" / "5m" / "0m" — compact time-on-site formatting for UI + email.
-export function formatDuration(totalSec: number): string {
-  const h = Math.floor(totalSec / 3600);
-  const m = Math.round((totalSec % 3600) / 60);
-  if (h > 0) return `${h}h ${m}m`;
-  return `${m}m`;
+// "1 hr 23 min" / "5 Min." / "0 dk." — compact time on site, in the reader's units.
+export function formatDuration(totalSec: number, locale: string): string {
+  const total = Math.round(totalSec / 60);
+  const part = (n: number, unit: 'hour' | 'minute') =>
+    new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'short' }).format(n);
+  const h = Math.floor(total / 60);
+  return h > 0 ? `${part(h, 'hour')} ${part(total % 60, 'minute')}` : part(total, 'minute');
 }

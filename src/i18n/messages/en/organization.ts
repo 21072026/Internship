@@ -453,7 +453,6 @@ const messages = {
     relations: 'Mentorships',
     none: 'No organizations yet',
     searchPlaceholder: 'Search organizations...',
-    phaseNote: 'Multi-tenancy ships in phases. Per-tenant plans, white-label branding and SSO are live. Query isolation is behind an environment flag: while it is off, every record belongs to the default organization.',
     tenantScopeNote: 'You are managing your own organization. Creating organizations and editing other organizations requires a super admin.',
     admins: 'Administrators',
     inviteAdmin: 'Invite admin',

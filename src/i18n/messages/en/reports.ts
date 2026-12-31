@@ -87,6 +87,7 @@ const messages = {
       weekdays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
       dayOfMonth: 'Day of the month (1–28)',
       hour: 'Hour (UTC)',
+      hourLocal: '{time} your time',
       language: 'Language',
       languages: { en: 'English', tr: 'Türkçe', de: 'Deutsch' },
       formatLabel: 'Format',

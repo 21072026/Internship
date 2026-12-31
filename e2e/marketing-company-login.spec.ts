@@ -54,6 +54,7 @@ test('a MARKETING admin cannot create a company login; the card is not offered',
   // The provisioning card is not offered (the companies list itself renders).
   await gotoSettled(page, '/admin/companies');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByTestId('company-login-open')).toHaveCount(0);
   await expect(page.getByTestId('company-login-card')).toHaveCount(0);
 
   // The admin opening /company goes to its own shell, not the portal.
@@ -110,7 +111,10 @@ test('a MARKETING company login reads no funnel and is refused by the company AP
 test('control: an INTERNSHIP admin still gets the company-login card', { tag: '@smoke' }, async ({ page }) => {
   await signInAsTenantActor(page, tenants.orgB.admin);
   await gotoSettled(page, '/admin/companies');
+  await expect(page.getByTestId('company-login-card')).toHaveCount(0);
+  await page.getByTestId('company-login-open').click();
   await expect(page.getByTestId('company-login-card')).toBeVisible();
+  await expect(page.getByTestId('company-login-picker')).toBeFocused();
 });
 
 test('control: an INTERNSHIP company login keeps its portal and its relations', { tag: '@smoke' }, async ({ page }) => {

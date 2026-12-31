@@ -240,8 +240,7 @@ test.describe('the fragments every meeting mail shares follow the body', () => {
       expect(html).toContain(A.loginNever);
       expect(html).toContain(A.loginDaysAgo.replace('{n}', '3'));
       // The On-site cell is part of the same row and used to be the one thing
-      // left in English in it — `lib/activityReport.ts § formatDuration`
-      // hardcodes "2h 5m", and the page-view suffix was a bare "p".
+      // left in English in it ("2h 5m"), and the page-view suffix was a bare "p".
       expect(html).toContain(A.onSiteMinutes.replace('{m}', '2'));
       expect(html).toContain(A.onSitePages.replace('{n}', '4'));
       expect(html).not.toMatch(/\{[a-zA-Z]+\}/);
