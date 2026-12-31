@@ -323,7 +323,7 @@ export interface SelfSignupInput {
   size?: string | null;
   locale?: string | null;
   /** Campaign, referrer and host the form was sent from. */
-  origin: InquiryAttribution & { receivedHost: string | null };
+  origin: InquiryAttribution & { receivedHost: string | null; entryPath?: string | null };
   request?: Request;
 }
 

@@ -274,6 +274,8 @@ const messages = {
     openRoles: 'Hiring for',
     marketplaces: 'Sells on',
     source: 'Came from',
+    entryPage: 'First page read',
+    entryPages: 'First pages of the requests of the last 90 days:',
     marketingOptIn: 'Asked for product news — not confirmed. No mail may be sent until they confirm it (double opt-in).',
     marketingOptInConfirmed: 'Confirmed product news e-mails (double opt-in)',
     unowned: 'Unowned',

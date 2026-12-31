@@ -50,6 +50,31 @@ test('an enquiry is captured and shows up for admins', async ({ page }) => {
   }
 });
 
+test('an enquiry keeps the page of ours the visit started on, without its language', async ({ page }) => {
+  const email = `entry-${Date.now()}@e2e.local`;
+  await page.context().setExtraHTTPHeaders(freshIp('for-companies'));
+  try {
+    await page.goto('/de/templates/weekly-internship-report?utm_source=newsletter');
+    await dismissConsentBanner(page);
+    await page.locator('footer a[href$="/for-companies"]').first().click();
+    await page.waitForURL(/\/for-companies$/);
+    await expect(page.getByTestId('company-inquiry-form')).toBeVisible();
+    await page.fill('#company', 'E2E Entry GmbH');
+    await page.fill('#your-name', 'Ada Lovelace');
+    await page.fill('#work-email', email);
+    await page.fill('#inquiry-message', 'Two juniors.');
+    await page.getByTestId('inquiry-consent').check();
+    await page.waitForTimeout(3200);
+    await page.locator('form[data-testid="company-inquiry-form"] button[type="submit"], [data-testid="company-inquiry-form"] button[type="submit"]').first().click();
+    await expect(page.getByTestId('company-inquiry-success')).toBeVisible({ timeout: 15_000 });
+    const row = await prisma.companyInquiry.findFirstOrThrow({ where: { email } });
+    expect(row.entryPath).toBe('/templates/weekly-internship-report');
+    expect(row.utmSource).toBe('newsletter');
+  } finally {
+    await prisma.companyInquiry.deleteMany({ where: { email } });
+  }
+});
+
 test('a company that wants a call says when, and has somewhere to go afterwards', async ({ page }) => {
   const email = `company-call-${Date.now()}@e2e.local`;
   try {

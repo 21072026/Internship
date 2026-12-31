@@ -2850,6 +2850,8 @@ model CompanyInquiry {
   // campaign parameters / referrer the browser carried. Stored RAW; binding
   // them to a `Source` row is #2570's mapping. No IP is stored.
   receivedHost              String?
+  // The page of ours the visit started on: a path of PUBLIC_ROUTES, nothing else.
+  entryPath                 String?
   utmSource                 String?
   utmMedium                 String?
   utmCampaign               String?

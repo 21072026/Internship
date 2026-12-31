@@ -55,7 +55,7 @@ export async function GET(request: Request) {
         locale: true,
         // The MARKETING demo form's fields (#2569).
         marketplaces: true, marketingOptInRequested: true, marketingOptInConfirmedAt: true,
-        utmSource: true, utmMedium: true, utmCampaign: true, referrer: true,
+        utmSource: true, utmMedium: true, utmCampaign: true, referrer: true, entryPath: true,
         handledBy: { select: { fullName: true } },
         // What the enquiry became, if it was converted (#1863) — the row shows a
         // link to the account instead of offering to create a second one.
@@ -82,6 +82,17 @@ export async function GET(request: Request) {
     const unownedCount = await prisma.companyInquiry.count({
       where: withinTenant({ convertedCompanyId: null, status: { not: 'CLOSED' as const } }, tenant),
     });
+    // Which of our pages the visits started on that became a request.
+    const since = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000);
+    const entries = await prisma.companyInquiry.groupBy({
+      by: ['entryPath'],
+      where: withinTenant({ entryPath: { not: null }, createdAt: { gte: since } }, tenant),
+      _count: { _all: true },
+    });
+    const entryPages = entries
+      .flatMap((e) => (e.entryPath ? [{ path: e.entryPath, count: e._count._all }] : []))
+      .sort((x, y) => y.count - x.count || x.path.localeCompare(y.path))
+      .slice(0, 5);
     // The answer opens in the language the sender filled the form in, which is
     // often not the one the admin's screen is in.
     const replyTexts: Partial<Record<Locale, InquiryReplyTexts>> = {};
@@ -92,7 +103,7 @@ export async function GET(request: Request) {
     }
     return NextResponse.json({
       items: items.map((i) => ({ ...i, lead: (i.convertedCompany && leads[i.convertedCompany.id]) ?? null })),
-      hasMore, newCount, unownedCount, replyTexts,
+      hasMore, newCount, unownedCount, entryPages, replyTexts,
       defaultOwnerId: marketing ? ((await resolveDefaultLeadOwner(orgId))?.id ?? null) : null,
     });
   });

@@ -211,6 +211,7 @@ const messages: typeof en = {
         fromApp: '{name}, kendi hesabından, {when}',
         fromSignup: '{name}, firmayı kendisi kaydetti, {when}',
         cameFrom: 'Nereden geldi',
+        entryPage: 'İlk açtığı sayfa',
         marketplaces: 'Satış yaptığı pazaryerleri',
         language: 'Kullandığı dil',
       },

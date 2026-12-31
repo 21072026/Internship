@@ -187,6 +187,7 @@ test('a request on the marketing host lands in the mapped MARKETING org, unowned
   expect(row.utmMedium).toBe('social');
   expect(row.utmCampaign).toBe('autumn-2026');
   expect(row.receivedHost).toBe(MARKETING_HOST);
+  expect(row.entryPath).toBe('/');
   // No default owner → not on anybody's funnel yet.
   expect(row.convertedCompanyId).toBeNull();
   expect(row.status).toBe('NEW');
@@ -220,6 +221,8 @@ test('a request on the marketing host lands in the mapped MARKETING org, unowned
     await expect(mktPage.getByRole('heading', { name: 'Demo requests' })).toBeVisible();
     await expect(mktPage.getByTestId(`inquiry-unowned-${row.id}`)).toBeVisible();
     await expect(mktPage.getByTestId(`inquiry-source-${row.id}`)).toContainText('linkedin');
+    await expect(mktPage.getByTestId(`inquiry-entry-${row.id}`)).toContainText('First page read: /');
+    await expect(mktPage.getByTestId('inquiries-entry-pages')).toContainText(/\/ \(\d+\)/);
     await mktPage.getByTestId(`convert-inquiry-${row.id}`).click();
     await expect(mktPage.getByTestId(`inquiry-converted-${row.id}`)).toBeVisible({ timeout: 20_000 });
     await expect(mktPage.getByTestId(`inquiry-unowned-${row.id}`)).toHaveCount(0);

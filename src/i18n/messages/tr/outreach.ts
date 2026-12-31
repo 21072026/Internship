@@ -269,6 +269,8 @@ const messages: typeof en = {
     openRoles: 'Aradıkları',
     marketplaces: 'Sattığı yerler',
     source: 'Geldiği yer',
+    entryPage: 'İlk açtığı sayfa',
+    entryPages: 'Son 90 günün taleplerinde ilk açılan sayfalar:',
     marketingOptIn: 'Ürün haberleri istedi — onaylanmadı. Kendisi onaylayana kadar (çift onay) e-posta gönderilemez.',
     marketingOptInConfirmed: 'Ürün haberleri e-postalarını onayladı (çift onay)',
     unowned: 'Sahipsiz',

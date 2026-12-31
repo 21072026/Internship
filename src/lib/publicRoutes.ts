@@ -1,4 +1,5 @@
 // i18n-scopes: no-dictionary — identifiers here (capability, route, event, consent-category names) are not namespaces (#4069).
+import { isLocale } from '@/i18n/config';
 import { DEFAULT_VERTICAL, verticalHasCapability, type VerticalCapability, type VerticalKey } from '@/lib/verticals';
 
 // The public, signed-out pages of the site, one list for every machine-readable
@@ -130,4 +131,23 @@ export function routeListedFor(vertical: VerticalKey, needs: RouteNeeds | undefi
   if (needs === 'default-vertical') return vertical === DEFAULT_VERTICAL;
   if (needs === 'marketing-vertical') return vertical === 'MARKETING';
   return verticalHasCapability(vertical, needs);
+}
+
+// Plus the sections whose pages belong to an organization and are listed one by one.
+const LISTED = new Set([...PUBLIC_ROUTES.map((r) => r.path), '/employers', '/join']);
+
+/**
+ * The page a visit started on, as an enquiry stores it: a page of
+ * PUBLIC_ROUTES without its language prefix, or the section it is in. Anything
+ * else is null. The value comes from an anonymous browser, and an unlisted
+ * address can name a person (`/p/<id>`) or carry a token.
+ */
+export function publicEntryPath(value: unknown): string | null {
+  if (typeof value !== 'string' || !value.startsWith('/')) return null;
+  const parts = value.split(/[?#]/)[0].split('/').filter(Boolean);
+  if (isLocale(parts[0])) parts.shift();
+  const path = `/${parts.join('/')}`;
+  if (LISTED.has(path)) return path;
+  const section = `/${parts[0]}`;
+  return LISTED.has(section) ? section : null;
 }

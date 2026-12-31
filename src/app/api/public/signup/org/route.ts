@@ -11,6 +11,7 @@ import { emailTakenInWorld } from '@/lib/userWorld';
 import { hostVertical } from '@/lib/hostVertical';
 import { attributionFields } from '@/lib/inquiryAttributionSchema';
 import { originLine, readInquiryAttribution } from '@/lib/inquiryAttribution';
+import { publicEntryPath } from '@/lib/publicRoutes';
 import { normalizePublicHost } from '@/lib/publicHostRule';
 import { requestHostHeader } from '@/lib/publicHostOrg';
 import { DEFAULT_VERTICAL } from '@/lib/verticals';
@@ -168,7 +169,7 @@ export async function POST(request: Request) {
       const { organization, account } = result.value;
       // Which campaign or page brought them: about the visit, not the person, so
       // the operator may read it (rule: name and address stay in the tenant).
-      const origin = originLine(readInquiryAttribution(d, normalizePublicHost(requestHostHeader(request.headers))));
+      const origin = [originLine(readInquiryAttribution(d, normalizePublicHost(requestHostHeader(request.headers)))), publicEntryPath(d.entryPath)].filter(Boolean).join(' · ') || null;
       if (account) {
         // The account exists and the sign-in page offers a resend
         // (EMAIL_NOT_VERIFIED), so a mail hiccup is not a failed signup.
