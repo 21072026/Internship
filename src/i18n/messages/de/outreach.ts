@@ -577,9 +577,9 @@ const messages: typeof en = {
   outbox: {
     title: 'Postausgang',
     intro: 'Automatische E-Mails an Leads und Kunden warten hier, bis jemand sie sendet, plant oder verwirft.',
-    approvalOn: 'Freigabe ist an: automatische E-Mails an Leads und Kunden warten hier.',
+    approvalOn: 'E-Mails an Leads und Kunden warten hier, bis jemand sie freigibt.',
     approvalBlocked: 'Lead-E-Mails sind abgeschaltet: keine E-Mail erreicht Leads, Kunden oder Kontakte, es entstehen keine Entwürfe. Dein Team bekommt seine E-Mails weiterhin.',
-    approvalOff: 'Die Freigabe ist für deine Organisation aus, automatische E-Mails gehen also raus, sobald sie fällig sind. Ein Admin kann sie in den Einstellungen einschalten.',
+    sendingLocked: 'Der Versand an Leads und Kunden ist auf dem Server noch ausgeschaltet. Die E-Mails warten hier und können verworfen, aber noch nicht gesendet werden.',
     repScope: 'Du siehst die E-Mails an deine eigenen Leads und Accounts.',
     statusDRAFT: 'Wartend',
     statusSCHEDULED: 'Geplant',
@@ -600,6 +600,7 @@ const messages: typeof en = {
     trigger_content: 'Ankündigung oder Newsletter',
     trigger_survey: 'Umfrage',
     trigger_request: 'Weitergeleitete Anfrage',
+    trigger_form: 'Antwort auf ein Formular',
     trigger_other: 'Andere automatische E-Mail',
     reason_held_lead: 'An einen Lead',
     reason_held_customer: 'An einen Kunden',
@@ -647,6 +648,7 @@ const messages: typeof en = {
     error_not_queueable: 'Die Anhänge dieser E-Mail sind zu groß, um sie zu planen. Sende sie stattdessen jetzt.',
     error_unmailable: 'Diese Adresse ist ein Platzhalter, kein Postfach. Sie kann nicht gesendet werden; verwirf sie.',
     error_outbound_blocked: 'Lead-E-Mails sind für deine Organisation abgeschaltet, dieser Entwurf kann weder gesendet noch geplant werden. Du kannst ihn verwerfen.',
+    error_customer_mail_locked: 'Der Versand an Leads und Kunden ist auf dem Server noch ausgeschaltet. Die E-Mail wartet weiter hier.',
     error_send_failed: 'Die E-Mail konnte nicht gesendet werden. Sie wartet weiterhin hier; versuche es erneut.',
   },
 };

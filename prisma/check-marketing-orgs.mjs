@@ -15,7 +15,6 @@
 //   • no public host — the landing's demo form is closed (#2569);
 //   • no active ADMIN, or no active rep (MENTOR) — nobody can work the funnel;
 //   • no default lead owner — form leads wait in the unowned list (#2580);
-//   • outbound approval off — automated lead mail leaves without review (#2960).
 // The summary also counts `claimableLeads`: lead records with no login yet but a
 // real address, the only ones forgot/reset could turn into a working account
 // (#2578, a number for the maintainer's decision — no address is ever printed).
@@ -47,7 +46,6 @@ export function marketingOrgReport(org) {
   if (org.activeAdmins === 0) gaps.push('no active ADMIN');
   if (org.activeReps === 0) gaps.push('no active sales rep (MENTOR): invite the team from /admin/users');
   if (!org.defaultLeadOwnerId) gaps.push('no default lead owner: form leads wait in /admin/company-inquiries until an admin assigns them');
-  if (org.outboundApproval === 'off') gaps.push('automated lead mail leaves without review: /admin/settings → outbound approval');
   return { summary, gaps };
 }
 
@@ -78,18 +76,12 @@ export function marketingOperatorWarning(env = process.env) {
 /**
  * The org's effective outbound-approval mode (#2960): plain-ESM mirror of
  * `parseOutboundApprovalMode()` (src/lib/outboundApprovalRule.ts) over the
- * stored setting whose default is 'off' (src/lib/settings.ts). Only MARKETING
- * orgs reach this report, and that is the vertical where `outboundApprovalApplies()`
- * is true, so the stored value IS the effective one. Blank and 'off' are off;
- * anything else reads as 'lead_mail' — the rule's safe side of a misspelt switch.
+ * stored setting. Only MARKETING orgs reach this report, and that is the vertical
+ * where `outboundApprovalApplies()` is true: everything but the blocking mode holds.
  * scripts/test/marketing-org-report.test.mjs holds it to both files.
  */
 export function outboundApprovalLabel(stored) {
-  const v = stored === undefined || stored === null ? '' : String(stored).trim();
-  if (v === '' || v === 'off') return 'off';
-  // #3771: the blocking mode is read as itself, exactly like the rule.
-  if (v === 'lead_mail_blocked') return 'lead_mail_blocked';
-  return 'lead_mail';
+  return String(stored ?? '').trim() === 'lead_mail_blocked' ? 'lead_mail_blocked' : 'lead_mail';
 }
 
 // Plain-ESM mirrors of src/lib/menteeAccount.ts (the deploy runs under Node 20,

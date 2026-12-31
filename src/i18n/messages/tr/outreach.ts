@@ -577,9 +577,9 @@ const messages: typeof en = {
   outbox: {
     title: 'Giden kutusu',
     intro: 'Müşteri adaylarına ve müşterilere giden otomatik e-postalar, biri gönderene, zamanlayana ya da silene kadar burada bekler.',
-    approvalOn: 'Onay açık: müşteri adaylarına ve müşterilere giden otomatik e-postalar burada bekler.',
+    approvalOn: 'Müşteri adaylarına ve müşterilere giden e-postalar, biri onaylayana kadar burada bekler.',
     approvalBlocked: 'Lead e-postaları kapalı; taslak oluşmaz. Müşteri adaylarına, müşterilere ve kişilere hiçbir e-posta gitmez; ekibine giden e-postalar gitmeye devam eder.',
-    approvalOff: 'Kurumunda onay kapalı; otomatik e-postalar zamanı gelince gider. Bir yönetici Ayarlar’dan açabilir.',
+    sendingLocked: 'Müşteri adaylarına ve müşterilere gönderim sunucuda hâlâ kapalı. E-postalar burada bekler; silinebilir ama henüz gönderilemez.',
     repScope: 'Yalnızca kendi müşteri adaylarına ve hesaplarına giden e-postaları görürsün.',
     statusDRAFT: 'Bekleyen',
     statusSCHEDULED: 'Zamanlanmış',
@@ -600,6 +600,7 @@ const messages: typeof en = {
     trigger_content: 'Duyuru ya da bülten',
     trigger_survey: 'Anket',
     trigger_request: 'İletilen talep',
+    trigger_form: 'Forma verilen yanıt',
     trigger_other: 'Diğer otomatik e-posta',
     reason_held_lead: 'Bir müşteri adayına',
     reason_held_customer: 'Bir müşteriye',
@@ -647,6 +648,7 @@ const messages: typeof en = {
     error_not_queueable: 'Bu e-postanın ekleri zamanlamak için çok büyük. Bunun yerine şimdi gönder.',
     error_unmailable: 'Bu adres gerçek bir posta kutusu değil, bir yer tutucu. Gönderilemez; sil.',
     error_outbound_blocked: 'Kurumunda lead e-postaları kapalı; bu taslak gönderilemez ya da zamanlanamaz. Silebilirsin.',
+    error_customer_mail_locked: 'Müşteri adaylarına ve müşterilere gönderim sunucuda hâlâ kapalı. E-posta burada beklemeye devam ediyor.',
     error_send_failed: 'E-posta gönderilemedi. Hâlâ burada bekliyor; yeniden dene.',
   },
 };

@@ -1,11 +1,19 @@
 # Outbound approval — the outbox (#2960)
 
-An organization that is just going live wants to be sure that **no automated mail
-reaches a lead or a customer unseen**. With outbound approval on, every such mail
-— a trial or deadline reminder, a "still interested?" check-in, a win-back mail,
-the e-mail copy of a message, a meeting mail — becomes a **draft** in the outbox.
-An operator previews it and then **sends it now**, **schedules** it or
-**discards** it.
+In the sales vertical **no mail reaches a lead or a customer before somebody approved
+it** (#4869). Every mail the product would send them on its own — a trial or deadline
+reminder, a "still interested?" check-in, a win-back mail, the e-mail copy of a message,
+a meeting mail, the acknowledgement of an application — becomes a **draft** in the outbox. An
+operator (an admin, or the rep who owns the lead) previews it and then **sends it now**,
+**schedules** it or **discards** it.
+
+What needs no second look: account mail the person is waiting for or a staff member
+triggered (sign-in, password, invitation), the confirmation link for somebody who just
+ticked the box for product news, and a mail a staff member **wrote and sent by
+hand** to leads they picked — pressing "send" is the approval. A **campaign** is not such
+a mail: an announcement, a newsletter, a survey or a nudge builds one draft per lead, and
+so does every automation step and every later reminder. Each copy is approved in the
+outbox, one by one or up to 50 at a time.
 
 ## The switch
 
@@ -14,19 +22,18 @@ An operator previews it and then **sends it now**, **schedules** it or
 
 | Value | Meaning |
 |---|---|
-| `off` (default) | Mail behaves exactly as it always has. |
-| `lead_mail` | Automated mail to a lead, a customer or an account-less contact of the org is held. |
+| `lead_mail` (default) | Mail to a lead, a customer or an account-less contact of the org is held. |
 | `lead_mail_blocked` | The same mail is **blocked** — never sent, never drafted (#3771). See [Blocking lead mail](#blocking-lead-mail-lead_mail_blocked-3771). |
 
-- **Default `off` for every org.** Merging this changes nothing for any tenant;
-  switching an org on is a data step (`/admin/settings` → *Approve automated
-  mail to leads and customers*, or a `Setting` row).
+- **On for every sales org, and there is no "off"** (#4869). The settings API refuses
+  `off`; one stored before that reads as `lead_mail`. The only other choice is to send
+  leads nothing at all.
 - **The sales vertical only.** The setting exists where there is a pipeline and
   no mentorship (`outboundApprovalApplies()`, the same rule as `/sales`):
   `PUT /api/admin/settings` refuses it anywhere else (`400 vertical_mismatch`),
   and the rule reads it as `off` in such a vertical whatever a row says.
-- A stored value other than `off`/`lead_mail`/`lead_mail_blocked` (only writable by hand) reads as
-  **on** — the safe side of a misspelt switch is a draft, not a mail.
+- Any stored value but `lead_mail_blocked` reads as `lead_mail` — the safe side of a
+  misspelt switch is a draft, not a mail.
 
 ## Blocking lead mail — `lead_mail_blocked` (#3771)
 
@@ -77,16 +84,17 @@ in an outbox nobody works through is not that.
   shows "lead e-mail is switched off; no drafts are created".
 - **Next to the customer-mail lock.** The deployment-wide customer-mail lock
   (`docs/mail-queue.md` § The customer-mail lock, `MARKETING_CUSTOMER_MAIL_ENABLED`)
-  runs *before* this hook and silences a MARKETING org's non-staff recipients
-  the same way until the operator opens it. This mode is the per-org switch that
-  stays once the lock opens.
+  runs *after* this hook (#4869). While it is on, a mail that needs an approval still
+  becomes a draft; sending or scheduling it answers `409 customer_mail_locked` and the
+  draft keeps waiting, and the outbox says so above the list. Mail that waits for nobody
+  (a password link) is recorded `SKIPPED`.
 
 ## Which mail is held — the one rule
 
 `outboundDecision()` in [`src/lib/outboundApprovalRule.ts`](../src/lib/outboundApprovalRule.ts),
 pure and unit-tested (`scripts/test/outbound-approval-rule.test.mjs`). In order:
 
-1. Approval off (or not applicable to the vertical) → send.
+1. Approval does not apply to the vertical → send.
 2. The mail belongs to no organization (an operator alert to the server's alert
    address) → send: there is no outbox for it to wait in.
 3. The category is **exempt** → send.
@@ -112,18 +120,16 @@ the `(email, orgId)` pair — one world's row ([`docs/worlds.md`](worlds.md)).
 
 Every category the product sends is listed in `OUTBOUND_CATEGORIES` with its
 reason; the unit test fails when a category of `src/lib/emailGroups.ts` has no
-entry, so a new mail is a decision somebody makes. **Exempt** (still sent with
-approval on):
+entry, so a new mail is a decision somebody makes. **Exempt** (leaves without waiting):
 
-- the essential `account_security` group — `verification`,
-  `password-reset`, `invitation`, `account`, `security`, `ops-alert`, `test`
-  and `consent` (the demo form's double-opt-in confirmation, triggered by the
-  person themselves) — **except `retention-reminder`**: the "do you want to keep
-  your data with us?" ask is a cron the person never triggered, sent to every
-  lead past the retention limit, so it is held like any other automated mail to
-  a lead (to staff it still goes at once);
-- `mentor-application-received` — the acknowledgement of the person's own
-  application.
+- account mail — `verification`, `password-reset`, `invitation`, `account`, `security`,
+  `sso-certificate`, `ops-alert`, `test`: the person is waiting at a screen, or a staff
+  member pressed the button. `retention-reminder` is **not** exempt although it is in the
+  essential `account_security` group: a cron's "do you want to keep your data with us?",
+  which the person never triggered;
+- `consent` — the double-opt-in link, sent once to somebody who ticked the box for product
+  news on a form a moment ago. It advertises nothing, and without it the box does nothing;
+- `mentor-direct` — the composer (`POST /api/mentor/email`): a staff member's own words.
 
 The demo form has no separate "we got your request" acknowledgement today; the
 enquiry mail (`company-inquiry`) goes to the org's admins, who are staff and
@@ -137,7 +143,7 @@ never held. **An unknown or missing category is held.**
   addressed to a lead, and the e2e spec drives `sendTrialReminderEmail()` to a
   lead to pin exactly that. The mails that really reach leads today are the
   check-ins (`dormant-check-in`), re-engagement and message / meeting mails.
-- The e-mail copy of an in-app message (`message`, `mentor-direct`) is held
+- The e-mail copy of an in-app message (`message`) is held
   too: the in-app message itself is delivered as always; only the product
   writing to a lead by mail on its own waits.
 
@@ -149,7 +155,7 @@ opt-out gate, demo mode, no SMTP — an unsubscribed lead is not drafted at all)
 and **before** the dispatch (inline send or the queue). `holdIfRequired()`
 (`src/lib/outboundDrafts.ts`) answers in this order of cost: an exempt category
 costs no query; then the org's vertical (memoised a minute); then the setting
-(read live, so switching on holds the very next mail on every replica); then the
+(read live, so a change applies to the very next mail on every replica); then the
 recipient.
 
 `sendEmail()` returns **`'HELD'`** and writes an `EmailLog` row with status
@@ -187,8 +193,9 @@ design** — the person or a staff member asked for it — or **held**:
 | `verification`, `password-reset`, `account` | sent | the person asked: their own sign-up, reset or sign-in link, an account change |
 | `security` | sent | a security notice may never be silenced (docs/security-notices.md) |
 | `invitation` | sent | an invitation is a staff member's deliberate act, never a cron |
-| `consent` | sent | the demo form's double-opt-in confirmation, triggered by the person |
-| `mentor-application-received` | sent | the acknowledgement of the person's own application |
+| `mentor-direct` | sent | a staff member wrote it and sent it by hand |
+| `consent` | sent | the double-opt-in link the person asked for by ticking the box |
+| `mentor-application-received`, `affiliate-application-received` | **held** | a public form's own answer; nobody of the team has seen the person yet |
 | `ops-alert`, `test` | sent | staff addresses only (the server's alert address, the admin's own test) |
 | `retention-reminder` | **held** | a cron's re-consent ask the person never triggered |
 | every other category (deadlines, check-ins, re-engagement, digests, messages, meetings, pipeline notices, content, surveys, inbound copies) | **held** | automated mail, or the mail copy of something done in the app |

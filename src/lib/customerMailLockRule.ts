@@ -13,6 +13,10 @@
 // `MARKETING_CUSTOMER_MAIL_ENABLED=1` on the server. The internship product is
 // never affected.
 //
+// WHAT WAITS FOR AN APPROVAL IS KEPT. The approval hold runs first, so such a
+// mail becomes a draft in the outbox; sending the draft is refused while the
+// lock is on. Everything else to those recipients is recorded SKIPPED.
+//
 // ZERO imports: the decision is unit-tested (scripts/test/customer-mail-lock.test.mjs);
 // the lookups that feed it live in src/lib/customerMailLock.ts, and the three
 // places that ask it are the only doors a mail has (sendEmail(), an approved

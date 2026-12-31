@@ -45,6 +45,7 @@ const E = {
 };
 // An address with no account anywhere — a company contact of the org.
 const CONTACT = `ob-contact-${STAMP}@acme-sales.example.test`;
+const FRESH_CONTACT = `ob-fresh-${STAMP}@acme-sales.example.test`;
 
 const ids: Record<string, string> = {};
 const orgIds: string[] = [];
@@ -52,6 +53,7 @@ let smtp: FakeSmtp;
 const saved: Record<string, string | undefined> = {};
 const ENV = ['SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASS', 'SMTP_FROM', 'MAIL_INLINE_TIMEOUT_MS', 'MAIL_METER_MODE', 'MAIL_QUEUE_LANES'];
 
+// `null` stores no row; 'off' is a value no screen offers any more (#4869).
 async function org(label: string, approval: 'off' | 'lead_mail' | null) {
   const o = await prisma.organization.create({
     data: { name: `Acme Sales ${label} ${STAMP}`, slug: `ob-${label}-${STAMP}`, vertical: 'MARKETING' },
@@ -111,7 +113,8 @@ test.describe('outbound approval', () => {
     resetMailTransportsForTests();
 
     ids.org = await org('on', 'lead_mail');
-    ids.offOrg = await org('off', null);
+    ids.offOrg = await org('off', 'off');
+    ids.freshOrg = await org('fresh', null);
     ids.foreignOrg = await org('foreign', 'lead_mail');
     ids.admin = (await seedUser(E.admin, PASSWORD, 'ADMIN', `Outbox Admin ${STAMP}`, ids.org)).id;
     ids.rep1 = (await seedUser(E.rep1, PASSWORD, 'MENTOR', `Outbox Rep One ${STAMP}`, ids.org)).id;
@@ -137,7 +140,7 @@ test.describe('outbound approval', () => {
     await prisma.job
       .deleteMany({ where: { name: 'email.send', idempotencyKey: { in: drafts.map((d) => `draft:${d.id}`) } } })
       .catch(() => {});
-    for (const address of [...Object.values(E), CONTACT]) {
+    for (const address of [...Object.values(E), CONTACT, FRESH_CONTACT]) {
       for (const j of await jobsFor(address).catch(() => [])) await prisma.job.delete({ where: { id: j.id } }).catch(() => {});
       await prisma.emailLog.deleteMany({ where: { to: address } }).catch(() => {});
     }
@@ -192,7 +195,7 @@ test.describe('outbound approval', () => {
     },
   );
 
-  test('exempt mail still goes out with approval on: security, the double opt-in, and mail to staff', async () => {
+  test('exempt mail still goes out: security, the double opt-in, and mail to staff', async () => {
     const security = await sendEmail({ to: E.lead1, subject: `Security ${STAMP}`, html: '<p>sec</p>', category: 'security', userId: ids.lead1 });
     expect(security).toBe('SENT');
     const doi = await sendContactPermissionConfirmationEmail({
@@ -214,20 +217,59 @@ test.describe('outbound approval', () => {
     // An unknown category to a contact of the org is held (fail safe).
     const unknown = await sendEmail({ to: CONTACT, subject: `Unknown ${STAMP}`, html: '<p>?</p>', category: 'never-classified', orgId: ids.org });
     expect(unknown).toBe('HELD');
-    const [held] = await draftsFor(CONTACT);
+    const held = (await draftsFor(CONTACT))[0];
     expect(held.reason).toBe('held_contact');
     expect(held.trigger).toBe('other');
   });
 
-  test('approval off: mail behaves exactly as before — sent, no draft', async () => {
+  test('no sales org can opt out: nothing stored and an old "off" hold too, an internship org never does', async ({ playwright }) => {
     const off = await sendEmail({ to: E.offLead, subject: `Off ${STAMP}`, html: '<p>off</p>', category: 'stage-deadline', userId: ids.offLead });
-    expect(off).toBe('SENT');
+    expect(off).toBe('HELD');
+    const fresh = await sendEmail({ to: FRESH_CONTACT, subject: `Fresh ${STAMP}`, html: '<p>f</p>', category: 'affiliate-application-received', orgId: ids.freshOrg });
+    expect(fresh).toBe('HELD');
+    expect((await draftsFor(FRESH_CONTACT))[0]).toMatchObject({ orgId: ids.freshOrg, trigger: 'form', reason: 'held_contact' });
+    expect(smtp.to(E.offLead)).toHaveLength(0);
+    expect(smtp.to(FRESH_CONTACT)).toHaveLength(0);
+
     const intern = await sendEmail({ to: E.internLead, subject: `Intern ${STAMP}`, html: '<p>i</p>', category: 'dormant-check-in', userId: ids.internLead });
     expect(intern).toBe('SENT');
-    expect(smtp.to(E.offLead)).toHaveLength(1);
     expect(smtp.to(E.internLead)).toHaveLength(1);
-    expect(await draftsFor(E.offLead)).toHaveLength(0);
     expect(await draftsFor(E.internLead)).toHaveLength(0);
+
+    const admin = await playwright.request.newContext();
+    try {
+      await apiAs(admin, E.admin);
+      expect((await admin.put('/api/admin/settings', { headers: H, data: { outboundApproval: 'off' } })).status()).toBe(400);
+    } finally {
+      await admin.dispose();
+    }
+  });
+
+  test('a mail a staff member wrote and sent by hand needs no second approval', async () => {
+    const before = smtp.to(E.lead2).length;
+    expect(await sendEmail({ to: E.lead2, subject: `By hand ${STAMP}`, html: '<p>h</p>', category: 'mentor-direct', userId: ids.lead2 })).toBe('SENT');
+    expect(smtp.to(E.lead2)).toHaveLength(before + 1);
+  });
+
+  test('the customer-mail lock keeps the draft and refuses to send it; what waits for nobody is skipped', async () => {
+    const admin: OutboxActor = { id: ids.admin, role: 'ADMIN', orgId: ids.org };
+    const open = process.env.MARKETING_CUSTOMER_MAIL_ENABLED;
+    process.env.MARKETING_CUSTOMER_MAIL_ENABLED = '';
+    try {
+      const sentBefore = smtp.to(E.lead2).length;
+      const draft = await holdOne(E.lead2, ids.lead2, ids.org, `Locked ${STAMP}`);
+      const at = new Date(Date.now() + 24 * 60 * 60 * 1000);
+      expect(await applyDraftAction(admin, draft.id, 'send')).toMatchObject({ ok: false, httpStatus: 409, code: 'customer_mail_locked' });
+      expect(await applyDraftAction(admin, draft.id, 'schedule', { scheduledFor: at })).toMatchObject({ ok: false, code: 'customer_mail_locked' });
+      const kept = await prisma.outboundDraft.findUniqueOrThrow({ where: { id: draft.id } });
+      expect(kept.status).toBe('DRAFT');
+      expect(kept.box).not.toBeNull();
+      expect(await sendEmail({ to: E.lead2, subject: `Reset ${STAMP}`, html: '<p>r</p>', category: 'password-reset', userId: ids.lead2 })).toBe('SKIPPED');
+      expect(smtp.to(E.lead2)).toHaveLength(sentBefore);
+      expect((await applyDraftAction(admin, draft.id, 'discard')).ok).toBe(true);
+    } finally {
+      process.env.MARKETING_CUSTOMER_MAIL_ENABLED = open;
+    }
   });
 
   test('who sees which draft: the admin all of the org, a rep only their own leads, another org nothing', { tag: '@smoke' }, async ({ playwright }) => {

@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **Sales orgs: no mail reaches a lead before somebody approved it** (#4869). `outboundApproval` is `lead_mail` for every MARKETING org and has no `off` any more (a stored `off` reads as `lead_mail`). The acknowledgement of an application waits in the outbox too; account mail, the double-opt-in link and a mail a staff member wrote by hand do not. The customer-mail lock now runs after the hold: the draft is kept and approving it answers `409 customer_mail_locked`. `infra/deploy-prod.sh` forwards `MARKETING_CUSTOMER_MAIL_ENABLED`. Internship orgs are unchanged.",
+  "notes": {
+    "en": [
+      "Sales: every automatic e-mail to a lead or customer now waits in the outbox until someone on your team approves it. E-mails you write and send yourself go out as before."
+    ],
+    "tr": [
+      "Satış: lead'lere ve müşterilere giden her otomatik e-posta artık ekibinizden biri onaylayana kadar giden kutusunda bekler. Kendi yazıp gönderdiğiniz e-postalar eskisi gibi çıkar."
+    ],
+    "de": [
+      "Vertrieb: Jede automatische E-Mail an Leads und Kunden wartet jetzt im Postausgang, bis jemand aus Ihrem Team sie freigibt. E-Mails, die Sie selbst schreiben und senden, gehen wie bisher raus."
+    ]
+  }
+}

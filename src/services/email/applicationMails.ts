@@ -26,6 +26,8 @@ export async function sendMentorApplicationReceivedEmail({
     // no-user-row: the applicant is a MentorApplication and nothing else yet —
     // no User row exists to hold a preference, so there is nothing to
     // unsubscribe and no footer is emitted (see `userId` in sendEmail).
+    // The applicant's org, so the outbound rule sees who owns the mail.
+    orgId,
     category: 'mentor-application-received',
     locale,
     fromName: brand.name,

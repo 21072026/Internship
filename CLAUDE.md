@@ -606,12 +606,12 @@ marketing names redirect there, and their apex now serves **mail only**.
   primary-key insert). No advertising mail to account contacts exists yet — the first one must
   call `canSendMarketingEmail()` per recipient.
 - **Outbound approval is one rule and one hook** ([`docs/outbound-approval.md`](docs/outbound-approval.md),
-  #2960): with the per-org setting `outboundApproval = 'lead_mail'` (MARKETING only; `'off'` is the
-  default and reads `'off'` in any vertical with `mentorship`), an automated mail to a lead (MENTEE),
+  #2960): with the per-org setting `outboundApproval = 'lead_mail'` (the default of every MARKETING org, with
+  no `'off'` since #4869; reads `'off'` in any vertical with `mentorship`), a mail to a lead (MENTEE),
   a customer (COMPANY) or an account-less contact of the org becomes an `OutboundDraft` instead of
   leaving. Which mail is held is decided ONLY by `outboundDecision()` in
-  `src/lib/outboundApprovalRule.ts` — every category listed explicitly with its reason, the
-  `account_security` group (incl. the DOI `consent` mail) and the person's own acknowledgement exempt,
+  `src/lib/outboundApprovalRule.ts` — every category listed explicitly with its reason, account
+  mail and a staff member's hand-written `mentor-direct` and the DOI `consent` link exempt, an application's acknowledgement held,
   the org's ADMIN/MENTOR staff never held, an **unknown category HELD**. The ONE hook is in
   `sendEmail()` (after `prepareEmail()`, before the dispatch), so no sender needs its own check and
   none may route around it; `sendEmail()` answers `'HELD'` (callers comparing `!== 'SKIPPED'` treat it

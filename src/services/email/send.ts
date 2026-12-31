@@ -730,17 +730,6 @@ export type SendEmailResult = 'SENT' | 'QUEUED' | 'SKIPPED' | 'HELD' | 'BLOCKED'
 export async function sendEmail(args: SendEmailArgs): Promise<SendEmailResult> {
   const result = await prepareEmail(args);
   if (result.status === 'SKIPPED') return 'SKIPPED';
-  // THE CUSTOMER-MAIL LOCK (src/lib/customerMailLockRule.ts): while the
-  // marketing product is in its test phase, a MARKETING org's lead, customer
-  // or contact gets nothing — no campaign, no reminder, no system mail; its
-  // staff still do. Ahead of the approval hold, so no draft is built that
-  // somebody could approve either. Recorded SKIPPED with the reason.
-  if (await customerMailLocked(result.prepared)) {
-    const p = result.prepared;
-    logger.info('Email not sent: customer mail locked', { category: p.category });
-    await recordEmailOutcome(p, 'SKIPPED', CUSTOMER_MAIL_LOCK_REASON);
-    return 'SKIPPED';
-  }
   const now = new Date();
   // OUTBOUND APPROVAL (#2960) — the ONE hook, here and nowhere else, so every
   // sender is covered: after every consent decision (an opted-out lead is not
@@ -769,6 +758,18 @@ export async function sendEmail(args: SendEmailArgs): Promise<SendEmailResult> {
       await recordEmailOutcome(p, 'HELD', `Held for approval (${hold.code})`);
     }
     return 'HELD';
+  }
+  // THE CUSTOMER-MAIL LOCK (src/lib/customerMailLockRule.ts): while the
+  // marketing product is in its test phase, nothing LEAVES for a MARKETING
+  // org's lead, customer or contact — its staff still get theirs. After the
+  // hold, so a mail that needs an approval waits in the outbox instead of being
+  // lost; approving it is refused until the lock is opened (applyDraftAction()).
+  // What reaches this line is mail that waits for nobody. Recorded SKIPPED.
+  if (await customerMailLocked(result.prepared)) {
+    const p = result.prepared;
+    logger.info('Email not sent: customer mail locked', { category: p.category });
+    await recordEmailOutcome(p, 'SKIPPED', CUSTOMER_MAIL_LOCK_REASON);
+    return 'SKIPPED';
   }
   return dispatchPrepared(
     result.prepared,

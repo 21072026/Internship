@@ -583,9 +583,9 @@ const messages = {
   outbox: {
     title: 'Outbox',
     intro: 'Automated mail to your leads and customers waits here until someone sends, schedules or discards it.',
-    approvalOn: 'Approval is on: automated mail to leads and customers waits here.',
+    approvalOn: 'E-mails to leads and customers wait here until someone approves them.',
     approvalBlocked: 'Lead e-mail is switched off: no e-mail reaches a lead, customer or contact, and no drafts are created. Your team still gets its mail.',
-    approvalOff: 'Approval is off for your organization, so automated mail leaves as soon as it is due. An admin can switch it on in Settings.',
+    sendingLocked: 'Sending to leads and customers is still switched off on the server. The e-mails wait here and can be discarded, but not sent yet.',
     repScope: 'You see the mails addressed to your own leads and accounts.',
     statusDRAFT: 'Waiting',
     statusSCHEDULED: 'Scheduled',
@@ -606,6 +606,7 @@ const messages = {
     trigger_content: 'Announcement or newsletter',
     trigger_survey: 'Survey',
     trigger_request: 'Forwarded enquiry',
+    trigger_form: 'Reply to a form',
     trigger_other: 'Other automated mail',
     reason_held_lead: 'To a lead',
     reason_held_customer: 'To a customer',
@@ -653,6 +654,7 @@ const messages = {
     error_not_queueable: 'This mail carries attachments too large to schedule. Send it now instead.',
     error_unmailable: 'This address is a placeholder, not a mailbox. It cannot be sent; discard it.',
     error_outbound_blocked: 'Lead e-mail is switched off for your organization, so this draft cannot be sent or scheduled. You can discard it.',
+    error_customer_mail_locked: 'Sending to leads and customers is still switched off on the server. The e-mail keeps waiting here.',
     error_send_failed: 'The mail could not be sent. It is still waiting here; try again.',
   },
 };
