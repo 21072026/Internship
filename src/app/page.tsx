@@ -163,23 +163,24 @@ async function HomePage() {
           mentee sign-up form. The demo button is exempt from that concern — it
           is role-neutral (every visitor can poke the same demo) and hidden on
           the demo itself. */}
-      {/* Tighter on a phone, so the button stands above the cookie notice. */}
-      <section className="pt-12 pb-16 sm:py-32 px-4">
+      {/* Tighter on a phone and in a short window (a 1366×768 laptop shows about 650 px of a
+          page), so the button stands above the cookie notice. */}
+      <section className="pt-8 pb-16 sm:py-32 px-4 [@media(min-width:640px)_and_(max-height:760px)]:pt-14">
         <div className="max-w-3xl mx-auto text-center">
           {/* Marketing only: the overlay's badge is what tells a sales team
               which product this is. The internship promise it used to repeat is
               the headline of the free-core band below. */}
           {isMarketing && (
-            <p className="inline-flex rounded-full border border-gray-200 bg-white px-3 py-1 text-xs font-medium text-gray-600 mb-8">
+            <p className="inline-flex rounded-full border border-gray-200 bg-white px-3 py-1 text-xs font-medium text-gray-600 mb-5 sm:mb-8">
               {L.badge}
             </p>
           )}
-          <h1 className="text-3xl sm:text-6xl font-bold tracking-tight text-gray-900 leading-tight">
+          <h1 className="text-3xl sm:text-6xl font-bold tracking-tight text-gray-900 leading-tight [@media(min-width:640px)_and_(max-height:760px)]:text-5xl">
             {L.heroTitle} <span className="text-blue-600">{L.heroAccent}</span>
           </h1>
-          <p className="mt-4 text-lg sm:mt-6 sm:text-xl text-gray-600 max-w-2xl mx-auto">{L.heroSubtitle}</p>
+          <p className="mt-4 text-base sm:mt-6 sm:text-xl text-gray-600 max-w-2xl mx-auto">{L.heroSubtitle}</p>
           {!IS_DEMO_MODE && !isMarketing && (
-            <div className="mt-7 sm:mt-10">
+            <div className="mt-7 sm:mt-10 [@media(min-width:640px)_and_(max-height:760px)]:mt-7">
               {/* Same-tab on purpose (unchanged): the demo is the destination,
                   not a side trip. */}
               <DemoLink
@@ -194,7 +195,7 @@ async function HomePage() {
             </div>
           )}
           {isMarketing && demoFormOpen && (
-            <div className="mt-7 sm:mt-10">
+            <div className="mt-7 sm:mt-10 [@media(min-width:640px)_and_(max-height:760px)]:mt-7">
               <DemoLink placement="hero" href="#demo" testId="hero-demo-request" className={primaryButton}>
                 <Briefcase className="h-5 w-5" /> {L.demoFormCta}
               </DemoLink>
