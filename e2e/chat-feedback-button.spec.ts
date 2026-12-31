@@ -40,3 +40,32 @@ test('on a phone the report button leaves the Send button of a chat alone', asyn
     await cleanupByEmail(email);
   }
 });
+
+// It also lay on top of dialogs, where the bottom right corner is Save.
+test('on a phone the report button stays under the menu and under a dialog', async ({ page }) => {
+  const email = uniqueEmail('dialog-feedback');
+  await seedUser(email, 'ChatFeedback1!', 'ADMIN', 'Dialog Feedback');
+  const onTop = () =>
+    page.getByTestId('feedback-open').evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+    });
+  try {
+    await page.setViewportSize({ width: 390, height: 664 });
+    await signInAndSettle(page, email, 'ChatFeedback1!', '/admin');
+    await gotoSettled(page, '/admin/companies');
+    await expect(page.getByTestId('feedback-open')).toBeVisible();
+    expect(await onTop()).toBe(true);
+
+    await page.locator('header button[aria-haspopup="dialog"][aria-expanded="false"]').first().click();
+    await expect.poll(onTop).toBe(false);
+    await page.keyboard.press('Escape');
+    await expect.poll(onTop).toBe(true);
+
+    await page.getByRole('button', { name: 'Add company' }).first().click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect.poll(onTop).toBe(false);
+  } finally {
+    await cleanupByEmail(email);
+  }
+});

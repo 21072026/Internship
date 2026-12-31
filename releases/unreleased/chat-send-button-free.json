@@ -1,9 +1,9 @@
 {
   "bump": "patch",
-  "changelog": "- **On a phone the \"Report a problem\" button no longer sits on a chat's Send button.** A chat fills the screen and does not scroll, so in a conversation and in support a tap on the middle of \"Send\" opened the report form instead of sending. There the button now stands in the chat header (`src/lib/feedbackSlot.ts`: the page offers a place, the widget puts its one button into it); everywhere else, and on wide screens, it stays in its corner.",
+  "changelog": "- **On a phone the \"Report a problem\" button no longer sits on a chat's Send button.** A chat fills the screen and does not scroll, so in a conversation and in support a tap on the middle of \"Send\" opened the report form instead of sending. There the button now stands in the chat header (`src/lib/feedbackSlot.ts`: the page offers a place, the widget puts its one button into it); everywhere else, and on wide screens, it stays in its corner. It also lies under dialogs and the phone menu now, not on top of them (it covered \"Create group\").",
   "notes": {
-    "en": ["On a phone, the button for reporting a problem no longer covers \"Send\" in messages and support. It is now at the top of the chat."],
-    "tr": ["Telefonda sorun bildirme düğmesi mesajlarda ve destekte artık \"Gönder\"in üstünü örtmüyor. Düğme sohbetin üst kısmına taşındı."],
-    "de": ["Auf dem Handy verdeckt die Schaltfläche zum Melden eines Problems in Nachrichten und Support nicht mehr „Senden“. Sie steht jetzt oben im Chat."]
+    "en": ["On a phone, the button for reporting a problem no longer covers \"Send\" in messages and support. It is now at the top of the chat, and it stays behind open dialogs."],
+    "tr": ["Telefonda sorun bildirme düğmesi mesajlarda ve destekte artık \"Gönder\"in üstünü örtmüyor. Düğme sohbetin üst kısmına taşındı ve açık pencerelerin arkasında kalıyor."],
+    "de": ["Auf dem Handy verdeckt die Schaltfläche zum Melden eines Problems in Nachrichten und Support nicht mehr „Senden“. Sie steht jetzt oben im Chat und bleibt hinter geöffneten Fenstern."]
   }
 }

@@ -269,6 +269,8 @@ export function FeedbackWidget({ replay }: { replay?: ReplayConfig }) {
 
   if (status !== 'authenticated') return null;
 
+  // z-30: over the page, under every dialog (z-50 and up) and the phone menu.
+  // It used to lie on top of them, on a dialog's own Save button on a phone.
   const openButton = (
     <button
       type="button"
@@ -281,7 +283,7 @@ export function FeedbackWidget({ replay }: { replay?: ReplayConfig }) {
       className={
         slot
           ? 'rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 disabled:opacity-60 dark:hover:bg-gray-800'
-          : 'fixed right-4 bottom-[calc(1rem+var(--fixed-bottom-inset,0px))] z-[150] flex h-12 w-12 items-center justify-center rounded-full bg-blue-600 text-white shadow-lg hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2 disabled:opacity-60 print:hidden'
+          : 'fixed right-4 bottom-[calc(1rem+var(--fixed-bottom-inset,0px))] z-30 flex h-12 w-12 items-center justify-center rounded-full bg-blue-600 text-white shadow-lg hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2 disabled:opacity-60 print:hidden'
       }
     >
       <MessageSquareWarning className="h-5 w-5" aria-hidden="true" />
