@@ -317,6 +317,7 @@ const messages = {
     },
   },
   slaDays: {
+    deleteConfirm: 'Delete the holiday calendar “{name}” with its {n} days? Deadlines that use it no longer skip those days. This cannot be undone.',
     title: "How SLA days are counted",
     hint: "Calendar days count every day, as before. Business days skip weekends and the holidays in a calendar you choose, so a 3-day SLA started on Thursday is due on Tuesday, not Sunday. Nothing changes until you switch to business days.",
     scope: "Applies to",
@@ -693,6 +694,8 @@ const messages = {
       surveyCampaigns: 'surveys ({count})',
       automationRules: 'automation rules ({count})',
       nudgeRules: 'nudge rules ({count})',
+      scheduledAnnouncements: 'scheduled announcements ({count})',
+      journeySteps: 'journey steps ({count})',
       stageLimits: 'its waiting limit',
       firstContact: 'the move after first contact',
       evaluationReminders: 'evaluation reminders',

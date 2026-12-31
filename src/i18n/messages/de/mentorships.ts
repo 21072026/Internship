@@ -316,6 +316,7 @@ const messages: typeof en = {
     },
   },
   slaDays: {
+    deleteConfirm: 'Den Feiertagskalender „{name}“ mit seinen {n} Tagen löschen? Fristen, die ihn verwenden, überspringen diese Tage dann nicht mehr. Das lässt sich nicht rückgängig machen.',
     title: "Wie SLA-Tage gezählt werden",
     hint: "Kalendertage zählen jeden Tag, wie bisher. Arbeitstage überspringen Wochenenden und die Feiertage eines gewählten Kalenders – ein am Donnerstag begonnenes 3-Tage-SLA ist am Dienstag fällig, nicht am Sonntag. Solange ihr nicht auf Arbeitstage umstellt, ändert sich nichts.",
     scope: "Gilt für",
@@ -680,6 +681,8 @@ const messages: typeof en = {
       surveyCampaigns: 'Umfragen ({count})',
       automationRules: 'Automatisierungsregeln ({count})',
       nudgeRules: 'Erinnerungsregeln ({count})',
+      scheduledAnnouncements: 'geplante Ankündigungen ({count})',
+      journeySteps: 'Ablaufschritte ({count})',
       stageLimits: 'das Wartelimit',
       firstContact: 'der Wechsel nach dem Erstkontakt',
       evaluationReminders: 'Bewertungserinnerungen',

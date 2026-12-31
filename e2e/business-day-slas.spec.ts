@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { prisma, seedCustomPipelineOrg, cleanupCustomPipelineOrg } from './helpers/db';
+import { acceptConfirmDialog, confirmDialog } from './helpers/confirm';
 import { signInAndSettle } from './helpers/auth';
 import { addBusinessDays } from '../prisma/business-days.mjs';
 
@@ -74,6 +75,17 @@ test('calendar by default; business days with a holiday once switched on', async
   expect(biz.deadline).toBeLessThanOrEqual(hi);
   // …and it is later than the calendar answer would have been (two holidays at least).
   expect(biz.deadline).toBeGreaterThan(biz.after + 3 * 86_400_000);
+
+  // Typed-in days are gone for good, so the delete asks; afterwards the rule still saves.
+  await page.goto('/admin/settings?tab=pipeline');
+  await page.getByTestId(`holiday-calendar-delete-${calendarId}`).click();
+  await expect(confirmDialog(page)).toContainText('Test holidays');
+  expect(await prisma.holidayCalendar.count({ where: { id: calendarId } })).toBe(1);
+  await acceptConfirmDialog(page);
+  await expect(page.getByTestId(`holiday-calendar-${calendarId}`)).toHaveCount(0);
+  await page.getByTestId('sla-day-save').click();
+  await expect(page.getByTestId('sla-day-mode').getByRole('status')).toBeVisible();
+  expect(await prisma.holidayCalendar.count({ where: { id: calendarId } })).toBe(0);
 });
 
 test("another org's calendar is not reachable or referenceable", async ({ page }) => {

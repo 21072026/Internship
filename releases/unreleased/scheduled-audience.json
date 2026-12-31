@@ -1,0 +1,18 @@
+{
+  "bump": "patch",
+  "changelog": "- **A scheduled announcement no longer loses its audience unnoticed** (#4847). Its criteria hold tag, cohort, company and stage keys in JSON; one that was deleted or merged before the send left the announcement to reach nobody. The delete dialogs and the stage editor count waiting announcements, and merging tags or companies moves them (`src/lib/scheduledAudience.ts`). Deleting a holiday calendar asks first, and its id no longer blocks the next save of the SLA day settings.",
+  "notes": {
+    "en": [
+      "When you delete a tag, a cohort, a company or a pipeline stage, you now see whether a scheduled announcement is addressed to it. When you merge two tags or companies, scheduled announcements follow.",
+      "Deleting a holiday calendar now asks first."
+    ],
+    "tr": [
+      "Bir etiketi, kohortu, şirketi ya da pipeline aşamasını silerken, zamanlanmış bir duyurunun ona gidip gitmediğini artık görürsün. İki etiketi ya da şirketi birleştirdiğinde zamanlanmış duyurular da kalan kayda geçer.",
+      "Tatil takvimi silinmeden önce artık onay istenir."
+    ],
+    "de": [
+      "Wenn du ein Tag, eine Kohorte, ein Unternehmen oder eine Pipeline-Phase löschst, siehst du jetzt, ob eine geplante Ankündigung sich daran richtet. Wenn du zwei Tags oder Unternehmen zusammenführst, wechseln geplante Ankündigungen mit.",
+      "Vor dem Löschen eines Feiertagskalenders wird jetzt nachgefragt."
+    ]
+  }
+}

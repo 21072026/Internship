@@ -7,6 +7,7 @@ import { withTenantScope } from '@/lib/orgContext';
 import { programWriteGate } from '@/lib/programWriteGate';
 import { requireCapability } from '@/lib/capabilityGate';
 import { rulesNaming } from '@/lib/ruleReferences';
+import { scheduledAnnouncementsNaming } from '@/lib/scheduledAudience';
 import { settingsOrgOf } from '@/lib/settingsOrg';
 import { DELETE_IMPACT, impactOf, impactSelect } from '@/lib/deleteImpact';
 
@@ -27,7 +28,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     });
     if (!row) return NextResponse.json({ error: 'Not found' }, { status: 404 });
     const impact = impactOf(DELETE_IMPACT.Cohort, row._count);
-    const rules = await rulesNaming(await settingsOrgOf(g.session), { kind: 'cohort', id });
-    return NextResponse.json({ impact: { name: g.program.name, cascade: impact.cascade, detach: { ...impact.detach, ...rules } } });
+    const orgId = await settingsOrgOf(g.session);
+    const [rules, announcements] = await Promise.all([rulesNaming(orgId, { kind: 'cohort', id }), scheduledAnnouncementsNaming(orgId, 'cohortIds', id)]);
+    return NextResponse.json({ impact: { name: g.program.name, cascade: impact.cascade, detach: { ...impact.detach, ...rules, ...announcements } } });
   });
 }

@@ -584,6 +584,7 @@ const messages: typeof en = {
     failed: 'Bağlı kayıtlar sayılamadı. Yalnızca eminsen sil.',
     item: '{count} {label}',
     labels: {
+      scheduledAnnouncements: "zamanlanmış duyuru (bu ölçütle kimseye ulaşmaz)",
       nudgeRules: "hatırlatma kuralı (sen düzenleyene kadar durur)",
       automationRules: "otomasyon kuralı (o adımı atlar)",
       needs: 'açık pozisyon',

@@ -17,6 +17,7 @@ import {
   type CompanyChoiceField,
 } from '@/lib/mergeCompanyPlan';
 import { keepsFirstOutreach } from '@/lib/mergeUserPlan';
+import { moveScheduledAudience } from '@/lib/scheduledAudience';
 import { addCount, repointAll, repointLogs, repointUnique, type MergeCounts } from '@/lib/mergeRepoint';
 
 export type CompanyMergeCode = 'same_company' | 'not_found' | 'org_mismatch' | 'different_companies' | 'verification_differs' | 'sample_data';
@@ -114,6 +115,7 @@ export async function mergeCompanies(input: { primaryId: string; duplicateId: st
       const permissions = await mergeContactPermissions(tx, { fromId: duplicateId, toId: primaryId, contactEmail: contact.contactEmail });
       addCount(counts, 'contactPermission', permissions.moved);
 
+      if (primary.orgId) await moveScheduledAudience(tx, primary.orgId, 'companyIds', duplicateId, primaryId);
       await repointLogs(tx, duplicateId, primaryId, counts);
 
       const from = duplicate as unknown as Record<string, unknown>;

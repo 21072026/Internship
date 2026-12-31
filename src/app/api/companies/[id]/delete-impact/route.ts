@@ -4,6 +4,8 @@ import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { DELETE_IMPACT, impactOf, impactSelect } from '@/lib/deleteImpact';
+import { settingsOrgOf } from '@/lib/settingsOrg';
+import { scheduledAnnouncementsNaming } from '@/lib/scheduledAudience';
 import { logger } from '@/lib/logger';
 
 // What deleting this company would cost (#2441).
@@ -42,7 +44,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
         return NextResponse.json({ error: 'Company not found' }, { status: 404 });
       }
 
-      return NextResponse.json({ impact: { name: company.name, ...impactOf(DELETE_IMPACT.Company, company._count) } });
+      const impact = impactOf(DELETE_IMPACT.Company, company._count);
+      const announcements = await scheduledAnnouncementsNaming(await settingsOrgOf(session), 'companyIds', id);
+      return NextResponse.json({ impact: { name: company.name, cascade: impact.cascade, detach: { ...impact.detach, ...announcements } } });
     });
   } catch (error) {
     logger.error('Company delete impact error', { error });
