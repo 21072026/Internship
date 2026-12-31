@@ -6,6 +6,7 @@ import { sessionCan } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
 import { inCallerTenant } from '@/lib/tenantFilter';
 import { withTenantScope } from '@/lib/orgContext';
+import { resolveOrgId } from '@/lib/orgScope';
 import { ARTIFACT_VISIBILITIES, canReadArtifact, toArtifactDto } from '@/lib/ai/artifacts';
 
 const notFound = () => NextResponse.json({ error: 'Not found' }, { status: 404 });
@@ -50,7 +51,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (!a || a.subjectUserId !== session.user.id) return notFound();
     const updated = await prisma.aiArtifact.update({ where: { id }, data: { visibility: parsed.data.visibility } });
     await prisma.auditLog
-      .create({ data: { actorId: session.user.id, action: 'ai_artifact.visibility', targetId: id, detail: JSON.stringify({ from: a.visibility, to: updated.visibility, taskId: a.taskId }) } })
+      .create({ data: { orgId: a.orgId ?? resolveOrgId(session), actorId: session.user.id, action: 'ai_artifact.visibility', targetId: id, detail: JSON.stringify({ from: a.visibility, to: updated.visibility, taskId: a.taskId }) } })
       .catch(() => {});
     return NextResponse.json({ artifact: toArtifactDto(updated, session.user.id) });
   });

@@ -81,6 +81,24 @@ test.describe('saved views', () => {
     expect((await a.request.delete(`/api/admin/saved-views/${privateId}`)).status()).toBe(200);
   });
 
+  test('a preset the server did not take stays in the browser and moves the next time', async ({ page }) => {
+    await signInAndSettle(page, adminB, PW, '/admin');
+    await page.evaluate(() => localStorage.setItem('users-views', JSON.stringify([{ name: 'Kept one', filters: { search: 'kept' } }])));
+    let refused = 0;
+    await page.route('**/api/admin/saved-views', (route) => {
+      if (route.request().method() !== 'POST') return route.continue();
+      refused += 1;
+      return route.fulfill({ status: 503, json: {} });
+    });
+    await page.goto('/admin/users');
+    await expect.poll(() => refused).toBeGreaterThan(0);
+    expect(await page.evaluate(() => localStorage.getItem('users-views'))).toContain('Kept one');
+    await page.unroute('**/api/admin/saved-views');
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Kept one', exact: true })).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem('users-views'))).toBeNull();
+  });
+
   test('old localStorage presets move to the server once, and the key is cleared', async ({ page }) => {
     await signInAndSettle(page, adminB, PW, '/admin');
     await page.evaluate(() => localStorage.setItem('mentors-views', JSON.stringify([{ name: 'Archived ones', filters: { search: '', statusView: 'ARCHIVED' } }])));

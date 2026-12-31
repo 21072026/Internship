@@ -368,8 +368,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (outcome.conflict) return NextResponse.json(conflictBody(outcome.conflict), { status: 409 });
     if (outcome.policy) return NextResponse.json(policyBody(outcome.policy), { status: 409 });
     const { moved, retimedIds, forcedOver, forcedRule } = outcome;
-    if (forcedOver) await recordForcedBooking(session.user.id, row.id, forcedOver);
-    if (forcedRule) await recordPolicyOverride(session.user.id, row.id, forcedRule);
+    if (forcedOver) await recordForcedBooking(session.user.id, resolveOrgId(session), row.id, forcedOver);
+    if (forcedRule) await recordPolicyOverride(session.user.id, resolveOrgId(session), row.id, forcedRule);
     // The mirror follows the meeting. An existing GoogleCalendarEventLink
     // makes this a PATCH of the event that is already on their calendar
     // rather than a second one appearing next to the stale first.

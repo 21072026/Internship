@@ -212,8 +212,8 @@ export async function bookWithoutConflict<T, R = never>(
 }
 
 /** A booking made over a collision on purpose — never silent (#1995). */
-export async function recordForcedBooking(actorId: string, meetingId: string, over: BusyWindow): Promise<void> {
+export async function recordForcedBooking(actorId: string, orgId: string | null, meetingId: string, over: BusyWindow): Promise<void> {
   await prisma.auditLog
-    .create({ data: { actorId, action: 'meeting.forceConflict', targetId: meetingId, detail: JSON.stringify({ over: over.title, overStartsAt: over.start.toISOString() }) } })
+    .create({ data: { actorId, orgId, action: 'meeting.forceConflict', targetId: meetingId, detail: JSON.stringify({ over: over.title, overStartsAt: over.start.toISOString() }) } })
     .catch(() => {});
 }

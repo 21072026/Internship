@@ -141,7 +141,7 @@ test('a buffer keeps the gap; the offer shrinks to match; the mentor is exempt a
     expect((await accept.json()).rule).toBe('weekly_cap');
     // Forced: booked, and on the record.
     expect((await book(nextWeek(5, 13), true)).ok()).toBeTruthy();
-    expect(await prisma.auditLog.count({ where: { actorId: w.admin.id, action: 'meeting.forcePolicy' } })).toBe(1);
+    expect(await prisma.auditLog.count({ where: { actorId: w.admin.id, orgId: w.rel.orgId, action: 'meeting.forcePolicy' } })).toBe(1);
 
     // The mentor's own call is exempt: accepting over their own cap works, at their length.
     await signInAsFreshUser(page, w.emails.mentor, PW, '/mentor');

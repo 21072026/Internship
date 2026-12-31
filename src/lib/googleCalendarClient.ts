@@ -165,12 +165,15 @@ export async function calendarFetch(
   return { ok: res.ok, status: res.status, body: body as Record<string, unknown> };
 }
 
-/** Revoke at Google, then forget locally. Local deletion happens either way. */
+/**
+ * Revoke at Google, then forget locally. Local deletion happens either way; when
+ * the database refuses it this throws, because the tokens are still here.
+ */
 export async function disconnect(userId: string): Promise<void> {
   const conn = await prisma.calendarConnection.findUnique({ where: googleKey(userId) });
   // The pre-#1989 row too: it is no longer read, but a token the person asked us
   // to forget must not survive in the old table until the contract PR drops it.
-  await prisma.googleCalendarConnection.deleteMany({ where: { userId } }).catch(() => {});
+  await prisma.googleCalendarConnection.deleteMany({ where: { userId } });
   if (!conn) return;
   const token = (conn.refreshTokenEnc ? open(conn.refreshTokenEnc, PURPOSE) : null) ?? open(conn.accessTokenEnc, PURPOSE);
   if (token) {
@@ -182,5 +185,5 @@ export async function disconnect(userId: string): Promise<void> {
       body: new URLSearchParams({ token }),
     }).catch(() => {});
   }
-  await prisma.calendarConnection.delete({ where: { id: conn.id } }).catch(() => {});
+  await prisma.calendarConnection.deleteMany({ where: { id: conn.id } });
 }
