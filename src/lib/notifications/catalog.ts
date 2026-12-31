@@ -400,10 +400,10 @@ export const NOTIFICATION_EVENTS = [
   { key: 'plan_change.rejected', category: 'announcements', emailGroup: 'direct_messages', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'billing', params: ['plan'] },
   // A public application held at the plan's active-pair cap (#1745): the
   // applicant is told only that the programme is full, the org's admins are
-  // told why. In-app only, at most one a day per admin (src/app/api/apply).
-  { key: 'plan_limit.application_held', category: 'announcements', emailGroup: 'inbound_requests', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['limit'] },
+  // told why, at most once a day each (src/lib/planGateNotify.ts).
+  { key: 'plan_limit.application_held', category: 'announcements', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'billing', params: ['limit'] },
   // The same for a project a mentee could not create at the project cap (#3270).
-  { key: 'plan_limit.project_held', category: 'announcements', emailGroup: 'inbound_requests', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['limit'] },
+  { key: 'plan_limit.project_held', category: 'announcements', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'billing', params: ['limit'] },
   { key: 'signup.pendingApproval', category: 'mentorship', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'signupQueue', params: ['name'] },
   // An admin let the person in: the mail the sign-in page promised (src/lib/accountOpened.ts).
   { key: 'signup.approved', category: 'announcements', emailGroup: 'account_security', defaultChannels: ['email'], delivery: 'immediate', link: 'dashboard', params: [] },
