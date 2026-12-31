@@ -468,6 +468,7 @@ const messages: typeof en = {
       requisition: 'Ersten Stellenentwurf anlegen',
       teammate: 'Ein Teammitglied einladen',
       verified: 'Unternehmen verifizieren lassen',
+      published: 'Eine Stelle veröffentlichen, sobald Ihr Unternehmen verifiziert ist',
     },
     domainProofIntro: 'Schneller verifizieren: Legen Sie diesen TXT-Eintrag im DNS von {domain} an und prüfen Sie ihn dann.',
     checkDomain: 'DNS-Eintrag prüfen',

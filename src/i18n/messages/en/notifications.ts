@@ -157,7 +157,7 @@ const messages = {
       'testimonial.declined': 'An author declined a proposed testimonial excerpt.',
       'company_interest.mentee': 'A company showed interest in your profile. Your mentor will get in touch with you.',
       'outreach.requested': '{company} would like to send {name} a message. Approve or decline it under Messages.',
-      'company.verification.approved': '{company} is verified — your open roles are now visible to candidates.',
+      'company.verification.approved': '{company} is verified. Candidates now see your open roles. A draft stays hidden until you publish it.',
       'company.verification.rejected': 'The verification of {company} was declined. Reason: {reason}',
       'company.verification.suspended': '{company} has been suspended and is hidden from candidates. Reason: {reason}',
       'outreach.approvedCandidate': '{company} can now message you — their first message is in your inbox. You can close the conversation at any time.',

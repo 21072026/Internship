@@ -23,6 +23,7 @@ const HREF: Record<OnboardingItem, string | null> = {
   requisition: '/company/requisitions',
   teammate: '/company/team',
   verified: null,
+  published: '/company/requisitions?status=DRAFT',
 };
 
 // The employer's first-hour card on /company (#1865): where verification
@@ -68,7 +69,8 @@ export function CompanyOnboardingCard() {
       <ul className="space-y-2">
         {ONBOARDING_ITEMS.map((item) => {
           const done = data.checklist[item];
-          const href = HREF[item];
+          // Nothing to open for a step the verification still blocks.
+          const href = item === 'published' && pending ? null : HREF[item];
           return (
             <li key={item} className="flex items-start gap-2 text-sm" data-testid={`onboarding-item-${item}`} data-done={done ? 'true' : 'false'}>
               {done ? <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0 text-green-600" aria-hidden /> : <Circle className="mt-0.5 h-4 w-4 flex-shrink-0 text-gray-400" aria-hidden />}

@@ -144,7 +144,7 @@ const messages: typeof en = {
       'testimonial.declined': 'Bir yazar önerilen referans alıntısını reddetti.',
       'company_interest.mentee': 'Bir firma profilinle ilgilendi. Mentorun seninle iletişime geçecek.',
       'outreach.requested': '{company}, {name} adlı kişiye mesaj göndermek istiyor. Mesajlar altında onaylayın veya reddedin.',
-      'company.verification.approved': '{company} doğrulandı — açık pozisyonlarınız artık adaylara görünüyor.',
+      'company.verification.approved': '{company} doğrulandı. Adaylar artık açık pozisyonlarınızı görüyor. Taslaklar siz yayımlayana kadar gizli kalır.',
       'company.verification.rejected': '{company} için doğrulama reddedildi. Gerekçe: {reason}',
       'company.verification.suspended': '{company} askıya alındı ve adaylardan gizlendi. Gerekçe: {reason}',
       'outreach.approvedCandidate': '{company} artık sana mesaj yazabilir — ilk mesajı gelen kutunda. Sohbeti istediğin an kapatabilirsin.',

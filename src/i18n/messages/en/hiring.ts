@@ -48,6 +48,7 @@ const messages = {
     UNSPECIFIED: 'Unspecified',
   },
   requisitions: {
+    publish: 'Publish', published: 'Published. Candidates can see it now.',
     publicPage: 'Public page',
     copyPublicLink: 'Copy link', publicLinkCopied: 'Link copied. Anyone can open it without an account.',
     publicLinkCopyFailed: 'The link could not be copied. Open the public page and copy its address.',

@@ -97,7 +97,9 @@ company cannot use this path: an admin's decision is not overturned by DNS.
 ## Onboarding checklist
 
 The card on `/company` lists: complete the profile (`/company/profile`), draft
-the first role, get verified. Each item is **derived** from live data
+the first role, get verified, publish a role. The last one is there because a
+company can only draft before the approval, and an approval publishes nothing: the
+drafts wait for the Publish button on `/company/requisitions`. Each item is **derived** from live data
 (`onboardingChecklist()`), never a stored boolean, and the card disappears once
 every item is done. "Invite a teammate" joins the list with team seats (#1870);
 until then it would be an item nobody can tick.

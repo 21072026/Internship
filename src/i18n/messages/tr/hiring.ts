@@ -50,6 +50,7 @@ const messages: typeof en = {
     UNSPECIFIED: 'Belirtilmemiş',
   },
   requisitions: {
+    publish: 'Yayımla', published: 'Yayımlandı. Adaylar artık görebilir.',
     publicPage: 'Herkese açık sayfa',
     copyPublicLink: 'Linki kopyala', publicLinkCopied: 'Link kopyalandı. Hesabı olmayanlar da açabilir.',
     publicLinkCopyFailed: 'Link kopyalanamadı. Herkese açık sayfayı açıp adresini kopyalayın.',

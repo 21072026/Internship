@@ -468,6 +468,7 @@ const messages: typeof en = {
       requisition: 'İlk pozisyon taslağınızı hazırlayın',
       teammate: 'Bir ekip arkadaşınızı davet edin',
       verified: 'Şirketinizi doğrulatın',
+      published: 'Şirketiniz doğrulanınca bir pozisyon yayımlayın',
     },
     domainProofIntro: 'Daha hızlı doğrulama: bu TXT kaydını {domain} alan adının DNS ayarlarına ekleyin, sonra kontrol edin.',
     checkDomain: 'DNS kaydını kontrol et',

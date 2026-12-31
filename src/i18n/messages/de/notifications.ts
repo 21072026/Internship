@@ -144,7 +144,7 @@ const messages: typeof en = {
       'testimonial.declined': 'Eine Autorin/ein Autor hat einen vorgeschlagenen Auszug abgelehnt.',
       'company_interest.mentee': 'Ein Unternehmen hat Interesse an deinem Profil gezeigt. Dein Mentor meldet sich bei dir.',
       'outreach.requested': '{company} möchte {name} eine Nachricht schicken. Unter „Nachrichten“ freigeben oder ablehnen.',
-      'company.verification.approved': '{company} ist verifiziert – Ihre offenen Stellen sind jetzt für Kandidat:innen sichtbar.',
+      'company.verification.approved': '{company} ist verifiziert. Kandidat:innen sehen jetzt Ihre offenen Stellen. Ein Entwurf bleibt verborgen, bis Sie ihn veröffentlichen.',
       'company.verification.rejected': 'Die Verifizierung von {company} wurde abgelehnt. Begründung: {reason}',
       'company.verification.suspended': '{company} wurde gesperrt und ist für Kandidat:innen nicht mehr sichtbar. Begründung: {reason}',
       'outreach.approvedCandidate': '{company} kann dir jetzt schreiben — die erste Nachricht liegt in deinem Posteingang. Du kannst das Gespräch jederzeit schließen.',
