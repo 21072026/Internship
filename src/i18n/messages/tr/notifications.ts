@@ -424,6 +424,17 @@ const messages: typeof en = {
       copyLink: 'Ya da bu bağlantıyı kopyalayın:',
       roles: { ADMIN: 'yönetici', MENTOR: 'mentor', MENTEE: 'mentee', COMPANY: 'firma', AFFILIATE: 'iş ortağı' },
     },
+    // The mail a company gets that registered itself: nobody invited it.
+    companySignupEmail: {
+      subject: '{brand} işveren hesabınız',
+      heading: 'Az kaldı',
+      body: '{company} için {brand} üzerinde bir işveren hesabı açtınız.',
+      yourCompany: 'Firmanız',
+      ctaIntro: 'Şimdi parolanızı belirleyin, ardından giriş yapabilirsiniz:',
+      cta: 'Parola belirle',
+      expiry: 'Bağlantı 7 gün geçerlidir. Hesap açmadıysanız bu e-postayı dikkate almayabilirsiniz.',
+      copyLink: 'Ya da bu bağlantıyı kopyalayın:',
+    },
     magicLinkEmail: {
       subject: '{brand} giriş bağlantın',
       heading: '{brand} hesabına giriş yap',

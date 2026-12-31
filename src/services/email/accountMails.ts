@@ -33,15 +33,15 @@ export function mailableName(name: string | null | undefined): string {
 }
 
 /** Who sent the invitation, and the company it opens: both are on its row (older rows may lack them). */
-export async function invitationSender(token: string): Promise<{ inviter: string; company: string }> {
+export async function invitationSender(token: string): Promise<{ inviter: string; company: string; selfSignup: boolean }> {
   const row = await prisma.invitationToken.findUnique({
     where: { token },
-    select: { role: true, companyId: true, invitedBy: { select: { fullName: true } } },
+    select: { role: true, companyId: true, invitedById: true, invitedBy: { select: { fullName: true } } },
   });
   const company = row?.role === 'COMPANY' && row.companyId
     ? await prisma.company.findUnique({ where: { id: row.companyId }, select: { name: true } })
     : null;
-  return { inviter: mailableName(row?.invitedBy?.fullName), company: mailableName(company?.name) };
+  return { inviter: mailableName(row?.invitedBy?.fullName), company: mailableName(company?.name), selfSignup: !!company && !row?.invitedById };
 }
 
 // LOCALE (#1720): `locale` is REQUIRED thinking, not an optional nicety — the
@@ -84,7 +84,8 @@ export async function sendInvitationEmail({
   // recipient's org and the template editor's row; the token link is drawn
   // there and cannot be templated away.
   const { renderNotificationEmail } = await import('@/lib/notifications/emailRender');
-  const mail = await renderNotificationEmail({ eventKey: 'account.invitation', locale: resolved, orgId, params: { role, ...(await invitationSender(token)) }, actionUrl: registerUrl });
+  const { selfSignup, ...sender } = await invitationSender(token);
+  const mail = await renderNotificationEmail({ eventKey: 'account.invitation', locale: resolved, orgId, params: { role, ...sender }, actionUrl: registerUrl, bespokeOnly: selfSignup });
 
   return await sendEmail({
     to,

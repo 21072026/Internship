@@ -52,12 +52,12 @@ test('the invitation says who sent it, and for a company login which company it 
   });
   try {
     const from = await invitationSender(row.token);
-    expect(from).toEqual({ inviter: inviter.fullName, company: 'Acme & Söhne GmbH' });
+    expect(from).toEqual({ inviter: inviter.fullName, company: 'Acme & Söhne GmbH', selfSignup: false });
     const mail = await renderNotificationEmail({ eventKey: 'account.invitation', locale: 'en', orgId: seeded.org.id, params: { role: 'COMPANY', ...from }, actionUrl: TOKEN_URL });
     expect(mail.html).toContain(`${inviter.fullName} has invited you to join as <strong>a company</strong>.`);
     expect(mail.html).toContain('The access is for Acme &amp; Söhne GmbH.');
     expect(count(mail.html, TOKEN_URL)).toBe(2);
-    expect(await invitationSender('no-such-token')).toEqual({ inviter: '', company: '' });
+    expect(await invitationSender('no-such-token')).toEqual({ inviter: '', company: '', selfSignup: false });
   } finally {
     await prisma.invitationToken.delete({ where: { id: row.id } });
     await prisma.company.delete({ where: { id: company.id } });

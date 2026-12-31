@@ -433,7 +433,7 @@ const messages: typeof en = {
     moreEvents: '+{n} weitere',
     agendaEmpty: 'In den nächsten 30 Tagen ist nichts geplant.',
     loadError: 'Der Kalender konnte nicht geladen werden. Bitte versuche es erneut.',
-    companySubtitle: 'Deine geplanten Interviews auf einen Blick',
+    companySubtitle: 'Ihre geplanten Interviews auf einen Blick',
     companyEmpty: 'Noch keine Interviews geplant. Ein Interview erscheint hier, sobald eine deiner Interviewanfragen terminiert wurde.',
     downloadIcs: '.ics herunterladen',
     downloadIcsHint: 'Die Termine im angezeigten Zeitraum als Kalenderdatei für Google Kalender, Outlook oder Apple Kalender',

@@ -89,6 +89,19 @@ interface AccountCopy {
 function accountCopy(event: AccountMailEvent, dict: Dict, brandName: string, params: MergeValues, bespokeOnly: boolean): AccountCopy {
   const N = dict.notifications;
   const name = params.name === null || params.name === undefined ? '' : String(params.name);
+  if (event === 'account.invitation' && bespokeOnly) {
+    // A company that registered itself rides the invitation's sender with its own copy.
+    const S = N.companySignupEmail;
+    return {
+      subject: S.subject.replace('{brand}', brandName),
+      heading: S.heading,
+      bodyHtml: `<p>${esc(S.body.replace('{brand}', () => brandName).replace('{company}', () => String(params.company || S.yourCompany)))}</p>
+        <p>${esc(S.ctaIntro)}</p>`,
+      cta: S.cta,
+      expiry: S.expiry,
+      copyLink: S.copyLink,
+    };
+  }
   if (event === 'account.invitation') {
     const I = N.invitationEmail;
     // `role` is already the label (renderNotificationEmail), which passes through.

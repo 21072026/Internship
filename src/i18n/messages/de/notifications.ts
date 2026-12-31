@@ -425,6 +425,17 @@ const messages: typeof en = {
       copyLink: 'Oder kopiere diesen Link:',
       roles: { ADMIN: 'Admin', MENTOR: 'Mentor', MENTEE: 'Mentee', COMPANY: 'Unternehmen', AFFILIATE: 'Partner' },
     },
+    // The mail a company gets that registered itself: nobody invited it.
+    companySignupEmail: {
+      subject: 'Ihr Arbeitgeberkonto bei {brand}',
+      heading: 'Fast geschafft',
+      body: 'Sie haben bei {brand} ein Arbeitgeberkonto für {company} angelegt.',
+      yourCompany: 'Ihr Unternehmen',
+      ctaIntro: 'Legen Sie jetzt Ihr Passwort fest, dann können Sie sich anmelden:',
+      cta: 'Passwort festlegen',
+      expiry: 'Der Link gilt 7 Tage. Haben Sie kein Konto angelegt, können Sie diese E-Mail ignorieren.',
+      copyLink: 'Oder kopieren Sie diesen Link:',
+    },
     magicLinkEmail: {
       subject: 'Dein Anmeldelink für {brand}',
       heading: 'Bei {brand} anmelden',

@@ -98,6 +98,9 @@ test('sign-up → PENDING and invisible → registered → verified and visible'
     // What it does is repeat the lost mail: the SAME link, not a second invitation
     // (SMTP is blank under e2e, so each attempt is one EmailLog row).
     await expect.poll(() => prisma.emailLog.count({ where: { to: contactEmail } })).toBe(2);
+    // It registered itself, so the mail does not say that somebody invited it.
+    const { subject } = await prisma.emailLog.findFirstOrThrow({ where: { to: contactEmail } });
+    expect(subject).toMatch(/^Ihr Arbeitgeberkonto bei /);
     expect(await prisma.invitationToken.findMany({ where: { email: contactEmail }, select: { token: true } })).toEqual([{ token: invitation.token }]);
 
     // The admins were told.
@@ -105,7 +108,10 @@ test('sign-up → PENDING and invisible → registered → verified and visible'
     const told = await prisma.notification.findMany({ where: { userId: admin.id, type: 'signup.companySelf' } });
     expect(told.map((n) => n.link)).toEqual(['/admin/companies?verification=PENDING']);
 
-    // The employer registers through the link.
+    // The employer registers through the link, which says so and knows the name.
+    const landing = await (await anon.get(`/auth/register?token=${invitation.token}`)).text();
+    expect(landing).toContain(`Employer account for ${companyName}`);
+    expect(landing).toContain('Ada Lovelace');
     const registered = await anon.post('/api/register', {
       headers: freshIp('company-signup register'),
       data: { token: invitation.token, email: contactEmail, password: PW, fullName: 'Ada Lovelace', consent: true },
