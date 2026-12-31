@@ -42,7 +42,7 @@ export const INTERN_TRACKER_TEMPLATE: Template = {
         { t: 'Note only what you need', d: 'A shared file is read by many. Health, family and marks do not belong in it, and rows of past interns get deleted.' },
       ],
       limit: 'It is a list, not a programme: it reminds nobody, collects no weekly reports, and everyone who can open the file sees every row.',
-      online: 'The file can be imported as it is. A preview shows every row first; name, e-mail, phone, university and field of study become a profile. You then give each intern a mentor, a company and a stage with a deadline; weekly reports and reminders follow from the stage.',
+      online: 'The file can be imported as it is. A preview shows every row first; name, e-mail, phone, university and field of study become a profile. The mentor, the first day and the status come along when the mentors already have an account. You then add the company; weekly reports and reminders follow from the stage.',
     },
     tr: {
       nav: 'Excel stajyer takip listesi',
@@ -77,7 +77,7 @@ export const INTERN_TRACKER_TEMPLATE: Template = {
         { t: 'Yalnız gerekeni yazın', d: 'Paylaşılan dosyayı çok kişi okur. Sağlık, aile ve not bilgisi oraya yazılmaz; stajı bitenlerin satırları silinir.' },
       ],
       limit: 'Bir listedir, program değildir: kimseye hatırlatma göndermez, haftalık rapor toplamaz ve dosyayı açabilen herkes bütün satırları görür.',
-      online: 'Dosya olduğu gibi içe aktarılır. Önce her satırın önizlemesi görünür; ad, e-posta, telefon, üniversite ve bölüm bir profil olur. Sonra her stajyere mentorunu, firmasını ve son tarihi olan bir aşama verirsiniz; haftalık raporlar ve hatırlatmalar bu aşamaya göre işler.',
+      online: 'Dosya olduğu gibi içe aktarılır. Önce her satırın önizlemesi görünür; ad, e-posta, telefon, üniversite ve bölüm bir profil olur. Mentorların hesabı varsa mentor, ilk gün ve durum da birlikte gelir. Firmayı sonra eklersiniz; haftalık raporlar ve hatırlatmalar aşamaya göre işler.',
     },
     de: {
       nav: 'Praktikantenliste für Excel',
@@ -112,7 +112,7 @@ export const INTERN_TRACKER_TEMPLATE: Template = {
         { t: 'Nur notieren, was nötig ist', d: 'Eine geteilte Datei lesen viele. Gesundheit, Familie und Noten gehören nicht hinein, und Zeilen beendeter Praktika werden gelöscht.' },
       ],
       limit: 'Es ist eine Liste, kein Programm: Sie erinnert niemanden, sammelt keine Wochenberichte, und wer die Datei öffnen kann, sieht jede Zeile.',
-      online: 'Die Datei lässt sich so importieren, wie sie ist. Eine Vorschau zeigt zuerst jede Zeile; Name, E-Mail, Telefon, Hochschule und Studiengang werden zum Profil. Danach bekommt jede Person Betreuung, Betrieb und eine Phase mit Frist; Wochenberichte und Erinnerungen richten sich nach der Phase.',
+      online: 'Die Datei lässt sich so importieren, wie sie ist. Eine Vorschau zeigt zuerst jede Zeile; Name, E-Mail, Telefon, Hochschule und Studiengang werden zum Profil. Betreuung, erster Tag und Stand kommen mit, wenn die Betreuenden schon ein Konto haben. Den Betrieb ergänzen Sie danach; Wochenberichte und Erinnerungen richten sich nach der Phase.',
     },
   },
 };

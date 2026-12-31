@@ -56,6 +56,7 @@ const KNOWN_REASONS: Record<string, string> = {
   'mentee already has an active mentorship': 'alreadyMentored',
   'date is in the future': 'futureDate',
   'startDate is in the future': 'futureDate',
+  'starts today': 'startsToday',
   'from and to are the same stage': 'sameStage',
   'unreadable date': 'unreadableDate',
   'unreadable startDate': 'unreadableDate',
@@ -71,6 +72,9 @@ const PATTERN_REASONS: [RegExp, string][] = [
   [/^unknown role "(.*)"$/, 'unknownRole'],
   [/^unknown type "(.*)"$/, 'unknownType'],
   [/^unknown status "(.*)"$/, 'unknownStatus'],
+  [/^no mentor named "(.*)"$/, 'noMentorNamed'],
+  [/^no mentee named "(.*)"$/, 'noMenteeNamed'],
+  [/^several (?:mentors|mentees) named "(.*)"$/, 'severalNamed'],
   [/^(?:mentor |mentee )?exists as (\w+)$/, 'existsAs'],
 ];
 

@@ -72,12 +72,12 @@ test('interactions: types in three languages, required notes, limits', () => {
   assert.match(i(['m@x.de', 'e@x.de', '2026-02-01', 'Meeting', '', 'N'.repeat(5001)]).reason, /notes too long/);
 });
 
-test('pairs: the same person on both sides, unknown status and a future start are rejected', () => {
+test('pairs: the same person on both sides, and an unknown status are rejected; a first day to come starts the pair now', () => {
   const p = (values) => R.validatePair({ row: 1, values }, NOW);
   assert.match(p(['a@x.de', 'A@x.de', '', '']).reason, /same person/);
   assert.match(p(['a@x.de', 'b@x.de', 'paused', '']).reason, /unknown status/);
-  assert.match(p(['a@x.de', 'b@x.de', '', '2030-01-01']).reason, /future/);
-  assert.deepEqual(p(['A@x.de', 'b@x.de', 'Abgeschlossen', '']).value, { mentorEmail: 'a@x.de', menteeEmail: 'b@x.de', status: 'COMPLETED', startDate: null });
+  assert.deepEqual([p(['a@x.de', 'b@x.de', '', '2030-01-01']).value.startDate, p(['a@x.de', 'b@x.de', '', '2030-01-01']).value.startsLater], [null, true]);
+  assert.deepEqual(p(['A@x.de', 'b@x.de', 'Abgeschlossen', '']).value, { mentorEmail: 'a@x.de', menteeEmail: 'b@x.de', status: 'COMPLETED', stage: null, startDate: null, startsLater: false });
 });
 
 test('a mapping is proposed from foreign headers, one column per field', () => {
@@ -133,4 +133,45 @@ test('the empty workbook the screen offers is read back column for column, in ev
       for (const { field } of R.SHEET_FIELDS[sheet]) assert.equal(mapping[field], m.fields[field], `${locale} ${sheet}.${field}`);
     }
   }
+});
+
+test('a list of interns: no role column, first and last name apart, the mentor by name', () => {
+  const header = ['Nachname', 'Vorname', 'E-Mail', 'Betreuer', 'Beginn', 'Status'];
+  const mapping = { ...R.suggestMapping('people', header), role: R.everyoneByName('Praktikanten 2026.xlsx') };
+  assert.equal(mapping.fullName, 'Vorname + Nachname');
+  assert.equal(mapping.role, '=MENTEE');
+  assert.equal(R.everyoneByName('Betreuerliste'), '=MENTOR');
+  const text = `${header.join(';')}\nLovelace;Ada;ada@demo.example.com;"Müller, Eva";01.03.2026;läuft\nTester;Bo;bo@demo.example.com;Kim Yok;;\nEins;Cem;cem@demo.example.com;Jan Doppelt;;`;
+  const people = R.mappedTable('people', text, mapping);
+  assert.deepEqual(people.missing, []);
+  assert.deepEqual(R.validatePerson(people.rows[0]).value, { email: 'ada@demo.example.com', fullName: 'Ada Lovelace', role: 'MENTEE', phone: null, university: null, department: null });
+
+  const inside = R.pairsWithin(header, mapping);
+  assert.deepEqual(inside, { mentorEmail: 'Betreuer', menteeEmail: 'E-Mail', status: 'Status', startDate: 'Beginn' });
+  assert.equal(R.pairsWithin(['E-Mail', 'Name'], { email: 'E-Mail' }), null);
+  const pairs = R.mappedTable('pairs', text, inside);
+  assert.equal(R.hasNames('pairs', pairs), true);
+  const book = R.emptyNameBook();
+  R.addName(book, 'mentorEmail', 'Eva Müller', 'Eva@demo.example.com');
+  R.addName(book, 'mentorEmail', 'Jan Doppelt', 'jan1@demo.example.com');
+  R.addName(book, 'mentorEmail', 'Jan Doppelt', 'jan2@demo.example.com');
+  const { table, problems } = R.resolveNames('pairs', pairs, book);
+  assert.deepEqual(R.validatePair(table.rows[0], NOW).value, { mentorEmail: 'eva@demo.example.com', menteeEmail: 'ada@demo.example.com', status: 'ACTIVE', stage: null, startDate: new Date('2026-03-01T00:00:00Z'), startsLater: false });
+  assert.deepEqual([...problems.values()], ['no mentor named "Kim Yok"', 'several mentors named "Jan Doppelt"'], 'never a guess');
+});
+
+test('a stage in the status column: ours for active and completed, any other word through the mapping', () => {
+  const text = 'mentor,mentee,status\na@x.de,b@x.de,Läuft\na@x.de,c@x.de,Gespräch\na@x.de,d@x.de,gespräch \na@x.de,e@x.de,Beworben';
+  const mapping = R.suggestMapping('pairs', ['mentor', 'mentee', 'status']);
+  assert.deepEqual(R.statusStages(text, mapping), ['Beworben', 'Gespräch']);
+  const map = { Gespräch: 'INTERVIEW_PENDING_250' };
+  const rows = R.mappedTable('pairs', text, mapping).rows.map((r) => R.validatePair(r, NOW, map, STAGES));
+  assert.deepEqual(rows.slice(0, 3).map((r) => [r.value.status, r.value.stage]), [['ACTIVE', null], ['ACTIVE', 'INTERVIEW_PENDING_250'], ['ACTIVE', 'INTERVIEW_PENDING_250']]);
+  assert.match(rows[3].reason, /unknown status "Beworben"/);
+});
+
+test('"Name" beside "Vorname" is the surname; tabs named after interns are the people', () => {
+  assert.equal(R.suggestMapping('people', ['Name', 'Vorname', 'Mail']).fullName, 'Vorname + Name');
+  assert.equal(R.suggestMapping('people', ['Ad', 'Soyad', 'E-posta']).fullName, 'Ad + Soyad');
+  assert.deepEqual(R.suggestTabs([{ name: 'Mentoren', header: ['Name', 'E-Mail'] }, { name: 'Praktikanten', header: ['Name', 'E-Mail'] }]), { people: 'Praktikanten' });
 });

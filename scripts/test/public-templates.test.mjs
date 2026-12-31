@@ -98,3 +98,18 @@ test('the intern tracker imports as it is: five columns are the person, none of 
     assert.deepEqual(PEOPLE_LIST_FIELDS.map((f) => row.value[f]), columns.slice(0, 5).map((c) => c[2]), l);
   }
 });
+
+test('the same tracker moves over with its pairs: mentor by name, first day and status', async () => {
+  const R = await import('../../src/lib/migration/migrationRules.ts');
+  const tracker = TEMPLATES.find((t) => t.slug === 'intern-tracker');
+  for (const l of locales) {
+    const columns = listColumns(tracker.copy[l].list, dictionaries[l].importFile);
+    const headers = columns.map(([header]) => header);
+    const people = R.suggestMapping('people', headers);
+    PEOPLE_LIST_FIELDS.forEach((f, i) => assert.equal(people[f], headers[i], `${l}: ${f}`));
+    assert.equal(people.role, undefined, l);
+    assert.deepEqual(R.pairsWithin(headers, people), { mentorEmail: headers[6], menteeEmail: headers[1], startDate: headers[7], status: headers[9] }, l);
+    // The example's status is a word the import knows.
+    assert.deepEqual(R.statusStages(toCsv([headers, columns.map((c) => c[2])]), R.pairsWithin(headers, people)), [], l);
+  }
+});

@@ -65,8 +65,11 @@ export function candidateTable(csv: string): ParsedTable {
       row: i + 1,
       values: CANDIDATE_COLUMNS.map((name, position) => {
         const value = cell(values, hasHeader ? found[name] : position);
-        if (name !== 'fullName' || !hasHeader || value) return value;
-        return [cell(values, found.firstName), cell(values, found.lastName)].filter(Boolean).join(' ');
+        if (name !== 'fullName' || !hasHeader) return value;
+        const first = cell(values, found.firstName);
+        if (!value) return [first, cell(values, found.lastName)].filter(Boolean).join(' ');
+        // "Name" beside "Vorname" is the surname alone.
+        return first && found.lastName === null && !value.toLowerCase().includes(first.toLowerCase()) ? `${first} ${value}` : value;
       }),
     })),
     delimiter: raw.delimiter,

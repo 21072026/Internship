@@ -12,7 +12,7 @@ import { IMPORT_FILE_ACCEPT } from '@/components/ImportFileInput';
 import { ImportFileError, readImportFile } from '@/lib/importFile';
 import { adminFailure } from '@/lib/adminFailure';
 import { parseDelimited } from '@/lib/importPreview';
-import { SHEETS, SHEET_FIELDS, emptyWorkbook, sourceStages, suggestMapping, suggestTabs, type Sheet } from '@/lib/migration/migrationRules';
+import { EVERYONE, SHEETS, SHEET_FIELDS, emptyWorkbook, everyoneByName, pairsWithin, statusStages, sourceStages, suggestMapping, suggestTabs, type Sheet } from '@/lib/migration/migrationRules';
 import { OptionsError } from '@/components/ui/OptionsError';
 import { exportXlsxSheets } from '@/lib/excel';
 import { useOptions } from '@/lib/useOptions';
@@ -54,7 +54,15 @@ export default function MigratePage() {
   const [error, setError] = useState<string | null>(null);
 
   const loaded = SHEETS.filter((s) => texts[s]);
-  const historyStages = useMemo(() => (texts.stageHistory ? sourceStages(texts.stageHistory, mapping.stageHistory) : []), [texts.stageHistory, mapping.stageHistory]);
+  const historyStages = useMemo(
+    () => [
+      ...new Set([
+        ...(texts.stageHistory ? sourceStages(texts.stageHistory, mapping.stageHistory) : []),
+        ...(texts.pairs ? statusStages(texts.pairs, mapping.pairs) : []),
+      ]),
+    ],
+    [texts.stageHistory, mapping.stageHistory, texts.pairs, mapping.pairs],
+  );
 
   // An exact key or label of ours needs no mapping; everything else starts unmapped.
   useEffect(() => {
@@ -68,12 +76,24 @@ export default function MigratePage() {
     });
   }, [historyStages, stages]);
 
-  const load = (sheet: Sheet, text: string) => {
+  const load = (sheet: Sheet, text: string, name: string) => {
     const table = parseDelimited(text);
+    const proposed = suggestMapping(sheet, table.header);
+    if (sheet === 'people' && proposed.email && !proposed.role) proposed.role = everyoneByName(name);
     setTexts((p) => ({ ...p, [sheet]: text }));
     setHeaders((p) => ({ ...p, [sheet]: table.header }));
     setRowCounts((p) => ({ ...p, [sheet]: table.rows.length }));
-    setMapping((p) => ({ ...p, [sheet]: suggestMapping(sheet, table.header) }));
+    setMapping((p) => ({ ...p, [sheet]: proposed }));
+  };
+
+  // A list of interns often names each one's mentor: the pairs are in it already.
+  const innerPairs = texts.people && !texts.pairs && headers.people ? pairsWithin(headers.people, mapping.people ?? {}) : null;
+  const readPairs = () => {
+    if (!innerPairs || !texts.people) return;
+    setResult(null);
+    load('pairs', texts.people, '');
+    if (tabs.people) setTabs((p) => ({ ...p, pairs: tabs.people }));
+    setMapping((p) => ({ ...p, pairs: innerPairs }));
   };
 
   const clear = (sheet: Sheet) => {
@@ -95,7 +115,7 @@ export default function MigratePage() {
     setError(null);
     if (all.length === 1) {
       setTabs(({ [sheet]: _gone, ...rest }) => rest);
-      load(sheet, all[0].text);
+      load(sheet, all[0].text, file.name);
       return;
     }
     // One workbook with a tab per list: this list takes its tab, and the lists
@@ -108,7 +128,7 @@ export default function MigratePage() {
       const tab = used === undefined ? undefined : all.find((x) => x.name === used);
       if (!tab) continue;
       setTabs((p) => ({ ...p, [s]: { all, used: tab.name } }));
-      load(s, tab.text);
+      load(s, tab.text, tab.name);
     }
   };
 
@@ -118,7 +138,7 @@ export default function MigratePage() {
     const tab = all?.find((x) => x.name === name);
     if (!all || !tab) return clear(sheet);
     setTabs((p) => ({ ...p, [sheet]: { all, used: name } }));
-    load(sheet, tab.text);
+    load(sheet, tab.text, tab.name);
   };
 
   const run = async (confirm: boolean) => {
@@ -149,6 +169,11 @@ export default function MigratePage() {
   };
 
   const missingAny = !!result && Object.values(result.sheets).some((r) => r && r.missing.length > 0);
+  // "Vorname + Nachname", when the file has the two apart.
+  const joinedName = (s: Sheet) => {
+    const name = s === 'people' && headers.people ? suggestMapping('people', headers.people).fullName : undefined;
+    return name && !headers.people?.includes(name) ? name : undefined;
+  };
   const fieldLabel = (f: string) => (m.fields as Record<string, string>)[f] ?? f;
 
   return (
@@ -210,6 +235,14 @@ export default function MigratePage() {
                 {m.loaded.replace('{n}', String(rowCounts[sheet] ?? 0)).replace('{cols}', String(headers[sheet]?.length ?? 0))}
               </p>
             )}
+            {sheet === 'people' && innerPairs && (
+              <div className="mt-2 rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-800">
+                <p>{m.pairsInside.replace('{column}', innerPairs.mentorEmail)}</p>
+                <Button type="button" variant="outline" size="sm" className="mt-2" data-testid="migrate-pairs-inside" onClick={readPairs}>
+                  {m.pairsInsideRead}
+                </Button>
+              </div>
+            )}
           </Card>
         ))}
       </div>
@@ -240,6 +273,13 @@ export default function MigratePage() {
                         }}
                       >
                         <option value="">{m.notMapped}</option>
+                        {field === 'role' && (
+                          <>
+                            <option value={EVERYONE.MENTEE}>{m.everyoneMentee}</option>
+                            <option value={EVERYONE.MENTOR}>{m.everyoneMentor}</option>
+                          </>
+                        )}
+                        {field === 'fullName' && joinedName(sheet) && <option value={joinedName(sheet)}>{joinedName(sheet)}</option>}
                         {(headers[sheet] ?? []).map((h) => (
                           <option key={h} value={h}>{h}</option>
                         ))}

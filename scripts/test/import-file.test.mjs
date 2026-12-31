@@ -103,6 +103,11 @@ test('an amount may say that it is in euros', () => {
   for (const mrr of ['1.234,50 €', 'EUR 1234.50', '1234,5 eur']) assert.equal(check({ name: 'x', mrr }).value.mrrMinor, 123450, mrr);
 });
 
+test('"Name" beside "Vorname" is the surname, not the whole name', () => {
+  assert.equal(parseImportCsv('Name;Vorname;E-Mail\nMüller;Eva;eva@x.test')[0].fullName, 'Eva Müller');
+  assert.equal(parseImportCsv('Name;Vorname;E-Mail\nEva Müller;Eva;eva@x.test')[0].fullName, 'Eva Müller');
+});
+
 test('every refusal of the validator has a translation', () => {
   const n = { name: 'Örnek' };
   const refused = [
