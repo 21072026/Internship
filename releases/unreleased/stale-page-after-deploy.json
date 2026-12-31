@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **A page left open across a deploy recovers** — the files of the old build are gone from the server, so the next lazily loaded part ended in the error screen, and \"Try again\" could not help. Such a page reloads itself once (`src/lib/stalePage.ts`), a button whose code is gone says so and offers the reload, and a sent enquiry or sign-up keeps its receipt. The feedback button's code is loaded for signed-in people only (`FeedbackWidgetLoader`), so public pages ship less JavaScript than before.",
+  "notes": {
+    "en": [
+      "When a new version goes live while you have a page open, the page now updates itself instead of showing an error."
+    ],
+    "tr": [
+      "Sayfa açıkken yeni bir sürüm yayına girince artık hata yerine sayfa kendini yeniliyor."
+    ],
+    "de": [
+      "Geht eine neue Version live, während eine Seite offen ist, aktualisiert sie sich jetzt, statt einen Fehler zu zeigen."
+    ]
+  }
+}

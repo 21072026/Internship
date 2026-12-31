@@ -97,3 +97,5 @@
   read; the walk found the calendar, whose file guards the write and not the read.
 - **grep the built chunks for syntax old browsers cannot read.** `(?<!` in `.next/static/chunks/app/layout-*.js`
   meant a blank page on every iPhone before iOS 16.4, for a month, with every test green.
+- **A `next/dynamic` part after a submit needs a `.catch`.** `main` deploys many times a day and each
+  image holds only its own chunks; without it the receipt of a sent form is replaced by the error screen.

@@ -341,7 +341,7 @@ const messages = {
   // `digest` labels the hash Next.js gives a server-side throw. It is the only
   // thing an error boundary shows about the error itself — never the message or
   // the stack — so that a report can be matched to the server log (#1602).
-  errorBoundary: { title: 'Something went wrong', description: 'An unexpected error occurred. You can try again or go back to the dashboard.', descriptionPublic: 'An unexpected error occurred. You can try again or go back to the home page.', retry: 'Try again', backHome: 'Back to dashboard', digest: 'Error reference:' },
+  errorBoundary: { missingPart: 'A part of this page could not be loaded. Reload the page and try again.', reload: 'Reload', title: 'Something went wrong', description: 'An unexpected error occurred. You can try again or go back to the dashboard.', descriptionPublic: 'An unexpected error occurred. You can try again or go back to the home page.', retry: 'Try again', backHome: 'Back to dashboard', digest: 'Error reference:' },
   theme: { toggle: 'Toggle theme', light: 'Light', dark: 'Dark', system: 'System', systemHint: 'Follows your device appearance.', next: 'next' },
   fontSize: { decrease: 'Decrease font size', increase: 'Increase font size', small: 'Small', medium: 'Normal', large: 'Large', extraLarge: 'X-Large' },
   density: { toggle: 'Toggle density', comfortable: 'Comfortable', compact: 'Compact', next: 'next' },

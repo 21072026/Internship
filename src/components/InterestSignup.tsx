@@ -11,7 +11,9 @@ import { useFormTimer } from '@/lib/useFormTimer';
 import { LegalLink } from '@/components/LegalLink';
 
 // Shown after the sign-up only, and the landing page's JavaScript budget is tight.
-const MailSentNote = dynamic(() => import('@/components/MailSentNote').then((m) => m.MailSentNote), { ssr: false });
+// The sign-up is stored by then: a part that does not load (a new version went live
+// while the form was open) is left out, it must not replace the thanks by an error.
+const MailSentNote = dynamic(() => import('@/components/MailSentNote').then((m) => m.MailSentNote).catch(() => () => null), { ssr: false });
 
 const ROLES = ['MENTEE', 'MENTOR', 'COMPANY', 'OTHER'] as const;
 // The sales product has no students or mentors to ask for.

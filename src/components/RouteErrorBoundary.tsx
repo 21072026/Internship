@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
 import { roleHome } from '@/lib/roleHome';
 import { reportBoundaryError } from '@/lib/reportBoundaryError';
+import { isMissingPart, reloadForMissingPart } from '@/lib/stalePage';
 
 /**
  * The body of every route-level `error.tsx` in the app (#1602).
@@ -44,7 +45,11 @@ export function RouteErrorBoundary({
 }) {
   const t = useT();
 
+  // A new version went live while the page was open: only a reload brings it back.
+  const missingPart = isMissingPart(error);
+
   useEffect(() => {
+    if (isMissingPart(error) && reloadForMissingPart()) return;
     reportBoundaryError(error, { scope, digest: error.digest });
   }, [error, scope]);
 
@@ -63,7 +68,7 @@ export function RouteErrorBoundary({
           </p>
         )}
         <div className="mt-6 flex items-center justify-center gap-3">
-          <Button onClick={reset} data-testid="route-error-retry">
+          <Button onClick={missingPart ? () => window.location.reload() : reset} data-testid="route-error-retry">
             {t.errorBoundary.retry}
           </Button>
           <Button
