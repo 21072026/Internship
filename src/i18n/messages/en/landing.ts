@@ -118,7 +118,7 @@ const messages = {
     audCompany4T: 'A candidate report card with a mentor’s name on it.',
     audCompany4D: 'For every candidate who starts an internship at your company, their mentor files two evaluations — interim and final — with a score and a written comment under four headings: technical, communication, reliability, growth. Next to it sit the real project tasks the candidate completed. The report card is the product of time spent together: the pool is where you meet someone, not where you decide. Company access to evaluations is a premium permission and is opened by hand today.',
     audCompany5T: 'When a candidate fits your opening, we tell you.',
-    audCompany5D: 'We enter your open positions into the system for you — it takes minutes. When a new candidate whose keywords overlap with yours enters the pool, you get a notification in the panel and an email: not a ranked shortlist, just a “take a look at this one”.',
+    audCompany5D: 'Enter your open positions yourself, or send them to us and we do it. When a new candidate whose skills fit one of them joins the pool, you get a notification in the panel and an email: not a ranked shortlist, just a “take a look at this one”. The alerts belong to the paid Employer plan and are opened by hand today.',
     audCompany6T: 'A small but real pool, built on consent.',
     audCompany6D: 'The pool holds only candidates who ticked “let companies see me” themselves. It is small today and we know it — which is why the work is done by the notification, not by search. We never show you their email addresses or phone numbers.',
     howTitle: 'How it works',
@@ -154,7 +154,7 @@ const messages = {
     faqMentor3Q: 'Will this still be around in a year?',
     faqMentor3A: 'A small team writes this and the code is fully open (AGPL-3.0). The one concrete promise we make against the risk of it stopping: every record you enter can be exported with a single click.',
     faqCompany1Q: 'How soon do I see the first candidate?',
-    faqCompany1A: 'We open the account and connect your current interns ourselves; we do not send you a link until there is at least one real candidate in the panel.',
+    faqCompany1A: 'If interns already work with you, we connect them and they are in your panel from the first day. If not, you create the account yourself, enter your open positions and see applications as they come in. The pool is small today, so we do not promise a date.',
     faqCompany3Q: 'What does it cost?',
     faqCompany3A: 'Nothing during the pilot — the free employer tier really is free. Above it the prices are published rather than negotiated, and there is no self-serve checkout yet, so a paid plan starts with a conversation and an invoice.',
     // The marketing landing's own FAQ (the faqMentee*/faqMentor*/faqCompany* questions above are internship-only).
