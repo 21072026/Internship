@@ -6,7 +6,7 @@ import { ArrowRight, HeartPulse } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { useT } from '@/i18n/client';
-import type { ScorecardBand, ScorecardRow, ScorecardUnit } from '@/lib/programScorecard';
+import { MIN_TO_JUDGE, SCORECARD_THRESHOLDS, type ScorecardBand, type ScorecardRow, type ScorecardUnit } from '@/lib/programScorecard';
 
 // The programme health scorecard (#1908): one row per indicator — value, the
 // count behind it, the target, a band chip and, for an amber or red row, the
@@ -14,7 +14,6 @@ import type { ScorecardBand, ScorecardRow, ScorecardUnit } from '@/lib/programSc
 // so the sponsor's printout and the coordinator's screen cannot disagree. The
 // judgement is src/lib/programScorecard.ts; this only draws it.
 
-const DOC_URL = 'https://github.com/21072026/Internship/blob/main/docs/program-scorecard.md';
 const BAND_VARIANT: Record<ScorecardBand, 'success' | 'warning' | 'danger'> = { GREEN: 'success', AMBER: 'warning', RED: 'danger' };
 
 export function ProgramScorecard() {
@@ -111,9 +110,23 @@ export function ProgramScorecard() {
           </tbody>
         </table>
       </div>
-      <a href={DOC_URL} target="_blank" rel="noopener noreferrer" className="no-print mt-3 inline-block text-xs text-blue-600 hover:underline">
-        {s.howLink}
-      </a>
+      <details className="no-print mt-3 text-sm" data-testid="scorecard-how">
+        <summary className="cursor-pointer text-blue-600 dark:text-blue-400">{s.how}</summary>
+        <p className="mt-2 text-gray-600 dark:text-gray-400">{s.howLead.replace('{n}', String(MIN_TO_JUDGE))}</p>
+        <dl className="mt-2 space-y-2">
+          {rows.map(({ key }) => {
+            const { green, amber, unit, direction } = SCORECARD_THRESHOLDS[key];
+            return (
+              <div key={key}>
+                <dt className="font-medium text-gray-900 dark:text-gray-100">{s.indicators[key]}</dt>
+                <dd className="text-gray-600 dark:text-gray-400">
+                  {s.howCounted[key]} {(direction === 'higher' ? s.howLineHigher : s.howLineLower).replace('{green}', fmt(green, unit)).replace('{amber}', fmt(amber, unit))}
+                </dd>
+              </div>
+            );
+          })}
+        </dl>
+      </details>
     </Card>
   );
 }

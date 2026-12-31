@@ -361,16 +361,16 @@ const messages = {
     // #2011 — the video allowance, counted from our own webhook feed.
     videoAllowance: 'Video allowance',
     videoAllowanceDesc:
-      'Distinct people who joined a call on our video tenant this month. Counted here, from the events the provider sends us — not read off their dashboard.',
+      'Distinct people who joined a call on our video account this month. Counted here, from the events the provider sends us — not read off their dashboard.',
     videoAllowanceCount: '{used} / {limit} monthly active participants',
     videoAllowancePeriod: 'Calendar month {period} (UTC).',
     videoAllowanceRemaining: '{n} participants left before new rooms move to the free public server.',
     videoAllowanceSpent:
       'The allowance is spent: new rooms are created on the free public server, and everyone joining one is told before the call that an embedded call there is cut off after about five minutes. No call is refused.',
     videoAllowanceUnconfigured:
-      'No video tenant is configured, so every room is on the free public server. Nothing is counted, and the number above stays at zero.',
+      'No video account is set up, so every room is on the free public server. Nothing is counted, and the number above stays at zero.',
     videoAllowanceUnmetered:
-      'The tenant is configured but its webhook feed is not, so nothing can be counted yet — the zero above is “not measured”, not “nothing used”. Set JAAS_WEBHOOK_SECRET to start counting.',
+      'The video account is set up, but it does not report its calls to us yet. The zero above means “not measured”, not “nothing used”. Whoever runs this installation switches the counting on (JAAS_WEBHOOK_SECRET).',
     videoAllowancePrivacy: 'No names are stored: one keyed hash per participant per month, and nothing that links back to an account.',
     // The audit stream (#2012) — where the audit trail is POSTed to.
     auditStream: 'Audit stream (SIEM)',

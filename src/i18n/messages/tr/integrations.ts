@@ -362,16 +362,16 @@ const messages: typeof en = {
     // #2011 — video kotası, kendi webhook akışımızdan sayılıyor.
     videoAllowance: 'Video kotası',
     videoAllowanceDesc:
-      'Bu ay video kiracımızdaki bir görüşmeye katılan farklı kişi sayısı. Sağlayıcının panosundan okunmuyor; bize gönderdiği olaylardan burada sayılıyor.',
+      'Bu ay video hesabımızdaki bir görüşmeye katılan farklı kişi sayısı. Sağlayıcının panosundan okunmuyor; bize gönderdiği olaylardan burada sayılıyor.',
     videoAllowanceCount: '{used} / {limit} aylık aktif katılımcı',
     videoAllowancePeriod: '{period} takvim ayı (UTC).',
     videoAllowanceRemaining: 'Yeni odalar ücretsiz herkese açık sunucuya geçmeden önce {n} katılımcı kaldı.',
     videoAllowanceSpent:
       'Kota doldu: yeni odalar ücretsiz herkese açık sunucuda açılıyor ve katılan herkese, gömülü görüşmenin yaklaşık beş dakikada kesildiği görüşmeden önce söyleniyor. Hiçbir görüşme reddedilmiyor.',
     videoAllowanceUnconfigured:
-      'Yapılandırılmış bir video kiracısı yok, dolayısıyla her oda ücretsiz herkese açık sunucuda. Hiçbir şey sayılmıyor ve yukarıdaki sayı sıfırda kalıyor.',
+      'Kurulu bir video hesabı yok, dolayısıyla her oda ücretsiz herkese açık sunucuda. Hiçbir şey sayılmıyor ve yukarıdaki sayı sıfırda kalıyor.',
     videoAllowanceUnmetered:
-      'Kiracı yapılandırılmış ama webhook akışı değil; bu yüzden henüz hiçbir şey sayılamıyor — yukarıdaki sıfır “ölçülmedi” demek, “hiç kullanılmadı” değil. Saymaya başlamak için JAAS_WEBHOOK_SECRET değerini ayarla.',
+      'Video hesabı kurulu ama görüşmeleri henüz bize bildirmiyor. Yukarıdaki sıfır “ölçülmedi” demek, “hiç kullanılmadı” değil. Saymayı bu kurulumu işleten kişi açar (JAAS_WEBHOOK_SECRET).',
     videoAllowancePrivacy: 'Hiçbir isim saklanmıyor: katılımcı başına ayda tek bir anahtarlı özet ve hesaba geri bağlanan hiçbir şey yok.',
     auditStream: 'Denetim akışı (SIEM)',
     auditStreamDesc:

@@ -30,7 +30,6 @@ import { May } from '@/lib/adminTierClient';
 // /api/admin/safeguarding/settings. Every one of those checks ADMIN at the
 // route — this page being under /admin is not the authorization.
 
-const DOCS_URL = 'https://github.com/21072026/Internship/blob/main/docs/safeguarding.md';
 
 type Kind = 'CONTACT_DETAIL' | 'KEYWORD';
 type Outcome = 'NO_ACTION' | 'REVIEWED' | 'ESCALATED';
@@ -227,9 +226,21 @@ export default function SafeguardingPage() {
           {s.title}
         </h1>
         <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">{s.subtitle}</p>
-        <a href={DOCS_URL} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-sm text-blue-700 dark:text-blue-400 underline">
-          {s.docs}
-        </a>
+        <details className="mt-2 text-sm" data-testid="safeguarding-how">
+          <summary className="cursor-pointer text-blue-700 dark:text-blue-400">{s.docs}</summary>
+          <div className="mt-2 grid gap-4 text-gray-600 dark:text-gray-400 sm:grid-cols-2">
+            {[{ title: s.howFlag, items: s.howFlagItems }, { title: s.howNot, items: s.howNotItems }].map((part) => (
+              <div key={part.title}>
+                <h2 className="font-medium text-gray-900 dark:text-gray-100">{part.title}</h2>
+                <ul className="mt-1 list-disc space-y-1 pl-5">
+                  {part.items.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </details>
       </div>
 
       <Card className="p-5 space-y-4">

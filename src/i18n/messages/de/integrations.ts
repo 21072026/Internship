@@ -362,16 +362,16 @@ const messages: typeof en = {
     // #2011 — das Videokontingent, aus unserem eigenen Webhook-Feed gezählt.
     videoAllowance: 'Videokontingent',
     videoAllowanceDesc:
-      'Verschiedene Personen, die diesen Monat an einem Gespräch auf unserem Video-Tenant teilgenommen haben. Hier aus den Ereignissen gezählt, die der Anbieter uns schickt — nicht aus seinem Dashboard abgelesen.',
+      'Verschiedene Personen, die diesen Monat an einem Gespräch über unser Videokonto teilgenommen haben. Hier aus den Ereignissen gezählt, die der Anbieter uns schickt — nicht aus seinem Dashboard abgelesen.',
     videoAllowanceCount: '{used} / {limit} monatlich aktive Teilnehmende',
     videoAllowancePeriod: 'Kalendermonat {period} (UTC).',
     videoAllowanceRemaining: 'Noch {n} Teilnehmende, bevor neue Räume auf den freien öffentlichen Server wechseln.',
     videoAllowanceSpent:
       'Das Kontingent ist aufgebraucht: Neue Räume entstehen auf dem freien öffentlichen Server, und allen Teilnehmenden wird vor dem Gespräch gesagt, dass ein eingebettetes Gespräch dort nach etwa fünf Minuten beendet wird. Kein Gespräch wird abgelehnt.',
     videoAllowanceUnconfigured:
-      'Es ist kein Video-Tenant konfiguriert, also liegt jeder Raum auf dem freien öffentlichen Server. Es wird nichts gezählt, und die Zahl oben bleibt bei null.',
+      'Es ist kein Videokonto eingerichtet, also liegt jeder Raum auf dem freien öffentlichen Server. Es wird nichts gezählt, und die Zahl oben bleibt bei null.',
     videoAllowanceUnmetered:
-      'Der Tenant ist konfiguriert, sein Webhook-Feed jedoch nicht — deshalb kann noch nichts gezählt werden: Die Null oben heißt „nicht gemessen“, nicht „nichts verbraucht“. Setze JAAS_WEBHOOK_SECRET, um mit dem Zählen zu beginnen.',
+      'Das Videokonto ist eingerichtet, meldet uns seine Gespräche aber noch nicht. Die Null oben heißt „nicht gemessen“, nicht „nichts verbraucht“. Wer diese Installation betreibt, schaltet die Zählung ein (JAAS_WEBHOOK_SECRET).',
     videoAllowancePrivacy: 'Es werden keine Namen gespeichert: ein geschlüsselter Hash pro Teilnehmendem und Monat, und nichts, was auf ein Konto zurückführt.',
     auditStream: 'Audit-Stream (SIEM)',
     auditStreamDesc:

@@ -136,7 +136,6 @@ const messages: typeof en = {
     howTitle: 'So wird dieser Score berechnet',
     howLead: 'Der Score ist eine feste, veröffentlichte Regeltabelle — keine Vorhersage. Gleiche Eingabe ergibt immer den gleichen Score, und aus niemandes Daten wird etwas gelernt.',
     howMissing: 'Ein Signal ohne Daten fällt aus der Rechnung, statt als schlecht zu zählen — ein neues Paar startet also nicht im roten Bereich.',
-    howLink: 'Alle Regeln lesen',
     howVersion: 'Regelversion {v}',
     weight: '{w} Punkte',
     rules: {
@@ -387,6 +386,21 @@ const messages: typeof en = {
       PARTIAL: "Teilweise fehlgeschlagen",
       FAILED: "Fehlgeschlagen",
       SKIPPED: "Übersprungen",
+    },
+    // Codes a run stores (src/lib/automation/actions.ts, engine.ts).
+    stepDetail: {
+      notified: "{n} benachrichtigt",
+      queued: "E-Mail in der Warteschlange",
+      no_portal: "die Person hat keinen Zugang",
+      no_recipient: "niemand zum Anschreiben",
+      no_company: "kein Unternehmen eingetragen",
+      mail_skipped: "E-Mail nicht verschickt",
+      left_stage: "schon in einer anderen Phase",
+      already_satisfied: "das Dokument liegt schon vor",
+      already_tagged: "hat das Tag schon",
+      user_limit: "hat die Höchstzahl an Tags",
+      outcome_stage: "Ergebnisphase",
+      invalid_rule: "Die Regel war unvollständig.",
     },
     stepStatus: {
       ok: "erledigt",

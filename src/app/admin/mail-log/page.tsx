@@ -1,11 +1,16 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { RelativeTime } from '@/components/ui/RelativeTime';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { useT } from '@/i18n/client';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
+import { useMailText } from '@/hooks/useMailText';
+import { groupForCategory, isEmailGroupId } from '@/lib/emailGroups';
+import { knownValue } from '@/lib/listUrlState';
+import { useListState } from '@/lib/useListState';
 import { ORG_MAIL_LOG_STATUSES, type OrgMailLogStatus } from '@/lib/orgMailLogRule';
 
 // The org admin's mail log (#3955): every mail to one of the organization's
@@ -37,15 +42,31 @@ export default function OrgMailLogPage() {
   const [categories, setCategories] = useState<{ category: string; count: number }[]>([]);
   const [limited, setLimited] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [status, setStatus] = useState('');
-  const [category, setCategory] = useState('');
-  const [to, setTo] = useState('');
-  const [days, setDays] = useState<7 | 30>(7);
+  const mailText = useMailText();
+  // In the address (docs/lists.md). `kind` is an e-mail group, or the bare
+  // category of a mail no group claims.
+  const { values: list, set: setList } = useListState({ status: '', kind: '', to: '', days: '7' });
+  const status = knownValue(list.status, ['', ...ORG_MAIL_LOG_STATUSES], '');
+  const days = knownValue(list.days, ['7', '30'], '7');
+  const { kind, to } = list;
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
+  const kinds = useMemo(() => {
+    const sums = new Map<string, { value: string; name: string; count: number }>();
+    for (const c of categories) {
+      const value = groupForCategory(c.category) ?? c.category;
+      const sum = sums.get(value) ?? { value, name: mailText.kind(c.category), count: 0 };
+      sum.count += c.count;
+      sums.set(value, sum);
+    }
+    return [...sums.values()].sort((a, b) => a.name.localeCompare(b.name));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mailText is rebuilt every render; its words change only with the page's language, which reloads the page.
+  }, [categories]);
 
   useEffect(() => {
-    const p = new URLSearchParams({ days: String(days) });
+    const p = new URLSearchParams({ days });
     if (status) p.set('status', status);
-    if (category) p.set('category', category);
+    if (kind) p.set(isEmailGroupId(kind) ? 'group' : 'category', kind);
     if (to.trim()) p.set('to', to.trim());
     const ctrl = new AbortController();
     const timer = setTimeout(() => {
@@ -65,9 +86,9 @@ export default function OrgMailLogPage() {
       clearTimeout(timer);
       ctrl.abort();
     };
-  }, [status, category, to, days]);
+  }, [status, kind, to, days, attempt]);
 
-  useFilterAnnouncement(rows && (status || category || to.trim()) ? resultCountMessage(t.a11y, rows.length) : null);
+  useFilterAnnouncement(rows && (status || kind || to.trim()) ? resultCountMessage(t.a11y, rows.length) : null);
 
   const field = 'rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm dark:border-gray-700 dark:bg-gray-900';
   return (
@@ -80,7 +101,7 @@ export default function OrgMailLogPage() {
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col text-xs text-gray-600 dark:text-gray-400">
           {m.filterStatus}
-          <select className={field} value={status} onChange={(e) => setStatus(e.target.value)} data-testid="mail-log-filter-status">
+          <select className={field} value={status} onChange={(e) => setList({ status: e.target.value })} data-testid="mail-log-filter-status">
             <option value="">{m.all}</option>
             {ORG_MAIL_LOG_STATUSES.map((s) => (
               <option key={s} value={s}>{m.status[s]}</option>
@@ -89,35 +110,37 @@ export default function OrgMailLogPage() {
         </label>
         <label className="flex flex-col text-xs text-gray-600 dark:text-gray-400">
           {m.filterCategory}
-          <select className={field} value={category} onChange={(e) => setCategory(e.target.value)} data-testid="mail-log-filter-category">
+          <select className={field} value={kind} onChange={(e) => setList({ kind: e.target.value })} data-testid="mail-log-filter-category">
             <option value="">{m.all}</option>
-            {categories.map((c) => (
-              <option key={c.category} value={c.category}>{`${c.category} (${c.count})`}</option>
+            {kinds.map((k) => (
+              <option key={k.value} value={k.value}>{`${k.name} (${k.count})`}</option>
             ))}
+            {/* Named by the address, but no mail of that kind in this period. */}
+            {kind && !kinds.some((k) => k.value === kind) && <option value={kind}>{isEmailGroupId(kind) ? t.emailGroups[kind].name : kind}</option>}
           </select>
         </label>
         <label className="flex flex-col text-xs text-gray-600 dark:text-gray-400">
           {m.filterTo}
-          <input type="email" className={field} value={to} placeholder={m.filterToPlaceholder} onChange={(e) => setTo(e.target.value)} data-testid="mail-log-filter-to" />
+          <input type="email" className={field} value={to} placeholder={m.filterToPlaceholder} onChange={(e) => setList({ to: e.target.value })} data-testid="mail-log-filter-to" />
         </label>
         <div role="group" aria-label={m.filterDays} className="inline-flex rounded-md border border-gray-200 p-0.5 text-sm dark:border-gray-700">
-          {([7, 30] as const).map((d) => (
+          {(['7', '30'] as const).map((d) => (
             <button
               key={d}
               type="button"
               aria-pressed={days === d}
-              onClick={() => setDays(d)}
+              onClick={() => setList({ days: d })}
               className={`min-h-9 rounded px-3 font-medium ${days === d ? 'bg-blue-600 text-white' : 'text-gray-600 dark:text-gray-300'}`}
               data-testid={`mail-log-days-${d}`}
             >
-              {m.lastDays.replace('{n}', String(d))}
+              {m.lastDays.replace('{n}', d)}
             </button>
           ))}
         </div>
       </div>
 
       {failed ? (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">{t.common.error}</p>
+        <LoadErrorCard onRetry={retry} />
       ) : rows === null ? (
         <p className="py-10 text-center text-gray-400">{t.common.loading}</p>
       ) : rows.length === 0 ? (
@@ -140,9 +163,9 @@ export default function OrgMailLogPage() {
                   <tr key={r.id} className="border-t border-gray-100 align-top dark:border-gray-800" data-testid="mail-log-row" data-status={r.status}>
                     <td className="whitespace-nowrap py-2 pr-3 text-gray-600 dark:text-gray-400"><RelativeTime date={r.createdAt} /></td>
                     <td className="py-2 pr-3"><Badge variant={VARIANT[r.status] ?? 'default'}>{m.status[r.status] ?? r.status}</Badge></td>
-                    <td className="py-2 pr-3 font-mono text-xs text-gray-700 dark:text-gray-300">{r.category ?? '—'}</td>
+                    <td className="py-2 pr-3 text-gray-700 dark:text-gray-300">{mailText.kind(r.category)}</td>
                     <td className="break-all py-2 pr-3 text-gray-800 dark:text-gray-200" data-private>{r.to}</td>
-                    <td className="py-2 text-xs text-gray-600 dark:text-gray-400">{r.reason ?? '—'}</td>
+                    <td className="py-2 text-xs text-gray-600 dark:text-gray-400">{mailText.reason(r.reason) ?? '—'}</td>
                   </tr>
                 ))}
               </tbody>

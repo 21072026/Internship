@@ -56,7 +56,7 @@ test('an announcement honours an opt-out and leaves the proof; the super admin f
     await panel.getByTestId('email-optout-address').fill(optedOutEmail);
     await panel.getByTestId('email-optout-lookup').click();
     await expect(panel.getByTestId('email-optout-entry')).toHaveCount(1);
-    await expect(panel.getByTestId('email-optout-entry')).toContainText('Unsubscribed: announcements');
+    await expect(panel.getByTestId('email-optout-entry')).toContainText('Switched off by the recipient: ');
   } finally {
     await admin.dispose();
     await prisma.emailLog.deleteMany({ where: { to: { in: [keenEmail, optedOutEmail] } } });

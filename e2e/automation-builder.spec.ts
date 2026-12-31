@@ -82,7 +82,7 @@ test('create → dry run (acts on nobody) → switch on → stage move → run l
   const log = page.getByTestId('automation-run-log');
   await expect(log.getByTestId('automation-run-status').first()).toHaveText('Done');
   await expect(log.locator('li').getByText('Interview prep', { exact: true })).toBeVisible();
-  await expect(log.getByText(/Notify — done/)).toBeVisible();
+  await expect(log.getByText('Notify — done (1 told)')).toBeVisible();
 });
 
 test("another org's rule is not listable, editable or simulatable", async ({ page }) => {

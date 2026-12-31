@@ -136,7 +136,6 @@ const messages = {
     howTitle: 'How this score is computed',
     howLead: 'The score is a fixed, published rules table — not a prediction. The same input always gives the same score, and nothing is learned from anyone’s data.',
     howMissing: 'A signal with no data yet drops out instead of counting as bad, so a brand-new pair does not start in red.',
-    howLink: 'Read the full rules',
     howVersion: 'Rules version {v}',
     weight: '{w} points',
     rules: {
@@ -387,6 +386,21 @@ const messages = {
       PARTIAL: "Partly failed",
       FAILED: "Failed",
       SKIPPED: "Skipped",
+    },
+    // Codes a run stores (src/lib/automation/actions.ts, engine.ts).
+    stepDetail: {
+      notified: "{n} told",
+      queued: "e-mail queued",
+      no_portal: "this person has no sign-in",
+      no_recipient: "nobody to write to",
+      no_company: "no company on the record",
+      mail_skipped: "the e-mail was not sent",
+      left_stage: "already on another stage",
+      already_satisfied: "the document is already there",
+      already_tagged: "already has the tag",
+      user_limit: "has the maximum number of tags",
+      outcome_stage: "outcome stage",
+      invalid_rule: "The rule was not complete.",
     },
     stepStatus: {
       ok: "done",

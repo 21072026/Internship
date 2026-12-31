@@ -42,7 +42,7 @@ test('admin creates an organization and it appears in the list', async ({ page }
     // "Brand name", hence the anchored regex.
     await page.getByTestId('new-org-open').click();
     await page.getByLabel(/^Name\*?$/).fill(orgName);
-    await page.getByLabel(/^Slug\*?$/).fill(orgSlug);
+    await page.getByLabel(/^Short name\*?$/).fill(orgSlug);
     await page.getByRole('button', { name: 'Create' }).click();
 
     // New org row shows up with its slug.

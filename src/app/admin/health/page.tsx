@@ -22,7 +22,6 @@ import { May } from '@/lib/adminTierClient';
 // mentor-side sibling is MentorAttentionQueue (unchanged); the reason chips
 // reuse its translated strings so both screens name a problem the same way.
 
-const RULES_DOC_URL = 'https://github.com/21072026/Internship/blob/main/docs/relationship-health.md';
 
 interface Row {
   relationId: string;
@@ -343,12 +342,7 @@ export default function AdminHealthPage() {
             </li>
           ))}
         </ul>
-        <p className="mt-3 text-sm">
-          <a href={RULES_DOC_URL} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline" data-testid="health-rules-link">
-            {h.howLink}
-          </a>
-          <span className="ml-2 text-xs text-gray-400">{h.howVersion.replace('{v}', String(HEALTH_RULES_VERSION))}</span>
-        </p>
+        <p className="mt-3 text-xs text-gray-500">{h.howVersion.replace('{v}', String(HEALTH_RULES_VERSION))}</p>
       </details>
     </div>
   );

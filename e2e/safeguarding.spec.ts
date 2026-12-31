@@ -128,6 +128,11 @@ test('an admin reviews a flag from the queue', async ({ page }) => {
   await expect(row).toBeVisible();
   await expect(row.getByTestId('safeguarding-context')).toContainText('my number is');
 
+  // What is and is not detected is answered on the page.
+  const how = page.getByTestId('safeguarding-how');
+  await how.locator('summary').click();
+  await expect(how.getByRole('heading', { name: 'Not flagged' })).toBeVisible();
+
   // The page's own search box — not AdminNav's sidebar filter.
   await page.getByTestId('safeguarding-search').fill('safeguard Mentee');
   await expect(row).toBeVisible();

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requirePermission } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
+import { emailGroupDef, isEmailGroupId } from '@/lib/emailGroups';
 import { withRequestScope } from '@/lib/requestContext';
 import { reportAdminOrg } from '@/lib/supportReportAccess';
 import { ORG_MAIL_LOG_LIMIT, mailLogReason, parseOrgMailLogQuery } from '@/lib/orgMailLogRule';
@@ -20,14 +21,18 @@ export async function GET(request: Request) {
     const gate = await requirePermission('mail.read', { request });
     if ('error' in gate) return gate.error;
     const orgId = await reportAdminOrg(gate.session);
-    const q = parseOrgMailLogQuery(new URL(request.url).searchParams);
+    const params = new URL(request.url).searchParams;
+    const q = parseOrgMailLogQuery(params);
+    // The screen filters by the kind a person knows; one kind is several categories.
+    const group = params.get('group');
+    const category = isEmailGroupId(group) ? { in: [...emailGroupDef(group).categories] } : q.category;
     const since = new Date(Date.now() - q.days * 24 * 60 * 60 * 1000);
     const rows = await prisma.emailLog.findMany({
       where: {
         orgId,
         createdAt: { gte: since },
         ...(q.status ? { status: q.status } : {}),
-        ...(q.category ? { category: q.category } : {}),
+        ...(category ? { category } : {}),
         ...(q.to ? { to: q.to } : {}),
       },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
