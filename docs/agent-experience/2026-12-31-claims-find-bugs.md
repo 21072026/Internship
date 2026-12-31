@@ -28,3 +28,4 @@
 - A wall is part of the product too: open every locked state as an administrator of the *other* product and press its button. The
   marketing wall named a plan nobody could buy there and posted to a route that refuses that product.
 - A panel that asks "may I?" with a request asks every reader. Decide from the tier (`useMay`) or from a flag in the payload the page already loads; a 403 on opening is a red console line and an `authz.capability_denied` row each time.
+- A link inside a sentence is underlined, not only blue: `e2e/a11y-scan.spec.ts` (dark theme) is red otherwise. Run it before pushing a new note with a link.
