@@ -95,12 +95,13 @@ export default async function SolutionPage({ params }: Params) {
   return (
     <PublicShell showRegister={false} breadcrumb={{ name: copy.nav, path: solutionPath(solution.slug), parent: { name: labels.column, path: '/solutions' } }}>
       <article data-testid="solution-page">
-        <header className="px-4 pt-16 pb-12 sm:pt-24 sm:pb-16">
+        {/* Tighter on a phone and in a short window, so the button stands above the cookie notice, as on the landing. */}
+        <header className="px-4 pt-8 pb-12 sm:pt-24 sm:pb-16 [@media(min-width:640px)_and_(max-height:760px)]:pt-12">
           <div className="mx-auto max-w-3xl text-center">
             <p className="text-sm font-semibold text-blue-600">{copy.nav}</p>
-            <h1 className="mt-3 text-4xl font-bold leading-tight tracking-tight text-gray-900 sm:text-5xl">{copy.title}</h1>
-            <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-gray-600">{copy.lead}</p>
-            <div className="mt-8 flex flex-col items-center justify-center gap-x-6 gap-y-2 sm:flex-row">
+            <h1 className="mt-3 text-3xl font-bold leading-tight tracking-tight text-gray-900 sm:text-5xl">{copy.title}</h1>
+            <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-gray-600 sm:mt-6 sm:text-lg">{copy.lead}</p>
+            <div className="mt-7 flex flex-col items-center justify-center gap-x-6 sm:mt-8 gap-y-2 sm:flex-row">
               <Link href={localizeHref(primary.href, lang)} className={primaryButton} data-testid="solution-cta">
                 {primary.label} <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>

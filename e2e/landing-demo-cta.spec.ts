@@ -36,6 +36,11 @@ for (const viewport of [{ width: 390, height: 664 }, { width: 1366, height: 650 
       const notice = (await page.getByTestId('cookie-banner').locator('> div').boundingBox())!;
       expect(button.y + button.height, path).toBeLessThanOrEqual(notice.y);
     }
+    // The pages a search lands on. This one has the longest German title.
+    await page.goto('/de/solutions/internship-reports');
+    const button = (await page.getByTestId('solution-cta').boundingBox())!;
+    const notice = (await page.getByTestId('cookie-banner').locator('> div').boundingBox())!;
+    expect(button.y + button.height, 'solution page').toBeLessThanOrEqual(notice.y);
     await context.close();
   });
 }
