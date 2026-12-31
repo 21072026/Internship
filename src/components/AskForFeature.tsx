@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useMay } from '@/lib/adminTierClient';
 import { usePanelData } from '@/lib/usePanelData';
 import { sendRequest } from '@/lib/sendRequest';
 import { Button } from '@/components/ui/Button';
@@ -15,7 +16,10 @@ import type { PremiumFeature } from '@/lib/entitlementsCatalog';
  */
 export function AskForFeature({ feature, className = '' }: { feature: PremiumFeature; className?: string }) {
   const u = useT().upgrade;
-  const { data } = usePanelData<{ available: boolean; open: boolean }>(`/api/org/feature-request?feature=${feature}`);
+  // Not asked for an admin who may not send it: the refusal would be a failed
+  // request and a denied-access row on every opening of a locked page.
+  const mayAsk = useMay('org.settings.write');
+  const { data } = usePanelData<{ available: boolean; open: boolean }>(mayAsk ? `/api/org/feature-request?feature=${feature}` : null);
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
   if (!data?.available) return null;
   if (state === 'sent' || data.open) {

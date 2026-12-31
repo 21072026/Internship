@@ -31,7 +31,7 @@ async function gate(request: Request, feature: unknown) {
   if ('error' in allowed) return { error: allowed.error };
   const { session } = allowed;
   const orgId = resolveOrgId(session);
-  if (!orgId) return { error: NextResponse.json({ error: 'No organization' }, { status: 403 }) };
+  if (!orgId) return { noOrg: true as const };
   if (!isPremiumFeature(feature)) return { error: NextResponse.json({ error: 'Validation failed' }, { status: 400 }) };
   const org = await prisma.organization.findUnique({ where: { id: orgId }, select: { name: true, slug: true } });
   if (!org) return { error: NextResponse.json({ error: 'Not found' }, { status: 404 }) };
@@ -50,6 +50,8 @@ const waiting = (message: string) => ({
 /** GET ?feature= : can this organization ask, and is it already waiting for an answer? */
 export async function GET(request: NextRequest) {
   const g = await gate(request, request.nextUrl.searchParams.get('feature'));
+  // An administrator without an organization has nothing to ask for: an answer, not a refusal.
+  if ('noOrg' in g) return NextResponse.json({ available: false, open: false });
   if ('error' in g) return g.error;
   const { operatorId } = g;
   if (!operatorId) return NextResponse.json({ available: false, open: false });
@@ -62,6 +64,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { feature?: unknown } | null;
   const g = await gate(request, body?.feature);
+  if ('noOrg' in g) return NextResponse.json({ error: 'No organization' }, { status: 403 });
   if ('error' in g) return g.error;
   const { session, org, feature, operatorId } = g;
   const limited = enforceRateLimit(request, 'org-feature-request', { limit: 5, windowMs: 60 * 60 * 1000, subject: session.user.id });
