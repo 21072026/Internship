@@ -12,7 +12,7 @@ test('a sign-up whose link died unused gets one fresh link, and a sales organiza
   const orgIds = [org.id, sales.id];
   const signUp = async (key: string, { hours = 30, links = 1, orgId = org.id, verified = false } = {}) => {
     const email = `verify-${key}-${stamp}@e2e.local`;
-    await seedUser({ email, password: 'Verify123!', role: 'MENTEE', fullName: `Verify ${key}` });
+    await seedUser(email, 'Verify123!', 'MENTEE', `Verify ${key}`);
     const createdAt = new Date(now.getTime() - hours * HOUR);
     const { id } = await prisma.user.findFirstOrThrow({ where: { email }, select: { id: true } });
     await prisma.user.update({ where: { id }, data: { orgId, createdAt, emailVerified: verified, isActive: verified, preferredLanguage: 'de' } });

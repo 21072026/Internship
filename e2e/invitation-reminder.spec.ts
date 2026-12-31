@@ -12,7 +12,7 @@ test('an invitee who has not registered is reminded once, and never by a sales o
   const sales = await prisma.organization.create({ data: { name: `Remind sales ${stamp}`, slug: `remind-sales-${stamp}`, vertical: 'MARKETING' } });
   const orgIds = [org.id, sales.id];
   const member = uniqueEmail('remind-member');
-  await seedUser({ email: member, password: 'Remind123!', role: 'MENTEE', fullName: 'Already In' });
+  await seedUser(member, 'Remind123!', 'MENTEE', 'Already In');
   await prisma.user.updateMany({ where: { email: member }, data: { orgId: org.id } });
   const invite = (key: string, data: Record<string, unknown> = {}) =>
     prisma.invitationToken.create({

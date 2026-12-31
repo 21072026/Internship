@@ -9,7 +9,7 @@ test('a request nobody answered for two days is told to the admins once, and nev
   const now = new Date();
   const org = await prisma.organization.create({ data: { name: `Waiting ${stamp}`, slug: `waiting-${stamp}`, vertical: 'MARKETING' } });
   const adminEmail = uniqueEmail('waiting-admin');
-  await seedUser({ email: adminEmail, password: 'Waiting123!', role: 'ADMIN', fullName: 'Wanda Waiting' });
+  await seedUser(adminEmail, 'Waiting123!', 'ADMIN', 'Wanda Waiting');
   const { id: adminId } = await prisma.user.findFirstOrThrow({ where: { email: adminEmail }, select: { id: true } });
   await prisma.user.update({ where: { id: adminId }, data: { orgId: org.id } });
   const sender = `waiting-sender-${stamp}@e2e.local`;
