@@ -413,6 +413,7 @@ const messages = {
     noResults: 'No results',
     searching: 'Searching…',
     resultCount: '{count} results',
+    kinds: { requisition: 'Open role', cohort: 'Cohort', campaign: 'Campaign' },
     roles: { ADMIN: 'Admin', MENTOR: 'Mentor', MENTEE: 'Mentee', COMPANY: 'Company', SOURCE: 'Source', AFFILIATE: 'Partner' },
   },
   commandPalette: {

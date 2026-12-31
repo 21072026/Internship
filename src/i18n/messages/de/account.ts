@@ -438,6 +438,7 @@ const messages: typeof en = {
       'Ihre Nachrichten: Sie werden aus allen Unterhaltungen entfernt und als gelöscht angezeigt.',
       'Ihre privaten Notizen, Benachrichtigungen und Einstellungen.',
       'Notizen und Kommentare, die andere über Sie geschrieben haben, werden geleert.',
+      'Wenn du andere Personen betreust: eure gemeinsamen Einträge wie Notizen, Ziele und Termine. Die Seite warnt dich vorher.',
     ],
     keptTitle: 'Was bleibt',
     kept: [
@@ -483,6 +484,8 @@ const messages: typeof en = {
     emailPwHint: 'Gib dein aktuelles Passwort ein, um diese Änderung zu bestätigen.',
     impersonationNotice: 'Du bist per Identitätsübernahme in diesem Konto. E-Mail- oder Passwortänderungen, Änderungen an der Zwei-Faktor-Authentifizierung, das Abmelden aller Geräte und das Löschen des Kontos sind hier deaktiviert — dafür ist die eigene Sitzung des Kontoinhabers nötig. Um als Admin ein Konto zu löschen, kehre zu deinem Konto zurück und nutze die Nutzerliste; um jemanden auszusperren, starte von dort ein Passwort-Zurücksetzen.',
     deleteSection: 'Konto löschen',
+    deleteMenteesLeft: 'Du betreust noch {n} aktive Mentees. Mit deinem Konto werden auch eure gemeinsamen Einträge gelöscht: Notizen, Ziele und Termine. Bitte zuerst deine Organisationsverwaltung um die Übergabe oder lösche trotzdem.',
+    deleteAnyway: 'Trotzdem löschen',
     deleteWarning: 'Lösche dein Konto und die zugehörigen Daten dauerhaft. Dies kann nicht rückgängig gemacht werden.',
     deleteButton: 'Mein Konto löschen',
     deleteConfirm: 'Bist du sicher?',

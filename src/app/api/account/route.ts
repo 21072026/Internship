@@ -1,3 +1,5 @@
+import { handoverRefusal } from '@/lib/mentorHandover';
+import { tenantWhere } from '@/lib/tenantFilter';
 import { NextResponse } from 'next/server';
 import { isLastActiveOrgAdmin } from '@/lib/adminTiers';
 import { getServerSession } from 'next-auth';
@@ -170,6 +172,15 @@ export async function DELETE(request: Request) {
     // so the org scope already leaves it out.
     if (me.role === 'ADMIN' && (await isLastActiveOrgAdmin(me))) {
       return NextResponse.json({ error: 'The last admin account cannot be deleted', code: 'last_admin' }, { status: 400 });
+    }
+
+    // Deleting a mentor deletes every pairing they are part of, notes, goals and
+    // meetings included. The owner may do it (the account is theirs to delete at
+    // any time, /delete-account) but not unawares: the first request is answered
+    // with who is left behind, the second one says so (#4806).
+    if (body?.acceptLosingMentees !== true) {
+      const waiting = await handoverRefusal(id, await tenantWhere(session));
+      if (waiting) return NextResponse.json(waiting, { status: 409 });
     }
 
     // Acts on exactly this one row (#2590): hardDeleteUser is keyed by user id,

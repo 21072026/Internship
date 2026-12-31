@@ -1,0 +1,18 @@
+{
+  "bump": "minor",
+  "changelog": "**The global search finds roles, cohorts and campaigns** (#4837): `GET /api/search` answers an admin with `records` (requisitions, cohorts, postal campaigns of the caller's organization and modules), shown in the search box and the command palette. A rep found in a sales organization opens the user list: the link went to `/admin/mentors/<id>`, which is closed there (`personHref()` decides now). `DELETE /api/account` answers a mentor who still has active mentees with `409 active_mentees` once; `acceptLosingMentees: true` deletes.",
+  "notes": {
+    "en": [
+      "The search box and the command palette now also find open roles, cohorts and postal campaigns.",
+      "If you still look after people and delete your account, the page first tells you whose records would go with it."
+    ],
+    "tr": [
+      "Arama kutusu ve komut paleti artık açık pozisyonları, kohortları ve posta kampanyalarını da bulur.",
+      "Hâlâ ilgilendiğin kişiler varken hesabını silersen sayfa önce kimlerin kayıtlarının da gideceğini söyler."
+    ],
+    "de": [
+      "Das Suchfeld und die Befehlspalette finden jetzt auch offene Stellen, Kohorten und Postkampagnen.",
+      "Wenn du noch Personen betreust und dein Konto löschst, sagt dir die Seite zuerst, wessen Einträge mitgelöscht würden."
+    ]
+  }
+}

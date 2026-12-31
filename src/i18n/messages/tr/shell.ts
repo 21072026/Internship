@@ -402,6 +402,7 @@ const messages: typeof en = {
     noResults: 'Sonuç yok',
     searching: 'Aranıyor…',
     resultCount: '{count} sonuç',
+    kinds: { requisition: 'Açık pozisyon', cohort: 'Kohort', campaign: 'Kampanya' },
     roles: { ADMIN: 'Yönetici', MENTOR: 'Mentor', MENTEE: 'Mentee', COMPANY: 'Şirket', SOURCE: 'Kaynak', AFFILIATE: 'Partner' },
   },
   commandPalette: {

@@ -3,7 +3,11 @@ import type { Session } from 'next-auth';
 import { requireRoleOrPermission } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
-import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
+import { tenantWhere, withinTenant, type TenantWhere } from '@/lib/tenantFilter';
+import { resolveOrgId } from '@/lib/orgScope';
+import { defaultOrgId } from '@/lib/defaultOrg';
+import { personHref } from '@/lib/personHref';
+import type { VerticalCapability } from '@/lib/verticals';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import { hasSalesSurface, salesLeadHref } from '@/lib/salesSurface';
 import { salesBookScope, salesTeamReadAllowed } from '@/lib/salesBook';
@@ -14,6 +18,8 @@ import { LEAD_ADDRESS_SELECT, leadAddress, leadAddressWhere, leadContactWhere } 
 
 const USER_LIMIT = 8;
 const COMPANY_LIMIT = 5;
+/** Per kind: open roles, cohorts, postal campaigns. */
+const RECORD_LIMIT = 3;
 /** Rows read before ranking, per limit shown. */
 const POOL = 3;
 
@@ -47,9 +53,18 @@ interface UserHit {
   href: string;
 }
 
+/** A record an admin opens by its name: an open role, a cohort, a postal campaign. */
+interface RecordHit {
+  id: string;
+  name: string;
+  kind: 'requisition' | 'cohort' | 'campaign';
+  href: string;
+}
+
 // GET ?q= — global search over people and companies, by the one search rule
 // (src/lib/searchText.ts), the best title first. An admin also finds a person by
-// phone number, account or the account's contact address.
+// phone number, account or the account's contact address, and the organization's
+// roles, cohorts and postal campaigns by name — only of the modules its vertical has.
 // Admins search everyone; mentors search their own mentees; a sales rep searches
 // the leads and accounts they may open (#4143). `?surface=sales` asks for that
 // last form as an ADMIN who also sells: it only ever narrows, and it is honoured
@@ -64,9 +79,10 @@ export async function GET(request: Request) {
     if (q.length < 2) return NextResponse.json({ users: [], companies: [] });
 
     const isMentor = session.user.role === 'MENTOR';
+    const capabilities = await shellCapabilities(session.user.orgId);
     if (
       (isMentor || params.get('surface') === 'sales') &&
-      hasSalesSurface(session.user.role, await shellCapabilities(session.user.orgId))
+      hasSalesSurface(session.user.role, capabilities)
     ) {
       return NextResponse.json(await searchSalesBook(session, q));
     }
@@ -98,7 +114,7 @@ export async function GET(request: Request) {
       menteeRelations: { ...LEAD_ADDRESS_SELECT.menteeRelations, where: isMentor ? { mentorId: session.user.id } : { contactId: { not: null } }, select: { id: true, contact: { select: { email: true } } } },
     } satisfies Prisma.UserSelect;
     const companyWhere = searchWhere<Prisma.CompanyWhereInput>(q, (text) => [{ name: text }, { contactEmail: text }]);
-    const [userRows, companyRows] = await Promise.all([
+    const [userRows, companyRows, records] = await Promise.all([
       Promise.all([
         prisma.user.findMany({
           where: withinTenant<Prisma.UserWhereInput>({ AND: [userWhere, { OR: starts.map((fullName) => ({ fullName })) }] }, tenant),
@@ -119,6 +135,7 @@ export async function GET(request: Request) {
             prisma.company.findMany({ where: withinTenant(companyWhere, tenant), select: { id: true, name: true }, take: COMPANY_LIMIT * POOL, orderBy: { name: 'asc' } }),
           ])
         : Promise.resolve([]),
+      admin ? searchRecords(q, tenant, resolveOrgId(session) ?? (await defaultOrgId()), capabilities) : Promise.resolve([]),
     ]);
     const users = ranked(q, userRows.flat(), (u) => u.fullName, USER_LIMIT);
     const companies = ranked(q, companyRows.flat(), (c) => c.name, COMPANY_LIMIT);
@@ -134,15 +151,53 @@ export async function GET(request: Request) {
         relationId,
         href: relationId
           ? `/mentor/mentees/${relationId}`
-          : u.role === 'MENTEE' ? `/admin/candidates/${u.id}` : u.role === 'MENTOR' ? `/admin/mentors/${u.id}` : `/admin/users?search=${encodeURIComponent(u.email)}${u.isActive ? '' : '&view=ARCHIVED'}`,
+          // The one rule for a person's own page; a rep or a company account has none, so the user list.
+          : personHref('ADMIN', u, { mentorship: capabilities.includes('mentorship') }) ?? `/admin/users?search=${encodeURIComponent(u.email)}${u.isActive ? '' : '&view=ARCHIVED'}`,
       };
     });
 
     return NextResponse.json({
       users: usersOut,
       companies: companies.map((c) => ({ ...c, href: `/admin/companies/${c.id}` })),
+      records,
     });
   });
+}
+
+async function searchRecords(q: string, tenant: TenantWhere, orgId: string, capabilities: readonly VerticalCapability[]): Promise<RecordHit[]> {
+  const [requisitions, cohorts, campaigns] = await Promise.all([
+    capabilities.includes('placements')
+      ? prisma.requisition.findMany({
+          // `Requisition.orgId` is required: the default org's `orgId IS NULL` branch is refused by Prisma.
+          where: { AND: [searchWhere<Prisma.RequisitionWhereInput>(q, (text) => [{ title: text }]), { orgId }] },
+          select: { id: true, title: true },
+          orderBy: { createdAt: 'desc' },
+          take: RECORD_LIMIT * POOL,
+        })
+      : [],
+    capabilities.includes('mentorship')
+      ? prisma.cohort.findMany({
+          where: withinTenant(searchWhere<Prisma.CohortWhereInput>(q, (text) => [{ name: text }]), tenant),
+          select: { id: true, name: true },
+          orderBy: { createdAt: 'desc' },
+          take: RECORD_LIMIT * POOL,
+        })
+      : [],
+    capabilities.includes('companies')
+      ? prisma.postCampaign.findMany({
+          where: withinTenant(searchWhere<Prisma.PostCampaignWhereInput>(q, (text) => [{ name: text }]), tenant),
+          select: { id: true, name: true },
+          orderBy: { createdAt: 'desc' },
+          take: RECORD_LIMIT * POOL,
+        })
+      : [],
+  ]);
+  return [
+    ...ranked(q, requisitions, (r) => r.title, RECORD_LIMIT).map((r) => ({ id: r.id, name: r.title, kind: 'requisition' as const, href: `/admin/requisitions/${r.id}` })),
+    // A cohort has no page of its own; its list opens on it.
+    ...ranked(q, cohorts, (c) => c.name, RECORD_LIMIT).map((c) => ({ id: c.id, name: c.name, kind: 'cohort' as const, href: `/admin/cohorts?search=${encodeURIComponent(c.name)}` })),
+    ...ranked(q, campaigns, (c) => c.name, RECORD_LIMIT).map((c) => ({ id: c.id, name: c.name, kind: 'campaign' as const, href: `/admin/acquisition/${c.id}` })),
+  ];
 }
 
 /**

@@ -9,6 +9,8 @@ import { loadJson } from '@/lib/loadJson';
 // `href` comes from the server: only it knows which page this caller may open.
 interface UserHit { id: string; fullName: string; email: string; role: string; company?: string | null; href: string }
 interface CompanyHit { id: string; name: string; href: string }
+interface RecordHit extends CompanyHit { kind: 'requisition' | 'cohort' | 'campaign' }
+interface Found { users?: UserHit[]; companies?: CompanyHit[]; records?: RecordHit[] }
 
 interface Option {
   /** Stable key — also the DOM id (aria-activedescendant) and the testid suffix. */
@@ -31,6 +33,7 @@ export function GlobalSearch({ surface, mobile = false }: { surface?: 'sales'; m
   const [q, setQ] = useState('');
   const [users, setUsers] = useState<UserHit[]>([]);
   const [companies, setCompanies] = useState<CompanyHit[]>([]);
+  const [records, setRecords] = useState<RecordHit[]>([]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   // True once a query has actually come back, so the "no results" row only
@@ -53,23 +56,24 @@ export function GlobalSearch({ surface, mobile = false }: { surface?: 'sales'; m
   useEffect(() => {
     enterPending.current = false;
     if (q.trim().length < 2) {
-      setUsers([]); setCompanies([]); setSearched(false); setFailed(false); setLoading(false); setActiveIndex(-1);
+      setUsers([]); setCompanies([]); setRecords([]); setSearched(false); setFailed(false); setLoading(false); setActiveIndex(-1);
       return;
     }
     setLoading(true);
     let current = true;
     const id = setTimeout(async () => {
-      const got = await loadJson<{ users?: UserHit[]; companies?: CompanyHit[] }>(`/api/search?q=${encodeURIComponent(q)}${surface === 'sales' ? '&surface=sales' : ''}`);
+      const got = await loadJson<Found>(`/api/search?q=${encodeURIComponent(q)}${surface === 'sales' ? '&surface=sales' : ''}`);
       // An older query's answer must not land under a newer one.
       if (!current) return;
       setFailed(got.state === 'failed');
       setUsers(got.state === 'ok' ? got.data.users ?? [] : []);
       setCompanies(got.state === 'ok' ? got.data.companies ?? [] : []);
+      setRecords(got.state === 'ok' ? got.data.records ?? [] : []);
       setOpen(true);
       setLoading(false);
       setSearched(true);
       setActiveIndex(-1);
-      const first = got.state === 'ok' ? got.data.users?.[0] ?? got.data.companies?.[0] : undefined;
+      const first = got.state === 'ok' ? got.data.users?.[0] ?? got.data.companies?.[0] ?? got.data.records?.[0] : undefined;
       if (enterPending.current && first) go(first.href);
       enterPending.current = false;
     }, 250);
@@ -89,7 +93,8 @@ export function GlobalSearch({ surface, mobile = false }: { surface?: 'sales'; m
   const options = useMemo<Option[]>(() => [
     ...users.map((u) => ({ key: `user-${u.id}`, href: u.href })),
     ...companies.map((c) => ({ key: `company-${c.id}`, href: c.href })),
-  ], [users, companies]);
+    ...records.map((r) => ({ key: `${r.kind}-${r.id}`, href: r.href })),
+  ], [users, companies, records]);
 
   const panelOpen = open && q.trim().length >= 2 && (options.length > 0 || searched || loading);
 
@@ -215,6 +220,21 @@ export function GlobalSearch({ surface, mobile = false }: { surface?: 'sales'; m
                 >
                   <span className="font-medium text-gray-900">{c.name}</span>
                   <span className="text-xs text-gray-500 ml-2">{t.search.company}</span>
+                </div>
+              ))}
+              {records.map((r, ri) => (
+                <div
+                  key={r.id}
+                  id={optionDomId(`${r.kind}-${r.id}`)}
+                  data-testid={`${idPrefix}-option-${r.kind}-${r.id}`}
+                  role="option"
+                  aria-selected={activeIndex === users.length + companies.length + ri}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => go(r.href)}
+                  className={optionClass(users.length + companies.length + ri)}
+                >
+                  <span className="font-medium text-gray-900">{r.name}</span>
+                  <span className="text-xs text-gray-500 ml-2">{t.search.kinds[r.kind]}</span>
                 </div>
               ))}
             </div>

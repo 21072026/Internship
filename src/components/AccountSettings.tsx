@@ -118,6 +118,8 @@ export function AccountSettings() {
   // the same rule the API applies.
   const pw = usePasswordPolicy();
   const [deletePassword, setDeletePassword] = useState('');
+  // Set by the server's first answer: people who would lose their records with this mentor.
+  const [menteesLeft, setMenteesLeft] = useState(0);
   const toast = useToast();
   const announce = useAnnounce();
   const [savingEmail, setSavingEmail] = useState(false);
@@ -861,9 +863,14 @@ export function AccountSettings() {
       const res = await sendRequest('/api/account', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ currentPassword: deletePassword }),
+        body: JSON.stringify({ currentPassword: deletePassword, ...(menteesLeft > 0 ? { acceptLosingMentees: true } : {}) }),
       });
       const data = await res.json().catch(() => ({}));
+      if (data.code === 'active_mentees') {
+        setMenteesLeft(Number(data.activeMentees) || 1);
+        setDeleting(false);
+        return;
+      }
       if (!res.ok) throw new ShownError(data.code === 'current_password_incorrect' ? t.account.currentPasswordIncorrect : apiFailure(res, data, t));
       await signOutEverywhere('/');
     } catch (e2) {
@@ -1736,9 +1743,12 @@ export function AccountSettings() {
           <div className="space-y-3 max-w-sm">
             <p className="text-sm text-red-700">{t.account.deleteConfirm}</p>
             <Input id="delete-current-password" label={t.account.currentPassword} type="password" autoComplete="current-password" value={deletePassword} onChange={(e) => setDeletePassword(e.target.value)} required />
+            {menteesLeft > 0 && (
+              <p role="alert" className="text-sm text-red-700" data-testid="delete-mentees-left">{t.account.deleteMenteesLeft.replace('{n}', String(menteesLeft))}</p>
+            )}
             <div className="flex items-center gap-2">
-              <Button variant="danger" loading={deleting} disabled={!deletePassword} onClick={deleteAccount}>{t.account.deleteYes}</Button>
-              <Button variant="outline" onClick={() => { setConfirmDelete(false); setDeletePassword(''); }}>{t.account.deleteCancel}</Button>
+              <Button variant="danger" loading={deleting} disabled={!deletePassword} onClick={deleteAccount}>{menteesLeft > 0 ? t.account.deleteAnyway : t.account.deleteYes}</Button>
+              <Button variant="outline" onClick={() => { setConfirmDelete(false); setDeletePassword(''); setMenteesLeft(0); }}>{t.account.deleteCancel}</Button>
             </div>
           </div>
         ) : (
