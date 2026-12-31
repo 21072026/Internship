@@ -192,6 +192,24 @@ test('public contact form notifies the owner; honeypot drops bots', async ({ pag
   }
 });
 
+test('a long name on a phone wraps inside the card and leaves the picture its size', async ({ page }) => {
+  const email = uniqueEmail('longname');
+  const user = await seedUser(email, 'Pass123!', 'MENTEE', 'Maximiliane Wolfeschlegelsteinhausenbergerdorff');
+  await prisma.user.update({ where: { id: user.id }, data: { publicProfile: true, displayName: user.fullName } });
+  try {
+    await page.setViewportSize({ width: 375, height: 760 });
+    await page.goto(`/p/${user.id}`);
+    expect((await page.getByTestId('public-profile-avatar').boundingBox())?.width).toBe(64);
+    const heading = page.getByRole('heading', { level: 1 });
+    await expect(heading).toContainText('Maximiliane');
+    expect(await heading.evaluate((h) => h.scrollWidth - h.clientWidth)).toBeLessThanOrEqual(0);
+    const box = await heading.boundingBox();
+    expect(box!.x + box!.width).toBeLessThanOrEqual(375 - 32);
+  } finally {
+    await cleanupByEmail(email);
+  }
+});
+
 test('the public profile OG image renders for public profiles and stays generic otherwise', async ({ request }) => {
   const pubEmail = uniqueEmail('ogpub');
   const privEmail = uniqueEmail('ogpriv');

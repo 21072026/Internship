@@ -61,7 +61,7 @@ export function PublicContactForm({ userId }: { userId: string }) {
             a slip in it is the one mistake the sender would never hear about. */}
         <span className="min-w-0">
           {c.sent}{' '}
-          {fillTemplate(c.answerTo, { email: <strong key="email" className="break-all">{email}</strong> })}
+          {fillTemplate(c.answerTo, { email: <strong key="email">{email}</strong> })}
         </span>
       </OutcomePanel>
     );
