@@ -4,6 +4,9 @@ import type { SheetBlock } from '@/lib/publicTemplates';
 // what comes out of the printer. Real tables and headings, so a copy pasted
 // into a word processor keeps its shape.
 
+// Keeps an empty cell or line open when the sheet is pasted elsewhere.
+const BLANK = '\u00a0';
+
 const cell = 'border border-gray-400 px-2 py-1.5 text-left align-top';
 
 function Block({ block }: { block: SheetBlock }) {
@@ -40,7 +43,7 @@ function Block({ block }: { block: SheetBlock }) {
             {block.rows.map((row) => (
               <tr key={row} className="h-12">
                 <th scope="row" className={`${cell} font-normal`}>{row}</th>
-                {block.head.slice(1).map((h) => <td key={h} className={cell}>&nbsp;</td>)}
+                {block.head.slice(1).map((h) => <td key={h} className={cell}>{BLANK}</td>)}
               </tr>
             ))}
           </tbody>
@@ -51,7 +54,7 @@ function Block({ block }: { block: SheetBlock }) {
       return (
         <div className="break-inside-avoid">
           <h3 className="font-semibold">{block.label}</h3>
-          {Array.from({ length: block.lines }, (_, i) => <p key={i} className="h-7 border-b border-gray-400">&nbsp;</p>)}
+          {Array.from({ length: block.lines }, (_, i) => <p key={i} className="h-7 border-b border-gray-400">{BLANK}</p>)}
         </div>
       );
     case 'text':
