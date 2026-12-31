@@ -299,7 +299,7 @@ const messages: typeof en = {
       alreadyConverted: 'Diese Anfrage wurde bereits in {company} umgewandelt. Es wurde nichts ein zweites Mal angelegt.',
       alreadyConvertedUnnamed: 'Diese Anfrage wurde bereits umgewandelt. Es wurde nichts ein zweites Mal angelegt.',
       emailTaken: '{email} hat bereits ein Konto, bei {company}. Verknüpfe die Anfrage mit diesem Unternehmen, statt ein zweites anzulegen.',
-      emailTakenNoCompany: '{email} hat bereits ein Konto. Verknüpfe die Anfrage damit, statt ein zweites anzulegen.',
+      emailTakenNoCompany: 'Mit {email} meldet sich hier schon jemand an, dessen Konto zu keinem Unternehmen gehört. Gib für den Zugang des Unternehmens eine andere geschäftliche E-Mail-Adresse ein.',
       invitationPending: 'Für {email} ist noch eine gültige Einladung zu {company} offen. Warte auf die Registrierung oder widerrufe die Einladung zuerst — eine erneute Umwandlung würde ein zweites Unternehmen anlegen.',
       invitationPendingUnnamed: 'Für {email} ist noch eine gültige Einladung offen. Warte auf die Registrierung oder widerrufe sie zuerst in der Einladungsübersicht — eine erneute Umwandlung würde ein zweites Unternehmen anlegen.',
       failed: 'Die Umwandlung ist nicht durchgelaufen. Es wurde nichts angelegt — versuche es erneut.',

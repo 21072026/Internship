@@ -27,6 +27,7 @@
 
 import { countActiveRelations, countOrgProjects } from '@/lib/metering';
 import { prisma } from '@/lib/prisma';
+import { shellCapabilities } from '@/lib/shellCapabilities';
 import { planLimits, isOrgPlan, type OrgPlan } from '@/lib/orgPlans';
 import { LEGACY_PLAN_MAP, overagePerPairCents } from '@/lib/plans';
 
@@ -37,6 +38,19 @@ export interface PlanGateResult {
   usage: number;
 }
 
+/**
+ * The org's plan, when one of these bands applies to it. They belong to the
+ * programme price list, so an organization of the product without `mentorship`
+ * (MARKETING, sold from its own list) has none: the same line quota.ts draws.
+ * Without it a new sales organization stopped at 25 leads, a limit its
+ * price list never mentions, with no plan to move to.
+ */
+async function bandedPlan(orgId: string): Promise<OrgPlan | null> {
+  const org = await prisma.organization.findUnique({ where: { id: orgId }, select: { plan: true } });
+  if (!org || !isOrgPlan(org.plan)) return null;
+  return (await shellCapabilities(orgId)).includes('mentorship') ? org.plan : null;
+}
+
 // Can one more ACTIVE relation be added to this org under its plan?
 // Fail-open when no org resolves or the plan is unlimited.
 // `adding` is how many relations the caller is about to create at once — a
@@ -44,8 +58,7 @@ export interface PlanGateResult {
 // cap refuses the whole publish rather than half of it.
 export async function checkActiveRelationLimit(orgId: string | null | undefined, adding = 1): Promise<PlanGateResult> {
   if (!orgId) return { allowed: true, plan: null, limit: null, usage: 0 };
-  const org = await prisma.organization.findUnique({ where: { id: orgId }, select: { plan: true } });
-  const plan = org && isOrgPlan(org.plan) ? org.plan : null;
+  const plan = await bandedPlan(orgId);
   if (!plan) return { allowed: true, plan: null, limit: null, usage: 0 };
 
   const limit = planLimits(plan).maxActiveRelations;
@@ -83,8 +96,7 @@ export async function checkActiveRelationLimitForMentee(
 // here too) → allowed.
 export async function checkProjectLimit(orgId: string | null | undefined): Promise<PlanGateResult> {
   if (!orgId) return { allowed: true, plan: null, limit: null, usage: 0 };
-  const org = await prisma.organization.findUnique({ where: { id: orgId }, select: { plan: true } });
-  const plan = org && isOrgPlan(org.plan) ? org.plan : null;
+  const plan = await bandedPlan(orgId);
   if (!plan) return { allowed: true, plan: null, limit: null, usage: 0 };
 
   const limit = planLimits(plan).maxProjects;

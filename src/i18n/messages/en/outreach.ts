@@ -304,7 +304,7 @@ const messages = {
       alreadyConverted: 'This enquiry has already been converted to {company}. Nothing was created a second time.',
       alreadyConvertedUnnamed: 'This enquiry has already been converted. Nothing was created a second time.',
       emailTaken: '{email} already has an account, at {company}. Link the enquiry to that company instead of creating a second one.',
-      emailTakenNoCompany: '{email} already has an account. Link the enquiry to it instead of creating a second one.',
+      emailTakenNoCompany: '{email} already signs in here, with an account that belongs to no company. Enter another work email for the company’s login.',
       invitationPending: '{email} already has a live invitation for {company}. Wait for them to register, or revoke that invitation first — converting again would create a second company.',
       invitationPendingUnnamed: '{email} already has a live invitation. Wait for them to register, or revoke it on the invitations board first — converting again would create a second company.',
       failed: 'The conversion did not go through. Nothing was created — try again.',

@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInViaApi, asHost, MARKETING_HOST } from './helpers/auth';
 import { dismissConsentBanner } from './helpers/consent';
+import { planLimits } from '../src/lib/orgPlans';
 
 // A new sales organization at the plan wall. The programme price list is not
 // theirs: no programme plan or price is shown, and the request reaches the
@@ -33,6 +34,8 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   await prisma.companyInquiry.deleteMany({ where: { orgId: operatorOrg } });
+  await prisma.mentorshipRelation.deleteMany({ where: { orgId: buyerOrg } });
+  await prisma.user.deleteMany({ where: { orgId: buyerOrg, email: { not: buyerEmail } } });
   for (const email of [operatorEmail, buyerEmail]) await cleanupByEmail(email);
   await prisma.organization.deleteMany({ where: { id: { in: [operatorOrg, buyerOrg] } } }).catch(() => {});
   if (previousHolderId) await prisma.organization.update({ where: { id: previousHolderId }, data: { publicHost: MARKETING_HOST } });
@@ -82,4 +85,19 @@ test('the operator has nobody to ask, and is not offered it', async ({ request }
   await signInViaApi(request, operatorEmail, PW, { host: MARKETING_HOST });
   const res = await request.get('/api/org/feature-request?feature=ADVANCED_ANALYTICS', { headers: asHost(MARKETING_HOST) });
   expect(await res.json()).toEqual({ available: false, open: false });
+});
+
+test('the programme band does not stop a sales organization', async ({ request }) => {
+  const limits = planLimits('FREE');
+  const rep = await seedUser(uniqueEmail('feature-ask-rep'), 'x', 'MENTOR', 'Ask Rep', buyerOrg);
+  const lead = (i: number) =>
+    prisma.user.create({ data: { email: `askfill.${i}.${stamp}@import.local`, password: '!x', role: 'MENTEE', fullName: `Ask Lead ${i}`, skills: [], orgId: buyerOrg } });
+  for (let i = 0; i < limits.maxActiveRelations!; i++) {
+    await prisma.mentorshipRelation.create({ data: { mentorId: rep.id, menteeId: (await lead(i)).id, orgId: buyerOrg, status: 'ACTIVE' } });
+  }
+  const next = await lead(999);
+
+  await signInViaApi(request, buyerEmail, PW, { host: MARKETING_HOST });
+  const assigned = await request.post('/api/mentorship', { headers: asHost(MARKETING_HOST), data: { mentorId: rep.id, menteeId: next.id } });
+  expect(assigned.status(), await assigned.text()).toBeLessThan(300);
 });

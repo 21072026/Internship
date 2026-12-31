@@ -146,7 +146,9 @@ export default function NewOrganizationPage() {
   }, [draft.slug, draft.name]);
 
   const brandingAllowed = orgPlanHasFeature(draft.plan, 'WHITE_LABEL');
-  const sampleAllowed = draft.starterPack && verticalHasCapability(draft.vertical, 'mentorship');
+  // The programme bands gate no other product (planGate.ts).
+  const programmeBands = verticalHasCapability(draft.vertical, 'mentorship');
+  const sampleAllowed = draft.starterPack && programmeBands;
   const canAdvance = step !== 1 || (draft.name.trim() !== '' && draft.vertical !== '' && slugState === 'available');
   const brandColorOk = !draft.brandColor.trim() || isHexColor(draft.brandColor);
 
@@ -321,8 +323,12 @@ export default function NewOrganizationPage() {
                     >
                       <span className="block font-semibold text-gray-900 dark:text-gray-100">{p.key}</span>
                       <span className="mt-2 block text-xs text-gray-600 dark:text-gray-300">{W.limitUsers.replace('{n}', limit(p.limits.maxUsers))}</span>
-                      <span className="block text-xs text-gray-600 dark:text-gray-300">{W.limitRelations.replace('{n}', limit(p.limits.maxActiveRelations))}</span>
-                      <span className="block text-xs text-gray-600 dark:text-gray-300">{W.limitProjects.replace('{n}', limit(p.limits.maxProjects))}</span>
+                      {programmeBands && (
+                        <>
+                          <span className="block text-xs text-gray-600 dark:text-gray-300">{W.limitRelations.replace('{n}', limit(p.limits.maxActiveRelations))}</span>
+                          <span className="block text-xs text-gray-600 dark:text-gray-300">{W.limitProjects.replace('{n}', limit(p.limits.maxProjects))}</span>
+                        </>
+                      )}
                       {orgPlanHasFeature(p.key, 'WHITE_LABEL') && <span className="mt-2 block text-xs font-medium text-blue-700">{W.includesBranding}</span>}
                     </button>
                   ))}

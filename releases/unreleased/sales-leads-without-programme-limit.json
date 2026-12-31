@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **The programme plans' limits no longer stop a sales organization.** The 25 active mentorships and the project limit of the free programme plan also counted a sales organization's open leads, a limit its own price list never mentions. `planGate.ts` now asks for the `mentorship` module first, as `quota.ts` does; the organizations screen and the setup wizard show no such limit there.",
+  "notes": {
+    "en": [
+      "In the sales product, the number of open leads is no longer limited to 25."
+    ],
+    "tr": [
+      "Satış ürününde açık müşteri adayı sayısı artık 25 ile sınırlı değil."
+    ],
+    "de": [
+      "Im Vertriebsprodukt ist die Zahl offener Leads nicht mehr auf 25 begrenzt."
+    ]
+  }
+}

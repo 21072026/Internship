@@ -10,7 +10,7 @@ import { redactedDiff, ORGANIZATION_DIFF_SPEC } from '@/lib/events/diff';
 import { z } from 'zod';
 import { ORG_PLAN_KEYS, planLimits, isOrgPlan, orgPlanHasFeature, planIncludingFeature, type OrgPlan } from '@/lib/orgPlans';
 import { isHexColor, isSafeBrandLogoUrl } from '@/lib/branding';
-import { VERTICAL_KEYS, isVerticalKey, toVerticalKey } from '@/lib/verticals';
+import { VERTICAL_KEYS, isVerticalKey, toVerticalKey, verticalHasCapability } from '@/lib/verticals';
 import { countVerticalMoveConflicts, VERTICAL_MOVE_EMAIL_CONFLICT } from '@/lib/verticalMove';
 import { ssoConfigErrorCode, validateSsoConfig, isSsoActive, OIDC_CLIENT_SECRET_PURPOSE } from '@/lib/sso';
 import { spEntityId, acsUrl, metadataUrl, sloUrl } from '@/lib/ssoSaml';
@@ -148,7 +148,10 @@ export async function GET(request: Request) {
         // longer knows renders as the default instead of an unknown string
         // the screen has no option for.
         vertical: toVerticalKey(o.vertical),
-        limits: planLimits(plan),
+        // The programme bands gate no other product (planGate.ts), so none is shown there.
+        limits: verticalHasCapability(o.vertical, 'mentorship')
+          ? planLimits(plan)
+          : { ...planLimits(plan), maxActiveRelations: null, maxProjects: null },
         branding: {
           brandName: o.brandName,
           brandLogoUrl: o.brandLogoUrl,

@@ -299,7 +299,7 @@ const messages: typeof en = {
       alreadyConverted: 'Bu talep zaten {company} olarak dönüştürülmüş. İkinci bir kayıt oluşturulmadı.',
       alreadyConvertedUnnamed: 'Bu talep zaten dönüştürülmüş. İkinci bir kayıt oluşturulmadı.',
       emailTaken: '{email} adresinin zaten bir hesabı var: {company}. İkinci bir firma açmak yerine talebi o firmaya bağla.',
-      emailTakenNoCompany: '{email} adresinin zaten bir hesabı var. İkinci bir kayıt açmak yerine talebi ona bağla.',
+      emailTakenNoCompany: '{email} burada zaten hiçbir firmaya bağlı olmayan bir hesapla giriş yapıyor. Firmanın girişi için başka bir iş e-postası yaz.',
       invitationPending: '{email} adresine {company} için hâlâ geçerli bir davet gönderilmiş. Kişi kaydolana kadar bekle ya da önce o daveti iptal et — yeniden dönüştürmek ikinci bir şirket oluşturur.',
       invitationPendingUnnamed: '{email} adresine hâlâ geçerli bir davet gönderilmiş. Kişi kaydolana kadar bekle ya da davetler panosundan iptal et — yeniden dönüştürmek ikinci bir şirket oluşturur.',
       failed: 'Dönüştürme tamamlanamadı. Hiçbir kayıt oluşturulmadı — tekrar dene.',
