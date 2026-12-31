@@ -41,12 +41,17 @@ const messages: typeof en = {
     bulkAssignOwner: 'Mentor ata',
     bulkOwnerReassigned: '{n} kayıt yeniden atandı',
     bulkAdvanced: '{advanced} kayıt ilerletildi, {skipped} kayıt yerinde kaldı',
+    bulkActivated: 'Yeniden açılan hesap: {n}',
+    bulkDeactivated: 'Kapatılan hesap: {n}',
+    bulkPartial: 'Bir hata yüzünden yarıda kaldı. Listeyi kontrol edip kalanlar için tekrar dene.',
     advanceSkip: {
       final_stage: '{n} zaten son aşamada',
       off_path: '{n} ana yolun dışında',
       unknown_stage: '{n} bu pipeline\'da artık olmayan bir aşamada',
       needs_reason: '{n} için ayrılma gerekçesi gerekir',
       no_active_relation: '{n} için aktif eşleşme yok',
+      changed_meanwhile: '{n} bu arada değişti',
+      stage_gate_blocked: '{n} için sonraki aşamanın istediği bir şey eksik',
     },
   },
   candidateDetail: {

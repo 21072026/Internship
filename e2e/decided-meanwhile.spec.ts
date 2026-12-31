@@ -75,6 +75,14 @@ test('what somebody else decided a moment earlier stands', async ({ page }) => {
     );
     expect(cancel.status()).toBe(409);
     expect((await prisma.newsletter.findUniqueOrThrow({ where: { id: issue.id } })).status).toBe('SENDING');
+
+    // "One stage further" for several people takes nobody back from where a colleague put them.
+    const advance = await requestDuring(
+      (tx) => tx.mentorshipRelation.update({ where: { id: rel.id }, data: { pipelineStatus: 'INTERVIEW_PENDING_250' } }),
+      () => page.request.post('/api/admin/candidates/bulk', { data: { candidateIds: [mentee.id], action: 'advanceStage' } }),
+    );
+    expect(await advance.json()).toMatchObject({ advanced: 0, skipped: 1, reasons: { changed_meanwhile: 1 }, partial: false });
+    expect((await prisma.mentorshipRelation.findUniqueOrThrow({ where: { id: rel.id } })).pipelineStatus).toBe('INTERVIEW_PENDING_250');
   } finally {
     await prisma.newsletter.deleteMany({ where: { orgId: org.id } });
     await prisma.offer.deleteMany({ where: { relationId: rel.id } });

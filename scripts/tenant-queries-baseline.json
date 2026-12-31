@@ -53,10 +53,6 @@
       "count": 1,
       "reason": "The update keys on `current.id` from findOrgRule(orgId, id), which is automationRule.findFirst({ where: { id, orgId } }) with orgId = settingsOrgOf(session)."
     },
-    "src/app/api/admin/candidates/bulk/route.ts": {
-      "count": 1,
-      "reason": "The update keys on `rel.id` from `relations`, read with `withinTenant({ menteeId: { in: candidateIds }, status: 'ACTIVE' }, tenant)` (L284)."
-    },
     "src/app/api/admin/companies/[id]/channels/route.ts": {
       "count": 1,
       "reason": "The deleteMany keys on `company.id`, fetched with `withinTenant({ id }, await tenantWhere(session))`, 404 on a miss."

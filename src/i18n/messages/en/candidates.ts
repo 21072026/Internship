@@ -46,12 +46,17 @@ const messages = {
     bulkOwnerReassigned: '{n} reassigned',
     // Bulk advance reports what moved and why the rest did not (#1637).
     bulkAdvanced: '{advanced} advanced, {skipped} not moved',
+    bulkActivated: 'Reactivated: {n}',
+    bulkDeactivated: 'Deactivated: {n}',
+    bulkPartial: 'Stopped early after an error. Check the list and run it again for the rest.',
     advanceSkip: {
       final_stage: '{n} already at the final stage',
       off_path: '{n} off the main path',
       unknown_stage: '{n} on a stage this pipeline no longer has',
       needs_reason: '{n} would need a drop-off reason',
       no_active_relation: '{n} with no active pairing',
+      changed_meanwhile: '{n} changed meanwhile',
+      stage_gate_blocked: '{n} missing something the next stage requires',
     },
   },
   candidateDetail: {
