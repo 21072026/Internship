@@ -116,6 +116,39 @@ test('an admin converts an enquiry into a company plus an invited login', async 
   }
 });
 
+test('an enquiry is found by what was written, and shows that the sender wrote before', async ({ page }) => {
+  const adminEmail = uniqueEmail('inquiry-search-admin');
+  await seedUser(adminEmail, PASSWORD, 'ADMIN', 'Search Admin');
+  const email = uniqueEmail('inquiry-search');
+  const stamp = Date.now();
+  const first = await seedInquiry(email, `Müller Find ${stamp}`);
+  await prisma.companyInquiry.update({ where: { id: first.id }, data: { status: 'CLOSED', message: `Zwei Plätze ${stamp}`, createdAt: new Date(Date.now() - 864e5) } });
+  const second = await seedInquiry(email, `Find Again ${stamp}`);
+  try {
+    await signInAndSettle(page, adminEmail, PASSWORD, '/admin');
+    await page.goto('/admin/company-inquiries');
+    const search = page.getByTestId('company-inquiries-search');
+    const list = page.getByTestId('company-inquiries-list');
+    await search.fill(`mueller ${stamp}`);
+    await expect(page.getByTestId('empty-no-matches')).toBeVisible();
+    await search.fill(`again ${stamp}`);
+    await expect(list).toContainText(`Find Again ${stamp}`);
+    await expect(page).toHaveURL(/search=again/);
+
+    await page.getByTestId(`inquiry-earlier-${second.id}`).click();
+    await expect(list).toContainText(`Müller Find ${stamp}`);
+    await expect(list).toContainText(`Find Again ${stamp}`);
+    await expect(page.getByTestId(`inquiry-earlier-${first.id}`)).toHaveCount(0);
+    await search.fill(`mueller plaetze ${stamp}`);
+    await expect(list).not.toContainText(`Find Again ${stamp}`);
+    await expect(list).toContainText(`Müller Find ${stamp}`);
+  } finally {
+    await dropInquiry(first.id);
+    await dropInquiry(second.id);
+    await cleanupByEmail(adminEmail);
+  }
+});
+
 test('a second conversion of the same enquiry is refused, and the set-password link is never returned', async ({ page }) => {
   const adminEmail = uniqueEmail('convert-twice-admin');
   await seedUser(adminEmail, PASSWORD, 'ADMIN', 'Convert Twice Admin');

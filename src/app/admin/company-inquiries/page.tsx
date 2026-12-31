@@ -27,6 +27,8 @@ import { OptionsError } from '@/components/ui/OptionsError';
 import { useStaffOptions } from '@/lib/useOptions';
 import { useSession } from 'next-auth/react';
 import { IN_APP_REQUEST_REFERRER, isSelfSignupRecord } from '@/lib/inquiryPlan';
+import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
+import { NoMatches } from '@/components/ui/NoMatches';
 import { ListCapNote } from '@/components/ui/ListCapNote';
 
 interface InquiryRow {
@@ -40,6 +42,8 @@ interface InquiryRow {
   locale: string | null;
   status: 'NEW' | 'CONTACTED' | 'CLOSED';
   createdAt: string;
+  /** How many requests this address sent before this one. */
+  earlier: number;
   handledAt: string | null;
   handledBy: { fullName: string } | null;
   // Set once the enquiry has been converted into a Company + an invited COMPANY
@@ -82,7 +86,8 @@ export default function CompanyInquiriesPage() {
   const uiLocale = useLocale();
   const router = useRouter();
   // In the address (docs/lists.md).
-  const { values, set } = useListState({ status: 'NEW' });
+  const { values, set } = useListState({ status: 'NEW', search: '' });
+  const search = values.search.trim();
   const statusFilter = knownValue(values.status, STATUS_TABS, 'NEW');
   const [rows, setRows] = useState<InquiryRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -116,7 +121,7 @@ export default function CompanyInquiriesPage() {
     const isLatest = beginRequest();
     // More rows are added under the ones on screen, which stay where they are.
     if (limit === 100) setLoading(true);
-    const qs = `?limit=${limit}${statusFilter === 'ALL' ? '' : `&status=${statusFilter}`}`;
+    const qs = `?limit=${limit}${statusFilter === 'ALL' ? '' : `&status=${statusFilter}`}${search ? `&search=${encodeURIComponent(search)}` : ''}`;
     const got = await loadJson<{ items?: InquiryRow[]; hasMore?: boolean; replyTexts?: Record<string, InquiryReplyTexts>; defaultOwnerId?: string | null; hasPublicForm?: boolean; canOpenOrganization?: boolean; entryPages?: { path: string; count: number }[] }>(`/api/admin/company-inquiries${qs}`);
     if (!isLatest()) return;
     setFailed(got.state !== 'ok');
@@ -130,9 +135,14 @@ export default function CompanyInquiriesPage() {
       setCanOpenOrganization(got.data.canOpenOrganization === true);
     }
     setLoading(false);
-  }, [statusFilter, limit, beginRequest]);
+  }, [statusFilter, search, limit, beginRequest]);
 
-  useEffect(() => { load(); }, [load]);
+  // A typed search waits for a pause, everything else loads at once.
+  useEffect(() => {
+    if (!search) { void load(); return; }
+    const timer = setTimeout(() => void load(), 250);
+    return () => clearTimeout(timer);
+  }, [load, search]);
 
   const setStatus = async (id: string, status: InquiryRow['status']) => {
     const res = await write('/api/admin/company-inquiries', {
@@ -206,6 +216,7 @@ export default function CompanyInquiriesPage() {
       setPlacing(null);
     }
   };
+  useFilterAnnouncement(!loading && !failed && search ? resultCountMessage(t.a11y, rows.length) : null);
   const hasUnowned = isMarketing && !loading && !defaultOwnerId && rows.some((r) => !r.convertedCompany && r.status !== 'CLOSED');
 
   return (
@@ -228,6 +239,17 @@ export default function CompanyInquiriesPage() {
         </p>
       )}
 
+      <input
+        type="search"
+        data-testid="company-inquiries-search"
+        value={values.search}
+        onChange={(e) => set({ search: e.target.value })}
+        aria-label={a.searchPlaceholder}
+        placeholder={a.searchPlaceholder}
+        maxLength={200}
+        className="block w-full sm:w-96 rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-900 px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+      />
+
       <div className="flex flex-wrap gap-2">
         {STATUS_TABS.map((s) => (
           <button
@@ -246,6 +268,8 @@ export default function CompanyInquiriesPage() {
         <SkeletonRows rows={4} />
       ) : failed ? (
         <LoadErrorCard onRetry={() => void load()} />
+      ) : rows.length === 0 && search ? (
+        <NoMatches onClear={() => set({ search: '', status: 'ALL' })} />
       ) : rows.length === 0 ? (
         <EmptyState testId="company-inquiries" icon={Building2} title={statusFilter === 'NEW' ? a.emptyTitle : a.emptyOther} body={hasPublicForm ? a.emptyBody : a.emptyNoForm} />
       ) : (
@@ -371,6 +395,16 @@ export default function CompanyInquiriesPage() {
                   <div data-testid={`inquiry-forget-${r.id}`}>
                     <ContactForgetForm email={r.email} onDone={load} />
                   </div>
+                )}
+                {r.earlier > 0 && !r.email.endsWith('@erased.local') && (
+                  <button
+                    type="button"
+                    onClick={() => set({ search: r.email, status: 'ALL' })}
+                    data-testid={`inquiry-earlier-${r.id}`}
+                    className="block text-left text-blue-600 underline"
+                  >
+                    {a.earlier.replace('{n}', String(r.earlier))}
+                  </button>
                 )}
                 {r.phone && (
                   <p className="flex items-center gap-2 text-gray-700">

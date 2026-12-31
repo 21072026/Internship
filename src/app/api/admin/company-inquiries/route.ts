@@ -6,6 +6,8 @@ import { logActivity } from '@/lib/activity';
 import { defaultOrgId } from '@/lib/defaultOrg';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { requirePermission } from '@/lib/authz';
+import { searchWhere } from '@/lib/searchText';
+import type { Prisma } from '@prisma/client';
 import { resolveDefaultLeadOwner } from '@/lib/leadOwner';
 import { verticalFor } from '@/lib/verticalContext';
 import { capRows, readListLimit } from '@/lib/listLimit';
@@ -37,12 +39,17 @@ export async function GET(request: Request) {
   const { session } = gate;
 
   return await withTenantScope(session, async () => {
-    const status = new URL(request.url).searchParams.get('status');
+    const params = new URL(request.url).searchParams;
+    const status = params.get('status');
+    const matching = searchWhere<Prisma.CompanyInquiryWhereInput>(params.get('search')?.slice(0, 200) ?? '', (text) => [
+      { companyName: text }, { contactName: text }, { email: text }, { phone: text }, { message: text },
+    ]);
     const tenant = await tenantWhere(session);
     const where = withinTenant(
-      status && (STATUSES as readonly string[]).includes(status)
-        ? { status: status as (typeof STATUSES)[number] }
-        : {},
+      {
+        ...(status && (STATUSES as readonly string[]).includes(status) ? { status: status as (typeof STATUSES)[number] } : {}),
+        AND: [matching],
+      },
       tenant,
     );
 
@@ -67,6 +74,15 @@ export async function GET(request: Request) {
       },
     });
     const { rows: items, hasMore } = capRows(found, limit);
+    // Somebody who asked before: the answer differs, and the earlier text helps.
+    const senders = items.length > 0
+      ? await prisma.companyInquiry.findMany({
+          where: withinTenant({ email: { in: [...new Set(items.map((i) => i.email))] } }, tenant),
+          select: { email: true, createdAt: true },
+        })
+      : [];
+    const earlierOf = (i: { email: string; createdAt: Date }) =>
+      senders.filter((o) => o.email.toLowerCase() === i.email.toLowerCase() && o.createdAt < i.createdAt).length;
     // MARKETING: the lead a placed request became and whose it is now, so the
     // row opens the record itself. The newest one: a lead handed on is a new row.
     const orgId = session.user.orgId;
@@ -111,7 +127,7 @@ export async function GET(request: Request) {
     return NextResponse.json({
       // Somebody who asks for a programme of their own gets an organization, which a super admin opens.
       canOpenOrganization: !marketing && (await superAdminWorld(session)) !== null,
-      items: items.map((i) => ({ ...i, program: !marketing && isProgramRequest(i.message), lead: (i.convertedCompany && leads[i.convertedCompany.id]) ?? null })),
+      items: items.map((i) => ({ ...i, earlier: earlierOf(i), program: !marketing && isProgramRequest(i.message), lead: (i.convertedCompany && leads[i.convertedCompany.id]) ?? null })),
       hasMore, newCount, unownedCount, entryPages, replyTexts, hasPublicForm,
       defaultOwnerId: marketing ? ((await resolveDefaultLeadOwner(orgId))?.id ?? null) : null,
     });

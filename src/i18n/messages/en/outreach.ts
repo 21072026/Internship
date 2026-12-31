@@ -262,6 +262,8 @@ const messages = {
     title: 'Company enquiries',
     subtitle: 'Requests from employers and programme owners, left on the public pages. Reply by email — the notification mail already has their address as Reply-To.',
     status: { new: 'New', contacted: 'Contacted', closed: 'Closed', all: 'All' },
+    searchPlaceholder: 'Search by company, person, e-mail, phone or text',
+    earlier: 'Earlier requests from this address: {n}',
     reply: 'Reply',
     call: 'Call',
     replySubject: 'Your request — {company}',

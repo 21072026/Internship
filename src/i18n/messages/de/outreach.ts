@@ -257,6 +257,8 @@ const messages: typeof en = {
     title: 'Unternehmensanfragen',
     subtitle: 'Anfragen von Arbeitgebern und Programmverantwortlichen über die öffentlichen Seiten. Antworte per E-Mail — die Benachrichtigungsmail trägt bereits ihre Adresse als Antwortadresse.',
     status: { new: 'Neu', contacted: 'Kontaktiert', closed: 'Geschlossen', all: 'Alle' },
+    searchPlaceholder: 'Nach Unternehmen, Person, E-Mail, Telefon oder Text suchen',
+    earlier: 'Frühere Anfragen von dieser Adresse: {n}',
     reply: 'Antworten',
     call: 'Anrufen',
     replySubject: 'Ihre Anfrage — {company}',
