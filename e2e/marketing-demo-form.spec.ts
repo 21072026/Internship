@@ -223,6 +223,7 @@ test('a request on the marketing host lands in the mapped MARKETING org, unowned
     await expect(mktPage.getByTestId(`inquiry-source-${row.id}`)).toContainText('linkedin');
     await expect(mktPage.getByTestId(`inquiry-entry-${row.id}`)).toContainText('First page read: /');
     await expect(mktPage.getByTestId('inquiries-entry-pages')).toContainText(/\/ \(\d+\)/);
+    await expect(mktPage.getByTestId('inquiries-origins')).toContainText(/linkedin \/ social \/ autumn-2026 \(\d+\)/);
     await mktPage.getByTestId(`convert-inquiry-${row.id}`).click();
     await expect(mktPage.getByTestId(`inquiry-converted-${row.id}`)).toBeVisible({ timeout: 20_000 });
     await expect(mktPage.getByTestId(`inquiry-unowned-${row.id}`)).toHaveCount(0);

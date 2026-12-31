@@ -272,6 +272,7 @@ const messages: typeof en = {
     marketplaces: 'Sattığı yerler',
     source: 'Geldiği yer',
     entryPage: 'İlk açtığı sayfa',
+    origins: 'Son 90 günün talepleri nereden geldi:',
     entryPages: 'Son 90 günün taleplerinde ilk açılan sayfalar:',
     marketingOptIn: 'Ürün haberleri istedi — onaylanmadı. Kendisi onaylayana kadar (çift onay) e-posta gönderilemez.',
     marketingOptInConfirmed: 'Ürün haberleri e-postalarını onayladı (çift onay)',

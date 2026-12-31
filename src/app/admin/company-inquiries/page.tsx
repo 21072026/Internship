@@ -111,6 +111,7 @@ export default function CompanyInquiriesPage() {
   const [replyTexts, setReplyTexts] = useState<Record<string, InquiryReplyTexts | undefined>>({});
   const [replyOpened, setReplyOpened] = useState<Record<string, boolean>>({});
 
+  const [origins, setOrigins] = useState<{ name: string; count: number }[]>([]);
   const [entryPages, setEntryPages] = useState<{ path: string; count: number }[]>([]);
   const [hasPublicForm, setHasPublicForm] = useState(true);
   const [canOpenOrganization, setCanOpenOrganization] = useState(false);
@@ -122,13 +123,14 @@ export default function CompanyInquiriesPage() {
     // More rows are added under the ones on screen, which stay where they are.
     if (limit === 100) setLoading(true);
     const qs = `?limit=${limit}${statusFilter === 'ALL' ? '' : `&status=${statusFilter}`}${search ? `&search=${encodeURIComponent(search)}` : ''}`;
-    const got = await loadJson<{ items?: InquiryRow[]; hasMore?: boolean; replyTexts?: Record<string, InquiryReplyTexts>; defaultOwnerId?: string | null; hasPublicForm?: boolean; canOpenOrganization?: boolean; entryPages?: { path: string; count: number }[] }>(`/api/admin/company-inquiries${qs}`);
+    const got = await loadJson<{ items?: InquiryRow[]; hasMore?: boolean; replyTexts?: Record<string, InquiryReplyTexts>; defaultOwnerId?: string | null; hasPublicForm?: boolean; canOpenOrganization?: boolean; entryPages?: { path: string; count: number }[]; origins?: { name: string; count: number }[] }>(`/api/admin/company-inquiries${qs}`);
     if (!isLatest()) return;
     setFailed(got.state !== 'ok');
     if (got.state === 'ok') {
       setRows(got.data.items ?? []);
       setReplyTexts(got.data.replyTexts ?? {});
       setEntryPages(got.data.entryPages ?? []);
+      setOrigins(got.data.origins ?? []);
       setHasMore(Boolean(got.data.hasMore));
       setDefaultOwnerId(got.data.defaultOwnerId ?? null);
       setHasPublicForm(got.data.hasPublicForm !== false);
@@ -233,6 +235,11 @@ export default function CompanyInquiriesPage() {
         </p>
       )}
 
+      {origins.length > 0 && (
+        <p className="break-words text-sm text-gray-600" data-testid="inquiries-origins">
+          {a.origins} {origins.map((o) => `${o.name} (${o.count})`).join(', ')}
+        </p>
+      )}
       {entryPages.length > 0 && (
         <p className="break-words text-sm text-gray-600" data-testid="inquiries-entry-pages">
           {a.entryPages} {entryPages.map((e) => `${e.path} (${e.count})`).join(', ')}

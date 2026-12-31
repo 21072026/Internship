@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   campaignQuery,
+  topOrigins,
   cleanReferrer,
   originLine,
   readInquiryAttribution,
@@ -75,4 +76,20 @@ test('a page that sends its reader on passes the campaign and nothing else', () 
   assert.equal(campaignQuery({ utm_source: 'fair', utm_medium: ['card', 'x'], utm_term: ' ', role: 'admin', email: 'a@b.example' }), '?utm_source=fair&utm_medium=card');
   assert.equal(campaignQuery({ utm_source: 'a&b=c#d' }), '?utm_source=a%26b%3Dc%23d');
   assert.equal(campaignQuery({}), '');
+});
+
+test('requests are counted per campaign, else per site they came from', () => {
+  const row = (o) => ({ utmSource: null, utmMedium: null, utmCampaign: null, referrer: null, count: 1, ...o });
+  assert.deepEqual(
+    topOrigins([
+      row({ utmSource: 'Fair', utmMedium: 'card', referrer: 'https://a.example/x' }),
+      row({ utmSource: 'fair', utmMedium: 'card', count: 2 }),
+      row({ referrer: 'https://www.partner.example/blog' }),
+      row({ referrer: 'https://partner.example' }),
+      row({ count: 9 }),
+      row({ referrer: 'not a url' }),
+    ]),
+    [{ name: 'fair / card', count: 3 }, { name: 'partner.example', count: 2 }],
+  );
+  assert.equal(topOrigins(Array.from({ length: 9 }, (_, i) => row({ utmSource: `s${i}` }))).length, 5);
 });
