@@ -210,6 +210,8 @@ const messages = {
       'mentorship.connected': '{name} joined through your invitation — you are now connected.',
       'mentorship.ending_soon': '{name}: your pairing ends on {date} — time to plan the wrap-up.',
       'mentorship.extended': 'Your pairing with {name} was extended to {date}.',
+      'mentorship.autoLinkUnavailable':
+        '{name} registered through an invitation, but the person named in it is no longer available — no mentorship was created.',
       'mentorship.autoLinkSkipped':
         '{name} registered through an invitation, but the pre-linked candidate already has an active mentor — no mentorship was created.',
       'signup.pendingApproval': 'New self-registration pending approval: {name}.',

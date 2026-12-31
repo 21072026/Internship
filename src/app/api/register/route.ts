@@ -29,6 +29,9 @@ import { stageTrialWindow } from '@/lib/trialWindow';
 import { logActivity } from '@/lib/activity';
 import { findActiveMentorship, lockMentees } from '@/lib/activeMentorship';
 import { isOrgEnforcingSso, SSO_REQUIRED_CODE, SSO_REQUIRED_MESSAGE } from '@/lib/ssoEnforcement';
+import { isBenched } from '@/lib/participantState';
+import { SEATABLE_USER_ROLES } from '@/lib/groupRelations';
+import { writePairSeats } from '@/lib/relationParticipants';
 import { PartnerInviteError, linkPartnerAccount } from '@/lib/affiliateInvite';
 import type { Prisma } from '@prisma/client';
 import { carryMentorApplicationAnswers } from '@/lib/forms/publicAnswers';
@@ -399,7 +402,31 @@ export async function POST(request: Request) {
           : menteeId
             ? { mentorId: user.id, menteeId }
             : null;
-        if (pair) {
+        // The invitation may be days old: whoever it names can have been
+        // deactivated, erased, benched or given another role since. Then
+        // nobody is connected, and the admins hear that somebody is waiting.
+        const counterpartId = mentorId ?? menteeId;
+        const counterpart = counterpartId
+          ? await prisma.user.findUnique({ where: { id: counterpartId }, select: { orgId: true, role: true, isActive: true, participantState: true } })
+          : null;
+        const available =
+          !!counterpart?.isActive &&
+          (!counterpart.orgId || counterpart.orgId === user.orgId) &&
+          SEATABLE_USER_ROLES.includes(counterpart.role) &&
+          !(mentorId && isBenched(counterpart));
+        if (pair && !available) {
+          await logActivity({
+            action: 'mentorship.autolink_skipped',
+            level: 'warning',
+            actorId: user.id,
+            targetType: 'user',
+            targetId: pair.menteeId,
+            detail: `the person named in the invitation is not available (${counterpartId})`,
+          });
+          await Promise.all(
+            (await tenantAdminIds(user.orgId)).map((id) => notify(id, 'mentorship.autoLinkUnavailable', { name: user.fullName }, '/admin/mentorship'))
+          );
+        } else if (pair) {
           // The worst back door (#419), and two bugs in one line: the lookup
           // here used to match the (mentorId, menteeId) PAIR with NO status
           // filter. So (a) inviting a MENTOR pre-linked to an EXISTING mentee
@@ -431,7 +458,7 @@ export async function POST(request: Request) {
             // that created nothing at all.
             const closed = existing ? null : await tx.mentorshipRelation.findFirst({ where: { ...pair, status: 'COMPLETED' }, select: { id: true } });
             if (existing || closed) return { active: existing, connected: false };
-            await tx.mentorshipRelation.create({
+            const relation = await tx.mentorshipRelation.create({
               data: {
                 ...pair,
                 orgId: user.orgId,
@@ -441,9 +468,9 @@ export async function POST(request: Request) {
                 ...trialWindow,
               },
             });
+            await writePairSeats(tx, relation);
             return { active: null, connected: true };
           });
-          const counterpartId = pair.mentorId === user.id ? pair.menteeId : pair.mentorId;
           if (active && active.mentorId !== pair.mentorId) {
             await logActivity({
               action: 'mentorship.autolink_skipped',
@@ -463,7 +490,7 @@ export async function POST(request: Request) {
             );
           } else if (connected) {
             await notify(
-              counterpartId,
+              counterpartId!,
               'mentorship.connected',
               { name: user.fullName },
               role === 'MENTEE' ? '/mentor/mentees' : '/portal'

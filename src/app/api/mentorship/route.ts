@@ -451,6 +451,11 @@ export async function POST(request: Request) {
     if (!mentor || !PARTICIPANT_ROLES.includes(mentor.role)) {
       return NextResponse.json({ error: 'Invalid mentor' }, { status: 400 });
     }
+    // Nobody reads the messages of a closed account (the group, the round and
+    // the transfer refuse it too). An open screen may still list one.
+    if (!mentor.isActive) {
+      return NextResponse.json({ error: 'Invalid mentor', code: 'invalid_mentor' }, { status: 400 });
+    }
     // A benched mentor (#1778) is not assignable: refused here, not hidden.
     if (isBenched(mentor)) return NextResponse.json(MENTOR_BENCHED_ERROR, { status: 409 });
 

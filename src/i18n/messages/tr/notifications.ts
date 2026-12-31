@@ -190,6 +190,8 @@ const messages: typeof en = {
       'mentorship.connected': '{name} davetinle katıldı — artık bağlantıdasınız.',
       'mentorship.ending_soon': '{name} ile eşleşmeniz {date} tarihinde bitiyor — kapanış görüşmesini planlama zamanı.',
       'mentorship.extended': '{name} ile eşleşmeniz {date} tarihine uzatıldı.',
+      'mentorship.autoLinkUnavailable':
+        '{name} bir davetle kayıt oldu, ancak davette adı geçen kişi artık uygun değil — mentorluk oluşturulmadı.',
       'mentorship.autoLinkSkipped':
         '{name} bir davetle kayıt oldu, ancak ön-eşleştirilen adayın zaten aktif bir mentoru var — mentorluk oluşturulmadı.',
       'signup.pendingApproval': 'Onay bekleyen yeni kayıt: {name}.',

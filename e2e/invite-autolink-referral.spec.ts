@@ -105,3 +105,48 @@ test('a mentee referral link credits the mentee who shared it', async ({ request
     await cleanupByEmail(referrerEmail);
   }
 });
+
+test('an invitation whose mentor has left connects nobody and tells the admins (#4789)', async ({ request }) => {
+  const stamp = Date.now();
+  const org = await prisma.organization.create({ data: { name: `Gone Mentor ${stamp}`, slug: `gone-mentor-${stamp}` } });
+  const adminEmail = uniqueEmail('gone-admin');
+  const mentorEmail = uniqueEmail('gone-mentor');
+  const admin = await seedUser(adminEmail, password, 'ADMIN', 'Gone Admin', org.id);
+  const mentor = await seedUser(mentorEmail, password, 'MENTOR', 'Gone Mentor', org.id);
+  const invitees: string[] = [];
+  const register = async (tag: string) => {
+    const email = uniqueEmail(tag);
+    invitees.push(email);
+    const token = crypto.randomBytes(32).toString('hex');
+    await prisma.invitationToken.create({
+      data: { token, email, role: 'MENTEE', orgId: org.id, expiresAt: new Date(Date.now() + 86_400_000), invitedById: admin.id, mentorId: mentor.id },
+    });
+    const res = await request.post('/api/register', {
+      headers: freshIp(`register ${tag}`),
+      data: { token, email, password, fullName: 'Gone Invitee', consent: true },
+    });
+    expect(res.status()).toBe(201);
+    return prisma.user.findFirstOrThrow({ where: { email } });
+  };
+  try {
+    for (const state of [{ isActive: false }, { isActive: true, participantState: 'BENCHED' }]) {
+      await prisma.user.update({ where: { id: mentor.id }, data: state });
+      const invitee = await register('gone-invitee');
+      expect(await prisma.mentorshipRelation.count({ where: { menteeId: invitee.id } })).toBe(0);
+      expect(await prisma.activityLog.count({ where: { action: 'mentorship.autolink_skipped', targetId: invitee.id } })).toBe(1);
+    }
+    expect(await prisma.notification.count({ where: { userId: admin.id, type: 'mentorship.autoLinkUnavailable' } })).toBe(2);
+    expect(await prisma.notification.count({ where: { userId: mentor.id, type: 'mentorship.connected' } })).toBe(0);
+
+    // Back again: the link works, with the pair's seats like every other pairing.
+    await prisma.user.update({ where: { id: mentor.id }, data: { participantState: 'ACTIVE' } });
+    const invitee = await register('back-invitee');
+    const relation = await prisma.mentorshipRelation.findFirstOrThrow({ where: { menteeId: invitee.id, mentorId: mentor.id } });
+    expect(await prisma.relationParticipant.count({ where: { relationId: relation.id, isPrimaryPair: true } })).toBe(2);
+  } finally {
+    await prisma.activityLog.deleteMany({ where: { action: 'mentorship.autolink_skipped', targetId: { in: (await prisma.user.findMany({ where: { orgId: org.id }, select: { id: true } })).map((u) => u.id) } } });
+    for (const e of [...invitees, mentorEmail, adminEmail]) await cleanupByEmail(e);
+    await prisma.invitationToken.deleteMany({ where: { orgId: org.id } });
+    await prisma.organization.deleteMany({ where: { id: org.id } }).catch(() => {});
+  }
+});

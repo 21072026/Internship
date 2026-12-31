@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { relationScheduleFields, scheduleCreateData } from '@/lib/relationSchedule';
 import { relationScheduleDefaults } from '@/lib/relationScheduleDefaults';
 import { isBenched, MENTOR_BENCHED_ERROR } from '@/lib/participantState';
+import { writePairSeats } from '@/lib/relationParticipants';
 import { createPasswordResetToken } from '@/lib/passwordReset';
 import { mailIsOnItsWay } from '@/lib/mailDeliveryRule';
 import { sendPasswordResetEmail } from '@/services/emailService';
@@ -193,7 +194,7 @@ export async function POST(request: Request) {
           }, { source: 'mentor', actorId: session.user.id });
           const active = await findActiveMentorship(tx, created.id);
           if (active) throw new AlreadyMentoredError(created.id, active.id);
-          await tx.mentorshipRelation.create({
+          const relation = await tx.mentorshipRelation.create({
             data: {
               mentorId: session.user.id,
               menteeId: created.id,
@@ -205,6 +206,7 @@ export async function POST(request: Request) {
               funnelEnteredAt: new Date(),
             },
           });
+          await writePairSeats(tx, relation);
           return created;
         });
       } catch (e) {

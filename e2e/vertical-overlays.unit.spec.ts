@@ -131,6 +131,7 @@ const MARKETING_EVENTS = [
   'mentorship.assignmentCorrected',
   'mentorship.bulkAssigned',
   'mentorship.bulkReassignedAway',
+  'mentorship.autoLinkUnavailable',
   'mentorship.autoLinkSkipped',
   'duplicate.suspected',
   'role_changed.toMentor',
