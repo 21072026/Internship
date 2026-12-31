@@ -421,7 +421,7 @@ const messages: typeof en = {
     body: 'Bestätige, dass wir deine Daten (Profil, Lebenslauf und Interaktionsverlauf) weiter speichern dürfen. Damit erneuerst du deine Einwilligung.',
     button: 'Ja, meine Daten behalten',
     success: 'Danke — deine Einwilligung wurde erneuert.',
-    error: 'Dieser Link ist ungültig oder abgelaufen. Bitte fordere einen neuen an oder wende dich an einen Administrator.',
+    error: 'Dieser Link ist nicht gültig.',
     back: 'Zurück zur Startseite',
   },
   // Öffentliche Seite „Wie lösche ich mein Konto?“ (/delete-account, docs/mobile-strategy.md).

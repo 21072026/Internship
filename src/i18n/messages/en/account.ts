@@ -427,7 +427,7 @@ const messages = {
     body: 'Confirm that you still want us to store your data (profile, CV and interaction history). This renews your consent.',
     button: 'Yes, keep my data',
     success: 'Thank you — your consent has been renewed.',
-    error: 'This link is invalid or has expired. Please request a new one or contact an administrator.',
+    error: 'This link is not valid.',
     back: 'Back to home',
   },
   // Public "how do I delete my account" page (/delete-account, docs/mobile-strategy.md).

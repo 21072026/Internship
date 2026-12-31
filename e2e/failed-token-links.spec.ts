@@ -91,5 +91,29 @@ test('a dead mailed link says what to do next', async ({ page }) => {
   await expect(page.getByTestId('email-action-error')).toContainText('Part of the link may be missing');
 
   await page.goto('/consent/renew');
-  await expect(page.getByRole('alert').filter({ hasText: 'invalid or has expired' })).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: 'This link is not valid.' })).toBeVisible();
+  await expect(page.getByTestId('dead-link-help')).toBeVisible();
+});
+
+test('a consent that did not get through is not a dead link: the button stays', async ({ page }) => {
+  const api = await drop(page, /\/api\/consent\/renew$/, { status: 200, body: { ok: true } });
+  await page.goto('/consent/renew?token=any-token');
+  const button = page.getByRole('button', { name: 'Yes, keep my data' });
+  await button.click();
+  await expect(page.getByTestId('consent-renew-failed')).toContainText('No connection');
+  await expect(page.getByTestId('dead-link-help')).toHaveCount(0);
+  api.restore();
+  await button.click();
+  await expect(page.getByText('your consent has been renewed')).toBeVisible();
+});
+
+test('a product-news answer that did not get through names the reason, not the link', async ({ page }) => {
+  let status = 429;
+  await page.route(/\/api\/contact-permission\/confirm$/, (route) => route.fulfill(json(status, {})));
+  await page.goto('/contact-permission/confirm?token=any-token');
+  await page.getByTestId('contact-permission-button').click();
+  await expect(page.getByTestId('contact-permission-failed')).toContainText(/too many|wait/i);
+  status = 400;
+  await page.getByTestId('contact-permission-button').click();
+  await expect(page.getByTestId('contact-permission-failed')).toContainText('The link may be incomplete');
 });
