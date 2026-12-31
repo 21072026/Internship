@@ -112,9 +112,10 @@ An exact key of ours (`HIRED_660`) is accepted as-is.
 
 ## What a migration never does
 
-- **It sends nothing:** no invitation, no notification, no webhook. Accounts get
-  a random password nobody knows. Inviting the migrated people is a separate,
-  deliberate step (bulk invite, #2070) once the data looks right. Importing 300
+- **It sends nothing:** no invitation, no notification, no webhook. People are
+  records nobody can sign in to. Giving them access is a separate, deliberate
+  step once the data looks right: the page's "Send sign-in links" button after
+  the run, or the same action in the candidates list. Importing 300
   people must not send 300 e-mails, and the e2e spec asserts that zero are sent.
 - **It does not give a mentee two active mentors.** An ACTIVE pair for a mentee
   who already has another active mentor (in the database or earlier in the

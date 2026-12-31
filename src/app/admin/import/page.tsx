@@ -11,7 +11,7 @@ import { MarketingAccountImport } from '@/components/MarketingAccountImport';
 import { ColumnMapping, useColumnMapping } from '@/components/ColumnMapping';
 import { ImportFileInput } from '@/components/ImportFileInput';
 import { CANDIDATE_IMPORT_COLUMNS, candidateTable } from '@/lib/csvImport';
-import { accessResult } from '@/lib/accessResult';
+import { AfterImport } from '@/components/admin/AfterImport';
 import { exportXlsx } from '@/lib/excel';
 import { toCsv } from '@/lib/importFile';
 import { useT } from '@/i18n/client';
@@ -191,72 +191,6 @@ function PeopleCsvImport() {
       {created.length > 0 && <AfterImport key={created[0]} ids={created} />}
       {report && <ImportPreview report={report} maxHeight="max-h-56" />}
     </div>
-  );
-}
-
-// The bulk route takes 200 people at a time.
-const ACCESS_PART = 200;
-
-/**
- * What comes after the import: the people are records nobody can sign in to
- * yet. Sending the links is one button here because this is the only moment
- * the screen knows exactly who is new. Marketing leads never sign in.
- */
-function AfterImport({ ids }: { ids: string[] }) {
-  const t = useT();
-  const s = t.peopleImport;
-  const marketing = useVertical() === 'MARKETING';
-  const [busy, setBusy] = useState(false);
-  const [rest, setRest] = useState(ids);
-  const [done, setDone] = useState({ updated: 0, skipped: 0, failed: 0 });
-  const [error, setError] = useState('');
-  const link = 'inline-flex min-h-[44px] items-center text-sm text-blue-600 hover:underline dark:text-blue-400';
-
-  async function sendLinks() {
-    setBusy(true);
-    setError('');
-    let left = rest;
-    const sum = { ...done };
-    while (left.length > 0) {
-      const res = await fetch('/api/admin/candidates/bulk', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'sendAccess', candidateIds: left.slice(0, ACCESS_PART) }),
-      }).catch(() => null);
-      const d = await res?.json().catch(() => ({}));
-      if (!res?.ok) {
-        setError(res ? adminFailure(res, d, t) : t.common.error);
-        break;
-      }
-      sum.updated += d.updated ?? 0;
-      sum.skipped += d.skipped ?? 0;
-      sum.failed += d.failed ?? 0;
-      left = left.slice(ACCESS_PART);
-    }
-    setRest(left);
-    setDone(sum);
-    setBusy(false);
-  }
-
-  return (
-    <section className="rounded-lg border border-gray-200 p-4 dark:border-gray-700" data-testid="import-next">
-      <h2 className="font-medium text-gray-900 dark:text-gray-100">{s.nextTitle}</h2>
-      {!marketing && <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">{s.nextAccess}</p>}
-      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-        {!marketing && rest.length > 0 && (
-          <Button type="button" size="sm" loading={busy} onClick={() => void sendLinks()} data-testid="import-send-access">
-            {s.nextSend.replace('{n}', String(rest.length))}
-          </Button>
-        )}
-        <Link href="/admin/candidates" className={link}>{s.nextList}</Link>
-        {/* A list is matched in one round; one person is quicker paired by hand. */}
-        {!marketing && <Link href={ids.length > 1 ? '/admin/matching/rounds' : '/admin/mentorship'} className={link} data-testid="import-next-pair">{s.nextPair}</Link>}
-      </div>
-      <p role="status" className="mt-2 text-sm text-gray-700 empty:hidden dark:text-gray-300">
-        {done.updated + done.skipped + done.failed > 0 ? accessResult(t.candidates, done) : ''}
-      </p>
-      {error && <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-400">{error}</p>}
-    </section>
   );
 }
 
