@@ -40,17 +40,17 @@ export async function affiliateAdminCsv(
   let total: number;
   if (dataset === 'affiliate-commissions') {
     const data = await listCommissions(orgId, { ...opts, status: opts.status as CommissionStatus | null, kind: opts.kind as CommissionRow['kind'] | null });
-    header = [P.colPaymentDate, C.colPartner, code, P.colCustomer, P.csvCustomerName, t.affiliateList.csvPaymentRef, P.colKind, C.colPayment, C.colCommission, P.csvCurrency, C.colDue, P.colStatus, P.colPaidOn];
+    header = [P.colPaymentDate, t.affiliateList.csvServiceMonth, C.colPartner, code, P.colCustomer, P.csvCustomerName, t.affiliateList.csvPaymentRef, P.colKind, C.colPayment, C.colCommission, P.csvCurrency, C.colDue, P.colStatus, P.colPaidOn];
     rows = data.rows.map((r) => [
-      day(r.accruedAt), r.partner.displayName, r.partner.code, r.customerRef, r.customerLabel, r.payment.externalPaymentRef,
+      day(r.accruedAt), r.payment.servicePeriod, r.partner.displayName, r.partner.code, r.customerRef, r.customerLabel, r.payment.externalPaymentRef,
       C[`kind${r.kind}`], { minor: r.payment.amountMinor }, { minor: r.amountMinor }, r.currency, day(r.dueAt), C[`status${r.status}`], day(r.paidAt),
     ]);
     total = data.total;
   } else if (dataset === 'affiliate-payments') {
     const data = await listPayments(orgId, opts);
-    header = [P.colPaymentDate, C.colPartner, code, P.colCustomer, P.csvCustomerName, t.affiliateList.csvPaymentRef, C.colPayment, C.colCommission, P.csvCurrency, P.colStatus, t.affiliatePayments.csvRefunded];
+    header = [P.colPaymentDate, t.affiliateList.csvServiceMonth, C.colPartner, code, P.colCustomer, P.csvCustomerName, t.affiliateList.csvPaymentRef, C.colPayment, C.colCommission, P.csvCurrency, P.colStatus, t.affiliatePayments.csvRefunded];
     rows = data.rows.map((r) => [
-      day(r.receivedAt), r.partner.displayName, r.partner.code, r.customerRef, r.customerLabel, r.externalPaymentRef,
+      day(r.receivedAt), r.servicePeriod ?? r.receivedAt.slice(0, 7), r.partner.displayName, r.partner.code, r.customerRef, r.customerLabel, r.externalPaymentRef,
       { minor: r.amountMinor }, r.commission ? { minor: r.commission.amountMinor } : null, r.currency,
       r.commission ? C[`status${r.commission.status}`] : null, r.refunds.length > 0 ? { minor: refundedOf(r) } : null,
     ]);

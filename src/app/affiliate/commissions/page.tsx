@@ -86,7 +86,11 @@ export default async function AffiliateCommissionsPage({ searchParams }: { searc
                 {data.rows.map((r) => (
                   <tr key={r.id} className="border-t border-gray-100 dark:border-gray-800">
                     <td className="px-4 py-2 whitespace-nowrap">{date(r.accruedAt)}</td>
-                    <td className="px-4 py-2"><CustomerName label={r.customerLabel} reference={r.customerRef} /></td>
+                    <td className="px-4 py-2">
+                      <CustomerName label={r.customerLabel} reference={r.customerRef} />
+                      {/* The month the commission counts for (#4864). */}
+                      <div className="text-xs text-gray-500" data-testid="affiliate-portal-commission-service-month">{interpolate(L.serviceMonthShort, { month: r.servicePeriod })}</div>
+                    </td>
                     <td className="px-4 py-2 whitespace-nowrap" data-testid="affiliate-commission-kind">
                       {L[`kind${r.kind}`]}
                       {r.planVersion > 0 && (

@@ -102,6 +102,8 @@ const messages = {
     },
   },
   affiliatePortal: {
+    csvServiceMonth: 'Month billed',
+    serviceMonthShort: 'Month {month}',
     backToPanel: 'Back to my panel',
     title: 'Your partner account',
     noPartner: 'This account is not linked to a partner yet. Please contact the programme team.',

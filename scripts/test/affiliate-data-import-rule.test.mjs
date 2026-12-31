@@ -326,3 +326,15 @@ test('a transfer reduced by a debt adds up with its deduction (#4740)', () => {
   s.payouts[0] = { ...s.payouts[0], amountMinor: 4000, deductedMinor: 0 };
   assert.ok(checkDataSet(s, NONE).some((i) => i.code === 'payout_sum'));
 });
+
+test('billing_month (#4864) is read: a month in any spelling, never one not begun; empty = by the day paid', () => {
+  const head = ['invoice_no', 'customer_no', 'invoice_date', 'paid_amount', 'billing_month'];
+  const inv = readDataSheet(
+    'invoices',
+    table(head, ['R1', 'K1', '2026-11-05', '10', '2026-10'], ['R2', 'K1', '2026-11-05', '10', '10.2026'], ['R3', 'K1', '2026-11-05', '10', ''], ['R4', 'K1', '2026-11-05', '10', 'Oktober'], ['R5', 'K1', '2026-11-05', '10', '2027-01']),
+    NOW,
+  );
+  assert.deepEqual(codes(inv), ['4:billing_month:invalid_date', '5:billing_month:future_date']);
+  const oct = new Date('2026-10-01T00:00:00Z').toISOString();
+  assert.deepEqual(inv.rows.slice(0, 3).map((r) => r.servicePeriod?.toISOString() ?? null), [oct, oct, null]);
+});

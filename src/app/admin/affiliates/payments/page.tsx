@@ -50,6 +50,7 @@ import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 interface Row {
   id: string;
   receivedAt: string;
+  servicePeriod: string | null;
   amountMinor: number;
   transactionCount: number | null;
   freeTransactionCount: number | null;
@@ -112,7 +113,7 @@ function AffiliatePayments() {
   const [forbidden, setForbidden] = useState(false);
   const [busy, setBusy] = useState(false);
   const [labelFor, setLabelFor] = useState<{ customerId: string; draft: string; reverseCharge: boolean } | null>(null);
-  const [form, setForm] = useState({ partnerId: '', customerExternalRef: '', amount: '', transactionCount: '', receivedOn: today(), externalPaymentRef: '' });
+  const [form, setForm] = useState({ partnerId: '', customerExternalRef: '', amount: '', transactionCount: '', receivedOn: today(), serviceMonth: '', externalPaymentRef: '' });
   const [refunding, setRefunding] = useState<Row | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [chosenMode, setMode] = useState<'count' | 'amount'>('count');
@@ -203,6 +204,7 @@ function AffiliatePayments() {
           customerExternalRef: form.customerExternalRef,
           ...base,
           receivedOn: form.receivedOn,
+          serviceMonth: form.serviceMonth || null,
           externalPaymentRef: form.externalPaymentRef,
         }),
       });
@@ -218,7 +220,7 @@ function AffiliatePayments() {
           commissions: moved,
           drift: Number(body.drift ?? 0),
         });
-        setForm({ ...form, customerExternalRef: '', amount: '', transactionCount: '', externalPaymentRef: '' });
+        setForm({ ...form, customerExternalRef: '', amount: '', transactionCount: '', serviceMonth: '', externalPaymentRef: '' });
         // The new payment is the newest: back to the first page of the default order.
         // (A changed URL reloads by itself; an unchanged one is reloaded here.)
         if (page > 1 || query.sort !== PAYMENT_LIST.defaultSort || query.dir !== PAYMENT_LIST.defaultDir) set({ page: 1, sort: PAYMENT_LIST.defaultSort, dir: PAYMENT_LIST.defaultDir });
@@ -262,7 +264,9 @@ function AffiliatePayments() {
       ? L.countFree
       : interpolate(L.countPreview, { count: new Intl.NumberFormat(locale).format(parsedCount!), amount: money(priced.amountMinor) }) +
         (pricedRc?.ok && pricedRc.amountMinor !== priced.amountMinor ? ' · ' + interpolate(L.countPreviewReverseCharge, { amount: money(pricedRc.amountMinor) }) : '');
-  const refPlaceholder = form.customerExternalRef.trim() && /^\d{4}-\d{2}/.test(form.receivedOn) ? defaultPaymentRef(form.customerExternalRef, form.receivedOn) : undefined;
+  // The default reference names the month billed when one is chosen (#4864), as the server does.
+  const refMonthSource = /^\d{4}-\d{2}$/.test(form.serviceMonth) ? `${form.serviceMonth}-01` : form.receivedOn;
+  const refPlaceholder = form.customerExternalRef.trim() && /^\d{4}-\d{2}/.test(refMonthSource) ? defaultPaymentRef(form.customerExternalRef, refMonthSource) : undefined;
 
   return (
     <div className="space-y-6">
@@ -341,6 +345,7 @@ function AffiliatePayments() {
               )}
             </div>
             <Input label={L.receivedOn} type="date" max={today()} value={form.receivedOn} onChange={(e) => setForm({ ...form, receivedOn: e.target.value })} data-testid="affiliate-payment-date" />
+            <Input label={L.serviceMonth} hint={L.serviceMonthHint} type="month" max={today().slice(0, 7)} value={form.serviceMonth} onChange={(e) => setForm({ ...form, serviceMonth: e.target.value })} data-testid="affiliate-payment-service-month" />
             <Input label={L.paymentRef} hint={L.paymentRefHint} placeholder={refPlaceholder} value={form.externalPaymentRef} onChange={(e) => setForm({ ...form, externalPaymentRef: e.target.value })} data-testid="affiliate-payment-ref" />
           </div>
           <div className="mt-3">
@@ -371,6 +376,12 @@ function AffiliatePayments() {
                 <dd className="font-medium tabular-nums text-gray-900 dark:text-gray-100" data-testid="affiliate-payment-confirm-amount">{summaryAmount(pending.base)}</dd>
                 <dt className="text-gray-500">{L.receivedOn}</dt>
                 <dd className="text-gray-900 dark:text-gray-100">{/^\d{4}-\d{2}-\d{2}$/.test(form.receivedOn) ? formatDate(`${form.receivedOn}T00:00:00Z`, locale, { timeZone: 'UTC' }) : form.receivedOn}</dd>
+                {form.serviceMonth && (
+                  <>
+                    <dt className="text-gray-500">{L.serviceMonth}</dt>
+                    <dd className="font-mono text-gray-900 dark:text-gray-100" data-testid="affiliate-payment-confirm-service-month">{form.serviceMonth}</dd>
+                  </>
+                )}
                 <dt className="text-gray-500">{L.paymentRef}</dt>
                 <dd className="break-words font-mono text-gray-900 dark:text-gray-100">{form.externalPaymentRef.trim() || refPlaceholder || '–'}</dd>
               </dl>
@@ -438,7 +449,14 @@ function AffiliatePayments() {
                     data-testid="affiliate-payment-row"
                     data-new={r.id === result?.paymentId ? 'true' : undefined}
                   >
-                    <td className="px-4 py-2 whitespace-nowrap">{formatDate(r.receivedAt, locale, { timeZone: 'UTC' })}</td>
+                    <td className="px-4 py-2 whitespace-nowrap">
+                      {formatDate(r.receivedAt, locale, { timeZone: 'UTC' })}
+                      {r.servicePeriod && (
+                        <div className="text-xs text-gray-500" title={L.serviceMonth} data-testid="affiliate-payment-service-month-cell">
+                          {interpolate(L.serviceMonthShort, { month: r.servicePeriod })}
+                        </div>
+                      )}
+                    </td>
                     <td className="px-4 py-2">
                       <div className="flex items-start gap-2">
                         <CustomerName label={r.customerLabel} reference={r.customerRef} />

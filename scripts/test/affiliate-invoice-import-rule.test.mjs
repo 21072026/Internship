@@ -35,6 +35,7 @@ const COLUMNS = {
   status: 'State',
   paidValue: 'paid',
   transactions: 'Tx',
+  servicePeriod: null,
 };
 const NOW = new Date('2026-11-01T00:00:00Z');
 const judge = (i, columns = COLUMNS) => validateInvoiceRow(table.rows[i], table.header, columns, NOW);
@@ -50,7 +51,7 @@ test('a column choice is checked against the file, every problem at once', () =>
 
 test('optional columns may be left out; a status needs its "paid" value', () => {
   const minimal = { invoiceRef: 'Invoice No', date: 'Invoice Date', customerRef: 'Customer No', paidAmount: 'Paid' };
-  assert.deepEqual(parseInvoiceColumns(minimal, table.header).columns, { ...minimal, currency: null, status: null, paidValue: null, transactions: null });
+  assert.deepEqual(parseInvoiceColumns(minimal, table.header).columns, { ...minimal, currency: null, status: null, paidValue: null, transactions: null, servicePeriod: null });
   assert.deepEqual(parseInvoiceColumns({ ...minimal, status: 'State' }, table.header).issues, [{ field: 'paidValue', code: 'required' }]);
 });
 
@@ -72,7 +73,7 @@ test('a paid row becomes a payment: the PAID amount, the currency, the transacti
     ok: true,
     row: 1,
     key: 'INV-1',
-    value: { invoiceRef: 'INV-1', customerRef: 'C-1', receivedAt: new Date('2026-10-15T00:00:00Z'), paidMinor: 4_522, currency: 'EUR', transactionCount: 250, refund: false },
+    value: { invoiceRef: 'INV-1', customerRef: 'C-1', receivedAt: new Date('2026-10-15T00:00:00Z'), paidMinor: 4_522, currency: 'EUR', transactionCount: 250, servicePeriod: null, refund: false },
   });
   // Thousands separators, a lower-case currency and a status in another case; no transactions.
   const second = judge(1);
@@ -132,4 +133,19 @@ test('import says why it is not offered, in the order a person meets it (#4014)'
   assert.equal(importBlockedReason({ ...base, previewed: false }), 'preview_first');
   assert.equal(importBlockedReason({ ...base, sameAsPreview: false }), 'changed');
   assert.equal(importBlockedReason({ ...base, newPayments: 0 }), 'nothing_new');
+});
+
+test('billing period (#4864): a mapped month column places the payment in that month', () => {
+  const csv = parseDelimited(['No;Date;Cust;Paid;Period', 'A;05.11.2026;C;10,00;2026-10', 'B;05.11.2026;C;10,00;10.2026', 'C;05.11.2026;C;10,00;01.10.2026', 'D;05.11.2026;C;10,00;Oktober', 'E;05.11.2026;C;10,00;2026-12', 'F;05.11.2026;C;10,00;'].join('\n'));
+  const cols = parseInvoiceColumns({ invoiceRef: 'No', date: 'Date', customerRef: 'Cust', paidAmount: 'Paid', servicePeriod: 'Period' }, csv.header);
+  assert.equal(cols.ok, true);
+  const at = new Date('2026-11-10T00:00:00Z');
+  const r = csv.rows.map((row) => validateInvoiceRow(row, csv.header, cols.columns, at));
+  const oct = new Date('2026-10-01T00:00:00Z').getTime();
+  assert.deepEqual(r.slice(0, 3).map((v) => v.ok && v.value.servicePeriod.getTime()), [oct, oct, oct]);
+  // Not a month, a month not begun: refused. An empty cell: the day decides, as before.
+  assert.deepEqual(r.slice(3, 5).map(outcome), ['ERROR:bad_service_period', 'ERROR:bad_service_period']);
+  assert.equal(r[5].ok && r[5].value.servicePeriod, null);
+  // A stored choice from before the field reads with it unset.
+  assert.equal(readStoredInvoiceColumns({ invoiceRef: 'No', date: 'Date', customerRef: 'Cust', paidAmount: 'Paid' }).servicePeriod, null);
 });

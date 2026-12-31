@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { formatServicePeriod } from '@/lib/affiliateServicePeriod';
 import { requirePermission } from '@/lib/authz';
 import { requireCapability } from '@/lib/capabilityGate';
 import { runInvoiceImport } from '@/lib/affiliateInvoiceImport';
@@ -47,6 +48,7 @@ export async function POST(request: Request) {
       reason: r.reason ?? null,
       customerRef: r.value?.customerRef ?? null,
       receivedAt: r.value?.receivedAt ?? null,
+      servicePeriod: r.value?.servicePeriod ? formatServicePeriod(r.value.servicePeriod) : null,
       paidMinor: r.value?.paidMinor ?? null,
       listAmountMinor: r.value?.listAmountMinor ?? null,
       differenceMinor: r.value?.differenceMinor ?? null,

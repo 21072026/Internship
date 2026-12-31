@@ -20,10 +20,12 @@
 //     the mapped date (DD.MM.YYYY or YYYY-MM-DD), amount = the PAID gross amount,
 //     and — when a transaction column is mapped — the month's transaction count,
 //     which the price list turns into the list price the one-off commission is
-//     chosen by (#3845).
+//     chosen by (#3845), and — when a billing-period column is mapped — the month
+//     the invoice is for (#4864).
 
 import { headerIndex, type ParsedRow, type ParsedTable, type ValidatedRow } from './importPreview';
 import { parseImportAmount } from './affiliateImportCells';
+import { parseServicePeriod, servicePeriodInFuture } from './affiliateServicePeriod';
 
 export const INVOICE_IMPORT_MAX_ROWS = 10_000;
 /** Longest invoice number kept (the payment reference column). */
@@ -43,6 +45,12 @@ export interface InvoiceColumns {
   paidValue: string | null;
   /** Optional: the month's transaction count. */
   transactions: string | null;
+  /**
+   * Optional: the billing period (#4864) — the month the invoice is for. With it the
+   * commission engine places the payment in that month (window, percent switch), not
+   * on the day paid. A stored choice from before the field reads as null.
+   */
+  servicePeriod?: string | null;
 }
 
 
@@ -83,6 +91,7 @@ export function parseInvoiceColumns(
     status: pick('status', false),
     paidValue: null,
     transactions: pick('transactions', false),
+    servicePeriod: pick('servicePeriod', false),
   };
   // The "paid" value is free text from the file, not a column; required with a status column.
   if (columns.status !== null) {
@@ -123,6 +132,8 @@ export interface InvoiceRow {
   /** Upper-case ISO code from the file, or null without a currency column. */
   currency: string | null;
   transactionCount: number | null;
+  /** The month billed (#4864), its 1st at UTC midnight; null without the column or an empty cell. */
+  servicePeriod: Date | null;
   /** A credit note: `paidMinor` is what was given back, on `receivedAt`. */
   refund: boolean;
 }
@@ -136,6 +147,7 @@ export type InvoiceRowReason =
   | 'bad_amount'
   | 'bad_currency'
   | 'bad_transactions'
+  | 'bad_service_period'
   | 'not_paid'
   | 'zero_amount';
 
@@ -179,7 +191,15 @@ export function validateInvoiceRow(row: ParsedRow, header: string[], columns: In
     }
   }
 
-  return { ok: true, row: row.row, key: invoiceRef, value: { invoiceRef, customerRef, receivedAt: day, paidMinor, currency, transactionCount, refund } };
+  // The billing period (#4864): a month (`2026-10`, `10.2026`, or a day of it), never one not begun.
+  let servicePeriod: Date | null = null;
+  const rawPeriod = columns.servicePeriod ? cell(columns.servicePeriod) : '';
+  if (rawPeriod !== '') {
+    servicePeriod = parseServicePeriod(rawPeriod);
+    if (!servicePeriod || servicePeriodInFuture(servicePeriod, now)) return refuse('bad_service_period');
+  }
+
+  return { ok: true, row: row.row, key: invoiceRef, value: { invoiceRef, customerRef, receivedAt: day, paidMinor, currency, transactionCount, servicePeriod, refund } };
 }
 
 // ── Helping the form (#4014) ─────────────────────────────────────────────────

@@ -26,9 +26,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ data
   if (dataset === 'commissions') {
     const status = new URL(request.url).searchParams.get('status');
     const data = await partnerCommissions(gate.partner, { status, perPage: EXPORT_MAX_ROWS });
-    header = [L.colPaymentDate, L.colCustomer, L.csvCustomerName, L.colKind, L.colPayment, L.colCommission, L.csvCurrency, L.colDue, L.colStatus, L.colPaidOn];
+    header = [L.colPaymentDate, L.csvServiceMonth, L.colCustomer, L.csvCustomerName, L.colKind, L.colPayment, L.colCommission, L.csvCurrency, L.colDue, L.colStatus, L.colPaidOn];
     rows = data.rows.map((r) => [
-      day(r.accruedAt), r.customerRef, r.customerLabel, L[`kind${r.kind}`],
+      day(r.accruedAt), r.servicePeriod, r.customerRef, r.customerLabel, L[`kind${r.kind}`],
       { minor: r.paymentAmountMinor }, { minor: r.amountMinor }, r.currency,
       day(r.dueAt), L[`status${r.status}`], day(r.paidAt),
     ]);

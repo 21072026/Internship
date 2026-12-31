@@ -55,7 +55,10 @@ export default async function AffiliatePayoutPage({ params }: { params: Promise<
               {payout.commissions.map((c) => (
                 <tr key={c.id} className="border-t border-gray-100 dark:border-gray-800">
                   <td className="px-4 py-2 whitespace-nowrap">{date(c.accruedAt)}</td>
-                  <td className="px-4 py-2"><CustomerName label={c.customerLabel} reference={c.customerRef} /></td>
+                  <td className="px-4 py-2">
+                    <CustomerName label={c.customerLabel} reference={c.customerRef} />
+                    {c.servicePeriod && <div className="text-xs text-gray-500">{interpolate(L.serviceMonthShort, { month: c.servicePeriod })}</div>}
+                  </td>
                   <td className="px-4 py-2 text-right whitespace-nowrap">{formatMinorAmount(c.amountMinor, c.currency, locale)}</td>
                 </tr>
               ))}

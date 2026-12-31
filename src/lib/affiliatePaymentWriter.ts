@@ -33,7 +33,7 @@
 
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
-import { evaluatePartner, MAX_AMOUNT_MINOR, parseCommissionPlan, type CommissionPlan, type PaymentFact } from '@/lib/affiliateCommissionRule';
+import { evaluatePartner, MAX_AMOUNT_MINOR, parseCommissionPlan, serviceInstant, type CommissionPlan, type PaymentFact } from '@/lib/affiliateCommissionRule';
 import {
   checkPaymentInput,
   MAX_REF_LENGTH,
@@ -121,6 +121,13 @@ export interface RecordPaymentInput {
   unitPriceMinor?: number | null;
   currency: string;
   receivedAt: Date;
+  /**
+   * The billing (service) month the payment is for (#4864), its 1st at UTC
+   * midnight (src/lib/affiliateServicePeriod.ts). Where the commission engine
+   * places it — a month paid late counts as that month. Null/absent: the month of
+   * `receivedAt`. A later payment of a recorded invoice inherits the invoice's.
+   */
+  servicePeriod?: Date | null;
   externalPaymentRef: string;
   /**
    * The amount is the TOTAL paid so far on the invoice named by `externalPaymentRef`
@@ -200,7 +207,7 @@ async function syncLocked(tx: Tx, orgId: string, partner: LockedPartner, loaded:
   const { plan, planVersion, planEffectiveAt } = loaded;
   const paymentRows = await tx.affiliatePayment.findMany({
     where: { orgId, customer: { partnerId: partner.id } },
-    select: { id: true, customerId: true, amountMinor: true, listAmountMinor: true, currency: true, receivedAt: true, createdAt: true, source: true, refunds: REDUCING_REFUNDS },
+    select: { id: true, customerId: true, amountMinor: true, listAmountMinor: true, currency: true, receivedAt: true, servicePeriod: true, createdAt: true, source: true, refunds: REDUCING_REFUNDS },
   });
   const payments: PaymentFact[] = paymentRows;
   const recordedBeforePlan = new Set(
@@ -384,7 +391,7 @@ export async function nextDifferenceRef(tx: Tx, orgId: string, invoiceRef: strin
 async function laterPayment(tx: Tx, input: ResolvedPaymentInput): Promise<(ResolvedPaymentInput & { invoiceRef: string }) | null> {
   const parts = await tx.affiliatePayment.findMany({
     where: { orgId: input.orgId, OR: [{ externalPaymentRef: input.externalPaymentRef }, { invoiceRef: input.externalPaymentRef }] },
-    select: { externalPaymentRef: true, invoiceRef: true, amountMinor: true, source: true, transactionCount: true, receivedAt: true, refunds: { select: { amountMinor: true } }, customer: { select: { externalRef: true } } },
+    select: { externalPaymentRef: true, invoiceRef: true, amountMinor: true, source: true, transactionCount: true, receivedAt: true, servicePeriod: true, refunds: { select: { amountMinor: true } }, customer: { select: { externalRef: true } } },
   });
   if (parts.length === 0) return null;
   if (!input.invoiceTotal) throw new AffiliateWriteError('duplicate_payment');
@@ -394,7 +401,8 @@ async function laterPayment(tx: Tx, input: ResolvedPaymentInput): Promise<(Resol
   );
   if (difference.kind === 'DECREASED') throw new AffiliateWriteError('invoice_total_decreased');
   if (difference.kind !== 'DIFFERENCE') throw new AffiliateWriteError('duplicate_payment');
-  const invoiceRef = parts.find((p) => p.invoiceRef === null)?.externalPaymentRef ?? input.externalPaymentRef;
+  const first = parts.find((p) => p.invoiceRef === null);
+  const invoiceRef = first?.externalPaymentRef ?? input.externalPaymentRef;
   const latest = Math.max(...parts.map((p) => p.receivedAt.getTime()));
   return {
     ...input,
@@ -403,6 +411,8 @@ async function laterPayment(tx: Tx, input: ResolvedPaymentInput): Promise<(Resol
     unitPriceMinor: null,
     listAmountMinor: null,
     receivedAt: new Date(Math.max(latest, input.receivedAt.getTime())),
+    // The same invoice, the same month billed (#4864): the recorded one when known.
+    servicePeriod: first?.servicePeriod ?? input.servicePeriod ?? null,
     externalPaymentRef: await nextDifferenceRef(tx, input.orgId, invoiceRef, parts.length),
     invoiceRef,
   };
@@ -430,7 +440,7 @@ async function writePayment(tx: Tx, given: ResolvedPaymentInput, partnerId: stri
     !current &&
     partner.status === 'TERMINATED' &&
     partner.noticeEffectiveAt !== null &&
-    input.receivedAt.getTime() >= partner.noticeEffectiveAt.getTime()
+    serviceInstant(input).getTime() >= partner.noticeEffectiveAt.getTime()
   ) {
     throw new AffiliateWriteError('partner_terminated');
   }
@@ -463,6 +473,7 @@ async function writePayment(tx: Tx, given: ResolvedPaymentInput, partnerId: stri
       listAmountMinor: input.listAmountMinor,
       currency: input.currency,
       receivedAt: input.receivedAt,
+      servicePeriod: input.servicePeriod ?? null,
       source: input.source,
       externalPaymentRef: input.externalPaymentRef,
       invoiceRef: later?.invoiceRef ?? null,
@@ -658,7 +669,7 @@ export async function driftReport(orgId: string): Promise<(CommissionDrift & { p
     prisma.affiliatePartner.findMany({ where: { orgId }, select: { id: true, noticeEffectiveAt: true } }),
     prisma.affiliatePayment.findMany({
       where: { orgId },
-      select: { id: true, customerId: true, amountMinor: true, listAmountMinor: true, currency: true, receivedAt: true, createdAt: true, source: true, refunds: REDUCING_REFUNDS, customer: { select: { partnerId: true } } },
+      select: { id: true, customerId: true, amountMinor: true, listAmountMinor: true, currency: true, receivedAt: true, servicePeriod: true, createdAt: true, source: true, refunds: REDUCING_REFUNDS, customer: { select: { partnerId: true } } },
     }),
     prisma.affiliateCommission.findMany({
       where: { orgId },

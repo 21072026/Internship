@@ -100,6 +100,8 @@ const messages: typeof en = {
     },
   },
   affiliatePortal: {
+    csvServiceMonth: 'Leistungsmonat',
+    serviceMonthShort: 'Monat {month}',
     backToPanel: 'Zurück zu meinem Bereich',
     title: 'Ihr Partnerkonto',
     noPartner: 'Dieses Konto ist noch mit keinem Partner verknüpft. Bitte wenden Sie sich an das Programmteam.',

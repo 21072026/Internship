@@ -7,7 +7,7 @@
 
 import { loadTermPeriods } from '@/lib/affiliatePartnerTerms';
 import { prisma } from '@/lib/prisma';
-import { evaluatePartner, parseCommissionPlan, type CommissionPlan, type PartnerEvaluation } from '@/lib/affiliateCommissionRule';
+import { evaluatePartner, parseCommissionPlan, type CommissionPlan, type PartnerEvaluation, type PaymentFact } from '@/lib/affiliateCommissionRule';
 import { customerWindows, planHasPercent, readWindowNoticeDays, type CustomerWindow } from '@/lib/affiliateWindowNoticeRule';
 
 /** A customer's window as a screen renders it: dates as ISO strings. */
@@ -42,11 +42,11 @@ export async function customerWindowsByPartner(
     prisma.affiliatePartner.findMany({ where: { orgId, id: { in: partnerIds } }, select: { id: true, noticeEffectiveAt: true } }),
     prisma.affiliatePayment.findMany({
       where: { orgId, customer: { partnerId: { in: partnerIds } } },
-      select: { id: true, customerId: true, amountMinor: true, currency: true, receivedAt: true, customer: { select: { partnerId: true } } },
+      select: { id: true, customerId: true, amountMinor: true, currency: true, receivedAt: true, servicePeriod: true, customer: { select: { partnerId: true } } },
     }),
     loadTermPeriods(prisma, orgId, partnerIds),
   ]);
-  const byPartner = new Map<string, { id: string; customerId: string; amountMinor: number; currency: string; receivedAt: Date }[]>();
+  const byPartner = new Map<string, PaymentFact[]>();
   for (const { customer, ...fact } of payments) {
     const list = byPartner.get(customer.partnerId) ?? [];
     list.push(fact);

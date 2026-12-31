@@ -17,6 +17,7 @@
 // shapes (parseImportAmount). Nothing is guessed: a cell that does not read is
 // an ERROR on its row, and one ERROR stops the whole delivery.
 
+import { parseServicePeriod, servicePeriodInFuture } from './affiliateServicePeriod';
 import { headerIndex, type ParsedTable } from './importPreview';
 import { invoiceDifference, type RecordedInvoicePart } from './affiliateInvoiceTotalRule';
 import { parseCalendarDay } from './calendarDay';
@@ -139,6 +140,12 @@ export interface ImportInvoice {
   invoiceDate: Date;
   /** The day the money counts for: `paid_on`, else the invoice date. */
   paidAt: Date;
+  /**
+   * The month billed (#4864), its 1st at UTC midnight: where the commission engine
+   * places the payment (window, percent switch). Null: not given — the payment is
+   * placed by `paidAt`, as before.
+   */
+  servicePeriod: Date | null;
   /** The month's PAID transactions, as invoiced. */
   transactionCount: number | null;
   /**
@@ -346,9 +353,14 @@ export function readDataSheet(kind: DataSheet, table: ParsedTable, now: Date): {
       if (refundedOn !== null && (refundedMinor === null || refundedMinor === 0) && rawStatus !== 'REFUNDED') bad('refunded_on', 'refund_day_without_amount');
       if (refundedMinor !== null && paid && typeof paidMinor === 'number' && refundedMinor > paidMinor) bad('refunded_amount', 'refund_exceeds_paid');
       const paidAt = paidOn ?? invoiceDate;
+      // The month billed (#4864): a month, never one that has not begun.
+      const rawMonth = get('billing_month');
+      const servicePeriod = rawMonth ? parseServicePeriod(rawMonth) : null;
+      if (rawMonth && !servicePeriod) bad('billing_month', 'invalid_date');
+      else if (servicePeriod && servicePeriodInFuture(servicePeriod, now)) bad('billing_month', 'future_date');
       if (refundedOn !== null && paidAt !== undefined && paidAt !== null && refundedOn.getTime() < paidAt.getTime()) bad('refunded_on', 'refund_before_payment');
       value = {
-        row: r.row, ref, customerRef, invoiceDate, paidAt, transactionCount, freeTransactionCount, grossMinor, paidMinor, paid,
+        row: r.row, ref, customerRef, invoiceDate, paidAt, servicePeriod, transactionCount, freeTransactionCount, grossMinor, paidMinor, paid,
         refunded: rawStatus === 'REFUNDED' && !paidThenRefunded, refundedMinor: refundedMinor === 0 ? null : refundedMinor, refundedOn, reverseCharge,
       };
     } else if (kind === 'commissions') {

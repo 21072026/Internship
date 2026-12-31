@@ -71,7 +71,22 @@ partner on the queue (see "Re-evaluation after a plan change"); an unchanged sav
   `listAmountMinor` (the price list's price for the month's transactions) when it
   has one, else by `amountMinor`; the percent phase always earns on `amountMinor`
   (what was paid). A count priced by the list (#3844) stores the same value in both.
-- A customer's ordinal is decided by **first-payment date**, not by entry order.
+- **Billing month** (#4864): a payment may name the month it is for
+  (`AffiliatePayment.servicePeriod`, the 1st of that month; written from the data
+  import's `billing_month`, the monthly invoice CSV's "billing period" column and the
+  manual entry's "month billed"). When it does, every rule above reads that month —
+  through `serviceInstant()`, noon UTC of the 1st, so a zone west of UTC still reads
+  the right month — never the day the money arrived: the customer's order, its first
+  month and so its window, the percent switch, its term period and the termination.
+  The window is therefore "the first `windowMonths` billing months": a month inside
+  it earns however late it is paid (no cutoff), the month after it never does, and a
+  month before the switch paid after it stays before it (the percent never reaches
+  back). Only the due date (`receivedAt + payoutDays`) and `accruedAt` stay on the day
+  received. Without the column (every row recorded before it) the payment is placed
+  by `receivedAt`, exactly as before. Every commission list, statement and export
+  names the month (`payment.servicePeriod`, falling back to the month received).
+- A customer's ordinal is decided by **first-payment date** (its billing month when
+  known, #4864), not by entry order.
   The engine therefore judges a partner's **whole** history in one pass, and a
   back-dated entry is answered by running it again.
 - A first payment of zero does not make a paying customer.

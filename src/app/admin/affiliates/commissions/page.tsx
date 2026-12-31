@@ -53,7 +53,7 @@ interface Row {
   partner: { code: string; displayName: string };
   customerRef: string;
   customerLabel: string | null;
-  payment: { amountMinor: number; externalPaymentRef: string; invoiceRef: string | null; refundedMinor: number };
+  payment: { amountMinor: number; externalPaymentRef: string; invoiceRef: string | null; refundedMinor: number; servicePeriod: string };
   calculationNote?: string | null;
 }
 interface Data {
@@ -337,7 +337,11 @@ function AffiliateCommissions() {
                     )}
                     <td className="px-4 py-2 whitespace-nowrap">{formatDate(r.dueAt, locale, { timeZone: 'UTC' })}</td>
                     <td className="px-4 py-2">{r.partner.displayName}</td>
-                    <td className="px-4 py-2"><CustomerName label={r.customerLabel} reference={r.customerRef} /></td>
+                    <td className="px-4 py-2">
+                      <CustomerName label={r.customerLabel} reference={r.customerRef} />
+                      {/* The month the commission counts for (#4864). */}
+                      <div className="text-xs text-gray-500" data-testid="affiliate-commission-service-month">{interpolate(L.serviceMonthShort, { month: r.payment.servicePeriod })}</div>
+                    </td>
                     <td className="px-4 py-2 text-right whitespace-nowrap">
                       {money(r.payment.amountMinor)}
                       {r.payment.invoiceRef && (

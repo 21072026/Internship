@@ -100,6 +100,8 @@ const messages: typeof en = {
     },
   },
   affiliatePortal: {
+    csvServiceMonth: 'Hizmet ayı',
+    serviceMonthShort: '{month} ayı',
     backToPanel: 'Kendi panelime dön',
     title: 'Partner hesabınız',
     noPartner: 'Bu hesap henüz bir partnere bağlı değil. Lütfen program ekibiyle iletişime geçin.',

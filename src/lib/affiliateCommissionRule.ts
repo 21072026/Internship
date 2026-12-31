@@ -291,6 +291,31 @@ export interface PaymentFact {
   listAmountMinor?: number | null;
   currency: string;
   receivedAt: Date;
+  /**
+   * The billing (service) month the payment is for (#4864): the UTC midnight of
+   * that month's 1st — the calendar-day convention of `receivedAt`. When set it,
+   * not the day the money arrived, places the payment: the customer's order, its
+   * window, the percent switch, the term period and the termination all read it,
+   * so a month paid late still counts as that month. Null/absent = `receivedAt`
+   * (every payment recorded before the column). The due date stays on `receivedAt`.
+   */
+  servicePeriod?: Date | null;
+}
+
+const SERVICE_NOON_MS = 12 * 60 * 60 * 1000;
+
+/**
+ * The instant the engine places a payment at (#4864): its billing month when
+ * known, else the day it was received. The ONE reading of that rule — the engine,
+ * the window notice and every screen that names a customer's first month use it.
+ *
+ * A billing month is read at NOON UTC of its 1st, not midnight: midnight UTC of
+ * the 1st is still the previous month in every zone west of UTC, and the
+ * month-aligned window takes the month in the plan's zone. Noon is the 1st from
+ * UTC−11 to UTC+11.
+ */
+export function serviceInstant(p: Pick<PaymentFact, 'receivedAt' | 'servicePeriod'>): Date {
+  return p.servicePeriod ? new Date(p.servicePeriod.getTime() + SERVICE_NOON_MS) : p.receivedAt;
 }
 
 // ── Partner term periods (#4075; write-time gate: affiliatePartnerTermsRule.ts) ──
@@ -423,8 +448,20 @@ export interface PartnerEvaluation {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+// By the MONTH a payment counts for (#4864), then by the day received, then by id.
+// The month, not the instant: a payment that names its billing month sits at noon of
+// the 1st, one recorded without it on the day received. Two payments of one month
+// keep their receipt order either way — a later payment entered with its month must
+// not take the first-payment role (and its one-off commission) from an earlier one
+// recorded before the column existed.
+const monthIndex = (p: PaymentFact) => {
+  const at = serviceInstant(p);
+  return at.getUTCFullYear() * 12 + at.getUTCMonth();
+};
 const byTimeThenId = (a: PaymentFact, b: PaymentFact) =>
-  a.receivedAt.getTime() - b.receivedAt.getTime() || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  monthIndex(a) - monthIndex(b) ||
+  a.receivedAt.getTime() - b.receivedAt.getTime() ||
+  (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
 function isPayment(plan: CommissionPlan, p: PaymentFact): NoneReason | null {
   if (!isInt(p.amountMinor) || p.amountMinor <= 0 || p.amountMinor > MAX_AMOUNT_MINOR) return 'NOT_A_PAYMENT';
@@ -437,7 +474,8 @@ function isPayment(plan: CommissionPlan, p: PaymentFact): NoneReason | null {
  *
  * Semantics (docs/affiliate-module.md, "Engine semantics"):
  * - A customer is a paying customer from its first valid payment. Customers are
- *   numbered by that first payment's `receivedAt` (ties broken by payment id),
+ *   numbered by the month that first payment counts for (its billing month,
+ *   #4864, else the month of `receivedAt`), then by `receivedAt`, then payment id,
  *   never by entry order. A customer whose first payment falls at or after the
  *   termination gets no ordinal and earns nothing.
  * - Before the switch, a customer's first payment earns one tier commission;
@@ -449,6 +487,10 @@ function isPayment(plan: CommissionPlan, p: PaymentFact): NoneReason | null {
  *   on their first payment. From the switch instant on (inclusive), every
  *   payment of every eligible customer earns percent inside that customer's
  *   window. Payments before the switch are never revisited.
+ * - Billing month (#4864): every rule here reads where a payment COUNTS — its
+ *   billing month when known — never the day the money arrived, so a month paid
+ *   late is judged as that month (inside the window, before the termination, by
+ *   its own term period). Only the due date counts from `receivedAt`.
  * - At or after the termination: STOP_ALL accrues nothing; RUN_OUT lets the
  *   eligible customers keep earning under the rules above.
  * - Partner term periods (#4075): each customer is judged by the terms of the
@@ -475,7 +517,7 @@ export function evaluatePartner(plan: CommissionPlan, partner: PartnerFacts, pay
 
   // Ordinals over eligible customers (first paid before the termination).
   const firsts = [...firstOf.values()].sort(byTimeThenId);
-  const eligible = firsts.filter((p) => notice === null || p.receivedAt.getTime() < notice);
+  const eligible = firsts.filter((p) => notice === null || serviceInstant(p).getTime() < notice);
 
   // Partner term periods (#4075): a customer takes the terms of the period in which
   // it first paid, and is counted within its segment (from the last RESTART period).
@@ -486,7 +528,7 @@ export function evaluatePartner(plan: CommissionPlan, partner: PartnerFacts, pay
   const customerTerms = new Map<string, { plan: CommissionPlan; segment: number }>();
   const periodIdxOf = new Map<string, number>();
   for (const p of eligible) {
-    const idx = periodOf(p.receivedAt);
+    const idx = periodOf(serviceInstant(p));
     const segment = segmentOf(periods, idx);
     periodIdxOf.set(p.customerId, idx);
     customerTerms.set(p.customerId, { plan: planFor(idx), segment });
@@ -544,7 +586,8 @@ export function evaluatePartner(plan: CommissionPlan, partner: PartnerFacts, pay
     const n = thresholdOf(t);
     const list = countList(segment);
     const sp = n !== null && list.length >= n ? list[n - 1] : null;
-    return sp ? (t.monthAligned ? monthStartInZone(sp.receivedAt, t.timeZone) : sp.receivedAt) : null;
+    const spAt = sp ? serviceInstant(sp) : null;
+    return spAt ? (t.monthAligned ? monthStartInZone(spAt, t.timeZone) : spAt) : null;
   };
 
   // What a customer who first paid NOW would get.
@@ -586,8 +629,11 @@ export function evaluatePartner(plan: CommissionPlan, partner: PartnerFacts, pay
     const terms = customerTerms.get(p.customerId)!.plan;
     const n = thresholdOf(terms);
     const customerSwitchedAt = switchFor.get(p.customerId) ?? null;
-    const windowEndsAt = customerWindowEndsAt(terms, first.receivedAt);
-    const at = p.receivedAt.getTime();
+    const windowEndsAt = customerWindowEndsAt(terms, serviceInstant(first));
+    // Where the payment counts (#4864): its billing month. The due date below
+    // stays on the day the money arrived.
+    const at = serviceInstant(p).getTime();
+    const received = p.receivedAt.getTime();
 
     if (notice !== null && at >= notice && plan.afterNotice === 'STOP_ALL') return none('AFTER_NOTICE', ord, windowEndsAt);
 
@@ -596,7 +642,7 @@ export function evaluatePartner(plan: CommissionPlan, partner: PartnerFacts, pay
       outcome: { kind, amountMinor },
       customerOrdinal: ord,
       windowEndsAt,
-      dueAt: new Date(at + plan.payoutDays * DAY_MS),
+      dueAt: new Date(received + plan.payoutDays * DAY_MS),
     });
     const percent = (): PaymentEvaluation => {
       if (windowEndsAt !== null && at >= windowEndsAt.getTime()) return none('WINDOW_CLOSED', ord, windowEndsAt);
