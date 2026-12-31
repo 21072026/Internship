@@ -729,7 +729,7 @@ export default function MentorshipPage() {
         onCancel={() => setPendingConfirm(null)}
       />
 
-      <DoubledMentors rows={relations} />
+      <May permission="analytics.read" wholeOrg><DoubledMentors rows={relations} /></May>
 
       {/* Search + status filter */}
       <div className="flex flex-wrap items-center gap-2 mb-4">

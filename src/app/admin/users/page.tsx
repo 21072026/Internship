@@ -541,7 +541,7 @@ export default function AdminUsersPage() {
               <div data-testid={`user-row-${u.id}`} className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                 <div className="min-w-0 w-full sm:w-auto max-sm:pr-12 flex items-start gap-2">
                   {u.isActive && ['ADMIN', 'MENTOR', 'MENTEE'].includes(u.role) ? (
-                    <input
+                    <May permission="user.write"><input
                       type="checkbox"
                       className="mt-1"
                       aria-label={t.bench.select.replace('{name}', u.fullName)}
@@ -553,7 +553,7 @@ export default function AdminUsersPage() {
                         setSelected(next);
                       }}
                       data-testid={`bench-select-${u.id}`}
-                    />
+                    /></May>
                   ) : statusView === 'ACTIVE' && (
                     // Same width as the box, so every name starts on one line.
                     <span aria-hidden="true" className="w-[13px] shrink-0 max-sm:hidden" />

@@ -59,12 +59,36 @@ test('an observer and a scoped admin see only what their account can do', async 
     await expect(obs.getByTestId('admin-tier-closed')).toBeVisible();
     await expect(obs.locator('form')).toHaveCount(0);
 
+    // What is left on a page they may read shows its value and takes no input (#4919).
+    await admin.goto('/admin');
+    await expect(admin.locator('main a[href="/admin/invite"]').first()).toBeVisible();
+    await obs.goto('/admin');
+    await expect(obs.locator('main a[href="/admin/candidates"]').first()).toBeVisible();
+    await expect(obs.locator('main a[href="/admin/invite"]')).toHaveCount(0);
+    for (const [path, field] of [['agreements', 'agreement-body-en'], ['safeguarding', 'safeguarding-keywords'], ['ai', 'ai-console-master']]) {
+      await admin.goto(`/admin/${path}`);
+      await expect(admin.getByTestId(field), path).toBeEnabled();
+      await obs.goto(`/admin/${path}`);
+      await expect(obs.getByTestId(field), path).toBeDisabled();
+    }
+    await admin.goto('/admin/users');
+    await expect(admin.getByTestId(`bench-select-${observer.id}`)).toBeVisible();
+    await obs.goto('/admin/users');
+    await expect(obs.getByTestId(`user-row-${full.id}`)).toBeVisible();
+    await expect(obs.locator('[data-testid^="bench-select-"]')).toHaveCount(0);
+
     const prg = await open(emails[2]);
     const refused = refusals(prg);
     await prg.goto('/admin/candidates');
     await expect(prg.getByTestId('admin-tier-strip')).toContainText(cohort.name);
     await expect(prg.locator('aside a[href="/admin/candidates"]').first()).toBeVisible();
     await expect(prg.locator('aside a[href="/admin/hiring"]')).toHaveCount(0);
+    // Panels about the whole organization are left out, not shown as failed (#4919).
+    for (const path of ['mentorship', 'analytics', 'analytics/report']) {
+      await prg.goto(`/admin/${path}`);
+      await prg.waitForLoadState('networkidle');
+    }
+    await expect(prg.getByTestId('report-surveys-error')).toHaveCount(0);
     await prg.goto('/admin/settings');
     await expect(prg.getByTestId('admin-tier-closed')).toBeVisible();
     await expect(prg.getByTestId('load-error')).toHaveCount(0);

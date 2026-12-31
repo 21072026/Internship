@@ -17,7 +17,7 @@ import { sendRequest } from '@/lib/sendRequest';
 import { useOptions } from '@/lib/useOptions';
 import { OptionsError } from '@/components/ui/OptionsError';
 import { useUrlTab } from '@/components/ui/UrlTabs';
-import { May } from '@/lib/adminTierClient';
+import { May, useMay } from '@/lib/adminTierClient';
 
 const TABS = ['vocabulary', 'queue'] as const;
 
@@ -142,6 +142,7 @@ function errorText(m: ReturnType<typeof useT>['skillAdmin'], code: string | unde
 }
 
 function Vocabulary() {
+  const mayWrite = useMay('content.write');
   const t = useT();
   const nf = useNumberFormat();
   const m = t.skillAdmin;
@@ -449,7 +450,7 @@ function Vocabulary() {
                         {row.aliases.map((a) => (
                           <span key={a.id} data-testid="skill-alias-chip" className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-700 dark:bg-gray-800 dark:text-gray-300">
                             {a.key}
-                            {!merged && (
+                            {!merged && mayWrite && (
                               <button
                                 type="button"
                                 aria-label={`${m.removeAlias}: ${a.key}`}

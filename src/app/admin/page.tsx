@@ -427,14 +427,14 @@ async function AdminDashboard() {
             </div>
           </Card>
         </Link>
-        <Link href="/admin/invite" className="block">
+        <May permission="org.invite"><Link href="/admin/invite" className="block">
           <Card className="hover:border-blue-200 hover:shadow-md transition-all cursor-pointer">
             <div className="flex items-center gap-3">
               <Bell className="h-5 w-5 text-blue-600" />
               <span className="font-medium text-gray-700">{t.dashboard.quickActions.sendInvitations}</span>
             </div>
           </Card>
-        </Link>
+        </Link></May>
       </div>
     </div>
   );
