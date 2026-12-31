@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { requireCapability } from '@/lib/capabilityGate';
 import { prisma } from '@/lib/prisma';
+import { readerLocale } from '@/i18n/requestLocale';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 // The SEND decides with the group predicate, so the state this reports must use
 // the same one. `emailAllowed(x, 'newsletter')` reads only the legacy key, which
@@ -54,6 +55,8 @@ export async function GET(request: Request) {
   });
   if (!me) return NextResponse.json({ newsletters: [], total: 0, page, pageSize, subscribed: false });
 
+  // Nothing saved yet: the language this page is being read in, not English.
+  const language = me.preferredLanguage ?? (await readerLocale());
   // Audience is an enum, so which values include this role is decidable up
   // front — that keeps the filter in the query instead of over-fetching and
   // discarding rows in JS (which would break the pagination count).
@@ -99,7 +102,7 @@ export async function GET(request: Request) {
       // An issue with no complete language cannot have been sent, but the
       // archive is a read path: skip rather than render an empty card.
       if (!canonical) return [];
-      const resolved = resolveNewsletterContent(variants, canonical, me.preferredLanguage);
+      const resolved = resolveNewsletterContent(variants, canonical, language);
       return [{
         id: issue.id,
         audience: issue.audience,
@@ -116,7 +119,7 @@ export async function GET(request: Request) {
         // True when this issue was written in other languages but not the
         // reader's — the UI says so instead of silently presenting a foreign
         // text as if it had been meant for them.
-        languageFallback: isNewsletterFallback(variants, me.preferredLanguage),
+        languageFallback: isNewsletterFallback(variants, language),
         imageUrl: image ? newsletterImageUrl(issue.id) : null,
         imageAlt: image?.altText ?? null,
       }];

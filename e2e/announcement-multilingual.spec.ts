@@ -166,3 +166,44 @@ test('editing a multilingual announcement re-resolves every reader’s notificat
     await cleanupByEmail(trEmail);
   }
 });
+
+// Nobody has a saved language until they pick one, and the demo accounts never
+// do. They read the page in the browser's language, so the text follows that.
+test('without a saved language the feed and the archive follow the language of the page', async ({ page }) => {
+  const adminEmail = uniqueEmail('annnone-admin');
+  const email = uniqueEmail('annnone-mentee');
+  const stamp = Date.now().toString(36);
+  const ids = { announcement: `ann-none-${stamp}`, newsletter: `nl-none-${stamp}` };
+  const admin = await seedUser(adminEmail, 'AdminPass123', 'ADMIN', 'Ann None Admin');
+  const user = await seedUser(email, 'MenteePass123', 'MENTEE', 'Ann None Mentee');
+  const issue = (word: string) => ({ subject: `${word} ${stamp}`, intro: word, tips: [{ emoji: '🔎', title: word, body: word }] });
+
+  try {
+    await prisma.announcement.create({
+      data: { id: ids.announcement, orgId: user.orgId, text: `Hello ${stamp}`, translations: { en: `Hello ${stamp}`, de: `Hallo ${stamp}` }, sentById: admin.id, recipientCount: 1 },
+    });
+    await prisma.newsletter.create({
+      data: {
+        id: ids.newsletter, orgId: user.orgId, audience: 'MENTEE', status: 'SENT', subject: `Hello ${stamp}`,
+        content: { en: issue('Hello'), de: issue('Hallo') }, sentAt: new Date(), createdById: admin.id,
+      },
+    });
+    await signInAsFreshUser(page, email, 'MenteePass123', '/portal');
+    await prisma.user.update({ where: { id: user.id }, data: { preferredLanguage: null } });
+
+    for (const [locale, word] of [['de', 'Hallo'], ['en', 'Hello']]) {
+      await page.context().addCookies([{ name: 'locale', value: locale, url: new URL(page.url()).origin }]);
+      const feed = await (await page.request.get('/api/announcements?page=1&pageSize=50')).json();
+      const announced = feed.announcements.find((a: { id: string }) => a.id === ids.announcement);
+      expect(announced).toMatchObject({ text: `${word} ${stamp}`, languageFallback: false });
+      const archive = await (await page.request.get('/api/newsletters?page=1&pageSize=50')).json();
+      const sent = archive.newsletters.find((n: { id: string }) => n.id === ids.newsletter);
+      expect(sent).toMatchObject({ subject: `${word} ${stamp}`, languageFallback: false });
+    }
+  } finally {
+    await prisma.announcement.deleteMany({ where: { id: ids.announcement } });
+    await prisma.newsletter.deleteMany({ where: { id: ids.newsletter } });
+    await cleanupByEmail(email);
+    await cleanupByEmail(adminEmail);
+  }
+});

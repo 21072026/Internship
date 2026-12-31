@@ -303,6 +303,52 @@
       "target": 2,
       "screen": "/admin/announcements history, /portal announcements",
       "issue": "#966"
+    },
+    {
+      "model": "UserConsent",
+      "where": { "type": "MENTOR_DIRECTORY_VISIBILITY", "revokedAt": null },
+      "label": "UserConsent(mentor directory)",
+      "minRows": 3,
+      "target": 3,
+      "screen": "/mentors, the directory a mentee chooses a mentor from",
+      "issue": "#966"
+    },
+    {
+      "model": "AvailabilitySlot",
+      "minRows": 4,
+      "target": 4,
+      "screen": "/mentor/availability and the hours a mentee can book",
+      "issue": "#966"
+    },
+    {
+      "model": "Newsletter",
+      "where": { "status": "SENT" },
+      "label": "Newsletter(SENT)",
+      "minRows": 1,
+      "target": 1,
+      "screen": "/newsletters, the reader's archive",
+      "issue": "#966"
+    },
+    {
+      "model": "Tag",
+      "minRows": 2,
+      "target": 2,
+      "screen": "/admin/tags and the tag filter on /admin/candidates",
+      "issue": "#966"
+    },
+    {
+      "model": "SupportTicket",
+      "minRows": 1,
+      "target": 1,
+      "screen": "/admin/support",
+      "issue": "#966"
+    },
+    {
+      "model": "CompanyInquiry",
+      "minRows": 6,
+      "target": 6,
+      "screen": "/admin/company-inquiries, three in each product",
+      "issue": "#966"
     }
   ]
 }

@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs';
 import { assertSafeDemoTarget } from './demoTarget.mjs';
 import { assignDefaultOrg } from './backfill-organization.mjs';
 import { seedMarketingDemo } from './seed-demo-marketing.mjs';
-import { seedInternshipFeatures, seedDailyLife, seedAffiliateDemo } from './seed-demo-features.mjs';
+import { seedInternshipFeatures, seedDailyLife, seedOwnPages, seedInquiries, seedAffiliateDemo } from './seed-demo-features.mjs';
 
 // Rich DEMO seed (#550) — fully synthetic data for local development and demos,
 // so nobody needs real user PII to work on the app. Idempotent: every record it
@@ -202,12 +202,18 @@ function demoPdf(lines) {
 // non-default verticals in step with src/lib/verticals.ts.
 const INTERNSHIP_WORLD = { NOT: { org: { is: { vertical: { in: ['MARKETING'] } } } } };
 
+/** Before the oldest demo mentorship, which started 60 days ago. */
+const JOINED_DAYS_AGO = 75;
+
 async function upsertUser({ email, fullName, role, extra = {} }) {
   const existing = await prisma.user.findFirst({ where: { email, ...INTERNSHIP_WORLD }, orderBy: { createdAt: 'asc' } });
   if (existing) return existing;
   const hash = await bcrypt.hash(PASSWORD, 10);
   const user = await prisma.user.create({
-    data: { email, password: hash, role, fullName, skills: [], ...extra },
+    // The account is older than what happened to it: the announcement feed shows
+    // nobody what was sent before they joined (#1161), so an account created
+    // "now" reads a demo announcement from last week as not for them.
+    data: { email, password: hash, role, fullName, skills: [], createdAt: new Date(Date.now() - JOINED_DAYS_AGO * DAY_MS), ...extra },
   });
   console.log(`created ${role}: ${email}`);
   return user;
@@ -978,6 +984,22 @@ async function main() {
     relationOf,
   });
   console.log(`meetings, messages, announcements: ${JSON.stringify(dailyCounts)}`);
+  const ownPageCounts = await seedOwnPages({
+    prisma,
+    orgId: defaultOrg.id,
+    adminId: demoAdmin.id,
+    mentorIds: mentors.map((m) => m.id),
+    relationOf,
+  });
+  await seedInquiries({
+    prisma, orgId: defaultOrg.id, adminId: demoAdmin.id, domain: DEMO_DOMAIN, key: 'internship',
+    rows: [
+      { company: 'Northwind Demo Logistics', contact: 'Jonas Demo', openRoles: 'Two backend interns (Java)', message: 'We would like to take two interns from April. What does the process look like for a company? (demo)' },
+      { company: 'Fabrikam Demo Studio', contact: 'Elif Demo', openRoles: 'Frontend intern', message: 'Can we meet candidates before we decide? (demo)', note: 'Called back, first meeting next week. (demo)' },
+      { company: 'Tailspin Demo Health', contact: 'Marta Demo', message: 'Do you also cover data roles? (demo)', note: 'Hiring paused, asked us to come back in summer. (demo)' },
+    ],
+  });
+  console.log(`mentor directory, goals, newsletter, tags, support: ${JSON.stringify(ownPageCounts)}`);
 
   // ---------------------------------------------------------------------------
   // The SECOND tenant: the MARKETING vertical (#2443, story #2398). Everything
@@ -1013,6 +1035,16 @@ async function main() {
   // narrative on /admin/analytics and the survey summary — neither of which
   // sits behind the `mentorship` capability, so it needs the pack as well.
   await grantAiPack(marketing.orgId, 'marketing');
+
+  const marketingAdmin = await prisma.user.findFirst({ where: { email: `admin.marketing@${DEMO_DOMAIN}`, orgId: marketing.orgId }, select: { id: true } });
+  await seedInquiries({
+    prisma, orgId: marketing.orgId, adminId: marketingAdmin?.id ?? null, domain: DEMO_DOMAIN, key: 'marketing',
+    rows: [
+      { company: 'Lakeside Demo Outdoor', contact: 'Petra Demo', message: 'We sell on two marketplaces and lose track of our leads. Could you show us the product? (demo)' },
+      { company: 'Brightline Demo Toys', contact: 'Oskar Demo', message: 'How do we bring in our customer list from a spreadsheet? (demo)', note: 'Demo call agreed for Thursday. (demo)' },
+      { company: 'Oakwood Demo Interiors', contact: 'Selin Demo', message: 'What does it cost for a team of five? (demo)', note: 'Chose to wait until next quarter. (demo)' },
+    ],
+  });
 
   // The affiliate programme is MARKETING-only (verticals.ts), so it hangs off
   // this tenant and never off the internship one.

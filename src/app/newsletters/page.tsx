@@ -161,7 +161,7 @@ export default function NewslettersPage() {
                 <ul className="mt-4 space-y-3">
                   {issue.tips.map((tip, i) => (
                     <li key={i} className="flex gap-3">
-                      <span className="text-xl leading-6" aria-hidden>{tip.emoji}</span>
+                      <span className="w-7 shrink-0 text-center text-xl leading-6" aria-hidden>{tip.emoji}</span>
                       <div>
                         <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">{tip.title}</p>
                         {tip.body && <p className="text-sm text-gray-600 dark:text-gray-300">{tip.body}</p>}

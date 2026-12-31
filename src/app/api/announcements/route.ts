@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { readerLocale } from '@/i18n/requestLocale';
 import { announcementImageUrl } from '@/lib/announcementImage';
 import { resolveAnnouncementText, resolveAnnouncementLang, isAnnouncementFallback } from '@/lib/announcementText';
 import { contentLang } from '@/lib/contentLanguage';
@@ -39,6 +40,8 @@ export async function GET(request: Request) {
   // A session pointing at a user row that no longer exists gets an empty feed
   // rather than the entire history.
   if (!me) return NextResponse.json({ announcements: [], total: 0, page, pageSize });
+  // Nothing saved yet: the language this page is being read in, not English.
+  const language = me.preferredLanguage ?? (await readerLocale());
   // Only the reader's OWN tenant's broadcasts (#2542, #2590). The archive used to
   // be every announcement ever sent by anyone, so a reader of the marketing
   // product saw the internship product's broadcasts on their dashboard card (and
@@ -90,17 +93,17 @@ export async function GET(request: Request) {
     // every client — the card, the archive — stays a plain string renderer and
     // the per-locale bodies never travel to a browser that cannot use them.
     announcements: announcements.map(({ image, translations, ...a }) => {
-      const text = resolveAnnouncementText({ text: a.text, translations }, me.preferredLanguage);
+      const text = resolveAnnouncementText({ text: a.text, translations }, language);
       return {
       ...a,
       text,
       // The language of `text` for its `lang` attribute (#3283): the locale
       // of the translation shown, else detected, else none.
-      lang: contentLang(text, resolveAnnouncementLang({ translations }, me.preferredLanguage)) ?? null,
+      lang: contentLang(text, resolveAnnouncementLang({ translations }, language)) ?? null,
       // True when this announcement was written in other languages but not the
       // reader's — the UI says so instead of silently presenting a foreign
       // message as if it had been meant for them.
-      languageFallback: isAnnouncementFallback({ translations }, me.preferredLanguage),
+      languageFallback: isAnnouncementFallback({ translations }, language),
       imageUrl: image ? announcementImageUrl(a.id) : null,
       imageAlt: image?.altText ?? null,
       };
