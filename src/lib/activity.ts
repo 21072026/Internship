@@ -122,7 +122,8 @@ export async function logActivity(input: ActivityInput): Promise<void> {
         actorId: input.actorId ?? null,
         actorEmail: input.actorEmail ?? null,
         targetType: input.targetType ?? null,
-        targetId: input.targetId ?? null,
+        // The column's width: an id list that is longer loses its tail, not the entry.
+        targetId: input.targetId?.slice(0, 191) ?? null,
         detail: input.detail ?? null,
         ip: req ? clientIp(req) : null,
         userAgent: req ? (req.headers.get('user-agent') || '').slice(0, UA_MAX) || null : null,

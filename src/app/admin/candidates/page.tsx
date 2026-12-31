@@ -281,8 +281,15 @@ export default function CandidatesPage() {
         // Owner assignment reports what actually moved, not what was ticked
         // (#2439): a candidate with no live pairing, or one already on this
         // owner, is skipped, and the count is the only place that shows it.
+        // An action that stopped halfway says so (`partial`): the rows before the
+        // error did change.
+        const stopped = data.partial ? ` ${t.candidates.bulkPartial}` : '';
+        if (action === 'activate' || action === 'deactivate') {
+          const done = action === 'activate' ? t.candidates.bulkActivated : t.candidates.bulkDeactivated;
+          setBulkNote(done.replace('{n}', String(data.updated ?? 0)));
+        }
         if (action === 'assignOwner') {
-          setBulkNote(t.candidates.bulkOwnerReassigned.replace('{n}', String(data.updated ?? 0)));
+          setBulkNote(t.candidates.bulkOwnerReassigned.replace('{n}', String(data.updated ?? 0)) + (stopped && `.${stopped}`));
         }
         // Bulk advance says what moved and why the rest did not (#1637) —
         // a custom pipeline used to skip every row behind a plain success.
@@ -297,7 +304,7 @@ export default function CandidatesPage() {
           const head = t.candidates.bulkAdvanced
             .replace('{advanced}', String(data.advanced))
             .replace('{skipped}', String(data.skipped ?? 0));
-          setBulkNote(why ? `${head} — ${why}` : head);
+          setBulkNote((why ? `${head} — ${why}` : head) + (stopped && `.${stopped}`));
         }
         setSelected(new Set());
         await fetchCandidates();

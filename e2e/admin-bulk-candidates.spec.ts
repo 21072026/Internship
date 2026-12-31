@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
+import { signInAndSettle } from './helpers/auth';
 
 test.afterAll(async () => {
   await prisma.$disconnect();
@@ -67,6 +68,58 @@ test('admin can bulk-deactivate and bulk-reactivate selected candidates', async 
     await cleanupByEmail(menteeAEmail);
     await cleanupByEmail(menteeBEmail);
     await cleanupByEmail(adminEmail);
+  }
+});
+
+// Closing accounts from the list does what the switch on the account page does.
+// It used to write the flag alone: whoever was closed stayed signed in, and the
+// activity entry was lost once the ids no longer fitted its column.
+test('closing several accounts signs them out and leaves an entry for each', async ({ page, browser }) => {
+  const pw = 'BulkClose123';
+  const stamp = Date.now();
+  const org = await prisma.organization.create({ data: { name: 'Bulk Close Org', slug: `bulk-close-${stamp}` } });
+  const adminEmail = uniqueEmail('bc-admin');
+  const emails = Array.from({ length: 9 }, (_, i) => uniqueEmail(`bc-person-${i}`));
+  await seedUser(adminEmail, pw, 'ADMIN', 'BC Admin', org.id);
+  const people = [];
+  for (const [i, email] of emails.entries()) people.push(await seedUser(email, pw, 'MENTEE', `BC Person ${i}`, org.id));
+  const [first, unverified] = people;
+  await prisma.user.update({ where: { id: first.id }, data: { emailVerified: true } });
+  await prisma.user.update({ where: { id: unverified.id }, data: { emailVerified: false } });
+  await prisma.trustedDevice.create({
+    data: { userId: first.id, tokenHash: `bulk-close-${stamp}`, expiresAt: new Date(stamp + 86_400_000), absoluteExpiresAt: new Date(stamp + 86_400_000) },
+  });
+  const theirs = await browser.newContext();
+
+  try {
+    const theirPage = await theirs.newPage();
+    await signInAndSettle(theirPage, first.email, pw, '/portal');
+    expect((await theirPage.request.get('/api/profile')).status()).toBe(200);
+
+    await signInAndSettle(page, adminEmail, pw, '/admin');
+    await page.goto('/admin/candidates');
+    await page.getByTestId(`candidate-card-${first.id}`).getByRole('checkbox').check();
+    await page.getByRole('button', { name: 'Deactivate', exact: true }).click();
+    await expect(page.getByTestId('bulk-tag-note')).toHaveText('Deactivated: 1');
+    const rest = await page.request.post('/api/admin/candidates/bulk', { data: { candidateIds: people.map((p) => p.id), action: 'deactivate' } });
+    expect((await rest.json()).updated).toBe(8);
+
+    // The session that was open and the remembered browser are both over.
+    expect((await theirPage.request.get('/api/profile')).status()).toBe(401);
+    expect(await prisma.trustedDevice.count({ where: { userId: first.id, revokedAt: null } })).toBe(0);
+    // A sign-up that never confirmed its address cannot let itself back in with the old link.
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: unverified.id } })).pendingApproval).toBe(true);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: first.id } })).pendingApproval).toBe(false);
+    const ids = people.map((p) => p.id);
+    expect(await prisma.activityLog.count({ where: { action: 'user.deactivated', targetId: { in: ids } } })).toBe(9);
+
+    await page.request.post('/api/admin/candidates/bulk', { data: { candidateIds: ids, action: 'activate' } });
+    expect(await prisma.user.count({ where: { id: { in: ids }, isActive: true, pendingApproval: false, deactivatedBy: null } })).toBe(9);
+    expect(await prisma.activityLog.count({ where: { action: 'user.activated', targetId: { in: ids } } })).toBe(9);
+  } finally {
+    await theirs.close();
+    for (const email of [...emails, adminEmail]) await cleanupByEmail(email);
+    await prisma.organization.deleteMany({ where: { id: org.id } });
   }
 });
 

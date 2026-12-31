@@ -41,12 +41,17 @@ const messages: typeof en = {
     bulkAssignOwner: 'Mentor zuweisen',
     bulkOwnerReassigned: '{n} neu zugewiesen',
     bulkAdvanced: '{advanced} weitergeschoben, {skipped} nicht bewegt',
+    bulkActivated: 'Wieder aktiviert: {n}',
+    bulkDeactivated: 'Deaktiviert: {n}',
+    bulkPartial: 'Nach einem Fehler vorzeitig beendet. Prüfe die Liste und starte die Aktion für den Rest noch einmal.',
     advanceSkip: {
       final_stage: '{n} bereits in der letzten Phase',
       off_path: '{n} außerhalb des Hauptpfads',
       unknown_stage: '{n} in einer Phase, die diese Pipeline nicht mehr hat',
       needs_reason: '{n} bräuchten einen Abbruchgrund',
       no_active_relation: '{n} ohne aktive Zuordnung',
+      changed_meanwhile: '{n} inzwischen geändert',
+      stage_gate_blocked: '{n} fehlt etwas, das die nächste Phase verlangt',
     },
   },
   candidateDetail: {

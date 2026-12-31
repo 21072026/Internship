@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { requirePermission, sessionCan } from '@/lib/authz';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { activationColumns } from '@/lib/accountActivation';
 import { programPeopleWhere, reportRelationScope } from '@/lib/programScopeRule';
 import { logActivity } from '@/lib/activity';
 import { withTenantScope } from '@/lib/orgContext';
@@ -221,34 +222,11 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
             return NextResponse.json({ error: 'This is the last active org admin', code: 'last_org_admin' }, { status: 409 });
           }
         }
-        data.isActive = body.isActive;
-        // An admin decision outranks the self-service door, so activating always
-        // clears the "waiting for an admin" flag.
-        //
-        // Deactivating only *sets* it for an account that never got in. An
-        // unverified sign-up still holds a verification link, and clicking it
-        // would otherwise re-admit the account it was just rejected from
-        // (src/app/api/auth/verify-email/route.ts). A verified account is
-        // already barred there by its own `emailVerified`, so parking it too
-        // buys no safety and costs it an honest sign-in message: pendingApproval
-        // is exactly what lets /auth/signin tell "waiting for a review" apart
-        // from "an admin switched you off" (#1085). Setting it on every
-        // deactivation collapsed that distinction and told a deactivated user to
-        // wait for an email that is never coming.
+        // What goes with the flag is one rule, shared with the list's bulk
+        // action (src/lib/accountActivation.ts).
         if (body.isActive) {
-          data.pendingApproval = false;
-          // A human switching an account back on clears who switched it off
-          // and restarts any roster-feed grace period from the next run
-          // (#1966, docs/roster-feeds.md).
-          data.deactivatedBy = null;
-          data.rosterAbsentSince = null;
+          Object.assign(data, activationColumns(true, { actorId: session.user.id, emailVerified: true }));
         } else {
-          // Recorded so a roster feed can tell its own deactivation from a
-          // human's: a feed reactivates only what a feed switched off (#1966).
-          data.deactivatedBy = session.user.id;
-          // A dispatcher who leaves stops being one (#3656): a later reactivation
-          // must not silently bring the whole sales book back.
-          data.salesDispatcher = false;
           const target = await prisma.user.findUnique({
             where: { id },
             select: { emailVerified: true, ssoExempt: true, orgId: true },
@@ -278,19 +256,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
               );
             }
           }
-          data.pendingApproval = target ? !target.emailVerified : false;
-          // Switching an account off must also end the sessions it already
-          // has. `isActive` is only ever read at sign-in, so on its own this
-          // column stops the *next* login and nothing else: the target's
-          // 12-hour JWT kept working until it expired by itself, leaving a
-          // deactivated user signed in for the rest of the day. Same recipe as
-          // the role change below and /api/account/sign-out-all — the cutoff
-          // makes lib/auth.ts reject every token minted before now, and the
-          // remembered devices are revoked right after the update.
-          //
-          // Deactivation only: activating an account must not sign out
-          // sessions that, by definition, do not exist.
-          data.sessionsValidFrom = new Date();
+          Object.assign(data, activationColumns(false, { actorId: session.user.id, emailVerified: target ? !!target.emailVerified : true }));
         }
       }
 

@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { logActivity } from '@/lib/activity';
+import { activationColumns } from '@/lib/accountActivation';
+import { revokeAllTrustedDevices } from '@/lib/trustedDevice';
 import { nextOnPathStage, type ResolvedStage } from '@/lib/pipeline';
 import { resolvePipelineStages } from '@/lib/pipelineStages';
 import { commitStageMove, lockForStageMove, recordStageMove, stageMoveData } from '@/lib/stageMove';
@@ -279,21 +281,35 @@ export async function POST(request: Request) {
   }
 
   if (action === 'activate' || action === 'deactivate') {
-    const isActive = action === 'activate';
-    const result = await prisma.user.updateMany({
-      where: withinTenant({ id: { in: candidateIds }, role: 'MENTEE' as const }, tenant),
-      data: { isActive },
+    // The same columns, the same revoked devices and the same audit entry per
+    // person as the switch on the account page: a bulk close that wrote only
+    // the flag left everybody it closed signed in.
+    const active = action === 'activate';
+    const targets = await prisma.user.findMany({
+      where: withinTenant({ id: { in: candidateIds }, role: 'MENTEE' as const, isActive: !active }, tenant),
+      select: { id: true, emailVerified: true },
     });
+    const changed: string[] = [];
+    for (const target of targets) {
+      const { count } = await prisma.user.updateMany({
+        where: withinTenant({ id: target.id, role: 'MENTEE' as const, isActive: !active }, tenant),
+        data: activationColumns(active, { actorId: session.user.id, emailVerified: !!target.emailVerified }),
+      });
+      if (count === 0) continue;
+      changed.push(target.id);
+      if (!active) await revokeAllTrustedDevices(target.id);
+      await logActivity({
+        action: active ? 'user.activated' : 'user.deactivated',
+        level: 'warning',
+        actorId: session.user.id,
+        actorEmail: session.user.email ?? null,
+        targetType: 'user',
+        targetId: target.id,
+        request,
+      });
+    }
 
-    await logActivity({
-      action: `candidates.bulk.${action}`,
-      actorId: session.user.id,
-      actorEmail: session.user.email ?? null,
-      targetType: 'user',
-      targetId: candidateIds.join(','),
-    });
-
-    return NextResponse.json({ ok: true, updated: result.count });
+    return NextResponse.json({ ok: true, updated: changed.length });
   }
 
   if (action === 'advanceStage') {
@@ -334,6 +350,7 @@ export async function POST(request: Request) {
     const locale = await getLocale();
 
     const notifiedMentees = new Set<string>();
+    let partial = false;
     for (const rel of relations) {
       // Advance along the happy path only — the next ON-PATH key of the
       // tenant's order, never a raw indexOf+1 on the stage list (#740). An
@@ -386,11 +403,30 @@ export async function POST(request: Request) {
       // effects — notification, webhook, SLA deadline and breach (#926/#817).
       const data = await stageMoveData(rel, nextStatus);
       const move = { relation: rel, toStatus: nextStatus, actor: { id: session.user.id, email: session.user.email } };
-      await prisma.$transaction(async (tx) => {
-        await lockForStageMove(tx, move);
-        await tx.mentorshipRelation.update({ where: { id: rel.id }, data });
-        await commitStageMove(tx, move);
-      });
+      // Still on the stage it was read at, or somebody else moved it meanwhile
+      // and "one further" would take back their move. An error stops the batch
+      // and says so: what was moved before it stays moved.
+      let moved: boolean;
+      try {
+        moved = await prisma.$transaction(async (tx) => {
+          await lockForStageMove(tx, move);
+          const { count } = await tx.mentorshipRelation.updateMany({
+            where: withinTenant({ id: rel.id, status: 'ACTIVE' as const, pipelineStatus: rel.pipelineStatus }, tenant),
+            data,
+          });
+          if (count === 0) return false;
+          await commitStageMove(tx, move);
+          return true;
+        });
+      } catch (e) {
+        logger.error('Bulk stage advance stopped early', { error: e });
+        partial = true;
+        break;
+      }
+      if (!moved) {
+        skip('changed_meanwhile');
+        continue;
+      }
       // One notification per PERSON even if a mentee has two active relations
       // in the batch (no notification storm), webhook per relation regardless.
       await recordStageMove({
@@ -406,13 +442,15 @@ export async function POST(request: Request) {
       action: 'candidates.bulk.advanceStage',
       actorId: session.user.id,
       actorEmail: session.user.email ?? null,
+      // Each move has its own entry (recordStageMove); a list of ids here does
+      // not fit the column, and the whole entry was lost from eight people on.
       targetType: 'user',
-      targetId: candidateIds.join(','),
-      detail: `${advanced} advanced, ${skipped} skipped`,
+      detail: `${advanced} advanced, ${skipped} skipped` + (partial ? ' · stopped early after an error' : ''),
+      request,
     });
 
     // `updated` stays (= advanced) for the callers that read it.
-    return NextResponse.json({ ok: true, updated: advanced, advanced, skipped, reasons, blocked });
+    return NextResponse.json({ ok: true, updated: advanced, advanced, skipped, reasons, blocked, partial });
   }
 
   return NextResponse.json({ error: 'Unknown action' }, { status: 400 });
