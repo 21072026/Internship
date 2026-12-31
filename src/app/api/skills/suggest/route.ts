@@ -7,6 +7,8 @@ import { resolveOrgId } from '@/lib/orgScope';
 import { enforceRateLimit } from '@/lib/rateLimit';
 import { requireCapability } from '@/lib/capabilityGate';
 import { defaultOrgId } from '@/lib/defaultOrg';
+import { mentorProgramme } from '@/lib/joinLink';
+import { requestHostHeader } from '@/lib/publicHostOrg';
 import { getLocale } from '@/i18n/server';
 import { SUGGEST_DEFAULT_LIMIT, suggestSkills } from '@/lib/skillsResolve';
 
@@ -19,7 +21,7 @@ import { SUGGEST_DEFAULT_LIMIT, suggestSkills } from '@/lib/skillsResolve';
 //   - signed out on a mentor's apply link: `?mentorId=` → that mentor's org,
 //     only for a link /api/apply itself would accept;
 //   - signed out on the public mentor application: `?context=mentor-application`
-//     → the default org, which is where /api/mentor-applications files it.
+//     → the org /api/mentor-applications files it in (`join=<slug>`, else the host's).
 // Anything else signed out gets an empty list. Signed-out calls are rate-limited
 // per IP; the answer carries labels only, never who holds them.
 export async function GET(request: Request) {
@@ -49,7 +51,7 @@ export async function GET(request: Request) {
     });
     if (mentor && !(await requireCapability(mentor.orgId, 'mentorship'))) orgId = mentor.orgId ?? (await defaultOrgId());
   } else if (url.searchParams.get('context') === 'mentor-application') {
-    orgId = await defaultOrgId();
+    orgId = (await mentorProgramme(requestHostHeader(request.headers), url.searchParams.get('join')))?.id ?? null;
   }
   if (!orgId) return NextResponse.json({ suggestions: [] });
   return NextResponse.json({ suggestions: await suggestSkills(orgId, q, locale, limit) });

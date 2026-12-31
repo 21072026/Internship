@@ -16,6 +16,7 @@ import { SkillsField } from '@/components/ui/SkillsField';
 import { useT, useLocale } from '@/i18n/client';
 import { DynamicFields, useDynamicFields } from '@/components/forms/DynamicFields';
 import { TEXT_LIMITS } from '@/lib/textLimits';
+import { interpolate } from '@/lib/interpolate';
 import { useFormTimer } from '@/lib/useFormTimer';
 
 const applyMentorSchema = z.object({
@@ -35,7 +36,8 @@ type ApplyMentorData = z.infer<typeof applyMentorSchema>;
 
 // The mentor application form. Split out of the page (#1197) so the page itself
 // can stay a server component and wear the shared public chrome.
-export function ApplyMentorForm() {
+// `programme`: the organization whose link this is (/join/<slug>/mentor).
+export function ApplyMentorForm({ programme }: { programme?: { slug: string; name: string } }) {
   const t = useT();
   // Sent with the application so the confirmation email goes out in the
   // language the applicant was reading.
@@ -47,8 +49,9 @@ export function ApplyMentorForm() {
   const [expertise, setExpertise] = useState<string[]>([]);
   const [expertiseError, setExpertiseError] = useState(false);
   const timer = useFormTimer();
+  const joinQuery = programme ? `&join=${encodeURIComponent(programme.slug)}` : '';
   // The org's own registration questions for mentors (#1803); staged with the application.
-  const customFields = useDynamicFields('REGISTRATION', { publicQuery: 'for=mentor-application' });
+  const customFields = useDynamicFields('REGISTRATION', { publicQuery: `for=mentor-application${joinQuery}` });
 
   const {
     register,
@@ -80,6 +83,7 @@ export function ApplyMentorForm() {
           capacity: data.capacity ? Number(data.capacity) : undefined,
           linkedinUrl: data.linkedinUrl || undefined,
           locale,
+          join: programme?.slug,
           website: data.website || undefined,
           elapsedMs: timer.elapsedMs(),
           formAnswers: customFields.payload(),
@@ -98,6 +102,10 @@ export function ApplyMentorForm() {
       }
       if (res.status === 429) {
         setError(t.applyMentor.rateLimitError);
+        return;
+      }
+      if (res.status === 404 && programme) {
+        setError(t.applyMentor.linkClosed);
         return;
       }
       if (!res.ok) throw new Error('Failed');
@@ -125,7 +133,7 @@ export function ApplyMentorForm() {
           </OutcomePanel>
         ) : (
           <>
-            <h1 className="text-2xl font-bold text-gray-900 text-center">{t.applyMentor.title}</h1>
+            <h1 className="text-2xl font-bold text-gray-900 text-center">{programme ? interpolate(t.applyMentor.titleFor, { programme: programme.name }) : t.applyMentor.title}</h1>
             <p className="text-gray-500 mt-1 mb-6 text-center">{t.applyMentor.subtitle}</p>
             <form onSubmit={onSubmit} className="space-y-4" noValidate>
               {/* Honeypot: visually hidden, off-tab; real users never fill it. */}
@@ -161,7 +169,7 @@ export function ApplyMentorForm() {
                 error={expertiseError ? t.applyMentor.expertiseRequired : undefined}
                 testId="mentor-expertise"
                 // Signed out, the vocabulary is the one the application is filed into.
-                suggestUrl="/api/skills/suggest?context=mentor-application"
+                suggestUrl={`/api/skills/suggest?context=mentor-application${joinQuery}`}
               />
               <div>
                 <label htmlFor="apply-mentor-experience" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">

@@ -40,14 +40,40 @@ async function blockOf(orgId: string): Promise<JoinLinkBlock | null> {
   return null;
 }
 
-/** The organization a link registers into, or null: unknown, off, shut and other-world links are told apart nowhere. */
-export async function openJoinLink(slug: string | null | undefined): Promise<{ orgId: string; slug: string; name: string; brand: ClientBrand | null } | null> {
+type OpenLink = { orgId: string; slug: string; name: string; brand: ClientBrand | null };
+
+/** An organization of this host's product whose switch for a link is on. */
+async function linkOrg(slug: string | null | undefined, setting: 'joinLink' | 'mentorLink') {
   if (!slug || slug.length > 100) return null;
   const org = await prisma.organization.findUnique({ where: { slug }, select: ORG });
   if (!org || !canHaveLink(org) || toVerticalKey(org.vertical) !== (await hostVertical())) return null;
-  if (!(await resolveSetting('joinLink', { orgId: org.id }))) return null;
-  if (await blockOf(org.id)) return null;
-  return { orgId: org.id, slug: org.slug, name: org.brandName?.trim() || org.name, brand: clientBrandOf(await brandForOrg(org.id)) };
+  return (await resolveSetting(setting, { orgId: org.id })) ? org : null;
+}
+
+const asLink = async (org: { id: string; slug: string; name: string; brandName: string | null }): Promise<OpenLink> =>
+  ({ orgId: org.id, slug: org.slug, name: org.brandName?.trim() || org.name, brand: clientBrandOf(await brandForOrg(org.id)) });
+
+/** The organization a link registers into, or null: unknown, off, shut and other-world links are told apart nowhere. */
+export async function openJoinLink(slug: string | null | undefined): Promise<OpenLink | null> {
+  const org = await linkOrg(slug, 'joinLink');
+  return org && !(await blockOf(org.id)) ? asLink(org) : null;
+}
+
+/**
+ * The organization /join/<slug>/mentor files a mentor application in, null when
+ * that link is not open. Single sign-on and eligibility rules do not shut it:
+ * it opens no account, an admin decides.
+ */
+export async function openMentorLink(slug: string | null | undefined): Promise<OpenLink | null> {
+  const org = await linkOrg(slug, 'mentorLink');
+  return org && asLink(org);
+}
+
+/** Whose mentor application this is: the link's organization when it came through one, else the host's programme. */
+export async function mentorProgramme(hostHeader: string | null | undefined, slug: string | null | undefined): Promise<{ id: string } | null> {
+  if (!slug) return programmeForHost(hostHeader);
+  const org = await linkOrg(slug, 'mentorLink');
+  return org && { id: org.id };
 }
 
 /**
@@ -116,13 +142,14 @@ export async function referralDetour(code: string): Promise<string | null> {
 }
 
 /** The same facts for the organization's own admins. */
-export async function joinLinkState(orgId: string): Promise<{ slug: string; on: boolean; approval: boolean; blocked: JoinLinkBlock | null } | null> {
+export async function joinLinkState(orgId: string): Promise<{ slug: string; on: boolean; approval: boolean; blocked: JoinLinkBlock | null; mentorOn: boolean } | null> {
   const org = await prisma.organization.findUnique({ where: { id: orgId }, select: ORG });
   if (!org || !canHaveLink(org)) return null;
-  const [on, registration, blocked] = await Promise.all([
+  const [on, registration, blocked, mentorOn] = await Promise.all([
     resolveSetting('joinLink', { orgId }),
     resolveSetting('selfRegistration', { orgId }),
     blockOf(orgId),
+    resolveSetting('mentorLink', { orgId }),
   ]);
-  return { slug: org.slug, on: Boolean(on), approval: registration === 'manual', blocked };
+  return { slug: org.slug, on: Boolean(on), approval: registration === 'manual', blocked, mentorOn: Boolean(mentorOn) };
 }

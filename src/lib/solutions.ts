@@ -429,7 +429,7 @@ export const SOLUTIONS: readonly Solution[] = [
           { t: 'Import one course', d: 'An Excel or CSV list is enough. Put each graduate on the stage they are at today.' },
           { t: 'Invite the first employers', d: 'Each company gets its own access and sees only what concerns it.' },
         ],
-        limit: 'It is not a public job board that brings applicants by itself, and it does not write the reports of a funding body or employment agency. Your figures export to Excel and CSV.',
+        limit: 'It is not a public job board that brings applicants by itself, and it does not write the reports of a funding body or employment agency. From the Program plan on, your figures export to Excel and CSV.',
         faq: [
           { q: 'What does it cost?', a: 'The Community plan is free for up to {pairs} active mentor–participant pairs and {admins} administrators. Education and non-profit organisations pay {discount} less than the list price on larger plans.' },
           { q: 'Which employers see our graduates?', a: 'Only companies you have given access, and only graduates who agreed to be shown. The consent is recorded and can be taken back.' },
@@ -456,7 +456,7 @@ export const SOLUTIONS: readonly Solution[] = [
           { t: 'Tek bir kursu içe aktarın', d: 'Excel ya da CSV listesi yeter. Her mezunu bugünkü aşamasına koyun.' },
           { t: 'İlk işverenleri davet edin', d: 'Her şirketin kendi girişi olur ve yalnızca kendini ilgilendireni görür.' },
         ],
-        limit: 'Kendiliğinden başvuru getiren bir iş ilanı sitesi değildir; fon veren kurumun ya da iş kurumunun raporlarını da hazırlamaz. Rakamlarınızı Excel ve CSV olarak dışa aktarırsınız.',
+        limit: 'Kendiliğinden başvuru getiren bir iş ilanı sitesi değildir; fon veren kurumun ya da iş kurumunun raporlarını da hazırlamaz. Program planından itibaren rakamlarınızı Excel ve CSV olarak dışa aktarırsınız.',
         faq: [
           { q: 'Ücreti nedir?', a: 'Community paketi {pairs} aktif mentor–katılımcı eşleşmesine ve {admins} yöneticiye kadar ücretsizdir. Daha büyük paketlerde eğitim kurumları ve kâr amacı gütmeyen kuruluşlar liste fiyatından {discount} indirim alır.' },
           { q: 'Mezunlarımızı hangi işverenler görür?', a: 'Yalnızca erişim verdiğiniz şirketler, onlar da yalnızca görünmeyi kabul eden mezunları. Onay kayda geçer ve geri alınabilir.' },
@@ -483,7 +483,7 @@ export const SOLUTIONS: readonly Solution[] = [
           { t: 'Einen Kurs importieren', d: 'Eine Liste aus Excel oder CSV genügt. Setzen Sie jeden Absolventen auf seine heutige Phase.' },
           { t: 'Erste Arbeitgeber einladen', d: 'Jedes Unternehmen bekommt einen eigenen Zugang und sieht nur, was es betrifft.' },
         ],
-        limit: 'Es ist keine öffentliche Jobbörse, die von selbst Bewerber bringt, und es schreibt keine Berichte für Kostenträger oder die Agentur für Arbeit. Ihre Zahlen exportieren Sie nach Excel und CSV.',
+        limit: 'Es ist keine öffentliche Jobbörse, die von selbst Bewerber bringt, und es schreibt keine Berichte für Kostenträger oder die Agentur für Arbeit. Ab dem Tarif Program exportieren Sie Ihre Zahlen nach Excel und CSV.',
         faq: [
           { q: 'Was kostet es?', a: 'Der Community-Plan ist kostenlos für bis zu {pairs} aktive Paare aus Mentor und Teilnehmer und {admins} Administratoren. In größeren Plänen zahlen Bildungseinrichtungen und gemeinnützige Organisationen {discount} weniger als den Listenpreis.' },
           { q: 'Welche Arbeitgeber sehen unsere Absolventen?', a: 'Nur Unternehmen, denen Sie Zugang geben, und nur Absolventen, die zugestimmt haben. Die Einwilligung wird protokolliert und ist widerrufbar.' },

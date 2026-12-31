@@ -386,6 +386,17 @@ export function statusCarriesPlan(status: unknown): boolean {
   return isSubscriptionStatus(status) && ENTITLING_STATUSES.includes(status);
 }
 
+/**
+ * What a product includes for every customer, whatever row describes the plan.
+ * MARKETING is sold from its own price list (src/lib/marketingPlans.ts), whose
+ * smallest plan already names the Excel export; none of PLANS is offered there,
+ * so without this a new customer read "part of the Program plan" and had
+ * nobody to buy it from.
+ */
+export function featuresOfEveryPlan(vertical: string | null | undefined): readonly PremiumFeature[] {
+  return vertical === 'MARKETING' ? ['REPORT_EXPORT'] : [];
+}
+
 export interface EntitlementInput {
   // `Subscription.planKey`; anything unknown or absent → the free tier.
   planKey?: string | null;
@@ -394,6 +405,8 @@ export interface EntitlementInput {
   // Features granted outside the plan (`OrgEntitlement.feature`). The caller
   // MUST have dropped expired rows already — this module has no clock.
   grants?: readonly string[] | null;
+  // `featuresOfEveryPlan()` of the tenant's product.
+  included?: readonly PremiumFeature[];
 }
 
 export interface EntitlementResolution {
@@ -418,7 +431,7 @@ export function resolveEntitlements(input: EntitlementInput): EntitlementResolut
   const audience: PlanAudience = plan?.audience ?? 'PROGRAM';
   const planActive = !!plan && statusCarriesPlan(input.status);
 
-  const fromPlan = planActive ? (plan as Plan).features : [];
+  const fromPlan = [...new Set([...(planActive ? (plan as Plan).features : []), ...(input.included ?? [])])];
   // A grant for a feature the plan already includes is not counted twice, and
   // an unrecognised grant key is ignored rather than trusted: the column is
   // free text, and a typo must never become an entitlement.

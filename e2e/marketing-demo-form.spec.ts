@@ -226,6 +226,8 @@ test('a request on the marketing host lands in the mapped MARKETING org, unowned
     await mktPage.getByTestId(`convert-inquiry-${row.id}`).click();
     await expect(mktPage.getByTestId(`inquiry-converted-${row.id}`)).toBeVisible({ timeout: 20_000 });
     await expect(mktPage.getByTestId(`inquiry-unowned-${row.id}`)).toHaveCount(0);
+    // Every plan on the published price list has the Excel export, without a grant.
+    expect((await mktPage.request.get('/api/admin/export/companies')).status()).toBe(200);
     // The row says whose lead it is and opens the record, now and after a reload.
     await expect(mktPage.getByTestId(`inquiry-lead-owner-${row.id}`)).toBeVisible();
     await gotoSettled(mktPage, '/admin/company-inquiries?status=CLOSED');

@@ -240,6 +240,8 @@ const messages = {
   },
   applyMentor: {
     title: 'Apply to become a mentor',
+    titleFor: 'Become a mentor at {programme}',
+    linkClosed: 'This link is closed. Please ask the programme for a new one.',
     subtitle: 'Tell us about yourself — no account is created yet, an admin reviews every application.',
     fullName: 'Full name',
     fullNameRequired: 'Full name is required.',

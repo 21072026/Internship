@@ -441,10 +441,6 @@
       "count": 1,
       "reason": "MentorApplication.update keys on `id` after findFirst with withinTenant({ id }, await tenantWhere(session)) returned the row."
     },
-    "src/app/api/mentor-applications/route.ts": {
-      "count": 1,
-      "reason": "The pending-application findFirst by email runs in the public apply route, and this route is the only creator of MentorApplication rows and always files them in defaultOrgId(), so every row it can match is in the same (default) org the new application goes to."
-    },
     "src/app/api/mentor/mentees/[id]/route.ts": {
       "count": 1,
       "reason": "User.update keys on mentee.id after the mentee row was refused with 404 unless inCallerTenant(mentee.orgId, resolveOrgId(session)), and (for a non-admin) a relation with the caller as mentor exists."

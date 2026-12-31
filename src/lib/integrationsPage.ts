@@ -151,6 +151,8 @@ interface IntegrationLabels {
   onRequestNote: string;
   details: string;
   planNote: string;
+  /** The internship product sells the file export with a plan; every marketing plan includes it. */
+  exportNote: string;
   missingTitle: string;
   missing: string[];
   ask: string;
@@ -171,6 +173,7 @@ export const INTEGRATION_LABELS: Record<Locale, IntegrationLabels> = {
     onRequestNote: '“On request” means: built, but not switched on for this installation. Tell us if you need it.',
     details: 'Details',
     planNote: 'Some connections, such as the API and single sign-on, belong to the larger plans.',
+    exportNote: 'Exporting lists as Excel or CSV starts with the Program plan.',
     missingTitle: 'What is not there yet',
     missing: [
       'A ready-made connector to another CRM, an ERP or an applicant tracking system. Excel, CSV and the API are the way.',
@@ -192,6 +195,7 @@ export const INTEGRATION_LABELS: Record<Locale, IntegrationLabels> = {
     onRequestNote: '“İstek üzerine”: hazır, ama bu kurulumda açık değil. İhtiyacınız varsa bize söyleyin.',
     details: 'Ayrıntılar',
     planNote: 'API ve tek oturum açma gibi bazı bağlantılar büyük planlara dahildir.',
+    exportNote: 'Listeleri Excel ya da CSV olarak dışa aktarma Program planıyla başlar.',
     missingTitle: 'Henüz olmayanlar',
     missing: [
       'Başka bir CRM’e, ERP’ye ya da başvuru takip sistemine hazır bağlantı. Bunun yolu Excel, CSV ve API.',
@@ -213,6 +217,7 @@ export const INTEGRATION_LABELS: Record<Locale, IntegrationLabels> = {
     onRequestNote: '„Auf Anfrage“ heißt: fertig gebaut, aber in dieser Installation nicht eingeschaltet. Sagen Sie uns, wenn Sie es brauchen.',
     details: 'Einzelheiten',
     planNote: 'Einige Verbindungen, etwa die API und Single Sign-on, gehören zu den größeren Tarifen.',
+    exportNote: 'Der Export von Listen als Excel oder CSV beginnt mit dem Tarif Program.',
     missingTitle: 'Was es noch nicht gibt',
     missing: [
       'Eine fertige Anbindung an ein anderes CRM, ein ERP oder ein Bewerbermanagement. Der Weg führt über Excel, CSV und die API.',

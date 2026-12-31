@@ -13,6 +13,7 @@ import { useT, useLocale } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
 import { isRejectReasonAmbiguous } from '@/lib/mentorApplicationRejectReason';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
+import { MentorLinkCard } from '@/components/admin/MentorLinkCard';
 import { MentorScreeningPolicyCard } from '@/components/admin/MentorScreeningPolicyCard';
 import { parseChecklist, screeningProgress, type ScreeningItem } from '@/lib/mentorScreeningRule';
 import { matchesSearch } from '@/lib/searchText';
@@ -94,6 +95,8 @@ export default function MentorApplicationsPage() {
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{a.title}</h1>
         <p className="text-gray-500 mt-1">{a.subtitle}</p>
       </div>
+
+      <MentorLinkCard />
 
       <input
         type="search"

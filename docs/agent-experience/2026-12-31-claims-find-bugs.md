@@ -23,3 +23,5 @@
   by 8 px there. A width test should widen the letters (`letterSpacing = '0.1em'`), and the layout must not depend on them.
 - An address from an anonymous browser is stored only as a page of `PUBLIC_ROUTES` (`publicEntryPath()`): `/p/<id>` names a person and
   `/auth/reset/<token>` carries a key.
+- "Let mentors apply through a public form" was true for the default organization and for a tenant with its own domain, not for the
+  organization somebody opens on `/signup`. Read a public claim as that new customer, not as the default organization.

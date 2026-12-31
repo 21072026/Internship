@@ -235,6 +235,8 @@ const messages: typeof en = {
   },
   applyMentor: {
     title: 'Als Mentor bewerben',
+    titleFor: 'Mentor:in bei {programme} werden',
+    linkClosed: 'Dieser Link ist geschlossen. Bitte frag beim Programm nach einem neuen.',
     subtitle: 'Erzähl uns von dir — es wird noch kein Konto angelegt, ein Admin prüft jede Bewerbung.',
     fullName: 'Vollständiger Name',
     fullNameRequired: 'Vollständiger Name ist erforderlich.',

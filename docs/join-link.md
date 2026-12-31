@@ -23,6 +23,18 @@ invite people one by one, upload a list, or give out a single mentor's `/apply` 
   because a class signs up from one school network.
 - An invitation token always wins over a `join` value in the same request.
 
+## The mentor application link: /join/<slug>/mentor
+
+The same idea for people who want to become a mentor, for an organization without a
+domain of its own. It is `/apply-as-mentor` with the organization taken from the
+link: its questions, its skill names, its admins decide on `/admin/mentor-applications`.
+
+- **Off by default** (setting `mentorLink`), opened on the card at the top of that page.
+- `openMentorLink()` answers for the page and its share card, `mentorProgramme()` for the
+  application, its questions and the skill suggestions, all from `join=<slug>`. Single
+  sign-on and eligibility rules do not shut it, because it opens no account.
+- One waiting application per address **and organization**.
+
 ## Personal referral links (#51)
 
 `/auth/register?ref=<code>` signs up into the default organization. A member of any

@@ -36,6 +36,11 @@ const messages = {
     readOnly: 'An administrator of your organisation can change this.',
     sso: 'Your organisation signs in through single sign-on only, so this link cannot be opened.',
     eligibility: 'Your eligibility rules check details this form does not ask for, so the link stays closed. Use invitations instead.',
+    mentorTitle: 'One link for new mentors',
+    mentorBody: 'Share it with people who could become a mentor. They tell you about themselves; nobody gets an account before you approve.',
+    mentorOff: 'The link is closed. Nobody can apply with it.',
+    mentorHint: 'Looking for mentors? They can apply through a link of their own.',
+    mentorCta: 'Mentor application link',
   },
   invite: {
     linkField: 'Registration link',
