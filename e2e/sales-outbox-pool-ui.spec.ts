@@ -193,7 +193,10 @@ test.describe('sales rep screens: outbox and lead pool', () => {
     await page.getByTestId(`outbox-select-${one.id}`).check();
     await page.getByTestId(`outbox-select-${two.id}`).check();
     await expect(page.getByTestId('outbox-selected-count')).toContainText('2');
+    // Several mails leave only after a question that names the number.
     await page.getByTestId('outbox-bulk-send').click();
+    await expect(page.getByTestId('confirm-dialog')).toContainText('2');
+    await page.getByTestId('confirm-dialog-confirm').click();
     await expect(page.getByTestId(`outbox-row-${one.id}`)).toHaveCount(0);
     await expect(page.getByTestId(`outbox-row-${two.id}`)).toHaveCount(0);
 

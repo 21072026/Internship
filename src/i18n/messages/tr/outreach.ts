@@ -708,6 +708,7 @@ const messages: typeof en = {
     selectOne: 'Bu e-postayı seç',
     selected: '{n} seçili',
     bulkSend: 'Seçilenleri gönder',
+    bulkSendConfirm: '{n} e-posta şimdi gönderilecek. Gönderilen geri alınamaz.',
     bulkSchedule: 'Seçilenleri zamanla',
     bulkDiscard: 'Seçilenleri sil',
     done: 'Tamamlandı: {n}.',

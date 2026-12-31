@@ -609,6 +609,8 @@ const messages = {
     select: 'Select {name}',
     reinvite: 'Re-invite the bench',
     reinvited: 'Re-invited {n} people whose date has come.',
+    changed: '{done} of {total} selected people changed.',
+    reinviteConfirm: 'Everyone on the bench whose date has come and who was not asked yet gets an e-mail. Send it now?',
     failed: 'That did not work. Please try again.',
   },
   closure: {

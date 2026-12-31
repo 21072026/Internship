@@ -51,6 +51,10 @@ const messages: typeof en = {
     bulkActivated: 'Yeniden açılan hesap: {n}',
     bulkDeactivated: 'Kapatılan hesap: {n}',
     bulkPartial: 'Bir hata yüzünden yarıda kaldı. Listeyi kontrol edip kalanlar için tekrar dene.',
+    bulkDeactivateConfirm: 'Seçili kayıt: {n}. Bu kayıtlar arşive geçer, içlerinden oturumu açık olanın oturumu kapanır. Oradan yeniden etkinleştirebilirsin.',
+    bulkAdvanceStageConfirm: 'Seçili kayıt: {n}. Her biri bir sonraki aşamasına geçer; tek tek taşımadaki bildirimler ve otomasyonlar aynen çalışır. Toplu geri alma yok.',
+    bulkAssignOwnerConfirm: 'Seçili kayıt: {n}. Hepsi {name} adlı kişiye geçer.',
+    bulkTooMany: 'Bir seferde en çok {max} kayıt. Seçili: {n}.',
     advanceSkip: {
       final_stage: '{n} zaten son aşamada',
       off_path: '{n} ana yolun dışında',

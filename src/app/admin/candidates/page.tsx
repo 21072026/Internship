@@ -15,6 +15,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { WaitingInvitations } from '@/components/WaitingInvitations';
 import Link from "next/link";
 import { useConfirm } from '@/components/ui/ConfirmProvider';
+import { interpolate } from '@/lib/interpolate';
 import { accessResult } from '@/lib/accessResult';
 import { useVertical } from '@/lib/verticalClient';
 import { useT } from "@/i18n/client";
@@ -85,6 +86,9 @@ const gradYears = Array.from({ length: MAX_GRAD_YEAR - MIN_GRAD_YEAR + 1 }, (_, 
   value: String(MIN_GRAD_YEAR + i),
   label: String(MIN_GRAD_YEAR + i),
 }));
+
+/** What the bulk route takes in one request. */
+const BULK_MAX = 200;
 
 export default function CandidatesPage() {
   const t = useT();
@@ -270,6 +274,20 @@ export default function CandidatesPage() {
   };
 
   const runBulkAction = async (action: 'activate' | 'deactivate' | 'advanceStage' | 'addTag' | 'removeTag' | 'assignOwner' | 'sendAccess') => {
+    const n = String(selected.size);
+    if (selected.size > BULK_MAX) {
+      setBulkNote(interpolate(t.candidates.bulkTooMany, { max: String(BULK_MAX), n }));
+      return;
+    }
+    // One row is the single action; several at once are not to be hit by a slip.
+    if (selected.size > 1 && (action === 'deactivate' || action === 'advanceStage' || action === 'assignOwner')) {
+      const [message, confirmLabel] = {
+        deactivate: [interpolate(t.candidates.bulkDeactivateConfirm, { n }), t.candidates.bulkDeactivate],
+        advanceStage: [interpolate(t.candidates.bulkAdvanceStageConfirm, { n }), t.candidates.bulkAdvanceStage],
+        assignOwner: [interpolate(t.candidates.bulkAssignOwnerConfirm, { n, name: mentors.find((m) => m.id === bulkOwnerId)?.fullName ?? '' }), t.candidates.bulkAssignOwner],
+      }[action];
+      if (!(await confirm({ message, confirmLabel, danger: action === 'deactivate' }))) return;
+    }
     setBulkBusy(true);
     setBulkNote('');
     try {

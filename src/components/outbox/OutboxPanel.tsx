@@ -5,13 +5,14 @@ import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { useModalFocus } from '@/components/ui/useModalFocus';
 import { useLocale, useT } from '@/i18n/client';
 import { formatDateTimeWithZone } from '@/lib/relativeTime';
 import { viewerTimeZone } from '@/lib/timezone';
-import { OUTBOUND_TRIGGERS } from '@/lib/outboundApprovalRule';
+import { OUTBOUND_BULK_MAX, OUTBOUND_TRIGGERS } from '@/lib/outboundApprovalRule';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 
 // The outbox (#2960): automated mail to leads and customers that the org holds
@@ -61,6 +62,7 @@ function suggestedLocalValue(now = new Date()): string {
 export function OutboxPanel() {
   const t = useT();
   const o = t.outbox as Record<string, string>;
+  const confirm = useConfirm();
   const locale = useLocale();
   const [status, setStatus] = useState<(typeof STATUS_TABS)[number]>('DRAFT');
   const [trigger, setTrigger] = useState('');
@@ -139,18 +141,26 @@ export function OutboxPanel() {
         if (!res.ok) setError(errorText(data.code));
         else setFlash(o.done.replace('{n}', '1'));
       } else {
-        const res = await fetch('/api/admin/outbox/bulk', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action, ids, ...(at ? { at } : {}) }),
-        });
-        const data = await res.json().catch(() => null);
-        if (!res.ok || !data) setError(o.failed);
-        else {
-          const parts = [o.done.replace('{n}', String(data.done?.length ?? 0))];
-          if (data.skipped?.length) parts.push(o.skipped.replace('{n}', String(data.skipped.length)));
-          setFlash(parts.join(' '));
+        // The list shows more drafts than the route takes in one request.
+        let done = 0;
+        let skipped = 0;
+        for (let i = 0; i < ids.length; i += OUTBOUND_BULK_MAX) {
+          const res = await fetch('/api/admin/outbox/bulk', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action, ids: ids.slice(i, i + OUTBOUND_BULK_MAX), ...(at ? { at } : {}) }),
+          });
+          const data = await res.json().catch(() => null);
+          if (!res.ok || !data) {
+            setError(done > 0 ? `${o.done.replace('{n}', String(done))} ${o.failed}` : o.failed);
+            return;
+          }
+          done += data.done?.length ?? 0;
+          skipped += data.skipped?.length ?? 0;
         }
+        const parts = [o.done.replace('{n}', String(done))];
+        if (skipped) parts.push(o.skipped.replace('{n}', String(skipped)));
+        setFlash(parts.join(' '));
       }
     } catch {
       setError(o.failed);
@@ -161,6 +171,13 @@ export function OutboxPanel() {
       setDiscardFor(null);
       await load();
     }
+  }
+
+  /** One ticked mail is the row's own button; several leave only after a question that names the number. */
+  async function sendSelected() {
+    const ids = selectedIds;
+    if (ids.length > 1 && !(await confirm({ message: o.bulkSendConfirm.replace('{n}', String(ids.length)), confirmLabel: o.bulkSend }))) return;
+    await act(ids, 'send');
   }
 
   async function openPreview(id: string) {
@@ -288,7 +305,7 @@ export function OutboxPanel() {
               <span className="text-sm text-gray-500 dark:text-gray-400" data-testid="outbox-selected-count">
                 {o.selected.replace('{n}', String(selectedIds.length))}
               </span>
-              <Button size="sm" disabled={busy} onClick={() => void act(selectedIds, 'send')} data-testid="outbox-bulk-send">
+              <Button size="sm" disabled={busy} onClick={() => void sendSelected()} data-testid="outbox-bulk-send">
                 {o.bulkSend}
               </Button>
               <Button size="sm" variant="secondary" disabled={busy} onClick={() => startSchedule(selectedIds)} data-testid="outbox-bulk-schedule">

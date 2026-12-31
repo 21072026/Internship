@@ -714,6 +714,7 @@ const messages = {
     selectOne: 'Select this mail',
     selected: '{n} selected',
     bulkSend: 'Send selected',
+    bulkSendConfirm: '{n} e-mails go out now. They cannot be called back.',
     bulkSchedule: 'Schedule selected',
     bulkDiscard: 'Discard selected',
     done: 'Done: {n}.',

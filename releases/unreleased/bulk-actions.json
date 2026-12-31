@@ -1,0 +1,18 @@
+{
+  "bump": "patch",
+  "changelog": "**Bulk actions ask, count and finish (#4900).** Closing, moving a stage or handing over several candidates, sending several mails from the outbox and re-inviting the bench ask first and name what will happen. \"Select all\" on the invitation board (over 200) and in the outbox (over 50) was refused as a whole and now goes out in parts; an error halfway shows what was done. The bulk bench says how many people changed.",
+  "notes": {
+    "en": [
+      "Actions on several candidates and sending several waiting e-mails ask first and say how many are affected.",
+      "\"Select all\" also works on long invitation boards and a long outbox."
+    ],
+    "tr": [
+      "Birden çok adayda yapılan işlemler ve bekleyen birden çok e-postanın gönderimi önce sorar, kaç kaydı etkilediğini söyler.",
+      "“Tümünü seç” uzun davet listesinde ve uzun giden kutusunda da çalışır."
+    ],
+    "de": [
+      "Aktionen auf mehrere Kandidaten und das Senden mehrerer wartender E-Mails fragen vorher nach und nennen die Zahl.",
+      "„Alle auswählen“ funktioniert auch bei langen Einladungslisten und einem vollen Postausgang."
+    ]
+  }
+}

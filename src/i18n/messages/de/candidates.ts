@@ -51,6 +51,10 @@ const messages: typeof en = {
     bulkActivated: 'Wieder aktiviert: {n}',
     bulkDeactivated: 'Deaktiviert: {n}',
     bulkPartial: 'Nach einem Fehler vorzeitig beendet. Prüfe die Liste und starte die Aktion für den Rest noch einmal.',
+    bulkDeactivateConfirm: 'Ausgewählt: {n}. Diese Einträge kommen ins Archiv, und wer davon angemeldet ist, wird abgemeldet. Dort lassen sie sich wieder aktivieren.',
+    bulkAdvanceStageConfirm: 'Ausgewählt: {n}. Jeder Eintrag rückt in seine nächste Phase, mit denselben Mitteilungen und Automationen wie einzeln. Gesammelt zurück geht es nicht.',
+    bulkAssignOwnerConfirm: 'Ausgewählt: {n}. Alle gehen an {name}.',
+    bulkTooMany: 'Höchstens {max} auf einmal. Ausgewählt: {n}.',
     advanceSkip: {
       final_stage: '{n} bereits in der letzten Phase',
       off_path: '{n} außerhalb des Hauptpfads',

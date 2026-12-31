@@ -708,6 +708,7 @@ const messages: typeof en = {
     selectOne: 'Diese E-Mail auswählen',
     selected: '{n} ausgewählt',
     bulkSend: 'Auswahl senden',
+    bulkSendConfirm: '{n} E-Mails gehen jetzt raus. Sie lassen sich nicht zurückholen.',
     bulkSchedule: 'Auswahl planen',
     bulkDiscard: 'Auswahl verwerfen',
     done: 'Erledigt: {n}.',

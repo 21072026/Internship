@@ -11,6 +11,7 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge, RoleBadge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { useAskText, useConfirm } from '@/components/ui/ConfirmProvider';
+import { interpolate } from '@/lib/interpolate';
 import { MoreMenu } from '@/components/ui/MoreMenu';
 import { roleHome } from '@/lib/roleHome';
 import { SkeletonRows } from '@/components/ui/Skeleton';
@@ -219,6 +220,9 @@ export default function AdminUsersPage() {
           ? await write(`/api/admin/users/${ids[0]}/bench`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ benched }) })
           : await write('/api/admin/users/bench', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userIds: ids, benched }) });
       if (res.ok) {
+        // Somebody already in that state, or no longer there, is left out: say how many changed.
+        const data = await res.json().catch(() => ({}));
+        setBenchNote(ids.length > 1 ? interpolate(t.bench.changed, { done: String(data.changed ?? 0), total: String(ids.length) }) : '');
         setSelected(new Set());
         await load();
       }
@@ -227,6 +231,7 @@ export default function AdminUsersPage() {
     }
   };
   const reinviteBench = async () => {
+    if (!(await confirm({ message: t.bench.reinviteConfirm, confirmLabel: t.bench.reinvite }))) return;
     setBusyId('reinvite');
     try {
       const res = await sendRequest('/api/admin/users/bench/reinvite', { method: 'POST' });
@@ -484,7 +489,7 @@ export default function AdminUsersPage() {
         />
       </div>
 
-      {(selected.size > 0 || statusView === 'BENCHED') && (
+      {(selected.size > 0 || statusView === 'BENCHED' || benchNote) && (
         <div className="mb-4 flex flex-wrap items-center gap-2" data-testid="bench-bar">
           {selected.size > 0 && (
             <>

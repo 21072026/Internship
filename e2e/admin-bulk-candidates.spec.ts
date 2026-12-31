@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInAndSettle } from './helpers/auth';
+import { acceptConfirmDialog } from './helpers/confirm';
 
 test.afterAll(async () => {
   await prisma.$disconnect();
@@ -32,6 +33,7 @@ test('admin can bulk-deactivate and bulk-reactivate selected candidates', async 
 
     await expect(page.getByText('2 selected')).toBeVisible();
     await page.getByRole('button', { name: /^Deactivate$/i }).click();
+    await acceptConfirmDialog(page);
 
     await expect(async () => {
       const a = await prisma.user.findUnique({ where: { id: menteeA.id } });
