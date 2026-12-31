@@ -966,7 +966,7 @@ function placeable(
   context: MarketingDiffContext,
 ): boolean {
   if (value.stage) return false;
-  const key = leadContactKey(value);
+  const key = leadContactKey(value, false);
   if (!key) return false;
   if (target?.contactEmail && normalizeEmailKey(target.contactEmail) !== key) return false;
   const lead = leadByEmail.get(key) ?? leadByEmail.get(leadStandInEmail(key, context.orgKey));
