@@ -42,7 +42,9 @@ forced with `--delimiter`), CRLF, a UTF-8 BOM, quoted fields with embedded newli
 `""` as an escaped quote. A German Excel export works unchanged.
 
 Header matching is **case- and whitespace-insensitive**, and each column accepts a few
-aliases (below), so `E-Mail`, `email ` and `contact_email` are one column.
+aliases (below), so `E-Mail`, `email ` and `contact_email` are one column. The table names the common
+ones; `marketingImportColumns.ts` has them all, among them those we know from common CRMs and address books
+(their exports change with version and language, so the screen always lets the match be corrected).
 
 **The admin panel takes more than the CLI** (#4371). It reads an `.xlsx` workbook (its first
 sheet with rows; date cells become ISO dates) and a CSV in UTF-8, UTF-16 or a Turkish/German
@@ -53,7 +55,8 @@ there with a select, so the file itself never needs editing. The CLI reads UTF-8
 ## The columns
 
 Only `name` is required. Everything else may be blank, and a blank cell means *"this file
-has no opinion"* — it never blanks a value that is already stored.
+has no opinion"* — it never blanks a value that is already stored. `-`, `n/a`, `keine`, `yok` and the like
+are blank too (not in `name`).
 
 Every length below comes from `src/lib/textLimits.ts` (the one source of truth, #1433) and is
 checked per field: a value past its cap is a row-level `ERROR`, never a silent truncation.
@@ -67,7 +70,7 @@ checked per field: a value past its cap is a row-level `ERROR`, never a silent t
 | `vat_id` (`vat`, `ustid`, `vergi no`) | no | as written; matched with separators and case removed (`DE 123.456-789` = `de123456789`); ≥ 4 alphanumerics, ≤ 64 | `Company.vatId` |
 | `website` (`url`, `web`) | no | free text, ≤ 191 | *nothing yet* |
 | `industry` (`branche`, `sektor`) | no | free text, ≤ 191 | `Company.industry` |
-| `locale` (`language`, `sprache`, `dil`) | no | exactly `de`, `en` or `tr` | the lead's `User.preferredLanguage` |
+| `locale` (`language`, `sprache`, `dil`) | no | `de`, `en` or `tr`, or the language's name (`Deutsch`, `German`, `Almanca`, `de-DE`) | the lead's `User.preferredLanguage` |
 | `stage` (`funnel_stage`, `status`) | no | a stage **key** of this organisation's own pipeline, or the stage's name as the app shows it | `MentorshipRelation.pipelineStatus` |
 | `source` (`quelle`, `kaynak`) | no | free text, ≤ 191 | the lead's `User.referralSource` |
 | `monthly_transactions` (`transactions`, `bestellungen`) | no | whole number; `.`/`,`/spaces allowed as grouping | *nothing yet* |
@@ -76,7 +79,7 @@ checked per field: a value past its cap is a row-level `ERROR`, never a silent t
 | `channels` (`kanale`, `kanallar`) | no | `;`-separated list, trimmed and de-duplicated (`Amazon;eBay;OTTO`). Each name must resolve to the vocabulary in `src/lib/salesChannels.ts` (aliases: `Amazon FBA`, `ebay.de`, `Shopware 6` …); an unknown one fails the row with the valid list | `CompanyChannel` rows, status `USING` — **additive**: a re-run adds what is missing and never removes a channel or changes a status set on the account page (#2408) |
 | `contact_name` (`ansprechpartner`) | no | free text, ≤ 191 | `Company.contactName` **and** the lead's `User.fullName` |
 | `contact_first_name`, `contact_last_name` (`first name`, `vorname`, `ad`; `last name`, `nachname`, `soyad`) | no | joined into `contact_name` when that column is blank | as `contact_name` |
-| `contact_email` (`email`, `e-mail`) | no | an address; `@import.local` / `@erased.local` refused | `Company.contactEmail`. It is also the lead person's **identity** for matching — but a lead this importer *creates* is stored under a generated stand-in address, never this one (see "What it writes") |
+| `contact_email` (`email`, `e-mail`) | no | an address, also as `Ada Lovelace <ada@example.com>` or `mailto:…`; `@import.local` / `@erased.local` refused | `Company.contactEmail`. It is also the lead person's **identity** for matching — but a lead this importer *creates* is stored under a generated stand-in address, never this one (see "What it writes") |
 | `contact_phone` (`telefon`, `phone`) | no | free text, ≤ 40; compared by normalised digits, so a re-spelling is not a change | `Company.contactPhone` **and** the lead's `User.phone` |
 | `contact_position` (`job title`, `position`, `görev`) | no | free text, ≤ 120 | `Company.contactPosition` |
 | `external_id` (`external id`, `externalid`, `externe_id`, `externe id`, `harici_id`, `harici id`, plus the org's own `importExternalIdAliases` setting — a comma/newline list such as the name the tenant's export gives the column, default none) | no | the account's id in the upstream product the tenant sells — its stable key, which never changes for the account; ≤ 191, stored as written; matched trimmed and case-insensitively | `Company.externalId` — what the usage feed and the account-event ingest match on ([`usage-feed.md`](usage-feed.md), [`integrations/account-events.md`](integrations/account-events.md)) |

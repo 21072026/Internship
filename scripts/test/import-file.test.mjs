@@ -112,8 +112,8 @@ test('every refusal of the validator has a translation', () => {
   const n = { name: 'Örnek' };
   const refused = [
     { name: '' }, { ...n, country: 'Atlantis' }, { ...n, vat_id: 'x1' }, { ...n, locale: 'xx' }, { ...n, stage: 'NOPE' },
-    { ...n, monthly_transactions: 'çok' }, { ...n, mrr: '???' }, { ...n, mrr: '49 CHF' }, { ...n, mrr: '49,90 TL' }, { ...n, mrr: '-5' }, { ...n, mrr: '999999999999' }, { ...n, channels: 'Pazar; X' },
-    { ...n, contact_email: 'yok' }, { ...n, contact_email: 'x@import.local' }, { ...n, owner_email: 'yok@' }, { ...n, trial_ends_at: '01/03/2026' },
+    { ...n, monthly_transactions: 'çok' }, { ...n, mrr: 'viel' }, { ...n, mrr: '49 CHF' }, { ...n, mrr: '49,90 TL' }, { ...n, mrr: '-5' }, { ...n, mrr: '999999999999' }, { ...n, channels: 'Pazar; X' },
+    { ...n, contact_email: 'a@' }, { ...n, contact_email: 'x@import.local' }, { ...n, owner_email: 'yok@' }, { ...n, trial_ends_at: '01/03/2026' },
     { ...n, trial_started_at: '2026-03-02', trial_ends_at: '2026-03-01' }, { ...n, stage: 'LEAD_NEW', contract_ends_at: '2026-03-01' }, { ...n, city: 'x'.repeat(400) },
   ];
   for (const fields of refused) {
@@ -208,4 +208,10 @@ test('a list with a title above its column names, and a file that starts with se
   assert.deepEqual(names('Firma\n\nAcme;030 1234567\nBolt;030 7654321')[0], ['Firma']);
   // A header without a single row below it is no header.
   assert.deepEqual(names('Kunden\n\nFirma;E-Mail')[0], ['Kunden']);
+});
+
+test('the people import reads a list as a school or a company keeps it', () => {
+  const [ada, bo] = parseImportCsv('Öğrenci;Tel;Mail adresi;Studienfach\n;-;Ada Lovelace <ada@x.test>;yok\nBo;030 1;mailto:bo@x.test;Informatik');
+  assert.deepEqual([ada.fullName, ada.phone, ada.email, ada.department], ['Ada Lovelace', '', 'ada@x.test', '']);
+  assert.deepEqual([bo.fullName, bo.phone, bo.email, bo.department], ['Bo', '030 1', 'bo@x.test', 'Informatik']);
 });

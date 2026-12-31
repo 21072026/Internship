@@ -12,5 +12,20 @@ const ROLE_WORDS = wordList<'MENTOR' | 'MENTEE'>([
   ['MENTEE', ['mentee', 'intern', 'student', 'participant', 'stajyer', 'öğrenci', 'katılımcı', 'praktikant', 'praktikantin', 'praktikant/in', 'studentin', 'student/in', 'teilnehmer', 'teilnehmerin', 'teilnehmer/in']],
 ]);
 
+const LANGUAGE_WORDS = wordList<string>([
+  ['de', ['de-DE', 'de-AT', 'de-CH', 'deutsch', 'german', 'almanca']],
+  ['en', ['en-US', 'en-GB', 'englisch', 'english', 'ingilizce']],
+  ['tr', ['tr-TR', 'türkisch', 'turkish', 'türkçe']],
+]);
+
+/** "Deutsch", "German" or "de-DE" is `de`; any other word stays what it is. */
+export const languageOf = (cell: string): string => LANGUAGE_WORDS[norm(cell)] ?? cell.toLowerCase();
+
 /** The role a cell names, in English, German or Turkish; undefined for any other word. */
 export const personRoleOf = (cell: string): 'MENTOR' | 'MENTEE' | undefined => ROLE_WORDS[norm(cell)];
+
+/** What people type into a cell they have nothing for. Not "NA": that is Namibia. */
+const EMPTY_MARK = /^(?:[-–—?.]+|n\s?\/\s?a|n\.\s?a\.|k\.\s?a\.|keine?r?|none|null|yok|unbekannt|unknown|bilinmiyor)$/i;
+
+/** A cell that says "nothing" (`-`, `n/a`, `keine`, `yok`) is an empty one. */
+export const withoutEmptyMark = (cell: string): string => (EMPTY_MARK.test(cell.trim()) ? '' : cell);

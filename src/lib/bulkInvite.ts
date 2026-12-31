@@ -13,7 +13,7 @@
 //
 // Pure on purpose.
 import { TEXT_LIMITS } from './textLimits';
-import { CANDIDATE_IMPORT_COLUMNS, joinedName } from './csvImport';
+import { CANDIDATE_IMPORT_COLUMNS, joinedName, mailbox } from './csvImport';
 import { matchColumns, type ImportColumn } from './importColumns';
 import { personRoleOf } from './importWords';
 import { parseDelimited, sniffDelimiter, SUPPORTED_DELIMITERS } from './importPreview';
@@ -116,11 +116,6 @@ const COLUMNS: readonly ImportColumn[] = [
   { field: 'label', header: 'label', aliases: ['note', 'group', 'etiket', 'not', 'grup', 'notiz', 'gruppe'] },
 ];
 
-/** `Ada Lovelace <ada@example.com>` — how a mail program copies a recipient. */
-function mailbox(cell: string): { email: string; fullName: string } {
-  const m = /^([^<>]*)<([^<>\s]+@[^<>\s]+)>$/.exec(cell.trim());
-  return m ? { email: m[2], fullName: m[1].trim() } : { email: cell.trim(), fullName: '' };
-}
 const isMailbox = (cell: string) => EMAIL_RE.test(mailbox(cell).email);
 
 /** The lines of a list without a header row. */

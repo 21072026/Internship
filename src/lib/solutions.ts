@@ -689,7 +689,7 @@ export const SOLUTIONS: readonly Solution[] = [
           { t: 'No lock-in', d: 'Export to Excel whenever you like. The code is open source under AGPL-3.0.' },
         ],
         steps: [
-          { t: 'Tidy up the header row', d: 'Company, contact, e-mail, stage, follow-up date, next step. Only the company name is required; a lead also needs a stage and an e-mail address.' },
+          { t: 'Tidy up the header row', d: 'Company, contact, e-mail, stage, follow-up date, next step. Only the company name is required; a lead also needs an e-mail address or a phone number. Without a stage column you choose one stage for the whole list.' },
           { t: 'Import and check the preview', d: 'Fix what is marked in your file and upload it again, as often as you need.' },
           { t: 'Give every lead an owner', d: 'And a next step. After that the spreadsheet can go to the archive.' },
         ],
@@ -697,7 +697,7 @@ export const SOLUTIONS: readonly Solution[] = [
         faq: [
           { q: 'How long does the move take?', a: 'For a clean list the import itself takes minutes. Most of the time goes into tidying up the columns first.' },
           { q: 'What if the import goes wrong?', a: 'The preview shows every row before anything is written. Rows with a problem are listed with the reason.' },
-          { q: 'We are coming from another CRM. Does that work too?', a: 'Yes. Export your contacts there as Excel or CSV. A file with one row per person is read as it is: the company is created once, and its other people become its contacts. Stage names of your own are matched to ours before anything is written.' },
+          { q: 'We are coming from another CRM. Does that work too?', a: 'Yes. Export your contacts there as Excel or CSV. Usual column names are recognised, and you can correct the match on the screen. A file with one row per person is read as it is: the company is created once, and its other people become its contacts. Stage names of your own are matched to ours before anything is written.' },
           { q: 'Can we get our data out again?', a: 'Yes, as an Excel file, at any time and without asking us.' },
           { q: 'Is a CRM worth it for three people?', a: 'If you have more open leads than you can keep in your head, yes. Below that, a spreadsheet is fine.' },
         ],
@@ -717,7 +717,7 @@ export const SOLUTIONS: readonly Solution[] = [
           { t: 'Bağımlılık yok', d: 'İstediğiniz an Excel’e aktarın. Kod AGPL-3.0 ile açık kaynaktır.' },
         ],
         steps: [
-          { t: 'Başlık satırını toparlayın', d: 'Firma, kişi, e-posta, aşama, takip tarihi, sıradaki adım. Yalnızca firma adı zorunludur; satış kaydı için aşama ve e-posta da gerekir.' },
+          { t: 'Başlık satırını toparlayın', d: 'Firma, kişi, e-posta, aşama, takip tarihi, sıradaki adım. Yalnızca firma adı zorunludur; satış kaydı için e-posta ya da telefon da gerekir. Aşama sütunu yoksa bütün liste için tek bir aşama seçersiniz.' },
           { t: 'İçe aktarın, önizlemeye bakın', d: 'İşaretlenenleri dosyanızda düzeltip yeniden yükleyin; istediğiniz kadar deneyin.' },
           { t: 'Her kayda bir sorumlu verin', d: 'Bir de sıradaki adım. Sonrasında tablo arşive gidebilir.' },
         ],
@@ -725,7 +725,7 @@ export const SOLUTIONS: readonly Solution[] = [
         faq: [
           { q: 'Taşınma ne kadar sürer?', a: 'Düzenli bir listede içe aktarmanın kendisi dakikalar sürer. Zamanın çoğu önce sütunları toparlamaya gider.' },
           { q: 'İçe aktarma yanlış giderse?', a: 'Önizleme, bir şey yazılmadan önce her satırı gösterir. Sorunlu satırlar nedeniyle birlikte listelenir.' },
-          { q: 'Başka bir CRM’den geliyoruz. O da olur mu?', a: 'Evet. Kişilerinizi oradan Excel ya da CSV olarak dışa aktarın. Her satırda bir kişi olan dosya olduğu gibi okunur: firma bir kez oluşur, diğer kişiler o firmanın kişileri olur. Kendi aşama adlarınız, bir şey yazılmadan önce bizimkilerle eşlenir.' },
+          { q: 'Başka bir CRM’den geliyoruz. O da olur mu?', a: 'Evet. Kişilerinizi oradan Excel ya da CSV olarak dışa aktarın. Yaygın sütun adları tanınır, eşlemeyi ekranda düzeltebilirsiniz. Her satırda bir kişi olan dosya olduğu gibi okunur: firma bir kez oluşur, diğer kişiler o firmanın kişileri olur. Kendi aşama adlarınız, bir şey yazılmadan önce bizimkilerle eşlenir.' },
           { q: 'Verimizi geri alabilir miyiz?', a: 'Evet; Excel dosyası olarak, istediğiniz an ve bize sormadan.' },
           { q: 'Üç kişilik ekip için CRM’e değer mi?', a: 'Aklınızda tutabileceğinizden fazla açık kaydınız varsa evet. Daha azsa tablo da yeter.' },
         ],
@@ -745,7 +745,7 @@ export const SOLUTIONS: readonly Solution[] = [
           { t: 'Keine Abhängigkeit', d: 'Exportieren Sie jederzeit nach Excel. Der Code ist Open Source unter AGPL-3.0.' },
         ],
         steps: [
-          { t: 'Kopfzeile aufräumen', d: 'Firma, Kontakt, E-Mail, Phase, Wiedervorlage, nächster Schritt. Pflicht ist nur der Firmenname; ein Lead braucht auch Phase und E-Mail.' },
+          { t: 'Kopfzeile aufräumen', d: 'Firma, Kontakt, E-Mail, Phase, Wiedervorlage, nächster Schritt. Pflicht ist nur der Firmenname; ein Lead braucht auch E-Mail oder Telefon. Fehlt die Spalte für die Phase, wählen Sie eine Phase für die ganze Liste.' },
           { t: 'Importieren und Vorschau prüfen', d: 'Korrigieren Sie Markiertes in Ihrer Datei und laden Sie sie erneut hoch, so oft Sie möchten.' },
           { t: 'Jedem Lead Zuständige geben', d: 'Und einen nächsten Schritt. Danach kann die Tabelle ins Archiv.' },
         ],
@@ -753,7 +753,7 @@ export const SOLUTIONS: readonly Solution[] = [
         faq: [
           { q: 'Wie lange dauert der Umzug?', a: 'Bei einer sauberen Liste dauert der Import selbst Minuten. Die meiste Zeit fließt vorher ins Aufräumen der Spalten.' },
           { q: 'Was, wenn beim Import etwas schiefgeht?', a: 'Die Vorschau zeigt jede Zeile, bevor etwas geschrieben wird. Zeilen mit einem Problem stehen mit Grund in der Liste.' },
-          { q: 'Wir kommen von einem anderen CRM. Geht das auch?', a: 'Ja. Exportieren Sie Ihre Kontakte dort als Excel oder CSV. Eine Datei mit einer Zeile pro Person wird gelesen, wie sie ist: Die Firma wird einmal angelegt, die weiteren Personen werden ihre Kontakte. Eigene Phasennamen ordnen Sie unseren zu, bevor etwas geschrieben wird.' },
+          { q: 'Wir kommen von einem anderen CRM. Geht das auch?', a: 'Ja. Exportieren Sie Ihre Kontakte dort als Excel oder CSV. Übliche Spaltennamen werden erkannt, die Zuordnung können Sie auf dem Bildschirm korrigieren. Eine Datei mit einer Zeile pro Person wird gelesen, wie sie ist: Die Firma wird einmal angelegt, die weiteren Personen werden ihre Kontakte. Eigene Phasennamen ordnen Sie unseren zu, bevor etwas geschrieben wird.' },
           { q: 'Bekommen wir unsere Daten wieder heraus?', a: 'Ja, als Excel-Datei, jederzeit und ohne uns zu fragen.' },
           { q: 'Lohnt sich ein CRM für drei Leute?', a: 'Wenn Sie mehr offene Leads haben, als Sie im Kopf behalten, ja. Darunter reicht eine Tabelle.' },
         ],

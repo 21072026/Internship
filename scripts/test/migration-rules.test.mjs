@@ -175,3 +175,16 @@ test('"Name" beside "Vorname" is the surname; tabs named after interns are the p
   assert.equal(R.suggestMapping('people', ['Ad', 'Soyad', 'E-posta']).fullName, 'Ad + Soyad');
   assert.deepEqual(R.suggestTabs([{ name: 'Mentoren', header: ['Name', 'E-Mail'] }, { name: 'Praktikanten', header: ['Name', 'E-Mail'] }]), { people: 'Praktikanten' });
 });
+
+test('a hand-kept intern list: other column names, an address with its name, "-" for nothing, no mentor yet', () => {
+  const header = ['Öğrenci', 'E-posta', 'Okul', 'Danışman'];
+  const mapping = { ...R.suggestMapping('people', header), role: R.EVERYONE.MENTEE };
+  assert.deepEqual([mapping.fullName, mapping.email, mapping.university], ['Öğrenci', 'E-posta', 'Okul']);
+  assert.equal(R.suggestMapping('people', ['Teilnehmer', 'Mail']).fullName, 'Teilnehmer');
+  const text = `${header.join(';')}\nAda;Ada L <ada@demo.example.com>;-;eva@demo.example.com\nBo;mailto:bo@demo.example.com;TU;-\nCem;cem@demo.example.com;TU;`;
+  const people = R.mappedTable('people', text, mapping).rows.map((r) => R.validatePerson(r).value);
+  assert.deepEqual(people.map((p) => [p.email, p.university]), [['ada@demo.example.com', null], ['bo@demo.example.com', 'TU'], ['cem@demo.example.com', 'TU']]);
+
+  const pairs = R.withMentor(R.mappedTable('pairs', text, R.pairsWithin(header, mapping)));
+  assert.deepEqual(pairs.rows.map((r) => r.row), [1]);
+});

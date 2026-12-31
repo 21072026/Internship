@@ -66,7 +66,8 @@ import { channelLabelList, channelsToAdd, resolveChannel } from './salesChannels
 import { parseMinorUnits } from './money';
 import { DEAL_VALUE_MAX_MINOR } from './dealValue';
 import { TEXT_LIMITS } from './textLimits';
-import { joinedName } from './csvImport';
+import { joinedName, mailbox } from './csvImport';
+import { languageOf, withoutEmptyMark } from './importWords';
 import type { ContactFields } from './companyContactsRule';
 import { CONTRACT_STAGE_KEY } from './contractEndRule';
 import { NEXT_ACTION_NOTE_MAX, nextActionOverdueBefore } from './nextActionRule';
@@ -447,7 +448,8 @@ function columnReader(header: string[], values: string[], extra: Readonly<Record
   }
   return (field) => {
     const at = index.get(field) ?? -1;
-    return at >= 0 ? (values[at] ?? '').trim() : '';
+    const cell = at >= 0 ? (values[at] ?? '').trim() : '';
+    return field === 'name' ? cell : withoutEmptyMark(cell);
   };
 }
 
@@ -487,7 +489,7 @@ export function makeMarketingValidator(context: MarketingValidateContext) {
     const vatId = normalizeVatKey(rawVat);
     if (rawVat && !vatId) return reject(`vat_id is too short to be an identity: "${rawVat}"`);
 
-    const rawLocale = read('locale').toLowerCase();
+    const rawLocale = languageOf(read('locale'));
     if (rawLocale && !IMPORT_LOCALES.includes(rawLocale)) {
       return reject(`locale must be one of ${IMPORT_LOCALES.join('/')}, got "${rawLocale}"`);
     }
@@ -530,7 +532,8 @@ export function makeMarketingValidator(context: MarketingValidateContext) {
     }
 
     const rawContactEmail = read('contactEmail');
-    const contactEmail = rawContactEmail.toLowerCase();
+    const contact = mailbox(rawContactEmail);
+    const contactEmail = contact.email.toLowerCase();
     if (contactEmail && !looksLikeEmail(contactEmail)) return reject(`contact_email is not an address: "${rawContactEmail}"`);
     // `normalizeEmailKey` blanks the generated stand-in domains. An address on
     // one of them is not a mailbox and must never become a person's identity.
@@ -592,7 +595,7 @@ export function makeMarketingValidator(context: MarketingValidateContext) {
       mrrMinor,
       ownerEmail,
       channels,
-      contactName: joinedName(read('contactName'), read('contactFirstName'), read('contactLastName')),
+      contactName: joinedName(read('contactName'), read('contactFirstName'), read('contactLastName')) || contact.fullName,
       contactEmail,
       contactPhone: read('contactPhone'),
       contactPosition: read('contactPosition'),

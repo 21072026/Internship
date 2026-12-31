@@ -191,6 +191,7 @@ test('one ordinary list of interns: nobody has a role, the mentor stands there b
   const mentorEmail = uniqueEmail('miglist-mentor');
   const ada = `miglist-ada-${stamp}@demo.example.com`;
   const bo = `miglist-bo-${stamp}@demo.example.com`;
+  const cem = `miglist-cem-${stamp}@demo.example.com`;
   try {
     await seedUser(adminEmail, PW, 'ADMIN', 'Migrate List Admin', org.id);
     const mentor = await seedUser(mentorEmail, PW, 'MENTOR', 'Eva Müller', org.id);
@@ -199,7 +200,7 @@ test('one ordinary list of interns: nobody has a role, the mentor stands there b
     await page.getByTestId('migrate-upload-people').setInputFiles({
       name: 'Praktikanten.csv',
       mimeType: 'text/csv',
-      buffer: Buffer.from(`Nachname;Vorname;E-Mail;Betreuer;Beginn;Stand\nLovelace;Ada;${ada};Müller, Eva;01.03.2026;Gespräch\nTester;Bo;${bo};Kim Yok;;Läuft`, 'utf8'),
+      buffer: Buffer.from(`Nachname;Vorname;E-Mail;Betreuer;Beginn;Stand\nLovelace;Ada;${ada};Müller, Eva;01.03.2026;Gespräch\nTester;Bo;${bo};Kim Yok;;Läuft\nNeu;Cem;${cem};-;;`, 'utf8'),
     });
     await expect(page.getByTestId('migrate-mapping-people-role')).toHaveValue('=MENTEE');
     await expect(page.getByTestId('migrate-mapping-people-fullName')).toHaveValue('Vorname + Nachname');
@@ -212,6 +213,9 @@ test('one ordinary list of interns: nobody has a role, the mentor stands there b
     const pairs = page.getByTestId('migrate-sheet-pairs');
     await expect(pairs.getByTestId('import-preview-row-1')).toContainText(mentorEmail);
     await expect(pairs.getByTestId('import-preview-row-2')).toContainText('is called “Kim Yok”');
+    // No mentor yet: a person of the list, and no pair to complain about.
+    await expect(page.getByTestId('migrate-sheet-people').getByTestId('import-preview-row-3')).toContainText(cem);
+    await expect(pairs.getByTestId('import-preview-row-3')).toHaveCount(0);
     await page.getByTestId('migrate-confirm').click();
     await expect(page.getByTestId('migrate-result')).toHaveAttribute('data-dry-run', 'false');
     const interns = await prisma.user.findMany({ where: { email: { in: [ada, bo] } }, select: { fullName: true, role: true }, orderBy: { fullName: 'asc' } });
@@ -219,7 +223,7 @@ test('one ordinary list of interns: nobody has a role, the mentor stands there b
     const rels = await prisma.mentorshipRelation.findMany({ where: { orgId: org.id }, select: { mentorId: true, startDate: true, pipelineStatus: true, mentee: { select: { email: true } } } });
     expect(rels.map((r) => [r.mentorId, r.mentee.email, r.startDate.toISOString().slice(0, 10), r.pipelineStatus])).toEqual([[mentor.id, ada, '2026-03-01', 'INTERVIEW_PENDING_250']]);
   } finally {
-    for (const e of [ada, bo, mentorEmail, adminEmail]) await cleanupByEmail(e);
+    for (const e of [ada, bo, cem, mentorEmail, adminEmail]) await cleanupByEmail(e);
     await prisma.organization.deleteMany({ where: { id: org.id } }).catch(() => {});
   }
 });

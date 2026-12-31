@@ -17,6 +17,7 @@
 
 import { TEXT_LIMITS } from './textLimits';
 import { matchColumns, type ImportColumn } from './importColumns';
+import { withoutEmptyMark } from './importWords';
 import { parseDelimited, type ParsedRow, type ParsedTable, type PlannedRow, type ValidatedRow } from './importPreview';
 
 export interface ImportRow {
@@ -34,14 +35,21 @@ export const CANDIDATE_COLUMNS = ['fullName', 'email', 'phone', 'university', 'd
 
 /** The names they go by in a file, plus the two halves of a name (#4371). */
 export const CANDIDATE_IMPORT_COLUMNS: readonly ImportColumn[] = [
-  { field: 'fullName', header: 'fullName', aliases: ['name', 'ad soyad', 'adı soyadı', 'isim soyisim', 'isim', 'vollständiger name', 'vor- und nachname', 'contact', 'kişi'] },
+  { field: 'fullName', header: 'fullName', aliases: ['name', 'ad soyad', 'adı soyadı', 'isim soyisim', 'isim', 'vollständiger name', 'vor- und nachname', 'contact', 'kişi', 'student', 'student name', 'intern', 'öğrenci', 'öğrenci adı', 'stajyer', 'stajyer adı', 'praktikant', 'praktikant/in', 'teilnehmer', 'teilnehmer/in'] },
   { field: 'firstName', header: 'firstName', aliases: ['given name', 'ad', 'adı', 'vorname'] },
   { field: 'lastName', header: 'lastName', aliases: ['surname', 'family name', 'soyad', 'soyadı', 'soyisim', 'nachname', 'familienname'] },
-  { field: 'email', header: 'email', required: true, aliases: ['email address', 'mail', 'e-posta', 'e-posta adresi', 'eposta', 'e-mail-adresse'] },
-  { field: 'phone', header: 'phone', aliases: ['phone number', 'mobile', 'telefon', 'telefon numarası', 'cep telefonu', 'gsm', 'telefonnummer', 'handy', 'mobil'] },
-  { field: 'university', header: 'university', aliases: ['school', 'üniversite', 'okul', 'universität', 'hochschule', 'uni'] },
-  { field: 'department', header: 'department', aliases: ['major', 'field of study', 'bölüm', 'studiengang', 'fachbereich', 'fach'] },
+  { field: 'email', header: 'email', required: true, aliases: ['email address', 'mail', 'e-posta', 'e-posta adresi', 'eposta', 'e-mail-adresse', 'mail adresi', 'mailadresse', 'email adresi', 'student email', 'öğrenci e-postası'] },
+  { field: 'phone', header: 'phone', aliases: ['phone number', 'mobile', 'telefon', 'telefon numarası', 'cep telefonu', 'gsm', 'telefonnummer', 'handy', 'mobil', 'tel', 'telefon no', 'cep', 'mobilnummer', 'handynummer', 'mobiltelefon', 'mobile phone'] },
+  { field: 'university', header: 'university', aliases: ['school', 'üniversite', 'okul', 'universität', 'hochschule', 'uni', 'college', 'universität/hochschule'] },
+  { field: 'department', header: 'department', aliases: ['major', 'field of study', 'bölüm', 'studiengang', 'fachbereich', 'fach', 'studienfach', 'studienrichtung', 'fakültesi/bölümü', 'program'] },
 ];
+
+/** `Ada Lovelace <ada@example.com>` — how a mail program copies a recipient; a spreadsheet's link reads `mailto:…`. */
+export function mailbox(cell: string): { email: string; fullName: string } {
+  const text = cell.trim().replace(/^mailto:/i, '');
+  const m = /^([^<>]*)<([^<>\s]+@[^<>\s]+)>$/.exec(text);
+  return m ? { email: m[2], fullName: m[1].trim().replace(/^"(.*)"$/, '$1') } : { email: text, fullName: '' };
+}
 
 /**
  * One person's name from the columns a list has for it. "Name" beside a first
@@ -75,8 +83,10 @@ export function candidateTable(csv: string): ParsedTable {
       row: i + 1,
       values: CANDIDATE_COLUMNS.map((name, position) => {
         const value = cell(values, hasHeader ? found[name] : position);
-        if (name !== 'fullName' || !hasHeader) return value;
-        return joinedName(value, cell(values, found.firstName), cell(values, found.lastName));
+        if (name === 'email') return withoutEmptyMark(mailbox(value).email);
+        if (name !== 'fullName') return withoutEmptyMark(value);
+        const own = hasHeader ? joinedName(value, cell(values, found.firstName), cell(values, found.lastName)) : value;
+        return own || mailbox(cell(values, hasHeader ? found.email : 1)).fullName;
       }),
     })),
     delimiter: raw.delimiter,
