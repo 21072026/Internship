@@ -42,11 +42,16 @@ export async function POST(request: Request) {
     });
   }
 
-  const limited = enforceRateLimit(request, 'verify-resend', { limit: 5, windowMs: 15 * 60 * 1000 });
+  // Per IP wide, because a class signs up through one school network
+  // (docs/join-link.md); per address tight, which is what protects a mailbox.
+  const windowMs = 15 * 60 * 1000;
+  const limited = enforceRateLimit(request, 'verify-resend', { limit: 30, windowMs });
   if (limited) return limited;
   const body = await request.json().catch(() => ({}));
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
   if (!email) return NextResponse.json({ error: 'Email is required' }, { status: 400 });
+  const limitedByEmail = enforceRateLimit(request, 'verify-resend-email', { limit: 5, windowMs, subject: email });
+  if (limitedByEmail) return limitedByEmail;
   // Narrow for the same reason as the forgot route: a corrupt `Json` column must
   // not be able to break the way back in (#1150).
   //

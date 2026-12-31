@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
+import { floodIp } from './helpers/rateLimit';
 
 test.afterAll(async () => {
   await prisma.$disconnect();
@@ -60,4 +61,14 @@ test('resend API is a no-op once the account is already verified', async ({ page
   } finally {
     await cleanupByEmail(email);
   }
+});
+
+test('a class behind one network can ask again; one address cannot be flooded', async ({ request }) => {
+  const one = uniqueEmail('resend-one');
+  const headers = floodIp(`verify-resend-${Date.now()}`);
+  const ask = (email: string) => request.post('/api/auth/verify-email/resend', { headers, data: { email } });
+  // Unknown addresses: the same answer, no mail.
+  for (let i = 0; i < 8; i++) expect((await ask(`pupil-${i}@example.test`)).status()).toBe(200);
+  for (let i = 0; i < 5; i++) expect((await ask(one)).status()).toBe(200);
+  expect((await ask(one)).status()).toBe(429);
 });
