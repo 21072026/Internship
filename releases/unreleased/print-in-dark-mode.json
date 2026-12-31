@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **Printing in dark mode is readable** — a browser leaves out the dark background but kept the pale text made for it. The dark theme is taken off for the print and put back afterwards, on every page (`src/lib/printLight.ts`).",
+  "notes": {
+    "en": [
+      "Printing a page while dark mode is on now gives dark text on white paper."
+    ],
+    "tr": [
+      "Koyu mod açıkken yazdırılan sayfalar artık beyaz kâğıtta koyu yazıyla çıkıyor."
+    ],
+    "de": [
+      "Wer bei aktivem Dunkelmodus druckt, bekommt jetzt dunkle Schrift auf weißem Papier."
+    ]
+  }
+}

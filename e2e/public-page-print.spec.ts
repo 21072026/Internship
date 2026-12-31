@@ -28,3 +28,27 @@ test('a plan card on the pricing page is not cut in two by a page break', async 
   expect(breaks.length).toBeGreaterThan(0);
   expect(new Set(breaks)).toEqual(new Set(['avoid']));
 });
+
+test('a page read in dark mode prints dark on white and is dark again afterwards', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/trust');
+  const html = page.locator('html');
+  await expect(html).toHaveClass(/\bdark\b/);
+
+  // What the browser does on Ctrl+P: the class and the title's colour as the
+  // print sees them, read while the sheet is being laid out.
+  const lightness = () =>
+    page.locator('main h1').evaluate((el) => {
+      const [r, g, b] = getComputedStyle(el).color.match(/[\d.]+/g)!.map(Number);
+      return (r + g + b) / 3;
+    });
+  expect(await lightness()).toBeGreaterThan(180);
+  await page.emulateMedia({ colorScheme: 'dark', media: 'print' });
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+  await expect(html).not.toHaveClass(/\bdark\b/);
+  expect(await lightness()).toBeLessThan(80);
+
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+  await page.emulateMedia({ colorScheme: 'dark', media: 'screen' });
+  await expect(html).toHaveClass(/\bdark\b/);
+});

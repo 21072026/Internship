@@ -629,6 +629,13 @@ html.dark option { background-color: #111827; color: #f3f4f6; }
 
 /* Print: hide app chrome so pages like analytics print as clean reports. */
 @media print {
+  /* The dark theme is taken off as the print starts (src/lib/printLight.ts): a
+     colour that fades would be printed halfway. */
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+  }
   aside,
   header:not([data-print-page] header),
   .no-print {
