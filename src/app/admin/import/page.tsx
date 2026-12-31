@@ -249,7 +249,8 @@ function AfterImport({ ids }: { ids: string[] }) {
           </Button>
         )}
         <Link href="/admin/candidates" className={link}>{s.nextList}</Link>
-        {!marketing && <Link href="/admin/mentorship" className={link}>{s.nextPair}</Link>}
+        {/* A list is matched in one round; one person is quicker paired by hand. */}
+        {!marketing && <Link href={ids.length > 1 ? '/admin/matching/rounds' : '/admin/mentorship'} className={link} data-testid="import-next-pair">{s.nextPair}</Link>}
       </div>
       <p role="status" className="mt-2 text-sm text-gray-700 empty:hidden dark:text-gray-300">
         {done.updated + done.skipped + done.failed > 0 ? accessResult(t.candidates, done) : ''}

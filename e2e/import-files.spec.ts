@@ -98,6 +98,7 @@ test('whoever was imported gets a sign-in link with one button, once they have n
     await page.getByTestId('import-run').click();
     const next = page.getByTestId('import-next');
     await expect(next.getByTestId('import-send-access')).toContainText('(2)');
+    await expect(next.getByTestId('import-next-pair')).toHaveAttribute('href', '/admin/matching/rounds');
     // A record nobody can sign in to, so the link for a first password may be sent.
     const [first, second] = await people();
     expect(first.password).toBe('!imported-no-login');
