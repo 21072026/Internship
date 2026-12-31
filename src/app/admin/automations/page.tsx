@@ -29,7 +29,7 @@ import {
 import type { SimulationResult } from '@/lib/automation/simulate';
 import { interpolate } from '@/lib/interpolate';
 import { useUrlTab } from '@/components/ui/UrlTabs';
-import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { LoadErrorCard, LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { sendRequest } from '@/lib/sendRequest';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 
@@ -89,6 +89,7 @@ export default function AdminAutomationsPage() {
   const [refs, setRefs] = useState<{ tags: Option[]; documentRequirements: Option[]; goalTemplates: Option[] }>({ tags: [], documentRequirements: [], goalTemplates: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [unread, setUnread] = useState(false);
   const [notice, setNotice] = useState('');
   const [draft, setDraft] = useState<Draft | null>(null);
   const [busy, setBusy] = useState('');
@@ -104,11 +105,10 @@ export default function AdminAutomationsPage() {
       setRules(data.rules ?? []);
       setStages(data.stages ?? []);
       setRefs(data.references ?? { tags: [], documentRequirements: [], goalTemplates: [] });
-    } else {
-      setError(A.errors.generic);
     }
+    setUnread(!res.ok);
     setLoading(false);
-  }, [A.errors.generic]);
+  }, []);
   useEffect(() => { load(); }, [load]);
 
   const errorFor = (code?: string) => (code && code in A.errors ? A.errors[code as keyof typeof A.errors] : A.errors.generic);
@@ -409,6 +409,8 @@ export default function AdminAutomationsPage() {
           {draft && !draft.id && editor}
           {loading ? (
             <SkeletonRows rows={3} />
+          ) : unread ? (
+            <LoadErrorCard onRetry={() => void load()} />
           ) : rules.length === 0 && !draft ? (
             <EmptyState testId="automation-empty" title={A.emptyTitle} body={A.emptyHint} />
           ) : (

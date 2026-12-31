@@ -11,12 +11,14 @@ const LISTS: { url: string; api: string }[] = [
   { url: '/admin/activity', api: '/api/admin/activity' },
   { url: '/admin/agenda-templates', api: '/api/admin/agenda-templates' },
   { url: '/admin/attributes', api: '/api/admin/attributes' },
+  { url: '/admin/automations', api: '/api/admin/automations' },
   { url: '/admin/availability', api: '/api/users' },
   { url: '/admin/board', api: '/api/mentorship' },
   { url: '/admin/cohorts', api: '/api/cohorts' },
   { url: '/admin/companies', api: '/api/companies' },
   { url: '/admin/company-inquiries', api: '/api/admin/company-inquiries' },
   { url: '/admin/forms', api: '/api/admin/forms' },
+  { url: '/admin/invitations', api: '/api/admin/invitations' },
   { url: '/admin/matching/rounds', api: '/api/admin/match-rounds' },
   { url: '/admin/mentors', api: '/api/users' },
   { url: '/admin/mentorship', api: '/api/mentorship' },
@@ -66,12 +68,33 @@ test.describe('Admin screens say when something failed', () => {
           await page.goto(url);
           const failed = page.locator('main').getByTestId('load-error').first();
           await expect(failed).toBeVisible();
+          // Never both: "it failed" and "there is nothing yet, create the first" (#4927).
+          await expect(page.locator('main [data-testid^="empty-"], main [data-testid="invitations-empty"]')).toHaveCount(0);
           down = false;
           await failed.getByTestId('load-error-retry').click();
           await expect(page.locator('main').getByTestId('load-error')).toHaveCount(0);
           await page.unroute('**/api/**', handler);
         });
       }
+    } finally {
+      await cleanupByEmail(email);
+    }
+  });
+
+  test('requisitions that cannot be loaded do not read as "none yet"', async ({ page }) => {
+    const email = uniqueEmail('requisitions-failure');
+    try {
+      await signIn(page, email);
+      let down = true;
+      await page.route('**/api/requisitions?*', (route) => (down ? route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }) : route.fallback()));
+      await page.goto('/admin/requisitions');
+      const retry = page.getByTestId('requisitions-retry');
+      await expect(retry).toBeVisible();
+      await expect(page.getByTestId('empty-requisitions')).toHaveCount(0);
+      down = false;
+      await retry.click();
+      await expect(retry).toHaveCount(0);
+      await expect(page.locator('main').getByRole('alert')).toHaveCount(0);
     } finally {
       await cleanupByEmail(email);
     }
@@ -113,6 +136,8 @@ test.describe('Admin screens say when something failed', () => {
     const email = uniqueEmail('panel-failure');
     const PANELS: { url: string; api: string; testId: string }[] = [
       { url: '/admin/mentorship', api: '/api/admin/mentorship-requests', testId: 'request-queue-error' },
+      { url: '/admin/integrations', api: '/api/admin/integrations/health', testId: 'integration-health-error' },
+      { url: '/admin/integrations', api: '/api/admin/integrations/google/status', testId: 'google-status-error' },
       { url: '/admin/sla', api: '/api/admin/sla/compliance', testId: 'sla-compliance-error' },
       { url: '/admin/analytics', api: '/api/admin/analytics/attendance', testId: 'meeting-attendance-error' },
       { url: '/admin/invite', api: '/api/users', testId: 'invite-mentors-error' },

@@ -163,7 +163,7 @@ export function OperationsConsole() {
               ))}
             </dl>
           ) : (
-            <p className="text-sm text-gray-500">{o.loading}</p>
+            <p className="text-sm text-gray-500">{failed ? '—' : o.loading}</p>
           )}
           {view &&
             (view.tracker.url ? (
@@ -213,7 +213,7 @@ export function OperationsConsole() {
           <CardTitle>{o.schedulesTitle}</CardTitle>
         </CardHeader>
         {!view ? (
-          <p className="text-sm text-gray-500">{o.loading}</p>
+          <p className="text-sm text-gray-500">{failed ? '—' : o.loading}</p>
         ) : (
           <div className="overflow-x-auto" tabIndex={0}>
             <table role="table" className="block w-full text-xs md:table" data-testid="operations-schedules">
