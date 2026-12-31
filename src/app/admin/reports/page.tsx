@@ -20,6 +20,8 @@ import { useNumberFormat } from '@/lib/useNumberFormat';
 import { sendRequest } from '@/lib/sendRequest';
 import { OptionsError } from '@/components/ui/OptionsError';
 import { useOptions } from '@/lib/useOptions';
+import { useReportPeriod } from '@/lib/useReportPeriod';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 // The report registry, readable and sliceable (#1920, part 3): pick a named
 // report, optionally slice it by one of the org's attributes (all segments
@@ -54,16 +56,15 @@ export default function AdminReportsPage() {
   const L = t.reportsExplorer;
   const capabilities = useCapabilities();
   const reports = useMemo(() => availableReports(capabilities), [capabilities]);
-  const [reportKey, setReportKey] = useState(reports[0].key);
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+  // Which report, its period and its slice, in the address: a report can be
+  // sent to a colleague as a link.
+  const { from, to, setPeriod, extra, setExtra } = useReportPeriod({ from: '', to: '' }, { report: reports[0].key, segmentBy: '', segment: '' });
+  const { report: reportKey, segmentBy, segment } = extra;
   const attributeOptions = useOptions<Attribute>('/api/admin/attributes', 'attributes');
   const attributes = useMemo(() => attributeOptions.items.filter((a) => a.isSegmentable), [attributeOptions.items]);
-  const [segmentBy, setSegmentBy] = useState('');
-  const [segment, setSegment] = useState('');
   const [report, setReport] = useState<Report | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<'' | 'failed' | 'unavailable'>('');
   // The entitlement a refusal named: the plan notice takes the report's place.
   const [locked, setLocked] = useState<PremiumFeature | null>(null);
 
@@ -104,10 +105,10 @@ export default function AdminReportsPage() {
       if (!isLatest()) return;
       setReport(null);
       setLocked(wall?.code === 'feature_locked' ? wall.feature : null);
-      setError(res.status === 404 ? L.unavailable : t.common.error);
+      setError(res.status === 404 ? 'unavailable' : 'failed');
     }
     setLoading(false);
-  }, [base, query, badRange, L, t.common.error, beginRequest]);
+  }, [base, query, badRange, beginRequest]);
   useEffect(() => { load(); }, [load]);
 
   const exportHref = (format: 'csv' | 'xlsx') => `${base}?${query ? `${query}&` : ''}format=${format}`;
@@ -132,8 +133,8 @@ export default function AdminReportsPage() {
           <Select
             label={L.report}
             options={reports.map((d) => ({ value: d.key, label: pick(t.reports, d.titleKey) ?? d.key }))}
-            value={reportKey}
-            onChange={(e) => setReportKey(e.target.value)}
+            value={def.key}
+            onChange={(e) => setExtra({ report: e.target.value })}
             data-testid="report-picker"
           />
           {/* A report the plan does not include has nothing to slice or date. */}
@@ -144,8 +145,7 @@ export default function AdminReportsPage() {
             disabled={!def.segmentSubject}
             hint={def.segmentSubject ? undefined : L.notSliceable}
             onChange={(e) => {
-              setSegmentBy(e.target.value);
-              setSegment('');
+              setExtra({ segmentBy: e.target.value, segment: '' });
             }}
             data-testid="segment-by-picker"
           />}
@@ -155,7 +155,7 @@ export default function AdminReportsPage() {
               options={[{ value: '', label: L.allSegments }, ...segmentValues.map((v) => ({ value: v, label: attr?.type === 'DATE' ? tenure[v] ?? v : v }))]}
               value={segment}
               disabled={!segmentBy}
-              onChange={(e) => setSegment(e.target.value)}
+              onChange={(e) => setExtra({ segment: e.target.value })}
               data-testid="segment-picker"
             />
           ) : (
@@ -164,12 +164,12 @@ export default function AdminReportsPage() {
               placeholder={L.allSegments}
               value={segment}
               disabled={!segmentBy}
-              onChange={(e) => setSegment(e.target.value)}
+              onChange={(e) => setExtra({ segment: e.target.value })}
               data-testid="segment-input"
             />
           )}
         </div>
-        {!locked && def.dateRange && <PeriodSelect from={from} to={to} onChange={({ from: f, to: u }) => { setFrom(f); setTo(u); }} clearable className="mt-3" />}
+        {!locked && def.dateRange && <PeriodSelect from={from} to={to} onChange={setPeriod} clearable className="mt-3" />}
         {!locked && <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3">
           <Input
             type="date"
@@ -178,7 +178,7 @@ export default function AdminReportsPage() {
             max={to || undefined}
             disabled={!def.dateRange}
             hint={def.dateRange ? L.rangeHint : L.noRange}
-            onChange={(e) => setFrom(e.target.value)}
+            onChange={(e) => setPeriod({ from: e.target.value })}
             data-testid="report-from"
           />
           <Input
@@ -188,7 +188,7 @@ export default function AdminReportsPage() {
             min={from || undefined}
             disabled={!def.dateRange}
             error={badRange ? L.badRange : undefined}
-            onChange={(e) => setTo(e.target.value)}
+            onChange={(e) => setPeriod({ to: e.target.value })}
             data-testid="report-to"
           />
         </div>}
@@ -220,8 +220,10 @@ export default function AdminReportsPage() {
         </CardHeader>
         {loading ? (
           <SkeletonRows rows={5} />
+        ) : error === 'failed' ? (
+          <LoadErrorLine onRetry={() => void load()} testId="report-error" />
         ) : error ? (
-          <p className="text-sm text-red-600" role="alert" data-testid="report-error">{error}</p>
+          <p className="text-sm text-red-600" role="alert" data-testid="report-error">{L.unavailable}</p>
         ) : report ? (
           <div className="space-y-3">
             {report.segmentIgnored && <p className="text-sm text-amber-700 dark:text-amber-300" data-testid="report-segment-ignored">{report.segmentIgnored.note}</p>}

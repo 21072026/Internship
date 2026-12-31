@@ -1,5 +1,6 @@
 'use client';
 
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -28,19 +29,20 @@ export default function SurveyCompletionPage() {
   const locale = useLocale();
   const { id } = useParams<{ id: string }>();
   const [data, setData] = useState<Wire | null>(null);
-  const [error, setError] = useState('');
+  const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState('');
   const [status, setStatus] = useState('');
 
   const load = useCallback(async () => {
+    setFailed(false);
     try {
       const res = await fetch(`/api/admin/surveys/${id}/completion`);
       if (!res.ok) throw new Error(String(res.status));
       setData((await res.json()).completion);
     } catch {
-      setError(t.common.error);
+      setFailed(true);
     }
-  }, [id, t.common.error]);
+  }, [id]);
 
   useEffect(() => {
     load();
@@ -80,8 +82,8 @@ export default function SurveyCompletionPage() {
           <BarChart3 className="h-4 w-4" /> {r.viewResults}
         </Link>
       </div>
-      {error && <p className="text-red-600" role="alert">{error}</p>}
-      {!data && !error && <p className="text-gray-500">{t.common.loading}</p>}
+      {failed && <LoadErrorCard onRetry={() => void load()} testId="survey-completion-load-error" />}
+      {!data && !failed && <p className="text-gray-500">{t.common.loading}</p>}
       {data && (
         <>
           <div>

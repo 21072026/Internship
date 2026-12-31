@@ -1,5 +1,6 @@
 'use client';
 
+import { useListState } from '@/lib/useListState';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { NoMatches } from '@/components/ui/NoMatches';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -49,7 +50,7 @@ export default function NotificationTemplatesPage() {
   const uiLocale = useLocale();
   const [groups, setGroups] = useState<Group[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const [filter, setFilter] = useState('');
+  const { values: { q: filter }, set: setList } = useListState({ q: '' });
   const [selected, setSelected] = useState<string | null>(null);
   const [lang, setLang] = useState<Locale>(uiLocale);
   const [subject, setSubject] = useState('');
@@ -194,13 +195,13 @@ export default function NotificationTemplatesPage() {
             <input
               type="search"
               value={filter}
-              onChange={(e) => setFilter(e.target.value)}
+              onChange={(e) => setList({ q: e.target.value })}
               placeholder={n.search}
               aria-label={n.search}
               data-testid="templates-search"
               className="mb-3 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-800"
             />
-            {shownGroups.length === 0 && <NoMatches onClear={() => setFilter('')} />}
+            {shownGroups.length === 0 && <NoMatches onClear={() => setList({ q: '' })} />}
             {/* Scrolls on its own, so the editor stays in reach: beside it, or right below on a phone. */}
             <div className="max-h-[45vh] space-y-4 overflow-y-auto lg:max-h-[70vh]" data-testid="templates-list">
               {shownGroups.map((g) => (

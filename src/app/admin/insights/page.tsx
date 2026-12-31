@@ -13,6 +13,7 @@ import { SkeletonRows } from '@/components/ui/Skeleton';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { AiBadge } from '@/components/AiBadge';
 import { ArtifactMeta, type ArtifactInfo } from '@/components/ai/ArtifactMeta';
+import { useUrlTab } from '@/components/ui/UrlTabs';
 import { useLocale, useT } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
 import { useLatestRequest } from '@/lib/useLatestRequest';
@@ -271,10 +272,12 @@ function InsightPanel({ kind }: { kind: Kind }) {
   );
 }
 
+const KINDS: readonly Kind[] = ['evaluations', 'weekly-reports'];
+
 export default function AdminInsightsPage() {
   const t = useT();
   const s = t.adminInsights;
-  const [kind, setKind] = useState<Kind>('evaluations');
+  const [kind, setKind] = useUrlTab<Kind>(KINDS);
   return (
     <div className="max-w-5xl space-y-4">
       <div>
@@ -282,7 +285,7 @@ export default function AdminInsightsPage() {
         <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">{s.intro}</p>
       </div>
       <div role="tablist" onKeyDown={tabKeys} className="flex gap-2">
-        {(['evaluations', 'weekly-reports'] as const).map((k) => (
+        {KINDS.map((k) => (
           <button
             key={k}
             type="button"

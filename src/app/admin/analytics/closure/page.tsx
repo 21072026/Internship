@@ -12,6 +12,7 @@ import type { ClosureReport, ClosureScores } from '@/lib/closureReport';
 import { useNumberFormat } from '@/lib/useNumberFormat';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
+import { useReportPeriod } from '@/lib/useReportPeriod';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { May } from '@/lib/adminTierClient';
 
@@ -35,8 +36,7 @@ export default function ClosureReportPage() {
   const nf = useNumberFormat();
   const c = t.closure;
   const reasons = t.relationLifecycle.reasons as Record<string, string>;
-  const [to, setTo] = useState(() => isoDay(new Date()));
-  const [from, setFrom] = useState(() => isoDay(new Date(Date.now() - 364 * 24 * 60 * 60 * 1000)));
+  const { from, to, setPeriod } = useReportPeriod({ from: isoDay(new Date(Date.now() - 364 * 24 * 60 * 60 * 1000)), to: isoDay(new Date()) }, {});
   const [data, setData] = useState<Report | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -88,14 +88,14 @@ export default function ClosureReportPage() {
           <p className="text-sm text-gray-600 dark:text-gray-300">{c.subtitle}</p>
         </div>
         <div className="flex flex-wrap items-end gap-2">
-          <PeriodSelect from={from} to={to} onChange={({ from: f, to: u }) => { setFrom(f); setTo(u); }} />
+          <PeriodSelect from={from} to={to} onChange={setPeriod} />
           <label className="text-sm">
             <span className="block text-gray-600 dark:text-gray-300">{c.from}</span>
-            <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm dark:border-gray-700 dark:bg-gray-800" />
+            <input type="date" value={from} onChange={(e) => e.target.value && setPeriod({ from: e.target.value })} className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm dark:border-gray-700 dark:bg-gray-800" />
           </label>
           <label className="text-sm">
             <span className="block text-gray-600 dark:text-gray-300">{c.to}</span>
-            <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm dark:border-gray-700 dark:bg-gray-800" />
+            <input type="date" value={to} onChange={(e) => e.target.value && setPeriod({ to: e.target.value })} className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm dark:border-gray-700 dark:bg-gray-800" />
           </label>
         </div>
       </div>

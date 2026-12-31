@@ -1,5 +1,7 @@
 'use client';
 
+import { knownValue } from '@/lib/listUrlState';
+import { useListState } from '@/lib/useListState';
 import { tabKeys } from '@/components/ui/rovingKeys';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { useCallback, useEffect, useState } from 'react';
@@ -145,9 +147,10 @@ function Vocabulary() {
   const [orgTotal, setOrgTotal] = useState(0);
   const [limit, setLimit] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [q, setQ] = useState('');
+  const { values, set } = useListState({ q: '', status: 'ACTIVE' });
+  const { q } = values;
+  const status = knownValue(values.status, STATUS_FILTERS, 'ACTIVE');
   const [visible, setVisible] = useState(PAGE);
-  const [status, setStatus] = useState<(typeof STATUS_FILTERS)[number]>('ACTIVE');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
@@ -239,8 +242,7 @@ function Vocabulary() {
     const ok = await call('new', '/api/admin/skills', { method: 'POST', body: JSON.stringify({ labelEn: newLabel }) });
     if (ok) {
       // The list is alphabetical, so the new skill may sit past the first rows: look it up.
-      setQ(newLabel.trim());
-      setStatus('ACTIVE');
+      set({ q: newLabel.trim(), status: 'ACTIVE' });
       setNewLabel('');
     }
   };
@@ -253,7 +255,7 @@ function Vocabulary() {
         <input
           type="search"
           value={q}
-          onChange={(e) => setQ(e.target.value)}
+          onChange={(e) => set({ q: e.target.value })}
           placeholder={m.search}
           aria-label={m.search}
           data-testid="skill-admin-search"
@@ -261,7 +263,7 @@ function Vocabulary() {
         />
         <select
           value={status}
-          onChange={(e) => setStatus(e.target.value as (typeof STATUS_FILTERS)[number])}
+          onChange={(e) => set({ status: e.target.value })}
           aria-label={m.statusFilter}
           data-testid="skill-admin-status"
           className="rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm"

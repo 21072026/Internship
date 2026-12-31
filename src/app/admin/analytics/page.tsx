@@ -6,7 +6,7 @@ import { May } from '@/lib/adminTierClient';
 import { AnalyticsNarrative } from '@/components/analytics/AnalyticsNarrative';
 import { MeetingAttendanceCard } from '@/components/admin/MeetingAttendanceCard';
 import { SlaComplianceCard } from '@/components/admin/SlaComplianceCard';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AlertTriangle } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -36,6 +36,8 @@ import { DEFAULT_MIN_COHORT } from '@/lib/reports/definitions';
 import { useNumberFormat } from '@/lib/useNumberFormat';
 import { rangeQuery, type RangePreset } from '@/lib/rangePreset';
 import { sendRequest } from '@/lib/sendRequest';
+import { knownValue } from '@/lib/listUrlState';
+import { useListState } from '@/lib/useListState';
 
 interface Analytics {
   funnel: Record<string, number>;
@@ -78,6 +80,8 @@ function analyticsQuery(preset: RangePreset, program: string): string {
   if (program === 'all') return qs;
   return `${qs}${qs ? '&' : '?'}program=${encodeURIComponent(program)}`;
 }
+
+const RANGES: readonly RangePreset[] = ['30', '90', '6m', '12m', 'all'];
 
 interface AgingItem {
   relationId: string;
@@ -194,32 +198,18 @@ export default function AdminAnalyticsPage() {
   const [data, setData] = useState<Analytics | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [range, setRange] = useState<RangePreset>('6m');
-  // The programme filter (#1652), kept in the URL (?program=) so a filtered
-  // view is linkable. Read after mount — the server render has no query — and
-  // nothing is fetched until it has been read, so a shared link never flashes
-  // the unfiltered numbers first.
-  const [program, setProgram] = useState('all');
-  const [programReady, setProgramReady] = useState(false);
-  const reportQuery = programReady ? analyticsQuery(range, program) : null;
-  const agingPanel = usePanelData<Aging>(reportQuery === null ? null : `/api/admin/analytics/aging${reportQuery}`);
+  // The range and the programme filter (#1652) live in the address, so a
+  // filtered view survives a reload and can be shared.
+  const { values, set } = useListState({ range: '6m', program: 'all' });
+  const range = knownValue(values.range, RANGES, '6m');
+  const { program } = values;
+  const reportQuery = analyticsQuery(range, program);
+  const agingPanel = usePanelData<Aging>(`/api/admin/analytics/aging${reportQuery}`);
   const aging = agingPanel.data;
   // Funnel KPIs (#815): conversion, time-to-hire and mentor capacity.
-  const kpiPanel = usePanelData<FunnelKpi>(reportQuery === null ? null : `/api/admin/analytics/funnel${reportQuery}`);
+  const kpiPanel = usePanelData<FunnelKpi>(`/api/admin/analytics/funnel${reportQuery}`);
   const kpi = kpiPanel.data;
   const { rows: capacity, sort } = useTableSort(kpi?.capacity ?? [], { mentor: (m) => m.fullName, mentees: (m) => m.activeMenteeCount, ceiling: (m) => (m.capacityKnown ? m.mentorCapacity : null) });
-  useEffect(() => {
-    const fromUrl = new URLSearchParams(window.location.search).get('program');
-    if (fromUrl) setProgram(fromUrl);
-    setProgramReady(true);
-  }, []);
-  const chooseProgram = useCallback((value: string) => {
-    setProgram(value);
-    const url = new URL(window.location.href);
-    if (value === 'all') url.searchParams.delete('program');
-    else url.searchParams.set('program', value);
-    window.history.replaceState(window.history.state, '', url.toString());
-  }, []);
   // Premium tier state (#540): drives the full-report export buttons and the
   // three premium report cards. Read from `/api/admin/analytics/entitlements` —
   // one request that answers the question, where this used to probe the gated
@@ -252,7 +242,6 @@ export default function AdminAnalyticsPage() {
   const showProjects = has('projects');
 
   useEffect(() => {
-    if (!programReady) return;
     const qs = analyticsQuery(range, program);
     setLoading(true);
     setError(null);
@@ -260,14 +249,14 @@ export default function AdminAnalyticsPage() {
       .then((r) => {
         // A programme from a stale link (deleted, or another org's) is a 404:
         // fall back to every programme rather than an error screen.
-        if (r.status === 404 && program !== 'all') { chooseProgram('all'); return null; }
+        if (r.status === 404 && program !== 'all') { set({ program: 'all' }); return null; }
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         return r.json();
       })
       .then((d) => { if (d) setData(d); })
       .catch((e) => { console.error('[analytics]', e); setError(t.common.error); })
       .finally(() => setLoading(false));
-  }, [range, program, programReady, chooseProgram, t.common.error]);
+  }, [range, program, set, t.common.error]);
 
   const maxFunnel = data ? Math.max(1, ...stages.map((s) => data.funnel[s.key] || 0)) : 1;
 
@@ -320,7 +309,7 @@ export default function AdminAnalyticsPage() {
             aria-label={t.analytics.dateRange}
             className="w-auto"
             value={range}
-            onChange={(e) => setRange(e.target.value as RangePreset)}
+            onChange={(e) => set({ range: e.target.value })}
             options={[
               { value: '30', label: t.analytics.last30 },
               { value: '90', label: t.analytics.last90 },
@@ -336,7 +325,7 @@ export default function AdminAnalyticsPage() {
               aria-label={t.analytics.programFilter}
               className="w-auto"
               value={program}
-              onChange={(e) => chooseProgram(e.target.value)}
+              onChange={(e) => set({ program: e.target.value })}
               data-testid="analytics-program-filter"
               options={[
                 { value: 'all', label: t.analytics.allPrograms },

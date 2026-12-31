@@ -1,5 +1,7 @@
 'use client';
 
+import { knownValue } from '@/lib/listUrlState';
+import { useListState } from '@/lib/useListState';
 import { useLastPage } from '@/lib/useLastPage';
 import { ListPager } from '@/components/ui/ListPager';
 import { tabKeys } from '@/components/ui/rovingKeys';
@@ -157,21 +159,19 @@ export default function SafeguardingPage() {
   const write = useAdminWrite();
   const s = t.safeguarding;
   const locale = useLocale();
-  const [status, setStatus] = useState<Status>('open');
-  const [kind, setKind] = useState<'' | Kind>('');
+  const { values, set, page, setPage } = useListState({ status: 'open', kind: '', page: '1' });
+  const status = knownValue<Status>(values.status, ['open', 'reviewed', 'all'], 'open');
+  const kind = knownValue<'' | Kind>(values.kind, ['', 'CONTACT_DETAIL', 'KEYWORD'], '');
+  // Not in the address: it is for words people wrote (docs/lists.md).
   const [q, setQ] = useState('');
   const [query, setQuery] = useState('');
-  const [page, setPage] = useState(1);
   const [data, setData] = useState<QueueBody | null>(null);
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
 
   // Debounce the search box so typing does not fire a request per key.
   useEffect(() => {
-    const t = setTimeout(() => {
-      setQuery(q.trim());
-      setPage(1);
-    }, 300);
+    const t = setTimeout(() => setQuery(q.trim()), 300);
     return () => clearTimeout(t);
   }, [q]);
 
@@ -252,10 +252,7 @@ export default function SafeguardingPage() {
               role="tab"
               aria-selected={status === tab.key}
               tabIndex={status === tab.key ? 0 : -1}
-              onClick={() => {
-                setStatus(tab.key);
-                setPage(1);
-              }}
+              onClick={() => set({ status: tab.key })}
               className={`px-3 py-1.5 rounded-md text-sm font-medium ${
                 status === tab.key
                   ? 'bg-blue-600 text-white'
@@ -278,16 +275,13 @@ export default function SafeguardingPage() {
             aria-label={s.searchPlaceholder}
             placeholder={s.searchPlaceholder}
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={(e) => { setQ(e.target.value); setPage(1); }}
             data-testid="safeguarding-search"
           />
           <Select
             aria-label={s.kindAll}
             value={kind}
-            onChange={(e) => {
-              setKind(e.target.value as '' | Kind);
-              setPage(1);
-            }}
+            onChange={(e) => set({ kind: e.target.value })}
             options={[
               { value: '', label: s.kindAll },
               { value: 'CONTACT_DETAIL', label: s.kindContact },

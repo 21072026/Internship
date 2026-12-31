@@ -5,6 +5,7 @@ import { Info } from 'lucide-react';
 import { useLocale, useT } from '@/i18n/client';
 import { fillTemplate } from '@/components/ui/fillTemplate';
 import type { CapacityRequirement, Placements } from '@/lib/forecast';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { formatDecimal } from '@/lib/money';
 
 // The forecast and capacity panel on the executive dashboard (#1897): the
@@ -36,22 +37,23 @@ export function ForecastPanel() {
   const fc = t.forecastCapacity;
   const [horizon, setHorizon] = useState(sixMonthsOut);
   const [data, setData] = useState<ForecastResponse | null>(null);
-  const [error, setError] = useState('');
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let live = true;
-    setError('');
+    setFailed(false);
     fetch(`/api/admin/analytics/forecast?horizon=${horizon}`)
       .then((r) => {
         if (!r.ok) throw new Error(String(r.status));
         return r.json();
       })
       .then((d) => live && setData(d))
-      .catch(() => live && setError(t.common.error));
+      .catch(() => live && setFailed(true));
     return () => {
       live = false;
     };
-  }, [horizon, t.common.error]);
+  }, [horizon, attempt]);
 
   const label = (key: string) => data?.stages.find((s) => s.key === key)?.label ?? key;
   // A calendar day, not an instant: formatted in UTC so it never shifts a day.
@@ -79,7 +81,7 @@ export function ForecastPanel() {
         </label>
       </div>
 
-      {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
+      {failed && <div className="mt-3"><LoadErrorLine onRetry={() => setAttempt((n) => n + 1)} testId="executive-forecast-error" /></div>}
       {data && p && (
         <>
           {p.status === 'insufficient' && (

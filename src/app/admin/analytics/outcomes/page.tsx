@@ -9,10 +9,12 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Select } from '@/components/ui/Select';
 import { useT, useLocale } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
+import { useLatestRequest } from '@/lib/useLatestRequest';
 import { DESTINATIONS, OUTCOME_DEFAULT_OFFSET, OUTCOME_OFFSETS, destinationLabels, type OutcomeBucket, type OutcomeSummary } from '@/lib/outcomeDestination';
 import { useNumberFormat } from '@/lib/useNumberFormat';
 import { usePanelData } from '@/lib/usePanelData';
-import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { useReportPeriod } from '@/lib/useReportPeriod';
+import { LoadErrorCard, LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { WithdrawOutcome } from '@/components/admin/WithdrawOutcome';
 import { May } from '@/lib/adminTierClient';
 
@@ -38,23 +40,26 @@ export default function OutcomesPage() {
   const o = t.outcomes;
   const locale = useLocale();
   const labels = destinationLabels(t.surveyTemplates);
-  const [to, setTo] = useState(() => isoDay(new Date()));
-  const [from, setFrom] = useState(() => isoDay(new Date(Date.now() - 364 * 24 * 60 * 60 * 1000)));
+  const { from, to, setPeriod } = useReportPeriod({ from: isoDay(new Date(Date.now() - 364 * 24 * 60 * 60 * 1000)), to: isoDay(new Date()) }, {});
   const [data, setData] = useState<Report | null>(null);
+  const [failed, setFailed] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [offset, setOffset] = useState(String(OUTCOME_DEFAULT_OFFSET));
 
+  const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
-    setError('');
+    const isLatest = beginRequest();
+    setFailed(false);
     try {
       const res = await fetch(`/api/admin/analytics/outcomes?${new URLSearchParams({ from, to })}`);
       if (!res.ok) throw new Error(String(res.status));
-      setData(await res.json());
+      const body = (await res.json()) as Report;
+      if (isLatest()) setData(body);
     } catch {
-      setError(t.common.error);
+      if (isLatest()) setFailed(true);
     }
-  }, [from, to, t.common.error]);
+  }, [from, to, beginRequest]);
 
   useEffect(() => {
     load();
@@ -69,6 +74,7 @@ export default function OutcomesPage() {
 
   const setUp = async () => {
     setBusy(true);
+    setError('');
     try {
       const res = await fetch('/api/admin/analytics/outcomes', {
         method: 'POST',
@@ -149,18 +155,19 @@ export default function OutcomesPage() {
         </Button>
       </div>
 
-      <PeriodSelect from={from} to={to} onChange={({ from: f, to: u }) => { setFrom(f); setTo(u); }} className="no-print mb-3" />
+      <PeriodSelect from={from} to={to} onChange={setPeriod} className="no-print mb-3" />
       <div className="no-print grid grid-cols-2 gap-3 mb-6 max-w-lg">
         <label className="text-sm">
           <span className="block font-medium text-gray-700 dark:text-gray-300 mb-1.5">{o.from}</span>
-          <input type="date" value={from} max={to} onChange={(ev) => ev.target.value && setFrom(ev.target.value)} data-testid="outcomes-from" className="block w-full rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-900 px-3 py-2 text-sm" />
+          <input type="date" value={from} max={to} onChange={(ev) => ev.target.value && setPeriod({ from: ev.target.value })} data-testid="outcomes-from" className="block w-full rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-900 px-3 py-2 text-sm" />
         </label>
         <label className="text-sm">
           <span className="block font-medium text-gray-700 dark:text-gray-300 mb-1.5">{o.to}</span>
-          <input type="date" value={to} min={from} onChange={(ev) => ev.target.value && setTo(ev.target.value)} data-testid="outcomes-to" className="block w-full rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-900 px-3 py-2 text-sm" />
+          <input type="date" value={to} min={from} onChange={(ev) => ev.target.value && setPeriod({ to: ev.target.value })} data-testid="outcomes-to" className="block w-full rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-900 px-3 py-2 text-sm" />
         </label>
       </div>
 
+      {failed && <LoadErrorCard onRetry={() => void load()} testId="outcomes-load-error" />}
       {error && <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
 
       {data && (

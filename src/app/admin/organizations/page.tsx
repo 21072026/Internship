@@ -1,5 +1,6 @@
 'use client';
 
+import { useListState } from '@/lib/useListState';
 import { SortTh, useTableSort } from '@/components/ui/SortTh';
 import { NoMatches } from '@/components/ui/NoMatches';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
@@ -380,7 +381,7 @@ export default function AdminOrganizationsPage() {
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [search, setSearch] = useState('');
+  const { values: { q: search }, set: setList } = useListState({ q: '' });
   // Which org the "invite admin" panel is open for (super admin only).
   const [inviteOrgId, setInviteOrgId] = useState<string | null>(null);
   const inviteOrg = orgs.find((o) => o.id === inviteOrgId) ?? null;
@@ -851,7 +852,7 @@ export default function AdminOrganizationsPage() {
             type="search"
             data-testid="org-search"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => setList({ q: e.target.value })}
             aria-label={t.organizations.searchPlaceholder}
             placeholder={t.organizations.searchPlaceholder}
             className="w-full sm:w-64 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
@@ -874,7 +875,7 @@ export default function AdminOrganizationsPage() {
         ) : orgs.length === 0 ? (
           <p className="text-center py-10 text-gray-400">{t.organizations.none}</p>
         ) : filtered.length === 0 ? (
-          <NoMatches onClear={() => setSearch('')} />
+          <NoMatches onClear={() => setList({ q: '' })} />
         ) : (
           <div className="overflow-x-auto">
             <table role="table" className="stack-table w-full text-sm">

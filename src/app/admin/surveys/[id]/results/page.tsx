@@ -1,5 +1,6 @@
 'use client';
 
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -246,14 +247,16 @@ export default function SurveyResultsPage() {
   const s = t.surveyResults;
   const { id } = useParams<{ id: string }>();
   const [data, setData] = useState<SurveyResults | null>(null);
-  const [error, setError] = useState('');
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    setFailed(false);
     fetch(`/api/admin/surveys/${id}/results`)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((body) => setData(body.results))
-      .catch(() => setError(t.common.error));
-  }, [id, t.common.error]);
+      .catch(() => setFailed(true));
+  }, [id, attempt]);
 
   const roleLabel = (key: string, fallback: string) => (s as Record<string, string>)[`role_${key}`] ?? fallback;
   const rate = data?.responseRate;
@@ -263,8 +266,8 @@ export default function SurveyResultsPage() {
       <Link href="/admin/surveys" className="inline-flex min-h-[44px] items-center gap-1 text-sm text-blue-600 dark:text-blue-400">
         <ArrowLeft className="h-4 w-4" /> {s.back}
       </Link>
-      {error && <p className="text-red-600" role="alert">{error}</p>}
-      {!data && !error && <p className="text-gray-500">{t.common.loading}</p>}
+      {failed && <LoadErrorCard onRetry={() => setAttempt((n) => n + 1)} testId="survey-results-load-error" />}
+      {!data && !failed && <p className="text-gray-500">{t.common.loading}</p>}
       {data && (
         <>
           <div>

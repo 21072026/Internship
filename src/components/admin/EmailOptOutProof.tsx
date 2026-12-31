@@ -5,6 +5,7 @@ import { useLocale, useT } from '@/i18n/client';
 import { formatDateTime } from '@/lib/relativeTime';
 import type { EmailGroupId } from '@/lib/emailGroups';
 import { useMailText } from '@/hooks/useMailText';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { sendRequest } from '@/lib/sendRequest';
 
 // "Show me this person's opt-out was honoured" (#2054). Every bulk path now
@@ -31,10 +32,13 @@ export function EmailOptOutProof() {
   const [query, setQuery] = useState('');
   const [body, setBody] = useState<Body | null>(null);
 
+  const [failed, setFailed] = useState(false);
+
   const load = useCallback(async () => {
     const params = new URLSearchParams({ suppressed: '1', days: String(days), limit: '50' });
     if (query) params.set('to', query);
     const res = await sendRequest(`/api/admin/email-log?${params.toString()}`);
+    setFailed(!res.ok);
     if (res.ok) setBody(await res.json());
   }, [days, query]);
   useEffect(() => { void load(); }, [load]);
@@ -54,6 +58,7 @@ export function EmailOptOutProof() {
         </label>
       </div>
 
+      {failed && <div className="mt-2"><LoadErrorLine onRetry={() => void load()} testId="email-optout-error" /></div>}
       {body && (
         <>
           <p className="mt-2 text-sm text-gray-800 dark:text-gray-200" data-testid="email-optout-total">
@@ -67,7 +72,7 @@ export function EmailOptOutProof() {
               </table>
               <table className="w-full text-xs" data-testid="email-optout-by-category">
                 <thead><tr className="text-left text-gray-500"><th className="py-1">{o.category}</th><th className="py-1 text-right">{o.count}</th></tr></thead>
-                <tbody>{body.suppression.byCategory.map((c) => <tr key={c.category} className="border-t border-gray-100 dark:border-gray-800"><td className="py-1">{c.category}</td><td className="py-1 text-right tabular-nums">{c.count}</td></tr>)}</tbody>
+                <tbody>{body.suppression.byCategory.map((c) => <tr key={c.category} className="border-t border-gray-100 dark:border-gray-800"><td className="py-1">{mailText.kind(c.category)}</td><td className="py-1 text-right tabular-nums">{c.count}</td></tr>)}</tbody>
               </table>
             </div>
           )}
