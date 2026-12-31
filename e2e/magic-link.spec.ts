@@ -2,7 +2,7 @@ import { test, expect, type APIRequestContext, type Page } from '@playwright/tes
 import crypto from 'crypto';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { floodIp, freshIp } from './helpers/rateLimit';
-import { gotoSettled, signInViaApi } from './helpers/auth';
+import { MARKETING_HOST, asHost, gotoSettled, signInViaApi } from './helpers/auth';
 import { totp } from '../src/lib/totp';
 import { LOGIN_LINK_TTL_MS, generateLoginLinkToken, hashLoginLinkToken } from '../src/lib/magicLinkToken';
 
@@ -225,6 +225,37 @@ test(
     }
   }
 );
+
+// Entered by somebody else, never had a password: a session here would skip the
+// privacy notice that comes with the first one.
+test('a record without a password gets the link for its first one; a sales lead gets none', async ({ request }) => {
+  const person = uniqueEmail('magic-record');
+  const lead = uniqueEmail('magic-lead');
+  const slug = `magic-lead-${Date.now()}`;
+  const org = await prisma.organization.create({ data: { name: slug, slug, vertical: 'MARKETING' }, select: { id: true } });
+  const record = (email: string, orgId?: string) =>
+    prisma.user.create({ data: { email, password: '!imported-no-login', fullName: 'Entered Person', role: 'MENTEE', orgId }, select: { id: true } });
+  const [entered, sales] = [await record(person), await record(lead, org.id)];
+  const marketing = asHost(MARKETING_HOST);
+  try {
+    expect((await requestLink(request, person, freshIp('magic-record'))).status).toBe(200);
+    await expect.poll(() => prisma.passwordResetToken.count({ where: { userId: entered.id, purpose: 'SET_INITIAL', used: false } })).toBe(1);
+
+    expect((await requestLink(request, lead, { ...freshIp('magic-lead'), ...marketing })).status).toBe(200);
+    const forgot = await request.post('/api/auth/forgot', { headers: { ...freshIp('forgot-lead'), ...marketing }, data: { email: lead } });
+    expect(forgot.status()).toBe(200);
+
+    expect(await prisma.loginLinkToken.count({ where: { userId: { in: [entered.id, sales.id] } } })).toBe(0);
+    expect(await prisma.passwordResetToken.count({ where: { userId: sales.id } })).toBe(0);
+    // The same request does reach an account of that product, so the zero above is the rule.
+    await prisma.user.update({ where: { id: sales.id }, data: { password: '$2a$10$notarealhashnotarealhashno' }, select: { id: true } });
+    await request.post('/api/auth/forgot', { headers: { ...freshIp('forgot-lead-2'), ...marketing }, data: { email: lead } });
+    expect(await prisma.passwordResetToken.count({ where: { userId: sales.id } })).toBe(1);
+  } finally {
+    for (const email of [person, lead]) await cleanupByEmail(email);
+    await prisma.organization.deleteMany({ where: { id: org.id } });
+  }
+});
 
 test('the request endpoint is rate-limited per address and per IP', async ({ request }) => {
   const email = uniqueEmail('magic-rl');

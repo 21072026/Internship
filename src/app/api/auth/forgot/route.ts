@@ -5,6 +5,8 @@ import { createPasswordResetToken, findAccountsForMailedLink } from '@/lib/passw
 import { sendPasswordResetEmail } from '@/services/emailService';
 import { isPasswordLoginBlocked } from '@/lib/ssoEnforcement';
 import { worldForHeaders } from '@/lib/hostWorld';
+import { isPendingActivation } from '@/lib/menteeAccount';
+import { shellCapabilities } from '@/lib/shellCapabilities';
 import { logger } from '@/lib/logger';
 
 const schema = z.object({ email: z.email() });
@@ -26,6 +28,7 @@ const RESET_TARGET_SELECT = {
   fullName: true,
   orgId: true,
   ssoExempt: true,
+  password: true,
   preferredLanguage: true,
 } as const;
 
@@ -60,6 +63,8 @@ export async function POST(request: Request) {
       // silently — the response below is identical either way, which is the whole
       // point of this endpoint and must not become an enumeration oracle here.
       if (await isPasswordLoginBlocked(user)) continue;
+      // A sales lead is a record, not an account, and must not become one here.
+      if (isPendingActivation(user) && !(await shellCapabilities(user.orgId)).includes('mentorship')) continue;
       const token = await createPasswordResetToken(user.id, 'RESET');
       // Sent AFTER the response, like the magic link: an SMTP round-trip on the known
       // path only would be a timing oracle for "this address has an account".
