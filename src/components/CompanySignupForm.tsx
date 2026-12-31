@@ -12,6 +12,7 @@ import { useT, useLocale } from '@/i18n/client';
 import { apiFailure } from '@/lib/apiFailure';
 import { sendRequest } from '@/lib/sendRequest';
 import { useFormTimer } from '@/lib/useFormTimer';
+import { useKeptForm } from '@/lib/useKeptForm';
 import { landingAttribution, landingEntryPath } from '@/lib/landingAttribution';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { LegalLink } from '@/components/LegalLink';
@@ -25,6 +26,7 @@ export function CompanySignupForm() {
   const locale = useLocale();
   const s = t.companySignup;
   const timer = useFormTimer();
+  const kept = useKeptForm('company-signup', timer);
   const [companyName, setCompanyName] = useState('');
   const [contactName, setContactName] = useState('');
   const [email, setEmail] = useState('');
@@ -61,6 +63,7 @@ export function CompanySignupForm() {
     try {
       const res = await post();
       if (res.ok) {
+        kept.forget();
         setDone(true);
         return;
       }
@@ -94,12 +97,12 @@ export function CompanySignupForm() {
 
   return (
     <>
-    <form onSubmit={submit} method="post" className="space-y-4" data-testid="company-signup-form">
-      <Input id="signup-company" label={s.companyName} autoComplete="organization" required value={companyName} maxLength={191} onChange={(e) => setCompanyName(e.target.value)} />
-      <Input id="signup-contact" label={s.contactName} autoComplete="name" required value={contactName} maxLength={120} onChange={(e) => setContactName(e.target.value)} />
-      <EmailInput id="signup-email" label={s.email} autoComplete="email" hint={s.emailHint} required value={email} maxLength={191} onChange={(e) => setEmail(e.target.value)} />
-      <Input id="signup-industry" label={s.industry} value={industry} maxLength={191} onChange={(e) => setIndustry(e.target.value)} />
-      <Input id="signup-size" label={s.size} value={size} maxLength={TEXT_LIMITS.companySize} onChange={(e) => setSize(e.target.value)} />
+    <form ref={kept.ref} onSubmit={submit} method="post" className="space-y-4" data-testid="company-signup-form">
+      <Input id="signup-company" name="company" label={s.companyName} autoComplete="organization" required value={companyName} maxLength={191} onChange={(e) => setCompanyName(e.target.value)} />
+      <Input id="signup-contact" name="name" label={s.contactName} autoComplete="name" required value={contactName} maxLength={120} onChange={(e) => setContactName(e.target.value)} />
+      <EmailInput id="signup-email" name="email" label={s.email} autoComplete="email" hint={s.emailHint} required value={email} maxLength={191} onChange={(e) => setEmail(e.target.value)} />
+      <Input id="signup-industry" name="industry" label={s.industry} value={industry} maxLength={191} onChange={(e) => setIndustry(e.target.value)} />
+      <Input id="signup-size" name="size" label={s.size} value={size} maxLength={TEXT_LIMITS.companySize} onChange={(e) => setSize(e.target.value)} />
 
       {/* Honeypot — hidden from people, tempting to bots. */}
       <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" value={website} onChange={(e) => setWebsite(e.target.value)} className="hidden" />

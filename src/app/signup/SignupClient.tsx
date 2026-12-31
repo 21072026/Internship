@@ -1,5 +1,6 @@
 'use client';
 
+import { useKeptForm } from '@/lib/useKeptForm';
 import { useState } from 'react';
 import { PublicClientLink as Link } from '@/components/landing/PublicClientLink';
 import { MailCheck } from 'lucide-react';
@@ -30,6 +31,7 @@ export function SignupClient({ topics }: { topics: readonly SolutionTopic[] }) {
   const t = useT();
   const s = t.signup;
   const locale = useLocale();
+  const kept = useKeptForm('organization');
   // No token: the org-less policy, which is the one the endpoint checks with.
   const pw = usePasswordPolicy(null);
   const [form, setForm] = useState({ orgName: '', fullName: '', email: '', password: '' });
@@ -104,6 +106,7 @@ export function SignupClient({ topics }: { topics: readonly SolutionTopic[] }) {
         else setError(passwordRefusalText(body, pw.policy, t.passwordPolicy) ?? s.errorGeneric);
         return;
       }
+      kept.forget();
       setSentTo(form.email.trim());
     } catch {
       setError(s.errorGeneric);
@@ -113,7 +116,7 @@ export function SignupClient({ topics }: { topics: readonly SolutionTopic[] }) {
   };
 
   return (
-    <form onSubmit={onSubmit} className="rounded-2xl border border-gray-200 bg-white p-6 sm:p-8 space-y-4" data-testid="signup-form">
+    <form ref={kept.ref} onSubmit={onSubmit} className="rounded-2xl border border-gray-200 bg-white p-6 sm:p-8 space-y-4" data-testid="signup-form">
       <Input label={s.fieldOrg} name="orgName" required maxLength={120} autoComplete="organization" value={form.orgName} onChange={set('orgName')} />
       <Input label={s.fieldName} name="fullName" required maxLength={120} autoComplete="name" value={form.fullName} onChange={set('fullName')} />
       <EmailInput label={s.fieldEmail} name="email" required autoComplete="email" value={form.email} onChange={set('email')} />

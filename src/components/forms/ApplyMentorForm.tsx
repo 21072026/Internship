@@ -21,6 +21,7 @@ import { TEXT_LIMITS } from '@/lib/textLimits';
 import { interpolate } from '@/lib/interpolate';
 import { NO_CONNECTION, sendRequest } from '@/lib/sendRequest';
 import { useFormTimer } from '@/lib/useFormTimer';
+import { useKeptForm } from '@/lib/useKeptForm';
 import { LegalLink } from '@/components/LegalLink';
 
 const applyMentorSchema = z.object({
@@ -53,6 +54,7 @@ export function ApplyMentorForm({ programme }: { programme?: { slug: string; nam
   const [expertise, setExpertise] = useState<string[]>([]);
   const [expertiseError, setExpertiseError] = useState(false);
   const timer = useFormTimer();
+  const kept = useKeptForm(programme ? `mentor.${programme.slug}` : 'mentor', timer);
   const joinQuery = programme ? `&join=${encodeURIComponent(programme.slug)}` : '';
   // The org's own registration questions for mentors (#1803); staged with the application.
   const customFields = useDynamicFields('REGISTRATION', { publicQuery: `for=mentor-application${joinQuery}` });
@@ -124,6 +126,7 @@ export function ApplyMentorForm({ programme }: { programme?: { slug: string; nam
       }
 
       track(ANALYTICS_EVENTS.MENTOR_APPLICATION_SUBMITTED);
+      kept.forget();
       setDone(true);
     } catch {
       setError(t.applyMentor.genericError);
@@ -149,7 +152,7 @@ export function ApplyMentorForm({ programme }: { programme?: { slug: string; nam
           <>
             <h1 className="text-2xl font-bold text-gray-900 text-center">{programme ? interpolate(t.applyMentor.titleFor, { programme: programme.name }) : t.applyMentor.title}</h1>
             <p className="text-gray-500 mt-1 mb-6 text-center">{t.applyMentor.subtitle}</p>
-            <form onSubmit={onSubmit} className="space-y-4" noValidate>
+            <form ref={kept.ref} onSubmit={onSubmit} className="space-y-4" noValidate>
               {/* Honeypot: visually hidden, off-tab; real users never fill it. */}
               <input
                 type="text"

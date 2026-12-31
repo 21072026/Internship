@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **A half-filled public form is still filled when the visitor comes back** from the pricing page, from another language (the switcher loads the page again), from a reload or from another app. `useKeptForm()` keeps the typed text in the tab (`sessionStorage`, two hours, removed once sent) for the demo and contact request, the company and organization sign-up, registration without an invitation and both applications. Passwords, files, ticks and tokens are never kept; the consent is given anew.",
+  "notes": {
+    "en": [
+      "If you leave a form half-filled, look something up or switch the language, your text is still there when you come back."
+    ],
+    "tr": [
+      "Formu yarım bırakıp başka bir sayfaya baksan ya da dili değiştirsen bile döndüğünde yazdıkların yerinde duruyor."
+    ],
+    "de": [
+      "Wenn du ein Formular halb ausgefüllt verlässt, etwas nachschaust oder die Sprache wechselst, ist dein Text beim Zurückkommen noch da."
+    ]
+  }
+}

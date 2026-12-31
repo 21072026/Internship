@@ -105,3 +105,5 @@
   only the emptied form showed that nothing had happened.
 - **A spam filter that answers "thank you" hides its own mistakes.** After changing how a form is sent, compare what it
   sends with every signal the filter reads: the early submit (`earlyInput.ts`) had made real requests look 100 ms old.
+- **Leave a half-filled form and come back.** Back, reload and the language switcher all emptied every public form.
+  A public form uses `useKeptForm(name, timer)`, and each field needs a `name`.

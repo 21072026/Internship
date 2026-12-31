@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/Button';
 import { useT, useLocale } from '@/i18n/client';
 import { landingAttribution, landingEntryPath } from '@/lib/landingAttribution';
 import { useFormTimer } from '@/lib/useFormTimer';
+import { useKeptForm } from '@/lib/useKeptForm';
 import type { SolutionTopic } from '@/lib/solutions';
 import { INQUIRY_REACH, inquiryPlan, type InquiryPlan, type InquiryReach } from '@/lib/inquiryPlan';
 import { LegalLink } from '@/components/LegalLink';
@@ -46,6 +47,7 @@ export function CompanyInquiryForm({ variant = 'internship', topics, liveDemo = 
   const locale = useLocale();
   const c = t.forCompanies;
   const timer = useFormTimer();
+  const kept = useKeptForm(isMarketing ? 'demo' : isProgram ? 'program' : 'employer', timer);
   const [companyName, setCompanyName] = useState('');
   const [contactName, setContactName] = useState('');
   const [email, setEmail] = useState('');
@@ -131,6 +133,7 @@ export function CompanyInquiryForm({ variant = 'internship', topics, liveDemo = 
         }),
       });
       if (res.ok) {
+        kept.forget();
         track(ANALYTICS_EVENTS.COMPANY_INQUIRY_SUBMITTED);
         const answer = (await res.json().catch(() => null)) as { callToken?: string } | null;
         setCallToken(answer?.callToken ?? null);
@@ -190,18 +193,19 @@ export function CompanyInquiryForm({ variant = 'internship', topics, liveDemo = 
   }
 
   return (
-    <form onSubmit={submit} data-testid="company-inquiry-form" className="rounded-2xl border border-gray-200 bg-white p-6 sm:p-8 space-y-4">
+    <form ref={kept.ref} onSubmit={submit} data-testid="company-inquiry-form" className="rounded-2xl border border-gray-200 bg-white p-6 sm:p-8 space-y-4">
       {plan && (
         <p className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-700" data-testid="inquiry-plan">
           {c.selectedPlan.replace('{plan}', plan.name)}
         </p>
       )}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Input id="company" label={isProgram ? c.fieldOrganization : c.fieldCompany} required autoComplete="organization" maxLength={160} value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
-        <Input id="your-name" label={c.fieldContact} required autoComplete="name" maxLength={120} value={contactName} onChange={(e) => setContactName(e.target.value)} />
-        <EmailInput id="work-email" label={c.fieldEmail} ref={emailField} required autoComplete="email" maxLength={191} value={email} onChange={(e) => { setEmail(e.target.value); setEmailInvalid(false); }} error={emailInvalid ? c.errorEmail : undefined} />
+        <Input id="company" name="company" label={isProgram ? c.fieldOrganization : c.fieldCompany} required autoComplete="organization" maxLength={160} value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
+        <Input id="your-name" name="name" label={c.fieldContact} required autoComplete="name" maxLength={120} value={contactName} onChange={(e) => setContactName(e.target.value)} />
+        <EmailInput id="work-email" name="email" label={c.fieldEmail} ref={emailField} required autoComplete="email" maxLength={191} value={email} onChange={(e) => { setEmail(e.target.value); setEmailInvalid(false); }} error={emailInvalid ? c.errorEmail : undefined} />
         <Select
           label={c.fieldReach}
+          name="reach"
           value={reach}
           onChange={(e) => setReach(e.target.value as InquiryReach)}
           options={INQUIRY_REACH.map((value) => ({ value, label: { email: c.reachEmail, morning: c.reachMorning, afternoon: c.reachAfternoon }[value] }))}
@@ -211,6 +215,7 @@ export function CompanyInquiryForm({ variant = 'internship', topics, liveDemo = 
         <Input
           label={reach === 'email' ? c.fieldPhone : c.fieldPhoneRequired}
           type="tel"
+          name="phone"
           autoComplete="tel"
           maxLength={40}
           required={reach !== 'email'}
@@ -222,6 +227,7 @@ export function CompanyInquiryForm({ variant = 'internship', topics, liveDemo = 
       {isMarketing ? (
         <Input
           label={c.fieldMarketplaces}
+          name="marketplaces"
           hint={c.fieldMarketplacesHint}
           maxLength={300}
           value={marketplaces}
@@ -229,7 +235,7 @@ export function CompanyInquiryForm({ variant = 'internship', topics, liveDemo = 
           data-testid="inquiry-marketplaces"
         />
       ) : isProgram ? null : (
-        <Input label={c.fieldRoles} maxLength={300} value={openRoles} onChange={(e) => setOpenRoles(e.target.value)} />
+        <Input name="openRoles" label={c.fieldRoles} maxLength={300} value={openRoles} onChange={(e) => setOpenRoles(e.target.value)} />
       )}
       <div>
         <label htmlFor="inquiry-message" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
@@ -237,6 +243,7 @@ export function CompanyInquiryForm({ variant = 'internship', topics, liveDemo = 
         </label>
         <Textarea
           id="inquiry-message"
+          name="message"
           rows={4}
           maxLength={2000}
           showCounter
