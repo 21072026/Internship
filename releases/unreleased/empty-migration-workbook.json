@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **An empty workbook for a migration.** `/admin/migrate` offers an Excel file with a sheet per list and headers it reads back without a mapping, in the reader's language. Role, status and type words are compared without case, accents or signs (`AKTİF`, `Öğrenci`, `Praktikant/in`), and a stage written as its label is matched by itself.",
+  "notes": {
+    "en": [
+      "Moving a programme over: download an empty Excel file with every list, fill it in and choose it again. Nothing is left to match."
+    ],
+    "tr": [
+      "Program taşıma: bütün listelerin olduğu boş Excel dosyasını indir, doldur ve yeniden seç. Eşleştirecek bir şey kalmaz."
+    ],
+    "de": [
+      "Programm übernehmen: Leere Excel-Datei mit allen Listen herunterladen, ausfüllen und wieder auswählen. Zuzuordnen bleibt nichts."
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **A bulk invitation reads roles in three languages.** `Mentör`, `Stajyer`, `Praktikant/in` or `Betreuer` in the role column were `invalid_role`, although a Turkish or German column name was accepted. The words are shared with the migration (`src/lib/importWords.ts`).",
+  "notes": {
+    "en": [
+      "Inviting many people at once: the role column also understands words such as “Student”, “Stajyer” or “Praktikant”."
+    ],
+    "tr": [
+      "Toplu davet: rol sütununda “Stajyer”, “Öğrenci” ya da “Praktikant” gibi sözcükler de tanınır."
+    ],
+    "de": [
+      "Viele auf einmal einladen: Die Rollenspalte versteht auch Wörter wie „Praktikant“, „Studentin“ oder „Betreuer“."
+    ]
+  }
+}

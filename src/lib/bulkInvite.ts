@@ -15,6 +15,7 @@
 import { TEXT_LIMITS } from './textLimits';
 import { CANDIDATE_IMPORT_COLUMNS } from './csvImport';
 import { matchColumns, type ImportColumn } from './importColumns';
+import { personRoleOf } from './importWords';
 import { parseDelimited, sniffDelimiter, SUPPORTED_DELIMITERS } from './importPreview';
 
 /** One paste, hard-capped. Beyond this the report says so instead of stalling. */
@@ -176,7 +177,8 @@ function resolveRole(raw: string | null, fallback: BulkInviteRole): { role: Bulk
   if (!raw) return { role: fallback };
   const upper = raw.trim().toUpperCase();
   if (upper === 'ADMIN') return { role: fallback, reason: 'admin_not_allowed' };
-  if ((BULK_INVITE_ROLES as readonly string[]).includes(upper)) return { role: upper as BulkInviteRole };
+  const role = personRoleOf(raw);
+  if (role) return { role };
   return { role: fallback, reason: 'invalid_role' };
 }
 

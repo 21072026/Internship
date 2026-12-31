@@ -343,6 +343,8 @@ const messages: typeof en = {
     },
     upload: 'Excel ya da CSV dosyası seç',
     tab: 'Sayfa',
+    emptyFile: 'Boş Excel dosyasını indir',
+    emptyFileName: 'program-listeleri',
     workbookHint: 'Bütün listeler tek Excel dosyasında, ayrı sayfalarda mı? Dosyayı bir kez seç; her liste kendi sayfasını bulur, istersen değiştirirsin.',
     tabNone: 'Bu listeyi getirme',
     loaded: '{n} satır · {cols} sütun',

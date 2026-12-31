@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { MailX, Upload } from 'lucide-react';
+import { Download, MailX, Upload } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { AfterImport } from '@/components/admin/AfterImport';
@@ -10,8 +10,9 @@ import { useT } from '@/i18n/client';
 import { IMPORT_FILE_ACCEPT } from '@/components/ImportFileInput';
 import { ImportFileError, readImportFile } from '@/lib/importFile';
 import { parseDelimited } from '@/lib/importPreview';
-import { SHEETS, SHEET_FIELDS, sourceStages, suggestMapping, suggestTabs, type Sheet } from '@/lib/migration/migrationRules';
+import { SHEETS, SHEET_FIELDS, emptyWorkbook, sourceStages, suggestMapping, suggestTabs, type Sheet } from '@/lib/migration/migrationRules';
 import { OptionsError } from '@/components/ui/OptionsError';
+import { exportXlsxSheets } from '@/lib/excel';
 import { useOptions } from '@/lib/useOptions';
 
 // /admin/migrate (#2073): upload → map columns → map stages → preview →
@@ -52,11 +53,14 @@ export default function MigratePage() {
   const loaded = SHEETS.filter((s) => texts[s]);
   const historyStages = useMemo(() => (texts.stageHistory ? sourceStages(texts.stageHistory, mapping.stageHistory) : []), [texts.stageHistory, mapping.stageHistory]);
 
-  // An exact key of ours needs no mapping; everything else starts unmapped.
+  // An exact key or label of ours needs no mapping; everything else starts unmapped.
   useEffect(() => {
     setStageMap((prev) => {
       const next = { ...prev };
-      for (const s of historyStages) if (next[s] === undefined && stages.some((st) => st.key === s)) next[s] = s;
+      for (const s of historyStages) {
+        const same = next[s] === undefined && stages.find((st) => st.key === s || st.label.trim() === s);
+        if (same) next[s] = same.key;
+      }
       return next;
     });
   }, [historyStages, stages]);
@@ -155,7 +159,19 @@ export default function MigratePage() {
       </div>
 
       {/* 1. Upload */}
-      <p className="text-sm text-gray-600 dark:text-gray-300">{m.workbookHint}</p>
+      <div className="text-sm text-gray-600 dark:text-gray-300">
+        <p>{m.workbookHint}</p>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="mt-2"
+          data-testid="migrate-empty-workbook"
+          onClick={() => void exportXlsxSheets(m.emptyFileName, emptyWorkbook(m.sheets, m.fields)).catch(() => setError(m.errors.generic))}
+        >
+          <Download className="mr-1.5 h-4 w-4" aria-hidden="true" /> {m.emptyFile}
+        </Button>
+      </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {SHEETS.map((sheet) => (
           <Card key={sheet} className="p-4">

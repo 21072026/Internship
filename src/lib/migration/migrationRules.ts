@@ -21,7 +21,7 @@
 import { headerIndex, parseDelimited, type ParsedRow, type ParsedTable, type ValidatedRow } from '@/lib/importPreview';
 import { INTERACTION_TYPES, type InteractionType } from '@/lib/interactionTypes';
 import { TEXT_LIMITS } from '@/lib/textLimits';
-import { transliterate } from '@/lib/transliterate';
+import { norm, personRoleOf, wordList } from '@/lib/importWords';
 
 export const SHEETS = ['people', 'pairs', 'stageHistory', 'interactions'] as const;
 export type Sheet = (typeof SHEETS)[number];
@@ -113,8 +113,6 @@ export function parseSourceDate(value: string): Date | null {
 // ── People ───────────────────────────────────────────────────────────────────
 
 export type MigrantRole = 'MENTOR' | 'MENTEE';
-const ROLE_WORDS: Record<string, MigrantRole> = { mentor: 'MENTOR', mentör: 'MENTOR', mentee: 'MENTEE', intern: 'MENTEE', stajyer: 'MENTEE', praktikant: 'MENTEE', praktikantin: 'MENTEE' };
-
 export interface PersonRow {
   email: string;
   fullName: string;
@@ -129,7 +127,7 @@ export function validatePerson(row: ParsedRow): ValidatedRow<PersonRow> {
   const fail = (reason: string): ValidatedRow<PersonRow> => ({ ok: false, row: row.row, key: v.email, status: 'ERROR', reason });
   const bad = emailProblem(v.email, 'email');
   if (bad) return fail(bad);
-  const role = ROLE_WORDS[v.role.trim().toLowerCase()];
+  const role = personRoleOf(v.role);
   if (!role) return fail(v.role ? `unknown role "${v.role.slice(0, 40)}"` : 'role missing');
   for (const [field, max] of [['fullName', TEXT_LIMITS.userFullName], ['phone', TEXT_LIMITS.userPhone], ['university', TEXT_LIMITS.profileShortText], ['department', TEXT_LIMITS.profileShortText]] as const) {
     if (v[field].length > max) return fail(`${field} too long (max ${max})`);
@@ -152,7 +150,10 @@ export interface PairRow {
   startDate: Date | null;
 }
 
-const STATUS_WORDS: Record<string, PairRow['status']> = { '': 'ACTIVE', active: 'ACTIVE', aktif: 'ACTIVE', aktiv: 'ACTIVE', completed: 'COMPLETED', done: 'COMPLETED', tamamlandı: 'COMPLETED', abgeschlossen: 'COMPLETED' };
+const STATUS_WORDS = wordList<PairRow['status']>([
+  ['ACTIVE', ['active', 'ongoing', 'running', 'aktif', 'devam ediyor', 'sürüyor', 'aktiv', 'laufend']],
+  ['COMPLETED', ['completed', 'done', 'finished', 'tamamlandı', 'bitti', 'abgeschlossen', 'beendet']],
+]);
 
 export function validatePair(row: ParsedRow, now: Date): ValidatedRow<PairRow> {
   const v = valuesOf('pairs', row);
@@ -161,7 +162,7 @@ export function validatePair(row: ParsedRow, now: Date): ValidatedRow<PairRow> {
   const bad = emailProblem(v.mentorEmail, 'mentorEmail') ?? emailProblem(v.menteeEmail, 'menteeEmail');
   if (bad) return fail(bad);
   if (normEmail(v.mentorEmail) === normEmail(v.menteeEmail)) return fail('mentor and mentee are the same person');
-  const status = STATUS_WORDS[v.status.trim().toLowerCase()];
+  const status = v.status.trim() ? STATUS_WORDS[norm(v.status)] : 'ACTIVE';
   if (!status) return fail(`unknown status "${v.status.slice(0, 40)}"`);
   const startDate = v.startDate ? parseSourceDate(v.startDate) : null;
   if (v.startDate && !startDate) return fail('unreadable startDate');
@@ -270,12 +271,13 @@ export interface InteractionRow {
   notes: string;
 }
 
-const TYPE_WORDS: Record<string, InteractionType> = {
-  ...Object.fromEntries(INTERACTION_TYPES.map((t) => [t.toLowerCase(), t])),
-  session: 'Meeting', görüşme: 'Meeting', toplantı: 'Meeting', treffen: 'Meeting', gespräch: 'Meeting',
-  'e-mail': 'Email', mail: 'Email', 'e-posta': 'Email', phone: 'Call', telefon: 'Call', anruf: 'Call',
-  'geri bildirim': 'Feedback', rückmeldung: 'Feedback',
-};
+const TYPE_WORDS = wordList<InteractionType>([
+  ...INTERACTION_TYPES.map((t): [InteractionType, string[]] => [t, [t]]),
+  ['Meeting', ['session', 'görüşme', 'toplantı', 'treffen', 'gespräch']],
+  ['Email', ['e-mail', 'mail', 'e-posta']],
+  ['Call', ['phone', 'telefon', 'arama', 'anruf']],
+  ['Feedback', ['geri bildirim', 'rückmeldung']],
+]);
 
 export function validateInteraction(row: ParsedRow, now: Date): ValidatedRow<InteractionRow> {
   const v = valuesOf('interactions', row);
@@ -286,7 +288,7 @@ export function validateInteraction(row: ParsedRow, now: Date): ValidatedRow<Int
   const at = parseSourceDate(v.date);
   if (!at) return fail(v.date ? 'unreadable date' : 'date missing');
   if (at > now) return fail('date is in the future');
-  const type = TYPE_WORDS[v.type.trim().toLowerCase()];
+  const type = TYPE_WORDS[norm(v.type)];
   if (!type) return fail(v.type ? `unknown type "${v.type.slice(0, 40)}"` : 'type missing');
   if (!v.notes) return fail('notes missing');
   if (v.notes.length > TEXT_LIMITS.interactionNotes) return fail(`notes too long (max ${TEXT_LIMITS.interactionNotes})`);
@@ -298,8 +300,6 @@ export function validateInteraction(row: ParsedRow, now: Date): ValidatedRow<Int
 export const interactionKey = (relationKey: string, at: Date, type: string, notes: string) => `${relationKey}|${at.toISOString()}|${type}|${notes}`;
 
 // ── Proposing a mapping ──────────────────────────────────────────────────────
-
-const norm = (s: string) => transliterate(s).toLowerCase().replace(/[^a-z0-9]/g, '');
 
 /**
  * The words an incumbent's export uses for each of our fields, in the three
@@ -317,8 +317,8 @@ const FIELD_SYNONYMS: Record<string, string[]> = {
   menteeEmail: ['menteeemail', 'mentee', 'intern', 'stajyer', 'praktikant', 'menteemail', 'internemail', 'student'],
   status: ['status', 'state', 'durum', 'zustand'],
   startDate: ['startdate', 'start', 'started', 'baslangic', 'beginn', 'startdatum'],
-  fromStage: ['fromstage', 'from', 'previousstage', 'oncekiasama', 'vorherigephase', 'von'],
-  toStage: ['tostage', 'stage', 'phase', 'asama', 'step', 'to', 'nach', 'newstage'],
+  fromStage: ['fromstage', 'from', 'previousstage', 'oncekiasama', 'vorherigephase', 'von', 'vonphase'],
+  toStage: ['tostage', 'stage', 'phase', 'asama', 'step', 'to', 'nach', 'nachphase', 'yeniasama', 'newstage'],
   date: ['date', 'when', 'tarih', 'datum', 'timestamp', 'changedat', 'at'],
   type: ['type', 'kind', 'tur', 'art', 'channel', 'kanal'],
   subject: ['subject', 'topic', 'konu', 'betreff', 'title', 'baslik'],
@@ -376,6 +376,11 @@ export function suggestTabs(tabs: { name: string; header: string[] }[]): Partial
     taken.add(pick.name);
   }
   return out;
+}
+
+/** The empty workbook to fill in: a tab per list, our field names as the headers. Read back by `suggestTabs` and `suggestMapping`. */
+export function emptyWorkbook(sheetNames: Record<Sheet, string>, fieldNames: Record<string, string>): { name: string; columns: string[]; rows: string[][] }[] {
+  return SHEETS.map((sheet) => ({ name: sheetNames[sheet], columns: SHEET_FIELDS[sheet].map((f) => fieldNames[f.field]), rows: [] }));
 }
 
 /** The distinct source stage names a history sheet uses, through its mapping. */

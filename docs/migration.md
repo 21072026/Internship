@@ -21,7 +21,8 @@ input; nothing about a mapping is stored.
   workbook with a tab per list: `suggestTabs` proposes which tab holds which list
   from its columns, then its name, fills the lists nobody loaded yet and shows the
   tab it reads (`migrate-tab-<sheet>`). The header row is read in the browser with
-  the same parser the server uses.
+  the same parser the server uses. `migrate-empty-workbook` downloads an empty
+  workbook in the reader's language (`emptyWorkbook`); a unit test reads it back.
 - **Columns** are *proposed* by `suggestMapping`, which matches the header
   against the words an export uses for each field in EN/TR/DE (`E-Posta`,
   `Ad Soyad`, `Rolle`, `Stajyer`, `Aşama`, `Datum`, …). The admin corrects them
@@ -29,8 +30,8 @@ input; nothing about a mapping is stored.
   share `mentorEmail` and `menteeEmail`).
 - **Stages** lists every distinct source stage in the history sheet
   (`sourceStages`), each with a choice of this organization's stages
-  (`GET /api/admin/migrate`) (`migrate-stagemap-<source>`). An exact key of ours
-  is preselected; everything else starts **unmapped** and stays an error row
+  (`GET /api/admin/migrate`) (`migrate-stagemap-<source>`). An exact key or label
+  of ours is preselected; everything else starts **unmapped** and stays an error row
   until someone picks a stage.
 - **Preview** (`migrate-preview`) shows each sheet in the shared `ImportPreview`,
   with missing required columns named above it. **Migrate now**
@@ -50,6 +51,9 @@ processed in this order, because later sheets refer to earlier ones:
 | `pairs` | **mentorEmail**, **menteeEmail**, status, startDate | (mentor e-mail, mentee e-mail) |
 | `stageHistory` | **mentorEmail**, **menteeEmail**, fromStage, **toStage**, **date** | the pair, the target stage, the timestamp |
 | `interactions` | **mentorEmail**, **menteeEmail**, **date**, **type**, subject, **notes** | the pair, the timestamp, the type, the text |
+
+Words are compared without case, accents or signs (`AKTİF` = `aktif`); the lists are
+`ROLE_WORDS`, `STATUS_WORDS` and `TYPE_WORDS` in `migrationRules.ts`.
 
 - **role** accepts `mentor` / `mentör` (→ MENTOR) and `mentee` / `intern` /
   `stajyer` / `praktikant(in)` (→ MENTEE). Anything else is an error row.

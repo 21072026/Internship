@@ -105,3 +105,32 @@ test('the distinct source stages of a history sheet, through its mapping', () =>
   const csv = 'm,e,Phase,Von,When\na@x.de,b@x.de,Im Praktikum,Interview,2026-01-01\na@x.de,b@x.de,Interview,,2026-01-01';
   assert.deepEqual(R.sourceStages(csv, { toStage: 'Phase', fromStage: 'Von' }), ['Im Praktikum', 'Interview']);
 });
+
+test('a word counts whatever its case or its letters, as Excel lists write it', () => {
+  const row = (values) => ({ row: 1, values });
+  for (const [word, role] of [['MENTÖR', 'MENTOR'], ['Betreuerin', 'MENTOR'], ['STAJYER', 'MENTEE'], ['Öğrenci', 'MENTEE'], ['Praktikant/in', 'MENTEE'], ['Student', 'MENTEE']]) {
+    assert.equal(R.validatePerson(row(['a@b.co', '', word, '', '', ''])).value?.role, role, word);
+  }
+  const now = new Date('2026-06-01');
+  for (const [word, status] of [['AKTİF', 'ACTIVE'], ['Devam ediyor', 'ACTIVE'], ['laufend', 'ACTIVE'], ['TAMAMLANDI', 'COMPLETED'], ['Tamamlandı', 'COMPLETED'], ['Beendet', 'COMPLETED']]) {
+    assert.equal(R.validatePair(row(['m@b.co', 'e@b.co', word, '']), now).value?.status, status, word);
+  }
+  for (const [word, type] of [['TOPLANTI', 'Meeting'], ['Görüşme', 'Meeting'], ['E-POSTA', 'Email'], ['Geri Bildirim', 'Feedback'], ['whatsapp', 'WhatsApp']]) {
+    assert.equal(R.validateInteraction(row(['m@b.co', 'e@b.co', '2026-02-01', word, '', 'x']), now).value?.type, type, word);
+  }
+});
+
+test('the empty workbook the screen offers is read back column for column, in every language', async () => {
+  for (const locale of ['en', 'tr', 'de']) {
+    const { default: messages } = await import(`../../src/i18n/messages/${locale}/index.ts`);
+    const m = messages.migration;
+    const tabs = R.emptyWorkbook(m.sheets, m.fields);
+    assert.ok(tabs.every((tab) => tab.name.length <= 31 && !/[\\/?*[\]:]/.test(tab.name)), locale);
+    const found = R.suggestTabs(tabs.map((tab) => ({ name: tab.name, header: tab.columns })));
+    for (const sheet of R.SHEETS) {
+      assert.equal(found[sheet], m.sheets[sheet], `${locale} ${sheet}`);
+      const mapping = R.suggestMapping(sheet, tabs.find((tab) => tab.name === found[sheet]).columns);
+      for (const { field } of R.SHEET_FIELDS[sheet]) assert.equal(mapping[field], m.fields[field], `${locale} ${sheet}.${field}`);
+    }
+  }
+});

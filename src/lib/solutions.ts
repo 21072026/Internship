@@ -513,7 +513,7 @@ export const SOLUTIONS: readonly Solution[] = [
           { t: 'Running it twice does no harm', d: 'People are recognized by e-mail address, pairs by both. A second run adds what is missing and never overwrites what someone typed.' },
         ],
         steps: [
-          { t: 'Export your lists', d: 'From your spreadsheet or your current tool. An e-mail address per person is what holds the lists together.' },
+          { t: 'Export your lists', d: 'From your spreadsheet or your current tool, or fill in the empty Excel file that waits on the import page. An e-mail address per person is what holds the lists together.' },
           { t: 'Match and preview', d: 'Upload the files, check the proposed columns and stages, and correct your file until the preview reads right.' },
           { t: 'Confirm, then invite', d: 'The data is there with its history. Now send the sign-in links.' },
         ],
@@ -540,7 +540,7 @@ export const SOLUTIONS: readonly Solution[] = [
           { t: 'İki kez çalıştırmak zarar vermez', d: 'Kişiler e-postalarından, eşleşmeler iki e-postadan tanınır. İkinci çalıştırma eksikleri ekler, birinin yazdığının üzerine yazmaz.' },
         ],
         steps: [
-          { t: 'Listelerinizi dışa aktarın', d: 'Tablonuzdan ya da şu an kullandığınız araçtan. Listeleri birbirine bağlayan, kişinin e-posta adresidir.' },
+          { t: 'Listelerinizi dışa aktarın', d: 'Tablonuzdan ya da şu an kullandığınız araçtan; isterseniz taşıma sayfasındaki boş Excel dosyasını doldurun. Listeleri birbirine bağlayan, kişinin e-posta adresidir.' },
           { t: 'Eşleyin ve önizleyin', d: 'Dosyaları yükleyin, önerilen sütunlara ve aşamalara bakın, önizleme doğru görünene kadar dosyanızı düzeltin.' },
           { t: 'Onaylayın, sonra çağırın', d: 'Veriler geçmişiyle birlikte yerinde. Şimdi giriş bağlantılarını gönderin.' },
         ],
@@ -567,7 +567,7 @@ export const SOLUTIONS: readonly Solution[] = [
           { t: 'Zweimal ausführen schadet nicht', d: 'Personen werden an der E-Mail-Adresse erkannt, Paare an beiden. Ein zweiter Lauf ergänzt, was fehlt, und überschreibt nichts, was jemand eingetragen hat.' },
         ],
         steps: [
-          { t: 'Listen exportieren', d: 'Aus Ihrer Tabelle oder Ihrem heutigen Werkzeug. Die E-Mail-Adresse jeder Person hält die Listen zusammen.' },
+          { t: 'Listen exportieren', d: 'Aus Ihrer Tabelle oder Ihrem heutigen Werkzeug, oder Sie füllen die leere Excel-Datei von der Importseite aus. Die E-Mail-Adresse jeder Person hält die Listen zusammen.' },
           { t: 'Zuordnen und prüfen', d: 'Laden Sie die Dateien hoch, prüfen Sie die vorgeschlagenen Spalten und Phasen und korrigieren Sie Ihre Datei, bis die Vorschau stimmt.' },
           { t: 'Bestätigen, dann einladen', d: 'Die Daten sind samt Verlauf da. Jetzt senden Sie die Anmeldelinks.' },
         ],
