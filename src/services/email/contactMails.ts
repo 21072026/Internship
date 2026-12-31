@@ -1,3 +1,4 @@
+import { orgSupportEmail } from '@/lib/orgSupportEmail';
 import { getDictionary } from '@/i18n/dictionaries';
 import { emailDictionary } from '@/i18n/emailDictionary';
 import { mailHtml } from '@/lib/mailText';
@@ -210,6 +211,38 @@ export async function sendCompanyInquiryEmail({
         ${message ? `<blockquote style="border-left:3px solid #ccc;padding-left:12px;color:#444;">${esc(message).replace(/\n/g, '<br>')}</blockquote>` : ''}
         ${ctaBlock(brand, `${base}/admin/company-inquiries`, esc(M.cta))}
         <p style="color:#6b7280;font-size:14px;">${esc(M.replyHint)}</p>
+      </div>
+    `,
+  });
+}
+
+// The receipt for the person who sent the enquiry. Called only by
+// src/lib/inquiryReceipt.ts, which holds the daily limit. It repeats nothing
+// they typed: the form is public, and the mail must not carry a stranger's words
+// to a third person's inbox.
+export async function sendInquiryReceivedEmail({ to, locale, orgId }: {
+  to: string;
+  locale?: string | null;
+  orgId?: string | null;
+}): Promise<EmailDeliveryResult> {
+  const brand = await emailBrand(orgId);
+  const M = getDictionary(resolveLocale(locale)).inquiryReceivedEmail;
+  const replyTo = (await orgSupportEmail(orgId)) ?? undefined;
+  return await sendEmail({
+    to,
+    orgId,
+    // no-user-row: the sender of a public form has no account to hold a preference.
+    category: 'company-inquiry-received',
+    locale,
+    fromName: brand.name,
+    replyTo,
+    subject: M.subject,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        ${brandHeader(brand, M.heading)}
+        <p>${esc(M.body.replace('{brand}', () => brand.name))}</p>
+        ${replyTo ? `<p>${esc(M.reply)}</p>` : ''}
+        <p style="color:#6b7280;font-size:14px;">${esc(M.ignore)}</p>
       </div>
     `,
   });

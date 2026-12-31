@@ -133,6 +133,13 @@ const messages = {
     replyHint: 'Reply to this email to answer them directly. The enquiry is also listed under Admin → Company enquiries.',
     cta: 'Open the request',
   },
+  inquiryReceivedEmail: {
+    subject: 'We received your request',
+    heading: 'Your request has arrived',
+    body: 'Thank you for writing to {brand}. Your request has reached our team, and one of us will answer it personally.',
+    reply: 'Would you like to add something? Just reply to this e-mail.',
+    ignore: 'You did not send a request? Then somebody typed your address by mistake, and you can ignore this e-mail.',
+  },
   mentorApplicationEmail: {
     greeting: 'Hi {name},',
     received: {

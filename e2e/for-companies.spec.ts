@@ -45,7 +45,10 @@ test('an enquiry is captured and shows up for admins', async ({ page }) => {
     expect(row?.status).toBe('NEW');
     // Consent is recorded server-side, not just checked in the UI (GDPR Art. 7).
     expect(row?.consentAt).not.toBeNull();
+    // The sender gets a receipt; it leaves after the answer.
+    await expect.poll(() => prisma.emailLog.count({ where: { to: email, category: 'company-inquiry-received' } })).toBe(1);
   } finally {
+    await prisma.emailLog.deleteMany({ where: { to: email } });
     await prisma.companyInquiry.deleteMany({ where: { email } });
   }
 });

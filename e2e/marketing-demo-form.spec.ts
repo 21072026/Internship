@@ -554,6 +554,8 @@ test('a ticked box mails ONE confirmation a day; the click makes the account DOI
   // evidence column nor spends the address's daily slot. It leaves after the
   // response, so the row is waited for.
   await expect.poll(confirmMails).toBe(1);
+  // A lead gets nothing automatic beyond the confirmation they ticked.
+  expect(await prisma.emailLog.count({ where: { to: email, category: { not: 'consent' } } })).toBe(0);
   expect(first.marketingOptInMailSentAt).toBeNull();
   const capKey = doiMailCapKey(email, new Date());
   expect(await prisma.contactConfirmationMailCap.count({ where: { key: capKey } })).toBe(0);

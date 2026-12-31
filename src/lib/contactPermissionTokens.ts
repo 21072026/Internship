@@ -52,8 +52,17 @@ export function contactPermissionUrl(origin: string, purpose: Purpose, inquiryId
  * double opt-in, so a test can name a key without loading the mail service.
  */
 export function doiMailCapKey(address: string, now: Date): string {
+  return mailCapKey('contact-doi-cap', address, now);
+}
+
+/** The same limit for the "we received your request" mail, counted on its own. */
+export function inquiryReceivedCapKey(address: string, now: Date): string {
+  return mailCapKey('inquiry-received-cap', address, now);
+}
+
+function mailCapKey(purpose: string, address: string, now: Date): string {
   const hash = createHmac('sha256', requireServerSecret())
-    .update(`contact-doi-cap:${normalizeAddress(address)}`)
+    .update(`${purpose}:${normalizeAddress(address)}`)
     .digest('hex');
   return `${hash}:${capDay(now)}`;
 }

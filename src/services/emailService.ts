@@ -111,6 +111,7 @@ export {
   sendSupportReportEmail,
   sendSupportReportUpdateEmail,
   sendCompanyInquiryEmail,
+  sendInquiryReceivedEmail,
   sendContactPermissionConfirmationEmail,
 } from './email/contactMails';
 export {

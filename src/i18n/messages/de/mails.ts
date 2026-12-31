@@ -131,6 +131,13 @@ const messages: typeof en = {
     replyHint: 'Antworte einfach auf diese E-Mail. Die Anfrage steht außerdem unter Admin → Unternehmensanfragen.',
     cta: 'Anfrage öffnen',
   },
+  inquiryReceivedEmail: {
+    subject: 'Wir haben Ihre Anfrage erhalten',
+    heading: 'Ihre Anfrage ist angekommen',
+    body: 'Danke, dass Sie {brand} geschrieben haben. Ihre Anfrage ist bei unserem Team angekommen, und jemand von uns antwortet Ihnen persönlich.',
+    reply: 'Möchten Sie etwas ergänzen? Antworten Sie einfach auf diese E-Mail.',
+    ignore: 'Sie haben keine Anfrage gesendet? Dann hat jemand Ihre Adresse versehentlich eingetragen, und Sie können diese E-Mail ignorieren.',
+  },
   mentorApplicationEmail: {
     greeting: 'Hallo {name},',
     received: {
