@@ -1,21 +1,26 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { PublicClientLink as Link } from '@/components/landing/PublicClientLink';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
+import { mailedLinkFailure } from '@/lib/apiFailure';
+import { sendRequest } from '@/lib/sendRequest';
 
 export function SubscriberAction({ token, action }: { token: string; action: 'confirm' | 'unsubscribe' }) {
-  const t = useT().interest;
+  const copy = useT();
+  const t = copy.interest;
+  // A ref: the opt-out runs from an effect that must not run again for a new dictionary object.
+  const words = useRef(copy);
+  const [failure, setFailure] = useState('');
   const confirming = action === 'confirm';
   const [state, setState] = useState<'idle' | 'busy' | 'done' | 'failed'>(confirming ? 'idle' : 'busy');
   const apply = useCallback(async () => {
     setState('busy');
-    try {
-      const res = await fetch(confirming ? '/api/subscribe/confirm' : `/api/subscribe/unsubscribe?t=${encodeURIComponent(token)}`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }),
-      });
-      setState(res.ok ? 'done' : 'failed');
-    } catch { setState('failed'); }
+    const res = await sendRequest(confirming ? '/api/subscribe/confirm' : `/api/subscribe/unsubscribe?t=${encodeURIComponent(token)}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }),
+    });
+    setFailure(await mailedLinkFailure(res, words.current));
+    setState(res.ok ? 'done' : 'failed');
   }, [confirming, token]);
   useEffect(() => {
     // Like /u/<token>: a human's browser applies opt-out, a GET scanner doesn't.
@@ -24,7 +29,7 @@ export function SubscriberAction({ token, action }: { token: string; action: 'co
 
   const title = confirming ? t.confirmSubject : t.unsubscribe;
   const text = state === 'done' ? (confirming ? t.confirmDone : t.actionDone)
-    : state === 'failed' ? t.failed
+    : state === 'failed' ? failure || t.failed
     : confirming ? t.confirmAsk : t.working;
   const link = 'inline-flex min-h-11 items-center text-blue-600 hover:underline dark:text-blue-400';
   return (

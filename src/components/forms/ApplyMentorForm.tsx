@@ -18,6 +18,7 @@ import { useT, useLocale } from '@/i18n/client';
 import { DynamicFields, useDynamicFields } from '@/components/forms/DynamicFields';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { interpolate } from '@/lib/interpolate';
+import { NO_CONNECTION, sendRequest } from '@/lib/sendRequest';
 import { useFormTimer } from '@/lib/useFormTimer';
 
 const applyMentorSchema = z.object({
@@ -75,7 +76,7 @@ export function ApplyMentorForm({ programme }: { programme?: { slug: string; nam
     setError('');
 
     try {
-      const res = await fetch('/api/mentor-applications', {
+      const res = await sendRequest('/api/mentor-applications', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -113,7 +114,11 @@ export function ApplyMentorForm({ programme }: { programme?: { slug: string; nam
         setError(t.applyMentor.linkClosed);
         return;
       }
-      if (!res.ok) throw new Error('Failed');
+      if (!res.ok) {
+        const code = (await res.json().catch(() => null))?.code;
+        setError(code === NO_CONNECTION ? t.apiErrors.codes.no_connection : t.applyMentor.genericError);
+        return;
+      }
 
       track(ANALYTICS_EVENTS.MENTOR_APPLICATION_SUBMITTED);
       setDone(true);

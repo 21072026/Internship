@@ -6,6 +6,7 @@ import { EmailInput } from '@/components/ui/EmailInput';
 import { Select } from '@/components/ui/Select';
 import { useLocale, useT } from '@/i18n/client';
 import { landingAttribution } from '@/lib/landingAttribution';
+import { NO_CONNECTION, sendRequest } from '@/lib/sendRequest';
 import { useFormTimer } from '@/lib/useFormTimer';
 
 const ROLES = ['MENTEE', 'MENTOR', 'COMPANY', 'OTHER'] as const;
@@ -13,7 +14,8 @@ const ROLES = ['MENTEE', 'MENTOR', 'COMPANY', 'OTHER'] as const;
 const MARKETING_ROLES = ['COMPANY', 'OTHER'] as const;
 
 export function InterestSignup({ marketing = false }: { marketing?: boolean }) {
-  const t = useT().interest;
+  const copy = useT();
+  const t = copy.interest;
   const locale = useLocale();
   const timer = useFormTimer();
   const roles: readonly (typeof ROLES)[number][] = marketing ? MARKETING_ROLES : ROLES;
@@ -33,7 +35,7 @@ export function InterestSignup({ marketing = false }: { marketing?: boolean }) {
     setEmailInvalid(false);
     const data = new FormData(e.currentTarget);
     try {
-      const res = await fetch('/api/subscribe', {
+      const res = await sendRequest('/api/subscribe', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -43,13 +45,13 @@ export function InterestSignup({ marketing = false }: { marketing?: boolean }) {
         }),
       });
       if (res.ok) { setSent(true); return; }
-      const code = res.status === 400 ? ((await res.json().catch(() => null)) as { code?: string } | null)?.code : undefined;
+      const code = ((await res.json().catch(() => null)) as { code?: string } | null)?.code;
       if (code === 'invalid_email') {
         setEmailInvalid(true);
         emailField.current?.focus();
         return;
       }
-      setError(res.status === 429 ? t.errorRate : res.status === 503 ? t.errorUnavailable : t.failed);
+      setError(code === NO_CONNECTION ? copy.apiErrors.codes.no_connection : res.status === 429 ? t.errorRate : res.status === 503 ? t.errorUnavailable : t.failed);
     } catch {
       setError(t.failed);
     } finally {

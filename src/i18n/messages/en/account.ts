@@ -311,6 +311,7 @@ const messages = {
     errorUnavailable: 'We could not create this organization. If you already have an account, sign in instead.',
     errorRate: 'Too many attempts from this network. Please try again in an hour.',
     errorGeneric: 'Something went wrong on our side. Please try again shortly.',
+    errorConnection: 'No connection. Your account was not created; what you typed is still here. Please try again.',
     landingDoor: 'Running a mentoring programme yourself?',
     landingDoorCta: 'Set it up here',
     soonSubtitle: 'Your own organization for mentors, mentees and partner companies. We set it up with you; you become its administrator.',

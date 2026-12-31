@@ -72,3 +72,5 @@
 - **A page that must not tell cases apart can still offer a way out**: the button is shown for every
   dead invitation, the route answers before it looks the token up (`after()`), and only the inviter
   learns which case it was.
+- **An "undo" that fails must not fall back to the first screen.** After a failed "subscribe me again" the
+  newsletter page showed the unsubscribe button once more, to somebody who was already unsubscribed.

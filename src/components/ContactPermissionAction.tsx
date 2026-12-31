@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Check, Loader2 } from 'lucide-react';
 import { useT } from '@/i18n/client';
-import { apiFailure } from '@/lib/apiFailure';
+import { mailedLinkFailure } from '@/lib/apiFailure';
 import { sendRequest } from '@/lib/sendRequest';
 
 /**
@@ -34,7 +34,7 @@ export function ContactPermissionAction({
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ token }),
     });
-    setFailure(res.ok || res.status === 400 || res.status === 404 ? '' : apiFailure(res, await res.json().catch(() => null), t));
+    setFailure(await mailedLinkFailure(res, t));
     setState(res.ok ? 'done' : res.status === 409 ? 'refused' : 'failed');
   };
 

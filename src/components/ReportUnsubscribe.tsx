@@ -2,6 +2,9 @@
 
 import { useState } from 'react';
 import { Check, Loader2 } from 'lucide-react';
+import { useT } from '@/i18n/client';
+import { mailedLinkFailure } from '@/lib/apiFailure';
+import { sendRequest } from '@/lib/sendRequest';
 
 /**
  * The button on /reports/unsubscribe (#1905). A POST from the browser, never
@@ -9,20 +12,19 @@ import { Check, Loader2 } from 'lucide-react';
  * and a mutating GET would unsubscribe people who never clicked.
  */
 export function ReportUnsubscribe({ token, labels }: { token: string; labels: { button: string; done: string; failed: string } }) {
+  const t = useT();
+  const [failure, setFailure] = useState('');
   const [state, setState] = useState<'idle' | 'busy' | 'done' | 'failed'>('idle');
 
   const leave = async () => {
     setState('busy');
-    try {
-      const res = await fetch('/api/report-subscriptions/unsubscribe', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token }),
-      });
-      setState(res.ok ? 'done' : 'failed');
-    } catch {
-      setState('failed');
-    }
+    const res = await sendRequest('/api/report-subscriptions/unsubscribe', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token }),
+    });
+    setFailure(await mailedLinkFailure(res, t));
+    setState(res.ok ? 'done' : 'failed');
   };
 
   if (state === 'done') {
@@ -49,8 +51,8 @@ export function ReportUnsubscribe({ token, labels }: { token: string; labels: { 
         {labels.button}
       </button>
       {state === 'failed' && (
-        <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-300">
-          {labels.failed}
+        <p role="alert" data-testid="report-unsub-failed" className="mt-3 text-sm text-red-700 dark:text-red-300">
+          {failure || labels.failed}
         </p>
       )}
     </>

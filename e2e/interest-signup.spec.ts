@@ -242,6 +242,12 @@ test('canonical attribution cleaning drops referrer queries and expired confirma
   expect((await prisma.subscriber.findUniqueOrThrow({ where: { id: row.id } })).confirmedAt).toBeNull();
   expect(await subscriberDeliveryAllowed(row.id, row.email, orgId, 'consent')).toBe(false);
   expect(await subscriberDeliveryAllowed(row.id, row.email, orgId, 'announcement')).toBe(false);
+  // The page of the dead link says "sign up again": that starts a fresh request with its own link.
+  expect((await subscribe(request, { ...body, role: 'COMPANY' })).status()).toBe(200);
+  const again = await prisma.subscriber.findUniqueOrThrow({ where: { orgId_email: { orgId, email: body.email } } });
+  expect(again).toMatchObject({ role: 'COMPANY', confirmedAt: null });
+  expect(again.id).not.toBe(row.id);
+  expect(again.confirmationExpiresAt!.getTime()).toBeGreaterThan(Date.now());
 });
 
 test('interest consent never overrides an existing account master email opt-out', async ({ request }) => {

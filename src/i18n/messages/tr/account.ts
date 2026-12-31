@@ -307,6 +307,7 @@ const messages: typeof en = {
     errorUnavailable: 'Bu kurum oluşturulamadı. Zaten bir hesabınız varsa giriş yapın.',
     errorRate: 'Bu ağdan çok fazla deneme yapıldı. Lütfen bir saat sonra tekrar deneyin.',
     errorGeneric: 'Bizim tarafımızda bir sorun oluştu. Lütfen biraz sonra tekrar deneyin.',
+    errorConnection: 'Bağlantı yok. Hesabınız oluşturulmadı, yazdıklarınız duruyor. Lütfen tekrar deneyin.',
     landingDoor: 'Kendi mentorluk programınızı mı yürütüyorsunuz?',
     landingDoorCta: 'Buradan kurun',
     soonSubtitle: 'Mentorlar, menteeler ve partner firmalar için kendi kurumunuz. Kurulumu birlikte yapıyoruz; yöneticisi siz olursunuz.',

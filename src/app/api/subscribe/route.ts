@@ -40,6 +40,12 @@ export async function POST(request: Request) {
   if (looksAutomated({ ...input, honeypot: input.website })) return NextResponse.json({ ok: true });
   const target = await resolvePublicInquiryTarget(requestHostHeader(request.headers));
   if (!target.open || !target.orgId) return NextResponse.json({ error: 'Form unavailable' }, { status: 503 });
+  // A request whose link ran out unconfirmed is no longer a request: the page it
+  // opens says "sign up again", and that must work before the nightly sweep
+  // (retention entry `subscriber`) has removed the old row.
+  await prisma.subscriber.deleteMany({
+    where: { orgId: target.orgId, email: input.email, confirmedAt: null, unsubscribedAt: null, confirmationExpiresAt: { lt: new Date() } },
+  });
   const id = randomUUID();
   try {
     await prisma.subscriber.create({ data: {

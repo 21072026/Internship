@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { PublicClientLink as Link } from '@/components/landing/PublicClientLink';
 import { MailCheck } from 'lucide-react';
 import { useLocale, useT } from '@/i18n/client';
+import { NO_CONNECTION, sendRequest } from '@/lib/sendRequest';
 import type { SolutionTopic } from '@/lib/solutions';
 import { CompanyInquiryForm } from '@/components/CompanyInquiryForm';
 import { EmailInput } from '@/components/ui/EmailInput';
@@ -70,7 +71,7 @@ export function SignupClient({ topics }: { topics: readonly SolutionTopic[] }) {
     }
     setLoading(true);
     try {
-      const res = await fetch('/api/public/signup/org', {
+      const res = await sendRequest('/api/public/signup/org', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -92,7 +93,8 @@ export function SignupClient({ topics }: { topics: readonly SolutionTopic[] }) {
         return;
       }
       if (!res.ok) {
-        if (res.status === 429) setError(s.errorRate);
+        if (body?.code === NO_CONNECTION) setError(s.errorConnection);
+        else if (res.status === 429) setError(s.errorRate);
         else if (res.status === 409) setError(s.errorUnavailable);
         else setError(passwordRefusalText(body, pw.policy, t.passwordPolicy) ?? s.errorGeneric);
         return;

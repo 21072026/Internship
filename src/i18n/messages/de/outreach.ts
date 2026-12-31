@@ -248,7 +248,7 @@ const messages: typeof en = {
     unsubButton: 'Abmelden',
     unsubDone: 'Erledigt. Keine Newsletter mehr.',
     unsubDoneHint: 'Doch anders entschieden? Hier kannst du ihn wieder einschalten.',
-    unsubFailed: 'Das hat nicht funktioniert. Versuch den Link noch einmal.',
+    unsubFailed: 'Dieser Link ist nicht gültig. Öffne ihn noch einmal aus der E-Mail.',
     unsubNoToken: 'Dieser Link ist unvollständig. Öffne die Newsletter-E-Mail erneut und nutze den Link in der Fußzeile.',
     unsubResubscribe: 'Doch weiter schicken',
     unsubResubscribed: 'Willkommen zurück — die nächste Ausgabe erreicht dich.',

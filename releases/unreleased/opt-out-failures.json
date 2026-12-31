@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **Opt-out pages and public forms name a lost connection** — the re-engagement, report and newsletter opt-outs called every failure a broken link, the sign-up form blamed our side, and a failed \"subscribe again\" put the reader back on the unsubscribe button. They say what went wrong (`mailedLinkFailure()`), and only a refused token is called a bad link. An interest sign-up whose confirmation link ran out can be made again at once, as the page says, instead of after the nightly sweep.",
+  "notes": {
+    "en": [
+      "If the connection drops while you unsubscribe, sign up or apply as a mentor, the page now says so instead of blaming the link."
+    ],
+    "tr": [
+      "Abonelikten çıkarken, kaydolurken ya da mentor başvurusu yaparken bağlantı koparsa sayfa artık linki suçlamıyor, nedeni söylüyor."
+    ],
+    "de": [
+      "Bricht die Verbindung beim Abmelden, Registrieren oder bei der Mentoren-Bewerbung ab, sagt die Seite das jetzt, statt den Link verantwortlich zu machen."
+    ]
+  }
+}

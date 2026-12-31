@@ -2,6 +2,9 @@
 
 import { useState } from 'react';
 import { Check, Loader2 } from 'lucide-react';
+import { useT } from '@/i18n/client';
+import { mailedLinkFailure } from '@/lib/apiFailure';
+import { sendRequest } from '@/lib/sendRequest';
 
 /**
  * The button on /newsletter/unsubscribe (#1469).
@@ -29,20 +32,24 @@ export function NewsletterUnsubscribe({
     resubscribed: string;
   };
 }) {
+  const t = useT();
+  const [failure, setFailure] = useState('');
+  // The way back failed: the reader is still unsubscribed, so that screen stays.
+  const [backFailed, setBackFailed] = useState(false);
   const [state, setState] = useState<'idle' | 'busy' | 'done' | 'back' | 'failed'>('idle');
 
   const call = async (resubscribe: boolean) => {
-    setState('busy');
-    try {
-      const res = await fetch('/api/newsletter/unsubscribe', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token, ...(resubscribe ? { resubscribe: true } : {}) }),
-      });
-      setState(res.ok ? (resubscribe ? 'back' : 'done') : 'failed');
-    } catch {
-      setState('failed');
-    }
+    if (!resubscribe) setState('busy');
+    setBackFailed(false);
+    const res = await sendRequest('/api/newsletter/unsubscribe', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token, ...(resubscribe ? { resubscribe: true } : {}) }),
+    });
+    setFailure(await mailedLinkFailure(res, t));
+    if (res.ok) setState(resubscribe ? 'back' : 'done');
+    else if (resubscribe) setBackFailed(true);
+    else setState('failed');
   };
 
   if (state === 'back') {
@@ -76,6 +83,11 @@ export function NewsletterUnsubscribe({
         >
           {labels.resubscribe}
         </button>
+        {backFailed && (
+          <p role="alert" data-testid="newsletter-unsub-undo-failed" className="mt-3 text-sm text-red-700 dark:text-red-300">
+            {failure || labels.failed}
+          </p>
+        )}
       </div>
     );
   }
@@ -93,8 +105,8 @@ export function NewsletterUnsubscribe({
         {labels.button}
       </button>
       {state === 'failed' && (
-        <p data-testid="newsletter-unsub-failed" className="mt-3 text-sm text-red-700 dark:text-red-300">
-          {labels.failed}
+        <p role="alert" data-testid="newsletter-unsub-failed" className="mt-3 text-sm text-red-700 dark:text-red-300">
+          {failure || labels.failed}
         </p>
       )}
     </>
