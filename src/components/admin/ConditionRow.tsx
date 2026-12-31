@@ -51,7 +51,7 @@ export function ConditionRow({
   condition: ConditionValue;
   onChange: (next: ConditionValue) => void;
   onRemove: () => void;
-  labels: { field: string; op: string; value: string; remove: string; yes: string; no: string };
+  labels: { field: string; op: string; value: string; remove: string; yes: string; no: string; gone: string };
   testId?: string;
 }) {
   const def = fields.find((f) => f.value === condition.field) ?? fields[0];
@@ -90,6 +90,8 @@ export function ConditionRow({
     valueControl = (
       <select aria-label={labels.value} className={control} value={String(condition.value ?? '')}
         onChange={(e) => onChange({ ...condition, value: e.target.value })}>
+        {/* A deleted choice shows as such; without it the browser would show the first option as if it were chosen. */}
+        {!def.options?.some((o) => o.value === String(condition.value ?? '')) && <option value={String(condition.value ?? '')}>{labels.gone}</option>}
         {def.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
     );

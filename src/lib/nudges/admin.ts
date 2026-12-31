@@ -6,6 +6,7 @@ import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { resolvePipelineStages } from '@/lib/pipelineStages';
 import type { Locale } from '@/i18n/config';
+import { goneRefs, nudgeRefs, segmentBroken } from '@/lib/ruleReferences';
 import { nudgeGuardStageKeys, nudgeRuleSelect } from './evaluate';
 import { NUDGE_EVENT_TRIGGERS, missingLocales, parseNudgeRuleInput, readStoredNudge, type NudgeRuleInputResult } from './rule';
 
@@ -27,9 +28,19 @@ export async function nudgeEditorOptions(orgId: string, locale: Locale) {
 }
 
 /** The write-time gate, answered for the caller's org. */
-export async function parseForOrg(input: unknown, orgId: string): Promise<NudgeRuleInputResult> {
+export async function parseForOrg(input: unknown, orgId: string): Promise<NudgeRuleInputResult | { ok: false; code: 'foreign_reference'; issues: string[] }> {
   const guard = await nudgeGuardStageKeys(orgId);
-  return parseNudgeRuleInput(input, (k) => guard.has(k));
+  const parsed = parseNudgeRuleInput(input, (k) => guard.has(k));
+  if (!parsed.ok) return parsed;
+  const gone = await goneRefs(orgId, nudgeRefs(parsed.rule.segment));
+  return segmentBroken(parsed.rule.segment, gone) ? { ok: false, code: 'foreign_reference', issues: [...gone] } : parsed;
+}
+
+/** The rules that name a deleted tag or cohort: they do not run (#4842). */
+async function brokenIds(orgId: string, rows: readonly { id: string; trigger: unknown; segment: unknown }[]): Promise<Set<string>> {
+  const stored = rows.flatMap((r) => { const s = readStoredNudge(r); return s ? [{ id: r.id, segment: s.segment }] : []; });
+  const gone = await goneRefs(orgId, stored.flatMap((r) => nudgeRefs(r.segment)));
+  return new Set(stored.filter((r) => segmentBroken(r.segment, gone)).map((r) => r.id));
 }
 
 export function ruleData(rule: Extract<NudgeRuleInputResult, { ok: true }>['rule']) {
@@ -56,7 +67,7 @@ const fullSelect = { ...nudgeRuleSelect, lastEvaluatedAt: true, createdAt: true,
 export async function loadRule(id: string, orgId: string) {
   const row = await prisma.nudgeRule.findFirst({ where: { id, orgId }, select: fullSelect });
   if (!row) return null;
-  return { ...row, missingLocales: missingLocales(row) };
+  return { ...row, missingLocales: missingLocales(row), missing: (await brokenIds(orgId, [row])).has(row.id) };
 }
 
 /** The list: every rule of the org with its sends in the last 30 days. */
@@ -70,6 +81,7 @@ export async function listRules(orgId: string, now: Date = new Date()) {
         _count: { _all: true },
       })
     : [];
+  const broken = await brokenIds(orgId, rows);
   const byRule = new Map(counts.map((c) => [c.ruleId, c._count._all]));
   return rows.map((r) => ({
     id: r.id,
@@ -80,6 +92,7 @@ export async function listRules(orgId: string, now: Date = new Date()) {
     lastEvaluatedAt: r.lastEvaluatedAt,
     sentLast30Days: byRule.get(r.id) ?? 0,
     missingLocales: missingLocales(r),
+    missing: broken.has(r.id),
   }));
 }
 

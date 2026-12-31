@@ -281,6 +281,8 @@ const messages: typeof en = {
     saved: "Kaydedildi.",
     notSimulated: "Son değişiklikten beri kuru çalıştırma yapılmadı — kuralı açmadan önce bir tane çalıştır.",
     simulatedAt: "Son kuru çalıştırma",
+    goneOption: "Silinmiş",
+    missingRef: "Bu kuralın kullandığı etiket, belge, şablon ya da aşama artık yok; o kısım çalışmıyor. Kuralı düzenle.",
     invalidStored: "Bu kural artık izin verilen adımlara uymuyor ve çalışmayacak. Düzenleyip yeniden kaydet.",
     delayNote: "geçişten {n} dk sonra",
     summaryEntry: "{stage} aşamasına girince",
@@ -577,6 +579,8 @@ const messages: typeof en = {
     failed: 'Bağlı kayıtlar sayılamadı. Yalnızca eminsen sil.',
     item: '{count} {label}',
     labels: {
+      nudgeRules: "hatırlatma kuralı (sen düzenleyene kadar durur)",
+      automationRules: "otomasyon kuralı (o adımı atlar)",
       needs: 'açık pozisyon',
       entitlements: 'premium hak',
       needAlerts: 'ihtiyaç uyarısı',

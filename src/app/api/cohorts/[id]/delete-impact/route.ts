@@ -6,6 +6,8 @@ import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { withTenantScope } from '@/lib/orgContext';
 import { programWriteGate } from '@/lib/programWriteGate';
 import { requireCapability } from '@/lib/capabilityGate';
+import { rulesNaming } from '@/lib/ruleReferences';
+import { settingsOrgOf } from '@/lib/settingsOrg';
 import { DELETE_IMPACT, impactOf, impactSelect } from '@/lib/deleteImpact';
 
 // What deleting this programme would cost. Same gate as the DELETE it precedes.
@@ -24,6 +26,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       select: { _count: { select: impactSelect(DELETE_IMPACT.Cohort) } },
     });
     if (!row) return NextResponse.json({ error: 'Not found' }, { status: 404 });
-    return NextResponse.json({ impact: { name: g.program.name, ...impactOf(DELETE_IMPACT.Cohort, row._count) } });
+    const impact = impactOf(DELETE_IMPACT.Cohort, row._count);
+    const rules = await rulesNaming(await settingsOrgOf(g.session), { kind: 'cohort', id });
+    return NextResponse.json({ impact: { name: g.program.name, cascade: impact.cascade, detach: { ...impact.detach, ...rules } } });
   });
 }

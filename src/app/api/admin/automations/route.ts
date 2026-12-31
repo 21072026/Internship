@@ -7,6 +7,7 @@ import { logActivity } from '@/lib/activity';
 import { getLocale } from '@/i18n/server';
 import {
   MAX_RULES_PER_ORG,
+  brokenRuleIds,
   referenceOptions,
   ruleCount,
   ruleSelect,
@@ -35,7 +36,9 @@ export async function GET(request: Request) {
       stageOptions(orgId, locale),
       referenceOptions(orgId, locale),
     ]);
-    return NextResponse.json({ rules: rules.map(serializeRule), stages, references, limit: MAX_RULES_PER_ORG });
+    const out = rules.map(serializeRule);
+    const broken = await brokenRuleIds(orgId, out, stages);
+    return NextResponse.json({ rules: out.map((r) => ({ ...r, missing: broken.has(r.id) })), stages, references, limit: MAX_RULES_PER_ORG });
   });
 }
 

@@ -7,6 +7,7 @@ import { useT } from '@/i18n/client';
 import { MAX_TAGS_PER_ORG, isValidTagName } from '@/lib/tags';
 import { adminFailure } from '@/lib/adminFailure';
 import { sendRequest } from '@/lib/sendRequest';
+import { DeleteImpactLines, useDeleteImpact } from '@/components/DeleteImpact';
 import { May } from '@/lib/adminTierClient';
 
 interface Row {
@@ -41,6 +42,7 @@ export function TagManager() {
   const [mergeInto, setMergeInto] = useState('');
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
 
+  const { ask: askImpact, drop: dropImpact, ...impact } = useDeleteImpact();
   const [failed, setFailed] = useState(false);
   const load = useCallback(() => {
     setLoading(true);
@@ -196,6 +198,10 @@ export function TagManager() {
                       <span data-testid="tag-delete-warning" className="text-xs text-red-700 dark:text-red-300">
                         {m.deleteWarning.replace('{n}', String(row.usageCount))}
                       </span>
+                      {/* Rules that name the tag; silent when there are none. */}
+                      {(impact.failed || Object.keys(impact.counts?.detach ?? {}).length > 0) && (
+                        <div className="w-full text-xs text-red-700 dark:text-red-300"><DeleteImpactLines impact={impact} testId="tag-delete" /></div>
+                      )}
                       <button
                         type="button"
                         onClick={() => doDelete(row)}
@@ -242,7 +248,11 @@ export function TagManager() {
                         </button></May>
                         <May permission="content.write"><button
                           type="button"
-                          onClick={() => { setConfirmDelete(confirmDelete === row.id ? null : row.id); setEditing(null); setMerging(null); }}
+                          onClick={() => {
+                            const opening = confirmDelete !== row.id;
+                            setConfirmDelete(opening ? row.id : null); setEditing(null); setMerging(null);
+                            if (opening) void askImpact(`/api/tags/${row.id}/delete-impact`); else dropImpact();
+                          }}
                           data-testid={`tag-delete-${row.id}`}
                           aria-label={m.delete}
                           className="rounded p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"

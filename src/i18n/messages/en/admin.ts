@@ -281,6 +281,8 @@ const messages = {
     saved: "Saved.",
     notSimulated: "No dry run since the last change — run one before switching this rule on.",
     simulatedAt: "Last dry run",
+    goneOption: "Deleted",
+    missingRef: "This rule names a tag, document, template or stage that no longer exists; that part does not run. Edit the rule.",
     invalidStored: "This rule no longer matches the allowed steps and will not run. Edit and save it again.",
     delayNote: "{n} min after the move",
     summaryEntry: "Enters {stage}",
@@ -577,6 +579,8 @@ const messages = {
     failed: 'The linked records could not be counted. Delete only if you are sure.',
     item: '{count} {label}',
     labels: {
+      nudgeRules: "nudge rules (they stop until you edit them)",
+      automationRules: "automation rules (they skip that step)",
       needs: 'open positions',
       entitlements: 'premium entitlements',
       needAlerts: 'need alerts',

@@ -35,9 +35,11 @@ export async function PATCH(request: Request, { params }: Ctx) {
       delayMinutes: body.delayMinutes ?? base.delayMinutes,
       enabled: body.enabled ?? base.enabled,
     };
-    const checked = await validateRuleForOrg(orgId, merged);
-    if (!checked.ok) return NextResponse.json({ error: 'Validation failed', code: checked.code, issues: checked.issues }, { status: 400 });
-    const r = checked.rule;
+    // Switching off always works: a rule that names a deleted tag no longer passes the gate.
+    const onlyOff = body.enabled === false && Object.keys(body).length === 1;
+    const checked = onlyOff ? null : await validateRuleForOrg(orgId, merged);
+    if (checked && !checked.ok) return NextResponse.json({ error: 'Validation failed', code: checked.code, issues: checked.issues }, { status: 400 });
+    const r = checked?.rule ?? { ...base, enabled: false };
     const logicChanged = ['trigger', 'stageKey', 'conditions', 'actions', 'delayMinutes'].some((k) => k in body);
     const simulatedAt = logicChanged ? null : current.lastSimulatedAt;
     if (r.enabled && !current.enabled && !simulatedAt) {

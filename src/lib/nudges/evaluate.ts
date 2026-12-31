@@ -48,6 +48,7 @@ import {
   type Segment,
 } from './rule';
 import { hasRelationConditions, relationMatches, segmentUserWhere, type SegmentRelation } from './segment';
+import { goneRefs, nudgeRefs, segmentBroken } from '@/lib/ruleReferences';
 import { notBenched } from '@/lib/participantState';
 import { isUniqueViolation } from '@/lib/prismaErrors';
 
@@ -237,6 +238,11 @@ export async function evaluateNudgeRule(
   const stored = readStoredNudge(rule);
   if (!stored || !rule.orgId) return EMPTY();
   const orgId = rule.orgId;
+  // "Does not have tag X" is everybody once X is deleted, so such a rule stops (#4842).
+  if (segmentBroken(stored.segment, await goneRefs(orgId, nudgeRefs(stored.segment)))) {
+    logger.warning('Nudge rule names a deleted tag or cohort; not run', { ruleId: rule.id });
+    return EMPTY();
+  }
   const now = opts.now ?? new Date();
   const dedupeKey = opts.dedupeKey ?? dedupeKeyFor(stored.trigger, opts.eventId);
   const { facts, truncated } = await loadCandidates(rule, orgId, stored.segment, dedupeKey, now, opts.restrictTo);
