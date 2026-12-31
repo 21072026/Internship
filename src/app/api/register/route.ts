@@ -424,7 +424,7 @@ export async function POST(request: Request) {
             detail: `the person named in the invitation is not available (${counterpartId})`,
           });
           await Promise.all(
-            (await tenantAdminIds(user.orgId)).map((id) => notify(id, 'mentorship.autoLinkUnavailable', { name: user.fullName }, '/admin/mentorship'))
+            (await tenantAdminIds(user.orgId)).map((id) => notify(id, 'mentorship.autoLinkUnavailable', { name: user.fullName }, `/admin/candidates/${pair.menteeId}`))
           );
         } else if (pair) {
           // The worst back door (#419), and two bugs in one line: the lookup
@@ -485,7 +485,7 @@ export async function POST(request: Request) {
             const adminIds = await tenantAdminIds(user.orgId);
             await Promise.all(
               adminIds.map((id) =>
-                notify(id, 'mentorship.autoLinkSkipped', { name: user.fullName }, '/admin/mentorship')
+                notify(id, 'mentorship.autoLinkSkipped', { name: user.fullName }, `/admin/candidates/${pair.menteeId}`)
               )
             );
           } else if (connected) {

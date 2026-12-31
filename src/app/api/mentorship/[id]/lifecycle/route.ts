@@ -1,3 +1,4 @@
+import { ownedRecordLink } from '@/lib/ownedRecordLink';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
@@ -153,7 +154,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       // reason, which is the actor's note. No echo to whoever made the move.
       const type = lifecycleNotificationType(from, to);
       if (relation.mentorId !== session.user.id) {
-        await notify(relation.mentorId, type, { name: relation.mentee.fullName }, '/mentor');
+        await notify(relation.mentorId, type, { name: relation.mentee.fullName }, await ownedRecordLink({ id, orgId: relation.orgId }));
       }
       if (relation.menteeId !== session.user.id) {
         await notify(relation.menteeId, type, { name: relation.mentor.fullName }, '/portal');

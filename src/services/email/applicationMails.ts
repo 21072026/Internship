@@ -290,6 +290,7 @@ export async function sendTrialReminderEmail({
 export async function renderOfferDecisionEmail({
   fullName,
   menteeName,
+  menteeId,
   position,
   outcome,
   locale,
@@ -298,6 +299,7 @@ export async function renderOfferDecisionEmail({
 }: {
   fullName: string;
   menteeName: string;
+  menteeId: string;
   position: string;
   outcome: 'ACCEPTED' | 'DECLINED' | 'EXPIRED';
   locale?: string | null;
@@ -319,7 +321,7 @@ export async function renderOfferDecisionEmail({
         ${brandHeader(brand, copy.heading)}
         <p>${esc(M.greeting.replace('{name}', fullName))}</p>
         <p>${esc(copy.body.replace('{mentee}', menteeName).replace('{position}', position))}</p>
-        ${ctaBlock(brand, `${base}/admin/candidates`, M.cta)}
+        ${ctaBlock(brand, `${base}/admin/candidates/${menteeId}`, M.cta)}
       </div>
     `,
   };

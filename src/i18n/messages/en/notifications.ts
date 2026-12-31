@@ -359,6 +359,7 @@ const messages = {
       greeting: 'Hi {mentor},',
       body: '{mentee} has been assigned to you as a mentee. Reach out to them to get the mentorship started, and log your first interaction when you do.',
       cta: 'Open your dashboard',
+      ctaRecord: 'Open their page',
     },
     menteesBulkAssignedEmail: {
       subject: '{count} mentees were assigned to you',

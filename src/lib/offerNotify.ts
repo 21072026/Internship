@@ -92,6 +92,7 @@ export async function notifyOfferDecided(offerId: string, outcome: 'ACCEPTED' | 
   const email = await renderOfferDecisionEmail({
     fullName: admin.fullName,
     menteeName: mentee.fullName,
+    menteeId: mentee.id,
     position: offer.position,
     outcome,
     locale: admin.preferredLanguage,

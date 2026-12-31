@@ -1,3 +1,4 @@
+import { ownedRecordLink } from '@/lib/ownedRecordLink';
 import { prisma } from '@/lib/prisma';
 import { Prisma } from '@prisma/client';
 import { logActivity } from '@/lib/activity';
@@ -395,8 +396,9 @@ export async function transferMentorship(opts: {
   // the same one a direct assignment sends, because from their side that is
   // exactly what happened. No echo when the admin assigned themself (#886), and
   // none at all inside a batch: the caller sends one summary instead (`batched`).
+  const recordLink = await ownedRecordLink({ id: newRelationId, orgId: relation.orgId });
   if (!batched && toMentorId !== actorId) {
-    await notify(toMentorId, 'mentorship_request.menteeAssigned', { menteeName: mentee.fullName }, '/mentor');
+    await notify(toMentorId, 'mentorship_request.menteeAssigned', { menteeName: mentee.fullName }, recordLink);
   }
   // The outgoing mentor. Two different truths, so two different messages: a
   // mis-assignment that was corrected never was their mentee, while a real
@@ -437,6 +439,7 @@ export async function transferMentorship(opts: {
         menteeName: mentee.fullName,
         orgId: incoming.orgId,
         userId: incoming.id,
+        path: recordLink,
       });
     } catch (e) {
       logger.error('Mentor transfer incoming email failed', { error: e });

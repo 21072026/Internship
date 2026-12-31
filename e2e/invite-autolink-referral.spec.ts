@@ -134,6 +134,8 @@ test('an invitation whose mentor has left connects nobody and tells the admins (
       const invitee = await register('gone-invitee');
       expect(await prisma.mentorshipRelation.count({ where: { menteeId: invitee.id } })).toBe(0);
       expect(await prisma.activityLog.count({ where: { action: 'mentorship.autolink_skipped', targetId: invitee.id } })).toBe(1);
+      // The admin is taken to the person who is still without a mentor.
+      expect(await prisma.notification.count({ where: { userId: admin.id, type: 'mentorship.autoLinkUnavailable', link: `/admin/candidates/${invitee.id}` } })).toBe(1);
     }
     expect(await prisma.notification.count({ where: { userId: admin.id, type: 'mentorship.autoLinkUnavailable' } })).toBe(2);
     expect(await prisma.notification.count({ where: { userId: mentor.id, type: 'mentorship.connected' } })).toBe(0);

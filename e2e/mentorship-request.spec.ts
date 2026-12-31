@@ -184,7 +184,7 @@ test('admin approves a mentorship request and both mentor and mentee are notifie
     // notify() in src/app/api/admin/mentorship-requests/route.ts emits
     // 'mentorship_request.menteeAssigned' (mentor) and 'mentorship_request.approved' (mentee).
     await expect
-      .poll(async () => prisma.notification.count({ where: { userId: mentor.id, type: 'mentorship_request.menteeAssigned' } }), { timeout: 10_000 })
+      .poll(async () => prisma.notification.count({ where: { userId: mentor.id, type: 'mentorship_request.menteeAssigned', link: `/mentor/mentees/${relation!.id}` } }), { timeout: 10_000 })
       .toBeGreaterThan(0);
     await expect
       .poll(async () => prisma.notification.count({ where: { userId: mentee.id, type: 'mentorship_request.approved' } }), { timeout: 10_000 })

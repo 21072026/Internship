@@ -41,6 +41,9 @@ test('admin directly assigns a mentor to a mentee and both are notified in-app',
     await expect
       .poll(async () => prisma.notification.count({ where: { userId: mentor.id, type: 'mentorship_request.menteeAssigned' } }), { timeout: 10_000 })
       .toBeGreaterThan(0);
+    // The bell opens the person it names, not the dashboard.
+    const bell = await prisma.notification.findFirstOrThrow({ where: { userId: mentor.id, type: 'mentorship_request.menteeAssigned' } });
+    expect(bell.link).toBe(`/mentor/mentees/${relation!.id}`);
     await expect
       .poll(async () => prisma.notification.count({ where: { userId: mentee.id, type: 'mentorship_request.mentorAssigned' } }), { timeout: 10_000 })
       .toBeGreaterThan(0);

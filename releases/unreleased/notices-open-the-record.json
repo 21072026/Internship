@@ -1,0 +1,18 @@
+{
+  "bump": "patch",
+  "changelog": "**A notice opens the record it names** (#4823): a mentor told that their mentee applied for a role lands on the mentee (the link carried the account id and opened \"not found\"); \"a mentee / lead was assigned to you\" (bell and mail), an accepted mentoring offer, the mail about a decided job offer and a paused, resumed or ended pairing open that record instead of the dashboard (`ownedRecordLink()`); the admin notice about an invitation without a pairing opens the person. The notification template search follows the shared search rule.",
+  "notes": {
+    "en": [
+      "Notifications about a person now open that person: a mentee assigned to you, an application they sent, a pairing that was paused or ended.",
+      "Fixed: the notice that a mentee applied for a role opened a page that does not exist."
+    ],
+    "tr": [
+      "Bir kişiyle ilgili bildirimler artık o kişinin sayfasını açar: sana atanan mentee, gönderdiği başvuru, duraklatılan ya da biten eşleştirme.",
+      "Düzeltildi: mentee'nin bir pozisyona başvurduğunu söyleyen bildirim var olmayan bir sayfa açıyordu."
+    ],
+    "de": [
+      "Benachrichtigungen zu einer Person öffnen jetzt diese Person: eine dir zugewiesene Mentee-Person, ihre Bewerbung, ein pausiertes oder beendetes Mentoring.",
+      "Behoben: Die Benachrichtigung über die Bewerbung einer Mentee-Person führte auf eine Seite, die es nicht gibt."
+    ]
+  }
+}

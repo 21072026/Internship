@@ -335,6 +335,7 @@ const messages: typeof en = {
       greeting: 'Hallo {mentor},',
       body: '{mentee} wurde dir als Mentee zugewiesen. Melde dich bei der Person, um das Mentoring zu starten, und erfasse dabei deine erste Interaktion.',
       cta: 'Dashboard öffnen',
+      ctaRecord: 'Seite der Person öffnen',
     },
     menteesBulkAssignedEmail: {
       subject: 'Dir wurden {count} Mentees zugewiesen',
