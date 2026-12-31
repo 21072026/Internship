@@ -5,7 +5,9 @@ Epic #3129 · Phase 1 #3130 (this document) · Phase 2 session replay #3131 · P
 A floating button on every signed-in screen lets a person report a problem or
 give feedback with a screenshot and the technical context of the page attached.
 The support team reads, filters and triages the reports at
-`/admin/support/reports`, next to the conversation queue at `/admin/support`.
+`/admin/support/reports`, next to the conversation queue at `/admin/support`. In a chat on a phone the
+button stands in the chat header instead (`src/lib/feedbackSlot.ts`), because
+Send is in the corner it floats over.
 
 ## Why a report is not a `SupportTicket`
 

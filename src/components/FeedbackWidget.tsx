@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { MessageSquareWarning, Star, X, Camera, Paperclip, Square } from 'lucide-react';
@@ -11,6 +12,7 @@ import { useModalFocus } from '@/components/ui/useModalFocus';
 import { PendingAttachmentList } from '@/components/MessageThread';
 import { snapshotFeedbackContext } from '@/lib/feedbackCollector';
 import { captureViewport, FEEDBACK_UI_ATTR } from '@/lib/feedbackScreenshot';
+import { getFeedbackSlot, subscribeFeedbackSlot } from '@/lib/feedbackSlot';
 import { FEEDBACK_DESCRIPTION_MAX } from '@/lib/feedbackContext';
 import {
   freezeRollingWindow,
@@ -147,6 +149,8 @@ export function FeedbackWidget({ replay }: { replay?: ReplayConfig }) {
     }
   }, []);
 
+  const slot = useSyncExternalStore(subscribeFeedbackSlot, getFeedbackSlot, () => null);
+
   const openPanel = () => {
     reset();
     void capture(false);
@@ -265,13 +269,36 @@ export function FeedbackWidget({ replay }: { replay?: ReplayConfig }) {
 
   if (status !== 'authenticated') return null;
 
+  // z-30: over the page, under every dialog (z-50 and up) and the phone menu.
+  // It used to lie on top of them, on a dialog's own Save button on a phone.
+  const openButton = (
+    <button
+      type="button"
+      onClick={openPanel}
+      disabled={capturing}
+      aria-label={f.open}
+      title={f.open}
+      data-testid="feedback-open"
+      {...{ [FEEDBACK_UI_ATTR]: '' }}
+      className={
+        slot
+          ? 'rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 disabled:opacity-60 dark:hover:bg-gray-800'
+          : 'fixed right-4 bottom-[calc(1rem+var(--fixed-bottom-inset,0px))] z-30 flex h-12 w-12 items-center justify-center rounded-full bg-blue-600 text-white shadow-lg hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2 disabled:opacity-60 print:hidden'
+      }
+    >
+      <MessageSquareWarning className="h-5 w-5" aria-hidden="true" />
+    </button>
+  );
+
   return (
     <div {...{ [FEEDBACK_UI_ATTR]: '' }}>
       {recording && (
         <div
           role="status"
           data-testid="feedback-recording"
-          className="fixed right-4 bottom-[calc(1rem+var(--fixed-bottom-inset,0px))] z-[150] flex items-center gap-3 rounded-full bg-gray-900 py-2 pl-4 pr-2 text-sm text-white shadow-lg print:hidden"
+          className={`fixed right-4 z-[150] flex items-center gap-3 rounded-full bg-gray-900 py-2 pl-4 pr-2 text-sm text-white shadow-lg print:hidden ${
+            slot ? 'top-[calc(4rem+env(safe-area-inset-top,0px))]' : 'bottom-[calc(1rem+var(--fixed-bottom-inset,0px))]'
+          }`}
         >
           <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-red-500" aria-hidden="true" />
           <span className="tabular-nums">{f.recordingNow.replace('{time}', formatReplayDuration(elapsed))}</span>
@@ -287,19 +314,7 @@ export function FeedbackWidget({ replay }: { replay?: ReplayConfig }) {
         </div>
       )}
 
-      {!open && !recording && (
-        <button
-          type="button"
-          onClick={openPanel}
-          disabled={capturing}
-          aria-label={f.open}
-          title={f.open}
-          data-testid="feedback-open"
-          className="fixed right-4 bottom-[calc(1rem+var(--fixed-bottom-inset,0px))] z-[150] flex h-12 w-12 items-center justify-center rounded-full bg-blue-600 text-white shadow-lg hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2 disabled:opacity-60 print:hidden"
-        >
-          <MessageSquareWarning className="h-5 w-5" aria-hidden="true" />
-        </button>
-      )}
+      {!open && !recording && (slot ? createPortal(openButton, slot) : openButton)}
 
       {open && (
         <div className="fixed inset-0 z-[190] flex justify-end bg-black/30" onClick={close}>
