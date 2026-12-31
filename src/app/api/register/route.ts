@@ -35,6 +35,7 @@ import { SEATABLE_USER_ROLES } from '@/lib/groupRelations';
 import { writePairSeats } from '@/lib/relationParticipants';
 import { PartnerInviteError, linkPartnerAccount } from '@/lib/affiliateInvite';
 import type { Prisma } from '@prisma/client';
+import { carryMentorApplicationProfile } from '@/lib/approvedMentorApplication';
 import { carryMentorApplicationAnswers } from '@/lib/forms/publicAnswers';
 import { logger } from '@/lib/logger';
 import { TEXT_LIMITS } from '@/lib/textLimits';
@@ -353,7 +354,13 @@ export async function POST(request: Request) {
     }
     // A mentor arriving through an approved application's invitation brings the
     // answers they gave on it (#1803). Nothing to do for anyone else.
-    if (user.role === 'MENTOR') await carryMentorApplicationAnswers(user);
+    // Its skills and capacity too, only for the mailbox the application named.
+    if (user.role === 'MENTOR') {
+      if (invitationEmail) {
+        await carryMentorApplicationProfile(user).catch((error) => logger.error('Mentor application profile not carried', { error }));
+      }
+      await carryMentorApplicationAnswers(user);
+    }
 
     // Record which privacy-notice version was accepted, so consent is auditable
     // and re-consent can be requested when the notice changes (GDPR Art. 7).

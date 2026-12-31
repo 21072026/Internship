@@ -1,5 +1,6 @@
 'use client';
 
+import { focusFirstInvalid } from '@/lib/focusInvalid';
 import { useCallback, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -132,6 +133,7 @@ export function OnboardingForm() {
     const finalData = { ...allData, ...data };
     if (skills.length === 0) {
       setSkillsError(t.onboarding.skillsRequired);
+      focusFirstInvalid();
       return;
     }
     setSkillsError('');
@@ -288,6 +290,7 @@ export function OnboardingForm() {
         <form onSubmit={handleStep3} className="space-y-4">
           <h2 className="text-xl font-semibold text-gray-900">{t.onboarding.skillsAndCv}</h2>
           <SkillsField
+            required
             label={t.onboarding.skills}
             placeholder={t.profileForm.skillsPlaceholder}
             hint={t.profileForm.skillsHint}

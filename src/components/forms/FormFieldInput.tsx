@@ -50,6 +50,7 @@ export function FormFieldInput({
   const help = localized(field.helpText, locale);
   const options: { value: string; label: string }[] = (field.options ?? []).map((o: FormFieldOption) => ({ value: o.value, label: localized(o.labels, locale) || o.value }));
   const error = showError ? fieldError(field, value) : null;
+  const invalid = { 'aria-invalid': error ? true : undefined, 'aria-describedby': error ? `${id}-error` : undefined };
   const input = 'rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100';
   const pill = (active: boolean) =>
     `min-w-9 h-9 px-2 rounded-lg border text-sm font-medium ${active ? 'border-blue-600 bg-blue-600 text-white' : 'border-gray-300 text-gray-700 hover:bg-gray-50 dark:text-gray-200 dark:border-gray-600'}`;
@@ -58,7 +59,7 @@ export function FormFieldInput({
   switch (field.type) {
     case 'SELECT':
       control = (
-        <select id={id} value={typeof value === 'string' ? value : ''} onChange={(e) => onChange(e.target.value || undefined)} className={`${input} w-full`} data-testid={id}>
+        <select id={id} {...invalid} value={typeof value === 'string' ? value : ''} onChange={(e) => onChange(e.target.value || undefined)} className={`${input} w-full`} data-testid={id}>
           <option value="">{r.selectPlaceholder}</option>
           {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
@@ -98,27 +99,27 @@ export function FormFieldInput({
       break;
     }
     case 'NUMBER':
-      control = <input id={id} type="number" value={typeof value === 'number' ? value : ''} onChange={(e) => onChange(e.target.value === '' ? undefined : Number(e.target.value))} className={`${input} w-40`} data-testid={id} />;
+      control = <input id={id} {...invalid} type="number" value={typeof value === 'number' ? value : ''} onChange={(e) => onChange(e.target.value === '' ? undefined : Number(e.target.value))} className={`${input} w-40`} data-testid={id} />;
       break;
     case 'DATE':
-      control = <input id={id} type="date" value={typeof value === 'string' ? value : ''} onChange={(e) => onChange(e.target.value || undefined)} className={input} data-testid={id} />;
+      control = <input id={id} {...invalid} type="date" value={typeof value === 'string' ? value : ''} onChange={(e) => onChange(e.target.value || undefined)} className={input} data-testid={id} />;
       break;
     case 'LONG_TEXT':
-      control = <textarea id={id} value={typeof value === 'string' ? value : ''} onChange={(e) => onChange(e.target.value)} rows={4} maxLength={5000} className={`${input} block w-full`} data-testid={id} />;
+      control = <textarea id={id} {...invalid} value={typeof value === 'string' ? value : ''} onChange={(e) => onChange(e.target.value)} rows={4} maxLength={5000} className={`${input} block w-full`} data-testid={id} />;
       break;
     default:
-      control = <input id={id} type="text" value={typeof value === 'string' ? value : ''} onChange={(e) => onChange(e.target.value)} maxLength={500} className={`${input} block w-full`} data-testid={id} />;
+      control = <input id={id} {...invalid} type="text" value={typeof value === 'string' ? value : ''} onChange={(e) => onChange(e.target.value)} maxLength={500} className={`${input} block w-full`} data-testid={id} />;
   }
 
   return (
-    <div className="space-y-1">
+    <div className="space-y-1" data-invalid={error ? true : undefined}>
       <label id={`${id}-label`} htmlFor={id} className="block text-sm font-medium text-gray-800 dark:text-gray-100">
         {label}
         {field.required && <span aria-hidden className="ml-0.5 text-red-600">*</span>}
       </label>
       {help && <p className="text-xs text-gray-500">{help}</p>}
       {control}
-      {error && <p role="alert" className="text-xs text-red-600" data-testid={`${id}-error`}>{r.errors[error]}</p>}
+      {error && <p id={`${id}-error`} role="alert" className="text-xs text-red-600" data-testid={`${id}-error`}>{r.errors[error]}</p>}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 'use client';
+import { focusFirstInvalid } from '@/lib/focusInvalid';
 import { track, ANALYTICS_EVENTS } from '@/lib/track';
 
 import { useState } from 'react';
@@ -59,13 +60,17 @@ export function ApplyMentorForm({ programme }: { programme?: { slug: string; nam
     formState: { errors },
   } = useForm<ApplyMentorData>({ resolver: zodResolver(applyMentorSchema) });
 
+  // The two parts react-hook-form does not know, checked with the rest so one
+  // press of the button names everything that is missing.
+  const restIsValid = () => {
+    const answered = customFields.validate();
+    setExpertiseError(expertise.length === 0);
+    if (expertise.length === 0) focusFirstInvalid();
+    return answered && expertise.length > 0;
+  };
+
   const onSubmit = handleSubmit(async (data) => {
-    if (expertise.length === 0) {
-      setExpertiseError(true);
-      return;
-    }
-    setExpertiseError(false);
-    if (!customFields.validate()) return;
+    if (!restIsValid()) return;
     setLoading(true);
     setError('');
 
@@ -117,7 +122,7 @@ export function ApplyMentorForm({ programme }: { programme?: { slug: string; nam
     } finally {
       setLoading(false);
     }
-  });
+  }, () => { restIsValid(); });
 
   return (
     <div className="w-full max-w-lg mx-auto px-4 py-12">
@@ -161,6 +166,7 @@ export function ApplyMentorForm({ programme }: { programme?: { slug: string; nam
               />
               <Input label={t.applyMentor.phone} type="tel" autoComplete="tel" {...register('phone')} />
               <SkillsField
+                required
                 label={t.applyMentor.expertise}
                 placeholder={t.applyMentor.expertisePlaceholder}
                 hint={t.applyMentor.expertiseHint}
@@ -194,7 +200,7 @@ export function ApplyMentorForm({ programme }: { programme?: { slug: string; nam
                 />
               </div>
               <label className="flex items-start gap-2 text-xs text-gray-600">
-                <input type="checkbox" className="mt-0.5" {...register('consent')} />
+                <input type="checkbox" className="mt-0.5" {...register('consent')} aria-invalid={errors.consent ? true : undefined} />
                 <span>
                   {t.applyMentor.consentNote}{' '}
                   <Link href="/privacy" className="text-blue-600 underline">{t.applyMentor.privacyLink}</Link>

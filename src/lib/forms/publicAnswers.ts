@@ -16,7 +16,7 @@
 import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
-import { defaultOrgId } from '@/lib/defaultOrg';
+import { approvedApplicationWhere } from '@/lib/approvedMentorApplication';
 import { activeForms } from '@/lib/forms/active';
 import { fieldDef, FormWriteError, saveFormResponses, type FormWithFields } from '@/lib/forms/definitions';
 import { validateResponse, type ValidationErrorKey } from '@/lib/forms/schema';
@@ -95,14 +95,10 @@ export async function writeStagedAnswers(userId: string, staged: unknown): Promi
  * cleared, so they live in one place only.
  */
 export async function carryMentorApplicationAnswers(user: { id: string; email: string; orgId: string | null }): Promise<void> {
-  const fallback = await defaultOrgId();
-  const org = user.orgId ?? fallback;
   const application = await prisma.mentorApplication.findFirst({
     where: {
-      email: user.email.toLowerCase(),
-      status: 'APPROVED',
+      ...(await approvedApplicationWhere(user.email, user.orgId)),
       NOT: { formAnswers: { equals: Prisma.DbNull } },
-      ...(org === fallback ? { OR: [{ orgId: org }, { orgId: null }] } : { orgId: org }),
     },
     orderBy: { decidedAt: 'desc' },
     select: { id: true, formAnswers: true },

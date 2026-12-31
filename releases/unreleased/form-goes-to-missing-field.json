@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **A refused form goes to the first field that is missing.** The mentor application, the mentee onboarding and every form with an organization's own questions stopped without a word when the skills or one of those questions was missing: the message stood above the screen on a phone. The cursor now goes there (`focusFirstInvalid()`), the mentor application names everything missing at once, and the required skills field carries the asterisk.",
+  "notes": {
+    "en": [
+      "If a form is missing something, you are taken straight to that field."
+    ],
+    "tr": [
+      "Formda bir şey eksikse artık doğrudan o alana götürülüyorsun."
+    ],
+    "de": [
+      "Fehlt in einem Formular etwas, landest du jetzt direkt bei diesem Feld."
+    ]
+  }
+}

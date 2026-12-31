@@ -1,5 +1,6 @@
 'use client';
 
+import { focusFirstInvalid } from '@/lib/focusInvalid';
 import { useCallback, useEffect, useState } from 'react';
 import { useLocale, useT } from '@/i18n/client';
 import { FormFieldInput, fieldError, localized, type RenderedField } from '@/components/forms/FormFieldInput';
@@ -85,8 +86,10 @@ export function useDynamicFields(surface: FormSurface, opts: { publicQuery?: str
   const validate = useCallback(() => {
     setShowErrors(true);
     // A public form stores nothing yet, and its own request is validated by the server.
-    if (loadFailed && !publicQuery) return false;
-    return forms.every((f) => f.fields.every((field) => !fieldError(field, answers[f.key]?.[field.key])));
+    const ok = !(loadFailed && !publicQuery)
+      && forms.every((f) => f.fields.every((field) => !fieldError(field, answers[f.key]?.[field.key])));
+    if (!ok) focusFirstInvalid();
+    return ok;
   }, [forms, answers, loadFailed, publicQuery]);
 
   const save = useCallback(async () => {

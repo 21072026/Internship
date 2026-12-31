@@ -3,6 +3,7 @@ import { brandForOrg } from '@/lib/orgBrand';
 import { clientBrandOf } from '@/lib/hostBrand';
 import { hostVertical } from '@/lib/hostVertical';
 import { worldOfOrg } from '@/lib/userWorld';
+import { approvedApplicationWhere } from '@/lib/approvedMentorApplication';
 import type { ClientBrand } from '@/lib/brandRule';
 import type { Role } from '@prisma/client';
 
@@ -31,7 +32,10 @@ export interface InvitationLanding {
   boundToEmail: boolean;
   /** The company a COMPANY invitation opens; null for every other role. */
   company: string | null;
-  /** The person who registered this company themselves: nobody invited them, and their name is known. */
+  /**
+   * The name its holder typed before: in the employer sign-up (nobody invited
+   * them) or in the mentor application this invitation answers.
+   */
   registrant: string | null;
 }
 
@@ -66,11 +70,21 @@ export async function invitationLanding(token: string | null | undefined): Promi
       : null;
     if (invitation.role === 'COMPANY' && !company && !(await companyExists(invitation.companyId))) return 'dead';
     // No inviter and the company's own contact address: the employer sign-up (companyProvisioning.ts).
-    const registrant = !invitation.invitedById && invitation.email && company?.contactEmail === invitation.email ? company.contactName : null;
+    const registrant = !invitation.invitedById && invitation.email && company?.contactEmail === invitation.email ? company.contactName
+      : invitation.role === 'MENTOR' && invitation.email ? await applicantName(invitation.email, invitation.orgId) : null;
     return { brand: clientBrandOf(resolved), inviter, role: invitation.role, boundToEmail: Boolean(invitation.email), company: company?.name ?? null, registrant };
   } catch {
     return null;
   }
+}
+
+async function applicantName(email: string, orgId: string): Promise<string | null> {
+  const application = await prisma.mentorApplication.findFirst({
+    where: await approvedApplicationWhere(email, orgId),
+    orderBy: { decidedAt: 'desc' },
+    select: { fullName: true },
+  });
+  return application?.fullName ?? null;
 }
 
 // The same question /api/register asks: does the company still exist at all.

@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **An approved mentor starts with what the application said.** The account opened through the approval's link was empty: the skills and the capacity from the application only reached people who already had an account. Both now go onto the new profile, and the name is filled in on the registration page. Phone, LinkedIn, experience and motivation stay on the application.",
+  "notes": {
+    "en": [
+      "After your mentor application is approved, your name, skills and capacity are already filled in."
+    ],
+    "tr": [
+      "Mentor başvurun onaylanınca adın, becerilerin ve kapasiten hazır gelir."
+    ],
+    "de": [
+      "Nach der Zusage deiner Mentor-Bewerbung sind Name, Skills und Kapazität schon eingetragen."
+    ]
+  }
+}
