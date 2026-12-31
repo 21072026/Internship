@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { signInViaApi } from './helpers/auth';
+import { cleanupByEmail, seedUser, uniqueEmail } from './helpers/db';
 import { REMEMBER_HINT_COOKIE } from '../src/lib/rememberHint';
 
 // Language URLs for the public site (#1386). English stays unprefixed; Turkish
@@ -56,6 +57,7 @@ test('a visitor who came through a language URL keeps that language on the sign-
   const context = await browser.newContext({ locale: 'en-US' });
   const page = await context.newPage();
   const lang = () => page.locator('html').getAttribute('lang');
+  const email = uniqueEmail('locale-urls');
   try {
     await page.goto('/auth/signin');
     expect(await lang()).toBe('en');
@@ -67,8 +69,9 @@ test('a visitor who came through a language URL keeps that language on the sign-
     expect(await lang()).toBe('de');
 
     // And so do the words a page asks the server for afterwards, like the first-run tour.
-    await signInViaApi(context.request, process.env.SEED_ADMIN_EMAIL || 'admin@internship.com', process.env.SEED_ADMIN_PASSWORD || 'Admin123!');
-    const tour = await (await context.request.get('/api/guidance/tour?id=admin-first-run')).json();
+    await seedUser(email, 'LocaleUrls123!', 'MENTOR', 'Locale Url Mentor');
+    await signInViaApi(context.request, email, 'LocaleUrls123!');
+    const tour = await (await context.request.get('/api/guidance/tour?id=mentor-first-run')).json();
     expect(tour.labels.next).toBe('Weiter');
     await context.clearCookies({ name: /session-token/ });
 
@@ -82,6 +85,7 @@ test('a visitor who came through a language URL keeps that language on the sign-
     await page.goto('/auth/signin');
     expect(await lang()).toBe('tr');
   } finally {
+    await cleanupByEmail(email);
     await context.close();
   }
 });

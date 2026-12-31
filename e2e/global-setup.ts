@@ -2,6 +2,7 @@ import { writeFileSync, mkdirSync } from 'fs';
 import path from 'path';
 import { COOKIE_CONSENT_KEY, COOKIE_CONSENT_VERSION } from '../src/lib/cookieConsent';
 import { ISOLATION_URL } from '../playwright.config';
+import { prisma } from './helpers/db';
 import { GUIDANCE_AUTOSTART_KEY } from '../src/lib/tours';
 
 // Pre-seed the cookie-consent choice so the consent banner doesn't overlap
@@ -30,4 +31,13 @@ export default async function globalSetup() {
   const dir = path.join(process.cwd(), 'e2e', '.state');
   mkdirSync(dir, { recursive: true });
   writeFileSync(path.join(dir, 'consent.json'), JSON.stringify(state));
+
+  // A sign-in stores the language it was made in on an account that has none
+  // (src/lib/signInLanguage.ts). The seeded administrator is shared by every
+  // spec: one that signs in with a German cookie would hand the rest a German
+  // admin. No database (the browserless unit specs) means nothing to pin.
+  await prisma.user
+    .updateMany({ where: { email: process.env.ADMIN_EMAIL || 'admin@example.com' }, data: { preferredLanguage: 'en' } })
+    .catch(() => {});
+  await prisma.$disconnect();
 }

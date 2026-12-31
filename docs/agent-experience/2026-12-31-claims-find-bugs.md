@@ -38,3 +38,6 @@
   product passed every status and console check; the pictures showed an English tour on a German
   page (the middleware handed the visited language to pages, not to `/api`) and an empty "Today"
   on the first screen (the seed wrote no follow-ups).
+- **A feature that writes on sign-in changes every shared test account.** Storing the reader's
+  language made the seeded administrator German for all later specs; run a few unrelated specs
+  after the new one, in the same database, before pushing.
