@@ -183,6 +183,7 @@ const messages: typeof en = {
     owner: {
       label: 'Account-Verantwortung',
       none: 'Noch niemand zugewiesen',
+      gone: '{name} (deaktiviert)',
       change: 'Zuständigkeit ändern',
       nobody: 'Niemand',
       save: 'Speichern',
@@ -419,8 +420,8 @@ const messages: typeof en = {
       email: 'Nachweisbare E-Mail-Erlaubnis',
       emailHint: 'Nur ein Account mit Abzeichen ist für seine aktuelle Kontakt-E-Mail erlaubt.',
     },
-    ownerFilter: { label: 'Zuständig', all: 'Alle Zuständigen', me: 'Meine Accounts', none: 'Niemand' },
-    ownerBulk: { selectAll: 'Alle auf dieser Seite auswählen', selected: '{count} ausgewählt', pick: 'Zuständige Person wählen', apply: 'Zuweisen', clear: 'Auswahl aufheben', done: 'Zuständigkeit für {count} Accounts geändert.', select: '{name} auswählen', owner: 'Zuständig: {name}' },
+    ownerFilter: { label: 'Zuständig', all: 'Alle Zuständigen', me: 'Meine Accounts', none: 'Niemand', noneActive: 'Niemand aktiv zuständig' },
+    ownerBulk: { selectAll: 'Alle auf dieser Seite auswählen', selected: '{count} ausgewählt', pick: 'Zuständige Person wählen', apply: 'Zuweisen', clear: 'Auswahl aufheben', done: 'Zuständigkeit für {count} Accounts geändert.', select: '{name} auswählen', owner: 'Zuständig: {name}', ownerGone: 'Zuständig: {name} (deaktiviert)' },
     sourceFilter: { label: 'Quelle', all: 'Alle Quellen', klaviyo: 'Aus Klaviyo' },
     permissionBadge: 'E-Mail-Erlaubnis',
     deleteDialog: {

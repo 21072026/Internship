@@ -183,6 +183,7 @@ const messages: typeof en = {
     owner: {
       label: 'Hesap sorumlusu',
       none: 'Henüz kimse atanmadı',
+      gone: '{name} (hesabı kapatıldı)',
       change: 'Sorumluyu değiştir',
       nobody: 'Kimse',
       save: 'Kaydet',
@@ -419,8 +420,8 @@ const messages: typeof en = {
       email: 'Kanıtlanabilir e-posta izni',
       emailHint: 'Yalnızca rozeti görünen hesap, güncel iletişim e-postası için izinlidir.',
     },
-    ownerFilter: { label: 'Sahip', all: 'Tüm sahipler', me: 'Benim hesaplarım', none: 'Sahibi yok' },
-    ownerBulk: { selectAll: 'Bu sayfadakilerin hepsini seç', selected: '{count} seçili', pick: 'Sahip seç', apply: 'Sahibi ata', clear: 'Seçimi temizle', done: '{count} hesabın sahibi değişti.', select: 'Seç: {name}', owner: 'Sahip: {name}' },
+    ownerFilter: { label: 'Sahip', all: 'Tüm sahipler', me: 'Benim hesaplarım', none: 'Sahibi yok', noneActive: 'Aktif sahibi yok' },
+    ownerBulk: { selectAll: 'Bu sayfadakilerin hepsini seç', selected: '{count} seçili', pick: 'Sahip seç', apply: 'Sahibi ata', clear: 'Seçimi temizle', done: '{count} hesabın sahibi değişti.', select: 'Seç: {name}', owner: 'Sahip: {name}', ownerGone: 'Sahip: {name} (hesabı kapatıldı)' },
     sourceFilter: { label: 'Kaynak', all: 'Tüm kaynaklar', klaviyo: 'Klaviyo’dan' },
     permissionBadge: 'E-posta izni',
     deleteDialog: {

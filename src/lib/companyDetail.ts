@@ -161,7 +161,7 @@ export async function loadCompanyDetail({
     const accountOwner = company.accountOwnerId
       ? await prisma.user.findFirst({
           where: withinTenant({ id: company.accountOwnerId }, tenant),
-          select: { id: true, fullName: true },
+          select: { id: true, fullName: true, isActive: true },
         })
       : null;
 

@@ -184,6 +184,7 @@ const messages = {
     owner: {
       label: 'Account owner',
       none: 'Nobody named yet',
+      gone: '{name} (deactivated)',
       change: 'Change the owner',
       nobody: 'Nobody',
       save: 'Save',
@@ -425,8 +426,8 @@ const messages = {
       email: 'Provable e-mail permission',
       emailHint: 'Only an account whose badge shows is permitted for its current contact e-mail.',
     },
-    ownerFilter: { label: 'Owner', all: 'All owners', me: 'My accounts', none: 'Nobody' },
-    ownerBulk: { selectAll: 'Select all on this page', selected: '{count} selected', pick: 'Choose an owner', apply: 'Set owner', clear: 'Clear selection', done: 'Owner changed for {count} accounts.', select: 'Select {name}', owner: 'Owner: {name}' },
+    ownerFilter: { label: 'Owner', all: 'All owners', me: 'My accounts', none: 'Nobody', noneActive: 'No active owner' },
+    ownerBulk: { selectAll: 'Select all on this page', selected: '{count} selected', pick: 'Choose an owner', apply: 'Set owner', clear: 'Clear selection', done: 'Owner changed for {count} accounts.', select: 'Select {name}', owner: 'Owner: {name}', ownerGone: 'Owner: {name} (deactivated)' },
     sourceFilter: { label: 'Source', all: 'All sources', klaviyo: 'From Klaviyo' },
     permissionBadge: 'E-mail permission',
     deleteDialog: {

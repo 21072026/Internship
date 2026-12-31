@@ -1,3 +1,4 @@
+import { interpolate } from '@/lib/interpolate';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
@@ -175,7 +176,7 @@ export function CompanyDetailView({
           </CardHeader>
           <dl className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
             {accountOwner && (
-              <Field label={d.owner.label} value={data.accountOwner?.fullName ?? d.owner.none} testId="company-detail-owner" />
+              <Field label={d.owner.label} value={data.accountOwner ? (data.accountOwner.isActive ? data.accountOwner.fullName : interpolate(d.owner.gone, { name: data.accountOwner.fullName })) : d.owner.none} testId="company-detail-owner" />
             )}
             <Field label={d.fields.industry} value={company.industry} />
             <Field label={d.fields.size} value={company.size} />
