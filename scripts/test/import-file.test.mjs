@@ -180,3 +180,12 @@ test('an exported account comes back through the import as the same row', () => 
   assert.equal(check({ name: 'x', mrr: foreign.rows[0][at] }).ok, false);
 });
 
+
+test('"Name" beside "Firma" is the person, alone it is the company', () => {
+  const of = (...header) => { const m = matchColumns(header, MARKETING_IMPORT_COLUMNS); return [m.name, m.contactName, m.contactFirstName]; };
+  assert.deepEqual(of('Name', 'Firma', 'E-Mail'), [1, 0, null]);
+  assert.deepEqual(of('Name', 'Vorname', 'Unternehmen'), [2, 0, 1]);
+  assert.deepEqual(of('Name', 'E-Mail'), [0, null, null]);
+  assert.deepEqual(of('Name', 'Ansprechpartner', 'Firma'), [0, 1, null]);
+  assert.deepEqual(of('name', 'legal_name', 'contact_name'), [0, 2, null]);
+});

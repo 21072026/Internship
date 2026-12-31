@@ -88,6 +88,10 @@ checked per field: a value past its cap is a row-level `ERROR`, never a silent t
 | `next_step` (`next action`, `nächster schritt`, `sıradaki adım`) | no | free text, ≤ 280 | the funnel record's `nextActionNote`; both columns write one line into the record's history. A record that has, or ever had, a follow-up keeps it unless the run overwrites: a finished step must not come back |
 | `note` (`notes`, `notiz`, `bemerkung`, `kommentar`, `not`, `açıklama`) | no | free text, ≤ 5000, line breaks allowed | one `AccountNote` on the company, written by the person who ran the import. Additive: a text the account already has is not added again, a new text is a further note |
 
+On the screen, a `Name` column beside a `Firma`/`Company` column is read as the person
+(`headerElse` in `marketingImportColumns.ts`); the mapping shows it. The CLI reads `name` as the
+account, always.
+
 ### Dates (#2554)
 
 The date columns take exactly three shapes:

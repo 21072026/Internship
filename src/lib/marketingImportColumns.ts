@@ -16,12 +16,14 @@ export interface MarketingColumnSpec {
   header: string;
   required: boolean;
   aliases: readonly string[];
+  /** See `ImportColumn.headerElse`. */
+  headerElse?: string;
   /** Where the value lands today; `null` means "no column yet" (see below). */
   target: string | null;
 }
 
 export const MARKETING_IMPORT_COLUMNS: readonly MarketingColumnSpec[] = [
-  { field: 'name', header: 'name', required: true, aliases: ['company', 'company name', 'account', 'firma', 'firma adi', 'unternehmen', 'şirket', 'şirket adı', 'hesap', 'hesap adı', 'account name', 'name des kontos'], target: 'Company.name' },
+  { field: 'name', header: 'name', required: true, headerElse: 'contactName', aliases: ['company', 'company name', 'account', 'firma', 'firma adi', 'unternehmen', 'şirket', 'şirket adı', 'hesap', 'hesap adı', 'account name', 'name des kontos'], target: 'Company.name' },
   { field: 'legalName', header: 'legal_name', required: false, aliases: ['legal name', 'firmenname', 'ticari unvan', 'unvan', 'rechtlicher name'], target: null },
   { field: 'country', header: 'country', required: false, aliases: ['land', 'ulke'], target: 'Company.country + User.country' },
   { field: 'city', header: 'city', required: false, aliases: ['stadt', 'sehir'], target: 'User.city (the lead)' },
