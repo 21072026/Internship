@@ -74,6 +74,8 @@ export function countRows(rows: RowResult<unknown>[]): Record<RowStatus, number>
 //   • a UTF-8 BOM                       (Excel's "CSV UTF-8" export)
 //   • `;` as the delimiter              (Excel on a German/Turkish locale)
 //   • `""` as an escaped quote          (already handled, kept)
+//   • `sep=;` as the first line         (what makes Excel split a CSV on opening)
+//   • a title above the column names    ("Customers 2026", a blank line, then the header)
 //
 // So the parser is a character state machine over the whole text rather than a
 // split on `\n` followed by a split on `,`.
@@ -97,6 +99,40 @@ function stripBom(text: string): string {
   return text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
 }
 
+/** `sep=;` on a line of its own: an instruction to Excel, not data. */
+const SEP_LINE = /^sep=([,;\t|])[ \t]*(?:\r?\n|$)/i;
+
+/** How far down a header may stand below a title. */
+const TITLE_LINES = 10;
+
+/** Column names: at least two of them, no two alike, and none that is an address, a number or a date. */
+function looksLikeHeader(cells: string[]): boolean {
+  const names = cells.map((c) => c.trim().toLowerCase()).filter(Boolean);
+  return names.length > 1 && new Set(names).size === names.length && names.every((n) => !n.includes('@') && !/^[\d.,:/\s%€$+-]+$/.test(n));
+}
+
+/**
+ * Where the header stands when a hand-kept list opens with a title: lines with
+ * one filled cell each, then the column names, then data. A list with ONE
+ * column looks alike when its values hold the delimiter ("Name", "Koch, Ada"),
+ * so two names count only below a blank line; three need none. 0 = the first record.
+ */
+function headerRecord(records: string[][]): number {
+  const filled = (r: string[]) => r.filter((v) => v.trim() !== '').length;
+  let blank = false;
+  let title = false;
+  for (let i = 0; i < Math.min(records.length, TITLE_LINES + 1); i++) {
+    const cells = filled(records[i]);
+    if (cells === 0) blank = title;
+    else if (cells === 1) title = true;
+    else {
+      const data = records.slice(i + 1).some((r) => filled(r) > 0);
+      return title && data && (blank || cells > 2) && looksLikeHeader(records[i]) ? i : 0;
+    }
+  }
+  return 0;
+}
+
 /**
  * Pick the delimiter from the header line, ignoring anything inside quotes.
  *
@@ -104,7 +140,9 @@ function stripBom(text: string): string {
  * the real delimiter; the header line is the one line whose shape is fixed.
  */
 export function sniffDelimiter(text: string): Delimiter {
-  const firstLine = stripBom(text).split(/\r?\n/, 1)[0] ?? '';
+  const lines = stripBom(text).split(/\r?\n/, TITLE_LINES + 1);
+  // A title above the header holds no delimiter: the first line that has one decides.
+  const firstLine = lines.find((l) => SUPPORTED_DELIMITERS.some((d) => l.includes(d))) ?? '';
   let best: Delimiter = ',';
   let bestCount = 0;
   for (const candidate of SUPPORTED_DELIMITERS) {
@@ -133,11 +171,13 @@ export function sniffDelimiter(text: string): Delimiter {
  * saying "this whitespace and this newline are data".
  */
 export function parseDelimited(raw: string, options: { delimiter?: string } = {}): ParsedTable {
-  const text = stripBom(raw);
+  const withSep = stripBom(raw);
+  const sep = SEP_LINE.exec(withSep);
+  const text = sep ? withSep.slice(sep[0].length) : withSep;
   const delimiter = (
     options.delimiter && (SUPPORTED_DELIMITERS as readonly string[]).includes(options.delimiter)
       ? options.delimiter
-      : sniffDelimiter(text)
+      : (sep?.[1] ?? sniffDelimiter(text))
   ) as Delimiter;
 
   const records: string[][] = [];
@@ -199,7 +239,7 @@ export function parseDelimited(raw: string, options: { delimiter?: string } = {}
   // A file ending in a newline must not produce a trailing empty record.
   if (field.length > 0 || quoted || record.length > 0) endRecord();
 
-  const nonEmpty = records.filter((r) => r.some((v) => v.length > 0));
+  const nonEmpty = records.slice(headerRecord(records)).filter((r) => r.some((v) => v.length > 0));
   const header = nonEmpty.shift() ?? [];
   return {
     header: header.map((h) => h.trim()),

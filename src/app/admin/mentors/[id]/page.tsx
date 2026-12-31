@@ -2,6 +2,8 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { useParams } from 'next/navigation';
+import { leadAddress } from '@/lib/leadContact';
+import { realEmail } from '@/lib/leadEmail';
 import Link from 'next/link';
 import { RecordPager } from '@/components/ui/RecordPager';
 import { Users, Star } from 'lucide-react';
@@ -21,7 +23,7 @@ interface MentorRelation {
   id: string;
   status: string;
   pipelineStatus: string;
-  mentee: { id: string; fullName: string; email: string };
+  mentee: { id: string; fullName: string; email: string } & Parameters<typeof leadAddress>[0];
   company: { name: string } | null;
   evaluations: { scores: Record<string, number> }[];
 }
@@ -133,7 +135,7 @@ export default function AdminMentorDetailPage() {
                       {r.mentee.fullName}
                     </Link>
                     <p className="text-xs text-gray-500 truncate">
-                      {r.mentee.email}{r.company ? ` · ${r.company.name}` : ''}
+                      {[realEmail(r.mentee.email, leadAddress(r.mentee)), r.company?.name].filter(Boolean).join(' · ')}
                     </p>
                   </div>
                   <Badge variant="default" className="flex-shrink-0">{label(r.pipelineStatus)}</Badge>

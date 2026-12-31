@@ -34,7 +34,7 @@ import { StageBadge } from '@/components/ui/StageBadge';
 import { LeadEnquiryCard } from '@/components/sales/LeadEnquiryCard';
 import { LeadStageControl } from '@/components/sales/LeadStageControl';
 import { LeadContactEditor } from '@/components/sales/LeadContactEditor';
-import { shownEmail } from '@/lib/leadEmail';
+import { realEmail } from '@/lib/leadEmail';
 import { LeadPageHandoff } from '@/components/sales/LeadPageHandoff';
 import { earlierPeriods, currentSuccessor } from '@/lib/leadJourney';
 import { followUpEventsFor, notesForYou, type FollowUpEventView } from '@/lib/followUpEvents';
@@ -317,13 +317,13 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
   }
   // Never the `@import.local` stand-in: the account's address, else none.
   const person = leadContactOf(relation.contact, company, relation.mentee);
-  const leadEmail = shownEmail(relation.mentee.email, person.email);
+  const leadEmail = realEmail(relation.mentee.email, person.email);
   // A colleague's record: the contact's name only — unless the org lets the team
   // read the whole record (#4095/#4105, salesTeamContactsForReps), still read-only.
   const contactShown = writable || teamDetail;
   const contact = {
     ...person,
-    email: contactShown ? person.email ?? (leadEmail.toLowerCase().endsWith('@import.local') ? null : leadEmail) : null,
+    email: contactShown ? person.email ?? leadEmail : null,
     phone: contactShown ? person.phone : null,
   };
   // What the prospect wrote on the public form (#4213): their own words may hold

@@ -12,6 +12,7 @@ import type { Prisma } from '@prisma/client';
 import { isTagMode, parseTagIds } from '@/lib/tags';
 import { pickerLimit, pickerRoles } from '@/lib/userPickerQuery';
 import { searchWhere } from '@/lib/searchText';
+import { withRealEmails } from '@/lib/shownAddresses';
 import { logger } from '@/lib/logger';
 
 // Field sets, narrowest first (#855). The admin list used to return every
@@ -116,6 +117,12 @@ function withAccountState<T extends object>(users: T[]) {
       }),
     };
   });
+}
+
+// The directory prints the address; the state above was derived from the stored one.
+async function shownInDirectory<T extends object>(view: string | null, users: T[]): Promise<T[]> {
+  if (view !== 'directory') return users;
+  return (await withRealEmails(users as (T & { id: string; email: string })[])) as T[];
 }
 
 /**
@@ -289,7 +296,7 @@ export async function GET(request: Request) {
       const pageParam = searchParams.get('page');
       if (!pageParam) {
         const users = await prisma.user.findMany({ where, select, orderBy: { createdAt: 'desc' } });
-        return NextResponse.json({ users: view === 'picker' ? users : await withActiveMentees(withAccountState(users), tenant, grants) });
+        return NextResponse.json({ users: view === 'picker' ? users : await withActiveMentees(await shownInDirectory(view, withAccountState(users)), tenant, grants) });
       }
 
       const page = Math.max(1, parseInt(pageParam, 10) || 1);
@@ -308,7 +315,7 @@ export async function GET(request: Request) {
         }),
       ]);
 
-      return NextResponse.json({ users: view === 'picker' ? users : await withActiveMentees(withAccountState(users), tenant, grants), total, page, perPage, archivedCount });
+      return NextResponse.json({ users: view === 'picker' ? users : await withActiveMentees(await shownInDirectory(view, withAccountState(users)), tenant, grants), total, page, perPage, archivedCount });
     });
   } catch (error) {
     logger.error('Get users error', { error });

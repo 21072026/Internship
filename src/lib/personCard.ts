@@ -1,3 +1,5 @@
+import { LEAD_ADDRESS_SELECT, leadAddress } from '@/lib/leadContact';
+import { realEmail } from '@/lib/leadEmail';
 import { prisma } from '@/lib/prisma';
 import { inCallerTenant } from '@/lib/tenantFilter';
 import { outsideProgram } from '@/lib/programReach';
@@ -174,8 +176,10 @@ export async function loadPersonCard(viewer: CardViewer, personId: string): Prom
           mentorId: true,
           mentor: { select: { fullName: true } },
           company: { select: { name: true } },
+          contact: { select: { email: true } },
         },
       },
+      company: LEAD_ADDRESS_SELECT.company,
     },
   });
   if (!person) return null;
@@ -196,6 +200,6 @@ export async function loadPersonCard(viewer: CardViewer, personId: string): Prom
     mentorName: active?.mentor?.fullName ?? null,
     companyName: active?.company?.name ?? null,
     relationId: active && active.mentorId === viewer.id ? active.id : null,
-    email: mayEmail ? person.email : null,
+    email: mayEmail ? realEmail(person.email, leadAddress({ company: person.company, menteeRelations: person.menteeRelations })) : null,
   };
 }

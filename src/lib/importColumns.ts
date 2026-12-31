@@ -60,6 +60,8 @@ export function applyMapping(text: string, columns: readonly ImportColumn[], map
     const at = mapping[column.field];
     if (at !== null && at !== undefined && at < names.length) names[at] = column.header;
   }
+  // One name beside blanks reads as a title above the table (`parseDelimited`): keep the row a header.
+  if (names.filter(Boolean).length === 1) names.forEach((n, i) => { if (!n) names[i] = '-'; });
   const width = names.length;
   return toCsv([names, ...table.rows.map((r) => Array.from({ length: width }, (_, i) => r.values[i] ?? ''))]);
 }

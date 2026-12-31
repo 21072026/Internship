@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { leadAddressWhere } from '@/lib/leadContact';
+import { withRealEmails } from '@/lib/shownAddresses';
 import { CANDIDATE_SELECT, scanDuplicatePairs } from '@/lib/duplicateDetection';
 import { PICK_LIMIT, recordPickOf } from '@/lib/recordPick';
 import { searchWhere } from '@/lib/searchText';
@@ -24,7 +26,7 @@ export async function GET(request: Request) {
     if (pick) {
       const wanted: Prisma.UserWhereInput = pick.id
         ? { id: pick.id }
-        : searchWhere<Prisma.UserWhereInput>(pick.q, (text) => [{ fullName: text }, { email: text }, { phone: text }]);
+        : searchWhere<Prisma.UserWhereInput>(pick.q, (text) => [{ fullName: text }, { email: text }, { phone: text }, ...leadAddressWhere(text)]);
       const records = await prisma.user.findMany({
         // An erased record cannot be merged, so it is not offered.
         where: withinTenant({ ...wanted, role: 'MENTEE' as const, NOT: { email: { endsWith: '@erased.local' } } }, await tenantWhere(session)),
@@ -32,11 +34,13 @@ export async function GET(request: Request) {
         orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
         take: PICK_LIMIT,
       });
-      return NextResponse.json({ records });
+      return NextResponse.json({ records: await withRealEmails(records) });
     }
     // `?dismissed=1`: the pairs somebody ruled out, so a wrong click can be undone.
     const dismissed = params.get('dismissed') === '1';
     const pairs = await scanDuplicatePairs(resolveOrgId(session), { dismissed });
-    return NextResponse.json({ pairs });
+    const people = new Map((await withRealEmails(pairs.flatMap((p) => [p.a, p.b]))).map((r) => [r.id, r.email]));
+    const shown = <T extends { id: string; email: string }>(r: T): T => ({ ...r, email: people.get(r.id) ?? r.email });
+    return NextResponse.json({ pairs: pairs.map((p) => ({ ...p, a: shown(p.a), b: shown(p.b) })) });
   });
 }

@@ -14,6 +14,7 @@
 //   • Apply asks once — there is no un-import (docs/marketing-import.md).
 
 import { useMemo, useState } from 'react';
+import Link from 'next/link';
 import { Button } from '@/components/ui/Button';
 import { ColumnMapping, useColumnMapping } from '@/components/ColumnMapping';
 import { ImportFileInput } from '@/components/ImportFileInput';
@@ -44,6 +45,8 @@ interface Report {
   /** The PII-free cutover numbers (#2555), from marketingImportMetrics(). */
   metrics?: {
     accounts: number;
+    leads: number;
+    withoutStage: number;
     matched: number;
     withExternalId: number;
     trials: number;
@@ -89,12 +92,14 @@ export function MarketingAccountImport({
   const [showAll, setShowAll] = useState(false);
   // The admin's own status words: wordKey → a stage key, '' for "no stage".
   const [stageWords, setStageWords] = useState<Record<string, string>>({});
+  // The stage of rows that name none; '' = companies only.
+  const [defaultStage, setDefaultStage] = useState('');
   // Every unknown word a preview of this file has named, so a chosen one stays in view.
   const [listWords, setListWords] = useState<string[]>([]);
   // The input the last successful PREVIEW ran on. Apply is offered only for it.
   const [previewedInput, setPreviewedInput] = useState<string | null>(null);
 
-  const inputKey = `${ownerId}\u0000${authoritative ? 1 : 0}\u0000${JSON.stringify(columns.mapping)}\u0000${JSON.stringify(stageWords)}\u0000${text}`;
+  const inputKey = `${ownerId}\u0000${authoritative ? 1 : 0}\u0000${JSON.stringify(columns.mapping)}\u0000${JSON.stringify(stageWords)}\u0000${defaultStage}\u0000${text}`;
   const previewed = text.trim().length > 0 && previewedInput === inputKey;
   // A file whose every row is refused has nothing to apply.
   const usable = !!report && (['CREATE', 'UPDATE', 'UNCHANGED'] as const).some((s) => report.counts[s] > 0);
@@ -109,7 +114,7 @@ export function MarketingAccountImport({
       const res = await fetch('/api/admin/import/marketing-accounts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: translateColumn(columns.mapped(), 'stage', stageWords), apply, authoritative, ...(ownerId ? { ownerId } : {}) }),
+        body: JSON.stringify({ text: translateColumn(columns.mapped(), 'stage', stageWords), apply, authoritative, ...(ownerId ? { ownerId } : {}), ...(defaultStage ? { defaultStage } : {}) }),
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -266,7 +271,8 @@ export function MarketingAccountImport({
               )}
             </p>
           )}
-          {report.metrics && (
+          {/* The cutover numbers: only for a file that brings ids or trials. */}
+          {report.metrics && report.metrics.withExternalId + report.metrics.trials > 0 && (
             <p className="text-xs text-gray-600 dark:text-gray-400" data-testid="marketing-import-metrics">
               {m.metrics
                 .replace('{a}', String(report.metrics.accounts))
@@ -280,6 +286,40 @@ export function MarketingAccountImport({
             </p>
           )}
           {!report.dryRun && <p className="text-xs text-gray-600 dark:text-gray-400">{m.recheck}</p>}
+
+          {!report.dryRun && (report.metrics?.accounts ?? 0) > 0 && (
+            <nav aria-label={t.peopleImport.nextTitle} className="flex flex-wrap items-center gap-x-4" data-testid="marketing-import-next">
+              {(report.metrics?.leads ?? 0) > 0 && (
+                <Link href="/admin/candidates" className="inline-flex min-h-[44px] items-center text-sm text-blue-600 hover:underline dark:text-blue-400">{m.nextLeads}</Link>
+              )}
+              <Link href="/admin/companies" className="inline-flex min-h-[44px] items-center text-sm text-blue-600 hover:underline dark:text-blue-400">{m.nextCompanies}</Link>
+            </nav>
+          )}
+
+          {report.dryRun && (report.metrics?.withoutStage ?? 0) > 0 && report.stageLabels && (
+            <div className="rounded-lg border border-amber-300 p-3 dark:border-amber-700">
+              <label className="block">
+                <span className="block text-sm font-medium text-gray-800 dark:text-gray-200">{m.noStage.replace('{n}', String(report.metrics?.withoutStage))}</span>
+                <span className="block text-xs text-gray-600 dark:text-gray-400">{m.noStageHint}</span>
+                <select
+                  value={defaultStage}
+                  onChange={(e) => setDefaultStage(e.target.value)}
+                  data-testid="marketing-import-default-stage"
+                  className="mt-2 block w-full rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm sm:max-w-sm dark:border-gray-700 dark:bg-gray-900"
+                >
+                  <option value="">{m.stageWordNone}</option>
+                  {Object.entries(report.stageLabels).map(([key, label]) => (
+                    <option key={key} value={key}>{label}</option>
+                  ))}
+                </select>
+              </label>
+              {!previewed && listWords.length === 0 && (
+                <Button type="button" variant="outline" className="mt-3" loading={busy} onClick={() => run(false)} data-testid="marketing-import-default-stage-preview">
+                  {m.preview}
+                </Button>
+              )}
+            </div>
+          )}
 
           {listWords.length > 0 && report.stageLabels && (
             <fieldset className="rounded-lg border border-amber-300 p-3 dark:border-amber-700" data-testid="marketing-import-stage-words">

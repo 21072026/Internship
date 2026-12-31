@@ -199,6 +199,8 @@ async function runFile(text, store, options = {}) {
         authoritative: options.authoritative === true,
         trialLengthDays: store.trialLengthDays,
         ...(options.extraContacts ? { extraContacts: true } : {}),
+        ...(options.phoneLeadKey ? { phoneLeadKey: true } : {}),
+        ...(options.defaultStage ? { defaultStage: options.defaultStage } : {}),
         ...(store.now ? { now: store.now } : {}),
       }),
     apply: (chunk) => applyPlannedAccounts(chunk, writer),
@@ -1439,7 +1441,7 @@ test('cutover numbers: counted off the report, PII-free, and the second run read
   const store = memoryStore({ now: D_NOW });
   const first = await runFile(text, store, { apply: true, stageKeys: TRIAL_STAGES });
   assert.deepEqual(marketingImportMetrics(first.rows), {
-    accounts: 6,
+    accounts: 6, leads: 5, withoutStage: 0,
     matched: 0,
     withExternalId: 5,
     trials: 2,
@@ -1447,7 +1449,7 @@ test('cutover numbers: counted off the report, PII-free, and the second run read
   });
   const second = await runFile(text, store, { apply: true, stageKeys: TRIAL_STAGES });
   assert.deepEqual(marketingImportMetrics(second.rows), {
-    accounts: 6,
+    accounts: 6, leads: 5, withoutStage: 0,
     matched: 6,
     withExternalId: 5,
     trials: 2,
@@ -1477,7 +1479,7 @@ test('cutover numbers: SKIP and ERROR rows count toward nothing; a trial with no
   );
   assert.deepEqual(report.rows.map((r) => r.status), ['UNCHANGED', 'SKIP', 'ERROR']);
   assert.deepEqual(marketingImportMetrics(report.rows), {
-    accounts: 1,
+    accounts: 1, leads: 1, withoutStage: 0,
     matched: 1,
     withExternalId: 1,
     trials: 1,
@@ -1516,7 +1518,7 @@ test('the lead key: the address first; the phone only when the caller allows it'
   // An address always wins, fallback or not.
   assert.equal(leadContactKey({ contactEmail: 'Buyer@Acme.example', contactPhone: '+49 30 1234567' }, true), 'buyer@acme.example');
   assert.equal(leadContactKey({ contactEmail: 'buyer@acme.example' }, false), 'buyer@acme.example');
-  // The file import keeps its contract: no address, no key (the row warns "no primary contact e-mail").
+  // A machine's batch keeps its contract: no address, no key (the row warns "no primary contact e-mail").
   assert.equal(leadContactKey({ contactPhone: '+49 30 1234567' }, false), '');
   // A rep's typed lead: the normalized phone — formatting does not make a second lead.
   const a = leadContactKey({ contactPhone: '+49 30 1234567' }, true);
@@ -1576,4 +1578,60 @@ test('a file with one row per person: the account once, everyone else in its add
 test('a machine\'s batch still skips the second row of an account', async () => {
   const report = await runFile(PEOPLE, memoryStore());
   assert.deepEqual(report.rows.map((r) => r.status), ['CREATE', 'SKIP', 'SKIP', 'SKIP']);
+});
+
+test('a list without stages: the screen is told how many, and a chosen stage makes them leads once', async () => {
+  const file = 'name,contact_name,contact_email\nAcme,Ada,ada@acme.example\nBolt,Ben,\nCore,Cem,cem@core.example';
+  const store = memoryStore();
+  const plain = marketingImportMetrics((await runFile(file, store)).rows);
+  assert.deepEqual([plain.accounts, plain.leads, plain.withoutStage], [3, 0, 2]);
+
+  // Imported as companies first: choosing the stage later still places them.
+  await runFile(file, store, { apply: true });
+  assert.equal(store.relations.length, 0);
+  const placed = await runFile(file, store, { apply: true, defaultStage: STAGES[0] });
+  assert.deepEqual(placed.rows.map((r) => r.status), ['UPDATE', 'UNCHANGED', 'UPDATE']);
+  assert.equal(store.relations.length, 2);
+
+  // A record that exists is never moved by the default.
+  store.relations[0].pipelineStatus = STAGES[1];
+  const again = await runFile(file, store, { defaultStage: STAGES[0] });
+  assert.deepEqual(again.rows.map((r) => r.status), ['UNCHANGED', 'UNCHANGED', 'UNCHANGED']);
+  assert.equal(marketingImportMetrics(again.rows).withoutStage, 0);
+});
+
+test('a customer list with phone numbers only: the numbers become leads, and stay one lead when the address arrives', async () => {
+  const file = 'name,contact_name,contact_phone,contact_email,stage\nAcme,Ada,+49 30 1234567,,' + STAGES[0] + '\nBolt,Ben,,,' + STAGES[0];
+  const store = memoryStore();
+  const first = await runFile(file, store, { apply: true, phoneLeadKey: true });
+  assert.equal(store.relations.length, 1);
+  assert.match(first.rows[1].reason, /no contact e-mail and no phone number$/);
+
+  // The same file, and the number written another way.
+  const again = await runFile(file.replace('+49 30 1234567', '0049 (30) 123-4567'), store, { phoneLeadKey: true });
+  assert.deepEqual(again.rows.map((r) => r.status), ['UNCHANGED', 'UNCHANGED']);
+
+  // Next month's file knows the address: the same lead, not a second one.
+  const later = file.replace(',,' + STAGES[0], ',ada@acme.example,' + STAGES[0]);
+  await runFile(later, store, { apply: true, phoneLeadKey: true });
+  assert.equal(store.leads.length, 1);
+  assert.equal(store.relations.length, 1);
+  assert.equal(store.accounts[0].contactEmail, 'ada@acme.example');
+
+  // The first file once more still finds that lead.
+  await runFile(file, store, { apply: true, phoneLeadKey: true });
+  assert.equal(store.relations.length, 1);
+});
+
+test('a number alone opens no second lead beside a contact with an address, and a default stage takes numbers too', async () => {
+  const store = memoryStore();
+  await runFile('name,contact_email,stage\nAcme,ada@acme.example,' + STAGES[0], store, { apply: true, phoneLeadKey: true });
+  const report = await runFile('name,contact_phone,stage\nAcme,+49 30 1234567,' + STAGES[0], store, { apply: true, phoneLeadKey: true });
+  assert.match(report.rows[0].reason, /the account has a contact with an e-mail address/);
+  assert.equal(store.relations.length, 1);
+
+  const list = 'name,contact_phone\nCore,+49 30 7654321\nDelta,\nAcme,+49 30 1234567';
+  assert.equal(marketingImportMetrics((await runFile(list, store, { phoneLeadKey: true })).rows).withoutStage, 1);
+  await runFile(list, store, { apply: true, phoneLeadKey: true, defaultStage: STAGES[0] });
+  assert.equal(store.relations.length, 2);
 });

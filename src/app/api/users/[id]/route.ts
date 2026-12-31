@@ -25,7 +25,7 @@ import { syncUserSkills } from '@/lib/skillsResolve';
 import { countExemptAdmins } from '@/lib/ssoEnforcement';
 import { isLastActiveOrgAdmin } from '@/lib/adminTiers';
 import { logger } from '@/lib/logger';
-import { leadAddress } from '@/lib/leadContact';
+import { LEAD_ADDRESS_SELECT, leadAddress } from '@/lib/leadContact';
 
 // Tenant (#2542): every lookup by id in this file is narrowed to the caller's
 // own tenant (`tenantWhere`, src/lib/tenantFilter.ts), so a record of another
@@ -90,7 +90,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
               status: true,
               pipelineStatus: true,
               startDate: true,
-              mentee: { select: { id: true, fullName: true, email: true } },
+              mentee: { select: { id: true, fullName: true, email: true, ...LEAD_ADDRESS_SELECT } },
               company: { select: { name: true } },
               evaluations: { select: { scores: true } },
             },

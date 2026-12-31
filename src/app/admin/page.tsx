@@ -5,6 +5,8 @@ import type { Session } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { CURRENT_LINK_WHERE } from '@/lib/dealChainWhere';
+import { LEAD_ADDRESS_SELECT, leadAddress } from '@/lib/leadContact';
+import { realEmail } from '@/lib/leadEmail';
 import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { programGrantsFor } from '@/lib/authzScope';
@@ -79,6 +81,7 @@ async function getStats(session: Session | null, stages: Awaited<ReturnType<type
           id: true,
           fullName: true,
           email: true,
+          ...LEAD_ADDRESS_SELECT,
           university: true,
           skills: true,
           graduationYear: true,
@@ -382,7 +385,7 @@ async function AdminDashboard() {
                   <Link href={`/admin/candidates/${candidate.id}`} className="text-sm font-medium text-gray-900 hover:text-blue-700 hover:underline">
                     {candidate.fullName}
                   </Link>
-                  <p className="text-xs text-gray-500">{candidate.university || candidate.email}</p>
+                  <p className="text-xs text-gray-500">{candidate.university || realEmail(candidate.email, leadAddress(candidate))}</p>
                 </div>
                 <div className="flex flex-wrap gap-1 max-w-[120px] justify-end">
                   {/* Clipped, with the full text on hover: a row written

@@ -56,3 +56,5 @@
   the name in two columns and the owner by name; our import skipped every second person of a company.
 - While a build runs in the checkout, write the next change in a `git worktree` (symlink `node_modules`,
   the unit tests run there), instead of waiting or editing under the build.
+- After an import, walk the screens that list what was imported, not only the import. The admin dashboard
+  printed our generated `@import.local` address for every new lead, and the person card offered to write to it.

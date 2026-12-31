@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **A customer list with phone numbers only becomes leads.** The account import placed a stage only for a row with `contact_email`; it now keys the lead on the number when there is no address, as a hand-typed lead already did (`leadKeyOf()`). A later file that adds the address finds the same lead, and a number alone opens no second lead beside a contact with an address. Connector batches are unchanged.",
+  "notes": {
+    "en": [
+      "Importing customers: a contact with a phone number but no e-mail address now becomes a lead as well."
+    ],
+    "tr": [
+      "Müşteri içe aktarma: e-posta adresi olmayan, yalnız telefon numarası olan kişi de artık lead oluyor."
+    ],
+    "de": [
+      "Kundenimport: Auch eine Kontaktperson mit Telefonnummer, aber ohne E-Mail-Adresse wird jetzt zum Lead."
+    ]
+  }
+}

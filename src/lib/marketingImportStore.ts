@@ -657,6 +657,8 @@ function databaseWriter(context: WriterContext): MarketingAccountWriter {
 // ── The run ──────────────────────────────────────────────────────────────────
 
 export interface MarketingImportOptions {
+  /** The stage of a row that names none and whose contact has no lead yet. */
+  defaultStage?: string;
   /** The delimited text of the file. */
   text: string;
   /** `--owner`: the run's default funnel owner, and the organization. */
@@ -761,6 +763,8 @@ async function runMarketingAccountImportLocked(
     },
     mode: apply ? 'database' : 'preview',
     extraContacts: true,
+    phoneLeadKey: true,
+    ...(options.defaultStage ? { defaultStage: options.defaultStage } : {}),
     authoritative: options.authoritative,
     chunkSize: options.chunkSize,
   });
@@ -803,10 +807,12 @@ interface MarketingRunCore {
   createdBySource?: string | null;
   /** See `WriterContext.leadOnly`. */
   leadOnly?: boolean;
-  /** See `MarketingDiffContext.phoneLeadKey`: a phone-only hand-typed lead (#3647). */
+  /** See `MarketingDiffContext.phoneLeadKey`: a phone-only lead, typed by hand (#3647) or in a customer list. */
   phoneLeadKey?: boolean;
   /** See `MarketingDiffContext.extraContacts`. */
   extraContacts?: boolean;
+  /** See `MarketingDiffContext.defaultStage`; checked against the organization's stages. */
+  defaultStage?: string;
   /** The moment the written rows are dated (WriterContext.now); omitted = the wall clock. */
   now?: Date;
   /** The handle reads and writes go through (WriterContext.db); omitted = the root client. */
@@ -856,7 +862,15 @@ async function runMarketingRows(core: MarketingRunCore) {
       validate,
       resolve: async (rows) => {
         const contactKeys = [
-          ...new Set(rows.map((r) => leadContactKey(r.value, core.phoneLeadKey === true)).filter(Boolean)),
+          ...new Set(
+            rows
+              .flatMap(({ value }) => [
+                leadContactKey(value, false),
+                // Beside the address too: the lead may have been stored under the number first.
+                ...(core.phoneLeadKey ? [leadContactKey({ contactPhone: value.contactPhone }, true)] : []),
+              ])
+              .filter(Boolean),
+          ),
         ];
         // Both addresses a lead of this file could be stored under: the real
         // one (an applicant, or a mentor-entered mentee) and the stand-in a
@@ -887,6 +901,7 @@ async function runMarketingRows(core: MarketingRunCore) {
           defaultOwnerEmail: owner.email,
           ownerIdByEmail: ownerIds,
           ...(core.extraContacts ? { extraContacts: true } : {}),
+          ...(core.defaultStage && stageKeys.includes(core.defaultStage) ? { defaultStage: core.defaultStage } : {}),
           orgKey: orgId ?? '',
           authoritative: core.authoritative === true,
           trialLengthDays,

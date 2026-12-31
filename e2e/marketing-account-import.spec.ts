@@ -98,7 +98,7 @@ test('the sample file: preview writes nothing, apply lands it, a second apply is
     expect(await counts(page)).toEqual({ CREATE: 6, UPDATE: 0, UNCHANGED: 0, SKIP: 0, ERROR: 0 });
     // The two soft cases are in the attention list: a stage without a contact
     // (row 3) and a trial without an end date (row 6, #2554's default window).
-    await expect(report.getByTestId('marketing-import-row-3')).toContainText('the row has no contact_email');
+    await expect(report.getByTestId('marketing-import-row-3')).toContainText('neither an e-mail address nor a phone number');
     await expect(report.getByTestId('marketing-import-row-6')).toContainText('the trial runs 30 days from the day of the import');
     // The PII-free cutover numbers (#2555).
     await expect(report.getByTestId('marketing-import-metrics')).toHaveText(
@@ -199,6 +199,8 @@ test('a hand-kept list: its own status words become stages, its notes land on th
     await expect(page.getByTestId('marketing-import-apply')).toBeEnabled({ timeout: 30_000 });
     expect(await counts(page)).toEqual({ CREATE: 3, UPDATE: 0, UNCHANGED: 0, SKIP: 0, ERROR: 0 });
     await expect(words.getByRole('combobox')).toHaveCount(2);
+    // No external ids and no trials in this list: no line of zeros about them.
+    await expect(page.getByTestId('marketing-import-metrics')).toHaveCount(0);
 
     await page.getByTestId('marketing-import-apply').click();
     await acceptConfirmDialog(page);
@@ -218,6 +220,22 @@ test('a hand-kept list: its own status words become stages, its notes land on th
     // The same list again adds nothing, the note included.
     await page.getByTestId('marketing-import-preview').click();
     await expect(page.getByTestId('marketing-import-count-UNCHANGED')).toHaveAttribute('data-count', '3', { timeout: 30_000 });
+
+    // Everywhere a lead is listed, the customer's own address: never the stand-in we generated.
+    const alpha = await prisma.user.findFirstOrThrow({ where: { orgId: org.id, role: 'MENTEE', company: { name: 'Alpha Handel GmbH' } } });
+    expect(alpha.email).toContain('@import.local');
+    const answers = await page.evaluate(async (id) => ({
+      card: await (await fetch(`/api/people/${id}/card`)).text(),
+      directory: await (await fetch('/api/users?view=directory')).text(),
+      duplicates: await (await fetch('/api/admin/duplicates?q=a%40alpha.example')).text(),
+    }), alpha.id);
+    for (const body of Object.values(answers)) {
+      expect(body).toContain('a@alpha.example');
+      expect(body).not.toContain('import.local');
+    }
+    await gotoSettled(page, '/admin');
+    await expect(page.getByRole('paragraph').filter({ hasText: 'a@alpha.example' }).first()).toBeVisible();
+    await expect(page.getByText('import.local')).toHaveCount(0);
   } finally {
     await cleanupOrg(org.id, [adminEmail]);
   }
@@ -233,9 +251,9 @@ test('a contact export of another CRM: names in two columns, the owner by name, 
   const rep = await seedUser(repEmail, PW, 'MENTOR', 'Sam Ümit Rep');
   await prisma.user.updateMany({ where: { id: { in: [admin.id, rep.id] } }, data: { orgId: org.id } });
   const file = [
-    'First Name,Last Name,Company Name,Email,Job Title,Contact owner,Stage',
-    `Ada,Weber,Acme ${stamp},ada-${stamp}@acme.example,Purchasing,Sam Ümit Rep,LEAD_NEW`,
-    `Ben,Koch,Acme ${stamp},ben-${stamp}@acme.example,CEO,Sam Ümit Rep,LEAD_NEW`,
+    'First Name,Last Name,Company Name,Email,Job Title,Contact owner',
+    `Ada,Weber,Acme ${stamp},ada-${stamp}@acme.example,Purchasing,Sam Ümit Rep`,
+    `Ben,Koch,Acme ${stamp},ben-${stamp}@acme.example,CEO,Sam Ümit Rep`,
   ].join('\n');
   try {
     await page.context().setExtraHTTPHeaders(asHost(MARKETING_HOST));
@@ -248,9 +266,16 @@ test('a contact export of another CRM: names in two columns, the owner by name, 
     expect(await counts(page)).toEqual({ CREATE: 1, UPDATE: 1, UNCHANGED: 0, SKIP: 0, ERROR: 0 });
     await expect(report.getByTestId('marketing-import-row-2')).toContainText('another contact of the company in row 1');
 
+    // No stage in the list: chosen once here, or the companies come without a lead.
+    await page.getByTestId('marketing-import-default-stage').selectOption('LEAD_NEW');
+    await expect(page.getByTestId('marketing-import-apply')).toBeDisabled();
+    await page.getByTestId('marketing-import-default-stage-preview').click();
+    await expect(page.getByTestId('marketing-import-apply')).toBeEnabled({ timeout: 30_000 });
+
     await page.getByTestId('marketing-import-apply').click();
     await acceptConfirmDialog(page);
     await expect(report).toHaveAttribute('data-dry-run', 'false', { timeout: 30_000 });
+    await expect(page.getByTestId('marketing-import-next').getByRole('link')).toHaveCount(2);
     const company = await prisma.company.findFirstOrThrow({
       where: { orgId: org.id },
       select: { contactName: true, contactPosition: true, contacts: { select: { name: true, position: true, orgId: true } } },

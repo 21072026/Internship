@@ -12,7 +12,7 @@ import { shellCapabilities } from '@/lib/shellCapabilities';
 import { hasSalesSurface, salesLeadHref } from '@/lib/salesSurface';
 import { salesBookScope, salesTeamReadAllowed } from '@/lib/salesBook';
 import { likeLiteral, searchRank, searchSpellings, searchWhere, searchWords } from '@/lib/searchText';
-import { shownEmail } from '@/lib/leadEmail';
+import { realEmail } from '@/lib/leadEmail';
 import type { Prisma } from '@prisma/client';
 import { LEAD_ADDRESS_SELECT, leadAddress, leadAddressWhere, leadContactWhere } from '@/lib/leadContact';
 
@@ -146,7 +146,7 @@ export async function GET(request: Request) {
         id: u.id,
         fullName: u.fullName,
         // A marketing lead's own row holds a stand-in address; show the real one.
-        email: shownEmail(u.email, leadAddress(u)),
+        email: realEmail(u.email, leadAddress(u)) ?? '',
         role: u.role,
         relationId,
         href: relationId

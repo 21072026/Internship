@@ -6,6 +6,7 @@ import { useParams, useSearchParams } from 'next/navigation';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge, StatusBadge } from '@/components/ui/Badge';
 import { InteractionTypeBadge } from '@/components/InteractionTypeBadge';
+import { realEmail } from '@/lib/leadEmail';
 import { INTERACTION_TYPES } from '@/lib/interactionTypes';
 import { InteractionSummary } from '@/components/InteractionSummary';
 import { Button } from '@/components/ui/Button';
@@ -430,7 +431,7 @@ export default function MenteeDetailPage() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 break-words">{relation.mentee.fullName}</h1>
-            <p className="text-gray-500 break-words" data-private>{relation.mentee.email}</p>
+            <p className="text-gray-500 break-words" data-private>{realEmail(relation.mentee.email)}</p>
             {/* The in-app thread with this mentee (#1130). It used to be reachable
                 only from the messages inbox, so the page you read about a mentee on
                 had no way to write to them. */}
