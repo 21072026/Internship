@@ -1,0 +1,4 @@
+{
+  "bump": "patch",
+  "changelog": "- **A sales host without a price list says so in the headline** — `/pricing` promised \"One price per user, no surprises\" directly above \"Pricing on request\"; without a list the request is the headline now."
+}

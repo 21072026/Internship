@@ -110,6 +110,8 @@ export default async function PricingPage() {
   // of which is a constant in src/lib/plans.ts — still renders without a
   // database.
   const priceList = isMarketing ? (await marketingPriceListForHost(requestHostHeader(await headers()))).list : null;
+  // Without a list the headline may not promise one price and listed plans.
+  const onRequest = isMarketing && !priceList;
   const price = (amountMinor: number) => formatMinorPrice(amountMinor, priceList?.currency ?? 'EUR', locale);
 
   // Published discounts are discounts ON PLANS. With no marketing plans, the
@@ -170,8 +172,8 @@ export default async function PricingPage() {
             <BadgeEuro className="h-4 w-4" />
             {p.heroBadge}
           </span>
-          <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 leading-tight">{p.heroTitle}</h1>
-          <p className="text-lg text-gray-600 mt-4 leading-relaxed">{p.heroSubtitle}</p>
+          <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 leading-tight">{onRequest ? p.mktContactTitle : p.heroTitle}</h1>
+          <p className="text-lg text-gray-600 mt-4 leading-relaxed">{onRequest ? p.mktContactBody : p.heroSubtitle}</p>
         </div>
 
         {/* The MARKETING price list (src/lib/marketingPriceListRule.ts): per
@@ -199,10 +201,8 @@ export default async function PricingPage() {
             <p className="mt-6 text-center text-sm text-gray-500" data-testid="pricing-marketing-net">{p.mktNetNote}</p>
           </section>
         )}
-        {isMarketing && !priceList && (
-          <section className="mt-12 text-center max-w-2xl mx-auto" data-testid="pricing-marketing-on-request">
-            <h2 className="text-2xl sm:text-3xl font-bold text-gray-900">{p.mktContactTitle}</h2>
-            <p className="mt-3 text-gray-600">{p.mktContactBody}</p>
+        {onRequest && (
+          <section className="text-center" data-testid="pricing-marketing-on-request">
             <Link
               href="/#demo"
               className="mt-6 inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"

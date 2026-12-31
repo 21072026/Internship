@@ -52,6 +52,8 @@ test("the host's organization publishes its own list; without one the page names
   // Bound, but no list of its own: "pricing on request", no plan cards, no figure.
   await page.goto('/pricing');
   await expect(page.getByTestId('pricing-marketing-on-request')).toBeVisible();
+  // The headline says so too, instead of promising one price that is not shown.
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pricing on request');
   await expect(page.getByTestId('pricing-marketing-on-request').getByRole('link')).toHaveAttribute('href', '/#demo');
   await expect(page.getByTestId('pricing-marketing-plans')).toHaveCount(0);
   await expect(page.locator('main')).not.toContainText(/€\s?\d|\d\s?€/);
