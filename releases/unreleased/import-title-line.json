@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **An import reads a list that opens with a title.** Every importer took the first line as the column names, so \"Customers 2026\" above the table left no column to map; the shared parser (`parseDelimited()`) now skips such lines, and reads an Excel `sep=;` line as the separator instead of as the header.",
+  "notes": {
+    "en": [
+      "Imports: a list with a title above the column names is now read correctly, without cleaning up the file first."
+    ],
+    "tr": [
+      "İçe aktarma: sütun adlarının üstünde başlık yazan listeler artık dosyayı elle düzeltmeden doğru okunuyor."
+    ],
+    "de": [
+      "Import: Eine Liste mit einer Überschrift über den Spaltennamen wird jetzt richtig gelesen, ohne die Datei vorher anzupassen."
+    ]
+  }
+}

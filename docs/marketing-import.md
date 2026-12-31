@@ -455,7 +455,8 @@ under `--apply`").
 
 ### 1. Export the spreadsheet
 
-- One header row first; the headers are the column names or any alias from the table
+- One header row first (a title above it is skipped: lines with one filled cell, then the column
+  names, at least three of them or two below a blank line; a `sep=;` line is read as the separator); the headers are the column names or any alias from the table
   above, in any order and any case. Blank rows are ignored.
 - Save it as **CSV UTF-8** ("CSV UTF-8 (durch Trennzeichen getrennt)" in a German Excel).
   The delimiter is sniffed, so `;` is fine — the *encoding* is not: Excel's plain "CSV"

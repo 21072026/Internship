@@ -189,3 +189,23 @@ test('"Name" beside "Firma" is the person, alone it is the company', () => {
   assert.deepEqual(of('Name', 'Ansprechpartner', 'Firma'), [0, 1, null]);
   assert.deepEqual(of('name', 'legal_name', 'contact_name'), [0, 2, null]);
 });
+
+test('a list with a title above its column names, and a file that starts with sep=', () => {
+  const names = (text) => { const t = parseDelimited(text); return [t.header, t.rows.length, t.delimiter]; };
+  assert.deepEqual(names('Kundenliste 2026\n\nFirma;E-Mail\nAcme;a@acme.example'), [['Firma', 'E-Mail'], 1, ';']);
+  // As a workbook gives it: every line as wide as the table.
+  assert.deepEqual(names('Kunden,,\nStand: 01.12.2026,,\nFirma,E-Mail,Telefon\nAcme,a@acme.example,1'), [['Firma', 'E-Mail', 'Telefon'], 1, ',']);
+  assert.deepEqual(names('sep=;\r\nFirma;E-Mail\r\nAcme, Inc;a@acme.example'), [['Firma', 'E-Mail'], 1, ';']);
+
+  // A mapped file is read a second time: one mapped column of three stays the header.
+  const mapped = applyMapping('firma,sehir,branche\nAcme,Berlin,Retail\nBolt,Kiel,Food', MARKETING_IMPORT_COLUMNS, { name: 0 });
+  assert.equal(parseDelimited(mapped).header[0], 'name');
+  assert.equal(parseDelimited(mapped).rows.length, 2);
+
+  // Lists with one column stay what they are, whatever their values hold.
+  assert.deepEqual(names('Name\nKoch, Ada\nWeber, Ben')[0], ['Name']);
+  assert.deepEqual(names('email\n\na@acme.example, b@acme.example\nc@acme.example')[0], ['email']);
+  assert.deepEqual(names('Firma\n\nAcme;030 1234567\nBolt;030 7654321')[0], ['Firma']);
+  // A header without a single row below it is no header.
+  assert.deepEqual(names('Kunden\n\nFirma;E-Mail')[0], ['Kunden']);
+});
