@@ -566,7 +566,6 @@ const messages: typeof en = {
     subtitle: 'Anmeldeereignisse und wichtige Aktionen in der gesamten App',
     allLevels: 'Alle Stufen',
     actionFilter: 'Aktion…',
-    userFilter: 'Name oder E-Mail…',
     none: 'Keine Aktivität',
   },
   audit: {
@@ -574,7 +573,7 @@ const messages: typeof en = {
     subtitle: 'Privilegierte Aktionen: Identitätswechsel, Passwort-Resets, Zusammenführungen und Entscheidungen',
     actionFilter: 'Aktion…',
     actorFilter: 'Handelnde Person: Name oder E-Mail…',
-    targetFilter: 'Ziel-ID…',
+    targetFilter: 'Betroffen: Name, Unternehmen oder ID…',
     from: 'Von',
     to: 'Bis',
     none: 'Keine Protokolleinträge',

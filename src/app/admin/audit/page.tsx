@@ -16,7 +16,8 @@ import { useT } from '@/i18n/client';
 import { AUDIT_EXPORT_MAX_ROWS } from '@/lib/auditRetentionRule';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { sendRequest } from '@/lib/sendRequest';
-import { LogDetail } from '@/components/admin/LogDetail';
+import { LogDetail, LogRecord } from '@/components/admin/LogDetail';
+import type { LogName } from '@/lib/logDetailRule';
 
 interface Person {
   id: string;
@@ -50,6 +51,7 @@ function who(p: Person | null, id: string | null): string {
 export default function AdminAuditPage() {
   const t = useT();
   const [items, setItems] = useState<Entry[]>([]);
+  const [names, setNames] = useState<Record<string, LogName>>({});
   const [total, setTotal] = useState(0);
   // In the address (docs/lists.md), so a filtered trail can be sent to a colleague.
   const { values, set, page, setPage } = useListState({ action: '', actor: '', targetId: '', from: '', to: '', page: '1' });
@@ -85,6 +87,7 @@ export default function AdminAuditPage() {
     } else {
       setError(null);
       setItems(data.items ?? []);
+      setNames(data.names ?? {});
       setTotal(data.total ?? 0);
     }
     setLoading(false);
@@ -108,7 +111,7 @@ export default function AdminAuditPage() {
         <PhoneFilters label={t.candidates.filters} active={[action, actor, targetId, from, to].filter(Boolean).length} onClear={() => set({ action: '', actor: '', targetId: '', from: '', to: '' })}>
         <input data-testid="audit-filter-action" aria-label={t.audit.actionFilter} placeholder={t.audit.actionFilter} value={action} onChange={(e) => { set({ action: e.target.value }); }} className={input} />
         <input data-testid="audit-filter-actor" aria-label={t.audit.actorFilter} placeholder={t.audit.actorFilter} value={actor} onChange={(e) => { set({ actor: e.target.value }); }} className={input} />
-        <input data-testid="audit-filter-target" aria-label={t.audit.targetFilter} placeholder={t.audit.targetFilter} value={targetId} onChange={(e) => { set({ targetId: e.target.value.trim() }); }} className={input} />
+        <input data-testid="audit-filter-target" aria-label={t.audit.targetFilter} placeholder={t.audit.targetFilter} value={targetId} onChange={(e) => { set({ targetId: e.target.value }); }} className={input} />
         <PeriodSelect from={from} to={to} onChange={set} clearable className={input} />
         <label className="flex items-center gap-1 text-sm text-gray-500">
           <span className="w-20 shrink-0 sm:w-auto">{t.audit.from}</span>
@@ -149,10 +152,10 @@ export default function AdminAuditPage() {
                 <Badge variant={e.action.startsWith('IMPERSONATE') ? 'warning' : 'default'} title={e.action} className="min-w-0 max-w-full break-words">{e.label}</Badge>
                 <span className="min-w-0 truncate text-gray-900">
                   {who(e.actor, e.actorId)}
-                  {e.targetId ? <span className="text-gray-500"> → {who(e.target, e.targetId)}</span> : null}
+                  {e.targetId ? <span className="text-gray-500"> → {!e.target && names[e.targetId] ? <LogRecord of={names[e.targetId]} /> : who(e.target, e.targetId)}</span> : null}
                 </span>
                 <RelativeTime date={e.createdAt} className="ml-auto text-xs text-gray-400 flex-shrink-0" />
-                <LogDetail detail={e.detail} className="w-full text-gray-500" />
+                <LogDetail detail={e.detail} names={names} className="w-full text-gray-500" />
                 {e.activity ? (
                   <span className="w-full text-xs text-gray-500" data-testid="audit-activity">
                     {t.audit.origin}: <span className="font-mono">{e.activity.ip || '—'}</span>

@@ -58,3 +58,13 @@ test('every name and reason has a word in every language', () => {
     for (const key of [...LOG_DETAIL_KEYS, ...DENIAL_CODES]) assert.match(block, new RegExp(`\\n\\s+${key}: '`), `${locale} ${key}`);
   }
 });
+
+test('record ids in a stored line are read as names; an unknown one stays', async () => {
+  const { idsInLog, nameIdsIn } = await import('../../src/lib/logDetailRule.ts');
+  const a = `c${'a'.repeat(24)}`;
+  const b = `c${'b'.repeat(24)}`;
+  const line = `mentee ${a} · ${b} → x · reason CAPACITY`;
+  assert.deepEqual(idsInLog(line), [a, b]);
+  assert.deepEqual(idsInLog(null), []);
+  assert.equal(nameIdsIn(line, { [a]: { name: 'Elif Kaya', href: null } }), `mentee Elif Kaya · ${b} → x · reason CAPACITY`);
+});

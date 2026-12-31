@@ -28,6 +28,7 @@ import { followUpEventFor } from '@/lib/followUpEventRule';
 import { followUpEventWrite } from '@/lib/followUpEvents';
 import { applyImagePlan, clearCurrentImages, planFollowUpImages } from '@/lib/followUpImages';
 import { logger } from '@/lib/logger';
+import { logActivity } from '@/lib/activity';
 import { correctPlacements } from '@/lib/placementLedger';
 
 // No `status` here any more (#1770): a pairing's state moves only through
@@ -508,6 +509,28 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       if (!updated) {
         const now = await prisma.mentorshipRelation.findFirst({ where: withinTenant({ id }, tenant), select: { pipelineStatus: true } });
         return stageMovedMeanwhile(now?.pipelineStatus ?? null);
+      }
+
+      // What the pairing is attached to, and until when: no other record says who changed it (#4917).
+      const day = (d: Date | null) => d?.toISOString().slice(0, 10) ?? null;
+      const changes = [
+        { field: 'company', from: relation.companyId, to: updated.companyId },
+        { field: 'cohort', from: relation.cohortId, to: updated.cohortId },
+        { field: 'project', from: relation.projectId, to: updated.projectId },
+        { field: 'kind', from: relation.kind, to: updated.kind },
+        { field: 'endDate', from: day(relation.expectedEndDate), to: day(updated.expectedEndDate) },
+      ].filter((c) => c.from !== c.to);
+      if (changes.length > 0) {
+        await logActivity({
+          action: 'relation.updated',
+          actorId: session.user.id,
+          actorEmail: session.user.email ?? null,
+          targetType: 'relation',
+          targetId: id,
+          orgId: relation.orgId,
+          detail: JSON.stringify({ changes }),
+          request,
+        });
       }
 
       // The activity entry and the notification/SLA effects, after the commit.

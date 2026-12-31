@@ -4,19 +4,9 @@ import { prisma } from '@/lib/prisma';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { auditRangeFrom, auditTargetsWhere } from '@/lib/auditViewRule';
 import { actionFilter } from '@/lib/activityLabels';
-import { searchWhere } from '@/lib/searchText';
+import { accountIdsMatching, targetIdsMatching } from '@/lib/logNames';
 import { getServerDictionary } from '@/i18n/server';
 import type { Actor, ScopeGrant } from '@/lib/authzRule';
-
-/** The tenant's accounts a typed name or e-mail address means, for a log that stores ids. */
-export async function accountIdsMatching(query: string, tenant: Awaited<ReturnType<typeof tenantWhere>>): Promise<string[]> {
-  const people = await prisma.user.findMany({
-    where: withinTenant<Prisma.UserWhereInput>(searchWhere<Prisma.UserWhereInput>(query, (text) => [{ fullName: text }, { email: text }]), tenant),
-    select: { id: true },
-    take: 500,
-  });
-  return people.map((p) => p.id);
-}
 
 // The audit trail's filter (#1583), shared by the viewer (GET /api/admin/audit)
 // and its CSV export (#1585). ONE builder on purpose: an export whose filter is
@@ -40,7 +30,7 @@ export async function auditWhereFor(
   const terms: Prisma.AuditLogWhereInput[] = [];
   // The code, or the name the reader sees for it (in their own language).
   if (action) terms.push(actionFilter((await getServerDictionary()).t.activityActions, action));
-  if (targetId) terms.push({ targetId });
+  if (targetId) terms.push({ targetId: { in: await targetIdsMatching(targetId, tenant) } });
   if (range) terms.push({ createdAt: range });
   if (actorQ) {
     // AuditLog stores the actor's id only: resolve the typed name or address to

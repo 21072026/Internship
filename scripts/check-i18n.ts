@@ -105,7 +105,7 @@ const LEAK_WORDS: Record<string, RegExp> = {
 };
 
 const LEAK_EXEMPT: Record<string, string> = {
-  activityActions: 'Names of ActivityLog / AuditLog codes, read on the server only (src/lib/activityLabels.ts): a name reaches a screen only next to a row that carries its code, and the codes that say mentor or mentee are written by routes a MARKETING org is refused on (requireCapability `mentorship`).',
+  activityActions: 'Names of ActivityLog / AuditLog codes, read on the server only (src/lib/activityLabels.ts): a name reaches a screen only next to a row that carries its code, the pairing lines every vertical writes have a MARKETING entry, and the other codes that say mentor or mentee are written by routes a MARKETING org is refused on (requireCapability `mentorship`).',
   helpMentor: 'The mentor guide of /help (#4287): guidesFor() in src/lib/helpGuides.ts hands it out only to an org with the `mentorship` capability, and scripts/test/help-guides.test.mjs pins that no role of MARKETING gets it.',
   helpMentee: 'The mentee guide of /help (#4287) — handed out by the same rule and pinned by the same test as `helpMentor`.',
   helpCompany: 'The company guide of /help (#4287) — same rule, same test as `helpMentor`; /company does not exist in MARKETING.',

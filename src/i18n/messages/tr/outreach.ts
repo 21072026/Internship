@@ -62,6 +62,11 @@ const messages: typeof en = {
       outside_scope: 'bu yöneticiye atanan alanların dışında',
     },
     keys: {
+      cohort: 'Kohort',
+      company: 'Şirket',
+      endDate: 'Bitiş tarihi',
+      kind: 'Tür',
+      project: 'Proje',
       amount: 'Tutar',
       code: 'Kod',
       count: 'Sayı',

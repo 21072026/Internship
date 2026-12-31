@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **The activity log says whom and what a change was about (#4917).** A row showed who acted and a bare id at best; now it names the person, pairing, company, cohort or project it concerns, links to the page, and replaces record ids inside the detail line. Both logs filter by the affected person or company. Newly recorded: a pairing opened (every path, `raiseRelationCreated()`), moved to another company, cohort, project or type, extended, and a member added to a group. MARKETING reads these lines as deals and reps.",
+  "notes": {
+    "en": [
+      "The activity log now shows whom a change was about, with a link, and you can filter by that person or company. It also records who assigned a mentor, extended a pairing or moved it to another company or cohort."
+    ],
+    "tr": [
+      "Aktivite kaydı artık işlemin kimi ilgilendirdiğini bağlantısıyla gösteriyor, o kişiye ya da şirkete göre süzebiliyorsun. Mentoru kimin atadığı, süreyi kimin uzattığı, eşleşmeyi başka şirkete ya da kohorta kimin taşıdığı da kaydediliyor."
+    ],
+    "de": [
+      "Das Aktivitätsprotokoll zeigt jetzt mit Link, wen eine Änderung betrifft, und du kannst nach dieser Person oder diesem Unternehmen filtern. Es hält auch fest, wer eine Mentorin oder einen Mentor zugewiesen, eine Zuordnung verlängert oder in ein anderes Unternehmen oder eine andere Kohorte verschoben hat."
+    ]
+  }
+}

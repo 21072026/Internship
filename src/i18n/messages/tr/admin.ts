@@ -566,7 +566,6 @@ const messages: typeof en = {
     subtitle: 'Kimlik olayları ve uygulama genelinde önemli işlemler',
     allLevels: 'Tüm seviyeler',
     actionFilter: 'İşlem…',
-    userFilter: 'Ad veya e-posta…',
     none: 'Aktivite yok',
   },
   audit: {
@@ -574,7 +573,7 @@ const messages: typeof en = {
     subtitle: 'Ayrıcalıklı işlemler: hesaba girme, parola sıfırlama, birleştirme ve kararlar',
     actionFilter: 'İşlem…',
     actorFilter: 'Yapan: ad veya e-posta…',
-    targetFilter: 'Hedef kimliği…',
+    targetFilter: 'İlgili kişi, şirket ya da id…',
     from: 'Başlangıç',
     to: 'Bitiş',
     none: 'Denetim kaydı yok',

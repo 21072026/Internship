@@ -9,8 +9,8 @@ import type { DenialReason } from '@/lib/authzRule';
 
 /** The fact names the screens have a word for (`logDetail.keys` in the dictionary). */
 export const LOG_DETAIL_KEYS = [
-  'amount', 'code', 'count', 'counts', 'currency', 'deducted', 'emailed', 'events', 'failed', 'key', 'label',
-  'month', 'name', 'note', 'platform', 'reason', 'recipients', 'reminded', 'requested', 'rows', 'scheduledAt',
+  'amount', 'code', 'cohort', 'company', 'count', 'counts', 'currency', 'deducted', 'emailed', 'endDate', 'events',
+  'failed', 'key', 'kind', 'label', 'month', 'name', 'note', 'platform', 'project', 'reason', 'recipients', 'reminded', 'requested', 'rows', 'scheduledAt',
   'sent', 'skipped', 'title', 'total', 'version', 'withdrawn',
 ] as const;
 export type LogDetailKey = (typeof LOG_DETAIL_KEYS)[number];
@@ -43,6 +43,15 @@ export type LogDetail =
   | { kind: 'text'; text: string }
   | { kind: 'denied'; permission: string; code: DenialCode; tier: string | null }
   | { kind: 'facts'; facts: LogFact[] };
+
+/** A record a line names by id, as it is called now. */
+export interface LogName { name: string; href: string | null }
+
+const RECORD_ID = /\bc[a-z0-9]{24}\b/g;
+/** The record ids inside a stored line. */
+export const idsInLog = (line: string | null | undefined): string[] => line?.match(RECORD_ID) ?? [];
+/** The same line with the names of the records that still have one. */
+export const nameIdsIn = (line: string, names: Record<string, LogName> = {}): string => line.replace(RECORD_ID, (id) => names[id]?.name ?? id);
 
 /** The writers' names for the same thing. */
 const ALIASES: Record<string, LogDetailKey> = {
