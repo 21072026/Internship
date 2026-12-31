@@ -104,6 +104,17 @@ test('a note line becomes a goal, once, and the note keeps its text', async ({ p
     });
     expect([400, 409]).toContain(again.status());
     expect(await prisma.goal.count({ where: { relationId: rel.id } })).toBe(1);
+
+    // Four clicks at the same moment: one goal, and nobody else's mark is lost.
+    const convert = (line: string) =>
+      page.request.post(`/api/notes/${note.id}/convert`, { data: { line, target: 'GOAL', relationId: rel.id } });
+    const statuses = (await Promise.all([1, 2, 3, 4].map(() => convert('Nothing else')))).map((r) => r.status());
+    expect(statuses.filter((s) => s === 201)).toHaveLength(1);
+    expect(statuses.filter((s) => s >= 500)).toHaveLength(0);
+    expect(await prisma.goal.count({ where: { relationId: rel.id, title: 'Nothing else' } })).toBe(1);
+    const marked = (await prisma.personalNote.findUniqueOrThrow({ where: { id: note.id } })).body;
+    expect(marked).toContain('✓ Write the migration plan');
+    expect(marked).toContain('✓ Nothing else');
   } finally {
     await prisma.goal.deleteMany({ where: { relationId: rel.id } });
     await prisma.personalNote.deleteMany({ where: { userId: mentor.id } });

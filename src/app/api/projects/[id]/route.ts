@@ -170,16 +170,21 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       transferred = `${project.ownerType} → ${owner.ownerType}`;
     }
 
-    const updated = await prisma.project.update({ where: { id }, data, include });
+    const newOwnerId = transferred && typeof data.ownerUserId === 'string' ? data.ownerUserId : null;
     // Keep the members table in step with a legacy transfer (#617): the new
     // person owner becomes (or stays) an OWNER member. Previous owners keep
     // their rows — multi-owner is allowed; removal goes through /members.
-    if (transferred && typeof data.ownerUserId === 'string') {
-      await prisma.projectMember.upsert({
-        where: { projectId_userId: { projectId: id, userId: data.ownerUserId } },
-        update: { role: 'OWNER' },
-        create: { projectId: id, userId: data.ownerUserId, role: 'OWNER' },
-      });
+    const updated = await prisma.$transaction(async (tx) => {
+      if (newOwnerId) {
+        await tx.projectMember.upsert({
+          where: { projectId_userId: { projectId: id, userId: newOwnerId } },
+          update: { role: 'OWNER' },
+          create: { projectId: id, userId: newOwnerId, role: 'OWNER' },
+        });
+      }
+      return tx.project.update({ where: { id }, data, include });
+    });
+    if (newOwnerId) {
       await createOrGetProjectConversation(id);
       syncProjectSeriesInBackground(id);
     }
@@ -205,8 +210,10 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
     if (!(await isProjectOwner(session.user, id))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
     // Detach mentees, then delete.
-    await prisma.mentorshipRelation.updateMany({ where: { projectId: id }, data: { projectId: null } });
-    await prisma.project.delete({ where: { id } });
+    await prisma.$transaction([
+      prisma.mentorshipRelation.updateMany({ where: { projectId: id }, data: { projectId: null } }),
+      prisma.project.delete({ where: { id } }),
+    ]);
     await logActivity({ action: 'project.delete', level: 'warning', actorId: session.user.id, actorEmail: session.user.email ?? null, targetType: 'project', targetId: id });
     return NextResponse.json({ ok: true });
   });

@@ -63,6 +63,8 @@ export interface InstantiateAgendaInput {
   /** The session this agenda is for; null when the meeting is not scheduled yet. */
   meetingId?: string | null;
   createdById?: string | null;
+  /** Open lines of an earlier agenda, added after the template's own. */
+  carried?: { text: string; templateItemId: string | null; carriedFromItemId: string }[];
 }
 
 /**
@@ -91,11 +93,14 @@ export async function instantiateAgenda(input: InstantiateAgendaInput, locale: L
         templateId: template.id,
         createdById: input.createdById ?? null,
         items: {
-          create: template.items.map((item, index) => ({
-            order: index,
-            templateItemId: item.id,
-            text: resolveTemplateText({ text: item.prompt, translations: item.translations }, locale),
-          })),
+          create: [
+            ...template.items.map((item, index) => ({
+              order: index,
+              templateItemId: item.id,
+              text: resolveTemplateText({ text: item.prompt, translations: item.translations }, locale),
+            })),
+            ...(input.carried ?? []).map((item, index) => ({ ...item, order: template.items.length + index })),
+          ],
         },
       },
       include: { items: { orderBy: { order: 'asc' }, include: { templateItem: agendaTemplateItemSelect } } },

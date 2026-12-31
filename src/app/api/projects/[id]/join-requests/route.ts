@@ -189,44 +189,46 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const project = await prisma.project.findUnique({ where: { id }, select: { name: true } });
     const functionalRole = parsed.data.functionalRole ?? existing.functionalRole ?? null;
 
-    if (decision === 'APPROVED') {
-      // Structural role follows who the person is, exactly like the member panel:
-      // a mentee joins as a MENTEE contributor, a mentor/admin as a MENTOR.
-      const structural = existing.user.role === 'MENTEE' ? 'MENTEE' : 'MENTOR';
-      await prisma.projectMember.upsert({
-        where: { projectId_userId: { projectId: id, userId: existing.userId } },
-        update: { role: structural, functionalRole: structural === 'MENTEE' ? functionalRole : null },
-        create: {
-          projectId: id,
-          userId: existing.userId,
-          role: structural,
-          functionalRole: structural === 'MENTEE' ? functionalRole : null,
-        },
-      });
-      await createOrGetProjectConversation(id);
-      syncProjectSeriesInBackground(id);
-    }
+    // Structural role follows who the person is, exactly like the member panel:
+    // a mentee joins as a MENTEE contributor, a mentor/admin as a MENTOR.
+    const structural = existing.user.role === 'MENTEE' ? 'MENTEE' : 'MENTOR';
+    const seat = { role: structural, functionalRole: structural === 'MENTEE' ? functionalRole : null } as const;
 
     // A double-clicked Approve (or a request withdrawn in between) would
-    // otherwise surface as a 500 from Prisma's P2025.
+    // otherwise surface as a 500 from Prisma's P2025. The seat and the decision
+    // are one write: a withdrawn request must not leave a member behind.
     let updated;
     try {
-      updated = await prisma.projectJoinRequest.update({
-        where: { id: requestId },
-        data: {
-          status: decision,
-          functionalRole,
-          decidedById: session.user.id,
-          decidedAt: new Date(),
-          decisionNote: note || null,
-        },
-        select: requestSelect,
+      updated = await prisma.$transaction(async (tx) => {
+        const decided = await tx.projectJoinRequest.update({
+          where: { id: requestId },
+          data: {
+            status: decision,
+            functionalRole,
+            decidedById: session.user.id,
+            decidedAt: new Date(),
+            decisionNote: note || null,
+          },
+          select: requestSelect,
+        });
+        if (decision === 'APPROVED') {
+          await tx.projectMember.upsert({
+            where: { projectId_userId: { projectId: id, userId: existing.userId } },
+            update: seat,
+            create: { projectId: id, userId: existing.userId, ...seat },
+          });
+        }
+        return decided;
       });
     } catch (e) {
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2025') {
         return NextResponse.json({ error: 'Not found' }, { status: 404 });
       }
       throw e;
+    }
+    if (decision === 'APPROVED') {
+      await createOrGetProjectConversation(id);
+      syncProjectSeriesInBackground(id);
     }
 
     await notify(
