@@ -13,6 +13,7 @@ import { lateNoticeSince } from '@/lib/calendarDay';
 import { worldUserWhere } from '@/lib/userWorld';
 import { prisma } from '@/lib/prisma';
 import { notify } from '@/lib/notify';
+import { notifyEvent } from '@/lib/notifications/router';
 import { logger } from '@/lib/logger';
 import { requirementLabel } from '@/lib/documentRequirements';
 import { canDecideStep, nextStep, validityWindow, type ReviewDecision } from '@/lib/documentReview';
@@ -50,10 +51,6 @@ export async function actorFacts(actor: { id: string; role: string; companyId?: 
 export type DecisionResult =
   | { ok: true; documentStatus: string; step: number }
   | { ok: false; status: 400 | 403 | 409; code: string };
-
-function ownerLink(role: string | undefined): string | undefined {
-  return role === 'MENTEE' ? '/portal/profile#documents' : undefined;
-}
 
 function labelFor(doc: ReviewDocument): string {
   const pref = doc.owner?.preferredLanguage ?? null;
@@ -124,8 +121,11 @@ export async function decideStep(params: {
   if (result === 'conflict') return { ok: false, status: 409, code: 'already_decided' };
 
   if (doc.ownerId && result !== 'PENDING') {
-    const type = result === 'APPROVED' ? 'document.approved' : 'document.rejected';
-    await notify(doc.ownerId, type, { requirement: labelFor(doc), ...(result === 'REJECTED' ? { reason: note ?? '' } : {}) }, ownerLink(doc.owner?.role));
+    const requirement = labelFor(doc);
+    const opts = { orgId: doc.requirement?.orgId ?? doc.owner?.orgId ?? null, dedupeKey: `document-decided:${current.id}` };
+    // A rejection asks for something, so it is mailed too; an approval is not.
+    if (result === 'APPROVED') await notifyEvent(doc.ownerId, 'document.approved', { requirement }, opts);
+    else await notifyEvent(doc.ownerId, 'document.rejected', { requirement, reason: note ?? '' }, opts);
   }
   return { ok: true, documentStatus: result, step: current.step };
 }
@@ -159,8 +159,8 @@ export async function expireDocuments(now: Date = new Date()): Promise<{ checked
     if (doc.validUntil && doc.validUntil < lateNoticeSince(now)) continue;
     try {
       const requirement = labelFor(doc);
-      if (doc.ownerId) await notify(doc.ownerId, 'document.expired', { requirement }, ownerLink(doc.owner?.role));
       const orgId = doc.requirement?.orgId ?? doc.owner?.orgId ?? null;
+      if (doc.ownerId) await notifyEvent(doc.ownerId, 'document.expired', { requirement }, { orgId, dedupeKey: `document-expired:${doc.id}:${doc.validUntil?.toISOString() ?? ''}` });
       if (orgId) {
         // An org-level notice: no PROGRAM_ADMIN (#3485).
         for (const adminId of await tenantAdminIds(orgId)) {

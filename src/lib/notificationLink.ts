@@ -19,6 +19,8 @@ export type LinkKind =
   | 'signupQueue'
   // Mentorship requests waiting for a decision: the named mentor's, or the admins'.
   | 'mentorshipRequests'
+  // The owner's own documents: only a mentee has a page for them.
+  | 'ownDocuments'
   | 'planQueue'
   | 'messages'
   | 'billing'
@@ -103,6 +105,7 @@ export function notificationLink(
   if (kind === 'planQueue') return role === 'ADMIN' ? '/admin/plan-requests' : root;
   if (kind === 'billing') return role === 'ADMIN' ? '/admin/billing' : root;
   if (kind === 'signupQueue') return role === 'ADMIN' ? '/admin/users?view=WAITING' : root;
+  if (kind === 'ownDocuments') return role === 'MENTEE' ? '/portal/profile#documents' : root;
   if (kind === 'mentorshipRequests') return role === 'ADMIN' ? '/admin/mentorship' : role === 'MENTOR' ? '/mentor/applications' : root;
   if (kind === 'mentorApplicationQueue') return role === 'ADMIN' ? '/admin/mentor-applications' : root;
   if (kind === 'employerQueue') return role === 'ADMIN' ? '/admin/companies?verification=PENDING' : root;

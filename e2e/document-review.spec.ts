@@ -157,6 +157,7 @@ test('a rejection needs a reason, tells the owner why, and re-opens the requirem
   expect((await prisma.document.findUniqueOrThrow({ where: { id: doc.id } })).reviewStatus).toBe('REJECTED');
   expect(await missingKeys()).toContain(`single-${stamp}`);
   const note = await prisma.notification.findFirstOrThrow({ where: { userId: u.mentee.id, type: 'document.rejected' } });
+  expect(await prisma.notificationDelivery.count({ where: { userId: u.mentee.id, eventKey: 'document.rejected', channel: 'email' } })).toBe(1);
   expect(note.params).toMatchObject({ reason: 'The signature is missing.' });
   // The owner's own list carries the reason.
   const list = (await (await mentee.get('/api/documents')).json()).documents as { id: string; reviewStatus: string; reviews: { note: string }[] }[];
@@ -174,6 +175,7 @@ test('an approved document past its window expires exactly once and is asked for
   expect(await prisma.document.count({ where: { id: chainDocId, reviewStatus: 'EXPIRED' } })).toBe(1);
   expect(await missingKeys()).toContain(`chain-${stamp}`);
   expect(await prisma.notification.count({ where: { userId: u.mentee.id, type: 'document.expired' } })).toBe(1);
+  expect(await prisma.notificationDelivery.count({ where: { userId: u.mentee.id, eventKey: 'document.expired', channel: 'email' } })).toBe(1);
   expect(await prisma.notification.count({ where: { userId: u.admin.id, type: 'document.expired.admin' } })).toBe(1);
 });
 
