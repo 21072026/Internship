@@ -14,6 +14,7 @@ import { DynamicFields, useDynamicFields } from '@/components/forms/DynamicField
 import { SkillsField } from '@/components/ui/SkillsField';
 import { useT } from '@/i18n/client';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { sendRequest } from '@/lib/sendRequest';
 import { loadJson, type LoadState } from '@/lib/loadJson';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { SkeletonRows } from '@/components/ui/Skeleton';
@@ -145,14 +146,14 @@ export function OnboardingForm() {
     try {
       const skillsArray = skills;
 
-      const res = await fetch('/api/profile', {
+      const res = await sendRequest('/api/profile', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...finalData, skills: skillsArray }),
       });
 
       if (!res.ok) {
-        const body = await res.json();
+        const body = await res.json().catch(() => null);
         throw new ShownError(apiFailure(res, body, t));
       }
       if (await customFields.save()) throw new ShownError(t.dynamicFields.saveFailed);

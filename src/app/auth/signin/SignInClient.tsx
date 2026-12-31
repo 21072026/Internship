@@ -5,7 +5,7 @@ import type { TenantSso } from '@/lib/ssoDiscovery';
 import { SocialSignInButtons } from '@/components/SocialSignInButtons';
 
 import { useState, useEffect, useRef } from 'react';
-import { signIn, useSession } from 'next-auth/react';
+import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -26,7 +26,8 @@ import { useProductName } from '@/lib/brandClient';
 import { apiFailure } from '@/lib/apiFailure';
 import { rememberSignInTarget, withTarget } from '@/lib/signInTarget';
 import { rememberSignInEmail, takeSignInEmail } from '@/lib/signInEmailHint';
-import { sendRequest } from '@/lib/sendRequest';
+import { NO_CONNECTION, sendRequest } from '@/lib/sendRequest';
+import { settledUser, trySignIn } from '@/lib/trySignIn';
 
 // Whether the "keep me signed in" box was ticked last time, per browser. A UI
 // preference only: the credential itself is the httpOnly cookie the server
@@ -189,14 +190,13 @@ export function SignInClient({ demo, arrivedAs = null, tenantSso = null, social 
     setError('');
     setSsoRequired(false);
 
-    const result = await signIn('credentials', {
-      redirect: false,
+    const result = await trySignIn('credentials', {
       email: data.email,
       password: data.password,
       totp: data.totp || '',
     });
 
-    if (result?.error) {
+    if (result.error) {
       // `WRONG_WORLD_<VERTICAL>` carries the other world's name, so it is read here
       // and never printed.
       const wrongWorld = parseWrongWorld(result.error) !== null;
@@ -217,6 +217,8 @@ export function SignInClient({ demo, arrivedAs = null, tenantSso = null, social 
         // is open rather than leaving the user to guess.
         setSsoRequired(true);
         setError(t.auth.ssoRequired);
+      } else if (result.error === NO_CONNECTION) {
+        setError(t.apiErrors.codes.no_connection);
       } else if (result.error === AUTH_SERVICE_UNAVAILABLE) {
         // Infrastructure, not credentials — the database is down or overloaded.
         // Say "try again shortly" without naming what is broken.
@@ -251,14 +253,7 @@ export function SignInClient({ demo, arrivedAs = null, tenantSso = null, social 
   // freshly-committed cookie is guaranteed to accompany the next request
   // (client-side router.push could run before the cookie is readable).
   const settleAndRedirect = async (rememberDevice = false) => {
-    let role: string | undefined;
-    for (let i = 0; i < 6; i++) {
-      const res = await fetch('/api/auth/session', { cache: 'no-store' });
-      const fresh = await res.json().catch(() => null);
-      role = fresh?.user?.role;
-      if (role) break;
-      await new Promise((r) => setTimeout(r, 200));
-    }
+    const role = (await settledUser())?.role;
     // Enrolled here rather than right after signIn() for the same reason the
     // loop above exists: the endpoint authorises itself with the session
     // cookie, which a strict-cookie browser may not have committed yet.
@@ -289,16 +284,15 @@ export function SignInClient({ demo, arrivedAs = null, tenantSso = null, social 
     if (!demo) return;
     setDemoLoading(email);
     setError('');
-    const result = await signIn('credentials', {
-      redirect: false,
+    const result = await trySignIn('credentials', {
       email,
       password: demo.password,
       totp: '',
     });
-    if (result?.error) {
+    if (result.error) {
       // Shared demo accounts have no 2FA/verification states — any error here
       // is unexpected (e.g. mid-reset), so the generic message is honest.
-      setError(t.auth.signInFailed);
+      setError(result.error === NO_CONNECTION ? t.apiErrors.codes.no_connection : t.auth.signInFailed);
       setDemoLoading(null);
       return;
     }

@@ -249,7 +249,7 @@ const messages = {
     unsubButton: 'Unsubscribe',
     unsubDone: 'Done. No more newsletters.',
     unsubDoneHint: 'Changed your mind? You can turn it back on right here.',
-    unsubFailed: 'That did not work. Try the link again.',
+    unsubFailed: 'This link is not valid. Open it again from the e-mail.',
     unsubNoToken: 'This link is incomplete. Open the newsletter e-mail again and use the link in its footer.',
     unsubResubscribe: 'Actually, keep sending them',
     unsubResubscribed: 'Welcome back — the next issue will reach you.',

@@ -35,6 +35,16 @@ export function apiFailure(
   return apiErrorMessage(res, t.common, fallback ?? t.common.error);
 }
 
+/**
+ * What to say when a button behind a mailed link failed: '' when the link itself
+ * was refused (400/404), so the page says its own sentence about the link, and the
+ * reason (no connection, too many tries, the server) for everything else.
+ */
+export async function mailedLinkFailure(res: Response, t: ApiFailureCopy): Promise<string> {
+  if (res.ok || res.status === 400 || res.status === 404) return '';
+  return apiFailure(res, await res.json().catch(() => null), t);
+}
+
 /** The route named its refused fields (`z.flattenError()`) and the address is the only one. */
 function onlyEmailRefused(body: unknown): boolean {
   const { fieldErrors, formErrors } = ((body as { details?: unknown } | null)?.details ?? {}) as { fieldErrors?: Record<string, unknown>; formErrors?: unknown[] };

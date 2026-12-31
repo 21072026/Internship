@@ -63,6 +63,11 @@ test('signup → check your email → verify → the new admin sees the first-ru
   await form.locator('input[name="email"]').fill(email);
   await form.locator('input[name="password"]').fill(PASSWORD);
   await form.locator('input[name="consent"]').check();
+  // A dropped connection is named, and nothing typed is lost.
+  await page.route('**/api/public/signup/org', (route) => route.abort());
+  await form.getByRole('button', { name: 'Create my organization' }).click();
+  await expect(page.getByTestId('signup-error')).toContainText('No connection. Your account was not created');
+  await page.unroute('**/api/public/signup/org');
   await form.getByRole('button', { name: 'Create my organization' }).click();
 
   // Never a session: the page says "check your email" and nothing else.

@@ -12,7 +12,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { signIn, useSession } from 'next-auth/react';
+import { useSession } from 'next-auth/react';
 import Link from 'next/link';
 import { BrandTile } from '@/components/BrandMark';
 import { EmailInput } from '@/components/ui/EmailInput';
@@ -33,6 +33,8 @@ import { rememberSignInTarget, takeSignInTarget, withTarget } from '@/lib/signIn
 import { homeAfterSignIn } from '@/lib/homeAfterSignIn';
 import { rememberSignInEmail } from '@/lib/signInEmailHint';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { sendRequest } from '@/lib/sendRequest';
+import { trySignIn } from '@/lib/trySignIn';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 
 // The password rule is the org's policy (#1544), fetched once and applied with
@@ -228,7 +230,7 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null, deadI
     setTaken('');
 
     try {
-      const res = await fetch('/api/register', {
+      const res = await sendRequest('/api/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -257,7 +259,7 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null, deadI
         }),
       });
 
-      const body = await res.json();
+      const body = await res.json().catch(() => ({}));
 
       if (!res.ok) {
         // A refused password comes back as a code (#1544) and is shown in the
@@ -288,7 +290,7 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null, deadI
       // this browser, which must not be replaced) falls through to that page.
       const signedIn =
         next === 'registered' && status === 'unauthenticated'
-          ? await signIn('credentials', { redirect: false, email: data.email, password: data.password, totp: '' }).catch(() => null)
+          ? await trySignIn('credentials', { email: data.email, password: data.password, totp: '' })
           : null;
       if (signedIn && !signedIn.error) {
         // A full navigation: the fresh cookie accompanies the next request.

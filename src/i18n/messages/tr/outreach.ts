@@ -248,7 +248,7 @@ const messages: typeof en = {
     unsubButton: 'Aboneliği bırak',
     unsubDone: 'Tamamdır. Artık bülten gelmeyecek.',
     unsubDoneHint: 'Fikrini mi değiştirdin? Tam buradan geri açabilirsin.',
-    unsubFailed: 'Bu işlem olmadı. Bağlantıyı tekrar dene.',
+    unsubFailed: 'Bu bağlantı geçerli değil. E-postadan yeniden aç.',
     unsubNoToken: 'Bu bağlantı eksik. Bülten e-postasını yeniden açıp alt kısmındaki bağlantıyı kullan.',
     unsubResubscribe: 'Aslında göndermeye devam edin',
     unsubResubscribed: 'Tekrar hoş geldin — bir sonraki sayı sana ulaşacak.',

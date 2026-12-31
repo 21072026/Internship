@@ -2,6 +2,9 @@
 
 import { useState } from 'react';
 import { Check, Loader2 } from 'lucide-react';
+import { useT } from '@/i18n/client';
+import { mailedLinkFailure } from '@/lib/apiFailure';
+import { sendRequest } from '@/lib/sendRequest';
 
 export function ReEngageLeave({
   token,
@@ -10,20 +13,19 @@ export function ReEngageLeave({
   token: string;
   labels: { button: string; done: string; failed: string };
 }) {
+  const t = useT();
+  const [failure, setFailure] = useState('');
   const [state, setState] = useState<'idle' | 'busy' | 'done' | 'failed'>('idle');
 
   const leave = async () => {
     setState('busy');
-    try {
-      const res = await fetch('/api/re-engagement/leave', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token }),
-      });
-      setState(res.ok ? 'done' : 'failed');
-    } catch {
-      setState('failed');
-    }
+    const res = await sendRequest('/api/re-engagement/leave', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token }),
+    });
+    setFailure(await mailedLinkFailure(res, t));
+    setState(res.ok ? 'done' : 'failed');
   };
 
   if (state === 'done') {
@@ -48,7 +50,7 @@ export function ReEngageLeave({
         {labels.button}
       </button>
       {state === 'failed' && (
-        <p data-testid="re-engage-failed" className="mt-3 text-sm text-red-700 dark:text-red-300">{labels.failed}</p>
+        <p role="alert" data-testid="re-engage-failed" className="mt-3 text-sm text-red-700 dark:text-red-300">{failure || labels.failed}</p>
       )}
     </>
   );

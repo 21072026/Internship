@@ -117,3 +117,46 @@ test('a product-news answer that did not get through names the reason, not the l
   await page.getByTestId('contact-permission-button').click();
   await expect(page.getByTestId('contact-permission-failed')).toContainText('The link may be incomplete');
 });
+
+test('an opt-out page names a lost connection, and keeps the link for a refused token', async ({ page }) => {
+  const pages = [
+    { url: '/re-engage?token=any-token', api: /\/api\/re-engagement\/leave$/, button: 're-engage-leave', failed: 're-engage-failed', dead: 'not valid any more' },
+    { url: '/reports/unsubscribe?token=any-token', api: /\/api\/report-subscriptions\/unsubscribe$/, button: 'report-unsub', failed: 'report-unsub-failed', dead: 'This link did not work' },
+    { url: '/newsletter/unsubscribe?token=any-token', api: /\/api\/newsletter\/unsubscribe$/, button: 'newsletter-unsub', failed: 'newsletter-unsub-failed', dead: 'This link is not valid' },
+  ];
+  for (const p of pages) {
+    const api = await drop(page, p.api, { status: 400, body: { error: 'Invalid link' } });
+    await page.goto(p.url);
+    await page.getByTestId(p.button).click();
+    await expect(page.getByTestId(p.failed)).toContainText('No connection');
+    api.restore();
+    await page.getByTestId(p.button).click();
+    await expect(page.getByTestId(p.failed)).toContainText(p.dead);
+  }
+});
+
+test('a way back that did not get through leaves the reader on "unsubscribed"', async ({ page }) => {
+  await page.route(/\/api\/newsletter\/unsubscribe$/, (route) =>
+    route.request().postDataJSON().resubscribe ? route.abort() : route.fulfill(json(200, { ok: true })));
+  await page.goto('/newsletter/unsubscribe?token=any-token');
+  await page.getByTestId('newsletter-unsub').click();
+  await page.getByTestId('newsletter-unsub-undo').click();
+  await expect(page.getByTestId('newsletter-unsub-undo-failed')).toContainText('No connection');
+  await expect(page.getByTestId('newsletter-unsub-done')).toBeVisible();
+  await expect(page.getByTestId('newsletter-unsub')).toHaveCount(0);
+});
+
+test('a product-news confirmation and sign-up name a lost connection', async ({ page }) => {
+  await page.route(/\/api\/subscribe(\/confirm)?$/, (route) => route.abort());
+  await page.goto('/interest/confirm?t=any-token');
+  await page.getByRole('button', { name: 'Confirm my subscription' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'No connection' })).toBeVisible();
+
+  await page.goto('/');
+  const signup = page.getByTestId('interest-signup');
+  await signup.locator('summary').click();
+  await signup.locator('input[type="email"]').fill('reader@example.test');
+  await signup.locator('input[name="consent"]').check();
+  await signup.getByRole('button', { name: 'Keep me posted' }).click();
+  await expect(signup.getByText('No connection')).toBeVisible();
+});

@@ -1,14 +1,16 @@
 'use client';
 
 import { Suspense, useEffect, useRef, useState } from 'react';
-import { signIn, useSession } from 'next-auth/react';
+import { useSession } from 'next-auth/react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { BrandTile } from '@/components/BrandMark';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
-import { AUTH_SSO_REQUIRED, INTENTIONAL_AUTH_ERRORS, authRefusalKey } from '@/lib/authErrors';
+import { AUTH_SERVICE_UNAVAILABLE, AUTH_SSO_REQUIRED, INTENTIONAL_AUTH_ERRORS, authRefusalKey } from '@/lib/authErrors';
 import { roleHome } from '@/lib/roleHome';
+import { NO_CONNECTION } from '@/lib/sendRequest';
+import { settledUser, trySignIn } from '@/lib/trySignIn';
 import { takeSignInTarget } from '@/lib/signInTarget';
 import { useT } from '@/i18n/client';
 
@@ -18,7 +20,8 @@ import { useT } from '@/i18n/client';
 // attempt (the link is NOT spent by that answer), the page asks for the code
 // and sends the link again with it. The link is spent only when the provider
 // has accepted the code.
-type Stage = 'redeeming' | 'totp' | 'failed';
+// 'unreached': the server never answered, so the link may still be good.
+type Stage = 'redeeming' | 'totp' | 'failed' | 'unreached';
 
 function Complete() {
   const params = useSearchParams();
@@ -49,12 +52,15 @@ function Complete() {
       return;
     }
     setBusy(true);
-    setError('');
-    const result = await signIn('magic', { grant: token, totp, redirect: false }).catch(() => null);
-    if (!result || result.error) {
-      const err = result?.error ?? '';
+    if (stage !== 'unreached') setError('');
+    const result = await trySignIn('magic', { grant: token, totp });
+    if (result.error) {
+      const err = result.error;
       if (err === '2FA_REQUIRED') {
         setStage('totp');
+      } else if (err === NO_CONNECTION || err === AUTH_SERVICE_UNAVAILABLE) {
+        setError(err === NO_CONNECTION ? t.apiErrors.codes.no_connection : t.auth.serviceUnavailable);
+        if (stage !== 'totp') setStage('unreached');
       } else if (stage === 'totp' && err !== AUTH_SSO_REQUIRED && INTENTIONAL_AUTH_ERRORS.has(err)) {
         // A wrong or replayed code, or a locked bucket: the link is still live,
         // so stay on the code prompt and say what the password form would say.
@@ -71,14 +77,7 @@ function Complete() {
     }
     // Same settle-then-full-navigation as the sign-in form: a strict-cookie
     // browser may not have committed the session cookie yet.
-    let role: string | undefined;
-    for (let i = 0; i < 6; i++) {
-      const res = await fetch('/api/auth/session', { cache: 'no-store' });
-      const fresh = await res.json().catch(() => null);
-      role = fresh?.user?.role;
-      if (role) break;
-      await new Promise((r) => setTimeout(r, 200));
-    }
+    const role = (await settledUser())?.role;
     window.location.assign(takeSignInTarget(roleHome(role)));
   };
 
@@ -141,6 +140,16 @@ function Complete() {
                 {t.auth.magicTwoFactorSubmit}
               </Button>
             </form>
+          )}
+          {stage === 'unreached' && (
+            <div className="space-y-4" data-testid="magic-link-unreached">
+              <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm" role="alert">
+                {error}
+              </div>
+              <Button className="w-full" size="lg" loading={busy} onClick={() => void redeem('')}>
+                {t.errorBoundary.retry}
+              </Button>
+            </div>
           )}
           {stage === 'failed' && (
             <div className="text-center" data-testid="magic-link-failed">

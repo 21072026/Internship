@@ -307,6 +307,7 @@ const messages: typeof en = {
     errorUnavailable: 'Diese Organisation konnte nicht angelegt werden. Wenn Sie bereits ein Konto haben, melden Sie sich an.',
     errorRate: 'Zu viele Versuche aus diesem Netzwerk. Bitte versuchen Sie es in einer Stunde erneut.',
     errorGeneric: 'Bei uns ist etwas schiefgelaufen. Bitte versuchen Sie es gleich noch einmal.',
+    errorConnection: 'Keine Verbindung. Ihr Konto wurde nicht angelegt, Ihre Eingaben sind noch da. Bitte versuchen Sie es erneut.',
     landingDoor: 'Sie führen selbst ein Mentoring-Programm?',
     landingDoorCta: 'Hier einrichten',
     soonSubtitle: 'Ihre eigene Organisation für Mentoren, Mentees und Partnerunternehmen. Wir richten sie mit Ihnen ein; Sie werden ihr Administrator.',
