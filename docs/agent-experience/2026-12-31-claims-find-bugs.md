@@ -114,3 +114,7 @@
 - **One heavy process at a time.** `tsc` in a worktree beside `next build` got the build killed for memory, and an orphaned `processChild.js` of it lived on. Check the build's exit code before believing `.next`.
 - **A viewport in a test is what the browser leaves, not the screen.** The spec that kept the hero button above the cookie notice measured at 390 × 844 and was green while the button was covered on every real phone: Safari's own bars leave about 664. A 1366 × 768 laptop leaves about 650.
 - **"The last control clears the floating button" was tested on a page that scrolls.** A chat fills the screen and never does, and there the button lay on Send. After scrolling every page to its end, compare the floating button's box with every control's box; two lines of `getBoundingClientRect()` over all routes of a role found it.
+
+## Round 196
+
+- **Open every dialog at 844 × 340.** That is a phone held sideways and also a laptop at 200 % zoom. A script that clicks each button of a page, scrolls the dialog's last button into view and asks `elementFromPoint` whether it is really there found the ones that cannot scroll. Block every non-GET request in that script, so that clicking around saves nothing.
