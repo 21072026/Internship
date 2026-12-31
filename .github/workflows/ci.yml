@@ -502,6 +502,10 @@ jobs:
       # quietly stop being true.
       - name: replica rollout arithmetic + generated routing (#1701)
         run: bash infra/test/replica-rollout.test.sh
+      # Edits production's live site files; its `off` is the rollback, so "off
+      # gives back exactly what on started from" has to stay true.
+      - name: compression in Caddy, on / off (#4643)
+        run: bash infra/test/proxy-compression.test.sh
       # The post-deploy marketing title check lives in two deploy scripts and
       # in the uptime probe. One rule in three copies drifts unless something
       # holds them together, and the deploy log it writes is public, so the

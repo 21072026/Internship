@@ -1,0 +1,4 @@
+{
+  "bump": "patch",
+  "changelog": "- **Caddy compresses responses, not the app process** (#4643). The site files written by `bootstrap.sh` and `replica-route.sh` carry `encode zstd gzip` and `header_up Accept-Encoding identity`; existing sites are switched on the server with `infra/server/proxy-compression.sh on --port <port>`, and `off` is the rollback. Measured locally: 13-32 % more requests per second, pages 14-44 % smaller."
+}
