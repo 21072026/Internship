@@ -1,3 +1,4 @@
+import { logAdminChange } from '@/lib/activity';
 import { NextResponse } from 'next/server';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import { requireCompanySeat } from '@/lib/companySeatGate';
@@ -243,6 +244,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       company.slug = await ensureEmployerSlug(company);
     }
 
+    await logAdminChange(session, request, 'company.update', { type: 'Company', id }, company.name);
     return NextResponse.json({ company });
     });
   } catch (error) {
@@ -261,13 +263,14 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
     return await withTenantScope(session, async () => {
     const inTenant = await prisma.company.findFirst({
       where: withinTenant({ id }, await tenantWhere(session)),
-      select: { id: true },
+      select: { id: true, name: true },
     });
     if (!inTenant) {
       return NextResponse.json({ error: 'Company not found' }, { status: 404 });
     }
 
     await prisma.company.delete({ where: { id } });
+    await logAdminChange(session, request, 'company.delete', { type: 'Company', id }, inTenant.name);
 
     return NextResponse.json({ message: 'Company deleted successfully' });
     });

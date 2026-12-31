@@ -14,3 +14,12 @@
   `logAdminChange()` after it succeeded; the detail is the title of the thing, never text about a person.
 - To find such gaps, list the route handlers that write and grep for the logger one import deep. The result is now
   a test (`admin-writes-logged.test.mjs`) with a reason next to every route that logs nothing.
+
+## Shared records (#4754)
+
+- Deleting a company left no trace at all, because the route sits outside `/api/admin`. Check `/api/companies`,
+  `/api/cohorts` and their like whenever a rule is made for "admin writes".
+- `.delete(…).catch(() => null)` followed by `{ ok: true }` reports a refused delete as done. `deleteMany` is quiet
+  about a row that is already gone and still throws on a refusal.
+- `seedUser(…, 'ADMIN')` has no organization: it can create a programme and is refused (`cross_tenant`) when it
+  deletes it. Use `seedTwoTenants()` for create-then-delete tests.

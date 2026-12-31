@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { seedTwoTenants, signInAsTenantActor } from './helpers/tenants';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 
 test.afterAll(async () => {
@@ -74,5 +75,41 @@ test('a change to a template is recorded with its name and who made it', async (
     if (id) await prisma.messageTemplate.deleteMany({ where: { id } });
     await prisma.activityLog.deleteMany({ where: { actorEmail: email } });
     await cleanupByEmail(email);
+  }
+});
+
+test('a deleted company and programme still say who deleted them', async ({ page }) => {
+  // An org of its own: an admin without one may create a programme, not delete it.
+  const tenants = await seedTwoTenants();
+  const { admin } = tenants.orgA;
+  const stamp = Date.now();
+  try {
+    await signInAsTenantActor(page, admin);
+
+    const company = (await (await page.request.post('/api/companies', { data: { name: `Quillmark ${stamp}` } })).json()).company;
+    expect((await page.request.put(`/api/companies/${company.id}`, { data: { industry: 'Print' } })).ok()).toBe(true);
+    expect((await page.request.delete(`/api/companies/${company.id}`)).ok()).toBe(true);
+    const cohort = (await (await page.request.post('/api/cohorts', { data: { name: `Autumn ${stamp}` } })).json()).cohort;
+    expect((await page.request.delete(`/api/cohorts/${cohort.id}`)).ok()).toBe(true);
+    // Deleting it twice is not a second entry.
+    await page.request.delete(`/api/cohorts/${cohort.id}`);
+
+    const rows = await prisma.activityLog.findMany({
+      where: { actorEmail: admin.email, targetId: { in: [company.id, cohort.id] } },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      select: { action: true, detail: true },
+    });
+    expect(rows).toEqual([
+      { action: 'company.create', detail: company.name },
+      { action: 'company.update', detail: company.name },
+      { action: 'company.delete', detail: company.name },
+      { action: 'program.create', detail: cohort.name },
+      { action: 'program.delete', detail: cohort.name },
+    ]);
+  } finally {
+    await prisma.company.deleteMany({ where: { name: `Quillmark ${stamp}` } });
+    await prisma.cohort.deleteMany({ where: { name: `Autumn ${stamp}` } });
+    await prisma.activityLog.deleteMany({ where: { actorEmail: admin.email } });
+    await tenants.cleanup();
   }
 });

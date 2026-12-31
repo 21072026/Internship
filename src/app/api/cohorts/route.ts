@@ -1,3 +1,4 @@
+import { logAdminChange } from '@/lib/activity';
 import { NextResponse } from 'next/server';
 import { requirePermission } from '@/lib/authz';
 import type { Prisma } from '@prisma/client';
@@ -75,6 +76,7 @@ export async function POST(request: Request) {
   // Trim so a whitespace-only term is stored as null (shows as "—") rather than
   // a blank string. Term is free-text (e.g. "Fall 2026"), so no format check.
   const cohort = await prisma.cohort.create({ data: { orgId, name: parsed.data.name.trim(), term: parsed.data.term?.trim() || null } });
+  await logAdminChange(session, request, 'program.create', { type: 'Program', id: cohort.id }, cohort.name);
   return NextResponse.json({ cohort }, { status: 201 });
   });
 }
