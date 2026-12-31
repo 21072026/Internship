@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **A queue entry is taken once (#4914).** On the company requests, safeguarding and support queues a second person working from an older list replaced the first one's name and decision. The three routes now answer `409 handled_meanwhile`, and the list reloads and says so.",
+  "notes": {
+    "en": [
+      "If a colleague already took a company request, a support ticket or a safeguarding review, you are told instead of silently replacing their work. No customer is contacted twice by accident."
+    ],
+    "tr": [
+      "Bir şirket talebini, destek kaydını ya da güvenlik incelemesini bir iş arkadaşın zaten üstlendiyse, onun işini sessizce değiştirmek yerine bunu görüyorsun. Aynı müşteri yanlışlıkla iki kez aranmıyor."
+    ],
+    "de": [
+      "Hat jemand aus dem Team eine Firmenanfrage, ein Support-Ticket oder eine Schutzprüfung schon übernommen, siehst du das, statt die Arbeit stillschweigend zu überschreiben. So wird niemand versehentlich zweimal kontaktiert."
+    ]
+  }
+}

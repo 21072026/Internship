@@ -20,6 +20,7 @@ import { loadJson } from '@/lib/loadJson';
 import { adminFailure } from '@/lib/adminFailure';
 import { ShownError, shownMessage } from '@/lib/apiFailure';
 import { May } from '@/lib/adminTierClient';
+import { useBasedSave } from '@/hooks/useBasedSave';
 
 interface Row {
   key: string;
@@ -29,7 +30,7 @@ interface Row {
   builtIn: boolean;
 }
 
-type ScopeState = { isCustom: boolean; rows: Row[] };
+type ScopeState = { isCustom: boolean; rows: Row[]; base?: string };
 
 export function EvaluationFrameworkEditor() {
   const t = useT();
@@ -37,6 +38,7 @@ export function EvaluationFrameworkEditor() {
     MENTEE: { isCustom: false, rows: [] },
     MENTOR: { isCustom: false, rows: [] },
   });
+  const saveBased = useBasedSave();
   const [saving, setSaving] = useState<EvaluationScope | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -49,7 +51,7 @@ export function EvaluationFrameworkEditor() {
   // `only`: after a save, the list that was saved. The other one may hold edits
   // of its own that nobody has saved yet.
   const load = useCallback(async (only?: EvaluationScope) => {
-    const got = await loadJson<{ scopes: Record<string, { isCustom?: boolean; criteria?: { key: string; labels: Record<string, string> | null }[] } | undefined> }>('/api/admin/evaluation-templates');
+    const got = await loadJson<{ scopes: Record<string, { isCustom?: boolean; base?: string; criteria?: { key: string; labels: Record<string, string> | null }[] } | undefined> }>('/api/admin/evaluation-templates');
     // A reload after a save that failed keeps what is on the screen: it was just stored.
     if (got.state !== 'ok') return setLoaded((was) => (was === 'ready' ? was : 'failed'));
     const { scopes } = got.data;
@@ -58,6 +60,7 @@ export function EvaluationFrameworkEditor() {
       const s = scopes[scope];
       next[scope] = {
         isCustom: !!s?.isCustom,
+        base: s?.base,
         rows: (s?.criteria ?? []).map((c: { key: string; labels: Record<string, string> | null }) => ({
           key: c.key,
           labels: c.labels ?? {},
@@ -105,11 +108,8 @@ export function EvaluationFrameworkEditor() {
               ),
           order: i,
         }));
-      const res = await fetch('/api/admin/evaluation-templates', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ scope, criteria }),
-      });
+      const res = await saveBased('/api/admin/evaluation-templates', { scope, criteria }, state[scope].base);
+      if (!res) return;
       const data = await res.json();
       if (!res.ok) throw new ShownError(adminFailure(res, data, t));
       setFlash(t.settings.saved);

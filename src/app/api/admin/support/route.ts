@@ -39,6 +39,8 @@ const updateSchema = z.object({
   ticketId: z.string().min(1),
   status: z.enum(['OPEN', 'IN_PROGRESS', 'CLOSED']).optional(),
   assignToMe: z.boolean().optional(),
+  /** Who the queue showed as responsible (null = nobody): taking a ticket over is a choice, not an accident (#4914). */
+  expectedAssigneeId: z.string().nullable().optional(),
 });
 
 // GET — the full queue, optionally filtered: ?status=OPEN|IN_PROGRESS|CLOSED.
@@ -229,11 +231,20 @@ export async function PUT(request: Request) {
 
   const ticket = await prisma.supportTicket.findFirst({
     where: { id: parsed.data.ticketId, requester: { is: await tenantWhere(session) } },
-    select: { id: true, status: true, requesterId: true, requester: { select: { role: true } } },
+    select: { id: true, status: true, requesterId: true, assignedAdminId: true, requester: { select: { role: true } } },
   });
   if (!ticket) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
-  const { status, assignToMe } = parsed.data;
+  const { status, assignToMe, expectedAssigneeId } = parsed.data;
+  if (assignToMe && expectedAssigneeId !== undefined && ticket.assignedAdminId !== session.user.id) {
+    const { count } = await prisma.supportTicket.updateMany({
+      where: { id: ticket.id, assignedAdminId: expectedAssigneeId },
+      data: { assignedAdminId: session.user.id },
+    });
+    if (count === 0) {
+      return NextResponse.json({ error: 'Handled in the meantime', code: 'handled_meanwhile' }, { status: 409 });
+    }
+  }
   const updated = await prisma.supportTicket.update({
     where: { id: ticket.id },
     data: {

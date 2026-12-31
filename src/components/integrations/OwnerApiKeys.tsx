@@ -13,6 +13,7 @@ import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useLocale } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
 import type { Dictionary } from '@/i18n/dictionaries';
+import { copyToClipboard } from '@/lib/clipboard';
 import { sendRequest } from '@/lib/sendRequest';
 
 // The self-serve API key screen of a non-admin owner (#2006) — a COMPANY
@@ -172,9 +173,9 @@ export function OwnerApiKeys({
                     type="button"
                     size="sm"
                     variant="secondary"
-                    onClick={() => {
-                      void navigator.clipboard?.writeText(fresh);
-                      setCopied(true);
+                    onClick={async () => {
+                      // The key is shown once: "copied" only when it is.
+                      setCopied(await copyToClipboard(fresh));
                     }}
                   >
                     {copied ? c.copied : c.copy}

@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "- **A stage move no longer takes back a colleague's (#4914).** A board or page open since the morning moved a record from where it *used to be*, without either person noticing. `PUT /api/mentorship/[id]` takes `expectedStage` and answers `409 stage_moved_meanwhile` with the current stage; both boards, the candidate, mentee and lead pages say so and show the record where it stands. Two moves at the same moment are decided in the transaction.",
+  "notes": {
+    "en": ["If a colleague moved a record while your board was open, your move no longer undoes theirs. You are told, and the record is shown at its current stage."],
+    "tr": ["Panon açıkken bir iş arkadaşın kaydı başka aşamaya taşıdıysa, senin taşıman onunkini artık geri almıyor. Uygulama bunu söylüyor ve kaydı güncel aşamasında gösteriyor."],
+    "de": ["Hat jemand aus dem Team einen Eintrag verschoben, während dein Board offen war, macht dein Verschieben das nicht mehr rückgängig. Du bekommst einen Hinweis und siehst den Eintrag in seiner aktuellen Phase."]
+  }
+}

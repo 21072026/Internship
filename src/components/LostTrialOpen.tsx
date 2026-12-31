@@ -71,7 +71,7 @@ export function LostTrialOpenNotice({
       const res = await fetch(`/api/mentorship/${relationId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pipelineStatus: TRIAL_ACTIVE_STAGE_KEY }),
+        body: JSON.stringify({ pipelineStatus: TRIAL_ACTIVE_STAGE_KEY, expectedStage: record.pipelineStatus }),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       toast(t.trialEnd.lostOpenRestored, 'success');

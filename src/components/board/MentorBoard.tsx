@@ -14,7 +14,7 @@ import { isWipSaturated } from '@/lib/boardWip';
 import { useT } from '@/i18n/client';
 import { useHasCapability } from '@/lib/capabilitiesClient';
 import { useToast } from '@/components/ui/Toast';
-import { stageGateFrom, useStageGateDialog } from '@/components/StageGateDialog';
+import { stageGateFrom, stageMovedMeanwhile, useStageGateDialog } from '@/components/StageGateDialog';
 import { useIsNarrow } from '@/hooks/useIsNarrow';
 import { BoardStageFilter } from '@/components/board/BoardStageFilter';
 import { BoardLegend, BoardLegendButton, useBoardLegend } from '@/components/board/BoardLegend';
@@ -34,6 +34,7 @@ import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { HandoffCardButton, useLeadHandoff } from '@/components/board/LeadHandoff';
 import { BoardOwnerFilter, type OwnerOption } from '@/components/board/BoardOwnerFilter';
 import { SalesViewToggle, salesBoardView, type SalesBoardView } from '@/components/sales/SalesViewToggle';
+import { interpolate } from '@/lib/interpolate';
 import type { SalesTeamBook } from '@/lib/salesTeamBook';
 
 interface Mentee {
@@ -224,15 +225,22 @@ export function MentorBoard({
 
   // A failed load is its own state, not an empty board (#1374).
   const [loadError, setLoadError] = useState(false);
+  // What to load, as one value: the filters land after the address is read, and
+  // the mentor board, which has none of them, loaded twice for it (#4914).
+  const teamQuery = useMemo(() => {
+    if (surface !== 'sales' || !teamAllowed || view !== 'team') return null;
+    const params = new URLSearchParams({ status: 'active' });
+    if (owners.length) params.set('owners', owners.join(','));
+    if (handedOff) params.set('handedOff', '1');
+    return params.toString();
+  }, [surface, teamAllowed, view, owners, handedOff]);
+  const ready = surface !== 'sales' || urlRead;
   const fetchRelations = useCallback(async () => {
-    if (surface === 'sales' && !urlRead) return;
+    if (!ready) return;
     setLoadError(false);
     try {
-      if (surface === 'sales' && teamAllowed && view === 'team') {
-        const params = new URLSearchParams({ status: 'active' });
-        if (owners.length) params.set('owners', owners.join(','));
-        if (handedOff) params.set('handedOff', '1');
-        const res = await fetch(`/api/sales/team-book?${params}`);
+      if (teamQuery !== null) {
+        const res = await fetch(`/api/sales/team-book?${teamQuery}`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const book = (await res.json()) as SalesTeamBook;
         setRelations(book.rows.map(teamRowToRelation));
@@ -251,7 +259,7 @@ export function MentorBoard({
     } finally {
       setLoading(false);
     }
-  }, [surface, urlRead, teamAllowed, view, owners, handedOff]);
+  }, [surface, ready, teamQuery]);
 
   // Only the viewer's own card moves on the team view, or any for whom may write
   // them all; outside the sales surface (no viewer) the board is the owner's own.
@@ -325,7 +333,7 @@ export function MentorBoard({
   // negative stage; the server still enforces the rule, so a reason-less undo
   // into a negative stage fails safely (reverted + error toast) rather than
   // silently bypassing validation.
-  const moveTo = async (relationId: string, pipelineStatus: string, opts?: { silent?: boolean; reasonCode?: string; reasonNote?: string }) => {
+  const moveTo = async (relationId: string, pipelineStatus: string, opts?: { silent?: boolean; expected?: string; reasonCode?: string; reasonNote?: string }) => {
     const prev = relationsRef.current;
     const from = prev.find((r) => r.id === relationId)?.pipelineStatus;
     if (from === pipelineStatus) return;
@@ -335,9 +343,15 @@ export function MentorBoard({
       const res = await fetch(`/api/mentorship/${relationId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pipelineStatus, ...(opts?.reasonCode ? { reasonCode: opts.reasonCode, reasonNote: opts.reasonNote } : {}) }),
+        body: JSON.stringify({ pipelineStatus, expectedStage: opts?.expected ?? from, ...(opts?.reasonCode ? { reasonCode: opts.reasonCode, reasonNote: opts.reasonNote } : {}) }),
       });
       if (!res.ok) {
+        const movedTo = await stageMovedMeanwhile(res);
+        if (movedTo) {
+          toast(interpolate(t.board.stageMovedMeanwhile, { stage: label(movedTo) }), 'error');
+          await fetchRelations();
+          return;
+        }
         // A gated stage (#1590): put the card back and say what is missing.
         const gate = await stageGateFrom(res);
         const rel = prev.find((r) => r.id === relationId);
@@ -351,7 +365,7 @@ export function MentorBoard({
       if (!opts?.silent && from) {
         toast(t.board.stageChanged, 'success', {
           label: t.board.undo,
-          onClick: () => moveTo(relationId, from, { silent: true }),
+          onClick: () => moveTo(relationId, from, { silent: true, expected: pipelineStatus }),
         });
       }
     } catch {

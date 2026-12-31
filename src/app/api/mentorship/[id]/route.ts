@@ -38,6 +38,10 @@ const updateRelationSchema = z.object({
   // the UI only offers the tenant's resolved stages. Bounded to the PipelineStage
   // key constraint.
   pipelineStatus: z.string().min(1).max(60).optional(),
+  // The stage the screen showed when the move was chosen (#4914). A record that
+  // stands elsewhere by now is not moved: a board open since the morning would
+  // take back a colleague's move without either of them noticing.
+  expectedStage: z.string().min(1).max(60).optional(),
   companyId: z.string().nullable().optional(),
   projectId: z.string().nullable().optional(),
   cohortId: z.string().nullable().optional(),
@@ -77,6 +81,15 @@ const updateRelationSchema = z.object({
   // Whose outcome a hire is (#1503); null clears it. Whitelisted below.
   employmentAttribution: z.string().max(24).nullable().optional(),
 });
+
+class StageMovedMeanwhile extends Error {}
+
+function stageMovedMeanwhile(currentStage: string | null) {
+  return NextResponse.json(
+    { error: 'The stage was changed in the meantime', code: 'stage_moved_meanwhile', currentStage },
+    { status: 409 },
+  );
+}
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -256,7 +269,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       }
 
       const {
-        stageDeadline, reasonCode, reasonNote, pipelineStatus, nextActionAt, nextActionNote, nextActionType, nextActionTime, nextActionCompleted, nextActionImageIds,
+        stageDeadline, reasonCode, reasonNote, pipelineStatus, expectedStage, nextActionAt, nextActionNote, nextActionType, nextActionTime, nextActionCompleted, nextActionImageIds,
         kind, employmentAttribution, expectedEndDate, ...rest
       } = parsed.data;
 
@@ -298,6 +311,9 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
         return NextResponse.json({ error: 'Write what should happen', code: 'note_required' }, { status: 400 });
       }
       const stageChanging = !!pipelineStatus && isStageTransition(relation.pipelineStatus, pipelineStatus);
+      if (stageChanging && expectedStage && expectedStage !== relation.pipelineStatus) {
+        return stageMovedMeanwhile(relation.pipelineStatus);
+      }
 
       // Re-pointing the relation at a company, project or cohort (#2613, #2618)
       // is an ADMIN decision in every vertical: each grants the owner something
@@ -459,8 +475,17 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       // and a stage move's history row and event (#1680) land together or not
       // at all. `relation` still holds the pre-update row, so `move` carries the
       // old stage.
+      const tenant = await tenantWhere(session);
       const updated = await prisma.$transaction(async (tx) => {
-        if (stageChanging) await lockForStageMove(tx, move);
+        if (stageChanging) {
+          await lockForStageMove(tx, move);
+          // Two moves at the same moment: the second one finds the stage gone.
+          const { count } = await tx.mentorshipRelation.updateMany({
+            where: withinTenant({ id, pipelineStatus: relation.pipelineStatus }, tenant),
+            data: { pipelineStatus: pipelineStatus! },
+          });
+          if (count === 0) throw new StageMovedMeanwhile();
+        }
         const row = await tx.mentorshipRelation.update({
           where: { id },
           data,
@@ -476,7 +501,14 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
         for (const op of imageOps?.(tx) ?? []) await op;
         if (stageChanging) await commitStageMove(tx, move);
         return row;
+      }).catch((error) => {
+        if (error instanceof StageMovedMeanwhile) return null;
+        throw error;
       });
+      if (!updated) {
+        const now = await prisma.mentorshipRelation.findFirst({ where: withinTenant({ id }, tenant), select: { pipelineStatus: true } });
+        return stageMovedMeanwhile(now?.pipelineStatus ?? null);
+      }
 
       // The activity entry and the notification/SLA effects, after the commit.
       if (stageChanging) {

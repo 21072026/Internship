@@ -73,6 +73,7 @@ const messages = {
     scope_unavailable: 'One of these permissions is not part of this product.',
     event_unavailable: 'One of these events is not part of this product.',
     rotation_conflict: 'The secret was replaced a moment ago by someone else. Reload the page.',
+    handled_meanwhile: 'A colleague already took care of this in the meantime. The page now shows the current state.',
     campaign_sent: 'This campaign has already gone out and can no longer be changed.',
     not_scheduled: 'This announcement is no longer scheduled. It has been sent or cancelled.',
     contact_not_allowed: 'The person who reported this did not agree to be contacted.',

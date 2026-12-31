@@ -128,6 +128,7 @@ const messages = {
     stageFilter: 'Stage',
     stageChanged: 'Stage updated',
     stageChangeFailed: 'Could not change the stage',
+    stageMovedMeanwhile: 'Not moved: somebody changed this record in the meantime. It is now in “{stage}”.',
     undo: 'Undo',
   },
   adminBoard: {

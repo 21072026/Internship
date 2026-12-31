@@ -13,6 +13,7 @@ import { isPermission } from '@/lib/authzRule';
 import { onlyGatesChanged } from '@/lib/stageGateRule';
 import { MAX_STAGE_DESCRIPTION_LENGTH, isCuratedStageDescription } from '@/lib/programTemplates';
 import { requirePermission, type Permission } from '@/lib/authz';
+import { baseSchema, contentVersion, editedMeanwhile } from '@/lib/contentVersion';
 
 // Per-tenant pipeline-stage management (#747). Admin-only; premium-gated (custom
 // stages require a paid plan). Phase A: label / order / color / on-path grouping
@@ -77,7 +78,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     gateRows.length > 0 &&
     (!onlyGatesChanged(builtIn, stages, isDefaultLabel, isPipelinePhase, isCuratedStageDescription) ||
       gateRows.some((g) => g.gateCapability || g.gateDocuments || g.gateEvaluation || g.gateOffer));
-  return NextResponse.json({ stages, custom, builtInKeys: builtIn.map((s) => s.key), plan: gate.org.plan, usage, references, gates });
+  return NextResponse.json({ stages, custom, builtInKeys: builtIn.map((s) => s.key), plan: gate.org.plan, usage, references, gates, base: await storedVersion(id) });
 }
 
 const stageSchema = z.object({
@@ -102,7 +103,13 @@ const stageSchema = z.object({
   gateEvaluation: z.boolean().optional(),
   gateOffer: z.boolean().optional(),
 });
-const putSchema = z.object({ stages: z.array(stageSchema).min(1).max(50) });
+const putSchema = z.object({ stages: z.array(stageSchema).min(1).max(50), base: baseSchema });
+
+/** The rows as stored, gates included: the resolved list follows the reader's language. */
+async function storedVersion(orgId: string): Promise<string> {
+  const rows = await prisma.pipelineStage.findMany({ where: { orgId }, orderBy: [{ order: 'asc' }, { key: 'asc' }] });
+  return contentVersion(rows.map(({ id: _id, ...row }) => row));
+}
 
 // PUT — replace the org's stage set. Premium-gated (not FREE) except for the
 // entry gates, which any plan may save. Keys must be unique.
@@ -115,6 +122,8 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     return NextResponse.json({ error: 'Validation failed', details: z.flattenError(parsed.error) }, { status: 400 });
   }
   const stages = parsed.data.stages;
+  const refused = editedMeanwhile(parsed.data.base, await storedVersion(id));
+  if (refused) return refused;
 
   // The plan gate covers the stage set's look and shape only (#1590): a FREE
   // tenant may save entry gates — a compliance control is never paywalled —
@@ -197,5 +206,5 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
       request: req,
     });
   }
-  return NextResponse.json({ stages: await resolvePipelineStages(id, locale), custom: false });
+  return NextResponse.json({ stages: await resolvePipelineStages(id, locale), custom: false, base: await storedVersion(id) });
 }

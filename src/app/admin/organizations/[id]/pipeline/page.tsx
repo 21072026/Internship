@@ -13,6 +13,7 @@ import { sendRequest } from '@/lib/sendRequest';
 import { interpolate } from '@/lib/interpolate';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { EditableFields, May, useMay } from '@/lib/adminTierClient';
+import { useBasedSave } from '@/hooks/useBasedSave';
 
 // Admin editor for a tenant's pipeline stages (#747, Slice A.2). Relabel /
 // reorder / recolor / mark on-path/terminal over the canonical keys; reset to
@@ -62,6 +63,8 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
   const [plan, setPlan] = useState<string>('FREE');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [base, setBase] = useState<string>();
+  const saveBased = useBasedSave();
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   // The API answers in English (it is a developer-facing detail: "Stage keys
@@ -90,6 +93,7 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
     if (res.ok) {
       const data = await res.json();
       setStages(withGates(data.stages, data.gates));
+      setBase(data.base);
       setCustom(data.custom);
       setPlan(data.plan ?? 'FREE');
       setSavedStages(data.stages);
@@ -172,11 +176,8 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
     const payload = {
       stages: stages.map(({ isNew: _isNew, uid: _uid, ...s }, idx) => ({ ...s, order: idx })),
     };
-    const res = await sendRequest(`/api/admin/organizations/${id}/pipeline-stages`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
+    const res = await saveBased(`/api/admin/organizations/${id}/pipeline-stages`, payload, base);
+    if (!res) { setSaving(false); return; }
     const data = await res.json().catch(() => ({}));
     if (res.ok) { setMsg(t.pipelineStages.saved); await load(); }
     else if (res.status === 409 && data.code === 'stage_in_use') {
@@ -191,7 +192,7 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
     setSaving(true); setMsg(null); setErr(null); setErrDetail(null);
     const res = await sendRequest(`/api/admin/organizations/${id}/pipeline-stages`, { method: 'DELETE' });
     const data = await res.json().catch(() => ({}));
-    if (res.ok) { setStages(withUid(data.stages)); setSavedStages(data.stages); setCustom(false); markSaved(); setMsg(t.pipelineStages.resetDone); }
+    if (res.ok) { setStages(withUid(data.stages)); setSavedStages(data.stages); setBase(data.base); setCustom(false); markSaved(); setMsg(t.pipelineStages.resetDone); }
     else { setErr(t.pipelineStages.resetFailed); setErrDetail(adminFailure(res, data, t)); }
     setSaving(false);
   };

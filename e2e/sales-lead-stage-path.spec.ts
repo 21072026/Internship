@@ -91,6 +91,18 @@ test('the lead page moves the stage, undoes it, and asks why before a lost deal'
   expect(await stageOf(ids.open)).toBe('LEAD_CONTACTED');
 });
 
+test('a lead somebody else moved in the meantime is not moved back (#4914)', async ({ page }) => {
+  await signIn(page);
+  await gotoSettled(page, `/sales/leads/${ids.open}`);
+  await expect(page.getByTestId('sales-lead-stage')).toHaveText('Contacted');
+  await prisma.mentorshipRelation.update({ where: { id: ids.open }, data: { pipelineStatus: 'LEAD_QUALIFIED' } });
+  await page.getByTestId('lead-stage-LEAD_NEW').click();
+  await expect(page.getByTestId('toast-stack')).toContainText('somebody changed this record in the meantime');
+  await expect(page.getByTestId('sales-lead-stage')).toHaveText('Qualified');
+  expect(await stageOf(ids.open)).toBe('LEAD_QUALIFIED');
+  await prisma.mentorshipRelation.update({ where: { id: ids.open }, data: { pipelineStatus: 'LEAD_CONTACTED' } });
+});
+
 test("a colleague's lead shows its stage and offers no move", async ({ page }) => {
   await signIn(page);
   await gotoSettled(page, `/sales/leads/${ids.theirs}`);

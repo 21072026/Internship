@@ -13,7 +13,7 @@ import { useStageLabel } from '@/lib/pipelineStagesClient';
 import { useVertical } from '@/lib/verticalClient';
 import { useT } from '@/i18n/client';
 import { useToast } from '@/components/ui/Toast';
-import { stageGateFrom, useStageGateDialog } from '@/components/StageGateDialog';
+import { stageGateFrom, stageMovedMeanwhile, useStageGateDialog } from '@/components/StageGateDialog';
 import { useIsNarrow } from '@/hooks/useIsNarrow';
 import { useFilterAnnouncement } from '@/hooks/useFilterAnnouncement';
 import { BoardStageFilter } from '@/components/board/BoardStageFilter';
@@ -37,6 +37,7 @@ import { matchesSearch } from '@/lib/searchText';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { OptionsError } from '@/components/ui/OptionsError';
+import { interpolate } from '@/lib/interpolate';
 import { useStaffOptions } from '@/lib/useOptions';
 
 interface Relation {
@@ -193,7 +194,7 @@ export default function AdminBoardPage() {
   // negative stage; the server still enforces the rule, so a reason-less undo
   // into a negative stage fails safely (reverted + error toast) rather than
   // silently bypassing validation.
-  const moveTo = async (relationId: string, pipelineStatus: string, opts?: { silent?: boolean; reasonCode?: string; reasonNote?: string }) => {
+  const moveTo = async (relationId: string, pipelineStatus: string, opts?: { silent?: boolean; expected?: string; reasonCode?: string; reasonNote?: string }) => {
     const prev = relationsRef.current;
     const prevCounts = countsRef.current;
     const from = prev.find((r) => r.id === relationId)?.pipelineStatus;
@@ -207,9 +208,15 @@ export default function AdminBoardPage() {
       const res = await fetch(`/api/mentorship/${relationId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pipelineStatus, ...(opts?.reasonCode ? { reasonCode: opts.reasonCode, reasonNote: opts.reasonNote } : {}) }),
+        body: JSON.stringify({ pipelineStatus, expectedStage: opts?.expected ?? from, ...(opts?.reasonCode ? { reasonCode: opts.reasonCode, reasonNote: opts.reasonNote } : {}) }),
       });
       if (!res.ok) {
+        const movedTo = await stageMovedMeanwhile(res);
+        if (movedTo) {
+          toast(interpolate(t.board.stageMovedMeanwhile, { stage: label(movedTo) }), 'error');
+          await fetchRelations();
+          return;
+        }
         // A gated stage (#1590): put the card back and say what is missing.
         const gate = await stageGateFrom(res);
         const rel = prev.find((r) => r.id === relationId);
@@ -223,7 +230,7 @@ export default function AdminBoardPage() {
       if (!opts?.silent && from) {
         toast(t.board.stageChanged, 'success', {
           label: t.board.undo,
-          onClick: () => moveTo(relationId, from, { silent: true }),
+          onClick: () => moveTo(relationId, from, { silent: true, expected: pipelineStatus }),
         });
       }
     } catch {

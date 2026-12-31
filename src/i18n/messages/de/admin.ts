@@ -73,6 +73,7 @@ const messages: typeof en = {
     scope_unavailable: 'Eine dieser Berechtigungen gibt es in diesem Produkt nicht.',
     event_unavailable: 'Eines dieser Ereignisse gibt es in diesem Produkt nicht.',
     rotation_conflict: 'Das Secret wurde gerade von jemand anderem ersetzt. Lade die Seite neu.',
+    handled_meanwhile: 'Jemand aus dem Team hat das in der Zwischenzeit schon übernommen. Die Seite zeigt jetzt den aktuellen Stand.',
     campaign_sent: 'Diese Kampagne ist bereits verschickt und lässt sich nicht mehr ändern.',
     not_scheduled: 'Diese Ankündigung ist nicht mehr geplant. Sie wurde verschickt oder abgebrochen.',
     contact_not_allowed: 'Die meldende Person hat einer Kontaktaufnahme nicht zugestimmt.',

@@ -169,10 +169,6 @@
       "count": 2,
       "reason": "The admin list's where is `{ AND: [{ role: 'ADMIN' }, scope] }` with `scope = await orgWhere(g.orgId)`, and the granter lookup takes `{ id: { in: granterIds } }` from the createdById of grants on those org-scoped admins, selecting names only."
     },
-    "src/app/api/admin/safeguarding/[id]/route.ts": {
-      "count": 1,
-      "reason": "update keys on `id` only after `safeguardingFlag.findFirst({ where: { id, orgId } })` with `orgId = settingsOrgOf(session)` found the flag; another org's id 404s."
-    },
     "src/app/api/admin/safeguarding/route.ts": {
       "count": 3,
       "reason": "Both counts spread `base`, which is built with `orgId` from settingsOrgOf(session) a few lines above; the sender lookup is `{ id: { in: senderIds } }` taken from the org-scoped flags just read."

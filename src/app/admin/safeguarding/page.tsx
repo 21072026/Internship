@@ -205,7 +205,7 @@ export default function SafeguardingPage() {
       body: JSON.stringify(body),
     });
     setBusy(null);
-    if (res.ok) void load();
+    if (res.ok || res.status === 409) void load();
   };
 
   const tabs: { key: Status; label: string }[] = [

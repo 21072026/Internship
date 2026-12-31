@@ -21,6 +21,16 @@ export async function stageGateFrom(res: Response): Promise<GateFailure | null> 
   return data?.error === 'stage_gate_blocked' && data.gate ? (data.gate as GateFailure) : null;
 }
 
+/**
+ * The stage a record stands on now, when somebody else moved it since this
+ * screen was loaded (#4914); null for any other answer. Reads a copy of the body.
+ */
+export async function stageMovedMeanwhile(res: Response): Promise<string | null> {
+  if (res.status !== 409) return null;
+  const data = await res.clone().json().catch(() => null);
+  return data?.code === 'stage_moved_meanwhile' && typeof data.currentStage === 'string' ? data.currentStage : null;
+}
+
 interface Shown {
   gate: GateFailure;
   stageLabel: string;

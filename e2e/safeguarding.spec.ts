@@ -146,6 +146,11 @@ test('an admin reviews a flag from the queue', async ({ page }) => {
   expect(flag.outcome).toBe('REVIEWED');
   expect(flag.reviewedById).not.toBeNull();
   expect(await prisma.activityLog.count({ where: { action: 'safeguarding.reviewed', targetId: contactFlagId } })).toBe(1);
+
+  // A colleague's older list does not replace the review (#4914); reopening it is a choice.
+  const late = await admin.patch(`/api/admin/safeguarding/${contactFlagId}`, { data: { outcome: 'NO_ACTION' } });
+  expect(late.status()).toBe(409);
+  expect((await prisma.safeguardingFlag.findUniqueOrThrow({ where: { id: contactFlagId } })).outcome).toBe('REVIEWED');
 });
 
 test('retention masks old message text in this org only, and keeps the rows', async () => {
