@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Search } from 'lucide-react';
 import { useT } from '@/i18n/client';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
@@ -63,6 +64,16 @@ export function SettingsFinder({ tabs, onSearch, onOpen }: {
     return () => timers.forEach(clearTimeout);
   }, [q]);
 
+  // `?find=` comes from the command palette; opening a hit drops it with the old tab.
+  const asked = useSearchParams().get('find');
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!asked) return;
+    setQ(asked);
+    input.current?.focus();
+    latest.current(asked);
+  }, [asked]);
+
   const open = (hit: Hit) => {
     onOpen(hit.tab);
     setQ('');
@@ -81,6 +92,7 @@ export function SettingsFinder({ tabs, onSearch, onOpen }: {
       <div className="relative">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden="true" />
         <input
+          ref={input}
           id={id}
           type="search"
           value={q}

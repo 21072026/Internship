@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "- **Fields that store by themselves store what was meant.** A stage deadline typed on the candidate page was written at every keystroke that made a valid date (the year 0002 on the way to 2027) and the field closed under the reader; `<SavedDateInput>` stores a picked date at once and a typed one on Enter or on leaving the field. Changing an administrator's tier asks first.",
+  "notes": {
+    "en": ["A stage deadline can be typed on a person's page, not only picked. Changing an administrator's tier now asks first."],
+    "tr": ["Kişi sayfasında aşama son tarihi artık yalnız seçilerek değil, yazılarak da girilebilir. Bir yöneticinin kademesini değiştirmeden önce onay istenir."],
+    "de": ["Eine Phasenfrist lässt sich auf der Personenseite jetzt auch eintippen, nicht nur auswählen. Vor dem Ändern der Stufe einer Admin-Person wird nachgefragt."]
+  }
+}

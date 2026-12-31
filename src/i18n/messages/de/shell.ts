@@ -223,6 +223,8 @@ const messages: typeof en = {
     listCappedMore: 'Mehr anzeigen',
     unsavedLeave: 'Du hast auf dieser Seite ungespeicherte Änderungen. Ohne Speichern verlassen?',
     unsavedLeaveAction: 'Ohne Speichern verlassen',
+    unsavedDiscard: 'Deine Änderung hier ist nicht gespeichert. Verwerfen?',
+    unsavedDiscardAction: 'Änderung verwerfen',
     listSort: { label: 'Sortieren', newest: 'Neueste zuerst', oldest: 'Älteste zuerst', name: 'Name (A–Z)' },
     all: 'Alle',
     chooseFile: 'Datei auswählen',
@@ -418,6 +420,7 @@ const messages: typeof en = {
     hint: 'Tippe, um Personen, Unternehmen und Seiten zu durchsuchen.',
     groups: { goTo: 'Gehe zu', search: 'Suche', actions: 'Aktionen' },
     actions: {
+      findSetting: '„{q}“ in den Einstellungen suchen',
       invite: 'Jemanden einladen',
       addCompany: 'Unternehmen anlegen',
       messages: 'Nachrichten öffnen',

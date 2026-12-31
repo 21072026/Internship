@@ -8,6 +8,7 @@ import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
+import { useNumberFormat } from '@/lib/useNumberFormat';
 import type { Breakdown, DistributionBin, QuestionResult, SurveyResults } from '@/lib/surveyResults';
 import type { Nps } from '@/lib/nps';
 import { AiBadge } from '@/components/AiBadge';
@@ -38,6 +39,7 @@ function Bars({ bins, testId }: { bins: DistributionBin[]; testId: string }) {
 }
 
 function NpsBlock({ nps, s }: { nps: Nps; s: Dict }) {
+  const number = useNumberFormat();
   if (nps.suppressed) return null;
   const pct = (x: number) => Math.round((x / nps.n) * 100);
   const bands = [
@@ -53,7 +55,7 @@ function NpsBlock({ nps, s }: { nps: Nps; s: Dict }) {
       </div>
       <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-600 dark:text-gray-300">
         {bands.map((b) => (
-          <li key={b.key} data-testid={`nps-${b.key}`}>{b.label}: {b.value} ({pct(b.value)}%)</li>
+          <li key={b.key} data-testid={`nps-${b.key}`}>{b.label}: {b.value} ({number.rate(pct(b.value))})</li>
         ))}
       </ul>
     </div>

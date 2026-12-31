@@ -1,5 +1,6 @@
 'use client';
 
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { NoMatches } from '@/components/ui/NoMatches';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
@@ -78,6 +79,10 @@ export default function NotificationTemplatesPage() {
     setSubject(state.subject ?? state.defaultSubject);
     setBody(state.body ?? state.defaultBody);
   }, [state]);
+  const dirty = !!state && !busy && (subject !== (state.subject ?? state.defaultSubject) || body !== (state.body ?? state.defaultBody));
+  useUnsavedChanges(dirty);
+  // Another event or language replaces the fields: what was typed here goes with them.
+  const leaveText = async () => !dirty || confirm({ message: t.common.unsavedDiscard, confirmLabel: t.common.unsavedDiscardAction, danger: true });
   // A status line belongs to the event and language it was about — not to the
   // list reload that follows a save, which must not wipe "Saved." again.
   useEffect(() => {
@@ -208,7 +213,7 @@ export default function NotificationTemplatesPage() {
                       <li key={e.key}>
                         <button
                           type="button"
-                          onClick={() => setSelected(e.key)}
+                          onClick={async () => { if (e.key === selected || await leaveText()) setSelected(e.key); }}
                           aria-pressed={selected === e.key}
                           data-testid={`template-event-${e.key}`}
                           className={`w-full rounded-lg px-2 py-1 text-left text-sm ${selected === e.key ? 'bg-blue-50 text-blue-700' : 'hover:bg-gray-50 dark:hover:bg-gray-800'}`}
@@ -256,7 +261,7 @@ export default function NotificationTemplatesPage() {
                     key={l}
                     type="button"
                     aria-pressed={lang === l}
-                    onClick={() => setLang(l)}
+                    onClick={async () => { if (l === lang || await leaveText()) setLang(l); }}
                     data-testid={`template-lang-${l}`}
                     className={`rounded-lg border px-3 py-1 ${lang === l ? 'border-blue-600 bg-blue-50 text-blue-700 font-medium' : 'border-gray-300 text-gray-700'}`}
                   >

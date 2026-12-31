@@ -150,6 +150,8 @@ const messages: typeof en = {
     },
   },
   adminRoles: {
+    tierConfirm: '{name} için kademe “{tier}” olsun mu? Hemen geçerli olur.',
+    tierConfirmAction: 'Kademeyi değiştir',
     revokeConfirm: '“{scope}” erişimi kaldırılsın mı? Bu yönetici erişimini hemen kaybeder.',
     title: 'Yönetici kademeleri',
     subtitle: 'Kurum içinde kimin neyi yapabileceği. Kurum yöneticileri her şeyi, program yöneticileri yalnızca kendilerine verilen kohort ve şirketleri yönetir, gözlemciler değiştirmeden okur.',

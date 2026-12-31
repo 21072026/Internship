@@ -6,8 +6,10 @@ import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnno
 import { scrollBehavior } from '@/lib/motion';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Copy, Check, Share2, UserPlus, X } from 'lucide-react';
-import { TabStrip } from '@/components/ui/UrlTabs';
+import { Copy, Check, Plus, Share2, UserPlus, X } from 'lucide-react';
+import { TabStrip, useUrlTab } from '@/components/ui/UrlTabs';
+import { NewItemCard, useNewItem } from '@/components/admin/NewItemCard';
+import { interpolate } from '@/lib/interpolate';
 import { FileField } from '@/components/ui/FileField';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
@@ -417,7 +419,11 @@ export default function AdminOrganizationsPage() {
     }
   };
 
-  const changePlan = async (id: string, plan: string) => {
+  const changePlan = async (org: Organization, plan: string) => {
+    // A billing act that takes effect at once: never on a slip of the select.
+    const message = interpolate(t.organizations.changePlanConfirm, { org: org.name, from: org.plan, to: plan });
+    if (!(await confirm({ message, confirmLabel: t.organizations.changePlan }))) return;
+    const { id } = org;
     setSaving(true);
     try {
       const res = await write('/api/admin/organizations', {
@@ -743,7 +749,6 @@ export default function AdminOrganizationsPage() {
 
   // The one organization the settings section below edits.
   const [settingsOrgId, setSettingsOrgId] = useState('');
-  const [settingsTab, setSettingsTab] = useState<'branding' | 'sso' | 'conferencing' | 'impersonation' | 'lifecycle'>('branding');
   const settingsOrg = orgs.find((o) => o.id === settingsOrgId) ?? null;
   const settingsTabs = [
     ['branding', t.organizations.branding],
@@ -752,6 +757,7 @@ export default function AdminOrganizationsPage() {
     ['impersonation', t.organizations.impersonationTitle],
     ['lifecycle', superAdmin ? t.orgLifecycle.title : t.orgLifecycle.exportTitle],
   ] as const;
+  const [settingsTab, setSettingsTab] = useUrlTab(settingsTabs.map(([key]) => key));
   const selectSettingsOrg = (id: string) => {
     setSettingsOrgId(id);
     selectBrandOrg(id);
@@ -767,6 +773,10 @@ export default function AdminOrganizationsPage() {
   const q = search.trim();
   const filtered = orgs.filter((o) => matchesSearch(q, [o.name, o.slug]));
   const { rows: ordered, sort } = useTableSort(filtered, { name: (o) => o.name, plan: (o) => o.plan, users: (o) => o.counts.users, relations: (o) => o.counts.relations, companies: (o) => o.counts.companies });
+  // A super admin's world has one product today, and a cross-world move is refused
+  // by the API (per-world super admins): with one choice there is nothing to show.
+  const newOrg = useNewItem(false);
+  const pickVertical = superAdmin && verticals.length > 1;
   // A column no listed organization can fill (a sales tenant has no cohorts) is not drawn.
   const listHas = (cap: VerticalCapability) => orgs.some((o) => verticalCapabilities(o.vertical).includes(cap));
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
@@ -791,6 +801,49 @@ export default function AdminOrganizationsPage() {
           {t.organizations.planRequestsLink}
         </Link>
       )}
+
+      {superAdmin && !loading && (
+        // The full flow (plan, branding, starter pack, first admin, #2065) is the page's
+        // main action; the short form stays for a bare tenant.
+        <div className="mb-6 flex flex-wrap items-center gap-3">
+          <Link
+            href="/admin/organizations/new"
+            data-testid="new-org-wizard-link"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+          >
+            <Plus className="h-4 w-4" aria-hidden /> {t.organizations.newOrg}
+          </Link>
+          <NewItemCard item={newOrg} name="new-org" title={t.organizations.newOrgQuick} description={t.organizations.slugHint} className={newOrg.open ? 'w-full max-w-3xl' : ''} quiet>
+            <form onSubmit={create} className="flex flex-wrap items-end gap-3">
+              <div className="flex-1 min-w-[180px]">
+                <Input label={t.organizations.name} value={name} onChange={(e) => setName(e.target.value)} required />
+              </div>
+              <div className="flex-1 min-w-[160px]">
+                <Input label={t.organizations.slug} value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="acme-inc" />
+              </div>
+              {verticals.length > 1 && (
+                <div className="flex-1 min-w-[160px]">
+                  <label className="block text-sm font-medium text-gray-700 mb-1.5" htmlFor="new-org-vertical">
+                    {t.organizations.vertical}
+                  </label>
+                  <select
+                    id="new-org-vertical"
+                    data-testid="new-org-vertical"
+                    value={vertical}
+                    onChange={(e) => setVertical(e.target.value)}
+                    required
+                    className="block w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"
+                  >
+                    {verticals.map((v) => <option key={v} value={v}>{v}</option>)}
+                  </select>
+                </div>
+              )}
+              <May permission="org.settings.write"><Button type="submit" loading={saving}>{t.organizations.create}</Button></May>
+            </form>
+          </NewItemCard>
+        </div>
+      )}
+      {error && <p role="alert" className="mb-4 text-sm text-red-600">{error}</p>}
 
       {!loading && (superAdmin || orgs.length > 1) && orgs.length > 0 && (
         <div className="flex items-center mb-4">
@@ -830,7 +883,7 @@ export default function AdminOrganizationsPage() {
                   <SortTh sort={sort} by="name" role="columnheader" className="py-2 pr-4">{t.organizations.name}</SortTh>
                   <th role="columnheader" className="py-2 pr-4">{t.organizations.slug}</th>
                   <SortTh sort={sort} by="plan" role="columnheader" className="py-2 pr-4">{t.organizations.plan}</SortTh>
-                  <th role="columnheader" className="py-2 pr-4">{t.organizations.vertical}</th>
+                  {pickVertical && <th role="columnheader" className="py-2 pr-4">{t.organizations.vertical}</th>}
                   <SortTh sort={sort} by="users" role="columnheader" className="py-2 pr-4">{t.organizations.users}</SortTh>
                   <SortTh sort={sort} by="relations" role="columnheader" className="py-2 pr-4">{t.organizations.relations}</SortTh>
                   {listHas('projects') && <th role="columnheader" className="py-2 pr-4">{t.organizations.projects}</th>}
@@ -854,36 +907,35 @@ export default function AdminOrganizationsPage() {
                     </td>
                     <td role="cell" data-label={t.organizations.slug} className="py-2 pr-4 text-gray-500"><code className="text-xs">{o.slug}</code></td>
                     <td role="cell" data-label={t.organizations.plan} className="py-2 pr-4">
-                      <select
-                        aria-label={t.organizations.plan}
-                        data-testid={`org-plan-${o.id}`}
-                        value={o.plan}
-                        // Changing the tier is a billing act and the premium
-                        // gate reads it, so the API refuses it for anyone but a
-                        // super admin (#1742). Disabled here to match; the
-                        // server check is the control.
-                        disabled={saving || !superAdmin}
-                        onChange={(e) => changePlan(o.id, e.target.value)}
-                        className="rounded-lg border border-gray-300 px-2 py-1 text-xs disabled:opacity-60"
-                      >
-                        {plans.map((p) => <option key={p} value={p}>{p}</option>)}
-                      </select>
+                      {/* Changing the tier is a billing act and the premium gate reads it, so
+                          the API refuses it for anyone but a super admin (#1742). */}
+                      {superAdmin ? (
+                        <select
+                          aria-label={t.organizations.plan}
+                          data-testid={`org-plan-${o.id}`}
+                          value={o.plan}
+                          disabled={saving}
+                          onChange={(e) => void changePlan(o, e.target.value)}
+                          className="rounded-lg border border-gray-300 px-2 py-1 text-xs disabled:opacity-60"
+                        >
+                          {plans.map((p) => <option key={p} value={p}>{p}</option>)}
+                        </select>
+                      ) : (
+                        <span data-testid={`org-plan-${o.id}`}>{o.plan}</span>
+                      )}
                     </td>
-                    <td role="cell" data-label={t.organizations.vertical} className="py-2 pr-4">
+                    {pickVertical && <td role="cell" data-label={t.organizations.vertical} className="py-2 pr-4">
                       <select
                         aria-label={t.organizations.vertical}
                         data-testid={`org-vertical-${o.id}`}
                         value={o.vertical}
-                        // A super admin's world has one product today, and a
-                        // cross-world move is refused by the API (per-world
-                        // super admins), so there is nothing to pick.
-                        disabled={saving || !superAdmin || verticals.length < 2}
+                        disabled={saving}
                         onChange={(e) => changeVertical(o.id, e.target.value)}
                         className="rounded-lg border border-gray-300 px-2 py-1 text-xs disabled:opacity-60"
                       >
                         {verticals.map((v) => <option key={v} value={v}>{v}</option>)}
                       </select>
-                    </td>
+                    </td>}
                     <td role="cell" data-label={t.organizations.users} className="py-2 pr-4"><Usage used={o.counts.users} limit={o.limits.maxUsers} /></td>
                     <td role="cell" data-label={t.organizations.relations} className="py-2 pr-4"><Usage used={o.counts.relations} limit={o.limits.maxActiveRelations} /></td>
                     {listHas('projects') && <td role="cell" data-label={t.organizations.projects} className="py-2 pr-4"><Usage used={o.counts.projects} limit={o.limits.maxProjects} /></td>}
@@ -934,52 +986,12 @@ export default function AdminOrganizationsPage() {
         )}
       </Card>
 
-      {superAdmin && (
-      <Card className="mt-6 max-w-3xl" data-testid="new-org-card">
-        <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle>{t.organizations.newOrg}</CardTitle>
-            {/* The full flow — plan, branding, starter pack, first admin (#2065).
-                The quick form below stays for a bare tenant. */}
-            <Link href="/admin/organizations/new" data-testid="new-org-wizard-link" className="text-sm font-medium text-blue-600 hover:underline">
-              {t.organizations.newOrgWizard}
-            </Link>
-          </div>
-        </CardHeader>
-        <form onSubmit={create} className="flex flex-wrap items-end gap-3">
-          <div className="flex-1 min-w-[180px]">
-            <Input label={t.organizations.name} value={name} onChange={(e) => setName(e.target.value)} required />
-          </div>
-          <div className="flex-1 min-w-[160px]">
-            <Input label={t.organizations.slug} value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="acme-inc" />
-          </div>
-          <div className="flex-1 min-w-[160px]">
-            <label className="block text-sm font-medium text-gray-700 mb-1.5" htmlFor="new-org-vertical">
-              {t.organizations.vertical}
-            </label>
-            <select
-              id="new-org-vertical"
-              data-testid="new-org-vertical"
-              value={vertical}
-              onChange={(e) => setVertical(e.target.value)}
-              required
-              className="block w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"
-            >
-              {verticals.map((v) => <option key={v} value={v}>{v}</option>)}
-            </select>
-          </div>
-          <May permission="org.settings.write"><Button type="submit" loading={saving}>{t.organizations.create}</Button></May>
-        </form>
-        <p className="text-xs text-gray-500 mt-2">{t.organizations.slugHint}</p>
-        {error && <p role="alert" className="text-sm text-red-600 mt-2">{error}</p>}
-      </Card>
-      )}
-
       {/* Everything about ONE organization, behind one selector (#4158). */}
       {orgs.length > 0 && (
         <section id="org-settings" data-testid="org-settings" className="mt-8 scroll-mt-20">
           <div className="mb-4 flex flex-wrap items-center gap-3">
             <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{t.organizations.orgSettings}</h2>
+            {!onlyOrgId && (
             <select
               aria-label={t.organizations.orgSettingsFor}
               data-testid="org-settings-select"
@@ -990,6 +1002,7 @@ export default function AdminOrganizationsPage() {
               <option value="">{t.organizations.orgSettingsPick}</option>
               {orgs.map((o) => <option key={o.id} value={o.id}>{o.archivedAt ? `${o.name} (${t.orgLifecycle.archivedBadge})` : o.name}</option>)}
             </select>
+            )}
           </div>
           {settingsOrg && (
             <>

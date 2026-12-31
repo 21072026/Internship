@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "- **Scrolling no longer changes a number.** A focused `type=\"number\"` field counted the mouse wheel as one step up or down, so an amount could change unseen; `<NumberWheelGuard>` (app-wide) lets the page scroll instead.",
+  "notes": {
+    "en": ["Scrolling the page while the cursor is in a number field no longer changes the number."],
+    "tr": ["İmleç bir sayı alanındayken sayfayı kaydırmak artık sayıyı değiştirmiyor."],
+    "de": ["Scrollen, während der Cursor in einem Zahlenfeld steht, ändert die Zahl nicht mehr."]
+  }
+}

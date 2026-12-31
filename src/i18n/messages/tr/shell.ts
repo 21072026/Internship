@@ -223,6 +223,8 @@ const messages: typeof en = {
     listCappedMore: 'Daha fazla göster',
     unsavedLeave: 'Bu sayfada kaydedilmemiş değişikliklerin var. Kaydetmeden çıkılsın mı?',
     unsavedLeaveAction: 'Kaydetmeden çık',
+    unsavedDiscard: 'Burada yaptığın değişiklik kaydedilmedi. Atılsın mı?',
+    unsavedDiscardAction: 'Değişikliği at',
     listSort: { label: 'Sırala', newest: 'En yeni önce', oldest: 'En eski önce', name: 'Ad (A–Z)' },
     all: 'Tümü',
     chooseFile: 'Dosya seç',
@@ -418,6 +420,7 @@ const messages: typeof en = {
     hint: 'Kişi, şirket ve sayfalarda aramak için yaz.',
     groups: { goTo: 'Şuraya git', search: 'Arama', actions: 'Eylemler' },
     actions: {
+      findSetting: 'Ayarlarda “{q}” ara',
       invite: 'Birini davet et',
       addCompany: 'Şirket ekle',
       messages: 'Mesajları aç',

@@ -184,7 +184,6 @@ test('the plan, not the admin role, decides who may write branding and SSO', asy
     await patch({ brandName: 'Gate Brand' });
     await plan('FREE');
     await gotoSettled(page, '/admin/organizations');
-    await page.getByTestId('org-settings-select').selectOption(org.id);
     await expect(page.getByTestId('branding-locked')).toBeVisible();
     await expect(page.getByTestId('brand-save')).toBeDisabled();
     await page.getByTestId('upgrade-prompt-request').click();
@@ -199,8 +198,8 @@ test('the plan, not the admin role, decides who may write branding and SSO', asy
     await expect.poll(async () => (await row())?.ssoEnabled, { timeout: 10_000 }).toBe(false);
 
     // The plan selector is a billing control, not a tenant one — a plain tenant
-    // admin sees it read-only, matching the 403 asserted above.
-    await expect(page.getByTestId(`org-plan-${org.id}`)).toBeDisabled();
+    // admin sees the plan as text, matching the 403 asserted above.
+    await expect(page.getByTestId(`org-plan-${org.id}`)).toHaveText('FREE');
   } finally {
     await cleanupByEmail(adminEmail);
     await prisma.organization.deleteMany({ where: { id: org.id } }).catch(() => {});

@@ -44,6 +44,7 @@ import { MatchDecisionPanel } from '@/components/admin/MatchDecisionPanel';
 import { ReferrerPicker } from '@/components/ReferrerPicker';
 import { TagEditor } from '@/components/TagEditor';
 import { encodeReferrer, referrerLabel } from '@/lib/referrer';
+import { SavedDateInput } from '@/components/ui/SavedDateInput';
 import { useT, useLocale } from '@/i18n/client';
 import { useShortList } from '@/components/ui/ShortList';
 import { useToast } from '@/components/ui/Toast';
@@ -638,12 +639,12 @@ export default function AdminMenteeDetailPage() {
                 <OptionsError of={[projectOptions, cohortOptions]} />
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1.5">{t.candidateDetail.stageDeadline}</label>
-                  <input
-                    type="date"
+                  <SavedDateInput
                     aria-label={t.candidateDetail.stageDeadline}
                     value={rel.stageDeadline ? rel.stageDeadline.slice(0, 10) : ''}
                     disabled={saving}
-                    onChange={(e) => changeRelField(rel.id, { stageDeadline: e.target.value || null })}
+                    onSave={(day) => changeRelField(rel.id, { stageDeadline: day || null })}
+                    data-testid="stage-deadline"
                     className="block w-full rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm"
                   />
                   {isStageOverdue({ stageDeadline: rel.stageDeadline, pipelineStatus: rel.pipelineStatus }, stages) && (
