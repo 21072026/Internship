@@ -85,6 +85,23 @@ partner on the queue (see "Re-evaluation after a plan change"); an unchanged sav
   received. Without the column (every row recorded before it) the payment is placed
   by `receivedAt`, exactly as before. Every commission list, statement and export
   names the month (`payment.servicePeriod`, falling back to the month received).
+- **Directly-paid customers started mid-month** (#4863,
+  `src/lib/affiliateManualTierRule.ts`): no free period (its end — `freeUntil` + 1
+  day, else registration + `freeMonths` — falls on or before the day after
+  registration) and registered on a day other than the 1st. Such a customer's first
+  invoice covers a few days only, so its one-off commission is **set by hand** for
+  now: the engine holds the first payment's TIER commission (`MANUAL_TIER_PENDING`,
+  no row) until an admin enters `AffiliateCustomer.manualTierBaseMinor` — the list
+  price of the first 30 days, as an amount or a transaction count priced by the list
+  — and then picks the band by it. The customer still counts as a paying customer
+  (ordinal, window); a first payment in the percent phase is unaffected. The writer
+  is `setManualTierBase()` (partner lock + re-evaluation + AuditLog
+  `affiliate.customer.manual_tier`, `POST /api/admin/affiliate/customers/[id]/manual-tier`,
+  409 `not_required` for anyone else); the admin's customer list shows a badge and
+  the number waiting, and warns when the 30 days are not over yet. **The partner
+  never sees the state** — no partner-facing reader loads it. The rule needs the
+  registration day and the free period: a customer created by a payment entry
+  (registration = entry day) with no `freeUntil` is judged by `freeMonths` only.
 - A customer's ordinal is decided by **first-payment date** (its billing month when
   known, #4864), not by entry order.
   The engine therefore judges a partner's **whole** history in one pass, and a

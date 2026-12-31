@@ -9930,6 +9930,15 @@ model AffiliateCustomer {
   // ISO 3166-1 alpha-2 (#4740), informational: reverse charge stays its own flag.
   country   String?   @db.VarChar(2)
 
+  // A directly-paid customer that started mid-month (#4863,
+  // src/lib/affiliateManualTierRule.ts): the base its one-off commission is chosen
+  // by — the list price of its first 30 days, gross — entered by an admin. Null:
+  // not entered (the commission waits) or not needed. Admin-only, never shown to
+  // the partner. Who entered it and when go with it (and into the AuditLog).
+  manualTierBaseMinor Int?
+  manualTierSetAt     DateTime?
+  manualTierSetById   String?   @db.VarChar(30)
+
   @@unique([orgId, externalRef])
   @@index([partnerId])
 }

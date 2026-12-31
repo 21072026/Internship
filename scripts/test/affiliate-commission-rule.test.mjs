@@ -543,3 +543,24 @@ test('billing month: a later payment of the same month keeps out of the first-pa
   const ev = evaluatePartner(p, ACTIVE, [late, old]);
   assert.deepEqual(outcomes(ev), ['NONE:BEFORE_SWITCH', 'TIER:1100']);
 });
+
+// ── directly-paid customers: the one-off commission set by hand (#4863) ─────
+
+test('manual tier: held until a base is entered, then the tier is chosen by it', () => {
+  const p = plan({ switchAtCustomer: 3 });
+  const payments = [pay('c1', 0, 500), pay('c1', 31, 2_500), pay('c2', 1, 500)];
+  // c1 needs a hand-set base, none entered yet: nothing on its first payment; c2 as always.
+  const waiting = evaluatePartner(p, { ...ACTIVE, manualTier: new Map([['c1', null]]) }, payments);
+  assert.deepEqual(outcomes(waiting), ['NONE:MANUAL_TIER_PENDING', 'NONE:BEFORE_SWITCH', 'TIER:300']);
+  // The customer still counts as a paying customer (its ordinal and window stand).
+  assert.equal(waiting.payments[0].customerOrdinal, 1);
+  // Entered: the band of the entered base, not of the short first invoice.
+  const set = evaluatePartner(p, { ...ACTIVE, manualTier: new Map([['c1', 2_500]]) }, payments);
+  assert.deepEqual(outcomes(set), ['TIER:700', 'NONE:BEFORE_SWITCH', 'TIER:300']);
+});
+
+test('manual tier: a first payment in the percent phase is not affected', () => {
+  const p = plan({ switchAtCustomer: 1 });
+  const ev = evaluatePartner(p, { ...ACTIVE, manualTier: new Map([['c1', null]]) }, [pay('c1', 0, 1_000)]);
+  assert.deepEqual(outcomes(ev), ['PERCENT:150']);
+});

@@ -15,7 +15,8 @@ import { AffiliateListToolbar, useAffiliateListQuery } from '@/components/affili
 import { AffiliatePager } from '@/components/affiliate/AffiliatePager';
 import { CUSTOMER_LIST, hasListFilter, listQueryParams } from '@/lib/affiliateListQueryRule';
 import { useLocale, useT } from '@/i18n/client';
-import { formatMinorAmount } from '@/lib/money';
+import { formatMinorAmount, parseMinorUnits } from '@/lib/money';
+import { Input } from '@/components/ui/Input';
 import { interpolate } from '@/lib/interpolate';
 import { formatDate } from '@/lib/relativeTime';
 import { AffiliateTabs } from '../AffiliateTabs';
@@ -50,6 +51,8 @@ interface Row {
   earnedMinor: number;
   deletable: boolean;
   archivedAt: string | null;
+  /** A directly-paid customer whose one-off commission is set by hand (#4863); null otherwise. */
+  manualTier: { baseMinor: number | null; setAt: string | null; readyAt: string } | null;
 }
 interface Data {
   rows: Row[];
@@ -58,6 +61,8 @@ interface Data {
   perPage: number;
   showWindow: boolean;
   currency: string;
+  /** Customers with a payment whose hand-set tier base is still missing (#4863). */
+  manualTierWaiting: number;
 }
 
 export default function AffiliateCustomersPage() {
@@ -85,6 +90,10 @@ function AffiliateCustomers() {
   const [pending, setPending] = useState<{ row: Row; action: 'delete' | 'archive' | 'restore' } | null>(null);
   const [busy, setBusy] = useState(false);
   const toast = useToast();
+  // The hand-set tier base of a directly-paid customer (#4863): the row being edited and what is typed.
+  const [tierFor, setTierFor] = useState<Row | null>(null);
+  const [tierMode, setTierMode] = useState<'amount' | 'count'>('amount');
+  const [tierValue, setTierValue] = useState('');
 
   const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
@@ -104,6 +113,36 @@ function AffiliateCustomers() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  async function saveTier() {
+    if (!tierFor) return;
+    const raw = tierValue.trim();
+    const amountMinor = tierMode === 'amount' ? parseMinorUnits(raw) : null;
+    const count = tierMode === 'count' && /^\d{1,9}$/.test(raw) ? Number(raw) : null;
+    if (tierMode === 'amount' ? !amountMinor || Number.isNaN(amountMinor) || amountMinor < 1 : !count) {
+      toast(L.manualTierInvalid, 'error');
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await sendRequest(`/api/admin/affiliate/customers/${tierFor.id}/manual-tier`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(tierMode === 'amount' ? { amountMinor } : { transactionCount: count }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (res.ok) {
+        toast(interpolate(L.manualTierSaved, { amount: formatMinorAmount(body.baseMinor, data?.currency ?? 'EUR', locale) }));
+        setTierFor(null);
+        await load();
+      } else {
+        const code = body.code as string | undefined;
+        toast(code && code in L.manualTierErrors ? L.manualTierErrors[code as keyof typeof L.manualTierErrors] : adminFailure(res, body, t, { fallback: L.manualTierFailed }), 'error');
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function apply() {
     if (!pending) return;
@@ -168,6 +207,12 @@ function AffiliateCustomers() {
         </Button>
       </div>
 
+      {data && data.manualTierWaiting > 0 && !archived && (
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:!text-amber-200" data-testid="affiliate-manual-tier-waiting">
+          {interpolate(L.manualTierWaiting, { n: String(data.manualTierWaiting) })}
+        </p>
+      )}
+
       {!data ? (
         <SkeletonRows rows={5} />
       ) : data.rows.length === 0 ? (
@@ -202,6 +247,29 @@ function AffiliateCustomers() {
                       {r.campaign && (
                         <span className="block text-xs text-gray-500 dark:text-gray-400" data-testid="affiliate-customer-campaign">
                           {interpolate(L.campaign, { tag: r.campaign })}
+                        </span>
+                      )}
+                      {r.manualTier && (
+                        <span className="mt-1 flex flex-wrap items-center gap-2 text-xs" data-testid="affiliate-customer-manual-tier" data-state={r.manualTier.baseMinor === null ? 'waiting' : 'set'}>
+                          {r.manualTier.baseMinor === null ? (
+                            <Badge variant="warning">{L.manualTierBadge}</Badge>
+                          ) : (
+                            <span className="text-gray-600 dark:text-gray-300">{interpolate(L.manualTierSet, { amount: formatMinorAmount(r.manualTier.baseMinor, data.currency, locale) })}</span>
+                          )}
+                          {!r.archivedAt && (
+                            <button
+                              type="button"
+                              className="text-blue-600 underline hover:text-blue-800 dark:text-blue-400"
+                              data-testid="affiliate-customer-manual-tier-open"
+                              onClick={() => {
+                                setTierFor(r);
+                                setTierMode('amount');
+                                setTierValue('');
+                              }}
+                            >
+                              {r.manualTier.baseMinor === null ? L.manualTierEnter : L.manualTierChange}
+                            </button>
+                          )}
                         </span>
                       )}
                     </td>
@@ -270,6 +338,44 @@ function AffiliateCustomers() {
         loading={busy}
         onConfirm={() => void apply()}
         onCancel={() => setPending(null)}
+      />
+      <ConfirmDialog
+        open={tierFor !== null}
+        title={L.manualTierTitle}
+        message={
+          tierFor?.manualTier ? (
+            <div className="space-y-3" data-testid="affiliate-manual-tier-dialog">
+              <p className="font-medium" data-private>{tierFor.label ?? tierFor.ref}</p>
+              <p>{L.manualTierHint}</p>
+              <div className="flex gap-2" role="group" aria-label={L.manualTierModeLabel}>
+                {(['amount', 'count'] as const).map((m) => (
+                  <Button key={m} type="button" size="sm" variant={tierMode === m ? 'primary' : 'secondary'} aria-pressed={tierMode === m} onClick={() => setTierMode(m)}>
+                    {m === 'amount' ? L.manualTierModeAmount : L.manualTierModeCount}
+                  </Button>
+                ))}
+              </div>
+              <Input
+                label={tierMode === 'amount' ? L.manualTierAmount : L.manualTierCount}
+                inputMode={tierMode === 'amount' ? 'decimal' : 'numeric'}
+                value={tierValue}
+                onChange={(e) => setTierValue(e.target.value)}
+                data-testid="affiliate-manual-tier-input"
+              />
+              {new Date(tierFor.manualTier.readyAt).getTime() > Date.now() && (
+                <p className="text-amber-700 dark:text-amber-400" data-testid="affiliate-manual-tier-early">
+                  {interpolate(L.manualTierEarly, { date: formatDate(tierFor.manualTier.readyAt, locale, { timeZone: 'UTC' }) })}
+                </p>
+              )}
+            </div>
+          ) : (
+            ''
+          )
+        }
+        confirmLabel={L.manualTierSave}
+        cancelLabel={t.common.cancel}
+        loading={busy}
+        onConfirm={() => void saveTier()}
+        onCancel={() => setTierFor(null)}
       />
     </div>
   );

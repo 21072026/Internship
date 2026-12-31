@@ -45,6 +45,7 @@ const LOGGED_IN = {
   'affiliate/applications/[id]/reject': 'lib/affiliateApplicationReview',
   'affiliate/commissions/transition': 'lib/affiliatePaymentWriter',
   'affiliate/customers/[id]': 'lib/affiliateCustomerRemoval',
+  'affiliate/customers/[id]/manual-tier': 'lib/affiliatePaymentWriter',
   'affiliate/data-import': 'lib/affiliateDataImport',
   'affiliate/debts/[partnerId]': 'lib/affiliateRepaymentWriter',
   'affiliate/invoices/import': 'lib/affiliateInvoiceImport',
