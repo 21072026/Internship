@@ -24,6 +24,7 @@ import { register } from 'node:module';
 import {
   MARKETING_DEMO_STAGES,
   MARKETING_DEMO_ACCOUNTS,
+  MARKETING_DEMO_NEXT_STEPS,
   MARKETING_DEMO_OWNERS,
   MARKETING_ORG_SLUG,
   LEAD_NO_LOGIN_PASSWORD,
@@ -149,4 +150,20 @@ test('the tenant slug is not the default org', () => {
   // The whole point of the task: a SECOND organization. Seeding onto `default`
   // would flip the internship tenant's vertical instead of adding one.
   assert.notEqual(MARKETING_ORG_SLUG, 'default');
+});
+
+test('every rep starts the demo with something due today and a meeting ahead', () => {
+  const byKey = new Map(MARKETING_DEMO_ACCOUNTS.map((a) => [a.key, a]));
+  const steps = Object.entries(MARKETING_DEMO_NEXT_STEPS).map(([key, step]) => {
+    const account = byKey.get(key);
+    assert.ok(account, `${key} is not a seeded account`);
+    assert.ok(!['DEAL_WON', 'DEAL_LOST'].includes(account.stage), `${key} is closed`);
+    return { ...step, owner: account.owner };
+  });
+  MARKETING_DEMO_OWNERS.forEach((owner, i) => {
+    const own = steps.filter((s) => s.owner === i);
+    assert.ok(own.some((s) => s.followUp === 0), `${owner.local}: nothing due today`);
+    assert.ok(own.some((s) => s.meeting?.day === 0), `${owner.local}: no meeting today`);
+    assert.ok(own.some((s) => s.meeting?.day > 0), `${owner.local}: no meeting ahead`);
+  });
 });

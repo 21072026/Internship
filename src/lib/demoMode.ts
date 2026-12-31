@@ -29,6 +29,7 @@
 
 import type { Locale } from '@/i18n/config';
 import { localizePath } from '@/lib/localePath';
+import { configuredSite } from '@/lib/demoHandoff';
 
 /** True only on the public demo deployment. */
 export const IS_DEMO_MODE: boolean = process.env.DEMO_MODE === 'true';
@@ -168,7 +169,24 @@ const DEMO_UTM = {
  * reading in, `role` puts that role first on /demo.
  */
 export function demoUrl(placement: DemoLinkPlacement, { locale, role }: { locale?: Locale | null; role?: DemoAccount['role'] } = {}): string {
-  const url = new URL(locale ? localizePath('/', locale) : '/', DEMO_URL);
+  return taggedDemoUrl(DEMO_URL, placement, locale, role);
+}
+
+/**
+ * The live demo of the product a page belongs to, or null where there is none
+ * to link to: on the demo itself, and for the marketing product until the
+ * deployment names its demo (`MARKETING_DEMO_URL`, docs/DEMO.md). Its address
+ * is environment data, like every marketing host.
+ */
+export function liveDemoUrl(isMarketing: boolean, placement: DemoLinkPlacement, locale?: Locale | null): string | null {
+  if (IS_DEMO_MODE) return null;
+  if (!isMarketing) return demoUrl(placement, { locale });
+  const site = configuredSite(process.env.MARKETING_DEMO_URL);
+  return site && taggedDemoUrl(site, placement, locale);
+}
+
+function taggedDemoUrl(site: string, placement: DemoLinkPlacement, locale?: Locale | null, role?: DemoAccount['role']): string {
+  const url = new URL(locale ? localizePath('/', locale) : '/', site);
   if (role) url.searchParams.set('role', role);
   for (const [k, v] of Object.entries(DEMO_UTM)) url.searchParams.set(k, v);
   url.searchParams.set('utm_content', placement);
@@ -178,10 +196,22 @@ export function demoUrl(placement: DemoLinkPlacement, { locale, role }: { locale
 // The demo sign-in rows. The sign-in client reads the type through a TYPE
 // import (#2707): spelled out there, `'mentor'` counted as a dictionary
 // namespace for scripts/i18n-scopes.mjs and shipped all of `mentor` to /auth.
-export type DemoAccount = { role: 'admin' | 'mentor' | 'mentee' | 'company'; email: string };
+export type DemoAccount = { role: 'admin' | 'mentor' | 'mentee' | 'company' | 'partner'; email: string };
 export const DEMO_ACCOUNTS: readonly DemoAccount[] = [
   { role: 'admin', email: `admin.demo@${DEMO_DOMAIN}` },
   { role: 'mentor', email: `mentor.aylin@${DEMO_DOMAIN}` },
   { role: 'mentee', email: `mentee.deniz@${DEMO_DOMAIN}` },
   { role: 'company', email: `company.1@${DEMO_DOMAIN}` },
 ];
+
+/** The marketing product's own people (prisma/seed-demo-marketing.mjs). Its leads are records, not logins. */
+export const MARKETING_DEMO_ACCOUNTS: readonly DemoAccount[] = [
+  { role: 'admin', email: `admin.marketing@${DEMO_DOMAIN}` },
+  { role: 'mentor', email: `owner.lena@${DEMO_DOMAIN}` },
+  { role: 'partner', email: `partner.marketing@${DEMO_DOMAIN}` },
+];
+
+/** The accounts that exist in the product this host serves. */
+export function demoAccountsFor(isMarketing: boolean): readonly DemoAccount[] {
+  return isMarketing ? MARKETING_DEMO_ACCOUNTS : DEMO_ACCOUNTS;
+}

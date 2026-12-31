@@ -26,7 +26,7 @@ const forwarded = new Set([...[...fn('app_env_args').matchAll(/-e ([A-Z0-9_]+)=/
 const NOT_FORWARDED = [
   [/^(NEXT_PUBLIC|SEED)_/, 'fixed at build time / read by the seeder'],
   [/^REPLICA_ID$/, 'set per container by the deploy itself'],
-  [/^(DEMO_MODE|APP_ROOT_DOMAIN|MAIL_SINK_(HOST|PORT)|MAIL_RECIPIENT_ALLOWLIST|MARKETING_HOSTS_NONE)$/, 'demo and topic environments only'],
+  [/^(DEMO_MODE|APP_ROOT_DOMAIN|MAIL_SINK_(HOST|PORT)|MAIL_RECIPIENT_ALLOWLIST|MARKETING_HOSTS_NONE|MARKETING_SITE_URL)$/, 'demo and topic environments only'],
   [/^ERROR_TRACKING_/, 'sends error data to an outside service: the operator decides first'],
   [/^(AI_MODEL_|ANTHROPIC_)/, 'AI provider, not switched on for the hosted deployment'],
   [/^(GOOGLE|MICROSOFT|GRAPH)_/, 'calendar connection, not switched on for the hosted deployment'],

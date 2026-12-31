@@ -30,10 +30,12 @@ const InquiryCallPicker = dynamic(() => import('@/components/InquiryCallPicker')
 // starts unchecked, and the campaign parameters + referrer the visitor arrived
 // with. Which tenant receives it is decided by the server from the host, never
 // by anything this component sends.
-export function CompanyInquiryForm({ variant = 'internship', topics }: {
+export function CompanyInquiryForm({ variant = 'internship', topics, liveDemo = variant !== 'marketing' }: {
   variant?: 'internship' | 'marketing' | 'program';
   /** The solution pages of this product: the one the visitor came from starts their message. */
   topics?: readonly SolutionTopic[];
+  /** `/demo` leads to a live demo rather than back to this form. */
+  liveDemo?: boolean;
 } = {}) {
   const isMarketing = variant === 'marketing';
   const isProgram = variant === 'program';
@@ -175,7 +177,7 @@ export function CompanyInquiryForm({ variant = 'internship', topics }: {
         {/* Something to do while they wait. /demo leads to the live demo. */}
         <p className="mt-5 text-sm font-medium text-gray-900">{c.nextTitle}</p>
         <p className="mt-1 flex flex-wrap justify-center gap-x-5 text-sm">
-          {!isMarketing && <a href={demoHref} className={nextLink}>{c.nextDemo}</a>}
+          {liveDemo && <a href={demoHref} className={nextLink}>{c.nextDemo}</a>}
           <Link href="/features" className={nextLink}>{c.nextFeatures}</Link>
           <Link href="/pricing" className={nextLink}>{c.nextPricing}</Link>
         </p>

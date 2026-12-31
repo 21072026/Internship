@@ -4,10 +4,10 @@ import { redirect } from 'next/navigation';
 import { FlaskConical, RotateCcw, ShieldOff } from 'lucide-react';
 import { getServerDictionary, resolveRequestVertical, urlLocale } from '@/i18n/server';
 import { PublicShell } from '@/components/landing/PublicShell';
-import { IS_DEMO_MODE, DEMO_ACCOUNTS, DEMO_PASSWORD, demoUrl, type DemoAccount } from '@/lib/demoMode';
+import { IS_DEMO_MODE, DEMO_PASSWORD, demoAccountsFor, demoUrl, liveDemoUrl, type DemoAccount } from '@/lib/demoMode';
 import { localizeHref } from '@/lib/localePath';
 import { campaignQuery } from '@/lib/inquiryAttribution';
-import { mainSiteUrl } from '@/lib/demoHandoff';
+import { productSiteUrl } from '@/lib/demoHandoff';
 import { DemoRoleCards } from '@/components/landing/DemoRoleCards';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -22,17 +22,25 @@ export const dynamic = 'force-dynamic';
 //
 // Off the demo deployment those accounts do not exist, so the address leads to
 // where a demo is instead of a 404: "/demo" is what people type and what a
-// slide or a business card says. The marketing product has no public demo; its
-// demo is the request form on the landing.
+// slide or a business card says. The marketing product's demo is the request
+// form on the landing, until the deployment names a live one (docs/DEMO.md).
 export default async function DemoPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const world = await resolveRequestVertical();
+  const isMarketing = world === 'MARKETING';
   if (!IS_DEMO_MODE) {
-    redirect((await resolveRequestVertical()) === 'MARKETING' ? localizeHref(`/${campaignQuery(await searchParams)}#demo`, await urlLocale()) : demoUrl('cta', { locale: await urlLocale() }));
+    const lang = await urlLocale();
+    if (!isMarketing) redirect(demoUrl('cta', { locale: lang }));
+    redirect(liveDemoUrl(true, 'cta', lang) ?? localizeHref(`/${campaignQuery(await searchParams)}#demo`, lang));
   }
   const { t, locale } = await getServerDictionary();
 
   // A page written for one side (`/for-companies`) sends its reader to that side.
   const { role: asked } = await searchParams;
-  const accounts = [...DEMO_ACCOUNTS].sort((a, b) => Number(b.role === asked) - Number(a.role === asked));
+  const accounts = [...demoAccountsFor(isMarketing)].sort((a, b) => Number(b.role === asked) - Number(a.role === asked));
+
+  // Null when the demo does not know its product's main site: then nothing leads there.
+  const start = productSiteUrl(world, '/signup', locale, 'demo-page');
+  const pricing = productSiteUrl(world, '/pricing', locale, 'demo-page');
 
   const roleLabel = (role: DemoAccount['role']) => t.demo.roles[role];
 
@@ -60,7 +68,7 @@ export default async function DemoPage({ searchParams }: { searchParams: Promise
                   </tr>
                 </thead>
                 <tbody>
-                  {DEMO_ACCOUNTS.map((a) => (
+                  {accounts.map((a) => (
                     <tr key={a.email} className="border-t border-gray-200">
                       <td className="px-4 py-2 text-gray-700">{roleLabel(a.role)}</td>
                       <td className="px-4 py-2 font-mono text-gray-900">{a.email}</td>
@@ -94,22 +102,22 @@ export default async function DemoPage({ searchParams }: { searchParams: Promise
           </div>
         </div>
 
-        <section className="mt-10 rounded-xl border border-gray-200 bg-white p-6" aria-labelledby="demo-own-data">
+        {start && pricing && <section className="mt-10 rounded-xl border border-gray-200 bg-white p-6" aria-labelledby="demo-own-data">
           <h2 id="demo-own-data" className="text-lg font-semibold text-gray-900">{t.demo.realAccount}</h2>
           <p className="mt-1 text-sm text-gray-600">{t.demo.realAccountBody}</p>
           <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
             <a
-              href={mainSiteUrl('/signup', locale, 'demo-page')}
+              href={start}
               data-testid="demo-own-data-cta"
               className="inline-flex min-h-[44px] items-center rounded-lg bg-blue-600 px-5 text-sm font-medium text-white hover:bg-blue-700"
             >
               {t.demo.realAccountLink}
             </a>
-            <a href={mainSiteUrl('/pricing', locale, 'demo-page')} className="inline-flex min-h-[44px] items-center text-sm font-medium text-blue-700 underline hover:no-underline dark:text-blue-400">
+            <a href={pricing} className="inline-flex min-h-[44px] items-center text-sm font-medium text-blue-700 underline hover:no-underline dark:text-blue-400">
               {t.demo.realAccountPricing}
             </a>
           </div>
-        </section>
+        </section>}
       </div>
     </PublicShell>
   );

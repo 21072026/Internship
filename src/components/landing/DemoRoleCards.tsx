@@ -5,7 +5,7 @@ import { signIn } from 'next-auth/react';
 import { useT } from '@/i18n/client';
 import type { DemoAccount } from '@/lib/demoMode';
 
-const HOME: Record<DemoAccount['role'], string> = { admin: '/admin', mentor: '/mentor', mentee: '/portal', company: '/company' };
+const HOME: Record<DemoAccount['role'], string> = { admin: '/admin', mentor: '/mentor', mentee: '/portal', company: '/company', partner: '/affiliate' };
 
 /**
  * The demo's front door: one click per role (#966). The accounts are shared and

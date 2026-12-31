@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **What a page fetches is in the page's language.** A visitor who came through a `/de` or `/tr` link got the page in that language and the answers of `/api` (the words of the first-run tour, for one) in the browser's: the middleware now hands the visited language to API requests too. The marketing demo seed gives each sales rep follow-ups and meetings.",
+  "notes": {
+    "en": [
+      "Came through a German or Turkish link? The first-use tour now speaks that language too."
+    ],
+    "tr": [
+      "Almanca ya da Türkçe bir bağlantıdan geldiysen ilk kullanım turu da artık o dilde."
+    ],
+    "de": [
+      "Du bist über einen deutschen oder türkischen Link gekommen? Die Einführungstour spricht jetzt auch diese Sprache."
+    ]
+  }
+}

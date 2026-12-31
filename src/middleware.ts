@@ -3,6 +3,7 @@ import type { NextRequest } from 'next/server';
 import { getToken } from 'next-auth/jwt';
 import { IS_DEMO_MODE, demoBlockReason } from '@/lib/demoMode';
 import { demoHandoff } from '@/lib/demoHandoff';
+import { worldForHeaders } from '@/lib/hostWorld';
 import { REMEMBER_COOKIES, REMEMBER_HINT_COOKIE, clearRememberCookies } from '@/lib/rememberCookie';
 import { REQUEST_ID_HEADER, resolveRequestId } from '@/lib/requestId';
 import { hostnameOf, servedHosts } from '@/lib/servedHosts';
@@ -266,6 +267,10 @@ function nextWithRequestId(req: NextRequest, requestId: string, page: PageRoutin
     // A page with a language URL answers for itself; only the pages without one ask.
     const visited = req.cookies.get(VISITED_LOCALE_COOKIE)?.value;
     if (!page.locale && isLocale(visited) && !isPrefixablePath(page.path)) headers.set(VISITED_LOCALE_HEADER, visited);
+  } else {
+    // What a page fetches afterwards (the first-run tour's words, say) is in the page's language too.
+    const visited = req.cookies.get(VISITED_LOCALE_COOKIE)?.value;
+    if (isLocale(visited)) headers.set(VISITED_LOCALE_HEADER, visited);
   }
   if (page?.rewriteTo) {
     const url = req.nextUrl.clone();
@@ -312,7 +317,7 @@ async function handle(req: NextRequest, requestId: string): Promise<NextResponse
   // Public demo: its forms would write into a database that is wiped twice a
   // day, so the pages that carry them live on the main site (demoHandoff.ts).
   if (IS_DEMO_MODE && (req.method === 'GET' || req.method === 'HEAD')) {
-    const target = demoHandoff(pathname, req.nextUrl.search, req.cookies.get(LOCALE_COOKIE)?.value);
+    const target = demoHandoff(pathname, req.nextUrl.search, req.cookies.get(LOCALE_COOKIE)?.value, worldForHeaders((n) => req.headers.get(n)));
     if (target) return NextResponse.redirect(new URL(target, req.nextUrl), 307);
   }
 

@@ -7,7 +7,7 @@ import {
   GraduationCap, ArrowRight, ArrowDown, CheckCircle, Users, Building2, Briefcase,
   Github, FlaskConical,
 } from 'lucide-react';
-import { IS_DEMO_MODE, demoUrl } from '@/lib/demoMode';
+import { IS_DEMO_MODE, demoUrl, liveDemoUrl } from '@/lib/demoMode';
 import { getFeatures, isFeatureShown } from '@/lib/features';
 import { getServerSession } from 'next-auth';
 import { redirect } from 'next/navigation';
@@ -93,6 +93,8 @@ async function HomePage() {
   // host only: the internship landing is the most-hit page in the app and does
   // not grow a query for a form it does not show.
   const demoFormOpen = await resolveDemoFormOpen();
+  // Its live demo, where the deployment names one (docs/DEMO.md).
+  const marketingDemo = isMarketing ? liveDemoUrl(true, 'hero', locale) : null;
 
   // Consent-gated success stories (#1100). Honesty rule (§4.2): with zero
   // published stories the section does not exist — no heading, no empty grid,
@@ -196,6 +198,12 @@ async function HomePage() {
               <DemoLink placement="hero" href="#demo" testId="hero-demo-request" className={primaryButton}>
                 <Briefcase className="h-5 w-5" /> {L.demoFormCta}
               </DemoLink>
+              {marketingDemo && (
+                <p className="mt-3 text-sm text-gray-600">
+                  {L.demoCtaInline}{' '}
+                  <DemoLink placement="hero" href={marketingDemo} testId="hero-live-demo" className="font-medium text-blue-600 underline">{L.demoCta}</DemoLink>
+                </p>
+              )}
             </div>
           )}
         </div>
@@ -399,7 +407,7 @@ async function HomePage() {
               <p className="text-gray-600 mt-3">{L.demoFormSubtitle}</p>
             </div>
             {demoFormOpen ? (
-              <CompanyInquiryForm variant="marketing" topics={solutionTopics('marketing', locale)} />
+              <CompanyInquiryForm variant="marketing" liveDemo={!!marketingDemo} topics={solutionTopics('marketing', locale)} />
             ) : (
               <div
                 data-testid="landing-demo-unavailable"

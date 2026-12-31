@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { demoHandoff, mainSiteUrl } from '../src/lib/demoHandoff';
-import { DEMO_ACCOUNTS, demoBlockReason } from '../src/lib/demoMode';
+import { DEMO_ACCOUNTS, demoAccountsFor, demoBlockReason, liveDemoUrl } from '../src/lib/demoMode';
+import { MARKETING_ADMIN, MARKETING_DEMO_OWNERS, MARKETING_DEMO_PARTNER } from '../prisma/seed-demo-marketing.mjs';
 
 // What the public demo does not serve itself: its database is wiped twice a day,
 // so an enquiry written there is lost (docs/DEMO.md).
@@ -55,4 +56,50 @@ test('the demo offers the company side, and refuses the files a company could up
   expect(demoBlockReason('/api/mentorship/abc/follow-up-images')).toBe('uploads a file');
   // A route that also takes plain text stays open; it refuses the file itself.
   expect(demoBlockReason('/api/messages')).toBeNull();
+});
+
+test('the marketing demo leads to its own main site, and nowhere while none is named', () => {
+  const before = process.env.MARKETING_SITE_URL;
+  try {
+    delete process.env.MARKETING_SITE_URL;
+    expect(demoHandoff('/', '', undefined, 'MARKETING')).toBe('/demo');
+    expect(demoHandoff('/signup', '', undefined, 'MARKETING')).toBeNull();
+    process.env.MARKETING_SITE_URL = 'https://acme-sales.example/';
+    const form = new URL(demoHandoff('/signup', '?utm_source=x', 'de', 'MARKETING')!);
+    expect(form.toString()).toBe('https://acme-sales.example/de?utm_source=x#demo');
+    expect(new URL(demoHandoff('/auth/register', '', undefined, 'MARKETING')!).hash).toBe('#demo');
+    expect(new URL(demoHandoff('/partner', '', undefined, 'MARKETING')!).pathname).toBe('/partner');
+    expect(demoHandoff('/auth/register', '?token=abc', undefined, 'MARKETING')).toBeNull();
+    expect(demoHandoff('/pricing', '', undefined, 'MARKETING')).toBeNull();
+    // The internship demo next to it is unchanged.
+    expect(new URL(demoHandoff('/signup', '', undefined)!).origin).toBe('https://interncrm.com');
+  } finally {
+    if (before === undefined) delete process.env.MARKETING_SITE_URL;
+    else process.env.MARKETING_SITE_URL = before;
+  }
+});
+
+test('the marketing site links to a live demo only where one is named', () => {
+  const before = process.env.MARKETING_DEMO_URL;
+  try {
+    for (const none of [undefined, '', 'demo.acme-sales.example', 'javascript:alert(1)']) {
+      if (none === undefined) delete process.env.MARKETING_DEMO_URL;
+      else process.env.MARKETING_DEMO_URL = none;
+      expect(liveDemoUrl(true, 'hero')).toBeNull();
+    }
+    process.env.MARKETING_DEMO_URL = 'https://demo.acme-sales.example';
+    const url = new URL(liveDemoUrl(true, 'footer', 'tr')!);
+    expect(url.origin + url.pathname).toBe('https://demo.acme-sales.example/tr');
+    expect(url.searchParams.get('utm_content')).toBe('footer');
+    expect(new URL(liveDemoUrl(false, 'footer')!).hostname).toBe('demo.interncrm.com');
+  } finally {
+    if (before === undefined) delete process.env.MARKETING_DEMO_URL;
+    else process.env.MARKETING_DEMO_URL = before;
+  }
+});
+
+test('the marketing demo offers people its seed creates', () => {
+  const seeded = [MARKETING_ADMIN, MARKETING_DEMO_PARTNER, ...MARKETING_DEMO_OWNERS].map((p: { local: string }) => `${p.local}@demo.example.com`);
+  for (const a of demoAccountsFor(true)) expect(seeded).toContain(a.email);
+  expect(demoAccountsFor(false)).toBe(DEMO_ACCOUNTS);
 });
