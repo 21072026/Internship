@@ -17,8 +17,11 @@ database half is
 Upload → map columns → map stages → preview → confirm. All of it is per-run
 input; nothing about a mapping is stored.
 
-- **Upload** one CSV per sheet (`migrate-upload-<sheet>`). The header row is read
-  in the browser with the same parser the server uses.
+- **Upload** an Excel or CSV file per list (`migrate-upload-<sheet>`), or one
+  workbook with a tab per list: `suggestTabs` proposes which tab holds which list
+  from its columns, then its name, fills the lists nobody loaded yet and shows the
+  tab it reads (`migrate-tab-<sheet>`). The header row is read in the browser with
+  the same parser the server uses.
 - **Columns** are *proposed* by `suggestMapping`, which matches the header
   against the words an export uses for each field in EN/TR/DE (`E-Posta`,
   `Ad Soyad`, `Rolle`, `Stajyer`, `Aşama`, `Datum`, …). The admin corrects them

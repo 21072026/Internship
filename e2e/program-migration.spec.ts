@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import * as XLSX from 'xlsx';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInAndSettle, signInAsFreshUser } from './helpers/auth';
 
@@ -178,6 +179,55 @@ test('the migration screen proposes the columns, takes an explicit stage map, pr
     expect(await prisma.passwordResetToken.count({ where: { user: { email: { in: migrated } }, purpose: 'SET_INITIAL', used: false } })).toBe(2);
   } finally {
     for (const e of migrated) await cleanupByEmail(e);
+    await cleanupByEmail(adminEmail);
+    await prisma.organization.deleteMany({ where: { id: org.id } }).catch(() => {});
+  }
+});
+
+test('one workbook with a tab per list fills every list from its own tab', async ({ page }) => {
+  const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  const org = await prisma.organization.create({ data: { name: `Migrate Tabs ${stamp}`, slug: `migrate-tabs-${stamp}` } });
+  const adminEmail = uniqueEmail('migtab-admin');
+  const mentor = `migtab-mentor-${stamp}@demo.example.com`;
+  const ada = `migtab-ada-${stamp}@demo.example.com`;
+  const book = XLSX.utils.book_new();
+  const add = (name: string, rows: string[][]) => XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(rows), name);
+  add('Info', [['Stand', 'Autor'], ['2026', 'Team']]);
+  add('Paare', [['Mentor', 'Praktikant', 'Status'], [mentor, ada, 'aktiv']]);
+  add('Personen', [['E-Mail', 'Name', 'Rolle'], [mentor, 'Deniz', 'Mentor'], [ada, 'Ada', 'Praktikant']]);
+  add('Notizen', [['Mentor', 'Praktikant', 'Datum', 'Art', 'Notizen'], [mentor, ada, '2026-02-10', 'Treffen', 'Ziele besprochen.']]);
+  try {
+    await seedUser(adminEmail, PW, 'ADMIN', 'Migrate Tabs Admin', org.id);
+    await signInAndSettle(page, adminEmail, PW, '/admin');
+    await page.goto('/admin/migrate');
+    await page.getByTestId('migrate-upload-people').setInputFiles({
+      name: 'programm.xlsx',
+      mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      buffer: XLSX.write(book, { type: 'buffer', bookType: 'xlsx' }),
+    });
+    await expect(page.getByTestId('migrate-tab-people')).toHaveValue('Personen');
+    await expect(page.getByTestId('migrate-tab-pairs')).toHaveValue('Paare');
+    await expect(page.getByTestId('migrate-tab-interactions')).toHaveValue('Notizen');
+    // No tab holds a stage history, so that list stays empty.
+    await expect(page.getByTestId('migrate-tab-stageHistory')).toHaveCount(0);
+    await expect(page.getByTestId('migrate-loaded-people')).toContainText('2');
+
+    // Another tab, and back.
+    await page.getByTestId('migrate-tab-people').selectOption('Info');
+    await expect(page.getByTestId('migrate-mapping-people-email')).toHaveValue('');
+    await page.getByTestId('migrate-tab-people').selectOption('Personen');
+    await expect(page.getByTestId('migrate-mapping-people-email')).toHaveValue('E-Mail');
+
+    await page.getByTestId('migrate-preview').click();
+    const created = (sheet: string) => page.getByTestId(`migrate-sheet-${sheet}`).getByTestId('import-preview-counts').locator('[data-status="CREATE"]');
+    await expect(created('people')).toHaveAttribute('data-count', '2');
+    await expect(created('pairs')).toHaveAttribute('data-count', '1');
+    await expect(created('interactions')).toHaveAttribute('data-count', '1');
+
+    // A list that should stay behind is taken out again.
+    await page.getByTestId('migrate-tab-interactions').selectOption('');
+    await expect(page.getByTestId('migrate-loaded-interactions')).toHaveCount(0);
+  } finally {
     await cleanupByEmail(adminEmail);
     await prisma.organization.deleteMany({ where: { id: org.id } }).catch(() => {});
   }

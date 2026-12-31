@@ -10,7 +10,7 @@ import { useT } from '@/i18n/client';
 import { IMPORT_FILE_ACCEPT } from '@/components/ImportFileInput';
 import { ImportFileError, readImportFile } from '@/lib/importFile';
 import { parseDelimited } from '@/lib/importPreview';
-import { SHEETS, SHEET_FIELDS, sourceStages, suggestMapping, type Sheet } from '@/lib/migration/migrationRules';
+import { SHEETS, SHEET_FIELDS, sourceStages, suggestMapping, suggestTabs, type Sheet } from '@/lib/migration/migrationRules';
 import { OptionsError } from '@/components/ui/OptionsError';
 import { useOptions } from '@/lib/useOptions';
 
@@ -39,6 +39,8 @@ export default function MigratePage() {
   const [texts, setTexts] = useState<Partial<Record<Sheet, string>>>({});
   const [headers, setHeaders] = useState<Partial<Record<Sheet, string[]>>>({});
   const [rowCounts, setRowCounts] = useState<Partial<Record<Sheet, number>>>({});
+  // The workbook a list came from, when it has several tabs, and the tab it is read from.
+  const [tabs, setTabs] = useState<Partial<Record<Sheet, { all: { name: string; text: string }[]; used: string }>>>({});
   const [mapping, setMapping] = useState<Partial<Record<Sheet, Record<string, string>>>>({});
   const [stageMap, setStageMap] = useState<Record<string, string>>({});
   const stageOptions = useOptions<Stage>('/api/admin/migrate', 'stages');
@@ -59,22 +61,57 @@ export default function MigratePage() {
     });
   }, [historyStages, stages]);
 
-  const onFile = async (sheet: Sheet, file: File | undefined) => {
-    setResult(null);
-    if (!file) return;
-    let text: string;
-    try {
-      text = (await readImportFile(file)).text;
-    } catch (e) {
-      setError(t.importFile.errors[e instanceof ImportFileError ? e.code : 'unreadable']);
-      return;
-    }
-    setError(null);
+  const load = (sheet: Sheet, text: string) => {
     const table = parseDelimited(text);
     setTexts((p) => ({ ...p, [sheet]: text }));
     setHeaders((p) => ({ ...p, [sheet]: table.header }));
     setRowCounts((p) => ({ ...p, [sheet]: table.rows.length }));
     setMapping((p) => ({ ...p, [sheet]: suggestMapping(sheet, table.header) }));
+  };
+
+  const clear = (sheet: Sheet) => {
+    setTexts(({ [sheet]: _gone, ...rest }) => rest);
+    setTabs(({ [sheet]: _gone, ...rest }) => rest);
+  };
+
+  const onFile = async (sheet: Sheet, file: File | undefined) => {
+    setResult(null);
+    if (!file) return;
+    let all: { name: string; text: string }[];
+    try {
+      const read = await readImportFile(file, { allSheets: true });
+      all = read.sheets ?? [{ name: '', text: read.text }];
+    } catch (e) {
+      setError(t.importFile.errors[e instanceof ImportFileError ? e.code : 'unreadable']);
+      return;
+    }
+    setError(null);
+    if (all.length === 1) {
+      setTabs(({ [sheet]: _gone, ...rest }) => rest);
+      load(sheet, all[0].text);
+      return;
+    }
+    // One workbook with a tab per list: this list takes its tab, and the lists
+    // nobody loaded yet take theirs. Each shows which tab it reads.
+    const found = suggestTabs(all.map((tab) => ({ name: tab.name, header: parseDelimited(tab.text).header })));
+    const claimed = new Set(SHEETS.filter((s) => s !== sheet).map((s) => found[s]));
+    const own = found[sheet] ?? all.find((tab) => !claimed.has(tab.name))?.name ?? all[0].name;
+    for (const s of SHEETS) {
+      const used = s === sheet ? own : texts[s] ? undefined : found[s];
+      const tab = used === undefined ? undefined : all.find((x) => x.name === used);
+      if (!tab) continue;
+      setTabs((p) => ({ ...p, [s]: { all, used: tab.name } }));
+      load(s, tab.text);
+    }
+  };
+
+  const onTab = (sheet: Sheet, name: string) => {
+    setResult(null);
+    const all = tabs[sheet]?.all;
+    const tab = all?.find((x) => x.name === name);
+    if (!all || !tab) return clear(sheet);
+    setTabs((p) => ({ ...p, [sheet]: { all, used: name } }));
+    load(sheet, tab.text);
   };
 
   const run = async (confirm: boolean) => {
@@ -118,6 +155,7 @@ export default function MigratePage() {
       </div>
 
       {/* 1. Upload */}
+      <p className="text-sm text-gray-600 dark:text-gray-300">{m.workbookHint}</p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {SHEETS.map((sheet) => (
           <Card key={sheet} className="p-4">
@@ -125,8 +163,29 @@ export default function MigratePage() {
             <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{m.sheetHints[sheet]}</p>
             <label className="mt-2 inline-flex cursor-pointer items-center gap-2 text-sm text-blue-700 hover:underline dark:text-blue-300">
               <Upload className="h-4 w-4" aria-hidden="true" /> {m.upload}
-              <input type="file" accept={IMPORT_FILE_ACCEPT} className="sr-only" data-testid={`migrate-upload-${sheet}`} onChange={(e) => onFile(sheet, e.target.files?.[0])} />
+              <input type="file" accept={IMPORT_FILE_ACCEPT} className="sr-only" data-testid={`migrate-upload-${sheet}`} onChange={(e) => {
+                const file = e.target.files?.[0];
+                // The same file, corrected and picked again, has to load again.
+                e.target.value = '';
+                void onFile(sheet, file);
+              }} />
             </label>
+            {tabs[sheet] && (
+              <label className="mt-2 flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
+                <span className="shrink-0">{m.tab}</span>
+                <select
+                  className="min-w-0 flex-1 rounded-lg border border-gray-300 bg-white px-2 py-1 text-sm dark:border-gray-700 dark:bg-gray-900"
+                  value={tabs[sheet].used}
+                  data-testid={`migrate-tab-${sheet}`}
+                  onChange={(e) => onTab(sheet, e.target.value)}
+                >
+                  <option value="">{m.tabNone}</option>
+                  {tabs[sheet].all.map((tab) => (
+                    <option key={tab.name} value={tab.name}>{tab.name}</option>
+                  ))}
+                </select>
+              </label>
+            )}
             {texts[sheet] && (
               <p className="mt-1 text-xs text-gray-600 dark:text-gray-300" data-testid={`migrate-loaded-${sheet}`}>
                 {m.loaded.replace('{n}', String(rowCounts[sheet] ?? 0)).replace('{cols}', String(headers[sheet]?.length ?? 0))}

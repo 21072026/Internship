@@ -23,20 +23,23 @@ export interface ImportFile {
   text: string;
   /** The sheet that was read, when the workbook has more than one. */
   sheet?: string;
+  /** Every visible sheet that has rows; only with `allSheets`. */
+  sheets?: { name: string; text: string }[];
 }
 
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 /** What one part of a workbook may unpack to: a small file can hold gigabytes of zeros. */
 const MAX_PART_BYTES = 100 * 1024 * 1024;
 
-export async function readImportFile(file: Blob): Promise<ImportFile> {
+/** `allSheets`: for a screen that takes several lists, which a workbook holds one per sheet. */
+export async function readImportFile(file: Blob, { allSheets = false }: { allSheets?: boolean } = {}): Promise<ImportFile> {
   if (file.size > MAX_FILE_BYTES) throw new ImportFileError('too_large');
   const bytes = new Uint8Array(await file.arrayBuffer());
   const starts = (...magic: number[]) => magic.every((b, i) => bytes[i] === b);
   if (starts(0xd0, 0xcf, 0x11, 0xe0)) throw new ImportFileError('old_excel');
   if (!starts(0x50, 0x4b, 0x03, 0x04)) return { text: decodeText(bytes) };
   try {
-    return await readWorkbook(bytes);
+    return await readWorkbook(bytes, allSheets);
   } catch (error) {
     throw error instanceof ImportFileError ? error : new ImportFileError('unreadable');
   }
@@ -186,7 +189,7 @@ export function numberText(raw: string, format: { id: number; code: string }, da
   return String(rounded).replace(/^(-?\d+\.\d{3})$/, '$10');
 }
 
-async function readWorkbook(bytes: Uint8Array<ArrayBuffer>): Promise<ImportFile> {
+async function readWorkbook(bytes: Uint8Array<ArrayBuffer>, allSheets: boolean): Promise<ImportFile> {
   const part = openZip(bytes);
   const workbook = await part('xl/workbook.xml');
   const rels = await part('xl/_rels/workbook.xml.rels');
@@ -210,6 +213,7 @@ async function readWorkbook(bytes: Uint8Array<ArrayBuffer>): Promise<ImportFile>
   const date1904 = flag === '1' || flag === 'true';
 
   const sheets = all(workbook, 'sheet').filter((s) => !/hidden/i.test(s.getAttribute('state') ?? ''));
+  const read: { name: string; text: string }[] = [];
   for (const sheet of sheets) {
     const doc = await part(pathOf(targets.get(relId(sheet)) ?? ''));
     if (!doc) continue;
@@ -238,7 +242,13 @@ async function readWorkbook(bytes: Uint8Array<ArrayBuffer>): Promise<ImportFile>
     // Excel leaves out empty cells at the end; the parser wants a full table.
     const width = rows.reduce((max, r) => Math.max(max, r.length), 0);
     const text = toCsv(rows.map((r) => [...r, ...Array<string>(width - r.length).fill('')]));
-    return { text, ...(sheets.length > 1 ? { sheet: sheet.getAttribute('name') ?? undefined } : {}) };
+    read.push({ name: sheet.getAttribute('name') ?? '', text });
+    if (!allSheets) break;
   }
-  throw new ImportFileError('empty');
+  if (read.length === 0) throw new ImportFileError('empty');
+  return {
+    text: read[0].text,
+    ...(sheets.length > 1 ? { sheet: read[0].name || undefined } : {}),
+    ...(allSheets ? { sheets: read } : {}),
+  };
 }

@@ -348,6 +348,36 @@ export function suggestMapping(sheet: Sheet, header: string[]): Record<string, s
   return out;
 }
 
+const TAB_WORDS: Record<Sheet, string[]> = {
+  people: ['people', 'person', 'user', 'contact', 'kisi', 'kullanici', 'teilnehmer', 'benutzer'],
+  pairs: ['pair', 'match', 'mentorship', 'esles', 'paar', 'zuordnung'],
+  stageHistory: ['stage', 'history', 'asama', 'gecmis', 'phase', 'verlauf'],
+  interactions: ['interaction', 'note', 'meeting', 'session', 'gorusme', 'etkilesim', 'notlar', 'gesprach', 'notiz'],
+};
+
+/**
+ * Which tab of a workbook holds which list: a tab fits when its header covers
+ * the list's required columns; among several, one whose name says so wins. The
+ * lists with more required columns choose first, because a list of notes also
+ * has everything a list of pairs needs. A proposal, shown and correctable.
+ */
+export function suggestTabs(tabs: { name: string; header: string[] }[]): Partial<Record<Sheet, string>> {
+  const out: Partial<Record<Sheet, string>> = {};
+  const taken = new Set<string>();
+  for (const sheet of ['interactions', 'stageHistory', 'pairs', 'people'] as const) {
+    const fits = tabs.filter((tab) => {
+      if (taken.has(tab.name)) return false;
+      const mapping = suggestMapping(sheet, tab.header);
+      return SHEET_FIELDS[sheet].every((f) => !f.required || mapping[f.field]);
+    });
+    const pick = fits.find((tab) => TAB_WORDS[sheet].some((w) => norm(tab.name).includes(w))) ?? fits[0];
+    if (!pick) continue;
+    out[sheet] = pick.name;
+    taken.add(pick.name);
+  }
+  return out;
+}
+
 /** The distinct source stage names a history sheet uses, through its mapping. */
 export function sourceStages(text: string, mapping: ColumnMapping = {}): string[] {
   const t = mappedTable('stageHistory', text, mapping);

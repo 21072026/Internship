@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **A workbook with a tab per list migrates as it is.** `/admin/migrate` read the first tab for every list and did not say so. Now each list proposes its own tab (`suggestTabs()`), shows it and lets the administrator change it; the notice above the lists no longer points to a separate invitation.",
+  "notes": {
+    "en": [
+      "Moving a running programme: one Excel file with several sheets is enough. Each list finds its own sheet."
+    ],
+    "tr": [
+      "Süren programı taşıma: birden çok sayfası olan tek Excel dosyası yeterli. Her liste kendi sayfasını bulur."
+    ],
+    "de": [
+      "Laufendes Programm übernehmen: Eine Excel-Datei mit mehreren Blättern genügt. Jede Liste findet ihr eigenes Blatt."
+    ]
+  }
+}
