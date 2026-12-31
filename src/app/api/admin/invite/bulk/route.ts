@@ -1,3 +1,4 @@
+import { demoBulkRefusal } from '@/lib/demoUploads';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
@@ -87,6 +88,8 @@ export async function POST(request: Request) {
       }
       const { defaultRole } = parsedBody.data;
       const dryRun = parsedBody.data.dryRun === true;
+      const demo = demoBulkRefusal(!dryRun);
+      if (demo) return demo;
       // #1720: same precedence as the single-address form — the admin's explicit
       // choice, then their own UI language, then (null) the deployment default.
       const bulkInviter = await prisma.user.findUnique({

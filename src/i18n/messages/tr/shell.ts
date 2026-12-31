@@ -177,6 +177,7 @@ const messages: typeof en = {
     pastInvite: 'Bu saat geçti. Davet yine de gönderilir.',
     codes: {
       demo_blocked: 'Ortak demoda bu işlem kapalı.',
+      demo_preview_only: 'Ortak demoda önizleme çalışır, listeyi içeri almak kapalı: her ziyaretçi onu görürdü.',
       permission_denied: 'Hesabının bu değişikliği yapma yetkisi yok.',
       note_changed: 'Bu arada daha yeni bir sürüm kaydedildi. Yazdıkların duruyor; yeni sürümle karşılaştırıp tekrar kaydet.',
       no_connection: 'Bağlantı yok, işlem tamamlanmadı. Bağlantını kontrol edip tekrar dene.',

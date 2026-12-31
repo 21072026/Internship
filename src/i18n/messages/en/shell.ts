@@ -185,6 +185,7 @@ const messages = {
     pastInvite: 'This time has already passed. The invitation would still go out.',
     codes: {
       demo_blocked: 'This is switched off in the shared demo.',
+      demo_preview_only: 'The preview works in the shared demo, bringing the list in does not: every visitor would see it.',
       permission_denied: 'Your account may not make this change.',
       note_changed: 'Somebody saved a newer version in the meantime. Your text is kept; check it against theirs and save again.',
       no_connection: 'No connection. This did not go through. Check your connection and try again.',

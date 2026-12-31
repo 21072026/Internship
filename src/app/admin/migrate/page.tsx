@@ -9,6 +9,7 @@ import { ImportPreview, type PreviewReport } from '@/components/ImportPreview';
 import { useT } from '@/i18n/client';
 import { IMPORT_FILE_ACCEPT } from '@/components/ImportFileInput';
 import { ImportFileError, readImportFile } from '@/lib/importFile';
+import { adminFailure } from '@/lib/adminFailure';
 import { parseDelimited } from '@/lib/importPreview';
 import { SHEETS, SHEET_FIELDS, emptyWorkbook, sourceStages, suggestMapping, suggestTabs, type Sheet } from '@/lib/migration/migrationRules';
 import { OptionsError } from '@/components/ui/OptionsError';
@@ -134,7 +135,7 @@ export default function MigratePage() {
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError((m.errors as Record<string, string>)[body.code] ?? m.errors.generic);
+        setError(adminFailure(res, body, t, { codes: m.errors, fallback: m.errors.generic }));
         return;
       }
       setResult(body);

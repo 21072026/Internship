@@ -1,3 +1,4 @@
+import { demoBulkRefusal } from '@/lib/demoUploads';
 import { NextResponse } from 'next/server';
 import { requirePermission } from '@/lib/authz';
 import { z } from 'zod';
@@ -65,6 +66,8 @@ export async function POST(request: Request) {
   if (!SHEETS.some((s) => parsed.data.sheets[s]?.trim())) return NextResponse.json({ error: 'No sheet given', code: 'no_sheets' }, { status: 400 });
 
   const dryRun = parsed.data.confirm !== true;
+  const demo = demoBulkRefusal(!dryRun);
+  if (demo) return demo;
   const orgId = await settingsOrgOf(session);
   const locale = await getLocale();
   return withTenantScope(session, async () => {

@@ -55,7 +55,7 @@ Three categories, all in `DEMO_BLOCKED_WRITES`:
 2. **Reach outside the demo** — a webhook POSTs from the production host to any
    URL the caller names, an API key is a real credential, and the mail tester
    takes an arbitrary recipient. (`/api/admin/webhooks`, `/api/admin/api-keys`,
-   `/api/admin/email-test`, `/api/admin/import`.)
+   `/api/admin/email-test`.)
 3. **Arbitrary file storage** — uploads let an anonymous visitor park whatever
    they like on the box. (`/api/cv`, `/api/avatar`, `/api/documents`,
    `/api/support/attachments`, announcement images, company logos.) A route that
@@ -63,6 +63,11 @@ Three categories, all in `DEMO_BLOCKED_WRITES`:
    for the text and refuses the file itself through `demoFileRefusal()`
    (`src/lib/demoUploads.ts`); `npm run check:demo-blocklist` fails on a route that
    reads a form and does neither.
+
+A **list of people or companies** can be previewed and not brought in: the candidate and
+marketing account import, the migration and the bulk invitation call `demoBulkRefusal()`
+before the run and answer `code: 'demo_preview_only'`. A real list would be readable by
+every visitor until the next reset. The same check names these four routes.
 
 A refusal answers `403` with `code: 'demo_blocked'`, which the screens read as "switched
 off in the shared demo".
