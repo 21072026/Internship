@@ -446,6 +446,7 @@ const messages = {
       'Messages you wrote: they are removed from every conversation and shown as deleted.',
       'Your private notes, your notifications and your settings.',
       'Notes and comments that others wrote about you are emptied.',
+      'If you look after other people: your shared records with them, such as notes, goals and meetings. The page warns you before it does so.',
     ],
     keptTitle: 'What stays',
     kept: [
@@ -492,6 +493,8 @@ const messages = {
     emailPwHint: 'Enter your current password to confirm this change.',
     impersonationNotice: 'You are in this account through impersonation. Changing the e-mail address or password, changing two-factor authentication, signing out all devices and deleting the account are disabled here — they need the account holder’s own session. To erase an account as an admin, return to your own account and use the user list; to lock someone out, start a password reset for them from there.',
     deleteSection: 'Delete account',
+    deleteMenteesLeft: 'You still look after {n} active mentee(s). Deleting your account also deletes your shared records with them: notes, goals and meetings. Ask your organization admin to hand them over first, or delete anyway.',
+    deleteAnyway: 'Delete anyway',
     deleteWarning: 'Permanently delete your account and associated data. This cannot be undone.',
     deleteButton: 'Delete my account',
     deleteConfirm: 'Are you sure?',

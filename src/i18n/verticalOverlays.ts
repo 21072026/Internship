@@ -541,6 +541,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         },
       },
       account: {
+        deleteMenteesLeft: 'You still own {n} active lead(s). Deleting your account also deletes their records with you: notes, tasks and meetings. Ask your organization admin to hand them over first, or delete anyway.',
         notifCategories: { mentorship: 'Lead updates' },
         expertiseHint: 'One per line or comma-separated — used to route leads to you',
         capacity: 'Lead capacity',
@@ -1931,6 +1932,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         },
       },
       account: {
+        deleteMenteesLeft: 'Hâlâ {n} aktif müşteri adayın var. Hesabını silersen onlarla ilgili kayıtların da silinir: notlar, görevler ve toplantılar. Önce kurum yöneticinden onları devretmesini iste ya da yine de sil.',
         notifCategories: { mentorship: 'Müşteri adayı güncellemeleri' },
         expertiseHint: 'Her satıra bir tane ya da virgülle ayrılmış — müşteri adaylarının sana yönlendirilmesinde kullanılır',
         capacity: 'Müşteri adayı kapasitesi',
@@ -3292,6 +3294,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         },
       },
       account: {
+        deleteMenteesLeft: 'Du bist noch für {n} aktive Leads zuständig. Mit deinem Konto werden auch ihre Einträge bei dir gelöscht: Notizen, Aufgaben und Termine. Bitte zuerst deine Organisationsverwaltung um die Übergabe oder lösche trotzdem.',
         notifCategories: { mentorship: 'Lead-Updates' },
         expertiseHint: 'Einer pro Zeile oder kommagetrennt — damit dir passende Leads zugewiesen werden',
         capacity: 'Lead-Kapazität',

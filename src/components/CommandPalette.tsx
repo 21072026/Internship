@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { Building2, HelpCircle, Keyboard, Mail, MessageSquare, Search, Sun, User as UserIcon, type LucideIcon } from 'lucide-react';
+import { Building2, FileText, HelpCircle, Keyboard, Mail, MessageSquare, Search, Sun, User as UserIcon, type LucideIcon } from 'lucide-react';
 import { useT } from '@/i18n/client';
 import { useModalFocus } from '@/components/ui/useModalFocus';
 import { ShortcutsSheet } from '@/components/ShortcutsSheet';
@@ -17,6 +17,7 @@ import { helpHrefFrom } from '@/lib/helpHref';
 
 interface UserHit { id: string; fullName: string; email: string; role: string; href: string }
 interface CompanyHit { id: string; name: string; href: string }
+interface RecordHit extends CompanyHit { kind: 'requisition' | 'cohort' | 'campaign' }
 
 type GroupId = 'goTo' | 'search' | 'actions';
 
@@ -81,6 +82,7 @@ export function CommandPalette({
   const [q, setQ] = useState('');
   const [users, setUsers] = useState<UserHit[]>([]);
   const [companies, setCompanies] = useState<CompanyHit[]>([]);
+  const [records, setRecords] = useState<RecordHit[]>([]);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -104,6 +106,7 @@ export function CommandPalette({
     setQ('');
     setUsers([]);
     setCompanies([]);
+    setRecords([]);
     setActiveIndex(0);
     setOpen(true);
   }, []);
@@ -157,11 +160,12 @@ export function CommandPalette({
     setLoading(true);
     let cancelled = false;
     const id = setTimeout(async () => {
-      const got = await loadJson<{ users?: UserHit[]; companies?: CompanyHit[] }>(`/api/search?q=${encodeURIComponent(q)}`);
+      const got = await loadJson<{ users?: UserHit[]; companies?: CompanyHit[]; records?: RecordHit[] }>(`/api/search?q=${encodeURIComponent(q)}`);
       if (cancelled) return;
       setFailed(got.state === 'failed');
       setUsers(got.state === 'ok' ? got.data.users ?? [] : []);
       setCompanies(got.state === 'ok' ? got.data.companies ?? [] : []);
+      setRecords(got.state === 'ok' ? got.data.records ?? [] : []);
       setLoading(false);
     }, 250);
     return () => { cancelled = true; clearTimeout(id); };
@@ -236,10 +240,13 @@ export function CommandPalette({
       ...companies.map((c) => ({
         key: `company-${c.id}`, group: 'search' as const, label: c.name, hint: t.search.company, icon: Building2, href: c.href,
       })),
+      ...records.map((r) => ({
+        key: `${r.kind}-${r.id}`, group: 'search' as const, label: r.name, hint: t.search.kinds[r.kind], icon: FileText, href: r.href,
+      })),
     ];
 
     return [...goTo, ...hits, ...actions.filter((a) => matches(a.label))];
-  }, [q, role, navLabels, users, companies, actions, t.search.company, capabilities, superAdmin, operator, adminTier]);
+  }, [q, role, navLabels, users, companies, records, actions, t.search, capabilities, superAdmin, operator, adminTier]);
 
   // Reset the cursor whenever the candidate set changes shape, so the highlight
   // can never point past the end of the list.

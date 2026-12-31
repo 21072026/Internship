@@ -402,6 +402,7 @@ const messages: typeof en = {
     noResults: 'Keine Ergebnisse',
     searching: 'Suche läuft…',
     resultCount: '{count} Ergebnisse',
+    kinds: { requisition: 'Offene Stelle', cohort: 'Kohorte', campaign: 'Kampagne' },
     roles: { ADMIN: 'Admin', MENTOR: 'Mentor', MENTEE: 'Mentee', COMPANY: 'Unternehmen', SOURCE: 'Quelle', AFFILIATE: 'Partner' },
   },
   commandPalette: {

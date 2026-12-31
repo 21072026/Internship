@@ -438,6 +438,7 @@ const messages: typeof en = {
       'Yazdığın mesajlar: tüm sohbetlerden kaldırılır ve silinmiş olarak görünür.',
       'Kişisel notların, bildirimlerin ve ayarların.',
       'Başkalarının senin hakkında yazdığı notlar ve yorumlar boşaltılır.',
+      'Başkalarıyla ilgileniyorsan onlarla ortak kayıtların da silinir: notlar, hedefler ve toplantılar. Sayfa silmeden önce seni uyarır.',
     ],
     keptTitle: 'Neler kalır',
     kept: [
@@ -483,6 +484,8 @@ const messages: typeof en = {
     emailPwHint: 'Bu değişikliği onaylamak için mevcut parolanı gir.',
     impersonationNotice: 'Bu hesaba kimliğe bürünme ile girdin. E-posta ya da parola değiştirme, iki faktörlü doğrulamayı değiştirme, tüm cihazlardan çıkış ve hesap silme burada kapalı — bunlar hesap sahibinin kendi oturumunu gerektirir. Yönetici olarak bir hesabı silmek için kendi hesabına dön ve kullanıcı listesini kullan; birinin erişimini kesmek içinse oradan parola sıfırlama başlat.',
     deleteSection: 'Hesabı sil',
+    deleteMenteesLeft: 'Hâlâ {n} aktif mentee\'n var. Hesabını silersen onlarla ortak kayıtların da silinir: notlar, hedefler ve toplantılar. Önce kurum yöneticinden onları devretmesini iste ya da yine de sil.',
+    deleteAnyway: 'Yine de sil',
     deleteWarning: 'Hesabını ve ilişkili verilerini kalıcı olarak siler. Bu işlem geri alınamaz.',
     deleteButton: 'Hesabımı sil',
     deleteConfirm: 'Emin misin?',
