@@ -117,7 +117,7 @@ function EligibilityPage() {
   const labelOf = (attribute: string) => {
     if (attribute.startsWith('attr:')) {
       const a = scope?.attributes.find((x) => `attr:${x.key}` === attribute);
-      return a ? attributeLabel(a, locale) : attribute.slice(5);
+      return a ? attributeLabel(a, locale) : e.attributeGone.replace('{key}', attribute.slice(5));
     }
     return (e.fields as Record<string, string>)[attribute] ?? attribute;
   };

@@ -10,6 +10,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { GATE_CAPABILITY_CHOICES } from '@/lib/stageGateRule';
 import { adminFailure } from '@/lib/adminFailure';
 import { sendRequest } from '@/lib/sendRequest';
+import { interpolate } from '@/lib/interpolate';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { EditableFields, May, useMay } from '@/lib/adminTierClient';
 
@@ -70,6 +71,10 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
   // Records per stage key (#1635), from the GET — the remove control is
   // disabled on a stage in use (the PUT re-checks and answers 409).
   const [usage, setUsage] = useState<Record<string, number>>({});
+  // What else names a stage (#4845): documents, surveys, rules, limits, settings.
+  const [references, setReferences] = useState<Record<string, Record<string, number>>>({});
+  const [savedStages, setSavedStages] = useState<Stage[]>([]);
+  const [confirmSave, setConfirmSave] = useState(false);
   // What a reset goes back to: the vertical's own set, from the GET.
   const [builtInKeys, setBuiltInKeys] = useState<string[]>([]);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -87,7 +92,9 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
       setStages(withGates(data.stages, data.gates));
       setCustom(data.custom);
       setPlan(data.plan ?? 'FREE');
+      setSavedStages(data.stages);
       setUsage(data.usage ?? {});
+      setReferences(data.references ?? {});
       setBuiltInKeys(data.builtInKeys ?? []);
     } else {
       setErr(t.pipelineStages.loadFailed);
@@ -128,6 +135,28 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
   const builtIn = new Set(builtInKeys);
   const stranded = Object.entries(usage).reduce((n, [k, c]) => (builtIn.has(k) ? n : n + c), 0);
 
+  // The saved stages that are not in `kept` and that something else still names.
+  const orphanedBy = (kept: ReadonlySet<string>) =>
+    savedStages.flatMap((s) => {
+      const uses = Object.entries(references[s.key] ?? {});
+      if (kept.has(s.key) || uses.length === 0) return [];
+      const labels: Record<string, string> = t.pipelineStages.usedBy;
+      return [{ key: s.key, label: s.label, items: uses.map(([kind, count]) => interpolate(labels[kind] ?? kind, { count })).join(', ') }];
+    });
+  const orphansOnSave = orphanedBy(new Set(stages.map((s) => s.key)));
+  const orphansOnReset = orphanedBy(builtIn);
+  const orphanLines = (orphans: typeof orphansOnSave) =>
+    orphans.length > 0 && (
+      <>
+        <span className="mt-2 block">{t.pipelineStages.orphansIntro}</span>
+        <ul className="mt-1 list-disc pl-5" data-testid="stage-orphans">
+          {orphans.map((o) => (
+            <li key={o.key} data-testid={`stage-orphans-${o.key}`}>{interpolate(t.pipelineStages.orphansLine, { stage: o.label, items: o.items })}</li>
+          ))}
+        </ul>
+      </>
+    );
+
   const move = (i: number, dir: -1 | 1) => {
     setStages((s) => {
       const j = i + dir;
@@ -162,7 +191,7 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
     setSaving(true); setMsg(null); setErr(null); setErrDetail(null);
     const res = await sendRequest(`/api/admin/organizations/${id}/pipeline-stages`, { method: 'DELETE' });
     const data = await res.json().catch(() => ({}));
-    if (res.ok) { setStages(withUid(data.stages)); setCustom(false); markSaved(); setMsg(t.pipelineStages.resetDone); }
+    if (res.ok) { setStages(withUid(data.stages)); setSavedStages(data.stages); setCustom(false); markSaved(); setMsg(t.pipelineStages.resetDone); }
     else { setErr(t.pipelineStages.resetFailed); setErrDetail(adminFailure(res, data, t)); }
     setSaving(false);
   };
@@ -337,17 +366,32 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
         <p className="text-xs text-gray-500 mt-5">{t.pipelineStages.gatesHint}</p>
         <May permission="org.settings.write"><p className="text-xs text-gray-500 mt-2">{t.pipelineStages.saveReplacesHint}</p>
         <div className="flex gap-3 mt-2">
-          <Button onClick={save} loading={saving} disabled={loading} data-testid="pipeline-stages-save">{t.pipelineStages.save}</Button>
+          <Button onClick={() => (orphansOnSave.length > 0 ? setConfirmSave(true) : void save())} loading={saving} disabled={loading} data-testid="pipeline-stages-save">{t.pipelineStages.save}</Button>
           <Button variant="secondary" onClick={() => setConfirmReset(true)} disabled={saving || loading || !custom} data-testid="pipeline-stages-reset">{t.pipelineStages.reset}</Button>
         </div></May>
       </Card>
       <ConfirmDialog
+        open={confirmSave}
+        title={t.pipelineStages.removeConfirmTitle}
+        message={orphanLines(orphansOnSave)}
+        confirmLabel={t.pipelineStages.save}
+        cancelLabel={t.common.cancel}
+        loading={saving}
+        onConfirm={async () => {
+          setConfirmSave(false);
+          await save();
+        }}
+        onCancel={() => setConfirmSave(false)}
+      />
+      <ConfirmDialog
         open={confirmReset}
         title={t.pipelineStages.resetConfirmTitle}
         message={
-          stranded > 0
-            ? `${t.pipelineStages.resetConfirmBody} ${t.pipelineStages.resetStranded.replace('{n}', String(stranded))}`
-            : t.pipelineStages.resetConfirmBody
+          <>
+            {t.pipelineStages.resetConfirmBody}
+            {stranded > 0 && ` ${t.pipelineStages.resetStranded.replace('{n}', String(stranded))}`}
+            {orphanLines(orphansOnReset)}
+          </>
         }
         confirmLabel={t.pipelineStages.reset}
         cancelLabel={t.common.cancel}

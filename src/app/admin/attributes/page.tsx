@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { ArrowDown, ArrowUp, Check, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
@@ -39,6 +40,8 @@ interface Attribute {
   valueCount: number;
 }
 
+interface Refs { views: number; subscriptions: number; ruleSets: number; mappings: number }
+
 interface Draft {
   key: string;
   labels: Labels;
@@ -63,7 +66,7 @@ export default function AdminAttributesPage() {
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [edit, setEdit] = useState<Draft>(emptyDraft);
-  const [pendingDelete, setPendingDelete] = useState<{ attr: Attribute; refs: { views: number; subscriptions: number } | null } | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<{ attr: Attribute; refs: Refs | null; admission?: { count: number; scopes: ({ id: string; name: string } | null)[] } } | null>(null);
 
   const load = useCallback(async () => {
     const got = await loadJson<{ attributes?: Attribute[] }>('/api/admin/attributes');
@@ -131,7 +134,11 @@ export default function AdminAttributesPage() {
     if (!pendingDelete) return;
     const result = await call('DELETE', { id: pendingDelete.attr.id, confirm: confirmed }, pendingDelete.attr.id);
     if (!result.ok && result.status === 409 && result.json.code === 'referenced') {
-      setPendingDelete({ attr: pendingDelete.attr, refs: { views: result.json.views ?? 0, subscriptions: result.json.subscriptions ?? 0 } });
+      setPendingDelete({ attr: pendingDelete.attr, refs: { views: result.json.views ?? 0, subscriptions: result.json.subscriptions ?? 0, ruleSets: result.json.ruleSets ?? 0, mappings: result.json.mappings ?? 0 } });
+      return;
+    }
+    if (!result.ok && result.json.code === 'eligibility_rules') {
+      setPendingDelete({ attr: pendingDelete.attr, refs: null, admission: { count: result.json.count ?? 0, scopes: result.json.scopes ?? [] } });
       return;
     }
     if (!result.ok) setError(messageFor(result.status, result.json));
@@ -320,16 +327,36 @@ export default function AdminAttributesPage() {
         open={!!pendingDelete}
         title={L.removeTitle}
         message={
-          pendingDelete?.refs
-            ? L.removeReferenced
-                .replace('{views}', String(pendingDelete.refs.views))
-                .replace('{subscriptions}', String(pendingDelete.refs.subscriptions))
+          pendingDelete?.admission ? (
+            <span data-testid="attribute-in-admission-rules">
+              {L.removeAdmission.replace('{n}', String(pendingDelete.admission.count))}
+              {pendingDelete.admission.scopes.map((s) => (
+                <Link key={s?.id ?? ''} href={s ? `/admin/cohorts/eligibility?programId=${encodeURIComponent(s.id)}` : '/admin/cohorts/eligibility'} className="mt-1 block text-blue-600 hover:underline">
+                  {s?.name ?? L.removeAdmissionOrgWide}
+                </Link>
+              ))}
+            </span>
+          ) : pendingDelete?.refs ? (
+            <span data-testid="attribute-references">
+              {pendingDelete.refs.views + pendingDelete.refs.subscriptions > 0 && (
+                <span className="block">
+                  {L.removeReferenced
+                    .replace('{views}', String(pendingDelete.refs.views))
+                    .replace('{subscriptions}', String(pendingDelete.refs.subscriptions))}
+                </span>
+              )}
+              {pendingDelete.refs.ruleSets > 0 && <span className="block">{L.removeRuleSets.replace('{n}', String(pendingDelete.refs.ruleSets))}</span>}
+              {pendingDelete.refs.mappings > 0 && <span className="block">{L.removeMapping}</span>}
+              <span className="mt-2 block">{L.removeAnyway}</span>
+            </span>
+          )
             : L.removeConfirm.replace('{name}', pendingDelete ? attributeLabel(pendingDelete.attr, locale) : '').replace('{n}', String(pendingDelete?.attr.valueCount ?? 0))
         }
         confirmLabel={L.remove}
         cancelLabel={t.common.cancel}
         variant="danger"
         loading={!!pendingDelete && busy === pendingDelete.attr.id}
+        confirmDisabled={!!pendingDelete?.admission}
         onConfirm={() => remove(!!pendingDelete?.refs)}
         onCancel={() => setPendingDelete(null)}
       />

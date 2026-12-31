@@ -435,7 +435,7 @@ const messages: typeof en = {
     off: "Aus",
     never: "nie",
     goneOption: "Gelöscht",
-    missingRef: "Diese Regel nennt ein gelöschtes Tag oder eine gelöschte Kohorte und läuft deshalb nicht. Wähle etwas anderes und speichere.",
+    missingRef: "Diese Regel nennt ein Tag, eine Kohorte oder eine Phase, die gelöscht wurde, und läuft deshalb nicht. Wähle etwas anderes und speichere.",
     errorGone: "das genannte Tag oder die Kohorte wurde gelöscht",
     triggerScan: "Täglicher Durchlauf",
     triggerEventPrefix: "Wenn:",

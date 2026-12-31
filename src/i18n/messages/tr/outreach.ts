@@ -435,7 +435,7 @@ const messages: typeof en = {
     off: "Kapalı",
     never: "hiç",
     goneOption: "Silinmiş",
-    missingRef: "Bu kuralın kullandığı etiket ya da kohort silinmiş, bu yüzden kural çalışmıyor. Başka birini seçip kaydet.",
+    missingRef: "Bu kuralın kullandığı etiket, kohort ya da aşama silinmiş, bu yüzden kural çalışmıyor. Başka birini seçip kaydet.",
     errorGone: "kullandığı etiket ya da kohort silinmiş",
     triggerScan: "Günlük tarama",
     triggerEventPrefix: "Ne zaman:",

@@ -94,14 +94,30 @@ test.describe('org attributes', () => {
     const sub = await prisma.reportSubscription.create({
       data: { orgId, reportKey: 'source-conversion', params: { segmentBy: 'department', segment: 'Sales' }, cadence: 'WEEKLY', dayOfWeek: 1, hour: 6, locale: 'en', format: 'EMAIL_SUMMARY', recipientEmail: `oa-dean-${stamp}@example.com` },
     });
+    // An eligibility rule names it too (#4845): without the attribute the "deny"
+    // would match nobody, so the delete is refused until the rule is gone.
+    const cohort = await prisma.cohort.create({ data: { orgId, name: `OA Cohort ${stamp}` } });
+    const rule = await prisma.programEligibilityRule.create({ data: { orgId, programId: cohort.id, effect: 'DENY', attribute: 'attr:department', operator: 'EQUALS', value: 'Sales' } });
+    await prisma.ssoAttributeMapping.create({ data: { orgId, claim: 'dept', target: 'attr:department' } });
+    expect((await page.request.delete('/api/admin/attributes', { data: { id: dept.id, confirm: true } })).status()).toBe(409);
+    await page.getByTestId('delete-attribute-department').click();
+    await confirmDialog(page).getByTestId('confirm-dialog-confirm').click();
+    await expect(page.getByTestId('attribute-in-admission-rules').getByRole('link', { name: `OA Cohort ${stamp}` })).toHaveAttribute('href', `/admin/cohorts/eligibility?programId=${cohort.id}`);
+    await expect(confirmDialog(page).getByTestId('confirm-dialog-confirm')).toBeDisabled();
+    await page.keyboard.press('Escape');
+    expect(await prisma.orgAttribute.count({ where: { id: dept.id } })).toBe(1);
+    await prisma.programEligibilityRule.deleteMany({ where: { id: rule.id } });
+
     await page.getByTestId('delete-attribute-department').click();
     // The first confirm is answered 409: the dialog stays and names the reference.
     await confirmDialog(page).getByTestId('confirm-dialog-confirm').click();
     await expect(confirmDialog(page)).toContainText('1 scheduled report');
+    await expect(page.getByTestId('attribute-references')).toContainText('from your directory');
     await acceptConfirmDialog(page);
     await expect.poll(async () => prisma.orgAttribute.count({ where: { id: dept.id } })).toBe(0);
     expect(await prisma.userAttributeValue.count({ where: { attributeId: dept.id } })).toBe(0);
     expect((await prisma.reportSubscription.findUniqueOrThrow({ where: { id: sub.id } })).params).toEqual({});
+    expect(await prisma.ssoAttributeMapping.count({ where: { orgId } })).toBe(0);
   });
   test('import values by CSV: preview writes nothing, apply writes, unmatched and invalid rows are reported', async ({ page }) => {
     test.setTimeout(180_000);

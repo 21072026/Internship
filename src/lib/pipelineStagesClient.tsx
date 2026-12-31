@@ -43,4 +43,14 @@ export function useStageLabel(): (key: string) => string {
   return (key: string) => stageLabel(stages, key, locale);
 }
 
+/**
+ * Options of a stage picker, with the stored key added when its stage was
+ * removed (#4845). A select without it shows its first option, "all stages" say,
+ * for a value that means nobody.
+ */
+export function withStoredStage<O extends { value: string; label: string }>(options: O[], stored: string, removedLabel: string): { value: string; label: string }[] {
+  if (!stored || options.some((o) => o.value === stored)) return options;
+  return [...options, { value: stored, label: `${removedLabel}: ${stored}` }];
+}
+
 export { onPathKeys, type ResolvedStage };

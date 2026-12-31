@@ -97,3 +97,7 @@ wrote is the one the rule reads.
 many of the org's current `MENTEE` accounts a draft rule set admits, before
 anything is saved. It runs two queries (users, attribute values), never one
 per person. The builder shows the count live as the draft changes.
+
+An attribute that a rule names cannot be deleted (409 `eligibility_rules`, #4845): a DENY
+rule without its attribute matches nobody, and the next ALLOW lets those people in. The
+attribute page names the programmes whose rules have to go first.

@@ -64,34 +64,47 @@ function withoutSegment(json: unknown): Record<string, unknown> {
 }
 
 /**
- * The saved views and report subscriptions of the org that slice by `key`.
- * Both stores are JSON, so the match is done here over the org's rows — a
- * handful per org, read only when an admin is about to delete an attribute.
+ * What names the attribute `key` in the org. All of them hold the key, not the
+ * row, so the match is done here over the org's rows: a handful per org, read
+ * only when an admin is about to delete an attribute.
+ *
+ * `eligibilityRules` is the one that must be empty before a delete (#4845): with
+ * the attribute gone, a "do not admit" rule matches nobody and the people it
+ * kept out are let in by the next rule.
  */
 export async function attributeReferences(orgId: string, key: string) {
-  const [views, subscriptions] = await Promise.all([
+  const [views, subscriptions, ruleSets, mappings, eligibilityRules] = await Promise.all([
     prisma.savedView.findMany({ where: { orgId }, select: { id: true, filters: true } }),
     prisma.reportSubscription.findMany({ where: { orgId }, select: { id: true, params: true } }),
+    prisma.matchRuleSet.count({ where: { orgId, archivedAt: null, rules: { some: { dimension: `attribute:${key}` } } } }),
+    prisma.ssoAttributeMapping.count({ where: { orgId, target: `attr:${key}` } }),
+    prisma.programEligibilityRule.findMany({ where: { orgId, attribute: `attr:${key}` }, select: { program: { select: { id: true, name: true } } } }),
   ]);
   return {
     views: views.filter((v) => refersTo(v.filters, key)),
     subscriptions: subscriptions.filter((s) => refersTo(s.params, key)),
+    ruleSets,
+    mappings,
+    eligibilityRules,
   };
 }
 
 /**
- * Delete an attribute (its values go with it, by cascade) and degrade every
- * saved view and subscription that sliced by it to the unsegmented report —
- * in one transaction, so a scheduled send never reads a half-deleted state.
- * The report loader treats an unknown `segmentBy` as unsegmented as well, so
- * a reference written in between still cannot 500.
+ * Delete an attribute (its values go with it, by cascade), drop the directory
+ * mapping that fills it, and degrade every saved view and subscription that
+ * sliced by it to the unsegmented report, in one transaction, so a scheduled
+ * send never reads a half-deleted state. The report loader treats an unknown
+ * `segmentBy` as unsegmented as well, so a reference written in between still
+ * cannot 500. A matching rule set keeps its line, which then counts for nobody
+ * and is marked in its editor.
  */
 export async function deleteOrgAttribute(orgId: string, attributeId: string, key: string) {
   const refs = await attributeReferences(orgId, key);
   await prisma.$transaction([
     ...refs.views.map((v) => prisma.savedView.update({ where: { id: v.id }, data: { filters: withoutSegment(v.filters) as object } })),
     ...refs.subscriptions.map((s) => prisma.reportSubscription.update({ where: { id: s.id }, data: { params: withoutSegment(s.params) as object } })),
-    prisma.orgAttribute.delete({ where: { id: attributeId } }),
+    prisma.ssoAttributeMapping.deleteMany({ where: { orgId, target: `attr:${key}` } }),
+    prisma.orgAttribute.deleteMany({ where: { id: attributeId, orgId } }),
   ]);
   return { views: refs.views.length, subscriptions: refs.subscriptions.length };
 }

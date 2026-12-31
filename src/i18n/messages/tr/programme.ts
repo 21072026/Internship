@@ -473,6 +473,7 @@ const messages: typeof en = {
       LTE: 'en çok',
       EXISTS: 'dolu',
     },
+    attributeGone: '{key} (silinmiş öznitelik)',
     errors: {
       generic: 'Değişiklik kaydedilemedi.',
       invalid_effect: 'İzin ver veya Reddet seç.',

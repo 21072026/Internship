@@ -9,11 +9,12 @@
 // rules, and merging two tags moves the rules and saved views along.
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { resolvePipelineStages } from '@/lib/pipelineStages';
 import { readStoredRule, referencedRow, type AutomationAction } from '@/lib/automation/rule';
 import { readStoredNudge, type Segment } from '@/lib/nudges/rule';
 
 export interface RuleRef {
-  kind: 'tag' | 'documentRequirement' | 'goalTemplate' | 'cohort';
+  kind: 'tag' | 'documentRequirement' | 'goalTemplate' | 'cohort' | 'stage';
   id: string;
 }
 
@@ -23,7 +24,9 @@ export const automationRefs = (actions: readonly AutomationAction[]): RuleRef[] 
 
 export function nudgeRefs(segment: Segment): RuleRef[] {
   return segment.conditions.flatMap((c): RuleRef[] =>
-    c.field === 'tag' ? [{ kind: 'tag', id: c.value }] : c.field === 'cohort' ? c.value.map((id) => ({ kind: 'cohort', id })) : [],
+    c.field === 'tag' ? [{ kind: 'tag', id: c.value }] : c.field === 'cohort' ? c.value.map((id) => ({ kind: 'cohort', id }))
+      // "Not at stage X" stays true for everybody once X is gone, as it was while X stood empty.
+      : c.field === 'stage' && c.op === 'in' ? c.value.map((id) => ({ kind: 'stage', id })) : [],
   );
 }
 
@@ -34,6 +37,9 @@ export async function goneRefs(orgId: string, refs: readonly RuleRef[]): Promise
   const found = async (kind: RuleRef['kind']) => {
     const id = { in: ids(kind) };
     if (id.in.length === 0) return [];
+    if (kind === 'stage') {
+      return (await resolvePipelineStages(orgId)).filter((s) => id.in.includes(s.key)).map((s) => refKey({ kind, id: s.key }));
+    }
     const rows =
       kind === 'tag'
         ? await prisma.tag.findMany({ where: { orgId, id }, select })
@@ -44,14 +50,15 @@ export async function goneRefs(orgId: string, refs: readonly RuleRef[]): Promise
             : await prisma.projectTaskTemplate.findMany({ where: { orgId, id, archivedAt: null }, select });
     return rows.map((r) => refKey({ kind, id: r.id }));
   };
-  const there = new Set((await Promise.all((['tag', 'cohort', 'documentRequirement', 'goalTemplate'] as const).map(found))).flat());
+  const there = new Set((await Promise.all((['tag', 'cohort', 'documentRequirement', 'goalTemplate', 'stage'] as const).map(found))).flat());
   return new Set(refs.map(refKey).filter((k) => !there.has(k)));
 }
 
-/** Does a segment name something gone? A cohort list still works while one of its cohorts is there. */
+/** Does a segment name something gone? A cohort or stage list still works while one of them is there. */
 export function segmentBroken(segment: Segment, gone: ReadonlySet<string>): boolean {
   return segment.conditions.some((c) =>
-    c.field === 'tag' ? gone.has(refKey({ kind: 'tag', id: c.value })) : c.field === 'cohort' && c.value.every((id) => gone.has(refKey({ kind: 'cohort', id }))),
+    c.field === 'tag' ? gone.has(refKey({ kind: 'tag', id: c.value })) : c.field === 'cohort' ? c.value.every((id) => gone.has(refKey({ kind: 'cohort', id })))
+      : c.field === 'stage' && c.op === 'in' && c.value.every((id) => gone.has(refKey({ kind: 'stage', id }))),
   );
 }
 
