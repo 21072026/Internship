@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { signInAndSettle } from './helpers/auth';
+import { clickAtRest } from './helpers/clickAtRest';
 import { cleanupByEmail, prisma, seedUser, uniqueEmail } from './helpers/db';
 
 const PASSWORD = 'AdminLoadFail123!';
@@ -112,7 +113,7 @@ test.describe('Admin screens say when something failed', () => {
           await page.goto(url);
           await expect(page.getByTestId(testId)).toBeVisible();
           down = false;
-          await page.getByTestId(`${testId}-retry`).click();
+          await clickAtRest(page.getByTestId(`${testId}-retry`));
           await expect(page.getByTestId(testId)).toHaveCount(0);
           await page.unroute('**/api/**', handler);
         });

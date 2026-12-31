@@ -10,6 +10,7 @@ import { pickLocalized } from '@/lib/surveySchema';
 import { npsFromScores } from '@/lib/nps';
 
 /** The most recent surveys a report lists — a report is a summary, not an archive. */
+/** What the printed page shows; the workbook has every survey. */
 export const SURVEY_OVERVIEW_LIMIT = 50;
 
 export interface SurveyOverviewRow {
@@ -26,11 +27,11 @@ export interface SurveyOverviewRow {
   npsN: number;
 }
 
-export async function loadSurveyOverview(tenant: TenantWhere, locale: string): Promise<SurveyOverviewRow[]> {
+export async function loadSurveyOverview(tenant: TenantWhere, locale: string, limit?: number): Promise<SurveyOverviewRow[]> {
   const surveys = await prisma.survey.findMany({
     where: withinTenant({}, tenant),
     orderBy: { createdAt: 'desc' },
-    take: SURVEY_OVERVIEW_LIMIT,
+    take: limit,
     select: {
       id: true,
       title: true,

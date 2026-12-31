@@ -36,7 +36,6 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       prisma.mentorshipRelation.findMany({
         where: { cohortId: program.id, status: 'ACTIVE' },
         orderBy: { startDate: 'desc' },
-        take: 200,
         select: { id: true, startDate: true, mentee: { select: { fullName: true } }, mentor: { select: { fullName: true } } },
       }),
     ]);

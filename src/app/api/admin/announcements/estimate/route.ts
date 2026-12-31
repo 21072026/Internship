@@ -13,7 +13,8 @@ import { announcementMailRecipients, announcementRecipients } from '@/lib/announ
 // The composer's audience helpers (#1721).
 //
 // GET  — what the audience picker may offer: the tenant's programmes, pipeline
-//        stages, companies and tags. Choices only; the server still resolves the
+//        stages, companies and tags, all of them: a choice cut off here could
+//        not be found on the screen. Choices only; the server still resolves the
 //        criteria itself at send time.
 // POST — { audience } → how many active people it reaches NOW and how many of
 //        them a mail would reach, through the very functions the send uses, so
@@ -27,9 +28,9 @@ export async function GET(request: Request) {
     const tenant = await tenantWhere(session);
     const orgId = resolveOrgId(session) ?? (await defaultOrgId());
     const [cohorts, companies, tags, stages] = await Promise.all([
-      prisma.cohort.findMany({ where: withinTenant({}, tenant), select: { id: true, name: true }, orderBy: { name: 'asc' }, take: 200 }),
-      prisma.company.findMany({ where: withinTenant({}, tenant), select: { id: true, name: true }, orderBy: { name: 'asc' }, take: 500 }),
-      prisma.tag.findMany({ where: { orgId }, select: { id: true, name: true }, orderBy: { name: 'asc' }, take: 200 }),
+      prisma.cohort.findMany({ where: withinTenant({}, tenant), select: { id: true, name: true }, orderBy: { name: 'asc' } }),
+      prisma.company.findMany({ where: withinTenant({}, tenant), select: { id: true, name: true }, orderBy: { name: 'asc' } }),
+      prisma.tag.findMany({ where: { orgId }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
       resolvePipelineStages(orgId, isLocale(new URL(request.url).searchParams.get('locale')) ? (new URL(request.url).searchParams.get('locale') as Locale) : 'en'),
     ]);
     return NextResponse.json({ cohorts, companies, tags, stages: stages.map((s) => ({ key: s.key, label: s.label })) });

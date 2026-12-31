@@ -12,7 +12,8 @@ import { isEmploymentAttribution } from '@/lib/placementKind';
 import { isInvoiceState } from '@/lib/placementRule';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const MAX_ROWS = 1000;
+/** What the screen draws. The CSV has every row: it is what gets invoiced from. */
+export const PLACEMENTS_SHOWN = 1000;
 
 export interface PlacementFilters {
   from?: string | null;
@@ -54,7 +55,7 @@ export interface PlacementRow {
   requisition: { id: string; title: string } | null;
 }
 
-export async function loadPlacements(orgId: string, filters: PlacementFilters): Promise<PlacementRow[]> {
+export async function loadPlacements(orgId: string, filters: PlacementFilters, limit?: number): Promise<PlacementRow[]> {
   const placedAt: Prisma.DateTimeFilter = {};
   // Calendar days, inclusive at both ends, read as UTC (the period arithmetic
   // the rest of the commercial screens use).
@@ -76,7 +77,7 @@ export async function loadPlacements(orgId: string, filters: PlacementFilters): 
       ...(filters.includeReversed ? {} : { reversedAt: null }),
     },
     orderBy: [{ placedAt: 'desc' }, { id: 'asc' }],
-    take: MAX_ROWS,
+    take: limit,
     select: {
       id: true,
       relationId: true,

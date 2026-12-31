@@ -7,11 +7,14 @@ import { getServerDictionary } from '@/i18n/server';
 import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
+import { capRows, readListLimit } from '@/lib/listLimit';
+
+const SHOWN = 25;
 
 // GET — recent activity for a single user (as actor or target). Visible to the
 // user themselves, any admin, or a mentor who mentors that user. Also returns
 // lastActiveAt so callers can flag inactivity.
-export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   return await withTenantScope(session, async () => {
@@ -33,11 +36,12 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     }
     if (!allowed) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
-    const [rows, lastActive, { t }] = await Promise.all([
+    const limit = readListLimit(request, SHOWN);
+    const [found, lastActive, { t }] = await Promise.all([
       prisma.activityLog.findMany({
         where: { OR: [{ actorId: id }, { targetId: id }] },
-        orderBy: { createdAt: 'desc' },
-        take: 25,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: limit + 1,
       }),
       prisma.activityLog.findFirst({
         where: { actorId: id },
@@ -46,8 +50,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       }),
       getServerDictionary(),
     ]);
+    const { rows, hasMore } = capRows(found, limit);
     const items = rows.map((r) => ({ ...r, label: actionLabel(t.activityActions, r.action) }));
 
-    return NextResponse.json({ items, lastActiveAt: lastActive?.createdAt ?? null });
+    return NextResponse.json({ items, hasMore, lastActiveAt: lastActive?.createdAt ?? null });
   });
 }

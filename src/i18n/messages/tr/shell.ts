@@ -222,6 +222,7 @@ const messages: typeof en = {
     emailSuggestion: 'Doğrusu {email} olabilir mi?',
     listCapped: 'İlk {count} kayıt gösteriliyor. Daha fazlası var.',
     listCappedMore: 'Daha fazla göster',
+    listNewestOf: '{total} kayıttan en yeni {shown} tanesi gösteriliyor.',
     unsavedLeave: 'Bu sayfada kaydedilmemiş değişikliklerin var. Kaydetmeden çıkılsın mı?',
     unsavedLeaveAction: 'Kaydetmeden çık',
     unsavedDiscard: 'Burada yaptığın değişiklik kaydedilmedi. Atılsın mı?',

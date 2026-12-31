@@ -8,6 +8,9 @@ import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT } from '@/i18n/client';
 import { loadJson, type LoadState } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { ListCapNote } from '@/components/ui/ListCapNote';
+
+const STEP = 25;
 
 interface Item {
   id: string;
@@ -24,17 +27,21 @@ export function UserActivityPanel({ userId, flagInactive = false }: { userId: st
   const t = useT();
   const [items, setItems] = useState<Item[]>([]);
   const [lastActiveAt, setLastActiveAt] = useState<string | null>(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [limit, setLimit] = useState(STEP);
   const [state, setState] = useState<LoadState | 'closed'>('loading');
 
   const load = useCallback(async () => {
-    setState('loading');
-    const got = await loadJson<{ items?: Item[]; lastActiveAt?: string | null }>(`/api/users/${userId}/activity`);
+    // More rows of the list on screen: it stays while they load.
+    if (limit === STEP) setState('loading');
+    const got = await loadJson<{ items?: Item[]; lastActiveAt?: string | null; hasMore?: boolean }>(`/api/users/${userId}/activity?limit=${limit}`);
     if (got.state === 'ok') {
       setItems(got.data.items ?? []);
+      setHasMore(!!got.data.hasMore);
       setLastActiveAt(got.data.lastActiveAt ?? null);
     }
     setState(got.state === 'ok' ? 'ready' : got.state);
-  }, [userId]);
+  }, [userId, limit]);
   useEffect(() => { load(); }, [load]);
 
   const daysSince = lastActiveAt ? Math.floor((Date.now() - new Date(lastActiveAt).getTime()) / 86_400_000) : null;
@@ -60,6 +67,7 @@ export function UserActivityPanel({ userId, flagInactive = false }: { userId: st
       ) : items.length === 0 ? (
         <p className="text-sm text-gray-400">{t.activityFeed.none}</p>
       ) : (
+        <>
         <div tabIndex={0} role="region" aria-label={t.activityFeed.title} className="space-y-2 max-h-72 overflow-y-auto">
           {items.map((i) => (
             <div key={i.id} className="flex items-center gap-2 text-sm border-b border-gray-50 pb-1.5 last:border-0">
@@ -70,6 +78,8 @@ export function UserActivityPanel({ userId, flagInactive = false }: { userId: st
             </div>
           ))}
         </div>
+        <ListCapNote hasMore={hasMore} limit={limit} step={STEP} onLimit={setLimit} />
+        </>
       )}
     </Card>
   );

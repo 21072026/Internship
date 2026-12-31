@@ -9,6 +9,7 @@ import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnno
 import { useCallback, useEffect, useState } from 'react';
 import { Check, GitMerge, Link2, Loader2, Pencil, Plus, X } from 'lucide-react';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { ListCapNote } from '@/components/ui/ListCapNote';
 import { useT } from '@/i18n/client';
 import { useNumberFormat } from '@/lib/useNumberFormat';
 import { interpolate } from '@/lib/interpolate';
@@ -636,6 +637,7 @@ function Queue() {
   const t = useT();
   const m = t.skillAdmin;
   const [terms, setTerms] = useState<QueueTerm[]>([]);
+  const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [aliasFor, setAliasFor] = useState<string | null>(null);
@@ -648,7 +650,7 @@ function Queue() {
     setLoading(true);
     fetch('/api/admin/skills/unmapped')
       .then((r) => { if (!r.ok) throw new Error('load'); return r.json(); })
-      .then((d) => { setTerms(d.terms ?? []); setFailed(false); })
+      .then((d) => { setTerms(d.terms ?? []); setHasMore(!!d.hasMore); setFailed(false); })
       .catch(() => setFailed(true))
       .finally(() => setLoading(false));
   }, []);
@@ -758,6 +760,7 @@ function Queue() {
           </table>
         </div>
       )}
+      {!failed && <ListCapNote hasMore={hasMore} limit={terms.length} />}
     </div>
   );
 }

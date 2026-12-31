@@ -18,6 +18,9 @@ import { DealValueTable } from '@/components/admin/DealValueTable';
 import type { DealValueMonth } from '@/lib/dealValue';
 import { useNumberFormat } from '@/lib/useNumberFormat';
 import { sendRequest } from '@/lib/sendRequest';
+import { interpolate } from '@/lib/interpolate';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { usePanelData } from '@/lib/usePanelData';
 
 type DealValuePayload =
   | { enabled: false }
@@ -53,14 +56,11 @@ function SurveysBlock() {
   const t = useT();
   const nf = useNumberFormat();
   const s = t.surveyResults;
-  const [rows, setRows] = useState<SurveyOverviewRow[] | null>(null);
-  useEffect(() => {
-    fetch('/api/admin/analytics/surveys')
-      .then((r) => (r.ok ? r.json() : { surveys: [] }))
-      .then((d) => setRows(d.surveys ?? []))
-      .catch(() => setRows([]));
-  }, []);
-  if (!rows || rows.length === 0) return null;
+  const { data, failed, reload } = usePanelData<{ surveys: SurveyOverviewRow[]; total: number }>('/api/admin/analytics/surveys');
+  // A block that is missing from a printed report reads as "no surveys".
+  if (failed) return <Section title={s.reportTitle}><LoadErrorLine onRetry={reload} testId="report-surveys-error" /></Section>;
+  const rows = data?.surveys ?? [];
+  if (rows.length === 0) return null;
   const label = (prefix: string, v: string) => (s as Record<string, string>)[`${prefix}_${v}`] ?? v;
   return (
     <Section title={s.reportTitle}>
@@ -79,6 +79,9 @@ function SurveysBlock() {
           </tr>
         ))}
       </tbody></table>
+      {data && data.total > rows.length && (
+        <p className="mt-2 text-xs text-gray-600" data-testid="report-surveys-capped">{interpolate(t.common.listNewestOf, { shown: String(rows.length), total: String(data.total) })}</p>
+      )}
       <p className="mt-2 text-xs text-gray-500">{s.reportNote}</p>
     </Section>
   );

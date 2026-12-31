@@ -48,7 +48,7 @@ export async function GET(request: Request) {
         },
       }),
       prisma.cohort.findMany({ where: { orgId: g.orgId }, orderBy: { createdAt: 'desc' }, select: { id: true, name: true } }),
-      prisma.company.findMany({ where: { orgId: g.orgId }, orderBy: { name: 'asc' }, select: { id: true, name: true }, take: 500 }),
+      prisma.company.findMany({ where: { orgId: g.orgId }, orderBy: { name: 'asc' }, select: { id: true, name: true } }),
     ]);
     const granterIds = [...new Set(admins.flatMap((a) => a.adminScopeGrants.map((gr) => gr.createdById)).filter((x): x is string => !!x))];
     const granters = granterIds.length

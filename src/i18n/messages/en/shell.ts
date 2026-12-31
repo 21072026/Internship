@@ -230,6 +230,7 @@ const messages = {
     emailSuggestion: 'Did you mean {email}?',
     listCapped: 'The first {count} entries are shown. There are more.',
     listCappedMore: 'Show more',
+    listNewestOf: 'The newest {shown} of {total} entries are shown.',
     unsavedLeave: 'You have unsaved changes on this page. Leave without saving?',
     unsavedLeaveAction: 'Leave without saving',
     unsavedDiscard: 'What you changed here is not saved. Discard it?',

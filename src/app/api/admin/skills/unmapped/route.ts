@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { requireCapability } from '@/lib/capabilityGate';
 import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
-import { listUnmappedTerms } from '@/lib/skillQueue';
+import { capRows } from '@/lib/listLimit';
+import { UNMAPPED_SHOWN, listUnmappedTerms } from '@/lib/skillQueue';
 import { requirePermission } from '@/lib/authz';
 
 // The skill backfill's review queue (#1819): free-text terms nothing in the
@@ -22,7 +23,7 @@ export async function GET(request: Request) {
     if (!orgId) return NextResponse.json({ terms: [] });
     const requested = new URL(request.url).searchParams.get('resolution') ?? 'PENDING';
     const resolution = RESOLUTIONS.has(requested) ? requested : 'PENDING';
-    const terms = await listUnmappedTerms(orgId, resolution);
-    return NextResponse.json({ terms, resolution });
+    const { rows: terms, hasMore } = capRows(await listUnmappedTerms(orgId, resolution), UNMAPPED_SHOWN);
+    return NextResponse.json({ terms, hasMore, resolution });
   });
 }

@@ -6,6 +6,7 @@ import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { useListState } from '@/lib/useListState';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { NoMatches } from '@/components/ui/NoMatches';
+import { ListCapNote } from '@/components/ui/ListCapNote';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Download, Receipt } from 'lucide-react';
@@ -46,6 +47,7 @@ export default function PlacementsPage() {
   const { values: filters, set: setFilters } = useListState({ from: '', to: '', companyId: '', invoiceState: '', attribution: '', includeReversed: '', sort: '' });
   const includeReversed = filters.includeReversed === '1';
   const [rows, setRows] = useState<PlacementRow[]>([]);
+  const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -74,6 +76,7 @@ export default function PlacementsPage() {
       .then((d) => {
         if (cancelled) return;
         setRows(d.placements ?? []);
+        setHasMore(!!d.hasMore);
         setFailed(false);
       })
       .catch(() => { if (!cancelled) setFailed(true); })
@@ -243,6 +246,7 @@ export default function PlacementsPage() {
           </table>
         </div>
       )}
+      {!loading && !failed && <ListCapNote hasMore={hasMore} limit={rows.length} />}
     </div>
   );
 }

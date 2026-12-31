@@ -132,7 +132,7 @@ export async function loadCompanyDetail({
           // relation of another tenant pointing at this company (a bad import)
           // is not shown here.
           where: withinTenant(ownRelations, tenant),
-          orderBy: { startDate: 'desc' },
+          orderBy: [{ startDate: 'desc' }, { id: 'desc' }],
           take: RELATION_LIMIT,
           select: {
             id: true,
@@ -216,6 +216,20 @@ export async function loadCompanyDetail({
       };
     });
 
+    // The table shows the newest ones. The open value above it is a sum of all of
+    // them, so the deals the table leaves out are read for it as well.
+    const older =
+      relations.length < RELATION_LIMIT
+        ? []
+        : await prisma.mentorshipRelation.findMany({
+            where: withinTenant({ AND: [{ companyId: company.id, id: { notIn: relations.map((r) => r.id) } }, ownRelations] }, tenant),
+            select: { status: true, pipelineStatus: true, mentorId: true, value: { select: { valueMinor: true, currency: true } } },
+          });
+    const olderDeals = older.map(({ mentorId, ...r }) => ({
+      ...r,
+      value: readsWholeRecords || canSeeNextAction(viewer, { mentorId }) ? r.value : null,
+    }));
+
     const interactions = await prisma.interactionLog.findMany({
       where: {
         relation: withinTenant({ AND: [{ companyId: company.id }, ownRelations] }, tenant),
@@ -265,7 +279,7 @@ export async function loadCompanyDetail({
       request: { headers },
     });
 
-    return { company: { ...company, mentorships: relations }, accountOwner, interactions, usage, externalProfiles };
+    return { company: { ...company, mentorships: relations }, olderDeals, accountOwner, interactions, usage, externalProfiles };
   });
 }
 
