@@ -156,6 +156,7 @@ export interface JobPayloadMap {
   'affiliate.windowNotices': ScopedPayload;
   'invitations.reminders': ScopedPayload;
   'verification.reminders': ScopedPayload;
+  'inquiries.waiting': ScopedPayload;
   'relationHealth.sweep': ScopedPayload;
   'surveys.campaigns': ScopedPayload & { batch?: number };
   'evaluations.reminders': ScopedPayload;
@@ -285,6 +286,7 @@ export const JOB_NAMES: readonly JobName[] = [
   'affiliate.windowNotices',
   'invitations.reminders',
   'verification.reminders',
+  'inquiries.waiting',
   'relationHealth.sweep',
   'surveys.campaigns',
   'evaluations.reminders',

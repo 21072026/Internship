@@ -218,6 +218,7 @@ const messages = {
       'signup.new': 'New self-registration: {name} — active once the email is verified.',
       'source.menteeSubmitted': '{source} submitted a candidate: {name}. Assign a mentor.',
       'signup.companyInquiry': 'Company enquiry from {companyName} ({contactName}).',
+      'inquiry.waiting': 'Nobody has answered {companyName} for two days. Open requests that old: {count}.',
       'company.inquiryAgain': '{companyName} sent a new request through the website.',
       'company.callBooked': '{companyName} picked a call through the website: {when}.',
       'company.callAsked': '{companyName} would like a call at {when}. It still has to be arranged.',

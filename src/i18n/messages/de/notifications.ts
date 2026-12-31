@@ -199,6 +199,7 @@ const messages: typeof en = {
       'signup.new': 'Neue Selbstregistrierung: {name} — aktiv nach E-Mail-Bestätigung.',
       'source.menteeSubmitted': '{source} hat eine Person eingereicht: {name}. Weise eine Mentorin oder einen Mentor zu.',
       'signup.companyInquiry': 'Unternehmensanfrage von {companyName} ({contactName}).',
+      'inquiry.waiting': '{companyName} wartet seit zwei Tagen auf eine Antwort. So alte offene Anfragen: {count}.',
       'company.inquiryAgain': '{companyName} hat über die Website eine neue Anfrage geschickt.',
       'company.callBooked': '{companyName} hat über die Website eine Gesprächszeit gewählt: {when}.',
       'company.callAsked': '{companyName} wünscht ein Gespräch am {when}. Es ist noch nicht vereinbart.',

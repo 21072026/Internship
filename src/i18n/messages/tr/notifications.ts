@@ -198,6 +198,7 @@ const messages: typeof en = {
       'signup.new': 'Yeni kayıt: {name} — e-posta doğrulanınca etkinleşecek.',
       'source.menteeSubmitted': '{source} bir aday gönderdi: {name}. Bir mentor ata.',
       'signup.companyInquiry': '{companyName} firmasından kurumsal başvuru ({contactName}).',
+      'inquiry.waiting': '{companyName} iki gündür yanıt bekliyor. Bu kadar bekleyen açık talep: {count}.',
       'company.inquiryAgain': '{companyName} web sitesinden yeni bir talep gönderdi.',
       'company.callBooked': '{companyName} web sitesinden görüşme saati seçti: {when}.',
       'company.callAsked': '{companyName} {when} için görüşme istiyor. Görüşme henüz ayarlanmadı.',

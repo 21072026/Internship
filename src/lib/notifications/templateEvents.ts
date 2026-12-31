@@ -8,6 +8,7 @@
 /** Rendered from the catalogue line, or by an account sender, through renderNotificationEmail(). */
 export const CATALOGUE_MAIL_EVENTS = [
   'signup.companySelf',
+  'inquiry.waiting',
   'company.verification.approved',
   'company.verification.rejected',
   'company.verification.suspended',
