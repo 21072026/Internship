@@ -1,6 +1,7 @@
 // Reading the programme's commissions for the admin screen (docs/affiliate-module.md,
 // #3116). Every write is in src/lib/affiliatePaymentWriter.ts.
 
+import { formatServicePeriod } from '@/lib/affiliateServicePeriod';
 import { customerLabel } from '@/lib/affiliateCustomerNameRule';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
@@ -27,13 +28,35 @@ export interface CommissionRow {
   customerRef: string;
   /** The admin-written label the partner sees (#3352); null when none. */
   customerLabel: string | null;
-  payment: { amountMinor: number; transactionCount: number | null; unitPriceMinor: number | null; listAmountMinor: number | null; externalPaymentRef: string; invoiceRef: string | null; refundedMinor: number };
+  payment: {
+    amountMinor: number;
+    transactionCount: number | null;
+    unitPriceMinor: number | null;
+    listAmountMinor: number | null;
+    externalPaymentRef: string;
+    invoiceRef: string | null;
+    refundedMinor: number;
+    /**
+     * The month the commission counts for (#4864), `YYYY-MM`: the payment's billing
+     * month, else the month it was received. Every statement names it.
+     */
+    servicePeriod: string;
+  };
   paidAt: string | null;
   /** Why a taken-over commission is what it is (#4740); only with `withNote`, else absent. */
   calculationNote?: string | null;
 }
 
-const paymentView = ({ refunds, ...payment }: Omit<CommissionRow['payment'], 'refundedMinor'> & { refunds: { amountMinor: number }[] }): CommissionRow['payment'] => ({ ...payment, refundedMinor: refundedOf({ refunds }) });
+const paymentView = ({
+  refunds,
+  receivedAt,
+  servicePeriod,
+  ...payment
+}: Omit<CommissionRow['payment'], 'refundedMinor' | 'servicePeriod'> & { refunds: { amountMinor: number }[]; receivedAt: Date; servicePeriod: Date | null }): CommissionRow['payment'] => ({
+  ...payment,
+  refundedMinor: refundedOf({ refunds }),
+  servicePeriod: formatServicePeriod(servicePeriod ?? receivedAt),
+});
 
 export async function listCommissions(
   orgId: string,
@@ -91,7 +114,7 @@ export async function listCommissions(
         calculationNote: true,
         partner: { select: { id: true, code: true, displayName: true } },
         customer: { select: { externalRef: true, partnerLabel: true, sourceName: true } },
-        payment: { select: { amountMinor: true, transactionCount: true, unitPriceMinor: true, listAmountMinor: true, externalPaymentRef: true, invoiceRef: true, refunds: { select: { amountMinor: true } } } },
+        payment: { select: { amountMinor: true, transactionCount: true, unitPriceMinor: true, listAmountMinor: true, externalPaymentRef: true, invoiceRef: true, receivedAt: true, servicePeriod: true, refunds: { select: { amountMinor: true } } } },
       },
     }),
     prisma.affiliateCommission.count({ where }),

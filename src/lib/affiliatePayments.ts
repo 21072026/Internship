@@ -7,6 +7,7 @@ import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { listDateRange, paymentOrderBy, type ListQuery } from '@/lib/affiliateListQueryRule';
 import { searchWhere } from '@/lib/searchText';
+import { formatServicePeriod } from '@/lib/affiliateServicePeriod';
 import type { RefundEffect } from '@/lib/affiliateRefundRule';
 
 export const PAYMENTS_PER_PAGE = 50;
@@ -14,6 +15,8 @@ export const PAYMENTS_PER_PAGE = 50;
 export interface PaymentRow {
   id: string;
   receivedAt: string;
+  /** The month billed (#4864), `YYYY-MM`; null when not given (the month of `receivedAt`). */
+  servicePeriod: string | null;
   amountMinor: number;
   listAmountMinor: number | null;
   currency: string;
@@ -68,6 +71,7 @@ export async function listPayments(
       select: {
         id: true,
         receivedAt: true,
+        servicePeriod: true,
         amountMinor: true,
         transactionCount: true,
         freeTransactionCount: true,
@@ -88,6 +92,7 @@ export async function listPayments(
     rows: rows.map((r) => ({
       id: r.id,
       receivedAt: r.receivedAt.toISOString(),
+      servicePeriod: r.servicePeriod ? formatServicePeriod(r.servicePeriod) : null,
       amountMinor: r.amountMinor,
       // The breakdown of the commission base when it was entered as one (#3554); both or neither.
       transactionCount: r.transactionCount,

@@ -245,6 +245,7 @@ export async function runInvoiceImport(input: {
             transactionCount: r.value.listAmountMinor !== null ? r.value.transactionCount : null,
             currency,
             receivedAt: r.value.receivedAt,
+            servicePeriod: r.value.servicePeriod,
             externalPaymentRef: r.value.invoiceRef,
             invoiceTotal: true,
             source: 'INVOICE',

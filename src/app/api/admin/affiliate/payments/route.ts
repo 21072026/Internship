@@ -10,6 +10,7 @@ import { parseCalendarDay } from '@/lib/calendarDay';
 import { AffiliateWriteError, recordAffiliatePayment, type AffiliateWriteErrorCode } from '@/lib/affiliatePaymentWriter';
 import { defaultPaymentRef } from '@/lib/affiliatePaymentBaseRule';
 import { priceListFor } from '@/lib/affiliateProgramSettings';
+import { formatServicePeriod, parseServicePeriod } from '@/lib/affiliateServicePeriod';
 
 // The programme's customer payments (docs/affiliate-module.md, #3116).
 // GET: `affiliate.read`, newest first, paged. POST: `affiliate.write` — a manual
@@ -20,7 +21,7 @@ import { priceListFor } from '@/lib/affiliateProgramSettings';
 // when they agree — the writer's resolvePaymentBase() decides (#3552/#3553) —
 // or as `transactionCount` alone, priced by the programme's price list (#3844).
 // A reference left empty becomes `<customer number>-YYYY-MM` (#3844); the
-// response names the one used.
+// response names the one used. `serviceMonth` (#4864) is the month billed.
 export async function GET(request: Request) {
   const auth = await requirePermission('affiliate.read', { request });
   if ('error' in auth) return auth.error;
@@ -46,6 +47,8 @@ const schema = z.object({
   transactionCount: z.number().nullable().optional(),
   unitPriceMinor: z.number().nullable().optional(),
   receivedOn: z.string(),
+  // The month billed (#4864), `YYYY-MM`; empty/absent = the month of `receivedOn`.
+  serviceMonth: z.string().max(10).nullable().optional(),
   externalPaymentRef: z.string(),
 });
 
@@ -79,10 +82,17 @@ export async function POST(request: Request) {
   if (!parsed.success) return NextResponse.json({ code: 'invalid_input', issues: [] }, { status: 400 });
   const receivedAt = parseCalendarDay(parsed.data.receivedOn);
   if (!receivedAt) return NextResponse.json({ code: 'invalid_input', issues: ['received_at'] }, { status: 400 });
+  const rawMonth = parsed.data.serviceMonth?.trim() ?? '';
+  const servicePeriod = rawMonth ? parseServicePeriod(rawMonth) : null;
+  if (rawMonth && !servicePeriod) return NextResponse.json({ code: 'invalid_input', issues: ['service_period'] }, { status: 400 });
   const settings = await prisma.affiliateProgramSettings.findUnique({ where: { orgId }, select: { plan: true } });
   const currency = (settings?.plan as { currency?: string } | null)?.currency;
   if (!currency) return NextResponse.json({ code: 'no_plan' }, { status: 409 });
-  const externalPaymentRef = parsed.data.externalPaymentRef.trim() || defaultPaymentRef(parsed.data.customerExternalRef, parsed.data.receivedOn);
+  const externalPaymentRef = parsed.data.externalPaymentRef.trim() || defaultPaymentRef(
+      parsed.data.customerExternalRef,
+      // The default reference names the month billed when one is given (#4864).
+      servicePeriod ? `${formatServicePeriod(servicePeriod)}-01` : parsed.data.receivedOn,
+    );
 
   try {
     const result = await recordAffiliatePayment({
@@ -94,6 +104,7 @@ export async function POST(request: Request) {
       unitPriceMinor: parsed.data.unitPriceMinor,
       currency,
       receivedAt,
+      servicePeriod,
       externalPaymentRef,
       source: 'MANUAL',
       enteredById: auth.session.user.id,

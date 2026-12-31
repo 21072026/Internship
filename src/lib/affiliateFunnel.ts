@@ -78,7 +78,7 @@ export async function partnerThresholds(
     prisma.affiliatePartner.findMany({ where: { orgId, ...idFilter }, select: { id: true, noticeEffectiveAt: true } }),
     prisma.affiliatePayment.findMany({
       where: { orgId, ...(options.partnerIds ? { customer: { partnerId: { in: options.partnerIds } } } : {}) },
-      select: { id: true, customerId: true, amountMinor: true, currency: true, receivedAt: true, customer: { select: { partnerId: true } } },
+      select: { id: true, customerId: true, amountMinor: true, currency: true, receivedAt: true, servicePeriod: true, customer: { select: { partnerId: true } } },
     }),
     loadTermPeriods(prisma, orgId, options.partnerIds),
   ]);

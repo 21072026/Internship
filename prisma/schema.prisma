@@ -9960,6 +9960,11 @@ model AffiliatePayment {
   currency             String                 @db.VarChar(3)
   // Never in the future (the writer refuses it).
   receivedAt           DateTime
+  // The billing (service) month this payment is for (#4864), as its 1st. Where
+  // the commission engine places the payment (window, percent switch,
+  // termination) — a month paid late still counts as that month. Null: the
+  // month of `receivedAt` (every row recorded before the column).
+  servicePeriod        DateTime?              @db.Date
   source               AffiliatePaymentSource @default(MANUAL)
   // Required, manual entries included, and unique per ORGANISATION: a double
   // entry is caught even when typed under the wrong customer.

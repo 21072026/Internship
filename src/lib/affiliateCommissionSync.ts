@@ -173,6 +173,7 @@ export type PaymentInputIssue =
   | 'amount' // not a positive integer within the column's range
   | 'currency' // not an ISO 4217 code
   | 'received_at' // not a date, or in the future
+  | 'service_period' // not the 1st of a month at UTC midnight, or a month not begun (#4864)
   | 'payment_ref' // empty or too long
   | 'customer_ref'; // empty or too long
 
@@ -180,6 +181,8 @@ export interface PaymentInputShape {
   amountMinor: number;
   currency: string;
   receivedAt: Date;
+  /** The billing month (#4864), its 1st at UTC midnight; null/absent = not given. */
+  servicePeriod?: Date | null;
   externalPaymentRef: string;
   customerExternalRef: string;
 }
@@ -191,6 +194,16 @@ export function checkPaymentInput(input: PaymentInputShape, now: Date): PaymentI
   if (typeof input.currency !== 'string' || !/^[A-Z]{3}$/.test(input.currency)) issues.push('currency');
   if (!(input.receivedAt instanceof Date) || Number.isNaN(input.receivedAt.getTime()) || input.receivedAt.getTime() > now.getTime()) {
     issues.push('received_at');
+  }
+  const sp = input.servicePeriod;
+  if (sp !== null && sp !== undefined) {
+    const valid =
+      sp instanceof Date &&
+      !Number.isNaN(sp.getTime()) &&
+      sp.getUTCDate() === 1 &&
+      sp.getUTCHours() === 0 && sp.getUTCMinutes() === 0 && sp.getUTCSeconds() === 0 && sp.getUTCMilliseconds() === 0 &&
+      sp.getTime() <= Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
+    if (!valid) issues.push('service_period');
   }
   const refOk = (v: unknown) => typeof v === 'string' && normalizeRef(v).length > 0 && normalizeRef(v).length <= MAX_REF_LENGTH;
   if (!refOk(input.externalPaymentRef)) issues.push('payment_ref');

@@ -463,3 +463,83 @@ test('current terms are the period holding `now`; a future period is not current
   // What each payment earns does not depend on `now`.
   assert.deepEqual(outcomes(today), outcomes(later));
 });
+
+// ── billing (service) month (#4864) ─────────────────────────────────────────
+
+const ym = (s) => new Date(`${s}-01T00:00:00Z`); // a billing month, as stored
+const day = (s) => new Date(`${s}T00:00:00Z`); // a calendar day, as stored
+const svc = (customerId, month, received, amountMinor = 1_000) => ({
+  id: `s${String(++seq).padStart(4, '0')}`,
+  customerId,
+  amountMinor,
+  currency: 'XTS',
+  receivedAt: day(received),
+  servicePeriod: ym(month),
+});
+
+test('billing month: the 24th month paid after the window still earns, the 25th does not', () => {
+  const p = plan({ monthAligned: true, timeZone: 'Europe/Berlin', windowMonths: 24, switchAtCustomer: 1 });
+  const payments = [
+    svc('c1', '2027-01', '2027-02-05'), // month 1 (a partial month counts as one)
+    svc('c1', '2028-12', '2029-02-20'), // month 24, paid two months late
+    svc('c1', '2029-01', '2029-01-25'), // month 25, paid on time
+  ];
+  const ev = evaluatePartner(p, ACTIVE, payments);
+  assert.deepEqual(outcomes(ev), ['PERCENT:150', 'PERCENT:150', 'NONE:WINDOW_CLOSED']);
+  // The window is named by the billing month, the due date by the day received.
+  assert.equal(ev.payments[1].windowEndsAt.toISOString(), '2028-12-31T23:00:00.000Z');
+  assert.equal(ev.payments[1].dueAt.toISOString(), new Date(day('2029-02-20').getTime() + 10 * DAY).toISOString());
+});
+
+test('billing month: without it the same late payment is judged by the day received (unchanged)', () => {
+  const p = plan({ monthAligned: true, timeZone: 'Europe/Berlin', windowMonths: 24, switchAtCustomer: 1 });
+  const strip = ({ servicePeriod, ...rest }) => rest;
+  const payments = [svc('c1', '2027-01', '2027-02-05'), svc('c1', '2028-12', '2029-02-20')].map(strip);
+  assert.deepEqual(outcomes(evaluatePartner(p, ACTIVE, payments)), ['PERCENT:150', 'NONE:WINDOW_CLOSED']);
+});
+
+test('billing month: customers are numbered by their first billing month, not by when they paid', () => {
+  const payments = [svc('late', '2027-02', '2027-03-20'), svc('early', '2027-03', '2027-03-10')];
+  const ev = evaluatePartner(plan({ switchAtCustomer: null }), ACTIVE, payments);
+  assert.deepEqual(ev.customerOrder, ['late', 'early']);
+});
+
+test('billing month: the percent switch is by billing month and never reaches back', () => {
+  const p = plan({ monthAligned: true, timeZone: 'Europe/Berlin', windowMonths: 24, switchAtCustomer: 2 });
+  const payments = [
+    svc('c1', '2027-01', '2027-02-05'), // customer 1: tier
+    svc('c2', '2027-03', '2027-04-05'), // customer 2 starts the percent phase from March
+    svc('c1', '2027-02', '2027-05-01'), // February, paid after the switch: still before it
+    svc('c1', '2027-03', '2027-04-01'), // March: percent
+  ];
+  assert.deepEqual(outcomes(evaluatePartner(p, ACTIVE, payments)), ['TIER:300', 'PERCENT:150', 'NONE:BEFORE_SWITCH', 'PERCENT:150']);
+});
+
+test('billing month: a month before the termination paid after it still earns (STOP_ALL)', () => {
+  const p = plan({ afterNotice: 'STOP_ALL', switchAtCustomer: 1, windowMonths: 24, monthAligned: true, timeZone: 'Europe/Berlin' });
+  const partner = { noticeEffectiveAt: day('2027-06-01') };
+  const payments = [svc('c1', '2027-01', '2027-02-05'), svc('c1', '2027-05', '2027-07-10'), svc('c1', '2027-06', '2027-07-10')];
+  assert.deepEqual(outcomes(evaluatePartner(p, partner, payments)), ['PERCENT:150', 'PERCENT:150', 'NONE:AFTER_NOTICE']);
+  // A customer whose first billing month lies before the termination is eligible
+  // even though its first payment arrived after it.
+  const late = [svc('c2', '2027-05', '2027-06-20')];
+  assert.deepEqual(outcomes(evaluatePartner(p, partner, late)), ['PERCENT:150']);
+});
+
+test('billing month: a zone west of UTC reads the 1st as the same month', () => {
+  const p = plan({ monthAligned: true, timeZone: 'America/New_York', windowMonths: 1, switchAtCustomer: 1 });
+  const payments = [svc('c1', '2027-01', '2027-01-20'), svc('c1', '2027-02', '2027-02-20')];
+  const ev = evaluatePartner(p, ACTIVE, payments);
+  assert.deepEqual(outcomes(ev), ['PERCENT:150', 'NONE:WINDOW_CLOSED']);
+  assert.equal(ev.payments[0].windowEndsAt.toISOString(), '2027-02-01T05:00:00.000Z');
+});
+
+test('billing month: a later payment of the same month keeps out of the first-payment role', () => {
+  // A payment recorded before the column (no billing month) and a later one entered
+  // with its month: one month, so the receipt order decides who is first.
+  const p = plan({ monthAligned: true, timeZone: 'Europe/Berlin', windowMonths: 24, switchAtCustomer: 3 });
+  const old = { ...pay('c1', 0, 6_000), receivedAt: day('2026-11-10') };
+  const late = svc('c1', '2026-11', '2026-12-28', 1_000);
+  const ev = evaluatePartner(p, ACTIVE, [late, old]);
+  assert.deepEqual(outcomes(ev), ['NONE:BEFORE_SWITCH', 'TIER:1100']);
+});

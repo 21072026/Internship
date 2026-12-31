@@ -42,6 +42,8 @@ interface Row {
   reason: string | null;
   customerRef: string | null;
   receivedAt: string | null;
+  /** The month billed (#4864), `YYYY-MM`; null without the column. */
+  servicePeriod: string | null;
   paidMinor: number | null;
   listAmountMinor: number | null;
   /** What an UPDATE adds to the invoice's recorded total (#4238). */
@@ -58,13 +60,14 @@ interface Report {
 }
 type ColumnForm = Record<keyof InvoiceColumns, string>;
 
-const EMPTY: ColumnForm = { invoiceRef: '', date: '', customerRef: '', paidAmount: '', currency: '', status: '', paidValue: '', transactions: '' };
+const EMPTY: ColumnForm = { invoiceRef: '', date: '', customerRef: '', paidAmount: '', currency: '', status: '', paidValue: '', transactions: '', servicePeriod: '' };
 const COLUMN_FIELDS: { field: keyof InvoiceColumns; required: boolean }[] = [
   { field: 'invoiceRef', required: true },
   { field: 'date', required: true },
   { field: 'customerRef', required: true },
   { field: 'paidAmount', required: true },
   { field: 'transactions', required: false },
+  { field: 'servicePeriod', required: false },
   { field: 'currency', required: false },
   { field: 'status', required: false },
 ];
@@ -313,7 +316,14 @@ export default function AffiliateInvoicesPage() {
                     <td className="px-4 py-2 tabular-nums">{r.row}</td>
                     <td className="px-4 py-2 font-mono">{r.key}</td>
                     <td className="px-4 py-2 font-mono">{r.customerRef ?? '–'}</td>
-                    <td className="px-4 py-2 whitespace-nowrap">{r.receivedAt ? formatDate(r.receivedAt, locale, { timeZone: 'UTC' }) : '–'}</td>
+                    <td className="px-4 py-2 whitespace-nowrap">
+                      {r.receivedAt ? formatDate(r.receivedAt, locale, { timeZone: 'UTC' }) : '–'}
+                      {r.servicePeriod && (
+                        <div className="text-xs text-gray-500" data-testid="invoice-row-service-month">
+                          {interpolate(L.serviceMonthShort, { month: r.servicePeriod })}
+                        </div>
+                      )}
+                    </td>
                     <td className="px-4 py-2 text-right tabular-nums">{money(r.paidMinor)}</td>
                     <td className="px-4 py-2 text-right tabular-nums">
                       {money(r.listAmountMinor)}

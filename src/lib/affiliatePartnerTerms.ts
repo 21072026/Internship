@@ -165,7 +165,7 @@ export async function addPartnerTerms(
         t.affiliatePartner.findFirst({ where: { id: partnerId, orgId }, select: { noticeEffectiveAt: true } }),
         t.affiliatePayment.findMany({
           where: { orgId, customer: { partnerId } },
-          select: { id: true, customerId: true, amountMinor: true, listAmountMinor: true, currency: true, receivedAt: true },
+          select: { id: true, customerId: true, amountMinor: true, listAmountMinor: true, currency: true, receivedAt: true, servicePeriod: true },
         }),
       ]);
       const changed = changedPaymentIds({ plan, partner: { noticeEffectiveAt: partner?.noticeEffectiveAt ?? null }, payments, existing: existing.map(toPeriod), added: parsed.period });

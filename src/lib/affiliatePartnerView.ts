@@ -10,6 +10,7 @@
 // own reference (an invoice number of the product side), who entered a row, or
 // another partner's anything.
 
+import { formatServicePeriod } from '@/lib/affiliateServicePeriod';
 import { customerLabel } from '@/lib/affiliateCustomerNameRule';
 import { listDebts, openDebt, openRepaymentRequest } from '@/lib/affiliateDebt';
 import { prisma } from '@/lib/prisma';
@@ -286,6 +287,8 @@ export async function partnerCommissions(partner: GatedPartner, opts: { status?:
       paymentUnitPriceMinor: r.payment.unitPriceMinor,
       // The month's list price (#3845): equal to the amount when the count was priced by the list.
       paymentListAmountMinor: r.payment.listAmountMinor,
+      // The month the commission counts for (#4864), `YYYY-MM`.
+      servicePeriod: r.payment.servicePeriod,
     })),
   };
 }
@@ -322,7 +325,14 @@ export async function partnerPayout(partner: GatedPartner, payoutId: string) {
       reference: true,
       commissions: {
         orderBy: [{ accruedAt: 'asc' }, { id: 'asc' }],
-        select: { id: true, amountMinor: true, currency: true, accruedAt: true, customer: { select: { externalRef: true, partnerLabel: true, sourceName: true } } },
+        select: {
+          id: true,
+          amountMinor: true,
+          currency: true,
+          accruedAt: true,
+          payment: { select: { receivedAt: true, servicePeriod: true } },
+          customer: { select: { externalRef: true, partnerLabel: true, sourceName: true } },
+        },
       },
     },
   });
@@ -339,6 +349,8 @@ export async function partnerPayout(partner: GatedPartner, payoutId: string) {
       amountMinor: c.amountMinor,
       currency: c.currency,
       accruedAt: c.accruedAt.toISOString(),
+      // The month the commission counts for (#4864); null for one without a payment.
+      servicePeriod: c.payment ? formatServicePeriod(c.payment.servicePeriod ?? c.payment.receivedAt) : null,
       customerRef: c.customer.externalRef,
       customerLabel: customerLabel(c.customer),
     })),
