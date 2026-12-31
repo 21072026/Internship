@@ -14,6 +14,7 @@ const messages = {
     companyT: 'Companies review candidates, not CVs in an inbox',
     companyD: 'A partner company sees the candidate’s profile and stage, and tells the mentor what it thinks in one click.',
     companyAlt: 'A company’s candidate view: a profile with stage, target role, university and skills, and buttons to give feedback — Interested, Shortlisted or Pass — with a note for the mentor.',
+    reportsAlt: 'The weekly report overview: every intern as a row, every week as a column, each week marked approved, waiting, late or missing.',
   },
   // The tenant welcome page at `/` on an organization's own domain (#1664).
   // Only the chrome: the headline and body are the tenant's stored text.

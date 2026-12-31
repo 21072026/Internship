@@ -9,7 +9,7 @@
 // before a file arrives); the script writes exactly these, so they only change
 // together with it.
 
-export type TourShotName = 'mentee' | 'mentor' | 'company' | 'mkt-pipeline' | 'mkt-rep' | 'mkt-insights' | 'mkt-partners';
+export type TourShotName = 'mentee' | 'mentor' | 'company' | 'reports' | 'mkt-pipeline' | 'mkt-rep' | 'mkt-insights' | 'mkt-partners';
 type Device = 'desktop' | 'phone';
 type Theme = 'light' | 'dark';
 
@@ -35,7 +35,7 @@ export const MARKETING_TOUR_SHOTS: TourShot[] = [
 ];
 
 /** Screens only a solution page shows (/solutions/<slug>), not the landing's tour. */
-export const SOLUTION_SHOTS: TourShot[] = [{ name: 'mkt-partners', path: '/admin/affiliates', still: true }];
+export const SOLUTION_SHOTS: TourShot[] = [{ name: 'reports', path: '/admin/weekly-reports', still: true }, { name: 'mkt-partners', path: '/admin/affiliates', still: true }];
 
 export type TourLocale = 'en' | 'tr' | 'de';
 

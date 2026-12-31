@@ -65,6 +65,7 @@ export const PUBLIC_ROUTES: readonly {
   // file; scripts/test/solutions.test.mjs fails when the two lists differ.
   { path: '/solutions', llms: 'The solution pages: one per job the product is used for', priority: 0.7, changeFrequency: 'monthly' },
   { path: '/solutions/internship-management', llms: 'Internship management: applications, stages with deadlines, weekly reports and offers', priority: 0.8, changeFrequency: 'monthly', needs: 'default-vertical' },
+  { path: '/solutions/internship-reports', llms: 'Internship reports: weekly reports with approval, who is missing, and a booklet to print, and what it does not replace', priority: 0.8, changeFrequency: 'monthly', needs: 'default-vertical' },
   { path: '/solutions/mentoring-software', llms: 'Mentoring software: matching by rule, goals, meetings and which pairs need attention', priority: 0.8, changeFrequency: 'monthly', needs: 'default-vertical' },
   { path: '/solutions/universities', llms: 'For universities: student internships, weekly reports and partner companies, and what is not integrated', priority: 0.7, changeFrequency: 'monthly', needs: 'default-vertical' },
   { path: '/solutions/job-placement', llms: 'From course to job: graduates, employer roles, interviews, offers and a record of every hire', priority: 0.7, changeFrequency: 'monthly', needs: 'default-vertical' },

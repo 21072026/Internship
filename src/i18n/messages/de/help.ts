@@ -525,6 +525,7 @@ const messages: typeof en = {
           '„Entwurf speichern“ hebt ihn für später auf; dein Mentor prüft ihn nach „Bericht einreichen“.',
           'Bittet dein Mentor um Änderungen, lies den Kommentar, korrigiere den Bericht und reiche ihn erneut ein. Ein genehmigter Bericht lässt sich nicht mehr ändern.',
           'Fehlt der Bericht am Freitagnachmittag noch, bekommst du eine Erinnerung.',
+          'Eine Woche verpasst? Über dem Formular stehen die Wochen, die noch offen sind. Wähle eine und schreibe sie, sie zählt als verspätet.',
           '„Praktikumstagebuch drucken“ bringt die Berichte aufs Papier, zum Beispiel für deine Hochschule.',
         ],
       },

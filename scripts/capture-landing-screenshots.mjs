@@ -243,6 +243,14 @@ const SCREENS = {
     ready: (page) => page.getByTestId('funnel-kpi-card'),
     scroll: { distance: 560, seconds: 2.4, hold: 1.4 },
   },
+  // Shown on /solutions/internship-reports only: a still, no clip.
+  reports: {
+    email: 'admin.demo@demo.example.com',
+    landing: '/admin',
+    open: (page, base) => page.goto(`${base}/admin/weekly-reports`),
+    ready: (page) => page.locator('[data-state]').first(),
+    stillOnly: true,
+  },
   // Shown on /solutions/partner-programme only: a still, no clip.
   'mkt-partners': {
     base: MARKETING_BASE_URL,

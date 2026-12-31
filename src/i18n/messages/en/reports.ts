@@ -277,8 +277,8 @@ const messages = {
     none: '—',
   },
   weeklyReports: {
-    title: 'Weekly reports', current: 'This week', history: 'Report history', overviewTab: 'Overview', reportsTab: 'Weekly reports',
-    summary: 'What did you work on?', summaryPlaceholder: 'Summarize your work and progress this week...', hours: 'Hours spent', blockers: 'Blockers', blockersPlaceholder: 'Anything that blocked your progress?',
+    title: 'Weekly reports', current: 'This week', openWeeks: 'You can still write the report of these weeks:', showAllWeeks: 'Show all {count} weeks', continueWriting: 'Edit this report', history: 'Report history', overviewTab: 'Overview', reportsTab: 'Weekly reports',
+    summary: 'What did you work on?', summaryPlaceholder: 'Summarize the work and progress of the week...', hours: 'Hours spent', blockers: 'Blockers', blockersPlaceholder: 'Anything that blocked your progress?',
     saveDraft: 'Save draft', submit: 'Submit report', approve: 'Approve', requestChanges: 'Request changes', mentorComment: 'Mentor comment', commentPlaceholder: 'Add feedback for the mentee...',
     noReports: 'No weekly reports yet.', printDiary: 'Print internship diary', weekOf: 'Week of {date}', weekRange: '{start} – {end}', statusLabel: 'Status', loadMore: 'Load more reports', loading: 'Loading weekly reports...', saved: 'Report saved.', reviewed: 'Report reviewed.', error: 'The weekly report could not be saved.',
     errors: {
@@ -286,6 +286,7 @@ const messages = {
       mentor_comment_required: 'Write a comment first: it tells the author what to change.',
       hours_range: 'Enter whole hours between 0 and 168.',
       weekly_report_exists: 'A report for this week already exists. Reload the page to see it.',
+      week_not_open: 'No report is expected for this week. Reload the page to see the open weeks.',
       invalid_transition: 'This report has changed in the meantime. Reload the page to see where it stands.',
     },
     status: { DRAFT: 'Draft', SUBMITTED: 'Submitted', APPROVED: 'Approved', CHANGES_REQUESTED: 'Changes requested' },

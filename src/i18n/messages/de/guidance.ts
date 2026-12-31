@@ -13,6 +13,7 @@ const messages: typeof en = {
     companyT: 'Unternehmen sichten Kandidaten statt Lebensläufe im Postfach',
     companyD: 'Ein Partnerunternehmen sieht Profil und Phase des Kandidaten und gibt dem Mentor mit einem Klick seine Einschätzung.',
     companyAlt: 'Die Kandidatenansicht eines Unternehmens: ein Profil mit Phase, Zielposition, Hochschule und Skills sowie Schaltflächen für eine Rückmeldung – Interessiert, Vorgemerkt oder Absage – mit einer Notiz an den Mentor.',
+    reportsAlt: 'Die Übersicht der Wochenberichte: jede Zeile ein Praktikant, jede Spalte eine Woche, jede Woche als freigegeben, wartend, verspätet oder fehlend markiert.',
   },
   guidance: {
     helpLabel: 'Was ist das?',

@@ -3,6 +3,8 @@ import { notificationLink } from '@/lib/notificationLink';
 import { prisma } from '@/lib/prisma';
 import { withinTenant, type TenantWhere } from '@/lib/tenantFilter';
 import { outsideProgram } from '@/lib/programReach';
+import { INTERNSHIP_STAGE_KEY, expectedWeeks, internshipWindow, openWeeks } from '@/lib/weeklyReportCompliance';
+import { utcWeekStart } from '@/lib/week';
 
 export const SUBMITTED_WEEKLY_REPORT_STATUSES = ['SUBMITTED', 'APPROVED', 'CHANGES_REQUESTED'] as const;
 
@@ -29,6 +31,7 @@ export async function weeklyReportRelation(relationId: string, tenant: TenantWhe
       status: true,
       pipelineStatus: true,
       startDate: true,
+      completedAt: true,
       mentee: { select: { orgId: true, isActive: true, fullName: true, email: true, preferredLanguage: true, emailNotifications: true, notificationPrefs: true } },
     },
   });
@@ -38,6 +41,18 @@ export async function weeklyReportRelation(relationId: string, tenant: TenantWhe
 export async function canReadWeeklyReports(viewer: WeeklyReportViewer, relation: { id: string; mentorId: string; menteeId: string }): Promise<boolean> {
   if (relation.mentorId === viewer.id || relation.menteeId === viewer.id) return true;
   return viewer.role === 'ADMIN' && !(await outsideProgram(viewer, { relationId: relation.id }));
+}
+
+/** The past weeks this relation's intern can still write in (`openWeeks()`), with the report where one was begun. */
+export async function openReportWeeks(relation: { id: string; pipelineStatus: string; startDate: Date; completedAt: Date | null }, now = new Date()) {
+  const [changes, reports] = await Promise.all([
+    prisma.statusChange.findMany({
+      where: { relationId: relation.id, OR: [{ toStatus: INTERNSHIP_STAGE_KEY }, { fromStatus: INTERNSHIP_STAGE_KEY }] },
+      select: { fromStatus: true, toStatus: true, createdAt: true },
+    }),
+    prisma.weeklyReport.findMany({ where: { relationId: relation.id } }),
+  ]);
+  return openWeeks(expectedWeeks(internshipWindow({ ...relation, changes }), now), reports, utcWeekStart(now));
 }
 
 export function reportOrganizationId(relation: { orgId: string | null; mentee: { orgId: string | null } }): string | null {
