@@ -17,7 +17,7 @@
 import type { Prisma, Subscription } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import type { PremiumFeature } from '@/lib/entitlementsCatalog';
-import { ENTITLING_STATUSES, LEGACY_PLAN_MAP, PLANS, resolveEntitlements, type EntitlementResolution, type PlanKey } from '@/lib/plans';
+import { ENTITLING_STATUSES, LEGACY_PLAN_MAP, PLANS, featuresOfEveryPlan, resolveEntitlements, type EntitlementResolution, type PlanKey } from '@/lib/plans';
 
 export { LEGACY_PLAN_MAP } from '@/lib/plans';
 
@@ -72,7 +72,7 @@ export async function getOrCreateSubscription(orgId: string, db: Prisma.Transact
 
 // Everything a tenant may use right now: its plan's features (while the
 // subscription's status carries them) plus the grants that have not expired,
-// with the limits that apply. One indexed lookup plus one small collection
+// with the limits that apply. Two indexed lookups plus one small collection
 // read; safe on a request path.
 //
 // The expiry filter lives HERE, not in plans.ts, because the matrix has no
@@ -86,7 +86,8 @@ export async function resolveOrgEntitlements(
   // cannot name its org must never be the one that unlocks the paid product.
   if (!orgId) return resolveEntitlements({});
 
-  const [subscription, grants] = await Promise.all([
+  const [org, subscription, grants] = await Promise.all([
+    prisma.organization.findUnique({ where: { id: orgId }, select: { plan: true, vertical: true } }),
     prisma.subscription.findUnique({
       where: { orgId },
       select: { planKey: true, status: true },
@@ -102,15 +103,17 @@ export async function resolveOrgEntitlements(
     }),
   ]);
 
+  const included = featuresOfEveryPlan(org?.vertical);
+
   // No row yet? Answer from the legacy plan enum rather than refusing — the
   // lazy create belongs to getOrCreateSubscription(), and a read should not
-  // write. The org is looked up only in that (rare) case.
+  // write.
   if (!subscription) {
-    const org = await prisma.organization.findUnique({ where: { id: orgId }, select: { plan: true } });
     return resolveEntitlements({
       planKey: planKeyForLegacyPlan(org?.plan),
       status: 'ACTIVE',
       grants: grants.map((g) => g.feature),
+      included,
     });
   }
 
@@ -118,6 +121,7 @@ export async function resolveOrgEntitlements(
     planKey: subscription.planKey,
     status: subscription.status,
     grants: grants.map((g) => g.feature),
+    included,
   });
 }
 

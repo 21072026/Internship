@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **A new sales organization can export its lists** — the published price list names the Excel export in every plan of the marketing product, but `REPORT_EXPORT` came only from the internship plans, so an organization opened after the gate was locked out (`featuresOfEveryPlan()`). The internship pages that promised an export now name the plan it starts with.",
+  "notes": {
+    "en": [
+      "Sales CRM: exporting leads and accounts to Excel now works in every plan, as the price list says."
+    ],
+    "tr": [
+      "Satış CRM'i: lead ve firmaları Excel'e aktarmak artık fiyat listesinde yazdığı gibi her planda çalışıyor."
+    ],
+    "de": [
+      "Vertriebs-CRM: Der Excel-Export von Leads und Firmen funktioniert jetzt in jedem Tarif, wie es die Preisliste sagt."
+    ]
+  }
+}

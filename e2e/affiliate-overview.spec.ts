@@ -197,7 +197,7 @@ test('the screen: setup steps for an empty programme, cards and shortcuts for a 
   );
 });
 
-test('the lists export as CSV with their own filters, behind the plan and the org (#4363)', async ({ playwright, baseURL, page }) => {
+test('the lists export as CSV with their own filters, inside the org (#4363)', async ({ playwright, baseURL, page }) => {
   test.slow();
   const adminEmail = await user(busy, 'ADMIN');
   const api = await signedIn(playwright, baseURL, adminEmail);
@@ -209,9 +209,9 @@ test('the lists export as CSV with their own filters, behind the plan and the or
     return (await res.text()).split('\r\n').slice(1);
   };
 
+  // Every plan of this product includes the export (featuresOfEveryPlan), so no grant is needed.
   await setOrgFeature(busy, 'REPORT_EXPORT', false);
-  for (const d of ['commissions', 'payments', 'payouts']) expect((await file(d)).status(), d).toBe(403);
-  await setOrgFeature(busy, 'REPORT_EXPORT', true);
+  for (const d of ['commissions', 'payments', 'payouts']) expect((await file(d)).status(), d).toBe(200);
 
   expect(await lines('commissions')).toHaveLength(await prisma.affiliateCommission.count({ where: { orgId: busy } }));
   const rejected = await lines('commissions', '?status=REJECTED');
@@ -224,7 +224,6 @@ test('the lists export as CSV with their own filters, behind the plan and the or
   expect((await file('commissions', '?status=NOPE')).status()).toBe(400);
 
   // Another organisation's admin gets its own empty list, whatever partner id it names.
-  await setOrgFeature(empty, 'REPORT_EXPORT', true);
   const other = await signedIn(playwright, baseURL, await user(empty, 'ADMIN'));
   const partner = await prisma.affiliatePartner.findFirstOrThrow({ where: { orgId: busy, code: 'ov-1' } });
   const foreign = await other.get(`/api/admin/export/affiliate-commissions?partnerId=${partner.id}`, { headers: host });

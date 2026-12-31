@@ -52,6 +52,7 @@ import {
   planPrice,
   plansForAudience,
   resolveEntitlements,
+  featuresOfEveryPlan,
   statusCarriesPlan,
 } from '../../src/lib/plans.ts';
 import { PREMIUM_FEATURES } from '../../src/lib/entitlementsCatalog.ts';
@@ -460,4 +461,11 @@ test('the annual monthly-equivalent is the yearly total over twelve', () => {
     if (plan.prices.YEARLY == null) continue;
     assert.equal(plan.prices.YEARLY % 12, 0, `${plan.key} does not divide evenly`);
   }
+});
+
+test('the marketing product includes the export its smallest published plan names', () => {
+  const none = resolveEntitlements({ included: featuresOfEveryPlan('INTERNSHIP') });
+  assert.deepEqual(none.features, []);
+  const marketing = resolveEntitlements({ planKey: 'community', status: 'CANCELED', grants: ['REPORT_EXPORT'], included: featuresOfEveryPlan('MARKETING') });
+  assert.deepEqual([marketing.features, marketing.fromGrant], [['REPORT_EXPORT'], []]);
 });

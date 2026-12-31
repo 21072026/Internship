@@ -67,7 +67,7 @@ export default async function IntegrationsPage() {
 
         <p className="mt-8 max-w-3xl text-sm leading-relaxed text-gray-600">
           {shown.some((i) => !i.ready) && `${labels.onRequestNote} `}
-          {labels.planNote}
+          {labels.planNote}{!isMarketing && ` ${labels.exportNote}`}
         </p>
 
         <section className="mt-14" data-testid="integrations-missing">
