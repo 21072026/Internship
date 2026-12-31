@@ -404,6 +404,8 @@ export const NOTIFICATION_EVENTS = [
   { key: 'plan_limit.application_held', category: 'announcements', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'billing', params: ['limit'] },
   // The same for a project a mentee could not create at the project cap (#3270).
   { key: 'plan_limit.project_held', category: 'announcements', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'billing', params: ['limit'] },
+  // Whoever opened an expired invitation asked for a new link (/api/invite/renewal).
+  { key: 'invitation.renewalAsked', category: 'mentorship', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'expiredInvitations', params: ['name'] },
   { key: 'signup.pendingApproval', category: 'mentorship', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'signupQueue', params: ['name'] },
   // An admin let the person in: the mail the sign-in page promised (src/lib/accountOpened.ts).
   { key: 'signup.approved', category: 'announcements', emailGroup: 'account_security', defaultChannels: ['email'], delivery: 'immediate', link: 'dashboard', params: [] },

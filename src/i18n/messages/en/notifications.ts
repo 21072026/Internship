@@ -299,6 +299,7 @@ const messages = {
       'admin_tier.changed': 'An administrator changed your admin access level, so you were signed out on every device.',
       // Account mails (#3399): only the template editor reads these lines — the
       // sent mail without a template is the bespoke one in emailRender.ts.
+      'invitation.renewalAsked': '{name} opened your invitation after it had expired and asks for a new link. You can resend it from your invitations.',
       'account.invitation': 'You have been invited to join as {role}.',
       'account.passwordReset': 'Hi {name}, choose a new password with the button below.',
       'account.verification': 'Hi {name}, please confirm your email address.',

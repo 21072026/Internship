@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **An expired invitation can be asked for again** — the page of a dead invitation link sent people away to find whoever invited them. It has an \"Ask for a new link\" button now (`POST /api/invite/renewal`): the inviter, or the organization's admins, get a notice and a mail that open the expired invitations, once per invitation. The page answers the same for used, withdrawn, unknown and expired links, and nothing is renewed by itself.",
+  "notes": {
+    "en": [
+      "If your invitation link has expired, you can ask for a new one right there. Whoever invited you is told and resends it with one click."
+    ],
+    "tr": [
+      "Davet linkinin süresi dolduysa aynı sayfadan yenisini isteyebilirsin. Seni davet eden kişiye haber gider, tek tıkla yeniden gönderir."
+    ],
+    "de": [
+      "Ist dein Einladungslink abgelaufen, kannst du direkt dort einen neuen anfragen. Wer dich eingeladen hat, erfährt es und sendet ihn mit einem Klick erneut."
+    ]
+  }
+}

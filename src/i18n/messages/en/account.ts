@@ -166,6 +166,8 @@ const messages = {
     invitedToCompany: '{inviter} sent an invitation to the {company} account.',
     invitationDeadTitle: 'This invitation link no longer works',
     invitationDeadBody: 'It was already used, has expired or was withdrawn. If you have created your account, sign in. Otherwise ask the person who invited you for a new link.',
+    invitationAskNew: 'Ask for a new link',
+    invitationAsked: 'If the invitation has only expired, whoever invited you now knows that you need a new link.',
     registerWithoutInvitation: 'Sign up as a mentee without an invitation',
     invitedRoles: { ADMIN: 'an administrator', MENTOR: 'a mentor', MENTEE: 'a mentee', COMPANY: 'a company contact', SOURCE: 'a referral source', AFFILIATE: 'a partner' },
     invitationToken: 'Invitation Token',

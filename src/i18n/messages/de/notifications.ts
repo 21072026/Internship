@@ -278,6 +278,7 @@ const messages: typeof en = {
       'role_changed.toMentor': 'Ein Administrator hat dein Konto in ein Mentor-Konto umgewandelt.',
       'role_changed.toMentee': 'Ein Administrator hat dein Konto in ein Mentee-Konto umgewandelt.',
       'admin_tier.changed': 'Ein Administrator hat deine Admin-Zugriffsstufe geändert, daher wurdest du auf allen Geräten abgemeldet.',
+      'invitation.renewalAsked': '{name} hat deine Einladung erst nach Ablauf geöffnet und bittet um einen neuen Link. Du kannst sie unter Einladungen erneut senden.',
       'account.invitation': 'Du wurdest eingeladen, als {role} beizutreten.',
       'account.passwordReset': 'Hallo {name}, wähle mit dem Button unten ein neues Passwort.',
       'account.verification': 'Hallo {name}, bitte bestätige deine E-Mail-Adresse.',
