@@ -84,3 +84,12 @@
   routing switches the browser cache off.
   A lost cursor in React itself is fixed in the loader, not page by page; the spec runs the bundled file with
   a hand-made lazy reference, so it fails every time instead of one load in twenty.
+- **Hold the bundles back and use the page.** `page.route('**/_next/static/chunks/**')` with a gate shows what
+  a slow phone shows: the server's form without React. The fields still looked filled after hydration; only a
+  submit, or one more key press, showed that the state behind them was empty.
+- **Print the public pages once.** `page.pdf()` on `/trust` showed what no screen test does: the
+  global print rule hides every `header`, and that included the page's own title. A table inside
+  `overflow-x-auto` is cut at the sheet's edge, because paper does not scroll.
+- **Try a page the way a browser translates it.** Wrapping every text node in `<font><font>` and then
+  using the page found a crash no other test could: React throws when a text node it holds has been
+  replaced. `e2e/translated-page.spec.ts` has the helper.
