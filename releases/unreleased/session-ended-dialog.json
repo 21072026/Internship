@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "- **A page left open past the end of its session says so (#4909).** Every panel and every save failed with \"try again\", and trying again never helped. `<SessionEnded>` asks the server, shows one dialog and brings the reader back to the same address after signing in. A dropped connection, which next-auth reports as signed out, is recognised and the session put back.",
+  "notes": {
+    "en": ["If your session ends while a page is open, the app now tells you, and after signing in you are back on the same page. Before, everything just failed with \"try again\"."],
+    "tr": ["Sayfa açıkken oturumun sona ererse uygulama artık bunu söylüyor ve giriş yapınca aynı sayfaya dönüyorsun. Önceden her şey \"tekrar dene\" hatası veriyordu."],
+    "de": ["Endet deine Sitzung, während eine Seite offen ist, sagt die App das jetzt, und nach dem Anmelden bist du wieder auf derselben Seite. Bisher schlug nur alles mit „erneut versuchen“ fehl."]
+  }
+}

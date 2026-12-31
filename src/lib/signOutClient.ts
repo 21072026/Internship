@@ -4,6 +4,7 @@ import { signOut } from 'next-auth/react';
 import { absoluteHere } from '@/lib/safeRedirect';
 import { forgetWalks } from '@/lib/listWalk';
 import { forgetRecent } from '@/lib/recentRecords';
+import { markSigningOut } from '@/lib/signingOut';
 import { releasePushSubscription } from '@/lib/pushNotifications';
 
 // How long the sign-out waits for the service worker to confirm it emptied its
@@ -92,6 +93,7 @@ async function askWorkerToPurge(): Promise<boolean> {
 // ordinary local sign-out, and if the IdP is unreachable the person is already
 // signed out here.
 export async function signOutEverywhere(callbackUrl = '/auth/signin'): Promise<void> {
+  markSigningOut();
   // First, while the session still exists: a signed-out browser must not keep
   // showing this account's messages in its tray.
   await releasePushSubscription();
