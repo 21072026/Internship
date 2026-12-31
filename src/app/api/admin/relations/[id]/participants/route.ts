@@ -103,6 +103,8 @@ export async function POST(request: Request, { params }: Ctx) {
         throw e;
       }
 
+      await logAdminChange(session, request, 'relation.member_added', { type: 'MentorshipRelation', id: relation.id }, `${role} ${userId}`);
+
       // A seated mentee is told who mentors them, as any paired mentee is; a
       // co-mentor or facilitator is told which mentee's group they joined.
       if (role === 'MENTEE') {
@@ -143,7 +145,7 @@ export async function DELETE(request: Request, { params }: Ctx) {
         return NextResponse.json({ error: 'The primary pair is changed by a transfer, not by leaving', code: 'primary_pair' }, { status: 409 });
       }
       if (!(await leaveSeat(prisma, relation.id, userId))) return NextResponse.json({ error: 'No open seat', code: 'not_member' }, { status: 404 });
-      await logAdminChange(g.session, request, 'relation.member_removed', { type: 'MentorshipRelation', id: relation.id });
+      await logAdminChange(g.session, request, 'relation.member_removed', { type: 'MentorshipRelation', id: relation.id }, userId);
       return NextResponse.json({ participants: await participantsOf(relation) });
     });
   });

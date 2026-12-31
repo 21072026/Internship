@@ -60,6 +60,11 @@ const messages = {
       outside_scope: 'outside the areas assigned to this admin',
     },
     keys: {
+      cohort: 'Cohort',
+      company: 'Company',
+      endDate: 'End date',
+      kind: 'Type',
+      project: 'Project',
       amount: 'Amount',
       code: 'Code',
       count: 'Count',

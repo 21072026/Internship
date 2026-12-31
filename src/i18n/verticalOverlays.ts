@@ -59,6 +59,18 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
   INTERNSHIP: { en: {}, tr: {}, de: {} },
   MARKETING: {
     en: {
+      // The log lines every vertical writes: a pairing is a deal here.
+      activityActions: {
+        'mentorship.autolink_skipped': 'No deal created from an invitation',
+        'mentorship.mentor_corrected': 'Wrong owner corrected',
+        'mentorship.transferred': 'Moved to another rep',
+        'relation.created': 'Deal opened',
+        'relation.updated': 'Deal changed',
+        'relation.extended': 'Deal extended',
+        'relation.member_added': 'Person added to a deal',
+        'relation.member_removed': 'Person removed from a deal',
+        'relation.lifecycle_change': 'Deal paused, closed or resumed',
+      },
       personMail: {
         retention: {
           body: 'It has been more than {months} months since you agreed to us storing your data (profile and activity history). To keep it, please confirm below. If you don\'t, an administrator will review your record for deletion.',
@@ -1491,6 +1503,18 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
     },
     tr: {
+      // The log lines every vertical writes: a pairing is a deal here.
+      activityActions: {
+        'mentorship.autolink_skipped': 'Davetten fırsat oluşturulmadı',
+        'mentorship.mentor_corrected': 'Yanlış sorumlu ataması düzeltildi',
+        'mentorship.transferred': 'Başka temsilciye devredildi',
+        'relation.created': 'Fırsat açıldı',
+        'relation.updated': 'Fırsat değiştirildi',
+        'relation.extended': 'Fırsatın süresi uzatıldı',
+        'relation.member_added': 'Fırsata kişi eklendi',
+        'relation.member_removed': 'Fırsattan kişi çıkarıldı',
+        'relation.lifecycle_change': 'Fırsat duraklatıldı, kapandı ya da devam etti',
+      },
       personMail: {
         retention: {
           body: 'Verilerinizi (profil ve etkinlik geçmişi) saklamamıza izin vermenizin üzerinden {months} aydan fazla geçti. Saklamaya devam etmemiz için aşağıdan onaylayın. Onaylamazsanız bir yönetici kaydınızı silinmek üzere inceler.',
@@ -2810,6 +2834,18 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
     },
     de: {
+      // The log lines every vertical writes: a pairing is a deal here.
+      activityActions: {
+        'mentorship.autolink_skipped': 'Kein Deal aus einer Einladung angelegt',
+        'mentorship.mentor_corrected': 'Falsche Zuständigkeit korrigiert',
+        'mentorship.transferred': 'An einen anderen Vertriebsmitarbeiter übergeben',
+        'relation.created': 'Deal angelegt',
+        'relation.updated': 'Deal geändert',
+        'relation.extended': 'Deal verlängert',
+        'relation.member_added': 'Person zu einem Deal hinzugefügt',
+        'relation.member_removed': 'Person aus einem Deal entfernt',
+        'relation.lifecycle_change': 'Deal pausiert, geschlossen oder fortgesetzt',
+      },
       personMail: {
         retention: {
           body: 'Vor mehr als {months} Monaten haben Sie zugestimmt, dass wir Ihre Daten speichern (Profil und Aktivitätsverlauf). Bestätigen Sie bitte unten, wenn sie bleiben sollen. Andernfalls prüft ein Admin, ob Ihr Eintrag gelöscht wird.',

@@ -11,8 +11,11 @@
 // `mentorship.created` stays what it was, an assignment by an admin: rules and
 // webhooks on it are live, so it must not start to fire on more occasions.
 import { emit } from '@/lib/events/emit';
+import { logActivity } from '@/lib/activity';
 
-export function raiseRelationCreated(input: { relationId: string; orgId: string | null; mentorId: string; menteeId: string; actorId: string }): Promise<string | null> {
+export async function raiseRelationCreated(input: { relationId: string; orgId: string | null; mentorId: string; menteeId: string; actorId: string }): Promise<string | null> {
   const { relationId, mentorId, menteeId } = input;
+  // Who opened it, for the activity log (#4917): a change of mentor and an end were there, the start was not.
+  await logActivity({ action: 'relation.created', actorId: input.actorId, targetType: 'relation', targetId: relationId, orgId: input.orgId });
   return emit('relation.created', { relationId, mentorId, menteeId }, { orgId: input.orgId, actor: { id: input.actorId, type: 'user' } });
 }

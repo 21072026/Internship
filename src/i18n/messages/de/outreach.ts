@@ -62,6 +62,11 @@ const messages: typeof en = {
       outside_scope: 'außerhalb der Bereiche dieses Admins',
     },
     keys: {
+      cohort: 'Kohorte',
+      company: 'Unternehmen',
+      endDate: 'Enddatum',
+      kind: 'Art',
+      project: 'Projekt',
       amount: 'Betrag',
       code: 'Code',
       count: 'Anzahl',

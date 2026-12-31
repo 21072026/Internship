@@ -3,16 +3,18 @@ import { requirePermission } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
 import { actionFilter, actionLabel } from '@/lib/activityLabels';
 import { getServerDictionary } from '@/i18n/server';
-import { accountIdsMatching } from '@/lib/auditQuery';
 import { searchWhere } from '@/lib/searchText';
 import type { Prisma } from '@prisma/client';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
+import { accountIdsMatching, logNames, targetIdsMatching } from '@/lib/logNames';
+import { shellCapabilities } from '@/lib/shellCapabilities';
 
 const PAGE_SIZE = 50;
 const LEVELS = ['DEBUG', 'INFO', 'WARNING', 'ERROR'] as const;
 
 // GET — admin activity feed with filters: level, action (a piece of the
-// code, or its name in the reader's language), q (the actor's name or e-mail address), and page.
+// code, or its name in the reader's language), q (the actor's name or e-mail address),
+// target (whom or what it was done to: a name or an id), and page.
 //
 // Only the caller's own tenant (cross-world isolation): an INTERNSHIP admin
 // and a MARKETING admin each see their own org's entries. A row still NULL —
@@ -27,6 +29,7 @@ export async function GET(request: Request) {
   const level = sp.get('level');
   const action = sp.get('action');
   const q = sp.get('q')?.trim();
+  const target = sp.get('target')?.trim();
   const page = Math.max(1, Number(sp.get('page')) || 1);
 
   const tenant = await tenantWhere(session);
@@ -45,6 +48,7 @@ export async function GET(request: Request) {
       ],
     });
   }
+  if (target) terms.push({ targetId: { in: await targetIdsMatching(target, tenant) } });
   if (terms.length > 0) where.AND = terms;
   const scoped = withinTenant(where, tenant);
 
@@ -59,14 +63,17 @@ export async function GET(request: Request) {
   ]);
 
   const actorIds = [...new Set(rows.map((r) => r.actorId).filter((id): id is string => Boolean(id)))];
-  const people = actorIds.length
-    ? await prisma.user.findMany({ where: withinTenant<Prisma.UserWhereInput>({ id: { in: actorIds } }, tenant), select: { id: true, fullName: true } })
-    : [];
+  const [people, records] = await Promise.all([
+    actorIds.length
+    ? prisma.user.findMany({ where: withinTenant<Prisma.UserWhereInput>({ id: { in: actorIds } }, tenant), select: { id: true, fullName: true } })
+    : [],
+    logNames(rows, tenant, await shellCapabilities(session.user.orgId)),
+  ]);
   const names = new Map(people.map((p) => [p.id, p.fullName]));
   const items = rows.map((r) => ({
     ...r,
     label: actionLabel(activityActions, r.action),
     actorName: (r.actorId && names.get(r.actorId)) || null,
   }));
-  return NextResponse.json({ items, total, page, pageSize: PAGE_SIZE });
+  return NextResponse.json({ items, names: records, total, page, pageSize: PAGE_SIZE });
 }

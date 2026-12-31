@@ -22,6 +22,7 @@
 
 import { prisma } from '@/lib/prisma';
 import { emit } from '@/lib/events/emit';
+import { logActivity } from '@/lib/activity';
 import { notifyIfAllowed } from '@/lib/notify';
 import { addMonthsUtc, parseEndDate } from '@/lib/relationSchedule';
 import { MAX_EXTEND_MONTHS, originalDurationMonths } from '@/lib/relationEnding';
@@ -114,6 +115,14 @@ export async function extendRelation(input: {
     { relationId: relation.id, expectedEndDate: day(extendedTo), extendedCount: count },
     { orgId: relation.orgId, actor: { id: input.actorId, type: 'user' } },
   );
+  await logActivity({
+    action: 'relation.extended',
+    actorId: input.actorId,
+    targetType: 'relation',
+    targetId: relation.id,
+    orgId: relation.orgId,
+    detail: JSON.stringify({ changes: [{ field: 'endDate', from: current ? day(current) : null, to: day(extendedTo) }] }),
+  });
   // The mentee always hears about it; the mentor too when an admin extended it.
   await notifyIfAllowed(relation.menteeId, 'mentorship', 'mentorship.extended', { name: relation.mentor.fullName, date: day(extendedTo) }, '/portal');
   if (input.actorId !== relation.mentorId) {

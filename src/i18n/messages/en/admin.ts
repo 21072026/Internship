@@ -566,7 +566,6 @@ const messages = {
     subtitle: 'Auth events and key actions across the app',
     allLevels: 'All levels',
     actionFilter: 'Action…',
-    userFilter: 'Name or email…',
     none: 'No activity',
   },
   audit: {
@@ -574,7 +573,7 @@ const messages = {
     subtitle: 'Privileged actions: impersonation, password resets, merges and decisions',
     actionFilter: 'Action…',
     actorFilter: 'Actor: name or email…',
-    targetFilter: 'Target id…',
+    targetFilter: 'Affected: name, company or id…',
     from: 'From',
     to: 'To',
     none: 'No audit entries',
