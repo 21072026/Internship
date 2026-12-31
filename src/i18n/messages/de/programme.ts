@@ -406,7 +406,7 @@ const messages: typeof en = {
     hireRate: 'Einstellungsquote',
     create: 'Erstellen',
     none: 'Noch keine Kohorten. Lege oben die erste an.',
-    confirmDelete: 'Kohorte "{name}" löschen? Mentees bleiben; nur die Kohorten-Zuordnung entfällt.',
+    confirmDelete: 'Kohorte "{name}" löschen? Das lässt sich nicht rückgängig machen.',
     searchPlaceholder: 'Kohorten suchen...',
     clone: 'Für die nächste Aufnahme kopieren',
     cloneTitle: '„{name}“ für die nächste Aufnahme kopieren',

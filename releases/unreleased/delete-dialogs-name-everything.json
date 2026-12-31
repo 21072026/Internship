@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **Delete dialogs say what goes with the record** (#4810): the programme dialog promised that mentees \"just lose this tag\" while its steps, rules, deadlines, settings and its administrators' access were deleted too; the project dialog named nothing; the company dialog left out contacts, applications, sales channels, campaign letters, API keys and webhooks and could say that nothing else was linked. All three now read one list (`src/lib/deleteImpact.ts`) that a unit test compares with the schema. Deleting a project also switches its recurring meetings off and takes them out of the members' calendars.",
+  "notes": {
+    "en": [
+      "Before you delete a company, cohort or project, the dialog now lists everything that is deleted with it and what is kept. A deleted project's recurring meetings also leave the team's calendars."
+    ],
+    "tr": [
+      "Bir şirketi, kohortu ya da projeyi silmeden önce pencere artık onunla birlikte nelerin silineceğini ve nelerin kalacağını tek tek gösteriyor. Silinen projenin düzenli toplantıları da ekibin takvimlerinden kalkıyor."
+    ],
+    "de": [
+      "Bevor du ein Unternehmen, eine Kohorte oder ein Projekt löschst, zeigt der Dialog jetzt, was alles mitgelöscht wird und was bleibt. Die regelmäßigen Termine eines gelöschten Projekts verschwinden auch aus den Kalendern des Teams."
+    ]
+  }
+}

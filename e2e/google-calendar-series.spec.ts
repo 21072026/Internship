@@ -60,6 +60,7 @@ test('a series is ONE recurring event per connected member: created, moved in pl
 
   const mentorCtx = await playwrightRequest.newContext({ baseURL: test.info().project.use.baseURL });
   let seriesId: string | undefined;
+  let orphanId: string | undefined;
   try {
     expect((await signInViaApi(mentorCtx, mentorEmail, PASSWORD)).ok).toBe(true);
     await connectCalendar(mentorCtx);
@@ -108,7 +109,20 @@ test('a series is ONE recurring event per connected member: created, moved in pl
     expect(deleted.ok()).toBeTruthy();
     expect(await eventsNamed(title)).toHaveLength(0);
     expect(await prisma.calendarEventLink.count({ where: { seriesId } })).toBe(0);
+
+    // Deleting the project ends its recurring meeting too (#4810): the series row
+    // outlives the project, the event must not stay in anybody's calendar.
+    const again = await request.post('/api/meeting-series', {
+      data: { projectId: project.id, title, daysOfWeek: [3], timeOfDay: '11:00', timeZone: 'Europe/Berlin', durationMinutes: 30 },
+    });
+    expect(again.status()).toBe(201);
+    orphanId = (await again.json()).series.id as string;
+    await expect.poll(async () => (await eventsNamed(title)).length, { timeout: 15_000 }).toBe(1);
+    expect((await request.delete(`/api/projects/${project.id}`)).ok()).toBeTruthy();
+    expect(await eventsNamed(title)).toHaveLength(0);
+    expect(await prisma.meetingSeries.findUniqueOrThrow({ where: { id: orphanId } })).toMatchObject({ active: false, projectId: null });
   } finally {
+    await prisma.meetingSeries.deleteMany({ where: { id: { in: [seriesId, orphanId].filter((x): x is string => !!x) } } });
     await mentorCtx.dispose();
     await prisma.calendarEventLink.deleteMany({ where: { seriesId } }).catch(() => {});
     await prisma.meetingSeries.deleteMany({ where: { projectId: project.id } });

@@ -406,7 +406,7 @@ const messages: typeof en = {
     hireRate: 'İşe alım oranı',
     create: 'Oluştur',
     none: 'Henüz kohort yok. İlkini yukarıdan oluştur.',
-    confirmDelete: '"{name}" kohortu silinsin mi? Menteeler kalır; sadece bu kohort etiketini kaybeder.',
+    confirmDelete: '"{name}" kohortu silinsin mi? Bu işlem geri alınamaz.',
     searchPlaceholder: 'Kohort ara...',
     clone: 'Sonraki dönem için kopyala',
     cloneTitle: '"{name}" kohortunu sonraki dönem için kopyala',

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import Link from 'next/link';
 import { Copy, Pencil, Route, ShieldCheck, Trash2 } from 'lucide-react';
 import { SkeletonRows } from '@/components/ui/Skeleton';
+import { DeleteImpactLines, useDeleteImpact } from '@/components/DeleteImpact';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useT } from '@/i18n/client';
 import { UpgradePrompt } from '@/components/UpgradePrompt';
@@ -94,7 +95,12 @@ export default function AdminCohortsPage() {
     }
   };
 
-  const remove = (c: Cohort) => setPendingDelete({ id: c.id, name: c.name });
+  const impact = useDeleteImpact();
+
+  const remove = (c: Cohort) => {
+    setPendingDelete({ id: c.id, name: c.name });
+    void impact.ask(`/api/cohorts/${c.id}/delete-impact`);
+  };
 
   const startClone = (c: Cohort) => {
     setCloning({ id: c.id, name: c.name });
@@ -231,7 +237,7 @@ export default function AdminCohortsPage() {
                         <Link href={`/admin/programs/${c.id}/journey`} aria-label={t.programJourney.journeyLink} title={t.programJourney.journeyLink} data-testid={`cohort-journey-${c.id}`} className="text-gray-400 hover:text-blue-600 mr-3"><Route className="h-4 w-4 inline" /></Link>
                         <May permission="program.write"><button onClick={() => startClone(c)} disabled={saving} aria-label={t.cohorts.clone} title={t.cohorts.clone} data-testid={`cohort-clone-${c.id}`} className="text-gray-400 hover:text-blue-600 mr-3"><Copy className="h-4 w-4 inline" /></button>
                         <button onClick={() => rename(c)} disabled={saving} aria-label={t.common.edit} className="text-gray-400 hover:text-blue-600 mr-3"><Pencil className="h-4 w-4 inline" /></button>
-                        <button onClick={() => remove(c)} disabled={saving} aria-label={t.common.delete} className="text-gray-400 hover:text-red-600"><Trash2 className="h-4 w-4 inline" /></button></May>
+                        <button onClick={() => remove(c)} disabled={saving} data-testid={`cohort-delete-${c.id}`} aria-label={t.common.delete} className="text-gray-400 hover:text-red-600"><Trash2 className="h-4 w-4 inline" /></button></May>
                       </td>
                     </tr>
                   );
@@ -261,7 +267,16 @@ export default function AdminCohortsPage() {
     />
     <ConfirmDialog
       open={pendingDelete !== null}
-      message={pendingDelete ? t.cohorts.confirmDelete.replace('{name}', pendingDelete.name) : ''}
+      message={
+        pendingDelete ? (
+          <>
+            <p>{t.cohorts.confirmDelete.replace('{name}', pendingDelete.name)}</p>
+            <DeleteImpactLines impact={impact} testId="cohort-delete" />
+          </>
+        ) : (
+          ''
+        )
+      }
       cancelLabel={t.common.cancel}
       confirmLabel={t.common.delete}
       variant="danger"

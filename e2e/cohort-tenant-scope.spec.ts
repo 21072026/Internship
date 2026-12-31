@@ -43,6 +43,7 @@ test('cohort writes stay in the tenant and the grant: cross-tenant and ungranted
     // --- another tenant's programme: 404 for every verb, nothing changes ---
     const admin = await ctxFor(aAdminEmail);
     expect((await admin.patch(`/api/cohorts/${foreign.id}`, { data: { name: 'Renamed across tenants' } })).status()).toBe(404);
+    expect((await admin.get(`/api/cohorts/${foreign.id}/delete-impact`)).status()).toBe(404);
     expect((await admin.delete(`/api/cohorts/${foreign.id}`)).status()).toBe(404);
     expect((await admin.post(`/api/cohorts/${foreign.id}/clone`, { data: { name: 'Cloned across tenants' } })).status()).toBe(404);
     expect((await prisma.cohort.findUniqueOrThrow({ where: { id: foreign.id } })).name).toBe(`Foreign ${s}`);
@@ -56,6 +57,7 @@ test('cohort writes stay in the tenant and the grant: cross-tenant and ungranted
     // --- a PROGRAM_ADMIN: its grant only; anything else reads as missing ---
     const prog = await ctxFor(aProgEmail);
     expect((await prog.patch(`/api/cohorts/${ungranted.id}`, { data: { name: 'Not mine' } })).status()).toBe(404);
+    expect((await prog.get(`/api/cohorts/${ungranted.id}/delete-impact`)).status()).toBe(404);
     expect((await prog.delete(`/api/cohorts/${ungranted.id}`)).status()).toBe(404);
     expect((await prog.post(`/api/cohorts/${ungranted.id}/clone`, { data: { name: 'Not mine' } })).status()).toBe(404);
     expect((await prog.patch(`/api/cohorts/${foreign.id}`, { data: { name: 'Not mine' } })).status()).toBe(404);

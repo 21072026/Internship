@@ -672,9 +672,6 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         // or belong to the `placements` capability a MARKETING tenant does not
         // carry (`requisitions`, `interviewRequests`, `offers`, `placements`),
         // and are left alone rather than translated speculatively.
-        deleteDialog: {
-          labels: { needs: 'open needs', interests: 'lead interests', mentorships: 'deals' },
-        },
       },
       // The two DIALOGS /admin/companies opens are part of that page, so the
       // acceptance ("no mentorship word on /admin/companies") covers them: the
@@ -1201,6 +1198,9 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       availability: {
         subtitle: 'Your recurring weekly slots for lead meetings',
         zoneUnset: 'You have not set a time zone yet, so these hours are read as {zone}. Set yours so leads see the right time.',
+      },
+      deleteImpact: {
+        labels: { needs: 'open needs', interests: 'lead interests', mentorships: 'deals', relations: 'deals', mentorshipRequests: 'requests', candidateOutreach: 'messages to leads' },
       },
       projects: {
         subtitle: 'Projects — account-backed or team-run',
@@ -2030,13 +2030,6 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         mentorships: 'fırsat',
         positions: 'ihtiyaç',
         openPositions: 'Açık ihtiyaçlar',
-        deleteDialog: {
-          labels: {
-            needs: 'açık ihtiyaç',
-            interests: 'müşteri adayı ilgisi',
-            mentorships: 'fırsat',
-          },
-        },
       },
       companyForm: {
         quota: 'İhtiyaç kontenjanı',
@@ -2498,6 +2491,9 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       mentorAvailability: {
         notAccepting: 'Müşteri adayı almıyor',
+      },
+      deleteImpact: {
+        labels: { needs: 'açık ihtiyaç', interests: 'müşteri adayı ilgisi', mentorships: 'fırsat', relations: 'fırsat', mentorshipRequests: 'istek', candidateOutreach: 'müşteri adaylarına mesaj' },
       },
       projects: {
         subtitle: 'Projeler — hesap destekli veya ekip içi',
@@ -3395,9 +3391,6 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         mentorships: 'Deals',
         positions: 'Bedarfe',
         openPositions: 'Offener Bedarf',
-        deleteDialog: {
-          labels: { needs: 'offene Bedarfe', interests: 'Lead-Interessen', mentorships: 'Deals' },
-        },
       },
       companyForm: {
         quota: 'Bedarfskontingent',
@@ -3858,6 +3851,9 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       availability: {
         subtitle: 'Deine wiederkehrenden wöchentlichen Zeitfenster für Lead-Meetings',
         zoneUnset: 'Du hast noch keine Zeitzone gesetzt, daher gelten diese Zeiten als {zone}. Setze deine eigene, damit Leads die richtige Zeit sehen.',
+      },
+      deleteImpact: {
+        labels: { needs: 'offene Bedarfe', interests: 'Lead-Interessen', mentorships: 'Deals', relations: 'Deals', mentorshipRequests: 'Anfragen', candidateOutreach: 'Nachrichten an Leads' },
       },
       projects: {
         subtitle: 'Projekte — von Accounts unterstützt oder im Team',

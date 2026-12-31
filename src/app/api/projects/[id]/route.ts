@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { syncProjectSeriesInBackground } from '@/lib/googleCalendarSeriesSync';
+import { syncProjectSeriesInBackground, syncSeriesBounded } from '@/lib/googleCalendarSeriesSync';
 import { sessionCan } from '@/lib/authz';
 import { z } from 'zod';
 import { canViewProject, resolveOwner, isProjectOwner, isProjectMember, projectInCallerTenant } from '@/lib/projectAccess';
@@ -209,11 +209,16 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
     // Deletion is owner-only (#619).
     if (!(await isProjectOwner(session.user, id))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
+    // The rows of its recurring meetings outlive the project (SetNull), so they
+    // are switched off with it, or they would stay in the members' calendars.
+    const series = await prisma.meetingSeries.findMany({ where: { projectId: id, active: true } });
     // Detach mentees, then delete.
     await prisma.$transaction([
       prisma.mentorshipRelation.updateMany({ where: { projectId: id }, data: { projectId: null } }),
+      prisma.meetingSeries.updateMany({ where: { projectId: id }, data: { active: false } }),
       prisma.project.delete({ where: { id } }),
     ]);
+    await Promise.all(series.map((s) => syncSeriesBounded({ ...s, projectId: null, active: false })));
     await logActivity({ action: 'project.delete', level: 'warning', actorId: session.user.id, actorEmail: session.user.email ?? null, targetType: 'project', targetId: id });
     return NextResponse.json({ ok: true });
   });
