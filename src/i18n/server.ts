@@ -3,9 +3,9 @@ import { cookies, headers } from 'next/headers';
 import { requestSession } from '@/lib/requestSession';
 import { prisma } from '@/lib/prisma';
 import { hasSessionCookie } from '@/lib/sessionCookie';
-import { defaultLocale, isLocale, LOCALE_COOKIE, locales, type Locale } from './config';
-import { pickAcceptLanguage } from './acceptLanguage';
-import { LOCALE_HEADER, VISITED_LOCALE_HEADER } from '@/lib/localePath';
+import { defaultLocale, isLocale, LOCALE_COOKIE, type Locale } from './config';
+import { visitLocale } from './requestLocale';
+import { LOCALE_HEADER } from '@/lib/localePath';
 import { getDictionary } from './dictionaries';
 import { applyVerticalOverlay } from './verticalOverlays';
 import { DEFAULT_VERTICAL, toVerticalKey, type VerticalKey } from '@/lib/verticals';
@@ -89,18 +89,9 @@ export async function urlLocale(): Promise<Locale | null> {
   }
 }
 
-// Steps 3 to 5: the language URL this visit came through (the middleware hands it
-// over), the request's Accept-Language, or the default. `headers()` is the
-// incoming request, so this is free — no session, no query.
+// Steps 3 to 5 (./requestLocale.ts), down to the default.
 async function browserLocale(): Promise<Locale> {
-  try {
-    const visited = (await headers()).get(VISITED_LOCALE_HEADER);
-    if (isLocale(visited)) return visited;
-    return pickAcceptLanguage((await headers()).get('accept-language'), locales) ?? defaultLocale;
-  } catch {
-    // Outside a request (a script, a cron render): there is no browser.
-    return defaultLocale;
-  }
+  return (await visitLocale()) ?? defaultLocale;
 }
 
 // The signed-in user's tenant vertical, or the HOST's product for a signed-out

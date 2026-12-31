@@ -26,6 +26,7 @@ import { isServedHost } from '@/lib/servedHosts';
 import { prisma } from '@/lib/prisma';
 import { open, seal } from '@/lib/secretBox';
 import { logActivity } from '@/lib/activity';
+import { languageToRemember } from '@/lib/signInLanguage';
 import { createUser } from '@/lib/userCreate';
 import { defaultOrgId } from '@/lib/defaultOrg';
 import { findUserInWorld } from '@/lib/userWorld';
@@ -223,6 +224,7 @@ export async function createSocialAccount(ticket: ConsentTicket, privacyVersion:
         pendingApproval: pending,
         consentAt: now,
         skills: [],
+        preferredLanguage: await languageToRemember(),
       },
       select: { id: true },
     },
