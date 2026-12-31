@@ -19,6 +19,7 @@ import { SCREENING_LIMITS, SCREENING_QUESTION_TYPES, parseScreeningQuestions, ty
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { changedFields } from '@/lib/changedFields';
 import { sendRequest } from '@/lib/sendRequest';
 import { copyToClipboard } from '@/lib/clipboard';
 import { useToast } from '@/components/ui/Toast';
@@ -49,6 +50,16 @@ const fromDraft = (d: QuestionDraft): ScreeningQuestion => ({
 });
 
 const emptyForm = { companyId: '', title: '', description: '', status: 'DRAFT', openings: '1', filled: '0', requiredSkills: '', city: '', workMode: '', startDate: '', ownerId: '' };
+
+/** The form as the API takes it. */
+const payloadOf = (form: typeof emptyForm, questions: QuestionDraft[]) => ({
+  ...form, openings: Number(form.openings), filled: Number(form.filled),
+  requiredSkills: splitSkillInput(form.requiredSkills),
+  description: form.description || null, city: form.city || null, workMode: form.workMode || null,
+  startDate: form.startDate ? new Date(`${form.startDate}T00:00:00.000Z`).toISOString() : null,
+  ownerId: form.ownerId || null,
+  screeningQuestions: questions.map(fromDraft),
+});
 
 export function RequisitionsManager({ admin }: { admin: boolean }) {
   const t = useT();
@@ -87,6 +98,7 @@ export function RequisitionsManager({ admin }: { admin: boolean }) {
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [questions, setQuestions] = useState<QuestionDraft[]>([]);
+  const [opened, setOpened] = useState<ReturnType<typeof payloadOf> | null>(null);
   const formDialogRef = useModalFocus<HTMLFormElement>(showForm, () => setShowForm(false));
 
   const statusLabel = (status: string) => r.statuses[status as keyof typeof r.statuses] ?? status;
@@ -121,31 +133,31 @@ export function RequisitionsManager({ admin }: { admin: boolean }) {
   const openEdit = (item: Requisition) => {
     setFormError('');
     setEditing(item);
-    setQuestions(parseScreeningQuestions(item.screeningQuestions).map(toDraft));
-    setForm({
+    const itsQuestions = parseScreeningQuestions(item.screeningQuestions).map(toDraft);
+    const itsForm = {
       companyId: item.companyId, title: item.title, description: item.description ?? '', status: item.status,
       openings: String(item.openings), filled: String(item.filled),
       requiredSkills: Array.isArray(item.requiredSkills) ? item.requiredSkills.join(', ') : '',
       city: item.city ?? '', workMode: item.workMode ?? '', startDate: item.startDate?.slice(0, 10) ?? '', ownerId: item.ownerId ?? '',
-    });
+    };
+    setQuestions(itsQuestions);
+    setForm(itsForm);
+    setOpened(payloadOf(itsForm, itsQuestions));
     setShowForm(true);
   };
   const save = async (event: React.FormEvent) => {
     event.preventDefault(); setSaving(true); setFormError('');
-    const payload = {
-      ...form, openings: Number(form.openings), filled: Number(form.filled),
-      requiredSkills: splitSkillInput(form.requiredSkills),
-      description: form.description || null, city: form.city || null, workMode: form.workMode || null,
-      startDate: form.startDate ? new Date(`${form.startDate}T00:00:00.000Z`).toISOString() : null,
-      ownerId: form.ownerId || null,
-      screeningQuestions: questions.map(fromDraft),
-    };
+    const payload = payloadOf(form, questions);
     // A company user's requisition is their own company's: the server knows which.
     // Sending it refused the save when the form was opened before the list had loaded.
     if (editing || !admin) delete (payload as Partial<typeof payload>).companyId;
+    // An edit sends only what changed here: an accepted offer may have filled a
+    // place, or a colleague changed the status, while the form was open.
+    const body = editing && opened ? changedFields(payload, opened) : payload;
+    if (Object.keys(body).length === 0) { setShowForm(false); setEditing(null); setSaving(false); return; }
     try {
       const res = await fetch(editing ? `/api/requisitions/${editing.id}` : '/api/requisitions', {
-        method: editing ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+        method: editing ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
       });
       const data = await res.json();
       if (!res.ok) throw new ShownError(apiFailure(res, data, t, { fallback: r.errors.saveFailed, codes: { filled_exceeds_openings: r.validation.filledExceedsOpenings, invalid_owner: r.validation.ownerInvalid, company_not_verified: r.validation.companyNotVerified, invalid_required_skills: r.validation.requiredSkillsInvalid } }));

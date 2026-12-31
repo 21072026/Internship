@@ -11,6 +11,7 @@ import { loadJson } from '@/lib/loadJson';
 import { useOptions } from '@/lib/useOptions';
 import { OptionsError } from '@/components/ui/OptionsError';
 import { useT } from '@/i18n/client';
+import { changedFields } from '@/lib/changedFields';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 
 // The one project create/edit form (#2270).
@@ -103,6 +104,8 @@ export function ProjectForm({
 }) {
   const t = useT();
   const editingId = project?.id ?? null;
+  // The record as it was when the form opened, whatever the page reloads meanwhile.
+  const [opened] = useState(project ?? null);
   const [form, setForm] = useState(() => valuesFrom(project));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -134,40 +137,49 @@ export function ProjectForm({
   }, []);
   useEffect(() => { if (showOwnerPicker) void loadOwners(); }, [showOwnerPicker, loadOwners]);
 
+  const payloadOf = (form: ReturnType<typeof valuesFrom>) => {
+    const payload: Record<string, unknown> = {
+      description: form.description,
+      technologies: form.technologies.split(',').map((s) => s.trim()).filter(Boolean),
+      repoUrl: form.repoUrl,
+      demoUrl: form.demoUrl,
+      boardUrl: form.boardUrl,
+      goals: form.goals,
+    };
+    // Owner-protected fields (#619) — the server rejects them from
+    // non-owners, so a limited editor simply doesn't send them.
+    if (canEditProtected) {
+      Object.assign(payload, {
+        name: form.name,
+        status: form.status,
+        startDate: form.startDate || null,
+        endDate: form.endDate || null,
+      });
+      // Not offered → not sent, so the server keeps its own default (private
+      // on create, unchanged on edit) rather than being handed a stale false.
+      if (showVisibility) payload.isPublic = form.isPublic;
+      if (showTermsPicker) {
+        // One control, three meanings (#1026): '' = platform default,
+        // TERMS_NONE = don't ask at all, anything else = that document.
+        payload.contributorTermsRequired = form.contributorTerms !== TERMS_NONE;
+        payload.contributorTermsKey = form.contributorTerms === TERMS_NONE ? '' : form.contributorTerms;
+      }
+    }
+    return payload;
+  };
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true); setError('');
     try {
-      const payload: Record<string, unknown> = {
-        description: form.description,
-        technologies: form.technologies.split(',').map((s) => s.trim()).filter(Boolean),
-        repoUrl: form.repoUrl,
-        demoUrl: form.demoUrl,
-        boardUrl: form.boardUrl,
-        goals: form.goals,
-      };
-      // Owner-protected fields (#619) — the server rejects them from
-      // non-owners, so a limited editor simply doesn't send them.
-      if (canEditProtected) {
-        Object.assign(payload, {
-          name: form.name,
-          status: form.status,
-          startDate: form.startDate || null,
-          endDate: form.endDate || null,
-        });
-        // Not offered → not sent, so the server keeps its own default (private
-        // on create, unchanged on edit) rather than being handed a stale false.
-        if (showVisibility) payload.isPublic = form.isPublic;
-        if (showTermsPicker) {
-          // One control, three meanings (#1026): '' = platform default,
-          // TERMS_NONE = don't ask at all, anything else = that document.
-          payload.contributorTermsRequired = form.contributorTerms !== TERMS_NONE;
-          payload.contributorTermsKey = form.contributorTerms === TERMS_NONE ? '' : form.contributorTerms;
-        }
-      }
+      const payload = payloadOf(form);
       // Admin sets/changes ownership (create or transfer-on-edit), preserving
       // the "exactly one owner" invariant.
-      if (showOwnerPicker) {
+      // An owner nobody touched is not sent: under ADMIN it would move the
+      // project from its admin to whoever saves.
+      const ownerTouched = !editingId || ownerType !== (opened?.ownerType ?? 'ADMIN')
+        || ownerUserId !== (opened?.ownerUser?.id ?? '') || ownerCompanyId !== (opened?.ownerCompany?.id ?? '');
+      if (showOwnerPicker && ownerTouched) {
         payload.ownerType = ownerType;
         // ADMIN ownership is always the acting admin (no admin picker in this UI);
         // using a stale ownerUserId from a previous MENTOR owner would fail
@@ -181,7 +193,8 @@ export function ProjectForm({
       const res = await fetch(url, {
         method: editingId ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        // An edit sends only what changed here: a colleague's change stays.
+        body: JSON.stringify(opened ? changedFields(payload, payloadOf(valuesFrom(opened))) : payload),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {

@@ -10,6 +10,7 @@ import { useToast } from '@/components/ui/Toast';
 import { useModalFocus } from '@/components/ui/useModalFocus';
 import { CompensationSummary } from '@/components/CompensationSummary';
 import { OfferLetterView } from '@/components/OfferLetterView';
+import { changedFields } from '@/lib/changedFields';
 import { compensationLine, renderOfferLetter } from '@/lib/offerLetter';
 import { BUILT_IN_OFFER_LETTERS } from '@/lib/offerLetterTemplates';
 import { formatDate } from '@/lib/relativeTime';
@@ -172,16 +173,20 @@ export function OfferWizardModal({ open, relationId, menteeName, companyName, co
     }
     setBusy(send ? 'send' : 'draft');
     try {
-      const body = {
-        position: fields.position.trim(),
-        requisitionId: fields.requisitionId.trim() || null,
-        startDate: fields.startDate || null,
-        compensationNote: fields.compensationNote.trim() || null,
-        ...figures,
-        expiresAt: fields.expiresAt || null,
-      };
+      const bodyOf = (f: OfferDraftFields, money: Exclude<typeof figures, 'invalid'>) => ({
+        position: f.position.trim(),
+        requisitionId: f.requisitionId.trim() || null,
+        startDate: f.startDate || null,
+        compensationNote: f.compensationNote.trim() || null,
+        ...money,
+        expiresAt: f.expiresAt || null,
+      });
+      const body = bodyOf(fields, figures);
+      const openedFigures = existing ? figuresFrom(existing) : null;
+      // An edit sends only what changed here: a colleague's change stays.
+      const changes = existing && openedFigures && openedFigures !== 'invalid' ? changedFields(body, bodyOf(existing, openedFigures)) : body;
       const res = fields.id
-        ? await fetch(`/api/offers/${fields.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+        ? await fetch(`/api/offers/${fields.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(changes) })
         : await fetch('/api/offers', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, relationId }) });
       if (!res.ok) throw new Error();
       const data = await res.json();

@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "**An open form no longer undoes a colleague's edit** (#4768): editing an open position, a company, a project, a draft offer or the branding sends only the fields that were changed (`changedFields()`, `src/lib/changedFields.ts`). A place filled by an accepted offer stays filled, and correcting another admin's project no longer moves its ownership.",
+  "notes": {
+    "en": [
+      "If you save a form that was open for a while, only the fields you changed are saved. What a colleague changed in the meantime stays."
+    ],
+    "tr": [
+      "Bir süredir açık duran bir formu kaydettiğinde yalnız senin değiştirdiğin alanlar kaydediliyor. Bu arada bir ekip arkadaşının değiştirdikleri korunuyor."
+    ],
+    "de": [
+      "Speicherst du ein Formular, das länger offen war, werden nur die von dir geänderten Felder gespeichert. Was jemand anderes inzwischen geändert hat, bleibt erhalten."
+    ]
+  }
+}
