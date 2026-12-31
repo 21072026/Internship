@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { useT } from '@/i18n/client';
@@ -49,7 +49,6 @@ export function SessionEnded() {
   const ids = useId();
   const [open, setOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  const wasSignedIn = useRef(false);
   const close = useCallback(() => setOpen(false), []);
   const dialogRef = useModalFocus<HTMLDivElement>(open, close);
   const expires = status === 'authenticated' ? data?.expires : undefined;
@@ -63,11 +62,9 @@ export function SessionEnded() {
   }, [expires]);
 
   useEffect(() => {
-    if (status === 'authenticated') {
-      wasSignedIn.current = true;
-      setOpen(false);
-    }
-    if (status !== 'unauthenticated' || !wasSignedIn.current) return;
+    if (status === 'authenticated') setOpen(false);
+    // Mounted by SessionWatch only once somebody was signed in on this page.
+    if (status !== 'unauthenticated') return;
     let over = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const ask = async () => {

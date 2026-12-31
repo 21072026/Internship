@@ -9,8 +9,7 @@ import { ConfirmProvider } from '@/components/ui/ConfirmProvider';
 import { LiveRegionProvider } from '@/components/ui/LiveRegion';
 import { CookieConsent } from '@/components/CookieConsent';
 import { FeedbackWidget } from '@/components/FeedbackWidget';
-import { SessionEnded } from '@/components/SessionEnded';
-import { SessionTimeoutWarning } from '@/components/SessionTimeoutWarning';
+import { SessionWatch } from '@/components/SessionWatch';
 import { ImpersonationBanner } from '@/components/ImpersonationBanner';
 import { ActivityTracker } from '@/components/ActivityTracker';
 import { ErrorTrackingListener } from '@/components/ErrorTrackingListener';
@@ -83,11 +82,10 @@ export function Providers({
             <WebVitalsReporter />
             {/* Signed-in only; renders nothing otherwise (#3130). */}
             <FeedbackWidget replay={feedbackReplay} />
-            {/* WCAG 2.2.1: warns five minutes before an idle session ends and
-                offers to extend it; signed-in only (#2864). */}
-            <SessionTimeoutWarning />
-            {/* …and says so when it did end while the page stayed open (#4909). */}
-            <SessionEnded />
+            {/* WCAG 2.2.1: warns five minutes before an idle session ends and offers
+                to extend it (#2864), and says so when it did end while the page
+                stayed open (#4909). Signed-in only, loaded then. */}
+            <SessionWatch />
             <ActivityTracker />
             <TimezoneSync />
           </ConfirmProvider>
