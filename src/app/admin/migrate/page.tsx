@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { MailX, Upload } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
+import { AfterImport } from '@/components/admin/AfterImport';
 import { ImportPreview, type PreviewReport } from '@/components/ImportPreview';
 import { useT } from '@/i18n/client';
 import { IMPORT_FILE_ACCEPT } from '@/components/ImportFileInput';
@@ -25,6 +26,7 @@ type SheetReport = PreviewReport & { total: number; missing: string[] };
 interface Result {
   dryRun: boolean;
   sheets: Partial<Record<Sheet, SheetReport>>;
+  createdIds?: string[];
 }
 interface Stage {
   key: string;
@@ -220,6 +222,9 @@ export default function MigratePage() {
       {result && (
         <div className="space-y-4" data-testid="migrate-result" data-dry-run={result.dryRun ? 'true' : 'false'}>
           <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{result.dryRun ? m.previewTitle : m.doneTitle}</h2>
+          {!result.dryRun && !!result.createdIds?.length && (
+            <AfterImport key={result.createdIds[0]} ids={result.createdIds} access={m.nextAccess} paired={!!result.sheets.pairs} />
+          )}
           {SHEETS.filter((s) => result.sheets[s]).map((sheet) => {
             const r = result.sheets[sheet]!;
             return (

@@ -330,6 +330,7 @@ const messages: typeof en = {
     },
   },
   migration: {
+    nextAccess: 'Die übernommenen Mentoren und Mentees sind bisher nur Datensätze. Anmelden können sie sich, sobald sie einen Link erhalten und ein Passwort gewählt haben. Der Link gilt 7 Tage.',
     title: 'Ein laufendes Programm übernehmen',
     intro: 'Personen, Paare, ihre Phasenhistorie und Gesprächsnotizen von einer anderen Plattform übernehmen. Probiere es so oft du willst — geschrieben wird erst, wenn du bestätigst.',
     noMail: 'Es wird keine E-Mail verschickt. Übernommene Personen erhalten ein Konto, ohne benachrichtigt zu werden; lade sie separat ein, sobald die Daten stimmen.',

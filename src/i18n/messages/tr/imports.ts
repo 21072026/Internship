@@ -330,6 +330,7 @@ const messages: typeof en = {
     },
   },
   migration: {
+    nextAccess: 'Taşıdığın mentorlar ve mentee’ler şimdilik yalnızca birer kayıt. Bağlantıyı alıp parola belirleyince giriş yapabilirler. Bağlantı 7 gün geçerlidir.',
     title: 'Devam eden bir programı taşı',
     intro: 'Kişileri, eşleşmeleri, aşama geçmişlerini ve görüşme notlarını başka bir platformdan getir. İstediğin kadar prova yap — onaylayana kadar hiçbir şey yazılmaz.',
     noMail: 'Hiç e-posta gönderilmez. Taşınan kişilere haber verilmeden hesap açılır; veriler doğru görününce onları ayrıca davet et.',

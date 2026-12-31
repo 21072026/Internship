@@ -294,7 +294,9 @@ export async function POST(request: Request) {
     const limited = enforceRateLimit(request, 'mentee-activation-bulk', { limit: 30, windowMs: 60 * 60 * 1000, subject: session.user.id });
     if (limited) return limited;
     const people = await prisma.user.findMany({
-      where: withinTenant({ id: { in: candidateIds }, role: 'MENTEE' as const, isActive: true }, tenant),
+      // A migration brings mentors along as records too; nobody with a password
+      // is ever written to, whatever the role.
+      where: withinTenant({ id: { in: candidateIds }, role: { in: ['MENTEE' as const, 'MENTOR' as const] }, isActive: true }, tenant),
       select: { id: true, email: true, fullName: true, password: true, orgId: true, preferredLanguage: true },
     });
     const sender = await prisma.user.findUnique({ where: { id: session.user.id }, select: { preferredLanguage: true } });

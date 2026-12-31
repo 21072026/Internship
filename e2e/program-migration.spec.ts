@@ -171,6 +171,11 @@ test('the migration screen proposes the columns, takes an explicit stage map, pr
     await expect(result).toHaveAttribute('data-dry-run', 'false');
     const rel = await prisma.mentorshipRelation.findFirst({ where: { mentee: { email: ada } }, select: { pipelineStatus: true, orgId: true, status: true } });
     expect(rel).toEqual({ pipelineStatus: 'INTERNSHIP_IN_PROGRESS_450', orgId: org.id, status: 'ACTIVE' });
+
+    // Mentor and mentee get their link for a first password from here, in one go.
+    await page.getByTestId('import-send-access').click();
+    await expect(page.getByTestId('import-send-access')).toHaveCount(0);
+    expect(await prisma.passwordResetToken.count({ where: { user: { email: { in: migrated } }, purpose: 'SET_INITIAL', used: false } })).toBe(2);
   } finally {
     for (const e of migrated) await cleanupByEmail(e);
     await cleanupByEmail(adminEmail);

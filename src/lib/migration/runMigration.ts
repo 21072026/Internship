@@ -13,8 +13,8 @@
 //   is resolved, so the ids are real by the time they are needed.
 //
 // WHAT IS NEVER DONE HERE
-//   • No mail, no notification, no webhook. Accounts get a random password the
-//     person never sees; inviting them is a separate, deliberate step (#2070).
+//   • No mail, no notification, no webhook. People are records nobody can sign in
+//     to; sending them the link is a separate, deliberate step (#2070).
 //   • No pair is made ACTIVE for a mentee who already has an active mentor
 //     (src/lib/activeMentorship.ts, #419) — re-asked inside the write's own
 //     transaction, not only in the plan.
@@ -22,8 +22,7 @@
 //     holds an account in another tenant is reported, not linked.
 //   • Every created row carries the importing admin's org (#678).
 
-import bcrypt from 'bcryptjs';
-import { randomBytes, randomUUID } from 'crypto';
+import { randomUUID } from 'crypto';
 import { prisma } from '@/lib/prisma';
 import { isUniqueViolation } from '@/lib/prismaErrors';
 import { IMPORTED_NO_LOGIN_PASSWORD } from '@/lib/menteeAccount';
@@ -98,6 +97,8 @@ export interface MigrationResult {
   dryRun: boolean;
   sheets: Partial<Record<Sheet, SheetReport>>;
   stages: { key: string; label: string }[];
+  /** The people this run created, for sending them their sign-in link. */
+  createdIds: string[];
 }
 
 interface KnownPerson {
@@ -170,8 +171,7 @@ async function runLocked(input: MigrationInput, opts: MigrationOptions): Promise
   const defaultOrg = await defaultOrgId();
   const people = new Map<string, KnownPerson>();
   const pairs = new Map<string, KnownPair>();
-  let password: Promise<string> | null = null;
-  const result: MigrationResult = { dryRun, sheets: {}, stages: stages.map((s) => ({ key: s.key, label: s.label })) };
+  const result: MigrationResult = { dryRun, sheets: {}, stages: stages.map((s) => ({ key: s.key, label: s.label })), createdIds: [] };
 
   const tableFor = (sheet: Sheet) => {
     const text = input.sheets[sheet];
@@ -235,14 +235,14 @@ async function runLocked(input: MigrationInput, opts: MigrationOptions): Promise
         for (const p of chunk) {
           try {
             if (p.status === 'CREATE') {
-              // A mentee is a record until somebody sends them the link for a first password.
-              if (p.value.role !== 'MENTEE') password ??= bcrypt.hash(randomBytes(18).toString('hex'), 10);
+              // A record until somebody sends them the link for a first password.
               const v = p.value;
               const created = await createUser(prisma, {
-                data: { email: v.email, fullName: v.fullName, role: v.role, phone: v.phone, university: v.university, department: v.department, password: v.role === 'MENTEE' ? IMPORTED_NO_LOGIN_PASSWORD : await password!, orgId },
+                data: { email: v.email, fullName: v.fullName, role: v.role, phone: v.phone, university: v.university, department: v.department, password: IMPORTED_NO_LOGIN_PASSWORD, orgId },
                 select: { id: true },
               }, { source: 'migration' });
               people.set(v.email, { id: created.id, role: v.role, sameOrg: true });
+              result.createdIds.push(created.id);
             } else if (p.status === 'UPDATE' && p.value.personId && p.value.fill) {
               await prisma.user.update({ where: { id: p.value.personId }, data: p.value.fill });
             }

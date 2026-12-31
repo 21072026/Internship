@@ -333,6 +333,7 @@ const messages = {
     },
   },
   migration: {
+    nextAccess: 'The mentors and mentees you brought over are records so far. They can sign in once they have received a link and chosen a password. The link is valid for 7 days.',
     title: 'Migrate a running programme',
     intro: 'Bring people, pairs, their stage history and session notes over from another platform. Rehearse as often as you like — nothing is written until you confirm.',
     noMail: 'Nothing is e-mailed. Migrated people get an account without being told; invite them separately once the data looks right.',
