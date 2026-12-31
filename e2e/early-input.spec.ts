@@ -1,5 +1,4 @@
 import { test, expect, type Page } from '@playwright/test';
-import { putOnWorld } from './helpers/tenants';
 
 // What a visitor does to a form before the page's code has arrived is kept
 // (src/lib/earlyInput.ts). The bundles are held back here, which is what a slow
@@ -31,8 +30,7 @@ test('the address typed early is the one "forgot password" sends', async ({ page
 });
 
 test('a demo request filled early keeps every field when the next one is typed', async ({ page }) => {
-  await putOnWorld(page, 'MARKETING');
-  const release = await openWithoutCode(page, '/');
+  const release = await openWithoutCode(page, '/for-companies');
   const form = page.getByTestId('company-inquiry-form');
   await form.locator('#company').pressSequentially('Acme Sales');
   await form.locator('#work-email').pressSequentially('buyer@example.test');
