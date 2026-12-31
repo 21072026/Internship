@@ -1,3 +1,4 @@
+import { logAdminChange } from '@/lib/activity';
 import { NextResponse } from 'next/server';
 import { requireCapability } from '@/lib/capabilityGate';
 import { z } from 'zod';
@@ -86,6 +87,7 @@ export async function POST(request: Request) {
         data: { orgId, surveyId: survey.id, name: `First destination · ${dayOffset} days`, trigger: 'DAYS_AFTER_END', dayOffset, audience: 'MENTEE', active: true },
       });
     }
+    if (!existing) await logAdminChange(session, request, 'survey_campaign.create', { type: 'Survey', id: survey.id }, `${dayOffset}`);
     return NextResponse.json({ setup: await currentSetup(tenant) }, { status: created || !existing ? 201 : 200 });
   });
 }

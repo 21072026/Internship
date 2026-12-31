@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "**Admin changes to content reach the activity log** (#4751): canned responses, goal templates, session guides, agreement versions, attributes, forms, surveys and their sending rules, matching rounds and rules, the programme journey, the order of automation rules, group members removed and the status of a report wrote nothing. They now go through `logAdminChange()` (`src/lib/activity.ts`), with readable names in EN/TR/DE. `scripts/test/admin-writes-logged.test.mjs` fails on an admin write that logs nothing and does not say why.",
+  "notes": {
+    "en": [
+      "The activity log now also shows who changed templates, forms, surveys, agreements, attributes and matching rounds."
+    ],
+    "tr": [
+      "Aktivite kaydı artık şablonları, formları, anketleri, sözleşmeleri, öznitelikleri ve eşleştirme turlarını kimin değiştirdiğini de gösteriyor."
+    ],
+    "de": [
+      "Das Aktivitätsprotokoll zeigt jetzt auch, wer Vorlagen, Formulare, Umfragen, Vereinbarungen, Attribute und Matching-Runden geändert hat."
+    ]
+  }
+}

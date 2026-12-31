@@ -1,3 +1,4 @@
+import { logAdminChange } from '@/lib/activity';
 import { mailIsOnItsWay } from '@/lib/mailDeliveryRule';
 import { NextResponse } from 'next/server';
 import { requirePermission } from '@/lib/authz';
@@ -57,6 +58,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         data: { status: parsed.data.status },
       });
       if (count === 0) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+      await logAdminChange(admin.session, request, 'support_report.status', { type: 'SupportReport', id }, parsed.data.status);
       // The reporter's bell (#3878): a real change of status, or a note to them.
       // In-app only, so no consent to contact is needed; never to the admin
       // acting on their own report.

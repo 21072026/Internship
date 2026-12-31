@@ -1,3 +1,4 @@
+import { logAdminChange } from '@/lib/activity';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requirePermission } from '@/lib/authz';
@@ -24,6 +25,7 @@ export async function POST(request: Request) {
     const owned = await prisma.automationRule.count({ where: { orgId, id: { in: ids } } });
     if (owned !== ids.length) return NextResponse.json({ error: 'Not found' }, { status: 404 });
     await prisma.$transaction(ids.map((id, position) => prisma.automationRule.updateMany({ where: { id, orgId }, data: { position } })));
+    await logAdminChange(gate.session, request, 'automation.rules_reordered', { type: 'Organization', id: orgId });
     return NextResponse.json({ ok: true });
   });
 }

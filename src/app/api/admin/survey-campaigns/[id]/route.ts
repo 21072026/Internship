@@ -1,3 +1,4 @@
+import { logAdminChange } from '@/lib/activity';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
@@ -21,6 +22,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   return withTenantScope(session, async () => {
     const updated = await prisma.surveyCampaign.updateMany({ where: withinTenant({ id }, await tenantWhere(session)), data: parsed.data });
     if (updated.count === 0) return NextResponse.json({ error: 'Not found' }, { status: 404 });
-    return NextResponse.json({ campaign: await prisma.surveyCampaign.findUnique({ where: { id } }) });
+    const campaign = await prisma.surveyCampaign.findUnique({ where: { id } });
+    await logAdminChange(session, request, 'survey_campaign.update', { type: 'SurveyCampaign', id }, campaign?.name);
+    return NextResponse.json({ campaign });
   });
 }

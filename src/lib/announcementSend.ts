@@ -22,6 +22,7 @@ import { checkBroadcastQuota } from '@/lib/broadcastQuota';
 import { resolveAnnouncementText } from '@/lib/announcementText';
 import { logActivity } from '@/lib/activity';
 import { audienceWhere, parseAudience, type Audience } from '@/lib/announcementAudience';
+import { HAS_LOGIN_WHERE } from '@/lib/menteeAccount';
 import type { Prisma } from '@prisma/client';
 
 const RECIPIENT_SELECT = {
@@ -35,10 +36,13 @@ const RECIPIENT_SELECT = {
 
 export type AnnouncementRecipient = Prisma.UserGetPayload<{ select: typeof RECIPIENT_SELECT }>;
 
-/** The tenant's active people the audience reaches, read now. */
+/**
+ * The tenant's active people the audience reaches, read now. Only those who can sign
+ * in: a record without a login (every marketing lead) reads no bell and never signed up.
+ */
 export function announcementRecipients(tenant: TenantWhere, audience: Audience | null): Promise<AnnouncementRecipient[]> {
   return prisma.user.findMany({
-    where: withinTenant({ AND: [{ isActive: true }, audienceWhere(audience)] }, tenant),
+    where: withinTenant({ AND: [{ isActive: true }, HAS_LOGIN_WHERE, audienceWhere(audience)] }, tenant),
     select: RECIPIENT_SELECT,
   });
 }

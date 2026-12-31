@@ -1,3 +1,4 @@
+import { logAdminChange } from '@/lib/activity';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
@@ -42,6 +43,7 @@ export async function POST(request: Request) {
       // Never a NULL org: the deploy's backfill-organization.mjs would move it into
       // the default org and collide on @@unique([orgId, key, version]).
       const form = await createFormDefinition(resolveOrgId(session) ?? (await defaultOrgId()), parsed.data);
+      await logAdminChange(session, request, 'form.create', { type: 'FormDefinition', id: form.id }, form.key);
       return NextResponse.json({ form }, { status: 201 });
     } catch (error) {
       if (error instanceof FormWriteError) return NextResponse.json({ error: error.code, code: error.code, ...error.detail }, { status: error.status });

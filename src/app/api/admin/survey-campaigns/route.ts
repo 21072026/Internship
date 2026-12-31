@@ -1,3 +1,4 @@
+import { logAdminChange } from '@/lib/activity';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import type { SurveyAudience, SurveyTrigger } from '@prisma/client';
@@ -79,6 +80,7 @@ export async function POST(request: Request) {
         active: input.active ?? true,
       },
     });
+    await logAdminChange(session, request, 'survey_campaign.create', { type: 'SurveyCampaign', id: campaign.id }, campaign.name);
     return NextResponse.json({ campaign }, { status: 201 });
   });
 }

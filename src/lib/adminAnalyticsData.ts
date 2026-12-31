@@ -10,6 +10,7 @@
 // funnel / mentor / project distributions are current pipeline state, so they
 // are intentionally NOT date-filtered. The caller binds the tenant scope.
 
+import { HAS_LOGIN_WHERE } from '@/lib/menteeAccount';
 import { CONTACT_INTERACTION_WHERE } from '@/lib/interactionOutcome';
 import type { Session } from 'next-auth';
 import { prisma } from '@/lib/prisma';
@@ -134,7 +135,8 @@ export async function loadAdminAnalytics(
   const signupWindows = await Promise.all(
     [7, 30].map(async (days) => {
       const since = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
-      const createdIn = { createdAt: { gte: since } };
+      // An import is not a sign-up: its records never verify, and would read as mails that stopped arriving.
+      const createdIn = { createdAt: { gte: since }, ...HAS_LOGIN_WHERE };
       const people = scope ? [programPeopleWhere(scope) as Prisma.UserWhereInput] : [];
       const inTenant = (w: Prisma.UserWhereInput) => withinTenant<Prisma.UserWhereInput>(people.length ? { AND: [w, ...people] } : w, tenant);
       const [registered, verified, active] = await Promise.all([

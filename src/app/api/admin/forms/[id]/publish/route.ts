@@ -1,3 +1,4 @@
+import { logAdminChange } from '@/lib/activity';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
@@ -20,7 +21,9 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
     const existing = await prisma.formDefinition.findFirst({ where: withinTenant({ id: (await params).id }, await tenantWhere(session)), select: { id: true } });
     if (!existing) return NextResponse.json({ error: 'Not found' }, { status: 404 });
     try {
-      return NextResponse.json({ form: await publishFormDefinition(existing.id) });
+      const form = await publishFormDefinition(existing.id);
+      await logAdminChange(session, _request, 'form.publish', { type: 'FormDefinition', id: form.id }, `${form.key} v${form.version}`);
+      return NextResponse.json({ form });
     } catch (error) {
       if (error instanceof FormWriteError) return NextResponse.json({ error: error.code, code: error.code, ...error.detail }, { status: error.status });
       throw error;

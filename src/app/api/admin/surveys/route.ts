@@ -1,3 +1,4 @@
+import { logAdminChange, titleText } from '@/lib/activity';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
@@ -68,6 +69,7 @@ export async function POST(request: Request) {
   if (!parsed.success) return NextResponse.json({ error: 'Invalid input', issues: parsed.error.issues }, { status: 400 });
   return withTenantScope(session, async () => {
     const survey = await createSurvey(resolveOrgId(session), parsed.data);
+    await logAdminChange(session, request, 'survey.create', { type: 'Survey', id: survey.id }, titleText(survey.title));
     return NextResponse.json({ survey }, { status: 201 });
   });
 }

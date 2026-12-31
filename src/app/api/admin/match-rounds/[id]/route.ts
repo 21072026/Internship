@@ -1,3 +1,4 @@
+import { logAdminChange } from '@/lib/activity';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
@@ -97,7 +98,9 @@ export async function PATCH(request: Request, { params }: Ctx) {
         data: { ...(parsed.data.name ? { name: parsed.data.name } : {}), ...(to ? { status: to } : {}) },
       });
       if (moved.count !== 1) return NextResponse.json({ error: 'Changed meanwhile', code: 'round_conflict' }, { status: 409 });
-      return NextResponse.json({ round: await prisma.matchRound.findUnique({ where: { id: round.id } }) });
+      const saved = await prisma.matchRound.findUnique({ where: { id: round.id } });
+      await logAdminChange(session, request, 'match_round.update', { type: 'MatchRound', id: round.id }, saved ? `${saved.name} · ${saved.status}` : null);
+      return NextResponse.json({ round: saved });
     });
   });
 }
@@ -127,6 +130,7 @@ export async function DELETE(request: Request, { params }: Ctx) {
         return true;
       });
       if (!discarded) return NextResponse.json({ error: 'Changed meanwhile', code: 'round_conflict' }, { status: 409 });
+      await logAdminChange(session, request, 'match_round.discard', { type: 'MatchRound', id: round.id });
       return NextResponse.json({ ok: true });
     });
   });

@@ -1,3 +1,4 @@
+import { logAdminChange, titleText } from '@/lib/activity';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
@@ -41,6 +42,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (!current) return NextResponse.json({ error: 'Not found' }, { status: 404 });
     try {
       const survey = await updateSurvey(current, parsed.data);
+      await logAdminChange(session, request, 'survey.update', { type: 'Survey', id }, `${titleText(survey.title) ?? id} · ${survey.status}`);
       return NextResponse.json({ survey });
     } catch (error) {
       if (error instanceof SurveyConflict) return NextResponse.json({ error: error.code, code: error.code }, { status: 409 });
