@@ -12,14 +12,14 @@ import { ORG_LEVEL_ADMIN_WHERE } from '@/lib/programScopeRule';
 import { enforceRateLimit } from '@/lib/rateLimit';
 import { inquiryPlan, inquirySubjectLine, IN_APP_REQUEST_REFERRER } from '@/lib/inquiryPlan';
 import { logActivity } from '@/lib/activity';
-import { notify } from '@/lib/notify';
+import { notifyEvent } from '@/lib/notifications/router';
 import { getLocale } from '@/i18n/server';
 
 // An employer asks for a bigger plan from the wall it ran into. Until now the
 // wall sent a signed-in customer to the pricing page, whose button opens the
 // form for strangers. The request is a CompanyInquiry already tied to the
 // company, so it waits in the list admins answer from; nothing is switched on
-// here. In-app notice only, no e-mail.
+// here. The admins hear of it by bell and mail; the company gets no automatic mail.
 async function gate() {
   const session = await getServerSession(authOptions);
   if (!session) return { error: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) };
@@ -109,9 +109,7 @@ export async function POST(request: Request) {
       where: withinTenant<Prisma.UserWhereInput>({ AND: [{ role: 'ADMIN', isActive: true }, ORG_LEVEL_ADMIN_WHERE as Prisma.UserWhereInput] }, tenant),
       select: { id: true },
     });
-    await Promise.all(
-      admins.map((a) => notify(a.id, 'signup.companyInquiry', { companyName: company.name, contactName: user.fullName }, '/admin/company-inquiries')),
-    );
+    await notifyEvent(admins.map((a) => a.id), 'signup.companyInquiry', { companyName: company.name, contactName: user.fullName }, { orgId: company.orgId, dedupeKey: `company-plan-request:${row.id}` });
     return NextResponse.json({ open: true }, { status: 201 });
   });
 }

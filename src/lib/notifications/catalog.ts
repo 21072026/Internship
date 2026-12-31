@@ -243,7 +243,7 @@ export const NOTIFICATION_EVENTS = [
   // bell never says who wrote what; the queue behind its own route check does.
   { key: 'safeguarding.flagged', category: 'messages', emailGroup: 'inbound_requests', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: [] },
   { key: 'public_contact.message', category: 'messages', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'dashboard', params: ['name', 'email', 'preview'] },
-  { key: 'signup.companyInquiry', category: 'messages', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'dashboard', params: ['companyName', 'contactName'] },
+  { key: 'signup.companyInquiry', category: 'messages', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'inquiryQueue', params: ['companyName', 'contactName'] },
   // Nobody answered for two days (src/lib/jobs/inquiryWaiting.ts): to the org's admins, once per enquiry.
   { key: 'inquiry.waiting', category: 'messages', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'inquiryQueue', params: ['companyName', 'count'] },
   // The same for a company that signed itself up and nobody verified (same job).
@@ -395,9 +395,9 @@ export const NOTIFICATION_EVENTS = [
   // Plan-change requests (#1743): to the operators of the org's world, and the
   // answer back to the requesting admin. In-app only — the operator queue and
   // the billing screen are where the request lives.
-  { key: 'plan_change.requested', category: 'announcements', emailGroup: 'inbound_requests', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['org', 'plan'] },
-  { key: 'plan_change.applied', category: 'announcements', emailGroup: 'announcements', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['plan'] },
-  { key: 'plan_change.rejected', category: 'announcements', emailGroup: 'announcements', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['plan'] },
+  { key: 'plan_change.requested', category: 'announcements', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'planQueue', params: ['org', 'plan'] },
+  { key: 'plan_change.applied', category: 'announcements', emailGroup: 'direct_messages', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'billing', params: ['plan'] },
+  { key: 'plan_change.rejected', category: 'announcements', emailGroup: 'direct_messages', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'billing', params: ['plan'] },
   // A public application held at the plan's active-pair cap (#1745): the
   // applicant is told only that the programme is full, the org's admins are
   // told why. In-app only, at most one a day per admin (src/app/api/apply).
