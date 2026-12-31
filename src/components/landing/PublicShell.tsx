@@ -127,7 +127,7 @@ export async function PublicShell({
       {/* A marketing host is invitation-only (#2501): no self-serve Register
           button — token-less sign-up would mint a MENTEE in the internship org. */}
       <PublicHeader showRegister={showRegister && !session && !isMarketing && (await hasSignUpDoor())} showDemo={!session && (await demoFormOpen())} showSignup={!session && !isMarketing && selfServeSignupEnabled()} dashboardHref={dashboardHref} hideInternshipLinks={isMarketing} urlLocale={lang} />
-      <main id="main-content" className="flex-1">
+      <main id="main-content" data-print-page className="flex-1">
         {children}
       </main>
       <JsonLd data={organization} />

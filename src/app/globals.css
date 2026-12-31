@@ -630,7 +630,7 @@ html.dark option { background-color: #111827; color: #f3f4f6; }
 /* Print: hide app chrome so pages like analytics print as clean reports. */
 @media print {
   aside,
-  header,
+  header:not([data-print-page] header),
   .no-print {
     display: none !important;
   }
@@ -641,6 +641,42 @@ html.dark option { background-color: #111827; color: #f3f4f6; }
   }
   main {
     overflow: visible !important;
+  }
+}
+
+/* A public page on paper: a buyer puts /trust, /pricing or a solution page into
+   the file a purchase needs. Its own <header> holds the title (the site's bar,
+   outside of <main>, stays hidden by the rule above); a card is not cut in two,
+   a heading stays with what it introduces, and a table that scrolls on a screen
+   shows all of its columns. */
+@media print {
+  [data-print-page] :is(.rounded-xl, .rounded-2xl, li, tr, figure) {
+    break-inside: avoid;
+  }
+  [data-print-page] .overflow-x-auto {
+    overflow: visible !important;
+    break-inside: auto;
+  }
+  [data-print-page] :is(h1, h2, h3) {
+    break-after: avoid;
+  }
+  [data-print-page] thead {
+    display: table-header-group;
+  }
+  [data-print-page] table {
+    min-width: 0 !important;
+    font-size: 9px;
+    line-height: 1.35;
+  }
+  [data-print-page] :is(th, td) {
+    padding: 4px 6px;
+  }
+  /* A long path may break anywhere; a column title or a badge keeps its words. */
+  [data-print-page] td {
+    overflow-wrap: anywhere;
+  }
+  [data-print-page] td > span {
+    overflow-wrap: normal;
   }
 }
 

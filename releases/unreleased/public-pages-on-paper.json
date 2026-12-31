@@ -1,0 +1,4 @@
+{
+  "bump": "patch",
+  "changelog": "- **Public pages print whole** — `/trust`, `/status`, the solution pages and the accessibility report lost their title on paper (the print rule hid every `<header>`, the page's own included), the subprocessor table lost its last columns, and a plan card was cut by a page break. The page's header stays, cards and rows are kept together, a scrolling table shows all of its columns (`e2e/public-page-print.spec.ts`)."
+}
