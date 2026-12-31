@@ -1,5 +1,6 @@
 'use client';
 
+import { adminFailure } from '@/lib/adminFailure';
 import { SortTh, useTableSort } from '@/components/ui/SortTh';
 import { NoMatches } from '@/components/ui/NoMatches';
 import { useCallback, useEffect, useState } from 'react';
@@ -68,6 +69,7 @@ export default function AdminCohortsPage() {
   const create = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
+    setNotice(null);
     setSaving(true);
     try {
       const res = await sendRequest('/api/cohorts', {
@@ -76,7 +78,12 @@ export default function AdminCohortsPage() {
       });
       if (res.ok) { setName(''); setTerm(''); setGate(null); await load(); }
       // The plan's programme band (#1752) — a prompt instead of a silent no-op.
-      else setGate(parseGateBody(await res.json().catch(() => null)));
+      else {
+        const body = await res.json().catch(() => null);
+        const wall = parseGateBody(body);
+        setGate(wall);
+        if (!wall) setNotice({ tone: 'error', text: adminFailure(res, body ?? {}, t) });
+      }
     } finally {
       setSaving(false);
     }

@@ -1,5 +1,6 @@
 'use client';
 
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useCallback, useEffect, useState } from 'react';
 import { useT, useLocale } from '@/i18n/client';
 import { Button } from '@/components/ui/Button';
@@ -37,9 +38,11 @@ export function RelationParticipantsPanel({ relationId, active }: { relationId: 
   const [role, setRole] = useState('MENTEE');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   const load = useCallback(async () => {
     const res = await sendRequest(`/api/admin/relations/${relationId}/participants`);
+    setFailed(!res.ok);
     if (res.ok) setRows((await res.json()).participants);
   }, [relationId]);
 
@@ -92,6 +95,7 @@ export function RelationParticipantsPanel({ relationId, active }: { relationId: 
       </button>
       {open && (
         <div className="mt-2 space-y-2" data-testid={`group-members-${relationId}`}>
+          {failed && <LoadErrorLine onRetry={() => void load()} testId="group-members-error" />}
           <ul className="divide-y divide-gray-100 text-sm">
             {rows.map((r) => (
               <li key={`${r.userId}-${r.id ?? 'pair'}`} className="flex items-center justify-between gap-2 py-1.5">

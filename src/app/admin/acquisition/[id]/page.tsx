@@ -1,5 +1,6 @@
 'use client';
 
+import { useLatestRequest } from '@/lib/useLatestRequest';
 import { use, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -16,9 +17,8 @@ import { formatDate } from '@/lib/relativeTime';
 import { useResolvedStages, useStageLabel } from '@/lib/pipelineStagesClient';
 import { SALES_CHANNELS } from '@/lib/salesChannels';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
-import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { LoadErrorCard, LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
-import { sendRequest } from '@/lib/sendRequest';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { useMay } from '@/lib/adminTierClient';
 
@@ -106,14 +106,19 @@ export default function PostCampaignPage({ params }: { params: Promise<{ id: str
     markSaved();
   }, [id, markSaved]);
 
+  const beginRequest = useLatestRequest();
+  const [candidatesFailed, setCandidatesFailed] = useState(false);
   const loadCandidates = useCallback(async () => {
+    const isLatest = beginRequest();
     const qs = new URLSearchParams();
     if (q.trim()) qs.set('q', q.trim());
     if (stage) qs.set('stage', stage);
     if (channel) qs.set('channel', channel);
-    const res = await sendRequest(`/api/admin/post-campaigns/${id}/candidates?${qs}`);
-    setCandidates(res.ok ? (await res.json()).candidates : []);
-  }, [id, q, stage, channel]);
+    const got = await loadJson<{ candidates: Candidate[] }>(`/api/admin/post-campaigns/${id}/candidates?${qs}`);
+    if (!isLatest()) return;
+    setCandidatesFailed(got.state !== 'ok');
+    if (got.state === 'ok') setCandidates(got.data.candidates);
+  }, [id, q, stage, channel, beginRequest]);
 
   useEffect(() => {
     void load();
@@ -358,7 +363,9 @@ export default function PostCampaignPage({ params }: { params: Promise<{ id: str
               {c.addSelected.replace('{n}', String(selected.size))}
             </Button>
           </div>
-          {candidates === null ? (
+          {candidatesFailed ? (
+            <LoadErrorLine onRetry={() => void loadCandidates()} testId="post-campaign-candidates-error" />
+          ) : candidates === null ? (
             <SkeletonRows rows={4} />
           ) : candidates.length === 0 ? (
             <p className="text-sm text-gray-500">{c.noCandidates}</p>

@@ -1,5 +1,6 @@
 'use client';
 
+import { useLatestRequest } from '@/lib/useLatestRequest';
 import { useCallback, useEffect, useState } from 'react';
 import { Select } from '@/components/ui/Select';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
@@ -33,11 +34,15 @@ export function RelationHealthHistory({ relationId }: { relationId: string }) {
   const [data, setData] = useState<History | null>(null);
   const [failed, setFailed] = useState(false);
 
+  const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
+    const isLatest = beginRequest();
     const res = await sendRequest(`/api/admin/relation-health/${relationId}?days=${days}`);
-    setFailed(!res.ok);
-    if (res.ok) setData(await res.json());
-  }, [relationId, days]);
+    const next = res.ok ? ((await res.json()) as History) : null;
+    if (!isLatest()) return;
+    setFailed(!next);
+    if (next) setData(next);
+  }, [relationId, days, beginRequest]);
   useEffect(() => {
     if (open) void load();
   }, [open, load]);

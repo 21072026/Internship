@@ -15,7 +15,7 @@ import { NudgeEditor, NudgeGuardrails, useEventLabel, type NudgeDraft, type Nudg
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { sendRequest } from '@/lib/sendRequest';
-import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { LoadErrorCard, LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 interface Preview {
   matched: number;
@@ -62,6 +62,7 @@ export default function NudgeRulePage() {
   const [options, setOptions] = useState<NudgeOptions | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [sends, setSends] = useState<Send[] | null>(null);
+  const [sendsFailed, setSendsFailed] = useState(false);
   const [notFound, setNotFound] = useState(false);
   const [failed, setFailed] = useState(false);
   const [missing, setMissing] = useState(false);
@@ -73,12 +74,14 @@ export default function NudgeRulePage() {
       sendRequest('/api/admin/nudges'),
       sendRequest(`/api/admin/nudges/${encodeURIComponent(id)}/sends`),
     ]);
-    setFailed(!r.ok && r.status !== 404);
+    // The editor cannot be drawn without the choices the list brings.
+    setFailed((!r.ok && r.status !== 404) || !list.ok);
     if (!r.ok) { setNotFound(r.status === 404); return; }
     const { rule } = await r.json();
     setDraft(toDraft(rule));
     setMissing(rule.missing === true);
     if (list.ok) setOptions((await list.json()).options ?? null);
+    setSendsFailed(!s.ok);
     if (s.ok) setSends((await s.json()).sends ?? []);
     setVersion((v) => v + 1);
   }, [id]);
@@ -165,7 +168,9 @@ export default function NudgeRulePage() {
 
           <Card>
             <CardHeader><CardTitle>{t.nudges.history}</CardTitle></CardHeader>
-            {!sends || sends.length === 0 ? (
+            {sendsFailed ? (
+              <LoadErrorLine onRetry={() => void load()} testId="nudge-history-error" />
+            ) : !sends || sends.length === 0 ? (
               <p className="text-sm text-gray-400">{t.nudges.historyEmpty}</p>
             ) : (
               <div className="overflow-x-auto">

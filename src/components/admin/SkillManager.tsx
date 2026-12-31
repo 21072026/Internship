@@ -1,5 +1,6 @@
 'use client';
 
+import { useLatestRequest } from '@/lib/useLatestRequest';
 import { knownValue } from '@/lib/listUrlState';
 import { useListState } from '@/lib/useListState';
 import { tabKeys } from '@/components/ui/rovingKeys';
@@ -167,21 +168,24 @@ function Vocabulary() {
   useEffect(() => setVisible(PAGE), [q, status]);
 
   const [failed, setFailed] = useState(false);
+  const beginRequest = useLatestRequest();
   const load = useCallback(() => {
+    const isLatest = beginRequest();
     setLoading(true);
     const params = new URLSearchParams({ q, status });
     fetch(`/api/admin/skills?${params}`)
       .then((r) => { if (!r.ok) throw new Error('load'); return r.json(); })
       .then((d) => {
+        if (!isLatest()) return;
         setFailed(false);
         setRows(d.skills ?? []);
         setTotal(d.total ?? 0);
         setOrgTotal(d.orgTotal ?? 0);
         setLimit(d.limit ?? 0);
       })
-      .catch(() => setFailed(true))
-      .finally(() => setLoading(false));
-  }, [q, status]);
+      .catch(() => { if (isLatest()) setFailed(true); })
+      .finally(() => { if (isLatest()) setLoading(false); });
+  }, [q, status, beginRequest]);
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
   // so the new result count is spoken (debounced) while a filter is active.
   useFilterAnnouncement(!loading && q.trim() !== '' ? resultCountMessage(t.a11y, rows.length) : null);

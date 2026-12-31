@@ -133,16 +133,17 @@ export default function NewOrganizationPage() {
     const slug = slugifyOrg(draft.slug);
     if (!slug) { setSlugState(draft.name.trim() ? 'invalid' : 'idle'); return; }
     setSlugState('checking');
+    let live = true;
     const timer = setTimeout(async () => {
       try {
         const res = await fetch(`/api/admin/organizations/slug-availability?slug=${encodeURIComponent(slug)}`);
         const d = await res.json();
-        setSlugState(d.available ? 'available' : 'taken');
+        if (live) setSlugState(d.available ? 'available' : 'taken');
       } catch {
-        setSlugState('idle');
+        if (live) setSlugState('idle');
       }
     }, 300);
-    return () => clearTimeout(timer);
+    return () => { live = false; clearTimeout(timer); };
   }, [draft.slug, draft.name]);
 
   const brandingAllowed = orgPlanHasFeature(draft.plan, 'WHITE_LABEL');
