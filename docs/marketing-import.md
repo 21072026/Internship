@@ -43,8 +43,8 @@ forced with `--delimiter`), CRLF, a UTF-8 BOM, quoted fields with embedded newli
 
 Header matching is **case- and whitespace-insensitive**, and each column accepts a few
 aliases (below), so `E-Mail`, `email ` and `contact_email` are one column. The table names the common
-ones; `marketingImportColumns.ts` has them all, among them the column names HubSpot, Pipedrive, Zoho,
-Salesforce, Google Contacts and Outlook export.
+ones; `marketingImportColumns.ts` has them all, among them those we know from common CRMs and address books
+(their exports change with version and language, so the screen always lets the match be corrected).
 
 **The admin panel takes more than the CLI** (#4371). It reads an `.xlsx` workbook (its first
 sheet with rows; date cells become ISO dates) and a CSV in UTF-8, UTF-16 or a Turkish/German
