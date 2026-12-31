@@ -61,9 +61,12 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
   return await withTenantScope(g.session, async () => {
     // The programme is verified to be this tenant's, so every relation that
     // points at it is this programme's — a legacy NULL-org row included.
-    await prisma.mentorshipRelation.updateMany({ where: { cohortId: g.program.id }, data: { cohortId: null } });
-    // Already gone is fine; a delete the database refuses is an error, not a success.
-    const { count } = await prisma.cohort.deleteMany({ where: { id: g.program.id } });
+    // Already gone is fine; a delete the database refuses is an error, not a success,
+    // and the programme then keeps its people.
+    const [, { count }] = await prisma.$transaction([
+      prisma.mentorshipRelation.updateMany({ where: { cohortId: g.program.id }, data: { cohortId: null } }),
+      prisma.cohort.deleteMany({ where: { id: g.program.id } }),
+    ]);
     if (count > 0) await logAdminChange(g.session, request, 'program.delete', { type: 'Program', id: g.program.id }, g.program.name);
     return NextResponse.json({ ok: true });
   });

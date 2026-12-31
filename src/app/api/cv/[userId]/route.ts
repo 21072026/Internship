@@ -62,8 +62,10 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
-  await prisma.cvFile.deleteMany({ where: { userId } });
-  await prisma.user.update({ where: { id: userId }, data: { cvUrl: null } });
+  await prisma.$transaction([
+    prisma.cvFile.deleteMany({ where: { userId } }),
+    prisma.user.update({ where: { id: userId }, data: { cvUrl: null } }),
+  ]);
   return NextResponse.json({ ok: true });
   });
 }

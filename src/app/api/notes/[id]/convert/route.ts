@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
+import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { sessionCan, programOfRelation } from '@/lib/authz';
 import { z } from 'zod';
@@ -74,15 +75,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       if (!isAdmin && relation.mentorId !== session.user.id) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
-      const goal = await prisma.goal.create({
+      const goal = await convertLine(note, lines, index, (tx) => tx.goal.create({
         data: {
           relationId: relationId!,
           title: line.trim().slice(0, 191),
           createdByRole: session.user.role === 'MENTEE' ? 'MENTEE' : 'MENTOR',
           createdById: session.user.id,
         },
-      });
-      await markConverted(note.id, lines, index);
+      }));
+      if (!goal) return noteChanged();
       return NextResponse.json({ goal }, { status: 201 });
     }
 
@@ -113,22 +114,35 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       });
       if (!assignee) return NextResponse.json({ error: 'Assignee is not a project member' }, { status: 400 });
     }
-    const task = await prisma.projectTask.create({
+    const task = await convertLine(note, lines, index, (tx) => tx.projectTask.create({
       data: {
         projectId: projectId!,
         title: line.trim().slice(0, 191),
         assigneeId: assigneeId ?? null,
       },
-    });
-    await markConverted(note.id, lines, index);
+    }));
+    if (!task) return noteChanged();
     return NextResponse.json({ task }, { status: 201 });
   });
 }
 
 // Mark in place rather than deleting the line: the note is the record of what
 // was said, and removing sentences from it would quietly rewrite history.
-async function markConverted(noteId: string, lines: string[], index: number) {
+//
+// The mark is the claim: it lands only on the text that was read, so a second
+// click or an edit in another tab creates nothing and overwrites nothing (null).
+async function convertLine<T>(
+  note: { id: string; body: string },
+  lines: string[],
+  index: number,
+  create: (tx: Prisma.TransactionClient) => Promise<T>,
+): Promise<T | null> {
   const next = [...lines];
   next[index] = `${DONE_MARK}${lines[index].trimStart()}`;
-  await prisma.personalNote.update({ where: { id: noteId }, data: { body: next.join('\n') } });
+  return prisma.$transaction(async (tx) => {
+    const { count } = await tx.personalNote.updateMany({ where: { id: note.id, body: note.body }, data: { body: next.join('\n') } });
+    return count === 0 ? null : create(tx);
+  });
 }
+
+const noteChanged = () => NextResponse.json({ error: 'The note changed in the meantime', code: 'note_changed' }, { status: 409 });

@@ -51,6 +51,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       if (taken) return NextResponse.json({ error: 'That meeting already has an agenda', code: 'agenda_exists' }, { status: 409 });
     }
 
+    // One write: an agenda that appeared without the open lines would also block
+    // the retry, because its meeting already has one.
+    const carried = open.map((item) => ({ text: item.text, templateItemId: item.templateItemId, carriedFromItemId: item.id }));
     let nextId: string;
     if (templateId) {
       const created = await instantiateAgenda({
@@ -59,27 +62,17 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         templateId,
         meetingId: meetingId ?? null,
         createdById: session.user.id,
+        carried,
       });
       if (!created) return NextResponse.json({ error: 'Template not found' }, { status: 404 });
       nextId = created.id;
     } else {
       const created = await prisma.sessionAgenda.create({
-        data: { relationId: source.relationId, meetingId: meetingId ?? null, createdById: session.user.id },
+        data: { relationId: source.relationId, meetingId: meetingId ?? null, createdById: session.user.id, items: { create: carried.map((item, order) => ({ ...item, order })) } },
         select: { id: true },
       });
       nextId = created.id;
     }
-
-    const existing = await prisma.sessionAgendaItem.count({ where: { agendaId: nextId } });
-    await prisma.sessionAgendaItem.createMany({
-      data: open.map((item, index) => ({
-        agendaId: nextId,
-        order: existing + index,
-        text: item.text,
-        templateItemId: item.templateItemId,
-        carriedFromItemId: item.id,
-      })),
-    });
 
     const next = await prisma.sessionAgenda.findUniqueOrThrow({ where: { id: nextId }, include: agendaInclude });
     announceAgendaChange(source.relation, source.relationId, session.user.id);

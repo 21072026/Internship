@@ -62,18 +62,22 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       return NextResponse.json({ error: 'That line already has a to-do', code: 'already_promoted' }, { status: 409 });
     }
 
-    const task = await prisma.projectTask.create({
-      data: {
-        title: line.text.slice(0, TEXT_LIMITS.todoTitle),
-        assigneeId,
-        createdById: session.user.id,
-        projectId: null,
-        done: line.done,
-        doneAt: line.done ? new Date() : null,
-      },
-      select: { id: true, title: true },
+    // The to-do and its link to the line: without the link the line would offer a second one.
+    const task = await prisma.$transaction(async (tx) => {
+      const made = await tx.projectTask.create({
+        data: {
+          title: line.text.slice(0, TEXT_LIMITS.todoTitle),
+          assigneeId,
+          createdById: session.user.id,
+          projectId: null,
+          done: line.done,
+          doneAt: line.done ? new Date() : null,
+        },
+        select: { id: true, title: true },
+      });
+      await tx.sessionNoteActionItem.create({ data: { noteId: note.id, taskId: made.id, text: line.text } });
+      return made;
     });
-    await prisma.sessionNoteActionItem.create({ data: { noteId: note.id, taskId: task.id, text: line.text } });
     if (assigneeId !== session.user.id) {
       await notify(assigneeId, 'project.newTodo', { title: task.title }, '/todos');
     }

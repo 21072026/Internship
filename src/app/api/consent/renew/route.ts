@@ -21,15 +21,18 @@ export async function POST(request: Request) {
   if (!user) return NextResponse.json({ error: 'Invalid or expired link' }, { status: 400 });
 
   const now = new Date();
-  await prisma.user.update({
-    where: { id: userId },
-    data: { consentAt: now, retentionReminderSentAt: null },
-  });
-  await prisma.userConsent.upsert({
-    where: { userId_type: { userId, type: 'PRIVACY_POLICY' } },
-    create: { userId, type: 'PRIVACY_POLICY', version: PRIVACY_POLICY_VERSION, grantedAt: now },
-    update: { version: PRIVACY_POLICY_VERSION, grantedAt: now, revokedAt: null },
-  });
+  // The date and its proof are written together or not at all.
+  await prisma.$transaction([
+    prisma.user.update({
+      where: { id: userId },
+      data: { consentAt: now, retentionReminderSentAt: null },
+    }),
+    prisma.userConsent.upsert({
+      where: { userId_type: { userId, type: 'PRIVACY_POLICY' } },
+      create: { userId, type: 'PRIVACY_POLICY', version: PRIVACY_POLICY_VERSION, grantedAt: now },
+      update: { version: PRIVACY_POLICY_VERSION, grantedAt: now, revokedAt: null },
+    }),
+  ]);
   await logActivity({
     action: 'consent.renew',
     actorId: userId,

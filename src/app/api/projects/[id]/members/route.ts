@@ -145,12 +145,9 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
       return NextResponse.json({ error: 'A project must keep at least one owner', code: 'last_owner' }, { status: 409 });
     }
 
-    await prisma.projectMember.delete({ where: { projectId_userId: { projectId: id, userId } } });
-    await removeProjectConversationParticipant(id, userId);
-    syncProjectSeriesInBackground(id);
-
     // Keep the legacy single-owner pointer valid: if the removed user was the
-    // legacy owner, repoint it at a remaining OWNER member.
+    // legacy owner, repoint it at a remaining OWNER member, in the same write.
+    let successor: { ownerUserId: string; ownerType: 'ADMIN' | 'MENTEE' | 'MENTOR' } | null = null;
     if (project.ownerUserId === userId) {
       const nextOwner = owners.find((o) => o.userId !== userId);
       if (nextOwner) {
@@ -160,12 +157,15 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
         // `resolveOwner()` would reject and that ProjectOwnerType contradicts.
         const ownerType =
           nextUser?.role === 'ADMIN' ? 'ADMIN' : nextUser?.role === 'MENTEE' ? 'MENTEE' : 'MENTOR';
-        await prisma.project.update({
-          where: { id },
-          data: { ownerUserId: nextOwner.userId, ownerType },
-        });
+        successor = { ownerUserId: nextOwner.userId, ownerType };
       }
     }
+    await prisma.$transaction([
+      prisma.projectMember.delete({ where: { projectId_userId: { projectId: id, userId } } }),
+      ...(successor ? [prisma.project.update({ where: { id }, data: successor })] : []),
+    ]);
+    await removeProjectConversationParticipant(id, userId);
+    syncProjectSeriesInBackground(id);
 
     await logActivity({ action: 'project.member_remove', actorId: session.user.id, actorEmail: session.user.email ?? null, targetType: 'project', targetId: id, detail: userId });
     return NextResponse.json({ ok: true });

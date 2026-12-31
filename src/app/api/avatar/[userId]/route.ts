@@ -64,8 +64,10 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
   if (!(await userInCallerOrg(userId, resolveOrgId(session)))) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 });
   }
-  await prisma.avatarFile.deleteMany({ where: { userId } });
-  await prisma.user.update({ where: { id: userId }, data: { avatarUrl: null } });
+  await prisma.$transaction([
+    prisma.avatarFile.deleteMany({ where: { userId } }),
+    prisma.user.update({ where: { id: userId }, data: { avatarUrl: null } }),
+  ]);
   return NextResponse.json({ ok: true });
   });
 }

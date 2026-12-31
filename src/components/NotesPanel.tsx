@@ -136,7 +136,10 @@ export function NotesPanel() {
         }),
       });
       if (!res.ok) {
-        toast(res.status === 409 ? t.portal.notes.alreadyConverted : t.common.error, 'error');
+        const { code } = await res.json().catch(() => ({ code: undefined }));
+        toast(res.status === 409 && code !== 'note_changed' ? t.portal.notes.alreadyConverted : t.common.error, 'error');
+        // The note on screen is out of date: show what it says now.
+        if (res.status === 409) await load();
         return;
       }
       toast(target === 'GOAL' ? t.portal.notes.goalCreated : t.portal.notes.taskCreated);

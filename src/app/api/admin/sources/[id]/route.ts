@@ -17,8 +17,11 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
   // that does not exist. It used to be deleted by id, whoever owned it.
   const source = await prisma.source.findFirst({ where: withinTenant({ id }, await tenantWhere(session)), select: { id: true } });
   if (!source) return NextResponse.json({ error: 'Not found' }, { status: 404 });
-  await prisma.user.updateMany({ where: { sourceId: id }, data: { sourceId: null } });
-  const { count } = await prisma.source.deleteMany({ where: { id } });
+  // Together: a source that could not be deleted keeps its people.
+  const [, { count }] = await prisma.$transaction([
+    prisma.user.updateMany({ where: { sourceId: id }, data: { sourceId: null } }),
+    prisma.source.deleteMany({ where: { id } }),
+  ]);
   // Deleted a moment ago by somebody else: their entry says so.
   if (count > 0) await logActivity({
     action: 'source.deleted',
