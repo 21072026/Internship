@@ -427,7 +427,7 @@ const messages: typeof en = {
     mentorRulesHint: 'Mentorlar için kural yoksa her mentor uygun kalır. Bir mentor kuralı, uygun bulmadığı mentorları önerilerden ve eşleştirme turlarından çıkarır; bir mentorun girişini asla engellemez.',
     link: 'Uygunluk kuralları',
     orgLink: 'Kurum geneli uygunluk kuralları',
-    back: 'Programlara dön',
+    back: 'Kohortlara dön',
     title: 'Uygunluk kuralları',
     subtitle: 'Kimin katılımcı olarak kaydedilebileceğine karar ver — kurum genelinde ya da program bazında. Sunucuda uygulanır: doğrudan atama, herkese açık başvuru formu, tek oturum açma ve eşleştirme aynı kurallara sorar.',
     scope: 'Kapsam',

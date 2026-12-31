@@ -223,8 +223,11 @@ test('search and paging happen on the server, and an empty result shows the empt
       (r) => r.url().includes('/api/companies?') && r.url().includes('all=1'),
       { timeout: 20_000 }
     );
-    await page.getByTestId('company-login-picker').focus();
+    await page.getByTestId('company-login-open').click();
     await pickerLoaded;
+    await expect(page.getByTestId('company-login-picker')).toBeFocused();
+    await page.getByTestId('company-login-close').click();
+    await expect(page.getByTestId('company-login-picker')).toHaveCount(0);
 
     // Typing in the box must produce a REQUEST carrying the term — that is what
     // "the client-side filter is gone" means in practice.

@@ -14,6 +14,7 @@ import { parseGateError } from '@/lib/upgradePrompt';
 import type { PremiumFeature } from '@/lib/entitlementsCatalog';
 import { PremiumAnalyticsLocked } from '@/components/admin/PremiumAnalyticsLocked';
 import { useLocale, useT } from '@/i18n/client';
+import { intlLocaleFor } from '@/lib/intlLocale';
 import { availableReports, REPORT_DEFINITIONS } from '@/lib/reports/definitions';
 import { useCapabilities } from '@/lib/capabilitiesClient';
 import { CADENCES, FORMATS, SUBSCRIPTION_LOCALES } from '@/lib/reportSubscriptions';
@@ -104,6 +105,17 @@ export default function ReportSubscriptionsPage() {
     else setFailed(true);
   }, []);
   useEffect(() => { load(); }, [load]);
+  // The hour is stored in UTC. What it means on the reader's own clock is known in
+  // the browser only, so it appears after mount; nothing to add where the two agree.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const localHour = (hour: number) => {
+    if (!mounted || !Number.isInteger(hour) || hour < 0 || hour > 23) return '';
+    const at = new Date();
+    at.setUTCHours(hour, 0, 0, 0);
+    if (at.getTimezoneOffset() === 0) return '';
+    return U.hourLocal.replace('{time}', new Intl.DateTimeFormat(intlLocaleFor(locale), { hour: '2-digit', minute: '2-digit' }).format(at));
+  };
 
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => setForm((f) => ({ ...f, [key]: value }));
   const errorText = (code: string | undefined) => (code && (U.errors as Record<string, string>)[code]) || U.errors.generic;
@@ -113,9 +125,10 @@ export default function ReportSubscriptionsPage() {
     return def ? pick(t.reports, def.titleKey) : key;
   };
   const schedule = (s: Subscription) => {
-    if (s.cadence === 'WEEKLY') return U.scheduleWeekly.replace('{day}', U.weekdays[(s.dayOfWeek ?? 1) - 1]).replace('{hour}', String(s.hour).padStart(2, '0'));
-    const tpl = s.cadence === 'MONTHLY' ? U.scheduleMonthly : U.scheduleQuarterly;
-    return tpl.replace('{day}', String(s.dayOfMonth)).replace('{hour}', String(s.hour).padStart(2, '0'));
+    const tpl = s.cadence === 'WEEKLY' ? U.scheduleWeekly : s.cadence === 'MONTHLY' ? U.scheduleMonthly : U.scheduleQuarterly;
+    const day = s.cadence === 'WEEKLY' ? U.weekdays[(s.dayOfWeek ?? 1) - 1] : String(s.dayOfMonth);
+    const local = localHour(s.hour);
+    return tpl.replace('{day}', day).replace('{hour}', String(s.hour).padStart(2, '0')) + (local && ` (${local})`);
   };
   // Absolute on purpose: the German sentence is "Zuletzt gesendet am {date}",
   // which cannot take "vor 5 Tagen". The delivery history below is relative.
@@ -322,7 +335,7 @@ export default function ReportSubscriptionsPage() {
           ) : (
             <Input label={U.dayOfMonth} type="number" min={1} max={28} value={form.dayOfMonth} onChange={(e) => set('dayOfMonth', Number(e.target.value))} />
           )}
-          <Input label={U.hour} type="number" min={0} max={23} value={form.hour} onChange={(e) => set('hour', Number(e.target.value))} />
+          <Input label={U.hour} hint={localHour(form.hour) || undefined} type="number" min={0} max={23} value={form.hour} onChange={(e) => set('hour', Number(e.target.value))} />
           <Select
             label={U.language}
             value={form.locale}

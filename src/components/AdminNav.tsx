@@ -7,7 +7,7 @@ import { usePathname } from 'next/navigation';
 import { ChevronDown, ChevronRight, Search } from 'lucide-react';
 import { InstallAppButton } from '@/components/InstallAppButton';
 import { useT } from '@/i18n/client';
-import { groupNavLinks, isNavGroup, navFamilyOf, type NavGroup, type NavLink, type NavRow } from '@/lib/navLinks';
+import { groupNavLinks, isNavGroup, menuPathOf, navFamilyOf, type NavGroup, type NavLink, type NavRow } from '@/lib/navLinks';
 import { useAdminNav } from '@/components/AdminNavProvider';
 import { AdminNavBadge } from '@/components/AdminNavBadge';
 import { matchesSearch } from '@/lib/searchText';
@@ -45,7 +45,7 @@ function writeCollapsed(groups: NavGroup[]) {
 export function AdminNav() {
   const t = useT();
   const { links: LINKS, counts } = useAdminNav();
-  const pathname = usePathname();
+  const pathname = menuPathOf(usePathname());
   const [q, setQ] = useState('');
   const nav = t.nav as Record<string, string>;
   const familyLabels = t.navFamilies as Record<string, string>;

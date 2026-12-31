@@ -57,9 +57,10 @@ export function ResponsiveShell({
   // A menu longer than the window opened at its top, so on a page further down
   // the highlighted row was out of sight. Moves the menu's own scroll box only
   // (`scrollIntoView` may move the window too), and only when the row is hidden.
+  // Any `aria-current` value: behind a tab the row is the section (`true`), not the page.
   const sidebarRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const row = sidebarRef.current?.querySelector<HTMLElement>('[aria-current="page"]');
+    const row = sidebarRef.current?.querySelector<HTMLElement>('nav [aria-current]');
     let box = row?.parentElement ?? null;
     while (box && box !== sidebarRef.current && !/auto|scroll/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
     if (!row || !box) return;

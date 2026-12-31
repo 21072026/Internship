@@ -2,7 +2,8 @@
 
 import { tabKeys } from '@/components/ui/rovingKeys';
 import { useCallback, useEffect, useState } from 'react';
-import { Receipt } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowLeft, Receipt } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -110,6 +111,9 @@ export default function PlanRequestsPage() {
   return (
     <div>
       <div className="mb-6">
+        <Link href="/admin/organizations" className="mb-2 inline-flex items-center gap-1 text-sm text-blue-600 hover:underline dark:text-blue-400">
+          <ArrowLeft className="h-4 w-4" aria-hidden /> {t.orgWizard.backToList}
+        </Link>
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{p.title}</h1>
         <p className="text-gray-500 dark:text-gray-400 mt-1">{p.subtitle}</p>
       </div>

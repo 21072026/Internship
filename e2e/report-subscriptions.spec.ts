@@ -151,6 +151,24 @@ test.describe('report subscriptions screen', () => {
     await prisma.organization.deleteMany({ where: { id: orgId } });
   });
 
+  test.describe('in another time zone', () => {
+    // UTC+3 all year.
+    test.use({ timezoneId: 'Europe/Istanbul' });
+    test('the hour is shown on the reader’s own clock too', async ({ page }) => {
+      await setOrgFeature(orgId, 'ADVANCED_ANALYTICS', true);
+      try {
+        await signInAndSettle(page, admin, PW, '/admin');
+        await page.goto('/admin/reports/subscriptions');
+        const form = page.getByTestId('report-sub-form');
+        await expect(form.getByText('10:00 your time')).toBeVisible();
+        await form.getByLabel('Hour (UTC)').fill('12');
+        await expect(form.getByText('15:00 your time')).toBeVisible();
+      } finally {
+        await prisma.orgEntitlement.deleteMany({ where: { orgId } });
+      }
+    });
+  });
+
   test('locked without the tier; create, test, pause and delete with it', async ({ page }) => {
     await signInAndSettle(page, admin, PW, '/admin');
     await page.goto('/admin/reports/subscriptions');

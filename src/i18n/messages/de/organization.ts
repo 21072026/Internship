@@ -449,7 +449,6 @@ const messages: typeof en = {
     relations: 'Mentorings',
     none: 'Noch keine Organisationen',
     searchPlaceholder: 'Organisationen suchen...',
-    phaseNote: 'Mandantenfähigkeit wird in Phasen ausgeliefert. Pläne, White-Label-Branding und SSO sind pro Mandant live. Die Query-Isolation liegt hinter einem Umgebungs-Schalter: solange dieser aus ist, gehören alle Datensätze zur Standardorganisation.',
     tenantScopeNote: 'Du verwaltest deine eigene Organisation. Das Anlegen von Organisationen und das Bearbeiten anderer Organisationen erfordert einen Super-Admin.',
     admins: 'Administratoren',
     inviteAdmin: 'Admin einladen',

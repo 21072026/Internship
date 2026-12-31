@@ -425,7 +425,7 @@ const messages = {
     mentorRulesHint: 'With no rule for mentors, every mentor stays eligible. A mentor rule removes the mentors it does not admit from suggestions and match rounds; it never blocks a mentor\'s sign-in.',
     link: 'Eligibility rules',
     orgLink: 'Organisation-wide eligibility rules',
-    back: 'Back to programmes',
+    back: 'Back to cohorts',
     title: 'Eligibility rules',
     subtitle: 'Decide who may be enrolled as a participant — organisation-wide or per programme. Enforced on the server: direct assignment, the public application form, single sign-on and matching all ask the same rules.',
     scope: 'Scope',

@@ -1,0 +1,21 @@
+{
+  "bump": "patch",
+  "changelog": "- **The admin menu follows the page behind a tab** (#4850). The sidebar scrolled to its highlighted row only on the first tab of a section. The company login form opens on request, also from a company's own menu; export buttons stay beside the title when the plan does not include them; time on site is written in the reader's units; plan requests have a way back and light up Organizations; a scheduled report shows its hour on the reader's clock beside UTC; the outdated multi-tenancy banner is gone.",
+  "notes": {
+    "en": [
+      "The admin menu now shows where you are on every tab, not only on the first one.",
+      "Companies: the login form opens when you need it, also straight from a company's menu, so the list starts higher up.",
+      "Scheduled reports show the sending hour in your own time, too."
+    ],
+    "tr": [
+      "Yönetim menüsü artık yalnız ilk sekmede değil, her sekmede nerede olduğunu gösteriyor.",
+      "Şirketler: giriş oluşturma formu yalnız gerektiğinde, istersen doğrudan şirketin menüsünden açılıyor; liste daha yukarıda başlıyor.",
+      "Zamanlanmış raporlar gönderim saatini senin saatinle de gösteriyor."
+    ],
+    "de": [
+      "Das Verwaltungsmenü zeigt jetzt auf jedem Tab, wo du bist, nicht nur auf dem ersten.",
+      "Unternehmen: Das Formular für einen Zugang öffnet sich nur bei Bedarf, auch direkt aus dem Menü eines Unternehmens; die Liste beginnt weiter oben.",
+      "Geplante Berichte zeigen die Versandstunde auch in deiner Zeit."
+    ]
+  }
+}

@@ -12,7 +12,8 @@ export function ExportLockedNote({ className = '' }: { className?: string }) {
   const t = useT();
   const mayAsk = useMay('org.settings.write');
   return (
-    <p className={`w-full text-xs text-gray-500 dark:text-gray-400 ${className}`} data-testid="export-locked-note">
+    // Fills the row its buttons make, without widening it: they stay beside the title.
+    <p className={`w-0 min-w-full text-xs text-gray-500 dark:text-gray-400 ${className}`} data-testid="export-locked-note">
       {t.common.exportLocked}{' '}
       {mayAsk && <Link href="/admin/billing" className="text-blue-600 underline dark:text-blue-400">{t.upgrade.openBilling}</Link>}
     </p>

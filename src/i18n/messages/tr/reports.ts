@@ -86,6 +86,7 @@ const messages: typeof en = {
       weekdays: ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'],
       dayOfMonth: 'Ayın günü (1–28)',
       hour: 'Saat (UTC)',
+      hourLocal: 'senin saatinle {time}',
       language: 'Dil',
       languages: { en: 'English', tr: 'Türkçe', de: 'Deutsch' },
       formatLabel: 'Biçim',

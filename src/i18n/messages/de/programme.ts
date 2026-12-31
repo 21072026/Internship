@@ -427,7 +427,7 @@ const messages: typeof en = {
     mentorRulesHint: 'Ohne Regel für Mentoren bleibt jeder Mentor zugelassen. Eine Mentorenregel nimmt die Mentoren, die sie nicht zulässt, aus Vorschlägen und Matching-Runden; die Anmeldung eines Mentors blockiert sie nie.',
     link: 'Zulassungsregeln',
     orgLink: 'Organisationsweite Zulassungsregeln',
-    back: 'Zurück zu den Programmen',
+    back: 'Zurück zu den Kohorten',
     title: 'Zulassungsregeln',
     subtitle: 'Lege fest, wer als teilnehmende Person aufgenommen werden darf – organisationsweit oder je Programm. Serverseitig durchgesetzt: direkte Zuordnung, das öffentliche Bewerbungsformular, Single Sign-on und das Matching fragen dieselben Regeln.',
     scope: 'Geltungsbereich',

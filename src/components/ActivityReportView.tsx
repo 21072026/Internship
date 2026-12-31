@@ -79,7 +79,7 @@ export function ActivityReportView({
               </div>
 
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3 lg:grid-cols-7">
-                <Metric label={a.metrics.timeOnSite} value={formatDuration(m.timeOnSiteSec)} />
+                <Metric label={a.metrics.timeOnSite} value={formatDuration(m.timeOnSiteSec, locale)} />
                 <Metric label={a.metrics.pages} value={m.pageViews} />
                 <Metric label={a.metrics.goalsDone} value={m.goalsCompleted} />
                 <Metric label={a.metrics.interactions} value={m.interactions} />
@@ -95,7 +95,7 @@ export function ActivityReportView({
                     {m.topPages.map((p) => (
                       <li key={p.path} className="text-xs bg-gray-50 dark:bg-gray-800 rounded px-2 py-1 text-gray-600 dark:text-gray-300">
                         <span className="font-mono">{p.path}</span>
-                        <span className="text-gray-400"> · {p.views}× · {formatDuration(p.seconds)}</span>
+                        <span className="text-gray-400"> · {p.views}× · {formatDuration(p.seconds, locale)}</span>
                       </li>
                     ))}
                   </ul>

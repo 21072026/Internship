@@ -392,8 +392,7 @@ test('a tenant admin can only reach their own organization', async ({ page }) =>
     await gotoSettled(page, '/admin/organizations');
     await expect(page.getByTestId('tenant-scope-note')).toBeVisible();
     await expect(page.getByTestId('new-org-card')).toHaveCount(0);
-    // The operator's rollout note and a search over one row are not theirs.
-    await expect(page.getByTestId('org-phase-note')).toHaveCount(0);
+    // A search over one row is of no use to them.
     await expect(page.getByTestId('org-search')).toHaveCount(0);
     // Their own organization is still listed (scoped to the table: the name also
     // appears in the branding/SSO <select> options).

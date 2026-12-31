@@ -115,10 +115,9 @@ export function ContributorTermsReport({
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-end gap-3">
-        <Select
+        <div className="w-full sm:w-56"><Select
           label={labels.filterStatus}
           data-testid="terms-report-status"
-          className="min-w-[12rem]"
           value={status}
           onChange={(e) => setStatus(e.target.value as typeof status)}
           options={[
@@ -127,18 +126,17 @@ export function ContributorTermsReport({
             { value: 'missing', label: `${labels.statusMissing} (${counts.missing})` },
             { value: 'outdated', label: `${labels.statusOutdated} (${counts.outdated})` },
             { value: 'accepted', label: `${labels.statusAccepted} (${counts.accepted})` },
-          ]} />
-        <Select
+          ]} /></div>
+        <div className="w-full sm:w-56"><Select
           label={labels.filterProject}
           data-testid="terms-report-project"
-          className="min-w-[14rem]"
           value={project}
           onChange={(e) => setProject(e.target.value)}
           options={[
             { value: 'all', label: labels.filterAll },
             { value: 'platform', label: labels.scopePlatform },
             ...projects.map((p) => ({ value: p.id, label: p.name })),
-          ]} />
+          ]} /></div>
         <button
           type="button"
           onClick={download}
