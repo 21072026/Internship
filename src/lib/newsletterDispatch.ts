@@ -8,7 +8,7 @@ import { emailGroupAllowedForCategory } from '@/lib/emailGroups';
 import { getOrgBranding, type OrgBranding } from '@/lib/orgBranding';
 import { brandAssetPath } from '@/lib/brandRule';
 import { mailAccentFor } from '@/lib/accent';
-import { resolveSettingRaw } from '@/lib/settingsResolver';
+import { orgsWithOwnSetting, resolveSettingRaw } from '@/lib/settingsResolver';
 import { broadcastMonth, checkBroadcastQuota, type BroadcastQuotaCheck } from '@/lib/broadcastQuota';
 import { buildNewsletterQuotaHoldAlert, runNewsletterTick } from '@/lib/newsletterQuotaHold';
 import { getDictionary } from '@/i18n/dictionaries';
@@ -21,7 +21,6 @@ import { fanOutWidth, mailPolicy } from '@/lib/mailWorkerRule';
 import { mapWithConcurrency } from '@/lib/bulkInvite';
 import { renderNewsletterHtml, type NewsletterEmailLabels } from '@/lib/newsletterEmail';
 import { nextUnusedTemplate } from '@/lib/newsletterContent';
-import { runUnscoped } from '@/lib/tenantAmbient';
 import { verticalFor } from '@/lib/verticalContext';
 import {
   newsletterArchiveUrl,
@@ -806,14 +805,9 @@ export async function queueScheduledNewsletter(now: Date = new Date()): Promise<
   // Every other organization whose admin switched a schedule on. Its OWN row
   // only: the global value belongs to the default org, and nobody may start
   // receiving mail because of a switch their admin never touched.
-  const own = await runUnscoped(() =>
-    prisma.setting.findMany({
-      where: { key: 'newsletterSchedule', programId: null, value: { in: Object.keys(CADENCE_DAYS) }, orgId: { not: home } },
-      select: { orgId: true },
-    }),
-  );
+  const own = await orgsWithOwnSetting('newsletterSchedule', Object.keys(CADENCE_DAYS));
   const live = await prisma.organization.findMany({
-    where: { id: { in: own.flatMap((r) => (r.orgId ? [r.orgId] : [])) }, archivedAt: null },
+    where: { id: { in: own.filter((id) => id !== home) }, archivedAt: null },
     select: { id: true },
   });
   let others = 0;

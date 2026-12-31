@@ -2,7 +2,11 @@ import { prisma } from '@/lib/prisma';
 import { isUniqueViolation } from '@/lib/prismaErrors';
 import { inquiryReceivedCapKey } from '@/lib/contactPermissionTokens';
 import { logger } from '@/lib/logger';
-import { sendInquiryReceivedEmail } from '@/services/emailService';
+import { escapeHtml as esc } from '@/lib/escapeHtml';
+import { orgSupportEmail } from '@/lib/orgSupportEmail';
+import { emailDictionary } from '@/i18n/emailDictionary';
+import { brandHeader, emailBrand, resolveLocale } from '@/services/email/layout';
+import { sendEmail } from '@/services/emailService';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -35,7 +39,7 @@ export async function sendInquiryReceipt(input: {
     if (isUniqueViolation(e)) return 'capped';
     throw e;
   }
-  const delivered = await sendInquiryReceivedEmail({ to: input.email, locale: input.locale, orgId: input.orgId }).catch((e) => {
+  const delivered = await sendReceipt(input).catch((e) => {
     logger.error('Enquiry receipt mail failed', { error: e });
     return 'FAILED' as const;
   });
@@ -43,4 +47,28 @@ export async function sendInquiryReceipt(input: {
   // Nothing left, so the day's mail is not spent.
   await prisma.contactConfirmationMailCap.deleteMany({ where: { key } }).catch(() => {});
   return 'failed';
+}
+
+async function sendReceipt({ email, locale, orgId }: { email: string; locale: string | null; orgId: string | null }) {
+  const brand = await emailBrand(orgId);
+  const M = (await emailDictionary(resolveLocale(locale), orgId)).inquiryReceivedEmail;
+  const replyTo = (await orgSupportEmail(orgId)) ?? undefined;
+  return sendEmail({
+    to: email,
+    orgId,
+    // no-user-row: the sender of a public form has no account to hold a preference.
+    category: 'company-inquiry-received',
+    locale,
+    fromName: brand.name,
+    replyTo,
+    subject: M.subject,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        ${brandHeader(brand, M.heading)}
+        <p>${esc(M.body.replace('{brand}', () => brand.name))}</p>
+        ${replyTo ? `<p>${esc(M.reply)}</p>` : ''}
+        <p style="color:#6b7280;font-size:14px;">${esc(M.ignore)}</p>
+      </div>
+    `,
+  });
 }

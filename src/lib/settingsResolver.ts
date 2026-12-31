@@ -110,6 +110,17 @@ export async function resolveSettingRaw(key: SettingKey, scope?: SettingsScope):
   return pickSetting(await loadRows(resolved), key, resolved).raw;
 }
 
+/**
+ * The organizations whose OWN row for `key` holds one of `values`, for a job
+ * that runs over all of them. The global row counts for nobody here.
+ */
+export async function orgsWithOwnSetting(key: SettingKey, values: string[]): Promise<string[]> {
+  const rows = await runUnscoped(() =>
+    prisma.setting.findMany({ where: { key, programId: null, value: { in: values }, orgId: { not: null } }, select: { orgId: true } }),
+  );
+  return rows.flatMap((r) => (r.orgId ? [r.orgId] : []));
+}
+
 export type ResolvedSettings = {
   values: { [K in SettingKey]: SettingValue<K> };
   /** The stored strings, for a form that edits them. */

@@ -5,6 +5,10 @@
     "allowed: a raw send that stays by decision — { count, reason }."
   ],
   "allowed": {
+    "src/lib/inquiryReceipt.ts": {
+      "count": 1,
+      "reason": "The receipt of a public company enquiry: its reader has no User row for the ledger or the router, and one mail per address and day is held by ContactConfirmationMailCap."
+    },
     "src/lib/subscriberMail.ts": {
       "count": 2,
       "reason": "Public Subscriber requests have no User recipient for the notification ledger/router. Like newsletterDispatch, this separate consent model uses purpose-bound double opt-in, custom RFC 8058 opt-out and subscriberId gates at preparation, queue drain and final transport; existing account prefs and delivery suppression also veto sends (#1406, docs/interest-signup.md)."
