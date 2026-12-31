@@ -50,6 +50,15 @@ export function sanitizeViewFilters(raw: unknown): Record<string, string> {
   return out;
 }
 
+/**
+ * Does the list stand exactly on this view now? A key one side does not have
+ * reads as empty, the way a list page applies it.
+ */
+export function isViewOpen(filters: Record<string, string>, current: Record<string, string>): boolean {
+  const now = sanitizeViewFilters(current);
+  return [...new Set([...Object.keys(filters), ...Object.keys(now)])].every((key) => (filters[key] ?? '') === (now[key] ?? ''));
+}
+
 export interface SavedViewDto {
   id: string;
   name: string;

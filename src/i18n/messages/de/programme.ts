@@ -635,6 +635,7 @@ const messages: typeof en = {
     tokenDone: 'Danke – deine Entscheidung wurde gespeichert. Du kannst diese Seite schließen.', tokenGone: 'Dieser Link ist nicht mehr gültig. Er wurde vielleicht schon benutzt, oder das Dokument wartet nicht mehr auf diesen Schritt.',
   },
   documentRequirements: {
+    deleteConfirm: 'Anforderung „{name}“ löschen? Sie wird von niemandem mehr verlangt. Bereits hochgeladene Dokumente bleiben. Zum Pausieren deaktiviere sie stattdessen.',
     approvalMode: 'Freigabe', approvalModes: { NONE: 'Keine Prüfung (Hochladen genügt)', SINGLE: 'Eine prüfende Person', CHAIN: 'Freigabekette (der Reihe nach)' },
     validityDays: 'Gültig für (Tage)', validityHint: 'Leer = läuft nie ab. Nach so vielen Tagen läuft ein freigegebenes Dokument ab und wird erneut angefordert.',
     reviewSteps: 'Prüfschritte', singleHint: 'Nur der erste Schritt zählt. Ohne Schritt prüft ein Admin.', chainHint: 'Jeder Schritt entscheidet der Reihe nach. Ohne Schritt prüft ein Admin.',

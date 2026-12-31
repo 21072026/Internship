@@ -101,8 +101,10 @@ fix is the invariant.
 ## Reading the integrity report
 
 The guards stop *new* violations and touch no existing rows, so the report shows
-whether the live data holds an older one. Three read paths, one shared query:
+whether the live data holds an older one. Four read paths, one shared query:
 
+- **`/admin/mentorship`** lists those mentees with their mentors above the list
+  (`DoubledMentors.tsx`), and nothing when there are none. Links, no button.
 - **`GET /api/admin/relation-integrity`** — ADMIN-only, read-only JSON. Returns
   `clean`, `offendingMentees`, `extraRelations` (the `ACTIVE` relations beyond the
   one each mentee may have) and a group per mentee naming every `ACTIVE`

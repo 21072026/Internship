@@ -635,6 +635,7 @@ const messages: typeof en = {
     tokenDone: 'Teşekkürler — kararın kaydedildi. Bu sayfayı kapatabilirsin.', tokenGone: 'Bu bağlantı artık geçerli değil. Daha önce kullanılmış olabilir ya da belge artık bu adımı beklemiyor.',
   },
   documentRequirements: {
+    deleteConfirm: '“{name}” gereksinimi silinsin mi? Artık kimseden istenmez. Yüklenmiş belgeler kalır. Yalnızca ara vermek için devre dışı bırak.',
     approvalMode: 'Onay', approvalModes: { NONE: 'İnceleme yok (yükleme yeterli)', SINGLE: 'Tek onaylayıcı', CHAIN: 'Onay zinciri (sırayla)' },
     validityDays: 'Geçerlilik (gün)', validityHint: 'Boş = süresiz. Bu kadar gün sonra onaylı belgenin süresi dolar ve yeniden istenir.',
     reviewSteps: 'İnceleme adımları', singleHint: 'Yalnızca ilk adım kullanılır. Adım yoksa bir yönetici inceler.', chainHint: 'Her adım sırayla karar verir. Adım yoksa bir yönetici inceler.',

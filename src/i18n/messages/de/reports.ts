@@ -679,6 +679,13 @@ const messages: typeof en = {
     },
   },
   outcomes: {
+    withdrawTitle: 'Antwort zurückziehen',
+    withdrawHint: 'Jede Person kann ihre Antwort jederzeit zurückziehen. Die Antwort wird gelöscht, und die Person zählt wieder als unbekannt.',
+    withdrawPerson: 'Person',
+    withdrawButton: 'Antwort löschen',
+    withdrawConfirm: 'Antwort von {name} löschen? Das lässt sich nicht rückgängig machen.',
+    withdrawDone: 'Die Antwort von {name} wurde gelöscht.',
+    withdrawNone: 'Von {name} liegt keine Antwort vor.',
     title: 'Verbleib',
     subtitle: 'Wo Teilnehmende nach dem Programm gelandet sind, immer neben der Zahl derer, über die wir es wirklich wissen.',
     link: 'Verbleib',

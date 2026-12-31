@@ -27,6 +27,7 @@ import { Select } from '@/components/ui/Select';
 import { ListSortSelect } from '@/components/ListSortSelect';
 import { parseListSort } from '@/lib/listSort';
 import { PhoneFilters } from '@/components/ui/PhoneFilters';
+import { DoubledMentors } from '@/components/admin/DoubledMentors';
 import { SavedViews } from '@/components/SavedViews';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { BookOpen, Plus } from 'lucide-react';
@@ -723,6 +724,8 @@ export default function MentorshipPage() {
         onConfirm={confirmCreate}
         onCancel={() => setPendingConfirm(null)}
       />
+
+      <DoubledMentors rows={relations} />
 
       {/* Search + status filter */}
       <div className="flex flex-wrap items-center gap-2 mb-4">

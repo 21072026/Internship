@@ -697,6 +697,13 @@ const messages = {
     },
   },
   outcomes: {
+    withdrawTitle: 'Withdraw an answer',
+    withdrawHint: 'Somebody may take their answer back at any time. It is deleted, and the person counts as unknown again.',
+    withdrawPerson: 'Person',
+    withdrawButton: 'Delete the answer',
+    withdrawConfirm: 'Delete the answer of {name}? This cannot be undone.',
+    withdrawDone: 'The answer of {name} was deleted.',
+    withdrawNone: '{name} has no answer on file.',
     title: 'First destination',
     subtitle: 'Where participants ended up after their programme, always next to how many of them we actually know about.',
     link: 'First destination',

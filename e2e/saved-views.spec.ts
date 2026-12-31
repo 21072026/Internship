@@ -81,6 +81,43 @@ test.describe('saved views', () => {
     expect((await a.request.delete(`/api/admin/saved-views/${privateId}`)).status()).toBe(200);
   });
 
+  test('the open view is marked, and its author gives it another name and the filters set now', async ({ page }) => {
+    const me = await prisma.user.findFirstOrThrow({ where: { email: adminB } });
+    const make = (name: string, search: string) =>
+      prisma.savedView.create({ data: { orgId, surface: 'mentors', name, filters: { search, statusView: 'ACTIVE' }, createdById: me.id } });
+    const [one] = await Promise.all([make('First', 'aaa'), make('Second', 'bbb')]);
+    await signInAndSettle(page, adminB, PW, '/admin');
+    await page.goto('/admin/mentors');
+    const chip = (name: string) => page.getByRole('button', { name, exact: true });
+    await expect(chip('First')).toHaveAttribute('aria-pressed', 'false');
+    await chip('First').click();
+    await expect(chip('First')).toHaveAttribute('aria-pressed', 'true');
+    await expect(chip('Second')).toHaveAttribute('aria-pressed', 'false');
+
+    // The filters stand as saved, so there is nothing to take over.
+    await page.getByTestId(`saved-view-edit-${one.id}`).click();
+    await expect(page.getByTestId('saved-views-name')).toHaveValue('First');
+    await expect(page.getByTestId('saved-views-use-current')).toHaveCount(0);
+    // A name of another view is refused, in words.
+    await page.getByTestId('saved-views-name').fill('Second');
+    await page.getByTestId('saved-views-confirm').click();
+    await expect(page.getByTestId('saved-views-dialog').getByRole('alert')).toHaveText('You already have a view with this name.');
+    await page.getByTestId('saved-views-name').fill('Renamed');
+    await page.getByTestId('saved-views-confirm').click();
+    await expect(chip('Renamed')).toHaveAttribute('aria-pressed', 'true');
+    expect((await prisma.savedView.findUniqueOrThrow({ where: { id: one.id } })).filters).toMatchObject({ search: 'aaa' });
+
+    // Another view's filters, handed to this one.
+    await chip('Second').click();
+    await expect(chip('Renamed')).toHaveAttribute('aria-pressed', 'false');
+    await page.getByTestId(`saved-view-edit-${one.id}`).click();
+    await page.getByTestId('saved-views-use-current').check();
+    await page.getByTestId('saved-views-confirm').click();
+    await expect(chip('Renamed')).toHaveAttribute('aria-pressed', 'true');
+    expect((await prisma.savedView.findUniqueOrThrow({ where: { id: one.id } })).filters).toMatchObject({ search: 'bbb' });
+    await prisma.savedView.deleteMany({ where: { createdById: me.id, surface: 'mentors' } });
+  });
+
   test('a preset the server did not take stays in the browser and moves the next time', async ({ page }) => {
     await signInAndSettle(page, adminB, PW, '/admin');
     await page.evaluate(() => localStorage.setItem('users-views', JSON.stringify([{ name: 'Kept one', filters: { search: 'kept' } }])));

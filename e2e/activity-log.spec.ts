@@ -8,7 +8,8 @@ test.afterAll(async () => {
 
 test('sign-in is recorded in the activity log and visible to admins', async ({ page }) => {
   const email = uniqueEmail('actlog');
-  await seedUser(email, 'ActLogPass123', 'ADMIN', 'Activity Admin');
+  const name = `Activity Admin${Date.now()}`;
+  await seedUser(email, 'ActLogPass123', 'ADMIN', name);
 
   try {
     await page.goto('/auth/signin');
@@ -33,6 +34,11 @@ test('sign-in is recorded in the activity log and visible to admins', async ({ p
     expect(await find('signed in')).toContainEqual(expect.objectContaining({ action: 'auth.login', label: 'Signed in' }));
     expect(await find('auth.log')).toContainEqual(expect.objectContaining({ action: 'auth.login' }));
     expect(await find('no such action')).toEqual([]);
+
+    // The person is found by name as well, and named in the row.
+    const byName = (await (await page.request.get(`/api/admin/activity?q=${encodeURIComponent(name.toLowerCase())}`)).json()).items as { actorEmail: string; actorName: string }[];
+    expect(byName.length).toBeGreaterThan(0);
+    for (const row of byName) expect(row).toMatchObject({ actorEmail: email, actorName: name });
     await page.context().addCookies([{ name: 'locale', value: 'tr', url: new URL('/', page.url()).href }]);
     expect(await find('giriş yaptı')).toContainEqual(expect.objectContaining({ action: 'auth.login', label: 'Giriş yaptı' }));
   } finally {

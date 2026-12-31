@@ -466,6 +466,9 @@ const messages = {
     extended: 'You stay signed in for another 12 hours.',
   },
   savedViews: {
+    edit: 'Edit view “{name}”',
+    useCurrent: 'Use the filters set now',
+    nameTaken: 'You already have a view with this name.',
     removeConfirm: 'Delete the saved view “{name}”?',
     removeSharedConfirm: 'Delete the saved view “{name}”? It disappears for everyone it is shared with.',
     save: 'Save view',

@@ -3,9 +3,9 @@
 import { useSave } from '@/lib/useSave';
 import { useOnce } from '@/lib/useOnce';
 import { useCallback, useEffect, useState } from 'react';
-import { Bookmark, Users, X } from 'lucide-react';
+import { Bookmark, Pencil, Users, X } from 'lucide-react';
 import { useT } from '@/i18n/client';
-import { isOwnListSurface, type SavedViewDto, type SavedViewSurface } from '@/lib/savedViews';
+import { isOwnListSurface, isViewOpen, type SavedViewDto, type SavedViewSurface } from '@/lib/savedViews';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { interpolate } from '@/lib/interpolate';
 import { May, useWholeOrg } from '@/lib/adminTierClient';
@@ -13,7 +13,10 @@ import { May, useWholeOrg } from '@/lib/adminTierClient';
 type Filters = Record<string, string>;
 interface LocalView { name: string; filters: Filters }
 
-// Named filter presets for a list page.
+const icon = (open: boolean) => (open ? 'text-blue-100 hover:text-white' : 'text-blue-400 hover:text-blue-700');
+
+// Named filter presets for a list page. The view the list stands on is filled;
+// its author renames it, shares it or gives it the filters set now (PATCH).
 //
 // With a `surface` (#1900) the views live on the server: they follow the admin
 // to another device, and one can be shared with every admin of the org. The
@@ -41,6 +44,9 @@ export function SavedViews({
   const s = t.savedViews;
   const [views, setViews] = useState<SavedViewDto[]>([]);
   const [dialog, setDialog] = useState(false);
+  // The view the dialog changes; null when it saves a new one.
+  const [editing, setEditing] = useState<SavedViewDto | null>(null);
+  const [takeFilters, setTakeFilters] = useState(false);
   const [name, setName] = useState('');
   const [share, setShare] = useState(false);
   const [error, setError] = useState('');
@@ -97,6 +103,15 @@ export function SavedViews({
     load();
   }, [load]);
 
+  const openDialog = (view: SavedViewDto | null) => {
+    setEditing(view);
+    setName(view?.name ?? '');
+    setShare(view?.visibility === 'ORG');
+    setTakeFilters(false);
+    setError('');
+    setDialog(true);
+  };
+
   const [saving, once] = useOnce();
   const save = (e: React.FormEvent) => {
     e.preventDefault();
@@ -108,19 +123,22 @@ export function SavedViews({
         const next = [...readLocal().filter((v) => v.name !== trimmed), { name: trimmed, filters: current }];
         localStorage.setItem(storageKey, JSON.stringify(next));
       } else {
-        const res = await fetch('/api/admin/saved-views', {
-          method: 'POST',
+        const visibility = share ? 'ORG' : 'PRIVATE';
+        const res = await fetch(editing ? `/api/admin/saved-views/${editing.id}` : '/api/admin/saved-views', {
+          method: editing ? 'PATCH' : 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ surface, name: trimmed, filters: current, visibility: share ? 'ORG' : 'PRIVATE' }),
+          body: JSON.stringify(
+            editing
+              ? { name: trimmed, visibility, ...(takeFilters ? { filters: current } : {}) }
+              : { surface, name: trimmed, filters: current, visibility },
+          ),
         }).catch(() => null);
         if (!res?.ok) {
-          setError(s.failed);
+          setError(res?.status === 409 ? s.nameTaken : s.failed);
           return;
         }
       }
       setDialog(false);
-      setName('');
-      setShare(false);
       await load();
     });
   };
@@ -128,6 +146,7 @@ export function SavedViews({
   const remove = async (view: SavedViewDto) => {
     const message = interpolate(view.visibility === 'ORG' ? s.removeSharedConfirm : s.removeConfirm, { name: view.name });
     if (!(await confirm({ message: message, confirmLabel: t.common.delete, danger: true }))) return;
+    if (editing?.id === view.id) setDialog(false);
     if (!surface) {
       localStorage.setItem(storageKey, JSON.stringify(readLocal().filter((v) => v.name !== view.name)));
     } else {
@@ -137,39 +156,51 @@ export function SavedViews({
   };
 
   if (closed) return null;
+  const editedDiffers = !!editing && !isViewOpen(editing.filters, current);
   return (
     <div className="flex flex-wrap items-center gap-2">
       <May permission="content.write"><button
         type="button"
-        onClick={() => setDialog((open) => !open)}
+        onClick={() => (dialog && !editing ? setDialog(false) : openDialog(null))}
         data-testid="saved-views-save"
-        aria-expanded={dialog}
+        aria-expanded={dialog && !editing}
         className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
       >
         <Bookmark className="h-4 w-4" />
         {s.save}
       </button></May>
-      {views.map((v) => (
+      {views.map((v) => {
+        const open = isViewOpen(v.filters, current);
+        return (
         <span
           key={v.id}
           data-testid={`saved-view-chip-${v.id}`}
-          className="inline-flex items-center gap-1 rounded-lg bg-blue-50 px-2.5 py-1.5 text-sm text-blue-700"
+          className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-sm ${open ? 'bg-blue-600 text-white' : 'bg-blue-50 text-blue-700'}`}
           title={v.visibility === 'ORG' ? (v.mine ? s.shared : s.sharedBy.replace('{name}', v.author ?? '')) : undefined}
         >
           {v.visibility === 'ORG' && <Users className="h-3.5 w-3.5" aria-label={s.shared} />}
-          <button type="button" onClick={() => onApply(v.filters)} className="font-medium hover:underline">{v.name}</button>
+          <button type="button" onClick={() => onApply(v.filters)} aria-pressed={open} className="font-medium hover:underline">{v.name}</button>
           {v.mine && (
-            <May permission="content.write"><button type="button" onClick={() => remove(v)} aria-label={s.remove} className="text-blue-400 hover:text-blue-700" data-testid={`saved-view-remove-${v.id}`}>
-              <X className="h-3 w-3" />
-            </button></May>
+            <May permission="content.write">
+              {surface && (
+                <button type="button" onClick={() => openDialog(v)} aria-label={interpolate(s.edit, { name: v.name })} className={`-my-1 p-1.5 ${icon(open)}`} data-testid={`saved-view-edit-${v.id}`}>
+                  <Pencil className="h-3 w-3" />
+                </button>
+              )}
+              <button type="button" onClick={() => remove(v)} aria-label={s.remove} className={`-my-1 -mr-1.5 p-1.5 ${icon(open)}`} data-testid={`saved-view-remove-${v.id}`}>
+                <X className="h-3 w-3" />
+              </button>
+            </May>
           )}
         </span>
-      ))}
+        );
+      })}
       {dialog && (
         <form onSubmit={save} className="flex w-full flex-wrap items-center gap-2 rounded-lg border border-gray-200 p-2 dark:border-gray-700" data-testid="saved-views-dialog">
           <label className="sr-only" htmlFor={`saved-view-name-${storageKey}`}>{s.namePrompt}</label>
           <input
             id={`saved-view-name-${storageKey}`}
+            key={editing?.id ?? 'new'}
             autoFocus
             value={name}
             maxLength={80}
@@ -182,6 +213,12 @@ export function SavedViews({
             <label className="flex items-center gap-1 text-sm text-gray-700 dark:text-gray-300">
               <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} data-testid="saved-views-share" />
               {s.share}
+            </label>
+          )}
+          {editedDiffers && (
+            <label className="flex items-center gap-1 text-sm text-gray-700 dark:text-gray-300">
+              <input type="checkbox" checked={takeFilters} onChange={(e) => setTakeFilters(e.target.checked)} data-testid="saved-views-use-current" />
+              {s.useCurrent}
             </label>
           )}
           <button type="submit" disabled={saving} className="min-h-[36px] disabled:opacity-50 rounded-lg bg-blue-600 px-3 py-1 text-sm font-medium text-white hover:bg-blue-700" data-testid="saved-views-confirm">{s.confirm}</button>

@@ -679,6 +679,13 @@ const messages: typeof en = {
     },
   },
   outcomes: {
+    withdrawTitle: 'Yanıtı geri çek',
+    withdrawHint: 'Herkes yanıtını istediği zaman geri çekebilir. Yanıt silinir, kişi yeniden bilinmiyor sayılır.',
+    withdrawPerson: 'Kişi',
+    withdrawButton: 'Yanıtı sil',
+    withdrawConfirm: '{name} adlı kişinin yanıtı silinsin mi? Bu geri alınamaz.',
+    withdrawDone: '{name} adlı kişinin yanıtı silindi.',
+    withdrawNone: '{name} adlı kişinin kayıtlı yanıtı yok.',
     title: 'İlk varış yeri',
     subtitle: 'Katılımcıların programdan sonra nereye vardığı. Her zaman, kaçını gerçekten bildiğimizle yan yana.',
     link: 'İlk varış yeri',

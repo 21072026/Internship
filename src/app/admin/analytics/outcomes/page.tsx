@@ -13,6 +13,7 @@ import { DESTINATIONS, OUTCOME_DEFAULT_OFFSET, OUTCOME_OFFSETS, destinationLabel
 import { useNumberFormat } from '@/lib/useNumberFormat';
 import { usePanelData } from '@/lib/usePanelData';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { WithdrawOutcome } from '@/components/admin/WithdrawOutcome';
 import { May } from '@/lib/adminTierClient';
 
 // First destination (#1912): where participants ended up, and — on the same
@@ -250,6 +251,7 @@ export default function OutcomesPage() {
           <p className="text-xs text-gray-500">{o.packNote.replace('{n}', String(data!.floor))}</p>
         </>
       )}
+      {data?.setup && <WithdrawOutcome onDone={load} />}
     </div>
   );
 }

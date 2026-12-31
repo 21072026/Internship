@@ -4,8 +4,19 @@ import { prisma } from '@/lib/prisma';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { auditRangeFrom, auditTargetsWhere } from '@/lib/auditViewRule';
 import { actionFilter } from '@/lib/activityLabels';
+import { searchWhere } from '@/lib/searchText';
 import { getServerDictionary } from '@/i18n/server';
 import type { Actor, ScopeGrant } from '@/lib/authzRule';
+
+/** The tenant's accounts a typed name or e-mail address means, for a log that stores ids. */
+export async function accountIdsMatching(query: string, tenant: Awaited<ReturnType<typeof tenantWhere>>): Promise<string[]> {
+  const people = await prisma.user.findMany({
+    where: withinTenant<Prisma.UserWhereInput>(searchWhere<Prisma.UserWhereInput>(query, (text) => [{ fullName: text }, { email: text }]), tenant),
+    select: { id: true },
+    take: 500,
+  });
+  return people.map((p) => p.id);
+}
 
 // The audit trail's filter (#1583), shared by the viewer (GET /api/admin/audit)
 // and its CSV export (#1585). ONE builder on purpose: an export whose filter is
@@ -32,15 +43,10 @@ export async function auditWhereFor(
   if (targetId) terms.push({ targetId });
   if (range) terms.push({ createdAt: range });
   if (actorQ) {
-    // AuditLog stores the actor's id only: resolve the e-mail filter to the
-    // tenant's matching accounts. An actor whose account is gone is not
-    // findable by e-mail — their rows still show, with the bare id.
-    const actors = await prisma.user.findMany({
-      where: withinTenant<Prisma.UserWhereInput>({ email: { contains: actorQ } }, tenant),
-      select: { id: true },
-      take: 500,
-    });
-    terms.push({ actorId: { in: actors.map((a) => a.id) } });
+    // AuditLog stores the actor's id only: resolve the typed name or address to
+    // the tenant's matching accounts. An actor whose account is gone is not
+    // findable by either — their rows still show, with the bare id.
+    terms.push({ actorId: { in: await accountIdsMatching(actorQ, tenant) } });
   }
   if (actor.adminLevel === 'PROGRAM_ADMIN') {
     // Only rows about a person inside the grants (their relations' cohort /

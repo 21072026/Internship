@@ -195,6 +195,11 @@ test('the audit page lists rows with names, and an impersonation row shows its o
     await page.getByTestId('audit-filter-action').fill('opened another');
     await expect(page).toHaveURL(/action=opened/);
     await expect(row).toHaveCount(1, { timeout: 10_000 });
+    // Who did it, by name.
+    await page.getByTestId('audit-filter-actor').fill('Auditui Mentor');
+    await expect(row).toHaveCount(0, { timeout: 10_000 });
+    await page.getByTestId('audit-filter-actor').fill('Auditui Admin');
+    await expect(row).toHaveCount(1, { timeout: 10_000 });
     await expect(row.getByTestId('audit-activity')).toContainText('203.0.113.7');
     await expect(row.getByTestId('audit-activity')).toContainText('E2E-Agent/1.0');
     await expect(row.getByRole('link', { name: 'Open in activity log' })).toHaveAttribute('href', '/admin/activity?action=impersonate.start');

@@ -217,6 +217,9 @@ const messages: typeof en = {
     duplicate: 'Ein Leitfaden mit diesem Titel ist bereits in der Bibliothek.',
   },
   agenda: {
+    deleteSession: 'Diese Sitzung löschen',
+    deleteConfirm: '„{session}“ mit {n} Punkten löschen? Das lässt sich nicht rückgängig machen.',
+    deleteEmptyConfirm: '„{session}“ löschen? Sie enthält keine Punkte.',
     title: 'Sitzungsagenda',
     noneYet: 'Noch keine Agenda',
     noneYetHint: 'Wähle einen Leitfaden aus der Bibliothek oder beginne mit einer leeren Liste und hakt die Punkte während des Gesprächs gemeinsam ab.',

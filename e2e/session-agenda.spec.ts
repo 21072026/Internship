@@ -212,6 +212,14 @@ test('the panel starts a session from a guide, ticks a line and carries the rest
     await expect(panel.getByTestId('agenda-source')).toContainText('Free-form agenda');
     await expect(panel.getByTestId('agenda-session-select')).toBeVisible();
     expect(await prisma.sessionAgenda.count({ where: { relationId: p.rel.id } })).toBe(2);
+
+    // A session started by mistake goes after a confirmation; the one before it stays.
+    await panel.getByTestId('agenda-delete-session').click();
+    const ask = page.getByRole('dialog');
+    await expect(ask).toContainText('its 3 lines');
+    await ask.getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect(items).toHaveCount(4, { timeout: 10_000 });
+    expect((await prisma.sessionAgenda.findMany({ where: { relationId: p.rel.id } })).map((a) => a.id)).toEqual([agenda.id]);
   } finally {
     await p.cleanup();
   }
