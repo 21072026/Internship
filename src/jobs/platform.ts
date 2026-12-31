@@ -8,6 +8,7 @@
 //   usage.rollup           — computed metrics are written absolutely (docs/metering.md).
 //   trial.reminders        — each reminder is stamped on the trial; expiry is a state move.
 //   invitations.reminders  — `reminderSentAt` is claimed before the mail leaves.
+//   verification.reminders — a second link row exists before the mail leaves.
 //   reports.subscriptions  — a period is claimed before its report is sent.
 //   relationHealth.sweep   — one snapshot per relation per day.
 //   surveys.campaigns      — invitations and reminders are claimed per recipient.
@@ -23,6 +24,7 @@ import { dispatchDueNewsletters, queueScheduledNewsletter } from '@/lib/newslett
 import { runUsageRollup } from '@/lib/jobs/usageRollup';
 import { runTrialReminders } from '@/lib/jobs/trialReminders';
 import { runInvitationReminders } from '@/lib/jobs/invitationReminders';
+import { runVerificationReminders } from '@/lib/jobs/verificationReminders';
 import { runAffiliateWindowNotices } from '@/lib/jobs/affiliateWindowNotices';
 import { runReportSubscriptions } from '@/lib/jobs/reportSubscriptions';
 import { sweepRelationHealth } from '@/lib/jobs/relationHealthSweep';
@@ -54,6 +56,7 @@ export function registerPlatformJobs(): void {
   // Claim-before-send per customer (#3556): a rerun finds nothing left to claim.
   registerJob('affiliate.windowNotices', async (p) => counters(await runAffiliateWindowNotices({ ...scope(p), now: atOf(p) })), SWEEP_OPTS);
   registerJob('invitations.reminders', async (p) => counters(await runInvitationReminders({ ...scope(p), now: atOf(p) })), SWEEP_OPTS);
+  registerJob('verification.reminders', async (p) => counters(await runVerificationReminders({ ...scope(p), now: atOf(p) })), SWEEP_OPTS);
   registerJob('reports.subscriptions', async (p) => counters(await runReportSubscriptions({ ...scope(p), now: atOf(p) })), SWEEP_OPTS);
   registerJob('relationHealth.sweep', async (p) => counters(await sweepRelationHealth({ ...scope(p), now: atOf(p) })), SWEEP_OPTS);
   registerJob('surveys.campaigns', async (p) => {

@@ -232,6 +232,7 @@ export async function sendVerificationEmail({
   fullName,
   orgId,
   locale,
+  reminder,
 }: {
   to: string;
   token: string;
@@ -239,6 +240,8 @@ export async function sendVerificationEmail({
   orgId?: string | null;
   /** The account's User.preferredLanguage. */
   locale?: string | null;
+  /** Set by the reminder sweep only. */
+  reminder?: boolean;
 }) {
   // WORLDS (#2590): same rule as the reset link — the account's own product.
   const verifyUrl = `${await appUrlFor(orgId)}/auth/verify?token=${token}`;
@@ -252,6 +255,7 @@ export async function sendVerificationEmail({
     params: { name: fullName ?? '' },
     recipientName: fullName,
     actionUrl: verifyUrl,
+    reminder,
   });
 
   return sendEmail({
@@ -259,7 +263,7 @@ export async function sendVerificationEmail({
     // The recipient's tenant: an archived one is not mailed (#1582).
     orgId,
     fromName: mail.fromName,
-    category: 'verification',
+    category: reminder ? 'verification-reminder' : 'verification',
     locale: resolved,
     subject: mail.subject,
     html: mail.html,

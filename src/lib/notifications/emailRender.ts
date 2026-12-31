@@ -42,6 +42,8 @@ export interface NotificationEmailInput {
   bespokeOnly?: boolean;
   /** The invitation only: this is its one reminder, and the link ends on this day. */
   endsOn?: Date;
+  /** Account mails only: the second and last mail of its kind, and the subject says so. */
+  reminder?: boolean;
 }
 
 export interface RenderedNotificationEmail {
@@ -189,9 +191,9 @@ function accountMail(
 ): RenderedNotificationEmail {
   const copy = accountCopy(event, dict, brand.name, params, !!input.bespokeOnly);
   const own = t.source !== 'default';
-  const R = dict.notifications.invitationReminder;
+  const R = dict.notifications.accountReminder;
   const sent = own ? t.subject : copy.subject;
-  const subject = input.endsOn ? R.subject.replace('{subject}', () => sent) : sent;
+  const subject = input.endsOn || input.reminder ? R.subject.replace('{subject}', () => sent) : sent;
   const expiry = input.endsOn
     ? R.expiry.replace('{date}', new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: 'long', timeZone: 'Europe/Berlin' }).format(input.endsOn))
     : copy.expiry;
