@@ -115,6 +115,16 @@ export async function listCompanyContacts(companyId: string) {
   return [...(primary ? [primary] : []), ...rows.map((r) => ({ ...r, isPrimary: false }))];
 }
 
+/**
+ * Add a contact INSIDE a caller's transaction (the account import): the same
+ * lock and duplicate test. Null when the account already has the address.
+ */
+export async function addCompanyContactTx(tx: Tx, companyId: string, contact: ContactFields): Promise<string | null> {
+  await lock(tx, [companyId]);
+  const book = await bookOf(tx, companyId);
+  return emailTaken(contact.email, book.company, book.rows) ? null : place(tx, book.company, contact);
+}
+
 /** Add a contact. The first contact of an account becomes its primary. */
 export async function createCompanyContact(company: CompanyRef, contact: ContactFields): Promise<string> {
   return prisma

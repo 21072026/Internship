@@ -52,7 +52,8 @@ import { followUpEventWrite } from './followUpEvents';
 import { trialLengthDaysFor } from './trialWindow';
 import { resolveSettingRaw } from './settingsResolver';
 import { NO_LOGIN_PASSWORD } from './menteeAccount';
-import { normalizeEmailKey } from './duplicateDetection';
+import { normalizeEmailKey, normalizeNameKey } from './duplicateDetection';
+import { addCompanyContactTx } from './companyContacts';
 import { findUsersByEmail, worldOfOrg } from './userWorld';
 import { defaultOrgId } from './defaultOrg';
 import { findOrCreateSource } from './leadSource';
@@ -162,6 +163,8 @@ const ACCOUNT_SELECT = {
   contactName: true,
   contactEmail: true,
   contactPhone: true,
+  contactPosition: true,
+  contacts: { select: { name: true, email: true } },
   externalId: true,
   channels: { select: { channel: true } },
 } satisfies Prisma.CompanySelect;
@@ -361,6 +364,7 @@ function accountCreateData(row: MarketingPlannedRow, orgId: string | null, creat
     contactName: changes.contactName ?? null,
     contactEmail: changes.contactEmail ?? null,
     contactPhone: changes.contactPhone ?? null,
+    contactPosition: changes.contactPosition ?? null,
     externalId: changes.externalId ?? null,
   };
 }
@@ -592,6 +596,8 @@ async function addImportedNote(tx: TxClient, row: MarketingPlannedRow, companyId
 }
 
 function databaseWriter(context: WriterContext): MarketingAccountWriter {
+  // The accounts this run created, for the later rows that are more of their people.
+  const createdAt = new Map<number, string>();
   return {
     async createAccount(row) {
       const sourceId = await leadSourceIdFor(row, context);
@@ -615,10 +621,22 @@ function databaseWriter(context: WriterContext): MarketingAccountWriter {
         await addImportedNote(tx, row, company.id, context);
         await placeOnFunnel(tx, row, company.id, context, sourceId);
         return company.id;
+      }).then((id) => {
+        createdAt.set(row.row, id);
+        return id;
       });
     },
     async updateAccount(row) {
-      const targetId = row.value.account.targetId;
+      const extra = row.value.extraContact;
+      const targetId = row.value.account.targetId ?? (extra ? createdAt.get(extra.ofRow) : null);
+      if (extra) {
+        if (!targetId) throw new Error(`the account of row ${extra.ofRow} was not written`);
+        return inTransaction(context.db ?? prisma, async (tx) => {
+          await addCompanyContactTx(tx, targetId, extra.contact);
+          await addImportedNote(tx, row, targetId, context);
+          return targetId;
+        });
+      }
       if (!targetId) throw new Error('an UPDATE row reached the writer without a target id');
       const sourceId = await leadSourceIdFor(row, context);
       return inTransaction(context.db ?? prisma, async (tx) => {
@@ -742,6 +760,7 @@ async function runMarketingAccountImportLocked(
       return table;
     },
     mode: apply ? 'database' : 'preview',
+    extraContacts: true,
     authoritative: options.authoritative,
     chunkSize: options.chunkSize,
   });
@@ -786,6 +805,8 @@ interface MarketingRunCore {
   leadOnly?: boolean;
   /** See `MarketingDiffContext.phoneLeadKey`: a phone-only hand-typed lead (#3647). */
   phoneLeadKey?: boolean;
+  /** See `MarketingDiffContext.extraContacts`. */
+  extraContacts?: boolean;
   /** The moment the written rows are dated (WriterContext.now); omitted = the wall clock. */
   now?: Date;
   /** The handle reads and writes go through (WriterContext.db); omitted = the root client. */
@@ -845,19 +866,27 @@ async function runMarketingRows(core: MarketingRunCore) {
           ...contactKeys.map((k) => leadStandInEmail(k, orgId ?? '')),
         ];
         const ownerEmails = [...new Set(rows.map((r) => r.value.ownerEmail).filter(Boolean))];
+        const named = ownerEmails.some((o) => !o.includes('@'));
         const [snapshot, owners] = await Promise.all([
           loadSnapshot(orgId, emailKeys, core.db, rows.some((r) => r.value.note !== '')),
           ownerEmails.length
             ? (core.db ?? prisma).user.findMany({
-                where: { orgId, email: { in: ownerEmails }, role: { in: ['ADMIN', 'MENTOR'] } },
-                select: { id: true, email: true },
+                where: { orgId, role: { in: ['ADMIN', 'MENTOR'] }, ...(named ? {} : { email: { in: ownerEmails } }) },
+                select: { id: true, email: true, fullName: true, isActive: true },
               })
-            : Promise.resolve([] as { id: string; email: string }[]),
+            : Promise.resolve([] as { id: string; email: string; fullName: string; isActive: boolean }[]),
         ]);
+        const ownerIds = new Map(owners.map((o) => [o.email.toLowerCase(), o.id]));
+        for (const cell of ownerEmails.filter((o) => !o.includes('@'))) {
+          // Exactly one colleague of that name; two of them are nobody, never a guess.
+          const same = owners.filter((o) => o.isActive && normalizeNameKey(o.fullName) === normalizeNameKey(cell));
+          if (same.length === 1) ownerIds.set(cell, same[0].id);
+        }
         return diffMarketingAccounts(rows, snapshot, {
           defaultOwnerId: owner.id,
           defaultOwnerEmail: owner.email,
-          ownerIdByEmail: new Map(owners.map((o) => [o.email.toLowerCase(), o.id])),
+          ownerIdByEmail: ownerIds,
+          ...(core.extraContacts ? { extraContacts: true } : {}),
           orgKey: orgId ?? '',
           authoritative: core.authoritative === true,
           trialLengthDays,

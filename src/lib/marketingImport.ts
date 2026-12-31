@@ -66,6 +66,8 @@ import { channelLabelList, channelsToAdd, resolveChannel } from './salesChannels
 import { parseMinorUnits } from './money';
 import { DEAL_VALUE_MAX_MINOR } from './dealValue';
 import { TEXT_LIMITS } from './textLimits';
+import { joinedName } from './csvImport';
+import type { ContactFields } from './companyContactsRule';
 import { CONTRACT_STAGE_KEY } from './contractEndRule';
 import { NEXT_ACTION_NOTE_MAX, nextActionOverdueBefore } from './nextActionRule';
 import {
@@ -119,6 +121,7 @@ export const FIELD_LIMITS: Readonly<Record<string, number>> = {
   contactName: TEXT_LIMITS.companyContactName,
   contactEmail: TEXT_LIMITS.companyContactEmail,
   contactPhone: TEXT_LIMITS.companyContactPhone,
+  contactPosition: TEXT_LIMITS.companyContactPosition,
   // Written onto the lead `User`, so the profile's own caps apply.
   city: TEXT_LIMITS.profileShortText,
   source: TEXT_LIMITS.profileShortText,
@@ -153,6 +156,7 @@ export interface MarketingAccountRow {
   contactName: string;
   contactEmail: string;
   contactPhone: string;
+  contactPosition: string;
   /** The account's id in the tenant's product, as written (trimmed), or ''. */
   externalId: string;
   /** Funnel-record dates (#2554); null when the cell is blank. */
@@ -536,7 +540,8 @@ export function makeMarketingValidator(context: MarketingValidateContext) {
 
     const rawOwner = read('ownerEmail');
     const ownerEmail = rawOwner.toLowerCase();
-    if (ownerEmail && !looksLikeEmail(ownerEmail)) return reject(`owner_email is not an address: "${rawOwner}"`);
+    // Another CRM's export names the owner; the store looks the name up among the staff.
+    if (ownerEmail.includes('@') && !looksLikeEmail(ownerEmail)) return reject(`owner_email is not an address: "${rawOwner}"`);
 
     const dates: Record<'trialStartedAt' | 'trialEndsAt' | 'customerSince' | 'contractEndsAt' | 'nextActionAt', Date | null> = {
       trialStartedAt: null,
@@ -587,9 +592,10 @@ export function makeMarketingValidator(context: MarketingValidateContext) {
       mrrMinor,
       ownerEmail,
       channels,
-      contactName: read('contactName'),
+      contactName: joinedName(read('contactName'), read('contactFirstName'), read('contactLastName')),
       contactEmail,
       contactPhone: read('contactPhone'),
+      contactPosition: read('contactPosition'),
       externalId: read('externalId'),
       nextActionNote: read('nextActionNote'),
       note: read('note'),
@@ -687,6 +693,9 @@ export interface MarketingAccountTarget {
   externalId?: string | null;
   /** The account's channel keys today (#2408). Optional so an older snapshot still reads. */
   channels?: string[];
+  contactPosition?: string | null;
+  /** Everyone else in the account's address book (src/lib/companyContacts.ts). */
+  contacts?: { name: string; email: string | null }[];
   /** The texts of the account's notes, loaded only when the file has notes. */
   notes?: string[];
 }
@@ -770,6 +779,7 @@ export interface MarketingAccountWrite {
   contactName?: string;
   contactEmail?: string;
   contactPhone?: string;
+  contactPosition?: string;
   externalId?: string;
 }
 
@@ -868,6 +878,11 @@ export interface MarketingPlanValue {
     noteToAdd?: string;
   };
   funnel: MarketingFunnelPlan | null;
+  /**
+   * The row is another person of an account an earlier row (`ofRow`) already
+   * is: only this contact is written, into the account's address book.
+   */
+  extraContact?: { ofRow: number; contact: ContactFields };
   /** Non-fatal notes on a row that still lands. */
   warnings: string[];
   /**
@@ -886,7 +901,7 @@ export interface MarketingDiffContext {
   /** The `--owner` user: the run's default funnel owner. */
   defaultOwnerId: string;
   defaultOwnerEmail: string;
-  /** Lower-cased address → user id, for rows that name their own owner. */
+  /** The lower-cased owner cell (an address, or a name the store resolved) → user id. */
   ownerIdByEmail: ReadonlyMap<string, string>;
   /** The run's organization id, `''` for the single-tenant install. Part of the
    * lead stand-in address, because `User.email` is globally unique. */
@@ -922,6 +937,19 @@ export interface MarketingDiffContext {
    * without an address; on only for the one-row create a person typed.
    */
   phoneLeadKey?: boolean;
+  /**
+   * A file with one row per person: a later row of the same account that names
+   * somebody new adds them to its address book instead of being skipped. On for
+   * the file import only; a machine's batch is one row per account.
+   */
+  extraContacts?: boolean;
+}
+
+/** What tells two people of one account apart: the address, else the name. */
+function personKeys(p: { name?: string | null; email?: string | null }): string[] {
+  const email = (p.email ?? '').trim().toLowerCase();
+  const name = normalizeNameKey(p.name ?? '');
+  return [...(email ? [`e:${email}`] : []), ...(name ? [`n:${name}`] : [])];
 }
 
 /**
@@ -1167,6 +1195,37 @@ export function diffMarketingAccounts(
   // two accounts the usage feed cannot tell apart.
   const seenExternal = new Map<string, number>();
 
+  // The people of each account this file touches: the row that is the account,
+  // and everybody known in its address book so far.
+  const peopleOf = new Map<number, { targetId: string | null; known: Set<string>; notes: string[] }>();
+  const repeated = (row: number, key: string, value: MarketingAccountRow, ofRow: number) => {
+    const book = peopleOf.get(ofRow);
+    const who = { name: value.contactName || value.contactEmail, email: value.contactEmail || null };
+    const keys = personKeys(who);
+    if (!context.extraContacts || !book || !who.name || keys.length === 0 || book.known.has(keys[0])) {
+      skip(row, key, value, `duplicate account in file (first seen at row ${ofRow})`);
+      return;
+    }
+    for (const k of keys) book.known.add(k);
+    const noteToAdd = value.note && !book.notes.includes(value.note) ? value.note : null;
+    if (noteToAdd) book.notes.push(noteToAdd);
+    plan.push({
+      row,
+      key,
+      status: 'UPDATE',
+      targetId: book.targetId,
+      changed: ['contact', ...(noteToAdd ? ['note'] : [])],
+      reason: `added as another contact of the account in row ${ofRow}`,
+      value: {
+        input: value,
+        account: { targetId: book.targetId, changes: {}, changed: [], withheld: [], ...(noteToAdd ? { noteToAdd } : {}) },
+        funnel: null,
+        extraContact: { ofRow, contact: { ...who, phone: value.contactPhone || null, position: value.contactPosition || null } },
+        warnings: [],
+      },
+    });
+  };
+
   const skip = (row: number, key: string, value: MarketingAccountRow, reason: string) => {
     plan.push({
       row,
@@ -1223,7 +1282,7 @@ export function diffMarketingAccounts(
         refuse(row, key, value, `external_id "${value.externalId}" is given to row ${inFile.target.row} with a different vat_id`);
         continue;
       }
-      skip(row, key, value, `duplicate account in file (first seen at row ${inFile.target.row})`);
+      repeated(row, key, value, inFile.target.row);
       continue;
     }
     if (inFile.kind === 'ambiguous') {
@@ -1259,7 +1318,7 @@ export function diffMarketingAccounts(
           );
           continue;
         }
-        skip(row, key, value, `duplicate account in file (first seen at row ${claimed})`);
+        repeated(row, key, value, claimed);
         continue;
       }
     }
@@ -1284,6 +1343,18 @@ export function diffMarketingAccounts(
       });
     }
 
+    peopleOf.set(row, {
+      targetId: target?.id ?? null,
+      known: new Set(
+        [
+          { name: value.contactName, email: value.contactEmail },
+          { name: target?.contactName, email: target?.contactEmail },
+          ...(target?.contacts ?? []),
+        ].flatMap(personKeys),
+      ),
+      notes: [...(target?.notes ?? []), ...(value.note ? [value.note] : [])],
+    });
+
     const incoming: MarketingAccountWrite = {
       name: value.name,
       vatId: blankToUndefined(value.vatId),
@@ -1292,6 +1363,7 @@ export function diffMarketingAccounts(
       contactName: blankToUndefined(value.contactName),
       contactEmail: blankToUndefined(value.contactEmail),
       contactPhone: blankToUndefined(value.contactPhone),
+      contactPosition: blankToUndefined(value.contactPosition),
       // An id the account already carries under another spelling of the same
       // key is not a change (matchAccount refused every real disagreement).
       externalId:
@@ -1313,6 +1385,7 @@ export function diffMarketingAccounts(
         contactName: target.contactName ?? '',
         contactEmail: target.contactEmail ?? '',
         contactPhone: target.contactPhone ?? '',
+        contactPosition: target.contactPosition ?? '',
         externalId: target.externalId ?? '',
       };
       const planned = planFieldUpdates(
@@ -1705,7 +1778,7 @@ export function marketingImportMetrics(
     trialEnd: { file: 0, kept: 0, default: 0, missing: 0 },
   };
   for (const row of rows) {
-    if (!row.value || row.value.refused) continue;
+    if (!row.value || row.value.refused || row.value.extraContact) continue;
     if (row.status !== 'CREATE' && row.status !== 'UPDATE' && row.status !== 'UNCHANGED') continue;
     metrics.accounts += 1;
     if (row.status !== 'CREATE') metrics.matched += 1;

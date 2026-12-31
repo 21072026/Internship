@@ -223,6 +223,47 @@ test('a hand-kept list: its own status words become stages, its notes land on th
   }
 });
 
+test('a contact export of another CRM: names in two columns, the owner by name, several people of one company', async ({ page }) => {
+  test.setTimeout(120_000);
+  const stamp = `${Date.now()}-${Math.round(performance.now())}`;
+  const org = await marketingOrg(stamp);
+  const adminEmail = uniqueEmail('mkt-people-admin');
+  const repEmail = uniqueEmail('mkt-people-rep');
+  const admin = await seedUser(adminEmail, PW, 'ADMIN', 'People Admin');
+  const rep = await seedUser(repEmail, PW, 'MENTOR', 'Sam Ümit Rep');
+  await prisma.user.updateMany({ where: { id: { in: [admin.id, rep.id] } }, data: { orgId: org.id } });
+  const file = [
+    'First Name,Last Name,Company Name,Email,Job Title,Contact owner,Stage',
+    `Ada,Weber,Acme ${stamp},ada-${stamp}@acme.example,Purchasing,Sam Ümit Rep,LEAD_NEW`,
+    `Ben,Koch,Acme ${stamp},ben-${stamp}@acme.example,CEO,Sam Ümit Rep,LEAD_NEW`,
+  ].join('\n');
+  try {
+    await page.context().setExtraHTTPHeaders(asHost(MARKETING_HOST));
+    await signInAndSettle(page, adminEmail, PW, '/admin');
+    await gotoSettled(page, '/admin/import');
+    await page.getByTestId('marketing-import-text').fill(file);
+    await page.getByTestId('marketing-import-preview').click();
+    const report = page.getByTestId('marketing-import-report');
+    await expect(report).toHaveAttribute('data-dry-run', 'true', { timeout: 30_000 });
+    expect(await counts(page)).toEqual({ CREATE: 1, UPDATE: 1, UNCHANGED: 0, SKIP: 0, ERROR: 0 });
+    await expect(report.getByTestId('marketing-import-row-2')).toContainText('another contact of the account in row 1');
+
+    await page.getByTestId('marketing-import-apply').click();
+    await acceptConfirmDialog(page);
+    await expect(report).toHaveAttribute('data-dry-run', 'false', { timeout: 30_000 });
+    const company = await prisma.company.findFirstOrThrow({
+      where: { orgId: org.id },
+      select: { contactName: true, contactPosition: true, contacts: { select: { name: true, position: true, orgId: true } } },
+    });
+    expect(company).toEqual({
+      contactName: 'Ada Weber', contactPosition: 'Purchasing', contacts: [{ name: 'Ben Koch', position: 'CEO', orgId: org.id }],
+    });
+    expect((await prisma.mentorshipRelation.findMany({ where: { orgId: org.id }, select: { mentorId: true } }))).toEqual([{ mentorId: rep.id }]);
+  } finally {
+    await cleanupOrg(org.id, [adminEmail, repEmail]);
+  }
+});
+
 test('INTERNSHIP never sees the mode and gets 403 vertical_mismatch; a MARKETING rep gets 403', async ({ page }) => {
   test.setTimeout(120_000);
   const stamp = `${Date.now()}-${Math.round(performance.now())}`;
