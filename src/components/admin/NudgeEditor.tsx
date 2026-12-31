@@ -9,7 +9,7 @@ import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
 import { ConditionRow, defaultConditionValue, type ConditionFieldDef, type ConditionValue } from '@/components/admin/ConditionRow';
-import { NUDGE_CHANNELS, NUDGE_EVENT_CHOICES, NUDGE_LOCALES, SEGMENT_FIELDS, missingLocales, type NudgeEventTrigger } from '@/lib/nudges/rule';
+import { NUDGE_CHANNELS, NUDGE_EVENT_TRIGGERS, NUDGE_LOCALES, SEGMENT_FIELDS, missingLocales, type NudgeEventTrigger } from '@/lib/nudges/rule';
 import { adminFailure } from '@/lib/adminFailure';
 import { sendRequest } from '@/lib/sendRequest';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
@@ -38,9 +38,9 @@ export const EMPTY_NUDGE: NudgeDraft = {
   subjectEn: '', subjectTr: '', subjectDe: '', bodyEn: '', bodyTr: '', bodyDe: '', maxPerUserPer30Days: 2, cooldownDays: 7,
 };
 
-const EVENT_LABEL_KEY: Record<NudgeEventTrigger, 'evMentorshipCreated' | 'evInteractionLogged' | 'evEvaluationAdded' | 'evMeetingCompleted' | 'evLifecycleChanged'> = {
+const EVENT_LABEL_KEY: Record<NudgeEventTrigger, 'evMentorshipCreated' | 'evRelationCreated' | 'evInteractionLogged' | 'evEvaluationAdded' | 'evMeetingCompleted' | 'evLifecycleChanged'> = {
   'mentorship.created': 'evMentorshipCreated',
-  'relation.created': 'evMentorshipCreated',
+  'relation.created': 'evRelationCreated',
   'interaction.logged': 'evInteractionLogged',
   'evaluation.added': 'evEvaluationAdded',
   'meeting.completed': 'evMeetingCompleted',
@@ -136,13 +136,13 @@ export function NudgeEditor({
           {t.nudges.kindScan}
         </label>
         <label className="flex items-center gap-2 text-sm">
-          <input type="radio" name="nudge-trigger" checked={draft.trigger.kind === 'event'} onChange={() => set('trigger', { kind: 'event', event: NUDGE_EVENT_CHOICES[0] })} data-testid="nudge-trigger-event" />
+          <input type="radio" name="nudge-trigger" checked={draft.trigger.kind === 'event'} onChange={() => set('trigger', { kind: 'event', event: NUDGE_EVENT_TRIGGERS[0] })} data-testid="nudge-trigger-event" />
           {t.nudges.kindEvent}
         </label>
         {draft.trigger.kind === 'event' && (
-          <select aria-label={t.nudges.event} className={`${input} max-w-sm`} value={draft.trigger.event === 'relation.created' ? 'mentorship.created' : draft.trigger.event}
+          <select aria-label={t.nudges.event} className={`${input} max-w-sm`} value={draft.trigger.event}
             onChange={(e) => set('trigger', { kind: 'event', event: e.target.value as NudgeEventTrigger })}>
-            {NUDGE_EVENT_CHOICES.map((ev) => <option key={ev} value={ev}>{eventLabel(ev)}</option>)}
+            {NUDGE_EVENT_TRIGGERS.map((ev) => <option key={ev} value={ev}>{eventLabel(ev)}</option>)}
           </select>
         )}
         <p className="text-xs text-gray-500 dark:text-gray-400">{t.nudges.scopeNote}</p>

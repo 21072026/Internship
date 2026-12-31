@@ -142,8 +142,6 @@ export async function logMeetingInteraction(meeting: LoggableMeeting): Promise<b
       date: meeting.scheduledAt.toISOString(),
       autoLogged: true,
     }, { orgId: meeting.relation?.orgId ?? null, actor: { type: 'system' } });
-    // Once per meeting, for the same reason as the log: a nudge rule may listen to it.
-    await emit('meeting.completed', { meetingId: meeting.id, relationId: meeting.relationId }, { orgId: meeting.relation?.orgId ?? null, actor: { type: 'system' } });
     // A meeting that took place is a first contact (#3746). The meetingId is
     // unique on the log, so this runs once per meeting whichever path logged it.
     await advanceOnFirstContact({ relationId: meeting.relationId, interactionId: row.id, type: 'Meeting' });

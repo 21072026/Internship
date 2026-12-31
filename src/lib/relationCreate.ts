@@ -23,7 +23,7 @@
  */
 
 import type { Prisma, User } from '@prisma/client';
-import { raiseRelationCreated } from '@/lib/relationCreatedEvent';
+import { emit } from '@/lib/events/emit';
 import { notify } from '@/lib/notify';
 import { emailAllowed } from '@/lib/notificationPrefs';
 import { emailGroupAllowedForCategory } from '@/lib/emailGroups';
@@ -76,7 +76,11 @@ export interface AnnounceInput {
 
 export async function announceNewRelation({ relation, mentor, mentee, companyId, actor, decision, seat = false }: AnnounceInput): Promise<void> {
   if (!seat) {
-    await raiseRelationCreated({ relationId: relation.id, orgId: relation.orgId ?? actor.orgId, mentorId: mentor.id, menteeId: mentee.id, companyId, actorId: actor.id });
+    await emit(
+      'mentorship.created',
+      { relationId: relation.id, mentorId: mentor.id, menteeId: mentee.id, companyId },
+      { orgId: actor.orgId, actor: { id: actor.id, type: 'user' } },
+    );
   }
 
   // The per-pairing audit record (#1789). Never throws.

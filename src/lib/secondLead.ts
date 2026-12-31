@@ -8,7 +8,6 @@
 // Nothing is mailed. SERVER-ONLY (Prisma); the caller has checked the session,
 // the MARKETING org and that the account is the caller's to work with.
 import type { Prisma } from '@prisma/client';
-import { raiseRelationCreated } from '@/lib/relationCreatedEvent';
 import { prisma } from '@/lib/prisma';
 import { logActivity } from '@/lib/activity';
 import { AlreadyMentoredError, findActiveMentorship, lockMentees } from '@/lib/activeMentorship';
@@ -109,7 +108,6 @@ export async function createLeadAtAccount(input: {
       throw e;
     }
     if (done.kind === 'created') {
-      await raiseRelationCreated({ relationId: done.relationId, orgId, mentorId: owner.id, menteeId: done.leadId, companyId, actorId: input.actor.id });
       await logActivity({
         action: 'marketing.account.lead_added',
         orgId,

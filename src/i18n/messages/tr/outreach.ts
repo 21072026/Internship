@@ -428,6 +428,7 @@ const messages: typeof en = {
     triggerScan: "Günlük tarama",
     triggerEventPrefix: "Ne zaman:",
     evMentorshipCreated: "bir mentor atandığında",
+    evRelationCreated: "bir eşleşme oluşturulduğunda",
     evInteractionLogged: "bir etkileşim kaydedildiğinde",
     evEvaluationAdded: "bir değerlendirme eklendiğinde",
     evMeetingCompleted: "bir toplantı bittiğinde",

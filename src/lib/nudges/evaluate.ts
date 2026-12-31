@@ -36,7 +36,6 @@ import {
   DROP_REASONS,
   MAX_AUDIENCE,
   NUDGE_EVENT_TRIGGERS,
-  nudgeListensTo,
   dedupeKeyFor,
   fillMessage,
   messageFor,
@@ -44,6 +43,7 @@ import {
   planRecipients,
   readStoredNudge,
   type DropReason,
+  type NudgeTrigger,
   type RecipientFacts,
   type Segment,
 } from './rule';
@@ -261,6 +261,10 @@ export async function evaluateNudgeRule(
   };
 }
 
+function isEventRule(trigger: NudgeTrigger, name: string): boolean {
+  return trigger.kind === 'event' && trigger.event === name;
+}
+
 /** The `nudge` subscriber's body: every enabled rule of the event's org that listens to it. */
 export async function evaluateNudgeEvent(event: DeliveredEvent, writer: NudgeWriter = LIVE_WRITER): Promise<number> {
   if (!event.orgId || !(NUDGE_EVENT_TRIGGERS as readonly string[]).includes(event.name)) return 0;
@@ -270,7 +274,7 @@ export async function evaluateNudgeEvent(event: DeliveredEvent, writer: NudgeWri
   return runWithOrg(orgId, async () => {
     const rules = (await prisma.nudgeRule.findMany({ where: { orgId, enabled: true }, select: nudgeRuleSelect })).filter((r) => {
       const s = readStoredNudge(r);
-      return s !== null && nudgeListensTo(s.trigger, event.name);
+      return s !== null && isEventRule(s.trigger, event.name);
     });
     if (rules.length === 0) return 0;
     const relation = await prisma.mentorshipRelation.findFirst({ where: { id: relationId, orgId }, select: { mentorId: true, menteeId: true } });

@@ -15,12 +15,11 @@ after this delay, send this message — at most so often.* The authoring screen 
 
 ## Triggers
 
-- **Event** — one of `NUDGE_EVENT_TRIGGERS` (`mentorship.created`,
+- **Event** — one of `NUDGE_EVENT_TRIGGERS` (`mentorship.created`, `relation.created`,
   `interaction.logged`, `evaluation.added`, `meeting.completed`,
   `mentorship.lifecycle_changed`). The event's relation gives two candidates, its mentor
   and its mentee; the segment filters them. `delayMinutes` is the send job's `runAt`
-  (event time + delay). `relation.created` is an older name of `mentorship.created`:
-  a stored rule on it still works, a new one cannot pick it.
+  (event time + delay).
 - **Scan** — the daily `nudge.evaluate` job runs the segment over the org's people.
 
 **Stage changes are not nudges.** `pipeline.stage_change` (and every other stage event)

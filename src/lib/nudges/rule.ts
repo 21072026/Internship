@@ -64,14 +64,6 @@ export const NUDGE_EVENT_TRIGGERS = [
 ] as const;
 export type NudgeEventTrigger = (typeof NUDGE_EVENT_TRIGGERS)[number];
 
-/** What a new rule may pick: `relation.created` said the same as `mentorship.created` and was never raised. */
-export const NUDGE_EVENT_CHOICES = NUDGE_EVENT_TRIGGERS.filter((e) => e !== 'relation.created');
-
-/** Does a rule on `trigger` react to the event `name`? A stored `relation.created` rule answers to `mentorship.created`. */
-export function nudgeListensTo(trigger: NudgeTrigger, name: string): boolean {
-  return trigger.kind === 'event' && (trigger.event === 'relation.created' ? 'mentorship.created' : trigger.event) === name;
-}
-
 /** Refused at write time with their own code: the stage engine (#1703) owns them. */
 export const STAGE_EVENTS = ['pipeline.stage_change', 'pipeline.stage.changed', 'application.stage_changed'] as const;
 

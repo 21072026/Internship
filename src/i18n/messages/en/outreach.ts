@@ -433,6 +433,7 @@ const messages = {
     triggerScan: "Daily scan",
     triggerEventPrefix: "When:",
     evMentorshipCreated: "a mentor is assigned",
+    evRelationCreated: "a pairing is created",
     evInteractionLogged: "an interaction is logged",
     evEvaluationAdded: "an evaluation is added",
     evMeetingCompleted: "a meeting ends",

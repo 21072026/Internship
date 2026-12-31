@@ -22,7 +22,6 @@ import { Prisma } from '@prisma/client';
 import { ENDED_REMATCHED, effectiveLifecycleState } from '@/lib/relationLifecycle';
 import { endRelation, RELATION_CHANGED_BODY, RelationChangedError } from '@/lib/relationEnd';
 import { raiseLifecycleChanged } from '@/lib/lifecycleEvents';
-import { raiseRelationCreated } from '@/lib/relationCreatedEvent';
 import { recordMatchDecision } from '@/lib/matching/decision';
 import { scheduleCreateData, type RelationScheduleInput } from '@/lib/relationSchedule';
 import { isBenched, MENTOR_BENCHED_ERROR } from '@/lib/participantState';
@@ -299,7 +298,6 @@ export async function decideMentorshipRequest(opts: {
       note: opts.decisionNote ?? null,
       locale: opts.locale,
     });
-    await raiseRelationCreated({ relationId: relation.id, orgId: relation.orgId, mentorId, menteeId: req.menteeId, companyId: relation.companyId, actorId });
     // The replaced pairing ended as a re-match (#1998), after the commit.
     if (replaced) {
       await raiseLifecycleChanged({ relationId: replaced.id, orgId: replaced.orgId, from: effectiveLifecycleState(replaced), to: ENDED_REMATCHED, reasonCode: null, actorId });

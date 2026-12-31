@@ -21,7 +21,6 @@
 //   until commit), and only then asks — inside the same transaction — whether
 //   the lead has any record. The second transaction waits on the lock, then
 //   sees the first one's record and answers `taken`.
-import { raiseRelationCreated } from '@/lib/relationCreatedEvent';
 import { prisma } from '@/lib/prisma';
 import { resolvePipelineStages } from '@/lib/pipelineStages';
 import { startStageKey } from '@/lib/pipeline';
@@ -91,7 +90,7 @@ export async function claimLead(input: { orgId: string; leadId: string; ownerId:
   // A pipeline whose first stage is the trial stage opens the trial window
   // here, like every other stage writer (src/lib/trialWindow.ts).
   const trialWindow = await stageTrialWindow({ orgId, toStage: stage, enteredAt: new Date(), existing: null });
-  const done = await prisma.$transaction(async (tx) => {
+  return prisma.$transaction(async (tx) => {
     // The lock comes first, so this transaction's reads below see a record a
     // concurrent claim committed while we waited on it.
     const { count } = await tx.user.updateMany({
@@ -109,9 +108,6 @@ export async function claimLead(input: { orgId: string; leadId: string; ownerId:
       data: { orgId, mentorId: ownerId, menteeId: leadId, companyId: lead.companyId, pipelineStatus: stage, ...trialWindow },
       select: { id: true },
     });
-    return { ok: true as const, relationId: relation.id, stage, companyId: lead.companyId };
+    return { ok: true as const, relationId: relation.id, stage };
   });
-  if (!done.ok) return done;
-  await raiseRelationCreated({ relationId: done.relationId, orgId, mentorId: ownerId, menteeId: leadId, companyId: done.companyId, actorId: ownerId });
-  return { ok: true, relationId: done.relationId, stage: done.stage };
 }
