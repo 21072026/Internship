@@ -70,6 +70,18 @@ export const CARRIED_OVER_FIELDS = [
   // A won customer's notice period (#2841): a transfer during the notice must
   // not silently drop the day the contract ends.
   'contractEndsAt',
+  // What the pairing is for and whose the hire is (#1503): without these a
+  // coaching pair came out of a mentor change as a placement, and a hire the
+  // person found alone as ours.
+  'kind',
+  'employmentAttribution',
+  'funnelEnteredAt',
+  // One to one or a group (#1804); a group's seats are copied beside it.
+  'relationType',
+  // What was agreed (#1784, #2014): until when, how often, how often extended.
+  'expectedEndDate',
+  'expectedMeetingIntervalWeeks',
+  'durationExtendedCount',
 ] as const;
 
 export type CarriedOverField = (typeof CARRIED_OVER_FIELDS)[number];

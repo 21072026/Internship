@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **A change of mentor keeps the whole pairing** (#4779). A handover now carries the pairing's kind, whose hire it was, the agreed end date and meeting rhythm, and a group keeps its members. An approved re-match keeps the kind, and the first-destination survey is created open in one write.",
+  "notes": {
+    "en": [
+      "When you change a group's mentor, all members stay in the group and are told about it. Coaching pairs stay coaching pairs, and the agreed end date and meeting rhythm are kept."
+    ],
+    "tr": [
+      "Bir grubun mentorunu değiştirdiğinde bütün üyeler grupta kalır ve haberdar edilir. Koçluk eşleşmesi koçluk olarak kalır, kararlaştırılan bitiş tarihi ve görüşme sıklığı korunur."
+    ],
+    "de": [
+      "Wenn du den Mentor einer Gruppe wechselst, bleiben alle Mitglieder in der Gruppe und werden informiert. Coaching-Tandems bleiben Coaching, das vereinbarte Enddatum und der Treffen-Rhythmus bleiben erhalten."
+    ]
+  }
+}

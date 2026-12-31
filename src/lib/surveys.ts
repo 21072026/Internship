@@ -101,10 +101,11 @@ const questionRow = (q: QuestionInput, i: number) => ({
 
 const SURVEY_INCLUDE = { questions: { orderBy: { sortOrder: 'asc' as const } } } satisfies Prisma.SurveyInclude;
 
-export async function createSurvey(orgId: string | null, input: z.infer<typeof createSurveySchema>) {
+export async function createSurvey(orgId: string | null, input: z.infer<typeof createSurveySchema>, opts: { open?: boolean } = {}) {
   return prisma.survey.create({
     data: {
       orgId,
+      ...(opts.open ? { status: 'OPEN' as const } : {}),
       key: input.key,
       templateKey: input.templateKey ?? null,
       title: input.title,

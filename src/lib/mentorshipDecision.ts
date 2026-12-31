@@ -93,6 +93,7 @@ export async function decideMentorshipRequest(opts: {
           stageDeadline: true,
           stageDeadlineRemainingDays: true,
           orgId: true,
+          kind: true,
           mentor: {
             select: {
               id: true,
@@ -251,7 +252,7 @@ export async function decideMentorshipRequest(opts: {
           throw new AlreadyMentoredError(req.menteeId, active.id);
         }
         const created = await tx.mentorshipRelation.create({
-          data: { mentorId, menteeId: req.menteeId, orgId: gate.orgId, cohortId: programId, pipelineStatus, ...trialWindow, ...schedule },
+          data: { mentorId, menteeId: req.menteeId, orgId: gate.orgId, cohortId: programId, pipelineStatus, ...(replaced ? { kind: replaced.kind } : {}), ...trialWindow, ...schedule },
         });
         // `status: 'PENDING'` in the where is the real serializer for THIS
         // request: the UPDATE takes the row lock MySQL grants anyway, so two

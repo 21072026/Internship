@@ -88,7 +88,15 @@ What the new relation **does** carry forward is the mentee's own journey:
 for a MARKETING funnel record — the trial window `trialStartedAt` /
 `trialEndsAt` (#2551). Resetting a hired-track candidate to the first stage
 because their mentor changed is a second falsehood, and the one the whole
-pipeline board would show.
+pipeline board would show. So do what the pairing is for and what was agreed
+(#4779): `kind`, `employmentAttribution`, `funnelEnteredAt`, `expectedEndDate`,
+`expectedMeetingIntervalWeeks`, `durationExtendedCount`. Without them a coaching
+pair came out as a placement and its end date was gone.
+
+A **group** (`relationType: 'GROUP'`) stays one: the successor gets a copy of
+every open seat (`carrySeats()`), every seated mentee is told, and somebody who
+sits in the group as a mentee cannot become its mentor (`self_mentor`). A
+correction in place moves the mentor's mirror seat (`repointMentorSeat()`).
 
 The trial window is **copied, never re-derived**. A handover of an account in
 `TRIAL_ACTIVE` is not a new entry into that stage, so `trialWindowFor()`
@@ -148,10 +156,8 @@ reviving a closed pairing.
 - **No capacity block.** `mentor_at_capacity` / `mentor_not_accepting` come back
   in `warnings`, advisory exactly as on `POST /api/mentorship`. An admin moving
   a mentee off a mentor who left has to be able to put them somewhere.
-- **No webhook.** `mentorship.created` would be a lie in `'corrected'` mode. A
-  `mentorship.transferred` event would be a new catalogue entry raised through
-  `emit()` (`docs/domain-events.md`); a direct dispatcher call is refused by
-  `npm run check:events` (#1697).
+- **No `mentorship.created`.** It would be a lie in `'corrected'` mode; both
+  modes raise `mentorship.transferred` (#1998).
 - **No automatic stage change and no certificate.** `endedByMentorChange()`
   keeps both `ENDED_REASSIGNED` and `ENDED_REMATCHED` out of certificate
   eligibility (`src/lib/certificateEligibility.ts`): the pairing ended, the

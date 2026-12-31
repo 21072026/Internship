@@ -21,6 +21,7 @@ import { ENDED_REASSIGNED, effectiveLifecycleState, type AdminEndReasonCode } fr
 import { endRelation, RELATION_CHANGED_BODY, RelationChangedError } from '@/lib/relationEnd';
 import { raiseLifecycleChanged } from '@/lib/lifecycleEvents';
 import { emit } from '@/lib/events/emit';
+import { carrySeats, openSeatsOf, repointMentorSeat } from '@/lib/relationParticipants';
 import { carriedOverFields, hasRelationHistory } from '@/lib/relationHistory';
 import { SALES_HANDOFF_REASON } from '@/lib/leadHandoffRule';
 import { logger } from '@/lib/logger';
@@ -152,6 +153,13 @@ export async function transferMentorship(opts: {
       trialStartedAt: true,
       trialEndsAt: true,
       contractEndsAt: true,
+      kind: true,
+      employmentAttribution: true,
+      funnelEnteredAt: true,
+      relationType: true,
+      expectedEndDate: true,
+      expectedMeetingIntervalWeeks: true,
+      durationExtendedCount: true,
       mentor: {
         select: {
           id: true,
@@ -213,6 +221,12 @@ export async function transferMentorship(opts: {
     return { status: 400, body: { error: 'A user cannot mentor themselves', code: 'self_mentor' } };
   }
 
+  // A group's other mentees change mentor too (#1804). Empty for a one-to-one.
+  const seatedMentees = (await openSeatsOf(prisma, relation.id)).filter((s) => s.role === 'MENTEE').map((s) => s.user);
+  if (seatedMentees.some((u) => u.id === toMentorId)) {
+    return { status: 400, body: { error: 'A user cannot mentor themselves', code: 'self_mentor' } };
+  }
+
   const incoming = await prisma.user.findUnique({
     where: { id: toMentorId },
     select: {
@@ -265,7 +279,7 @@ export async function transferMentorship(opts: {
   let createdId: string | null = null;
   try {
     createdId = await prisma.$transaction(async (tx) => {
-      await lockMentees(tx, [relation.menteeId]);
+      await lockMentees(tx, [relation.menteeId, ...seatedMentees.map((u) => u.id)]);
       const other = await findActiveMentorship(tx, relation.menteeId, { exceptRelationId: relation.id });
       if (other) throw new AlreadyMentoredError(relation.menteeId, other.id);
 
@@ -278,6 +292,7 @@ export async function transferMentorship(opts: {
           // "Assigned to you" (#3874): the record came to its owner from someone.
           data: { mentorId: toMentorId, assignedAt: new Date(), assignedById: actorId, assignmentSeenAt: null },
         });
+        await repointMentorSeat(tx, relation.id, relation.mentorId, toMentorId);
         return null;
       }
 
@@ -306,8 +321,9 @@ export async function transferMentorship(opts: {
           assignedAt: new Date(),
           assignedById: actorId,
         },
-        select: { id: true },
+        select: { id: true, mentorId: true, menteeId: true },
       });
+      await carrySeats(tx, relation.id, created);
       // The account's estimated value follows the journey too (#2422): it is
       // a property of the customer, not of the owner. Copied, not moved — the
       // closed predecessor keeps its own row, and the monthly series folds the
@@ -371,12 +387,9 @@ export async function transferMentorship(opts: {
   // admin's operational note and (in the `wrong_assignment` case) about the
   // admin's own slip.
   if (!quietMentee) {
-    await notify(
-      mentee.id,
-      'mentorship.mentorChanged',
-      { mentorName: incoming.fullName },
-      '/portal'
-    );
+    for (const person of [mentee, ...seatedMentees]) {
+      await notify(person.id, 'mentorship.mentorChanged', { mentorName: incoming.fullName }, '/portal');
+    }
   }
   // The incoming mentor gets the standard "a mentee was assigned to you" row —
   // the same one a direct assignment sends, because from their side that is
@@ -398,18 +411,14 @@ export async function transferMentorship(opts: {
     );
   }
 
-  if (
-    !quietMentee &&
-    mentee.email &&
-    emailAllowed(mentee, 'mentorship') &&
-    emailGroupAllowedForCategory(mentee, 'mentor-assigned')
-  ) {
+  for (const person of quietMentee ? [] : [mentee, ...seatedMentees]) {
+    if (!person.email || !emailAllowed(person, 'mentorship') || !emailGroupAllowedForCategory(person, 'mentor-assigned')) continue;
     try {
       await sendMentorAssignedEmail({
-        menteeName: mentee.fullName,
+        menteeName: person.fullName,
         mentorName: incoming.fullName,
-        orgId: mentee.orgId,
-        userId: mentee.id,
+        orgId: person.orgId,
+        userId: person.id,
       });
     } catch (e) {
       logger.error('Mentor transfer mentee email failed', { error: e });
