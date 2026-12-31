@@ -5,6 +5,7 @@
 // definition printed under the number — never a bare percentage.
 
 
+import { useNumberFormat } from '@/lib/useNumberFormat';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { useT } from '@/i18n/client';
 import { fillTemplate } from '@/components/ui/fillTemplate';
@@ -21,6 +22,7 @@ interface Compliance {
 
 export function SlaComplianceCard({ days = 90 }: { days?: number }) {
   const t = useT();
+  const number = useNumberFormat();
   const { data, failed, reload } = usePanelData<Compliance>(`/api/admin/sla/compliance?days=${days}`);
 
   if (failed) return <LoadErrorCard title={t.slaQueue.complianceTitle} onRetry={reload} testId="sla-compliance-error" />;
@@ -35,7 +37,7 @@ export function SlaComplianceCard({ days = 90 }: { days?: number }) {
       {data.total > 0 ? (
         <>
           <p className="text-3xl font-semibold" data-testid="sla-compliance-rate">
-            {data.rate}%
+            {data.rate === null ? '—' : number.rate(data.rate)}
           </p>
           <p className="text-sm text-gray-700 dark:text-gray-300" data-testid="sla-compliance-fraction">
             {fillTemplate(S.complianceValue, { met: String(data.met), total: String(data.total) })}

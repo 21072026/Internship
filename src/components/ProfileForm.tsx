@@ -1,4 +1,5 @@
 'use client';
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { useLocale, useT } from "@/i18n/client";
 
 import { useCallback, useState, useEffect } from 'react';
@@ -130,6 +131,8 @@ export function ProfileForm({ role }: { role: 'MENTOR' | 'MENTEE' }) {
   } = useForm<z.input<typeof profileSchema>, unknown, ProfileFormData>({
     resolver: zodResolver(profileSchema),
   });
+
+  const markSaved = useUnsavedChanges(loading || loadFailed ? null : { form: watch(), skills, skillLevels, publicProfile, publicShowProjects });
 
   // Merge CV-suggested skills into the list, keeping the user's own entries.
   // `parseSkills` does the dedup (Turkish-aware) and the splitting, so a
@@ -275,6 +278,7 @@ export function ProfileForm({ role }: { role: 'MENTOR' | 'MENTEE' }) {
         setSavedProfile(completenessSnapshot(saved.user));
       }
       if (await customFields.save()) throw new ShownError(t.dynamicFields.saveFailed);
+      markSaved();
       setSuccess(true);
       setTimeout(() => setSuccess(false), 3000);
       toast(t.profileForm.updated);

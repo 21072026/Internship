@@ -231,6 +231,8 @@ const messages = {
     listCappedMore: 'Show more',
     unsavedLeave: 'You have unsaved changes on this page. Leave without saving?',
     unsavedLeaveAction: 'Leave without saving',
+    unsavedDiscard: 'What you changed here is not saved. Discard it?',
+    unsavedDiscardAction: 'Discard changes',
     listSort: { label: 'Sort by', newest: 'Newest first', oldest: 'Oldest first', name: 'Name (A–Z)' },
     all: 'All',
     chooseFile: 'Choose file',
@@ -429,6 +431,7 @@ const messages = {
     hint: 'Type to search people, companies and pages.',
     groups: { goTo: 'Go to', search: 'Search', actions: 'Actions' },
     actions: {
+      findSetting: 'Find “{q}” in the settings',
       invite: 'Invite someone',
       addCompany: 'Add a company',
       messages: 'Open messages',

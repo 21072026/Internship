@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "- **Percentages in the reader's notation** on the SLA compliance card, the survey results and the matching round board, which wrote the English form for everybody.",
+  "notes": {
+    "en": ["Percentages on three more admin screens follow your language."],
+    "tr": ["Üç yönetim ekranında daha yüzdeler Türkçe yazılıyor (%45)."],
+    "de": ["Prozentwerte erscheinen auf drei weiteren Verwaltungsseiten in deutscher Schreibweise (45 %)."]
+  }
+}

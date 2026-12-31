@@ -150,6 +150,8 @@ const messages = {
     },
   },
   adminRoles: {
+    tierConfirm: 'Give {name} the tier “{tier}”? It applies at once.',
+    tierConfirmAction: 'Change tier',
     revokeConfirm: 'Revoke access to “{scope}”? This administrator loses it immediately.',
     title: 'Admin tiers',
     subtitle: 'Who may do what across the organisation. Org admins manage everything, programme admins only the cohorts and companies granted to them, observers read without changing anything.',

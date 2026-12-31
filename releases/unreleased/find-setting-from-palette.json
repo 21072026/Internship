@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "- **The command palette leads to a setting.** An administrator who types a word in ⌘K gets \"Find … in the settings\" as the last option; `/admin/settings?find=` runs the settings search with it. A failed lookup of people and companies is now said in the palette even while pages match.",
+  "notes": {
+    "en": ["Type a setting's name in the quick search (Ctrl+K) and jump straight to it."],
+    "tr": ["Hızlı aramaya (Ctrl+K) bir ayarın adını yaz, doğrudan ona git."],
+    "de": ["Gib in der Schnellsuche (Strg+K) den Namen einer Einstellung ein und spring direkt dorthin."]
+  }
+}

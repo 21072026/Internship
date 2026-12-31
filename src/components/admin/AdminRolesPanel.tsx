@@ -63,6 +63,12 @@ export function AdminRolesPanel() {
     await call({ method: 'DELETE' }, `/api/admin/roles?grantId=${encodeURIComponent(g.id)}`);
   };
 
+  const changeTier = async (a: { id: string; fullName: string }, tier: string) => {
+    // It takes effect at once and may take rights away: not on a slip of the select.
+    if (!(await confirm({ message: interpolate(r.tierConfirm, { name: a.fullName, tier: tierLabel(tier) }), confirmLabel: r.tierConfirmAction }))) return;
+    await call({ method: 'PATCH', body: JSON.stringify({ userId: a.id, tier }) });
+  };
+
   return (
     <Card className="mb-6" data-testid="admin-roles-panel">
       <CardHeader><CardTitle>{r.title}</CardTitle></CardHeader>
@@ -95,7 +101,7 @@ export function AdminRolesPanel() {
                       className={inputClass}
                       value={a.tier ?? ''}
                       disabled={busy}
-                      onChange={(e) => call({ method: 'PATCH', body: JSON.stringify({ userId: a.id, tier: e.target.value }) })}
+                      onChange={(e) => void changeTier(a, e.target.value)}
                     >
                       {data.tiers.map((tier) => <option key={tier} value={tier}>{tierLabel(tier)}</option>)}
                     </select>

@@ -1,5 +1,6 @@
 'use client';
 
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { NotebookPen, Printer } from 'lucide-react';
@@ -111,6 +112,9 @@ export function WeeklyReportsPanel({
   const historyReports = mode === 'mentee' && !readOnly ? reports.filter((report) => report.id !== current?.id) : reports;
 
   const setError = (key: string, message: string) => setErrors((previous) => ({ ...previous, [key]: message }));
+
+  useUnsavedChanges(busy === null && (Object.keys(typed).length > 0
+    || reports.some((report) => report.status === 'SUBMITTED' && !!comments[report.id]?.trim())));
 
   // The saved report replaces its own row. Reading page 1 again would fold up
   // every older page the reader had opened.

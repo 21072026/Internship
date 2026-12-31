@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { Building2, FileText, HelpCircle, Keyboard, Mail, MessageSquare, Search, Sun, User as UserIcon, type LucideIcon } from 'lucide-react';
+import { Building2, FileText, HelpCircle, Keyboard, Mail, MessageSquare, Search, Settings, Sun, User as UserIcon, type LucideIcon } from 'lucide-react';
 import { useT } from '@/i18n/client';
 import { useModalFocus } from '@/components/ui/useModalFocus';
 import { ShortcutsSheet } from '@/components/ShortcutsSheet';
@@ -245,8 +245,17 @@ export function CommandPalette({
       })),
     ];
 
-    return [...goTo, ...hits, ...actions.filter((a) => matches(a.label))];
-  }, [q, role, navLabels, users, companies, records, actions, t.search, capabilities, superAdmin, operator, adminTier]);
+    // A setting has no page of its own; the settings page finds it by name. Last, and
+    // only once the lookup has answered, so Enter never takes it in place of a person.
+    const inSettings: PaletteOption[] = needle.length >= 2 && !loading && baseLinks.some((l) => l.href === '/admin/settings')
+      ? [{
+        key: 'find-setting', group: 'actions', label: t.commandPalette.actions.findSetting.replace('{q}', () => needle),
+        icon: Settings, href: `/admin/settings?find=${encodeURIComponent(needle)}`,
+      }]
+      : [];
+
+    return [...goTo, ...hits, ...actions.filter((a) => matches(a.label)), ...inSettings];
+  }, [q, loading, t.commandPalette, role, navLabels, users, companies, records, actions, t.search, capabilities, superAdmin, operator, adminTier]);
 
   // Reset the cursor whenever the candidate set changes shape, so the highlight
   // can never point past the end of the list.
@@ -292,7 +301,7 @@ export function CommandPalette({
     ? t.commandPalette.searching
     : showEmpty
       ? (failed ? t.common.error : t.commandPalette.noResults)
-      : t.commandPalette.resultCount.replace('{count}', String(options.length));
+      : `${failed ? `${t.common.error} ` : ''}${t.commandPalette.resultCount.replace('{count}', String(options.length))}`;
 
   return (
     <>
@@ -381,6 +390,9 @@ export function CommandPalette({
                     );
                   })}
                 </div>
+              )}
+              {failed && !showEmpty && (
+                <p data-testid="command-palette-failed" className="px-4 py-3 text-sm text-red-700">{t.common.error}</p>
               )}
             </div>
 

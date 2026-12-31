@@ -16,6 +16,8 @@ import { inAppNavigation } from '@/lib/leavingLink';
  * the saved state; call `markSaved()` after a save, and together with the
  * setters whenever other saved data is put into the editor.
  *
+ * An editor that already knows whether it is dirty may pass that boolean.
+ *
  * Covered: a click on any link of the app, and closing or reloading the tab
  * (there the browser asks in its own words). Not covered: the Back button, which
  * the App Router offers no way to hold.
@@ -39,7 +41,8 @@ export function useUnsavedChanges(value: unknown): () => void {
       if (href === null) return;
       // Before Next's own <Link> handler, which listens further down.
       e.preventDefault();
-      e.stopPropagation();
+      // Several editors on one page ask once, not once each.
+      e.stopImmediatePropagation();
       if (await confirm({ message: t.common.unsavedLeave, confirmLabel: t.common.unsavedLeaveAction, danger: true })) router.push(href);
     };
     window.addEventListener('beforeunload', onUnload);

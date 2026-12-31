@@ -14,6 +14,7 @@ import { ImpersonationBanner } from '@/components/ImpersonationBanner';
 import { ActivityTracker } from '@/components/ActivityTracker';
 import { ErrorTrackingListener } from '@/components/ErrorTrackingListener';
 import { WebVitalsReporter } from '@/components/WebVitalsReporter';
+import { NumberWheelGuard } from '@/components/NumberWheelGuard';
 import { TimezoneSync } from '@/components/TimezoneSync';
 import { MeetingLauncherProvider } from '@/components/meeting/MeetingLauncher';
 import { FloatingNotesProvider } from '@/components/meeting/FloatingNotes';
@@ -72,6 +73,7 @@ export function Providers({
               <MeetingLauncherProvider>{children}</MeetingLauncherProvider>
             </FloatingNotesProvider>
             <CookieConsent />
+            <NumberWheelGuard />
             {/* Renders nothing; inert without NEXT_PUBLIC_ERROR_TRACKING (#1600). */}
             <ErrorTrackingListener />
             {/* Renders nothing; sends nothing without NEXT_PUBLIC_WEB_VITALS_SAMPLE_RATE (#1593). */}

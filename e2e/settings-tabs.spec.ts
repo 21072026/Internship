@@ -91,3 +91,16 @@ test('a setting is found by its name on any tab and gets the focus', async ({ pa
   await find.fill('zzqx');
   await expect(page.getByTestId('settings-find-none')).toBeVisible();
 });
+
+test('the command palette hands a word over to the settings search', async ({ page }) => {
+  await gotoSettled(page, '/admin/tags');
+  await expect(page.locator('html')).toHaveAttribute('data-shortcuts', 'ready');
+  await page.keyboard.press('Control+k');
+  await page.getByTestId('command-palette-input').fill('two-factor');
+  await page.getByTestId('command-palette-option-find-setting').click();
+  await expect(page).toHaveURL(/\/admin\/settings\?find=two-factor$/);
+  await expect(page.getByTestId('settings-find')).toHaveValue('two-factor');
+  await page.getByTestId('settings-find-results').getByRole('button').filter({ hasText: 'Security & accounts' }).first().click();
+  await expect(page.locator('#require-2fa')).toBeFocused();
+  await expect(page).toHaveURL(/\/admin\/settings\?tab=security$/);
+});

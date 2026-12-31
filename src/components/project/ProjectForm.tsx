@@ -1,5 +1,6 @@
 'use client';
 
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
@@ -167,6 +168,8 @@ export function ProjectForm({
     }
     return payload;
   };
+
+  useUnsavedChanges({ form, ownerType, ownerUserId, ownerCompanyId });
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();

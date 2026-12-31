@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { testCertificate } from './support/x509.mjs';
 import { signInAndSettle, signInAsFreshUser, gotoSettled } from './helpers/auth';
+import { acceptConfirmDialog } from './helpers/confirm';
 
 // Multi-tenancy (#544): super-admin Organizations screen — create a tenant and
 // see it listed with per-tenant counts. Phase 1 is additive (orgId nullable,
@@ -39,6 +40,7 @@ test('admin creates an organization and it appears in the list', async ({ page }
     // text is literally "Name*" — getByLabel matches label text content, so an
     // exact 'Name' never matches. A plain non-exact 'Name' would also hit
     // "Brand name", hence the anchored regex.
+    await page.getByTestId('new-org-open').click();
     await page.getByLabel(/^Name\*?$/).fill(orgName);
     await page.getByLabel(/^Slug\*?$/).fill(orgSlug);
     await page.getByRole('button', { name: 'Create' }).click();
@@ -53,6 +55,7 @@ test('admin creates an organization and it appears in the list', async ({ page }
 
     // Change the plan to PRO via the row selector; it persists.
     await page.getByTestId(`org-plan-${org!.id}`).selectOption('PRO');
+    await acceptConfirmDialog(page);
     await expect.poll(async () =>
       (await prisma.organization.findUnique({ where: { id: org!.id } }))?.plan,
       { timeout: 10_000 },
@@ -391,7 +394,7 @@ test('a tenant admin can only reach their own organization', async ({ page }) =>
     // Presentation follows the capability: no create form, and a note saying why.
     await gotoSettled(page, '/admin/organizations');
     await expect(page.getByTestId('tenant-scope-note')).toBeVisible();
-    await expect(page.getByTestId('new-org-card')).toHaveCount(0);
+    await expect(page.getByTestId('new-org-open')).toHaveCount(0);
     // A search over one row is of no use to them.
     await expect(page.getByTestId('org-search')).toHaveCount(0);
     // Their own organization is still listed (scoped to the table: the name also

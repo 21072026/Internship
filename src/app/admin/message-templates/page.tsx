@@ -1,5 +1,6 @@
 'use client';
 
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { Input } from '@/components/ui/Input';
@@ -49,6 +50,9 @@ export default function AdminMessageTemplatesPage() {
   const [draftSubjects, setDraftSubjects] = useState<Translations>(emptyDraft);
   const [editSubjects, setEditSubjects] = useState<Translations>(emptyDraft);
   const email = channel === 'email';
+  // The new text, and the one being edited, each as it would be saved.
+  useUnsavedChanges(!busy && newItem.open && locales.some((l) => draft[l]?.trim() || draftSubjects[l]?.trim()));
+  useUnsavedChanges(!pool.editingId ? null : { edit, editSubjects });
 
   const create = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -1,5 +1,6 @@
 'use client';
 
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { useCallback, useEffect, useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -91,6 +92,12 @@ export function EvaluationPanel({
     setLoadState(got.state === 'failed' ? 'failed' : 'ready');
   }, [relationId]);
   useEffect(() => { load(); }, [load]);
+
+  const edited = editId ? items.find((ev) => ev.id === editId) : undefined;
+  useUnsavedChanges(!saving && !savingEdit && (
+    comment.trim() !== '' || Object.keys(scores).length > 0
+    || (!!edited && (editComment !== (edited.comment ?? '') || JSON.stringify(editScores) !== JSON.stringify(edited.scores)))
+  ));
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();

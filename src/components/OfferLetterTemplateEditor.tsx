@@ -5,6 +5,7 @@
 // Offers already sent are untouched either way — each carries the text it was
 // sent with (Offer.letterSnapshot).
 
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -50,6 +51,13 @@ export function OfferLetterTemplateEditor() {
   useEffect(() => {
     if (current) setDraft(current.bodyMarkdown);
   }, [current]);
+
+  const dirty = !!current && !busy && draft !== current.bodyMarkdown;
+  useUnsavedChanges(dirty);
+  const changeLocale = async (next: Locale) => {
+    if (dirty && !(await confirm({ message: t.common.unsavedDiscard, confirmLabel: t.common.unsavedDiscardAction, danger: true }))) return;
+    setLocale(next);
+  };
 
   const unknown = useMemo(() => unknownMergeTags(draft), [draft]);
   const preview = useMemo(() => renderOfferLetter(draft, sampleMergeValues(locale)), [draft, locale]);
@@ -106,7 +114,7 @@ export function OfferLetterTemplateEditor() {
               label={e.localeLabel}
               value={locale}
               disabled={busy}
-              onChange={(ev) => setLocale(ev.target.value as Locale)}
+              onChange={(ev) => void changeLocale(ev.target.value as Locale)}
               options={locales.map((l) => ({ value: l, label: l.toUpperCase() }))}
               data-testid="offer-letter-template-locale"
             />

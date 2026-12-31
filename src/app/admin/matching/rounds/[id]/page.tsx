@@ -1,5 +1,6 @@
 'use client';
 
+import { useNumberFormat } from '@/lib/useNumberFormat';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -69,6 +70,7 @@ const fill = (template: string, vars: Record<string, string | number | null | un
 
 export default function MatchRoundBoardPage() {
   const t = useT();
+  const number = useNumberFormat();
   const L = t.matchRounds;
   const dims = t.matchScore.dimensions as Record<string, string>;
   const ruleName = (r: string) => dims[r] ?? r;
@@ -375,7 +377,7 @@ export default function MatchRoundBoardPage() {
                               .map((a) => (
                                 <li key={a.mentorId}>
                                   <Button size="sm" variant="secondary" disabled={busy} data-testid={`swap-to-${a.mentorId}`} onClick={() => swap(p.id, a.mentorId)}>
-                                    {name(a.mentorId)} · {Math.round(a.score)}%
+                                    {name(a.mentorId)} · {number.rate(Math.round(a.score))}
                                   </Button>
                                 </li>
                               ))}

@@ -1,5 +1,6 @@
 'use client';
 
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { CompanyLogoField } from '@/components/CompanyLogoField';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -93,11 +94,13 @@ export function CompanyForm({ defaultValues, onSubmit, onCancel, isEditing, comp
     register,
     handleSubmit,
     setValue,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<z.input<CompanySchema>, unknown, CompanyFormData>({
     resolver: zodResolver(companySchema),
     defaultValues: defaultValues || {},
   });
+
+  useUnsavedChanges(isDirty && !loading);
 
   const handleFormSubmit = handleSubmit(async (data) => {
     setLoading(true);

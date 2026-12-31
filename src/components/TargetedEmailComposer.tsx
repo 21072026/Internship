@@ -1,5 +1,6 @@
 'use client';
 
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { tabKeys } from '@/components/ui/rovingKeys';
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -273,6 +274,8 @@ export function TargetedEmailComposer({ templates }: { templates: Record<Locale,
   };
   const aiUnedited = aiFilled !== null && aiFilled.locale === tab && drafts[tab].subject === aiFilled.draft.subject && drafts[tab].body === aiFilled.draft.body;
   const tooMany = chosen.length > BULK_DRAFT_MAX_RECIPIENTS;
+
+  useUnsavedChanges(!sending && JSON.stringify(drafts) !== JSON.stringify(blankDrafts()));
 
   const send = async () => {
     setSending(true);

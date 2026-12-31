@@ -150,6 +150,8 @@ const messages: typeof en = {
     },
   },
   adminRoles: {
+    tierConfirm: '{name} die Stufe „{tier}“ geben? Das gilt sofort.',
+    tierConfirmAction: 'Stufe ändern',
     revokeConfirm: 'Zugriff auf „{scope}“ entziehen? Diese Person verliert ihn sofort.',
     title: 'Admin-Stufen',
     subtitle: 'Wer in der Organisation was darf. Org-Admins verwalten alles, Programm-Admins nur die ihnen zugewiesenen Kohorten und Unternehmen, Beobachter lesen, ohne etwas zu ändern.',
