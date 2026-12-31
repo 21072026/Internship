@@ -8,6 +8,10 @@ import { Select } from '@/components/ui/Select';
 import { PremiumAnalyticsLocked } from '@/components/admin/PremiumAnalyticsLocked';
 import { ForecastPanel } from '@/components/admin/ForecastPanel';
 import { useT } from '@/i18n/client';
+import { useReportPeriod } from '@/lib/useReportPeriod';
+import { useLatestRequest } from '@/lib/useLatestRequest';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { PeriodSelect } from '@/components/ui/PeriodSelect';
 import { useAdvancedAnalytics } from '@/lib/analyticsEntitlementsClient';
 import { deltaOf, expressionOf, type Period, type ScorePoint } from '@/lib/executiveScores';
 
@@ -45,26 +49,33 @@ export function ExecutiveDashboard({ hasMentorship }: { hasMentorship: boolean }
   const premium = useAdvancedAnalytics();
   const [data, setData] = useState<ExecutiveResponse | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [to, setTo] = useState(() => isoDay(new Date()));
-  const [from, setFrom] = useState(() => isoDay(new Date(Date.now() - 89 * 24 * 60 * 60 * 1000)));
-  const [cohortId, setCohortId] = useState('');
+  const [failed, setFailed] = useState(false);
+  const { from, to, setPeriod, extra, setExtra } = useReportPeriod(
+    { from: isoDay(new Date(Date.now() - 89 * 24 * 60 * 60 * 1000)), to: isoDay(new Date()) },
+    { cohortId: '' },
+  );
+  const cohortId = hasMentorship ? extra.cohortId : '';
 
+  const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
+    const isLatest = beginRequest();
     setLoading(true);
-    setError('');
+    setFailed(false);
     const params = new URLSearchParams({ from, to });
     if (cohortId) params.set('cohortId', cohortId);
     try {
       const res = await fetch(`/api/admin/analytics/executive?${params}`);
+      // A cohort of an old link that is gone: every cohort, not an error screen.
+      if (res.status === 404 && cohortId) { if (isLatest()) setExtra({ cohortId: '' }); return; }
       if (!res.ok) throw new Error(String(res.status));
-      setData(await res.json());
+      const body = (await res.json()) as ExecutiveResponse;
+      if (isLatest()) setData(body);
     } catch {
-      setError(t.common.error);
+      if (isLatest()) setFailed(true);
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
-  }, [from, to, cohortId, t.common.error]);
+  }, [from, to, cohortId, setExtra, beginRequest]);
 
   useEffect(() => {
     if (premium === true) load();
@@ -109,27 +120,28 @@ export function ExecutiveDashboard({ hasMentorship }: { hasMentorship: boolean }
         </Button>
       </div>
 
+      <PeriodSelect from={from} to={to} onChange={setPeriod} className="no-print mb-3" />
       <div className="no-print grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
         <label className="text-sm">
           <span className="block font-medium text-gray-700 dark:text-gray-300 mb-1.5">{e.from}</span>
-          <input type="date" value={from} max={to} onChange={(ev) => ev.target.value && setFrom(ev.target.value)} data-testid="executive-from" className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
+          <input type="date" value={from} max={to} onChange={(ev) => ev.target.value && setPeriod({ from: ev.target.value })} data-testid="executive-from" className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
         </label>
         <label className="text-sm">
           <span className="block font-medium text-gray-700 dark:text-gray-300 mb-1.5">{e.to}</span>
-          <input type="date" value={to} min={from} onChange={(ev) => ev.target.value && setTo(ev.target.value)} data-testid="executive-to" className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
+          <input type="date" value={to} min={from} onChange={(ev) => ev.target.value && setPeriod({ to: ev.target.value })} data-testid="executive-to" className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
         </label>
         {hasMentorship && (
           <Select
             label={e.cohort}
             data-testid="executive-cohort"
             value={cohortId}
-            onChange={(ev) => setCohortId(ev.target.value)}
+            onChange={(ev) => setExtra({ cohortId: ev.target.value })}
             options={[{ value: '', label: e.allCohorts }, ...(data?.cohorts ?? []).map((c) => ({ value: c.id, label: c.name }))]}
           />
         )}
       </div>
 
-      {error && <p role="alert" className="mb-4 text-sm text-red-600">{error}</p>}
+      {failed && <LoadErrorCard onRetry={() => void load()} testId="executive-load-error" />}
       {loading && !data && <p className="text-center py-12 text-gray-400" data-testid="page-loading">{t.common.loading}</p>}
 
       {data && (

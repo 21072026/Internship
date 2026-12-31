@@ -1,5 +1,7 @@
 'use client';
 
+import { knownValue } from '@/lib/listUrlState';
+import { useListState } from '@/lib/useListState';
 import { tabKeys } from '@/components/ui/rovingKeys';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -42,7 +44,8 @@ type Filter = 'NEW' | 'ALL';
 export default function PlanRequestsPage() {
   const t = useT();
   const p = t.planRequests;
-  const [filter, setFilter] = useState<Filter>('NEW');
+  const { values, set } = useListState({ status: 'NEW' });
+  const filter = knownValue<Filter>(values.status, ['NEW', 'ALL'], 'NEW');
   const [rows, setRows] = useState<Row[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [forbidden, setForbidden] = useState(false);
@@ -132,7 +135,7 @@ export default function PlanRequestsPage() {
             role="tab"
             aria-selected={filter === k}
             tabIndex={filter === k ? 0 : -1}
-            onClick={() => setFilter(k)}
+            onClick={() => set({ status: k })}
             data-testid={`plan-requests-filter-${k}`}
             className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition ${
               filter === k ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-900 dark:text-gray-100' : 'text-gray-600 dark:text-gray-300'

@@ -1,5 +1,6 @@
 'use client';
 
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Smile, ArrowRight } from 'lucide-react';
@@ -32,18 +33,19 @@ export default function AdminSurveysPage() {
   const locale = useLocale();
   const [rows, setRows] = useState<SurveyRow[] | null>(null);
   const [instruments, setInstruments] = useState<Instrument[]>([]);
-  const [error, setError] = useState('');
+  const [failed, setFailed] = useState(false);
   const [reload, setReload] = useState(0);
 
   useEffect(() => {
+    setFailed(false);
     fetch('/api/admin/surveys')
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((body) => {
         setRows(body.surveys);
         setInstruments(body.instruments ?? []);
       })
-      .catch(() => setError(t.common.error));
-  }, [t.common.error, reload]);
+      .catch(() => setFailed(true));
+  }, [reload]);
 
   return (
     <div>
@@ -55,8 +57,8 @@ export default function AdminSurveysPage() {
       </div>
       {instruments.length > 0 && <May permission="content.write"><SurveyFromInstrument instruments={instruments} empty={rows?.length === 0} onCreated={() => setReload((n) => n + 1)} /></May>}
       <SurveyCampaigns reload={reload} />
-      {error && <p className="text-red-600" role="alert">{error}</p>}
-      {!rows && !error && <p className="text-gray-500">{t.common.loading}</p>}
+      {failed && <LoadErrorCard onRetry={() => setReload((n) => n + 1)} testId="surveys-load-error" />}
+      {!rows && !failed && <p className="text-gray-500">{t.common.loading}</p>}
       {rows && rows.length === 0 && <Card><p className="text-gray-500">{s.empty}</p></Card>}
       {rows && rows.length > 0 && (
         <ul className="space-y-3" data-testid="survey-list">

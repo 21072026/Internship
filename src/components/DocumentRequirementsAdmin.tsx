@@ -1,5 +1,7 @@
 'use client';
 
+import { knownValue } from '@/lib/listUrlState';
+import { useListState } from '@/lib/useListState';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -53,10 +55,9 @@ export function DocumentRequirementsAdmin() {
   const [missing, setMissing] = useState<MissingRow[]>([]);
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState('');
-  const [stageFilter, setStageFilter] = useState('');
-  const [roleFilter, setRoleFilter] = useState('MENTEE');
-  const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1);
+  const { values, set, page, setPage } = useListState({ stage: '', role: 'MENTEE', q: '', page: '1' });
+  const { stage: stageFilter, q: search } = values;
+  const roleFilter = knownValue<string>(values.role, ROLES, 'MENTEE');
   const [eligibleUserCount, setEligibleUserCount] = useState(0);
   const [hasNextPage, setHasNextPage] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -204,9 +205,9 @@ export function DocumentRequirementsAdmin() {
     <Card data-testid="admin-missing-documents">
       <CardHeader><CardTitle>{d.missingTitle}</CardTitle></CardHeader>
       <div className="mb-4 flex flex-wrap gap-3">
-        <select aria-label={d.stageFilter} value={stageFilter} onChange={(e) => { setPage(1); setStageFilter(e.target.value); }} className="max-w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm"><option value="">{d.allStages}</option>{stages.map((stage) => <option key={stage.key} value={stage.key}>{stage.label}</option>)}</select>
-        <select aria-label={d.role} value={roleFilter} onChange={(e) => { setPage(1); setRoleFilter(e.target.value); }} className="max-w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm">{ROLES.map((role) => <option key={role} value={role}>{d.roles[role]}</option>)}</select>
-        <Input aria-label={d.search} placeholder={d.search} value={search} onChange={(e) => { setPage(1); setSearch(e.target.value); }} className="max-w-xs" />
+        <select aria-label={d.stageFilter} value={stageFilter} onChange={(e) => { set({ stage: e.target.value }); }} className="max-w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm"><option value="">{d.allStages}</option>{stages.map((stage) => <option key={stage.key} value={stage.key}>{stage.label}</option>)}</select>
+        <select aria-label={d.role} value={roleFilter} onChange={(e) => { set({ role: e.target.value }); }} className="max-w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm">{ROLES.map((role) => <option key={role} value={role}>{d.roles[role]}</option>)}</select>
+        <Input aria-label={d.search} placeholder={d.search} value={search} onChange={(e) => { set({ q: e.target.value }); }} className="max-w-xs" />
       </div>
       {missing.length === 0 ? <p className="text-sm text-gray-500">{d.noneMissing}</p> : <div className="divide-y divide-gray-100 dark:divide-gray-800">{missing.map((row) => <div key={row.user.id} className="py-3">
         <Link href={`/admin/candidates/${row.user.id}`} className="font-medium text-blue-600 hover:underline">{row.user.fullName}</Link>

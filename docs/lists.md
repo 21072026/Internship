@@ -56,7 +56,9 @@ are more and loads them. An export is never cut.
 "Clear filters" beside them while one is in use.
 
 **Periods.** A pair of date fields has `<PeriodSelect from to onChange clearable?>` before it (last 30 days, last quarter …;
-`src/lib/periodPresets.ts`). The fields stay for any other range.
+`src/lib/periodPresets.ts`). The fields stay for any other range. A report page keeps
+its period and other filters in the address with `useReportPeriod(defaultPeriod, extra)` (`src/lib/useReportPeriod.ts`);
+the default period is not written, so a link without dates always means "until today".
 
 **No match.** A filter without a hit renders `<NoMatches onClear={…} />`, never the
 first-run empty state.
@@ -67,8 +69,9 @@ the page has as `current`, or applying the view silently drops one.
 Used by: candidates, users, companies, mentorships, mentors, SLA queue, talent pool,
 job board, the mentor directory, a mentor's mentees, activity, audit, relationship health, placements, company
 inquiries, mentor applications, notifications, the newsletter archive, requisitions, weekly reports,
-programmes, sources. The safeguarding queue stays out on purpose: its search is
-for what people wrote, which does not belong in an address. The board, offers, sales and affiliate lists had their own
+programmes, sources, plan requests, organizations, notification templates, skills, document requirements. The
+safeguarding queue keeps its tab, kind and page there but not its search: that is for what people wrote, which
+does not belong in an address. The board, offers, sales and affiliate lists had their own
 address state before this hook and keep it.
 
 ## Settings: found by name

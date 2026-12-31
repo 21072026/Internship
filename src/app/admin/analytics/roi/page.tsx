@@ -15,6 +15,8 @@ import { currencyDigits } from '@/lib/programCostForm';
 import { parseTypedNumber } from '@/lib/money';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { useNumberFormat } from '@/lib/useNumberFormat';
+import { useReportPeriod } from '@/lib/useReportPeriod';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 // Programme ROI (#1895): the number, then every step that produced it, then
 // every assumption with its value and why it is there — editable, as query
@@ -57,14 +59,14 @@ export default function RoiPage() {
   const premium = useAdvancedAnalytics();
   const [data, setData] = useState<RoiResponse | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [from, setFrom] = useState(() => {
-    const d = new Date();
-    return isoDay(new Date(Date.UTC(d.getUTCFullYear() - 1, d.getUTCMonth(), d.getUTCDate() + 1)));
-  });
-  const [to, setTo] = useState(() => isoDay(new Date()));
-  const [cohortId, setCohortId] = useState('');
-  const [currency, setCurrency] = useState('');
+  const [failed, setFailed] = useState(false);
+  const now = new Date();
+  const { from, to, setPeriod, extra, setExtra } = useReportPeriod({
+    from: isoDay(new Date(Date.UTC(now.getUTCFullYear() - 1, now.getUTCMonth(), now.getUTCDate() + 1))),
+    to: isoDay(now),
+  }, { cohortId: '', currency: '' });
+  const { cohortId } = extra;
+  const currency = /^[A-Z]{3}$/.test(extra.currency) ? extra.currency : '';
   // Assumption edits in MAJOR units as typed (strings), keyed by assumption.
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [mentorHours, setMentorHours] = useState('0');
@@ -90,23 +92,25 @@ export default function RoiPage() {
   const load = useCallback(async () => {
     const isLatest = beginRequest();
     setLoading(true);
-    setError('');
+    setFailed(false);
     try {
       const res = await fetch(`/api/admin/analytics/roi?${query}`);
+      // A cohort of an old link that is gone: every cohort, not an error screen.
+      if (res.status === 404 && cohortId) { if (isLatest()) setExtra({ cohortId: '' }); return; }
       if (!res.ok) throw new Error(String(res.status));
       const body: RoiResponse = await res.json();
       if (!isLatest()) return;
       setData(body);
       // The picker is only offered for several currencies: a filter on one that
       // is no longer in the window could not be taken off again.
-      if (currency && !body.costCurrencies.includes(currency)) setCurrency('');
+      if (currency && !body.costCurrencies.includes(currency)) setExtra({ currency: '' });
     } catch {
       if (!isLatest()) return;
-      setError(t.common.error);
+      setFailed(true);
     } finally {
       if (isLatest()) setLoading(false);
     }
-  }, [query, currency, t.common.error, beginRequest]);
+  }, [query, cohortId, currency, setExtra, beginRequest]);
 
   useEffect(() => {
     if (premium !== true) return;
@@ -156,21 +160,21 @@ export default function RoiPage() {
         </Button>
       </div>
 
-      <PeriodSelect from={from} to={to} onChange={({ from: f, to: u }) => { setFrom(f); setTo(u); }} className="no-print mb-3" />
+      <PeriodSelect from={from} to={to} onChange={setPeriod} className="no-print mb-3" />
       <div className="no-print grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
         <label className="text-sm">
           <span className="block font-medium text-gray-700 dark:text-gray-300 mb-1.5">{s.from}</span>
-          <input type="date" value={from} max={to} onChange={(e) => e.target.value && setFrom(e.target.value)} data-testid="roi-from" className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
+          <input type="date" value={from} max={to} onChange={(e) => e.target.value && setPeriod({ from: e.target.value })} data-testid="roi-from" className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
         </label>
         <label className="text-sm">
           <span className="block font-medium text-gray-700 dark:text-gray-300 mb-1.5">{s.to}</span>
-          <input type="date" value={to} min={from} onChange={(e) => e.target.value && setTo(e.target.value)} data-testid="roi-to" className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
+          <input type="date" value={to} min={from} onChange={(e) => e.target.value && setPeriod({ to: e.target.value })} data-testid="roi-to" className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
         </label>
         <Select
           label={s.cohort}
           data-testid="roi-cohort"
           value={cohortId}
-          onChange={(e) => setCohortId(e.target.value)}
+          onChange={(e) => setExtra({ cohortId: e.target.value })}
           options={[{ value: '', label: s.allCohorts }, ...(data?.cohorts ?? []).map((c) => ({ value: c.id, label: c.name }))]}
         />
         {(data?.costCurrencies.length ?? 0) > 1 && (
@@ -178,13 +182,13 @@ export default function RoiPage() {
             label={s.currency}
             data-testid="roi-currency"
             value={currency}
-            onChange={(e) => setCurrency(e.target.value)}
+            onChange={(e) => setExtra({ currency: e.target.value })}
             options={[{ value: '', label: '—' }, ...(data?.costCurrencies ?? []).map((c) => ({ value: c, label: c }))]}
           />
         )}
       </div>
 
-      {error && <p role="alert" className="mb-4 text-sm text-red-600">{error}</p>}
+      {failed && <LoadErrorCard onRetry={() => void load()} testId="roi-load-error" />}
       {loading && !data && <p className="text-center py-12 text-gray-400" data-testid="page-loading">{t.common.loading}</p>}
 
       {result && !result.ok && (
