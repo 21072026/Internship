@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ArrowLeft, Home } from 'lucide-react';
 import { useT } from '@/i18n/client';
+import { setFeedbackSlot } from '@/lib/feedbackSlot';
 import { ThreadRail } from '@/components/ThreadRail';
 import { useIsNarrow } from '@/hooks/useIsNarrow';
 import { useVisibleViewportHeight } from '@/hooks/useVisibleViewportHeight';
@@ -118,6 +119,9 @@ export function MessagesShell({
                 {title ?? t.messages.title}
               </h1>
             )}
+            {/* In a chat the bottom right corner is Send, so the report button
+                stands here; the inbox scrolls and keeps the floating one. */}
+            {narrow && !atInbox && <span ref={setFeedbackSlot} className="flex shrink-0" />}
             {narrow && (
               <Link
                 href={homeHref}
