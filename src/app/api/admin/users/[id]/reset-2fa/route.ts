@@ -8,6 +8,7 @@ import { clientIp } from '@/lib/clientIp';
 import { logger } from '@/lib/logger';
 import { notify } from '@/lib/notify';
 import { revokeAllTrustedDevices } from '@/lib/trustedDevice';
+import { retireLoginLinks } from '@/lib/mailedSignInLinks';
 import { sendTwoFactorResetEmail } from '@/services/emailService';
 import { evaluateTwoFactorReset } from '@/lib/twoFactorResetRule';
 import { requirePermission } from '@/lib/authz';
@@ -175,6 +176,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       // must also revoke the trusted devices, or the remembered browser signs
       // itself straight back in — with the factor now gone.
       await revokeAllTrustedDevices(user.id);
+      // A sign-in link already mailed would now open without the second factor.
+      await retireLoginLinks(user.id);
 
       // The structured-log mirror the helper would have produced; the row itself
       // is already committed above.

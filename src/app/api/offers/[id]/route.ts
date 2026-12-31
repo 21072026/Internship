@@ -32,6 +32,7 @@ import { stageTransaction } from '@/lib/applicationStageEvents';
 import { raiseOfferEvent } from '@/lib/offerEvents';
 import { emit } from '@/lib/events/emit';
 import { logger } from '@/lib/logger';
+import { correctPlacements } from '@/lib/placementLedger';
 import { renderLetterForOffer } from '@/lib/offerLetterServer';
 import { clientIp } from '@/lib/clientIp';
 import { withRequestScope } from '@/lib/requestContext';
@@ -295,6 +296,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
           } catch (e) {
             logger.error('offer.auto_advance_failed', { offerId: id, error: e instanceof Error ? e.name : 'unknown' });
           }
+          // Hired before the offer was accepted: the ledger row learns its offer.
+          await correctPlacements([offer.relationId]);
         }
         if (actionStr === 'decline') await notifyOfferDecided(id, 'DECLINED');
 

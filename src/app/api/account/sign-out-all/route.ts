@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma';
 import { logActivity } from '@/lib/activity';
 import { withTenantScope } from '@/lib/orgContext';
 import { revokeAllTrustedDevices } from '@/lib/trustedDevice';
+import { retireLoginLinks } from '@/lib/mailedSignInLinks';
 import { clearRememberCookies } from '@/lib/rememberCookie';
 import { sendSecurityNotice } from '@/lib/securityNotices';
 
@@ -35,6 +36,8 @@ export async function POST(request: Request) {
   // locked out would silently mint itself a fresh session on its next visit,
   // which is precisely the opposite of what they pressed.
   await revokeAllTrustedDevices(session.user.id);
+  // And a sign-in link still waiting in a mailbox.
+  await retireLoginLinks(session.user.id);
   await logActivity({
     action: 'account.sign_out_all',
     level: 'warning',

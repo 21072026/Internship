@@ -2,7 +2,7 @@ import { test, expect, type APIRequestContext, type Page } from '@playwright/tes
 import crypto from 'crypto';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { floodIp, freshIp } from './helpers/rateLimit';
-import { gotoSettled } from './helpers/auth';
+import { gotoSettled, signInViaApi } from './helpers/auth';
 import { totp } from '../src/lib/totp';
 import { LOGIN_LINK_TTL_MS, generateLoginLinkToken, hashLoginLinkToken } from '../src/lib/magicLinkToken';
 
@@ -243,6 +243,42 @@ test('the request endpoint is rate-limited per address and per IP', async ({ req
     }
     expect((await requestLink(request, uniqueEmail('magic-rl-ip-6'), ip)).status).toBe(429);
   } finally {
+    await cleanupByEmail(email);
+  }
+});
+
+test('a new e-mail address, a new password and "sign out everywhere" retire the links already mailed (#4786)', { tag: '@smoke' }, async ({ request }) => {
+  const email = uniqueEmail('magic-retire');
+  const moved = uniqueEmail('magic-retire-new');
+  const user = await seedUser(email, PASSWORD, 'MENTEE', 'Magic Retire');
+  const open = async () => ({
+    login: await prisma.loginLinkToken.count({ where: { userId: user.id, usedAt: null } }),
+    reset: await prisma.passwordResetToken.count({ where: { userId: user.id, used: false } }),
+  });
+  const mail = async () => {
+    await seedLink(user.id);
+    await prisma.passwordResetToken.create({ data: { userId: user.id, token: crypto.randomBytes(32).toString('hex'), purpose: 'RESET', expiresAt: new Date(Date.now() + 3_600_000) } });
+  };
+  try {
+    expect((await signInViaApi(request, email, PASSWORD)).ok).toBe(true);
+    await mail();
+    // A refused change retires nothing.
+    expect((await request.put('/api/account', { data: { email: moved, currentPassword: 'wrong' } })).status()).toBe(400);
+    expect(await open()).toEqual({ login: 1, reset: 1 });
+    expect((await request.put('/api/account', { data: { email: moved, currentPassword: PASSWORD } })).status()).toBe(200);
+    expect(await open()).toEqual({ login: 0, reset: 0 });
+
+    // Signing out everywhere takes the sign-in link; a first-password link stays.
+    await mail();
+    expect((await request.post('/api/account/sign-out-all')).status()).toBe(200);
+    expect(await open()).toEqual({ login: 0, reset: 1 });
+
+    expect((await signInViaApi(request, moved, PASSWORD)).ok).toBe(true);
+    await mail();
+    expect((await request.put('/api/account', { data: { newPassword: 'MagicPass456!', currentPassword: PASSWORD } })).status()).toBe(200);
+    expect(await open()).toEqual({ login: 0, reset: 0 });
+  } finally {
+    await cleanupByEmail(moved);
     await cleanupByEmail(email);
   }
 });

@@ -6,6 +6,7 @@ import { prisma } from '@/lib/prisma';
 import { findByMailedToken } from '@/lib/mailedToken';
 import { checkPassword, passwordRefusal, passwordSchema } from '@/lib/password';
 import { revokeAllTrustedDevices } from '@/lib/trustedDevice';
+import { retireLoginLinks } from '@/lib/mailedSignInLinks';
 import { sendSecurityNotice } from '@/lib/securityNotices';
 import {
   isPasswordLoginBlockedForUserId,
@@ -135,6 +136,8 @@ export async function POST(request: Request) {
     // "lock everyone out" action, and a long-lived device cookie that survived
     // it would hand the session straight back.
     await revokeAllTrustedDevices(record.userId);
+    // And a sign-in link mailed before it, for the same reason.
+    await retireLoginLinks(record.userId);
     // The owner's copy (#1717): a reset completed by somebody who got hold of
     // the link is a password change the owner did not make.
     await sendSecurityNotice('passwordChanged', { userId: record.userId, request });

@@ -23,6 +23,7 @@ import bcrypt from 'bcryptjs';
 import { randomBytes } from 'node:crypto';
 import type { $Enums, Prisma } from '@prisma/client';
 import { prisma } from './prisma';
+import { retireMailedSignInLinks } from '@/lib/mailedSignInLinks';
 import { runWithOrg } from './orgContext';
 import { runUnscoped } from './tenantAmbient';
 import { findUsersInWorld, worldOfOrg } from './userWorld';
@@ -233,6 +234,8 @@ function prismaRowWriter(feed: RosterFeedConfig, tx: TxClient): RosterRowWriter 
       if (result.count === 0) {
         throw new Error('The row to update is not in this feed’s organisation');
       }
+      // Nothing mailed to the previous address may still open the account.
+      if (changes.email !== undefined) await retireMailedSignInLinks(row.targetId, tx);
       return row.targetId;
     },
   };

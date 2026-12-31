@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "**A placement follows its relation, and mailed links end with the change** (#4786): a hire's ledger row now takes over a corrected attribution, company, kind and accepted offer until it is invoiced (`placementCorrection()`), instead of keeping what was known on the day of the move. A new password or e-mail address retires every sign-in and password link already mailed; \"sign out everywhere\" and an admin's 2FA reset retire open sign-in links (`src/lib/mailedSignInLinks.ts`).",
+  "notes": {
+    "en": ["If you correct who found a job or which company it is with, the placement list follows, so a hire that is not yours no longer shows as billable.", "When you change your password or e-mail address, sign-in and password links sent earlier stop working."],
+    "tr": ["Bir işin kimin sayesinde bulunduğunu ya da hangi şirkette olduğunu düzelttiğinde yerleştirme listesi de düzelir; kurumun aracılık etmediği bir işe alım artık faturalanabilir görünmez.", "Şifreni ya da e-posta adresini değiştirdiğinde, daha önce gönderilmiş giriş ve şifre bağlantıları geçersiz olur."],
+    "de": ["Wenn du korrigierst, wer eine Stelle gefunden hat oder bei welchem Unternehmen sie ist, zieht die Vermittlungsliste nach. Eine Einstellung, die nicht von euch kommt, gilt dann nicht mehr als abrechenbar.", "Wenn du dein Passwort oder deine E-Mail-Adresse änderst, funktionieren früher verschickte Anmelde- und Passwortlinks nicht mehr."]
+  }
+}

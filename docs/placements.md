@@ -33,6 +33,15 @@ what they point at.
 `NOT_INVOICEABLE` with `feeModel: NONE` — the row exists because honest reporting
 needs it.
 
+## Corrections (#4786)
+
+Whose hire it was, the company and the accepted offer are often known or put right after the
+stamp. `placementCorrection()` (pure) says what a live row takes over; `correctPlacements()` runs
+it behind an edit that is not a stage move, and a stage move does the same through its event.
+An `INVOICED` row stays as billed until the invoice is undone, a row without an attribution
+(before #1765) gains none, an unknown value clears nothing, and an edit never stamps a new row:
+its date would be the day of the edit.
+
 ## Reversal
 
 Leaving the hire stage sets `reversedAt`; a return clears it. **A placement is

@@ -15,6 +15,7 @@ import { isErasedAccount, isPendingActivation, isUnusableEmail } from '@/lib/men
 import { emailTakenInOrgWorld } from '@/lib/userWorld';
 import { appOriginForOrg } from '@/lib/orgLinkOrigin';
 import { logger } from '@/lib/logger';
+import { retireMailedSignInLinks } from '@/lib/mailedSignInLinks';
 
 const schema = z.object({ email: z.email() });
 
@@ -106,6 +107,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
           return NextResponse.json({ error: 'A user with this email already exists', code: 'email_taken' }, { status: 409 });
         }
         await prisma.user.update({ where: { id: mentee.id }, data: { email } });
+        // Nothing mailed to the address that was wrong may open the account.
+        await retireMailedSignInLinks(mentee.id);
       }
 
       const token = await createPasswordResetToken(mentee.id, 'SET_INITIAL');

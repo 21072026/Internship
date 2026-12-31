@@ -14,16 +14,24 @@
 // Observes only: no stage write, no relation status change, no notification.
 // Server-only.
 
+import { logger } from '@/lib/logger';
 import { prisma } from '@/lib/prisma';
 import { runWithOrg } from '@/lib/orgContext';
 import { outcomeStageKeys } from '@/lib/pipelineStages';
 import { verticalFor } from '@/lib/verticalContext';
 import { verticalHasCapability } from '@/lib/verticals';
-import { effectiveAttribution, initialLedgerState, reconcilePlacement, type PlacementAction } from '@/lib/placementRule';
+import { effectiveAttribution, initialLedgerState, placementCorrection, reconcilePlacement, type PlacementAction } from '@/lib/placementRule';
 import { isUniqueViolation } from '@/lib/prismaErrors';
 
-/** Reconcile one relation's placement with its current stage. Returns what it did. */
-export async function syncPlacementForRelation(relationId: string, now: Date = new Date()): Promise<PlacementAction['kind']> {
+/**
+ * Reconcile one relation's placement with its current stage and facts. Returns what it did.
+ * `existingOnly`: correct a row that is there, never stamp a new one. For edits that are not
+ * a stage move, because the date of the hire is the date of the move, not of the edit.
+ */
+export async function syncPlacementForRelation(
+  relationId: string,
+  { now = new Date(), existingOnly = false }: { now?: Date; existingOnly?: boolean } = {},
+): Promise<PlacementAction['kind'] | 'correct'> {
   const relation = await prisma.mentorshipRelation.findUnique({
     where: { id: relationId },
     select: {
@@ -54,19 +62,35 @@ export async function syncPlacementForRelation(relationId: string, now: Date = n
     const inHireStage = relation.kind !== 'COACHING' && finished.includes(relation.pipelineStatus);
     const existing = await prisma.placement.findUnique({
       where: { relationId },
-      select: { id: true, reversedAt: true },
+      select: { id: true, reversedAt: true, attribution: true, companyId: true, offerId: true, requisitionId: true, invoiceState: true },
     });
+    if (!existing && existingOnly) return 'none';
     const action = reconcilePlacement({ inHireStage, existing });
-
-    switch (action.kind) {
-      case 'create': {
-        // The offer that made the hire, when there is one: it names the role
-        // and, if the relation carries no company, the employer.
-        const offer = await prisma.offer.findFirst({
+    // The offer that made the hire, when there is one: it names the role
+    // and, if the relation carries no company, the employer.
+    const offer = inHireStage
+      ? await prisma.offer.findFirst({
           where: { relationId, status: 'ACCEPTED' },
           orderBy: [{ decidedAt: 'desc' }, { createdAt: 'desc' }],
           select: { id: true, requisitionId: true, companyId: true },
-        });
+        })
+      : null;
+    // What was learned or put right after the stamp.
+    const correct = async (): Promise<boolean> => {
+      if (!existing || !inHireStage) return false;
+      const data = placementCorrection(existing, {
+        attribution: relation.employmentAttribution,
+        companyId: relation.companyId ?? (existing.companyId ? null : offer?.companyId ?? null),
+        offer,
+      });
+      if (!data) return false;
+      // Guarded on the invoice state we read: a row invoiced meanwhile stays as billed.
+      const done = await prisma.placement.updateMany({ where: { relationId, invoiceState: existing.invoiceState }, data });
+      return done.count > 0;
+    };
+
+    switch (action.kind) {
+      case 'create': {
         const attribution = effectiveAttribution(relation.employmentAttribution);
         try {
           await prisma.placement.create({
@@ -94,12 +118,28 @@ export async function syncPlacementForRelation(relationId: string, now: Date = n
       case 'reinstate':
         // Guarded on the state we read, so two deliveries cannot both act.
         await prisma.placement.updateMany({ where: { relationId, reversedAt: { not: null } }, data: { reversedAt: null } });
+        await correct();
         return 'reinstate';
       case 'reverse':
         await prisma.placement.updateMany({ where: { relationId, reversedAt: null }, data: { reversedAt: now } });
         return 'reverse';
       default:
-        return 'none';
+        return (await correct()) ? 'correct' : 'none';
     }
   });
+}
+
+/**
+ * After the commit of an edit that is not a stage move (the company, whose hire
+ * it was, the kind, an accepted offer): the row already in the ledger follows.
+ * Never fails the edit it runs behind; the next stage move reconciles again.
+ */
+export async function correctPlacements(relationIds: readonly string[]): Promise<void> {
+  for (const relationId of relationIds) {
+    try {
+      await syncPlacementForRelation(relationId, { existingOnly: true });
+    } catch (error) {
+      logger.error('Placement correction failed', { error, relationId });
+    }
+  }
 }

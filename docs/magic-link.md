@@ -38,6 +38,7 @@ sequenceDiagram
 | Not readable from a DB dump | only `sha256(token)` is stored (`LoginLinkToken.tokenHash`); the raw value exists in one e-mail and nowhere else — never in a log or an activity-log detail |
 | Single use | the admission is **one conditional `updateMany`** (`spendLoginLink`): `WHERE id AND usedAt IS NULL AND expiresAt > now`. Two clicks, two tabs, a leaked URL raced against its owner — exactly one wins |
 | Short-lived | 15 minutes (`LOGIN_LINK_TTL_MS`); requesting a new link retires every open one, so only the newest mail works |
+| Gone with the change | A new password or e-mail address retires every open sign-in and password link; "sign out everywhere" and an admin's 2FA reset retire the sign-in links (`src/lib/mailedSignInLinks.ts`, #4786) |
 | Not a 2FA bypass | an enrolled authenticator is asked for through the **same** `requireSecondFactor()` the password door uses (lockouts, both recovery buckets, the replay floor). The first visit answers `2FA_REQUIRED` without spending the link; a wrong code costs the TOTP bucket, never the link |
 | Not a way around enforced SSO | `isPasswordLoginBlocked()` refuses at request time and again at redemption (#1950) |
 | Not a way into the other product | `findAccountsForMailedLink()` picks the account of the host the form was served from; the provider runs `assertAccountMatchesHost()` (docs/worlds.md) |

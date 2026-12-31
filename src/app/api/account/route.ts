@@ -10,6 +10,7 @@ import { logActivity } from '@/lib/activity';
 import { hardDeleteUser } from '@/lib/accountErasure';
 import { withTenantScope } from '@/lib/orgContext';
 import { revokeAllTrustedDevices } from '@/lib/trustedDevice';
+import { retireMailedSignInLinks } from '@/lib/mailedSignInLinks';
 import { clearRememberCookies } from '@/lib/rememberCookie';
 import { isPasswordLoginBlocked, SSO_REQUIRED_CODE, SSO_REQUIRED_MESSAGE } from '@/lib/ssoEnforcement';
 import { emailTakenInOrgWorld } from '@/lib/userWorld';
@@ -98,6 +99,10 @@ export async function PUT(request: Request) {
     }
 
     await prisma.user.update({ where: { id: user.id }, data });
+    // A link already mailed must not outlive the change: one in the old mailbox
+    // would still open the account, and one asked for by an intruder would
+    // survive the password change that was meant to shut them out.
+    await retireMailedSignInLinks(user.id);
     if (data.email) {
       await logActivity({ action: 'account.email_change', level: 'warning', actorId: user.id, actorEmail: data.email, detail: `from ${user.email}` });
       // Both addresses hear about it (#1717): the old one is the only place a
@@ -105,14 +110,7 @@ export async function PUT(request: Request) {
       await sendSecurityNotice('emailChanged', { userId: user.id, request, emailChange: { from: user.email, to: data.email } });
     }
     if (data.password) {
-      // Any reset link already in flight for this account is now stale — a
-      // stolen one must not survive the password change that was meant to
-      // shut the attacker out.
-      await prisma.passwordResetToken.updateMany({
-        where: { userId: user.id, used: false },
-        data: { used: true },
-      });
-      // Same reasoning as the reset-token sweep above, for remembered devices
+      // Same reasoning as the mailed links above, for remembered devices
       // (#1495): a password change is what someone does to shut an intruder
       // out, so the long-lived device credentials go with the sessions.
       await revokeAllTrustedDevices(user.id);
