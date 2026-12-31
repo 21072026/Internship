@@ -147,7 +147,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   // row back exactly where the request found it.
   let armedHere = false;
   if (issue.status === 'DRAFT') {
-    await prisma.newsletter.update({ where: { id }, data: { status: 'SCHEDULED', scheduledAt: new Date() } });
+    // Only a draft is armed: a second click that read DRAFT a moment ago must
+    // not put an issue already sent back on the schedule.
+    const armed = await prisma.newsletter.updateMany({ where: { id, status: 'DRAFT' }, data: { status: 'SCHEDULED', scheduledAt: new Date() } });
+    if (armed.count === 0) {
+      return NextResponse.json({ error: 'This newsletter is already being sent', code: 'newsletter_sent' }, { status: 409 });
+    }
     armedHere = true;
   } else if (issue.status !== 'SCHEDULED') {
     return NextResponse.json({ error: `A ${issue.status.toLowerCase()} newsletter cannot be sent again`, code: 'newsletter_sent', status: issue.status }, { status: 409 });
@@ -174,7 +179,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   // sent" reads as "nothing will be sent" in a case where it still will.
   if (dispatch.quota) {
     if (armedHere) {
-      await prisma.newsletter.update({ where: { id }, data: { status: 'DRAFT', scheduledAt: null } });
+      await prisma.newsletter.updateMany({ where: { id, status: 'SCHEDULED' }, data: { status: 'DRAFT', scheduledAt: null } });
     }
     return NextResponse.json(
       { ...broadcastQuotaError(dispatch.quota), status: armedHere ? 'DRAFT' : 'SCHEDULED', stillScheduled: !armedHere },

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { imageAltField } from '@/lib/announcementImage';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { z } from 'zod';
-import { Prisma } from '@prisma/client';
+import type { Prisma } from '@prisma/client';
 import { requireCapability } from '@/lib/capabilityGate';
 import { prisma } from '@/lib/prisma';
 import { logActivity } from '@/lib/activity';
@@ -117,7 +117,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     return NextResponse.json({ error: `A ${existing.status.toLowerCase()} newsletter can no longer be changed`, code: 'newsletter_sent', status: existing.status }, { status: 409 });
   }
 
-  const data: Prisma.NewsletterUpdateInput = {};
+  const data: Prisma.NewsletterUpdateManyMutationInput = {};
 
   if (parsed.data.content) {
     const content = normalizeNewsletterContent(parsed.data.content);
@@ -136,7 +136,6 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
   if (parsed.data.audience) data.audience = parsed.data.audience;
   if (parsed.data.scheduledAt !== undefined) data.scheduledAt = parsed.data.scheduledAt ? new Date(parsed.data.scheduledAt) : null;
-  if (parsed.data.removeImage) data.image = { delete: true };
 
   if (parsed.data.action === 'schedule') {
     const at = data.scheduledAt ?? null;
@@ -151,18 +150,15 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     data.scheduledAt = null;
   }
 
-  // `image: { delete: true }` throws P2025 when there is nothing attached —
-  // an idempotent "remove the image" should not 500 on the second press.
-  try {
-    await prisma.newsletter.update({ where: { id }, data });
-  } catch (e) {
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2025' && parsed.data.removeImage) {
-      const { image: _drop, ...withoutImage } = data;
-      await prisma.newsletter.update({ where: { id }, data: withoutImage });
-    } else {
-      throw e;
-    }
+  // The write asks for the state again: the dispatch may have started since the
+  // read above, and an issue on its way out must not become a draft or a
+  // canceled one. `updatedAt` is set by hand because an update without fields
+  // (only the image changes) counts as zero rows.
+  const { count } = await prisma.newsletter.updateMany({ where: { id, status: { in: ['DRAFT', 'SCHEDULED'] } }, data: { ...data, updatedAt: new Date() } });
+  if (count === 0) {
+    return NextResponse.json({ error: 'This newsletter can no longer be changed', code: 'newsletter_sent' }, { status: 409 });
   }
+  if (parsed.data.removeImage) await prisma.newsletterImage.deleteMany({ where: { newsletterId: id } });
 
   // updateMany, not a nested update: there may be no image, which is fine.
   if (parsed.data.imageAlt !== undefined && !parsed.data.removeImage) {
@@ -199,7 +195,10 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
     return NextResponse.json({ error: 'A sent newsletter is part of the record and cannot be deleted', code: 'newsletter_sent', status: existing.status }, { status: 409 });
   }
 
-  await prisma.newsletter.delete({ where: { id } });
+  const { count } = await prisma.newsletter.deleteMany({ where: { id, status: { in: ['DRAFT', 'CANCELED'] } } });
+  if (count === 0) {
+    return NextResponse.json({ error: 'This newsletter changed in the meantime', code: 'newsletter_sent' }, { status: 409 });
+  }
   await logActivity({
     action: 'newsletter.deleted',
     actorId: session.user.id,

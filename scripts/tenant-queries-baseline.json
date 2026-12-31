@@ -134,7 +134,7 @@
       "reason": "Both updates key on `existing.id` / `target.id`, fetched with `withinTenant(..., tenant)` from tenantWhere(session)."
     },
     "src/app/api/admin/newsletters/[id]/route.ts": {
-      "count": 3,
+      "count": 2,
       "reason": "PATCH updates and DELETE delete key on `id` only after `existing` was fetched with `withinTenant({ id }, await tenantWhere(session))`, 404 on a miss."
     },
     "src/app/api/admin/newsletters/[id]/send/route.ts": {
