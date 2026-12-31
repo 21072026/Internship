@@ -52,7 +52,7 @@ export async function publicFooterFacts(): Promise<PublicFooterFacts> {
       title: SOLUTION_LABELS[locale].column,
       links: [
         ...solutionsFor(isMarketing ? 'marketing' : 'internship').map((s) => ({ href: solutionPath(s.slug), label: s.copy[locale].nav })),
-        ...(isMarketing ? [...templatesFor('marketing').map((s) => ({ href: templatePath(s.slug), label: s.copy[locale].nav })), { href: '/lead-calculator', label: LEAD_CALCULATOR[locale].nav }] : [{ href: '/templates', label: TEMPLATE_LABELS[locale].column }, { href: '/career-tips', label: TIP_LABELS[locale].nav }]),
+        ...(isMarketing ? [...templatesFor('marketing').map((s) => ({ href: templatePath(s.slug), label: s.copy[locale].nav })), { href: '/lead-calculator', label: LEAD_CALCULATOR[locale].nav }] : [{ href: '/templates', label: TEMPLATE_LABELS[locale].column }, { href: '/career-tips', label: TIP_LABELS[locale].nav }, { href: '/roi-calculator', label: t.roiCalculator.title }]),
         { href: '/integrations', label: INTEGRATION_LABELS[locale].nav },
       ],
     },

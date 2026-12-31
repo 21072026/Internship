@@ -179,6 +179,8 @@ const messages: typeof en = {
     heroBadge: 'Fiyatlar yayında — karşılaştırmak için teklif istemenize gerek yok',
     heroTitle: 'Bu size kaça mal olur, neyin parası hiç alınmaz',
     heroSubtitle: 'Faturanızı tek bir sayı belirler: bu ay kaç eşleşmiş çift aktifti. Mentor ve mentee o sayı değil; bu yüzden onlara fatura çıkarılması teknik olarak mümkün değil.',
+    roiHint: 'Kazandırıp kazandırmayacağından emin değil misiniz? Kendi rakamlarınızla hesaplayın, hesap açmanız gerekmez:',
+    roiLink: 'Yatırım getirisi hesaplayıcı',
     vatNote: 'Tüm fiyatlar KDV hariçtir.',
     noCheckoutNote: 'Henüz kart akışı yok. Ücretli paketler kısa bir görüşmenin ardından faturalanır — burada yanlışlıkla ödeme alan bir düğme bulunmaz.',
     // The MARKETING price list — the host organization's data (src/lib/marketingPriceList.ts).

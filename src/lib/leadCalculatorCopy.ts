@@ -5,6 +5,8 @@ import type { LeadField, LeadRate } from '@/lib/leadCalculator';
 export interface LeadCalculatorCopy {
   nav: string;
   title: string;
+  /** Where nav and title together are too long for a search result. */
+  metaTitle?: string;
   lead: string;
   description: string;
   inputs: string;
@@ -61,6 +63,7 @@ export const LEAD_CALCULATOR: Record<Locale, LeadCalculatorCopy> = {
   tr: {
     nav: 'Müşteri adayı hesaplayıcı',
     title: 'Kaç yeni müşteri adayına ihtiyacınız var?',
+    metaTitle: 'Müşteri adayı hesaplayıcı: kaç aday gerekir?',
     lead: 'Aylık ciro hedefinizi ve adayların ne kadarının sonraki adıma geçtiğini yazın. Kaç yeni aday gerektiğini ve önce hangi adımı iyileştirmeye değdiğini görün.',
     description: 'Ücretsiz hesaplayıcı: ciro hedefinizden ve dönüşüm oranlarınızdan aylık yeni müşteri adayı, görüşme ve teklif sayısı. Kayıt gerekmez.',
     inputs: 'Rakamlarınız',

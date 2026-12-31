@@ -189,6 +189,7 @@ export default async function SolutionPage({ params }: Params) {
             <Link href={localizeHref('/features', lang)} className={quietLink}>{labels.features}</Link>
             {template && <Link href={localizeHref(templatePath(template.slug), lang)} className={quietLink}>{template.copy[locale].title}</Link>}
             {solution.slug === 'sales-pipeline' && <Link href={localizeHref('/lead-calculator', lang)} className={quietLink}>{LEAD_CALCULATOR[locale].nav}</Link>}
+            {solution.slug === 'job-placement' && <Link href={localizeHref('/roi-calculator', lang)} className={quietLink}>{t.roiCalculator.title}</Link>}
             {solution.slug === 'mentoring-software' && <Link href={localizeHref('/career-tips', lang)} className={quietLink}>{TIP_LABELS[locale].nav}</Link>}
           </p>
           <nav aria-label={labels.more} className="mt-8 text-gray-600" data-testid="solution-more">

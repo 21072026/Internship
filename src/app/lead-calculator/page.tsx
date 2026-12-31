@@ -15,7 +15,7 @@ export const dynamic = 'force-dynamic';
 export async function generateMetadata(): Promise<Metadata> {
   if ((await resolveRequestVertical()) !== 'MARKETING') return {};
   const copy = LEAD_CALCULATOR[(await getServerDictionary()).locale];
-  return pageMetadata(() => ({ title: `${copy.nav}: ${copy.title}`, description: copy.description }), '/lead-calculator/opengraph-image');
+  return pageMetadata(() => ({ title: copy.metaTitle ?? `${copy.nav}: ${copy.title}`, description: copy.description }), '/lead-calculator/opengraph-image');
 }
 
 // /lead-calculator — from a revenue target back to the leads it needs. The

@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **The ROI calculator can be found.** `/roi-calculator` was in the sitemap but no page linked to it; `/pricing`, the footer and the job-placement page do now. A unit test fails when a public page is reachable from nowhere.",
+  "notes": {
+    "en": [
+      "The pricing page now leads to the ROI calculator, where you check the benefit with your own numbers."
+    ],
+    "tr": [
+      "Fiyat sayfası artık yatırım getirisi hesaplayıcısına götürüyor; faydayı kendi rakamlarınızla hesaplarsınız."
+    ],
+    "de": [
+      "Die Preisseite führt jetzt zum ROI-Rechner, in dem Sie den Nutzen mit eigenen Zahlen prüfen."
+    ]
+  }
+}

@@ -273,6 +273,10 @@ export default async function PricingPage() {
             ))}
           </div>
           <p className="mt-6 text-center text-sm text-gray-500">{p.vatNote}</p>
+          <p className="mt-3 text-center text-sm text-gray-600" data-testid="pricing-roi">
+            {p.roiHint}{' '}
+            <Link href="/roi-calculator" className="font-medium text-blue-600 underline">{p.roiLink}</Link>
+          </p>
         </section>
 
         {/* How we count — the section that makes the free-core promise

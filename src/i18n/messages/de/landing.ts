@@ -179,6 +179,8 @@ const messages: typeof en = {
     heroBadge: 'Preise veröffentlicht — für einen Vergleich braucht es kein Angebot',
     heroTitle: 'Was das kostet — und was nie etwas kostet',
     heroSubtitle: 'Eine einzige Zahl bestimmt Ihre Rechnung: wie viele zusammengeführte Paare in diesem Monat aktiv waren. Mentoren und Mentees sind diese Zahl nicht, also können sie gar nicht abgerechnet werden.',
+    roiHint: 'Unsicher, ob es sich rechnet? Rechnen Sie mit Ihren eigenen Zahlen, ganz ohne Konto:',
+    roiLink: 'ROI-Rechner',
     vatNote: 'Alle Preise zzgl. MwSt.',
     noCheckoutNote: 'Es gibt noch keinen Kartenprozess. Bezahlte Pläne werden nach einem kurzen Gespräch in Rechnung gestellt — hier gibt es keinen Button, der versehentlich abbucht.',
     // The MARKETING price list — the host organization's data (src/lib/marketingPriceList.ts).

@@ -90,7 +90,7 @@ const messages = {
     save: 'Save',
     transferHint: 'Change the owner to transfer this project.',
     showcaseTitle: 'Project showcase',
-    showcaseSubtitle: 'Community and company internship projects.',
+    showcaseSubtitle: 'Internship projects from the community and from companies: what each one builds, with which technologies, and how to ask to join.',
     backDashboard: 'Back to dashboard',
     backHome: 'Back to home',
     noPublic: 'No public projects yet.',

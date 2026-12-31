@@ -186,6 +186,8 @@ const messages = {
     heroBadge: 'Published prices — no quote needed to compare',
     heroTitle: 'What this costs, and what it never costs',
     heroSubtitle: 'One number decides your invoice: how many matched pairs were active this month. Mentors and mentees are not that number, so they can never be billed.',
+    roiHint: 'Not sure it pays off? Work it out with your own numbers, no account needed:',
+    roiLink: 'ROI calculator',
     vatNote: 'All prices are net of VAT.',
     noCheckoutNote: 'There is no card flow yet. Paid plans are invoiced after a short conversation, so nothing here charges you by accident.',
     // The MARKETING price list — the host organization's data (src/lib/marketingPriceList.ts).
