@@ -44,6 +44,8 @@ export function mentorshipAssignmentError(
       return t.changeMentor.sameMentor;
     case 'inactive_relation':
       return t.changeMentor.inactive;
+    case 'lifecycle_conflict':
+      return t.relationLifecycle.errConflict;
     case 'reason_required':
     case 'invalid_reason':
       return t.changeMentor.reasonRequired;

@@ -55,7 +55,7 @@ pairing, read as `_count` over its child collections
 |---|---|---|
 | when | the pairing has **no** rows in any tracked collection | anything at all was recorded |
 | what happens | `mentorId` is repointed **in place** | old relation closed, new one created |
-| old relation | unchanged, still `ACTIVE`, no `completedAt` | `COMPLETED` + `lifecycleState: ENDED_REASSIGNED` + `endReasonCode` |
+| old relation | unchanged, still `ACTIVE`, no `completedAt` | `COMPLETED` + `lifecycleState: ENDED_REASSIGNED` + `endReasonCode`, and a line in its lifecycle history without the reason (`endRelation()`) |
 | new relation | none | `previousRelationId` → the closed one |
 | the record of the mistake | the `ActivityLog` entry, and only that | the closed relation itself |
 

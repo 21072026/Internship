@@ -89,6 +89,8 @@ test('mentee asks for a different mentor → admin approves → old pairing read
     const oldAfter = await prisma.mentorshipRelation.findUnique({ where: { id: relation.id } });
     expect(oldAfter!.lifecycleState).toBe('ENDED_REMATCHED');
     expect(oldAfter!.status).toBe('COMPLETED');
+    expect(await prisma.relationLifecycleEvent.findMany({ where: { relationId: relation.id }, select: { fromState: true, toState: true, reasonCode: true } }))
+      .toEqual([{ fromState: 'ACTIVE', toState: 'ENDED_REMATCHED', reasonCode: null }]);
 
     // Exactly one live relation, and it is with the new mentor.
     const live = await prisma.mentorshipRelation.findMany({ where: { menteeId: mentee.id, status: 'ACTIVE' } });

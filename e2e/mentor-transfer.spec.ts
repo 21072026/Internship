@@ -104,7 +104,7 @@ test('a pairing with history is handed over: closed ENDED_REASSIGNED, successor 
   const newMentor = await seedUser(newMentorEmail, 'x', 'MENTOR', 'Handover New Mentor');
 
   const relation = await prisma.mentorshipRelation.create({
-    data: { mentorId: oldMentor.id, menteeId: mentee.id, pipelineStatus: 'INTERNSHIP_IN_PROGRESS_450' },
+    data: { mentorId: oldMentor.id, menteeId: mentee.id, pipelineStatus: 'INTERNSHIP_IN_PROGRESS_450', lifecycleState: 'PAUSED', pausedAt: new Date(), stageDeadlineRemainingDays: 5 },
   });
   // One logged interaction is enough to make this a real mentorship: it is the
   // outgoing mentor's work, and it must not be re-attributed to the new one.
@@ -137,6 +137,11 @@ test('a pairing with history is handed over: closed ENDED_REASSIGNED, successor 
     expect(old!.endReasonCode).toBe('mentor_unavailable');
     expect(old!._count.interactions).toBe(1);
     expect(old!.mentorId).toBe(oldMentor.id);
+    // The end is a line in the pairing's history, without the reason: its mentor reads that list.
+    const history = await prisma.relationLifecycleEvent.findMany({ where: { relationId: relation.id } });
+    expect(history).toHaveLength(1);
+    expect(history[0]).toMatchObject({ fromState: 'PAUSED', toState: 'ENDED_REASSIGNED', reasonCode: null });
+    expect(old!.pausedAt).toBeNull();
 
     // Exactly one live relation, with the new mentor, on the SAME stage — a
     // hired-track candidate must not fall back to the first column because
@@ -146,6 +151,9 @@ test('a pairing with history is handed over: closed ENDED_REASSIGNED, successor 
     expect(live[0].mentorId).toBe(newMentor.id);
     expect(live[0].pipelineStatus).toBe('INTERNSHIP_IN_PROGRESS_450');
     expect(live[0].previousRelationId).toBe(relation.id);
+    // The pairing was on hold with five days left on its stage: the successor starts with those five.
+    expect(live[0].lifecycleState).toBe('ACTIVE');
+    expect(Math.round((live[0].stageDeadline!.getTime() - Date.now()) / 86_400_000)).toBe(5);
     // The bus (#1998): one `mentorship.transferred` about the successor —
     // codes and ids, never the admin's note.
     const raised = await prisma.domainEvent.findMany({ where: { name: 'mentorship.transferred', subjectId: live[0].id } });
