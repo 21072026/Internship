@@ -252,7 +252,9 @@ export function PublicHeader({
         <div
           id="public-nav-mobile"
           data-testid="public-nav-mobile"
-          className="lg:hidden border-t border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900"
+          // The header is sticky, so scrolling the page never brings up the end of
+          // a menu taller than the window: it scrolls itself, above the cookie notice.
+          className="lg:hidden max-h-[calc(100dvh_-_4rem_-_1px_-_var(--fixed-bottom-inset,0px))] overflow-y-auto overscroll-contain border-t border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900"
         >
           <nav aria-label={n.menu} className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col">
             {links.map((l) => (
