@@ -69,23 +69,23 @@ export interface OperationsView {
 
 const RUN_SELECT = { startedAt: true, finishedAt: true, ok: true, durationMs: true, trigger: true, error: true } as const;
 
+// How many of the latest runs one look at the console reads.
+const RECENT_RUNS = 500;
+
 export async function operationsView(scope: QueueScope, now: Date = new Date()): Promise<OperationsView> {
   const jobWhere: Prisma.JobWhereInput = await queueScopeWhere(scope);
   const runsVisible = scope.kind === 'world' && scope.includeOrgless;
   const jobNames = [...new Set(QUEUE_SCHEDULES.map((s) => s.job))];
 
-  const [states, lastRuns, failedHour, failedDay, deadLetter, leases] = await Promise.all([
+  const [states, recent, failedHour, failedDay, deadLetter, leases] = await Promise.all([
     runUnscoped(() => prisma.scheduleState.findMany({ select: { name: true, lastEnqueuedSlot: true } })),
-    Promise.all(
-      jobNames.map((name) =>
-        runUnscoped(() =>
-          prisma.jobRun.findFirst({
-            where: { job: { AND: [{ name }, jobWhere] } },
-            orderBy: { startedAt: 'desc' },
-            select: RUN_SELECT,
-          }),
-        ),
-      ),
+    runUnscoped(() =>
+      prisma.jobRun.findMany({
+        where: { job: { AND: [{ name: { in: jobNames } }, jobWhere] } },
+        orderBy: { startedAt: 'desc' },
+        take: RECENT_RUNS,
+        select: { ...RUN_SELECT, job: { select: { name: true } } },
+      }),
     ),
     runUnscoped(() =>
       prisma.jobRun.count({
@@ -101,11 +101,30 @@ export async function operationsView(scope: QueueScope, now: Date = new Date()):
     scope.kind === 'world' ? leaseSnapshot().catch(() => []) : Promise.resolve(undefined),
   ]);
 
+  // One page of runs answers for nearly every job; only a job that is not on it
+  // (weekly, or crowded out by the quarter-hourly ones) costs a query of its own.
+  const seenAll = recent.length < RECENT_RUNS;
+  const lastRuns = await Promise.all(
+    jobNames.map((name) => {
+      const run = recent.find((r) => r.job.name === name);
+      if (run || seenAll) return run ?? null;
+      return runUnscoped(() =>
+        prisma.jobRun.findFirst({
+          where: { job: { AND: [{ name }, jobWhere] } },
+          orderBy: { startedAt: 'desc' },
+          select: RUN_SELECT,
+        }),
+      );
+    }),
+  );
+
   // A job whose last run succeeded has its answer already; only the others need a look further back.
   const lastOks = await Promise.all(
     jobNames.map((name, i) => {
       const last = lastRuns[i];
       if (!last || last.ok) return last;
+      const ok = recent.find((r) => r.ok && r.job.name === name);
+      if (ok || seenAll) return ok ?? null;
       return runUnscoped(() =>
         prisma.jobRun.findFirst({
           where: { ok: true, job: { AND: [{ name }, jobWhere] } },

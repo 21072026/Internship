@@ -177,6 +177,20 @@ test('an approved document past its window expires exactly once and is asked for
   expect(await prisma.notification.count({ where: { userId: u.admin.id, type: 'document.expired.admin' } })).toBe(1);
 });
 
+test('a document that ended more than a week ago is closed without a message', async () => {
+  const doc = await prisma.document.create({
+    data: {
+      title: 'Old certificate', filename: 'old.pdf', contentType: 'application/pdf', size: 1, data: Buffer.from('x'),
+      ownerId: u.mentee.id, uploaderId: u.mentee.id, reviewStatus: 'APPROVED', validUntil: new Date(Date.now() - 30 * 86_400_000),
+    },
+  });
+  const before = await prisma.notification.count({ where: { userId: { in: [u.mentee.id, u.admin.id] }, type: { startsWith: 'document.expired' } } });
+  await expireDocuments();
+  expect((await prisma.document.findUniqueOrThrow({ where: { id: doc.id } })).reviewStatus).toBe('EXPIRED');
+  expect(await prisma.notification.count({ where: { userId: { in: [u.mentee.id, u.admin.id] }, type: { startsWith: 'document.expired' } } })).toBe(before);
+  await prisma.document.delete({ where: { id: doc.id } });
+});
+
 test('the deploy backfill marks pre-chain documents APPROVED and leaves a real chain alone; a second run updates nothing', async () => {
   const legacy = await prisma.document.create({
     data: { ownerId: u.mentee.id, uploaderId: u.mentee.id, title: 'legacy.pdf', filename: 'legacy.pdf', contentType: 'application/pdf', size: PDF.length, data: PDF, requirementId: req.none },

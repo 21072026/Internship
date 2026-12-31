@@ -262,7 +262,11 @@ test.describe('mail safety net', () => {
     await run('sendWeeklyMissingDocumentReminders', () => sendWeeklyMissingDocumentReminders());
     await run('expireOffers', () => expireOffers());
     await run('sendWeeklyReportReminders', () => sendWeeklyReportReminders());
+    // On its own the sweep leaves a marketing lead alone, a due date or not...
     await run('checkReEngagementReminders', () => checkReEngagementReminders());
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: ids.lost } })).reEngageNotifiedAt).toBeNull();
+    // ...and for people somebody named, the mail still waits for approval.
+    await run('checkReEngagementReminders (named)', () => checkReEngagementReminders({ userIds: [ids.lost, ids.standIn] }));
     await run('dispatchDueNewsletters', () => dispatchDueNewsletters());
     await run('runTrialReminders', () => runTrialReminders({ orgIds: [orgId] }));
     await run('runReportSubscriptions', () => runReportSubscriptions({ orgIds: [orgId] }));

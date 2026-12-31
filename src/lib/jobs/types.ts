@@ -126,6 +126,9 @@ export interface JobPayloadMap {
   'matching.needMatchAlerts': Record<string, never>;
   'mentorOffers.sweep': Record<string, never>;
   'requests.expirySweep': Record<string, never>;
+  'offers.expire': Record<string, never>;
+  'documents.expire': Record<string, never>;
+  'reminders.reEngagement': Record<string, never>;
   'reminders.relationEnding': Record<string, never>;
   'meetings.reminders': Record<string, never>;
   'meetings.seriesReminders': Record<string, never>;
@@ -253,6 +256,9 @@ export const JOB_NAMES: readonly JobName[] = [
   'matching.needMatchAlerts',
   'mentorOffers.sweep',
   'requests.expirySweep',
+  'offers.expire',
+  'documents.expire',
+  'reminders.reEngagement',
   'reminders.relationEnding',
   'meetings.reminders',
   'meetings.seriesReminders',

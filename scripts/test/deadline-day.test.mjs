@@ -39,3 +39,8 @@ test('the SQL half of "overdue" leaves out exactly the stages whose clock stoppe
   assert.deepEqual(where.stageDeadline, { lt: typed });
   assert.equal(where.status, 'ACTIVE');
 });
+
+test('a sweep still writes about the last seven days, and not about older dates', async () => {
+  const { lateNoticeSince } = await import('../../src/lib/calendarDay.ts');
+  assert.deepEqual(lateNoticeSince(new Date('2027-02-15T09:00:00Z')), new Date('2027-02-08T00:00:00Z'));
+});

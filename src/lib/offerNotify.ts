@@ -15,7 +15,8 @@
 // for anybody with a confirmed chat identity.
 
 import { prisma } from '@/lib/prisma';
-import { startOfUtcDay } from '@/lib/calendarDay';
+import { lateNoticeSince, startOfUtcDay } from '@/lib/calendarDay';
+import { worldOrgWhere, worldUserWhere } from '@/lib/userWorld';
 import { raiseOfferEvent } from '@/lib/offerEvents';
 import { notifyEvent } from '@/lib/notifications/router';
 import { companyUsersWhoMaySee } from '@/lib/companySeatGate';
@@ -118,13 +119,15 @@ export async function notifyOfferDecided(offerId: string, outcome: 'ACCEPTED' | 
   }
 }
 
-// Expire SENT offers whose expiresAt has passed (#809), for the scheduled cron.
+// Expire SENT offers whose expiresAt has passed (#809): the `offers.expire` job.
+// An offer that ended more than a week ago is closed without a message.
 //
 // PLATFORM-WIDE ON PURPOSE. `Offer` is registered in TENANT_MODELS (#1559), but
-// this runs from /api/cron, outside any request and therefore outside any tenant
+// this runs from a job, outside any request and therefore outside any tenant
 // context — so the middleware does not scope it and the sweep sees every
-// tenant's due offers. That is the required behaviour: one cron tick has to
-// expire every org's offers, and there is no session to resolve an org from. The
+// tenant. One tick has to expire the offers of every INTERNSHIP organization, and
+// there is no session to resolve an org from; the query itself leaves the other
+// products out (a marketing lead's records are managed by hand). The
 // `updateMany` claim below is guarded by `status: 'SENT'`, not by a tenant, for
 // the same reason.
 // Idempotent the same way sendMeetingReminders() is: the status flip is
@@ -136,8 +139,14 @@ export async function expireOffers(): Promise<{ checked: number; expired: number
   const now = new Date();
   const due = await prisma.offer.findMany({
     // "Decide by" names a day: the candidate has all of it.
-    where: { status: 'SENT', expiresAt: { lt: startOfUtcDay(now) } },
-    select: { id: true, orgId: true, requisitionId: true, relation: { select: { menteeId: true } } },
+    // Internship organizations only: what reaches a marketing lead is decided by a person there.
+    where: {
+      status: 'SENT',
+      expiresAt: { lt: startOfUtcDay(now) },
+      OR: [{ orgId: null }, { org: { is: worldOrgWhere('INTERNSHIP') } }],
+      relation: { mentee: worldUserWhere('INTERNSHIP') },
+    },
+    select: { id: true, orgId: true, requisitionId: true, expiresAt: true, relation: { select: { menteeId: true } } },
   });
 
   let expired = 0;
@@ -152,7 +161,7 @@ export async function expireOffers(): Promise<{ checked: number; expired: number
     // A sweep binds no tenant scope, so the audit row's org is the offer's own
     // (#2012) — otherwise it would never reach that tenant's drain.
     await prisma.auditLog.create({ data: { actorId: 'system', action: 'offer.expire', targetId: o.id, orgId: o.orgId ?? null } });
-    await notifyOfferDecided(o.id, 'EXPIRED');
+    if (o.expiresAt && o.expiresAt >= lateNoticeSince(now)) await notifyOfferDecided(o.id, 'EXPIRED');
     // The cron path is a writer too (#1998): without this an integrator would
     // see SENT offers that never end.
     await raiseOfferEvent('offer.expired', { id: o.id, orgId: o.orgId, requisitionId: o.requisitionId, menteeId: o.relation.menteeId }, { id: null, type: 'system' });

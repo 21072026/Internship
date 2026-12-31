@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma';
+import { worldUserWhere } from '@/lib/userWorld';
 import { signToken, openToken } from '@/lib/signedToken';
 
 /**
@@ -111,12 +112,15 @@ export async function leavePool(userId: string, opts: { alsoRevokeConsent?: bool
 }
 
 /** Everyone whose "let's talk again" date has arrived and who has not been told. */
-export async function dueForReminder(now: Date = new Date(), opts: { userIds?: readonly string[] } = {}) {
+export async function dueForReminder(now: Date = new Date(), opts: { userIds?: readonly string[]; since?: Date } = {}) {
   return prisma.user.findMany({
     where: {
       // "Re-invite the bench" (#1778) runs this same reminder for the bench only.
-      ...(opts.userIds ? { id: { in: [...opts.userIds] } } : {}),
-      reEngageAt: { not: null, lte: now },
+      // Without a named list it is the machine asking: never a marketing lead —
+      // there a person decides who is written to.
+      ...(opts.userIds ? { id: { in: [...opts.userIds] } } : worldUserWhere('INTERNSHIP')),
+      // `since`: the daily job writes to nobody whose date is long gone.
+      reEngageAt: { not: null, lte: now, ...(opts.since ? { gte: opts.since } : {}) },
       reEngageNotifiedAt: null,
       // Consent can be revoked after the date was set; the cron must re-check
       // rather than trust the date it finds.
