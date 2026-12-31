@@ -17,6 +17,7 @@ const E = {
   other: uniqueEmail(`ao-other-${STAMP}`),
   dispatcher: uniqueEmail(`ao-disp-${STAMP}`),
   lead: uniqueEmail(`ao-lead-${STAMP}`),
+  gone: uniqueEmail(`ao-gone-${STAMP}`),
   foreign: uniqueEmail(`ao-foreign-${STAMP}`),
 };
 const ids: Record<string, string> = {};
@@ -152,6 +153,20 @@ test('the sales dispatcher may name it too, and clear it', async ({ page }) => {
   await page.getByTestId('account-owner-save').click();
   await expect(page.getByTestId('company-detail-owner')).toContainText('Nobody named yet');
   expect((await prisma.company.findUnique({ where: { id: ids.company } }))!.accountOwnerId).toBeNull();
+});
+
+test('an account whose owner was deactivated says so and is found without an active owner (#4802)', async ({ page }) => {
+  const gone = await seedUser(E.gone, PASSWORD, 'MENTOR', `AO Gone ${STAMP}`, ids.orgA);
+  await prisma.user.update({ where: { id: gone.id }, data: { isActive: false } });
+  const left = await prisma.company.create({ data: { orgId: ids.orgA, name: `AO Left ${STAMP}`, accountOwnerId: gone.id } });
+  const kept = await prisma.company.create({ data: { orgId: ids.orgA, name: `AO Left kept ${STAMP}`, accountOwnerId: ids.other } });
+  await page.context().setExtraHTTPHeaders(asHost(MARKETING_HOST));
+  await signInAndSettle(page, E.admin, PASSWORD, '/admin');
+  await gotoSettled(page, '/admin/companies?owner=none&search=AO%20Left');
+  await expect(page.getByTestId(`company-owner-${left.id}`)).toHaveText(`Owner: AO Gone ${STAMP} (deactivated)`);
+  await expect(page.getByTestId(`company-select-${kept.id}`)).toHaveCount(0);
+  await gotoSettled(page, `/admin/companies/${left.id}`);
+  await expect(page.getByTestId('company-detail-owner')).toContainText(`AO Gone ${STAMP} (deactivated)`);
 });
 
 test('an admin names one owner for several accounts from the list', async ({ page }) => {

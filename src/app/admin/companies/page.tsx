@@ -63,7 +63,7 @@ interface Company {
   // Employer verification (#1865).
   verificationStatus?: string;
   // Who looks after the account (#4162), MARKETING only.
-  accountOwnerId?: string | null;
+  accountOwner?: { id: string; fullName: string; isActive: boolean } | null;
   rejectionReason?: string | null;
 }
 
@@ -299,7 +299,6 @@ export default function CompaniesPage() {
     }
   };
 
-  const ownerName = (c: Company) => team.find((m) => m.id === c.accountOwnerId)?.fullName ?? '';
   useListScroll(!loading);
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   useLastPage(loading || failed ? null : companies, total, PAGE_SIZE, page, setPage);
@@ -703,7 +702,7 @@ export default function CompaniesPage() {
           >
             <option value="all">{t.companiesPage.ownerFilter.all}</option>
             <option value="me">{t.companiesPage.ownerFilter.me}</option>
-            <option value="none">{t.companiesPage.ownerFilter.none}</option>
+            <option value="none">{t.companiesPage.ownerFilter.noneActive}</option>
           </select>
         )}
         {isMarketing && (
@@ -822,9 +821,9 @@ export default function CompaniesPage() {
                     {company.industry && (
                       <CardDescription>{company.industry}</CardDescription>
                     )}
-                    {isMarketing && ownerName(company) && (
+                    {isMarketing && company.accountOwner && (
                       <p className="text-xs text-gray-500" data-testid={`company-owner-${company.id}`}>
-                        {interpolate(t.companiesPage.ownerBulk.owner, { name: ownerName(company) })}
+                        {interpolate(company.accountOwner.isActive ? t.companiesPage.ownerBulk.owner : t.companiesPage.ownerBulk.ownerGone, { name: company.accountOwner.fullName })}
                       </p>
                     )}
                   </div>

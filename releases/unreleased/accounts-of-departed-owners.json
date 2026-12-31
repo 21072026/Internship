@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "- **An account whose owner was deactivated no longer looks ownerless** (#4802): the company list and the account page name the person and say the account is closed, and the owner filter's \"No active owner\" finds those accounts together with the ones nobody was named for, so they can be handed over in bulk.",
+  "notes": {
+    "en": ["If the person looking after an account has been deactivated, the company list now says so, and the \"No active owner\" filter shows every account that needs somebody new."],
+    "tr": ["Bir şirketin sorumlusunun hesabı kapatıldıysa şirket listesi bunu artık söylüyor; \"Aktif sahibi yok\" filtresi yeni birine verilmesi gereken bütün şirketleri gösteriyor."],
+    "de": ["Wurde die zuständige Person eines Accounts deaktiviert, steht das jetzt in der Unternehmensliste; der Filter „Niemand aktiv zuständig“ zeigt alle Accounts, die jemand Neues brauchen."]
+  }
+}

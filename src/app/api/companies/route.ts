@@ -10,7 +10,7 @@ import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
 import { enforceQuota } from '@/lib/quota';
 import { quotaError } from '@/lib/quotaRule';
-import { tenantWhere } from '@/lib/tenantFilter';
+import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { similarCompaniesRefusal } from '@/lib/companyDuplicates';
 import { requirePermission } from '@/lib/authz';
 import { TEXT_LIMITS } from '@/lib/textLimits';
@@ -136,10 +136,11 @@ export async function GET(request: Request) {
     const permissionFilter = searchParams.get('permission') === 'email' ? marketingEmailPermissionFilter() : undefined;
     // "My accounts" (#2397, #4162): the accounts the CALLER looks after or has
     // records at — the /sales/accounts rule, for an admin who also owns leads.
-    // `none`: the accounts nobody is named for. Any other value is no filter.
+    // `none`: the accounts nobody looks after, which includes one whose named
+    // person has been deactivated (#4802). Any other value is no filter.
     const ownerParam = searchParams.get('owner');
     const ownerFilter: Prisma.CompanyWhereInput | undefined =
-      ownerParam === 'me' ? myAccountsWhere(session.user.id, {}) : ownerParam === 'none' ? { accountOwnerId: null } : undefined;
+      ownerParam === 'me' ? myAccountsWhere(session.user.id, {}) : ownerParam === 'none' ? { OR: [{ accountOwnerId: null }, { accountOwner: { isActive: false } }] } : undefined;
     // "From Klaviyo": the accounts a pull connector imported or matched — any
     // account with a Klaviyo profile link (docs/integrations/klaviyo.md). Any
     // other value is no filter.
@@ -315,12 +316,25 @@ export async function GET(request: Request) {
         ];
       }
 
+      // Named from the rows, not from the caller's list of active colleagues: an
+      // owner who has left was missing there, and the account looked ownerless.
+      const ownerIds = [...new Set(companies.flatMap((c) => c.accountOwnerId ?? []))];
+      const owners = ownerIds.length
+        ? await prisma.user.findMany({
+            where: withinTenant<Prisma.UserWhereInput>({ id: { in: ownerIds } }, await tenantWhere(session)),
+            select: { id: true, fullName: true, isActive: true },
+          })
+        : [];
+      const ownerById = new Map(owners.map((o) => [o.id, o]));
+
       // Which ROWS came back is the scope above (#2431); which COLUMNS of
       // them a non-admin may read is src/lib/companyVisibility.ts — the tax id
       // and the named contact's direct line are ADMIN-only even for a MENTOR
       // who legitimately reads this company.
       return NextResponse.json({
-        companies: companies.map((c) => redactCompanyForReader(c, session.user.role)),
+        companies: companies.map((c) =>
+          redactCompanyForReader({ ...c, accountOwner: ownerById.get(c.accountOwnerId ?? '') ?? null }, session.user.role)
+        ),
         total,
         page,
         pageSize,
