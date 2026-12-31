@@ -90,3 +90,13 @@ sequenceDiagram
 
 Tests: `e2e/remember-me.spec.ts` (refresh + rotation + replay detection,
 sign-out, sign-out-all, and the unticked-box case).
+
+## When the session ends on an open page
+
+`<SessionTimeoutWarning>` offers more time five minutes before the end. If the session
+is gone anyway (the laptop slept, somebody signed out everywhere), `<SessionEnded>`
+(#4909) says so on every page that needs an account: signing in leads back to the same
+address, "Stay on this page" leaves unsaved text there to copy. It asks
+`/api/auth/session` itself, because next-auth also reports a dropped connection as
+signed out; the rule is `src/lib/sessionEndedRule.ts`. A sign-out started in the same
+tab (`signOutEverywhere()`) shows nothing.

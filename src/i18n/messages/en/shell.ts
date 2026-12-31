@@ -466,6 +466,10 @@ const messages = {
     stay: 'Stay signed in',
     dismiss: 'Not now',
     extended: 'You stay signed in for another 12 hours.',
+    endedTitle: 'You are signed out',
+    endedBody: 'Your session has ended, so nothing can be loaded or saved on this page. Sign in again and you come back here. Copy any text you have not saved first.',
+    signIn: 'Sign in',
+    stayHere: 'Stay on this page',
   },
   savedViews: {
     edit: 'Edit view “{name}”',

@@ -455,6 +455,10 @@ const messages: typeof en = {
     stay: 'Oturumu açık tut',
     dismiss: 'Şimdi değil',
     extended: 'Oturumun 12 saat daha açık kalacak.',
+    endedTitle: 'Oturumun kapandı',
+    endedBody: 'Oturumun sona erdiği için bu sayfada hiçbir şey yüklenemez ve kaydedilemez. Yeniden giriş yapınca buraya dönersin. Kaydetmediğin bir metin varsa önce kopyala.',
+    signIn: 'Giriş yap',
+    stayHere: 'Bu sayfada kal',
   },
   savedViews: {
     edit: '“{name}” görünümünü düzenle',
