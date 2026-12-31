@@ -185,7 +185,7 @@ export function ProjectsManager({ isAdmin }: { isAdmin: boolean }) {
                 <div className="min-w-0">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-2 flex-wrap">
-                      <span className="font-medium text-gray-900">{p.name}</span>
+                      <span className="min-w-0 font-medium text-gray-900">{p.name}</span>
                       <Badge variant={STATUS_VARIANT[p.status]}>{t.projects[p.status.toLowerCase() as 'draft' | 'active' | 'completed' | 'archived' | 'cancelled']}</Badge>
                       {p.isPublic && <Badge variant="purple">{t.projects.public}</Badge>}
                     </div>
@@ -211,9 +211,9 @@ export function ProjectsManager({ isAdmin }: { isAdmin: boolean }) {
                     {(p.team?.length ?? 0) > 0 && (
                       <div className="flex flex-wrap gap-1 mt-1.5" data-testid="project-members">
                         {p.team!.slice(0, 8).map((m) => (
-                          <span key={m.id} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 text-xs">
+                          <span key={m.id} className="inline-flex max-w-full items-center gap-1 px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 text-xs">
                             <PersonHoverCard personId={m.id} name={m.fullName} />
-                            <span className="text-gray-400">· {roleLabel(m)}</span>
+                            <span className="shrink-0 text-gray-400">· {roleLabel(m)}</span>
                           </span>
                         ))}
                         {p.team!.length > 8 && (

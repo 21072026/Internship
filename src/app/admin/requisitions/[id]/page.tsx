@@ -114,7 +114,7 @@ export default function AdminRequisitionDetailPage() {
       <RecordPager list="/admin/requisitions" id={id} label={t.requisitions.title} />
       <header className="space-y-2">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{requisition.title}</h1>
+          <h1 className="min-w-0 text-2xl font-bold text-gray-900 dark:text-gray-100">{requisition.title}</h1>
           <Badge>{(t.requisitions.statuses as Record<string, string>)[requisition.status] ?? requisition.status}</Badge>
         </div>
         <p className="text-sm text-gray-700 dark:text-gray-300">

@@ -881,9 +881,9 @@ export default function CompaniesPage() {
                     {company.requisitions.map((req) => (
                       <div
                         key={req.id}
-                        className="flex items-center justify-between text-xs bg-gray-50 rounded-lg px-3 py-2"
+                        className="flex items-center justify-between gap-2 text-xs bg-gray-50 rounded-lg px-3 py-2"
                       >
-                        <span className="font-medium text-gray-700">{req.title}</span>
+                        <span className="min-w-0 font-medium text-gray-700">{req.title}</span>
                         <span className="text-gray-500">
                           {req.filled}/{req.openings}
                         </span>

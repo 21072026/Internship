@@ -424,7 +424,7 @@ export default function AdminAutomationsPage() {
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="font-semibold">{r.name}</h3>
+                            <h3 className="min-w-0 font-semibold">{r.name}</h3>
                             <Badge variant={r.enabled ? 'success' : 'default'} data-testid={`automation-state-${r.id}`}>{r.enabled ? A.on : A.off}</Badge>
                           </div>
                           <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">

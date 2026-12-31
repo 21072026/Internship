@@ -62,7 +62,7 @@ export function ActivityReportView({
             <Card key={m.menteeId} className={m.active ? undefined : 'opacity-75'}>
               <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between mb-3">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-semibold text-gray-900 dark:text-gray-100">{m.menteeName}</span>
+                  <span className="min-w-0 font-semibold text-gray-900 dark:text-gray-100">{m.menteeName}</span>
                   {!m.active && (
                     <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">{a.inactive}</span>
                   )}

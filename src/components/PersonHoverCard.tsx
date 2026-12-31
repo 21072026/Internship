@@ -271,10 +271,12 @@ export function PersonHoverCard({
         // 2.5.8's Inline exception — at which point a 20px-tall name next to a
         // form control is an undersized target (#2403). 24px is the criterion's
         // minimum; the width already exceeds it for any real name.
-        className={`inline-flex min-h-6 items-center cursor-pointer underline decoration-dotted underline-offset-2 hover:decoration-solid focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded ${className}`}
+        className={`inline-flex min-h-6 items-center cursor-pointer underline decoration-dotted underline-offset-2 hover:decoration-solid focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded ${className.includes('max-w-') ? '' : 'max-w-full'} ${className}`}
       >
-        {/* The trigger is a flex box, where `truncate` cuts the name without the "…". */}
-        {className.split(' ').includes('truncate') ? <span className="min-w-0 truncate">{children ?? label}</span> : (children ?? label)}
+        {/* The trigger is a flex box, where `truncate` cuts the name without the "…",
+            and where a long name neither breaks nor (inside a cell that does not wrap)
+            gets its "…" unless its own box may shrink. */}
+        {className.split(' ').includes('truncate') ? <span className="min-w-0 truncate">{children ?? label}</span> : (children ?? <span className="min-w-0 overflow-hidden text-ellipsis">{label}</span>)}
       </span>
 
       {open && position && (

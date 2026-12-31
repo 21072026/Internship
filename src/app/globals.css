@@ -8,6 +8,13 @@
      colour is set further down. */
   select {
     background-color: #fff;
+    /* As wide as its longest option otherwise: one long company or programme
+       name pushed the whole filter row off the screen. */
+    max-width: 100%;
+  }
+  /* In a filter row the flex item is the label around it, not the select. */
+  label:has(> select) {
+    max-width: 100%;
   }
   :root {
     --background: 0 0% 100%;

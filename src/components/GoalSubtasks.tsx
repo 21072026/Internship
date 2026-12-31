@@ -61,7 +61,7 @@ export function GoalSubtasks({ goalId, subtasks, readOnly, onChanged }: { goalId
       {subtasks.length > 0 && (
         <ul className="space-y-1">
           {subtasks.map((s) => (
-            <li key={s.id} className="flex items-center gap-2 text-xs" data-testid={`goalstep-${s.id}`} data-done={s.done ? '1' : '0'}>
+            <li key={s.id} className="flex flex-wrap items-center gap-2 text-xs" data-testid={`goalstep-${s.id}`} data-done={s.done ? '1' : '0'}>
               <button
                 type="button"
                 disabled={readOnly || !s.canCheck || busy}
@@ -79,8 +79,8 @@ export function GoalSubtasks({ goalId, subtasks, readOnly, onChanged }: { goalId
               >
                 {s.done ? <Check className="h-3.5 w-3.5" /> : <Circle className="h-3.5 w-3.5" />}
               </button>
-              <span className={`flex-1 ${s.done ? 'line-through text-gray-400' : 'text-gray-700'}`}>{s.title}</span>
-              {s.assignee && <span className="text-[11px] text-gray-400">{s.assignee.fullName}</span>}
+              <span className={`min-w-32 flex-1 ${s.done ? 'line-through text-gray-400' : 'text-gray-700'}`}>{s.title}</span>
+              {s.assignee && <span className="max-w-full text-[11px] text-gray-400">{s.assignee.fullName}</span>}
               {!readOnly && s.canDelete && (
                 <button
                   type="button"

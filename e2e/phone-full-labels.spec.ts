@@ -42,3 +42,36 @@ test('on a phone the consent sentence and the stage names are whole, in German t
     await prisma.organization.deleteMany({ where: { id: org.id } });
   }
 });
+
+test('on a phone a long company name neither widens a filter nor leaves its page', async ({ page }) => {
+  const email = uniqueEmail('phone-long-name');
+  const stamp = Date.now();
+  const org = await prisma.organization.create({ data: { name: `Long Org ${stamp}`, slug: `long-${stamp}` } });
+  await seedUser(email, PASSWORD, 'ADMIN', 'Phone Admin', org.id);
+  const company = await prisma.company.create({
+    data: { orgId: org.id, name: `Donaudampfschifffahrtsgesellschaftskapitaenswitwenversicherung Acme ${stamp} with a second half that is long as well` },
+  });
+  // The page body scrolls inside <main>, so the document itself never gets wider: measure the element.
+  const inside = (testId: string) => page.getByTestId(testId).evaluate((el) => el.getBoundingClientRect().right <= window.innerWidth && el.scrollWidth <= el.clientWidth + 1);
+  try {
+    await page.goto('/auth/signin');
+    await page.getByRole('button', { name: 'Necessary only' }).click();
+    await page.fill('input[type="email"], input[name="email"]', email);
+    await page.fill('input[type="password"]', PASSWORD);
+    await page.click('button[type="submit"]');
+    await page.waitForURL((u) => u.pathname.startsWith('/admin'), { timeout: 20_000 });
+
+    await page.goto('/admin/offers');
+    const filter = page.getByTestId('admin-offers-company');
+    await expect(filter.locator('option', { hasText: String(stamp) })).toHaveCount(1);
+    expect(await filter.evaluate((el) => el.getBoundingClientRect().right <= window.innerWidth)).toBe(true);
+
+    await page.goto(`/admin/companies/${company.id}`);
+    await expect(page.getByTestId('company-detail-name')).toContainText(String(stamp));
+    expect(await inside('company-detail-name')).toBe(true);
+  } finally {
+    await prisma.company.deleteMany({ where: { orgId: org.id } });
+    await cleanupByEmail(email);
+    await prisma.organization.deleteMany({ where: { id: org.id } });
+  }
+});

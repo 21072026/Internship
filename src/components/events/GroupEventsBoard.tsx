@@ -207,7 +207,7 @@ export function GroupEventsBoard({ canCreate = false, isAdmin = false }: { canCr
           return (
             <Card key={e.id} id={`event-${e.id}`} className={`p-4 ${linked === e.id ? 'ring-2 ring-blue-400' : ''}`} data-testid={`event-card-${e.id}`}>
               <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
+                <div className="min-w-0">
                   <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{e.title}</h2>
                   <p className="text-sm text-gray-600 dark:text-gray-300">
                     {when_(e.startsAt)} · {interpolate(g.minutes, { n: e.durationMinutes })} · {interpolate(g.hostedBy, { name: e.host.fullName })}
