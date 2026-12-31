@@ -41,16 +41,17 @@ export async function GET(request: Request) {
     const page = runs.slice(0, PAGE);
     const relations = await prisma.mentorshipRelation.findMany({
       where: { orgId, id: { in: [...new Set(page.map((r) => r.relationId))] } },
-      select: { id: true, mentee: { select: { fullName: true } } },
+      select: { id: true, menteeId: true, mentee: { select: { fullName: true } } },
     });
-    const names = new Map(relations.map((r) => [r.id, r.mentee?.fullName ?? '']));
+    const byRelation = new Map(relations.map((r) => [r.id, r]));
     return NextResponse.json({
       runs: page.map((r) => ({
         id: r.id,
         ruleId: r.ruleId,
         ruleName: r.rule.name,
         relationId: r.relationId,
-        menteeName: names.get(r.relationId) ?? '',
+        menteeId: byRelation.get(r.relationId)?.menteeId ?? null,
+        menteeName: byRelation.get(r.relationId)?.mentee?.fullName ?? '',
         fromStage: r.fromStage,
         toStage: r.toStage,
         status: r.status,

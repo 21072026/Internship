@@ -1,5 +1,6 @@
 'use client';
 
+import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { useListState } from '@/lib/useListState';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { NoMatches } from '@/components/ui/NoMatches';
@@ -197,9 +198,9 @@ export default function PlacementsPage() {
                       {row.mentee.fullName ?? '—'}
                     </Link>
                   </td>
-                  <td role="cell" data-label={p.columns.company} data-empty={!row.company?.name || undefined} className="px-3 py-2">{row.company?.name ?? '—'}</td>
-                  <td role="cell" data-label={p.columns.requisition} data-empty={!row.requisition?.title || undefined} className="px-3 py-2">{row.requisition?.title ?? '—'}</td>
-                  <td role="cell" data-label={p.columns.mentor} data-empty={!row.mentor?.fullName || undefined} className="px-3 py-2">{row.mentor?.fullName ?? '—'}</td>
+                  <td role="cell" data-label={p.columns.company} data-empty={!row.company?.name || undefined} className="px-3 py-2">{row.company ? <Link href={`/admin/companies/${row.company.id}`} className="text-blue-600 hover:underline dark:text-blue-400">{row.company.name}</Link> : '—'}</td>
+                  <td role="cell" data-label={p.columns.requisition} data-empty={!row.requisition?.title || undefined} className="px-3 py-2">{row.requisition ? <Link href={`/admin/requisitions/${row.requisition.id}`} className="text-blue-600 hover:underline dark:text-blue-400">{row.requisition.title}</Link> : '—'}</td>
+                  <td role="cell" data-label={p.columns.mentor} data-empty={!row.mentor?.fullName || undefined} className="px-3 py-2">{row.mentor?.fullName ? <PersonHoverCard personId={row.mentor.id} name={row.mentor.fullName} role="MENTOR" /> : '—'}</td>
                   <td role="cell" data-label={p.columns.source} data-empty={!row.source?.name || undefined} className="px-3 py-2">{row.source?.name ?? '—'}</td>
                   <td role="cell" data-label={p.columns.attribution} className="px-3 py-2">{p.attributions[effectiveAttribution(row.attribution)]}</td>
                   <td role="cell" data-label={p.columns.fee} className="whitespace-nowrap px-3 py-2">{formatMinor(row.feeMinor, row.feeCurrency) || '—'}</td>

@@ -37,6 +37,7 @@ export interface HistoryMove {
   relationStart: Date;
   /** Shown in the result so an admin recognises the case. Never stored. */
   menteeName: string;
+  menteeId: string;
 }
 
 /** Every recorded entry into a stage, per relation — what `daysInFromStage` is computed from. */
@@ -45,6 +46,7 @@ export type StageEntries = ReadonlyMap<string, readonly { stage: string; at: Dat
 export interface SimulatedMove {
   moveId: string;
   relationId: string;
+  menteeId: string;
   menteeName: string;
   from: string;
   to: string;
@@ -95,6 +97,7 @@ export function simulateRule(
     moves.push({
       moveId: move.id,
       relationId: move.relationId,
+      menteeId: move.menteeId,
       menteeName: move.menteeName,
       from: move.from,
       to: move.to,

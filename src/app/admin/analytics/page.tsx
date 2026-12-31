@@ -614,7 +614,7 @@ export default function AdminAnalyticsPage() {
                   <tbody data-testid="capacity-table">
                     {kpi.capacity.map((m) => (
                       <tr key={m.id} className="border-t border-gray-100 dark:border-gray-800">
-                        <td className="py-1.5 pr-3 text-gray-700 dark:text-gray-300">{m.fullName}</td>
+                        <td className="py-1.5 pr-3 text-gray-700 dark:text-gray-300"><PersonHoverCard personId={m.id} name={m.fullName} role="MENTOR" /></td>
                         <td className="py-1.5 pr-3 text-gray-900 dark:text-gray-100">{m.activeMenteeCount}</td>
                         <td className="py-1.5 pr-3 text-gray-500">
                           {m.capacityKnown ? m.mentorCapacity : t.analytics.funnelKpi.noCeiling}

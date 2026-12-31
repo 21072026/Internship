@@ -1,5 +1,6 @@
 'use client';
 
+import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { useMemo, useState } from 'react';
 import { Download, ShieldCheck, ShieldAlert, ShieldX } from 'lucide-react';
 import { Select } from '@/components/ui/Select';
@@ -186,7 +187,7 @@ export function ContributorTermsReport({
                     className="border-b border-gray-100 dark:border-gray-800/60 last:border-0"
                   >
                     <td className="px-4 py-3">
-                      <div className="font-medium text-gray-900 dark:text-gray-100">{r.fullName}</div>
+                      <div className="font-medium text-gray-900 dark:text-gray-100"><PersonHoverCard personId={r.userId} name={r.fullName} role={r.role} /></div>
                       <div className="text-xs text-gray-400">{r.email}</div>
                     </td>
                     <td className="px-4 py-3 text-gray-600 dark:text-gray-300">

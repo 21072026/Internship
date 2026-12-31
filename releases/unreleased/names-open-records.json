@@ -1,0 +1,18 @@
+{
+  "bump": "patch",
+  "changelog": "**A name on an admin screen opens its record** (#4829): agreements, mentor capacity, automation runs and dry runs, placements, weekly reports, re-engagement, the matching simulation, the two-factor and contributor-terms lists show people through `PersonHoverCard`; companies (and roles) on mentorships, placements, weekly reports and a requisition are links. The no-contact reminder and the daily activity digest link every name to the recipient's own page for that person. `companyInquiryRetentionDays` is a deployment-wide setting like the other windows its sweep reads: a tenant row for it was accepted and never used.",
+  "notes": {
+    "en": [
+      "People and companies named on the admin screens (agreements, placements, weekly reports, automations, matching and more) now open their record.",
+      "The names in the no-contact reminder and the daily activity e-mail are links to that person."
+    ],
+    "tr": [
+      "Yönetim ekranlarında adı geçen kişi ve şirketler (sözleşmeler, yerleştirmeler, haftalık raporlar, otomasyonlar, eşleştirme ve diğerleri) artık kendi sayfasını açar.",
+      "Temas hatırlatması ve günlük aktivite e-postasındaki isimler o kişinin sayfasına bağlantıdır."
+    ],
+    "de": [
+      "Personen und Unternehmen, die in der Verwaltung genannt werden (Vereinbarungen, Vermittlungen, Wochenberichte, Automatisierungen, Matching und mehr), öffnen jetzt ihren Datensatz.",
+      "Die Namen in der Kontakt-Erinnerung und in der täglichen Aktivitäts-E-Mail sind Links zu dieser Person."
+    ]
+  }
+}

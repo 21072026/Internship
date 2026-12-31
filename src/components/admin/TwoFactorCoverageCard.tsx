@@ -1,5 +1,6 @@
 'use client';
 
+import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { useCallback, useEffect, useState } from 'react';
 import { useT } from '@/i18n/client';
 import { fillTemplate } from '@/components/ui/fillTemplate';
@@ -121,7 +122,7 @@ export function TwoFactorCoverageCard({
                 {data.missing.items.map((u) => (
                   <li key={u.id} className="py-1.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
                     <span className="min-w-0">
-                      <span className="text-gray-800 dark:text-gray-200">{u.fullName}</span>
+                      <PersonHoverCard personId={u.id} name={u.fullName} role={u.role} className="text-gray-800 dark:text-gray-200" />
                       <span className="text-gray-500"> · {u.email}</span>
                     </span>
                     <span className="text-xs text-gray-500 sm:whitespace-nowrap">

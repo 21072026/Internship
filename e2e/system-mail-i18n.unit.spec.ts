@@ -256,6 +256,12 @@ test.describe('the fragments every meeting mail shares follow the body', () => {
     expect(html).not.toContain('<a href="https://evil.example">');
     expect(html).toContain('&lt;a href=');
   });
+
+  test('a name in the activity table opens the recipient\'s own page for that person, when there is one', () => {
+    const row = { menteeId: 'm1', relationId: 'r1', menteeName: 'Mia', lastLoginAt: null, lastSeenAt: null, daysSinceLogin: 0, timeOnSiteSec: 0, pageViews: 0, topPages: [], goalsCompleted: 0, goalsOpen: 0, active: true, interactions: 0, meetings: 0, pipelineChanges: 0, messagesSent: 0, messagesReceived: 0 };
+    expect(activityDigestTable([row], 'en', undefined, (i) => `https://app.example/mentor/mentees/${i.relationId}`)).toContain('<a href="https://app.example/mentor/mentees/r1"');
+    expect(activityDigestTable([row], 'en', undefined, () => null)).not.toContain('<a ');
+  });
 });
 
 test.describe('no localisable string is left hardcoded in these mails', () => {

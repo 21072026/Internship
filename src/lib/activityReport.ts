@@ -20,6 +20,8 @@ export interface PageStat {
 
 export interface MenteeActivity {
   menteeId: string;
+  /** The pairing the numbers were read through: a mentor's record page takes this id. */
+  relationId: string | null;
   menteeName: string;
   lastLoginAt: Date | null;
   daysSinceLogin: number | null;
@@ -104,6 +106,7 @@ export async function getMenteeActivity(
 
   return {
     menteeId: mentee.id,
+    relationId: relationIds[0] ?? null,
     menteeName: mentee.fullName,
     lastLoginAt: mentee.lastLoginAt,
     daysSinceLogin: mentee.lastLoginAt ? daysBetween(mentee.lastLoginAt, now) : null,

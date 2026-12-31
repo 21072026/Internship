@@ -152,6 +152,8 @@ export function activityDigestTable(
   items: MenteeActivity[],
   locale?: string | null,
   copy?: Dictionary['notifications']['activityDigestEmail'],
+  /** The recipient's page for one person; without it the name is plain text. */
+  hrefOf?: (item: MenteeActivity) => string | null,
 ): string {
   const A = copy ?? getDictionary(resolveLocale(locale)).notifications.activityDigestEmail;
   const rows = items
@@ -173,8 +175,10 @@ export function activityDigestTable(
           ? A.onSiteHours.replace('{h}', String(hours)).replace('{m}', String(mins))
           : A.onSiteMinutes.replace('{m}', String(mins))
       } · ${A.onSitePages.replace('{n}', String(m.pageViews))}`;
+      const href = hrefOf?.(m);
+      const name = href ? `<a href="${esc(href)}" style="color:#2563eb;">${esc(m.menteeName)}</a>` : esc(m.menteeName);
       return `<tr>
-        <td style="padding:6px 8px;border-bottom:1px solid #eee;">${esc(m.menteeName)}${flag}</td>
+        <td style="padding:6px 8px;border-bottom:1px solid #eee;">${name}${flag}</td>
         <td style="padding:6px 8px;border-bottom:1px solid #eee;">${esc(login)}</td>
         <td style="padding:6px 8px;border-bottom:1px solid #eee;">${esc(onSite)}</td>
         <td style="padding:6px 8px;border-bottom:1px solid #eee;">${m.goalsCompleted}</td>
@@ -457,7 +461,7 @@ export async function sendDailyActivityDigests() {
           html: `<div style="font-family: Arial, sans-serif; max-width: 680px; margin: 0 auto;">
             ${worldHeading(brand, esc(A.heading), `<h2 style="color:#2563eb;">${esc(A.heading)}</h2>`)}
             <p>${esc(A.greetingMentor.replace('{name}', m.fullName))}</p>
-            ${activityDigestTable(items, mLocale, A)}
+            ${activityDigestTable(items, mLocale, A, (i) => (i.relationId ? `${base}/mentor/mentees/${i.relationId}` : null))}
             ${overdue}
             ${ctaBlock({ accent: worldAccent(brand) }, `${base}/mentor/mentee-activity`, esc(A.cta))}
             <p style="color:#9ca3af;font-size:12px;">${esc(A.trackingNote)}</p>
@@ -536,7 +540,7 @@ export async function sendDailyActivityDigests() {
             html: `<div style="font-family: Arial, sans-serif; max-width: 680px; margin: 0 auto;">
               ${worldHeading(brand, esc(A.heading), `<h2 style="color:#2563eb;">${esc(A.heading)}</h2>`)}
               <p>${esc(A.greetingAdmin.replace('{name}', a.fullName))}</p>
-              ${activityDigestTable(items, aLocale, A)}
+              ${activityDigestTable(items, aLocale, A, (i) => `${base}/admin/candidates/${i.menteeId}`)}
               ${overdue}
               ${ctaBlock({ accent: worldAccent(brand) }, `${base}/admin/mentee-activity`, esc(A.cta))}
             </div>`,

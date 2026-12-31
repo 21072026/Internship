@@ -1,3 +1,4 @@
+import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { redirect } from 'next/navigation';
 import { programGrantsFor } from '@/lib/authzScope';
 import { programMenteeWhere } from '@/lib/programScopeRule';
@@ -75,7 +76,7 @@ export default async function AdminReEngagementPage() {
                     {p.reEngageNotifiedAt && <span className="ml-2 text-xs text-green-600">· {r.notified}</span>}
                   </td>
                   <td className="px-4 py-3">
-                    <div className="font-medium text-gray-900 dark:text-gray-100">{p.fullName}</div>
+                    <div className="font-medium text-gray-900 dark:text-gray-100"><PersonHoverCard personId={p.id} name={p.fullName} role="MENTEE" /></div>
                     <div className="text-xs text-gray-400">{p.email}</div>
                   </td>
                   <td className="px-4 py-3 text-gray-500">{p.reEngageNote ?? '—'}</td>
