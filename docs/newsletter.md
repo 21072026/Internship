@@ -249,7 +249,7 @@ about to go out. Settings live in `SETTING_DEFAULTS` and are edited on
 
 The cadence runs for the default organization and for every live organization with a
 `newsletterSchedule` row of its **own**; a global row starts nobody else's mail. A sales
-organization has no library, so nothing is queued there.
+organization is refused before anything else: mail to a lead is always an operator's decision.
 
 Off by default on purpose: the library ships in the repo, but which day a real
 audience gets mail is a decision for whoever owns that audience.

@@ -836,6 +836,11 @@ interface QueuedIssue {
 }
 
 async function queueIssueFor(orgId: string, now: Date): Promise<QueuedIssue> {
+  // Nothing leaves a sales organization by itself: its people are leads, and a
+  // mail to one is always an operator's decision. Said here, not only through
+  // the empty library, so adding sales issues later cannot switch it on.
+  const vertical = await verticalFor(orgId);
+  if (vertical !== 'INTERNSHIP') return { queued: false, reason: 'not_this_product' };
   // The issues are stamped with the organization below (#2357), so every read
   // that GATES the cadence is scoped to it too (#2335).
   // Unscoped, any other tenant's issue counted as "the previous cycle": one held
@@ -872,7 +877,7 @@ async function queueIssueFor(orgId: string, now: Date): Promise<QueuedIssue> {
     used.map((u) => u.templateKey!).filter(Boolean),
     ['MENTEE', 'MENTOR', 'BOTH'].includes(audience) ? audience : 'MENTEE',
     // The library of the org's own vertical — never another product's issues.
-    await verticalFor(orgId)
+    vertical
   );
   // Exhausted. Reported rather than looped: "we are out of content" is
   // something an admin has to know, and quietly re-sending old issues is worse
@@ -890,7 +895,6 @@ async function queueIssueFor(orgId: string, now: Date): Promise<QueuedIssue> {
   const created = await prisma.newsletter.create({
     data: {
       // Its own members only (dispatchNewsletter's recipient filter, #2357).
-      // A MARKETING org never gets here: its library is empty.
       orgId,
       templateKey: template.key,
       audience: template.audience,
