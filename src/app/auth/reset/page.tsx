@@ -7,7 +7,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { BrandTile } from '@/components/BrandMark';
-import { Input } from '@/components/ui/Input';
+import { PasswordInput } from '@/components/ui/PasswordInput';
 import { Button } from '@/components/ui/Button';
 import { PasswordRules } from '@/components/auth/PasswordRules';
 import { passwordPolicyError, passwordRefusalText, usePasswordPolicy } from '@/lib/passwordPolicyClient';
@@ -159,18 +159,16 @@ function ResetForm() {
                   {error}
                 </div>
               )}
-              <Input
+              <PasswordInput
                 label={t.auth.newPassword}
-                type="password"
                 autoComplete="new-password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
               <PasswordRules policy={pw.policy} rules={pw.rules} value={password} breachCheck={pw.breachCheck} />
-              <Input
+              <PasswordInput
                 label={t.auth.confirmPassword}
-                type="password"
                 autoComplete="new-password"
                 required
                 value={confirm}

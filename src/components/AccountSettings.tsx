@@ -10,6 +10,7 @@ import { useRouter } from 'next/navigation';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { SectionNav } from '@/components/ui/SectionNav';
 import { Input } from '@/components/ui/Input';
+import { PasswordInput } from '@/components/ui/PasswordInput';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { AvatarManager } from '@/components/AvatarManager';
@@ -1048,7 +1049,7 @@ export function AccountSettings() {
           <CardHeader><CardTitle>{t.account.emailSection}</CardTitle></CardHeader>
           <form method="post" onSubmit={submitEmail} className="space-y-4">
             <Input label={t.account.email} type="email" autoComplete="email" value={email} disabled={!profileLoaded} onChange={(e) => setEmail(e.target.value)} required />
-            <Input id="email-current-password" label={t.account.currentPassword} type="password" autoComplete="current-password" hint={t.account.emailPwHint} value={emailPassword} onChange={(e) => setEmailPassword(e.target.value)} required />
+            <PasswordInput id="email-current-password" label={t.account.currentPassword} autoComplete="current-password" hint={t.account.emailPwHint} value={emailPassword} onChange={(e) => setEmailPassword(e.target.value)} required />
             <Button type="submit" loading={savingEmail}>{t.account.updateEmail}</Button>
           </form>
         </Card>
@@ -1056,10 +1057,10 @@ export function AccountSettings() {
         <Card id="password" className="scroll-mt-20">
           <CardHeader><CardTitle>{t.account.passwordSection}</CardTitle></CardHeader>
           <form method="post" onSubmit={submitPassword} className="space-y-4">
-            <Input label={t.account.currentPassword} type="password" autoComplete="current-password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} required />
-            <Input label={t.account.newPassword} type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required />
+            <PasswordInput label={t.account.currentPassword} autoComplete="current-password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} required />
+            <PasswordInput label={t.account.newPassword} autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required />
             <PasswordRules policy={pw.policy} rules={pw.rules} value={newPassword} breachCheck={pw.breachCheck} />
-            <Input label={t.account.confirmPassword} type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required />
+            <PasswordInput label={t.account.confirmPassword} autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required />
             <Button type="submit" loading={savingPw}>{t.account.updatePassword}</Button>
           </form>
         </Card>
@@ -1734,7 +1735,7 @@ export function AccountSettings() {
         {confirmDelete ? (
           <div className="space-y-3 max-w-sm">
             <p className="text-sm text-red-700">{t.account.deleteConfirm}</p>
-            <Input id="delete-current-password" label={t.account.currentPassword} type="password" autoComplete="current-password" value={deletePassword} onChange={(e) => setDeletePassword(e.target.value)} required />
+            <PasswordInput id="delete-current-password" label={t.account.currentPassword} autoComplete="current-password" value={deletePassword} onChange={(e) => setDeletePassword(e.target.value)} required />
             {menteesLeft > 0 && (
               <p role="alert" className="text-sm text-red-700" data-testid="delete-mentees-left">{t.account.deleteMenteesLeft.replace('{n}', String(menteesLeft))}</p>
             )}

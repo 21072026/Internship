@@ -227,6 +227,8 @@ const messages = {
     showAllCount: 'Show all ({n})',
     showLess: 'Show less',
     fieldErrors: { required: 'This field is required.', email: 'This is not a valid e-mail address.', mismatch: 'The two entries are not the same.', number: 'A whole number from 0 is needed here.', tooLong: 'This text is too long.', invalid: 'This entry is not valid.' },
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
     emailSuggestion: 'Did you mean {email}?',
     listCapped: 'The first {count} entries are shown. There are more.',
     listCappedMore: 'Show more',

@@ -219,6 +219,8 @@ const messages: typeof en = {
     showAllCount: 'Tümünü göster ({n})',
     showLess: 'Daha az göster',
     fieldErrors: { required: 'Bu alan zorunlu.', email: 'Geçerli bir e-posta adresi değil.', mismatch: 'İki giriş aynı değil.', number: 'Burada 0 veya daha büyük bir tam sayı olmalı.', tooLong: 'Bu metin çok uzun.', invalid: 'Bu değer geçerli değil.' },
+    showPassword: 'Parolayı göster',
+    hidePassword: 'Parolayı gizle',
     emailSuggestion: 'Doğrusu {email} olabilir mi?',
     listCapped: 'İlk {count} kayıt gösteriliyor. Daha fazlası var.',
     listCappedMore: 'Daha fazla göster',

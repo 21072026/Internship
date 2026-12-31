@@ -18,6 +18,7 @@ import Link from 'next/link';
 import { BrandTile } from '@/components/BrandMark';
 import { EmailInput } from '@/components/ui/EmailInput';
 import { Input } from '@/components/ui/Input';
+import { PasswordInput } from '@/components/ui/PasswordInput';
 import { Button } from '@/components/ui/Button';
 import { Suspense } from 'react';
 import { PRIVACY_POLICY_VERSION } from '@/lib/privacy';
@@ -462,18 +463,16 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null, deadI
                 {t.auth.separateAccountHint.replace('{product}', productName)}
               </p>
             )}
-            <Input
+            <PasswordInput
               label={t.auth.password}
-              type="password"
               required
               autoComplete="new-password"
               {...register('password')}
               error={errors.password?.message}
             />
             <PasswordRules policy={pw.policy} rules={pw.rules} value={passwordValue} breachCheck={pw.breachCheck} />
-            <Input
+            <PasswordInput
               label={t.auth.confirmPassword}
-              type="password"
               required
               autoComplete="new-password"
               {...register('confirmPassword')}

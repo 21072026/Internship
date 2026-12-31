@@ -12,7 +12,8 @@ interface Kept { ms: number; values: Record<string, string> }
 function keyOf(el: EventTarget | null): string | null {
   const field = el as Field | null;
   if (!field || !/^(INPUT|TEXTAREA|SELECT)$/.test(field.tagName) || /^(password|hidden|file|checkbox|radio|submit)$/.test(field.type)) return null;
-  if (field.autocomplete === 'one-time-code') return null;
+  // By what it is for as well: a password that is being shown is a text field.
+  if (/password|one-time-code/.test(field.autocomplete) || /password/i.test(field.name)) return null;
   return field.name === 'website' || field.name === 'token' ? null : field.name || null;
 }
 

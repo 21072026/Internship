@@ -11,6 +11,7 @@ import type { SolutionTopic } from '@/lib/solutions';
 import { CompanyInquiryForm } from '@/components/CompanyInquiryForm';
 import { EmailInput } from '@/components/ui/EmailInput';
 import { Input } from '@/components/ui/Input';
+import { PasswordInput } from '@/components/ui/PasswordInput';
 import { Button } from '@/components/ui/Button';
 import { OutcomePanel } from '@/components/ui/OutcomePanel';
 import { PasswordRules } from '@/components/auth/PasswordRules';
@@ -120,7 +121,7 @@ export function SignupClient({ topics }: { topics: readonly SolutionTopic[] }) {
       <Input label={s.fieldOrg} name="orgName" required maxLength={120} autoComplete="organization" value={form.orgName} onChange={set('orgName')} />
       <Input label={s.fieldName} name="fullName" required maxLength={120} autoComplete="name" value={form.fullName} onChange={set('fullName')} />
       <EmailInput label={s.fieldEmail} name="email" required autoComplete="email" value={form.email} onChange={set('email')} />
-      <Input label={s.fieldPassword} name="password" type="password" required autoComplete="new-password" value={form.password} onChange={set('password')} />
+      <PasswordInput label={s.fieldPassword} name="password" required autoComplete="new-password" value={form.password} onChange={set('password')} />
       <PasswordRules policy={pw.policy} rules={pw.rules} value={form.password} breachCheck={pw.breachCheck} />
       <label className="flex items-start gap-2 text-xs text-gray-600">
         <input type="checkbox" name="consent" className="mt-0.5" checked={consent} onChange={(e) => setConsent(e.target.checked)} />

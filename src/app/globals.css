@@ -1029,3 +1029,8 @@ html[data-embedded-app] [data-app-chrome] {
     @apply mr-1 text-xs text-gray-500 dark:text-gray-400;
   }
 }
+
+/* Edge draws an eye of its own into password fields; PasswordInput has its button. */
+input::-ms-reveal {
+  display: none;
+}
