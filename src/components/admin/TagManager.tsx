@@ -1,5 +1,6 @@
 'use client';
 
+import { fieldKeys } from '@/components/ui/fieldKeys';
 import { useCallback, useEffect, useState } from 'react';
 import { Check, GitMerge, Loader2, Pencil, Trash2, X } from 'lucide-react';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
@@ -132,7 +133,7 @@ export function TagManager() {
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.id} data-testid={`tag-row-${row.id}`} className="border-b border-gray-100 dark:border-gray-800/60 last:border-0 align-top">
+              <tr key={row.id} onKeyDown={fieldKeys} data-testid={`tag-row-${row.id}`} className="border-b border-gray-100 dark:border-gray-800/60 last:border-0 align-top">
                 <td className="px-4 py-3">
                   {editing === row.id ? (
                     <div className="flex flex-wrap items-center gap-2">
@@ -141,6 +142,7 @@ export function TagManager() {
                         onChange={(e) => setDraftName(e.target.value)}
                         aria-label={m.colName}
                         data-testid="tag-edit-name"
+                        autoFocus
                         className="rounded-lg border border-gray-300 dark:border-gray-700 px-2 py-1 text-sm dark:bg-gray-800"
                       />
                       <input
@@ -224,10 +226,10 @@ export function TagManager() {
                     {busyId === row.id && <Loader2 className="h-4 w-4 animate-spin text-gray-400" />}
                     {editing === row.id ? (
                       <>
-                        <button type="button" onClick={() => saveEdit(row)} data-testid="tag-edit-save" aria-label={m.save} className="rounded p-1.5 text-green-700 hover:bg-green-50 dark:hover:bg-green-950/40">
+                        <button type="button" data-enter disabled={busyId === row.id} onClick={() => saveEdit(row)} data-testid="tag-edit-save" aria-label={m.save} className="rounded p-1.5 text-green-700 hover:bg-green-50 dark:hover:bg-green-950/40">
                           <Check className="h-4 w-4" />
                         </button>
-                        <button type="button" onClick={() => setEditing(null)} aria-label={m.cancel} className="rounded p-1.5 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800">
+                        <button type="button" data-escape onClick={() => setEditing(null)} aria-label={m.cancel} className="rounded p-1.5 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800">
                           <X className="h-4 w-4" />
                         </button>
                       </>

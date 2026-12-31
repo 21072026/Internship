@@ -73,6 +73,7 @@ const messages: typeof en = {
     sampleNote: 'İlk gün ekranlar boş görünmesin diye açıkça etiketlenmiş örnek kişiler, eşleşmeler, bir şirket ve birkaç not. Adresleri @sample.invalid ile biter ve asla e-posta alamaz. İstediğin zaman topluca kaldır.',
     sampleModel: 'Örnek program',
     removeSample: 'Örnek verileri kaldır',
+    removeSampleConfirm: 'Örnek veriler kaldırılsın mı? Örnek olarak oluşturulan her şey, üzerinde yaptığın değişikliklerle birlikte silinir. Bu işlem geri alınamaz.',
     removed: '{n} örnek kayıt kaldırıldı.',
   },
   planRequests: {
@@ -277,6 +278,7 @@ const messages: typeof en = {
     brandingNotInPlan: 'Bu planda marka ayarları değiştirilemez. Kayıtlı markalama uygulanmaya devam eder, dilersen kaldırabilirsin.',
     brandingLocked: 'White-label markalama Enterprise planına dahildir. Düzenlemek için bu kurumun planını yükselt — kayıtlı markalama uygulanmaya devam eder, dilersen kaldırabilirsin.',
     brandingClear: 'Kayıtlı markalamayı kaldır',
+    brandingClearConfirm: 'İşaret dahil kayıtlı markalamanın tamamı kaldırılsın mı? Sayfalar ve e-postalar yeniden ürünün görünümünü kullanır. Bu işlem geri alınamaz.',
     // Kurum bazlı marka (#2922).
     brandTileColor: 'Zemin rengi (hex)',
     brandAccent: 'Varsayılan vurgu rengi',
@@ -292,6 +294,7 @@ const messages: typeof en = {
     brandMarkNone: 'Henüz işaret yok — ürün simgeleri kullanılıyor.',
     brandMarkUpload: 'İşareti yükle',
     brandMarkRemove: 'İşareti kaldır',
+    brandMarkRemoveConfirm: 'İşaret kaldırılsın mı? Yeniden ürün simgeleri kullanılır; geri getirmek için dosyayı tekrar yüklemen gerekir.',
     brandMarkUploaded: 'İşaret yüklendi — simge seti üretildi.',
     brandMarkRemoved: 'İşaret kaldırıldı — yeniden ürün simgeleri kullanılıyor.',
     brandMarkErrors: {

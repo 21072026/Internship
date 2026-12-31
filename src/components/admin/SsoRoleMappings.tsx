@@ -1,5 +1,6 @@
 'use client';
 
+import { fieldKeys } from '@/components/ui/fieldKeys';
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
@@ -139,7 +140,7 @@ export function SsoRoleMappings({ orgId, locked }: { orgId: string; locked: bool
         </table>
       )}
 
-      <div className="flex flex-wrap items-end gap-2">
+      <div onKeyDown={fieldKeys} className="flex flex-wrap items-end gap-2">
         <label className="flex flex-col text-xs text-gray-600 dark:text-gray-300">
           {t.organizations.ssoRoleClaim}
           <input data-testid="sso-role-claim" className={inputClass} value={claim} onChange={(e) => setClaim(e.target.value)} />
@@ -168,7 +169,7 @@ export function SsoRoleMappings({ orgId, locked }: { orgId: string; locked: bool
             onChange={(e) => setPriority(Number(e.target.value) || 0)}
           />
         </label>
-        <May permission="org.settings.write"><Button type="button" size="sm" data-testid="sso-role-add" loading={busy} disabled={locked || !claim.trim() || !matchValue.trim()} onClick={add}>
+        <May permission="org.settings.write"><Button type="button" size="sm" data-enter data-testid="sso-role-add" loading={busy} disabled={locked || !claim.trim() || !matchValue.trim()} onClick={add}>
           {t.organizations.ssoRoleAdd}
         </Button></May>
       </div>

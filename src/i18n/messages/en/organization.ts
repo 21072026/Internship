@@ -71,6 +71,7 @@ const messages = {
     sampleNote: 'Clearly labelled sample people, pairs, a company and a few notes, so the screens are not empty on day one. Their addresses end in @sample.invalid and can never receive e-mail. Remove them as a set whenever you like.',
     sampleModel: 'Sample programme',
     removeSample: 'Remove sample data',
+    removeSampleConfirm: 'Remove the sample data? Everything created as an example is deleted, changes you made to it included. This cannot be undone.',
     removed: '{n} sample records removed.',
   },
   // The operator queue of plan-change requests, /admin/plan-requests (#1743).
@@ -280,6 +281,7 @@ const messages = {
     brandingNotInPlan: 'Branding cannot be changed on this plan. What is stored stays applied, and you can still remove it.',
     brandingLocked: 'White-label branding is included in the Enterprise plan. Upgrade this organization to edit it — stored branding stays applied, and you can still remove it.',
     brandingClear: 'Remove stored branding',
+    brandingClearConfirm: 'Remove all stored branding, the mark included? Pages and e-mails use the product look again. This cannot be undone.',
     // The per-organization brand (#2922).
     brandTileColor: 'Tile color (hex)',
     brandAccent: 'Default accent',
@@ -295,6 +297,7 @@ const messages = {
     brandMarkNone: 'No mark yet — the product icons are used.',
     brandMarkUpload: 'Upload mark',
     brandMarkRemove: 'Remove mark',
+    brandMarkRemoveConfirm: 'Remove the mark? The product icons are used again; to get it back, the file has to be uploaded again.',
     brandMarkUploaded: 'Mark uploaded — the icon set was generated.',
     brandMarkRemoved: 'Mark removed — the product icons are used again.',
     brandMarkErrors: {

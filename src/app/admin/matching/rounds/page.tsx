@@ -1,5 +1,6 @@
 'use client';
 
+import { fieldKeys } from '@/components/ui/fieldKeys';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Plus } from 'lucide-react';
@@ -86,7 +87,7 @@ export default function MatchRoundsPage() {
         <CardHeader>
           <CardTitle>{L.newRound}</CardTitle>
         </CardHeader>
-        <div className="flex flex-wrap items-end gap-3 px-6 pb-6">
+        <div onKeyDown={fieldKeys} className="flex flex-wrap items-end gap-3 px-6 pb-6">
           <div className="min-w-[14rem] flex-1">
             <Input
               data-testid="round-name"
@@ -106,7 +107,7 @@ export default function MatchRoundsPage() {
               options={[{ value: '', label: L.noCohort }, ...cohorts.map((c) => ({ value: c.id, label: c.name }))]}
             />
           </div>
-          <Button data-testid="round-create" onClick={create} loading={busy} disabled={!name.trim()}>
+          <Button data-enter data-testid="round-create" onClick={create} loading={busy} disabled={!name.trim()}>
             <Plus className="mr-1 h-4 w-4" aria-hidden />
             {L.create}
           </Button>

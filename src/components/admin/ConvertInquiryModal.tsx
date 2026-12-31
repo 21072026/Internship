@@ -1,5 +1,6 @@
 'use client';
 
+import { fieldKeys } from '@/components/ui/fieldKeys';
 import { useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/Button';
@@ -186,6 +187,7 @@ export function ConvertInquiryModal({
         aria-labelledby="convert-inquiry-title"
         tabIndex={-1}
         data-testid="convert-inquiry-dialog"
+        onKeyDown={fieldKeys}
         className="bg-white dark:bg-gray-900 rounded-2xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto"
       >
         <h2 id="convert-inquiry-title" className="text-xl font-bold text-gray-900 dark:text-gray-100">
@@ -279,6 +281,7 @@ export function ConvertInquiryModal({
               </Button>
               <Button
                 type="button"
+                data-enter
                 onClick={submit}
                 loading={busy}
                 disabled={busy || !companyName.trim() || !contactFullName.trim() || !email.trim()}

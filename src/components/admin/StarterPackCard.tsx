@@ -1,5 +1,6 @@
 'use client';
 
+import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { useState } from 'react';
 import { PackageCheck } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -18,6 +19,7 @@ const MODELS: Model[] = ['stages', 'slas', 'documentRequirements', 'evaluationTe
 
 export function StarterPackCard({ orgId }: { orgId: string }) {
   const t = useT();
+  const confirm = useConfirm();
   const s = t.orgStarterPack;
   const [busy, setBusy] = useState(false);
   const [summary, setSummary] = useState<Summary | null>(null);
@@ -46,6 +48,7 @@ export function StarterPackCard({ orgId }: { orgId: string }) {
 
   // The sample programme comes off as a set: exactly the rows tagged as sample.
   const removeSample = async () => {
+    if (!(await confirm({ message: s.removeSampleConfirm, confirmLabel: s.removeSample, danger: true }))) return;
     setBusy(true);
     setError(false);
     try {

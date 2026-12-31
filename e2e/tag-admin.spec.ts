@@ -61,8 +61,14 @@ test('an admin renames, merges and deletes tags without losing people', async ({
 
     // Rename in place: the id survives, so nobody loses the label.
     await page.getByTestId(`tag-edit-${backend.id}`).click();
+    // #4893: Escape leaves it as it was, Enter saves.
+    await page.getByTestId('tag-edit-name').fill('Not this');
+    await page.getByTestId('tag-edit-name').press('Escape');
+    await expect(page.getByTestId('tag-edit-name')).toHaveCount(0);
+    await expect(page.getByTestId(`tag-row-${backend.id}`)).toContainText(`Backend ${stamp}`);
+    await page.getByTestId(`tag-edit-${backend.id}`).click();
     await page.getByTestId('tag-edit-name').fill(`Backend Engineering ${stamp}`);
-    await page.getByTestId('tag-edit-save').click();
+    await page.getByTestId('tag-edit-name').press('Enter');
     await expect(page.getByTestId(`tag-row-${backend.id}`)).toContainText(`Backend Engineering ${stamp}`, { timeout: 15_000 });
     const renamed = await prisma.tag.findUnique({ where: { id: backend.id } });
     expect(renamed!.name).toBe(`Backend Engineering ${stamp}`);

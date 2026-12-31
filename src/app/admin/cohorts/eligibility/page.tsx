@@ -1,5 +1,6 @@
 'use client';
 
+import { fieldKeys } from '@/components/ui/fieldKeys';
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -262,7 +263,7 @@ function EligibilityPage() {
           scope && table(scope.rules, true, 'eligibility-rules')
         )}
 
-        <div className="mt-4 flex flex-wrap items-end gap-2">
+        <div onKeyDown={fieldKeys} className="mt-4 flex flex-wrap items-end gap-2">
           <label className="flex flex-col text-xs text-gray-600 dark:text-gray-300">
             {e.effect}
             <select data-testid="eligibility-effect" className={inputClass} value={draft.effect} onChange={(ev) => setDraft({ ...draft, effect: ev.target.value })}>
@@ -316,7 +317,7 @@ function EligibilityPage() {
               onChange={(ev) => setDraft({ ...draft, priority: Number(ev.target.value) || 0 })}
             />
           </label>
-          <Button type="button" size="sm" data-testid="eligibility-add" loading={busy} disabled={!draftValid} onClick={addRule}>
+          <Button type="button" size="sm" data-enter data-testid="eligibility-add" loading={busy} disabled={!draftValid} onClick={addRule}>
             {e.add}
           </Button>
         </div>

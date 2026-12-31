@@ -558,6 +558,7 @@ export default function AdminOrganizationsPage() {
 
   const removeMark = async () => {
     if (!brandOrgId) return;
+    if (!(await confirm({ message: t.organizations.brandMarkRemoveConfirm, confirmLabel: t.organizations.brandMarkRemove, danger: true }))) return;
     setSaving(true); setBrandMsg(null);
     try {
       const res = await sendRequest(`/api/admin/organizations/${brandOrgId}/brand-mark`, { method: 'DELETE' });
@@ -664,6 +665,7 @@ export default function AdminOrganizationsPage() {
 
   const clearBranding = async () => {
     if (!brandOrgId) return;
+    if (!(await confirm({ message: t.organizations.brandingClearConfirm, confirmLabel: t.organizations.brandingClear, danger: true }))) return;
     setSaving(true); setBrandMsg(null);
     try {
       const res = await sendRequest('/api/admin/organizations', {
