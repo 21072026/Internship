@@ -45,3 +45,17 @@ test('the admin menu leads to the invite page', { tag: '@smoke' }, async ({ page
   await page.waitForURL((u) => u.pathname.includes('/admin/invite'), { timeout: 15_000 });
   await expect(page.locator('input[type="email"]')).toBeVisible();
 });
+
+test('the sign-in page does not welcome somebody back who has only just registered', async ({ page }) => {
+  const heading = page.getByRole('heading', { level: 1 });
+  for (const [query, title] of [
+    ['?verify=true', 'Almost there'],
+    ['?pending=true', 'Registration received'],
+    ['?registered=true', 'Account created'],
+    ['?verify=true&error=sso_failed', 'Welcome back'],
+    ['', 'Welcome back'],
+  ]) {
+    await page.goto(`/auth/signin${query}`);
+    await expect(heading).toHaveText(title);
+  }
+});

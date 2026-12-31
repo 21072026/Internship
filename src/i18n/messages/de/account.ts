@@ -134,6 +134,7 @@ const messages: typeof en = {
     ssoBackToSignIn: 'Zurück zur Anmeldung',
     ssoSigningIn: 'Sie werden angemeldet…',
     welcomeBack: 'Willkommen zurück',
+    arrivedTitles: { verify: 'Fast geschafft', pending: 'Registrierung erhalten', registered: 'Konto erstellt' },
     signinSubtitle: 'Melde dich bei deinem InternshipCRM-Konto an',
     email: 'E-Mail-Adresse',
     password: 'Passwort',

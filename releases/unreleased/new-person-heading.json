@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **The sign-in page no longer welcomes a new person \"back\".** Straight from the registration form its heading says what is next (almost there, registration received, account created).",
+  "notes": {
+    "en": [
+      "After signing up, the page now says what comes next instead of \"Welcome back\"."
+    ],
+    "tr": [
+      "Kaydolduktan sonra sayfa artık \"Tekrar hoş geldin\" yerine sıradaki adımı söylüyor."
+    ],
+    "de": [
+      "Nach der Registrierung sagt die Seite jetzt, wie es weitergeht, statt „Willkommen zurück“."
+    ]
+  }
+}

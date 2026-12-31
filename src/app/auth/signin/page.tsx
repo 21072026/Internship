@@ -22,13 +22,17 @@ export async function generateMetadata(): Promise<Metadata> {
 // Per-tenant SSO discovery (#1665): on a tenant's own verified host the page
 // leads with "Continue with <tenant> SSO". On the default host this is null and
 // nothing changes.
-export default async function SignInPage() {
+export default async function SignInPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const h = await headers();
+  const query = await searchParams;
+  // Straight from the registration form: "Welcome back" is not the thing to say.
+  const arrivedAs = query.pending || query.error === 'social_pending_approval' ? 'pending' : query.error ? null : query.verify ? 'verify' : query.registered ? 'registered' : null;
   const tenantSso = await discoverSsoForHost(requestHostHeader(h));
   // Social sign-in (#1962): only the providers the operator configured.
   const social = socialButtonsForHeaders((n) => h.get(n));
   return (
     <SignInClient
+      arrivedAs={arrivedAs}
       tenantSso={tenantSso}
       social={social}
       registerDoor={await signUpDoorForHost(requestHostHeader(h))}

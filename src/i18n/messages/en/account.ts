@@ -134,6 +134,7 @@ const messages = {
     ssoBackToSignIn: 'Back to sign in',
     ssoSigningIn: 'Signing you in…',
     welcomeBack: 'Welcome back',
+    arrivedTitles: { verify: 'Almost there', pending: 'Registration received', registered: 'Account created' },
     signinSubtitle: 'Sign in to your InternshipCRM account',
     email: 'Email address',
     password: 'Password',
