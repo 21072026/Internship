@@ -26,7 +26,7 @@ import { ExportLockedNote } from '@/components/admin/ExportLockedNote';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
-import { Users, ExternalLink, Search, Filter, Download, Ghost, ChevronDown } from 'lucide-react';
+import { Users, ExternalLink, Search, Filter, Download, Ghost, KeyRound, ChevronDown } from 'lucide-react';
 import { LanguageBadge } from '@/components/LanguageBadge';
 import { TagFilter, TagChips, type TagOption } from '@/components/TagFilter';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
@@ -109,7 +109,7 @@ export default function CandidatesPage() {
   // `mine` are linked to from the dashboard, the rest is what Back restores.
   const { values: f, set: setFilter, page, setPage } = useListState({
     search: '', skills: '', graduationYear: '', status: '', city: '', project: '', source: '',
-    tags: '', tagMode: 'or', archived: '', orphan: '', mine: '', sort: '', page: '1',
+    tags: '', tagMode: 'or', archived: '', orphan: '', noAccess: '', mine: '', sort: '', page: '1',
   });
   const PAGE_SIZE = 24;
   const [loading, setLoading] = useState(true);
@@ -136,6 +136,7 @@ export default function CandidatesPage() {
   // Narrow the list to orphan applicants (#1780). Off by default: they are
   // marked wherever they appear, and this only isolates them.
   const orphanOnly = f.orphan === '1';
+  const noAccessOnly = f.noAccess === '1';
   // "My candidates" (#2438). Owner = the mentor on the candidate's live
   // relation (this repo has no Company owner column), so this resolves
   // server-side to `MentorshipRelation.mentorId = session.user.id`.
@@ -197,13 +198,14 @@ export default function CandidatesPage() {
     if (sourceFilter) params.set('source', sourceFilter);
     if (archived) params.set('archived', '1');
     if (orphanOnly) params.set('orphan', '1');
+    if (noAccessOnly) params.set('noAccess', '1');
     if (mine) params.set('mine', '1');
     if (tagFilter.length > 0) {
       params.set('tags', tagFilter.join(','));
       params.set('tagMode', tagMode);
     }
     return params;
-  }, [skillFilter, yearFilter, search, statusFilter, cityFilter, projectFilter, sourceFilter, archived, orphanOnly, mine, tagFilter, tagMode]);
+  }, [skillFilter, yearFilter, search, statusFilter, cityFilter, projectFilter, sourceFilter, archived, orphanOnly, noAccessOnly, mine, tagFilter, tagMode]);
 
   const filtered = Boolean(search || skillFilter || yearFilter || cityFilter || projectFilter || sourceFilter || statusFilter || tagFilter.length > 0);
   const clearFilters = () => setFilter({ search: '', skills: '', graduationYear: '', city: '', project: '', source: '', status: '', tags: '' });
@@ -551,6 +553,27 @@ export default function CandidatesPage() {
         >
           <Ghost className="h-4 w-4" aria-hidden />
           {t.candidates.orphanFilter}
+        </button>
+      )}
+
+      {/* Who still needs the sign-in link; a marketing lead never signs in. */}
+      {(!isMarketing || noAccessOnly) && (
+        <button
+          type="button"
+          data-testid="candidates-no-access-filter"
+          aria-pressed={noAccessOnly}
+          onClick={() => {
+            setFilter({ noAccess: noAccessOnly ? '' : '1' });
+            setSelected(new Set());
+          }}
+          className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-4 py-1.5 text-sm ${
+            noAccessOnly
+              ? 'border-blue-300 bg-blue-100 text-blue-900 dark:border-blue-700 dark:bg-blue-900/40 dark:text-blue-100'
+              : 'border-gray-300 bg-white text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800'
+          }`}
+        >
+          <KeyRound className="h-4 w-4" aria-hidden />
+          {t.candidates.noAccessFilter}
         </button>
       )}
 

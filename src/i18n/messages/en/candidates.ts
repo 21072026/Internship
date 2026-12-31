@@ -36,6 +36,7 @@ const messages = {
     viewLabel: 'View',
     activeTab: 'Active',
     archivedTab: 'Archived',
+    noAccessFilter: 'Cannot sign in yet',
     orphanFilter: 'Orphan applicants',
     orphanBadge: 'Orphan applicant',
     orphanHint: 'Applied through a public link, was declined, and has never signed in — scheduled for anonymisation.',

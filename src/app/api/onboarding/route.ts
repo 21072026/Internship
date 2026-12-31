@@ -9,6 +9,7 @@ import { checklistGuidanceKey, isGuidanceDismissed } from '@/lib/guidance';
 import { sessionCan } from '@/lib/authz';
 import { resolveDefaultLeadOwner } from '@/lib/leadOwner';
 import { shellCapabilities } from '@/lib/shellCapabilities';
+import { WITHOUT_ACCESS_WHERE } from '@/lib/menteeAccount';
 import { hasSalesSurface } from '@/lib/salesSurface';
 
 // GET — role-aware first-run checklist state for the current user.
@@ -150,6 +151,8 @@ export async function GET() {
         interactions,
         mentorInvites,
         menteeInvites,
+        withoutAccess,
+        withoutLink,
       ] = await Promise.all([
         orgId ? prisma.pipelineStage.count({ where: { orgId } }) : Promise.resolve(0),
         // `days: not null` since #1439: a StageSla row can exist for its board
@@ -172,6 +175,15 @@ export async function GET() {
         // Inviting is done once the invitation is out; its answer is not the admin's step.
         prisma.invitationToken.count({ where: orgScoped({ role: 'MENTOR' as const, ...openInvitation }, orgId) }),
         prisma.invitationToken.count({ where: orgScoped({ role: 'MENTEE' as const, ...openInvitation }, orgId) }),
+        // People brought in from a list cannot sign in until they get a link;
+        // who has a live one is waiting on themselves, not on the admin.
+        prisma.user.count({ where: orgScoped({ role: 'MENTEE' as const, ...WITHOUT_ACCESS_WHERE }, orgId) }),
+        prisma.user.count({
+          where: orgScoped(
+            { role: 'MENTEE' as const, ...WITHOUT_ACCESS_WHERE, passwordResetTokens: { none: { purpose: 'SET_INITIAL' as const, used: false, expiresAt: { gt: new Date() } } } },
+            orgId,
+          ),
+        }),
       ]);
       return NextResponse.json({
         role,
@@ -184,6 +196,11 @@ export async function GET() {
           // A marketing lead never signs in: "add your first leads" opens the
           // new-lead dialog, not an invitation mail to the customer.
           { key: 'inviteMentees', done: mentees + menteeInvites > 0, href: isSales ? '/admin/companies?new=lead' : '/admin/invite?role=MENTEE' },
+          // Only for an organization that has such people. Optional: a programme
+          // may keep records of people who never sign in.
+          ...(capabilities.includes('mentorship') && withoutAccess > 0
+            ? [{ key: 'giveAccess', done: withoutLink === 0, href: '/admin/candidates?noAccess=1', optional: true }]
+            : []),
           { key: 'addCompany', done: companies > 0, href: '/admin/companies' },
           { key: 'assignMentorship', done: relations > 0, href: relationsHref },
           // Optional for the same reason the mentor's "schedule a meeting" is:

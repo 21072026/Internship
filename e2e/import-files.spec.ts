@@ -110,6 +110,14 @@ test('whoever was imported gets a sign-in link with one button, once they have n
     await expect(next.getByTestId('import-send-access')).toHaveCount(0);
     expect(await prisma.passwordResetToken.count({ where: { userId: first.id, purpose: 'SET_INITIAL', used: false } })).toBe(1);
     expect(await prisma.passwordResetToken.count({ where: { userId: second.id } })).toBe(0);
+
+    // The candidates list finds who cannot sign in yet, and only them.
+    await gotoSettled(page, `/admin/candidates?search=${tag}`);
+    const list = page.getByTestId('candidates-desktop-list');
+    await expect(list.getByText('Ben Two')).toBeVisible();
+    await page.getByTestId('candidates-no-access-filter').click();
+    await expect(list.getByText('Ben Two')).toHaveCount(0);
+    await expect(list.getByText('Ada One')).toBeVisible();
   } finally {
     await prisma.user.deleteMany({ where: { email: { startsWith: tag } } });
     await cleanupByEmail(adminEmail);

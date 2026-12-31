@@ -38,6 +38,7 @@ const messages: typeof en = {
     viewLabel: 'Ansicht',
     activeTab: 'Aktiv',
     archivedTab: 'Archiviert',
+    noAccessFilter: 'Noch ohne Anmeldung',
     orphanFilter: 'Verwaiste Bewerbungen',
     orphanBadge: 'Verwaiste Bewerbung',
     orphanHint: 'Über einen öffentlichen Link beworben, abgelehnt und nie angemeldet — zur Anonymisierung vorgemerkt.',

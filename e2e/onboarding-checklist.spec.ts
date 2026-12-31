@@ -270,3 +270,32 @@ test('a new organisation’s launch list is not ticked off by another tenant’s
     await prisma.organization.delete({ where: { id: org.id } }).catch(() => {});
   }
 });
+
+// A list brought in from a spreadsheet ticks "invite your first mentees" while
+// nobody on it can sign in. The step appears only then, and follows the links.
+test('imported people without access get their own launch step', async ({ page }) => {
+  const stamp = Date.now();
+  const org = await prisma.organization.create({ data: { name: `Checklist Access ${stamp}`, slug: `checklist-access-${stamp}` } });
+  const email = uniqueEmail('checklist-access-admin');
+  const personEmail = uniqueEmail('checklist-access-person');
+  await seedUser(email, 'CheckPass123', 'ADMIN', 'Checklist Access Admin', org.id);
+  const step = async () =>
+    ((await (await page.request.get('/api/onboarding')).json()).steps as { key: string; done: boolean; href: string }[]).find((s) => s.key === 'giveAccess');
+  try {
+    await signIn(page, email, 'CheckPass123', '/admin');
+    expect(await step()).toBeUndefined();
+
+    const person = await prisma.user.create({
+      data: { email: personEmail, password: '!imported-no-login', fullName: 'Imported Person', role: 'MENTEE', orgId: org.id },
+    });
+    expect(await step()).toMatchObject({ done: false, href: '/admin/candidates?noAccess=1' });
+
+    await prisma.passwordResetToken.create({
+      data: { userId: person.id, token: `checklist-access-${stamp}`, purpose: 'SET_INITIAL', expiresAt: new Date(Date.now() + 86_400_000) },
+    });
+    expect((await step())?.done).toBe(true);
+  } finally {
+    for (const e of [email, personEmail]) await cleanupByEmail(e);
+    await prisma.organization.delete({ where: { id: org.id } }).catch(() => {});
+  }
+});

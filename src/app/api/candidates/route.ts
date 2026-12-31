@@ -5,6 +5,7 @@ import { CURRENT_LINK_WHERE } from '@/lib/dealChainWhere';
 import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { isTagMode, parseTagIds } from '@/lib/tags';
+import { WITHOUT_ACCESS_WHERE } from '@/lib/menteeAccount';
 import { markOrphanApplicants, orphanApplicantWhere } from '@/lib/orphanApplicant';
 import { skillTermsWhere } from '@/lib/skillFilter';
 import { resolveOrgId } from '@/lib/orgScope';
@@ -48,6 +49,9 @@ export async function GET(request: Request) {
     // The rule itself is never restated here — src/lib/orphanApplicant.ts owns
     // it, and this route asks that module both times.
     const orphanOnly = searchParams.get('orphan') === '1';
+    // `?noAccess=1`: entered or imported people who cannot sign in yet, the ones
+    // the sign-in link is for (src/lib/menteeAccount.ts).
+    const noAccessOnly = searchParams.get('noAccess') === '1';
     // "My candidates" (#2438). The owner of a funnel record in this repo is
     // `MentorshipRelation.mentorId` — Company deliberately has no owner column
     // — so `?mine=1` resolves to "has a LIVE relation whose mentor is me".
@@ -186,6 +190,7 @@ export async function GET(request: Request) {
           searchFilter,
           searchWhere<Prisma.UserWhereInput>(city ?? '', (text) => [{ city: text }]),
           ...(orphanOnly ? [orphanApplicantWhere()] : []),
+          ...(noAccessOnly ? [WITHOUT_ACCESS_WHERE] : []),
           ...(unassignedOnly ? [unassignedMenteeWhere()] : []),
           ...(overdueOnly ? [CLOCK_RUNS_FOR] : []),
           ...programScope,
