@@ -61,6 +61,9 @@ export async function GET(request: Request) {
     // company / project filters, so all of them have to hold on ONE relation
     // and none of them resets the others.
     const mine = searchParams.get('mine') === '1';
+    // The same question about somebody else: who is still with this mentor. It is
+    // how the people of a deactivated account are found and handed over (#4795).
+    const ownerId = searchParams.get('owner') || null;
     // Pagination. `all=1` returns everything (used by CSV/Excel export so the
     // download isn't limited to the current page).
     const all = searchParams.get('all') === '1';
@@ -88,8 +91,8 @@ export async function GET(request: Request) {
     }
 
     const relSome: Record<string, unknown> = {};
-    if (mine) {
-      relSome.mentorId = session.user.id;
+    if (mine || ownerId) {
+      relSome.mentorId = { ...(mine ? { equals: session.user.id } : {}), ...(ownerId ? { in: [ownerId] } : {}) };
       relSome.status = 'ACTIVE';
     }
     // `unassigned` (#1440) is not a stage: it is "no ACTIVE relation", a
@@ -204,9 +207,11 @@ export async function GET(request: Request) {
     // database counts and pages the same set.
     // The other tab under the same filters: a stage bar counts archived people
     // too, and without this number the list behind it just looks short.
-    const [total, archivedCount] = await Promise.all([
+    const [total, archivedCount, owner] = await Promise.all([
       prisma.user.count({ where: query }),
       all || archived ? undefined : prisma.user.count({ where: queryFor({ ...where, isActive: false }) }),
+      // Named for the filter: a deactivated mentor is in no picker.
+      ownerId ? prisma.user.findFirst({ where: withinTenant<Prisma.UserWhereInput>({ id: ownerId, role: { in: ['ADMIN', 'MENTOR'] } }, tenant), select: { id: true, fullName: true } }) : undefined,
     ]);
     const raw = await prisma.user.findMany({
       where: query,
@@ -229,7 +234,7 @@ export async function GET(request: Request) {
       orphan: orphanIds ? orphanIds.has(c.id) : orphanOnly,
     }));
 
-    return NextResponse.json({ candidates: withOrphan, total, archivedCount: archived ? total : archivedCount, page, pageSize });
+    return NextResponse.json({ candidates: withOrphan, owner, total, archivedCount: archived ? total : archivedCount, page, pageSize });
     });
   } catch (error) {
     logger.error('Get candidates error', { error });

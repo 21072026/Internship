@@ -109,7 +109,7 @@ export default function CandidatesPage() {
   // `mine` are linked to from the dashboard, the rest is what Back restores.
   const { values: f, set: setFilter, page, setPage } = useListState({
     search: '', skills: '', graduationYear: '', status: '', city: '', project: '', source: '',
-    tags: '', tagMode: 'or', archived: '', orphan: '', noAccess: '', mine: '', sort: '', page: '1',
+    tags: '', tagMode: 'or', archived: '', orphan: '', noAccess: '', mine: '', owner: '', sort: '', page: '1',
   });
   const PAGE_SIZE = 24;
   const [loading, setLoading] = useState(true);
@@ -144,6 +144,11 @@ export default function CandidatesPage() {
   // Until one is picked, the order follows the filter: the unassigned queue
   // starts with the longest wait.
   const sort = candidateSort(f.sort, statusFilter);
+  // Whose people: any mentor, a deactivated one included (#4795). Such a mentor is
+  // in no picker, so the answer names them.
+  const ownerFilter = f.owner;
+  const [namedOwner, setNamedOwner] = useState<{ id: string; fullName: string } | null>(null);
+  const ownerChoices = namedOwner && namedOwner.id === ownerFilter && !mentors.some((m) => m.id === namedOwner.id) ? [namedOwner, ...mentors] : mentors;
   const [bulkOwnerId, setBulkOwnerId] = useState('');
 
   // Exports cover ALL matching candidates (every page), not just the page in
@@ -200,15 +205,16 @@ export default function CandidatesPage() {
     if (orphanOnly) params.set('orphan', '1');
     if (noAccessOnly) params.set('noAccess', '1');
     if (mine) params.set('mine', '1');
+    if (ownerFilter) params.set('owner', ownerFilter);
     if (tagFilter.length > 0) {
       params.set('tags', tagFilter.join(','));
       params.set('tagMode', tagMode);
     }
     return params;
-  }, [skillFilter, yearFilter, search, statusFilter, cityFilter, projectFilter, sourceFilter, archived, orphanOnly, noAccessOnly, mine, tagFilter, tagMode]);
+  }, [skillFilter, yearFilter, search, statusFilter, cityFilter, projectFilter, sourceFilter, archived, orphanOnly, noAccessOnly, mine, ownerFilter, tagFilter, tagMode]);
 
-  const filtered = Boolean(search || skillFilter || yearFilter || cityFilter || projectFilter || sourceFilter || statusFilter || tagFilter.length > 0);
-  const clearFilters = () => setFilter({ search: '', skills: '', graduationYear: '', city: '', project: '', source: '', status: '', tags: '' });
+  const filtered = Boolean(search || skillFilter || yearFilter || cityFilter || projectFilter || sourceFilter || statusFilter || ownerFilter || tagFilter.length > 0);
+  const clearFilters = () => setFilter({ search: '', skills: '', graduationYear: '', city: '', project: '', source: '', status: '', owner: '', tags: '' });
 
   const beginRequest = useLatestRequest();
   const fetchCandidates = useCallback(async () => {
@@ -226,6 +232,7 @@ export default function CandidatesPage() {
       if (!isLatest()) return;
       setLoadFailed(false);
       setCandidates(data.candidates || []);
+      setNamedOwner(data.owner ?? null);
       setArchivedCount(data.archivedCount ?? 0);
       setTotal(typeof data.total === 'number' ? data.total : (data.candidates?.length ?? 0));
     } catch {
@@ -458,6 +465,13 @@ export default function CandidatesPage() {
             value={statusFilter}
             onChange={(e) => setFilter({ status: e.target.value })}
           />
+          <Select
+            data-testid="candidates-owner-filter"
+            aria-label={t.candidates.bulkOwnerLabel}
+            options={[{ value: '', label: t.candidates.allOwners }, ...ownerChoices.map((m) => ({ value: m.id, label: m.fullName }))]}
+            value={ownerFilter}
+            onChange={(e) => setFilter({ owner: e.target.value })}
+          />
         </div>
         <OptionsError of={[sourceOptions, tagOptions, mentorOptions]} />
         {filtered && (
@@ -483,7 +497,7 @@ export default function CandidatesPage() {
           <SavedViews
             storageKey="candidate-views"
             surface="candidates"
-            current={{ search, skillFilter, yearFilter, statusFilter, cityFilter, projectFilter, sourceFilter, tagFilter: tagFilter.join(','), tagMode, mine: f.mine, sort: f.sort }}
+            current={{ search, skillFilter, yearFilter, statusFilter, cityFilter, projectFilter, sourceFilter, tagFilter: tagFilter.join(','), tagMode, mine: f.mine, ownerFilter, sort: f.sort }}
             // A key the view was saved without applies as "no filter".
             onApply={(v) =>
               setFilter({
@@ -497,6 +511,7 @@ export default function CandidatesPage() {
                 tags: v.tagFilter || '',
                 tagMode: v.tagMode === 'and' ? 'and' : 'or',
                 mine: v.mine === '1' ? '1' : '',
+                owner: v.ownerFilter || '',
                 sort: v.sort || '',
               })
             }

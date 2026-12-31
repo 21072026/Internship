@@ -48,6 +48,7 @@ const messages = {
     // and lives in verticalOverlays.ts, the same way mineFilter does.
     mineFilter: 'My candidates',
     bulkOwnerLabel: 'Mentor',
+    allOwners: 'All mentors',
     bulkAssignOwner: 'Assign mentor',
     bulkOwnerReassigned: '{n} reassigned',
     // Bulk advance reports what moved and why the rest did not (#1637).
