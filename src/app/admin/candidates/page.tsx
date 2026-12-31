@@ -33,7 +33,7 @@ import { TagFilter, TagChips, type TagOption } from '@/components/TagFilter';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { clipSkillLabel } from '@/lib/skills';
 import { useAnalyticsEntitlements } from '@/lib/analyticsEntitlementsClient';
-import { shownEmail } from '@/lib/leadEmail';
+import { realEmail } from '@/lib/leadEmail';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { OVERDUE_FILTER, UNASSIGNED_FILTER, candidateSort, isOverdueFilter, isUnassignedFilter } from '@/lib/unassignedCandidates';
 import { useLatestRequest } from '@/lib/useLatestRequest';
@@ -876,7 +876,7 @@ export default function CandidatesPage() {
                         {candidate.fullName}
                       </Link>
                       <p className="flex items-center gap-1.5 text-sm text-gray-500">
-                        <span className="truncate">{shownEmail(candidate.email, leadAddress(candidate))}</span>
+                        <span className="truncate">{realEmail(candidate.email, leadAddress(candidate))}</span>
                         {/* Which language to write to them in (#1164). */}
                         <LanguageBadge language={candidate.preferredLanguage} />
                       </p>

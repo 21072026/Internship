@@ -1,5 +1,6 @@
 'use client';
 
+import { realEmail } from '@/lib/leadEmail';
 import { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
@@ -461,7 +462,7 @@ export default function AdminMenteeDetailPage() {
           <div className="min-w-0">
             <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 break-words">{user.fullName}</h1>
             <p className="text-gray-500 break-words" data-testid="candidate-email" data-private>
-              {user.leadRecord ? (user.contactEmail ?? user.email) : user.email}
+              {realEmail(user.email, user.contactEmail)}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">

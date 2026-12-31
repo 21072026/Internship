@@ -15,6 +15,7 @@ import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { StageClockChip } from '@/components/StageClockChip';
 import { SavedViews } from '@/components/SavedViews';
 import { StageBadge } from '@/components/ui/StageBadge';
+import { realEmail } from '@/lib/leadEmail';
 import { boardColumnPaint } from '@/lib/boardColumnTone';
 import { useResolvedStages, useStageLabel } from '@/lib/pipelineStagesClient';
 import { useFilterAnnouncement } from '@/hooks/useFilterAnnouncement';
@@ -337,7 +338,7 @@ export default function MenteesPage() {
                   <h2 className="font-semibold text-gray-900 text-lg truncate">
                     <PersonHoverCard personId={rel.mentee.id} name={rel.mentee.fullName} role="MENTEE" />
                   </h2>
-                  <p className="text-sm text-gray-500 truncate">{rel.mentee.email}</p>
+                  <p className="text-sm text-gray-500 truncate">{realEmail(rel.mentee.email)}</p>
                 </div>
                 <div className="flex flex-shrink-0 flex-col items-end gap-1">
                   {/* An active pair says WHERE it is; "Active" alone said nothing (#4144). */}

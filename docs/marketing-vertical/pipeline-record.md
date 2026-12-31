@@ -165,7 +165,7 @@ account **without** a funnel record keeps its "who do we call" without any `User
 
 The lead page's contact card shows the **account's primary contact** — the four
 `Company.contact*` columns (name, position, e-mail, phone) — never the lead row's
-`@import.local` stand-in address (`shownEmail()`, `src/lib/leadEmail.ts`). With no
+`@import.local` stand-in address (`realEmail()`, `src/lib/leadEmail.ts`). With no
 account contact it falls back to the lead row's name and phone, and shows no address.
 
 The record's rep corrects it in place (`PATCH /api/sales/leads/[id]/contact`, one

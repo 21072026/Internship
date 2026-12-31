@@ -2,7 +2,7 @@
 // GET /api/candidates returned; the labels come in the caller's language.
 import type { Dictionary } from '@/i18n/dictionaries';
 import { leadAddress } from '@/lib/leadContact';
-import { shownEmail } from '@/lib/leadEmail';
+import { realEmail } from '@/lib/leadEmail';
 import type { Cell, Sheet } from './render';
 
 type StageLabel = (key: string) => string;
@@ -38,7 +38,7 @@ export function candidatesSheet(candidates: CandidateRow[], stageLabel: StageLab
   const always = true;
   const cells: [string, boolean, (r: Row) => Cell][] = [
     [p.name, always, ({ c }) => c.fullName],
-    [p.email, always, ({ c }) => shownEmail(c.email, leadAddress(c))],
+    [p.email, always, ({ c }) => realEmail(c.email, leadAddress(c)) ?? ''],
     [p.phone, always, ({ c }) => c.phone ?? ''],
     [p.whatsapp, always, ({ c }) => c.whatsapp ?? ''],
     [p.city, always, ({ c }) => c.city ?? ''],
