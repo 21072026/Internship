@@ -33,7 +33,9 @@
 // 2026-12-30: the enquiry section says the employer sign-up form keeps the same
 // origin record (campaign, referrer, host) and the accepted version.
 // 2026-12-31: the same sentence covers a programme's own sign-up.
-export const PRIVACY_POLICY_VERSION = '2026-12-31';
+// 2026-12-31.2: the AI section names every kind of text that can reach the
+// provider, and which consent each needs; it had stopped at the first features.
+export const PRIVACY_POLICY_VERSION = '2026-12-31.2';
 
 // Version of the product-news opt-in WORDING on the marketing demo form
 // (`companyInquiry.marketingOptIn` in the dictionaries, #2569). Separate from
