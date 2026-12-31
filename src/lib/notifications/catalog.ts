@@ -318,8 +318,8 @@ export const NOTIFICATION_EVENTS = [
   // Request expiry (#1775, src/lib/requestExpiry.ts): ONE nudge to whoever holds
   // the request on day 7, the mentee told on expiry, and an admin's cancellation
   // with its reason. In-app, like every other step of the request lifecycle.
-  { key: 'mentorship_request.nudge', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['from'] },
-  { key: 'mentorship_request.expired', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: [] },
+  { key: 'mentorship_request.nudge', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'mentorshipRequests', params: ['from'] },
+  { key: 'mentorship_request.expired', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'dashboard', params: [] },
   { key: 'mentorship_request.cancelled', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['reason'] },
   // The pairing DM (#1946): chat only, beside the unchanged bell and mail of
   // the two `…Assigned` events below, to whoever linked a chat identity. Each

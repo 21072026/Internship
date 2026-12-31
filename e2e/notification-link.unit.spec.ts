@@ -12,27 +12,27 @@ const ids = { relationId: 'rel_1', menteeId: 'mentee_1', projectId: 'project_1' 
 const expected = {
   ADMIN: {
     relation: '/admin/candidates/mentee_1', thread: '/messages/rel_1', mentee: '/admin/candidates/mentee_1',
-    support: '/messages/support', supportQueue: '/admin/support', employerQueue: '/admin/companies?verification=PENDING', inquiryQueue: '/admin/company-inquiries', mentorApplicationQueue: '/admin/mentor-applications', signupQueue: '/admin/users?view=WAITING', planQueue: '/admin/plan-requests', billing: '/admin/billing', messages: '/messages', project: '/projects/project_1', dashboard: '/admin', requisition: '/admin', feedbackReport: '/account/feedback', weeklyReports: '/admin', groupSession: '/admin',
+    support: '/messages/support', supportQueue: '/admin/support', employerQueue: '/admin/companies?verification=PENDING', inquiryQueue: '/admin/company-inquiries', mentorApplicationQueue: '/admin/mentor-applications', signupQueue: '/admin/users?view=WAITING', mentorshipRequests: '/admin/mentorship', planQueue: '/admin/plan-requests', billing: '/admin/billing', messages: '/messages', project: '/projects/project_1', dashboard: '/admin', requisition: '/admin', feedbackReport: '/account/feedback', weeklyReports: '/admin', groupSession: '/admin',
   },
   MENTOR: {
     relation: '/mentor/mentees/rel_1', thread: '/messages/rel_1', mentee: '/mentor/mentees/rel_1',
-    support: '/messages/support', supportQueue: '/messages/support', employerQueue: '/mentor', inquiryQueue: '/mentor', mentorApplicationQueue: '/mentor', signupQueue: '/mentor', planQueue: '/mentor', billing: '/mentor', messages: '/messages', project: '/projects/project_1', dashboard: '/mentor', requisition: '/mentor', feedbackReport: '/account/feedback', weeklyReports: '/mentor/mentees/rel_1?tab=reports', groupSession: '/mentor',
+    support: '/messages/support', supportQueue: '/messages/support', employerQueue: '/mentor', inquiryQueue: '/mentor', mentorApplicationQueue: '/mentor', signupQueue: '/mentor', mentorshipRequests: '/mentor/applications', planQueue: '/mentor', billing: '/mentor', messages: '/messages', project: '/projects/project_1', dashboard: '/mentor', requisition: '/mentor', feedbackReport: '/account/feedback', weeklyReports: '/mentor/mentees/rel_1?tab=reports', groupSession: '/mentor',
   },
   MENTEE: {
     relation: '/portal', thread: '/messages/rel_1', mentee: '/portal',
-    support: '/messages/support', supportQueue: '/messages/support', employerQueue: '/portal', inquiryQueue: '/portal', mentorApplicationQueue: '/portal', signupQueue: '/portal', planQueue: '/portal', billing: '/portal', messages: '/messages', project: '/projects/project_1', dashboard: '/portal', requisition: '/portal', feedbackReport: '/account/feedback', weeklyReports: '/portal/goals#weekly-reports', groupSession: '/portal',
+    support: '/messages/support', supportQueue: '/messages/support', employerQueue: '/portal', inquiryQueue: '/portal', mentorApplicationQueue: '/portal', signupQueue: '/portal', mentorshipRequests: '/portal', planQueue: '/portal', billing: '/portal', messages: '/messages', project: '/projects/project_1', dashboard: '/portal', requisition: '/portal', feedbackReport: '/account/feedback', weeklyReports: '/portal/goals#weekly-reports', groupSession: '/portal',
   },
   COMPANY: {
     relation: '/company', thread: '/messages/rel_1', mentee: '/company',
-    support: '/messages/support', supportQueue: '/messages/support', employerQueue: '/company', inquiryQueue: '/company', mentorApplicationQueue: '/company', signupQueue: '/company', planQueue: '/company', billing: '/company', messages: '/messages', project: '/projects/project_1', dashboard: '/company', requisition: '/company', feedbackReport: '/account/feedback', weeklyReports: '/company', groupSession: '/company',
+    support: '/messages/support', supportQueue: '/messages/support', employerQueue: '/company', inquiryQueue: '/company', mentorApplicationQueue: '/company', signupQueue: '/company', mentorshipRequests: '/company', planQueue: '/company', billing: '/company', messages: '/messages', project: '/projects/project_1', dashboard: '/company', requisition: '/company', feedbackReport: '/account/feedback', weeklyReports: '/company', groupSession: '/company',
   },
   SOURCE: {
     relation: '/source', thread: '/messages/rel_1', mentee: '/source',
-    support: '/messages/support', supportQueue: '/messages/support', employerQueue: '/source', inquiryQueue: '/source', mentorApplicationQueue: '/source', signupQueue: '/source', planQueue: '/source', billing: '/source', messages: '/messages', project: '/projects/project_1', dashboard: '/source', requisition: '/source', feedbackReport: '/account/feedback', weeklyReports: '/source', groupSession: '/source',
+    support: '/messages/support', supportQueue: '/messages/support', employerQueue: '/source', inquiryQueue: '/source', mentorApplicationQueue: '/source', signupQueue: '/source', mentorshipRequests: '/source', planQueue: '/source', billing: '/source', messages: '/messages', project: '/projects/project_1', dashboard: '/source', requisition: '/source', feedbackReport: '/account/feedback', weeklyReports: '/source', groupSession: '/source',
   },
   AFFILIATE: {
     relation: '/affiliate', thread: '/messages/rel_1', mentee: '/affiliate',
-    support: '/messages/support', supportQueue: '/messages/support', employerQueue: '/affiliate', inquiryQueue: '/affiliate', mentorApplicationQueue: '/affiliate', signupQueue: '/affiliate', planQueue: '/affiliate', billing: '/affiliate', messages: '/messages', project: '/projects/project_1', dashboard: '/affiliate', requisition: '/affiliate', feedbackReport: '/account/feedback', weeklyReports: '/affiliate', groupSession: '/affiliate',
+    support: '/messages/support', supportQueue: '/messages/support', employerQueue: '/affiliate', inquiryQueue: '/affiliate', mentorApplicationQueue: '/affiliate', signupQueue: '/affiliate', mentorshipRequests: '/affiliate', planQueue: '/affiliate', billing: '/affiliate', messages: '/messages', project: '/projects/project_1', dashboard: '/affiliate', requisition: '/affiliate', feedbackReport: '/account/feedback', weeklyReports: '/affiliate', groupSession: '/affiliate',
   },
 } as const satisfies Record<NotificationRole, Record<LinkKind, string>>;
 

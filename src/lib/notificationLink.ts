@@ -17,6 +17,8 @@ export type LinkKind =
   | 'inquiryQueue'
   | 'mentorApplicationQueue'
   | 'signupQueue'
+  // Mentorship requests waiting for a decision: the named mentor's, or the admins'.
+  | 'mentorshipRequests'
   | 'planQueue'
   | 'messages'
   | 'billing'
@@ -101,6 +103,7 @@ export function notificationLink(
   if (kind === 'planQueue') return role === 'ADMIN' ? '/admin/plan-requests' : root;
   if (kind === 'billing') return role === 'ADMIN' ? '/admin/billing' : root;
   if (kind === 'signupQueue') return role === 'ADMIN' ? '/admin/users?view=WAITING' : root;
+  if (kind === 'mentorshipRequests') return role === 'ADMIN' ? '/admin/mentorship' : role === 'MENTOR' ? '/mentor/applications' : root;
   if (kind === 'mentorApplicationQueue') return role === 'ADMIN' ? '/admin/mentor-applications' : root;
   if (kind === 'employerQueue') return role === 'ADMIN' ? '/admin/companies?verification=PENDING' : root;
   if (kind === 'project') return projectId ? `/projects/${projectId}` : root;

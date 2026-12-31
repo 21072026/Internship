@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **A mentorship request left unanswered reaches people by mail** — the one-week reminder to the mentor (or the admins) and the notice that a request expired rang the bell only, so a mentee waited on somebody who had not signed in. Both go through the router with mail now.",
+  "notes": {
+    "en": [
+      "A mentorship request that has waited a week now reminds you by e-mail as well, and mentees get an e-mail when their request expires."
+    ],
+    "tr": [
+      "Bir haftadır yanıt bekleyen mentorluk talebi artık e-postayla da hatırlatılıyor; talebinin süresi dolan mentee'ye de e-posta gidiyor."
+    ],
+    "de": [
+      "Wartet eine Mentoring-Anfrage seit einer Woche, erinnern wir dich jetzt auch per E-Mail; Mentees bekommen eine E-Mail, wenn ihre Anfrage abläuft."
+    ]
+  }
+}
