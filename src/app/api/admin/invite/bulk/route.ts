@@ -12,6 +12,9 @@ import { locales } from '@/i18n/config';
 import { mailQueueNotice } from '@/lib/mailOutbox';
 import { bulkInvitationLane, fanOutWidth, mailPolicy } from '@/lib/mailWorkerRule';
 import { requirePermission } from '@/lib/authz';
+import { requireCapability } from '@/lib/capabilityGate';
+import { WITHOUT_ACCESS_WHERE } from '@/lib/menteeAccount';
+import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import {
   BULK_INVITE_MAX_CHARS,
   BULK_INVITE_ROLES,
@@ -98,6 +101,10 @@ export async function POST(request: Request) {
 
       const existingUserEmails = new Set<string>();
       const pendingInviteEmails = new Set<string>();
+      // On this organization's list, never given a password (WITHOUT_ACCESS_WHERE).
+      const needsAccessEmails = new Set<string>();
+      const tenant = await tenantWhere(session);
+      const signsPeopleIn = !(await requireCapability(orgId, 'mentorship'));
       const now = new Date();
       // WORLDS (#2590). Both pre-flight questions — "does this address already
       // have an account?" and "is there already a live invitation for it?" — are
@@ -116,6 +123,13 @@ export async function POST(request: Request) {
           select: { email: true },
         });
         for (const u of users) existingUserEmails.add(u.email.toLowerCase());
+        if (signsPeopleIn && users.length > 0) {
+          const records = await prisma.user.findMany({
+            where: withinTenant({ email: { in: part }, role: 'MENTEE' as const, ...WITHOUT_ACCESS_WHERE }, tenant),
+            select: { email: true },
+          });
+          for (const r of records) needsAccessEmails.add(r.email.toLowerCase());
+        }
         const tokens = await prisma.invitationToken.findMany({
           where: { email: { in: part }, ...pendingOrgWhere, used: false, expiresAt: { gt: now } },
           select: { email: true },
@@ -127,6 +141,7 @@ export async function POST(request: Request) {
         defaultRole,
         existingUserEmails,
         pendingInviteEmails,
+        needsAccessEmails,
       });
 
       // Warn-only look-alike check (#841), same as the CSV importer.
