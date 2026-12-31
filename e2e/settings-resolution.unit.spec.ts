@@ -92,6 +92,7 @@ test('GLOBAL_SETTING_KEYS is exactly the keys with no org scope', { tag: '@smoke
   expect([...GLOBAL_SETTING_KEYS].sort()).toEqual([
     'activityLogRetentionDays',
     'auditLogRetentionDays',
+    'companyInquiryRetentionDays',
     'domainEventRetentionDays',
     'jobRetentionDays',
     'orphanApplicantGraceDays',
