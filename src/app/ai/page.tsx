@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { PublicLink as Link } from '@/components/landing/PublicLink';
 import { Sparkles } from 'lucide-react';
 import { getServerDictionary } from '@/i18n/server';
+import { SectionNav } from '@/components/ui/SectionNav';
 import { PublicShell } from '@/components/landing/PublicShell';
 import { pageMetadata } from '@/lib/pageMetadata';
 
@@ -27,14 +28,20 @@ export default async function AiPage() {
   const { t } = await getServerDictionary();
   const a = t.ai;
 
-  const sections: { title: string; body: string }[] = [
-    { title: a.providerTitle, body: a.providerBody },
-    { title: a.trainingTitle, body: a.trainingBody },
-    { title: a.consentTitle, body: a.consentBody },
-    { title: a.offTitle, body: a.offBody },
-    { title: a.humanTitle, body: a.humanBody },
-    { title: a.retentionTitle, body: a.retentionBody },
-    { title: a.markerTitle, body: a.markerBody },
+  const sections: { id: string; title: string; body: string }[] = [
+    { id: 'ai-provider', title: a.providerTitle, body: a.providerBody },
+    { id: 'ai-training', title: a.trainingTitle, body: a.trainingBody },
+    { id: 'ai-consent', title: a.consentTitle, body: a.consentBody },
+    { id: 'ai-off', title: a.offTitle, body: a.offBody },
+    { id: 'ai-human', title: a.humanTitle, body: a.humanBody },
+    { id: 'ai-retention', title: a.retentionTitle, body: a.retentionBody },
+    { id: 'ai-marker', title: a.markerTitle, body: a.markerBody },
+  ];
+  // Seventeen entries come before the answer to "is my data trained on": a menu gets there.
+  const contents = [
+    { id: 'ai-where', label: a.tasksTitle },
+    ...sections.map((s) => ({ id: s.id, label: s.title })),
+    { id: 'ai-gaps', label: a.notYetTitle },
   ];
 
   return (
@@ -48,9 +55,10 @@ export default async function AiPage() {
 
           <div className="space-y-6 text-sm text-gray-600 dark:text-gray-300">
             <p>{a.intro}</p>
+            <SectionNav testId="ai-nav" label={a.title} sections={contents} />
 
             <section>
-              <h2 className="font-semibold text-gray-900 dark:text-gray-100 mb-2">{a.tasksTitle}</h2>
+              <h2 id="ai-where" className="scroll-mt-20 font-semibold text-gray-900 dark:text-gray-100 mb-2">{a.tasksTitle}</h2>
               <p className="mb-3">{a.tasksIntro}</p>
               <ul className="space-y-3" data-testid="ai-tasks">
                 {a.tasks.map((task) => (
@@ -81,7 +89,7 @@ export default async function AiPage() {
 
             {sections.map((s) => (
               <section key={s.title}>
-                <h2 className="font-semibold text-gray-900 dark:text-gray-100 mb-2">{s.title}</h2>
+                <h2 id={s.id} className="scroll-mt-20 font-semibold text-gray-900 dark:text-gray-100 mb-2">{s.title}</h2>
                 <p>{s.body}</p>
               </section>
             ))}
@@ -90,7 +98,7 @@ export default async function AiPage() {
                 we have NOT done, named, rather than left for a reviewer to
                 discover by asking. */}
             <section>
-              <h2 className="font-semibold text-gray-900 dark:text-gray-100 mb-2">{a.notYetTitle}</h2>
+              <h2 id="ai-gaps" className="scroll-mt-20 font-semibold text-gray-900 dark:text-gray-100 mb-2">{a.notYetTitle}</h2>
               <p className="mb-2">{a.notYetIntro}</p>
               <ul className="list-disc pl-5 space-y-1" data-testid="ai-not-yet">
                 {a.notYet.map((item) => <li key={item}>{item}</li>)}

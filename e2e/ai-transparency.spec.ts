@@ -19,6 +19,10 @@ test('the AI page names every task and what it withholds', async ({ page }) => {
   // One entry per feature; scripts/test/ai-page.test.mjs ties the list to the registry.
   await expect(page.getByTestId('ai-tasks').locator('li')).toHaveCount(17);
   await expect(page.getByRole('heading', { name: 'A person decides, always' })).toBeVisible();
+  // Every entry of the page's own menu leads somewhere.
+  const targets = await page.getByTestId('ai-nav').locator('a').evaluateAll((links) => links.map((l) => l.getAttribute('href')!));
+  expect(targets).toHaveLength(9);
+  for (const target of targets) await expect(page.locator(target)).toHaveCount(1);
   await expect(page.getByRole('heading', { name: 'Model training' })).toBeVisible();
   // The honesty section is the point of the page: it must stay non-empty, and
   // the page must not have quietly grown a certification claim.
