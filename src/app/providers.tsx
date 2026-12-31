@@ -15,6 +15,7 @@ import { ActivityTracker } from '@/components/ActivityTracker';
 import { ErrorTrackingListener } from '@/components/ErrorTrackingListener';
 import { WebVitalsReporter } from '@/components/WebVitalsReporter';
 import { NumberWheelGuard } from '@/components/NumberWheelGuard';
+import { ClippedTextTitles } from '@/components/ClippedTextTitles';
 import { TimezoneSync } from '@/components/TimezoneSync';
 import { MeetingLauncherProvider } from '@/components/meeting/MeetingLauncher';
 import { FloatingNotesProvider } from '@/components/meeting/FloatingNotes';
@@ -74,6 +75,7 @@ export function Providers({
             </FloatingNotesProvider>
             <CookieConsent />
             <NumberWheelGuard />
+            <ClippedTextTitles />
             {/* Renders nothing; inert without NEXT_PUBLIC_ERROR_TRACKING (#1600). */}
             <ErrorTrackingListener />
             {/* Renders nothing; sends nothing without NEXT_PUBLIC_WEB_VITALS_SAMPLE_RATE (#1593). */}

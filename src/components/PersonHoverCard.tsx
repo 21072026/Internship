@@ -273,7 +273,8 @@ export function PersonHoverCard({
         // minimum; the width already exceeds it for any real name.
         className={`inline-flex min-h-6 items-center cursor-pointer underline decoration-dotted underline-offset-2 hover:decoration-solid focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded ${className}`}
       >
-        {children ?? label}
+        {/* The trigger is a flex box, where `truncate` cuts the name without the "…". */}
+        {className.split(' ').includes('truncate') ? <span className="min-w-0 truncate">{children ?? label}</span> : (children ?? label)}
       </span>
 
       {open && position && (
