@@ -18,6 +18,8 @@ export const AFFILIATE_ADMIN_FAQ = [
   'payPartner',
   'refund',
   'externalPage',
+  'serviceMonth',
+  'manualTier',
 ] as const;
 
 export const AFFILIATE_PARTNER_FAQ = [
@@ -29,6 +31,7 @@ export const AFFILIATE_PARTNER_FAQ = [
   'whenPaid',
   'changeBank',
   'severalLinks',
+  'lateMonth',
 ] as const;
 
 export type FaqItem = { id: string; q: string; a: string };

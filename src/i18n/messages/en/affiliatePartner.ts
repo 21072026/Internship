@@ -17,12 +17,13 @@ const messages = {
       items: {
         whenEarn: { q: 'When do I earn a commission?', a: 'As soon as a customer you brought pays an invoice, the commission is calculated and shown as pending. Once we have checked and approved it, it is paid with one of the next transfers.' },
         tierPercent: { q: 'What do the fixed amount and the percentage mean?', a: 'At first you earn a fixed amount once for each new paying customer. Once you reach the number of paying customers in your terms, you earn a percentage of what your customers pay from then on. “Your commission terms” on the home page shows your exact values.' },
-        howLong: { q: 'For how long does a customer earn me commission?', a: 'For the commission period in your terms (for example 24 months), counted from that customer’s first payment. My customers shows the day it ends.' },
+        howLong: { q: 'For how long does a customer earn me commission?', a: 'For the commission period in your terms (for example 24 months), counted in billing months from that customer’s first paid month. A month paid late still counts as that month. My customers shows the day it ends.' },
         specialEnd: { q: 'When do my special terms end?', a: '“Your commission terms” lists your periods with their dates. A period lasts until the next one starts, and each customer keeps the terms of the period in which it first paid.' },
         customerMissing: { q: 'Why is a customer not in my list?', a: 'A customer appears once it signed up through your link. If someone used another link first, they belong to that partner. If you are unsure, write to us under Support.' },
         whenPaid: { q: 'When and how am I paid?', a: 'We pay approved commissions by bank transfer. Every transfer appears under Payouts with its date and amount.' },
         changeBank: { q: 'How do I change my bank details?', a: 'Under Bank details. For your security a change may ask you to confirm it again, and you are notified whenever your bank details change.' },
         severalLinks: { q: 'Can I use more than one link?', a: 'Yes. Under “Links per channel” on the home page you can create a link for each place you post in. All of them count for your account.' },
+        lateMonth: { q: 'What if my customer pays a month late?', a: 'Commission is worked out by the month a payment is for, not the day it arrives. A month inside the commission period earns even when it is paid late, and each commission under Commissions shows the month it is for.' },
       },
     },
     sections: {
@@ -47,10 +48,10 @@ const messages = {
         title: 'How your commission is calculated',
         body: [
           '“Your commission terms” on the home page shows exactly which terms apply to you. Most programmes work in two steps.',
-          'First, each new paying customer earns you a fixed amount once, on its first payment. The amount depends on the price the customer pays.',
+          'First, each new paying customer earns you a fixed amount once, on its first payment. The amount depends on the list price of what the customer uses in its first paid month.',
           'Once you have a certain number of paying customers, you earn a percentage of every payment of all your customers, the earlier ones included, from then on (not backwards). “Towards the percent phase” on the home page shows how far you are.',
-          'Each customer earns you commission for a set number of months from its own first payment.',
-          'Example (made up): 10 customers, 20 %, 24 months. Your first nine customers each earn you a fixed amount. From your tenth customer on, every payment of all your customers earns you 20 %, each customer for 24 months from its first payment.',
+          'Each customer earns you commission for a set number of billing months from its first paid month. What counts is the month a payment is for, not the day it arrives: a month paid late still earns.',
+          'Example (made up): 10 customers, 20 %, 24 months. Your first nine customers each earn you a fixed amount. From your tenth customer on, every payment of all your customers earns you 20 %, each customer for 24 billing months from its first paid month.',
           'If the programme’s terms change, the change applies only to later payments.',
         ],
       },
@@ -60,7 +61,7 @@ const messages = {
       },
       statuses: {
         title: 'What the commission statuses mean',
-        body: ['Your commission terms also say within how many days after a payment a commission is due. The home page names the first due day of your approved commissions. Under Commissions, “Download as CSV” saves the list as a file, for example for your accounts.'],
+        body: ['Your commission terms also say within how many days after a payment a commission is due. The home page names the first due day of your approved commissions. Under Commissions, “Download as CSV” saves the list as a file, for example for your accounts. Every commission shows the month it is for.'],
         steps: [
           'Pending: calculated after your customer paid; we are checking it.',
           'Approved: checked; it is paid with one of the next transfers.',
@@ -195,8 +196,8 @@ const messages = {
     termsBoundaryPERCENT: 'The first payment of customer no. {n} already earns the percent.',
     termsWindow: 'Each customer earns the percent for {n} months from that customer\'s own first payment.',
     termsWindowNone: 'The percent has no time limit.',
-    termsPercentRateMonth: 'From the beginning of the month in which your paying customer no. {n} first pays, every later payment of your customers earns {percent} %, and so do the first payments of customers after no. {n}.',
-    termsWindowMonth: 'Each customer earns the percent for {n} months from the beginning of the month of that customer\'s own first payment.',
+    termsPercentRateMonth: 'From the beginning of the month your paying customer no. {n} first pays for, every later payment of your customers earns {percent} %, and so do the first payments of customers after no. {n}.',
+    termsWindowMonth: 'Each customer earns the percent for {n} months from the beginning of the month its first payment is for.',
     termsNoPercent: 'One-off commissions only, no percent phase.',
     termsDue: 'A commission is due {n} days after the customer\'s payment.',
     termsAfterNoticeSTOP_ALL: 'When a partnership ends, nothing accrues after the termination takes effect.',
@@ -434,6 +435,8 @@ const messages = {
         payPartner: { q: 'How is a partner paid?', a: 'Approve the commissions on Commissions. Then transfer the money from your bank and record the payout under Partners → Payouts; the partner is told in its portal and by e-mail.' },
         refund: { q: 'What should I do when a customer gets a refund?', a: 'Choose “Record a refund” on the payment. An unpaid commission goes down by the same share or is cancelled; one already paid out is deducted from the partner’s next payouts. Refunds also arrive through the imports and the interface.' },
         externalPage: { q: 'Can the programme page be our own website?', a: 'Yes. Settings → Public page → “On our own website”, then enter its https address. /partner and partner links to it send visitors there with the partner code and campaign tags. The application form (/partner/apply), the terms and the partner sign-in stay here, so link to them from your site. The content and design you made here are kept and come back when you switch to “On this system (designed here)”. Also set the referral base URL under Tracking & prices if partner links should point to your site.' },
+        serviceMonth: { q: 'Which month does a payment count for?', a: 'The month it bills, when you give one: “Month billed” on a typed payment, the billing period column of the invoice CSV or billing_month in the workbook. Without it, the month of the payment day. The commission window, the percent switch and the termination all count by that month; the due date still counts from the payment day.' },
+        manualTier: { q: 'Why does a customer say “Check by hand”?', a: 'It pays from the start and began mid-month, so its first invoice covers only a few days. Its one-off commission waits until you enter the list price of its first 30 days on the Customer list; the band is then chosen by that amount. You can enter it before the 30 days are over, but it may still change. The partner does not see this.' },
       },
     },
     sections: {
@@ -463,9 +466,9 @@ const messages = {
         title: 'The commission plan',
         body: [
           'One plan applies to every partner of the organisation, unless a partner has special terms. It has two phases.',
-          'One-off phase: each new paying customer earns one fixed amount, on its first payment. The band is chosen by the month’s list price. Later payments of that customer earn nothing in this phase.',
-          'Percent phase: from the partner’s Nth paying customer on (the threshold), every payment of all its customers earns a percentage of the amount paid, earlier customers included, but never retroactively. Each customer earns for a set number of months from its own first payment (the commission window).',
-          'Example (made up): threshold 10, 20 %, 24 months. Partner A’s first nine customers each earn one fixed amount. With the tenth customer Partner A switches: from then on every payment of all its customers earns 20 %, each customer for 24 months from its first payment.',
+          'One-off phase: each new paying customer earns one fixed amount, on its first payment. The band is chosen by the month’s list price. Later payments of that customer earn nothing in this phase. For a customer that pays from the start and begins mid-month, you enter the band’s base by hand (see Customer list).',
+          'Percent phase: from the partner’s Nth paying customer on (the threshold), every payment of all its customers earns a percentage of the amount paid, earlier customers included, but never retroactively. Each customer earns for a set number of billing months from its first paid month (the commission window); a payment counts for the month it is for, not the day it arrives.',
+          'Example (made up): threshold 10, 20 %, 24 months. Partner A’s first nine customers each earn one fixed amount. With the tenth customer Partner A switches: from then on every payment of all its customers earns 20 %, each customer for 24 billing months from its first paid month.',
           'With “Count in calendar months” on, the switch and the windows start at the beginning of the calendar month. A change to the plan creates a new plan version and recalculates pending commissions; approved and paid ones stay as they are. “Check for differences” on Commissions shows where the current plan would calculate them differently.',
         ],
       },
@@ -501,6 +504,7 @@ const messages = {
           'One row per referred customer: its partner, first and last payment, number of payments, the end of its commission window and the commission it earned. The partner sees the same window end in its portal.',
           'Search by customer name or reference, or narrow the list to one partner. The filters are part of the address, so a link opens the same list.',
           'A customer without payments or commissions can be deleted. One with money on it can only be archived: it leaves the list, everything else stays, and a later payment still lands on it.',
+          'A customer without a free period that starts mid-month shows “Check by hand”: its first invoice covers only a few days, so its one-off commission waits until you enter the list price of its first 30 days (as an amount or a number of transactions). The notice above the list says how many are waiting. The partner does not see this.',
         ],
       },
       payments: {
@@ -508,7 +512,7 @@ const messages = {
         body: ['Payments usually arrive on their own, from the source system or through an import. Enter one by hand only when it came another way.'],
         steps: [
           'Customers → Payments: open “Record a payment”.',
-          'Enter the customer number and the day the payment was received. Give the base either as “Base amount” (19,99) or, once the programme has a price list, as “Number of transactions”; the price list then sets the amount.',
+          'Enter the customer number and the day the payment was received. Give the base either as “Base amount” (19,99) or, once the programme has a price list, as “Number of transactions”; the price list then sets the amount. Under “Month billed”, give the month the payment is for when it differs from the payment day’s month: a month paid late still counts as that month.',
           'A new customer number needs its partner; a known one keeps its own.',
           'The commission is calculated as soon as you save.',
           'When a customer gets money back, choose “Record a refund” on the payment. A commission not paid out yet goes down by the same share or is cancelled; one already paid out becomes a debt that the partner’s next payouts deduct. With a reason, you can leave the commission with the partner.',
@@ -517,7 +521,7 @@ const messages = {
       invoices: {
         title: 'Monthly invoice import',
         body: [
-          'Once a month you can import last month’s invoices as one CSV file. You choose, from the file’s header, which column holds the invoice number, the date, the customer number and the paid gross amount. The choice is remembered for next month.',
+          'Once a month you can import last month’s invoices as one CSV file. You choose, from the file’s header, which column holds the invoice number, the date, the customer number and the paid gross amount. The choice is remembered for next month. Map the optional billing period column too: each payment then counts for the month it bills, not for the day it was paid.',
           'Always read the preview first. Rows that are not paid, are zero or are credit notes are skipped, and the import is offered only after a preview of exactly that file.',
         ],
       },
@@ -525,7 +529,7 @@ const messages = {
         title: 'Data import (workbook)',
         body: [
           'One workbook for the first takeover and every later delivery: partners, customers, invoices, commissions up to the cut-off day and payouts, each table recognised by its columns. The template on the Import screen explains every column in English, German and Turkish.',
-          'Invoices paid on or before the cut-off day, or that carry a commission row, are taken over as history, as they are. Invoices paid later are calculated by the plan and the partners’ terms.',
+          'Invoices paid on or before the cut-off day, or that carry a commission row, are taken over as history, as they are. Invoices paid later are calculated by the plan and the partners’ terms. The invoices sheet’s billing_month column names the month each invoice is for; the commission window and the percent switch count by it.',
           'You can upload the same file again: what is already recorded stays unchanged and unpaid invoices are skipped, so a later delivery only adds what was paid since. Any problem anywhere blocks the whole delivery; nothing is written halfway. Partners are invited afterwards; no password from another system is taken over.',
         ],
         steps: [

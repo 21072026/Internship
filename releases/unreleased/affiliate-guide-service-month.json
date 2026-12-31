@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **Affiliate guides and FAQ follow the billing-month rule** (#4865). The admin and partner guides, the partner's terms lines and the FAQ say that the commission window counts billing months from the first paid month and that a month paid late still counts as that month; the admin guide explains the month-billed field, the invoice CSV's billing period column, `billing_month` in the workbook and the hand-set tier base of directly-paid customers. New FAQ entries: `lateMonth` (partner), `serviceMonth` and `manualTier` (admin).",
+  "notes": {
+    "en": [
+      "Affiliate: the guides and FAQ now explain that commission is counted by the month a payment is for, and how a late-paid month is handled."
+    ],
+    "tr": [
+      "Affiliate: kılavuzlar ve SSS artık komisyonun ödemenin ait olduğu aya göre sayıldığını ve geç ödenen bir ayın nasıl işlendiğini anlatıyor."
+    ],
+    "de": [
+      "Affiliate: Leitfäden und FAQ erklären jetzt, dass die Provision nach dem Monat gezählt wird, für den eine Zahlung gilt, und wie ein verspätet bezahlter Monat behandelt wird."
+    ]
+  }
+}
