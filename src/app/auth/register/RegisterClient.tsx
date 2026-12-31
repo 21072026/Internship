@@ -64,6 +64,7 @@ interface Invitation {
   role: string;
   boundToEmail: boolean;
   company: string | null;
+  registrant: string | null;
 }
 
 interface RegisterProps {
@@ -121,6 +122,8 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null, deadI
     resolver: zodResolver(registerSchema),
     defaultValues: {
       token: inviteToken || '',
+      // Typed a moment ago in the employer sign-up (WCAG 3.3.7).
+      fullName: invitation?.registrant ?? '',
     },
   });
   const passwordValue = watch('password') ?? '';
@@ -311,7 +314,7 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null, deadI
           <h1 className="break-words text-3xl font-bold text-gray-900">{programme ? interpolate(t.auth.joinTitle, { programme: programme.name }) : deadInvitation ? t.auth.invitationDeadTitle : t.auth.createAccount}</h1>
           <p className="text-gray-500 mt-2 break-words" data-testid="register-subtitle">
             {invitation?.company
-              ? interpolate(t.auth.invitedToCompany, { inviter: invitation.inviter, company: invitation.company })
+              ? interpolate(invitation.registrant ? t.auth.employerAccountFor : t.auth.invitedToCompany, { inviter: invitation.inviter, company: invitation.company })
               : invitation
               ? interpolate(t.auth.invitedSubtitle, {
                   inviter: invitation.inviter,

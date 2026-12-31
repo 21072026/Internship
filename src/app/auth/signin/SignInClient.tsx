@@ -13,7 +13,7 @@ import { z } from 'zod';
 import Link from 'next/link';
 import { FlaskConical } from 'lucide-react';
 import { BrandTile } from '@/components/BrandMark';
-import { AUTH_SERVICE_UNAVAILABLE, AUTH_SSO_REQUIRED, INTENTIONAL_AUTH_ERRORS, parseWrongWorld } from '@/lib/authErrors';
+import { AUTH_SERVICE_UNAVAILABLE, AUTH_SSO_REQUIRED, authRefusalKey, parseWrongWorld } from '@/lib/authErrors';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
@@ -197,9 +197,8 @@ export function SignInClient({ demo, arrivedAs = null, tenantSso = null, social 
     });
 
     if (result?.error) {
-      // WRONG_WORLD_<VERTICAL> is in INTENTIONAL_AUTH_ERRORS (so the server lets
-      // it through), which is exactly why it is picked out here: the generic
-      // branch below would print the raw code.
+      // `WRONG_WORLD_<VERTICAL>` carries the other world's name, so it is read here
+      // and never printed.
       const wrongWorld = parseWrongWorld(result.error) !== null;
       // A 2FA-enabled account needs its code; reveal the field instead of an error.
       if (result.error === '2FA_REQUIRED') {
@@ -227,13 +226,12 @@ export function SignInClient({ demo, arrivedAs = null, tenantSso = null, social 
         // says stays in its own world (docs/worlds.md), so this names only the
         // product we are in — never the other one, and never links there.
         setError(t.auth.wrongWorld.replace('{product}', productName));
-      } else if (INTENTIONAL_AUTH_ERRORS.has(result.error)) {
-        setError(result.error);
       } else {
         // AUTH_UNEXPECTED_ERROR, a NextAuth-generated code, or anything thrown
         // outside the server-side guard: never render it. Raw internals on the
         // login form are useless to the user and useful to an attacker (#1150).
-        setError(t.auth.signInFailed);
+        const refusal = authRefusalKey(result.error);
+        setError(refusal ? t.auth.refusals[refusal] : t.auth.signInFailed);
       }
       setLoading(false);
       return;

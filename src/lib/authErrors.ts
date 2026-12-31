@@ -60,7 +60,8 @@ export function parseWrongWorld(error: string | null | undefined): VerticalKey |
 /**
  * The errors authorize() raises on purpose. Their text is contractual: the
  * sign-in page keys off it to show the 2FA field, offer a resend link, or
- * explain a pending review, and renders the rest as-is.
+ * explain a pending review, or say the refusal in the reader's language
+ * (authRefusalKey below).
  *
  * This is an allow-list in BOTH directions, and both directions are load
  * bearing:
@@ -87,3 +88,19 @@ export const INTENTIONAL_AUTH_ERRORS = new Set([
   AUTH_SSO_REQUIRED,
   ...VERTICAL_KEYS.map(authWrongWorld),
 ]);
+
+/**
+ * The refusals above that are sentences rather than codes, and the key of the
+ * reader's own words for them (`t.auth.refusals`). Null for everything else: a
+ * code, or a spent grant, which no form shows.
+ */
+const REFUSAL_KEYS = {
+  'Email and password are required': 'credentials',
+  'Invalid email or password': 'credentials',
+  'Invalid authenticator code': 'code',
+  'Too many attempts. Please try again later.': 'tooMany',
+  'This account has been deactivated. Please contact an administrator.': 'deactivated',
+} as const;
+export function authRefusalKey(error: string): (typeof REFUSAL_KEYS)[keyof typeof REFUSAL_KEYS] | null {
+  return Object.hasOwn(REFUSAL_KEYS, error) ? REFUSAL_KEYS[error as keyof typeof REFUSAL_KEYS] : null;
+}

@@ -31,6 +31,8 @@ export interface InvitationLanding {
   boundToEmail: boolean;
   /** The company a COMPANY invitation opens; null for every other role. */
   company: string | null;
+  /** The person who registered this company themselves: nobody invited them, and their name is known. */
+  registrant: string | null;
 }
 
 /**
@@ -45,7 +47,7 @@ export async function invitationLanding(token: string | null | undefined): Promi
   try {
     const invitation = await prisma.invitationToken.findUnique({
       where: { token },
-      select: { orgId: true, used: true, revokedAt: true, expiresAt: true, role: true, email: true, companyId: true },
+      select: { orgId: true, used: true, revokedAt: true, expiresAt: true, role: true, email: true, companyId: true, invitedById: true },
     });
     if (!invitation || invitation.used || invitation.revokedAt || invitation.expiresAt <= new Date()) return 'dead';
     if ((await worldOfOrg(invitation.orgId)) !== (await hostVertical())) return 'dead';
@@ -60,10 +62,12 @@ export async function invitationLanding(token: string | null | undefined): Promi
     // know it by the product's name.
     const inviter = org?.brandName?.trim() || (org && org.slug !== 'default' ? org.name : resolved.productName);
     const company = invitation.role === 'COMPANY' && invitation.companyId
-      ? await prisma.company.findFirst({ where: { id: invitation.companyId, orgId: invitation.orgId }, select: { name: true } })
+      ? await prisma.company.findFirst({ where: { id: invitation.companyId, orgId: invitation.orgId }, select: { name: true, contactName: true, contactEmail: true } })
       : null;
     if (invitation.role === 'COMPANY' && !company && !(await companyExists(invitation.companyId))) return 'dead';
-    return { brand: clientBrandOf(resolved), inviter, role: invitation.role, boundToEmail: Boolean(invitation.email), company: company?.name ?? null };
+    // No inviter and the company's own contact address: the employer sign-up (companyProvisioning.ts).
+    const registrant = !invitation.invitedById && invitation.email && company?.contactEmail === invitation.email ? company.contactName : null;
+    return { brand: clientBrandOf(resolved), inviter, role: invitation.role, boundToEmail: Boolean(invitation.email), company: company?.name ?? null, registrant };
   } catch {
     return null;
   }

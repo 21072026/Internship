@@ -59,3 +59,17 @@ test('the sign-in page does not welcome somebody back who has only just register
     await expect(heading).toHaveText(title);
   }
 });
+
+test('a refused sign-in is explained in the language of the page', async ({ browser }) => {
+  const context = await browser.newContext({ locale: 'de-DE' });
+  const page = await context.newPage();
+  try {
+    await page.goto('/auth/signin');
+    await page.fill('input[type="email"]', 'nobody-de@e2e.local');
+    await page.fill('input[type="password"]', 'wrong-password-123');
+    await page.click('button[type="submit"]');
+    await expect(page.getByText('E-Mail-Adresse oder Passwort stimmt nicht.')).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});

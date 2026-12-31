@@ -433,7 +433,7 @@ const messages: typeof en = {
     moreEvents: '+{n} daha',
     agendaEmpty: 'Önümüzdeki 30 günde planlanmış bir şey yok.',
     loadError: 'Takvim yüklenemedi. Lütfen tekrar dene.',
-    companySubtitle: 'Planlanmış mülakatların tek bakışta',
+    companySubtitle: 'Planlanmış mülakatlarınız tek bakışta',
     companyEmpty: 'Henüz planlanmış mülakat yok. Mülakat taleplerinden biri planlandığında burada görünür.',
     downloadIcs: '.ics indir',
     downloadIcsHint: 'Ekrandaki aralığın etkinlikleri — Google Takvim, Outlook veya Apple Takvim için bir takvim dosyası',

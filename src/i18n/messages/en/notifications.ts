@@ -460,6 +460,17 @@ const messages = {
       copyLink: 'Or copy this link:',
       roles: { ADMIN: 'an admin', MENTOR: 'a mentor', MENTEE: 'a mentee', COMPANY: 'a company', AFFILIATE: 'a partner' },
     },
+    // The mail a company gets that registered itself: nobody invited it.
+    companySignupEmail: {
+      subject: 'Your employer account at {brand}',
+      heading: 'Almost there',
+      body: 'You opened an employer account for {company} at {brand}.',
+      yourCompany: 'your company',
+      ctaIntro: 'Set your password now, then you can sign in:',
+      cta: 'Set password',
+      expiry: 'The link works for 7 days. If you did not open an account, you can ignore this email.',
+      copyLink: 'Or copy this link:',
+    },
     magicLinkEmail: {
       subject: 'Your {brand} sign-in link',
       heading: 'Sign in to {brand}',

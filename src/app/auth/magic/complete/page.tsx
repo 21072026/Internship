@@ -7,7 +7,7 @@ import { useSearchParams } from 'next/navigation';
 import { BrandTile } from '@/components/BrandMark';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
-import { AUTH_SSO_REQUIRED, INTENTIONAL_AUTH_ERRORS } from '@/lib/authErrors';
+import { AUTH_SSO_REQUIRED, INTENTIONAL_AUTH_ERRORS, authRefusalKey } from '@/lib/authErrors';
 import { roleHome } from '@/lib/roleHome';
 import { takeSignInTarget } from '@/lib/signInTarget';
 import { useT } from '@/i18n/client';
@@ -58,7 +58,8 @@ function Complete() {
       } else if (stage === 'totp' && err !== AUTH_SSO_REQUIRED && INTENTIONAL_AUTH_ERRORS.has(err)) {
         // A wrong or replayed code, or a locked bucket: the link is still live,
         // so stay on the code prompt and say what the password form would say.
-        setError(err);
+        const refusal = authRefusalKey(err);
+        setError(refusal ? t.auth.refusals[refusal] : t.auth.signInFailed);
       } else {
         // A spent or expired link, a refused account state, or anything the
         // server did not say on purpose: never render it (#1150) — the honest
