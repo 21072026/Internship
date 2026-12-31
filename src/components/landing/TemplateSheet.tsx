@@ -64,6 +64,22 @@ function Block({ block }: { block: SheetBlock }) {
           <p className="mt-1 leading-relaxed">{block.body}</p>
         </div>
       );
+    case 'guide':
+      return (
+        <table className="w-full border-collapse">
+          <thead>
+            <tr>{block.head.map((h) => <th key={h} scope="col" className={`${cell} font-semibold`}>{h}</th>)}</tr>
+          </thead>
+          <tbody>
+            {block.rows.map(([first, ...rest]) => (
+              <tr key={first}>
+                <th scope="row" className={`${cell} font-medium`}>{first}</th>
+                {rest.map((text, i) => <td key={i} className={`${cell} break-words`}>{text}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      );
     case 'sign':
       return (
         <table className="w-full table-fixed break-inside-avoid border-separate border-spacing-x-4">

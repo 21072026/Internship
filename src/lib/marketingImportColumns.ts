@@ -84,4 +84,20 @@ export const MARKETING_IMPORT_COLUMNS: readonly MarketingColumnSpec[] = [
     aliases: ['contract_end', 'contract end', 'vertragsende', 'vertrag_ende', 'sozlesme_bitis', 'sözleşme bitiş', 'sözleşme bitişi'],
     target: 'MentorshipRelation.contractEndsAt',
   },
+  // The two columns every hand-kept lead list has. A day that has passed is an
+  // overdue step, not a reminder to send (importedFollowUp()).
+  {
+    field: 'nextActionAt',
+    header: 'follow_up_on',
+    required: false,
+    aliases: ['follow_up', 'follow-up on', 'follow-up date', 'next_follow_up', 'wiedervorlage', 'wiedervorlage am', 'takip tarihi', 'sonraki takip'],
+    target: 'MentorshipRelation.nextActionAt',
+  },
+  {
+    field: 'nextActionNote',
+    header: 'next_step',
+    required: false,
+    aliases: ['next action', 'nächster schritt', 'sıradaki adım', 'sonraki adım'],
+    target: 'MentorshipRelation.nextActionNote',
+  },
 ];

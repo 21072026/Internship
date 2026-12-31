@@ -22,7 +22,9 @@ export type SheetBlock =
   /** A heading with room to write. */
   | { kind: 'space'; label: string; lines: number }
   | { kind: 'text'; label: string; body: string }
-  | { kind: 'sign'; labels: readonly string[] };
+  | { kind: 'sign'; labels: readonly string[] }
+  /** A filled table: one heading per column, every cell given. */
+  | { kind: 'guide'; head: readonly string[]; rows: readonly (readonly string[])[] };
 
 export interface TemplateCopy {
   /** List, breadcrumb and share-card label. */
@@ -36,6 +38,8 @@ export interface TemplateCopy {
   /** The heading on the sheet itself. */
   sheetTitle: string;
   sheet: readonly SheetBlock[];
+  /** An Excel file instead of a sheet to print: what each column holds. */
+  list?: { file: string; guide: ColumnGuide };
   tips: readonly { t: string; d: string }[];
   /** What the template is not. */
   limit: string;
@@ -43,17 +47,28 @@ export interface TemplateCopy {
   online: string;
 }
 
+/** What goes into one column of a list, and an example. */
+export type ColumnGuide = Record<LeadListField, readonly [what: string, example: string]>;
+
+/** The columns of the lead list, in the file's order. Names of the account import's fields (marketingImportColumns.ts), so the filled file is imported as it is. */
+export const LEAD_LIST_FIELDS = [
+  'name', 'contactName', 'contactEmail', 'contactPhone', 'city', 'country', 'industry', 'source', 'stage', 'ownerEmail', 'nextActionAt', 'nextActionNote',
+] as const;
+export type LeadListField = (typeof LEAD_LIST_FIELDS)[number];
+
 export interface Template {
   slug: string;
+  /** The product whose host serves the page; the internship product when absent. */
+  product?: 'marketing';
   /** The solution page that shows the online version. */
   solution: string;
   copy: Record<Locale, TemplateCopy>;
 }
 
-export const TEMPLATE_LABELS: Record<Locale, { column: string; indexTitle: string; indexLead: string; print: string; copy: string; copied: string; copyFailed: string; tips: string; limit: string; online: string; onlineLink: string; more: string; all: string }> = {
-  en: { column: 'Templates', indexTitle: 'Free templates for internships and mentoring', indexLead: 'Print them, save them as PDF or copy them into your own document. No account and no e-mail address needed.', print: 'Print or save as PDF', copy: 'Copy for Word or Docs', copied: 'Copied. Paste it into your document.', copyFailed: 'Copying did not work. Select the sheet and copy it by hand.', tips: 'How to use it', limit: 'What it is not', online: 'If paper is not enough', onlineLink: 'See how it works online', more: 'More templates', all: 'All templates' },
-  tr: { column: 'Şablonlar', indexTitle: 'Staj ve mentorluk için ücretsiz şablonlar', indexLead: 'Yazdırın, PDF olarak kaydedin ya da kendi belgenize kopyalayın. Hesap da e-posta adresi de gerekmez.', print: 'Yazdır ya da PDF kaydet', copy: 'Word veya Docs için kopyala', copied: 'Kopyalandı. Belgenize yapıştırın.', copyFailed: 'Kopyalanamadı. Sayfayı elle seçip kopyalayın.', tips: 'Nasıl kullanılır', limit: 'Ne değildir', online: 'Kâğıt yetmediğinde', onlineLink: 'Çevrimiçi nasıl çalıştığına bakın', more: 'Diğer şablonlar', all: 'Tüm şablonlar' },
-  de: { column: 'Vorlagen', indexTitle: 'Kostenlose Vorlagen für Praktikum und Mentoring', indexLead: 'Drucken, als PDF speichern oder in Ihr eigenes Dokument kopieren. Ohne Konto und ohne E-Mail-Adresse.', print: 'Drucken oder als PDF speichern', copy: 'Für Word oder Docs kopieren', copied: 'Kopiert. Fügen Sie es in Ihr Dokument ein.', copyFailed: 'Das Kopieren hat nicht geklappt. Markieren und kopieren Sie das Blatt von Hand.', tips: 'So nutzen Sie die Vorlage', limit: 'Was sie nicht ist', online: 'Wenn Papier nicht reicht', onlineLink: 'So funktioniert es online', more: 'Weitere Vorlagen', all: 'Alle Vorlagen' },
+export const TEMPLATE_LABELS: Record<Locale, { column: string; indexTitle: string; indexLead: string; print: string; copy: string; copied: string; copyFailed: string; tips: string; limit: string; online: string; onlineList: string; onlineLink: string; more: string; all: string; download: string; downloadFailed: string; column1: string; column2: string; column3: string }> = {
+  en: { column: 'Templates', indexTitle: 'Free templates for internships and mentoring', indexLead: 'Print them, save them as PDF or copy them into your own document. No account and no e-mail address needed.', print: 'Print or save as PDF', copy: 'Copy for Word or Docs', copied: 'Copied. Paste it into your document.', copyFailed: 'Copying did not work. Select the sheet and copy it by hand.', tips: 'How to use it', limit: 'What it is not', online: 'If paper is not enough', onlineList: 'When the list gets too long', onlineLink: 'See how it works online', more: 'More templates', all: 'All templates', download: 'Download for Excel', downloadFailed: 'The file could not be created. Reload the page and try again.', column1: 'Column', column2: 'What goes in', column3: 'Example' },
+  tr: { column: 'Şablonlar', indexTitle: 'Staj ve mentorluk için ücretsiz şablonlar', indexLead: 'Yazdırın, PDF olarak kaydedin ya da kendi belgenize kopyalayın. Hesap da e-posta adresi de gerekmez.', print: 'Yazdır ya da PDF kaydet', copy: 'Word veya Docs için kopyala', copied: 'Kopyalandı. Belgenize yapıştırın.', copyFailed: 'Kopyalanamadı. Sayfayı elle seçip kopyalayın.', tips: 'Nasıl kullanılır', limit: 'Ne değildir', online: 'Kâğıt yetmediğinde', onlineList: 'Liste uzadığında', onlineLink: 'Çevrimiçi nasıl çalıştığına bakın', more: 'Diğer şablonlar', all: 'Tüm şablonlar', download: 'Excel dosyasını indir', downloadFailed: 'Dosya oluşturulamadı. Sayfayı yenileyip yeniden deneyin.', column1: 'Sütun', column2: 'Ne yazılır', column3: 'Örnek' },
+  de: { column: 'Vorlagen', indexTitle: 'Kostenlose Vorlagen für Praktikum und Mentoring', indexLead: 'Drucken, als PDF speichern oder in Ihr eigenes Dokument kopieren. Ohne Konto und ohne E-Mail-Adresse.', print: 'Drucken oder als PDF speichern', copy: 'Für Word oder Docs kopieren', copied: 'Kopiert. Fügen Sie es in Ihr Dokument ein.', copyFailed: 'Das Kopieren hat nicht geklappt. Markieren und kopieren Sie das Blatt von Hand.', tips: 'So nutzen Sie die Vorlage', limit: 'Was sie nicht ist', online: 'Wenn Papier nicht reicht', onlineList: 'Wenn die Liste zu lang wird', onlineLink: 'So funktioniert es online', more: 'Weitere Vorlagen', all: 'Alle Vorlagen', download: 'Für Excel herunterladen', downloadFailed: 'Die Datei konnte nicht erstellt werden. Laden Sie die Seite neu und versuchen Sie es noch einmal.', column1: 'Spalte', column2: 'Was hineingehört', column3: 'Beispiel' },
 };
 
 /**
@@ -269,10 +284,121 @@ export const TEMPLATES: readonly Template[] = [
       },
     },
   },
+  {
+    slug: 'sales-lead-list',
+    product: 'marketing',
+    solution: 'spreadsheet-to-crm',
+    copy: {
+      en: {
+        nav: 'Lead list for Excel',
+        metaTitle: 'Sales lead list template for Excel, free download',
+        metaDescription: 'A lead list with twelve columns: company, contact, stage, owner, follow-up date and next step. Free Excel file, no sign-up, ready to import later.',
+        title: 'Lead list for Excel',
+        lead: 'Twelve columns that carry a small sales team: who it is, where it stands, who looks after it and what happens next.',
+        sheetTitle: 'What goes into which column',
+        sheet: [],
+        list: {
+          file: 'lead-list',
+          guide: {
+            name: ['The company, spelled the same way every time', 'Northwind Trading'],
+            contactName: ['The person you talk to', 'Alex Miller'],
+            contactEmail: ['Their address. Two rows with the same one are usually one lead', 'alex@northwind.example'],
+            contactPhone: ['With the country code', '+44 20 7946 0000'],
+            city: ['For planning visits', 'Leeds'],
+            country: ['Name or two letters', 'United Kingdom'],
+            industry: ['In your own words, but always the same ones', 'Retail'],
+            source: ['Where the lead came from', 'Trade fair'],
+            stage: ['One of a few fixed steps: New lead, Contacted, Qualified, Won, Lost', 'Contacted'],
+            ownerEmail: ['The colleague who looks after it', 'sam@yourcompany.example'],
+            nextActionAt: ['A date, never “soon”', '2027-03-15'],
+            nextActionNote: ['One line: what you will do on that day', 'Call about the offer'],
+          },
+        },
+        tips: [
+          { t: 'No row without a next step', d: 'A lead with no date is forgotten. If there is nothing left to do, set the stage to Won or Lost.' },
+          { t: 'Sort by follow-up date', d: 'Every morning the top of the list is your day. Filter by owner if you are more than one.' },
+          { t: 'One row per company', d: 'Search before you add. The second row of the same company is where notes get lost.' },
+        ],
+        limit: 'It is a list, not a CRM: it reminds nobody, keeps no history of calls and mails, and two people editing it at once will overwrite each other.',
+        online: 'The file can be imported as it is: the columns are recognised, a preview shows every row first, and the follow-up dates and next steps come along. From then on the owner is reminded on the day.',
+      },
+      tr: {
+        nav: 'Excel müşteri takip listesi',
+        metaTitle: 'Excel müşteri takip listesi şablonu, ücretsiz indirin',
+        metaDescription: 'On iki sütunlu satış takip listesi: firma, ilgili kişi, aşama, sorumlu, takip tarihi, sıradaki adım. Ücretsiz Excel dosyası, üyelik gerekmez.',
+        title: 'Excel müşteri takip listesi',
+        lead: 'Küçük bir satış ekibine yeten on iki sütun: kim, hangi aşamada, kim ilgileniyor ve sırada ne var.',
+        sheetTitle: 'Hangi sütuna ne yazılır',
+        sheet: [],
+        list: {
+          file: 'musteri-takip-listesi',
+          guide: {
+            name: ['Firma adı; her seferinde aynı yazımla', 'Örnek Ticaret'],
+            contactName: ['Görüştüğünüz kişi', 'Deniz Yılmaz'],
+            contactEmail: ['Kişinin adresi. Aynı adres iki satırda varsa çoğu zaman tek kayıttır', 'deniz@ornek.example'],
+            contactPhone: ['Ülke koduyla', '+90 212 000 00 00'],
+            city: ['Ziyaret planlamak için', 'İzmir'],
+            country: ['Adı ya da iki harfli kodu', 'Türkiye'],
+            industry: ['Kendi sözcüğünüzle, ama hep aynısıyla', 'Perakende'],
+            source: ['Müşteri adayı nereden geldi', 'Fuar'],
+            stage: ['Sayılı adımlardan biri: Yeni aday, İletişime geçildi, Nitelendirildi, Kazanıldı, Kaybedildi', 'İletişime geçildi'],
+            ownerEmail: ['İlgilenen iş arkadaşınız', 'ece@firmaniz.example'],
+            nextActionAt: ['Bir tarih; “yakında” olmaz', '2027-03-15'],
+            nextActionNote: ['Tek satır: o gün ne yapacaksınız', 'Teklif için ara'],
+          },
+        },
+        tips: [
+          { t: 'Sıradaki adımı olmayan satır kalmasın', d: 'Tarihi olmayan kayıt unutulur. Yapılacak bir şey kalmadıysa aşamayı Kazanıldı ya da Kaybedildi yapın.' },
+          { t: 'Takip tarihine göre sıralayın', d: 'Her sabah listenin başı o günün işidir. Birden fazla kişiyseniz sorumluya göre süzün.' },
+          { t: 'Her firmaya tek satır', d: 'Eklemeden önce arayın. Notlar en çok aynı firmanın ikinci satırında kaybolur.' },
+        ],
+        limit: 'Bir listedir, CRM değildir: kimseye hatırlatma göndermez, arama ve e-posta geçmişi tutmaz, aynı anda düzenleyen iki kişi birbirinin yazdığını silebilir.',
+        online: 'Dosya olduğu gibi içe aktarılır: sütunlar tanınır, önce her satırın önizlemesi görünür, takip tarihleri ve sıradaki adımlar da gelir. Ondan sonra sorumlusuna o gün hatırlatılır.',
+      },
+      de: {
+        nav: 'Leadliste für Excel',
+        metaTitle: 'Leadliste als Excel-Vorlage, kostenlos herunterladen',
+        metaDescription: 'Vertriebsliste mit zwölf Spalten: Firma, Ansprechperson, Phase, Zuständige, Wiedervorlage, nächster Schritt. Kostenlose Excel-Datei ohne Anmeldung.',
+        title: 'Leadliste für Excel',
+        lead: 'Zwölf Spalten, die ein kleines Vertriebsteam tragen: wer es ist, wie weit es ist, wer sich kümmert und was als Nächstes passiert.',
+        sheetTitle: 'Was in welche Spalte gehört',
+        sheet: [],
+        list: {
+          file: 'leadliste',
+          guide: {
+            name: ['Die Firma, immer gleich geschrieben', 'Muster Handel GmbH'],
+            contactName: ['Mit wem Sie sprechen', 'Kim Berger'],
+            contactEmail: ['Die Adresse der Person. Steht sie in zwei Zeilen, ist es meist ein Lead', 'kim@muster-handel.example'],
+            contactPhone: ['Mit Landesvorwahl', '+49 30 000000'],
+            city: ['Für die Besuchsplanung', 'Leipzig'],
+            country: ['Name oder zwei Buchstaben', 'Deutschland'],
+            industry: ['In Ihren Worten, aber immer in denselben', 'Einzelhandel'],
+            source: ['Woher der Lead kommt', 'Messe'],
+            stage: ['Einer von wenigen festen Schritten: Neuer Lead, Kontaktiert, Bedarf geklärt, Gewonnen, Verloren', 'Kontaktiert'],
+            ownerEmail: ['Wer sich im Team kümmert', 'toni@ihrefirma.example'],
+            nextActionAt: ['Ein Datum, nie „bald“', '2027-03-15'],
+            nextActionNote: ['Eine Zeile: was Sie an dem Tag tun', 'Wegen Angebot anrufen'],
+          },
+        },
+        tips: [
+          { t: 'Keine Zeile ohne nächsten Schritt', d: 'Ein Lead ohne Datum gerät in Vergessenheit. Gibt es nichts mehr zu tun, setzen Sie die Phase auf Gewonnen oder Verloren.' },
+          { t: 'Nach Wiedervorlage sortieren', d: 'Jeden Morgen steht oben, was heute dran ist. Sind Sie zu mehreren, filtern Sie nach Zuständigen.' },
+          { t: 'Eine Zeile pro Firma', d: 'Suchen Sie, bevor Sie anlegen. In der zweiten Zeile derselben Firma gehen Notizen verloren.' },
+        ],
+        limit: 'Es ist eine Liste, kein CRM: Sie erinnert niemanden, hält keinen Verlauf von Anrufen und E-Mails fest, und zwei Personen überschreiben sich beim gleichzeitigen Bearbeiten.',
+        online: 'Die Datei lässt sich so importieren, wie sie ist: Die Spalten werden erkannt, eine Vorschau zeigt zuerst jede Zeile, und Wiedervorlagen und nächste Schritte kommen mit. Danach werden Zuständige am Tag selbst erinnert.',
+      },
+    },
+  },
 ];
 
-export function findTemplate(slug: string): Template | null {
-  return TEMPLATES.find((t) => t.slug === slug) ?? null;
+export type TemplateProduct = 'internship' | 'marketing';
+
+export const templatesFor = (product: TemplateProduct) => TEMPLATES.filter((t) => (t.product ?? 'internship') === product);
+
+/** A slug of the other product is unknown here. */
+export function findTemplate(slug: string, product: TemplateProduct): Template | null {
+  return templatesFor(product).find((t) => t.slug === slug) ?? null;
 }
 
 export function templatePath(slug: string): string {

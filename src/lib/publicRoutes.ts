@@ -74,6 +74,7 @@ export const PUBLIC_ROUTES: readonly {
   { path: '/templates/weekly-internship-report', llms: 'Weekly internship report: a one-page form to print or copy', priority: 0.8, changeFrequency: 'monthly', needs: 'default-vertical' },
   { path: '/templates/internship-evaluation', llms: 'Internship evaluation form: a one-page form to print or copy', priority: 0.8, changeFrequency: 'monthly', needs: 'default-vertical' },
   { path: '/templates/mentoring-agreement', llms: 'Mentoring agreement: a short text for mentor and mentee to sign', priority: 0.8, changeFrequency: 'monthly', needs: 'default-vertical' },
+  { path: '/templates/sales-lead-list', llms: 'Lead list for Excel: twelve columns, a free download that imports as it is', priority: 0.8, changeFrequency: 'monthly', needs: 'marketing-vertical' },
   { path: '/solutions/sales-pipeline', llms: 'Sales pipeline: one board, next steps with a date, deadlines per stage', priority: 0.8, changeFrequency: 'monthly', needs: 'marketing-vertical' },
   { path: '/solutions/partner-programme', llms: 'Partner programme: commission plan, partner portal, refunds and payouts, and what stays manual', priority: 0.7, changeFrequency: 'monthly', needs: 'marketing-vertical' },
   { path: '/solutions/spreadsheet-to-crm', llms: 'Moving a lead list from a spreadsheet: import with a preview, duplicates, export', priority: 0.8, changeFrequency: 'monthly', needs: 'marketing-vertical' },

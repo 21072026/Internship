@@ -427,6 +427,8 @@ const messages = {
       trialEndsAt: 'Trial end',
       customerSince: 'Customer since',
       contractEndsAt: 'Contract end',
+      nextActionAt: 'Follow-up on',
+      nextActionNote: 'Next step',
     },
   },
   peopleImport: {

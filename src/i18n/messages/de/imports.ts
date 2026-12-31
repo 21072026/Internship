@@ -424,6 +424,8 @@ const messages: typeof en = {
       trialEndsAt: 'Testende',
       customerSince: 'Kunde seit',
       contractEndsAt: 'Vertragsende',
+      nextActionAt: 'Wiedervorlage am',
+      nextActionNote: 'Nächster Schritt',
     },
   },
   peopleImport: {

@@ -4,11 +4,12 @@ import { ArrowRight, Info } from 'lucide-react';
 import { getServerDictionary, resolveRequestVertical } from '@/i18n/server';
 import { PublicLink } from '@/components/landing/PublicLink';
 import { PublicShell } from '@/components/landing/PublicShell';
+import { ListDownload } from '@/components/landing/ListDownload';
 import { TemplateActions } from '@/components/landing/TemplateActions';
 import { TEMPLATE_SHEET_ID, TemplateSheet } from '@/components/landing/TemplateSheet';
 import { pageMetadata } from '@/lib/pageMetadata';
 import { solutionPath } from '@/lib/solutions';
-import { TEMPLATES, TEMPLATE_LABELS, findTemplate, templatePath } from '@/lib/publicTemplates';
+import { LEAD_LIST_FIELDS, TEMPLATE_LABELS, findTemplate, templatePath, templatesFor, type SheetBlock } from '@/lib/publicTemplates';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,7 +17,7 @@ type Params = { params: Promise<{ slug: string }> };
 
 async function templateFor(params: Params['params']) {
   const { slug } = await params;
-  return (await resolveRequestVertical()) === 'MARKETING' ? null : findTemplate(slug);
+  return findTemplate(slug, (await resolveRequestVertical()) === 'MARKETING' ? 'marketing' : 'internship');
 }
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
@@ -29,22 +30,33 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 export default async function TemplatePage({ params }: Params) {
   const template = await templateFor(params);
   if (!template) notFound();
-  const { locale } = await getServerDictionary();
+  const { locale, t } = await getServerDictionary();
   const copy = template.copy[locale];
   const labels = TEMPLATE_LABELS[locale];
+  // The headers are the import mapping's own words, so the file fits it by construction.
+  const headers = LEAD_LIST_FIELDS.map((field) => t.importFile.accountFields[field]);
+  const guide: string[][] = copy.list ? LEAD_LIST_FIELDS.map((field, i) => [headers[i], ...copy.list!.guide[field]]) : [];
+  const guideHead = [labels.column1, labels.column2, labels.column3];
+  const sheet: readonly SheetBlock[] = copy.list ? [{ kind: 'guide', head: guideHead, rows: guide }] : copy.sheet;
+  // The index lists the forms of the internship product.
+  const others = templatesFor(template.product ?? 'internship').filter((other) => other.slug !== template.slug);
   const link = 'inline-flex min-h-[44px] items-center gap-2 font-medium text-blue-600 hover:underline';
 
   return (
-    <PublicShell showRegister={false} breadcrumb={{ name: copy.nav, path: templatePath(template.slug), parent: { name: labels.column, path: '/templates' } }}>
+    <PublicShell showRegister={false} breadcrumb={{ name: copy.nav, path: templatePath(template.slug), ...(template.product ? {} : { parent: { name: labels.column, path: '/templates' } }) }}>
       <article data-testid="template-page">
         <div className="no-print px-4 pb-8 pt-16 text-center sm:pt-20">
           <h1 className="text-4xl font-bold leading-tight tracking-tight text-gray-900">{copy.title}</h1>
           <p className="mx-auto mb-8 mt-5 max-w-2xl text-lg leading-relaxed text-gray-600">{copy.lead}</p>
-          <TemplateActions sheetId={TEMPLATE_SHEET_ID} labels={{ print: labels.print, copy: labels.copy, copied: labels.copied, copyFailed: labels.copyFailed }} />
+          {copy.list ? (
+            <ListDownload file={copy.list.file} title={copy.title} headers={headers} guide={[guideHead, ...guide]} guideName={copy.sheetTitle} labels={{ download: labels.download, failed: labels.downloadFailed }} />
+          ) : (
+            <TemplateActions sheetId={TEMPLATE_SHEET_ID} labels={{ print: labels.print, copy: labels.copy, copied: labels.copied, copyFailed: labels.copyFailed }} />
+          )}
         </div>
 
         <div className="px-4 pb-16 print:p-0">
-          <TemplateSheet title={copy.sheetTitle} blocks={copy.sheet} />
+          <TemplateSheet title={copy.sheetTitle} blocks={sheet} />
         </div>
 
         <div className="no-print">
@@ -70,20 +82,22 @@ export default async function TemplatePage({ params }: Params) {
           </section>
 
           <section className="mx-auto max-w-3xl px-4 py-14 text-center" data-testid="template-online">
-            <h2 className="text-2xl font-bold tracking-tight text-gray-900">{labels.online}</h2>
+            <h2 className="text-2xl font-bold tracking-tight text-gray-900">{copy.list ? labels.onlineList : labels.online}</h2>
             <p className="mt-4 leading-relaxed text-gray-600">{copy.online}</p>
             <PublicLink href={solutionPath(template.solution)} className={`mt-4 ${link}`}>
               {labels.onlineLink} <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </PublicLink>
-            <nav aria-label={labels.more} className="mt-8 text-gray-600">
-              <p className="text-sm">{labels.more}</p>
-              <p className="flex flex-wrap justify-center gap-x-6">
-                {TEMPLATES.filter((other) => other.slug !== template.slug).map((other) => (
-                  <PublicLink key={other.slug} href={templatePath(other.slug)} className={link}>{other.copy[locale].nav}</PublicLink>
-                ))}
-                <PublicLink href="/templates" className={link}>{labels.all}</PublicLink>
-              </p>
-            </nav>
+            {others.length > 0 && (
+              <nav aria-label={labels.more} className="mt-8 text-gray-600">
+                <p className="text-sm">{labels.more}</p>
+                <p className="flex flex-wrap justify-center gap-x-6">
+                  {others.map((other) => (
+                    <PublicLink key={other.slug} href={templatePath(other.slug)} className={link}>{other.copy[locale].nav}</PublicLink>
+                  ))}
+                  <PublicLink href="/templates" className={link}>{labels.all}</PublicLink>
+                </p>
+              </nav>
+            )}
           </section>
         </div>
       </article>

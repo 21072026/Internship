@@ -601,7 +601,7 @@ export const SOLUTIONS: readonly Solution[] = [
           { t: 'No lock-in', d: 'Export to Excel whenever you like. The code is open source under AGPL-3.0.' },
         ],
         steps: [
-          { t: 'Tidy up the header row', d: 'Company, contact, e-mail, phone. Only the company name is required.' },
+          { t: 'Tidy up the header row', d: 'Company, contact, e-mail, stage, follow-up date, next step. Only the company name is required; a lead also needs a stage and an e-mail address.' },
           { t: 'Import and check the preview', d: 'Fix what is marked in your file and upload it again, as often as you need.' },
           { t: 'Give every lead an owner', d: 'And a next step. After that the spreadsheet can go to the archive.' },
         ],
@@ -628,7 +628,7 @@ export const SOLUTIONS: readonly Solution[] = [
           { t: 'Bağımlılık yok', d: 'İstediğiniz an Excel’e aktarın. Kod AGPL-3.0 ile açık kaynaktır.' },
         ],
         steps: [
-          { t: 'Başlık satırını toparlayın', d: 'Firma, kişi, e-posta, telefon. Yalnızca firma adı zorunludur.' },
+          { t: 'Başlık satırını toparlayın', d: 'Firma, kişi, e-posta, aşama, takip tarihi, sıradaki adım. Yalnızca firma adı zorunludur; satış kaydı için aşama ve e-posta da gerekir.' },
           { t: 'İçe aktarın, önizlemeye bakın', d: 'İşaretlenenleri dosyanızda düzeltip yeniden yükleyin; istediğiniz kadar deneyin.' },
           { t: 'Her kayda bir sorumlu verin', d: 'Bir de sıradaki adım. Sonrasında tablo arşive gidebilir.' },
         ],
@@ -655,7 +655,7 @@ export const SOLUTIONS: readonly Solution[] = [
           { t: 'Keine Abhängigkeit', d: 'Exportieren Sie jederzeit nach Excel. Der Code ist Open Source unter AGPL-3.0.' },
         ],
         steps: [
-          { t: 'Kopfzeile aufräumen', d: 'Firma, Kontakt, E-Mail, Telefon. Pflicht ist nur der Firmenname.' },
+          { t: 'Kopfzeile aufräumen', d: 'Firma, Kontakt, E-Mail, Phase, Wiedervorlage, nächster Schritt. Pflicht ist nur der Firmenname; ein Lead braucht auch Phase und E-Mail.' },
           { t: 'Importieren und Vorschau prüfen', d: 'Korrigieren Sie Markiertes in Ihrer Datei und laden Sie sie erneut hoch, so oft Sie möchten.' },
           { t: 'Jedem Lead Zuständige geben', d: 'Und einen nächsten Schritt. Danach kann die Tabelle ins Archiv.' },
         ],

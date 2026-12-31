@@ -67,6 +67,7 @@ import { parseMinorUnits } from './money';
 import { DEAL_VALUE_MAX_MINOR } from './dealValue';
 import { TEXT_LIMITS } from './textLimits';
 import { CONTRACT_STAGE_KEY } from './contractEndRule';
+import { NEXT_ACTION_NOTE_MAX, nextActionOverdueBefore } from './nextActionRule';
 import {
   DEFAULT_TRIAL_LENGTH_DAYS,
   TRIAL_ACTIVE_STAGE_KEY,
@@ -122,6 +123,7 @@ export const FIELD_LIMITS: Readonly<Record<string, number>> = {
   city: TEXT_LIMITS.profileShortText,
   source: TEXT_LIMITS.profileShortText,
   externalId: TEXT_LIMITS.companyExternalId,
+  nextActionNote: NEXT_ACTION_NOTE_MAX,
 };
 
 // ── The typed row ────────────────────────────────────────────────────────────
@@ -158,6 +160,9 @@ export interface MarketingAccountRow {
   customerSince: Date | null;
   /** `contract_ends_at` (#2844) — a won customer's notice period. */
   contractEndsAt: Date | null;
+  /** `follow_up_on` / `next_step`: the record's next action. */
+  nextActionAt: Date | null;
+  nextActionNote: string;
 }
 
 export const IMPORT_LOCALES: readonly string[] = ['en', 'tr', 'de'];
@@ -219,6 +224,7 @@ export const IMPORT_DATE_YEARS = {
   trial: { min: 2000, max: 2100 },
   customerSince: { min: 1900, max: 2100 },
   contract: { min: 2000, max: 2100 },
+  followUp: { min: 2000, max: 2100 },
 } as const;
 
 export interface ImportDateYears {
@@ -521,17 +527,19 @@ export function makeMarketingValidator(context: MarketingValidateContext) {
     const ownerEmail = rawOwner.toLowerCase();
     if (ownerEmail && !looksLikeEmail(ownerEmail)) return reject(`owner_email is not an address: "${rawOwner}"`);
 
-    const dates: Record<'trialStartedAt' | 'trialEndsAt' | 'customerSince' | 'contractEndsAt', Date | null> = {
+    const dates: Record<'trialStartedAt' | 'trialEndsAt' | 'customerSince' | 'contractEndsAt' | 'nextActionAt', Date | null> = {
       trialStartedAt: null,
       trialEndsAt: null,
       customerSince: null,
       contractEndsAt: null,
+      nextActionAt: null,
     };
     for (const [field, header, years] of [
       ['trialStartedAt', 'trial_started_at', IMPORT_DATE_YEARS.trial],
       ['trialEndsAt', 'trial_ends_at', IMPORT_DATE_YEARS.trial],
       ['customerSince', 'customer_since', IMPORT_DATE_YEARS.customerSince],
       ['contractEndsAt', 'contract_ends_at', IMPORT_DATE_YEARS.contract],
+      ['nextActionAt', 'follow_up_on', IMPORT_DATE_YEARS.followUp],
     ] as const) {
       const raw = read(field);
       if (!raw) continue;
@@ -543,6 +551,8 @@ export function makeMarketingValidator(context: MarketingValidateContext) {
       }
       dates[field] = value;
     }
+    // A follow-up is a day (src/lib/nextActionRule.ts), whatever clock a system export wrote.
+    if (dates.nextActionAt) dates.nextActionAt = nextActionOverdueBefore(dates.nextActionAt);
     if (dates.trialStartedAt && dates.trialEndsAt && dates.trialEndsAt < dates.trialStartedAt) {
       return reject('trial_ends_at is before trial_started_at');
     }
@@ -570,6 +580,7 @@ export function makeMarketingValidator(context: MarketingValidateContext) {
       contactEmail,
       contactPhone: read('contactPhone'),
       externalId: read('externalId'),
+      nextActionNote: read('nextActionNote'),
       ...dates,
     };
 
@@ -715,6 +726,10 @@ export interface MarketingRelationTarget {
   startDate?: Date | null;
   /** A won customer's notice period (#2844). */
   contractEndsAt?: Date | null;
+  nextActionAt?: Date | null;
+  nextActionNote?: string | null;
+  /** Its history has a follow-up, open or done. */
+  hadFollowUp?: boolean;
   /**
    * The record's estimated monthly value today (`RelationValue.valueMinor`,
    * #2422), null/absent for "no estimate" — what the `mrr` column gap-fills.
@@ -752,6 +767,9 @@ export interface MarketingRelationWrite {
   startDate?: Date;
   /** `contract_ends_at` (#2844). */
   contractEndsAt?: Date;
+  /** `follow_up_on` / `next_step`. */
+  nextActionAt?: Date;
+  nextActionNote?: string;
 }
 
 export interface MarketingLeadWrite {
@@ -1319,9 +1337,11 @@ export function diffMarketingAccounts(
           ['trial_ends_at', value.trialEndsAt],
           ['customer_since', value.customerSince],
           ['contract_ends_at', value.contractEndsAt],
+          ['follow_up_on', value.nextActionAt],
+          ['next_step', value.nextActionNote || null],
         ] as const
       )
-        .filter(([, date]) => date !== null)
+        .filter(([, cell]) => cell !== null)
         .map(([header]) => header);
       if (dated.length > 0) warnings.push(`${dated.join(', ')} not stored: the row places no funnel record`);
     }
@@ -1509,24 +1529,38 @@ function planFunnel(
     ...(value.trialEndsAt ? { trialEndsAt: value.trialEndsAt } : {}),
     ...(value.customerSince ? { startDate: value.customerSince } : {}),
     ...(value.contractEndsAt ? { contractEndsAt: value.contractEndsAt } : {}),
+    ...(value.nextActionAt ? { nextActionAt: value.nextActionAt } : {}),
+    ...(value.nextActionNote ? { nextActionNote: value.nextActionNote } : {}),
   };
   let relationChanges: MarketingRelationWrite;
   let relationChanged: string[];
   let relationWithheld: string[] = [];
   if (relation) {
+    // A step is one thing: the file's never fills the half a stored one leaves
+    // blank, and a step somebody finished does not come back with the next run.
+    const kept: string[] = [];
+    if (!context.authoritative && (relation.nextActionAt || relation.nextActionNote || relation.hadFollowUp)) {
+      for (const field of ['nextActionAt', 'nextActionNote'] as const) {
+        const given = incomingRelation[field];
+        if (given && String(given) !== String(relation[field])) kept.push(field);
+        delete incomingRelation[field];
+      }
+    }
     const planned = planFieldUpdates(
       {
         trialStartedAt: relation.trialStartedAt ?? null,
         trialEndsAt: relation.trialEndsAt ?? null,
         startDate: relation.startDate ?? null,
         contractEndsAt: relation.contractEndsAt ?? null,
+        nextActionAt: relation.nextActionAt ?? null,
+        nextActionNote: relation.nextActionNote ?? '',
       },
       incomingRelation,
       { authoritative: context.authoritative },
     );
     relationChanges = planned.changes as MarketingRelationWrite;
     relationChanged = planned.changed;
-    relationWithheld = planned.withheld;
+    relationWithheld = [...planned.withheld, ...kept];
   } else {
     relationChanges = incomingRelation;
     relationChanged = Object.keys(incomingRelation);
@@ -1683,6 +1717,16 @@ export interface FunnelWriteContext {
 }
 
 /**
+ * The follow-up columns of a row, with the reminder clock set: a day that has
+ * already passed lands as an overdue step in the queue. A reminder each for a
+ * list full of old dates would mail the owner once per row.
+ */
+export function importedFollowUp(changes: MarketingRelationWrite, now: Date): { nextActionRemindedAt?: Date | null } {
+  if (!changes.nextActionAt) return {};
+  return { nextActionRemindedAt: changes.nextActionAt < nextActionOverdueBefore(now) ? now : null };
+}
+
+/**
  * The `create` data of a funnel record placed at `funnel.toStage`. A record
  * created straight into TRIAL_ACTIVE gets its trial window here: the import
  * never calls `emitStageChange()` (stand-in leads must not be notified), so no
@@ -1706,7 +1750,7 @@ export function funnelRelationCreateData(
   companyId: string;
   pipelineStatus: string;
 } & TrialWindowData &
-  MarketingRelationWrite {
+  MarketingRelationWrite & { nextActionRemindedAt?: Date | null } {
   const explicit = funnel.relationChanges ?? {};
   return {
     orgId: context.orgId,
@@ -1716,6 +1760,7 @@ export function funnelRelationCreateData(
     pipelineStatus: funnel.toStage,
     ...lossColumns({ status: 'ACTIVE', pipelineStatus: null }, funnel.toStage, context.now),
     ...explicit,
+    ...importedFollowUp(explicit, context.now),
     ...trialWindowFor({
       toStage: funnel.toStage,
       enteredAt: context.now,
@@ -1740,7 +1785,7 @@ export function funnelRelationUpdateData(
   funnel: Pick<MarketingFunnelPlan, 'toStage'> & Partial<Pick<MarketingFunnelPlan, 'relationChanges'>>,
   current: ({ pipelineStatus: string; status?: string; lifecycleState?: string | null } & ExistingTrialWindow) | null,
   context: Omit<FunnelWriteContext, 'orgId'>,
-): { pipelineStatus: string; companyId: string } & TrialWindowData & MarketingRelationWrite {
+): { pipelineStatus: string; companyId: string } & TrialWindowData & MarketingRelationWrite & { nextActionRemindedAt?: Date | null } {
   const explicit = funnel.relationChanges ?? {};
   const moving = !current || current.pipelineStatus !== funnel.toStage;
   const window: ExistingTrialWindow = {
@@ -1752,6 +1797,7 @@ export function funnelRelationUpdateData(
     companyId: context.companyId,
     ...(current ? lossColumns({ ...current, status: current.status ?? 'ACTIVE' }, funnel.toStage, context.now) : {}),
     ...explicit,
+    ...importedFollowUp(explicit, context.now),
     ...(moving
       ? trialWindowFor({
           toStage: funnel.toStage,

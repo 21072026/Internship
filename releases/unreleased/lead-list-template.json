@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "- **A free lead list for Excel on the marketing product's site, and the account import reads its follow-ups** — `/templates/sales-lead-list` (`src/lib/publicTemplates.ts`, `product: 'marketing'`) makes an `.xlsx` in the browser whose headers are the import mapping's own words. The marketing account import has two new columns, `follow_up_on` and `next_step`: they land in `nextActionAt` / `nextActionNote` with a `FollowUpEvent`, a day that has passed sends no reminder, and a record that has or had a follow-up keeps it unless the run overwrites. The account export carries both columns.",
+  "notes": {
+    "en": ["Moving a lead list from Excel: the import now takes the follow-up date and the next step along. Dates that have passed show up as overdue and send no reminder.", "A free lead list for Excel is ready to download on the website; the filled file can be imported as it is."],
+    "tr": ["Müşteri listesini Excel’den taşırken takip tarihi ve sıradaki adım da içe aktarılıyor. Geçmiş tarihler gecikmiş görünür, hatırlatma göndermez.", "Web sitesinde ücretsiz bir Excel müşteri takip listesi var; doldurduğunuz dosya olduğu gibi içe aktarılır."],
+    "de": ["Beim Umzug einer Leadliste aus Excel kommen jetzt auch Wiedervorlage und nächster Schritt mit. Vergangene Termine erscheinen als überfällig und lösen keine Erinnerung aus.", "Auf der Website gibt es eine kostenlose Leadliste für Excel; die ausgefüllte Datei lässt sich so importieren, wie sie ist."]
+  }
+}

@@ -152,7 +152,7 @@ test('an exported account comes back through the import as the same row', () => 
   const account = {
     name: 'Örnek Ticaret A.Ş.', vatId: 'DE811234567', country: 'DE', industry: 'Handel', size: null, address: null,
     contactName: 'Ada Örnek', contactEmail: 'ada@ornek.example', contactPhone: '+49 30 1', externalId: 'x-1', channels: [{ channel: 'amazon' }, { channel: 'ebay' }],
-    mentorships: [{ pipelineStatus: 'LEAD_QUALIFIED', value: { valueMinor: 123450, currency: 'EUR' }, startDate: day('2026-01-05'), trialStartedAt: day('2026-02-01'), trialEndsAt: day('2026-03-01'), contractEndsAt: null, mentor: { email: 'rep@acme.example' }, mentee: { city: 'Köln', preferredLanguage: 'tr', referralSource: 'Fuar' } }],
+    mentorships: [{ pipelineStatus: 'LEAD_QUALIFIED', value: { valueMinor: 123450, currency: 'EUR' }, startDate: day('2026-01-05'), trialStartedAt: day('2026-02-01'), trialEndsAt: day('2026-03-01'), contractEndsAt: null, nextActionAt: day('2026-04-02'), nextActionNote: 'Angebot nachfassen', mentor: { email: 'rep@acme.example' }, mentee: { city: 'Köln', preferredLanguage: 'tr', referralSource: 'Fuar' } }],
   };
   const label = (key) => ({ LEAD_QUALIFIED: 'Nitelikli' })[key] ?? key;
   for (const t of Object.values(dictionaries)) {
@@ -167,6 +167,8 @@ test('an exported account comes back through the import as the same row', () => 
       { name: account.name, vatId: 'DE811234567', country: 'DE', city: 'Köln', stage: 'LEAD_QUALIFIED', mrrMinor: 123450, ownerEmail: 'rep@acme.example', channels: ['amazon', 'ebay'], externalId: 'x-1', contactEmail: 'ada@ornek.example', locale: 'tr' },
     );
     assert.equal(row.value.trialEndsAt.toISOString().slice(0, 10), '2026-03-01');
+    assert.equal(row.value.nextActionAt.toISOString().slice(0, 10), '2026-04-02');
+    assert.equal(row.value.nextActionNote, 'Angebot nachfassen');
   }
   const foreign = accountsSheet([{ ...account, mentorships: [{ ...account.mentorships[0], value: { valueMinor: 4990, currency: 'CHF' } }] }], 'x', dictionaries.en.importFile.accountFields, label);
   const at = foreign.columns.indexOf(dictionaries.en.importFile.accountFields.mrr);

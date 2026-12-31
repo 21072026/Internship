@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
+import * as XLSX from 'xlsx';
 import { E2E_MARKETING_HOST } from './helpers/marketingHost';
 
 // The free templates (/templates): a printable sheet per page, no account.
@@ -36,9 +38,26 @@ test('a template prints as the sheet alone, on one page, and copies with its tab
   expect(html).toContain('Reliability');
 });
 
-test('the marketing product has no internship templates', async ({ request }) => {
+test('each product serves its own templates', async ({ request }) => {
   const headers = { 'x-forwarded-host': E2E_MARKETING_HOST, 'x-forwarded-proto': 'https' };
   expect((await request.get('/templates', { headers })).status()).toBe(404);
   expect((await request.get('/templates/mentoring-agreement', { headers })).status()).toBe(404);
+  expect((await request.get('/templates/sales-lead-list')).status()).toBe(404);
   expect((await request.get('/templates/nope')).status()).toBe(404);
+  expect(await (await request.get('/sitemap.xml', { headers })).text()).toContain('/de/templates/sales-lead-list</loc>');
+});
+
+test('the marketing product gives its lead list away as an Excel file', async ({ browser }) => {
+  const context = await browser.newContext({ extraHTTPHeaders: { 'x-forwarded-host': E2E_MARKETING_HOST, 'x-forwarded-proto': 'https' } });
+  const page = await context.newPage();
+  await page.goto('/de/templates/sales-lead-list');
+  await expect(page.getByTestId('template-sheet').getByRole('rowheader', { name: 'Wiedervorlage am' })).toBeVisible();
+  await expect(page.getByTestId('template-online').getByRole('link', { name: 'So funktioniert es online' })).toHaveAttribute('href', '/de/solutions/spreadsheet-to-crm');
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByTestId('template-download').click()]);
+  expect(file.suggestedFilename()).toBe('leadliste.xlsx');
+  const book = XLSX.read(readFileSync(await file.path()));
+  const [head] = XLSX.utils.sheet_to_json<string[]>(book.Sheets[book.SheetNames[0]], { header: 1 });
+  expect(head).toHaveLength(12);
+  expect(head).toContain('Ansprechperson');
+  await context.close();
 });
