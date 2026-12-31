@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
-import { Card } from '@/components/ui/Card';
+import { NewItemCard, useNewItem } from '@/components/admin/NewItemCard';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { useT } from '@/i18n/client';
@@ -24,9 +24,10 @@ export interface Instrument {
 
 const ANONYMITIES = ['IDENTIFIED', 'CONFIDENTIAL', 'ANONYMOUS'] as const;
 
-export function SurveyFromInstrument({ instruments, onCreated }: { instruments: Instrument[]; onCreated: () => void }) {
+export function SurveyFromInstrument({ instruments, empty, onCreated }: { instruments: Instrument[]; empty: boolean; onCreated: () => void }) {
   const t = useT();
   const s = t.surveyResults;
+  const item = useNewItem(empty);
   const [key, setKey] = useState(instruments[0]?.key ?? '');
   const instrument = instruments.find((i) => i.key === key);
   const [audience, setAudience] = useState<Instrument['audiences'][number]>('MENTEE');
@@ -81,9 +82,7 @@ export function SurveyFromInstrument({ instruments, onCreated }: { instruments: 
   };
 
   return (
-    <Card className="mb-6" data-testid="survey-create">
-      <h2 className="mb-1 font-semibold text-gray-900 dark:text-gray-100">{s.createTitle}</h2>
-      <p className="mb-4 text-sm text-gray-500">{s.createSubtitle}</p>
+    <NewItemCard item={item} name="survey-create" title={s.createTitle} description={s.createSubtitle} className="mb-6">
       <div className="grid gap-4 md:grid-cols-3">
         <Select
           id="survey-create-instrument"
@@ -128,6 +127,6 @@ export function SurveyFromInstrument({ instruments, onCreated }: { instruments: 
           </p>
         )}
       </div>
-    </Card>
+    </NewItemCard>
   );
 }

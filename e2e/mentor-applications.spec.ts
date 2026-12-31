@@ -145,14 +145,20 @@ test('excess requests to the public endpoint are rate limited (429)', async ({ r
   // has ever touched its counter — the assertion is about the limiter and
   // nothing else, and it no longer needs the tests above it to have run first.
   const statuses: number[] = [];
-  for (let i = 0; i < 6; i++) {
-    const res = await request.post('/api/mentor-applications', {
-      headers: floodIp('mentor-application'),
-      data: { fullName: 'Flood Mentor', email: uniqueEmail(`mentor-app-flood-${i}`) },
-    });
-    statuses.push(res.status());
+  const emails = Array.from({ length: 6 }, (_, i) => uniqueEmail(`mentor-app-flood-${i}`));
+  try {
+    for (const email of emails) {
+      const res = await request.post('/api/mentor-applications', {
+        headers: floodIp('mentor-application'),
+        data: { fullName: 'Flood Mentor', email },
+      });
+      statuses.push(res.status());
+    }
+    expect(statuses).toContain(429);
+  } finally {
+    // The accepted ones would wait for review, and the menu counts them, for every later test.
+    await prisma.mentorApplication.deleteMany({ where: { email: { in: emails } } });
   }
-  expect(statuses).toContain(429);
 });
 
 test('a refused application names everything missing at once and puts the cursor on the first of it', async ({ page }) => {

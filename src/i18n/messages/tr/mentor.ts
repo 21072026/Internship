@@ -263,6 +263,7 @@ const messages: typeof en = {
       progress: 'Ön eleme {done}/{total}',
       ready: 'Karara hazır',
       policyTitle: 'Onaydan önce zorunlu',
+      policyNone: 'hiçbiri',
       policyHint: 'Herhangi bir başvurunun onaylanabilmesi için tamamlanmış olması gereken maddeler. Hiçbiri seçili değilse onay eskisi gibi çalışır.',
       policySave: 'Politikayı kaydet',
       policySaved: 'Politika kaydedildi',

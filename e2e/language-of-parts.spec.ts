@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openNewItem } from './helpers/newItem';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { gotoSettled, signInAndSettle } from './helpers/auth';
 
@@ -24,6 +25,7 @@ test('the language switcher and per-language fields declare their language', asy
   try {
     await signInAndSettle(page, email, pw, '/admin');
     await gotoSettled(page, '/admin/goal-templates');
+    await openNewItem(page);
     for (const code of ['en', 'tr', 'de']) {
       await expect(page.getByTestId(`new-template-${code}`)).toHaveAttribute('lang', code);
     }

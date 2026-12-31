@@ -91,7 +91,14 @@ test('create a feed from a sample header, dry run, run, and read the run detail'
     const form = page.getByTestId('roster-feed-form');
     await form.getByTestId('feed-name').fill('Nightly HR');
     await form.getByTestId('feed-url').fill(`${SOURCE}/roster/${file}.csv`);
-    await form.getByTestId('feed-cron').fill('0 3 * * *');
+    // The everyday schedules are choices; a cron expression only on request.
+    await expect(form.getByTestId('feed-cadence')).toHaveValue('daily');
+    await expect(form.getByTestId('feed-cron')).toHaveCount(0);
+    await form.getByTestId('feed-cadence').selectOption('custom');
+    await expect(form.getByTestId('feed-cron')).toHaveValue('0 3 * * *');
+    await form.getByTestId('feed-cadence').selectOption('weekly');
+    await form.getByTestId('feed-weekday').selectOption('5');
+    await form.getByTestId('feed-time').fill('04:30');
     await expect(form.getByTestId('feed-cron-preview')).not.toBeEmpty();
 
     // The mapper offers the sample's own headers.
@@ -106,6 +113,8 @@ test('create a feed from a sample header, dry run, run, and read the run detail'
     expect(feed.columnMap).toEqual({ email: 'WorkEmail', fullName: 'DisplayName' });
     const row = page.getByTestId(`roster-feed-${feed.id}`);
     await expect(row).toBeVisible();
+    expect(feed.cronExpression).toBe('30 4 * * 5');
+    await expect(row).toContainText('Every Friday at 04:30 UTC');
 
     // Dry run: a report, and nothing written.
     await row.getByTestId(`roster-dry-run-${feed.id}`).click();

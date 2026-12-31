@@ -263,6 +263,7 @@ const messages: typeof en = {
     auditStreamUrl: 'Alıcı adresi',
     webhooks: 'Webhooks',
     addWebhook: 'Webhook ekle',
+    newKey: 'Yeni API anahtarı',
     noWebhooks: 'Henüz webhook yok',
     familyPipeline: 'Başvurular ve süreç',
     familyMentorship: 'Mentorluklar',

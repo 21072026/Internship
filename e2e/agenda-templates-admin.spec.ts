@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openNewItem } from './helpers/newItem';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInAndSettle, gotoSettled } from './helpers/auth';
 import { acceptConfirmDialog } from './helpers/confirm';
@@ -35,6 +36,7 @@ test('an admin can add, reword and retire a session guide; the held session foll
   try {
     await signInAndSettle(page, adminEmail, password, '/admin');
     await gotoSettled(page, '/admin/agenda-templates');
+    await openNewItem(page);
 
     // Add it: title in two languages, a summary, two prompts, one with a note.
     await page.getByTestId('new-agenda-template-en').fill(en);

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openNewItem } from './helpers/newItem';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail, setOrgFeature } from './helpers/db';
 import { signInAndSettle } from './helpers/auth';
 import { makeReportUnsubscribeToken } from '../src/lib/reportSubscriptionTokens';
@@ -159,6 +160,7 @@ test.describe('report subscriptions screen', () => {
       try {
         await signInAndSettle(page, admin, PW, '/admin');
         await page.goto('/admin/reports/subscriptions');
+        await openNewItem(page);
         const form = page.getByTestId('report-sub-form');
         await expect(form.getByText('10:00 your time')).toBeVisible();
         await form.getByLabel('Hour (UTC)').fill('12');
@@ -179,6 +181,7 @@ test.describe('report subscriptions screen', () => {
     await page.reload();
     await expect(page.getByTestId('report-subs-empty')).toBeVisible();
 
+    await openNewItem(page);
     const form = page.getByTestId('report-sub-form');
     await form.getByLabel('E-mail address').fill(dean);
     await form.getByLabel('Name (optional)').fill('Dean Example');

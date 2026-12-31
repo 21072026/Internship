@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { test, expect, type Page } from '@playwright/test';
+import { openNewItem } from './helpers/newItem';
 import { prisma, seedUser, uniqueEmail, cleanupByEmail } from './helpers/db';
 import { signInAndSettle, gotoSettled, asHost, MARKETING_HOST } from './helpers/auth';
 import { defaultTemplateForVertical, templateStagePayload } from '../src/lib/programTemplates';
@@ -73,6 +74,7 @@ test('an admin writes an e-mail template; a rep picks it and the mail link carri
   await gotoSettled(page, '/admin/message-templates');
   await page.getByTestId('message-template-channel-email').click();
   await expect(page.getByTestId('message-template-channel-email')).toHaveAttribute('aria-pressed', 'true');
+  await openNewItem(page);
   await page.getByTestId('new-message-template-subject-en').fill('Your offer, {company}');
   await page.getByTestId('new-message-template-en').fill('Hello {name},\nhere is the offer.\nBest, {sender}');
   await page.getByTestId('create-message-template').click();

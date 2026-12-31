@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
-import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { MissingLanguages, TemplateList, TranslationTools, useTemplatePool, type Translations } from '@/components/admin/TemplatePool';
@@ -11,6 +10,7 @@ import { MachineTranslatedChip } from '@/components/ai/TranslationFill';
 import { afterEdit } from '@/lib/machineTranslation';
 import { locales, type Locale } from '@/i18n/config';
 import { resolveTemplateTitle } from '@/lib/goalTemplates';
+import { NewItemCard, useNewItem } from '@/components/admin/NewItemCard';
 import { May } from '@/lib/adminTierClient';
 
 // Management for the shared goal-template pool (#51 follow-up). Every project
@@ -35,6 +35,7 @@ export default function AdminGoalTemplatesPage() {
   const locale = useLocale();
   const pool = useTemplatePool<Template>('/api/admin/goal-templates');
   const { templates, busy, error, setError, setEditingId, call } = pool;
+  const newItem = useNewItem(!pool.loading && !pool.failed && templates.length === 0);
   const [draft, setDraft] = useState<Translations>(emptyDraft);
   const [edit, setEdit] = useState<Translations>(emptyDraft);
   const [draftMachine, setDraftMachine] = useState<Locale[]>([]);
@@ -46,6 +47,7 @@ export default function AdminGoalTemplatesPage() {
     if (await call('POST', { translations: draft, machineTranslated: draftMachine }, 'create')) {
       setDraft(emptyDraft);
       setDraftMachine([]);
+      newItem.setOpen(false);
     }
   };
 
@@ -103,11 +105,7 @@ export default function AdminGoalTemplatesPage() {
         <p className="text-gray-500 mt-1">{t.goalTemplateAdmin.subtitle}</p>
       </div>
 
-      <May permission="content.write"><Card className="mb-6 max-w-3xl">
-        <CardHeader>
-          <CardTitle>{t.goalTemplateAdmin.newTemplate}</CardTitle>
-          <CardDescription>{t.goalTemplateAdmin.newTemplateHint}</CardDescription>
-        </CardHeader>
+      <May permission="content.write"><NewItemCard item={newItem} title={t.goalTemplateAdmin.newTemplate} description={t.goalTemplateAdmin.newTemplateHint} className="mb-6 max-w-3xl">
         <form onSubmit={create} className="space-y-3">
           {localeInputs(draft, setDraft, 'new-template', draftMachine, setDraftMachine)}
           <div className="flex justify-end">
@@ -116,8 +114,9 @@ export default function AdminGoalTemplatesPage() {
             </Button>
           </div>
         </form>
-        {error && <p role="alert" className="mt-2 text-sm text-red-600">{error}</p>}
-      </Card></May>
+      </NewItemCard></May>
+      {/* Outside the form: a refused delete has to be read with the form closed too. */}
+      {error && <p role="alert" className="mb-4 text-sm text-red-600">{error}</p>}
 
       <TemplateList
         pool={pool}

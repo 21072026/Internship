@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openNewItem } from './helpers/newItem';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail, setOrgFeature } from './helpers/db';
 import { signInAndSettle, gotoSettled, signInViaApi } from './helpers/auth';
 
@@ -66,6 +67,7 @@ test('a brief drafts all three languages into an empty editor, every one marked 
   );
   await signInAndSettle(page, adminEmail, PW, '/admin');
   await gotoSettled(page, '/admin/goal-templates');
+  await openNewItem(page);
   const v = (id: string) => page.locator(`[data-testid="${id}"]:visible`);
   await expect(async () => {
     await v('new-template-draft-brief').fill('Remind mentees to book a CV check');

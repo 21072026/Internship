@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { CalendarClock, Pause, Play, Send, Trash2 } from 'lucide-react';
-import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { Input } from '@/components/ui/Input';
@@ -23,6 +23,7 @@ import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { sendRequest } from '@/lib/sendRequest';
 import { OptionsError } from '@/components/ui/OptionsError';
 import { useStaffOptions } from '@/lib/useOptions';
+import { NewItemCard, useNewItem } from '@/components/admin/NewItemCard';
 import { May } from '@/lib/adminTierClient';
 
 // /admin/reports/subscriptions (#1905): the org's scheduled reports. The
@@ -82,6 +83,7 @@ export default function ReportSubscriptionsPage() {
   const toast = useToast();
   const [subs, setSubs] = useState<Subscription[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const newItem = useNewItem(subs?.length === 0);
   const [locked, setLocked] = useState(false);
   // Which entitlement the 403 named (#1745): export or analytics, read from its `code` body.
   const [lockedFeature, setLockedFeature] = useState<PremiumFeature>('REPORT_EXPORT');
@@ -224,71 +226,7 @@ export default function ReportSubscriptionsPage() {
         <p className="mt-1 text-gray-500 dark:text-gray-400">{U.subtitle}</p>
       </div>
 
-      {failed ? (
-        <LoadErrorCard onRetry={() => void load()} />
-      ) : subs === null ? (
-        <SkeletonRows />
-      ) : subs.length === 0 ? (
-        <Card className="mb-6"><p className="text-sm text-gray-500 dark:text-gray-400" data-testid="report-subs-empty">{U.empty}</p></Card>
-      ) : (
-        <ul className="mb-6 space-y-3" data-testid="report-subs-list">
-          {subs.map((s) => (
-            <li key={s.id} data-testid={`report-sub-${s.id}`}>
-              <Card>
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="min-w-0">
-                    <p className="font-semibold text-gray-900 dark:text-gray-100">
-                      <CalendarClock className="mr-1.5 inline h-4 w-4 align-[-2px] text-gray-400" aria-hidden />
-                      {reportTitle(s.reportKey)}
-                    </p>
-                    <p className="mt-0.5 break-words text-sm text-gray-600 dark:text-gray-300">
-                      {s.recipientUser ? s.recipientUser.fullName : s.recipientName ? `${s.recipientName} · ${s.recipientEmail}` : s.recipientEmail}
-                    </p>
-                    <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-                      {schedule(s)} · {U.languages[s.locale]} · {U.formats[s.format]} ·{' '}
-                      <span className={s.isActive ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}>
-                        {s.isActive ? U.active : U.paused}
-                      </span>{' '}
-                      · {s.lastSentAt ? U.lastSent.replace('{date}', date(s.lastSentAt)) : U.neverSent}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <May permission="content.write"><Button size="sm" variant="outline" onClick={() => testSend(s)} disabled={busy === s.id} data-testid="report-sub-test">
-                      <Send className="mr-1 h-3.5 w-3.5" />{U.test}
-                    </Button>
-                    <Button size="sm" variant="outline" onClick={() => toggle(s)} disabled={busy === s.id} data-testid="report-sub-toggle">
-                      {s.isActive ? <Pause className="mr-1 h-3.5 w-3.5" /> : <Play className="mr-1 h-3.5 w-3.5" />}
-                      {s.isActive ? U.pause : U.resume}
-                    </Button>
-                    <Button size="sm" variant="outline" onClick={() => setDeleting(s)} disabled={busy === s.id} aria-label={`${U.delete}: ${reportTitle(s.reportKey)}`}>
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button></May>
-                  </div>
-                </div>
-                <details className="mt-3 text-sm">
-                  <summary className="cursor-pointer text-gray-600 dark:text-gray-300">{U.history}</summary>
-                  {s.sends.length === 0 ? (
-                    <p className="mt-2 text-gray-500 dark:text-gray-400">{U.historyEmpty}</p>
-                  ) : (
-                    <ul className="mt-2 space-y-1" data-testid="report-sub-history">
-                      {s.sends.map((h) => (
-                        <li key={h.periodKey} className="text-gray-600 dark:text-gray-300">
-                          <span className="font-mono text-xs">{h.periodKey.startsWith('test-') ? U.test_period : h.periodKey}</span> · <RelativeTime date={h.sentAt} /> ·{' '}
-                          <strong>{U.statuses[h.status]}</strong>
-                          {h.error && h.error !== 'test' ? ` — ${reasonText(h.error)}` : ''}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </details>
-              </Card>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <May permission="content.write"><Card>
-        <CardHeader><CardTitle>{U.newTitle}</CardTitle></CardHeader>
+      <May permission="content.write"><NewItemCard item={newItem} title={U.newTitle} className="mb-6">
         <form onSubmit={create} className="grid grid-cols-1 gap-4 sm:grid-cols-2" data-testid="report-sub-form">
           <Select
             label={U.report}
@@ -354,7 +292,70 @@ export default function ReportSubscriptionsPage() {
             <Button type="submit" disabled={saving}>{U.create}</Button>
           </div>
         </form>
-      </Card></May>
+      </NewItemCard></May>
+
+      {failed ? (
+        <LoadErrorCard onRetry={() => void load()} />
+      ) : subs === null ? (
+        <SkeletonRows />
+      ) : subs.length === 0 ? (
+        <Card className="mb-6"><p className="text-sm text-gray-500 dark:text-gray-400" data-testid="report-subs-empty">{U.empty}</p></Card>
+      ) : (
+        <ul className="mb-6 space-y-3" data-testid="report-subs-list">
+          {subs.map((s) => (
+            <li key={s.id} data-testid={`report-sub-${s.id}`}>
+              <Card>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-gray-900 dark:text-gray-100">
+                      <CalendarClock className="mr-1.5 inline h-4 w-4 align-[-2px] text-gray-400" aria-hidden />
+                      {reportTitle(s.reportKey)}
+                    </p>
+                    <p className="mt-0.5 break-words text-sm text-gray-600 dark:text-gray-300">
+                      {s.recipientUser ? s.recipientUser.fullName : s.recipientName ? `${s.recipientName} · ${s.recipientEmail}` : s.recipientEmail}
+                    </p>
+                    <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                      {schedule(s)} · {U.languages[s.locale]} · {U.formats[s.format]} ·{' '}
+                      <span className={s.isActive ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}>
+                        {s.isActive ? U.active : U.paused}
+                      </span>{' '}
+                      · {s.lastSentAt ? U.lastSent.replace('{date}', date(s.lastSentAt)) : U.neverSent}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <May permission="content.write"><Button size="sm" variant="outline" onClick={() => testSend(s)} disabled={busy === s.id} data-testid="report-sub-test">
+                      <Send className="mr-1 h-3.5 w-3.5" />{U.test}
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => toggle(s)} disabled={busy === s.id} data-testid="report-sub-toggle">
+                      {s.isActive ? <Pause className="mr-1 h-3.5 w-3.5" /> : <Play className="mr-1 h-3.5 w-3.5" />}
+                      {s.isActive ? U.pause : U.resume}
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => setDeleting(s)} disabled={busy === s.id} aria-label={`${U.delete}: ${reportTitle(s.reportKey)}`}>
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button></May>
+                  </div>
+                </div>
+                <details className="mt-3 text-sm">
+                  <summary className="cursor-pointer text-gray-600 dark:text-gray-300">{U.history}</summary>
+                  {s.sends.length === 0 ? (
+                    <p className="mt-2 text-gray-500 dark:text-gray-400">{U.historyEmpty}</p>
+                  ) : (
+                    <ul className="mt-2 space-y-1" data-testid="report-sub-history">
+                      {s.sends.map((h) => (
+                        <li key={h.periodKey} className="text-gray-600 dark:text-gray-300">
+                          <span className="font-mono text-xs">{h.periodKey.startsWith('test-') ? U.test_period : h.periodKey}</span> · <RelativeTime date={h.sentAt} /> ·{' '}
+                          <strong>{U.statuses[h.status]}</strong>
+                          {h.error && h.error !== 'test' ? ` — ${reasonText(h.error)}` : ''}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </details>
+              </Card>
+            </li>
+          ))}
+        </ul>
+      )}
 
       <ConfirmDialog
         open={deleting !== null}

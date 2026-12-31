@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **A roster feed's schedule is a choice, not a cron expression** (#4855). By hand, every hour, every day or every week, with a time; the cron field appears only for \"Custom\". The list says \"Every Friday at 04:30 UTC\" instead of `30 4 * * 5`. What is stored is unchanged.",
+  "notes": {
+    "en": [
+      "Roster feeds: pick how often a feed runs from a list; a cron expression is only needed for special schedules."
+    ],
+    "tr": [
+      "Kişi listesi beslemeleri: ne sıklıkta çalışacağını listeden seç; cron ifadesi yalnız özel planlar için gerekiyor."
+    ],
+    "de": [
+      "Personenlisten-Feeds: Wähle aus einer Liste, wie oft ein Feed läuft; ein Cron-Ausdruck ist nur für besondere Pläne nötig."
+    ]
+  }
+}

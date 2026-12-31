@@ -107,7 +107,7 @@ export default function OrgMailLogPage() {
               type="button"
               aria-pressed={days === d}
               onClick={() => setDays(d)}
-              className={`min-h-9 rounded px-3 font-medium ${days === d ? 'bg-gray-800 text-white dark:bg-gray-200 dark:text-gray-900' : 'text-gray-600 dark:text-gray-300'}`}
+              className={`min-h-9 rounded px-3 font-medium ${days === d ? 'bg-blue-600 text-white' : 'text-gray-600 dark:text-gray-300'}`}
               data-testid={`mail-log-days-${d}`}
             >
               {m.lastDays.replace('{n}', String(d))}

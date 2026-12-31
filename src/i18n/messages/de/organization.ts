@@ -255,7 +255,7 @@ const messages: typeof en = {
     ssoMappingRemoveConfirm: 'Zuordnung für „{claim}“ entfernen? Ab der nächsten Anmeldung gilt sie nicht mehr.',
     planRequestsLink: 'Anfragen zum Planwechsel →',
     title: 'Organisationen',
-    subtitle: 'Mandanten dieser Instanz — Organisationen anlegen und sehen, wie viele Daten jede enthält. Die Isolierung wird schrittweise eingeführt.',
+    subtitle: 'Mandanten dieser Instanz — Organisationen anlegen und sehen, wie viele Daten jede enthält.',
     newOrg: 'Neue Organisation',
     orgSettings: 'Organisationseinstellungen',
     orgSettingsFor: 'Organisation auswählen',

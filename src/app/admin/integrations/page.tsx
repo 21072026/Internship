@@ -25,6 +25,7 @@ import { TabStrip, useUrlTab } from '@/components/ui/UrlTabs';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { sendRequest } from '@/lib/sendRequest';
+import { NewItemCard, useNewItem } from '@/components/admin/NewItemCard';
 import { May } from '@/lib/adminTierClient';
 
 interface Hook {
@@ -164,6 +165,9 @@ export default function IntegrationsPage() {
   const [jaas, setJaas] = useState<JaasUsage | null>(null);
 
   const [failed, setFailed] = useState({ hooks: false, keys: false });
+  const [read, setRead] = useState({ hooks: false, keys: false });
+  const newHook = useNewItem(read.hooks && hooks.length === 0);
+  const newKeyForm = useNewItem(read.keys && keys.length === 0);
   const load = useCallback(async () => {
     const [w, k, g, h, v] = await Promise.all([
       sendRequest('/api/admin/webhooks'),
@@ -175,6 +179,7 @@ export default function IntegrationsPage() {
     setFailed({ hooks: !w.ok, keys: !k.ok });
     if (w.ok) { const d = await w.json(); setHooks(d.webhooks ?? []); setEventTypes(d.eventTypes ?? []); }
     if (k.ok) setKeys((await k.json()).keys ?? []);
+    setRead((was) => ({ hooks: was.hooks || w.ok, keys: was.keys || k.ok }));
     if (g.ok) setGoogle(await g.json());
     if (h.ok) setHealth((await h.json()).connectors ?? []);
     if (v.ok) setJaas(await v.json());
@@ -436,11 +441,12 @@ export default function IntegrationsPage() {
               )}
             </div>
           )}
-          <May permission="org.integrations.write"><form onSubmit={addHook} className="space-y-2 mb-4">
+          <May permission="org.integrations.write"><NewItemCard plain item={newHook} name="new-webhook" title={t.integrations.addWebhook} className="mb-4">
+          <form onSubmit={addHook} className="space-y-2">
             <Input label={t.integrations.webhookUrl} placeholder="https://example.com/webhook" value={url} onChange={(e) => setUrl(e.target.value)} />
             <EventPicker eventTypes={eventTypes} selected={events} onToggle={toggleEvent} />
             <Button type="submit" size="sm" loading={busy} disabled={!url || events.length === 0}>{t.integrations.addWebhook}</Button>
-          </form></May>
+          </form></NewItemCard></May>
           {failed.hooks ? <LoadErrorLine onRetry={() => void load()} /> : hooks.length === 0 ? <p className="text-sm text-gray-400">{t.integrations.noWebhooks}</p> : (
             <div className="divide-y divide-gray-50">
               {hooks.map((h) => (
@@ -515,7 +521,8 @@ export default function IntegrationsPage() {
               {t.integrations.keyOnce}: <code>{newKey}</code>
             </div>
           )}
-          <May permission="org.integrations.write"><form onSubmit={addKey} className="space-y-2 mb-4" data-testid="api-key-form">
+          <May permission="org.integrations.write"><NewItemCard plain item={newKeyForm} name="new-api-key" title={t.integrations.newKey} className="mb-4">
+          <form onSubmit={addKey} className="space-y-2" data-testid="api-key-form">
             <Input aria-label={t.integrations.keyName} placeholder={t.integrations.keyName} value={keyName} onChange={(e) => setKeyName(e.target.value)} data-testid="api-key-name" />
             <div>
               <p className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">{t.integrations.keyScopes}</p>
@@ -581,7 +588,7 @@ export default function IntegrationsPage() {
               </p>
             )}
             <Button type="submit" size="sm" loading={busy} disabled={!keyName || keyScopes.length === 0}>{t.integrations.generate}</Button>
-          </form></May>
+          </form></NewItemCard></May>
           {failed.keys ? <LoadErrorLine onRetry={() => void load()} /> : keys.length === 0 ? <p className="text-sm text-gray-400">{t.integrations.noKeys}</p> : (
             <div className="divide-y divide-gray-50" data-testid="api-key-list">
               {keys.map((k) => (

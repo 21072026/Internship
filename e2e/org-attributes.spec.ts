@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openNewItem } from './helpers/newItem';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInAndSettle, gotoSettled } from './helpers/auth';
 import { acceptConfirmDialog, confirmDialog } from './helpers/confirm';
@@ -43,6 +44,7 @@ test.describe('org attributes', () => {
     await gotoSettled(page, '/admin/attributes');
 
     // A list attribute, named in two languages; the key is derived from the EN name.
+    await openNewItem(page);
     await page.getByTestId('new-attribute-label-en').fill('Department');
     await page.getByTestId('new-attribute-label-tr').fill('Bölüm');
     await page.getByTestId('new-attribute-options').fill('Engineering\nSales\nengineering\n');
@@ -138,6 +140,7 @@ test.describe('org attributes', () => {
     ].join('\n');
 
     await gotoSettled(page, '/admin/attributes');
+    await openNewItem(page, 'attribute-import');
     await page.getByTestId('attribute-import-text').fill(csv);
     await page.getByTestId('attribute-import-preview').click();
     await expect(page.getByTestId('attribute-import-counts')).toContainText('1');

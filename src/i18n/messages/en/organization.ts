@@ -258,7 +258,7 @@ const messages = {
     ssoMappingRemoveConfirm: 'Remove the mapping for “{claim}”? It no longer applies from the next sign-in on.',
     planRequestsLink: 'Plan change requests →',
     title: 'Organizations',
-    subtitle: 'Tenants on this instance — create organizations and see how much data each one holds. Isolation is being rolled out in phases.',
+    subtitle: 'Tenants on this instance — create organizations and see how much data each one holds.',
     newOrg: 'New organization',
     orgSettings: 'Organization settings',
     orgSettingsFor: 'Organization to configure',
