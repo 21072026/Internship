@@ -45,6 +45,7 @@ import { OptionsError } from '@/components/ui/OptionsError';
 import { useWholeOrg } from '@/lib/adminTierClient';
 import { useOptions } from '@/lib/useOptions';
 import { leadAddress } from '@/lib/leadContact';
+import { saveFile } from '@/lib/saveFile';
 
 interface Candidate {
   id: string;
@@ -179,12 +180,7 @@ export default function CandidatesPage() {
   const exportCsv = async () => {
     const res = await fetchExport('csv');
     if (!res) return;
-    const url = URL.createObjectURL(await res.blob());
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `candidates-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    saveFile(await res.blob(), `candidates-${new Date().toISOString().slice(0, 10)}.csv`);
   };
 
   const exportExcel = async () => {

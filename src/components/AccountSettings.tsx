@@ -49,6 +49,7 @@ import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { TwoFactorEnrolment } from '@/components/TwoFactorEnrolment';
 import { useToast } from '@/components/ui/Toast';
 import { copyToClipboard } from '@/lib/clipboard';
+import { saveFile } from '@/lib/saveFile';
 
 // Universal account settings used by every role (admin/mentor/mentee/company):
 // change email, change password, and delete the account.
@@ -450,13 +451,7 @@ export function AccountSettings() {
 
   const downloadRecoveryCodes = () => {
     if (!twoFaRecoveryCodes) return;
-    const blob = new Blob([`${twoFaRecoveryCodes.join('\n')}\n`], { type: 'text/plain' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'recovery-codes.txt';
-    a.click();
-    URL.revokeObjectURL(url);
+    saveFile(new Blob([`${twoFaRecoveryCodes.join('\n')}\n`], { type: 'text/plain' }), 'recovery-codes.txt');
   };
 
   // Both preferences go through the same helpers as the sidebar controls

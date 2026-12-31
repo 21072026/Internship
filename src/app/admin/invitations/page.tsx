@@ -23,6 +23,7 @@ import { knownValue } from '@/lib/listUrlState';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { NoMatches } from '@/components/ui/NoMatches';
 import { May } from '@/lib/adminTierClient';
+import { saveFile } from '@/lib/saveFile';
 
 // The invitation status board (#2071).
 //
@@ -201,13 +202,7 @@ export default function AdminInvitationsPage() {
       setError(v.failed);
       return;
     }
-    const blob = await res.blob();
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `invitations-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    saveFile(await res.blob(), `invitations-${new Date().toISOString().slice(0, 10)}.csv`);
   };
 
   const fill = (template: string, values: Record<string, string | number>) =>
