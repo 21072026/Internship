@@ -77,41 +77,46 @@ export function CookieConsent() {
       role="dialog"
       aria-label={t.cookies.title}
       data-testid="cookie-banner"
-      className="no-print fixed bottom-0 inset-x-0 z-[200] p-3 sm:p-4"
+      className="no-print fixed bottom-0 inset-x-0 z-[200] p-2 sm:p-4"
       // Notched phones: keep the banner off the home bar. env() resolves to 0
       // where there is no inset, so this is a no-op on every other device.
-      style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
+      style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}
     >
-      <div className="max-w-3xl mx-auto bg-white border border-gray-200 shadow-lg rounded-2xl p-4 sm:p-5">
+      <div className="max-w-3xl mx-auto bg-white border border-gray-200 shadow-lg rounded-2xl p-3 sm:p-5">
         <div className="sm:flex sm:items-start sm:gap-4">
-          <div className="flex-1 mb-3 sm:mb-0">
-            <p className="text-sm font-semibold text-gray-900">{t.cookies.title}</p>
+          <div className="flex-1 mb-2 sm:mb-0">
+            {/* On a phone the notice covered a third of the first screen, and with it the
+                button the visitor came for. The heading is only read out there (it is the
+                dialog's name), and the links follow the sentence instead of a line of their own. */}
+            <p className="sr-only text-sm font-semibold text-gray-900 sm:not-sr-only">{t.cookies.title}</p>
             {/* Never cut, on a phone either: this is the sentence somebody agrees to. */}
-            <p className="text-xs text-gray-500 mt-1">{t.cookies.body}</p>
-            <p className="text-xs text-gray-500 mt-2 flex gap-3">
-              <Link href="/privacy" className="text-blue-600 underline">{t.cookies.privacyLink}</Link>
-              <Link href="/terms" className="text-blue-600 hover:underline">{t.cookies.termsLink}</Link>
+            <p className="text-xs text-gray-600 sm:mt-1">
+              <span>{t.cookies.body}</span>{' '}
+              <span className="whitespace-nowrap sm:mt-2 sm:block">
+                <Link href="/privacy" className="text-blue-600 underline">{t.cookies.privacyLink}</Link>
+                <Link href="/terms" className="ml-3 text-blue-600 underline">{t.cookies.termsLink}</Link>
+              </span>
             </p>
           </div>
           {!customizing && (
             /* One compact row on a phone (wrapping made the banner two buttons tall),
-               the original inline group from sm: up. */
-            <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:flex-shrink-0">
+               each as wide as its words need; the original inline group from sm: up. */
+            <div className="grid grid-cols-[auto_auto_auto] gap-2 sm:flex sm:flex-wrap sm:flex-shrink-0">
               <button
                 onClick={() => setCustomizing(true)}
-                className="px-2 py-2 sm:px-3 rounded-lg text-xs sm:text-sm font-medium text-gray-700 border border-gray-300 hover:bg-gray-50"
+                className="min-h-11 px-2 py-1 sm:min-h-0 sm:px-3 sm:py-2 rounded-lg text-xs sm:text-sm font-medium text-gray-700 border border-gray-300 hover:bg-gray-50"
               >
                 {t.cookies.customize}
               </button>
               <button
                 onClick={() => save(false, false)}
-                className="px-2 py-2 sm:px-3 rounded-lg text-xs sm:text-sm font-medium text-gray-700 border border-gray-300 hover:bg-gray-50"
+                className="min-h-11 px-2 py-1 sm:min-h-0 sm:px-3 sm:py-2 rounded-lg text-xs sm:text-sm font-medium text-gray-700 border border-gray-300 hover:bg-gray-50"
               >
                 {t.cookies.necessaryOnly}
               </button>
               <button
                 onClick={() => save(true, true)}
-                className="px-2 py-2 sm:px-3 rounded-lg text-xs sm:text-sm font-medium text-white bg-blue-600 hover:bg-blue-700"
+                className="min-h-11 px-2 py-1 sm:min-h-0 sm:px-3 sm:py-2 rounded-lg text-xs sm:text-sm font-medium text-white bg-blue-600 hover:bg-blue-700"
               >
                 {t.cookies.acceptAll}
               </button>

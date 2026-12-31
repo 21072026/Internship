@@ -23,8 +23,9 @@ function assertDemoLink(href: string | null, expectedContent: string) {
   expect(url.searchParams.get('utm_content')).toBe(expectedContent);
 }
 
+// 664: what a phone's browser leaves of 844 once its own bars are drawn.
 test('on a phone the first button stands above the cookie notice, in every language', async ({ browser }) => {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, storageState: { cookies: [], origins: [] } });
+  const context = await browser.newContext({ viewport: { width: 390, height: 664 }, storageState: { cookies: [], origins: [] } });
   const page = await context.newPage();
   for (const path of ['/', '/tr', '/de']) {
     await page.goto(path);

@@ -68,6 +68,24 @@ test('mobile: the cookie banner never covers the sign-in CTA', async ({ page }) 
   await expectClearOfBanner(page, page.locator('button[type="submit"]'));
 });
 
+// Without scrolling: the button is what a first-time visitor came for.
+test('mobile: sign-in is above the cookie banner on arrival, in every language', async ({ page }) => {
+  await page.setViewportSize(IPHONE_13);
+  for (const locale of ['en', 'tr', 'de']) {
+    await page.goto('/auth/signin');
+    await page.context().addCookies([{ name: 'locale', value: locale, url: new URL('/', page.url()).href }]);
+    await page.reload();
+    const banner = page.getByTestId('cookie-banner');
+    await expect(banner).toBeVisible();
+    // The card, not the see-through strip around it.
+    const notice = (await banner.locator('> div').boundingBox())!;
+    const button = (await page.locator('button[type="submit"]').boundingBox())!;
+    expect(button.y + button.height, locale).toBeLessThanOrEqual(notice.y);
+    // Refusing stays as easy as accepting: same row, a full touch target.
+    for (const each of await banner.getByRole('button').all()) expect((await each.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+});
+
 test('mobile: the cookie banner never covers the end of the portal page', async ({ page }) => {
   const email = uniqueEmail('fixedbar-mentee');
   await seedUser(email, 'MenteePass123', 'MENTEE', 'Fixed Bar Mentee');

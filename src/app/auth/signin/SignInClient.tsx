@@ -305,8 +305,8 @@ export function SignInClient({ demo, arrivedAs = null, tenantSso = null, social 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-50 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <div className="flex justify-center mb-3">
+        <div className="text-center mb-6 sm:mb-8">
+          <div className="flex justify-center mb-2 sm:mb-3">
             <BrandTile />
           </div>
           <h1 className="text-3xl font-bold text-gray-900">{arrivedAs ? t.auth.arrivedTitles[arrivedAs] : t.auth.welcomeBack}</h1>
