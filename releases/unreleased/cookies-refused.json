@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **Signing in with cookies blocked says so.** NextAuth reports a missing CSRF cookie as a success, so the sign-in form came back empty without a word, and the demo buttons ended on it. `trySignIn()` answers `COOKIES_REFUSED`; the sign-in form, the demo and the sign-in link show it.",
+  "notes": {
+    "en": [
+      "If your browser blocks cookies, the sign-in page now tells you, instead of coming back empty."
+    ],
+    "tr": [
+      "Tarayıcın çerezleri engelliyorsa giriş sayfası artık boş dönmek yerine bunu söylüyor."
+    ],
+    "de": [
+      "Wenn dein Browser Cookies blockiert, sagt dir die Anmeldeseite das jetzt, statt leer zurückzukommen."
+    ]
+  }
+}

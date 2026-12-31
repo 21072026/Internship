@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **A pasted e-mail address is taken without what came with it.** `Jane Doe <jane@…>`, `mailto:`, a trailing full stop, a no-break space or an invisible character made the browser refuse an address that looked right. Every `type=\"email\"` `Input` now inserts the address alone (`src/lib/pastedEmail.ts`); a text with two addresses is pasted as it is.",
+  "notes": {
+    "en": [
+      "You can paste an e-mail address copied together with a name or a link; the field keeps only the address."
+    ],
+    "tr": [
+      "Adla ya da bağlantıyla birlikte kopyalanan bir e-posta adresini yapıştırabilirsin; alan yalnızca adresi alır."
+    ],
+    "de": [
+      "Du kannst eine E-Mail-Adresse einfügen, die mit Name oder Link kopiert wurde; das Feld übernimmt nur die Adresse."
+    ]
+  }
+}

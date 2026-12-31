@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **A request filled in before the page's code arrived is no longer dropped as spam.** `useFormTimer()` counted from the moment React took the form over; on a slow connection the finished form was sent right then, under the three-second limit, and answered with \"thank you\" without being stored. A form that came with the page now counts from the first paint. The hidden trap field of the interest form can no longer be filled by a password manager.",
+  "notes": {
+    "en": [
+      "A form you fill in on a slow connection now always reaches us, even when you send it the moment the page is ready."
+    ],
+    "tr": [
+      "Yavaş bağlantıda doldurduğun form, sayfa hazır olur olmaz gönderilse bile artık her zaman bize ulaşıyor."
+    ],
+    "de": [
+      "Ein Formular, das du bei langsamer Verbindung ausfüllst, kommt jetzt immer an, auch wenn es sofort beim Fertigladen abgeschickt wird."
+    ]
+  }
+}

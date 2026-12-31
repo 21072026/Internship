@@ -99,3 +99,9 @@
   meant a blank page on every iPhone before iOS 16.4, for a month, with every test green.
 - **A `next/dynamic` part after a submit needs a `.catch`.** `main` deploys many times a day and each
   image holds only its own chunks; without it the receipt of a sent form is replaced by the error screen.
+- **Paste into a field what people really copy.** Six of nine ways to copy an address ("Name <a@b>", `mailto:`, a
+  zero-width space from a chat) were refused by the browser, one of them with nothing visibly wrong.
+- **Sign in once with cookies dropped.** NextAuth answers a missing CSRF cookie with `ok: true` and a `csrf=true` URL;
+  only the emptied form showed that nothing had happened.
+- **A spam filter that answers "thank you" hides its own mistakes.** After changing how a form is sent, compare what it
+  sends with every signal the filter reads: the early submit (`earlyInput.ts`) had made real requests look 100 ms old.

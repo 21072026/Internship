@@ -2,8 +2,11 @@ import { signIn } from 'next-auth/react';
 import { AUTH_SERVICE_UNAVAILABLE } from '@/lib/authErrors';
 import { NO_CONNECTION, sendRequest } from '@/lib/sendRequest';
 
+/** The browser keeps no cookies for this site, so no sign-in can succeed. */
+export const COOKIES_REFUSED = 'COOKIES_REFUSED';
+
 export interface SignInOutcome {
-  /** A code of `authErrors.ts`, `NO_CONNECTION`, or null when the session exists. */
+  /** A code of `authErrors.ts`, `NO_CONNECTION`, `COOKIES_REFUSED`, or null when the session exists. */
   error: string | null;
 }
 
@@ -23,6 +26,8 @@ export async function trySignIn(provider: string, values: Record<string, string>
   }
   try {
     const result = await signIn(provider, { ...values, redirect: false });
+    // The CSRF cookie did not come back: NextAuth calls that a success and names its own sign-in page.
+    if (result?.url?.includes('csrf=true')) return { error: COOKIES_REFUSED };
     // Nothing back means it is leaving for its own error page.
     return { error: result ? result.error : AUTH_SERVICE_UNAVAILABLE };
   } catch (err) {

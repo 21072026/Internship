@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useT } from '@/i18n/client';
 import type { DemoAccount } from '@/lib/demoMode';
 import { NO_CONNECTION } from '@/lib/sendRequest';
-import { settledUser, trySignIn } from '@/lib/trySignIn';
+import { COOKIES_REFUSED, settledUser, trySignIn } from '@/lib/trySignIn';
 
 const HOME: Record<DemoAccount['role'], string> = { admin: '/admin', mentor: '/mentor', mentee: '/portal', company: '/company', partner: '/affiliate' };
 
@@ -23,7 +23,9 @@ export function DemoRoleCards({ accounts, password }: { accounts: DemoAccount[];
     setFailure('');
     const result = await trySignIn('credentials', { email: account.email, password, totp: '' });
     if (result.error) {
-      setFailure(result.error === NO_CONNECTION ? t.apiErrors.codes.no_connection : t.demo.enterFailed);
+      setFailure(
+        result.error === NO_CONNECTION ? t.apiErrors.codes.no_connection : result.error === COOKIES_REFUSED ? t.auth.cookiesRefused : t.demo.enterFailed,
+      );
       setBusy(null);
       return;
     }

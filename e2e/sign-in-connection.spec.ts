@@ -48,3 +48,20 @@ test('a server that does not answer is not a wrong password', async ({ page }) =
   await page.locator('button[type="submit"]').click();
   await expect(page.getByText('temporarily unavailable')).toBeVisible();
 });
+
+test('a browser that keeps no cookies is told so, instead of an emptied form', async ({ page, context }) => {
+  // The server's cookies never arrive, as with "block all cookies".
+  await page.route('**/api/auth/**', async (route) => {
+    const response = await route.fetch();
+    const headers = response.headers();
+    delete headers['set-cookie'];
+    await context.clearCookies();
+    await route.fulfill({ response, headers });
+  });
+  await page.goto('/auth/signin');
+  await page.locator('input[name="email"]').fill('reader@example.test');
+  await page.locator('input[name="password"]').fill('SyntheticPass123!');
+  await page.locator('button[type="submit"]').click();
+  await expect(page.getByText('does not store cookies')).toBeVisible();
+  await expect(page.locator('input[name="email"]')).toHaveValue('reader@example.test');
+});

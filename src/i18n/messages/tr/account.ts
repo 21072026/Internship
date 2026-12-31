@@ -152,6 +152,7 @@ const messages: typeof en = {
     pendingApproval: 'Hesabın kısa bir incelemeyi bekliyor. Açıldığı anda sana e-posta göndereceğiz.',
     signInFailed: 'Bizim tarafta bir şeyler ters gitti. Lütfen birazdan tekrar dene.',
     serviceUnavailable: 'Giriş şu anda geçici olarak kullanılamıyor. Lütfen birkaç dakika sonra tekrar dene.',
+    cookiesRefused: 'Tarayıcın bu sitenin çerezlerini saklamıyor; giriş için bir çerez gerekli. Bu site için çerezlere izin verip tekrar dene.',
     ssoRequired: 'Kurumun tek oturum açmayı zorunlu kılıyor. Parolan artık burada giriş yapmıyor.',
     ssoRequiredCta: 'Tek oturum açma ile devam et',
     wrongWorld: 'Bu bilgilerle bir {product} hesabı yok.',

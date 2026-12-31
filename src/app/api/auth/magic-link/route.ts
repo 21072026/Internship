@@ -47,7 +47,7 @@ export async function POST(request: Request) {
   if (limitedByIp) return limitedByIp;
 
   try {
-    const parsed = schema.safeParse(await request.json());
+    const parsed = schema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) {
       return NextResponse.json({ error: 'Invalid email' }, { status: 400 });
     }

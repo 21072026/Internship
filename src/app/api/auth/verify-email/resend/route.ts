@@ -47,7 +47,7 @@ export async function POST(request: Request) {
   const windowMs = 15 * 60 * 1000;
   const limited = enforceRateLimit(request, 'verify-resend', { limit: 30, windowMs });
   if (limited) return limited;
-  const body = await request.json().catch(() => ({}));
+  const body = (await request.json().catch(() => null)) ?? {};
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
   if (!email) return NextResponse.json({ error: 'Email is required' }, { status: 400 });
   const limitedByEmail = enforceRateLimit(request, 'verify-resend-email', { limit: 5, windowMs, subject: email });

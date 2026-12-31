@@ -11,7 +11,7 @@ const schema = z.object({ token: z.string().min(1) });
 // POST { token } — confirm an email address and consume the token.
 export async function POST(request: Request) {
   try {
-    const parsed = schema.safeParse(await request.json());
+    const parsed = schema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) {
       return NextResponse.json({ error: 'Invalid token' }, { status: 400 });
     }

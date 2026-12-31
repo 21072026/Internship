@@ -91,7 +91,8 @@ export function InterestSignup({ marketing = false }: { marketing?: boolean }) {
               />
               <Select label={t.role} name="role" options={roles.map((role) => ({ value: role, label: t.roles[role] }))} />
             </div>
-            <label className="absolute -left-[10000px]" aria-hidden="true">{t.website}<input name="website" tabIndex={-1} autoComplete="off" /></label>
+            {/* Not only off-screen: a password manager fills a field it can see, and the request would be dropped as a bot's. */}
+            <label className="hidden" aria-hidden="true">{t.website}<input name="website" tabIndex={-1} autoComplete="off" /></label>
             <label className="flex items-start gap-2">
               <input required type="checkbox" name="consent" className="mt-1" />
               <span>{t.consent} <LegalLink to="/privacy">{t.privacy}</LegalLink></span>
