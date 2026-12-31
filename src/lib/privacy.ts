@@ -36,7 +36,8 @@
 // 2026-12-31.2: the AI section names every kind of text that can reach the
 // provider, and which consent each needs; it had stopped at the first features.
 // 2026-12-31.3: the enquiry section names the page of ours the visit started on.
-export const PRIVACY_POLICY_VERSION = '2026-12-31.3';
+// 2026-12-31.4: the company enquiry form sends one automatic receipt.
+export const PRIVACY_POLICY_VERSION = '2026-12-31.4';
 
 // Version of the product-news opt-in WORDING on the marketing demo form
 // (`companyInquiry.marketingOptIn` in the dictionaries, #2569). Separate from

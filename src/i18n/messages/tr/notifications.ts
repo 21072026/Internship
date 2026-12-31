@@ -198,6 +198,7 @@ const messages: typeof en = {
       'signup.new': 'Yeni kayıt: {name} — e-posta doğrulanınca etkinleşecek.',
       'source.menteeSubmitted': '{source} bir aday gönderdi: {name}. Bir mentor ata.',
       'signup.companyInquiry': '{companyName} firmasından kurumsal başvuru ({contactName}).',
+      'inquiry.waiting': '{companyName} iki gündür yanıt bekliyor. Bu kadar bekleyen açık talep: {count}.',
       'company.inquiryAgain': '{companyName} web sitesinden yeni bir talep gönderdi.',
       'company.callBooked': '{companyName} web sitesinden görüşme saati seçti: {when}.',
       'company.callAsked': '{companyName} {when} için görüşme istiyor. Görüşme henüz ayarlanmadı.',
@@ -412,6 +413,10 @@ const messages: typeof en = {
       inMinutes: 'yaklaşık {n} dakika içinde',
       inOneMinute: 'yaklaşık bir dakika içinde',
     },
+    accountReminder: {
+      subject: 'Hatırlatma: {subject}',
+      expiry: 'Bu bağlantı {date} tarihine kadar geçerli. Sana tekrar hatırlatma göndermeyeceğiz. Bu e-postayı beklemiyorsan dikkate almayabilirsin.',
+    },
     invitationEmail: {
       subject: '{brand} platformuna davet edildiniz',
       heading: '{brand} platformuna hoş geldiniz',
@@ -484,7 +489,7 @@ const messages: typeof en = {
       greeting: 'Merhaba {name},',
       body: 'Hesabına tam erişim açmak için lütfen e-posta adresini onayla.',
       cta: 'E-postayı doğrula',
-      expiry: 'Bu bağlantı 24 saat içinde geçerliliğini yitirir. Doğrulayana kadar hesabın yalnızca görüntüleme yetkisine sahiptir.',
+      expiry: 'Bu bağlantı 24 saat geçerlidir. Adresini onayladığında hesabın tamamen açılır.',
       copyLink: 'Ya da bu bağlantıyı kopyala:',
     },
     groupEventEmail: {

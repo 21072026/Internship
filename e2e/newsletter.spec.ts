@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInAndSettle, gotoSettled } from './helpers/auth';
 import { canonicalNewsletterContent, normalizeNewsletterContent } from '../src/lib/newsletter';
-import { STALE_RUN_MS, dispatchNewsletter, newNewsletterBrandCache, renderNewsletterFor } from '../src/lib/newsletterDispatch';
+import { STALE_RUN_MS, dispatchNewsletter, newNewsletterBrandCache, queueScheduledNewsletter, renderNewsletterFor } from '../src/lib/newsletterDispatch';
 
 /**
  * The newsletter module (#1469).
@@ -309,5 +309,26 @@ test('an issue another run is still sending is left alone, a run that stopped is
     await cleanupByEmail(menteeEmail);
     await cleanupByEmail(adminEmail);
     await prisma.organization.deleteMany({ where: { id: org.id } });
+  }
+});
+
+test('the schedule works for every organization whose own admin switched it on', async () => {
+  const stamp = `${Date.now()}`;
+  const make = (key: string, extra = {}) => prisma.organization.create({ data: { name: `Cadence ${key} ${stamp}`, slug: `cadence-${key}-${stamp}`, ...extra } });
+  const [on, off, archived, sales] = [await make('on'), await make('off'), await make('archived', { archivedAt: new Date() }), await make('sales', { vertical: 'MARKETING' })];
+  const ids = [on.id, off.id, archived.id, sales.id];
+  try {
+    for (const id of [on.id, archived.id, sales.id]) await prisma.setting.create({ data: { orgId: id, key: 'newsletterSchedule', value: 'weekly' } });
+    await queueScheduledNewsletter();
+    const queued = await prisma.newsletter.findMany({ where: { orgId: { in: ids } }, select: { orgId: true, status: true, scheduledAt: true } });
+    expect(queued.map((q) => [q.orgId, q.status])).toEqual([[on.id, 'SCHEDULED']]);
+    // There is always a window to read or cancel it, and a second run adds nothing.
+    expect(queued[0].scheduledAt!.getTime()).toBeGreaterThan(Date.now());
+    await queueScheduledNewsletter();
+    expect(await prisma.newsletter.count({ where: { orgId: { in: ids } } })).toBe(1);
+  } finally {
+    await prisma.newsletter.deleteMany({ where: { orgId: { in: ids } } });
+    await prisma.setting.deleteMany({ where: { orgId: { in: ids } } });
+    await prisma.organization.deleteMany({ where: { id: { in: ids } } });
   }
 });

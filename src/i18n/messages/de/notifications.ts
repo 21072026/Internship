@@ -199,6 +199,7 @@ const messages: typeof en = {
       'signup.new': 'Neue Selbstregistrierung: {name} — aktiv nach E-Mail-Bestätigung.',
       'source.menteeSubmitted': '{source} hat eine Person eingereicht: {name}. Weise eine Mentorin oder einen Mentor zu.',
       'signup.companyInquiry': 'Unternehmensanfrage von {companyName} ({contactName}).',
+      'inquiry.waiting': '{companyName} wartet seit zwei Tagen auf eine Antwort. So alte offene Anfragen: {count}.',
       'company.inquiryAgain': '{companyName} hat über die Website eine neue Anfrage geschickt.',
       'company.callBooked': '{companyName} hat über die Website eine Gesprächszeit gewählt: {when}.',
       'company.callAsked': '{companyName} wünscht ein Gespräch am {when}. Es ist noch nicht vereinbart.',
@@ -413,6 +414,10 @@ const messages: typeof en = {
       inMinutes: 'in etwa {n} Minuten',
       inOneMinute: 'in etwa einer Minute',
     },
+    accountReminder: {
+      subject: 'Erinnerung: {subject}',
+      expiry: 'Dieser Link gilt bis zum {date}. Wir erinnern dich nicht noch einmal. Wenn du diese E-Mail nicht erwartet hast, kannst du sie ignorieren.',
+    },
     invitationEmail: {
       subject: 'Du wurdest zu {brand} eingeladen',
       heading: 'Willkommen bei {brand}',
@@ -485,7 +490,7 @@ const messages: typeof en = {
       greeting: 'Hallo {name},',
       body: 'Bitte bestätige deine E-Mail-Adresse, um vollen Zugriff auf dein Konto zu erhalten.',
       cta: 'E-Mail bestätigen',
-      expiry: 'Dieser Link läuft in 24 Stunden ab. Bis zur Bestätigung hat dein Konto nur Lesezugriff.',
+      expiry: 'Dieser Link gilt 24 Stunden. Sobald deine Adresse bestätigt ist, kannst du dein Konto voll nutzen.',
       copyLink: 'Oder kopiere diesen Link:',
     },
     groupEventEmail: {

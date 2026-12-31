@@ -31,6 +31,8 @@ export {
 export {
   emailBrand,
   brandHeader,
+  dateLocale,
+  resolveLocale,
   ctaBlock,
 } from './email/layout';
 export {
@@ -58,11 +60,13 @@ export {
 export {
   invitationBody,
   sendInvitationEmail,
+  renderInvitation,
   invitationSender,
   mailableName,
   sendPasswordResetEmail,
   sendMagicLinkEmail,
   sendVerificationEmail,
+  renderVerification,
   sendRoleChangeEmail,
   sendWebhookDisabledEmail,
   sendSsoCertificateExpiryEmail,

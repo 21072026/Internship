@@ -211,6 +211,12 @@ export const OUTBOUND_CATEGORIES: Readonly<Record<string, CategoryEntry>> = {
   // Inbound requests are addressed to staff in practice (and staff is never
   // held); listed so a copy that does reach a lead waits like everything else.
   'public-contact': { exempt: false, trigger: 'request', why: 'a profile enquiry forwarded by mail' },
+  // INTERNSHIP only (src/lib/inquiryReceipt.ts). Not exempt like the other
+  // acknowledgements, so a sales org could not send it by itself either.
+  'company-inquiry-received': { exempt: false, trigger: 'request', why: 'the receipt of a public enquiry, which a sales org leaves to an operator' },
+  // A sweep, not a staff member's act like the invitation itself. INTERNSHIP only.
+  'invitation-reminder': { exempt: false, trigger: 'other', why: 'the automatic reminder of an open invitation' },
+  'verification-reminder': { exempt: false, trigger: 'other', why: 'the automatic reminder of an unconfirmed sign-up' },
   'company-inquiry': { exempt: false, trigger: 'request', why: 'a demo / company enquiry forwarded by mail' },
   'project-join-request': { exempt: false, trigger: 'request', why: 'a join request forwarded by mail' },
 };

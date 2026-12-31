@@ -58,3 +58,5 @@
   the unit tests run there), instead of waiting or editing under the build.
 - After an import, walk the screens that list what was imported, not only the import. The admin dashboard
   printed our generated `@import.local` address for every new lead, and the person card offered to write to it.
+- **A mail that a schedule sends asks for the vertical first.** The rule since 2026-12-31: nothing automatic reaches a lead of a MARKETING organization without an operator. So a new sweep selects `vertical: 'INTERNSHIP'` itself, and its category is `exempt: false` in `outboundApprovalRule.ts`, which holds it a second time. An empty library or a missing setting is not a guard.
+- **Look for the state that already says "sent once" before adding a column.** Every confirmation link leaves an `EmailVerificationToken` row, so "exactly one row" means "never reminded" and also leaves alone whoever asked for a second link.

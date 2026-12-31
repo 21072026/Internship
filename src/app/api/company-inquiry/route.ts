@@ -12,6 +12,7 @@ import { publicEntryPath } from '@/lib/publicRoutes';
 import { resolveDefaultLeadOwner } from '@/lib/leadOwner';
 import { callHost, callToken } from '@/lib/inquiryCall';
 import { convertInquiryToMarketingLead } from '@/lib/inquiryLead';
+import { sendInquiryReceipt } from '@/lib/inquiryReceipt';
 import { attachInquiryToCompany, openAccountOfContact } from '@/lib/inquiryAttach';
 import { INQUIRY_REACH, inquiryPlan, inquirySubjectLine } from '@/lib/inquiryPlan';
 import { enforceRateLimit } from '@/lib/rateLimit';
@@ -222,6 +223,14 @@ export async function POST(request: Request) {
         logger.error('Company inquiry confirmation mail failed', { error: e });
       }
     });
+  }
+
+  if (!isMarketing) {
+    after(() =>
+      sendInquiryReceipt({ email, locale: locale || null, orgId, vertical: target.vertical }).catch((e) =>
+        logger.error('Enquiry receipt failed', { error: e }),
+      ),
+    );
   }
 
   // Two more places, so it cannot go unnoticed: the TARGET ORG'S active admins

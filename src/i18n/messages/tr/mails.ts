@@ -131,6 +131,13 @@ const messages: typeof en = {
     replyHint: 'Doğrudan cevaplamak için bu e-postayı yanıtla. Talep ayrıca Yönetim → Firma talepleri altında listeleniyor.',
     cta: 'Talebi aç',
   },
+  inquiryReceivedEmail: {
+    subject: 'Talebinizi aldık',
+    heading: 'Talebiniz bize ulaştı',
+    body: '{brand} ekibine yazdığınız için teşekkürler. Talebiniz ekibimize ulaştı; içimizden biri size kişisel olarak yanıt verecek.',
+    reply: 'Eklemek istediğiniz bir şey mi var? Bu e-postayı yanıtlamanız yeterli.',
+    ignore: 'Siz bir talep göndermediyseniz birisi adresinizi yanlışlıkla yazmıştır; bu e-postayı dikkate almayın.',
+  },
   mentorApplicationEmail: {
     greeting: 'Merhaba {name},',
     received: {

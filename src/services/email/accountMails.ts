@@ -58,49 +58,52 @@ export async function invitationSender(token: string): Promise<{ inviter: string
 // seeder/system invite — resolveLocale() falls back to the deployment default.
 export async function sendInvitationEmail({
   to,
-  token,
-  role,
-  orgId,
-  locale,
   lane,
-}: {
+  ...invitation
+}: InvitationMail & {
   to: string;
-  token: string;
-  role: string;
-  orgId?: string | null;
-  /** The inviter's choice, stored on InvitationToken.locale. */
-  locale?: string | null;
   /** A lower lane for a bulk run (#2951); omitted, the invitation's own. */
   lane?: MailLane;
 }) {
-  // WORLDS (#2590): the invitation opens the product of the organization that is
-  // inviting — the invited person may already hold an account in the OTHER
-  // product under this very address, and accepting here creates the second,
-  // independent one. INTERNSHIP (or no org): the origin it always had.
-  const registerUrl = `${await appUrlFor(orgId)}/auth/register?token=${token}`;
-  const resolved = resolveLocale(locale);
-  // In the inviting tenant's own vocabulary (#2558) and, when the org wrote
-  // one, its own wording (#3399): the renderer reads emailDictionary() for the
-  // recipient's org and the template editor's row; the token link is drawn
-  // there and cannot be templated away.
-  const { renderNotificationEmail } = await import('@/lib/notifications/emailRender');
-  const { selfSignup, ...sender } = await invitationSender(token);
-  const mail = await renderNotificationEmail({ eventKey: 'account.invitation', locale: resolved, orgId, params: { role, ...sender }, actionUrl: registerUrl, bespokeOnly: selfSignup });
-
+  const mail = await renderInvitation(invitation);
   return await sendEmail({
     to,
     // The recipient's tenant: an archived one is not mailed (#1582).
-    orgId,
+    orgId: invitation.orgId,
     fromName: mail.fromName,
     category: 'invitation',
     lane,
     // An essential group, so there is no footer to translate here — but the
     // locale is passed anyway, so this send behaves like every other one if the
     // taxonomy ever moves it.
-    locale: resolved,
+    locale: mail.locale,
     subject: mail.subject,
     html: mail.html,
   });
+}
+
+interface InvitationMail {
+  token: string;
+  role: string;
+  orgId?: string | null;
+  /** The inviter's choice, stored on InvitationToken.locale. */
+  locale?: string | null;
+}
+
+/** `endsOn` makes it the reminder (src/lib/jobs/invitationReminders.ts). */
+export async function renderInvitation({ token, role, orgId, locale, endsOn }: InvitationMail & { endsOn?: Date }) {
+  // WORLDS (#2590): the invitation opens the product of the organization that is
+  // inviting — the invited person may already hold an account in the OTHER
+  // product under this very address, and accepting here creates the second,
+  // independent one. INTERNSHIP (or no org): the origin it always had.
+  const registerUrl = `${await appUrlFor(orgId)}/auth/register?token=${token}`;
+  // In the inviting tenant's own vocabulary (#2558) and, when the org wrote
+  // one, its own wording (#3399): the renderer reads emailDictionary() for the
+  // recipient's org and the template editor's row; the token link is drawn
+  // there and cannot be templated away.
+  const { renderNotificationEmail } = await import('@/lib/notifications/emailRender');
+  const { selfSignup, ...sender } = await invitationSender(token);
+  return renderNotificationEmail({ eventKey: 'account.invitation', locale: resolveLocale(locale), orgId, params: { role, ...sender }, actionUrl: registerUrl, bespokeOnly: selfSignup, endsOn });
 }
 
 // LOCALE (#1720): a password reset is always for an EXISTING account, so the
@@ -223,43 +226,42 @@ export async function sendMagicLinkEmail({
 // still null; registration through an invitation seeds it from
 // `InvitationToken.locale`, and anything still unset falls back to the
 // deployment default in resolveLocale().
-export async function sendVerificationEmail({
-  to,
-  token,
-  fullName,
-  orgId,
-  locale,
-}: {
-  to: string;
+export async function sendVerificationEmail({ to, ...signUp }: VerificationMail & { to: string }) {
+  const mail = await renderVerification(signUp);
+  return sendEmail({
+    to,
+    // The recipient's tenant: an archived one is not mailed (#1582).
+    orgId: signUp.orgId,
+    fromName: mail.fromName,
+    category: 'verification',
+    locale: mail.locale,
+    subject: mail.subject,
+    html: mail.html,
+  });
+}
+
+interface VerificationMail {
   token: string;
   fullName?: string | null;
   orgId?: string | null;
   /** The account's User.preferredLanguage. */
   locale?: string | null;
-}) {
+}
+
+/** `reminder` is for src/lib/jobs/verificationReminders.ts. */
+export async function renderVerification({ token, fullName, orgId, locale, reminder }: VerificationMail & { reminder?: boolean }) {
   // WORLDS (#2590): same rule as the reset link — the account's own product.
   const verifyUrl = `${await appUrlFor(orgId)}/auth/verify?token=${token}`;
-  const resolved = resolveLocale(locale);
   // The org's own wording when it wrote one (#3399); the link is the renderer's.
   const { renderNotificationEmail } = await import('@/lib/notifications/emailRender');
-  const mail = await renderNotificationEmail({
+  return renderNotificationEmail({
     eventKey: 'account.verification',
-    locale: resolved,
+    locale: resolveLocale(locale),
     orgId,
     params: { name: fullName ?? '' },
     recipientName: fullName,
     actionUrl: verifyUrl,
-  });
-
-  return sendEmail({
-    to,
-    // The recipient's tenant: an archived one is not mailed (#1582).
-    orgId,
-    fromName: mail.fromName,
-    category: 'verification',
-    locale: resolved,
-    subject: mail.subject,
-    html: mail.html,
+    reminder,
   });
 }
 

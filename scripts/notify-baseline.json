@@ -5,6 +5,18 @@
     "allowed: a raw send that stays by decision — { count, reason }."
   ],
   "allowed": {
+    "src/lib/jobs/invitationReminders.ts": {
+      "count": 1,
+      "reason": "The one reminder of an open invitation: the invitee has no User row for the ledger or the router, and InvitationToken.reminderSentAt is claimed before the send."
+    },
+    "src/lib/jobs/verificationReminders.ts": {
+      "count": 1,
+      "reason": "One fresh confirmation link for a sign-up that cannot sign in yet: like sendVerificationEmail it carries a one-time link the router's payload must not hold, and the second token row makes it once only."
+    },
+    "src/lib/inquiryReceipt.ts": {
+      "count": 1,
+      "reason": "The receipt of a public company enquiry: its reader has no User row for the ledger or the router, and one mail per address and day is held by ContactConfirmationMailCap."
+    },
     "src/lib/subscriberMail.ts": {
       "count": 2,
       "reason": "Public Subscriber requests have no User recipient for the notification ledger/router. Like newsletterDispatch, this separate consent model uses purpose-bound double opt-in, custom RFC 8058 opt-out and subscriberId gates at preparation, queue drain and final transport; existing account prefs and delivery suppression also veto sends (#1406, docs/interest-signup.md)."

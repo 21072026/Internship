@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **A company enquiry is confirmed by e-mail** — the enquiry form of an internship host sends one receipt per address and day (`sendInquiryReceipt()`), without anything the sender typed. A sales organization never sends it: its category is held by the outbound rule too.",
+  "notes": {
+    "en": [
+      "Companies and programmes that send us a request now get a short e-mail saying that it arrived."
+    ],
+    "tr": [
+      "Bize talep gönderen şirketler ve programlar artık talebin ulaştığını bildiren kısa bir e-posta alıyor."
+    ],
+    "de": [
+      "Unternehmen und Programme, die uns eine Anfrage senden, bekommen jetzt eine kurze E-Mail, dass sie angekommen ist."
+    ]
+  }
+}

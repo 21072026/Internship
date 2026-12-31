@@ -218,6 +218,7 @@ const messages = {
       'signup.new': 'New self-registration: {name} — active once the email is verified.',
       'source.menteeSubmitted': '{source} submitted a candidate: {name}. Assign a mentor.',
       'signup.companyInquiry': 'Company enquiry from {companyName} ({contactName}).',
+      'inquiry.waiting': 'Nobody has answered {companyName} for two days. Open requests that old: {count}.',
       'company.inquiryAgain': '{companyName} sent a new request through the website.',
       'company.callBooked': '{companyName} picked a call through the website: {when}.',
       'company.callAsked': '{companyName} would like a call at {when}. It still has to be arranged.',
@@ -448,6 +449,10 @@ const messages = {
       inMinutes: 'in about {n} minutes',
       inOneMinute: 'in about a minute',
     },
+    accountReminder: {
+      subject: 'Reminder: {subject}',
+      expiry: 'This link works until {date}. We will not remind you again. If you did not expect this email, you can ignore it.',
+    },
     invitationEmail: {
       subject: 'You have been invited to {brand}',
       heading: 'Welcome to {brand}',
@@ -520,7 +525,7 @@ const messages = {
       greeting: 'Hi {name},',
       body: 'Please confirm your email address to activate full access to your account.',
       cta: 'Verify email',
-      expiry: 'This link expires in 24 hours. Until you verify, your account has read-only access.',
+      expiry: 'This link works for 24 hours. Your account opens fully once your address is confirmed.',
       copyLink: 'Or copy this link:',
     },
     groupEventEmail: {

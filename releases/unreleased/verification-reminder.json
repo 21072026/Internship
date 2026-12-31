@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **An unconfirmed sign-up gets one fresh link** — `verification.reminders` mails somebody whose confirmation link expired unused, once, one to four days after the sign-up. INTERNSHIP organizations only. The confirmation mail no longer promises read-only access to people who cannot sign in before they confirm.",
+  "notes": {
+    "en": [
+      "Someone who signed up but never confirmed their address now gets one new link the day after."
+    ],
+    "tr": [
+      "Kaydolup adresini onaylamayan kişiye ertesi gün tek bir yeni bağlantı gidiyor."
+    ],
+    "de": [
+      "Wer sich registriert, aber die Adresse nicht bestätigt hat, bekommt am Tag danach einen neuen Link."
+    ]
+  }
+}

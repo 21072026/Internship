@@ -131,8 +131,9 @@ entry, so a new mail is a decision somebody makes. **Exempt** (leaves without wa
   news on a form a moment ago. It advertises nothing, and without it the box does nothing;
 - `mentor-direct` — the composer (`POST /api/mentor/email`): a staff member's own words.
 
-The demo form has no separate "we got your request" acknowledgement today; the
-enquiry mail (`company-inquiry`) goes to the org's admins, who are staff and
+The demo form sends no "we got your request" acknowledgement by itself: that
+receipt (`company-inquiry-received`, `src/lib/inquiryReceipt.ts`) leaves only for an
+INTERNSHIP host, and the category is held here as well. The enquiry mail (`company-inquiry`) goes to the org's admins, who are staff and
 never held. **An unknown or missing category is held.**
 
 ### What the plan said, and what the code does

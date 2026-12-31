@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **An unanswered enquiry is pointed out again** — `inquiries.waiting` tells the organization's admins (bell and mail, event `inquiry.waiting`) when a request from the public forms is still `NEW` after two days. Staff only, in both products.",
+  "notes": {
+    "en": [
+      "When a request from your website has waited two days without an answer, the admins are told once more."
+    ],
+    "tr": [
+      "Web sitenden gelen bir talep iki gün yanıtsız kalırsa yöneticilere bir kez daha haber veriliyor."
+    ],
+    "de": [
+      "Wartet eine Anfrage von deiner Website zwei Tage ohne Antwort, werden die Admins noch einmal darauf hingewiesen."
+    ]
+  }
+}
