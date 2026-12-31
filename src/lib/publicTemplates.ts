@@ -1,4 +1,5 @@
 import type { Locale } from '@/i18n/config';
+import { INTERNSHIP_FORM_TEMPLATES } from './internshipFormTemplates';
 import { DEFAULT_AGREEMENT_BODY } from './mentoringAgreementDefault';
 
 // The free templates (/templates/<slug>): a form somebody searches for before
@@ -17,8 +18,8 @@ import { DEFAULT_AGREEMENT_BODY } from './mentoringAgreementDefault';
 export type SheetBlock =
   /** Labels with a line to write on, two in a row. */
   | { kind: 'fields'; labels: readonly string[] }
-  /** A table: `rows` is the first column, the other cells stay empty. */
-  | { kind: 'table'; head: readonly string[]; rows: readonly string[] }
+  /** A table: `rows` is the first column, the other cells stay empty. The room goes to the second column, or to the first where it holds the sentences. */
+  | { kind: 'table'; wide?: 'first'; head: readonly string[]; rows: readonly string[] }
   /** A heading with room to write. */
   | { kind: 'space'; label: string; lines: number }
   | { kind: 'text'; label: string; body: string }
@@ -284,6 +285,7 @@ export const TEMPLATES: readonly Template[] = [
       },
     },
   },
+  ...INTERNSHIP_FORM_TEMPLATES,
   {
     slug: 'sales-lead-list',
     product: 'marketing',

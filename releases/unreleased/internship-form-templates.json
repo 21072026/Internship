@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "- **Three more free templates for the internship product** — `/templates/internship-agreement-checklist`, `/templates/internship-onboarding-plan` and `/templates/internship-confirmation` (EN/TR/DE, print, PDF, copy for Word). The copy is `src/lib/internshipFormTemplates.ts`.",
+  "notes": {
+    "en": ["Three new free templates: an internship agreement checklist, an onboarding plan for interns and an internship confirmation."],
+    "tr": ["Üç yeni ücretsiz şablon: staj sözleşmesi kontrol listesi, stajyer oryantasyon planı ve staj belgesi."],
+    "de": ["Drei neue kostenlose Vorlagen: Checkliste Praktikumsvertrag, Einarbeitungsplan für Praktikanten und Praktikumsbescheinigung."]
+  }
+}

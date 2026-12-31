@@ -29,13 +29,19 @@ function Block({ block }: { block: SheetBlock }) {
     }
     case 'table': {
       // Scores are narrow columns; a tasks column gets the room.
-      const scores = block.head.length > 3;
+      const last = block.head.length - 1;
+      const width = (i: number) => {
+        if (last === 1) return i === 0 ? 'w-2/5' : '';
+        if (block.wide === 'first') return i > 0 ? 'w-16 sm:w-32' : '';
+        if (last > 2) return i > 0 ? 'w-10 sm:w-16' : '';
+        return ['w-24 sm:w-32', '', 'w-10 sm:w-16'][i];
+      };
       return (
         <table className="w-full border-collapse">
           <thead>
             <tr>
               {block.head.map((h, i) => (
-                <th key={h} scope="col" className={`${cell} font-semibold ${i > 0 && (scores || i === block.head.length - 1) ? 'w-10 sm:w-16' : i === 0 && !scores ? 'w-24 sm:w-32' : ''}`}>{h}</th>
+                <th key={h} scope="col" className={`${cell} font-semibold ${width(i)}`}>{h}</th>
               ))}
             </tr>
           </thead>

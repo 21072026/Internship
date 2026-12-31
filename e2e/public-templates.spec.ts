@@ -20,7 +20,7 @@ test('the templates are listed, open in the reader\'s language and lead to the p
 
 test('a template prints as the sheet alone, on one page, and copies with its tables', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  for (const slug of ['weekly-internship-report', 'internship-evaluation', 'mentoring-agreement']) {
+  for (const slug of ['weekly-internship-report', 'internship-evaluation', 'mentoring-agreement', 'internship-agreement-checklist', 'internship-onboarding-plan', 'internship-confirmation']) {
     await page.goto(`/de/templates/${slug}`);
     await page.emulateMedia({ media: 'print' });
     await expect(page.getByTestId('template-sheet')).toBeVisible();
@@ -36,6 +36,15 @@ test('a template prints as the sheet alone, on one page, and copies with its tab
   const html = await page.evaluate(async () => (await (await navigator.clipboard.read())[0].getType('text/html')).text());
   expect(html).toContain('<table');
   expect(html).toContain('Reliability');
+});
+
+test('the sheets fit a small phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  for (const slug of ['internship-agreement-checklist', 'internship-onboarding-plan', 'internship-confirmation']) {
+    await page.goto(`/de/templates/${slug}`);
+    await page.getByTestId('template-sheet').evaluate((el) => { el.style.letterSpacing = '0.06em'; });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), slug).toBeLessThanOrEqual(320);
+  }
 });
 
 test('each product serves its own templates', async ({ request }) => {
