@@ -285,6 +285,7 @@ const messages = {
     emptyOther: 'No requests here',
     emptyNoForm: 'Your organization has no public form of its own yet. What your companies ask for inside the app shows up here.',
     emptyBody: 'Enquiries from the public company page land here, and every admin is notified by email as they arrive.',
+    openOrganization: 'Open an organization',
     convert: {
       action: 'Convert to account',
       title: 'Convert to a company account',

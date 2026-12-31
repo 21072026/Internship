@@ -5,6 +5,7 @@ import { useListState } from '@/lib/useListState';
 import { knownValue } from '@/lib/listUrlState';
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { SkeletonRows } from '@/components/ui/Skeleton';
@@ -14,11 +15,12 @@ import { isLocale } from '@/i18n/config';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { ConvertInquiryModal, type ConvertibleInquiry } from '@/components/admin/ConvertInquiryModal';
 import { useVertical } from '@/lib/verticalClient';
-import { Building2, Mail, Phone, UserPlus, Kanban, Reply } from 'lucide-react';
+import { Building2, Mail, Phone, Network, UserPlus, Kanban, Reply } from 'lucide-react';
 import { ContactForgetForm } from '@/components/ContactForgetForm';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { telHref } from '@/lib/telHref';
+import { startWizardFromInquiry } from '@/lib/orgWizardDraft';
 import { inquiryReplyHref, type InquiryReplyTexts } from '@/lib/inquiryReply';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { OptionsError } from '@/components/ui/OptionsError';
@@ -57,6 +59,8 @@ interface InquiryRow {
   utmCampaign: string | null;
   referrer: string | null;
   entryPath: string | null;
+  // Asks for an organization of their own (the programme form), not for interns to hire.
+  program: boolean;
 }
 
 const STATUS_TABS = ['NEW', 'CONTACTED', 'CLOSED', 'ALL'] as const;
@@ -74,6 +78,7 @@ export default function CompanyInquiriesPage() {
   const write = useAdminWrite();
   const a = t.companyInquiriesAdmin;
   const uiLocale = useLocale();
+  const router = useRouter();
   // In the address (docs/lists.md).
   const { values, set } = useListState({ status: 'NEW' });
   const statusFilter = knownValue(values.status, STATUS_TABS, 'NEW');
@@ -101,6 +106,7 @@ export default function CompanyInquiriesPage() {
 
   const [entryPages, setEntryPages] = useState<{ path: string; count: number }[]>([]);
   const [hasPublicForm, setHasPublicForm] = useState(true);
+  const [canOpenOrganization, setCanOpenOrganization] = useState(false);
   const [limit, setLimit] = useState(100);
   const [hasMore, setHasMore] = useState(false);
   const beginRequest = useLatestRequest();
@@ -109,7 +115,7 @@ export default function CompanyInquiriesPage() {
     // More rows are added under the ones on screen, which stay where they are.
     if (limit === 100) setLoading(true);
     const qs = `?limit=${limit}${statusFilter === 'ALL' ? '' : `&status=${statusFilter}`}`;
-    const got = await loadJson<{ items?: InquiryRow[]; hasMore?: boolean; replyTexts?: Record<string, InquiryReplyTexts>; defaultOwnerId?: string | null; hasPublicForm?: boolean; entryPages?: { path: string; count: number }[] }>(`/api/admin/company-inquiries${qs}`);
+    const got = await loadJson<{ items?: InquiryRow[]; hasMore?: boolean; replyTexts?: Record<string, InquiryReplyTexts>; defaultOwnerId?: string | null; hasPublicForm?: boolean; canOpenOrganization?: boolean; entryPages?: { path: string; count: number }[] }>(`/api/admin/company-inquiries${qs}`);
     if (!isLatest()) return;
     setFailed(got.state !== 'ok');
     if (got.state === 'ok') {
@@ -119,6 +125,7 @@ export default function CompanyInquiriesPage() {
       setHasMore(Boolean(got.data.hasMore));
       setDefaultOwnerId(got.data.defaultOwnerId ?? null);
       setHasPublicForm(got.data.hasPublicForm !== false);
+      setCanOpenOrganization(got.data.canOpenOrganization === true);
     }
     setLoading(false);
   }, [statusFilter, limit, beginRequest]);
@@ -282,7 +289,23 @@ export default function CompanyInquiriesPage() {
                       {placing === r.id ? a.convert.leadAdding : a.convert.leadAction}
                     </button>
                   )}
-                  {!r.convertedCompany && !isMarketing && (
+                  {/* A programme becomes an organization with its sender as the
+                      administrator; "convert" would make it a company that
+                      hires in ours. */}
+                  {r.program && canOpenOrganization && !r.convertedCompany && r.status !== 'CLOSED' && (
+                    <button
+                      onClick={() => {
+                        startWizardFromInquiry(r, isLocale(r.locale) ? r.locale : null);
+                        router.push('/admin/organizations/new');
+                      }}
+                      data-testid={`inquiry-open-organization-${r.id}`}
+                      className="inline-flex items-center gap-1.5 text-sm font-medium text-blue-600 hover:underline"
+                    >
+                      <Network className="h-4 w-4" aria-hidden="true" />
+                      {a.openOrganization}
+                    </button>
+                  )}
+                  {!r.convertedCompany && !isMarketing && !(r.program && canOpenOrganization) && (
                     <button
                       onClick={() => setConverting({ id: r.id, companyName: r.companyName, contactName: r.contactName, email: r.email })}
                       data-testid={`convert-inquiry-${r.id}`}

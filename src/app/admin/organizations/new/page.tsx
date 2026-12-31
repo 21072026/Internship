@@ -15,6 +15,7 @@ import { ORG_PLANS, orgPlanHasFeature, planIncludingFeature, type OrgPlan } from
 import { resolveBranding, isHexColor } from '@/lib/branding';
 import { slugifyOrg } from '@/lib/orgSlug';
 import { verticalHasCapability } from '@/lib/verticals';
+import { ORG_WIZARD_DRAFT_KEY as DRAFT_KEY, type WizardInquiry } from '@/lib/orgWizardDraft';
 import { copyToClipboard } from '@/lib/clipboard';
 
 // Tenant provisioning wizard (#2065): identity → plan → branding → starter
@@ -27,7 +28,6 @@ import { copyToClipboard } from '@/lib/clipboard';
 // where the first admin's address would end up in history and logs.
 
 const STEPS = ['identity', 'plan', 'branding', 'starter', 'review'] as const;
-const DRAFT_KEY = 'org-wizard-draft';
 
 interface Draft {
   name: string;
@@ -43,6 +43,7 @@ interface Draft {
   sampleProgram: boolean;
   firstAdminEmail: string;
   firstAdminLocale: Locale;
+  inquiry: WizardInquiry | null;
 }
 
 type SlugState = 'idle' | 'checking' | 'available' | 'taken' | 'invalid';
@@ -69,7 +70,7 @@ export default function NewOrganizationPage() {
     () => ({
       name: '', slug: '', slugEdited: false, vertical: '', plan: 'FREE',
       brandName: '', brandLogoUrl: '', brandColor: '', supportEmail: '',
-      starterPack: true, sampleProgram: false, firstAdminEmail: '', firstAdminLocale: uiLocale,
+      starterPack: true, sampleProgram: false, firstAdminEmail: '', firstAdminLocale: uiLocale, inquiry: null,
     }),
     [uiLocale],
   );
@@ -184,6 +185,14 @@ export default function NewOrganizationPage() {
         return;
       }
       setCreated({ organization: data.organization, invitation: data.invitation ?? null });
+      // The request is answered. If this fails it stays open in the list, where one click closes it.
+      if (draft.inquiry) {
+        await fetch('/api/admin/company-inquiries', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: draft.inquiry.id, status: 'CLOSED' }),
+        }).catch(() => null);
+      }
       try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* nothing to clear */ }
     } catch {
       setError(W.errors.generic);
@@ -243,6 +252,12 @@ export default function NewOrganizationPage() {
 
       {superAdmin && !created && (
         <>
+          {draft.inquiry && (
+            <p className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-800" data-testid="org-wizard-inquiry">
+              {W.fromInquiry.replace('{name}', () => draft.inquiry!.contactName)}
+              <button type="button" className="font-medium underline" onClick={() => setDraft({ ...blank, vertical: draft.vertical })}>{W.fromInquiryClear}</button>
+            </p>
+          )}
           <ol className="mb-4 flex flex-wrap gap-2 text-xs" aria-label={W.progress}>
             {STEPS.map((key, i) => (
               <li

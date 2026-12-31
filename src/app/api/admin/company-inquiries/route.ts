@@ -11,6 +11,8 @@ import { verticalFor } from '@/lib/verticalContext';
 import { capRows, readListLimit } from '@/lib/listLimit';
 import { emailDictionary } from '@/i18n/emailDictionary';
 import { isLocale, type Locale } from '@/i18n/config';
+import { superAdminWorld } from '@/lib/superAdmin';
+import { isProgramRequest } from '@/lib/inquiryPlan';
 import type { InquiryReplyTexts } from '@/lib/inquiryReply';
 
 // Admin view of the enquiries left on /for-companies (#1104). Read + a status
@@ -107,7 +109,9 @@ export async function GET(request: Request) {
       replyTexts[locale] = { subject: m.replySubject, body: m.replyBody };
     }
     return NextResponse.json({
-      items: items.map((i) => ({ ...i, lead: (i.convertedCompany && leads[i.convertedCompany.id]) ?? null })),
+      // Somebody who asks for a programme of their own gets an organization, which a super admin opens.
+      canOpenOrganization: !marketing && (await superAdminWorld(session)) !== null,
+      items: items.map((i) => ({ ...i, program: !marketing && isProgramRequest(i.message), lead: (i.convertedCompany && leads[i.convertedCompany.id]) ?? null })),
       hasMore, newCount, unownedCount, entryPages, replyTexts, hasPublicForm,
       defaultOwnerId: marketing ? ((await resolveDefaultLeadOwner(orgId))?.id ?? null) : null,
     });

@@ -4,6 +4,8 @@ const messages: typeof en = {
   orgWizard: {
     title: 'Yeni kurum',
     subtitle: 'Beş adımda yapılandırılmış ve ilk yöneticisi davet edilmiş bir kurum.',
+    fromInquiry: '{name} adlı kişinin talebi için. Kurum oluşunca talep kapanır.',
+    fromInquiryClear: 'Boş başla',
     backToList: 'Kurumlara dön',
     notSuperAdmin: 'Kurumları yalnızca platform yöneticisi oluşturabilir.',
     progress: 'İlerleme',

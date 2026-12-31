@@ -4,6 +4,8 @@ const messages: typeof en = {
   orgWizard: {
     title: 'Neue Organisation',
     subtitle: 'In fünf Schritten zu einer eingerichteten Organisation mit eingeladener erster Administration.',
+    fromInquiry: 'Für die Anfrage von {name}. Sie wird geschlossen, sobald die Organisation besteht.',
+    fromInquiryClear: 'Leer beginnen',
     backToList: 'Zurück zu den Organisationen',
     notSuperAdmin: 'Nur Plattform-Administratoren können Organisationen anlegen.',
     progress: 'Fortschritt',

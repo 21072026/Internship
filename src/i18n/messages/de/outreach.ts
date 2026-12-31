@@ -280,6 +280,7 @@ const messages: typeof en = {
     emptyOther: 'Hier sind keine Anfragen',
     emptyNoForm: 'Deine Organisation hat noch kein eigenes öffentliches Formular. Was deine Unternehmen in der App anfragen, erscheint hier.',
     emptyBody: 'Anfragen von der öffentlichen Unternehmensseite landen hier; alle Admins werden beim Eingang per E-Mail benachrichtigt.',
+    openOrganization: 'Organisation anlegen',
     convert: {
       action: 'In Konto umwandeln',
       title: 'In ein Unternehmenskonto umwandeln',
