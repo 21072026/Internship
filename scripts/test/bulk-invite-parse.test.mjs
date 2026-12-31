@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { register } from 'node:module';
 
 register(new URL('./ts-extensionless-resolve.mjs', import.meta.url));
-const { parseBulkInvite } = await import('../../src/lib/bulkInvite.ts');
+const { parseBulkInvite, validateBulkInvite } = await import('../../src/lib/bulkInvite.ts');
 const read = (text) => parseBulkInvite(text).rows.map((r) => [r.email, r.fullName, r.role, r.label]);
 const ADA = ['ada@x.example', 'Ada Lovelace', 'MENTOR', 'Autumn'];
 const LIN = ['lin@x.example', null, null, null];
@@ -37,4 +37,12 @@ test('the cap counts people, not lines', () => {
   const parsed = parseBulkInvite(Array.from({ length: 2501 }, (_, i) => `a${i}@x.example;b${i}@x.example`).join('\n'));
   assert.equal(parsed.rows.length, 5000);
   assert.equal(parsed.truncated, true);
+});
+
+test('a role counts in the language of the list; an administrator still never comes out of one', () => {
+  const parsed = parseBulkInvite('Ad Soyad;E-posta;Rol\nA;a@x.example;MENTÖR\nB;b@x.example;Stajyer\nC;c@x.example;Praktikant/in\nD;d@x.example;admin\nE;e@x.example;Yönetici');
+  const report = validateBulkInvite(parsed, { defaultRole: 'MENTEE', existingUserEmails: new Set(), pendingInviteEmails: new Set() });
+  assert.deepEqual(report.map((r) => [r.role, r.reason ?? null]), [
+    ['MENTOR', null], ['MENTEE', null], ['MENTEE', null], ['MENTEE', 'admin_not_allowed'], ['MENTEE', 'invalid_role'],
+  ]);
 });

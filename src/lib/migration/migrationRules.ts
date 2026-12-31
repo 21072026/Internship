@@ -21,7 +21,7 @@
 import { headerIndex, parseDelimited, type ParsedRow, type ParsedTable, type ValidatedRow } from '@/lib/importPreview';
 import { INTERACTION_TYPES, type InteractionType } from '@/lib/interactionTypes';
 import { TEXT_LIMITS } from '@/lib/textLimits';
-import { transliterate } from '@/lib/transliterate';
+import { norm, personRoleOf, wordList } from '@/lib/importWords';
 
 export const SHEETS = ['people', 'pairs', 'stageHistory', 'interactions'] as const;
 export type Sheet = (typeof SHEETS)[number];
@@ -113,15 +113,6 @@ export function parseSourceDate(value: string): Date | null {
 // ── People ───────────────────────────────────────────────────────────────────
 
 export type MigrantRole = 'MENTOR' | 'MENTEE';
-/** Header and cell words are compared without case, accents, spaces or signs: AKTİF, Aktif and aktif are one word. */
-const norm = (s: string) => transliterate(s).toLowerCase().replace(/[^a-z0-9]/g, '');
-const wordList = <T,>(groups: [T, string[]][]): Record<string, T> => Object.assign(Object.create(null), Object.fromEntries(groups.flatMap(([to, words]) => words.map((w) => [norm(w), to]))));
-
-const ROLE_WORDS = wordList<MigrantRole>([
-  ['MENTOR', ['mentor', 'mentorin', 'mentor/in', 'supervisor', 'betreuer', 'betreuerin', 'betreuer/in', 'danışman']],
-  ['MENTEE', ['mentee', 'intern', 'student', 'participant', 'stajyer', 'öğrenci', 'katılımcı', 'praktikant', 'praktikantin', 'praktikant/in', 'studentin', 'student/in', 'teilnehmer', 'teilnehmerin', 'teilnehmer/in']],
-]);
-
 export interface PersonRow {
   email: string;
   fullName: string;
@@ -136,7 +127,7 @@ export function validatePerson(row: ParsedRow): ValidatedRow<PersonRow> {
   const fail = (reason: string): ValidatedRow<PersonRow> => ({ ok: false, row: row.row, key: v.email, status: 'ERROR', reason });
   const bad = emailProblem(v.email, 'email');
   if (bad) return fail(bad);
-  const role = ROLE_WORDS[norm(v.role)];
+  const role = personRoleOf(v.role);
   if (!role) return fail(v.role ? `unknown role "${v.role.slice(0, 40)}"` : 'role missing');
   for (const [field, max] of [['fullName', TEXT_LIMITS.userFullName], ['phone', TEXT_LIMITS.userPhone], ['university', TEXT_LIMITS.profileShortText], ['department', TEXT_LIMITS.profileShortText]] as const) {
     if (v[field].length > max) return fail(`${field} too long (max ${max})`);
