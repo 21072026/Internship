@@ -234,7 +234,7 @@ test('a hand-kept list: its own status words become stages, its notes land on th
       expect(body).not.toContain('import.local');
     }
     await gotoSettled(page, '/admin');
-    await expect(page.getByText('a@alpha.example', { exact: true })).toBeVisible();
+    await expect(page.getByRole('paragraph').filter({ hasText: 'a@alpha.example' }).first()).toBeVisible();
     await expect(page.getByText('import.local')).toHaveCount(0);
   } finally {
     await cleanupOrg(org.id, [adminEmail]);
