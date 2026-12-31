@@ -6,6 +6,7 @@ const messages = {
     delete: 'Delete permanently',
     confirmAnonymize: 'This will scrub all personal details and remove uploaded files. This cannot be undone.',
     confirmDelete: 'This will permanently delete the account and its mentorship history. This cannot be undone.',
+    confirmDeleteMentor: 'This will permanently delete the account and, with it, the finished mentorship records of everyone this person looked after. This cannot be undone.',
     typeNameToConfirm: 'Type "{name}" to confirm',
     adminPassword: 'Your own password',
     adminPasswordHint: 'Confirm with your own password — not the account holder\u2019s.',

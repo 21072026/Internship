@@ -8,6 +8,7 @@ const messages: typeof en = {
     delete: 'Endgültig löschen',
     confirmAnonymize: 'Dies entfernt alle persönlichen Details und hochgeladenen Dateien. Kann nicht rückgängig gemacht werden.',
     confirmDelete: 'Dies löscht das Konto und seine Mentoring-Historie endgültig. Kann nicht rückgängig gemacht werden.',
+    confirmDeleteMentor: 'Dies löscht das Konto endgültig, zusammen mit den abgeschlossenen Mentoring-Einträgen aller, die diese Person betreut hat. Kann nicht rückgängig gemacht werden.',
     typeNameToConfirm: 'Gib "{name}" ein, um zu bestätigen',
     adminPassword: 'Dein eigenes Passwort',
     adminPasswordHint: 'Bestätige mit deinem eigenen Passwort — nicht mit dem des Kontoinhabers.',

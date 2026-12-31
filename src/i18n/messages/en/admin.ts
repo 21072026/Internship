@@ -27,6 +27,7 @@ const messages = {
     name_mismatch: 'The name does not match. Nothing was deleted.',
     confirm_mismatch: 'The addresses do not match. Nothing was deleted.',
     anonymize_mentee_only: 'Only candidate accounts can be anonymized.',
+    active_mentees: 'Hand over this person\'s active mentees first. Nothing was changed.',
     linked_records: 'This account still has linked records and cannot be deleted.',
     not_awaiting_verification: 'This account is not waiting for email verification.',
     mail_failed: 'The email could not be sent. Check the email settings and try again.',
