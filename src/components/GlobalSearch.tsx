@@ -180,7 +180,7 @@ export function GlobalSearch({ surface, mobile = false }: { surface?: 'sales'; m
     }`;
 
   return (
-    <div className={mobile ? 'relative w-full' : 'relative w-56'} ref={ref}>
+    <div className={mobile ? 'relative w-full' : 'relative w-72'} ref={ref}>
       <div className={`flex items-center gap-2 px-3 ${mobile ? 'min-h-11' : ''} py-1.5 rounded-lg border border-gray-200 bg-white focus-within:ring-2 focus-within:ring-blue-500`}>
         <Search className="h-4 w-4 text-gray-500" aria-hidden="true" />
         <input
@@ -204,7 +204,7 @@ export function GlobalSearch({ surface, mobile = false }: { surface?: 'sales'; m
           onClick={() => { if (empty && !open) { void loadRecent(); setOpen(true); } }}
           onKeyDown={onKeyDown}
           placeholder={t.search.placeholder}
-          className={`min-w-0 flex-1 outline-none focus-visible:outline-none bg-transparent ${mobile ? 'text-base' : 'text-sm'}`}
+          className={`min-w-0 flex-1 text-ellipsis outline-none focus-visible:outline-none bg-transparent ${mobile ? 'text-base' : 'text-sm'}`}
         />
       </div>
       {panelOpen && (

@@ -34,3 +34,8 @@ test('the filter keeps the search by a piece of the code', () => {
   assert.deepEqual(actionFilter(labels.en, 'auth.log'), { OR: [{ action: { contains: 'auth.log' } }] });
   assert.equal(actionFilter(labels.en, 'signed in').OR.length, 2);
 });
+
+test('every configuration event has a name in every language', async () => {
+  const { CONFIG_AUDIT_EVENTS } = await import('../../src/lib/events/subscribers/configAudit.ts');
+  for (const l of ['en', 'tr', 'de']) for (const code of CONFIG_AUDIT_EVENTS) assert.notEqual(actionLabel(labels[l], code), code, `${l} ${code}`);
+});

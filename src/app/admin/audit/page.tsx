@@ -16,6 +16,7 @@ import { useT } from '@/i18n/client';
 import { AUDIT_EXPORT_MAX_ROWS } from '@/lib/auditRetentionRule';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { sendRequest } from '@/lib/sendRequest';
+import { LogDetail } from '@/components/admin/LogDetail';
 
 interface Person {
   id: string;
@@ -151,7 +152,7 @@ export default function AdminAuditPage() {
                   {e.targetId ? <span className="text-gray-500"> → {who(e.target, e.targetId)}</span> : null}
                 </span>
                 <RelativeTime date={e.createdAt} className="ml-auto text-xs text-gray-400 flex-shrink-0" />
-                {e.detail ? <span className="w-full min-w-0 truncate text-gray-500">{e.detail}</span> : null}
+                <LogDetail detail={e.detail} className="w-full text-gray-500" />
                 {e.activity ? (
                   <span className="w-full text-xs text-gray-500" data-testid="audit-activity">
                     {t.audit.origin}: <span className="font-mono">{e.activity.ip || '—'}</span>

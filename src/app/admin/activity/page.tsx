@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/Badge';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT } from '@/i18n/client';
+import { LogDetail } from '@/components/admin/LogDetail';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
@@ -107,16 +108,14 @@ export default function AdminActivityPage() {
               // as "adm…", which is the only part of the row that identifies who
               // did it (#1305). `sm:order-last` keeps the desktop order
               // level · action · actor · ip · date.
-              <div key={e.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-sm sm:flex-nowrap">
+              <div key={e.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-sm">
                 <Badge variant={LEVEL_VARIANT[e.level]} className="flex-shrink-0">{t.activityFeed.levels[e.level]}</Badge>
                 <span className="min-w-0 font-medium text-gray-900" data-testid="activity-label">
                   {e.label}
                   {e.label !== e.action && <span className="ml-2 hidden font-mono text-xs font-normal text-gray-400 lg:inline">{e.action}</span>}
                 </span>
                 <RelativeTime date={e.createdAt} data-testid="activity-date" className="ml-auto text-xs text-gray-400 flex-shrink-0 sm:ml-0 sm:order-last" />
-                <span className="w-full min-w-0 truncate text-gray-500 sm:w-auto sm:flex-1">
-                  {e.actorEmail || '—'}{e.detail ? ` · ${e.detail}` : ''}
-                </span>
+                <span className="w-full min-w-0 truncate text-gray-500 sm:w-auto sm:flex-1">{e.actorEmail || '—'}</span>
                 {e.ip && (
                   <span
                     className="hidden sm:inline font-mono text-xs text-gray-400 flex-shrink-0"
@@ -125,6 +124,7 @@ export default function AdminActivityPage() {
                     {e.ip}
                   </span>
                 )}
+                {e.detail && <LogDetail detail={e.detail} className="w-full text-gray-500 sm:order-last" />}
               </div>
             ))}
           </div>
