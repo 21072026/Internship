@@ -1,6 +1,6 @@
 {
   "bump": "patch",
-  "changelog": "- **Pages keep the server's HTML when a part of them arrives late** — the React that Next 15.5 bundles compared an element with its own child when it had to render it a second time during hydration, reported a mismatch (#418) and drew the whole page again in the browser: about one public page load in twenty, one in four on a busy computer. `scripts/react-dom-ping-loader.cjs` sets the hydration cursor back; `e2e/react-late-child.spec.ts` reproduces it without the app. The first set-up of a mentor, a mentor's invitation and a mentor's new mentee also name a lost connection.",
+  "changelog": "- **Pages keep the server's HTML when a part of them arrives late** — the React that Next 15.5 bundles compared an element with its own child when it had to render it a second time during hydration, reported a mismatch (#418) and drew the whole page again in the browser: about one public page load in twenty. `scripts/react-dom-ping-loader.cjs` sets the hydration cursor back; `e2e/react-late-child.spec.ts` reproduces it without the app. The first set-up of a mentor, a mentor's invitation and a mentor's new mentee also name a lost connection.",
   "notes": {
     "en": [
       "Pages no longer redraw themselves now and then while they load."

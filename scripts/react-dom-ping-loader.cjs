@@ -26,9 +26,9 @@ const LOST_PING = /\?\s*((?:0 === \(executionContext & 2\))|(?:\(executionContex
 // (`replaySuspendedUnitOfWork`). The first attempt had already moved the
 // hydration cursor from the element to its first child, and nothing moved it
 // back: the second attempt compared the element with its own child, reported a
-// mismatch (#418) and threw the server's HTML of the whole page away. Under load
-// that was one public page load in four. The element's DOM node is known from
-// the first attempt, so the cursor is set back to it.
+// mismatch (#418) and threw the server's HTML of the whole page away, on about one
+// public page load in twenty. The element's DOM node is known from the first
+// attempt, so the cursor is set back to it.
 //
 // If a new bundle changes these lines, check with e2e/react-late-child.spec.ts
 // whether it still needs this.
