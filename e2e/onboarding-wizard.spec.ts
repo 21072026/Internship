@@ -31,11 +31,15 @@ test('onboarding wizard prefills the name and offers a wide graduation-year rang
     // The wizard saves at its end; a tab the phone dropped goes on at the same step.
     await yearSelect.selectOption('2015');
     await page.getByLabel(/University/i).fill('Example University');
+    await page.getByLabel(/Department/i).fill('Informatics');
     await page.reload();
     await expect(page.getByLabel(/University/i)).toHaveValue('Example University');
     await expect(yearSelect).toHaveValue('2015');
     await page.getByRole('button', { name: /Continue/i }).click();
-    await page.getByLabel(/Skills/i).first().fill('React, Python,');
+    const skills = page.getByLabel(/Skills/i).first();
+    await skills.fill('React, Python');
+    await skills.press('Enter');
+    await expect(page.getByText('Python', { exact: true })).toBeVisible();
     await page.reload();
     await expect(page.getByText('Python', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: /Complete|Finish/i }).click();
