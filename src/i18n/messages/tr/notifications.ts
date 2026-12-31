@@ -195,6 +195,8 @@ const messages: typeof en = {
       'mentorship.autoLinkSkipped':
         '{name} bir davetle kayıt oldu, ancak ön-eşleştirilen adayın zaten aktif bir mentoru var — mentorluk oluşturulmadı.',
       'signup.pendingApproval': 'Onay bekleyen yeni kayıt: {name}.',
+      'signup.approved': 'Hesabın açıldı. Artık giriş yapabilirsin.',
+      'signup.approvalWaiting': '{name} iki gün önce kaydoldu, hâlâ onayını bekliyor. Bu kadar bekleyen kayıt: {count}.',
       'signup.new': 'Yeni kayıt: {name} — e-posta doğrulanınca etkinleşecek.',
       'source.menteeSubmitted': '{source} bir aday gönderdi: {name}. Bir mentor ata.',
       'signup.companyInquiry': '{companyName} firmasından kurumsal başvuru ({contactName}).',

@@ -194,6 +194,7 @@ const messages = {
     active: 'Active',
     inactive: 'Inactive',
     viewActive: 'Active',
+    viewWaiting: 'Waiting',
     viewArchived: 'Archived',
     activate: 'Activate',
     deactivate: 'Deactivate',

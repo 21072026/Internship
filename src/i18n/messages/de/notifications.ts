@@ -196,6 +196,8 @@ const messages: typeof en = {
       'mentorship.autoLinkSkipped':
         '{name} hat sich über eine Einladung registriert, aber der vorverknüpfte Kandidat hat bereits einen aktiven Mentor — es wurde keine Mentorschaft angelegt.',
       'signup.pendingApproval': 'Neue Selbstregistrierung wartet auf Freigabe: {name}.',
+      'signup.approved': 'Dein Konto ist freigeschaltet. Du kannst dich jetzt anmelden.',
+      'signup.approvalWaiting': '{name} hat sich vor zwei Tagen registriert und wartet noch auf deine Freigabe. So lange wartende Registrierungen: {count}.',
       'signup.new': 'Neue Selbstregistrierung: {name} — aktiv nach E-Mail-Bestätigung.',
       'source.menteeSubmitted': '{source} hat eine Person eingereicht: {name}. Weise eine Mentorin oder einen Mentor zu.',
       'signup.companyInquiry': 'Unternehmensanfrage von {companyName} ({contactName}).',

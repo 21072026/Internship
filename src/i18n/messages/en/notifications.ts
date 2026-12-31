@@ -215,6 +215,8 @@ const messages = {
       'mentorship.autoLinkSkipped':
         '{name} registered through an invitation, but the pre-linked candidate already has an active mentor — no mentorship was created.',
       'signup.pendingApproval': 'New self-registration pending approval: {name}.',
+      'signup.approved': 'Your account is open. You can sign in now.',
+      'signup.approvalWaiting': '{name} signed up two days ago and is still waiting for you to let them in. Sign-ups waiting that long: {count}.',
       'signup.new': 'New self-registration: {name} — active once the email is verified.',
       'source.menteeSubmitted': '{source} submitted a candidate: {name}. Assign a mentor.',
       'signup.companyInquiry': 'Company enquiry from {companyName} ({contactName}).',

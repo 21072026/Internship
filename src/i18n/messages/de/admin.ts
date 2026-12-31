@@ -194,6 +194,7 @@ const messages: typeof en = {
     active: 'Aktiv',
     inactive: 'Inaktiv',
     viewActive: 'Aktiv',
+    viewWaiting: 'Wartet auf Freigabe',
     viewArchived: 'Archiviert',
     activate: 'Aktivieren',
     deactivate: 'Deaktivieren',

@@ -79,7 +79,7 @@ const STATE_BADGE: Record<AccountState, 'success' | 'warning' | 'danger' | 'defa
 type RoleLabel = 'admin' | 'mentor' | 'mentee' | 'company' | 'source';
 
 const ROLE_FILTERS = ['ALL', 'ADMIN', 'MENTOR', 'MENTEE', 'COMPANY', 'SOURCE'] as const;
-const STATUS_VIEWS = ['ACTIVE', 'BENCHED', 'ARCHIVED'] as const;
+const STATUS_VIEWS = ['ACTIVE', 'WAITING', 'BENCHED', 'ARCHIVED'] as const;
 
 export default function AdminUsersPage() {
   const t = useT();
@@ -107,6 +107,7 @@ export default function AdminUsersPage() {
   const [debouncedSearch, setDebouncedSearch] = useState(search.trim());
   const [total, setTotal] = useState(0);
   const [archivedCount, setArchivedCount] = useState(0);
+  const [waitingCount, setWaitingCount] = useState(0);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [resendResult, setResendResult] = useState<{ userId: string; ok: boolean; message?: string } | null>(null);
   const [impersonateError, setImpersonateError] = useState<{ userId: string; message: string } | null>(null);
@@ -163,12 +164,12 @@ export default function AdminUsersPage() {
       page: String(page),
       perPage: String(PAGE_SIZE),
       sort,
-      status: statusView === 'ACTIVE' ? 'active' : statusView === 'BENCHED' ? 'benched' : 'archived',
+      status: statusView === 'ACTIVE' ? 'active' : statusView === 'WAITING' ? 'waiting' : statusView === 'BENCHED' ? 'benched' : 'archived',
     });
     if (filter !== 'ALL') params.set('role', filter);
     if (debouncedSearch) params.set('search', debouncedSearch);
 
-    const got = await loadJson<{ users?: AdminUser[]; total?: number; archivedCount?: number }>(`/api/users?${params}`);
+    const got = await loadJson<{ users?: AdminUser[]; total?: number; archivedCount?: number; waitingCount?: number }>(`/api/users?${params}`);
     if (!isLatest()) return;
     setFailed(got.state !== 'ok');
     if (got.state !== 'ok') { setLoading(false); return; }
@@ -176,6 +177,7 @@ export default function AdminUsersPage() {
     setUsers(data.users ?? []);
     setTotal(data.total ?? 0);
     setArchivedCount(data.archivedCount ?? 0);
+    setWaitingCount(data.waitingCount ?? 0);
     // Best effort: a lockout list that fails to load must not blank the user
     // directory, it only means the "Locked" badges are missing this render.
     if (wholeOrg) try {
@@ -429,7 +431,7 @@ export default function AdminUsersPage() {
       </div>
 
       <div className="inline-flex items-center gap-1 mb-4 p-1 rounded-lg bg-gray-100 dark:bg-gray-800">
-        {STATUS_VIEWS.map((s) => (
+        {STATUS_VIEWS.filter((s) => s !== 'WAITING' || waitingCount > 0 || statusView === 'WAITING').map((s) => (
           <button
             key={s}
             data-testid={`status-view-${s.toLowerCase()}`}
@@ -438,7 +440,7 @@ export default function AdminUsersPage() {
               statusView === s ? 'bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 shadow-sm' : 'text-gray-600 hover:text-gray-700 dark:hover:text-gray-300'
             }`}
           >
-            {s === 'ACTIVE' ? t.usersAdmin.viewActive : s === 'BENCHED' ? t.bench.view : `${t.usersAdmin.viewArchived}${archivedCount ? ` (${archivedCount})` : ''}`}
+            {s === 'ACTIVE' ? t.usersAdmin.viewActive : s === 'WAITING' ? `${t.usersAdmin.viewWaiting} (${waitingCount})` : s === 'BENCHED' ? t.bench.view : `${t.usersAdmin.viewArchived}${archivedCount ? ` (${archivedCount})` : ''}`}
           </button>
         ))}
       </div>

@@ -404,7 +404,11 @@ export const NOTIFICATION_EVENTS = [
   { key: 'plan_limit.application_held', category: 'announcements', emailGroup: 'inbound_requests', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['limit'] },
   // The same for a project a mentee could not create at the project cap (#3270).
   { key: 'plan_limit.project_held', category: 'announcements', emailGroup: 'inbound_requests', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['limit'] },
-  { key: 'signup.pendingApproval', category: 'mentorship', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'dashboard', params: ['name'] },
+  { key: 'signup.pendingApproval', category: 'mentorship', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'signupQueue', params: ['name'] },
+  // An admin let the person in: the mail the sign-in page promised (src/lib/accountOpened.ts).
+  { key: 'signup.approved', category: 'announcements', emailGroup: 'account_security', defaultChannels: ['email'], delivery: 'immediate', link: 'dashboard', params: [] },
+  // Nobody let them in for two days (src/lib/jobs/inquiryWaiting.ts): to the org's admins.
+  { key: 'signup.approvalWaiting', category: 'mentorship', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'signupQueue', params: ['name', 'count'] },
   { key: 'signup.new', category: 'mentorship', emailGroup: 'inbound_requests', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['name'] },
   // A referral partner submitted a candidate on /source. Nobody else learns of
   // it: the candidate has no account to sign in with and no mentor yet.

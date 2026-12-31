@@ -1,7 +1,8 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { logActivity } from '@/lib/activity';
+import { tellAccountOpened, waitingForReview } from '@/lib/accountOpened';
 import { activationColumns } from '@/lib/accountActivation';
 import { revokeAllTrustedDevices } from '@/lib/trustedDevice';
 import { nextOnPathStage, type ResolvedStage } from '@/lib/pipeline';
@@ -330,6 +331,7 @@ export async function POST(request: Request) {
       where: withinTenant({ id: { in: candidateIds }, role: 'MENTEE' as const, isActive: !active }, tenant),
       select: { id: true, emailVerified: true },
     });
+    const waited = active ? await waitingForReview(targets.map((t) => t.id)) : new Set<string>();
     const changed: string[] = [];
     for (const target of targets) {
       const { count } = await prisma.user.updateMany({
@@ -350,6 +352,8 @@ export async function POST(request: Request) {
       });
     }
 
+    const opened = changed.filter((id) => waited.has(id));
+    if (opened.length > 0) after(() => Promise.all(opened.map(tellAccountOpened)));
     return NextResponse.json({ ok: true, updated: changed.length });
   }
 

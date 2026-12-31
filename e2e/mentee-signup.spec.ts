@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { prisma, cleanupByEmail, uniqueEmail, setDefaultOrgSetting } from './helpers/db';
+import { prisma, seedUser, cleanupByEmail, uniqueEmail, setDefaultOrgSetting } from './helpers/db';
+import { signInAsFreshUser } from './helpers/auth';
 import { linkTokenFor } from './helpers/mailedToken';
 
 test.afterAll(async () => {
@@ -65,6 +66,7 @@ test('self-registration opens the account once the email is verified', { tag: '@
 // account for an admin, and verifying the address must NOT let it in.
 test('manual mode parks a self-registration for an admin', async ({ page }) => {
   const email = uniqueEmail('manualmentee');
+  const adminEmail = uniqueEmail('manualadmin');
   const password = 'MenteeSignup123!';
 
   await setDefaultOrgSetting('selfRegistration', 'manual');
@@ -94,8 +96,25 @@ test('manual mode parks a self-registration for an admin', async ({ page }) => {
     const after = await prisma.user.findFirst({ where: { email } });
     expect(after?.emailVerified).toBe(true);
     expect(after?.isActive).toBe(false);
+
+    // The admin is told by mail, finds the person under their own tab, and
+    // opening the account sends the mail the sign-in page promised.
+    const mailed = (userId: string, eventKey: string) => prisma.notificationDelivery.count({ where: { userId, eventKey, channel: 'email' } });
+    await seedUser(adminEmail, password, 'ADMIN', 'Olga Opens');
+    await expect.poll(() => prisma.notificationDelivery.count({ where: { eventKey: 'signup.pendingApproval', channel: 'email', dedupeKey: { contains: after!.id } } })).toBeGreaterThan(0);
+    expect(await mailed(after!.id, 'signup.approved')).toBe(0);
+    await signInAsFreshUser(page, adminEmail, password, '/admin');
+    await page.goto('/admin/users?view=WAITING');
+    const row = page.getByText(email, { exact: true });
+    await expect(row).toBeVisible();
+    await page.goto(`/admin/users?view=WAITING&search=${encodeURIComponent(email)}`);
+    await page.getByRole('button', { name: 'Activate', exact: true }).click();
+    await expect(row).toHaveCount(0);
+    expect((await prisma.user.findFirst({ where: { email } }))?.isActive).toBe(true);
+    await expect.poll(() => mailed(after!.id, 'signup.approved')).toBe(1);
   } finally {
     await cleanupByEmail(email);
+    await cleanupByEmail(adminEmail);
     // Leave the shared DB on the default, or every later test inherits 'manual'.
     await setDefaultOrgSetting('selfRegistration', 'auto');
   }
