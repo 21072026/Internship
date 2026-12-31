@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **The launch list says who cannot sign in yet.** Importing a list ticked \"invite your first mentees\" while nobody on it had access. An organization with such people gets the step \"send people their sign-in link\" (`giveAccess`, optional), done once everyone has a live link; it opens `/admin/candidates?noAccess=1`, a new filter (`WITHOUT_ACCESS_WHERE` in `src/lib/menteeAccount.ts`) for entered or imported people without a password. Applicants are not in it: they got their own link.",
+  "notes": {
+    "en": [
+      "The candidates list can show who cannot sign in yet, and the setup list reminds you to send them their link."
+    ],
+    "tr": [
+      "Aday listesi henüz giriş yapamayanları gösterebiliyor; kurulum listesi de onlara bağlantı göndermeni hatırlatıyor."
+    ],
+    "de": [
+      "Die Kandidatenliste zeigt auf Wunsch, wer sich noch nicht anmelden kann, und die Einrichtungsliste erinnert dich an den Anmeldelink."
+    ]
+  }
+}

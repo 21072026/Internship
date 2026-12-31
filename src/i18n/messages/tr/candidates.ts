@@ -38,6 +38,7 @@ const messages: typeof en = {
     viewLabel: 'Görünüm',
     activeTab: 'Aktif',
     archivedTab: 'Arşiv',
+    noAccessFilter: 'Henüz giriş yapamayanlar',
     orphanFilter: 'Sahipsiz başvurular',
     orphanBadge: 'Sahipsiz başvuru',
     orphanHint: 'Genel bağlantıdan başvurdu, reddedildi ve hiç giriş yapmadı — anonimleştirilmek üzere sırada.',

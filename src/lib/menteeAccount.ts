@@ -77,6 +77,19 @@ export function isPendingActivation(user: { password: string }) {
  */
 export const HAS_LOGIN_WHERE = { password: { notIn: [...NO_LOGIN_PASSWORDS, ERASED_NO_LOGIN_PASSWORD] } };
 
+/**
+ * For a Prisma `where`: people somebody on our side entered (typed in or
+ * imported) who have never had a password, and whose address a link can reach.
+ * An applicant (APPLY_NO_LOGIN_PASSWORD) is not one of them: the application
+ * mails its own link, and a declined one must not be written to again.
+ */
+export const WITHOUT_ACCESS_WHERE = {
+  isActive: true,
+  sampleData: false,
+  password: { in: [NO_LOGIN_PASSWORD, IMPORTED_NO_LOGIN_PASSWORD] },
+  NOT: REJECTED_EMAIL_DOMAINS.map((domain) => ({ email: { endsWith: `@${domain}` } })),
+};
+
 /** A generated stand-in address rather than a mailbox someone actually reads. */
 export function isPlaceholderEmail(email: string) {
   return domainOf(email) === PLACEHOLDER_EMAIL_DOMAIN;
