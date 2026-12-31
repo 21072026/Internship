@@ -50,7 +50,8 @@ const {
   MARKETING_COLUMNS_WITHOUT_TARGET,
 } = await import('../../src/lib/marketingImport.ts');
 const { importErrorMessage, parseDelimited, runImport } = await import('../../src/lib/importPreview.ts');
-const { applyMapping, matchColumns } = await import('../../src/lib/importColumns.ts');
+const { applyMapping, matchColumns, translateColumn, wordKey } = await import('../../src/lib/importColumns.ts');
+const { unknownStageWords } = await import('../../src/lib/importReasonText.ts');
 // The real refusal the production writer throws — not a message this file
 // invents. Its `message` is the literal 'already_mentored', so a test asserting
 // an English sentence on a fake would prove nothing about what an operator sees.
@@ -158,6 +159,7 @@ function memoryWriter(store) {
       const account = { id: `co-${store.nextId++}`, name: row.value.input.name, ...blank, ...row.value.account.changes };
       // Channels as the Prisma writer adds them (#2408): additive, keys only.
       account.channels = [...(row.value.account.channelsToAdd ?? [])];
+      account.notes = row.value.account.noteToAdd ? [row.value.account.noteToAdd] : [];
       store.accounts.push(account);
       place(row, account.id);
       return account.id;
@@ -166,6 +168,7 @@ function memoryWriter(store) {
       const account = store.accounts.find((a) => a.id === row.value.account.targetId);
       Object.assign(account, row.value.account.changes);
       account.channels = [...(account.channels ?? []), ...(row.value.account.channelsToAdd ?? [])];
+      if (row.value.account.noteToAdd) account.notes = [...(account.notes ?? []), row.value.account.noteToAdd];
       place(row, account.id);
       return account.id;
     },
@@ -1060,16 +1063,17 @@ const account = (over) => ({
   contactName: null, contactEmail: null, contactPhone: null, externalId: null, ...over,
 });
 
-test('dates: only ISO dates are accepted, and a trial cannot end before it starts', () => {
+test('dates: ISO and dotted days are accepted, and a trial cannot end before it starts', () => {
   assert.equal(parseImportDate('2026-05-04').toISOString(), '2026-05-04T00:00:00.000Z');
   assert.equal(parseImportDate('2026-05-04T10:30:00Z').toISOString(), '2026-05-04T10:30:00.000Z');
   assert.equal(parseImportDate('2026-05-04T12:30+02:00').toISOString(), '2026-05-04T10:30:00.000Z');
-  for (const bad of ['04.05.2026', '2026-02-30', '2026-05-04T10:30', '2026-13-01', 'yesterday', '2026-05-04T25:00Z']) {
+  assert.equal(parseImportDate('4.5.2026').toISOString(), '2026-05-04T00:00:00.000Z', 'with dots the day comes first');
+  for (const bad of ['04/05/2026', '31.02.2026', '05.13.2026', '04.05.26', '2026-02-30', '2026-05-04T10:30', '2026-13-01', 'yesterday', '2026-05-04T25:00Z']) {
     assert.equal(parseImportDate(bad), null, bad);
   }
   const validate = makeMarketingValidator({ stageKeys: TRIAL_STAGES });
   const table = parseDelimited(datedFile(
-    { name: 'A', trialEnd: '04.05.2026' },
+    { name: 'A', trialEnd: '04/05/2026' },
     { name: 'B', trialStart: '2026-05-10', trialEnd: '2026-05-01' },
     { name: 'C', since: '2026-02-30' },
   ));
@@ -1165,6 +1169,31 @@ test('a lead list brings its follow-up and next step; a finished step stays fini
   assert.equal(today.nextActionAt, null);
   await again('2026-05-11', 'Anrufen', { authoritative: true });
   assert.equal(today.nextActionNote, 'Anrufen');
+});
+
+test('a list kept by hand: its own status words, its notes and its dates', async () => {
+  const store = memoryStore({ now: D_NOW });
+  const list = (note) => `Firma;E-Mail;Nächster Kontakt;Status;Notiz\nAlpha GmbH;a@alpha.example;15.01.2027;Angebot;"${note}"\nBeta GmbH;b@beta.example;;ANGEBOT;\nGamma GmbH;;;Papierkorb;Messe Köln\n`;
+  const mapped = (text) => applyMapping(text, MARKETING_IMPORT_COLUMNS, matchColumns(parseDelimited(text).header, MARKETING_IMPORT_COLUMNS));
+  const text = mapped(list('ruft\nzurück'));
+
+  const refused = await runFile(text, store, { apply: false, stageKeys: TRIAL_STAGES });
+  assert.equal(refused.counts.ERROR, 3);
+  assert.deepEqual(unknownStageWords(refused.rows.map((r) => r.reason)), ['Angebot', 'Papierkorb'], 'each word once, whatever its case');
+
+  // '' is "no stage": the company lands, no funnel record does.
+  const words = { [wordKey('Angebot ')]: 'TRIAL_ACTIVE', [wordKey('Papierkorb')]: '' };
+  const run = (note) => runFile(translateColumn(mapped(list(note)), 'stage', words), store, { apply: true, stageKeys: TRIAL_STAGES });
+  assert.equal((await run('ruft\nzurück')).counts.CREATE, 3);
+  assert.deepEqual(store.relations.map((r) => r.pipelineStatus), ['TRIAL_ACTIVE', 'TRIAL_ACTIVE']);
+  assert.equal(store.relations[0].nextActionAt.toISOString(), '2027-01-15T00:00:00.000Z');
+  assert.deepEqual(store.accounts.map((a) => a.notes), [['ruft\nzurück'], [], ['Messe Köln']]);
+
+  assert.equal((await run('ruft\nzurück')).counts.UNCHANGED, 3, 'its own note is not added twice');
+  const later = await run('hat bestellt');
+  assert.deepEqual(later.rows[0].changed, ['note']);
+  assert.deepEqual(store.accounts[0].notes, ['ruft\nzurück', 'hat bestellt'], 'a new text is a further note, the old one stays');
+  assert.equal(translateColumn(text, 'stage', {}), text);
 });
 
 test('an imported trial is in the reminder window (the file date, and the default window)', async () => {

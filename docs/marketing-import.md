@@ -84,17 +84,20 @@ checked per field: a value past its cap is a row-level `ERROR`, never a silent t
 | `contract_ends_at` (`contract_end`, `contract end`, `vertragsende`, `vertrag_ende`, `sozlesme_bitis`, `sözleşme bitiş`) | no | ISO date; **only on a `DEAL_WON` row** (an `ERROR` otherwise) | the funnel record's `contractEndsAt` — a won customer who gave notice (#2844); shown as `cancellation_pending` until a human moves the record |
 | `follow_up_on` (`follow_up`, `next_follow_up`, `wiedervorlage`, `takip tarihi`) | no | ISO date, 2000–2100; a time is dropped, a follow-up is a day | the funnel record's `nextActionAt`. A day that has passed lands as an overdue step and sends **no** reminder |
 | `next_step` (`next action`, `nächster schritt`, `sıradaki adım`) | no | free text, ≤ 280 | the funnel record's `nextActionNote`; both columns write one line into the record's history. A record that has, or ever had, a follow-up keeps it unless the run overwrites: a finished step must not come back |
+| `note` (`notes`, `notiz`, `bemerkung`, `kommentar`, `not`, `açıklama`) | no | free text, ≤ 5000, line breaks allowed | one `AccountNote` on the company, written by the person who ran the import. Additive: a text the account already has is not added again, a new text is a further note |
 
 ### Dates (#2554)
 
-`trial_started_at`, `trial_ends_at` and `customer_since` take exactly two ISO 8601 shapes:
+The date columns take exactly three shapes:
 
 - `2026-05-04` — a calendar **day**, stored as midnight UTC (the same reading as a trial end
   typed into the app, so the reminder ladder, which compares UTC days, sees the same day);
+- `04.05.2026` — the same day as a German or Turkish spreadsheet writes it; with dots the day
+  always comes first;
 - `2026-05-04T10:30:00Z` or `2026-05-04T12:30+02:00` — a date-time **with** a zone, what a
   system export writes.
 
-Anything else is a row `ERROR` naming the column: `04.05.2026` (day-first and month-first
+Anything else is a row `ERROR` naming the column: `04/05/2026` (day-first and month-first
 cannot be told apart, and a wrong guess moves a trial end by months without a single error),
 a time without a zone (it would mean the importing machine's timezone), an impossible date
 (`2026-02-30` is refused, not rolled into March), or a year out of range. The range is
@@ -119,6 +122,15 @@ The dates live on the **funnel record**, so they are written only when the row p
 (a `stage` and a `contact_email`). A row that carries dates but places no record says so in
 its reason — `trial_ends_at, customer_since not stored: the row places no funnel record` —
 and the account itself still lands.
+
+### Status words of the list itself
+
+A list kept by hand says "Angebot" or "Kunde" where the pipeline says something else. The
+preview on `/admin/import` collects the words no stage has and lets the admin choose the stage
+each one means, or "no stage" (the company lands, no funnel record does). The browser puts the
+choice into the text it sends (`translateColumn()`, `src/lib/importColumns.ts`), so the engine
+and its rule below stay as they are, and a changed choice needs a new preview before it can be
+applied. The CLI has no such step: the file names the stages.
 
 ### The `stage` column takes MARKETING funnel keys only
 

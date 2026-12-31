@@ -81,6 +81,17 @@ export interface ReasonNames {
   stage?: (key: string) => string;
 }
 
+/** The words of a file's stage column that no stage of the organization has, each once, as the file writes them. */
+export function unknownStageWords(reasons: readonly (string | undefined)[]): string[] {
+  const pattern = REASONS.find(([key]) => key === 'stageUnknown')![1];
+  const words = new Map<string, string>();
+  for (const reason of reasons) {
+    const word = reason && pattern.exec(reason)?.[1];
+    if (word && !words.has(word.toLowerCase())) words.set(word.toLowerCase(), word);
+  }
+  return [...words.values()];
+}
+
 /** Which stage keys a sentence holds: `value`, `stage` and, for the refusal, the allowed `list`. */
 const STAGE_NOTES = new Set(['stageUnknown', 'stageNoEmail', 'stageOwnerUnknown', 'stageContactTaken', 'contractStage']);
 

@@ -44,3 +44,7 @@
 - Walk a first run with the fields a person really fills in, then compare what the next screen knows:
   the approved mentor's empty profile was visible only because the application had just named the skills.
 - `expect(html).toContain(…)` prints the whole page on failure (90 KB); assert `html.includes(…)` with a message.
+- **Test an import with a list written the way a customer writes it**, not with the sample file: the
+  sample names the stages by key, so nobody had seen that "Angebot" or "Kunde" refused every row, or
+  that a German spreadsheet's `15.01.2027` was not a date. A row reports only its first refusal, so
+  the second problem hid behind the first.

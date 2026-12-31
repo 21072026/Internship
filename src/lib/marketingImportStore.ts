@@ -170,12 +170,19 @@ async function loadSnapshot(
   orgId: string | null,
   emailKeys: string[],
   db: Db = prisma,
+  withNotes = false,
 ): Promise<MarketingTargetSnapshot> {
   // One query for every account of the org. The alternative — a WHERE built
   // from the file's raw names — cannot express `normalizeNameKey()`, so it
   // would silently miss exactly the İ/ı/ü/ß rows #2405 is about.
+  const notes = new Map<string, string[]>();
+  if (withNotes) {
+    for (const n of await db.accountNote.findMany({ where: { orgId, kind: 'NOTE' }, select: { companyId: true, body: true } })) {
+      notes.set(n.companyId, [...(notes.get(n.companyId) ?? []), n.body]);
+    }
+  }
   const accounts = (await db.company.findMany({ where: { orgId }, select: ACCOUNT_SELECT })).map(
-    ({ channels, ...account }) => ({ ...account, channels: channels.map((c) => c.channel) }),
+    ({ channels, ...account }) => ({ ...account, channels: channels.map((c) => c.channel), notes: notes.get(account.id) ?? [] }),
   );
 
   // Every person lookup below carries `orgId` (#2590): the same address can be a
@@ -252,6 +259,8 @@ interface WriterContext {
   offPathStages: ReadonlySet<string>;
   /** The org's `trialLengthDays`, resolved once per run (#2551). */
   trialLengthDays: number;
+  /** Who runs the import: the author of the notes it brings. */
+  actorId: string;
   /**
    * The integration source whose event creates this account (#2959), stamped
    * on `Company.createdBySource` in the same insert. Only the account-event
@@ -573,6 +582,15 @@ async function addImportedChannels(tx: TxClient, row: MarketingPlannedRow, compa
   });
 }
 
+/** The row's note (`note` column), in the same transaction as its account. */
+async function addImportedNote(tx: TxClient, row: MarketingPlannedRow, companyId: string, context: WriterContext) {
+  const body = row.value.account.noteToAdd;
+  if (!body) return;
+  await tx.accountNote.create({
+    data: { orgId: context.orgId, companyId, authorId: context.actorId, kind: 'NOTE', body, happenedAt: context.now ?? new Date() },
+  });
+}
+
 function databaseWriter(context: WriterContext): MarketingAccountWriter {
   return {
     async createAccount(row) {
@@ -594,6 +612,7 @@ function databaseWriter(context: WriterContext): MarketingAccountWriter {
           address: company.contactEmail,
         });
         await addImportedChannels(tx, row, company.id, context.orgId);
+        await addImportedNote(tx, row, company.id, context);
         await placeOnFunnel(tx, row, company.id, context, sourceId);
         return company.id;
       });
@@ -609,6 +628,7 @@ function databaseWriter(context: WriterContext): MarketingAccountWriter {
           await tx.company.update({ where: { id: targetId }, data: row.value.account.changes });
         }
         await addImportedChannels(tx, row, targetId, context.orgId);
+        await addImportedNote(tx, row, targetId, context);
         await placeOnFunnel(tx, row, targetId, context, sourceId);
         return targetId;
       });
@@ -711,6 +731,7 @@ async function runMarketingAccountImportLocked(
 
   const { report, stageKeys } = await runMarketingRows({
     owner,
+    ...(options.actor ? { actorId: options.actor.id } : {}),
     parse: () => {
       // The same parser either way; the cap is a check on its output, so a
       // bounded run cannot read the file differently from an unbounded one.
@@ -751,6 +772,8 @@ type WriterMode = 'preview' | 'database' | 'createOnly';
 
 interface MarketingRunCore {
   owner: MarketingImportOwner;
+  /** Who runs it, when that is not the owner. */
+  actorId?: string;
   parse: () => ParsedTable;
   mode: WriterMode;
   authoritative?: boolean;
@@ -791,6 +814,7 @@ async function runMarketingRows(core: MarketingRunCore) {
       orgId,
       offPathStages,
       trialLengthDays,
+      actorId: core.actorId ?? owner.id,
       createdBySource: core.createdBySource ?? null,
       leadOnly: core.leadOnly === true,
       ...(core.now ? { now: core.now } : {}),
@@ -822,7 +846,7 @@ async function runMarketingRows(core: MarketingRunCore) {
         ];
         const ownerEmails = [...new Set(rows.map((r) => r.value.ownerEmail).filter(Boolean))];
         const [snapshot, owners] = await Promise.all([
-          loadSnapshot(orgId, emailKeys, core.db),
+          loadSnapshot(orgId, emailKeys, core.db, rows.some((r) => r.value.note !== '')),
           ownerEmails.length
             ? (core.db ?? prisma).user.findMany({
                 where: { orgId, email: { in: ownerEmails }, role: { in: ['ADMIN', 'MENTOR'] } },

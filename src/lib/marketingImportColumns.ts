@@ -90,7 +90,7 @@ export const MARKETING_IMPORT_COLUMNS: readonly MarketingColumnSpec[] = [
     field: 'nextActionAt',
     header: 'follow_up_on',
     required: false,
-    aliases: ['follow_up', 'follow-up on', 'follow-up date', 'next_follow_up', 'wiedervorlage', 'wiedervorlage am', 'takip tarihi', 'sonraki takip'],
+    aliases: ['follow_up', 'follow-up on', 'follow-up date', 'next_follow_up', 'wiedervorlage', 'wiedervorlage am', 'takip tarihi', 'sonraki takip', 'next contact', 'nächster kontakt', 'nächster anruf', 'sonraki görüşme', 'sonraki temas'],
     target: 'MentorshipRelation.nextActionAt',
   },
   {
@@ -99,5 +99,14 @@ export const MARKETING_IMPORT_COLUMNS: readonly MarketingColumnSpec[] = [
     required: false,
     aliases: ['next action', 'nächster schritt', 'sıradaki adım', 'sonraki adım'],
     target: 'MentorshipRelation.nextActionNote',
+  },
+  // What a hand-kept list says about the company in words. It lands on the
+  // account, not the lead's record: a row without a stage has no record.
+  {
+    field: 'note',
+    header: 'note',
+    required: false,
+    aliases: ['notes', 'notiz', 'notizen', 'bemerkung', 'bemerkungen', 'kommentar', 'comment', 'comments', 'remarks', 'not', 'notlar', 'açıklama'],
+    target: 'AccountNote.body (additive)',
   },
 ];
