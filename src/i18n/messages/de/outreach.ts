@@ -269,6 +269,8 @@ const messages: typeof en = {
     openRoles: 'Gesucht',
     marketplaces: 'Verkauft auf',
     source: 'Kam von',
+    entryPage: 'Zuerst gelesen',
+    entryPages: 'Zuerst gelesene Seiten der Anfragen aus den letzten 90 Tagen:',
     marketingOptIn: 'Hat Produktneuigkeiten angefragt — nicht bestätigt. Bis zur Bestätigung (Double-Opt-in) darf keine E-Mail gesendet werden.',
     marketingOptInConfirmed: 'Produktneuigkeiten per E-Mail bestätigt (Double-Opt-in)',
     unowned: 'Ohne Zuständige',

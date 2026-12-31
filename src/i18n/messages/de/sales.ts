@@ -211,6 +211,7 @@ const messages: typeof en = {
         fromApp: '{name}, aus dem eigenen Konto, {when}',
         fromSignup: '{name}, hat das Unternehmen selbst registriert, {when}',
         cameFrom: 'Kam über',
+        entryPage: 'Zuerst gelesen',
         marketplaces: 'Genutzte Marktplätze',
         language: 'Verwendete Sprache',
       },

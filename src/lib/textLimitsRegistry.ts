@@ -347,6 +347,7 @@ export const COLUMN_GUARDS: Record<string, Record<string, Guard>> = {
     consentTextVersion: SERVER_SET,
     marketingOptInTextVersion: SERVER_SET,
     receivedHost: { exempt: 'the request hostname, sliced to 191 by the route before it is written' },
+    entryPath: { exempt: 'a path of PUBLIC_ROUTES or null, by publicEntryPath' },
     utmSource: { exempt: 'cleaned and capped at 150 (UTM_VALUE_MAX) by readInquiryAttribution' },
     utmMedium: { exempt: 'cleaned and capped at 150 (UTM_VALUE_MAX) by readInquiryAttribution' },
     utmCampaign: { exempt: 'cleaned and capped at 150 (UTM_VALUE_MAX) by readInquiryAttribution' },

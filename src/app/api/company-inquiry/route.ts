@@ -7,6 +7,7 @@ import { prisma } from '@/lib/prisma';
 import { MARKETING_OPT_IN_TEXT_VERSION, PRIVACY_POLICY_VERSION } from '@/lib/privacy';
 import { requestHostHeader, resolvePublicInquiryTarget } from '@/lib/publicHostOrg';
 import { readInquiryAttribution } from '@/lib/inquiryAttribution';
+import { publicEntryPath } from '@/lib/publicRoutes';
 import { resolveDefaultLeadOwner } from '@/lib/leadOwner';
 import { convertInquiryToMarketingLead } from '@/lib/inquiryLead';
 import { INQUIRY_REACH, inquiryPlan, inquirySubjectLine } from '@/lib/inquiryPlan';
@@ -154,6 +155,7 @@ export async function POST(request: Request) {
       marketingOptInTextVersion: optInRequested ? MARKETING_OPT_IN_TEXT_VERSION : null,
       // A Host header is not length-bounded by anything upstream of us.
       receivedHost: target.host ? target.host.slice(0, 191) : null,
+      entryPath: publicEntryPath(parsed.data.entryPath),
       ...attribution,
     },
     select: { id: true },

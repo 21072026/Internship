@@ -56,6 +56,7 @@ interface InquiryRow {
   utmMedium: string | null;
   utmCampaign: string | null;
   referrer: string | null;
+  entryPath: string | null;
 }
 
 const STATUS_TABS = ['NEW', 'CONTACTED', 'CLOSED', 'ALL'] as const;
@@ -98,6 +99,7 @@ export default function CompanyInquiriesPage() {
   const [replyTexts, setReplyTexts] = useState<Record<string, InquiryReplyTexts | undefined>>({});
   const [replyOpened, setReplyOpened] = useState<Record<string, boolean>>({});
 
+  const [entryPages, setEntryPages] = useState<{ path: string; count: number }[]>([]);
   const [limit, setLimit] = useState(100);
   const [hasMore, setHasMore] = useState(false);
   const beginRequest = useLatestRequest();
@@ -106,12 +108,13 @@ export default function CompanyInquiriesPage() {
     // More rows are added under the ones on screen, which stay where they are.
     if (limit === 100) setLoading(true);
     const qs = `?limit=${limit}${statusFilter === 'ALL' ? '' : `&status=${statusFilter}`}`;
-    const got = await loadJson<{ items?: InquiryRow[]; hasMore?: boolean; replyTexts?: Record<string, InquiryReplyTexts>; defaultOwnerId?: string | null }>(`/api/admin/company-inquiries${qs}`);
+    const got = await loadJson<{ items?: InquiryRow[]; hasMore?: boolean; replyTexts?: Record<string, InquiryReplyTexts>; defaultOwnerId?: string | null; entryPages?: { path: string; count: number }[] }>(`/api/admin/company-inquiries${qs}`);
     if (!isLatest()) return;
     setFailed(got.state !== 'ok');
     if (got.state === 'ok') {
       setRows(got.data.items ?? []);
       setReplyTexts(got.data.replyTexts ?? {});
+      setEntryPages(got.data.entryPages ?? []);
       setHasMore(Boolean(got.data.hasMore));
       setDefaultOwnerId(got.data.defaultOwnerId ?? null);
     }
@@ -184,6 +187,12 @@ export default function CompanyInquiriesPage() {
         <p data-testid="inquiries-unowned-hint" className="text-sm bg-amber-50 text-amber-800 border border-amber-200 rounded-lg px-4 py-3">
           {a.unownedHint}{' '}
           <Link href="/admin/settings?tab=sales#default-lead-owner" className="font-medium underline">{a.unownedAction}</Link>
+        </p>
+      )}
+
+      {entryPages.length > 0 && (
+        <p className="break-words text-sm text-gray-600" data-testid="inquiries-entry-pages">
+          {a.entryPages} {entryPages.map((e) => `${e.path} (${e.count})`).join(', ')}
         </p>
       )}
 
@@ -356,6 +365,11 @@ export default function CompanyInquiriesPage() {
                   <p className="text-gray-700" data-testid={`inquiry-source-${r.id}`}>
                     <span className="text-gray-500">{a.source}:</span>{' '}
                     {[r.utmSource, r.utmMedium, r.utmCampaign].filter(Boolean).join(' / ') || r.referrer}
+                  </p>
+                )}
+                {r.entryPath && (
+                  <p className="text-gray-700" data-testid={`inquiry-entry-${r.id}`}>
+                    <span className="text-gray-500">{a.entryPage}:</span> {r.entryPath}
                   </p>
                 )}
                 {/* A single opt-in from a public form: shown as what it is — a request —

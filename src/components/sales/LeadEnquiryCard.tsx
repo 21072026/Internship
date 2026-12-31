@@ -19,6 +19,7 @@ export interface LeadEnquiry {
   utmSource?: string | null;
   utmMedium?: string | null;
   utmCampaign?: string | null;
+  entryPath?: string | null;
 }
 
 // What the prospect wrote on the public form, on the lead it became (#4213).
@@ -40,7 +41,7 @@ export function LeadEnquiryCard({ enquiries, locale, L, openRolesLabel }: { open
               {fillTemplate(e.referrer === IN_APP_REQUEST_REFERRER ? L.fromApp : isSelfSignupRecord(e) ? L.fromSignup : L.from, { name: e.contactName, when: <RelativeTime date={e.createdAt} /> })}
             </p>
             {e.message && <p className="mt-1 whitespace-pre-wrap break-words text-gray-900 dark:text-gray-100">{e.message}</p>}
-            {(e.marketplaces || e.openRoles || cameFrom(e) || isLocale(e.locale)) && (
+            {(e.marketplaces || e.openRoles || cameFrom(e) || e.entryPath || isLocale(e.locale)) && (
               <dl className="mt-2 flex flex-wrap gap-x-6 gap-y-1">
                 {e.openRoles && openRolesLabel && (
                   <div>
@@ -58,6 +59,12 @@ export function LeadEnquiryCard({ enquiries, locale, L, openRolesLabel }: { open
                   <div>
                     <dt className="text-xs text-gray-500">{L.cameFrom}</dt>
                     <dd className="break-words text-gray-900 dark:text-gray-100" data-testid="sales-lead-enquiry-source">{cameFrom(e)}</dd>
+                  </div>
+                )}
+                {e.entryPath && (
+                  <div>
+                    <dt className="text-xs text-gray-500">{L.entryPage}</dt>
+                    <dd className="break-words text-gray-900 dark:text-gray-100" data-testid="sales-lead-enquiry-entry">{e.entryPath}</dd>
                   </div>
                 )}
                 {isLocale(e.locale) && (

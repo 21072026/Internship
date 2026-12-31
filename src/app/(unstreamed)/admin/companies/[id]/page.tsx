@@ -67,7 +67,7 @@ export default async function AdminCompanyDetailPage({ params }: { params: Promi
     where: withinTenant({ convertedCompanyId: id }, tenant),
     orderBy: { createdAt: 'desc' },
     take: 3,
-    select: { id: true, contactName: true, message: true, openRoles: true, marketplaces: true, referrer: true, utmSource: true, utmMedium: true, utmCampaign: true, locale: true, createdAt: true, handledAt: true },
+    select: { id: true, contactName: true, message: true, openRoles: true, marketplaces: true, referrer: true, utmSource: true, utmMedium: true, utmCampaign: true, entryPath: true, locale: true, createdAt: true, handledAt: true },
   });
   const stages = await resolvePipelineStages(session.user.orgId, locale);
   return (

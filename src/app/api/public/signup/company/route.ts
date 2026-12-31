@@ -10,6 +10,7 @@ import { notifyEvent } from '@/lib/notifications/router';
 import { looksAutomated } from '@/lib/formTiming';
 import { attributionFields } from '@/lib/inquiryAttributionSchema';
 import { readInquiryAttribution } from '@/lib/inquiryAttribution';
+import { publicEntryPath } from '@/lib/publicRoutes';
 
 // POST /api/public/signup/company (#1865, docs/company-verification.md) — an
 // employer registers itself, unauthenticated.
@@ -80,6 +81,7 @@ export async function POST(request: Request) {
     origin: {
       // A Host header is not length-bounded by anything upstream of us.
       receivedHost: target.host ? target.host.slice(0, 191) : null,
+      entryPath: publicEntryPath(data.entryPath),
       ...readInquiryAttribution(data, target.host),
     },
     request,

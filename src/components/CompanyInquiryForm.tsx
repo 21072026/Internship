@@ -10,7 +10,7 @@ import { Select } from '@/components/ui/Select';
 import { Textarea } from '@/components/ui/Textarea';
 import { Button } from '@/components/ui/Button';
 import { useT, useLocale } from '@/i18n/client';
-import { landingAttribution } from '@/lib/landingAttribution';
+import { landingAttribution, landingEntryPath } from '@/lib/landingAttribution';
 import { useFormTimer } from '@/lib/useFormTimer';
 import type { SolutionTopic } from '@/lib/solutions';
 import { INQUIRY_REACH, inquiryPlan, type InquiryPlan, type InquiryReach } from '@/lib/inquiryPlan';
@@ -49,13 +49,13 @@ export function CompanyInquiryForm({ variant = 'internship', topics }: {
   // Read once, after mount: the landing URL's utm_* parameters and the page the
   // visitor came from. The server keeps only what it can defend storing
   // (src/lib/inquiryAttribution.ts drops the referrer's query string).
-  const attribution = useRef<{ utm: Record<string, string>; referrer: string }>({ utm: {}, referrer: '' });
+  const attribution = useRef<{ utm: Record<string, string>; referrer: string; entryPath?: string }>({ utm: {}, referrer: '' });
   // The plan whose button on /pricing brought them here (`?plan=`). Only a plan
   // sold to this form's audience counts.
   const [plan, setPlan] = useState<InquiryPlan | null>(null);
   useEffect(() => {
     const search = window.location.search;
-    attribution.current = { utm: landingAttribution(search), referrer: document.referrer || '' };
+    attribution.current = { utm: landingAttribution(search), referrer: document.referrer || '', entryPath: landingEntryPath() };
     setPlan(inquiryPlan(new URLSearchParams(search).get('plan'), isMarketing ? 'MARKETING' : isProgram ? 'PROGRAM' : 'EMPLOYER'));
   }, [isMarketing, isProgram]);
   const [message, setMessage] = useState('');
@@ -106,6 +106,7 @@ export function CompanyInquiryForm({ variant = 'internship', topics }: {
           reach,
           utm: attribution.current.utm,
           referrer: attribution.current.referrer || undefined,
+          entryPath: attribution.current.entryPath,
           plan: plan?.key,
           ...(isMarketing
             ? { marketplaces: marketplaces || undefined, marketingOptIn }

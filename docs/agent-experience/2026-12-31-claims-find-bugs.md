@@ -21,3 +21,5 @@
   `Number(` / `parseFloat(` on a typed value before closing it.
 - The PR gate's runner has other fonts than this container (no `--with-deps`): a table that just fits here overflowed
   by 8 px there. A width test should widen the letters (`letterSpacing = '0.1em'`), and the layout must not depend on them.
+- An address from an anonymous browser is stored only as a page of `PUBLIC_ROUTES` (`publicEntryPath()`): `/p/<id>` names a person and
+  `/auth/reset/<token>` carries a key.
