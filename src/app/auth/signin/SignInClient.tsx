@@ -27,7 +27,7 @@ import { apiFailure } from '@/lib/apiFailure';
 import { rememberSignInTarget, withTarget } from '@/lib/signInTarget';
 import { rememberSignInEmail, takeSignInEmail } from '@/lib/signInEmailHint';
 import { NO_CONNECTION, sendRequest } from '@/lib/sendRequest';
-import { settledUser, trySignIn } from '@/lib/trySignIn';
+import { COOKIES_REFUSED, settledUser, trySignIn } from '@/lib/trySignIn';
 
 // Whether the "keep me signed in" box was ticked last time, per browser. A UI
 // preference only: the credential itself is the httpOnly cookie the server
@@ -219,6 +219,8 @@ export function SignInClient({ demo, arrivedAs = null, tenantSso = null, social 
         setError(t.auth.ssoRequired);
       } else if (result.error === NO_CONNECTION) {
         setError(t.apiErrors.codes.no_connection);
+      } else if (result.error === COOKIES_REFUSED) {
+        setError(t.auth.cookiesRefused);
       } else if (result.error === AUTH_SERVICE_UNAVAILABLE) {
         // Infrastructure, not credentials — the database is down or overloaded.
         // Say "try again shortly" without naming what is broken.

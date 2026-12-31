@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/Button';
 import { AUTH_SERVICE_UNAVAILABLE, AUTH_SSO_REQUIRED, INTENTIONAL_AUTH_ERRORS, authRefusalKey } from '@/lib/authErrors';
 import { roleHome } from '@/lib/roleHome';
 import { NO_CONNECTION } from '@/lib/sendRequest';
-import { settledUser, trySignIn } from '@/lib/trySignIn';
+import { COOKIES_REFUSED, settledUser, trySignIn } from '@/lib/trySignIn';
 import { takeSignInTarget } from '@/lib/signInTarget';
 import { useT } from '@/i18n/client';
 
@@ -58,8 +58,8 @@ function Complete() {
       const err = result.error;
       if (err === '2FA_REQUIRED') {
         setStage('totp');
-      } else if (err === NO_CONNECTION || err === AUTH_SERVICE_UNAVAILABLE) {
-        setError(err === NO_CONNECTION ? t.apiErrors.codes.no_connection : t.auth.serviceUnavailable);
+      } else if (err === NO_CONNECTION || err === AUTH_SERVICE_UNAVAILABLE || err === COOKIES_REFUSED) {
+        setError(err === NO_CONNECTION ? t.apiErrors.codes.no_connection : err === COOKIES_REFUSED ? t.auth.cookiesRefused : t.auth.serviceUnavailable);
         if (stage !== 'totp') setStage('unreached');
       } else if (stage === 'totp' && err !== AUTH_SSO_REQUIRED && INTENTIONAL_AUTH_ERRORS.has(err)) {
         // A wrong or replayed code, or a locked bucket: the link is still live,

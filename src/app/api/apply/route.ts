@@ -98,7 +98,7 @@ export async function POST(request: Request) {
   const limited = enforceRateLimit(request, 'apply', { limit: 15, windowMs: 10 * 60 * 1000 });
   if (limited) return limited;
 
-  const parsed = schema.safeParse(await request.json());
+  const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
   }

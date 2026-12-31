@@ -152,6 +152,7 @@ const messages: typeof en = {
     pendingApproval: 'Dein Konto wartet auf eine kurze Prüfung. Sobald es freigeschaltet ist, schreiben wir dir eine E-Mail.',
     signInFailed: 'Bei uns ist etwas schiefgelaufen. Bitte versuche es in einem Moment erneut.',
     serviceUnavailable: 'Die Anmeldung ist vorübergehend nicht verfügbar. Bitte versuche es in einigen Momenten erneut.',
+    cookiesRefused: 'Dein Browser speichert keine Cookies für diese Seite, für die Anmeldung wird aber eines gebraucht. Erlaube Cookies für diese Seite und versuche es erneut.',
     ssoRequired: 'Deine Organisation verlangt Single Sign-on. Dein Passwort meldet dich hier nicht mehr an.',
     ssoRequiredCta: 'Mit Single Sign-on fortfahren',
     wrongWorld: 'Mit diesen Angaben gibt es kein {product}-Konto.',

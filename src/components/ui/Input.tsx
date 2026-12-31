@@ -1,6 +1,7 @@
-import { InputHTMLAttributes, ReactNode, forwardRef, type FocusEvent, type KeyboardEvent } from 'react';
+import { InputHTMLAttributes, ReactNode, forwardRef, type ClipboardEvent, type FocusEvent, type KeyboardEvent } from 'react';
 import { cn } from './cn';
 import { withHttps } from '@/lib/webAddress';
+import { pastedEmail } from '@/lib/pastedEmail';
 import { FieldLabel, FieldNote, useFieldIds } from './Field';
 
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -25,6 +26,15 @@ function completeAddress(el: HTMLInputElement) {
   typeInto(el, next);
 }
 
+/** Pastes only the address when it came with a name, a "mailto:" or an invisible character around it. */
+function pasteAddress(e: ClipboardEvent<HTMLInputElement>) {
+  const email = e.defaultPrevented ? null : pastedEmail(e.clipboardData.getData('text'));
+  if (!email) return;
+  e.preventDefault();
+  // insertText keeps the selection and the undo step; an e-mail field does not tell a script where its caret is.
+  if (!document.execCommand('insertText', false, email)) typeInto(e.currentTarget, email);
+}
+
 export const Input = forwardRef<HTMLInputElement, InputProps>(
   ({ className, label, labelAside, error, hint, id, 'aria-describedby': ariaDescribedBy, ...props }, ref) => {
     const { fieldId: inputId, noteId, describedBy } = useFieldIds({ id, label, note: error || hint, describedBy: ariaDescribedBy });
@@ -34,6 +44,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     const address = props.type === 'url' ? {
       onBlur: (e: FocusEvent<HTMLInputElement>) => { completeAddress(e.currentTarget); props.onBlur?.(e); },
       onKeyDown: (e: KeyboardEvent<HTMLInputElement>) => { if (e.key === 'Enter') completeAddress(e.currentTarget); props.onKeyDown?.(e); },
+    } : props.type === 'email' && !props.multiple ? {
+      onPaste: (e: ClipboardEvent<HTMLInputElement>) => { props.onPaste?.(e); pasteAddress(e); },
     } : {};
 
     return (

@@ -152,6 +152,7 @@ const messages = {
     pendingApproval: 'Your account is waiting for a quick review. We will email you the moment it is opened.',
     signInFailed: 'Something went wrong on our side. Please try again in a moment.',
     serviceUnavailable: 'Sign-in is temporarily unavailable. Please try again in a few moments.',
+    cookiesRefused: 'Your browser does not store cookies for this site, and signing in needs one. Allow cookies for this site and try again.',
     ssoRequired: 'Your organization requires single sign-on. Your password no longer signs you in here.',
     ssoRequiredCta: 'Continue with single sign-on',
     wrongWorld: 'There is no {product} account with these details.',

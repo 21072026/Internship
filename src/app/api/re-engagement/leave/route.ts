@@ -16,7 +16,7 @@ import { logActivity } from '@/lib/activity';
  * policy — which was never suspended, because joining never touched it.
  */
 export async function POST(request: Request) {
-  const { token } = await request.json().catch(() => ({ token: '' }));
+  const { token } = (await request.json().catch(() => null)) ?? {};
   const userId = typeof token === 'string' ? verifyLeaveToken(token) : null;
   if (!userId) return NextResponse.json({ error: 'Invalid or expired link' }, { status: 400 });
 
