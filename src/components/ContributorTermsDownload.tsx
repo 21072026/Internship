@@ -1,6 +1,7 @@
 'use client';
 
 import { Download } from 'lucide-react';
+import { saveFile } from '@/lib/saveFile';
 
 /**
  * Take-away copy of the accepted text (#1025).
@@ -19,12 +20,7 @@ export function ContributorTermsDownload({
   label: string;
 }) {
   const download = () => {
-    const url = URL.createObjectURL(new Blob([body], { type: 'text/markdown;charset=utf-8' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.click();
-    URL.revokeObjectURL(url);
+    saveFile(new Blob([body], { type: 'text/markdown;charset=utf-8' }), filename);
   };
 
   return (

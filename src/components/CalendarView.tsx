@@ -8,6 +8,7 @@ import { SkeletonRows } from '@/components/ui/Skeleton';
 import { useT, useLocale } from '@/i18n/client';
 import { buildFeedIcs, feedFilename } from '@/lib/ics';
 import { useProductName } from '@/lib/brandClient';
+import { saveFile } from '@/lib/saveFile';
 
 // The calendar (#1110).
 //
@@ -196,7 +197,12 @@ export function CalendarView({
   // month grid is the whole reason this component was unusable on mobile.
   useEffect(() => {
     if (initialView) return;
-    const saved = window.localStorage.getItem(storageKey);
+    let saved: string | null = null;
+    try {
+      saved = window.localStorage.getItem(storageKey);
+    } catch {
+      // A browser that refuses storage: the calendar opens in its default view.
+    }
     if (saved && (VIEWS as string[]).includes(saved)) {
       setView(saved as CalendarViewMode);
       return;
@@ -300,14 +306,7 @@ export function CalendarView({
         };
       })
     );
-    const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = feedFilename(product).replace(/\.ics$/, `-${dayKey(range.start)}.ics`);
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
+    saveFile(new Blob([ics], { type: 'text/calendar;charset=utf-8' }), feedFilename(product).replace(/\.ics$/, `-${dayKey(range.start)}.ics`));
   };
 
   const byDay = useMemo(() => {

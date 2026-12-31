@@ -44,6 +44,7 @@ import {
   type SocialIdentityClaims,
   type SocialProvider,
 } from '@/lib/socialProvidersRule';
+import { isInAppBrowser } from '@/lib/inAppBrowser';
 
 /** The providers this installation offers right now (flag on + credentials). */
 export function enabledSocialProviders(): ResolvedSocialProvider[] {
@@ -272,7 +273,8 @@ export function socialWorksOnHost(get: (name: string) => string | null): boolean
 }
 
 /** What the sign-in and register screens may draw on this host: id + label only, never a secret. */
-export function socialButtonsForHeaders(get: (name: string) => string | null): { id: SocialProvider; label: string }[] {
+export function socialButtonsForHeaders(get: (name: string) => string | null): { id: SocialProvider; label: string; refused?: boolean }[] {
   if (!socialWorksOnHost(get)) return [];
-  return enabledSocialProviders().map((p) => ({ id: p.id, label: p.label }));
+  const inApp = isInAppBrowser(get('user-agent'));
+  return enabledSocialProviders().map((p) => ({ id: p.id, label: p.label, ...(inApp && p.id === 'google' ? { refused: true } : {}) }));
 }

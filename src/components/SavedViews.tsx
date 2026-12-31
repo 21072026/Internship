@@ -121,7 +121,12 @@ export function SavedViews({
       setError('');
       if (!surface) {
         const next = [...readLocal().filter((v) => v.name !== trimmed), { name: trimmed, filters: current }];
-        localStorage.setItem(storageKey, JSON.stringify(next));
+        try {
+          localStorage.setItem(storageKey, JSON.stringify(next));
+        } catch {
+          setError(s.failed);
+          return;
+        }
       } else {
         const visibility = share ? 'ORG' : 'PRIVATE';
         const res = await fetch(editing ? `/api/admin/saved-views/${editing.id}` : '/api/admin/saved-views', {

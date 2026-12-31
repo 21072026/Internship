@@ -33,7 +33,11 @@ export function OnboardingChecklist() {
         // optimistic default so a browser that dismissed the card before this
         // shipped — or while the write failed offline — keeps it closed; it can
         // only ever hide the card, never re-open one the server closed.
-        const locallyDismissed = localStorage.getItem(`onboarding-dismissed-${d.role}`) === '1';
+        // A browser that refuses storage must not cost a new account its first steps.
+        let locallyDismissed = false;
+        try {
+          locallyDismissed = localStorage.getItem(`onboarding-dismissed-${d.role}`) === '1';
+        } catch {}
         setDismissed(Boolean(d.dismissed) || locallyDismissed);
       })
       .catch(() => setSteps([]));
@@ -50,8 +54,10 @@ export function OnboardingChecklist() {
   const doneCount = steps.filter((s) => s.done).length;
   const pct = Math.round((doneCount / steps.length) * 100);
   const dismiss = () => {
-    localStorage.setItem(`onboarding-dismissed-${role}`, '1');
     setDismissed(true);
+    try {
+      localStorage.setItem(`onboarding-dismissed-${role}`, '1');
+    } catch {}
     // Fire-and-forget: the card is already gone locally, and the localStorage
     // fallback above covers the request that never lands.
     fetch('/api/onboarding/dismiss', {

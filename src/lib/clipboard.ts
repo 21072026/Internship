@@ -12,6 +12,8 @@ export async function copyToClipboard(text: string): Promise<boolean> {
     return false;
   }
 
+  // The copy needs the focus for a moment; the button that was pressed gets it back.
+  const pressed = document.activeElement;
   const textarea = document.createElement('textarea');
   textarea.value = text;
   textarea.setAttribute('readonly', '');
@@ -27,5 +29,6 @@ export async function copyToClipboard(text: string): Promise<boolean> {
     return false;
   } finally {
     textarea.remove();
+    if (pressed instanceof HTMLElement) pressed.focus({ preventScroll: true });
   }
 }

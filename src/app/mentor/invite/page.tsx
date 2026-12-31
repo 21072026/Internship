@@ -34,6 +34,7 @@ import { useSave } from '@/lib/useSave';
 import { loadJson, type LoadState } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
+import { copyToClipboard } from '@/lib/clipboard';
 
 const schema = z.object({
   email: z.union([z.string().email('email'), z.literal('')]).optional(),
@@ -128,13 +129,9 @@ export default function MentorInvitePage() {
   };
 
   const copyLink = async (url: string) => {
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(url);
-      setTimeout(() => setCopied(null), 1500);
-    } catch {
-      /* clipboard unavailable */
-    }
+    if (!(await copyToClipboard(url))) return;
+    setCopied(url);
+    setTimeout(() => setCopied(null), 1500);
   };
 
   const statusOf = (i: Invite) => (i.used ? 'accepted' : new Date(i.expiresAt) < new Date() ? 'expired' : 'pending');

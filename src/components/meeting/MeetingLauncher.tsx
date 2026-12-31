@@ -13,6 +13,7 @@ import { FreeRoomWarning } from '@/components/meeting/FreeRoomWarning';
 import { useIsNarrow } from '@/hooks/useIsNarrow';
 import { useModalFocus } from '@/components/ui/useModalFocus';
 import { TEXT_LIMITS } from '@/lib/textLimits';
+import { copyToClipboard } from '@/lib/clipboard';
 
 // "Start a meeting now" (#1053, #1054).
 //
@@ -248,13 +249,12 @@ function MeetingSidePanel({ meeting, onClose }: { meeting: ActiveMeeting; onClos
   const narrow = useIsNarrow();
 
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(meeting.meetLink);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
-    } catch {
+    if (!(await copyToClipboard(meeting.meetLink))) {
       window.prompt(t.meetingRoom.copyLink, meeting.meetLink);
+      return;
     }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
   };
 
   // Shown wherever the room cannot be put on screen here: a link we may not

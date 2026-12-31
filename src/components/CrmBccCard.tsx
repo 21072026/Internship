@@ -8,6 +8,7 @@ import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { useT } from '@/i18n/client';
 import { useSave } from '@/lib/useSave';
 import { May } from '@/lib/adminTierClient';
+import { copyToClipboard } from '@/lib/clipboard';
 
 type State = { enabled: boolean; explicit: boolean; address: string | null; domainConfigured: boolean };
 
@@ -51,13 +52,10 @@ export function CrmBccCard() {
 
   const copy = async () => {
     if (!state?.address) return;
-    try {
-      await navigator.clipboard.writeText(state.address);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Clipboard blocked — the address stays selectable.
-    }
+    // Refused: the address stays selectable.
+    if (!(await copyToClipboard(state.address))) return;
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
 
   return (

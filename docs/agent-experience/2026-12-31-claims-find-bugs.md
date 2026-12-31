@@ -93,3 +93,7 @@
 - **Try a page the way a browser translates it.** Wrapping every text node in `<font><font>` and then
   using the page found a crash no other test could: React throws when a text node it holds has been
   replaced. `e2e/translated-page.spec.ts` has the helper.
+- **Walk the app once with `localStorage` throwing.** Counting files with a `try` found one unguarded
+  read; the walk found the calendar, whose file guards the write and not the read.
+- **grep the built chunks for syntax old browsers cannot read.** `(?<!` in `.next/static/chunks/app/layout-*.js`
+  meant a blank page on every iPhone before iOS 16.4, for a month, with every test green.

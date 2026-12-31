@@ -108,11 +108,14 @@ const TEXT_RULES: [RegExp, string][] = [
  * `data-private` and painted over whole (src/lib/feedbackScreenshot.ts).
  * Unchanged text is returned as the same string.
  */
-const SCREEN_PHONE = /(?<![\w+])(?:\+|00)\d[\d\s()/.-]{6,}\d/g;
+// The character in front is matched and put back rather than looked behind at:
+// this file is in every page's first bundle, and Safari before 16.4 cannot read a
+// lookbehind. It threw while loading, and every page was blank on those iPhones.
+const SCREEN_PHONE = /(^|[^\w+])(?:\+|00)\d[\d\s()/.-]{6,}\d/g;
 export function maskScreenText(text: string): string {
   let s = text;
   for (const [re, to] of TEXT_RULES) s = s.replace(re, to);
-  return s.replace(SCREEN_PHONE, '[phone]');
+  return s.replace(SCREEN_PHONE, '$1[phone]');
 }
 
 /** Free text (a console message, a stack) with credentials and addresses removed. */

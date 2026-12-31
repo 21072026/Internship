@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
 import { sendRequest } from '@/lib/sendRequest';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { copyToClipboard } from '@/lib/clipboard';
+import { saveFile } from '@/lib/saveFile';
 
 // Standalone 2FA setup shown at the enforcement gate (/security-setup) for users
 // whose role requires 2FA but who haven't enabled it yet. Reuses /api/account/2fa.
@@ -51,13 +53,7 @@ export function TwoFactorSetupGate({ home }: { home: string }) {
 
   const download = () => {
     if (!codes) return;
-    const blob = new Blob([`${codes.join('\n')}\n`], { type: 'text/plain' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'recovery-codes.txt';
-    a.click();
-    URL.revokeObjectURL(url);
+    saveFile(new Blob([`${codes.join('\n')}\n`], { type: 'text/plain' }), 'recovery-codes.txt');
   };
 
   return (
@@ -84,12 +80,8 @@ export function TwoFactorSetupGate({ home }: { home: string }) {
               <Button
                 variant="outline"
                 onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(codes.join('\n'));
-                    setCopied(true);
-                  } catch {
-                    // On screen and downloadable anyway — not worth an error.
-                  }
+                  // Refused: on screen and downloadable anyway, not worth an error.
+                  if (await copyToClipboard(codes.join('\n'))) setCopied(true);
                 }}
               >
                 {copied ? t.account.recoveryCopied : t.account.recoveryCopy}
