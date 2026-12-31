@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
-import { createStartStageResolver, type StartStageResolver } from '@/lib/pipelineStages';
+import { stageGroupKey } from '@/lib/pipeline';
+import { createStartStageResolver, resolvePipelineStages, type StartStageResolver } from '@/lib/pipelineStages';
 
 // Mentor-side onboarding wizard (#51).
 //
@@ -144,8 +145,8 @@ export async function pendingOnboardings(mentorId: string): Promise<OnboardingSt
   const since = new Date(Date.now() - ONBOARDING_PROMPT_DAYS * 24 * 60 * 60 * 1000);
   const [relations, sharedMembers] = await Promise.all([
     prisma.mentorshipRelation.findMany({
-      where: { mentorId, status: 'ACTIVE', startDate: { gte: since } },
-      select: { menteeId: true },
+      where: { mentorId, status: 'ACTIVE' },
+      select: { menteeId: true, orgId: true, startDate: true, pipelineStatus: true },
     }),
     prisma.projectMember.findMany({
       where: {
@@ -156,7 +157,19 @@ export async function pendingOnboardings(mentorId: string): Promise<OnboardingSt
       select: { userId: true },
     }),
   ]);
-  const menteeIds = [...new Set([...relations.map((r) => r.menteeId), ...sharedMembers.map((m) => m.userId)])];
+  // Nobody needs a first week who has finished the internship or left it. A list
+  // brought in from elsewhere starts every pair today, whatever stage it is at,
+  // and the dashboard told the mentor to say hello to people already hired.
+  const beyond = new Set<string>();
+  for (const orgId of new Set(relations.map((r) => r.orgId))) {
+    const past = new Set(
+      (await resolvePipelineStages(orgId)).filter((s) => s.isOffPath || stageGroupKey(s) === 'result').map((s) => s.key),
+    );
+    for (const r of relations) if (r.orgId === orgId && past.has(r.pipelineStatus)) beyond.add(r.menteeId);
+  }
+  const menteeIds = [
+    ...new Set([...relations.filter((r) => r.startDate >= since).map((r) => r.menteeId), ...sharedMembers.map((m) => m.userId)]),
+  ].filter((id) => !beyond.has(id));
   if (menteeIds.length === 0) return [];
 
   // One resolver for the whole roster: every mentee here is almost certainly in

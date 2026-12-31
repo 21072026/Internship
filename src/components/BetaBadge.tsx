@@ -12,6 +12,7 @@ export function BetaBadge({ className = '' }: { className?: string }) {
   const label = IS_PREVIEW ? 'preview' : 'beta';
   return (
     <span
+      data-env-badge={IS_PREVIEW ? '' : undefined}
       className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold uppercase leading-none tracking-wide ${styles} ${className}`}
       title={label}
       aria-label={label}

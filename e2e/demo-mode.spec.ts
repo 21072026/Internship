@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test';
+import { seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
+import { signInAndSettle } from './helpers/auth';
 import { E2E_MARKETING_HOST } from './helpers/marketingHost';
 
 // Public demo instance (#966).
@@ -57,4 +59,21 @@ test('account writes are not demo-blocked on a normal deployment', async ({ page
 test('upload writes are not demo-blocked on a normal deployment', async ({ page }) => {
   const res = await page.request.post('/api/avatar', { data: {} });
   expect(await res.text()).not.toContain('shared demo');
+});
+
+// A prospect who opened the demo on a phone saw "Getting started 6/9" and nothing
+// of the product. The layout marks the demo with one attribute (absent here), and
+// the stylesheet does the rest, so the attribute is enough to see it work.
+test('the setup list shows on a normal deployment and not on the demo', async ({ page }) => {
+  const email = uniqueEmail('demo-setup-list');
+  await seedUser(email, 'DemoSetup1!', 'MENTOR', 'Demo Setup');
+  try {
+    await signInAndSettle(page, email, 'DemoSetup1!', '/mentor');
+    await expect(page.getByTestId('onboarding-checklist')).toBeVisible();
+    await expect(page.locator('html')).not.toHaveAttribute('data-demo');
+    await page.evaluate(() => document.documentElement.setAttribute('data-demo', ''));
+    await expect(page.getByTestId('onboarding-checklist')).toBeHidden();
+  } finally {
+    await cleanupByEmail(email);
+  }
 });

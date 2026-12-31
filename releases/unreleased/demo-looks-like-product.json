@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "- **The public demo opens on the product.** It runs the preview image, so a prospect saw a \"preview\" badge and the preview's green, and every dashboard opened with a setup list (\"Getting started 6/9\") that filled a phone's first screen. With `DEMO_MODE` on, the root layout now marks the page (`html[data-demo]`): the product blue, no environment badge, no setup lists. The first \"Open as …\" button on `/demo` stands above the cookie notice on a phone.",
+  "notes": {
+    "en": ["The live demo now opens directly on the dashboard instead of a setup list, in the product's own colour."],
+    "tr": ["Canlı demo artık kurulum listesi yerine doğrudan panoyla, ürünün kendi rengiyle açılıyor."],
+    "de": ["Die Live-Demo öffnet jetzt direkt die Übersicht statt einer Einrichtungsliste, in der eigenen Farbe des Produkts."]
+  }
+}
