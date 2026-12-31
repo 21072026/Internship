@@ -6,6 +6,7 @@ import { getServerDictionary, resolveRequestVertical, urlLocale } from '@/i18n/s
 import { PublicShell } from '@/components/landing/PublicShell';
 import { IS_DEMO_MODE, DEMO_ACCOUNTS, DEMO_PASSWORD, demoUrl, type DemoAccount } from '@/lib/demoMode';
 import { localizeHref } from '@/lib/localePath';
+import { campaignQuery } from '@/lib/inquiryAttribution';
 import { mainSiteUrl } from '@/lib/demoHandoff';
 import { DemoRoleCards } from '@/components/landing/DemoRoleCards';
 
@@ -23,9 +24,9 @@ export const dynamic = 'force-dynamic';
 // where a demo is instead of a 404: "/demo" is what people type and what a
 // slide or a business card says. The marketing product has no public demo; its
 // demo is the request form on the landing.
-export default async function DemoPage({ searchParams }: { searchParams: Promise<{ role?: string | string[] }> }) {
+export default async function DemoPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   if (!IS_DEMO_MODE) {
-    redirect((await resolveRequestVertical()) === 'MARKETING' ? localizeHref('/#demo', await urlLocale()) : demoUrl('cta', { locale: await urlLocale() }));
+    redirect((await resolveRequestVertical()) === 'MARKETING' ? localizeHref(`/${campaignQuery(await searchParams)}#demo`, await urlLocale()) : demoUrl('cta', { locale: await urlLocale() }));
   }
   const { t, locale } = await getServerDictionary();
 

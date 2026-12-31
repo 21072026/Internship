@@ -22,6 +22,9 @@ test('a guessed address opens the page it means', async ({ request }) => {
     '/de/datenschutz': '/de/privacy',
     '/fiyatlar': '/tr/pricing',
     '/contact': '/imprint',
+    '/support': '/imprint',
+    '/forgot-password': '/auth/forgot',
+    '/sifremi-unuttum': '/auth/forgot',
     '/security.txt': '/.well-known/security.txt',
     '/.well-known/change-password': '/account#password',
   };
@@ -31,6 +34,17 @@ test('a guessed address opens the page it means', async ({ request }) => {
       expect((await request.get(to)).status(), to).toBe(200);
       expect((await request.get(to, { headers: AS_MARKETING })).status(), `marketing ${to}`).toBe(200);
     }
+  }
+  // Somebody who wants to start is never told that the page does not exist: the
+  // marketing product, which has no self-serve sign-up, answers with its form.
+  expect(await target('/trial')).toBe('/demo');
+  expect(await target('/get-started')).toBe('/signup');
+  expect(await target('/signup', AS_MARKETING)).toBe('/#demo');
+  expect(await target('/de/signup', AS_MARKETING)).toBe('/de#demo');
+  // The campaign that brought them reaches the form's page.
+  for (const from of ['/demo', '/signup']) {
+    expect(await target(`${from}?utm_source=fair&x=1`, AS_MARKETING)).toBe('/?utm_source=fair#demo');
+    expect(await target(`/de${from}?utm_source=fair`, AS_MARKETING)).toBe('/de?utm_source=fair#demo');
   }
   // Where the reader was going is kept.
   expect(await target('/login?callbackUrl=%2Fportal')).toBe('/auth/signin?callbackUrl=%2Fportal');
