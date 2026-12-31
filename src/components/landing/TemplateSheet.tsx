@@ -7,7 +7,7 @@ import type { SheetBlock } from '@/lib/publicTemplates';
 // Keeps an empty cell or line open when the sheet is pasted elsewhere.
 const BLANK = '\u00a0';
 
-const cell = 'border border-gray-400 px-2 py-1.5 text-left align-top';
+const cell = 'border border-gray-400 px-1.5 py-1.5 sm:px-2 text-left align-top';
 
 function Block({ block }: { block: SheetBlock }) {
   switch (block.kind) {
@@ -74,7 +74,7 @@ function Block({ block }: { block: SheetBlock }) {
             {block.rows.map(([first, ...rest]) => (
               <tr key={first}>
                 <th scope="row" className={`${cell} font-medium`}>{first}</th>
-                {rest.map((text, i) => <td key={i} className={`${cell} break-words`}>{text}</td>)}
+                {rest.map((text, i) => <td key={i} className={`${cell} last:[overflow-wrap:anywhere]`}>{text}</td>)}
               </tr>
             ))}
           </tbody>

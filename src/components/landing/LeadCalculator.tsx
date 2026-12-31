@@ -75,7 +75,7 @@ export function LeadCalculator({ copy, locale, initial }: { copy: LeadCalculator
                     {plan.levers.map((lever) => (
                       <li key={lever.rate} className="flex items-baseline justify-between gap-4 py-2">
                         <span className="text-gray-700">{fillTemplate(copy.levers[lever.rate], { to: formatRate(lever.to, locale) })}</span>
-                        <span className="whitespace-nowrap font-semibold text-gray-900">{count(lever.leads)} {copy.leads}</span>
+                        <span className="whitespace-nowrap font-semibold text-gray-900">{count(lever.leads)} <span className="max-sm:sr-only">{copy.leads}</span></span>
                       </li>
                     ))}
                   </ul>
