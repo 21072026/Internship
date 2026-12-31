@@ -10,7 +10,7 @@ import { prisma } from '@/lib/prisma';
 import { enforceRateLimit, rateLimit } from '@/lib/rateLimit';
 import { notify } from '@/lib/notify';
 import { withTenantScope } from '@/lib/orgContext';
-import { programmeForHost } from '@/lib/joinLink';
+import { mentorProgramme } from '@/lib/joinLink';
 import { requestHostHeader } from '@/lib/publicHostOrg';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { tenantAdminIds } from '@/lib/tenantAdmins';
@@ -52,6 +52,8 @@ const applySchema = z.object({
   // reject implausibly fast submits. Accept any value so a filled trap still
   // passes validation — a 400 here would tip bots off.
   website: z.string().max(500).optional(),
+  // The link of one organization, /join/<slug>/mentor (docs/join-link.md).
+  join: z.string().max(100).optional(),
   // Milliseconds the form was open; `renderedAt` is the same signal from an older page (@/lib/formTiming).
   elapsedMs: z.number().optional(),
   renderedAt: z.number().int().optional(),
@@ -72,16 +74,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 });
   }
 
-  // Whose programme: the default organization on our hosts, the tenant on its own
-  // verified domain, whose admins then decide.
-  const programme = await programmeForHost(requestHostHeader(request.headers));
-  if (!programme) return NextResponse.json({ error: 'Not found' }, { status: 404 });
-  const orgId = programme.id;
-
   const parsed = applySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
   }
+  // Whose programme: the organization of the link, else the default organization on
+  // our hosts and the tenant on its own verified domain, whose admins then decide.
+  const programme = await mentorProgramme(requestHostHeader(request.headers), parsed.data.join);
+  if (!programme) return NextResponse.json({ error: 'Not found', code: 'link_closed' }, { status: 404 });
+  const orgId = programme.id;
   const { fullName, phone, expertise, experience, motivation, capacity, linkedinUrl, locale, website } = parsed.data;
   // Normalize (trim + lowercase) so a casing/whitespace difference can't dodge
   // the duplicate-pending and existing-account checks below.
@@ -124,7 +125,8 @@ export async function POST(request: Request) {
   }
 
   const pending = await prisma.mentorApplication.findFirst({
-    where: { email, status: 'PENDING' },
+    // In this programme: one waiting somewhere else is neither in the way nor ours to mention.
+    where: { email, status: 'PENDING', orgId },
     select: { id: true },
   });
   if (pending) {

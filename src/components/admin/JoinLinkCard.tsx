@@ -1,73 +1,24 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
 import { Link2 } from 'lucide-react';
+import { ShareLinkRow } from '@/components/admin/ShareLinkRow';
 import { Button } from '@/components/ui/Button';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
-import { useToast } from '@/components/ui/Toast';
-import { useAdminWrite } from '@/hooks/useAdminWrite';
-import { useT } from '@/i18n/client';
-import { copyToClipboard } from '@/lib/clipboard';
-import { loadJson } from '@/lib/loadJson';
-import { absoluteHere } from '@/lib/safeRedirect';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
-
-type State = { link: { slug: string; on: boolean; approval: boolean; blocked: 'sso' | 'eligibility' | null } | null; canEdit: boolean };
+import { useJoinLinkState } from '@/hooks/useJoinLinkState';
+import { useT } from '@/i18n/client';
+import { absoluteHere } from '@/lib/safeRedirect';
 
 /** The programme's sign-up link (docs/join-link.md). Renders nothing where an organization cannot have one. */
 export function JoinLinkCard() {
   const J = useT().joinLink;
-  const toast = useToast();
-  const write = useAdminWrite();
-  const [state, setState] = useState<State | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [copied, setCopied] = useState(false);
-
-  const load = useCallback(async () => {
-    const got = await loadJson<State>('/api/admin/join-link');
-    setFailed(got.state === 'failed');
-    if (got.state === 'ok') setState(got.data);
-  }, []);
-  useEffect(() => { void load(); }, [load]);
+  const { state, failed, busy, load, save } = useJoinLinkState();
 
   if (failed && !state) return <LoadErrorLine onRetry={() => void load()} testId="join-link-error" />;
   if (!state?.link) return null;
   const { slug, on, approval, blocked } = state.link;
-  const url = absoluteHere(`/join/${slug}`);
   const open = on && !blocked;
-
-  const save = async (settings: Record<string, string>) => {
-    setBusy(true);
-    try {
-      const res = await write('/api/admin/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(settings) });
-      if (res.ok) {
-        await load();
-        toast(J.saved, 'success');
-      }
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const copy = async () => {
-    if (!(await copyToClipboard(url))) return;
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  const downloadQr = async () => {
-    try {
-      const { default: QRCode } = await import('qrcode');
-      const a = document.createElement('a');
-      a.href = await QRCode.toDataURL(url, { margin: 4, width: 1024 });
-      a.download = `qr-${slug}.png`;
-      a.click();
-    } catch {
-      toast(J.qrFailed, 'error');
-    }
-  };
 
   return (
     <Card className="mb-6" id="join-link" data-testid="join-link-card">
@@ -79,18 +30,7 @@ export function JoinLinkCard() {
       </CardHeader>
       <p className="max-w-3xl text-sm text-gray-600 dark:text-gray-400">{J.body}</p>
       {open ? (
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <input
-            readOnly
-            value={url}
-            aria-label={J.title}
-            onFocus={(e) => e.target.select()}
-            className="min-w-0 flex-1 basis-64 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700"
-            data-testid="join-link-url"
-          />
-          <Button type="button" size="sm" onClick={() => void copy()} data-testid="join-link-copy">{copied ? J.copied : J.copy}</Button>
-          <Button type="button" size="sm" variant="outline" onClick={() => void downloadQr()} data-testid="join-link-qr">{J.qr}</Button>
-        </div>
+        <ShareLinkRow url={absoluteHere(`/join/${slug}`)} label={J.title} qrName={`qr-${slug}`} testId="join-link" />
       ) : (
         <p className="mt-3 text-sm text-gray-700 dark:text-gray-300" data-testid="join-link-closed">{blocked ? J[blocked] : J.off}</p>
       )}
@@ -120,6 +60,10 @@ export function JoinLinkCard() {
       ) : (
         <p className="mt-3 text-xs text-gray-500">{J.readOnly}</p>
       ))}
+      <p className="mt-4 text-sm text-gray-600 dark:text-gray-400">
+        {J.mentorHint}{' '}
+        <Link href="/admin/mentor-applications" className="text-blue-600 hover:underline" data-testid="mentor-link-hint">{J.mentorCta}</Link>
+      </p>
     </Card>
   );
 }

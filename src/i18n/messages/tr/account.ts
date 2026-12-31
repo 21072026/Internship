@@ -37,6 +37,11 @@ const messages: typeof en = {
     readOnly: 'Bunu kurumunun yöneticisi değiştirebilir.',
     sso: 'Kurumunda yalnızca tek oturum açma (SSO) ile giriş yapılıyor, bu yüzden bağlantı açılamaz.',
     eligibility: 'Uygunluk kuralların bu formun sormadığı bilgilere bakıyor, bu yüzden bağlantı kapalı kalır. Bunun yerine davet gönder.',
+    mentorTitle: 'Yeni mentorlar için tek bağlantı',
+    mentorBody: 'Mentor olabilecek kişilerle paylaş. Kendilerini anlatırlar; sen onaylamadan kimseye hesap açılmaz.',
+    mentorOff: 'Bağlantı kapalı. Kimse onunla başvuramaz.',
+    mentorHint: 'Mentor mu arıyorsun? Onlar kendi bağlantılarından başvurabilir.',
+    mentorCta: 'Mentor başvuru bağlantısı',
   },
   invite: {
     linkField: 'Kayıt bağlantısı',

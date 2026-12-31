@@ -93,6 +93,7 @@ const schema = z.object({
   breachedPasswordCheck: z.enum(['true', 'false']).optional(),
   selfRegistration: z.enum(['auto', 'manual']).optional(),
   joinLink: z.enum(['true', 'false']).optional(),
+  mentorLink: z.enum(['true', 'false']).optional(),
   outcomeAutoSend: z.enum(['true', 'false']).optional(),
   blindReview: z.enum(['true', 'false']).optional(),
   autoAdvanceOnOfferAccept: z.enum(['true', 'false']).optional(),

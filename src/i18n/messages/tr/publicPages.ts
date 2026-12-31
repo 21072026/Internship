@@ -235,6 +235,8 @@ const messages: typeof en = {
   },
   applyMentor: {
     title: 'Mentor olmak için başvur',
+    titleFor: '{programme} programında mentor ol',
+    linkClosed: 'Bu bağlantı kapalı. Lütfen programdan yeni bir bağlantı iste.',
     subtitle: 'Kendinden bahset — henüz bir hesap oluşturulmaz, her başvuruyu bir yönetici inceler.',
     fullName: 'Ad Soyad',
     fullNameRequired: 'Ad soyad zorunludur.',

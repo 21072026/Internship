@@ -96,6 +96,9 @@ export const SETTING_DEFAULTS = {
   // Off until an admin switches it on; `selfRegistration` above decides whether
   // they wait for an approval.
   joinLink: 'false',
+  // The programme's mentor application link, /join/<slug>/mentor (docs/join-link.md):
+  // anybody holding it may apply, an admin decides. Off until an admin opens it.
+  mentorLink: 'false',
   // Monthly cap on AI provider calls across the org (Faz 2, #537). Every AI
   // feature consumes from this pool via runAiGated; '0' disables AI calls
   // entirely. Metered in AiUsage; resets each calendar month.
@@ -488,6 +491,7 @@ export const SETTING_SCHEMA = {
   hiringStallDays: { type: 'number', scopes: P },
   selfRegistration: { type: 'enum', values: ['auto', 'manual'], scopes: O },
   joinLink: { type: 'boolean', scopes: O },
+  mentorLink: { type: 'boolean', scopes: O },
   aiMonthlyQuota: { type: 'number', scopes: O },
   aiEnabled: { type: 'boolean', scopes: O },
   outcomeAutoSend: { type: 'boolean', scopes: P },

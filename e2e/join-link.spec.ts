@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import { prisma, uniqueEmail } from './helpers/db';
 import { asHost, MARKETING_HOST, signInViaApi } from './helpers/auth';
 import { linkTokenFor } from './helpers/mailedToken';
+import { freshIp } from './helpers/rateLimit';
 
 // The programme's sign-up link (docs/join-link.md): closed until an admin opens
 // it, registers into that organization only, and one 404 for every link that is
@@ -12,7 +13,7 @@ const PW = 'JoinLink123!';
 const stamp = `${Date.now()}-${Math.round(Math.random() * 10000)}`;
 const slug = `join-link-${stamp}`;
 const name = `Join Programme ${stamp}`;
-const emails = { admin: uniqueEmail('jl-admin'), mentor: uniqueEmail('jl-mentor'), one: uniqueEmail('jl-one'), two: uniqueEmail('jl-two') };
+const emails = { admin: uniqueEmail('jl-admin'), mentor: uniqueEmail('jl-mentor'), one: uniqueEmail('jl-one'), two: uniqueEmail('jl-two'), applicant: uniqueEmail('jl-applicant') };
 let orgId: string;
 
 test.describe.configure({ mode: 'serial' });
@@ -25,6 +26,7 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
+  await prisma.mentorApplication.deleteMany({ where: { email: emails.applicant } }).catch(() => {});
   await prisma.user.deleteMany({ where: { orgId } }).catch(() => {});
   await prisma.setting.deleteMany({ where: { orgId } }).catch(() => {});
   await prisma.organization.delete({ where: { id: orgId } }).catch(() => {});
@@ -153,4 +155,54 @@ test('with approval on, the account waits; closing the link closes the form that
   await page.context().clearCookies();
   expect((await signInViaApi(page.request, emails.mentor, PW)).ok).toBe(true);
   expect((await (await page.request.get('/api/referral')).json()).url).toBeNull();
+});
+
+test('mentors apply through a link of their own, into that organization, and an admin decides', async ({ page, request, browser }) => {
+  const path = `/join/${slug}/mentor`;
+  const apply = (join?: string) => ({
+    data: { fullName: 'JL Applicant', email: emails.applicant, expertise: ['React'], elapsedMs: 9000, join },
+    headers: freshIp('mentor-link'),
+  });
+  expect((await request.get(path)).status()).toBe(404);
+  const refused = await request.post('/api/mentor-applications', apply(slug));
+  expect([refused.status(), (await refused.json()).code]).toEqual([404, 'link_closed']);
+  expect((await request.get(`/api/forms/public?for=mentor-application&join=${slug}`)).status()).toBe(404);
+
+  expect((await signInViaApi(page.request, emails.admin, PW)).ok).toBe(true);
+  await page.goto('/admin/invite');
+  await page.getByTestId('mentor-link-hint').click();
+  const card = page.getByTestId('mentor-link-card');
+  await expect(card.getByTestId('mentor-link-closed')).toBeVisible();
+  await card.getByTestId('mentor-link-toggle').click();
+  await expect(card.getByTestId('mentor-link-url')).toHaveValue(new RegExp(`${path}$`));
+
+  // An application that waits in another programme is not in the way.
+  expect((await request.post('/api/mentor-applications', apply())).status()).toBe(200);
+
+  const context = await browser.newContext({ extraHTTPHeaders: freshIp('mentor-link') });
+  const visitor = await context.newPage();
+  await visitor.goto(path);
+  await expect(visitor).toHaveTitle(new RegExp(name));
+  await expect(visitor.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+  await expect(visitor.getByRole('heading', { level: 1 })).toContainText(name);
+  await visitor.fill('input[name="fullName"]', 'JL Applicant');
+  await visitor.fill('input[name="email"]', emails.applicant);
+  await visitor.getByTestId('mentor-expertise').locator('input').first().fill('React');
+  await visitor.keyboard.press('Enter');
+  await visitor.check('input[name="consent"]');
+  await visitor.waitForTimeout(3200);
+  await visitor.click('button[type="submit"]');
+  await expect(visitor.getByTestId('apply-mentor-success')).toBeVisible({ timeout: 15_000 });
+  await context.close();
+
+  const rows = await prisma.mentorApplication.findMany({ where: { email: emails.applicant }, select: { orgId: true } });
+  expect(rows).toHaveLength(2);
+  expect(rows.filter((r) => r.orgId === orgId)).toHaveLength(1);
+  expect((await request.post('/api/mentor-applications', apply(slug))).status()).toBe(409);
+  await page.reload();
+  await expect(page.getByText(emails.applicant, { exact: false })).toBeVisible();
+
+  await page.getByTestId('mentor-link-toggle').click();
+  await expect(page.getByTestId('mentor-link-closed')).toBeVisible();
+  expect((await request.get(path)).status()).toBe(404);
 });

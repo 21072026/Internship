@@ -37,6 +37,11 @@ const messages: typeof en = {
     readOnly: 'Das kann eine Administratorin oder ein Administrator deiner Organisation ändern.',
     sso: 'In deiner Organisation läuft die Anmeldung nur über Single Sign-on, deshalb lässt sich der Link nicht öffnen.',
     eligibility: 'Deine Teilnahmeregeln prüfen Angaben, nach denen dieses Formular nicht fragt. Der Link bleibt deshalb geschlossen. Nutze stattdessen Einladungen.',
+    mentorTitle: 'Ein Link für neue Mentor:innen',
+    mentorBody: 'Teile ihn mit Menschen, die Mentor:in werden könnten. Sie erzählen von sich; ein Konto bekommt niemand, bevor du zustimmst.',
+    mentorOff: 'Der Link ist geschlossen. Niemand kann sich damit bewerben.',
+    mentorHint: 'Suchst du Mentor:innen? Sie können sich über einen eigenen Link bewerben.',
+    mentorCta: 'Link für Mentor-Bewerbungen',
   },
   invite: {
     linkField: 'Registrierungslink',

@@ -116,6 +116,7 @@ const LEAK_EXEMPT: Record<string, string> = {
   eligibility: 'Programme eligibility rules (#1945/#3423): rendered only under /admin/cohorts, closed for an org without the `mentorship` capability by its segment layout (gatePage, navLinks capability mentorship), and every /api/admin/eligibility route refuses such an org with requireCapability, so MARKETING never renders a word of it.',
   matchRounds: 'The bulk matching round board (#1796): its pages sit under /admin/matching, closed for an org without the `mentorship` capability by the segment layout (gatePage) and every round route by requireCapability, so MARKETING never renders a word of it.',
   matchDecision: 'The pairing audit record (#1789): its only reader, GET /api/admin/match-decisions, refuses an org without the `mentorship` capability (requireCapability), so MatchDecisionPanel draws nothing there; the note field sits on the internship assign/approve controls.',
+  joinLink: 'The programme\'s own sign-up and mentor links (docs/join-link.md): both cards draw nothing without `state.link`, and joinLinkState() answers null for an org without the `mentorship` capability (canHaveLink), so MARKETING never renders a word of it.',
   portal: 'The mentee portal shell: src/app/portal/layout.tsx redirects every org without the `mentorship` capability to /account.',
   portalInsights: 'Rendered only inside /portal (see `portal`).',
   mentorAnalytics: 'Read only by the mentor shell (src/app/mentor), whose layout sends a MARKETING MENTOR to /sales.',
