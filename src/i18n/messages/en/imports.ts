@@ -432,6 +432,13 @@ const messages = {
     },
   },
   peopleImport: {
+    template: 'Empty table for Excel',
+    templateFile: 'people',
+    nextTitle: 'What comes next',
+    nextAccess: 'The people you imported are records so far. They can sign in once they have received a link and chosen a password. The link is valid for 7 days; you can send it again from the list.',
+    nextSend: 'Send sign-in links ({n})',
+    nextList: 'Open the list',
+    nextPair: 'Create pairings',
     title: 'Import',
     subtitle: 'Paste a list or load a file, check the preview, then import it.',
     inviteHint: 'People who should sign in themselves get an invitation instead:',

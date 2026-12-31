@@ -3,6 +3,7 @@ import { NextAuthOptions } from 'next-auth';
 import CredentialsProvider from 'next-auth/providers/credentials';
 import bcrypt from 'bcryptjs';
 import { timingSafeEqual } from 'crypto';
+import { NO_LOGIN_PASSWORDS, SIGNS_IN_ELSEWHERE_PASSWORD } from '@/lib/menteeAccount';
 import { prisma } from '@/lib/prisma';
 import { logActivity } from '@/lib/activity';
 import { rateLimit, clearRateLimit } from '@/lib/rateLimit';
@@ -890,6 +891,11 @@ export const authOptions: NextAuthOptions = {
         if (!u.impersonatorId) {
           prisma.user
             .update({ where: { id: user.id }, data: { lastLoginAt: new Date() }, select: { id: true } })
+            .catch(() => {});
+          // A record that signs in without ever choosing a password (single
+          // sign-on, a social identity) is an account from here on.
+          prisma.user
+            .updateMany({ where: { id: user.id, password: { in: [...NO_LOGIN_PASSWORDS] } }, data: { password: SIGNS_IN_ELSEWHERE_PASSWORD } })
             .catch(() => {});
         }
       }

@@ -429,6 +429,13 @@ const messages: typeof en = {
     },
   },
   peopleImport: {
+    template: 'Excel için boş tablo',
+    templateFile: 'kisiler',
+    nextTitle: 'Sırada ne var',
+    nextAccess: 'İçe aktardığın kişiler şimdilik yalnızca kayıt. Bir bağlantı alıp parola belirledikten sonra giriş yapabilirler. Bağlantı 7 gün geçerlidir, listeden yeniden gönderebilirsin.',
+    nextSend: 'Giriş bağlantısı gönder ({n})',
+    nextList: 'Listeyi aç',
+    nextPair: 'Eşleştirme yap',
     title: 'İçe aktarma',
     subtitle: 'Listeyi yapıştır ya da dosyadan yükle, önizlemeyi kontrol et, sonra içe aktar.',
     inviteHint: 'Kendisi giriş yapacak kişilere davet gönder:',

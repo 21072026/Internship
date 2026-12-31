@@ -2,10 +2,9 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { IMPORTED_NO_LOGIN_PASSWORD } from '@/lib/menteeAccount';
 import { createUser } from '@/lib/userCreate';
 import { z } from 'zod';
-import bcrypt from 'bcryptjs';
-import { randomBytes } from 'crypto';
 import { logActivity } from '@/lib/activity';
 import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
@@ -90,7 +89,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'An account with this email already exists', code: 'email_taken' }, { status: 409 });
     }
 
-    const password = await bcrypt.hash(randomBytes(18).toString('hex'), 10);
     const mentee = await createUser(prisma, {
       data: {
         email: email.toLowerCase(),
@@ -107,7 +105,7 @@ export async function POST(request: Request) {
         // else's skills should not lose the whole submission over one entry
         // (@/lib/skills, #2314).
         skills: capSkills(skills),
-        password,
+        password: IMPORTED_NO_LOGIN_PASSWORD,
       },
       select: { id: true, fullName: true, email: true, orgId: true, skills: true },
     }, { source: 'source', actorId: session.user.id });

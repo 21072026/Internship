@@ -15,6 +15,7 @@
 //
 // Server-only (imports prisma). No client concerns.
 
+import { SIGNS_IN_ELSEWHERE_PASSWORD } from '@/lib/menteeAccount';
 import { prisma } from './prisma';
 import { findUsersInWorld, worldOfOrg } from './userWorld';
 import { logActivity } from './activity';
@@ -92,7 +93,7 @@ export async function provisionSsoUser(identity: SsoIdentity): Promise<Provision
     data: {
       email,
       // SSO users authenticate via the IdP — no local password login.
-      password: '!sso-no-login',
+      password: SIGNS_IN_ELSEWHERE_PASSWORD,
       role: identity.role ?? 'MENTEE',
       fullName: identity.fullName?.trim() || email,
       orgId: identity.orgId,

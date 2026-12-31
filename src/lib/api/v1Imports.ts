@@ -24,11 +24,10 @@
 // At-least-once: the job may run again after an attempt died mid-way. Rows the
 // dead attempt created are then found by their e-mail and reported as SKIP
 // `duplicate_email` naming their own id — nothing is created twice.
-import { randomBytes } from 'crypto';
-import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { syncUserSkills } from '@/lib/skillsResolve';
+import { IMPORTED_NO_LOGIN_PASSWORD } from '@/lib/menteeAccount';
 import { createUser } from '@/lib/userCreate';
 import { runWithOrg } from '@/lib/orgContext';
 import { entitled } from '@/lib/entitlements';
@@ -170,8 +169,8 @@ export function candidateImportHooks(orgId: string, rows: unknown[], dryRun: boo
             department: c.department ?? null,
             graduationYear: c.graduationYear ?? null,
             ...(c.skills ? { skills: c.skills } : {}),
-            // A password nobody knows, like a CSV-imported account: it is claimed through a reset.
-            password: await bcrypt.hash(randomBytes(18).toString('hex'), 10),
+            // A record, like a CSV-imported one: an admin sends the link for a first password.
+            password: IMPORTED_NO_LOGIN_PASSWORD,
             role: 'MENTEE',
             orgId,
           },

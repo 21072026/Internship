@@ -24,7 +24,10 @@
 
 // Written by POST /api/mentor/mentees when a mentor adds a mentee by hand.
 export const NO_LOGIN_PASSWORD = '!created-no-login';
-// Written by scripts/import-csv.mjs for rows imported from the spreadsheet.
+// Written by every import that brings mentees in: the file import, the roster
+// feed, the API, the programme migration, a source partner's submission and
+// scripts/import-csv.mjs. A random hash instead reads as "has a password", and
+// then nobody can send the person a link any more.
 export const IMPORTED_NO_LOGIN_PASSWORD = '!imported-no-login';
 // Written by POST /api/apply for a public application (#1188): the account
 // exists before the mentor has decided, so the applicant has something to set a
@@ -38,7 +41,12 @@ export const APPLY_NO_LOGIN_PASSWORD = '!apply-no-login';
 // records somebody may still turn into a login, and an erased one never is.
 export const ERASED_NO_LOGIN_PASSWORD = '!erased-no-login';
 
-const NO_LOGIN_PASSWORDS: readonly string[] = [
+// An account that signs in without a password (single sign-on, a linked social
+// identity). Not in the list below: it is somebody's account, so nobody may
+// re-point its address.
+export const SIGNS_IN_ELSEWHERE_PASSWORD = '!sso-no-login';
+
+export const NO_LOGIN_PASSWORDS: readonly string[] = [
   NO_LOGIN_PASSWORD,
   IMPORTED_NO_LOGIN_PASSWORD,
   APPLY_NO_LOGIN_PASSWORD,

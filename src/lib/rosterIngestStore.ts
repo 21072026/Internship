@@ -19,8 +19,6 @@
 //      `runWithOrg(feed.orgId, …)` for the whole run, and every query inside is
 //      scoped by the middleware.
 
-import bcrypt from 'bcryptjs';
-import { randomBytes } from 'node:crypto';
 import type { $Enums, Prisma } from '@prisma/client';
 import { prisma } from './prisma';
 import { runWithOrg } from './orgContext';
@@ -52,6 +50,7 @@ import { revokeTrustedDevicesForUsers } from './trustedDevice';
 import { rosterActor, type DeprovisionSettings } from './rosterDeprovisionRule';
 import type { RosterDeprovisionPort } from './rosterIngest';
 import { alertRosterRun } from './rosterAlert';
+import { IMPORTED_NO_LOGIN_PASSWORD } from '@/lib/menteeAccount';
 import { createUser } from '@/lib/userCreate';
 
 type TxClient = Prisma.TransactionClient;
@@ -186,12 +185,11 @@ function prismaRowWriter(feed: RosterFeedConfig, tx: TxClient): RosterRowWriter 
       if (await heldByOtherOrgInWorld(email, await world(), feed.orgId)) {
         throw new Error('an account with this e-mail address already exists');
       }
-      const password = await bcrypt.hash(randomBytes(18).toString('hex'), 10);
       const created = await createUser(tx, {
         data: {
           email,
           fullName: changes.fullName || email.split('@')[0],
-          password,
+          password: IMPORTED_NO_LOGIN_PASSWORD,
           role: 'MENTEE',
           // The feed's org, explicitly — the run has no session for the
           // middleware to resolve one from.

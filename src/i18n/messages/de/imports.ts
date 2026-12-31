@@ -429,6 +429,13 @@ const messages: typeof en = {
     },
   },
   peopleImport: {
+    template: 'Leere Tabelle für Excel',
+    templateFile: 'personen',
+    nextTitle: 'Wie es weitergeht',
+    nextAccess: 'Die importierten Personen sind bisher nur Einträge. Anmelden können sie sich, sobald sie einen Link bekommen und ein Passwort gewählt haben. Der Link gilt 7 Tage, du kannst ihn aus der Liste erneut senden.',
+    nextSend: 'Anmeldelinks senden ({n})',
+    nextList: 'Liste öffnen',
+    nextPair: 'Zuordnungen anlegen',
     title: 'Import',
     subtitle: 'Liste einfügen oder aus einer Datei laden, Vorschau prüfen, dann importieren.',
     inviteHint: 'Wer sich selbst anmelden soll, bekommt stattdessen eine Einladung:',
