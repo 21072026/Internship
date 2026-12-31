@@ -45,7 +45,7 @@ export function registerPlatformJobs(): void {
   registerJob('newsletter.dispatch', async () => counters(await dispatchDueNewsletters()), SWEEP_OPTS);
   registerJob('newsletter.queue', async () => {
     const r = await queueScheduledNewsletter();
-    return { queued: r.queued ? 1 : 0 };
+    return { queued: (r.queued ? 1 : 0) + r.others };
   }, SWEEP_OPTS);
   registerJob('usage.rollup', async () => counters(await runUsageRollup()), SWEEP_OPTS);
   registerJob('trial.reminders', async (p) => counters(await runTrialReminders({ ...scope(p), now: atOf(p) })), SWEEP_OPTS);

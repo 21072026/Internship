@@ -45,6 +45,7 @@ import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { OptionsError } from '@/components/ui/OptionsError';
 import { useOptions } from '@/lib/useOptions';
 import { May, useMay } from '@/lib/adminTierClient';
+import { useVertical } from '@/lib/verticalClient';
 
 /**
  * The newsletter composer and the issue history (#1469).
@@ -98,12 +99,16 @@ const emptyIssue = (): NewsletterIssueContent => ({ subject: '', intro: '', tips
 const isFilled = (c: NewsletterIssueContent | undefined): boolean =>
   !!c && !!c.subject.trim() && !!c.intro.trim() && c.tips.some((t) => t.title.trim());
 
-const SECTIONS = ['compose', 'issues', 'schedule'] as const;
+type Section = 'compose' | 'issues' | 'schedule';
 /** A read-only admin has nothing to write here. */
-const READ_SECTIONS = ['issues', 'schedule'] as const;
+const WITH_LIBRARY = { write: ['compose', 'issues', 'schedule'], read: ['issues', 'schedule'] } as const;
+/** The schedule walks the curated library, and a sales organization has none. */
+const NO_LIBRARY = { write: ['compose', 'issues'], read: ['issues'] } as const;
 
 export default function AdminNewslettersPage() {
-  const sections: readonly (typeof SECTIONS)[number][] = useMay('content.write') ? SECTIONS : READ_SECTIONS;
+  const mayWrite = useMay('content.write');
+  const byProduct = useVertical() === 'MARKETING' ? NO_LIBRARY : WITH_LIBRARY;
+  const sections: readonly Section[] = mayWrite ? byProduct.write : byProduct.read;
   const [section, setSection] = useUrlTab(sections);
   const t = useT();
   const locale = useLocale();

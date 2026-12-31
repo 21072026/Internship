@@ -247,6 +247,10 @@ about to go out. Settings live in `SETTING_DEFAULTS` and are edited on
 - `newsletterAudience` — who an auto-queued issue targets
 - `newsletterSendHour` — `0`–`23`
 
+The cadence runs for the default organization and for every live organization with a
+`newsletterSchedule` row of its **own**; a global row starts nobody else's mail. A sales
+organization has no library, so nothing is queued there.
+
 Off by default on purpose: the library ships in the repo, but which day a real
 audience gets mail is a decision for whoever owns that audience.
 

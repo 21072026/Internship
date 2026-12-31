@@ -21,6 +21,7 @@ import { fanOutWidth, mailPolicy } from '@/lib/mailWorkerRule';
 import { mapWithConcurrency } from '@/lib/bulkInvite';
 import { renderNewsletterHtml, type NewsletterEmailLabels } from '@/lib/newsletterEmail';
 import { nextUnusedTemplate } from '@/lib/newsletterContent';
+import { runUnscoped } from '@/lib/tenantAmbient';
 import { verticalFor } from '@/lib/verticalContext';
 import {
   newsletterArchiveUrl,
@@ -799,23 +800,50 @@ const CADENCE_DAYS: Record<string, number> = { weekly: 7, biweekly: 14, monthly:
  * is decided is the kind of feature that sends the wrong issue to 400 people at
  * 6am.
  */
-export async function queueScheduledNewsletter(now: Date = new Date()): Promise<{
+export async function queueScheduledNewsletter(now: Date = new Date()): Promise<QueuedIssue & { others: number }> {
+  const home = await defaultOrgId();
+  const result = await queueIssueFor(home, now);
+  // Every other organization whose admin switched a schedule on. Its OWN row
+  // only: the global value belongs to the default org, and nobody may start
+  // receiving mail because of a switch their admin never touched.
+  const own = await runUnscoped(() =>
+    prisma.setting.findMany({
+      where: { key: 'newsletterSchedule', programId: null, value: { in: Object.keys(CADENCE_DAYS) }, orgId: { not: home } },
+      select: { orgId: true },
+    }),
+  );
+  const live = await prisma.organization.findMany({
+    where: { id: { in: own.flatMap((r) => (r.orgId ? [r.orgId] : [])) }, archivedAt: null },
+    select: { id: true },
+  });
+  let others = 0;
+  for (const { id } of live) {
+    try {
+      if ((await queueIssueFor(id, now)).queued) others += 1;
+    } catch (e) {
+      logger.error('Newsletter schedule failed', { orgId: id, error: String(e) });
+    }
+  }
+  return { ...result, others };
+}
+
+interface QueuedIssue {
   queued: boolean;
   reason?: string;
   newsletterId?: string;
   templateKey?: string;
   scheduledAt?: Date;
-}> {
-  // The cadence is the default org's — its issues are stamped with it below
-  // (#2357) — so every read that GATES it is scoped to that org too (#2335).
+}
+
+async function queueIssueFor(orgId: string, now: Date): Promise<QueuedIssue> {
+  // The issues are stamped with the organization below (#2357), so every read
+  // that GATES the cadence is scoped to it too (#2335).
   // Unscoped, any other tenant's issue counted as "the previous cycle": one held
   // by its own tenant's spent band stopped this cadence until that tenant's
   // month rolled over, and another tenant's send reset "too soon" for an
   // audience that never received it. The three settings are that org's as well:
   // /admin/newsletters writes them into the admin's own org row (#2628), and
   // this job runs with no tenant bound, so an unqualified read is the global row.
-  const orgId = await defaultOrgId();
-
   const cadence = await resolveSettingRaw('newsletterSchedule', { orgId });
   const days = CADENCE_DAYS[cadence];
   if (!days) return { queued: false, reason: 'disabled' };
@@ -861,11 +889,8 @@ export async function queueScheduledNewsletter(now: Date = new Date()): Promise<
   const canonical = template.content[defaultLocale];
   const created = await prisma.newsletter.create({
     data: {
-      // Curated library issues are the internship product's content, so they
-      // belong to the default org (#2357). A marketing tenant's own newsletter
-      // cadence is separate future work; scoping here keeps an internship issue
-      // from reaching a marketing tenant's members via dispatchNewsletter's
-      // recipient filter.
+      // Its own members only (dispatchNewsletter's recipient filter, #2357).
+      // A MARKETING org never gets here: its library is empty.
       orgId,
       templateKey: template.key,
       audience: template.audience,
