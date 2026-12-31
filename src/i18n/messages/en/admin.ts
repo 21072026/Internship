@@ -198,6 +198,8 @@ const messages = {
     viewArchived: 'Archived',
     activate: 'Activate',
     deactivate: 'Deactivate',
+    deactivateWithMentees: '{name} still has active mentees: {n}. They stay assigned to {name}, who will no longer be able to sign in. Hand them over to another mentor: the link is on the archived account.',
+    menteesToHandOver: 'Active mentees to hand over: {n}',
     moreActions: 'More actions for {name}',
     loginAs: 'Login as',
     erase: 'Erase account',

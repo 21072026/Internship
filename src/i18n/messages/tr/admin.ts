@@ -198,6 +198,8 @@ const messages: typeof en = {
     viewArchived: 'Arşiv',
     activate: 'Aktifleştir',
     deactivate: 'Pasifleştir',
+    deactivateWithMentees: '{name} üzerinde hâlâ aktif mentee var: {n}. Hesap kapanınca giriş yapamaz, mentee\'ler ise onun üzerinde kalır. Arşivdeki hesabın üzerindeki bağlantıyla onları başka bir mentora devredebilirsin.',
+    menteesToHandOver: 'Devredilecek aktif mentee: {n}',
     moreActions: '{name} için diğer işlemler',
     loginAs: 'Bu kullanıcı gibi gir',
     erase: 'Hesabı sil',

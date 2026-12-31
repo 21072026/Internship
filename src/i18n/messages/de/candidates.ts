@@ -44,6 +44,7 @@ const messages: typeof en = {
     orphanHint: 'Über einen öffentlichen Link beworben, abgelehnt und nie angemeldet — zur Anonymisierung vorgemerkt.',
     mineFilter: 'Meine Kandidaten',
     bulkOwnerLabel: 'Mentor',
+    allOwners: 'Alle Mentoren',
     bulkAssignOwner: 'Mentor zuweisen',
     bulkOwnerReassigned: '{n} neu zugewiesen',
     bulkAdvanced: '{advanced} weitergeschoben, {skipped} nicht bewegt',

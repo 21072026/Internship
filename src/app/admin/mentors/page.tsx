@@ -21,6 +21,7 @@ import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { May } from '@/lib/adminTierClient';
+import { HandoverLink, useDeactivateQuestion } from '@/components/admin/MentorHandover';
 
 interface MentorUser {
   id: string;
@@ -31,11 +32,13 @@ interface MentorUser {
   mentorCapacity?: number | null;
   isActive: boolean;
   _count: { mentorRelations: number };
+  activeMentees?: number;
 }
 
 export default function MentorsPage() {
   const t = useT();
   const write = useAdminWrite();
+  const mayDeactivate = useDeactivateQuestion();
   const [mentors, setMentors] = useState<MentorUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -74,6 +77,7 @@ export default function MentorsPage() {
   // as the Users admin page; an archived mentor cannot sign in and drops out of
   // the default view. Existing mentorship data is untouched.
   const toggleActive = async (m: MentorUser) => {
+    if (m.isActive && !(await mayDeactivate(m))) return;
     setBusyId(m.id);
     try {
       const res = await write(`/api/users/${m.id}`, {
@@ -219,6 +223,7 @@ export default function MentorsPage() {
                       <Users className="h-3 w-3" />
                       {m._count.mentorRelations}{cap != null ? `/${cap}` : ''} {t.mentors.mentee}
                     </Badge>
+                    <HandoverLink person={m} />
                     <div className="flex flex-wrap items-center gap-2">
                       <May permission="user.write"><Button variant="outline" size="sm" onClick={() => openEdit(m)}>
                         <Pencil className="h-3.5 w-3.5" />

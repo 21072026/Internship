@@ -198,6 +198,8 @@ const messages: typeof en = {
     viewArchived: 'Archiviert',
     activate: 'Aktivieren',
     deactivate: 'Deaktivieren',
+    deactivateWithMentees: '{name} betreut noch aktive Mentees: {n}. Sie bleiben zugeordnet, obwohl sich {name} nicht mehr anmelden kann. Über den Link am archivierten Konto kannst du sie an einen anderen Mentor übergeben.',
+    menteesToHandOver: 'Aktive Mentees zu übergeben: {n}',
     moreActions: 'Weitere Aktionen für {name}',
     loginAs: 'Anmelden als',
     erase: 'Konto löschen',

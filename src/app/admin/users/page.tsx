@@ -36,6 +36,7 @@ import { loadJson } from '@/lib/loadJson';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { sendRequest } from '@/lib/sendRequest';
 import { May, useWholeOrg } from '@/lib/adminTierClient';
+import { HandoverLink, useDeactivateQuestion } from '@/components/admin/MentorHandover';
 
 interface AdminUser {
   id: string;
@@ -56,6 +57,8 @@ interface AdminUser {
   twoFactorEnabled?: boolean;
   // On the bench (#1778): ACTIVE | BENCHED.
   participantState?: string;
+  // Active mentees (leads) this person still looks after.
+  activeMentees?: number;
 }
 
 // Which badge each account state gets. `warning` (amber) is for "waiting on
@@ -80,6 +83,7 @@ const STATUS_VIEWS = ['ACTIVE', 'BENCHED', 'ARCHIVED'] as const;
 export default function AdminUsersPage() {
   const t = useT();
   const write = useAdminWrite();
+  const mayDeactivate = useDeactivateQuestion();
   const vertical = useVertical();
   const router = useRouter();
   const askText = useAskText();
@@ -231,6 +235,7 @@ export default function AdminUsersPage() {
   };
 
   const toggleActive = async (u: AdminUser) => {
+    if (u.isActive && !(await mayDeactivate(u))) return;
     setBusyId(u.id);
     try {
       const res = await write(`/api/users/${u.id}`, {
@@ -575,6 +580,7 @@ export default function AdminUsersPage() {
                         ? t.usersAdmin.active
                         : t.usersAdmin.inactive}
                   </Badge>
+                  <HandoverLink person={u} />
                   {lockedIds.has(u.id) && (
                     <Badge variant="danger" data-testid={`locked-badge-${u.id}`}>{t.usersAdmin.locked}</Badge>
                   )}

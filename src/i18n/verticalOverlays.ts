@@ -366,6 +366,8 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       pipelineStages: { saveReplacesHint: 'Saving replaces this tenant’s entire stage set with the rows above — every row is rewritten, not only the ones you touched. The stage keys stay as they are, so no lead changes stage.' },
       usersAdmin: {
         makeMentor: 'Make rep',
+        deactivateWithMentees: '{name} still has active leads: {n}. They stay assigned to {name}, who will no longer be able to sign in. Hand them over to another rep: the link is on the archived account.',
+        menteesToHandOver: 'Active leads to hand over: {n}',
         makeMentee: 'Make lead',
         convertToMentorConfirm: '{name} will be signed out of every device and becomes a rep at their next sign-in. Their existing records are kept.',
         convertToMenteeConfirm: '{name} will be signed out of every device and becomes a lead at their next sign-in. Their existing records are kept.',
@@ -443,6 +445,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         // the same word — the action key stays `assignOwner` (#2439), only the
         // label follows the vertical.
         bulkOwnerLabel: 'Rep',
+        allOwners: 'All reps',
         bulkAssignOwner: 'Assign rep',
         selectOne: 'Select lead',
         viewCv: 'View profile file',
@@ -1778,6 +1781,8 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       pipelineStages: { saveReplacesHint: 'Kaydetmek, bu kurumun aşama kümesinin tamamını yukarıdaki satırlarla değiştirir — yalnızca dokunduğun satırlar değil, hepsi yeniden yazılır. Aşama anahtarları olduğu gibi kalır, dolayısıyla hiçbir müşteri adayının aşaması değişmez.' },
       usersAdmin: {
         makeMentor: 'Temsilci yap',
+        deactivateWithMentees: '{name} üzerinde hâlâ aktif müşteri adayı var: {n}. Hesap kapanınca giriş yapamaz, müşteri adayları ise onun üzerinde kalır. Arşivdeki hesabın üzerindeki bağlantıyla onları başka bir temsilciye devredebilirsin.',
+        menteesToHandOver: 'Devredilecek aktif müşteri adayı: {n}',
         makeMentee: 'Müşteri adayı yap',
         convertToMentorConfirm: '{name} tüm cihazlardan çıkış yaptırılır ve bir sonraki girişinde temsilci olur. Mevcut kayıtları korunur.',
         convertToMenteeConfirm: '{name} tüm cihazlardan çıkış yaptırılır ve bir sonraki girişinde müşteri adayı olur. Mevcut kayıtları korunur.',
@@ -1840,6 +1845,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         mentor: 'Temsilci',
         mineFilter: 'Benim müşterilerim',
         bulkOwnerLabel: 'Temsilci',
+        allOwners: 'Tüm temsilciler',
         bulkAssignOwner: 'Temsilci ata',
         selectOne: 'Müşteri adayını seç',
         viewCv: 'Profil dosyasını gör',
@@ -3075,6 +3081,8 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       pipelineStages: { saveReplacesHint: 'Speichern ersetzt den gesamten Phasensatz dieses Mandanten durch die Zeilen oben — alle Zeilen werden neu geschrieben, nicht nur die geänderten. Die Phasenschlüssel bleiben unverändert, kein Lead wechselt dadurch die Phase.' },
       usersAdmin: {
         makeMentor: 'Zum Vertriebsmitarbeiter machen',
+        deactivateWithMentees: '{name} betreut noch aktive Leads: {n}. Sie bleiben zugeordnet, obwohl sich {name} nicht mehr anmelden kann. Über den Link am archivierten Konto kannst du sie an einen anderen Vertriebsmitarbeiter übergeben.',
+        menteesToHandOver: 'Aktive Leads zu übergeben: {n}',
         makeMentee: 'Zum Lead machen',
         convertToMentorConfirm: '{name} wird auf allen Geräten abgemeldet und ist bei der nächsten Anmeldung Vertriebsmitarbeiter. Bestehende Datensätze bleiben erhalten.',
         convertToMenteeConfirm: '{name} wird auf allen Geräten abgemeldet und ist bei der nächsten Anmeldung ein Lead. Bestehende Datensätze bleiben erhalten.',
@@ -3137,6 +3145,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         mentor: 'Vertriebsmitarbeiter',
         mineFilter: 'Meine Kunden',
         bulkOwnerLabel: 'Vertriebsmitarbeiter',
+        allOwners: 'Alle Vertriebsmitarbeiter',
         bulkAssignOwner: 'Vertriebsmitarbeiter zuweisen',
         selectOne: 'Lead auswählen',
         viewCv: 'Profildatei ansehen',

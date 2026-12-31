@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { programPeopleWhere } from '@/lib/programScopeRule';
+import { programPeopleWhere, programRelationWhere } from '@/lib/programScopeRule';
 import { requireRoleOrPermission } from '@/lib/authz';
 import { parseListSort, userOrderBy } from '@/lib/listSort';
 import { prisma } from '@/lib/prisma';
@@ -81,7 +81,8 @@ const FULL_SELECT = {
   // renders them as chips, and a second round trip per row to fetch them would
   // be worse than the join.
   tags: { select: { tag: { select: { id: true, name: true, color: true } } } },
-  _count: { select: { mentorRelations: true } },
+  // Seats taken, for the capacity badge: live relations only, as getMentorAvailability() counts them.
+  _count: { select: { mentorRelations: { where: { status: 'ACTIVE' } } } },
 } as const;
 
 const ROLES = ['ADMIN', 'MENTOR', 'MENTEE', 'COMPANY', 'SOURCE'] as const;
@@ -114,6 +115,28 @@ function withAccountState<T extends object>(users: T[]) {
       }),
     };
   });
+}
+
+/**
+ * How many active mentees (leads) each listed person still looks after, by the
+ * same rule as `GET /api/candidates?owner=`: a live relation with somebody whose
+ * own account is active. Finished relations are history, not work (#4795).
+ */
+async function withActiveMentees<T extends { id: string }>(users: T[], tenant: Awaited<ReturnType<typeof tenantWhere>>, grants?: Parameters<typeof programRelationWhere>[0]) {
+  const counts = users.length
+    ? await prisma.mentorshipRelation.groupBy({
+        by: ['mentorId'],
+        where: withinTenant<Prisma.MentorshipRelationWhereInput>({
+          AND: [
+            { mentorId: { in: users.map((u) => u.id) }, status: 'ACTIVE', mentee: { isActive: true, role: 'MENTEE' } },
+            ...(grants ? [programRelationWhere(grants)] : []),
+          ],
+        }, tenant),
+        _count: { _all: true },
+      })
+    : [];
+  const byId = new Map(counts.map((c) => [c.mentorId, c._count._all]));
+  return users.map((u) => ({ ...u, activeMentees: byId.get(u.id) ?? 0 }));
 }
 
 export async function GET(request: Request) {
@@ -265,7 +288,7 @@ export async function GET(request: Request) {
       const pageParam = searchParams.get('page');
       if (!pageParam) {
         const users = await prisma.user.findMany({ where, select, orderBy: { createdAt: 'desc' } });
-        return NextResponse.json({ users: withAccountState(users) });
+        return NextResponse.json({ users: view === 'picker' ? users : await withActiveMentees(withAccountState(users), tenant, grants) });
       }
 
       const page = Math.max(1, parseInt(pageParam, 10) || 1);
@@ -284,7 +307,7 @@ export async function GET(request: Request) {
         }),
       ]);
 
-      return NextResponse.json({ users: withAccountState(users), total, page, perPage, archivedCount });
+      return NextResponse.json({ users: view === 'picker' ? users : await withActiveMentees(withAccountState(users), tenant, grants), total, page, perPage, archivedCount });
     });
   } catch (error) {
     logger.error('Get users error', { error });

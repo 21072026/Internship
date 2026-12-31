@@ -44,6 +44,7 @@ const messages: typeof en = {
     orphanHint: 'Genel bağlantıdan başvurdu, reddedildi ve hiç giriş yapmadı — anonimleştirilmek üzere sırada.',
     mineFilter: 'Bana atananlar',
     bulkOwnerLabel: 'Mentor',
+    allOwners: 'Tüm mentorlar',
     bulkAssignOwner: 'Mentor ata',
     bulkOwnerReassigned: '{n} kayıt yeniden atandı',
     bulkAdvanced: '{advanced} kayıt ilerletildi, {skipped} kayıt yerinde kaldı',
