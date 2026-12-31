@@ -19,6 +19,7 @@ import { matchesSearch } from '@/lib/searchText';
 import { useListState, useListScroll, useListWalk } from '@/lib/useListState';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
+import { useToast } from '@/components/ui/Toast';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { May } from '@/lib/adminTierClient';
 import { HandoverLink, useDeactivateQuestion } from '@/components/admin/MentorHandover';
@@ -37,6 +38,7 @@ interface MentorUser {
 
 export default function MentorsPage() {
   const t = useT();
+  const toast = useToast();
   const write = useAdminWrite();
   const mayDeactivate = useDeactivateQuestion();
   const [mentors, setMentors] = useState<MentorUser[]>([]);
@@ -86,7 +88,9 @@ export default function MentorsPage() {
         body: JSON.stringify({ isActive: !m.isActive }),
       });
       if (res.ok) {
-        setMentors((prev) => prev.map((x) => (x.id === m.id ? { ...x, isActive: !x.isActive } : x)));
+        setMentors((prev) => prev.map((x) => (x.id === m.id ? { ...x, isActive: !m.isActive } : x)));
+        const note = (m.isActive ? t.usersAdmin.deactivatedNote : t.usersAdmin.activatedNote).replace('{name}', m.fullName);
+        toast(note, 'success', m.isActive ? { label: t.usersAdmin.undo, onClick: () => void toggleActive({ ...m, isActive: false }) } : undefined);
       }
     } finally {
       setBusyId(null);

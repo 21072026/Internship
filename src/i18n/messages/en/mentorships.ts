@@ -137,6 +137,8 @@ const messages = {
     loadFailed: 'Failed to load data',
     assignSubmit: 'Assign',
     assignFailed: 'The mentorship could not be created.',
+    createdNote: 'The mentorship is created.',
+    companySavedNote: 'The company is saved.',
     planLimitReached:
       'Plan limit reached: {usage}/{limit} active mentorships on the {plan} plan. Existing mentees are unaffected — upgrade to add more.',
     requestAlreadyDecided: 'This request has already been decided.',

@@ -46,6 +46,7 @@ import { OptionsError } from '@/components/ui/OptionsError';
 import { useOptions } from '@/lib/useOptions';
 import { May, useMay } from '@/lib/adminTierClient';
 import { useVertical } from '@/lib/verticalClient';
+import { useRefusal } from '@/hooks/useRefusal';
 
 /**
  * The newsletter composer and the issue history (#1469).
@@ -111,6 +112,7 @@ export default function AdminNewslettersPage() {
   const sections: readonly Section[] = mayWrite ? byProduct.write : byProduct.read;
   const [section, setSection] = useUrlTab(sections);
   const t = useT();
+  const refusal = useRefusal();
   const locale = useLocale();
   const n = t.newsletter;
 
@@ -349,7 +351,7 @@ export default function AdminNewslettersPage() {
       }),
     });
     if (res.ok) setCadenceSaved(true);
-    else setError(n.errorGeneric);
+    else setError(await refusal(res, n.errorGeneric));
   };
 
   const audienceOptions = [

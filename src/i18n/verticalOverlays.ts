@@ -1270,6 +1270,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         changeInstead: 'Change rep instead',
       },
       mentorships: {
+        createdNote: 'The deal is created.',
         doubledTitle: 'More than one active rep',
         doubledHint: 'A lead has one rep at a time. Close the deals that no longer run:',
         title: 'Deals',
@@ -2576,6 +2577,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         changeInstead: 'Bunun yerine temsilciyi değiştir',
       },
       mentorships: {
+        createdNote: 'Fırsat oluşturuldu.',
         doubledTitle: 'Birden fazla aktif temsilcisi olanlar',
         doubledHint: 'Bir müşteri adayının aynı anda tek temsilcisi olur. Artık sürmeyen fırsatları kapat:',
         title: 'Fırsatlar',
@@ -3949,6 +3951,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         changeInstead: 'Stattdessen Vertriebsmitarbeiter wechseln',
       },
       mentorships: {
+        createdNote: 'Der Deal ist angelegt.',
         doubledTitle: 'Mehr als ein aktiver Vertriebsmitarbeiter',
         doubledHint: 'Ein Lead hat jeweils einen Vertriebsmitarbeiter. Schließe die Deals, die nicht mehr laufen:',
         title: 'Deals',

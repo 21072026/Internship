@@ -136,6 +136,8 @@ const messages: typeof en = {
     loadFailed: 'Veriler yüklenemedi',
     assignSubmit: 'Ata',
     assignFailed: 'Mentorluk oluşturulamadı.',
+    createdNote: 'Mentorluk oluşturuldu.',
+    companySavedNote: 'Şirket kaydedildi.',
     planLimitReached:
       'Plan sınırına ulaşıldı: {plan} planında {usage}/{limit} aktif mentorluk. Mevcut mentee’ler etkilenmez — daha fazlası için planı yükseltin.',
     requestAlreadyDecided: 'Bu talep zaten karara bağlandı.',

@@ -20,6 +20,8 @@ import { adminFailure } from '@/lib/adminFailure';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { EditableFields, May } from '@/lib/adminTierClient';
+import { useRefusal } from '@/hooks/useRefusal';
+import { sendRequest } from '@/lib/sendRequest';
 
 type Status = 'PENDING' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED';
 
@@ -61,6 +63,7 @@ function Field({ label, value }: { label: string; value?: string | number | null
 export default function MentorApplicationDetailPage() {
   const id = useParams().id as string;
   const t = useT();
+  const refusal = useRefusal();
   const locale = useLocale();
   const a = t.mentorApplicationsAdmin;
   const toast = useToast();
@@ -132,15 +135,13 @@ export default function MentorApplicationDetailPage() {
   const saveNote = async () => {
     setSavingNote(true);
     try {
-      const res = await fetch(`/api/mentor-applications/${id}`, {
+      const res = await sendRequest(`/api/mentor-applications/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'note', note }),
       });
-      if (!res.ok) throw new Error();
+      if (!res.ok) return toast(await refusal(res, a.noteSaveError), 'error');
       toast(a.noteSaved);
-    } catch {
-      toast(a.noteSaveError, 'error');
     } finally {
       setSavingNote(false);
     }

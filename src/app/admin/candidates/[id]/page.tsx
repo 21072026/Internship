@@ -71,6 +71,8 @@ import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { interpolate } from '@/lib/interpolate';
 import { OptionsError } from '@/components/ui/OptionsError';
 import { useOptions } from '@/lib/useOptions';
+import { useRefusal } from '@/hooks/useRefusal';
+import { ShownError, shownMessage } from '@/lib/apiFailure';
 
 interface Interaction { id: string; date: string; notes: string; type: string; autoLogged?: boolean; callDirection?: string | null; callMinutes?: number | null }
 interface StatusChange { id: string; fromStatus: string; toStatus: string; createdAt: string; changedBy: { fullName: string } | null }
@@ -154,6 +156,7 @@ function Field({ label, value, personal = false }: { label: string; value?: stri
 export default function AdminMenteeDetailPage() {
   const id = useParams().id as string;
   const t = useT();
+  const refusal = useRefusal();
   const confirm = useConfirm();
   const write = useAdminWrite();
   const vertical = useVertical();
@@ -203,7 +206,7 @@ export default function AdminMenteeDetailPage() {
     async (relationId: string, pipelineStatus: string, reasonCode?: string, reasonNote?: string, employmentAttribution?: EmploymentAttribution) => {
       setSaving(true);
       try {
-        const res = await fetch(`/api/mentorship/${relationId}`, {
+        const res = await sendRequest(`/api/mentorship/${relationId}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -225,8 +228,8 @@ export default function AdminMenteeDetailPage() {
         }
         await load();
         toast(t.candidateDetail.saved);
-      } catch {
-        toast(t.candidateDetail.saveError, 'error');
+      } catch (err) {
+        toast(shownMessage(err, t.candidateDetail.saveError), 'error');
       } finally {
         setSaving(false);
       }
@@ -238,21 +241,21 @@ export default function AdminMenteeDetailPage() {
     async (relationId: string, projectId: string) => {
       setSaving(true);
       try {
-        const res = await fetch(`/api/mentorship/${relationId}`, {
+        const res = await sendRequest(`/api/mentorship/${relationId}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ projectId: projectId || null }),
         });
-        if (!res.ok) throw new Error();
+        if (!res.ok) throw new ShownError(await refusal(res, t.candidateDetail.saveError));
         await load();
         toast(t.candidateDetail.saved);
-      } catch {
-        toast(t.candidateDetail.saveError, 'error');
+      } catch (err) {
+        toast(shownMessage(err, t.candidateDetail.saveError), 'error');
       } finally {
         setSaving(false);
       }
     },
-    [load, toast, t]
+    [load, refusal, toast, t]
   );
 
   const resetPassword = useCallback(async () => {
@@ -338,21 +341,21 @@ export default function AdminMenteeDetailPage() {
     async (relationId: string) => {
       setSaving(true);
       try {
-        const res = await fetch(`/api/mentorship/${relationId}`, {
+        const res = await sendRequest(`/api/mentorship/${relationId}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ kind: 'PLACEMENT' }),
         });
-        if (!res.ok) throw new Error();
+        if (!res.ok) throw new ShownError(await refusal(res, t.candidateDetail.saveError));
         await load();
         toast(t.relationKind.movedToPlacement);
-      } catch {
-        toast(t.candidateDetail.saveError, 'error');
+      } catch (err) {
+        toast(shownMessage(err, t.candidateDetail.saveError), 'error');
       } finally {
         setSaving(false);
       }
     },
-    [load, toast, t]
+    [load, refusal, toast, t]
   );
 
   const requestHistoryAdd = (relationId: string) => {
@@ -407,38 +410,38 @@ export default function AdminMenteeDetailPage() {
     async (fields: { referredById: string | null; sourceId: string | null }) => {
       setSaving(true);
       try {
-        const res = await fetch(`/api/users/${id}`, {
+        const res = await sendRequest(`/api/users/${id}`, {
           method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(fields),
         });
-        if (!res.ok) throw new Error();
+        if (!res.ok) throw new ShownError(await refusal(res, t.candidateDetail.saveError));
         await load();
         toast(t.candidateDetail.saved);
-      } catch {
-        toast(t.candidateDetail.saveError, 'error');
+      } catch (err) {
+        toast(shownMessage(err, t.candidateDetail.saveError), 'error');
       } finally {
         setSaving(false);
       }
     },
-    [id, load, toast, t]
+    [id, load, refusal, toast, t]
   );
 
   const changeRelField = useCallback(
     async (relationId: string, body: Record<string, unknown>) => {
       setSaving(true);
       try {
-        const res = await fetch(`/api/mentorship/${relationId}`, {
+        const res = await sendRequest(`/api/mentorship/${relationId}`, {
           method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
         });
-        if (!res.ok) throw new Error();
+        if (!res.ok) throw new ShownError(await refusal(res, t.candidateDetail.saveError));
         await load();
         toast(t.candidateDetail.saved);
-      } catch {
-        toast(t.candidateDetail.saveError, 'error');
+      } catch (err) {
+        toast(shownMessage(err, t.candidateDetail.saveError), 'error');
       } finally {
         setSaving(false);
       }
     },
-    [load, toast, t]
+    [load, refusal, toast, t]
   );
 
   // The active pair's health (#1904), next to its stage.

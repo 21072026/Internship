@@ -48,6 +48,7 @@ import { useListState, useListScroll } from '@/lib/useListState';
 import { knownValue } from '@/lib/listUrlState';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { useToast } from '@/components/ui/Toast';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { loadJson } from '@/lib/loadJson';
 import { useOptions } from '@/lib/useOptions';
@@ -126,6 +127,7 @@ interface TransferLink {
 
 export default function MentorshipPage() {
   const t = useT();
+  const toast = useToast();
   const write = useAdminWrite();
   const locale = useLocale();
   const [relations, setRelations] = useState<MentorshipRelation[]>([]);
@@ -318,6 +320,7 @@ export default function MentorshipPage() {
         return;
       }
       await fetchRelations();
+      toast(t.mentorships.createdNote);
       setShowForm(false);
       setFormData({ mentorId: '', menteeId: '', companyId: '', cohortId: '', durationMonths: '', cadenceWeeks: '' });
       setPickedMentee(null);
@@ -353,11 +356,12 @@ export default function MentorshipPage() {
   // Reassign (or clear) the company on an existing mentorship. The backend PUT
   // already accepts companyId; this just exposes it in the UI.
   const handleChangeCompany = async (id: string, companyId: string) => {
-    await write(`/api/mentorship/${id}`, {
+    const res = await write(`/api/mentorship/${id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ companyId: companyId || null }),
     });
+    if (res.ok) toast(t.mentorships.companySavedNote);
     await fetchRelations();
   };
 
