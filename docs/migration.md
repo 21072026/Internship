@@ -28,6 +28,12 @@ input; nothing about a mapping is stored.
   `Ad Soyad`, `Rolle`, `Stajyer`, `Aşama`, `Datum`, …). The admin corrects them
   (`migrate-mapping-<sheet>-<field>`; the sheet is in the id because three sheets
   share `mentorEmail` and `menteeEmail`).
+- **An ordinary list of interns** needs no preparation. Without a role column the role
+  field says what everyone in the list is (`EVERYONE`; proposed from the file or tab name by
+  `everyoneByName`, corrected in the same select). `Vorname` and `Nachname` in columns of
+  their own are read as one name (`fullName: "Vorname + Nachname"`). When the list also
+  names each intern's mentor, `migrate-pairs-inside` reads the pairs from the same file
+  (`pairsWithin`).
 - **Stages** lists every distinct source stage in the history sheet
   (`sourceStages`), each with a choice of this organization's stages
   (`GET /api/admin/migrate`) (`migrate-stagemap-<source>`). An exact key or label
@@ -57,11 +63,19 @@ Words are compared without case, accents or signs (`AKTİF` = `aktif`); the list
 
 - **role** accepts `mentor` / `mentör` (→ MENTOR) and `mentee` / `intern` /
   `stajyer` / `praktikant(in)` (→ MENTEE). Anything else is an error row.
+- A status column may also name a stage (`Gespräch`, `Mülakat`): every word that is not one
+  of the two below appears in the stage mapping (`statusStages`) and puts the new pair
+  directly into that stage, without a history row. A pair that already exists keeps its stage.
+- A **startDate** still to come is not refused: the pair starts today, and its row says so.
 - **status** accepts `active` / `aktif` / `aktiv` (the default when empty) and
   `completed` / `done` / `tamamlandı` / `abgeschlossen`.
 - **type** is one of ours (`Meeting`, `Feedback`, `Email`, `Call`, `WhatsApp`)
   or a common word for one: `session`, `görüşme`, `toplantı`, `Treffen`,
   `Gespräch`, `e-mail`, `e-posta`, `phone`, `telefon`, `Anruf`, …
+- **mentorEmail / menteeEmail** may hold a name (`Eva Müller` or `Müller, Eva`). It becomes
+  the address when exactly one person of that side, in the people sheet or already in the
+  organization, has it (`resolveNames`); the preview shows the address. Nobody or several
+  people of that name is an error row, never a guess.
 - **Dates** are ISO (`2026-03-01`, `2026-03-01T10:00Z`) or day-first with dots
   (`01.03.2026`). `03/04/2026` is refused rather than guessed, because it means
   two different days on two continents. A date in the future is an error row.

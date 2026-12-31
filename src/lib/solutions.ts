@@ -505,7 +505,7 @@ export const SOLUTIONS: readonly Solution[] = [
         title: 'Switch while the programme is running',
         lead: 'Nobody changes tools between two cohorts. The pairs are active, the notes are months old, and starting from zero is not an option. So the history comes along.',
         points: [
-          { t: 'Four lists, one move', d: 'People, pairs, stage history and session notes. One Excel file with a sheet for each is enough, or separate CSV files. You bring only the ones you have.' },
+          { t: 'Four lists, one move', d: 'People, pairs, stage history and session notes. One Excel file with a sheet for each is enough, or separate CSV files. A plain list of interns that names each one’s mentor is enough to start.' },
           { t: 'The original dates stay', d: 'A meeting from March stays a meeting from March. The time in each stage counts from when it really began.' },
           { t: 'Your columns, your words', d: 'Common column names in English, German and Turkish are recognized. You match the rest once, stages included. A stage nobody matched is an error, never a guess.' },
           { t: 'Rehearse as often as you like', d: 'The preview says for every row what will happen and why. Nothing is written before you confirm.' },
@@ -532,7 +532,7 @@ export const SOLUTIONS: readonly Solution[] = [
         title: 'Program sürerken geçiş yapın',
         lead: 'Kimse iki dönem arasında araç değiştirmez. Eşleşmeler sürüyor, notlar aylar öncesine uzanıyor, sıfırdan başlamak seçenek değil. Bu yüzden geçmiş de sizinle gelir.',
         points: [
-          { t: 'Dört liste, tek taşıma', d: 'Kişiler, eşleşmeler, aşama geçmişi ve görüşme notları. Her birinin ayrı sayfada durduğu tek bir Excel dosyası ya da ayrı CSV dosyaları yeter; yalnızca elinizde olanları getirirsiniz.' },
+          { t: 'Dört liste, tek taşıma', d: 'Kişiler, eşleşmeler, aşama geçmişi ve görüşme notları. Her birinin ayrı sayfada durduğu tek bir Excel dosyası ya da ayrı CSV dosyaları yeter. Başlamak için her birinin mentorunun yazdığı sıradan bir stajyer listesi de yeterlidir.' },
           { t: 'Özgün tarihler korunur', d: 'Marttaki görüşme martta kalır. Bir aşamada geçen süre, gerçekten başladığı günden sayılır.' },
           { t: 'Sizin sütunlarınız, sizin sözcükleriniz', d: 'Türkçe, Almanca ve İngilizce yaygın sütun adları tanınır. Kalanı, aşamalar dahil, bir kez eşlersiniz. Eşlenmeyen aşama hata olarak gösterilir, tahmin edilmez.' },
           { t: 'İstediğiniz kadar prova edin', d: 'Önizleme her satır için ne olacağını ve nedenini söyler. Siz onaylamadan hiçbir şey yazılmaz.' },
@@ -559,7 +559,7 @@ export const SOLUTIONS: readonly Solution[] = [
         title: 'Umsteigen, während das Programm läuft',
         lead: 'Niemand wechselt das Werkzeug zwischen zwei Jahrgängen. Die Paare sind aktiv, die Notizen reichen Monate zurück, und bei null anfangen kommt nicht infrage. Deshalb kommt der Verlauf mit.',
         points: [
-          { t: 'Vier Listen, ein Umzug', d: 'Personen, Paare, Phasenverlauf und Gesprächsnotizen. Eine Excel-Datei mit je einem Blatt genügt, oder einzelne CSV-Dateien. Sie bringen nur mit, was Sie haben.' },
+          { t: 'Vier Listen, ein Umzug', d: 'Personen, Paare, Phasenverlauf und Gesprächsnotizen. Eine Excel-Datei mit je einem Blatt genügt, oder einzelne CSV-Dateien. Für den Anfang reicht auch eine einfache Praktikantenliste, in der steht, wer wen betreut.' },
           { t: 'Die ursprünglichen Daten bleiben', d: 'Ein Gespräch vom März bleibt ein Gespräch vom März. Die Zeit in einer Phase zählt ab dem Tag, an dem sie wirklich begann.' },
           { t: 'Ihre Spalten, Ihre Begriffe', d: 'Übliche Spaltennamen auf Deutsch, Englisch und Türkisch werden erkannt. Den Rest ordnen Sie einmal zu, auch die Phasen. Eine nicht zugeordnete Phase ist ein Fehler und wird nie geraten.' },
           { t: 'Proben, so oft Sie möchten', d: 'Die Vorschau sagt zu jeder Zeile, was passiert und warum. Geschrieben wird erst, wenn Sie bestätigen.' },

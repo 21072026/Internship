@@ -62,6 +62,16 @@ export const SHEET_FIELDS: Record<Sheet, { field: string; required: boolean }[]>
 export type ColumnMapping = Partial<Record<string, string>>;
 
 /**
+ * A list of interns has no role column, because everyone in it is one. The
+ * `role` field then names what everybody is instead of a column.
+ */
+export const EVERYONE = { MENTEE: '=MENTEE', MENTOR: '=MENTOR' } as const;
+const everyoneIs = (named: string | undefined) => (Object.keys(EVERYONE) as MigrantRole[]).find((r) => EVERYONE[r] === named);
+
+/** Two columns read as one, first name first: `fullName: "Vorname + Nachname"`. */
+const JOIN = ' + ';
+
+/**
  * Parse a sheet and put its values in OUR field order. A field is found by the
  * column the mapping names, else by a column named like the field itself; a
  * field with neither is empty (and, if required, every row says so).
@@ -69,16 +79,21 @@ export type ColumnMapping = Partial<Record<string, string>>;
 export function mappedTable(sheet: Sheet, text: string, mapping: ColumnMapping = {}): ParsedTable & { missing: string[] } {
   const raw = parseDelimited(text);
   const fields = SHEET_FIELDS[sheet];
+  const everyone = sheet === 'people' ? everyoneIs(mapping.role) : undefined;
   const index = fields.map(({ field }) => {
     const named = mapping[field];
+    if (field === 'role' && everyone) return [];
     const byMapping = named ? headerIndex(raw.header, named) : -1;
-    return byMapping >= 0 ? byMapping : headerIndex(raw.header, field);
+    if (byMapping >= 0) return [byMapping];
+    const parts = field === 'fullName' && named?.includes(JOIN) ? named.split(JOIN).map((n) => headerIndex(raw.header, n)) : [];
+    if (parts.length > 0 && parts.every((at) => at >= 0)) return parts;
+    return [headerIndex(raw.header, field)].filter((at) => at >= 0);
   });
   return {
     header: fields.map((f) => f.field),
-    rows: raw.rows.map((r) => ({ row: r.row, values: index.map((at) => (at >= 0 ? (r.values[at] ?? '').trim() : '')) })),
+    rows: raw.rows.map((r) => ({ row: r.row, values: index.map((cols, i) => (everyone && fields[i].field === 'role' ? everyone : cols.map((at) => (r.values[at] ?? '').trim()).filter(Boolean).join(' '))) })),
     delimiter: raw.delimiter,
-    missing: fields.filter((f, i) => f.required && index[i] < 0).map((f) => f.field),
+    missing: fields.filter((f, i) => f.required && index[i].length === 0 && !(f.field === 'role' && everyone)).map((f) => f.field),
   };
 }
 
@@ -109,6 +124,48 @@ export function parseSourceDate(value: string): Date | null {
   if (dotted && (d.getUTCDate() !== +dotted[1] || d.getUTCMonth() !== +dotted[2] - 1)) return null; // 31.02.
   return d;
 }
+
+// ── People named instead of addressed ───────────────────────────────────────
+
+/** "Müller, Eva" and "Eva  Müller" are one name. */
+export const personNameKey = (name: string) => {
+  const [last, first, ...more] = name.split(',');
+  return norm(first && more.length === 0 ? `${first} ${last}` : name);
+};
+
+/** Everybody a list may mean by a name: `personNameKey` → their addresses, per side of a pair. */
+export type NameBook = Record<'mentorEmail' | 'menteeEmail', Map<string, Set<string>>>;
+export const emptyNameBook = (): NameBook => ({ mentorEmail: new Map(), menteeEmail: new Map() });
+export function addName(book: NameBook, side: keyof NameBook, fullName: string, email: string): void {
+  const key = personNameKey(fullName);
+  if (key) book[side].set(key, (book[side].get(key) ?? new Set()).add(normEmail(email)));
+}
+
+/**
+ * A list kept by hand says "Eva Müller" where an export says her address. A name
+ * that belongs to exactly one person of that side becomes the address; a name
+ * nobody or several people have is a reason on its row, never a guess.
+ */
+export function resolveNames<T extends ParsedTable>(sheet: Sheet, table: T, book: NameBook): { table: T; problems: Map<number, string> } {
+  const problems = new Map<number, string>();
+  const at = (['mentorEmail', 'menteeEmail'] as const).map((side) => ({ side, col: SHEET_FIELDS[sheet].findIndex((f) => f.field === side) }));
+  const rows = table.rows.map((r) => {
+    const values = [...r.values];
+    for (const { side, col } of at) {
+      const cell = values[col] ?? '';
+      if (col < 0 || !cell || cell.includes('@')) continue;
+      const found = [...(book[side].get(personNameKey(cell)) ?? [])];
+      if (found.length === 1) values[col] = found[0];
+      else if (!problems.has(r.row)) problems.set(r.row, `${found.length ? 'several' : 'no'} ${side === 'mentorEmail' ? 'mentor' : 'mentee'}${found.length ? 's' : ''} named "${cell.slice(0, 80)}"`);
+    }
+    return { ...r, values };
+  });
+  return { table: { ...table, rows }, problems };
+}
+
+/** Does the sheet name anybody without an address? Only then is the organization's list of names needed. */
+export const hasNames = (sheet: Sheet, table: ParsedTable): boolean =>
+  table.rows.some((r) => SHEET_FIELDS[sheet].some((f, i) => (f.field === 'mentorEmail' || f.field === 'menteeEmail') && !!r.values[i] && !r.values[i].includes('@')));
 
 // ── People ───────────────────────────────────────────────────────────────────
 
@@ -147,27 +204,35 @@ export interface PairRow {
   mentorEmail: string;
   menteeEmail: string;
   status: 'ACTIVE' | 'COMPLETED';
+  /** Where the pair stands, when the list's status column names a stage. */
+  stage: string | null;
   startDate: Date | null;
+  /** The list names a first day still to come: the pair starts now. */
+  startsLater: boolean;
 }
 
 const STATUS_WORDS = wordList<PairRow['status']>([
-  ['ACTIVE', ['active', 'ongoing', 'running', 'aktif', 'devam ediyor', 'sürüyor', 'aktiv', 'laufend']],
-  ['COMPLETED', ['completed', 'done', 'finished', 'tamamlandı', 'bitti', 'abgeschlossen', 'beendet']],
+  ['ACTIVE', ['active', 'ongoing', 'running', 'in progress', 'aktif', 'devam', 'devam ediyor', 'sürüyor', 'aktiv', 'laufend', 'läuft', 'im praktikum', 'praktikum läuft']],
+  ['COMPLETED', ['completed', 'done', 'finished', 'tamamlandı', 'tamamladı', 'bitti', 'bitirdi', 'abgeschlossen', 'beendet', 'fertig', 'praktikum beendet']],
 ]);
 
-export function validatePair(row: ParsedRow, now: Date): ValidatedRow<PairRow> {
+export function validatePair(row: ParsedRow, now: Date, stageMap: StageMap = {}, stageKeys: ReadonlySet<string> = new Set()): ValidatedRow<PairRow> {
   const v = valuesOf('pairs', row);
   const key = pairKey(v.mentorEmail, v.menteeEmail);
   const fail = (reason: string): ValidatedRow<PairRow> => ({ ok: false, row: row.row, key, status: 'ERROR', reason });
   const bad = emailProblem(v.mentorEmail, 'mentorEmail') ?? emailProblem(v.menteeEmail, 'menteeEmail');
   if (bad) return fail(bad);
   if (normEmail(v.mentorEmail) === normEmail(v.menteeEmail)) return fail('mentor and mentee are the same person');
-  const status = v.status.trim() ? STATUS_WORDS[norm(v.status)] : 'ACTIVE';
+  // A list kept by hand writes the stage into its status column. Our own words
+  // for active and completed come first; any other needs the admin's mapping.
+  const known = v.status ? STATUS_WORDS[norm(v.status)] : 'ACTIVE';
+  const stage = known ? null : translateStage(v.status, stageMap, stageKeys);
+  const status = known ?? (stage ? 'ACTIVE' : undefined);
   if (!status) return fail(`unknown status "${v.status.slice(0, 40)}"`);
   const startDate = v.startDate ? parseSourceDate(v.startDate) : null;
   if (v.startDate && !startDate) return fail('unreadable startDate');
-  if (startDate && startDate > now) return fail('startDate is in the future');
-  return { ok: true, row: row.row, key, value: { mentorEmail: normEmail(v.mentorEmail), menteeEmail: normEmail(v.menteeEmail), status, startDate } };
+  const startsLater = !!startDate && startDate > now;
+  return { ok: true, row: row.row, key, value: { mentorEmail: normEmail(v.mentorEmail), menteeEmail: normEmail(v.menteeEmail), status, stage, startDate: startsLater ? null : startDate, startsLater } };
 }
 
 // ── Stages ───────────────────────────────────────────────────────────────────
@@ -313,10 +378,10 @@ const FIELD_SYNONYMS: Record<string, string[]> = {
   phone: ['phone', 'telefon', 'tel', 'mobile', 'handy', 'cep'],
   university: ['university', 'universitat', 'universite', 'school', 'hochschule', 'okul'],
   department: ['department', 'bolum', 'abteilung', 'fachbereich', 'studiengang', 'major'],
-  mentorEmail: ['mentoremail', 'mentor', 'mentormail', 'mentore-mail', 'betreuer', 'mentoreposta'],
+  mentorEmail: ['mentoremail', 'mentor', 'mentormail', 'mentore-mail', 'betreuer', 'betreuerin', 'betreuer/in', 'betreuung', 'supervisor', 'danisman', 'mentoreposta'],
   menteeEmail: ['menteeemail', 'mentee', 'intern', 'stajyer', 'praktikant', 'menteemail', 'internemail', 'student'],
-  status: ['status', 'state', 'durum', 'zustand'],
-  startDate: ['startdate', 'start', 'started', 'baslangic', 'beginn', 'startdatum'],
+  status: ['status', 'state', 'durum', 'zustand', 'stand'],
+  startDate: ['startdate', 'start', 'started', 'baslangic', 'beginn', 'startdatum', 'first day', 'erster tag', 'ilk gun'],
   fromStage: ['fromstage', 'from', 'previousstage', 'oncekiasama', 'vorherigephase', 'von', 'vonphase'],
   toStage: ['tostage', 'stage', 'phase', 'asama', 'step', 'to', 'nach', 'nachphase', 'yeniasama', 'newstage'],
   date: ['date', 'when', 'tarih', 'datum', 'timestamp', 'changedat', 'at'],
@@ -345,11 +410,40 @@ export function suggestMapping(sheet: Sheet, header: string[]): Record<string, s
       }
     }
   }
+  if (sheet === 'people') {
+    const both = nameColumns(columns);
+    if (both) out.fullName = both;
+  }
   return out;
 }
 
+const FIRST_NAME = ['firstname', 'givenname', 'vorname', 'ad', 'adi', 'isim'];
+const LAST_NAME = ['lastname', 'surname', 'familyname', 'nachname', 'familienname', 'soyad', 'soyadi', 'soyisim'];
+
+/** First and last name in columns of their own ("Vorname", "Nachname", or "Name" beside "Vorname"), as one name. */
+function nameColumns(columns: { raw: string; key: string }[]): string | null {
+  const last = columns.find((c) => LAST_NAME.includes(c.key));
+  const first = columns.find((c) => c !== last && FIRST_NAME.includes(c.key));
+  const beside = last ?? (first && ['vorname', 'firstname', 'givenname'].includes(first.key) ? columns.find((c) => c.key === 'name') : undefined);
+  return first && beside ? `${first.raw}${JOIN}${beside.raw}` : null;
+}
+
+/** What everybody in a list without a role column is, by the name of its file or tab. Shown in the mapping, where the admin corrects it. */
+export const everyoneByName = (name: string): string =>
+  ['mentor', 'betreuer', 'supervisor', 'danisman'].some((w) => norm(name).includes(w)) ? EVERYONE.MENTOR : EVERYONE.MENTEE;
+
+/**
+ * The pairs a list of interns holds itself, when it names each one's mentor:
+ * the same file, read as the pairs. Null when there is no such column.
+ */
+export function pairsWithin(header: string[], people: ColumnMapping): Record<string, string> | null {
+  const pairs = suggestMapping('pairs', header);
+  if (!people.email || !pairs.mentorEmail || pairs.mentorEmail === people.email) return null;
+  return { ...pairs, menteeEmail: people.email };
+}
+
 const TAB_WORDS: Record<Sheet, string[]> = {
-  people: ['people', 'person', 'user', 'contact', 'kisi', 'kullanici', 'teilnehmer', 'benutzer'],
+  people: ['people', 'person', 'user', 'contact', 'kisi', 'kullanici', 'teilnehmer', 'benutzer', 'praktikant', 'stajyer', 'intern', 'mentee'],
   pairs: ['pair', 'match', 'mentorship', 'esles', 'paar', 'zuordnung'],
   stageHistory: ['stage', 'history', 'asama', 'gecmis', 'phase', 'verlauf'],
   interactions: ['interaction', 'note', 'meeting', 'session', 'gorusme', 'etkilesim', 'notlar', 'gesprach', 'notiz'],
@@ -368,9 +462,13 @@ export function suggestTabs(tabs: { name: string; header: string[] }[]): Partial
     const fits = tabs.filter((tab) => {
       if (taken.has(tab.name)) return false;
       const mapping = suggestMapping(sheet, tab.header);
-      return SHEET_FIELDS[sheet].every((f) => !f.required || mapping[f.field]);
+      // A list of interns needs no role column (EVERYONE).
+      return SHEET_FIELDS[sheet].every((f) => !f.required || mapping[f.field] || (sheet === 'people' && f.field === 'role'));
     });
-    const pick = fits.find((tab) => TAB_WORDS[sheet].some((w) => norm(tab.name).includes(w))) ?? fits[0];
+    const pick =
+      fits.find((tab) => TAB_WORDS[sheet].some((w) => norm(tab.name).includes(w))) ??
+      (sheet === 'people' ? fits.find((tab) => suggestMapping(sheet, tab.header).role) : undefined) ??
+      fits[0];
     if (!pick) continue;
     out[sheet] = pick.name;
     taken.add(pick.name);
@@ -381,6 +479,18 @@ export function suggestTabs(tabs: { name: string; header: string[] }[]): Partial
 /** The empty workbook to fill in: a tab per list, our field names as the headers. Read back by `suggestTabs` and `suggestMapping`. */
 export function emptyWorkbook(sheetNames: Record<Sheet, string>, fieldNames: Record<string, string>): { name: string; columns: string[]; rows: string[][] }[] {
   return SHEETS.map((sheet) => ({ name: sheetNames[sheet], columns: SHEET_FIELDS[sheet].map((f) => fieldNames[f.field]), rows: [] }));
+}
+
+/** The words of a pairs sheet's status column that are not a status of ours: each may name a stage. */
+export function statusStages(text: string, mapping: ColumnMapping = {}): string[] {
+  const at = SHEET_FIELDS.pairs.findIndex((f) => f.field === 'status');
+  const words = new Map<string, string>();
+  for (const { values } of mappedTable('pairs', text, mapping).rows) {
+    const word = values[at] ?? '';
+    // translateStage() reads them without case, so one choice serves both spellings.
+    if (word && !STATUS_WORDS[norm(word)] && !words.has(word.toLowerCase())) words.set(word.toLowerCase(), word);
+  }
+  return [...words.values()].sort((a, b) => a.localeCompare(b));
 }
 
 /** The distinct source stage names a history sheet uses, through its mapping. */

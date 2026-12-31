@@ -28,7 +28,7 @@ import { prisma } from '@/lib/prisma';
 import { isUniqueViolation } from '@/lib/prismaErrors';
 import { IMPORTED_NO_LOGIN_PASSWORD } from '@/lib/menteeAccount';
 import { createUser } from '@/lib/userCreate';
-import { runImport, type ImportReport, type PlannedRow, type RowResult } from '@/lib/importPreview';
+import { runImport, type ImportReport, type ParsedRow, type PlannedRow, type RowResult, type ValidatedRow } from '@/lib/importPreview';
 import { findActiveMentorship, lockMentees, lockRelationAndMentee } from '@/lib/activeMentorship';
 import { resolvePipelineStages, startStageKey } from '@/lib/pipelineStages';
 import { worldOfOrg, worldUserWhere } from '@/lib/userWorld';
@@ -42,10 +42,14 @@ import { prismaLeaseStore } from '@/lib/jobs/leaseStore';
 import { stageTrialWindow } from '@/lib/trialWindow';
 import type { Locale } from '@/i18n/config';
 import {
+  addName,
+  emptyNameBook,
+  hasNames,
   interactionKey,
   invalidStageTargets,
   mappedTable,
   orderHistory,
+  resolveNames,
   validateHistory,
   validateInteraction,
   validatePair,
@@ -196,6 +200,28 @@ async function runLocked(input: MigrationInput, opts: MigrationOptions): Promise
     }
   };
 
+  // Who a name in a later sheet means: the people of this file and those the
+  // organization already has. Read once, and only when a sheet names somebody.
+  const book = emptyNameBook();
+  let bookLoaded = false;
+  const withNames = async (sheet: Sheet, table: NonNullable<ReturnType<typeof tableFor>>) => {
+    if (!hasNames(sheet, table)) return { table, problems: new Map<number, string>() };
+    if (!bookLoaded) {
+      bookLoaded = true;
+      const users = await prisma.user.findMany({
+        where: { role: { in: ['ADMIN', 'MENTOR', 'MENTEE'] }, OR: [{ orgId }, ...(orgId === defaultOrg ? [{ orgId: null }] : [])] },
+        select: { email: true, fullName: true, role: true },
+      });
+      for (const u of users) addName(book, u.role === 'MENTEE' ? 'menteeEmail' : 'mentorEmail', u.fullName, u.email);
+    }
+    return resolveNames(sheet, table, book);
+  };
+  /** The row's own rule, unless the name in it could not be told. */
+  const named = <T>(problems: Map<number, string>, row: ParsedRow, validate: (row: ParsedRow) => ValidatedRow<T>): ValidatedRow<T> => {
+    const reason = problems.get(row.row);
+    return reason ? { ok: false, row: row.row, key: row.values.slice(0, 2).filter(Boolean).join(' | '), status: 'ERROR', reason } : validate(row);
+  };
+
   // ── people ────────────────────────────────────────────────────────────────
   const peopleTable = tableFor('people');
   if (peopleTable) {
@@ -214,6 +240,7 @@ async function runLocked(input: MigrationInput, opts: MigrationOptions): Promise
           if (seen.has(value.email)) return { row, key, status: 'SKIP', reason: 'duplicate in file', value };
           seen.add(value.email);
           const u = byEmail.get(value.email);
+          if (!u || sameTenant(u.orgId, orgId, defaultOrg)) addName(book, (u?.role ?? value.role) === 'MENTEE' ? 'menteeEmail' : 'mentorEmail', value.fullName, value.email);
           if (!u) {
             people.set(value.email, { id: null, role: value.role, sameOrg: true });
             return { row, key, status: 'CREATE', value };
@@ -265,10 +292,11 @@ async function runLocked(input: MigrationInput, opts: MigrationOptions): Promise
   const historyTable = tableFor('stageHistory');
   const interactionsTable = tableFor('interactions');
   if (pairsTable) {
+    const pairRows = await withNames('pairs', pairsTable);
     const report = await runImport<PairRow, PairRow & { mentorId?: string | null; menteeId?: string | null; relationId?: string }>({
       dryRun,
-      parse: () => pairsTable,
-      validate: (row) => validatePair(row, now),
+      parse: () => pairRows.table,
+      validate: (row) => named(pairRows.problems, row, (r) => validatePair(r, now, stageMap, stageKeys)),
       resolve: async (rows) => {
         await learnPeople(rows.flatMap((r) => [r.value.mentorEmail, r.value.menteeEmail]));
         const known = rows
@@ -316,7 +344,7 @@ async function runLocked(input: MigrationInput, opts: MigrationOptions): Promise
           if (clash) return { row, key, status: 'SKIP', reason: 'mentee already has an active mentorship', value };
           if (wantsActive) activeInFile.add(value.menteeEmail);
           pairs.set(key, { relationId: null, status: value.status, startingStage: startStage, existed: false });
-          return { row, key, status: 'CREATE', value };
+          return { row, key, status: 'CREATE', ...(value.startsLater ? { reason: 'starts today' } : {}), value };
         });
         const adding = plan.filter((r) => (r.status === 'CREATE' || r.status === 'UPDATE') && r.value?.status === 'ACTIVE').length;
         const gate = adding ? await checkActiveRelationLimit(orgId, adding) : null;
@@ -342,13 +370,13 @@ async function runLocked(input: MigrationInput, opts: MigrationOptions): Promise
                     menteeId,
                     orgId,
                     status: v.status,
-                    pipelineStatus: startStage,
+                    pipelineStatus: v.stage ?? startStage,
                     startDate: v.startDate ?? now,
                     ...(v.status === 'COMPLETED' ? { completedAt: now } : {}),
                     // ACTIVE and COMPLETED are lifecycle states too (#1768) — keep the two columns agreeing.
                     lifecycleState: v.status,
                     // A start stage that is a trial (the MARKETING funnel) opens its window.
-                    ...(await stageTrialWindow({ orgId, toStage: startStage, enteredAt: v.startDate ?? now })),
+                    ...(await stageTrialWindow({ orgId, toStage: v.stage ?? startStage, enteredAt: v.startDate ?? now })),
                   },
                   select: { id: true },
                 });
@@ -399,12 +427,13 @@ async function runLocked(input: MigrationInput, opts: MigrationOptions): Promise
 
   // ── stage history ─────────────────────────────────────────────────────────
   if (historyTable) {
+    const moves = await withNames('stageHistory', historyTable);
     const touched = new Set<string>();
     type Move = HistoryRow & { fromResolved: string };
     const report = await runImport<HistoryRow, Move>({
       dryRun,
-      parse: () => historyTable,
-      validate: (row) => validateHistory(row, stageMap, stageKeys, now),
+      parse: () => moves.table,
+      validate: (row) => named(moves.problems, row, (r) => validateHistory(r, stageMap, stageKeys, now)),
       resolve: async (rows) => {
         await learnPairs(rows.map((r) => ({ key: r.value.pair, mentorEmail: r.value.mentorEmail, menteeEmail: r.value.menteeEmail })));
         const relIds = [...new Set(rows.map((r) => pairs.get(r.value.pair)?.relationId).filter((id): id is string => !!id))];
@@ -482,10 +511,11 @@ async function runLocked(input: MigrationInput, opts: MigrationOptions): Promise
 
   // ── interactions ──────────────────────────────────────────────────────────
   if (interactionsTable) {
+    const notes = await withNames('interactions', interactionsTable);
     const report = await runImport<InteractionRow, InteractionRow>({
       dryRun,
-      parse: () => interactionsTable,
-      validate: (row) => validateInteraction(row, now),
+      parse: () => notes.table,
+      validate: (row) => named(notes.problems, row, (r) => validateInteraction(r, now)),
       resolve: async (rows) => {
         await learnPairs(rows.map((r) => ({ key: r.value.pair, mentorEmail: r.value.mentorEmail, menteeEmail: r.value.menteeEmail })));
         const relIds = [...new Set(rows.map((r) => pairs.get(r.value.pair)?.relationId).filter((id): id is string => !!id))];
