@@ -158,7 +158,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     // Transfer (admin only): change the owner, preserving the invariant.
     let transferred: string | null = null;
     // Admin reach from the permission rule, not the role string (#1571).
-    const isAdmin = !!d.ownerType && (await sessionCan(session, 'program.write'));
+    const isAdmin = !!d.ownerType && (await sessionCan(session, 'program.write', undefined, { reached: true }));
     if (d.ownerType && isAdmin) {
       // For ADMIN ownership default to the acting admin when no specific user is
       // given (the UI has no admin picker), so a transfer to "Admin (me)" works

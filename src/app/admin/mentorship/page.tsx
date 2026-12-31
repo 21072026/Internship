@@ -53,7 +53,7 @@ import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { loadJson } from '@/lib/loadJson';
 import { useOptions } from '@/lib/useOptions';
 import { OptionsError } from '@/components/ui/OptionsError';
-import { May } from '@/lib/adminTierClient';
+import { May, useWholeOrg } from '@/lib/adminTierClient';
 
 // The assign dropdowns show a name plus capacity/availability (#942), so this
 // asks the API for the `mentorAvailability` field set — still no email/phone/
@@ -153,6 +153,9 @@ export default function MentorshipPage() {
   };
   const assignDialogRef = useModalFocus<HTMLDivElement>(showForm, () => setShowForm(false));
   const [formData, setFormData] = useState({ mentorId: '', menteeId: '', companyId: '', cohortId: '', durationMonths: '', cadenceWeeks: '' });
+  // An admin of a few programmes may only match inside one of them.
+  const programNeeded = !useWholeOrg();
+  const assignProgram = formData.cohortId || (programNeeded && programs.length === 1 ? programs[0].id : '');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [formError, setFormError] = useState('');
@@ -293,7 +296,7 @@ export default function MentorshipPage() {
           mentorId: formData.mentorId,
           menteeId: formData.menteeId,
           companyId: formData.companyId || undefined,
-          cohortId: formData.cohortId || undefined,
+          cohortId: assignProgram || undefined,
           // The agreed duration and rhythm (#1784); left out → the org's defaults.
           ...(formData.durationMonths ? { durationMonths: Number(formData.durationMonths) } : {}),
           ...(formData.cadenceWeeks ? { expectedMeetingIntervalWeeks: Number(formData.cadenceWeeks) } : {}),
@@ -338,6 +341,10 @@ export default function MentorshipPage() {
   const submitCreate = () => {
     if (!formData.mentorId || !formData.menteeId) {
       setFormError(t.mentorships.mentorMenteeRequired);
+      return;
+    }
+    if (programNeeded && !assignProgram) {
+      setFormError(t.mentorships.programMissing);
       return;
     }
     const status = mentors.find((m) => m.id === formData.mentorId)?.availability?.status;
@@ -486,7 +493,7 @@ export default function MentorshipPage() {
         </div>
         <div className="flex flex-wrap gap-2">
         <GroupRelationDialog mentors={mentors} onCreated={fetchRelations} />
-        <May permission="relation.write"><Button
+        <May permission="relation.write" wholeOrg={programs.length === 0}><Button
           onClick={openAssign}
         >
           <Plus className="h-4 w-4" />
@@ -602,9 +609,10 @@ export default function MentorshipPage() {
               <OptionsError of={[programOptions]} testId="assign-program-error" />
               {programs.length > 0 && (
                 <Select
-                  label={t.mentorships.programOptional}
-                  options={[{ value: '', label: t.mentorships.noProgram }, ...programs.map((c) => ({ value: c.id, label: c.name }))]}
-                  value={formData.cohortId}
+                  label={programNeeded ? t.mentorships.programNeeded : t.mentorships.programOptional}
+                  required={programNeeded}
+                  options={[{ value: '', label: programNeeded ? '—' : t.mentorships.noProgram }, ...programs.map((c) => ({ value: c.id, label: c.name }))]}
+                  value={assignProgram}
                   onChange={(e) => setFormData((p) => ({ ...p, cohortId: e.target.value }))}
                   data-testid="assign-program"
                 />

@@ -83,6 +83,15 @@ test('an observer and a scoped admin see only what their account can do', async 
     await expect(prg.getByTestId('admin-tier-strip')).toContainText(cohort.name);
     await expect(prg.locator('aside a[href="/admin/candidates"]').first()).toBeVisible();
     await expect(prg.locator('aside a[href="/admin/hiring"]')).toHaveCount(0);
+    // A match can only be made inside its own programme, so the form asks for one (#4921).
+    await prg.goto('/admin/mentorship');
+    await prg.getByRole('button', { name: 'Assign mentorship' }).first().click();
+    await expect(prg.getByTestId('assign-program')).toHaveValue(cohort.id);
+    // A copy of a programme would belong to nobody who made it.
+    await prg.goto('/admin/cohorts');
+    await expect(prg.getByTestId(`cohort-delete-${cohort.id}`)).toBeVisible();
+    await expect(prg.getByTestId(`cohort-clone-${cohort.id}`)).toHaveCount(0);
+
     // Panels about the whole organization are left out, not shown as failed (#4919).
     for (const path of ['mentorship', 'analytics', 'analytics/report']) {
       await prg.goto(`/admin/${path}`);

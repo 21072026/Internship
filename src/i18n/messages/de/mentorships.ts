@@ -130,6 +130,8 @@ const messages: typeof en = {
     companyOptional: 'Unternehmen (optional)',
     programOptional: 'Programm (optional)',
     noProgram: 'Ohne Programm',
+    programNeeded: 'Programm',
+    programMissing: 'Wähle das Programm. Du kannst nur innerhalb deiner Programme zuordnen.',
     programFilter: 'Programm',
     allPrograms: 'Alle',
     mentorMenteeRequired: 'Mentor und Mentee sind erforderlich',

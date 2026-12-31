@@ -130,6 +130,8 @@ const messages: typeof en = {
     companyOptional: 'Şirket (opsiyonel)',
     programOptional: 'Program (opsiyonel)',
     noProgram: 'Programsız',
+    programNeeded: 'Program',
+    programMissing: 'Programı seç. Yalnız kendi programlarının içinde eşleştirme yapabilirsin.',
     programFilter: 'Program',
     allPrograms: 'Tümü',
     mentorMenteeRequired: 'Mentor ve Mentee zorunludur',

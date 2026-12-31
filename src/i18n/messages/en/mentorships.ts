@@ -131,6 +131,8 @@ const messages = {
     companyOptional: 'Company (optional)',
     programOptional: 'Programme (optional)',
     noProgram: 'No programme',
+    programNeeded: 'Programme',
+    programMissing: 'Choose the programme. You can only match people inside your programmes.',
     programFilter: 'Programme',
     allPrograms: 'All',
     mentorMenteeRequired: 'Mentor and Mentee are required',
