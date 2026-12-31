@@ -1,3 +1,4 @@
+import { acceptConfirmDialog } from './helpers/confirm';
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { testCertificate } from './support/x509.mjs';
@@ -189,6 +190,7 @@ test('the plan, not the admin role, decides who may write branding and SSO', asy
     await page.getByTestId('upgrade-prompt-request').click();
     await expect.poll(() => prisma.planChangeRequest.count({ where: { orgId: org.id, requestedPlan: 'program_plus' } })).toBe(1);
     await page.getByTestId('brand-clear').click();
+    await acceptConfirmDialog(page);
     await expect.poll(async () => (await row())?.brandName, { timeout: 10_000 }).toBeNull();
 
     await page.getByTestId('org-settings-tab-sso').click();

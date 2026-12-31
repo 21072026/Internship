@@ -1,5 +1,6 @@
 'use client';
 
+import { fieldKeys } from '@/components/ui/fieldKeys';
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { RelativeTime } from '@/components/ui/RelativeTime';
@@ -175,7 +176,7 @@ export function SsoAttributeMappings({ orgId, locked }: { orgId: string; locked:
         </table>
       )}
 
-      <div className="flex flex-wrap items-end gap-2">
+      <div onKeyDown={fieldKeys} className="flex flex-wrap items-end gap-2">
         <label className="flex flex-col text-xs text-gray-600 dark:text-gray-300">
           {o.ssoRoleClaim}
           <input data-testid="sso-attribute-claim" className={inputClass} value={claim} onChange={(e) => setClaim(e.target.value)} />
@@ -191,7 +192,7 @@ export function SsoAttributeMappings({ orgId, locked }: { orgId: string; locked:
         <Button
           type="button"
           size="sm"
-          data-testid="sso-attribute-add"
+          data-enter data-testid="sso-attribute-add"
           loading={busy}
           disabled={locked || !claim.trim() || !selected}
           onClick={add}

@@ -1,5 +1,6 @@
 'use client';
 
+import { fieldKeys } from '@/components/ui/fieldKeys';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { knownValue } from '@/lib/listUrlState';
 import { useListState } from '@/lib/useListState';
@@ -280,11 +281,10 @@ function Vocabulary() {
         </select>
         {/* Full width at phone width: the fixed input + button were ~350px in a
             328px box (e2e/mobile-layout-coverage.spec.ts); sm+ keeps the row. */}
-        <May permission="content.write"><div className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto">
+        <May permission="content.write"><div onKeyDown={fieldKeys} className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto">
           <input
             value={newLabel}
             onChange={(e) => setNewLabel(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && create()}
             placeholder={m.createPlaceholder}
             aria-label={m.createPlaceholder}
             data-testid="skill-admin-new"
@@ -292,6 +292,7 @@ function Vocabulary() {
           />
           <button
             type="button"
+            data-enter
             onClick={create}
             disabled={busy === 'new' || !newLabel.trim()}
             data-testid="skill-admin-create"
@@ -461,7 +462,7 @@ function Vocabulary() {
                         ))}
                       </div>
                       {panel?.id === row.id && panel.kind === 'alias' && (
-                        <div className="mt-2 flex gap-2">
+                        <div onKeyDown={fieldKeys} className="mt-2 flex gap-2">
                           <input
                             value={aliasDraft}
                             onChange={(e) => setAliasDraft(e.target.value)}
@@ -473,6 +474,8 @@ function Vocabulary() {
                           <button
                             type="button"
                             data-testid="skill-alias-save"
+                            data-enter
+                            disabled={!aliasDraft.trim() || busy === row.id}
                             onClick={async () => {
                               const ok = await call(row.id, `/api/admin/skills/${row.id}/aliases`, {
                                 method: 'POST',
@@ -480,7 +483,7 @@ function Vocabulary() {
                               });
                               if (ok) setAliasDraft('');
                             }}
-                            className="rounded-lg bg-blue-600 px-3 py-1 text-xs font-medium text-white hover:bg-blue-700"
+                            className="rounded-lg bg-blue-600 px-3 py-1 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-40"
                           >
                             {m.addAlias}
                           </button>

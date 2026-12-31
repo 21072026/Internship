@@ -73,6 +73,7 @@ const messages: typeof en = {
     sampleNote: 'Deutlich gekennzeichnete Beispielpersonen, Paare, ein Unternehmen und ein paar Notizen, damit die Seiten am ersten Tag nicht leer sind. Ihre Adressen enden auf @sample.invalid und können nie E-Mails erhalten. Jederzeit gesammelt entfernbar.',
     sampleModel: 'Beispielprogramm',
     removeSample: 'Beispieldaten entfernen',
+    removeSampleConfirm: 'Beispieldaten entfernen? Alles, was als Beispiel angelegt wurde, wird gelöscht, auch deine Änderungen daran. Das lässt sich nicht rückgängig machen.',
     removed: '{n} Beispieldatensätze entfernt.',
   },
   planRequests: {
@@ -277,6 +278,7 @@ const messages: typeof en = {
     brandingNotInPlan: 'In diesem Plan lässt sich das Branding nicht ändern. Gespeichertes bleibt aktiv, und du kannst es weiterhin entfernen.',
     brandingLocked: 'White-Label-Branding ist im Enterprise-Plan enthalten. Stufe diese Organisation hoch, um es zu bearbeiten — gespeichertes Branding bleibt aktiv und lässt sich weiterhin entfernen.',
     brandingClear: 'Gespeichertes Branding entfernen',
+    brandingClearConfirm: 'Das gespeicherte Branding samt Zeichen entfernen? Seiten und E-Mails verwenden dann wieder das Aussehen des Produkts. Das lässt sich nicht rückgängig machen.',
     // Marke je Organisation (#2922).
     brandTileColor: 'Kachelfarbe (Hex)',
     brandAccent: 'Standard-Akzentfarbe',
@@ -292,6 +294,7 @@ const messages: typeof en = {
     brandMarkNone: 'Noch kein Zeichen — die Produkt-Icons werden verwendet.',
     brandMarkUpload: 'Zeichen hochladen',
     brandMarkRemove: 'Zeichen entfernen',
+    brandMarkRemoveConfirm: 'Zeichen entfernen? Dann gelten wieder die Produkt-Icons; um es zurückzuholen, musst du die Datei erneut hochladen.',
     brandMarkUploaded: 'Zeichen hochgeladen — das Icon-Set wurde erzeugt.',
     brandMarkRemoved: 'Zeichen entfernt — wieder die Produkt-Icons.',
     brandMarkErrors: {

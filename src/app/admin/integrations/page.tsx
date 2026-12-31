@@ -1,5 +1,6 @@
 'use client';
 
+import { fieldKeys } from '@/components/ui/fieldKeys';
 import { useOnce } from '@/lib/useOnce';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -499,12 +500,12 @@ export default function IntegrationsPage() {
                   </div>
                   {showDeliveries === h.id && <WebhookDeliveries hookId={h.id} />}
                   {editing === h.id && (
-                    <div className="mt-2 space-y-2">
+                    <div onKeyDown={fieldKeys} className="mt-2 space-y-2">
                       <Input data-testid="webhook-edit-url" aria-label={t.integrations.webhookUrl} value={editUrl} onChange={(e) => setEditUrl(e.target.value)} />
                       <EventPicker eventTypes={eventTypes} selected={editEvents} onToggle={toggleEditEvent} />
                       <div className="flex gap-2">
-                        <Button size="sm" disabled={!editUrl || editEvents.length === 0} onClick={() => saveEdit(h.id)}>{t.integrations.save}</Button>
-                        <Button size="sm" variant="secondary" onClick={() => setEditing(null)}>{t.integrations.cancel}</Button>
+                        <Button size="sm" data-enter disabled={!editUrl || editEvents.length === 0} onClick={() => saveEdit(h.id)}>{t.integrations.save}</Button>
+                        <Button size="sm" variant="secondary" data-escape onClick={() => setEditing(null)}>{t.integrations.cancel}</Button>
                       </div>
                     </div>
                   )}
@@ -632,7 +633,7 @@ export default function IntegrationsPage() {
                     <p className="text-xs text-gray-400">{k.lastUsedAt ? <>{t.integrations.lastUsed}: <RelativeTime date={k.lastUsedAt} /></> : t.integrations.neverUsed}</p>
                     {k.usage && <p className="text-xs text-gray-500 dark:text-gray-400" data-testid={`api-key-usage-${k.id}`}>{usageLine(k)}</p>}
                     {!k.revokedAt && (quotaEdit.id === k.id ? (
-                      <div className="mt-1 flex flex-wrap items-center gap-2" data-testid={`api-key-quota-edit-${k.id}`}>
+                      <div onKeyDown={fieldKeys} className="mt-1 flex flex-wrap items-center gap-2" data-testid={`api-key-quota-edit-${k.id}`}>
                         <select
                           aria-label={t.integrations.keyQuota}
                           value={quotaEdit.period}
@@ -646,8 +647,8 @@ export default function IntegrationsPage() {
                         {quotaEdit.period && (
                           <input type="number" min={1} step={1} aria-label={t.integrations.keyQuotaLimit} value={quotaEdit.limit} onChange={(e) => setQuotaEdit((q) => ({ ...q, limit: e.target.value }))} className="w-24 rounded border border-gray-300 bg-white px-1.5 py-1 text-xs dark:border-gray-600 dark:bg-gray-800" />
                         )}
-                        <button type="button" onClick={() => void saveQuota(k.id)} className="text-xs text-blue-600 hover:underline">{t.integrations.keyQuotaSave}</button>
-                        <May permission="org.integrations.write"><button type="button" onClick={() => setQuotaEdit({ id: null, period: '', limit: '' })} className="text-xs text-gray-500 hover:underline">{t.integrations.keyQuotaCancel}</button></May>
+                        <button type="button" data-enter onClick={() => void saveQuota(k.id)} className="text-xs text-blue-600 hover:underline">{t.integrations.keyQuotaSave}</button>
+                        <May permission="org.integrations.write"><button type="button" data-escape onClick={() => setQuotaEdit({ id: null, period: '', limit: '' })} className="text-xs text-gray-500 hover:underline">{t.integrations.keyQuotaCancel}</button></May>
                       </div>
                     ) : (
                       <May permission="org.integrations.write"><button type="button" onClick={() => setQuotaEdit({ id: k.id, period: k.quotaPeriod ?? '', limit: k.quotaLimit ? String(k.quotaLimit) : '' })} className="mt-0.5 text-xs text-blue-600 hover:underline" data-testid={`api-key-quota-edit-button-${k.id}`}>

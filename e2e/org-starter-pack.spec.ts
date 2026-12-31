@@ -1,3 +1,4 @@
+import { acceptConfirmDialog } from './helpers/confirm';
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInAndSettle, signInAsFreshUser } from './helpers/auth';
@@ -127,6 +128,7 @@ test('the sample programme is labelled, mail-proof, added once, and removed as e
 
     // Removed as a set — and the real pair is untouched.
     await page.getByTestId('starter-pack-remove-sample').click();
+    await acceptConfirmDialog(page);
     await expect(page.getByTestId('starter-pack-removed')).toBeVisible();
     expect(await prisma.user.count({ where: { orgId: org.id, sampleData: true } })).toBe(0);
     expect(await prisma.mentorshipRelation.count({ where: { orgId: org.id, sampleData: true } })).toBe(0);

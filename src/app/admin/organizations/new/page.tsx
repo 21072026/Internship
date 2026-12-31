@@ -1,5 +1,6 @@
 'use client';
 
+import { fieldKeys } from '@/components/ui/fieldKeys';
 import { shownLogoUrl } from '@/lib/logoUrl';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -275,7 +276,7 @@ export default function NewOrganizationPage() {
             ))}
           </ol>
 
-          <Card data-testid={`org-wizard-step-${step}`}>
+          <Card onKeyDown={fieldKeys} data-testid={`org-wizard-step-${step}`}>
             <p className="mb-4 text-xs font-medium uppercase tracking-wide text-gray-500">{W.stepOf.replace('{n}', String(step)).replace('{total}', String(STEPS.length))}</p>
 
             {step === 1 && (
@@ -444,7 +445,7 @@ export default function NewOrganizationPage() {
                 {W.back}
               </Button>
               {step < STEPS.length ? (
-                <Button type="button" onClick={() => goTo(step + 1)} disabled={!canAdvance || (step === 3 && brandingAllowed && !brandColorOk)} data-testid="org-wizard-next">
+                <Button type="button" data-enter onClick={() => goTo(step + 1)} disabled={!canAdvance || (step === 3 && brandingAllowed && !brandColorOk)} data-testid="org-wizard-next">
                   {W.next}
                 </Button>
               ) : (

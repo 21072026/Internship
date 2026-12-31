@@ -1,5 +1,6 @@
 'use client';
 
+import { useConfirm } from '@/components/ui/ConfirmProvider';
 import Link from 'next/link';
 import { fieldErrorText } from '@/lib/fieldErrorText';
 import { useState, useEffect, useCallback } from 'react';
@@ -59,6 +60,7 @@ type Invite = { id: string; email: string | null; label: string | null; role: st
 
 export default function InvitePage() {
   const t = useT();
+  const confirm = useConfirm();
   const write = useAdminWrite();
   const hasProjects = verticalHasCapability(useVertical(), 'projects');
   // From the dictionary, not literals (#2558): the same labels the users list
@@ -112,6 +114,7 @@ export default function InvitePage() {
   };
 
   const cancelInvite = async (id: string) => {
+    if (!(await confirm({ message: t.invite.cancelQuestion, confirmLabel: t.invite.cancelConfirm, danger: true }))) return;
     setBusyId(id);
     try {
       const res = await write(`/api/invite/${id}`, { method: 'DELETE' });
