@@ -86,6 +86,8 @@ const messages: typeof en = {
     },
   },
   talentPool: {
+    notVerified: 'Sie können Kandidat:innen suchen, sobald Ihr Unternehmen verifiziert ist.',
+    notVerifiedLink: 'Stand der Verifizierung ansehen',
     seatRefused: 'Ihre Rolle im Unternehmen umfasst den Talentpool nicht. Bitten Sie eine Person mit Inhaber-Rolle, das zu ändern.',
     showing: 'Zeige {from}–{to} von {total} Kandidaten',
     navLink: 'Talentpool',

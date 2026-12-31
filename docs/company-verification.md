@@ -22,6 +22,8 @@ as not verified.
 |---|---|
 | Mentee job board (`/api/portal/requisitions`, `[id]`, applying) | `visibleJobsWhere()` (`src/lib/portalJobs.ts`) adds `VERIFIED_COMPANY_WHERE` **inside** the Prisma `where`, so the total and the pages stay right; the detail answers 404 |
 | Publishing a role | `POST /api/requisitions` with `status: OPEN`, or a `PATCH` that sets `status: OPEN`, answers `403 company_not_verified`; drafts stay allowed |
+| Talent-pool search | `GET /api/company/talent-pool` answers `403 company_not_verified`: the plan is the organization's, so a company that signed itself up holds the entitlement at once |
+| Match alerts (`checkRequisitionMatches()`) | only companies with `VERIFIED`; a suspended one keeps its open rows |
 | Company→candidate channel | `POST /api/company/outreach` answers `403 company_not_verified` |
 
 A `PENDING` company can still sign in, edit its profile and draft roles.

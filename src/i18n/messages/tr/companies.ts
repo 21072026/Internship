@@ -86,6 +86,8 @@ const messages: typeof en = {
     },
   },
   talentPool: {
+    notVerified: 'Adayları, şirketiniz doğrulandıktan sonra arayabilirsiniz.',
+    notVerifiedLink: 'Doğrulamanın durumunu görün',
     seatRefused: 'Şirketinizdeki rolünüz yetenek havuzunu kapsamıyor. Değiştirmesi için şirketinizin sahibine başvurun.',
     showing: '{total} adaydan {from}–{to} gösteriliyor',
     navLink: 'Yetenek havuzu',

@@ -266,6 +266,8 @@ export async function checkRequisitionMatches() {
       AND: [
         { OR: [{ orgId: { in: entitledOrgIds } }, { entitlements: { some: { feature: 'COMPANY_NEED_MATCH_ALERTS' } } }] },
         { requisitions: { some: { status: ALERTABLE_REQUISITION_STATUS } } },
+        // A suspended company keeps its open rows; candidates' names stop reaching it.
+        { verificationStatus: 'VERIFIED' },
       ],
     },
     select: {

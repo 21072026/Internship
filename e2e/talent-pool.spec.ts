@@ -53,6 +53,17 @@ test('talent-pool is gated by the entitlement and only surfaces public-profile m
     expect(ids).not.toContain(privateMentee.id);
     expect(ids).not.toContain(noConsentMentee.id);
 
+    // The entitlement is the organization's: a company nobody has verified yet sees no names (#1865).
+    for (const verificationStatus of ['PENDING', 'SUSPENDED']) {
+      await prisma.company.update({ where: { id: company.id }, data: { verificationStatus } });
+      const refused = await page.request.get('/api/company/talent-pool');
+      expect(refused.status()).toBe(403);
+      expect((await refused.json()).code).toBe('company_not_verified');
+    }
+    await page.goto('/company/talent-pool');
+    await expect(page.getByTestId('talent-pool-unverified')).toBeVisible();
+    await prisma.company.update({ where: { id: company.id }, data: { verificationStatus: 'VERIFIED' } });
+
     // Revoking the consent removes the mentee from company search immediately.
     await prisma.userConsent.update({
       where: { userId_type: { userId: publicMentee.id, type: 'TALENT_POOL_VISIBILITY' } },

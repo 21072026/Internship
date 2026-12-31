@@ -5,6 +5,7 @@ import { requireRoleOrPermission } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
 import { hasFeature } from '@/lib/entitlements';
+import { COMPANY_NOT_VERIFIED, isCompanyVerified } from '@/lib/companyVerification';
 import { talentPoolVisibleWhere, TALENT_POOL_SELECT } from '@/lib/talentPool';
 import type { Prisma } from '@prisma/client';
 import { settingsOrgOf } from '@/lib/settingsOrg';
@@ -35,6 +36,14 @@ export async function GET(request: Request) {
   }
 
   return await withTenantScope(session, async () => {
+  // The plan is the organization's, so a company that signed itself up a minute
+  // ago holds the entitlement too: names wait for the verification (#1865).
+  if (session.user.role === 'COMPANY') {
+    const employer = await prisma.company.findUnique({ where: { id: session.user.companyId ?? '' }, select: { verificationStatus: true } });
+    if (!isCompanyVerified(employer?.verificationStatus)) {
+      return NextResponse.json({ error: 'The company is not verified yet', code: COMPANY_NOT_VERIFIED }, { status: 403 });
+    }
+  }
   const { searchParams } = new URL(request.url);
   const q = (searchParams.get('q') || '').trim().slice(0, 100);
   const skill = (searchParams.get('skill') || '').trim().slice(0, 60);

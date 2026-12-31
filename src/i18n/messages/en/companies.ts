@@ -85,6 +85,8 @@ const messages = {
     },
   },
   talentPool: {
+    notVerified: 'You can search candidates once your company is verified.',
+    notVerifiedLink: 'See where the verification stands',
     seatRefused: 'Your role at this company does not include the talent pool. Ask an owner of your company to change it.',
     showing: 'Showing {from}–{to} of {total} candidates',
     navLink: 'Talent pool',
