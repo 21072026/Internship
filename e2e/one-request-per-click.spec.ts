@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { openNewItem } from './helpers/newItem';
 import { signInAndSettle } from './helpers/auth';
 import { cleanupByEmail, prisma, seedUser, uniqueEmail } from './helpers/db';
 
@@ -43,6 +44,7 @@ test.describe('One request per click', () => {
 
     const keys = await slowPosts(page, '/api/admin/api-keys');
     await page.goto('/admin/integrations?tab=api');
+    await openNewItem(page, 'new-api-key');
     const form = page.getByTestId('api-key-form');
     await page.getByTestId('api-key-name').fill(name);
     const button = form.locator('button[type="submit"]');

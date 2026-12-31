@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { Plus, X } from 'lucide-react';
-import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { MissingLanguages, TemplateList, useTemplatePool, type Translations } from '@/components/admin/TemplatePool';
@@ -10,6 +9,7 @@ import { useT, useLocale } from '@/i18n/client';
 import { locales } from '@/i18n/config';
 import { resolveTemplateText } from '@/lib/agendasRule';
 import { TEXT_LIMITS } from '@/lib/textLimits';
+import { NewItemCard, useNewItem } from '@/components/admin/NewItemCard';
 import { May } from '@/lib/adminTierClient';
 
 // Management for the guided-conversation library (#1843): the session guides
@@ -68,6 +68,7 @@ export default function AdminAgendaTemplatesPage() {
     codes: { title_required: L.needTitle, items_required: L.needPrompt, duplicate: L.duplicate },
   });
   const { templates, busy, error, setError, editingId, setEditingId, call } = pool;
+  const newItem = useNewItem(!pool.loading && !pool.failed && templates.length === 0);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [edit, setEdit] = useState<Draft>(emptyDraft);
 
@@ -83,7 +84,10 @@ export default function AdminAgendaTemplatesPage() {
     e.preventDefault();
     if (!filled(draft.translations)) { setError(L.needTitle); return; }
     if (!draft.items.some((i) => filled(i.translations))) { setError(L.needPrompt); return; }
-    if (await call('POST', payload(draft), 'create')) setDraft(emptyDraft());
+    if (await call('POST', payload(draft), 'create')) {
+      setDraft(emptyDraft());
+      newItem.setOpen(false);
+    }
   };
 
   const save = async (id: string) => {
@@ -179,11 +183,7 @@ export default function AdminAgendaTemplatesPage() {
         <p className="text-gray-500 mt-1">{L.subtitle}</p>
       </div>
 
-      <May permission="content.write"><Card className="mb-6 max-w-4xl">
-        <CardHeader>
-          <CardTitle>{L.newTemplate}</CardTitle>
-          <CardDescription>{L.newTemplateHint}</CardDescription>
-        </CardHeader>
+      <May permission="content.write"><NewItemCard item={newItem} title={L.newTemplate} description={L.newTemplateHint} className="mb-6 max-w-4xl">
         <form onSubmit={create} className="space-y-4">
           {editor(draft, setDraft, 'new-agenda-template')}
           <div className="flex justify-end">
@@ -192,8 +192,9 @@ export default function AdminAgendaTemplatesPage() {
             </Button>
           </div>
         </form>
-        {error && !editingId && <p className="mt-2 text-sm text-red-600" role="alert">{error}</p>}
-      </Card></May>
+      </NewItemCard></May>
+      {/* Outside the form: a refused delete has to be read with the form closed too. */}
+      {error && !editingId && <p className="mb-4 text-sm text-red-600" role="alert">{error}</p>}
 
       <TemplateList
         pool={pool}

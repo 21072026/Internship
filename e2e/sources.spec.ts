@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openNewItem } from './helpers/newItem';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 
 test.afterAll(async () => {
@@ -28,6 +29,7 @@ test('admin creates a referral source, assigns a mentee, filters by it, and sees
 
     // Create the source through the admin UI.
     await page.goto('/admin/sources');
+    await openNewItem(page);
     await page.locator('#name').fill(sourceName);
     await page.locator('#contact-name').fill('Career Office');
     await page.getByRole('button', { name: 'Create', exact: true }).click();

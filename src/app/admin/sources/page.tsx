@@ -22,6 +22,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { DeleteImpactLines, useDeleteImpact } from '@/components/DeleteImpact';
 import { interpolate } from '@/lib/interpolate';
 import { useListState } from '@/lib/useListState';
+import { NewItemCard, useNewItem } from '@/components/admin/NewItemCard';
 import { May } from '@/lib/adminTierClient';
 
 interface Source {
@@ -45,6 +46,8 @@ export default function AdminSourcesPage() {
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  const newItem = useNewItem(!loading && !failed && sources.length === 0);
+  const newLogin = useNewItem(false);
   const [error, setError] = useState<string | null>(null);
   const { values: { search }, set } = useListState({ search: '' });
 
@@ -137,6 +140,16 @@ export default function AdminSourcesPage() {
         <p className="text-gray-500 mt-1">{t.sources.subtitle}</p>
       </div>
 
+      <May permission="user.write"><NewItemCard item={newItem} title={t.sources.newSource} className="mb-6 max-w-2xl">
+        <form onSubmit={create} className="flex flex-wrap items-end gap-3">
+          <div className="flex-1 min-w-[160px]"><Input id="name" label={t.sources.name} value={name} onChange={(e) => setName(e.target.value)} required /></div>
+          <div className="flex-1 min-w-[140px]"><Input id="contact-name" label={t.sources.contactName} value={contactName} onChange={(e) => setContactName(e.target.value)} /></div>
+          <div className="flex-1 min-w-[160px]"><Input label={t.sources.contactEmail} type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} /></div>
+          <Button type="submit" loading={saving}>{t.sources.create}</Button>
+        </form>
+      </NewItemCard></May>
+      {error && <p role="alert" className="mb-4 text-sm text-red-600">{error}</p>}
+
       {!loading && sources.length > 0 && (
         <div className="flex items-center mb-4">
           <input
@@ -209,19 +222,7 @@ export default function AdminSourcesPage() {
         )}
       </Card>
 
-      <May permission="user.write"><Card className="mt-6 max-w-2xl">
-        <CardHeader><CardTitle>{t.sources.newSource}</CardTitle></CardHeader>
-        <form onSubmit={create} className="flex flex-wrap items-end gap-3">
-          <div className="flex-1 min-w-[160px]"><Input id="name" label={t.sources.name} value={name} onChange={(e) => setName(e.target.value)} required /></div>
-          <div className="flex-1 min-w-[140px]"><Input id="contact-name" label={t.sources.contactName} value={contactName} onChange={(e) => setContactName(e.target.value)} /></div>
-          <div className="flex-1 min-w-[160px]"><Input label={t.sources.contactEmail} type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} /></div>
-          <Button type="submit" loading={saving}>{t.sources.create}</Button>
-        </form>
-        {error && <p role="alert" className="text-sm text-red-600 mt-2">{error}</p>}
-      </Card>
-
-      <Card className="mt-6 max-w-2xl">
-        <CardHeader><CardTitle>{t.sources.addLogin}</CardTitle></CardHeader>
+      <May permission="user.write"><NewItemCard item={newLogin} name="source-login" title={t.sources.addLogin} className="mt-6 max-w-2xl">
         <p className="text-sm text-gray-500 mb-3">{t.sources.addLoginHint}</p>
         <form onSubmit={createLogin} className="flex flex-wrap items-end gap-3">
           <div className="flex-1 min-w-[160px]">
@@ -236,7 +237,7 @@ export default function AdminSourcesPage() {
           <Button type="submit" loading={saving}>{t.sources.createLogin}</Button>
         </form>
         {loginMsg && <p className="text-sm text-gray-600 mt-2">{loginMsg}</p>}
-      </Card></May>
+      </NewItemCard></May>
       <ConfirmDialog
         open={pendingDelete !== null}
         message={

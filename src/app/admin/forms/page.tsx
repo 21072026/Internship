@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { NewItemCard, useNewItem } from '@/components/admin/NewItemCard';
+import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Button } from '@/components/ui/Button';
@@ -51,6 +52,7 @@ export default function AdminFormsPage() {
   const [title, setTitle] = useState({ en: '', tr: '', de: '' });
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const newItem = useNewItem(rows !== null && rows.length === 0);
 
   const load = useCallback(async () => {
     setFailed(false);
@@ -100,8 +102,7 @@ export default function AdminFormsPage() {
         <p className="mt-1 text-gray-500">{F.subtitle}</p>
       </div>
 
-      <May permission="content.write"><Card>
-        <CardHeader><CardTitle>{F.newForm}</CardTitle></CardHeader>
+      <May permission="content.write"><NewItemCard item={newItem} title={F.newForm}>
         <form onSubmit={create} className="grid gap-3 sm:grid-cols-3" data-testid="form-create">
           <Input id="form-create-key" label={F.key} hint={F.keyHint} value={key} onChange={(e) => setKey(e.target.value.trim())} required pattern={FORM_KEY_RE.source} data-testid="form-create-key" />
           <Select label={F.audience} value={audience} onChange={(e) => setAudience(e.target.value)} options={FORM_AUDIENCES.map((a) => ({ value: a, label: F.audiences[a] }))} />
@@ -112,7 +113,7 @@ export default function AdminFormsPage() {
           {error && <p role="alert" className="text-sm text-red-600 sm:col-span-3">{error}</p>}
           <div className="sm:col-span-3"><Button type="submit" loading={saving} data-testid="form-create-submit">{F.create}</Button></div>
         </form>
-      </Card></May>
+      </NewItemCard></May>
 
       <Card>
         {failed ? <LoadErrorLine onRetry={() => void load()} /> : rows === null ? <SkeletonRows rows={3} /> : byKey.size === 0 ? (

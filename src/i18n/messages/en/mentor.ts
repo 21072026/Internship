@@ -271,6 +271,7 @@ const messages = {
       progress: 'Screening {done}/{total}',
       ready: 'Ready to decide',
       policyTitle: 'Required before approval',
+      policyNone: 'nothing',
       policyHint: 'Checklist items that must be marked done before any application can be approved. None selected = approval as before.',
       policySave: 'Save policy',
       policySaved: 'Policy saved',

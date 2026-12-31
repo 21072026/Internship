@@ -255,7 +255,7 @@ const messages: typeof en = {
     ssoMappingRemoveConfirm: '“{claim}” eşlemesi kaldırılsın mı? Bir sonraki girişten itibaren uygulanmaz.',
     planRequestsLink: 'Plan değişikliği talepleri →',
     title: 'Kurumlar',
-    subtitle: 'Bu örnekteki kiracılar — kurum oluştur ve her birinin ne kadar veri tuttuğunu gör. İzolasyon aşamalı olarak devreye alınıyor.',
+    subtitle: 'Bu kurulumdaki kurumlar — yenisini oluştur ve her birinin ne kadar veri tuttuğunu gör.',
     newOrg: 'Yeni kurum',
     orgSettings: 'Kurum ayarları',
     orgSettingsFor: 'Ayarlanacak kurum',

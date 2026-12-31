@@ -3,12 +3,12 @@
 import { useState } from 'react';
 import { Eye, Upload } from 'lucide-react';
 import { ImportFileInput } from '@/components/ImportFileInput';
-import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
+import { NewItemCard, useNewItem } from '@/components/admin/NewItemCard';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
 import { sendRequest } from '@/lib/sendRequest';
 
-// The card behind the "one row per person" CSV imports (attribute values, mentor
+// The card (closed until asked for: an import is rare, the list is not) behind the "one row per person" CSV imports (attribute values, mentor
 // limits): paste a CSV or pick a file (Excel or CSV), preview it (the same run without writes), then
 // apply. The report lists every row that was not written, with its reason, so
 // unmatched addresses are visible rather than silently dropped; with a
@@ -58,6 +58,7 @@ interface Props {
 
 export function PersonCsvImport({ labels: L, endpoint, noColumn, placeholder, testId, className, onApplied }: Props) {
   const t = useT();
+  const panel = useNewItem(false);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState<'' | 'preview' | 'apply'>('');
   const [error, setError] = useState('');
@@ -106,11 +107,7 @@ export function PersonCsvImport({ labels: L, endpoint, noColumn, placeholder, te
   const changes = L.changeRow ? report?.rows.filter((r) => r.status === 'UPDATE') ?? [] : [];
 
   return (
-    <Card className={className}>
-      <CardHeader>
-        <CardTitle>{L.title}</CardTitle>
-        <CardDescription>{L.hint}</CardDescription>
-      </CardHeader>
+    <NewItemCard item={panel} name={testId} title={L.title} description={L.hint} className={className} quiet icon={Upload}>
       <div className="space-y-3">
         <ImportFileInput onText={pickText} label={L.file} testId={`${testId}-file`} />
         <textarea
@@ -168,6 +165,6 @@ export function PersonCsvImport({ labels: L, endpoint, noColumn, placeholder, te
           </div>
         )}
       </div>
-    </Card>
+    </NewItemCard>
   );
 }

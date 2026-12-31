@@ -40,6 +40,12 @@ test('admin list shows a pending application and the detail page renders every f
     await page.goto('/admin/mentor-applications');
     await expect(page.getByTestId(`mentor-application-${app.id}`)).toBeVisible();
 
+    // The approval rule is one line above the list, and opens to be changed.
+    await expect(page.getByTestId('mentor-screening-policy-now')).not.toBeEmpty();
+    await expect(page.getByTestId('screening-policy-save')).toBeHidden();
+    await page.getByTestId('mentor-screening-policy').locator('summary').click();
+    await expect(page.getByTestId('screening-policy-save')).toBeVisible();
+
     await page.getByTestId(`mentor-application-${app.id}`).getByRole('link', { name: 'Detail View Mentor' }).click();
     await page.waitForURL((u) => u.pathname === `/admin/mentor-applications/${app.id}`);
 

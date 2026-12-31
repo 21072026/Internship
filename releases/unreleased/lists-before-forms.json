@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **Admin lists start with the list** (#4855). On goal templates, canned replies, session guides, forms, attributes, referral sources, report subscriptions, surveys, webhooks and API keys the \"new\" form sits behind a button and opens by itself only while there is nothing to list (`NewItemCard`, `useNewItem()`). The rule for approving mentor applications is one line that opens, and the CSV imports on Attributes and Mentors wait behind a button.",
+  "notes": {
+    "en": [
+      "Templates, forms, attributes, sources, report subscriptions and API keys: the list comes first; the form for a new one opens with a button."
+    ],
+    "tr": [
+      "Şablonlar, formlar, öznitelikler, kaynaklar, rapor abonelikleri ve API anahtarları: önce liste geliyor, yenisini ekleme formu düğmeyle açılıyor."
+    ],
+    "de": [
+      "Vorlagen, Formulare, Attribute, Quellen, Berichtsabos und API-Schlüssel: Zuerst kommt die Liste; das Formular für einen neuen Eintrag öffnest du mit einer Schaltfläche."
+    ]
+  }
+}

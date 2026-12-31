@@ -263,6 +263,7 @@ const messages: typeof en = {
       progress: 'Prüfung {done}/{total}',
       ready: 'Entscheidungsreif',
       policyTitle: 'Vor der Freigabe erforderlich',
+      policyNone: 'nichts',
       policyHint: 'Prüfpunkte, die erledigt sein müssen, bevor eine Bewerbung freigegeben werden kann. Keine Auswahl = Freigabe wie bisher.',
       policySave: 'Regel speichern',
       policySaved: 'Regel gespeichert',

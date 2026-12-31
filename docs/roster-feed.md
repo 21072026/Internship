@@ -141,6 +141,8 @@ org as well; another org's feed answers **404** on every verb. Every write goes 
 - a `cronExpression` it cannot parse. Five fields (minute hour day-of-month month
   day-of-week), numbers / `*` / ranges / steps / lists, **evaluated in UTC**; when both day
   fields are restricted either one matches (classic cron). Null means "run by hand only".
+  The console offers the everyday schedules as choices (`src/lib/feedSchedule.ts`) and shows the
+  cron field only for "Custom"; an expression that is none of the choices is never rewritten.
 - a transport without its own fields — HTTPS needs an `https://` URL without credentials
   in it (and the URL must pass the SSRF guard at save time, not only at fetch time); SFTP
   needs host, username, path **and the pinned host key fingerprint**;

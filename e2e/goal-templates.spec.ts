@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openNewItem } from './helpers/newItem';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail, acceptContributorTerms } from './helpers/db';
 import { signInAndSettle, signInAsFreshUser, gotoSettled } from './helpers/auth';
 import { acceptConfirmDialog } from './helpers/confirm';
@@ -31,6 +32,7 @@ test('an admin can add, reword and retire a shared goal template', async ({ page
   try {
     await signInAndSettle(page, adminEmail, password, '/admin');
     await gotoSettled(page, '/admin/goal-templates');
+    await openNewItem(page);
 
     // Add it in two of the three languages.
     await page.getByTestId('new-template-en').fill(en);
@@ -46,6 +48,13 @@ test('an admin can add, reword and retire a shared goal template', async ({ page
 
     const row = page.getByTestId(`goal-template-${created.id}`);
     await expect(row).toContainText(en);
+    // With something to list, the list is the page: the form is behind its button,
+    // which puts the cursor into the first field.
+    await expect(page.getByTestId('new-item-form')).toHaveCount(0);
+    await page.getByTestId('new-item-open').click();
+    await expect(page.getByTestId('new-item-form').locator('input, textarea').first()).toBeFocused();
+    await page.getByTestId('new-item-cancel').click();
+    await expect(page.getByTestId('new-item-form')).toHaveCount(0);
     // The other language is shown alongside, so an admin can see what is missing.
     await expect(row).toContainText(tr);
 

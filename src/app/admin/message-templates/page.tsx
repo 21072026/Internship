@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
-import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { Button } from '@/components/ui/Button';
@@ -18,6 +17,7 @@ import {
   type MessageTemplateChannel,
   type MessageTemplateDto,
 } from '@/lib/messageTemplates';
+import { NewItemCard, useNewItem } from '@/components/admin/NewItemCard';
 import { May } from '@/lib/adminTierClient';
 
 // Management for the org-wide canned-response pool (#1871). The mirror of
@@ -41,6 +41,7 @@ export default function AdminMessageTemplatesPage() {
   const [channel, setChannel] = useState<MessageTemplateChannel>('message');
   const pool = useTemplatePool<MessageTemplateDto>('/api/admin/message-templates', { query: `?channel=${channel}` });
   const { templates, busy, error, setError, setEditingId, call } = pool;
+  const newItem = useNewItem(!pool.loading && !pool.failed && templates.length === 0);
   const [draft, setDraft] = useState<Translations>(emptyDraft);
   const [edit, setEdit] = useState<Translations>(emptyDraft);
   const [draftMachine, setDraftMachine] = useState<Locale[]>([]);
@@ -56,6 +57,7 @@ export default function AdminMessageTemplatesPage() {
       setDraft(emptyDraft);
       setDraftSubjects(emptyDraft);
       setDraftMachine([]);
+      newItem.setOpen(false);
     }
   };
 
@@ -147,7 +149,7 @@ export default function AdminMessageTemplatesPage() {
               pool.setSearch('');
               setChannel(c);
             }}
-            className={`rounded px-3 py-1 font-medium ${channel === c ? 'bg-gray-800 text-white dark:bg-gray-200 dark:text-gray-900' : 'text-gray-600 hover:text-gray-900 dark:text-gray-300'}`}
+            className={`rounded px-3 py-1 font-medium ${channel === c ? 'bg-blue-600 text-white' : 'text-gray-600 hover:text-gray-900 dark:text-gray-300'}`}
             data-testid={`message-template-channel-${c}`}
           >
             {c === 'email' ? t.messageTemplateAdmin.channelEmail : t.messageTemplateAdmin.channelMessage}
@@ -155,11 +157,7 @@ export default function AdminMessageTemplatesPage() {
         ))}
       </div>
 
-      <May permission="content.write"><Card className="mb-6 max-w-3xl">
-        <CardHeader>
-          <CardTitle>{t.messageTemplateAdmin.newTemplate}</CardTitle>
-          <CardDescription>{email ? t.messageTemplateAdmin.emailHint : t.messageTemplateAdmin.newTemplateHint}</CardDescription>
-        </CardHeader>
+      <May permission="content.write"><NewItemCard item={newItem} title={t.messageTemplateAdmin.newTemplate} description={email ? t.messageTemplateAdmin.emailHint : t.messageTemplateAdmin.newTemplateHint} className="mb-6 max-w-3xl">
         <form onSubmit={create} className="space-y-3">
           {email && subjectFields(draftSubjects, setDraftSubjects, 'new-message-template')}
           {localeFields(draft, setDraft, 'new-message-template', draftMachine, setDraftMachine)}
@@ -169,8 +167,9 @@ export default function AdminMessageTemplatesPage() {
             </Button>
           </div>
         </form>
-        {error && <p role="alert" className="mt-2 text-sm text-red-600">{error}</p>}
-      </Card></May>
+      </NewItemCard></May>
+      {/* Outside the form: a refused delete has to be read with the form closed too. */}
+      {error && <p role="alert" className="mb-4 text-sm text-red-600">{error}</p>}
 
       <TemplateList
         pool={pool}

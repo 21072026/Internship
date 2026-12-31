@@ -24,6 +24,7 @@ import {
   type RosterColumnMap,
   type RosterMappableField,
 } from '@/lib/rosterFeed';
+import { FEED_CADENCES, readFeedSchedule, weekdayName, writeFeedSchedule, type FeedCadence, type FeedSchedule } from '@/lib/feedSchedule';
 import { adminFailure } from '@/lib/adminFailure';
 import { importReasonText } from '@/lib/importReasonText';
 import { interpolate } from '@/lib/interpolate';
@@ -188,14 +189,15 @@ export default function AdminRosterFeedsPage() {
   const L = t.rosterFeedsAdmin;
   const zone = useMemo(() => viewerTimeZone(), []);
   const when = useCallback((d: string | Date) => formatDateTimeWithZone(d, locale, zone), [locale, zone]);
-  const statusLabel = (s: string) => (L as Record<string, string>)[`status_${s}`] ?? s;
-  const actionLabel = (s: string) => (L as Record<string, string>)[`action_${s}`] ?? s;
-  const fieldLabel = (f: RosterMappableField) => (L as Record<string, string>)[`field_${f}`] ?? f;
+  const statusLabel = (s: string) => (L as unknown as Record<string, string>)[`status_${s}`] ?? s;
+  const actionLabel = (s: string) => (L as unknown as Record<string, string>)[`action_${s}`] ?? s;
+  const fieldLabel = (f: RosterMappableField) => (L as unknown as Record<string, string>)[`field_${f}`] ?? f;
 
   const [feeds, setFeeds] = useState<Feed[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
+  const [customCron, setCustomCron] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -262,6 +264,7 @@ export default function AdminRosterFeedsPage() {
   const openCreate = () => {
     setEditingId(null);
     setDraft(emptyDraft());
+    setCustomCron(false);
     setSampleHeader([]);
     setFieldErrors({});
     setError('');
@@ -270,6 +273,7 @@ export default function AdminRosterFeedsPage() {
   const openEdit = (f: Feed) => {
     setEditingId(f.id);
     setDraft(draftOf(f));
+    setCustomCron(false);
     setSampleHeader([]);
     setFieldErrors({});
     setError('');
@@ -303,7 +307,7 @@ export default function AdminRosterFeedsPage() {
     const data = await res.json().catch(() => ({}));
     const errs: Record<string, string> = {};
     for (const err of (data.errors ?? []) as { field: string; code: string }[]) {
-      errs[err.field] = (L as Record<string, string>)[`err_${err.code}`] ?? err.code;
+      errs[err.field] = (L as unknown as Record<string, string>)[`err_${err.code}`] ?? err.code;
     }
     setFieldErrors(errs);
     setError(data.errors ? L.validationFailed : adminFailure(res, data, t, { fallback: L.validationFailed }));
@@ -385,6 +389,22 @@ export default function AdminRosterFeedsPage() {
   const banners = feeds.filter(
     (f) => f.lastRun && !f.lastRun.acknowledgedAt && (f.lastRun.status === 'FAILED' || f.lastRun.status === 'ABORTED_SAFETY'),
   );
+  // The schedule as a choice. `custom` is remembered on its own: an expression typed
+  // by hand may happen to read as one of the choices, and the field must not vanish.
+  const read = readFeedSchedule(draft.cronExpression);
+  const plan: FeedSchedule = customCron ? { ...read, cadence: 'custom' } : read;
+  const setPlan = (next: Partial<FeedSchedule>) => {
+    const merged = { ...plan, ...next };
+    setCustomCron(merged.cadence === 'custom');
+    const cron = writeFeedSchedule(merged);
+    if (cron !== null) set('cronExpression', cron);
+  };
+  const scheduleText = (cron: string | null) => {
+    const s = readFeedSchedule(cron);
+    if (s.cadence === 'manual') return L.noSchedule;
+    if (s.cadence === 'custom') return <code className="text-xs">{cron}</code>;
+    return interpolate(L.scheduleLine[s.cadence], { time: s.time, day: weekdayName(s.weekday, locale) });
+  };
   const cronPreview = draft.cronExpression.trim() ? nextCronRun(draft.cronExpression, new Date()) : null;
   const pages = Math.max(1, Math.ceil(rowTotal / rowPageSize));
 
@@ -515,14 +535,42 @@ export default function AdminRosterFeedsPage() {
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <Input
+              <Select
                 label={L.schedule}
-                hint={L.scheduleHint}
-                value={draft.cronExpression}
-                onChange={(e) => set('cronExpression', e.target.value)}
-                error={fieldErrors.cronExpression}
-                data-testid="feed-cron"
+                value={plan.cadence}
+                onChange={(e) => setPlan({ cadence: e.target.value as FeedCadence })}
+                options={FEED_CADENCES.map((c) => ({ value: c, label: c === 'manual' ? L.noSchedule : L.cadences[c] }))}
+                data-testid="feed-cadence"
               />
+              {plan.cadence === 'weekly' && (
+                <Select
+                  label={L.scheduleDay}
+                  value={String(plan.weekday)}
+                  onChange={(e) => setPlan({ weekday: Number(e.target.value) })}
+                  options={[1, 2, 3, 4, 5, 6, 0].map((d) => ({ value: String(d), label: weekdayName(d, locale) }))}
+                  data-testid="feed-weekday"
+                />
+              )}
+              {(plan.cadence === 'daily' || plan.cadence === 'weekly') && (
+                <Input
+                  label={L.scheduleTime}
+                  type="time"
+                  required
+                  value={plan.time}
+                  onChange={(e) => { if (e.target.value) setPlan({ time: e.target.value }); }}
+                  data-testid="feed-time"
+                />
+              )}
+              {plan.cadence === 'custom' && (
+                <Input
+                  label={L.scheduleCron}
+                  hint={L.scheduleHint}
+                  value={draft.cronExpression}
+                  onChange={(e) => set('cronExpression', e.target.value)}
+                  error={fieldErrors.cronExpression}
+                  data-testid="feed-cron"
+                />
+              )}
               <div className="self-center text-sm text-gray-600 dark:text-gray-300" data-testid="feed-cron-preview">
                 {cronPreview ? interpolate(L.nextRunAt, { when: when(cronPreview) }) : draft.cronExpression.trim() ? '' : L.noSchedule}
               </div>
@@ -646,7 +694,7 @@ export default function AdminRosterFeedsPage() {
                     </Badge>
                   </div>
                   <p className="text-sm text-gray-600 dark:text-gray-300">
-                    {f.cronExpression ? <code className="text-xs">{f.cronExpression}</code> : L.noSchedule}
+                    {scheduleText(f.cronExpression)}
                     {f.nextRunAt && <> · {interpolate(L.nextRunAt, { when: when(f.nextRunAt) })}</>}
                   </p>
                   <p className="text-sm text-gray-600 dark:text-gray-300" data-testid={`roster-feed-last-${f.id}`}>

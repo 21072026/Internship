@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openNewItem } from './helpers/newItem';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInAndSettle } from './helpers/auth';
 import { createSurveyInvitation } from '../src/lib/surveyTokens';
@@ -35,7 +36,8 @@ test.describe('survey from an instrument', () => {
   test('an admin creates, opens and sends an instrument; the link answers it signed out', async ({ page }) => {
     await signInAndSettle(page, admin, PW, '/admin');
     await page.goto('/admin/surveys');
-    const form = page.getByTestId('survey-create');
+    await openNewItem(page, 'survey-create');
+    const form = page.getByTestId('survey-create-form');
     await form.getByTestId('survey-create-instrument').selectOption('nps_only');
     // nps_only words nothing differently for mentors, so one survey may ask both.
     await form.getByTestId('survey-create-audience').selectOption('BOTH');
@@ -94,6 +96,7 @@ test.describe('survey from an instrument', () => {
     expect(outcome(mentor.survey)).not.toBe(outcome(mentee.survey));
 
     await page.goto('/admin/surveys');
+    await openNewItem(page, 'survey-create');
     await page.getByTestId('survey-create-instrument').selectOption('program_post');
     await expect(page.getByTestId('survey-create-audience').locator('option')).toHaveCount(2);
   });

@@ -13,7 +13,7 @@ export function AttributeValueImport({ onApplied }: { onApplied: () => void }) {
       noColumn={{ code: 'no_attribute_column', message: L.noAttributeColumn }}
       placeholder={'email,department,start_date\nada@example.com,Engineering,2024-03-01'}
       testId="attribute-import"
-      className="mb-6 max-w-4xl"
+      className="mt-6 max-w-4xl"
       onApplied={onApplied}
     />
   );

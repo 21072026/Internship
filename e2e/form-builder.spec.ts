@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openNewItem } from './helpers/newItem';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { gotoSettled, signInAndSettle } from './helpers/auth';
 
@@ -34,6 +35,7 @@ test.describe('form builder', () => {
     const key = `reg_${stamp}`;
     await signInAndSettle(page, admin, PW, '/admin');
     await gotoSettled(page, '/admin/forms');
+    await openNewItem(page);
     await page.getByTestId('form-create-key').fill(key, { timeout: 60_000 });
     await page.getByTestId('form-create-submit').click();
     await page.waitForURL(/\/admin\/forms\/[a-z0-9]+$/, { timeout: 60_000 });

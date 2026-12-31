@@ -53,7 +53,7 @@ export default function AdminSurveysPage() {
         </h1>
         <p className="text-gray-500 mt-1 max-w-3xl">{s.listSubtitle}</p>
       </div>
-      {instruments.length > 0 && <May permission="content.write"><SurveyFromInstrument instruments={instruments} onCreated={() => setReload((n) => n + 1)} /></May>}
+      {instruments.length > 0 && <May permission="content.write"><SurveyFromInstrument instruments={instruments} empty={rows?.length === 0} onCreated={() => setReload((n) => n + 1)} /></May>}
       <SurveyCampaigns reload={reload} />
       {error && <p className="text-red-600" role="alert">{error}</p>}
       {!rows && !error && <p className="text-gray-500">{t.common.loading}</p>}

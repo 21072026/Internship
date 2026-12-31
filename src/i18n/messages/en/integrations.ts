@@ -262,6 +262,7 @@ const messages = {
     auditStreamUrl: 'Receiver URL',
     webhooks: 'Webhooks',
     addWebhook: 'Add webhook',
+    newKey: 'New API key',
     noWebhooks: 'No webhooks yet',
     familyPipeline: 'Applications & pipeline',
     familyMentorship: 'Mentorships',

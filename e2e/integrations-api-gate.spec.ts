@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openNewItem } from './helpers/newItem';
 import { createHash, randomBytes } from 'crypto';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail, setOrgFeature } from './helpers/db';
 import { signInAndSettle } from './helpers/auth';
@@ -66,6 +67,7 @@ test.describe('INTEGRATIONS_API gate', () => {
 
     // The screen explains the refusal instead of swallowing it.
     await page.goto('/admin/integrations?tab=api');
+    await openNewItem(page, 'new-api-key');
     const form = page.getByTestId('api-key-form');
     await form.getByTestId('api-key-name').fill(`intgate-ui-${stamp}`);
     await form.locator('button[type="submit"]').click();
