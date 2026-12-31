@@ -100,6 +100,7 @@ export default function CompanyInquiriesPage() {
   const [replyOpened, setReplyOpened] = useState<Record<string, boolean>>({});
 
   const [entryPages, setEntryPages] = useState<{ path: string; count: number }[]>([]);
+  const [hasPublicForm, setHasPublicForm] = useState(true);
   const [limit, setLimit] = useState(100);
   const [hasMore, setHasMore] = useState(false);
   const beginRequest = useLatestRequest();
@@ -108,7 +109,7 @@ export default function CompanyInquiriesPage() {
     // More rows are added under the ones on screen, which stay where they are.
     if (limit === 100) setLoading(true);
     const qs = `?limit=${limit}${statusFilter === 'ALL' ? '' : `&status=${statusFilter}`}`;
-    const got = await loadJson<{ items?: InquiryRow[]; hasMore?: boolean; replyTexts?: Record<string, InquiryReplyTexts>; defaultOwnerId?: string | null; entryPages?: { path: string; count: number }[] }>(`/api/admin/company-inquiries${qs}`);
+    const got = await loadJson<{ items?: InquiryRow[]; hasMore?: boolean; replyTexts?: Record<string, InquiryReplyTexts>; defaultOwnerId?: string | null; hasPublicForm?: boolean; entryPages?: { path: string; count: number }[] }>(`/api/admin/company-inquiries${qs}`);
     if (!isLatest()) return;
     setFailed(got.state !== 'ok');
     if (got.state === 'ok') {
@@ -117,6 +118,7 @@ export default function CompanyInquiriesPage() {
       setEntryPages(got.data.entryPages ?? []);
       setHasMore(Boolean(got.data.hasMore));
       setDefaultOwnerId(got.data.defaultOwnerId ?? null);
+      setHasPublicForm(got.data.hasPublicForm !== false);
     }
     setLoading(false);
   }, [statusFilter, limit, beginRequest]);
@@ -215,7 +217,7 @@ export default function CompanyInquiriesPage() {
       ) : failed ? (
         <LoadErrorCard onRetry={() => void load()} />
       ) : rows.length === 0 ? (
-        <EmptyState testId="company-inquiries" icon={Building2} title={statusFilter === 'NEW' ? a.emptyTitle : a.emptyOther} body={a.emptyBody} />
+        <EmptyState testId="company-inquiries" icon={Building2} title={statusFilter === 'NEW' ? a.emptyTitle : a.emptyOther} body={hasPublicForm ? a.emptyBody : a.emptyNoForm} />
       ) : (
         <div className="space-y-4" data-testid="company-inquiries-list">
           {rows.map((r) => (

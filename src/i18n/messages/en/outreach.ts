@@ -283,6 +283,7 @@ const messages = {
     unownedAction: 'Choose a default owner',
     emptyTitle: 'Nothing waiting',
     emptyOther: 'No requests here',
+    emptyNoForm: 'Your organization has no public form of its own yet. What your companies ask for inside the app shows up here.',
     emptyBody: 'Enquiries from the public company page land here, and every admin is notified by email as they arrive.',
     convert: {
       action: 'Convert to account',

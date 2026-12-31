@@ -20,6 +20,7 @@ import { cvViewHref } from '@/lib/cvLink';
 import { Card } from '@/components/ui/Card';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { Badge } from '@/components/ui/Badge';
+import { ExportLockedNote } from '@/components/admin/ExportLockedNote';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
@@ -350,7 +351,7 @@ export default function CandidatesPage() {
             {t.candidates.exportExcel}
           </Button>
           {entitlements && !canExport && (
-            <p className="w-full text-xs text-gray-500" data-testid="export-locked-note">{t.common.exportLocked}</p>
+            <ExportLockedNote />
           )}
         </div>
       </div>

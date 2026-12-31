@@ -128,7 +128,7 @@ export function UpgradePrompt({
           {askFor && <AskForFeature feature={askFor} />}
           <div className="flex flex-wrap items-center gap-3 pt-1">
             {canRequest && request !== 'sent' && (
-              <Button size="sm" onClick={send} disabled={request === 'sending'} data-testid="upgrade-prompt-request">
+              <Button type="button" size="sm" onClick={send} disabled={request === 'sending'} data-testid="upgrade-prompt-request">
                 {request === 'sending' ? u.requesting : u.request}
               </Button>
             )}

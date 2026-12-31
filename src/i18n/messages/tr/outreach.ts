@@ -278,6 +278,7 @@ const messages: typeof en = {
     unownedAction: 'Varsayılan sahibi seç',
     emptyTitle: 'Bekleyen yok',
     emptyOther: 'Burada talep yok',
+    emptyNoForm: 'Kurumunun henüz kendine ait herkese açık bir formu yok. Firmalarının uygulama içinden gönderdiği talepler burada görünür.',
     emptyBody: 'Herkese açık firma sayfasından gelen talepler buraya düşüyor; geldiği anda tüm yöneticilere e-posta gidiyor.',
     convert: {
       action: 'Hesaba dönüştür',

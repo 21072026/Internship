@@ -69,6 +69,15 @@ test('a locked report is asked for with one click and reaches the operator once'
   expect(unknown.status()).toBe(400);
 });
 
+test('no demo requests are promised to an organization without a form', async ({ page }) => {
+  await page.setExtraHTTPHeaders(asHost(MARKETING_HOST));
+  await signInViaApi(page.request, buyerEmail, PW, { host: MARKETING_HOST });
+  await page.goto('/admin/company-inquiries');
+  await expect(page.getByTestId('empty-company-inquiries')).toContainText('no demo form of its own yet', { timeout: 20_000 });
+  const own = await page.request.get('/api/admin/company-inquiries', { headers: asHost(MARKETING_HOST) });
+  expect(await own.json()).toMatchObject({ hasPublicForm: false });
+});
+
 test('the operator has nobody to ask, and is not offered it', async ({ request }) => {
   await signInViaApi(request, operatorEmail, PW, { host: MARKETING_HOST });
   const res = await request.get('/api/org/feature-request?feature=ADVANCED_ANALYTICS', { headers: asHost(MARKETING_HOST) });

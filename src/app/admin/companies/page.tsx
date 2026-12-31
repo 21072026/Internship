@@ -11,6 +11,7 @@ import { verticalHasCapability } from '@/lib/verticals';
 import { MoreMenu } from '@/components/ui/MoreMenu';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
+import { ExportLockedNote } from '@/components/admin/ExportLockedNote';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -455,6 +456,7 @@ export default function CompaniesPage() {
             <Download className="h-4 w-4" />
             {t.companiesPage.exportExcel}
           </Button>
+          {entitlements && !canExport && <ExportLockedNote />}
         </div>
       </div>
 

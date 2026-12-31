@@ -41,7 +41,7 @@ export function AskForFeature({ feature, className = '' }: { feature: PremiumFea
   return (
     <div className={`space-y-2 ${className}`}>
       <p className="text-sm text-gray-600 dark:text-gray-300">{u.askForFeature}</p>
-      <Button size="sm" onClick={ask} disabled={state === 'sending'} data-testid="ask-feature">
+      <Button type="button" size="sm" onClick={ask} disabled={state === 'sending'} data-testid="ask-feature">
         {state === 'sending' ? u.requesting : u.requestFeature}
       </Button>
       {state === 'failed' && <p className="text-sm text-red-600 dark:text-red-400" role="alert">{u.requestFailed}</p>}

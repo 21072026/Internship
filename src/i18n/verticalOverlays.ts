@@ -424,6 +424,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         title: 'Demo requests',
         subtitle: 'Requests from the demo form on your website. A request with a default lead owner is already on the pipeline; the rest wait here, unowned, until an admin adds them.',
         emptyTitle: 'No requests waiting',
+        emptyNoForm: 'Your organization has no demo form of its own yet. Add leads by hand or import a list; once a form is connected, its requests show up here.',
         emptyBody: 'Demo requests from your website land here, and every admin is notified by email as they arrive.',
       },
       candidates: {
@@ -1824,6 +1825,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         title: 'Demo talepleri',
         subtitle: 'Web sitendeki demo formundan gelen talepler. Varsayılan aday sahibi varsa talep zaten pipeline’da; yoksa bir yönetici ekleyene kadar burada sahipsiz bekler.',
         emptyTitle: 'Bekleyen talep yok',
+        emptyNoForm: 'Kurumunun henüz kendi demo formu yok. Müşteri adaylarını elle ekleyebilir ya da liste içe aktarabilirsin; form bağlanınca talepler burada görünür.',
         emptyBody: 'Web sitenden gelen demo talepleri buraya düşer ve geldikçe tüm yöneticilere e-postayla bildirilir.',
       },
       candidates: {
@@ -3119,6 +3121,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         title: 'Demo-Anfragen',
         subtitle: 'Anfragen aus dem Demo-Formular deiner Website. Mit Standard-Zuständigkeit ist eine Anfrage schon in der Pipeline; die übrigen warten hier ohne Zuständige, bis ein Admin sie übernimmt.',
         emptyTitle: 'Keine Anfragen offen',
+        emptyNoForm: 'Deine Organisation hat noch kein eigenes Demo-Formular. Lege Leads von Hand an oder importiere eine Liste; sobald ein Formular verbunden ist, erscheinen die Anfragen hier.',
         emptyBody: 'Demo-Anfragen von deiner Website landen hier, und alle Admins werden bei Eingang per E-Mail benachrichtigt.',
       },
       candidates: {
