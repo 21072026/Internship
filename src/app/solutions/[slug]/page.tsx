@@ -11,7 +11,7 @@ import { ScreenFrame } from '@/components/landing/ProductTour';
 import { DemoLink } from '@/components/landing/DemoLink';
 import { MARKETING_TOUR_SHOTS, PRODUCT_TOUR_SHOTS, SOLUTION_SHOTS, type TourShotName } from '@/components/landing/productTourShots';
 import { JsonLd } from '@/components/JsonLd';
-import { IS_DEMO_MODE, demoUrl } from '@/lib/demoMode';
+import { liveDemoUrl } from '@/lib/demoMode';
 import { demoFormOpen } from '@/lib/demoForm';
 import { primaryMarketingHost } from '@/lib/hostWorld';
 import { EDUCATION_DISCOUNT_RATE, getPlan } from '@/lib/plans';
@@ -87,7 +87,7 @@ export default async function SolutionPage({ params }: Params) {
   const primary = isMarketing
     ? (await demoFormOpen()) ? { href: `/?solution=${solution.slug}#demo`, label: t.landing.demoFormCta } : { href: '/pricing', label: labels.pricing }
     : { href: `/signup?solution=${solution.slug}`, label: t.publicNav.startProgram };
-  const showLiveDemo = !isMarketing && !IS_DEMO_MODE;
+  const liveDemo = liveDemoUrl(isMarketing, 'solution', locale);
   const primaryButton =
     'inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-blue-600 px-7 py-3.5 font-semibold text-white transition-colors hover:bg-blue-700';
   const quietLink = 'inline-flex min-h-[44px] items-center font-medium text-blue-600 hover:underline';
@@ -104,8 +104,8 @@ export default async function SolutionPage({ params }: Params) {
               <Link href={localizeHref(primary.href, lang)} className={primaryButton} data-testid="solution-cta">
                 {primary.label} <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
-              {showLiveDemo && (
-                <DemoLink href={demoUrl('solution', { locale })} placement="solution" className={quietLink}>
+              {liveDemo && (
+                <DemoLink href={liveDemo} placement="solution" className={quietLink}>
                   {t.landing.demoCta}
                 </DemoLink>
               )}

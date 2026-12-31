@@ -1,7 +1,7 @@
 import { getServerDictionary, resolveRequestVertical, urlLocale } from '@/i18n/server';
 import { requestProductName } from '@/lib/hostBrand';
 import { APP_VERSION } from '@/lib/version';
-import { IS_DEMO_MODE, demoUrl } from '@/lib/demoMode';
+import { liveDemoUrl } from '@/lib/demoMode';
 import { INTEGRATION_LABELS } from '@/lib/integrationsPage';
 import { LEAD_CALCULATOR } from '@/lib/leadCalculatorCopy';
 import { TIP_LABELS } from '@/lib/careerTips';
@@ -60,6 +60,6 @@ export async function publicFooterFacts(): Promise<PublicFooterFacts> {
     productName: await requestProductName(vertical),
     isMarketing,
     version: APP_VERSION,
-    demoHref: IS_DEMO_MODE || isMarketing ? null : demoUrl('footer', { locale }),
+    demoHref: liveDemoUrl(isMarketing, 'footer', locale),
   };
 }

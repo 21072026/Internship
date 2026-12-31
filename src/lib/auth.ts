@@ -10,6 +10,7 @@ import { rateLimit, clearRateLimit } from '@/lib/rateLimit';
 import { verifyTotpStep } from '@/lib/totp';
 import { consumeRecoveryCode, looksLikeRecoveryCode, recoveryCodeStatus } from '@/lib/recoveryCodes';
 import { notifyEvent } from '@/lib/notifications/router';
+import { rememberSignInLanguage } from '@/lib/signInLanguage';
 import { observeSignInDevice } from '@/lib/securityNotices';
 import { headerSource, clientIp } from '@/lib/clientIp';
 import { guardProviders } from '@/lib/authGuard';
@@ -892,6 +893,8 @@ export const authOptions: NextAuthOptions = {
           prisma.user
             .update({ where: { id: user.id }, data: { lastLoginAt: new Date() }, select: { id: true } })
             .catch(() => {});
+          // Their mails come in the language they read the app in.
+          rememberSignInLanguage(user.id).catch(() => {});
           // A record that signs in without ever choosing a password (single
           // sign-on, a social identity) is an account from here on.
           prisma.user

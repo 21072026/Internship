@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 // The MARKETING half of the demo set (#2443, story #2398).
 //
 // WHY THIS EXISTS
@@ -270,6 +272,30 @@ export const MARKETING_DEMO_ACCOUNTS = [
   { key: 'vogtland-modellbau', name: 'Vogtland Modellbau GmbH (Demo)', vatId: 'DE900000029', city: 'Plauen', industry: 'E-Commerce · Modellbau', size: '10-50', contactName: 'Uwe Seifert', stage: 'DEAL_LOST', openedAt: 128, inStage: 19, owner: 1, droppedFrom: 'TRIAL_EXPIRED', reasonCode: 'NO_RESPONSE' },
   { key: 'eifel-kaese', name: 'Eifel Käsekontor GmbH (Demo)', vatId: 'DE900000030', city: 'Bitburg', industry: 'E-Commerce · Lebensmittel', size: '10-50', contactName: 'Nadine Thelen', stage: 'DEAL_LOST', openedAt: 141, inStage: 31, owner: 2, droppedFrom: 'TRIAL_EXPIRED', reasonCode: 'ACCEPTED_ELSEWHERE' },
 ];
+
+/**
+ * What each rep has on their desk (days from the day of the seed): the "Today"
+ * card, the calendar and the follow-up column are the first things somebody who
+ * tries the product sees, and without these rows all three are empty.
+ * `meeting.hour` is UTC. Only open deals: a won or lost one has no next step here.
+ */
+export const MARKETING_DEMO_NEXT_STEPS = {
+  // Lena
+  'rheinland-elektro': { followUp: 0, note: 'Call back about the price list (demo)' },
+  'ruhr-baustoffe': { followUp: 3, note: 'Ask how the trial is going (demo)', meeting: { day: 0, hour: 13, minutes: 30, title: 'Trial check-in (demo)' } },
+  'harz-holzwerk': { followUp: -1, note: 'Trial has ended: send the offer (demo)' },
+  'lausitz-glas': { followUp: 5, note: 'Send the summary of our call (demo)', meeting: { day: 2, hour: 9, minutes: 45, title: 'Product demo (demo)' } },
+  // Tarık
+  'alpen-textil': { followUp: 0, note: 'Second call, ask for the shop manager (demo)' },
+  'moebel-rothe': { followUp: 2, note: 'Send two reference customers (demo)', meeting: { day: 1, hour: 12, minutes: 45, title: 'Product demo (demo)' } },
+  'donau-buerobedarf': { followUp: -2, note: 'Trial has ended: ask for a decision (demo)' },
+  'seestern-aquaristik': { followUp: 4, note: 'Offer help with the import (demo)', meeting: { day: 0, hour: 14, minutes: 30, title: 'Trial check-in (demo)' } },
+  // Jonas
+  'hanse-fahrrad': { followUp: 0, note: 'Call back in the afternoon (demo)' },
+  'taunus-tierbedarf': { followUp: 1, note: 'Prepare the demo with their own data (demo)', meeting: { day: 1, hour: 8, minutes: 45, title: 'Product demo (demo)' } },
+  'elbland-weine': { followUp: -1, note: 'Ask for a decision on the yearly plan (demo)' },
+  'main-medizintechnik': { followUp: 6, note: 'Clarify the data protection questions (demo)', meeting: { day: 0, hour: 12, minutes: 30, title: 'Questions from the IT team (demo)' } },
+};
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -544,6 +570,7 @@ export async function seedMarketingDemo({ prisma, passwordHash, domain, log = co
         : { trialStartedAt: daysAgo(account.inStage + account.trialDays), trialEndsAt: daysAgo(account.inStage) }
       : {};
 
+    const step = MARKETING_DEMO_NEXT_STEPS[account.key];
     const relation = await prisma.mentorshipRelation.create({
       data: {
         orgId: org.id,
@@ -557,9 +584,27 @@ export async function seedMarketingDemo({ prisma, passwordHash, domain, log = co
           ? { status: 'COMPLETED', lifecycleState: 'ENDED_EARLY', completedAt: daysAgo(account.inStage) }
           : {}),
         ...trial,
+        // Already "reminded": a freshly seeded demo starts without a mail in its queue.
+        ...(step ? { nextActionAt: daysAgo(-step.followUp), nextActionNote: step.note, nextActionRemindedAt: new Date() } : {}),
       },
       select: { id: true },
     });
+    if (step?.meeting) {
+      await prisma.meeting.create({
+        data: {
+          relationId: relation.id,
+          title: step.meeting.title,
+          scheduledAt: new Date(daysAgo(-step.meeting.day).getTime() + step.meeting.hour * 60 * 60 * 1000),
+          durationMinutes: step.meeting.minutes,
+          timeZone: 'Europe/Berlin',
+          rsvp: 'ACCEPTED',
+          rsvpToken: randomUUID(),
+          createdById: owner.id,
+          reminderLeadMinutes: 0,
+          feedbackAskedAt: new Date(),
+        },
+      });
+    }
     recordsCreated++;
 
     // Back-dated history: one StatusChange per move, oldest first, so

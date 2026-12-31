@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { signInViaApi } from './helpers/auth';
 import { REMEMBER_HINT_COOKIE } from '../src/lib/rememberHint';
 
 // Language URLs for the public site (#1386). English stays unprefixed; Turkish
@@ -64,6 +65,12 @@ test('a visitor who came through a language URL keeps that language on the sign-
     expect(await lang()).toBe('de');
     await page.goto('/auth/register');
     expect(await lang()).toBe('de');
+
+    // And so do the words a page asks the server for afterwards, like the first-run tour.
+    await signInViaApi(context.request, process.env.SEED_ADMIN_EMAIL || 'admin@internship.com', process.env.SEED_ADMIN_PASSWORD || 'Admin123!');
+    const tour = await (await context.request.get('/api/guidance/tour?id=admin-first-run')).json();
+    expect(tour.labels.next).toBe('Weiter');
+    await context.clearCookies({ name: /session-token/ });
 
     // A public page's own address still means what it always meant.
     await page.goto('/features');

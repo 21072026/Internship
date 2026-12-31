@@ -74,7 +74,8 @@ test('social sign-in: Google, Microsoft and LinkedIn each sign a verified identi
   const emails: string[] = [];
   try {
     for (const provider of ['google', 'microsoft', 'linkedin']) {
-      const ctx = await playwright.request.newContext({ baseURL });
+      const german = provider === 'linkedin';
+      const ctx = await playwright.request.newContext({ baseURL, extraHTTPHeaders: german ? { 'Accept-Language': 'de-DE,de;q=0.9' } : {} });
       const email = uniqueEmail(`social-${provider}`).toLowerCase();
       emails.push(email);
       const location = await socialRoundTrip(ctx, provider, { email, name: `Social ${provider}`, sub: `${provider}|${crypto.randomUUID()}` });
@@ -94,6 +95,8 @@ test('social sign-in: Google, Microsoft and LinkedIn each sign a verified identi
       expect(user.role).toBe('MENTEE');
       expect(user.emailVerified).toBe(true);
       expect(user.consentAt).toBeTruthy();
+      // Their mails come in the language they signed up in.
+      expect(user.preferredLanguage).toBe(german ? 'de' : null);
       expect(await prisma.userConsent.count({ where: { userId: user.id, type: 'PRIVACY_POLICY' } })).toBe(1);
       // The ticket is single-use: a second POST creates nothing more.
       expect((await ctx.post('/api/auth/social/consent', { data: { consent: true } })).status()).toBe(400);

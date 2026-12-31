@@ -68,3 +68,30 @@ test("a signed-in user's saved language beats the browser header", async ({ page
     await cleanupByEmail(email);
   }
 });
+
+test('the first sign-in keeps the language the person reads in for their mails, and never replaces a choice', async ({ browser }) => {
+  const none = uniqueEmail('lang-none');
+  const chosen = uniqueEmail('lang-chosen');
+  const english = uniqueEmail('lang-english');
+  await seedUser(none, 'AcceptLang123!', 'MENTOR', 'No Language Mentor');
+  await seedUser(english, 'AcceptLang123!', 'MENTOR', 'English Browser Mentor');
+  const { id } = await seedUser(chosen, 'AcceptLang123!', 'MENTOR', 'Chosen Language Mentor');
+  await prisma.user.update({ where: { id }, data: { preferredLanguage: 'tr' } });
+  const saved = async (email: string) => (await prisma.user.findFirstOrThrow({ where: { email } })).preferredLanguage;
+  const signIn = async (email: string, locale: string) => {
+    const context = await browser.newContext({ locale });
+    await signInAndSettle(await context.newPage(), email, 'AcceptLang123!', '/mentor');
+    await context.close();
+  };
+  try {
+    await signIn(none, 'de-DE');
+    await expect.poll(() => saved(none)).toBe('de');
+    await signIn(chosen, 'de-DE');
+    await signIn(english, 'en-US');
+    expect(await saved(chosen)).toBe('tr');
+    // English is what an empty preference already means; it stays open.
+    expect(await saved(english)).toBeNull();
+  } finally {
+    for (const email of [none, chosen, english]) await cleanupByEmail(email);
+  }
+});

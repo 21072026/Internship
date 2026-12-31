@@ -1382,11 +1382,15 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         },
       },
       demo: {
+        subtitle: 'Pick a role and use the app for real: move leads through the pipeline, log calls, plan meetings. Nothing here is anyone’s actual data.',
+        limitUploads: 'File uploads (documents, images) are disabled, and a list can be previewed but not imported.',
+        realAccountBody: 'Tell us briefly about your team. We answer personally.',
         roles: {
           mentor: 'Sales rep',
           mentee: 'Lead',
         },
         roleHints: {
+          admin: 'Runs the team: accounts, leads, pipeline, partner programme, reports and settings.',
           mentor: 'Looks after their leads: next steps, meetings, notes and goals.',
           mentee: 'The view of a lead: contact person, tasks, meetings and documents.',
         },
@@ -2689,11 +2693,15 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         },
       },
       demo: {
+        subtitle: 'Bir rol seçin ve uygulamayı gerçekten kullanın: müşteri adaylarını hatta ilerletin, görüşme kaydı girin, toplantı planlayın. Buradaki hiçbir şey gerçek bir kişinin verisi değil.',
+        limitUploads: 'Dosya yükleme (belge, görsel) kapalıdır; bir liste önizlenebilir ama içe aktarılamaz.',
+        realAccountBody: 'Ekibinizi kısaca anlatın. Size kişisel olarak yanıt veriyoruz.',
         roles: {
           mentor: 'Satış temsilcisi',
           mentee: 'Müşteri adayı',
         },
         roleHints: {
+          admin: 'Ekibi yönetir: firmalar, müşteri adayları, satış hattı, partner programı, raporlar ve ayarlar.',
           mentor: 'Müşteri adaylarıyla ilgilenir: sıradaki adımlar, toplantılar, notlar ve hedefler.',
           mentee: 'Müşteri adayının ekranı: temsilcisi, görevler, toplantılar ve belgeler.',
         },
@@ -4046,11 +4054,15 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         },
       },
       demo: {
+        subtitle: 'Wählen Sie eine Rolle und nutzen Sie die App wirklich: Leads durch die Pipeline bewegen, Gespräche erfassen, Termine planen. Nichts hier sind echte Daten einer Person.',
+        limitUploads: 'Datei-Uploads (Dokumente, Bilder) sind deaktiviert; eine Liste lässt sich ansehen, aber nicht importieren.',
+        realAccountBody: 'Beschreiben Sie kurz Ihr Team. Wir antworten persönlich.',
         roles: {
           mentor: 'Vertriebsmitarbeiter:in',
           mentee: 'Lead',
         },
         roleHints: {
+          admin: 'Leitet das Team: Firmen, Leads, Pipeline, Partnerprogramm, Berichte und Einstellungen.',
           mentor: 'Betreut die eigenen Leads: nächste Schritte, Termine, Notizen und Ziele.',
           mentee: 'Die Sicht eines Leads: Ansprechperson, Aufgaben, Termine und Dokumente.',
         },

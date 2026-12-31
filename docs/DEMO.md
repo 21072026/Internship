@@ -120,6 +120,31 @@ Once `/etc/internship-crm/demo.env` and the container exist, nothing else is
 manual: the scheduled workflow keeps the **data** fresh, and every preview
 deploy puts the demo on the **image** it just shipped (#1249).
 
+## The marketing product's demo
+
+The same container and database serve it on a second hostname: the seed already contains a
+complete MARKETING organization (`prisma/seed-demo-marketing.mjs`: thirty accounts, a sales team,
+an affiliate programme), and the product follows the host (`docs/worlds.md`). On that host `/demo`
+offers the marketing administrator, a sales rep and a partner (`MARKETING_DEMO_ACCOUNTS`).
+A lead is a record there, not a login.
+
+**It is not switched on.** Until the variables below are set nothing changes: the marketing
+site shows no link to a live demo and its `/demo` opens the request form.
+
+1. **DNS**: a record for the marketing demo's hostname, to the demo's server.
+2. **Reverse proxy** on that server: a site for the hostname, to `127.0.0.1:3203`, with TLS
+   (like the marketing hosts, `infra/README.md`).
+3. **`demo.env`**: `MARKETING_HOSTS=<that hostname>` and `MARKETING_SITE_URL=https://<the main
+   marketing site>`, then recreate the container (the next preview deploy does, or
+   `demo-refresh.sh --image <ref>`; a reset with `--data-only` does not read the file again).
+4. **Check** `https://<that hostname>/`: it opens the choice of role, and each role signs in.
+5. **Only then** `MARKETING_DEMO_URL=https://<that hostname>` in the env file of the deployment
+   that serves the main marketing site, and deploy it. Its landing, solution pages, footer and
+   `/demo` link to the demo from then on.
+
+Step 5 is also the off switch: unset the variable and deploy. The hostnames are environment data
+and never enter this repository.
+
 ## How it stays current
 
 Both halves run the same script, `infra/server/demo-refresh.sh`, so the two
