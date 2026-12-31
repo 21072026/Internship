@@ -6,6 +6,7 @@ import { logActivity } from '@/lib/activity';
 import { defaultOrgId } from '@/lib/defaultOrg';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { requirePermission } from '@/lib/authz';
+import { topOrigins } from '@/lib/inquiryAttribution';
 import { searchWhere } from '@/lib/searchText';
 import type { Prisma } from '@prisma/client';
 import { resolveDefaultLeadOwner } from '@/lib/leadOwner';
@@ -112,6 +113,14 @@ export async function GET(request: Request) {
       .flatMap((e) => (e.entryPath ? [{ path: e.entryPath, count: e._count._all }] : []))
       .sort((x, y) => y.count - x.count || x.path.localeCompare(y.path))
       .slice(0, 5);
+    // And what brought them: the campaign, or the site they came from.
+    const origins = topOrigins(
+      (await prisma.companyInquiry.groupBy({
+        by: ['utmSource', 'utmMedium', 'utmCampaign', 'referrer'],
+        where: withinTenant({ createdAt: { gte: since } }, tenant),
+        _count: { _all: true },
+      })).map(({ _count, ...o }) => ({ ...o, count: _count._all })),
+    );
     // Does a public form file into this organization at all? The one on its own
     // host does, and the default organization's.
     const org = orgId ? await prisma.organization.findUnique({ where: { id: orgId }, select: { publicHost: true } }) : null;
@@ -128,7 +137,7 @@ export async function GET(request: Request) {
       // Somebody who asks for a programme of their own gets an organization, which a super admin opens.
       canOpenOrganization: !marketing && (await superAdminWorld(session)) !== null,
       items: items.map((i) => ({ ...i, earlier: earlierOf(i), program: !marketing && isProgramRequest(i.message), lead: (i.convertedCompany && leads[i.convertedCompany.id]) ?? null })),
-      hasMore, newCount, unownedCount, entryPages, replyTexts, hasPublicForm,
+      hasMore, newCount, unownedCount, entryPages, origins, replyTexts, hasPublicForm,
       defaultOwnerId: marketing ? ((await resolveDefaultLeadOwner(orgId))?.id ?? null) : null,
     });
   });

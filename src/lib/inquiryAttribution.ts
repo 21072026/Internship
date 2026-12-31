@@ -123,3 +123,24 @@ export function campaignQuery(params: Record<string, string | string[] | undefin
   const query = out.toString();
   return query && `?${query}`;
 }
+
+/**
+ * What brought the most requests: campaigns ("newsletter / email / spring") and,
+ * where a request carried none, the site it was opened from. Requests that name
+ * neither are left out, so the numbers need not add up to all of them.
+ */
+export function topOrigins(
+  rows: { utmSource: string | null; utmMedium: string | null; utmCampaign: string | null; referrer: string | null; count: number }[],
+  limit = 5,
+): { name: string; count: number }[] {
+  const totals = new Map<string, number>();
+  for (const r of rows) {
+    const campaign = [r.utmSource, r.utmMedium, r.utmCampaign].filter(Boolean).join(' / ').toLowerCase();
+    const name = campaign || (r.referrer && URL.canParse(r.referrer) ? new URL(r.referrer).hostname.replace(/^www\./, '') : '');
+    if (name) totals.set(name, (totals.get(name) ?? 0) + r.count);
+  }
+  return [...totals]
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+    .slice(0, limit);
+}
