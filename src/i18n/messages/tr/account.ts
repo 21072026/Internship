@@ -266,6 +266,7 @@ const messages: typeof en = {
     communityTitle: 'Community — sonsuza dek ücretsiz',
     communityPairs: 'En fazla {pairs} aktif mentor–mentee eşleşmesi',
     communityAdmins: '{admins} yönetici koltuğu',
+    communityProjects: 'En fazla {projects} proje',
     communityNoCard: 'Kredi kartı yok, deneme süresi yok',
     communityFreeCore: 'Mentorlar ve menteeler her zaman ücretsiz — hiçbir zaman koltuk olarak sayılmaz',
     pricingLink: 'Tüm planları karşılaştır',

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { planLimits } from '../src/lib/orgPlans';
 
 /**
  * The /pricing page (#1730, story #1726).
@@ -59,6 +60,8 @@ test('every published plan column renders with its price', async ({ page }) => {
   await expect(program).toContainText('2.5 months free');
 
   await expect(page.getByTestId('plan-community')).toContainText('Free');
+  // A cap the product enforces is a cap the page names.
+  await expect(page.getByTestId('plan-community')).toContainText(`Projects${planLimits('FREE').maxProjects}`);
   await expect(page.getByTestId('plan-program_plus')).toContainText('€399');
   // Enterprise is annual-only by design; the column must say so rather than
   // implying a monthly option that is not sold.

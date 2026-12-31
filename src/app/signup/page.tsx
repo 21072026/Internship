@@ -7,6 +7,7 @@ import { PublicShell } from '@/components/landing/PublicShell';
 import { requireVerticalCapability } from '@/lib/verticalPage';
 import { selfServeSignupEnabled } from '@/lib/selfServeSignup';
 import { solutionTopics } from '@/lib/solutions';
+import { planLimits } from '@/lib/orgPlans';
 import { getPlan } from '@/lib/plans';
 import { SignupClient, SignupSoon } from './SignupClient';
 
@@ -34,6 +35,7 @@ export default async function SignupPage() {
   const terms = [
     s.communityPairs.replace('{pairs}', pairs),
     s.communityAdmins.replace('{admins}', admins),
+    s.communityProjects.replace('{projects}', String(planLimits('FREE').maxProjects)),
     s.communityNoCard,
     s.communityFreeCore,
   ];

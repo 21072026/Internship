@@ -30,6 +30,8 @@ import {
   type Plan,
 } from '@/lib/plans';
 import { headers } from 'next/headers';
+import { planLimits } from '@/lib/orgPlans';
+import { legacyPlanFor } from '@/lib/planChangeRule';
 import { formatCount, formatDecimal, formatEur, formatEurCents, formatMinorPrice, formatPercent } from '@/lib/money';
 import type { MarketingPlanKey } from '@/lib/marketingPlans';
 import type { PriceListPlan } from '@/lib/marketingPriceListRule';
@@ -574,6 +576,8 @@ function PlanCard({
         { label: p.activePairs, value: count(plan.limits.activePairs) },
         { label: p.adminSeats, value: count(plan.limits.adminSeats) },
         { label: p.programsLimit, value: count(plan.limits.programs) },
+        // The cap planGate.checkProjectLimit() enforces for this plan.
+        { label: p.projectsLimit, value: count(planLimits(legacyPlanFor(plan.key)).maxProjects) },
         { label: p.companiesLimit, value: count(plan.limits.companies) },
         { label: p.broadcastLimit, value: count(plan.limits.monthlyBroadcastRecipients) },
       ]

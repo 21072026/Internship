@@ -270,6 +270,7 @@ const messages = {
     communityTitle: 'Community — free forever',
     communityPairs: 'Up to {pairs} active mentor–mentee pairs',
     communityAdmins: '{admins} administrator seats',
+    communityProjects: 'Up to {projects} projects',
     communityNoCard: 'No credit card, no trial clock',
     communityFreeCore: 'Mentors and mentees are always free — they are never counted as seats',
     pricingLink: 'Compare all plans',
