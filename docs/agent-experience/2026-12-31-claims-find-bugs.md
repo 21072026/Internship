@@ -68,3 +68,7 @@
   the sender. `notify()` rings the bell only; an event the catalogue lists with `email` gets no mail through it.
 - `pendingApproval` is also set when an admin switches off an unconfirmed account. Use `WAITING_FOR_REVIEW`
   (`src/lib/accountOpened.ts`) for "nobody has decided yet".
+
+- **A page that must not tell cases apart can still offer a way out**: the button is shown for every
+  dead invitation, the route answers before it looks the token up (`after()`), and only the inviter
+  learns which case it was.

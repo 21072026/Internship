@@ -3221,6 +3221,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         },
         resetDoneNotice: 'Ihr neues Passwort ist gespeichert. Melden Sie sich jetzt damit an.',
         resetSsoRequired: 'Ihre Organisation nutzt Single Sign-on, Sie brauchen hier also kein Passwort.',
+        invitationAsked: 'Ist die Einladung nur abgelaufen, weiß die Person, die Sie eingeladen hat, jetzt, dass Sie einen neuen Link brauchen.',
         invitationDeadBody: 'Er wurde schon benutzt, ist abgelaufen oder wurde zurückgezogen. Haben Sie Ihr Konto bereits erstellt, melden Sie sich an. Sonst bitten Sie die Person, die Sie eingeladen hat, um einen neuen Link.',
         resetInvalid: 'Dieser Link ist ungültig oder abgelaufen. Bitte fordern Sie einen neuen an.',
         verifiedBody: 'Ihre E-Mail ist bestätigt. Sie haben jetzt vollen Zugriff auf Ihr Konto.',

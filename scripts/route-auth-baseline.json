@@ -167,6 +167,10 @@
     "methods": ["POST"],
     "why": "Stamps openedAt when an invitee opens their registration link — by definition before they have an account. Idempotent, writes one timestamp, and ignores used or expired invitations."
   },
+  "src/app/api/invite/renewal/route.ts": {
+    "methods": ["POST"],
+    "why": "Asks for a new link from an expired invitation, by definition before the person has an account. Rate-limited per IP, answers the same for every token before looking it up, changes no invitation, and tells only the inviter or the organization's admins, once per invitation and expiry."
+  },
   "src/app/api/invite/partner-code/route.ts": {
     "methods": ["POST"],
     "why": "The registration form of a partner invitation (#3961) — by definition before the partner has an account. The invitation token in the body is the credential: anything but a live AFFILIATE invitation of this host's world answers 404. Read-only, rate-limited per IP, and it never says which partner holds a taken code."

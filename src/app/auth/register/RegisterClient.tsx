@@ -24,6 +24,7 @@ import { browserTimeZone } from '@/lib/timezone';
 import { useProductName } from '@/lib/brandClient';
 import { interpolate } from '@/lib/interpolate';
 import { useMemo } from 'react';
+import { AskNewInvitation } from '@/components/auth/AskNewInvitation';
 import { PasswordRules } from '@/components/auth/PasswordRules';
 import { passwordPolicyError, passwordRefusalText, usePasswordPolicy, type PasswordPolicyDict } from '@/lib/passwordPolicyClient';
 import type { PasswordPolicy } from '@/lib/passwordPolicyRule';
@@ -333,6 +334,7 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null, deadI
             >
               {t.auth.signinLink}
             </Link>
+            {inviteToken && <AskNewInvitation token={inviteToken} />}
             <p className="text-center text-sm">
               {/* The empty form: open sign-up, or (where accounts are by invitation)
                   the field for a code the link got wrong. A full load, because the

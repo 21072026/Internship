@@ -20,6 +20,7 @@ export const CATALOGUE_MAIL_EVENTS = [
   'plan_change.rejected',
   'signup.approved',
   'signup.approvalWaiting',
+  'invitation.renewalAsked',
   'company.verification.approved',
   'company.verification.rejected',
   'company.verification.suspended',

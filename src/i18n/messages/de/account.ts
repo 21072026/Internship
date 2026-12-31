@@ -166,6 +166,8 @@ const messages: typeof en = {
     invitedToCompany: 'Einladung von {inviter} zum Konto von {company}.',
     invitationDeadTitle: 'Dieser Einladungslink gilt nicht mehr',
     invitationDeadBody: 'Er wurde schon benutzt, ist abgelaufen oder wurde zurückgezogen. Hast du dein Konto bereits erstellt, melde dich an. Sonst bitte die Person, die dich eingeladen hat, um einen neuen Link.',
+    invitationAskNew: 'Neuen Link anfragen',
+    invitationAsked: 'Ist die Einladung nur abgelaufen, weiß die Person, die dich eingeladen hat, jetzt, dass du einen neuen Link brauchst.',
     registerWithoutInvitation: 'Ohne Einladung als Mentee registrieren',
     invitedRoles: { ADMIN: 'Administrator', MENTOR: 'Mentor', MENTEE: 'Mentee', COMPANY: 'Ansprechperson einer Firma', SOURCE: 'Vermittlungsquelle', AFFILIATE: 'Partner' },
     invitationToken: 'Einladungs-Token',

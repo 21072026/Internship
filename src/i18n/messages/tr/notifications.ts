@@ -277,6 +277,7 @@ const messages: typeof en = {
       'role_changed.toMentor': 'Bir yönetici hesabını mentor hesabına dönüştürdü.',
       'role_changed.toMentee': 'Bir yönetici hesabını mentee hesabına dönüştürdü.',
       'admin_tier.changed': 'Bir yönetici yönetici erişim seviyeni değiştirdi; bu yüzden tüm cihazlarda oturumun kapatıldı.',
+      'invitation.renewalAsked': '{name} davetini süresi dolduktan sonra açtı ve yeni bir link istiyor. Davetler sayfasından yeniden gönderebilirsin.',
       'account.invitation': '{role} olarak katılmaya davet edildin.',
       'account.passwordReset': 'Merhaba {name}, aşağıdaki butonla yeni bir parola belirle.',
       'account.verification': 'Merhaba {name}, lütfen e-posta adresini doğrula.',

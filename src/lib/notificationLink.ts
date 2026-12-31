@@ -21,6 +21,8 @@ export type LinkKind =
   | 'mentorshipRequests'
   // The owner's own documents: only a mentee has a page for them.
   | 'ownDocuments'
+  // Invitations that ran out, where whoever sent them resends one.
+  | 'expiredInvitations'
   | 'planQueue'
   | 'messages'
   | 'billing'
@@ -105,6 +107,7 @@ export function notificationLink(
   if (kind === 'planQueue') return role === 'ADMIN' ? '/admin/plan-requests' : root;
   if (kind === 'billing') return role === 'ADMIN' ? '/admin/billing' : root;
   if (kind === 'signupQueue') return role === 'ADMIN' ? '/admin/users?view=WAITING' : root;
+  if (kind === 'expiredInvitations') return role === 'ADMIN' ? '/admin/invitations?status=expired' : role === 'MENTOR' ? '/mentor/invite' : root;
   if (kind === 'ownDocuments') return role === 'MENTEE' ? '/portal/profile#documents' : root;
   if (kind === 'mentorshipRequests') return role === 'ADMIN' ? '/admin/mentorship' : role === 'MENTOR' ? '/mentor/applications' : root;
   if (kind === 'mentorApplicationQueue') return role === 'ADMIN' ? '/admin/mentor-applications' : root;

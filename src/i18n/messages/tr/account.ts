@@ -166,6 +166,8 @@ const messages: typeof en = {
     invitedToCompany: '{inviter}, {company} hesabı için davet gönderdi.',
     invitationDeadTitle: 'Bu davet linki artık geçerli değil',
     invitationDeadBody: 'Kullanılmış, süresi dolmuş ya da geri çekilmiş olabilir. Hesabını oluşturduysan giriş yap. Oluşturmadıysan seni davet eden kişiden yeni bir link iste.',
+    invitationAskNew: 'Yeni link iste',
+    invitationAsked: 'Davetin yalnızca süresi dolduysa, seni davet eden kişi artık yeni bir linke ihtiyacın olduğunu biliyor.',
     registerWithoutInvitation: 'Davetsiz mentee olarak kaydol',
     invitedRoles: { ADMIN: 'yönetici', MENTOR: 'mentor', MENTEE: 'mentee', COMPANY: 'firma yetkilisi', SOURCE: 'kaynak', AFFILIATE: 'iş ortağı' },
     invitationToken: 'Davet Token’ı',
