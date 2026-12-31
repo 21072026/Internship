@@ -42,6 +42,9 @@ test('a fresh mentor is redirected to the onboarding wizard exactly once', async
     // Step 3: Capacity.
     await expect(page.getByLabel(/capacity/i)).toBeVisible();
     await page.getByLabel(/capacity/i).fill('3');
+    // Saved only at the end: a reload goes on here, with the steps before it.
+    await page.reload();
+    await expect(page.getByLabel(/capacity/i)).toHaveValue('3');
     await page.getByRole('button', { name: /Continue/i }).click();
 
     // Step 4: Availability — finish without adding a slot.
