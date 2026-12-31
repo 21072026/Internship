@@ -453,6 +453,7 @@ const messages = {
   },
   // The sales rep's calendar (#3778): /sales/calendar and the lead page's "Plan meeting".
   salesCalendar: {
+    websiteHours: 'My hours for website calls',
     title: 'Calendar',
     subtitle: 'Your meetings, follow-ups and trial ends in one place.',
     newMeeting: 'New meeting',

@@ -1,3 +1,4 @@
+import { randomBytes } from 'crypto';
 import { NextResponse, after } from 'next/server';
 import { z } from 'zod';
 import { attributionFields } from '@/lib/inquiryAttributionSchema';
@@ -9,6 +10,7 @@ import { requestHostHeader, resolvePublicInquiryTarget } from '@/lib/publicHostO
 import { readInquiryAttribution } from '@/lib/inquiryAttribution';
 import { publicEntryPath } from '@/lib/publicRoutes';
 import { resolveDefaultLeadOwner } from '@/lib/leadOwner';
+import { callHost, callToken } from '@/lib/inquiryCall';
 import { convertInquiryToMarketingLead } from '@/lib/inquiryLead';
 import { attachInquiryToCompany, openAccountOfContact } from '@/lib/inquiryAttach';
 import { INQUIRY_REACH, inquiryPlan, inquirySubjectLine } from '@/lib/inquiryPlan';
@@ -121,9 +123,14 @@ export async function POST(request: Request) {
 
   if (!consent) return NextResponse.json({ error: 'Consent is required' }, { status: 400 });
 
+  // Where the sender may pick a call (src/lib/inquiryCall.ts), every answer
+  // carries a token: the one to a dropped bot submission is worth nothing.
+  const received = async (id: string) =>
+    NextResponse.json({ ok: true, ...(isMarketing && (await callHost(orgId)) ? { callToken: callToken(id) } : {}) });
+
   // Honeypot filled, or submitted implausibly fast (<3s) → silently accept
   // (200) so bots get no signal, but drop the enquiry.
-  if (looksAutomated({ ...parsed.data, honeypot: website })) return NextResponse.json({ ok: true });
+  if (looksAutomated({ ...parsed.data, honeypot: website })) return received(`c${randomBytes(12).toString('hex')}`);
 
   // Deliberately never NULL as a super-admin triage queue: the admin list
   // (/api/admin/company-inquiries) filters by the caller's tenant, so a NULL-org
@@ -276,5 +283,5 @@ export async function POST(request: Request) {
   // is an existing account) would let an anonymous caller probe the tenant's
   // staff, leads and customers one POST at a time (#2569 review). The sender
   // learns only that the request was received.
-  return NextResponse.json({ ok: true });
+  return received(inquiry.id);
 }

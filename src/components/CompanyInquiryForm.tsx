@@ -4,6 +4,7 @@ import { track, ANALYTICS_EVENTS } from '@/lib/track';
 import { useEffect, useRef, useState } from 'react';
 import { PublicClientLink as Link, usePublicHref } from '@/components/landing/PublicClientLink';
 import { Send, Check } from 'lucide-react';
+import { InquiryCallPicker } from '@/components/InquiryCallPicker';
 import { EmailInput } from '@/components/ui/EmailInput';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
@@ -69,6 +70,7 @@ export function CompanyInquiryForm({ variant = 'internship', topics }: {
   const [consent, setConsent] = useState(false);
   const [website, setWebsite] = useState(''); // honeypot
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent'>('idle');
+  const [callToken, setCallToken] = useState<string | null>(null);
   const [error, setError] = useState('');
   /** We asked them to write instead: the address is one click away. */
   const [showContact, setShowContact] = useState(false);
@@ -123,6 +125,8 @@ export function CompanyInquiryForm({ variant = 'internship', topics }: {
       });
       if (res.ok) {
         track(ANALYTICS_EVENTS.COMPANY_INQUIRY_SUBMITTED);
+        const answer = (await res.json().catch(() => null)) as { callToken?: string } | null;
+        setCallToken(answer?.callToken ?? null);
         setStatus('sent');
         return;
       }
@@ -150,6 +154,7 @@ export function CompanyInquiryForm({ variant = 'internship', topics }: {
 
   if (status === 'sent') {
     return (
+      <div className="space-y-4">
       <div
         ref={success}
         tabIndex={-1}
@@ -171,6 +176,8 @@ export function CompanyInquiryForm({ variant = 'internship', topics }: {
           <Link href="/features" className={nextLink}>{c.nextFeatures}</Link>
           <Link href="/pricing" className={nextLink}>{c.nextPricing}</Link>
         </p>
+      </div>
+      {callToken && <InquiryCallPicker token={callToken} />}
       </div>
     );
   }

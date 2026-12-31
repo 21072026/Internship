@@ -101,7 +101,8 @@ export async function GET(request: Request) {
   return await withTenantScope(session, async () => {
     const orgId = resolveOrgId(session);
     const mentor = await prisma.user.findFirst({
-      where: { id: requested, role: 'MENTOR', isActive: true, orgId },
+      where: { id: requested, // An admin's own hours count too: they may be the one website requests go to.
+        role: isAdmin ? { in: ['MENTOR', 'ADMIN'] } : 'MENTOR', isActive: true, orgId },
       select: { id: true, publicProfile: true, timezone: true },
     });
     // 404 rather than 403 on purpose: a 403 would confirm that this id exists

@@ -200,6 +200,8 @@ const messages: typeof en = {
       'source.menteeSubmitted': '{source} hat eine Person eingereicht: {name}. Weise eine Mentorin oder einen Mentor zu.',
       'signup.companyInquiry': 'Unternehmensanfrage von {companyName} ({contactName}).',
       'company.inquiryAgain': '{companyName} hat über die Website eine neue Anfrage geschickt.',
+      'company.callBooked': '{companyName} hat über die Website eine Gesprächszeit gewählt: {when}.',
+      'company.callAsked': '{companyName} wünscht ein Gespräch am {when}. Es ist noch nicht vereinbart.',
       'signup.companySelf': '{companyName} (@{domain}) hat sich als Arbeitgeber registriert und wartet unter „Unternehmen“ auf die Verifizierung.',
       'integration.newLeads': '{count} neue Leads aus {provider}.',
       'interview_request.approved': 'Deine Interviewanfrage wurde genehmigt. Das Programmteam koordiniert den nächsten Schritt.',

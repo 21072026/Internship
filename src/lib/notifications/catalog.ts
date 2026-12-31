@@ -246,6 +246,10 @@ export const NOTIFICATION_EVENTS = [
   { key: 'signup.companyInquiry', category: 'messages', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'dashboard', params: ['companyName', 'contactName'] },
   // A company already on file wrote again: to whoever looks after it (src/lib/inquiryAttach.ts).
   { key: 'company.inquiryAgain', category: 'messages', emailGroup: 'inbound_requests', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['companyName'] },
+  // The sender of a website request picked a call (src/lib/inquiryCall.ts): booked on the
+  // owner's lead, or asked for where an admin still has to arrange it.
+  { key: 'company.callBooked', category: 'messages', emailGroup: 'inbound_requests', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['companyName', 'when'] },
+  { key: 'company.callAsked', category: 'messages', emailGroup: 'inbound_requests', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['companyName', 'when'] },
   // An employer signed itself up and waits, PENDING, for an admin (#1865).
   { key: 'signup.companySelf', category: 'messages', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'employerQueue', params: ['companyName', 'domain'] },
   // New leads a pull connector imported in one run (docs/integrations/klaviyo.md):

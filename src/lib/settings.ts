@@ -306,6 +306,10 @@ export const SETTING_DEFAULTS = {
   // in src/lib/leadOwner.ts is the one reader. On the settings form for
   // MARKETING tenants only.
   defaultLeadOwnerId: '',
+  // The sender of a website request picks a call from the default lead owner's
+  // free hours (MARKETING only; src/lib/inquiryCall.ts). Off by default: it
+  // sends the sender an invitation.
+  inquiryCallBooking: 'false',
   // Monthly won-deal target per sales rep (MARKETING only). `''` (default) or
   // `0` = no target: the rep's card shows the plain count. The reading rule —
   // what counts as a win, how a broken value is read — is
@@ -522,6 +526,7 @@ export const SETTING_SCHEMA = {
   postLetterTemplate: { type: 'string', scopes: O },
   importExternalIdAliases: { type: 'string', scopes: O },
   defaultLeadOwnerId: { type: 'string', scopes: O },
+  inquiryCallBooking: { type: 'boolean', scopes: O },
   salesMonthlyWonTarget: { type: 'number', nullable: true, scopes: O },
   salesLeaderboardForReps: { type: 'boolean', scopes: O },
   salesTeamBookForReps: { type: 'boolean', scopes: O },

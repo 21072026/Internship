@@ -12,6 +12,7 @@ import { SkeletonRows } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { useLocale, useT } from '@/i18n/client';
 import { isLocale } from '@/i18n/config';
+import { intlLocaleFor } from '@/lib/intlLocale';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { ConvertInquiryModal, type ConvertibleInquiry } from '@/components/admin/ConvertInquiryModal';
 import { useVertical } from '@/lib/verticalClient';
@@ -65,6 +66,8 @@ interface InquiryRow {
   utmCampaign: string | null;
   referrer: string | null;
   entryPath: string | null;
+  /** The call the sender picked on the website. */
+  call: { state: 'asked' | 'booked'; at: string } | null;
   // Asks for an organization of their own (the programme form), not for interns to hire.
   program: boolean;
 }
@@ -450,6 +453,12 @@ export default function CompanyInquiriesPage() {
                           {placing === r.id ? a.convert.attaching : a.convert.attach}
                         </button></>
                     )}
+                  </p>
+                )}
+                {r.call && (
+                  <p className="text-gray-700" data-testid={`inquiry-call-${r.id}`}>
+                    <span className="text-gray-500">{a.pickedCall[r.call.state]}:</span>{' '}
+                    {new Date(r.call.at).toLocaleString(intlLocaleFor(uiLocale), { dateStyle: 'full', timeStyle: 'short' })}
                   </p>
                 )}
                 {r.marketplaces && <p className="text-gray-700"><span className="text-gray-500">{a.marketplaces}:</span> {r.marketplaces}</p>}

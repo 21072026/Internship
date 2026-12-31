@@ -427,6 +427,7 @@ const messages: typeof en = {
     allTodos: 'Alle {n} Aufgaben',
   },
   salesCalendar: {
+    websiteHours: 'Meine Zeiten für Gespräche über die Website',
     title: 'Kalender',
     subtitle: 'Deine Termine, Wiedervorlagen und Testenden an einem Ort.',
     newMeeting: 'Neuer Termin',
