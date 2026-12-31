@@ -209,3 +209,9 @@ test('a list with a title above its column names, and a file that starts with se
   // A header without a single row below it is no header.
   assert.deepEqual(names('Kunden\n\nFirma;E-Mail')[0], ['Kunden']);
 });
+
+test('the people import reads a list as a school or a company keeps it', () => {
+  const [ada, bo] = parseImportCsv('Öğrenci;Tel;Mail adresi;Studienfach\n;-;Ada Lovelace <ada@x.test>;yok\nBo;030 1;mailto:bo@x.test;Informatik');
+  assert.deepEqual([ada.fullName, ada.phone, ada.email, ada.department], ['Ada Lovelace', '', 'ada@x.test', '']);
+  assert.deepEqual([bo.fullName, bo.phone, bo.email, bo.department], ['Bo', '030 1', 'bo@x.test', 'Informatik']);
+});

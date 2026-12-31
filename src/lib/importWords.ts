@@ -23,3 +23,9 @@ export const languageOf = (cell: string): string => LANGUAGE_WORDS[norm(cell)] ?
 
 /** The role a cell names, in English, German or Turkish; undefined for any other word. */
 export const personRoleOf = (cell: string): 'MENTOR' | 'MENTEE' | undefined => ROLE_WORDS[norm(cell)];
+
+/** What people type into a cell they have nothing for. Not "NA": that is Namibia. */
+const EMPTY_MARK = /^(?:[-–—?.]+|n\s?\/\s?a|n\.\s?a\.|k\.\s?a\.|keine?r?|none|null|yok|unbekannt|unknown|bilinmiyor)$/i;
+
+/** A cell that says "nothing" (`-`, `n/a`, `keine`, `yok`) is an empty one. */
+export const withoutEmptyMark = (cell: string): string => (EMPTY_MARK.test(cell.trim()) ? '' : cell);

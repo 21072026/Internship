@@ -67,7 +67,7 @@ import { parseMinorUnits } from './money';
 import { DEAL_VALUE_MAX_MINOR } from './dealValue';
 import { TEXT_LIMITS } from './textLimits';
 import { joinedName, mailbox } from './csvImport';
-import { languageOf } from './importWords';
+import { languageOf, withoutEmptyMark } from './importWords';
 import type { ContactFields } from './companyContactsRule';
 import { CONTRACT_STAGE_KEY } from './contractEndRule';
 import { NEXT_ACTION_NOTE_MAX, nextActionOverdueBefore } from './nextActionRule';
@@ -436,9 +436,6 @@ export function parseHeaderAliases(raw: string | null | undefined): string[] {
 
 type ColumnReader = (field: string) => string;
 
-/** What people type into a cell they have nothing for. Not "NA": that is Namibia. */
-const EMPTY_MARK = /^(?:[-–—?.]+|n\s?\/\s?a|n\.\s?a\.|k\.\s?a\.|keine?r?|none|null|yok|unbekannt|unknown|bilinmiyor)$/i;
-
 function columnReader(header: string[], values: string[], extra: Readonly<Record<string, readonly string[]>> = {}): ColumnReader {
   const index = new Map<string, number>();
   for (const spec of MARKETING_IMPORT_COLUMNS) {
@@ -452,7 +449,7 @@ function columnReader(header: string[], values: string[], extra: Readonly<Record
   return (field) => {
     const at = index.get(field) ?? -1;
     const cell = at >= 0 ? (values[at] ?? '').trim() : '';
-    return field !== 'name' && EMPTY_MARK.test(cell) ? '' : cell;
+    return field === 'name' ? cell : withoutEmptyMark(cell);
   };
 }
 

@@ -49,7 +49,7 @@ import {
   invalidStageTargets,
   mappedTable,
   orderHistory,
-  resolveNames,
+  resolveNames, withMentor,
   validateHistory,
   validateInteraction,
   validatePair,
@@ -292,6 +292,8 @@ async function runLocked(input: MigrationInput, opts: MigrationOptions): Promise
   const historyTable = tableFor('stageHistory');
   const interactionsTable = tableFor('interactions');
   if (pairsTable) {
+    // One list for both: an intern who has no mentor yet is not a broken pair.
+    if (input.sheets.pairs === input.sheets.people) pairsTable.rows = withMentor(pairsTable).rows;
     const pairRows = await withNames('pairs', pairsTable);
     const report = await runImport<PairRow, PairRow & { mentorId?: string | null; menteeId?: string | null; relationId?: string }>({
       dryRun,

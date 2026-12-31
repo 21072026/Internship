@@ -21,7 +21,8 @@
 import { headerIndex, parseDelimited, type ParsedRow, type ParsedTable, type ValidatedRow } from '@/lib/importPreview';
 import { INTERACTION_TYPES, type InteractionType } from '@/lib/interactionTypes';
 import { TEXT_LIMITS } from '@/lib/textLimits';
-import { norm, personRoleOf, wordList } from '@/lib/importWords';
+import { mailbox } from '@/lib/csvImport';
+import { norm, personRoleOf, withoutEmptyMark, wordList } from '@/lib/importWords';
 
 export const SHEETS = ['people', 'pairs', 'stageHistory', 'interactions'] as const;
 export type Sheet = (typeof SHEETS)[number];
@@ -91,10 +92,16 @@ export function mappedTable(sheet: Sheet, text: string, mapping: ColumnMapping =
   });
   return {
     header: fields.map((f) => f.field),
-    rows: raw.rows.map((r) => ({ row: r.row, values: index.map((cols, i) => (everyone && fields[i].field === 'role' ? everyone : cols.map((at) => (r.values[at] ?? '').trim()).filter(Boolean).join(' '))) })),
+    rows: raw.rows.map((r) => ({ row: r.row, values: index.map((cols, i) => (everyone && fields[i].field === 'role' ? everyone : cellOf(fields[i].field, cols.map((at) => (r.values[at] ?? '').trim()).filter(Boolean).join(' ')))) })),
     delimiter: raw.delimiter,
     missing: fields.filter((f, i) => f.required && index[i].length === 0 && !(f.field === 'role' && everyone)).map((f) => f.field),
   };
+}
+
+/** An address copied with its name is the address; "-" and "yok" are nothing. A name and a note stay as written. */
+function cellOf(field: string, cell: string): string {
+  if (/email$/i.test(field)) return withoutEmptyMark(mailbox(cell).email);
+  return ['phone', 'university', 'department', 'startDate'].includes(field) ? withoutEmptyMark(cell) : cell;
 }
 
 const valuesOf = (sheet: Sheet, row: ParsedRow): Record<string, string> =>
@@ -161,6 +168,12 @@ export function resolveNames<T extends ParsedTable>(sheet: Sheet, table: T, book
     return { ...r, values };
   });
   return { table: { ...table, rows }, problems };
+}
+
+/** The rows of a list of people that name a mentor, with their numbers in the file. */
+export function withMentor<T extends ParsedTable>(pairs: T): T {
+  const at = SHEET_FIELDS.pairs.findIndex((f) => f.field === 'mentorEmail');
+  return { ...pairs, rows: pairs.rows.filter((r) => r.values[at]) };
 }
 
 /** Does the sheet name anybody without an address? Only then is the organization's list of names needed. */
@@ -373,13 +386,13 @@ export const interactionKey = (relationKey: string, at: Date, type: string, note
  */
 const FIELD_SYNONYMS: Record<string, string[]> = {
   email: ['email', 'e-mail', 'mail', 'eposta', 'e-posta', 'emailaddress', 'mailadresse'],
-  fullName: ['fullname', 'name', 'full name', 'adsoyad', 'ad soyad', 'isim', 'vollstandigername', 'vorname nachname'],
+  fullName: ['fullname', 'name', 'full name', 'adsoyad', 'ad soyad', 'isim', 'vollstandigername', 'vorname nachname', 'student', 'studentname', 'ogrenci', 'ogrenciadi', 'stajyer', 'praktikant', 'praktikantin', 'teilnehmer', 'teilnehmerin'],
   role: ['role', 'rolle', 'rol', 'type', 'usertype'],
   phone: ['phone', 'telefon', 'tel', 'mobile', 'handy', 'cep'],
   university: ['university', 'universitat', 'universite', 'school', 'hochschule', 'okul'],
   department: ['department', 'bolum', 'abteilung', 'fachbereich', 'studiengang', 'major'],
   mentorEmail: ['mentoremail', 'mentor', 'mentormail', 'mentore-mail', 'betreuer', 'betreuerin', 'betreuer/in', 'betreuung', 'supervisor', 'danisman', 'mentoreposta'],
-  menteeEmail: ['menteeemail', 'mentee', 'intern', 'stajyer', 'praktikant', 'menteemail', 'internemail', 'student'],
+  menteeEmail: ['menteeemail', 'mentee', 'intern', 'stajyer', 'praktikant', 'menteemail', 'internemail', 'student', 'ogrenci', 'katilimci', 'teilnehmer', 'teilnehmerin', 'teilnehmer/in'],
   status: ['status', 'state', 'durum', 'zustand', 'stand'],
   startDate: ['startdate', 'start', 'started', 'baslangic', 'beginn', 'startdatum', 'first day', 'erster tag', 'ilk gun'],
   fromStage: ['fromstage', 'from', 'previousstage', 'oncekiasama', 'vorherigephase', 'von', 'vonphase'],
