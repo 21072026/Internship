@@ -346,6 +346,8 @@ const messages = {
     },
     upload: 'Choose an Excel or CSV file',
     tab: 'Sheet',
+    emptyFile: 'Download an empty Excel file',
+    emptyFileName: 'programme-lists',
     workbookHint: 'All lists in one Excel file, one sheet each? Choose it once; every list finds its sheet, and you can change it.',
     tabNone: 'Do not bring this list',
     loaded: '{n} rows · {cols} columns',

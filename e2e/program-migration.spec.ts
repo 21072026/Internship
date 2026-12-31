@@ -232,3 +232,41 @@ test('one workbook with a tab per list fills every list from its own tab', async
     await prisma.organization.deleteMany({ where: { id: org.id } }).catch(() => {});
   }
 });
+
+test('the empty workbook, filled in, comes back without a single column or stage to match', async ({ page }) => {
+  const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  const org = await prisma.organization.create({ data: { name: `Migrate Empty ${stamp}`, slug: `migrate-empty-${stamp}` } });
+  const adminEmail = uniqueEmail('migempty-admin');
+  const mentor = `migempty-mentor-${stamp}@demo.example.com`;
+  const ada = `migempty-ada-${stamp}@demo.example.com`;
+  try {
+    await seedUser(adminEmail, PW, 'ADMIN', 'Migrate Empty Admin', org.id);
+    await signInAndSettle(page, adminEmail, PW, '/admin');
+    await page.goto('/admin/migrate');
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('migrate-empty-workbook').click()]);
+    const book = XLSX.readFile(await download.path());
+    const { stages } = await (await page.request.get('/api/admin/migrate')).json();
+    const rows = [
+      [[mentor, 'Deniz', 'MENTOR'], [ada, 'Ada', 'Student']],
+      [[mentor, ada, 'Ongoing']],
+      [[mentor, ada, '', stages[2].label, '2026-02-01']],
+      [[mentor, ada, '2026-02-10', 'Session', '', 'Goals agreed.']],
+    ];
+    expect(book.SheetNames).toHaveLength(4);
+    book.SheetNames.forEach((name, i) => XLSX.utils.sheet_add_aoa(book.Sheets[name], rows[i], { origin: 'A2' }));
+    await page.getByTestId('migrate-upload-people').setInputFiles({
+      name: 'lists.xlsx',
+      mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      buffer: XLSX.write(book, { type: 'buffer', bookType: 'xlsx' }),
+    });
+    await expect(page.getByTestId(`migrate-stagemap-${stages[2].label}`)).toHaveValue(stages[2].key);
+    await page.getByTestId('migrate-preview').click();
+    for (const [sheet, n] of [['people', '2'], ['pairs', '1'], ['stageHistory', '1'], ['interactions', '1']]) {
+      const counts = page.getByTestId(`migrate-sheet-${sheet}`).getByTestId('import-preview-counts');
+      await expect(counts.locator('[data-status="CREATE"]')).toHaveAttribute('data-count', n);
+    }
+  } finally {
+    await cleanupByEmail(adminEmail);
+    await prisma.organization.deleteMany({ where: { id: org.id } }).catch(() => {});
+  }
+});

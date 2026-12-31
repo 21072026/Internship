@@ -343,6 +343,8 @@ const messages: typeof en = {
     },
     upload: 'Excel- oder CSV-Datei wählen',
     tab: 'Blatt',
+    emptyFile: 'Leere Excel-Datei herunterladen',
+    emptyFileName: 'programm-listen',
     workbookHint: 'Alle Listen in einer Excel-Datei, je ein Blatt? Wähle sie einmal; jede Liste findet ihr Blatt, und du kannst es ändern.',
     tabNone: 'Diese Liste nicht übernehmen',
     loaded: '{n} Zeilen · {cols} Spalten',
