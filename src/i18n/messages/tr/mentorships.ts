@@ -316,6 +316,7 @@ const messages: typeof en = {
     },
   },
   slaDays: {
+    deleteConfirm: '“{name}” tatil takvimi {n} günüyle birlikte silinsin mi? Onu kullanan süreler bu günleri artık atlamaz. Geri alınamaz.',
     title: "SLA günleri nasıl sayılır",
     hint: "Takvim günü, önceden olduğu gibi her günü sayar. İş günü hafta sonlarını ve seçtiğin takvimdeki tatilleri atlar; perşembe başlayan 3 günlük bir SLA pazar değil salı günü dolar. İş gününe geçmediğin sürece hiçbir şey değişmez.",
     scope: "Geçerli olduğu yer",
@@ -680,6 +681,8 @@ const messages: typeof en = {
       surveyCampaigns: 'anket ({count})',
       automationRules: 'otomasyon kuralı ({count})',
       nudgeRules: 'hatırlatma kuralı ({count})',
+      scheduledAnnouncements: 'zamanlanmış duyuru ({count})',
+      journeySteps: 'akış adımı ({count})',
       stageLimits: 'bekleme sınırı',
       firstContact: 'ilk temastan sonraki geçiş',
       evaluationReminders: 'değerlendirme hatırlatmaları',

@@ -37,7 +37,8 @@ export async function GET(request: Request) {
     const mode = values.slaDayMode;
     const workingDays = values.slaWorkingDays;
     const timeZone = values.slaTimeZone;
-    const calendarId = values.slaHolidayCalendarId;
+    // The id of a calendar deleted since reads as none, or the next save would be refused for it.
+    const calendarId = calendars.some((c) => c.id === values.slaHolidayCalendarId) ? values.slaHolidayCalendarId : '';
     // A programme row exists for at least one key: the scope does not just inherit.
     const overridden = scope.programId ? KEYS.some((k) => sources[k] === 'program') : false;
     return NextResponse.json({

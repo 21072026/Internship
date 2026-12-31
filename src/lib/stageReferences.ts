@@ -10,18 +10,22 @@ import { readStoredRule } from '@/lib/automation/rule';
 import { readStoredNudge } from '@/lib/nudges/rule';
 import { DEFAULT_EVALUATION_SCHEDULE } from '@/lib/evaluationDueRule';
 import { DEFAULT_FIRST_CONTACT_TARGET } from '@/lib/firstContactAdvanceRule';
+import { scheduledAudienceCounts } from '@/lib/scheduledAudience';
+import { readStepPayload } from '@/lib/programJourneyRule';
 import { resolveSettingRaw } from '@/lib/settingsResolver';
 
 /** Per stage key: how many of each kind name it. Kinds have a label in `pipelineStages.usedBy`. */
 export type StageReferences = Record<string, Record<string, number>>;
 
 export async function stageReferences(orgId: string): Promise<StageReferences> {
-  const [documents, surveys, automations, nudges, limits, mode, target, interim, final] = await Promise.all([
+  const [documents, surveys, automations, nudges, limits, announcements, steps, mode, target, interim, final] = await Promise.all([
     prisma.documentRequirement.findMany({ where: { orgId, active: true, appliesToStage: { not: null } }, select: { appliesToStage: true } }),
     prisma.surveyCampaign.findMany({ where: withinTenant({ active: true, trigger: 'STAGE_ENTERED' as const }, await orgWhere(orgId)), select: { stageKey: true } }),
     prisma.automationRule.findMany({ where: { orgId, enabled: true }, select: { stageKey: true, conditions: true, actions: true } }),
     prisma.nudgeRule.findMany({ where: { orgId, enabled: true }, select: { trigger: true, segment: true } }),
     prisma.stageSla.findMany({ where: { orgId, days: { not: null } }, select: { stageKey: true }, distinct: ['stageKey'] }),
+    scheduledAudienceCounts(orgId, 'stages'),
+    prisma.programStep.findMany({ where: withinTenant({ anchor: 'STAGE_ENTRY', publishedAt: { not: null }, archivedAt: null }, await orgWhere(orgId)), select: { payload: true } }),
     resolveSettingRaw('firstContactAutoAdvance', { orgId }),
     resolveSettingRaw('firstContactTargetStage', { orgId }),
     resolveSettingRaw('evaluationInterimStage', { orgId }),
@@ -46,6 +50,8 @@ export async function stageReferences(orgId: string): Promise<StageReferences> {
   }
   for (const r of nudges) add('nudgeRules', (readStoredNudge(r)?.segment.conditions ?? []).flatMap((c) => (c.field === 'stage' && c.op === 'in' ? c.value : [])));
   for (const l of limits) add('stageLimits', [l.stageKey]);
+  for (const [key, n] of Object.entries(announcements)) for (let i = 0; i < n; i++) add('scheduledAnnouncements', [key]);
+  for (const s of steps) add('journeySteps', [readStepPayload(s.payload).stageKey ?? null]);
   if (mode === 'on') add('firstContact', [target || DEFAULT_FIRST_CONTACT_TARGET]);
   add('evaluationReminders', [interim || DEFAULT_EVALUATION_SCHEDULE.INTERIM.stageKey]);
   add('evaluationReminders', [final || DEFAULT_EVALUATION_SCHEDULE.FINAL.stageKey]);

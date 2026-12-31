@@ -584,6 +584,7 @@ const messages = {
     failed: 'The linked records could not be counted. Delete only if you are sure.',
     item: '{count} {label}',
     labels: {
+      scheduledAnnouncements: "scheduled announcements (they reach nobody through it)",
       nudgeRules: "nudge rules (they stop until you edit them)",
       automationRules: "automation rules (they skip that step)",
       needs: 'open positions',

@@ -584,6 +584,7 @@ const messages: typeof en = {
     failed: 'Die verknüpften Datensätze konnten nicht gezählt werden. Lösche nur, wenn du sicher bist.',
     item: '{count} {label}',
     labels: {
+      scheduledAnnouncements: "geplante Ankündigungen (sie erreichen darüber niemanden)",
       nudgeRules: "Erinnerungsregeln (sie stoppen, bis du sie bearbeitest)",
       automationRules: "Automatisierungsregeln (sie überspringen diesen Schritt)",
       needs: 'offene Positionen',

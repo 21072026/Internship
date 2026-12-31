@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CalendarDays } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { Input } from '@/components/ui/Input';
 import { LoadErrorCard, LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useLatestRequest } from '@/lib/useLatestRequest';
@@ -50,6 +51,7 @@ const toText = (c: Calendar) => c.holidays.map((h) => `${h.date}, ${h.label}`).j
 export function SlaDayModeCard() {
   const t = useT();
   const S = t.slaDays;
+  const confirm = useConfirm();
   const locale = useLocale();
   const [programId, setProgramId] = useState('');
   const [state, setState] = useState<ModeState | null>(null);
@@ -260,7 +262,9 @@ export function SlaDayModeCard() {
                       size="sm"
                       variant="ghost"
                       loading={busy === `del-${id}`}
+                      data-testid={`holiday-calendar-delete-${id}`}
                       onClick={async () => {
+                        if (!(await confirm({ message: S.deleteConfirm.replace('{name}', existing.name).replace('{n}', String(existing.holidays.length)), confirmLabel: S.delete, danger: true }))) return;
                         if (await call(`del-${id}`, `/api/admin/holiday-calendars/${id}`, 'DELETE')) await load();
                       }}
                     >

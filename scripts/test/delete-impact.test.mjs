@@ -44,7 +44,7 @@ test('every counted relation has a label in every language', async () => {
   for (const locale of locales) {
     const { default: messages } = await import(`../../src/i18n/messages/${locale}/admin.ts`);
     for (const { cascade, detach } of Object.values(DELETE_IMPACT)) {
-      for (const key of [...cascade, ...detach, 'nudgeRules', 'automationRules']) assert.ok(messages.deleteImpact.labels[key], `${locale}: ${key}`);
+      for (const key of [...cascade, ...detach, 'nudgeRules', 'automationRules', 'scheduledAnnouncements']) assert.ok(messages.deleteImpact.labels[key], `${locale}: ${key}`);
     }
   }
 });

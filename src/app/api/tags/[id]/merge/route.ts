@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requirePermission } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
+import { moveScheduledAudience } from '@/lib/scheduledAudience';
 import { moveTagReferences } from '@/lib/ruleReferences';
 import { settingsOrgOf } from '@/lib/settingsOrg';
 import { withTenantScope } from '@/lib/orgContext';
@@ -72,6 +73,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       // Deleting the source takes its UserTag rows with it (cascade), which is
       // correct now that every one of them has an equivalent on the target.
       await moveTagReferences(tx, orgId, source.id, target.id);
+      await moveScheduledAudience(tx, orgId, 'tagIds', source.id, target.id);
       await tx.tag.delete({ where: { id: source.id } });
       return { moved: toMove.length, alreadyHad: already.size };
     });
