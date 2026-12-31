@@ -22,7 +22,8 @@ import { importFieldLabels } from '@/lib/marketingImportLabels';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { useT } from '@/i18n/client';
 import { adminFailure } from '@/lib/adminFailure';
-import { importReasonText } from '@/lib/importReasonText';
+import { importReasonText, unknownStageWords } from '@/lib/importReasonText';
+import { translateColumn, wordKey } from '@/lib/importColumns';
 
 type RowStatus = 'CREATE' | 'UPDATE' | 'UNCHANGED' | 'SKIP' | 'ERROR';
 const STATUSES: RowStatus[] = ['CREATE', 'UPDATE', 'UNCHANGED', 'SKIP', 'ERROR'];
@@ -86,11 +87,18 @@ export function MarketingAccountImport({
   const words = { fields: t.importFile.accountFields, parts: m.parts };
   const show = { fields: (names: string[]) => importFieldLabels(names, words), stage: (key: string) => report?.stageLabels?.[key] ?? key };
   const [showAll, setShowAll] = useState(false);
+  // The admin's own status words: wordKey → a stage key, '' for "no stage".
+  const [stageWords, setStageWords] = useState<Record<string, string>>({});
+  // Every unknown word a preview of this file has named, so a chosen one stays in view.
+  const [listWords, setListWords] = useState<string[]>([]);
   // The input the last successful PREVIEW ran on. Apply is offered only for it.
   const [previewedInput, setPreviewedInput] = useState<string | null>(null);
 
-  const inputKey = `${ownerId}\u0000${authoritative ? 1 : 0}\u0000${JSON.stringify(columns.mapping)}\u0000${text}`;
-  const canApply = text.trim().length > 0 && previewedInput === inputKey;
+  const inputKey = `${ownerId}\u0000${authoritative ? 1 : 0}\u0000${JSON.stringify(columns.mapping)}\u0000${JSON.stringify(stageWords)}\u0000${text}`;
+  const previewed = text.trim().length > 0 && previewedInput === inputKey;
+  // A file whose every row is refused has nothing to apply.
+  const usable = !!report && (['CREATE', 'UPDATE', 'UNCHANGED'] as const).some((s) => report.counts[s] > 0);
+  const canApply = previewed && usable;
 
   const run = async (apply: boolean) => {
     if (!text.trim()) return;
@@ -101,7 +109,7 @@ export function MarketingAccountImport({
       const res = await fetch('/api/admin/import/marketing-accounts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: columns.mapped(), apply, authoritative, ...(ownerId ? { ownerId } : {}) }),
+        body: JSON.stringify({ text: translateColumn(columns.mapped(), 'stage', stageWords), apply, authoritative, ...(ownerId ? { ownerId } : {}) }),
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -116,6 +124,8 @@ export function MarketingAccountImport({
         return;
       }
       setReport(d as Report);
+      const unknown = unknownStageWords((d as Report).rows.map((r) => r.reason));
+      setListWords((prev) => [...prev, ...unknown.filter((w) => !prev.some((p) => wordKey(p) === wordKey(w)))]);
       setShowAll(false);
       // A preview unlocks apply for exactly this input; an apply spends it, so a
       // second apply is preceded by the re-check preview the guide asks for.
@@ -141,7 +151,11 @@ export function MarketingAccountImport({
         <label htmlFor="marketing-import-file" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
           {m.file}
         </label>
-        <ImportFileInput id="marketing-import-file" testId="marketing-import-file" onText={setText} />
+        <ImportFileInput id="marketing-import-file" testId="marketing-import-file" onText={(next) => {
+          setText(next);
+          setStageWords({});
+          setListWords([]);
+        }} />
       </div>
 
       <div>
@@ -214,7 +228,11 @@ export function MarketingAccountImport({
         <Button type="button" loading={busy} disabled={!canApply} onClick={() => run(true)} data-testid="marketing-import-apply">
           {m.apply}
         </Button>
-        {!canApply && text.trim() && <span className="text-xs text-gray-500 dark:text-gray-400">{m.applyNeedsPreview}</span>}
+        {!canApply && text.trim() && (
+          <span className="text-xs text-gray-500 dark:text-gray-400" data-testid="marketing-import-apply-note">
+            {previewed ? m.nothingToApply : m.applyNeedsPreview}
+          </span>
+        )}
       </div>
 
       {error && (
@@ -262,6 +280,47 @@ export function MarketingAccountImport({
             </p>
           )}
           {!report.dryRun && <p className="text-xs text-gray-600 dark:text-gray-400">{m.recheck}</p>}
+
+          {listWords.length > 0 && report.stageLabels && (
+            <fieldset className="rounded-lg border border-amber-300 p-3 dark:border-amber-700" data-testid="marketing-import-stage-words">
+              <legend className="px-1 text-sm font-medium text-gray-800 dark:text-gray-200">{m.stageWords}</legend>
+              <p className="text-xs text-gray-600 dark:text-gray-400">{m.stageWordsHint}</p>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {listWords.map((word, i) => {
+                  const chosen = stageWords[wordKey(word)];
+                  return (
+                    <label key={wordKey(word)} className="block min-w-0">
+                      <span className="block break-words text-xs text-gray-600 dark:text-gray-400">{word}</span>
+                      <select
+                        value={chosen === undefined ? 'open' : `to:${chosen}`}
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          setStageWords(({ [wordKey(word)]: _before, ...rest }) =>
+                            value === 'open' ? rest : { ...rest, [wordKey(word)]: value.slice('to:'.length) },
+                          );
+                        }}
+                        data-testid={`marketing-import-stage-word-${i}`}
+                        className="mt-0.5 block w-full rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm dark:border-gray-700 dark:bg-gray-900"
+                      >
+                        <option value="open">{m.stageWordOpen}</option>
+                        {Object.entries(report.stageLabels ?? {}).map(([key, label]) => (
+                          <option key={key} value={`to:${key}`}>
+                            {label}
+                          </option>
+                        ))}
+                        <option value="to:">{m.stageWordNone}</option>
+                      </select>
+                    </label>
+                  );
+                })}
+              </div>
+              {!previewed && (
+                <Button type="button" variant="outline" className="mt-3" loading={busy} onClick={() => run(false)} data-testid="marketing-import-stage-words-preview">
+                  {m.preview}
+                </Button>
+              )}
+            </fieldset>
+          )}
 
           <div className="flex gap-2 text-xs">
             <button

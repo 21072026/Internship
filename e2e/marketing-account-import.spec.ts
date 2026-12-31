@@ -163,6 +163,66 @@ test('the sample file: preview writes nothing, apply lands it, a second apply is
   }
 });
 
+test('a hand-kept list: its own status words become stages, its notes land on the company', async ({ page }) => {
+  test.setTimeout(120_000);
+  const stamp = `${Date.now()}-${Math.round(performance.now())}`;
+  const org = await marketingOrg(stamp);
+  const adminEmail = uniqueEmail('mkt-import-words');
+  const admin = await seedUser(adminEmail, PW, 'ADMIN', 'Words Admin');
+  await prisma.user.update({ where: { id: admin.id }, data: { orgId: org.id } });
+  const list = [
+    'Firma;E-Mail;Nächster Kontakt;Status;Notiz',
+    'Alpha Handel GmbH;a@alpha.example;15.01.2027;Angebot;Messe Köln',
+    'Beta Handel GmbH;b@beta.example;;angebot;',
+    'Gamma Handel GmbH;;;Papierkorb;',
+  ].join('\n');
+
+  try {
+    await page.context().setExtraHTTPHeaders(asHost(MARKETING_HOST));
+    await signInAndSettle(page, adminEmail, PW, '/admin');
+    await gotoSettled(page, '/admin/import');
+    await page.getByTestId('marketing-import-text').fill(list);
+    await expect(page.getByTestId('column-mapping-unused')).toHaveCount(0);
+    await page.getByTestId('marketing-import-preview').click();
+
+    // Every row is refused: nothing to apply, and the two unknown words are asked for once each.
+    const words = page.getByTestId('marketing-import-stage-words');
+    await expect(words.getByRole('combobox')).toHaveCount(2, { timeout: 30_000 });
+    expect((await counts(page)).ERROR).toBe(3);
+    await expect(page.getByTestId('marketing-import-apply')).toBeDisabled();
+    await expect(page.getByTestId('marketing-import-apply-note')).toContainText('nothing to write');
+
+    await words.getByLabel('Angebot').selectOption('to:LEAD_QUALIFIED');
+    await words.getByLabel('Papierkorb').selectOption('to:');
+    await expect(page.getByTestId('marketing-import-apply')).toBeDisabled();
+    await page.getByTestId('marketing-import-stage-words-preview').click();
+    await expect(page.getByTestId('marketing-import-apply')).toBeEnabled({ timeout: 30_000 });
+    expect(await counts(page)).toEqual({ CREATE: 3, UPDATE: 0, UNCHANGED: 0, SKIP: 0, ERROR: 0 });
+    await expect(words.getByRole('combobox')).toHaveCount(2);
+
+    await page.getByTestId('marketing-import-apply').click();
+    await acceptConfirmDialog(page);
+    await expect(page.getByTestId('marketing-import-report')).toHaveAttribute('data-dry-run', 'false', { timeout: 60_000 });
+    const relations = await prisma.mentorshipRelation.findMany({
+      where: { orgId: org.id },
+      select: { pipelineStatus: true, nextActionAt: true, company: { select: { name: true } } },
+      orderBy: { company: { name: 'asc' } },
+    });
+    expect(relations.map((r) => [r.company?.name, r.pipelineStatus, r.nextActionAt?.toISOString() ?? null])).toEqual([
+      ['Alpha Handel GmbH', 'LEAD_QUALIFIED', '2027-01-15T00:00:00.000Z'],
+      ['Beta Handel GmbH', 'LEAD_QUALIFIED', null],
+    ]);
+    const notes = () => prisma.accountNote.findMany({ where: { orgId: org.id }, select: { body: true, kind: true, authorId: true, company: { select: { name: true } } } });
+    expect(await notes()).toEqual([{ body: 'Messe Köln', kind: 'NOTE', authorId: admin.id, company: { name: 'Alpha Handel GmbH' } }]);
+
+    // The same list again adds nothing, the note included.
+    await page.getByTestId('marketing-import-preview').click();
+    await expect(page.getByTestId('marketing-import-count-UNCHANGED')).toHaveAttribute('data-count', '3', { timeout: 30_000 });
+  } finally {
+    await cleanupOrg(org.id, [adminEmail]);
+  }
+});
+
 test('INTERNSHIP never sees the mode and gets 403 vertical_mismatch; a MARKETING rep gets 403', async ({ page }) => {
   test.setTimeout(120_000);
   const stamp = `${Date.now()}-${Math.round(performance.now())}`;

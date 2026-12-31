@@ -124,6 +124,7 @@ export const FIELD_LIMITS: Readonly<Record<string, number>> = {
   source: TEXT_LIMITS.profileShortText,
   externalId: TEXT_LIMITS.companyExternalId,
   nextActionNote: NEXT_ACTION_NOTE_MAX,
+  note: TEXT_LIMITS.accountNote,
 };
 
 // ── The typed row ────────────────────────────────────────────────────────────
@@ -163,6 +164,8 @@ export interface MarketingAccountRow {
   /** `follow_up_on` / `next_step`: the record's next action. */
   nextActionAt: Date | null;
   nextActionNote: string;
+  /** `note`: free text about the company, one AccountNote. */
+  note: string;
 }
 
 export const IMPORT_LOCALES: readonly string[] = ['en', 'tr', 'de'];
@@ -245,18 +248,26 @@ function parseIsoDay(text: string, years: ImportDateYears): Date | null {
   return value;
 }
 
+/** `15.01.2027`, the way a German or Turkish Excel writes a day, as `2027-01-15`; anything else unchanged. */
+function dottedDayAsIso(text: string): string {
+  const m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(text);
+  return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : text;
+}
+
 /**
- * A date cell (#2554). Two ISO 8601 shapes and nothing else:
+ * A date cell (#2554). Three shapes and nothing else:
  *
  *   • `YYYY-MM-DD` — a calendar DAY, stored as midnight UTC, the same reading
  *     the hand-set trial end uses (`parseTrialEndDate`), so an imported
  *     `trial_ends_at` and a typed one fall on the same UTC day the reminder
  *     ladder compares by;
+ *   • `DD.MM.YYYY` — the same day as a German or Turkish spreadsheet writes it.
+ *     With dots the day always comes first;
  *   • `YYYY-MM-DDTHH:MM[:SS[.sss]]` WITH a zone (`Z` or `±HH:MM`) — what a
  *     system export writes.
  *
  * A time without a zone is refused: its meaning would be the importing
- * machine's timezone. So is `04.05.2026`: day-first or month-first cannot be
+ * machine's timezone. So is `04/05/2026`: day-first or month-first cannot be
  * told apart from the cell, and a wrong guess moves a trial end by months
  * without a single ERROR. Returns null for anything else — including an
  * impossible date (`2026-02-30` is refused, not rolled into March) and a year
@@ -264,7 +275,7 @@ function parseIsoDay(text: string, years: ImportDateYears): Date | null {
  */
 export function parseImportDate(raw: string, years: ImportDateYears = IMPORT_DATE_YEARS.trial): Date | null {
   const text = raw.trim();
-  const dayOnly = parseIsoDay(text, years);
+  const dayOnly = parseIsoDay(dottedDayAsIso(text), years);
   if (dayOnly) return dayOnly;
   const m = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/.exec(text);
   if (!m || !parseIsoDay(m[1], years)) return null;
@@ -581,6 +592,7 @@ export function makeMarketingValidator(context: MarketingValidateContext) {
       contactPhone: read('contactPhone'),
       externalId: read('externalId'),
       nextActionNote: read('nextActionNote'),
+      note: read('note'),
       ...dates,
     };
 
@@ -675,6 +687,8 @@ export interface MarketingAccountTarget {
   externalId?: string | null;
   /** The account's channel keys today (#2408). Optional so an older snapshot still reads. */
   channels?: string[];
+  /** The texts of the account's notes, loaded only when the file has notes. */
+  notes?: string[];
 }
 
 export interface MarketingLeadTarget {
@@ -850,6 +864,8 @@ export interface MarketingPlanValue {
     withheld: string[];
     /** Channel keys the account does not carry yet (#2408); written as USING. */
     channelsToAdd?: string[];
+    /** The row's note, when the account does not have it yet. */
+    noteToAdd?: string;
   };
   funnel: MarketingFunnelPlan | null;
   /** Non-fatal notes on a row that still lands. */
@@ -1315,6 +1331,9 @@ export function diffMarketingAccounts(
     // Additive: a file never removes a channel nor touches a status a person set.
     const newChannels = channelsToAdd(value.channels, target?.channels ?? []);
     if (newChannels.length > 0) accountChanged = [...accountChanged, 'channels'];
+    // Additive too: a second run of the file finds its own note and adds none.
+    const noteToAdd = value.note && !target?.notes?.includes(value.note) ? value.note : null;
+    if (noteToAdd) accountChanged = [...accountChanged, 'note'];
 
     const funnel = planFunnel(value, target, {
       leadByEmail,
@@ -1373,6 +1392,7 @@ export function diffMarketingAccounts(
           changed: accountChanged,
           withheld,
           ...(newChannels.length > 0 ? { channelsToAdd: newChannels } : {}),
+          ...(noteToAdd ? { noteToAdd } : {}),
         },
         funnel,
         warnings,

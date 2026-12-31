@@ -54,6 +54,29 @@ export function applyMapping(text: string, columns: readonly ImportColumn[], map
   return toCsv([names, ...table.rows.map((r) => Array.from({ length: width }, (_, i) => r.values[i] ?? ''))]);
 }
 
+/** "Angebot" and "ANGEBOT " are one word of a list. */
+export const wordKey = (word: string) => word.trim().toLowerCase();
+
+/**
+ * One column's cells in the engine's words: `words` goes from `wordKey(cell)` to
+ * what the engine reads, '' for an empty cell. A cell nobody translated stays.
+ */
+export function translateColumn(text: string, header: string, words: Readonly<Record<string, string>>): string {
+  if (Object.keys(words).length === 0) return text;
+  const table = parseDelimited(text);
+  const at = table.header.findIndex((h) => headerKey(h) === headerKey(header));
+  if (at < 0) return text;
+  return toCsv([
+    table.header,
+    ...table.rows.map((r) =>
+      table.header.map((_, i) => {
+        const cell = r.values[i] ?? '';
+        return i === at && Object.hasOwn(words, wordKey(cell)) ? words[wordKey(cell)] : cell;
+      }),
+    ),
+  ]);
+}
+
 /** Does the first line name columns? A line with an address or without any known name is data. */
 export function hasHeaderRow(table: Pick<ParsedTable, 'header'>, columns: readonly ImportColumn[]): boolean {
   return !table.header.some((h) => /\S@\S/.test(h)) && Object.values(matchColumns(table.header, columns)).some((at) => at !== null);
