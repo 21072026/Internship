@@ -225,6 +225,8 @@ const messages: typeof en = {
     listNewestOf: 'Die neuesten {shown} von {total} Einträgen werden angezeigt.',
     unsavedLeave: 'Du hast auf dieser Seite ungespeicherte Änderungen. Ohne Speichern verlassen?',
     unsavedLeaveAction: 'Ohne Speichern verlassen',
+    editedMeanwhile: 'Jemand anderes hat das in der Zwischenzeit gespeichert. Wenn du jetzt speicherst, ersetzt du diese Version. Um sie zuerst anzusehen, brich ab und lade die Seite neu.',
+    editedMeanwhileAction: 'Andere Version ersetzen',
     unsavedDiscard: 'Deine Änderung hier ist nicht gespeichert. Verwerfen?',
     unsavedDiscardAction: 'Änderung verwerfen',
     listSort: { label: 'Sortieren', newest: 'Neueste zuerst', oldest: 'Älteste zuerst', name: 'Name (A–Z)' },

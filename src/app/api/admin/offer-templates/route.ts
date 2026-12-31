@@ -9,6 +9,7 @@ import { logActivity } from '@/lib/activity';
 import { locales, type Locale } from '@/i18n/config';
 import { OFFER_TEMPLATE_MAX } from '@/lib/offerLetter';
 import { BUILT_IN_OFFER_LETTERS } from '@/lib/offerLetterTemplates';
+import { baseSchema, contentVersion, editedMeanwhile } from '@/lib/contentVersion';
 
 // The org's offer letter template per locale (#1857).
 //
@@ -23,7 +24,7 @@ import { BUILT_IN_OFFER_LETTERS } from '@/lib/offerLetterTemplates';
 
 const DEFAULT_NAME = 'default';
 const localeSchema = z.enum(locales as unknown as [Locale, ...Locale[]]);
-const putSchema = z.object({ locale: localeSchema, bodyMarkdown: z.string().trim().min(1).max(OFFER_TEMPLATE_MAX) });
+const putSchema = z.object({ locale: localeSchema, bodyMarkdown: z.string().trim().min(1).max(OFFER_TEMPLATE_MAX), base: baseSchema });
 
 async function gate(request: Request) {
   const g = await requirePermission('org.settings.write', { request });
@@ -49,6 +50,7 @@ export async function GET(request: Request) {
         locale,
         bodyMarkdown: row?.bodyMarkdown ?? BUILT_IN_OFFER_LETTERS[locale],
         custom: !!row,
+        base: contentVersion(row?.bodyMarkdown ?? null),
         updatedAt: row?.updatedAt ?? null,
         builtIn: BUILT_IN_OFFER_LETTERS[locale],
       };
@@ -62,8 +64,11 @@ export async function PUT(request: Request) {
   if ('error' in g) return g.error;
   const parsed = putSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Validation failed', details: z.flattenError(parsed.error) }, { status: 400 });
-  const { locale, bodyMarkdown } = parsed.data;
+  const { locale, bodyMarkdown, base } = parsed.data;
   return withTenantScope(g.session, async () => {
+    const stored = await prisma.offerTemplate.findFirst({ where: { orgId: g.orgId, locale, name: DEFAULT_NAME, isDefault: true }, select: { bodyMarkdown: true } });
+    const refused = editedMeanwhile(base, contentVersion(stored?.bodyMarkdown ?? null));
+    if (refused) return refused;
     const row = await prisma.offerTemplate.upsert({
       where: { orgId_locale_name: { orgId: g.orgId, locale, name: DEFAULT_NAME } },
       create: { orgId: g.orgId, locale, name: DEFAULT_NAME, bodyMarkdown, isDefault: true },

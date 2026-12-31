@@ -61,7 +61,7 @@ import { TrialEndPanel } from '@/components/TrialEndPanel';
 import { ContractEndPanel } from '@/components/ContractEndPanel';
 import { DealValuePanel } from '@/components/DealValuePanel';
 import { RelationLifecycleBadge } from '@/components/ui/RelationLifecycleBadge';
-import { stageGateFrom, useStageGateDialog } from '@/components/StageGateDialog';
+import { stageGateFrom, stageMovedMeanwhile, useStageGateDialog } from '@/components/StageGateDialog';
 import { contentLang } from '@/lib/contentLanguage';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
@@ -211,12 +211,18 @@ export default function AdminMenteeDetailPage() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             pipelineStatus,
+            expectedStage: user?.menteeRelations.find((r) => r.id === relationId)?.pipelineStatus,
             ...(reasonCode ? { reasonCode, reasonNote } : {}),
             // Whose hire it is (#1507), asked by EmploymentAttributionDialog.
             ...(employmentAttribution ? { employmentAttribution } : {}),
           }),
         });
         if (!res.ok) {
+          const movedTo = await stageMovedMeanwhile(res);
+          if (movedTo) {
+            await load();
+            throw new ShownError(interpolate(t.board.stageMovedMeanwhile, { stage: label(movedTo) }));
+          }
           // A gated stage (#1590): say what is missing instead of "save failed".
           const gate = await stageGateFrom(res);
           if (gate) {
@@ -234,7 +240,7 @@ export default function AdminMenteeDetailPage() {
         setSaving(false);
       }
     },
-    [id, load, toast, t, showGate, label]
+    [id, load, toast, t, showGate, label, user]
   );
 
   const changeProject = useCallback(

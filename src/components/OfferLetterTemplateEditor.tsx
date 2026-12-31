@@ -18,12 +18,14 @@ import { MERGE_TAGS, OFFER_TEMPLATE_MAX, renderOfferLetter, sampleMergeValues, u
 import { OfferLetterView } from '@/components/OfferLetterView';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { May } from '@/lib/adminTierClient';
+import { useBasedSave } from '@/hooks/useBasedSave';
 
-type Row = { locale: Locale; bodyMarkdown: string; custom: boolean; builtIn: string };
+type Row = { locale: Locale; bodyMarkdown: string; custom: boolean; builtIn: string; base?: string };
 
 export function OfferLetterTemplateEditor() {
   const t = useT();
   const confirm = useConfirm();
+  const saveBased = useBasedSave();
   const e = t.offers.letter.editor;
   const [rows, setRows] = useState<Row[] | null>(null);
   const [locale, setLocale] = useState<Locale>('en');
@@ -67,11 +69,8 @@ export function OfferLetterTemplateEditor() {
     setFlash(null);
     setError(null);
     try {
-      const res = await fetch('/api/admin/offer-templates', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ locale, bodyMarkdown: draft }),
-      });
+      const res = await saveBased('/api/admin/offer-templates', { locale, bodyMarkdown: draft }, current?.base);
+      if (!res) return;
       if (!res.ok) throw new Error();
       setFlash(e.saved);
       await load();

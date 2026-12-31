@@ -233,6 +233,8 @@ const messages = {
     listNewestOf: 'The newest {shown} of {total} entries are shown.',
     unsavedLeave: 'You have unsaved changes on this page. Leave without saving?',
     unsavedLeaveAction: 'Leave without saving',
+    editedMeanwhile: 'Somebody else saved this in the meantime. Saving now replaces their version. To see theirs first, cancel and reload the page.',
+    editedMeanwhileAction: 'Replace their version',
     unsavedDiscard: 'What you changed here is not saved. Discard it?',
     unsavedDiscardAction: 'Discard changes',
     listSort: { label: 'Sort by', newest: 'Newest first', oldest: 'Oldest first', name: 'Name (A–Z)' },

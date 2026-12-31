@@ -6,8 +6,9 @@ import { Check } from 'lucide-react';
 import { useT } from '@/i18n/client';
 import { useToast } from '@/components/ui/Toast';
 import { DropoffReasonDialog } from '@/components/DropoffReasonDialog';
-import { stageGateFrom, useStageGateDialog } from '@/components/StageGateDialog';
+import { stageGateFrom, stageMovedMeanwhile, useStageGateDialog } from '@/components/StageGateDialog';
 import { boardColumnPaint } from '@/lib/boardColumnTone';
+import { interpolate } from '@/lib/interpolate';
 import { onPathKeys, useResolvedStages, useStageLabel } from '@/lib/pipelineStagesClient';
 
 // The lead page's stage path: where the record stands in the funnel, and — for
@@ -48,7 +49,7 @@ export function LeadStageControl({
   const isOffPath = offPath.some((s) => s.key === pipelineStatus);
   const editable = canEdit && !isOffPath;
 
-  const move = async (to: string, opts?: { reasonCode?: string; reasonNote?: string; undo?: boolean }) => {
+  const move = async (to: string, opts?: { reasonCode?: string; reasonNote?: string; undo?: boolean; expected?: string }) => {
     const from = pipelineStatus;
     if (!opts?.undo && to === from) return;
     setSaving(true);
@@ -58,10 +59,17 @@ export function LeadStageControl({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           pipelineStatus: to,
+          expectedStage: opts?.expected ?? from,
           ...(opts?.reasonCode ? { reasonCode: opts.reasonCode, reasonNote: opts.reasonNote } : {}),
         }),
       });
       if (!res.ok) {
+        const movedTo = await stageMovedMeanwhile(res);
+        if (movedTo) {
+          toast(interpolate(t.board.stageMovedMeanwhile, { stage: label(movedTo) }), 'error');
+          router.refresh();
+          return;
+        }
         const gate = await stageGateFrom(res);
         if (gate) {
           showGate({ gate, stageLabel: label(to) });
@@ -72,7 +80,7 @@ export function LeadStageControl({
       if (!opts?.undo) {
         toast(t.board.stageChanged, 'success', {
           label: t.board.undo,
-          onClick: () => void move(from, { undo: true }),
+          onClick: () => void move(from, { undo: true, expected: to }),
         });
       }
       router.refresh();

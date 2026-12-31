@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { ArrowLeft, Plus, Trash2, Pencil, ExternalLink, MessageSquare } from 'lucide-react';
 import Link from 'next/link';
-import { stageGateFrom, useStageGateDialog } from '@/components/StageGateDialog';
+import { stageGateFrom, stageMovedMeanwhile, useStageGateDialog } from '@/components/StageGateDialog';
 import { EmploymentAttributionDialog, useNeedsAttribution } from '@/components/EmploymentAttributionDialog';
 import type { EmploymentAttribution } from '@/lib/placementKind';
 import { useResolvedStages, useStageLabel } from '@/lib/pipelineStagesClient';
@@ -66,6 +66,7 @@ import { RelationLifecycleBadge } from '@/components/ui/RelationLifecycleBadge';
 import { contentLang } from '@/lib/contentLanguage';
 import { PageLoading } from '@/components/ui/Skeleton';
 import { SectionNav } from '@/components/ui/SectionNav';
+import { interpolate } from '@/lib/interpolate';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 
 interface InteractionLog {
@@ -353,9 +354,14 @@ export default function MenteeDetailPage() {
       const res = await fetch(`/api/mentorship/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(patch),
+        body: JSON.stringify(patch.pipelineStatus ? { ...patch, expectedStage: relation?.pipelineStatus } : patch),
       });
       if (!res.ok) {
+        const movedTo = await stageMovedMeanwhile(res);
+        if (movedTo) {
+          await fetchRelation();
+          throw new ShownError(interpolate(t.board.stageMovedMeanwhile, { stage: label(movedTo) }));
+        }
         // A gated stage (#1590): name what is missing, with the way to fix it.
         const gate = await stageGateFrom(res.clone());
         if (gate && patch.pipelineStatus) {

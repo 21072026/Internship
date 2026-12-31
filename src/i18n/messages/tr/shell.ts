@@ -225,6 +225,8 @@ const messages: typeof en = {
     listNewestOf: '{total} kayıttan en yeni {shown} tanesi gösteriliyor.',
     unsavedLeave: 'Bu sayfada kaydedilmemiş değişikliklerin var. Kaydetmeden çıkılsın mı?',
     unsavedLeaveAction: 'Kaydetmeden çık',
+    editedMeanwhile: 'Bu arada başka biri burayı kaydetti. Şimdi kaydedersen onun sürümünün yerine seninki geçer. Önce onunkini görmek için vazgeç ve sayfayı yenile.',
+    editedMeanwhileAction: 'Onun sürümünü değiştir',
     unsavedDiscard: 'Burada yaptığın değişiklik kaydedilmedi. Atılsın mı?',
     unsavedDiscardAction: 'Değişikliği at',
     listSort: { label: 'Sırala', newest: 'En yeni önce', oldest: 'En eski önce', name: 'Ad (A–Z)' },

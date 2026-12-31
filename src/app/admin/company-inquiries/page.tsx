@@ -149,13 +149,14 @@ export default function CompanyInquiriesPage() {
     return () => clearTimeout(timer);
   }, [load, search]);
 
-  const setStatus = async (id: string, status: InquiryRow['status']) => {
+  const setStatus = async ({ id, status: expectedStatus }: InquiryRow, status: InquiryRow['status']) => {
     const res = await write('/api/admin/company-inquiries', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id, status }),
+      body: JSON.stringify({ id, status, expectedStatus }),
     });
-    if (res.ok) load();
+    // 409: a colleague took it in the meantime, so the list shows that.
+    if (res.ok || res.status === 409) load();
   };
 
   const addToPipeline = async (r: InquiryRow) => {
@@ -373,12 +374,12 @@ export default function CompanyInquiriesPage() {
                     </button>
                   )}
                   {r.status !== 'CONTACTED' && !(r.convertedCompany && r.status === 'CLOSED') && (
-                    <button onClick={() => setStatus(r.id, 'CONTACTED')} className="text-sm text-blue-600 hover:underline">
+                    <button onClick={() => setStatus(r, 'CONTACTED')} className="text-sm text-blue-600 hover:underline">
                       {a.markContacted}
                     </button>
                   )}
                   {r.status !== 'CLOSED' && (
-                    <button onClick={() => setStatus(r.id, 'CLOSED')} className="text-sm text-gray-500 hover:underline">
+                    <button onClick={() => setStatus(r, 'CLOSED')} className="text-sm text-gray-500 hover:underline">
                       {a.markClosed}
                     </button>
                   )}
@@ -390,7 +391,7 @@ export default function CompanyInquiriesPage() {
                 {replyOpened[r.id] && r.status === 'NEW' && (
                   <p role="status" data-testid={`inquiry-reply-sent-${r.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-blue-50 px-3 py-2 text-blue-800">
                     {a.replySent}
-                    <button type="button" onClick={() => setStatus(r.id, 'CONTACTED')} className="font-medium underline">
+                    <button type="button" onClick={() => setStatus(r, 'CONTACTED')} className="font-medium underline">
                       {a.markContacted}
                     </button>
                   </p>

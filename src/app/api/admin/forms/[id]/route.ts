@@ -6,6 +6,7 @@ import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { archiveFormDefinition, FormWriteError, saveFormDefinition, updateFormSchema } from '@/lib/forms/definitions';
 import { requirePermission } from '@/lib/authz';
 import { requireCapability } from '@/lib/capabilityGate';
+import { baseSchema, contentVersion, editedMeanwhile } from '@/lib/contentVersion';
 
 // One version of an admin-defined form (#1800).
 //   GET    — the version with its fields
@@ -31,7 +32,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   return withTenantScope(session, async () => {
     const form = await findForm(session, (await params).id);
     if (!form) return NextResponse.json({ error: 'Not found' }, { status: 404 });
-    return NextResponse.json({ form });
+    return NextResponse.json({ form, base: contentVersion(form.fields) });
   });
 }
 
@@ -42,11 +43,14 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
   // Intake forms for mentees and mentors (MKT-6a).
   const capGate = await requireCapability(session.user.orgId, 'mentorship');
   if (capGate) return capGate;
-  const parsed = updateFormSchema.safeParse(await request.json().catch(() => null));
+  const { base, ...input } = ((await request.json().catch(() => null)) ?? {}) as { base?: unknown };
+  const parsed = updateFormSchema.safeParse(input);
   if (!parsed.success) return NextResponse.json({ error: 'Invalid input', code: 'invalid', issues: parsed.error.issues }, { status: 400 });
   return withTenantScope(session, async () => {
     const existing = await findForm(session, (await params).id);
     if (!existing) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    const refused = editedMeanwhile(baseSchema.catch(undefined).parse(base), contentVersion(existing.fields));
+    if (refused) return refused;
     try {
       const { form, newVersion } = await saveFormDefinition(existing.id, parsed.data);
       await logAdminChange(session, request, 'form.update', { type: 'FormDefinition', id: form.id }, `${form.key} v${form.version}`);

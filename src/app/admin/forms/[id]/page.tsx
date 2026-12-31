@@ -22,6 +22,7 @@ import { loadJson } from '@/lib/loadJson';
 import { sendRequest } from '@/lib/sendRequest';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { EditableFields, May } from '@/lib/adminTierClient';
+import { useBasedSave } from '@/hooks/useBasedSave';
 
 // The form builder (#1802). Fields in order, EN/TR/DE side by side, options for
 // choice types, the required and matchable toggles, and a live preview that
@@ -68,6 +69,8 @@ export default function FormBuilderPage() {
   const [published, setPublished] = useState<Field[] | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
+  const [base, setBase] = useState<string>();
+  const saveBased = useBasedSave();
   const [confirm, setConfirm] = useState(false);
   const [previewLocale, setPreviewLocale] = useState<Loc>('en');
   const [showErrors, setShowErrors] = useState(false);
@@ -76,12 +79,13 @@ export default function FormBuilderPage() {
   const markSaved = useUnsavedChanges(form ? fields : null);
 
   const load = useCallback(async () => {
-    const got = await loadJson<{ form: FormDef }>(`/api/admin/forms/${id}`);
+    const got = await loadJson<{ form: FormDef; base?: string }>(`/api/admin/forms/${id}`);
     setFailed(got.state === 'failed');
     setMissing(got.state === 'closed');
     if (got.state !== 'ok') return;
     const def = got.data.form;
     setForm(def);
+    setBase(got.data.base);
     setFields(def.fields.filter((f) => !f.archivedAt).map((f) => ({ ...f, helpText: f.helpText ?? {}, options: f.options ?? [] })));
     markSaved();
     // The live version to diff a publish against, when it is another one.
@@ -129,7 +133,8 @@ export default function FormBuilderPage() {
     setSaving(true);
     setMessage(null);
     try {
-      const res = await sendRequest(`/api/admin/forms/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload()) });
+      const res = await saveBased(`/api/admin/forms/${id}`, payload(), base);
+      if (!res) return null;
       const body = await res.json().catch(() => ({}));
       if (!res.ok) { setMessage({ ok: false, text: errorText(body) }); return null; }
       if (body.newVersion) {

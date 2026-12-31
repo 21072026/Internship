@@ -13,6 +13,7 @@ import { checkTemplateDraft, editableEvent, eventsByGroup, mergeTagsFor, sampleP
 import { isPlainMailEvent, usesTemplate } from '@/lib/notifications/templateEvents';
 import { eventDef } from '@/lib/notifications/catalog';
 import { BODY_MAX, SUBJECT_MAX } from '@/lib/notifications/templateRender';
+import { baseSchema, contentVersion, editedMeanwhile } from '@/lib/contentVersion';
 
 // The org's notification templates (#1718 data, #1719 editor).
 //
@@ -27,6 +28,8 @@ import { BODY_MAX, SUBJECT_MAX } from '@/lib/notifications/templateRender';
 // refused server-side. Every write is an ActivityLog row. The body an admin
 // stores is untrusted: it is sanitised at render time (templateRender.ts), and a
 // template that would fall back to the default when sent is refused here.
+
+const copyVersion = (row: { subject: string; body: string } | null | undefined) => contentVersion(row ? [row.subject, row.body] : null);
 
 async function programScope(orgId: string, programId: string | null | undefined): Promise<string | false> {
   if (!programId) return '';
@@ -84,6 +87,7 @@ export async function GET(request: Request) {
                 defaultSubject: fallback.subject,
                 defaultBody: fallback.html,
                 updatedAt: row?.updatedAt ?? null,
+                base: copyVersion(programId ? own : org),
                 updatedBy: row?.updatedById ? (editorName.get(row.updatedById) ?? null) : null,
               },
             ];
@@ -101,6 +105,7 @@ const putSchema = z.object({
   subject: z.string().max(SUBJECT_MAX),
   body: z.string().max(BODY_MAX),
   programId: z.string().min(1).max(64).optional(),
+  base: baseSchema,
 });
 
 export async function PUT(request: Request) {
@@ -119,6 +124,9 @@ export async function PUT(request: Request) {
   return withTenantScope(session, async () => {
     const programId = await programScope(orgId, parsed.data.programId);
     if (programId === false) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    const stored = await prisma.notificationTemplate.findFirst({ where: { orgId, programId, eventKey, locale }, select: { subject: true, body: true } });
+    const refused = editedMeanwhile(parsed.data.base, copyVersion(stored));
+    if (refused) return refused;
     await prisma.notificationTemplate.upsert({
       where: { orgId_programId_eventKey_locale: { orgId, programId, eventKey, locale } },
       create: { orgId, programId, eventKey, locale, subject, body, updatedById: session.user.id },

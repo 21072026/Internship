@@ -8,6 +8,7 @@ import { EVALUATION_SCOPES, defaultCriteria, isEvaluationScope } from '@/lib/eva
 import { locales } from '@/i18n/config';
 import { requirePermission } from '@/lib/authz';
 import { requireCapability } from '@/lib/capabilityGate';
+import { baseSchema, contentVersion, editedMeanwhile } from '@/lib/contentVersion';
 
 // Admin management of the org's competency framework (#822).
 //
@@ -41,7 +42,11 @@ const bodySchema = z.object({
   scope: z.string().refine(isEvaluationScope, 'Unknown scope'),
   name: z.string().trim().min(1).max(120).optional(),
   criteria: z.array(criterionSchema).max(30),
+  base: baseSchema,
 });
+
+const criteriaVersion = (rows: { key: string; labels: unknown; order: number }[]) =>
+  contentVersion(rows.map(({ key, labels, order }) => ({ key, labels, order })));
 
 export async function GET(request: Request) {
   const gate = await requirePermission('content.read', { request });
@@ -73,6 +78,7 @@ export async function GET(request: Request) {
             templateId: tpl?.id ?? null,
             name: tpl?.name ?? null,
             isCustom: criteria.length > 0,
+            base: criteriaVersion(criteria),
             criteria:
               criteria.length > 0
                 ? criteria.map((c) => ({ key: c.key, labels: c.labels, order: c.order }))
@@ -119,8 +125,16 @@ export async function PUT(request: Request) {
       );
     }
 
+    const existing = await prisma.evaluationTemplate.findFirst({
+      where: { orgId, scope, active: true },
+      orderBy: { createdAt: 'desc' },
+      include: { criteria: { where: { active: true }, orderBy: { order: 'asc' } } },
+    });
+    const refused = editedMeanwhile(parsed.data.base, criteriaVersion(existing?.criteria ?? []));
+    if (refused) return refused;
+
     const template =
-      (await prisma.evaluationTemplate.findFirst({ where: { orgId, scope, active: true }, orderBy: { createdAt: 'desc' } })) ??
+      existing ??
       (await prisma.evaluationTemplate.create({
         data: { orgId, scope, name: parsed.data.name || `${scope} rubric` },
       }));

@@ -19,6 +19,7 @@ import { loadJson } from '@/lib/loadJson';
 import { matchesSearch } from '@/lib/searchText';
 import { sendRequest } from '@/lib/sendRequest';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
+import { useBasedSave } from '@/hooks/useBasedSave';
 
 // The notification template editor (#1719, data #1718, docs/notification-templates.md).
 //
@@ -37,6 +38,7 @@ type LocaleState = {
   defaultBody: string;
   updatedAt: string | null;
   updatedBy: string | null;
+  base?: string;
 };
 type EventRow = { key: string; unused: boolean; plain: boolean; tags: string[]; locales: Record<Locale, LocaleState> };
 type Group = { group: EmailGroupId; events: EventRow[] };
@@ -46,6 +48,7 @@ const LANGUAGE_NAMES: Record<Locale, string> = { en: 'English', tr: 'Türkçe', 
 export default function NotificationTemplatesPage() {
   const t = useT();
   const confirm = useConfirm();
+  const saveBased = useBasedSave();
   const n = t.notificationTemplates;
   const uiLocale = useLocale();
   const [groups, setGroups] = useState<Group[] | null>(null);
@@ -117,12 +120,9 @@ export default function NotificationTemplatesPage() {
       const q = new URLSearchParams({ eventKey: event.key, locale: lang });
       const res =
         method === 'PUT'
-          ? await sendRequest('/api/admin/notification-templates', {
-              method: 'PUT',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ eventKey: event.key, locale: lang, subject, body }),
-            })
+          ? await saveBased('/api/admin/notification-templates', { eventKey: event.key, locale: lang, subject, body }, state?.base)
           : await sendRequest(`/api/admin/notification-templates?${q}`, { method: 'DELETE' });
+      if (!res) return;
       if (!res.ok) {
         const d = await res.json().catch(() => null);
         setMessage(d?.code ? (n.refusals as Record<string, string>)[d.code] ?? n.failed : n.failed);

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useToast } from '@/components/ui/Toast';
 import { useT } from '@/i18n/client';
+import { copyToClipboard } from '@/lib/clipboard';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 
 const PLACEHOLDER_DOMAIN = '@import.local';
@@ -118,8 +119,8 @@ export function MenteeActivationPanel({
                   type="button"
                   size="sm"
                   variant="secondary"
-                  onClick={() => {
-                    navigator.clipboard?.writeText(link);
+                  onClick={async () => {
+                    if (!(await copyToClipboard(link))) return;
                     setCopied(true);
                     setTimeout(() => setCopied(false), 2000);
                   }}

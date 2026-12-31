@@ -149,6 +149,8 @@ export async function GET(request: Request) {
 const patchSchema = z.object({
   id: z.string().min(1),
   status: z.enum(STATUSES),
+  /** The status the list showed: a request somebody else took since then stays theirs (#4914). */
+  expectedStatus: z.enum(STATUSES).optional(),
 });
 
 export async function PATCH(request: Request) {
@@ -161,14 +163,15 @@ export async function PATCH(request: Request) {
 
   return await withTenantScope(session, async () => {
     // Another tenant's id is a 404, not an update (#2569).
+    const tenant = await tenantWhere(session);
     const existing = await prisma.companyInquiry.findFirst({
-      where: withinTenant({ id: parsed.data.id }, await tenantWhere(session)),
+      where: withinTenant({ id: parsed.data.id }, tenant),
       select: { id: true },
     });
     if (!existing) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
-    const inquiry = await prisma.companyInquiry.update({
-      where: { id: parsed.data.id },
+    const { count } = await prisma.companyInquiry.updateMany({
+      where: withinTenant({ id: parsed.data.id, ...(parsed.data.expectedStatus ? { status: parsed.data.expectedStatus } : {}) }, tenant),
       data: {
         status: parsed.data.status,
         // "Who picked this up, and when" — the point of the list is that an
@@ -176,13 +179,15 @@ export async function PATCH(request: Request) {
         handledAt: parsed.data.status === 'NEW' ? null : new Date(),
         handledById: parsed.data.status === 'NEW' ? null : session.user.id,
       },
-      select: { id: true, status: true },
     });
+    if (count === 0) {
+      return NextResponse.json({ error: 'Handled in the meantime', code: 'handled_meanwhile' }, { status: 409 });
+    }
     await logActivity({
       action: 'company_inquiry.status',
       actorId: session.user.id,
       actorEmail: session.user.email ?? null,
     });
-    return NextResponse.json({ inquiry });
+    return NextResponse.json({ inquiry: { id: parsed.data.id, status: parsed.data.status } });
   });
 }

@@ -124,6 +124,7 @@ const messages: typeof en = {
     stageFilter: 'Phase',
     stageChanged: 'Phase aktualisiert',
     stageChangeFailed: 'Phase konnte nicht geändert werden',
+    stageMovedMeanwhile: 'Nicht verschoben: Dieser Eintrag wurde in der Zwischenzeit von jemand anderem geändert. Er steht jetzt in „{stage}“.',
     undo: 'Rückgängig',
   },
   adminBoard: {

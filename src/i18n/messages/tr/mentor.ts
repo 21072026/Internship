@@ -124,6 +124,7 @@ const messages: typeof en = {
     stageFilter: 'Aşama',
     stageChanged: 'Aşama güncellendi',
     stageChangeFailed: 'Aşama değiştirilemedi',
+    stageMovedMeanwhile: 'Taşınmadı: bu kaydı bu arada başka biri değiştirdi. Şu anki aşaması: “{stage}”.',
     undo: 'Geri al',
   },
   adminBoard: {

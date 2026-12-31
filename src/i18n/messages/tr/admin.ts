@@ -73,6 +73,7 @@ const messages: typeof en = {
     scope_unavailable: 'Bu izinlerden biri bu üründe yok.',
     event_unavailable: 'Bu olaylardan biri bu üründe yok.',
     rotation_conflict: 'Gizli anahtarı az önce başka biri değiştirdi. Sayfayı yenile.',
+    handled_meanwhile: 'Bu arada bir iş arkadaşın bununla ilgilenmiş. Sayfa artık güncel durumu gösteriyor.',
     campaign_sent: 'Bu kampanya gönderildi, artık değiştirilemez.',
     not_scheduled: 'Bu duyuru artık zamanlanmış değil. Gönderildi ya da iptal edildi.',
     contact_not_allowed: 'Bildirimi yapan kişi kendisiyle iletişime geçilmesine izin vermedi.',

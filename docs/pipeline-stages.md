@@ -76,6 +76,18 @@ blocked rows come back in `blocked[]`, the rest move) and
 scope stands in for the capability). A refusal is
 `409 { error: 'stage_gate_blocked', gate: { code, stage, missing? } }`.
 
+The same route takes `expectedStage`, the stage the screen showed when the move was
+chosen (#4914). A record that stands elsewhere by now is not moved: the answer is
+`409 { code: 'stage_moved_meanwhile', currentStage }`, and the screen says where the
+record is (`stageMovedMeanwhile()` in `StageGateDialog.tsx`). Every control that moves
+one record sends it, an Undo included; a caller that leaves it out is not checked.
+
+The stage editor stores the whole list at once, so its GET hands out `base`, a version of
+the stored rows, and the PUT answers `409 { code: 'edited_meanwhile' }` when somebody saved
+in between; the editor asks before it replaces their list (`src/lib/contentVersion.ts`,
+`useBasedSave()`). The form builder, the evaluation framework, the offer letter and the
+notification texts work the same way.
+
 Never gated: an org on the built-in stages (no rows), a stage with no gate, a
 backwards or same-stage move, a move into an off-path stage, and a `COACHING`
 relation. `replaceStages()` carries a stage's gates over by key when the caller

@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { freshIp } from './helpers/rateLimit';
+import { signInAsFreshUser } from './helpers/auth';
 
 test.afterAll(async () => {
   await prisma.$disconnect();
@@ -95,5 +96,53 @@ test('admin queue: reply takes assignment and IN_PROGRESS, close notifies the re
     await prisma.supportTicket.deleteMany({ where: { requesterId: user.id } });
     await cleanupByEmail(userEmail);
     await cleanupByEmail(adminEmail);
+  }
+});
+
+// #4914: two administrators work from the same queue, and one list is older.
+test('a queue entry a colleague already took is not taken over by accident', async ({ page }) => {
+  test.slow();
+  const stamp = `${Date.now()}`;
+  const org = await prisma.organization.create({ data: { name: `Queue ${stamp}`, slug: `queue-${stamp}`, vertical: 'INTERNSHIP' } });
+  const emails = ['me', 'colleague', 'asker'].map((k) => uniqueEmail(`queue-${k}`));
+  const [me, colleague, asker] = await Promise.all([
+    seedUser(emails[0], 'QueuePass123!', 'ADMIN', 'Queue Me'),
+    seedUser(emails[1], 'QueuePass123!', 'ADMIN', 'Queue Colleague'),
+    seedUser(emails[2], 'QueuePass123!', 'MENTEE', 'Queue Asker'),
+  ]);
+  await prisma.user.updateMany({ where: { id: { in: [me.id, colleague.id, asker.id] } }, data: { orgId: org.id } });
+  const inquiry = await prisma.companyInquiry.create({ data: { orgId: org.id, companyName: `Queue Co ${stamp}`, contactName: 'Sam', email: `queue-${stamp}@e2e.local` } });
+  const ticket = await prisma.supportTicket.create({ data: { requesterId: asker.id, subject: `Queue ticket ${stamp}`, messages: { create: { senderId: asker.id, body: 'Help' } } } });
+  const SAID = 'A colleague already took care of this in the meantime.';
+  try {
+    await signInAsFreshUser(page, emails[0], 'QueuePass123!', '/admin');
+
+    await page.goto('/admin/company-inquiries');
+    const contacted = page.getByRole('button', { name: 'Mark as contacted' });
+    await expect(contacted).toHaveCount(1);
+    await prisma.companyInquiry.update({ where: { id: inquiry.id }, data: { status: 'CONTACTED', handledById: colleague.id, handledAt: new Date() } });
+    await contacted.click();
+    await expect(page.getByTestId('toast-stack')).toContainText(SAID);
+    await expect(contacted).toHaveCount(0);
+    expect((await prisma.companyInquiry.findUniqueOrThrow({ where: { id: inquiry.id } })).handledById).toBe(colleague.id);
+
+    await page.goto('/admin/support');
+    await page.getByRole('button', { name: new RegExp(`Queue ticket ${stamp}`) }).click();
+    const assign = page.getByTestId('assign-me');
+    await expect(assign).toBeVisible();
+    await prisma.supportTicket.update({ where: { id: ticket.id }, data: { assignedAdminId: colleague.id } });
+    await assign.click();
+    await expect(page.getByText(SAID)).toBeVisible();
+    expect((await prisma.supportTicket.findUniqueOrThrow({ where: { id: ticket.id } })).assignedAdminId).toBe(colleague.id);
+    // Seeing who has it, taking it over is a choice and works.
+    await expect(page.getByText('Queue Colleague')).toBeVisible();
+    await assign.click();
+    await expect.poll(async () => (await prisma.supportTicket.findUniqueOrThrow({ where: { id: ticket.id } })).assignedAdminId).toBe(me.id);
+  } finally {
+    await prisma.supportMessage.deleteMany({ where: { ticketId: ticket.id } });
+    await prisma.supportTicket.deleteMany({ where: { id: ticket.id } });
+    await prisma.companyInquiry.deleteMany({ where: { orgId: org.id } });
+    for (const email of emails) await cleanupByEmail(email);
+    await prisma.organization.deleteMany({ where: { id: org.id } });
   }
 });

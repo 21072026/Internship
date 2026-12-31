@@ -34,11 +34,16 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       'outcome' in parsed.data
         ? { outcome: parsed.data.outcome, reviewedAt: new Date(), reviewedById: session.user.id }
         : { outcome: null, reviewedAt: null, reviewedById: null };
-    const updated = await prisma.safeguardingFlag.update({
-      where: { id },
+    // The first review stands (#4914): a second one from a list loaded earlier would
+    // replace who looked and what they decided. Changing it means reopening it.
+    const { count } = await prisma.safeguardingFlag.updateMany({
+      where: { id, orgId, reviewedAt: 'outcome' in parsed.data ? null : { not: null } },
       data,
-      select: { id: true, outcome: true, reviewedAt: true },
     });
+    if (count === 0) {
+      return NextResponse.json({ error: 'Handled in the meantime', code: 'handled_meanwhile' }, { status: 409 });
+    }
+    const updated = { id, outcome: data.outcome, reviewedAt: data.reviewedAt };
 
     // The review is itself part of the duty-of-care record: who looked, when,
     // and what they decided. Never the message text.

@@ -159,7 +159,7 @@ export default function AdminSupportPage() {
     if (fileRef.current) fileRef.current.value = '';
   };
 
-  const update = async (ticketId: string, data: { status?: Status; assignToMe?: boolean }) => {
+  const update = async (ticketId: string, data: { status?: Status; assignToMe?: boolean; expectedAssigneeId?: string | null }) => {
     setBusy(true);
     setErr('');
     try {
@@ -169,7 +169,11 @@ export default function AdminSupportPage() {
         body: JSON.stringify({ ticketId, ...data }),
       });
       if (res.ok) await load();
-      else setErr(adminFailure(res, await res.json().catch(() => null), t));
+      else {
+        const said = adminFailure(res, await res.json().catch(() => null), t);
+        if (res.status === 409) await load();
+        setErr(said);
+      }
     } catch {
       setErr(t.common.error);
     } finally {
@@ -263,7 +267,7 @@ export default function AdminSupportPage() {
                           : a.unassigned}
                       </span>
                       {(!tk.assignedAdmin || tk.assignedAdmin.id !== me) && (
-                        <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => update(tk.id, { assignToMe: true })} data-testid="assign-me">
+                        <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => update(tk.id, { assignToMe: true, expectedAssigneeId: tk.assignedAdmin?.id ?? null })} data-testid="assign-me">
                           <UserPlus className="h-3.5 w-3.5 mr-1" /> {a.assignToMe}
                         </Button>
                       )}
