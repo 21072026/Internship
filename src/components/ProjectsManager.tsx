@@ -5,6 +5,7 @@ import { PageLoading } from '@/components/ui/Skeleton';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
+import { DeleteImpactLines, useDeleteImpact } from '@/components/DeleteImpact';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Github, ExternalLink, Trash2, Pencil, Trello, Plus, Eye, Users2, Inbox } from 'lucide-react';
 import { useT, useLocale } from '@/i18n/client';
@@ -92,7 +93,12 @@ export function ProjectsManager({ isAdmin }: { isAdmin: boolean }) {
     window.scrollTo({ top: 0, behavior: scrollBehavior() });
   };
 
-  const remove = (p: Project) => setPendingDelete({ id: p.id, name: p.name });
+  const impact = useDeleteImpact();
+
+  const remove = (p: Project) => {
+    setPendingDelete({ id: p.id, name: p.name });
+    void impact.ask(`/api/projects/${p.id}/delete-impact`);
+  };
 
   const confirmRemove = async () => {
     if (!pendingDelete || deleting) return;
@@ -191,7 +197,7 @@ export function ProjectsManager({ isAdmin }: { isAdmin: boolean }) {
                         <May permission="program.write"><button onClick={() => edit(p)} aria-label={t.projects.editProject} className="p-2 text-gray-400 hover:text-blue-600"><Pencil className="h-4 w-4" /></button></May>
                       )}
                       {isOwnerOf(p) && (
-                        <May permission="program.write"><button onClick={() => remove(p)} aria-label={t.projects.deleteProject} className="p-2 text-gray-400 hover:text-red-600"><Trash2 className="h-4 w-4" /></button></May>
+                        <May permission="program.write"><button onClick={() => remove(p)} data-testid={`project-delete-${p.id}`} aria-label={t.projects.deleteProject} className="p-2 text-gray-400 hover:text-red-600"><Trash2 className="h-4 w-4" /></button></May>
                       )}
                     </div>
                   </div>
@@ -271,7 +277,16 @@ export function ProjectsManager({ isAdmin }: { isAdmin: boolean }) {
     </div>
     <ConfirmDialog
       open={pendingDelete !== null}
-      message={pendingDelete ? t.projects.confirmDelete.replace('{name}', pendingDelete.name) : ''}
+      message={
+        pendingDelete ? (
+          <>
+            <p>{t.projects.confirmDelete.replace('{name}', pendingDelete.name)}</p>
+            <DeleteImpactLines impact={impact} testId="project-delete" />
+          </>
+        ) : (
+          ''
+        )
+      }
       cancelLabel={t.common.cancel}
       confirmLabel={t.common.delete}
       variant="danger"

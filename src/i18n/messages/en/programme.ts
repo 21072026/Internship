@@ -404,7 +404,7 @@ const messages = {
     hireRate: 'Hire rate',
     create: 'Create',
     none: 'No cohorts yet. Create the first one above.',
-    confirmDelete: 'Delete cohort "{name}"? Mentees stay; they just lose this cohort tag.',
+    confirmDelete: 'Delete cohort "{name}"? This cannot be undone.',
     searchPlaceholder: 'Search cohorts...',
     clone: 'Clone for next intake',
     cloneTitle: 'Clone "{name}" for the next intake',

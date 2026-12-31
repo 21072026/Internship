@@ -13,6 +13,7 @@ import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Ca
 import { Badge } from '@/components/ui/Badge';
 import { ExportLockedNote } from '@/components/admin/ExportLockedNote';
 import { Button } from '@/components/ui/Button';
+import { DeleteImpactLines, useDeleteImpact } from '@/components/DeleteImpact';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { useModalFocus } from '@/components/ui/useModalFocus';
@@ -98,8 +99,6 @@ export default function CompaniesPage() {
   // both mouse and keyboard), and refreshes afterwards only if it was loaded.
   const [allCompanies, setAllCompanies] = useState<{ id: string; name: string }[]>([]);
   const allLoadedRef = useRef(false);
-  /** Which company the in-flight delete-impact request was asked about. */
-  const impactForRef = useRef<string | null>(null);
   const [total, setTotal] = useState(0);
   // Filters, order and page live in the address (docs/lists.md); `verification`
   // and `source` are also linked to from elsewhere.
@@ -124,11 +123,6 @@ export default function CompaniesPage() {
   const verification = isCompanyVerificationStatus(values.verification) ? values.verification : 'all';
   const filtered = Boolean(search.trim()) || permission !== 'all' || owner !== 'all' || source !== 'all' || verification !== 'all';
   const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(null);
-  const [impact, setImpact] = useState<{
-    cascade: Record<string, number>;
-    detach: Record<string, number>;
-  } | null>(null);
-  const [impactFailed, setImpactFailed] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [editingCompany, setEditingCompany] = useState<Company | null>(null);
@@ -366,32 +360,15 @@ export default function CompaniesPage() {
   // behind with its company link cleared — with the counts fetched first.
   const dd = t.companiesPage.deleteDialog;
 
-  const askDelete = async (company: Company) => {
-    // The counts are fetched per company and arrive whenever they arrive. Open
-    // A, cancel, open B, and A's slower answer would otherwise land in B's
-    // dialog — one account's consequences under another account's name, one
-    // click before an irreversible delete. Every answer is therefore tagged
-    // with the account it was asked about and a late one is dropped.
-    impactForRef.current = company.id;
+  const impact = useDeleteImpact();
+
+  const askDelete = (company: Company) => {
     setPendingDelete({ id: company.id, name: company.name });
-    setImpact(null);
-    setImpactFailed(false);
-    try {
-      const res = await fetch(`/api/companies/${company.id}/delete-impact`);
-      if (!res.ok) throw new Error('impact');
-      const data = await res.json();
-      if (impactForRef.current !== company.id) return;
-      setImpact({ cascade: data.impact?.cascade ?? {}, detach: data.impact?.detach ?? {} });
-    } catch {
-      // Say that the counts are missing rather than showing a dialog that
-      // silently implies "nothing is linked".
-      if (impactForRef.current !== company.id) return;
-      setImpactFailed(true);
-    }
+    void impact.ask(`/api/companies/${company.id}/delete-impact`);
   };
 
   const closeDeleteDialog = () => {
-    impactForRef.current = null;
+    impact.drop();
     setPendingDelete(null);
   };
 
@@ -407,18 +384,6 @@ export default function CompaniesPage() {
       setDeleting(false);
     }
   };
-
-  const impactItems = (counts: Record<string, number>) =>
-    Object.entries(counts)
-      .map(([key, count]) =>
-        dd.item
-          .replace('{count}', String(count))
-          .replace('{label}', dd.labels[key as keyof typeof dd.labels] ?? key)
-      )
-      .join(', ');
-
-  const cascadeItems = impact ? impactItems(impact.cascade) : '';
-  const detachItems = impact ? impactItems(impact.detach) : '';
 
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
   // so the new result count is spoken (debounced) while a filter is active.
@@ -599,30 +564,7 @@ export default function CompaniesPage() {
           pendingDelete ? (
             <>
               <p>{dd.intro.replace('{name}', pendingDelete.name)}</p>
-              {impactFailed && (
-                <p className="mt-2" data-testid="company-delete-impact-failed">
-                  {dd.impactFailed}
-                </p>
-              )}
-              {impact && (
-                <>
-                  {cascadeItems && (
-                    <p className="mt-2" data-testid="company-delete-cascade">
-                      {dd.cascade.replace('{items}', cascadeItems)}
-                    </p>
-                  )}
-                  {detachItems && (
-                    <p className="mt-2" data-testid="company-delete-detach">
-                      {dd.detach.replace('{items}', detachItems)}
-                    </p>
-                  )}
-                  {!cascadeItems && !detachItems && (
-                    <p className="mt-2" data-testid="company-delete-nothing-else">
-                      {dd.nothingElse}
-                    </p>
-                  )}
-                </>
-              )}
+              <DeleteImpactLines impact={impact} testId="company-delete" />
             </>
           ) : (
             ''

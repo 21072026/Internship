@@ -60,6 +60,7 @@ test('owner-only fields: mentor member edits collaborative fields, protected one
     expect(task.status()).toBe(201);
 
     // …and deletion is owner-only.
+    expect((await page.request.get(`/api/projects/${project.id}/delete-impact`)).status()).toBe(403);
     const del = await page.request.delete(`/api/projects/${project.id}`);
     expect(del.status()).toBe(403);
     expect(await prisma.project.count({ where: { id: project.id } })).toBe(1);
