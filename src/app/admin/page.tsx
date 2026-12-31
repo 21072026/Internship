@@ -286,7 +286,7 @@ async function AdminDashboard() {
                     {/* The label is a fixed 224px from `sm` up; on a phone that
                         left no room for the bar (and pushed the count 6px out of
                         the card), so there it takes half the row instead (#1305). */}
-                    <span className="text-xs text-gray-600 w-1/2 sm:w-56 flex-shrink-0 truncate">{s.label}</span>
+                    <span className="text-xs text-gray-600 w-1/2 sm:w-56 flex-shrink-0 break-words sm:truncate">{s.label}</span>
                     <div className="flex-1 bg-gray-100 rounded-full h-2.5 overflow-hidden">
                       <div
                         className="bg-blue-500 h-full rounded-full"

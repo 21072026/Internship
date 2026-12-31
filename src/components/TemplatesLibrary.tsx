@@ -91,8 +91,8 @@ export function TemplatesLibrary() {
             <div key={tpl.id} data-testid={`tpl-${tpl.id}`} className="flex items-center gap-3 py-2.5">
               <Icon className="h-5 w-5 text-gray-400 flex-shrink-0" />
               <div className="min-w-0 flex-1">
-                <p className="text-sm text-gray-800 truncate">{tpl.title[base]}</p>
-                <p className="text-xs text-gray-600 dark:text-gray-400 truncate">{tpl.summary[base]}</p>
+                <p className="text-sm text-gray-800 break-words sm:truncate">{tpl.title[base]}</p>
+                <p className="text-xs text-gray-600 dark:text-gray-400 break-words sm:truncate">{tpl.summary[base]}</p>
               </div>
               <button
                 type="button"
