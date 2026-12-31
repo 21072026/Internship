@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Mail, Send, Check } from 'lucide-react';
 import { OutcomePanel } from '@/components/ui/OutcomePanel';
+import { FieldLabel } from '@/components/ui/Field';
 import { Input } from '@/components/ui/Input';
 import { EmailInput } from '@/components/ui/EmailInput';
 import { fillTemplate } from '@/components/ui/fillTemplate';
@@ -81,10 +82,13 @@ export function PublicContactForm({ userId }: { userId: string }) {
         <Input required name="name" label={c.name} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={120} />
         <EmailInput required name="email" label={c.email} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" maxLength={200} />
       </div>
-      <Textarea
-        required value={message} onChange={(e) => setMessage(e.target.value)} name="message" label={c.message} rows={4}
-        maxLength={TEXT_LIMITS.publicContactMessage} showCounter
-      />
+      <div>
+        <FieldLabel htmlFor="public-contact-message" label={c.message} required />
+        <Textarea
+          id="public-contact-message" name="message" required value={message} onChange={(e) => setMessage(e.target.value)} rows={4}
+          maxLength={TEXT_LIMITS.publicContactMessage} showCounter
+        />
+      </div>
       {status === 'error' && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
       <button
         type="submit" disabled={status === 'sending'}

@@ -107,3 +107,8 @@
   sends with every signal the filter reads: the early submit (`earlyInput.ts`) had made real requests look 100 ms old.
 - **Leave a half-filled form and come back.** Back, reload and the language switcher all emptied every public form.
   A public form uses `useKeptForm(name, timer)`, and each field needs a `name`.
+
+## Rounds 191–192
+
+- **Walk with ugly data, not only ugly screens.** Renaming every person, company and organization in a local tenant to one 70-letter word found the one place without `break-words` in minutes: the sidebar's wordmark. A normal German word (`Berufsbildungszentrum`) was already long enough. A "does it overflow" script reported the closed drawer as off-screen, which looks like noise; opening the drawer showed the bug.
+- **One heavy process at a time.** `tsc` in a worktree beside `next build` got the build killed for memory, and an orphaned `processChild.js` of it lived on. Check the build's exit code before believing `.next`.

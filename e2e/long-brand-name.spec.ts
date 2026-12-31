@@ -22,7 +22,7 @@ for (const logo of [false, true]) {
     const email = uniqueEmail('long-brand');
     await seedUser(email, 'LongBrand123!', 'ADMIN', 'Long Brand Admin', org.id);
     try {
-      await signInViaApi(page, email, 'LongBrand123!');
+      await signInViaApi(page.request, email, 'LongBrand123!');
       for (const width of [1280, 375]) {
         await page.setViewportSize({ width, height: 800 });
         await page.goto('/admin');
