@@ -22,8 +22,16 @@ const status = knownValue(values.status, STATUSES, 'ALL');
 `src/lib/listSort.ts`. Any paged read ends its `orderBy` in `id`: rows written together share a
 timestamp, and without a last tiebreaker a row can show on two pages and another on none.
 
+**Columns.** A table whose rows are all loaded sorts by its headers: `useTableSort(rows, { key: (row) => value })` and
+`<SortTh sort={sort} by="key">` (`src/components/ui/SortTh.tsx`, order in `src/lib/tableSort.ts`). A list page passes
+`[sort, set]` from `useListState()`; a report card keeps its own. A list the server pages or cuts sorts there.
+
 **Scroll.** `useListScroll(!loading)` puts the reader back where they were when they
 return with Back. It does nothing on a normal visit.
+
+**Walk.** `useListWalk(rows)` keeps the ids on screen for this tab, and `<RecordPager list="/admin/…" id label>`
+on the record page turns them into "back to the list" with its filters and arrows to the row before and
+after. The arrows stay within the page of the list that was open. The record's address is `<list>/<id>`.
 
 **Requests.** A list that reloads on a filter change guards its answers with
 `useLatestRequest()`.
@@ -32,6 +40,10 @@ return with Back. It does nothing on a normal visit.
 `useStaffOptions()`), with `<OptionsError of={[…]} />` beside it: an empty picker reads as "there are
 none", so a failed read has to say so. Not `fetch(…).catch(() => {})`.
 
+**Pager.** `<ListPager page pageSize total onPage>` (`src/components/ui/ListPager.tsx`) under a paged list: the
+rows shown, previous/next, a page to jump to from three pages on, and the start of the list back in view after
+a turn. Place it as a sibling of the rows. Not a hand-written pair of buttons.
+
 **Past the last page.** `useLastPage()` (`src/lib/useLastPage.ts`) returns to the last page
 that has rows when the current one no longer exists (its last row was deleted, an old
 link). Every paged list calls it; a list rendered on the server clamps the page there.
@@ -39,6 +51,12 @@ link). Every paged list calls it; a list rendered on the server clamps the page 
 **Cut lists.** A list without pages that returns only its first rows reads one more than it shows
 (`readListLimit()` + `capRows()`, `src/lib/listLimit.ts`) and renders `<ListCapNote>`: it says that there
 are more and loads them. An export is never cut.
+
+**Filters.** They sit in `<PhoneFilters label active onClear>`: folded behind one counted button on a phone, with
+"Clear filters" beside them while one is in use.
+
+**Periods.** A pair of date fields has `<PeriodSelect from to onChange clearable?>` before it (last 30 days, last quarter …;
+`src/lib/periodPresets.ts`). The fields stay for any other range.
 
 **No match.** A filter without a hit renders `<NoMatches onClear={…} />`, never the
 first-run empty state.
@@ -52,3 +70,10 @@ inquiries, mentor applications, notifications, the newsletter archive, requisiti
 programmes, sources. The safeguarding queue stays out on purpose: its search is
 for what people wrote, which does not belong in an address. The board, offers, sales and affiliate lists had their own
 address state before this hook and keep it.
+
+## Settings: found by name
+
+`/admin/settings` spreads its fields over tabs, so it has a search box (`SettingsFinder`). It reads the
+`label`, `h2` and `h3` of every `[data-settings-tab]` panel, plus the hint beside a label, and opens the
+tab of the chosen one. There is no list to maintain: a new field is found as soon as it has a real label
+inside a panel.

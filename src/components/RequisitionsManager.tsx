@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ListPager } from '@/components/ui/ListPager';
 import { PageLoading } from '@/components/ui/Skeleton';
 import { Plus, Copy, Globe, Pencil, XCircle, Briefcase, Send } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
@@ -23,7 +24,7 @@ import { changedFields } from '@/lib/changedFields';
 import { sendRequest } from '@/lib/sendRequest';
 import { copyToClipboard } from '@/lib/clipboard';
 import { useToast } from '@/components/ui/Toast';
-import { useListScroll, useListState } from '@/lib/useListState';
+import { useListScroll, useListState, useListWalk } from '@/lib/useListState';
 import { knownValue } from '@/lib/listUrlState';
 import { useLastPage } from '@/lib/useLastPage';
 import { NoMatches } from '@/components/ui/NoMatches';
@@ -125,9 +126,9 @@ export function RequisitionsManager({ admin }: { admin: boolean }) {
   }, [t, page, search, companyFilter, statusFilter, r.errors.loadFailed, beginRequest]);
 
   useEffect(() => { void load(); }, [load]);
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   useLastPage(loading || error ? null : items, total, PAGE_SIZE, page, setPage);
   useListScroll(!loading);
+  useListWalk(loading || error ? null : items);
 
   const availableOwners = useMemo(() => owners.filter((o) => !form.companyId || o.companyId === form.companyId), [owners, form.companyId]);
   const openCreate = () => { setFormError(''); setEditing(null); setQuestions([]); setForm({ ...emptyForm, companyId: admin ? '' : companies[0]?.id ?? '' }); setShowForm(true); };
@@ -222,7 +223,7 @@ export function RequisitionsManager({ admin }: { admin: boolean }) {
         {Array.isArray(item.requiredSkills) && item.requiredSkills.length > 0 && <div className="flex flex-wrap gap-1">{item.requiredSkills.map((skill) => <Badge key={String(skill)}>{String(skill)}</Badge>)}</div>}
         <div className="flex flex-wrap gap-2"><Link className="inline-flex items-center rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-200" href={admin ? `/admin/requisitions/${item.id}` : `/company/requisitions/${item.id}`} data-testid={`requisition-details-${item.id}`}>{r.details}</Link>{item.publicPath && <a className="inline-flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-200" href={item.publicPath} data-testid={`requisition-public-${item.id}`}><Globe className="h-4 w-4" aria-hidden="true" />{r.publicPage}</a>}{item.publicPath && <Button size="sm" variant="outline" onClick={() => void copyLink(item.publicPath!)} data-testid={`requisition-copy-link-${item.id}`}><Copy className="h-4 w-4" aria-hidden="true" />{r.copyPublicLink}</Button>}<May permission="company.write">{item.status === 'DRAFT' && item.company.verificationStatus === 'VERIFIED' && <Button size="sm" loading={publishing === item.id} onClick={() => void publish(item)} data-testid={`requisition-publish-${item.id}`}><Send className="h-4 w-4" aria-hidden="true" />{r.publish}</Button>}<Button size="sm" variant="outline" onClick={() => openEdit(item)}><Pencil className="h-4 w-4" />{r.edit}</Button>{!['CANCELLED', 'FILLED'].includes(item.status) && <Button size="sm" variant="ghost" onClick={() => setClosing(item)} data-testid={`requisition-close-${item.id}`}><XCircle className="h-4 w-4" />{r.close}</Button>}</May></div></div>
       </Card>)}</div>}
-    {(totalPages > 1 || page > 1) && <div className="mt-5 flex items-center justify-center gap-3"><Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>{r.pagination.previous}</Button><span className="text-sm text-gray-500">{r.pagination.page.replace('{page}', String(page)).replace('{total}', String(totalPages))}</span><Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>{r.pagination.next}</Button></div>}
+    <ListPager page={page} pageSize={PAGE_SIZE} total={total} onPage={setPage} />
     {showForm && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"><form ref={formDialogRef} role="dialog" aria-modal="true" aria-labelledby="requisition-form-title" tabIndex={-1} onSubmit={save} className="max-h-[90vh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-2xl bg-white p-6 dark:bg-gray-900">
       <div className="flex items-center justify-between"><h2 id="requisition-form-title" className="text-xl font-bold text-gray-900 dark:text-gray-100">{editing ? r.edit : r.create}</h2><button type="button" aria-label={r.cancel} onClick={() => setShowForm(false)}><XCircle className="h-5 w-5" /></button></div>
       {admin && !editing && <Select required label={r.company} value={form.companyId} onChange={(e) => setForm({ ...form, companyId: e.target.value, ownerId: '' })} options={companies.map((c) => ({ value: c.id, label: c.name }))} placeholder={r.validation.companyRequired} />}

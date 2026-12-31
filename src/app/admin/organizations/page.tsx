@@ -1,5 +1,6 @@
 'use client';
 
+import { SortTh, useTableSort } from '@/components/ui/SortTh';
 import { NoMatches } from '@/components/ui/NoMatches';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { scrollBehavior } from '@/lib/motion';
@@ -765,6 +766,7 @@ export default function AdminOrganizationsPage() {
 
   const q = search.trim();
   const filtered = orgs.filter((o) => matchesSearch(q, [o.name, o.slug]));
+  const { rows: ordered, sort } = useTableSort(filtered, { name: (o) => o.name, plan: (o) => o.plan, users: (o) => o.counts.users, relations: (o) => o.counts.relations, companies: (o) => o.counts.companies });
   // A column no listed organization can fill (a sales tenant has no cohorts) is not drawn.
   const listHas = (cap: VerticalCapability) => orgs.some((o) => verticalCapabilities(o.vertical).includes(cap));
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
@@ -825,14 +827,14 @@ export default function AdminOrganizationsPage() {
             <table role="table" className="stack-table w-full text-sm">
               <thead role="rowgroup">
                 <tr role="row" className="text-left text-gray-500 border-b border-gray-100">
-                  <th role="columnheader" className="py-2 pr-4">{t.organizations.name}</th>
+                  <SortTh sort={sort} by="name" role="columnheader" className="py-2 pr-4">{t.organizations.name}</SortTh>
                   <th role="columnheader" className="py-2 pr-4">{t.organizations.slug}</th>
-                  <th role="columnheader" className="py-2 pr-4">{t.organizations.plan}</th>
+                  <SortTh sort={sort} by="plan" role="columnheader" className="py-2 pr-4">{t.organizations.plan}</SortTh>
                   <th role="columnheader" className="py-2 pr-4">{t.organizations.vertical}</th>
-                  <th role="columnheader" className="py-2 pr-4">{t.organizations.users}</th>
-                  <th role="columnheader" className="py-2 pr-4">{t.organizations.relations}</th>
+                  <SortTh sort={sort} by="users" role="columnheader" className="py-2 pr-4">{t.organizations.users}</SortTh>
+                  <SortTh sort={sort} by="relations" role="columnheader" className="py-2 pr-4">{t.organizations.relations}</SortTh>
                   {listHas('projects') && <th role="columnheader" className="py-2 pr-4">{t.organizations.projects}</th>}
-                  <th role="columnheader" className="py-2 pr-4">{t.organizations.companies}</th>
+                  <SortTh sort={sort} by="companies" role="columnheader" className="py-2 pr-4">{t.organizations.companies}</SortTh>
                   {listHas('mentorship') && <th role="columnheader" className="py-2 pr-4">{t.organizations.cohorts}</th>}
                   {listHas('sourcing') && <th role="columnheader" className="py-2 pr-4">{t.organizations.sources}</th>}
                   <th role="columnheader" className="py-2 pr-4">{t.organizations.orgSettingsOpen}</th>
@@ -840,7 +842,7 @@ export default function AdminOrganizationsPage() {
                 </tr>
               </thead>
               <tbody role="rowgroup">
-                {filtered.map((o) => (
+                {ordered.map((o) => (
                   <tr role="row" key={o.id} data-testid={`org-row-${o.id}`} className="border-b border-gray-50">
                     <td role="cell" className="py-2 pr-4 font-medium text-gray-900 dark:text-gray-100">
                       {o.name}

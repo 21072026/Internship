@@ -799,6 +799,21 @@ const messages: typeof en = {
       invalidAmount: 'Einer der Beträge ist keine ganze Zahl in kleinster Währungseinheit.',
     },
   },
+  period: {
+    label: 'Zeitraum',
+    any: 'Gesamter Zeitraum',
+    custom: 'Eigener Zeitraum',
+    last7: 'Letzte 7 Tage',
+    last30: 'Letzte 30 Tage',
+    last90: 'Letzte 90 Tage',
+    last365: 'Letzte 365 Tage',
+    thisMonth: 'Dieser Monat',
+    lastMonth: 'Letzter Monat',
+    thisQuarter: 'Dieses Quartal',
+    lastQuarter: 'Letztes Quartal',
+    thisYear: 'Dieses Jahr',
+    lastYear: 'Letztes Jahr',
+  },
 };
 
 export default messages;

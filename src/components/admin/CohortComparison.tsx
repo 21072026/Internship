@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Users } from 'lucide-react';
+import { SortTh, useTableSort } from '@/components/ui/SortTh';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { useT } from '@/i18n/client';
 import { useNumberFormat } from '@/lib/useNumberFormat';
@@ -53,6 +54,11 @@ export function CohortComparison() {
   }, []);
   useEffect(() => { void load(); }, [load]);
 
+  const { rows: ordered, sort } = useTableSort(rows ?? [], {
+    name: (r) => r.name, total: (r) => r.total, active: (r) => r.inProgress, hired: (r) => r.hired,
+    conversion: (r) => r.conversionToHired, days: (r) => r.avgDaysToHired, interactions: (r) => r.interactionsPerRelation,
+  });
+
   if (failed) return <LoadErrorCard title={c.cohortCompareTitle} onRetry={() => void load()} testId="cohort-compare-error" />;
   if (!rows) return null;
 
@@ -71,17 +77,17 @@ export function CohortComparison() {
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left text-xs text-gray-500 dark:text-gray-400 border-b border-gray-100 dark:border-gray-800">
-                <th className="py-2 pr-3">{c.cohortName}</th>
-                <th className="py-2 pr-3">{c.cohortTotal}</th>
-                <th className="py-2 pr-3">{c.cohortInProgress}</th>
-                <th className="py-2 pr-3">{outcomeName ?? c.cohortHired}</th>
-                <th className="py-2 pr-3">{c.cohortConversion}</th>
-                <th className="py-2 pr-3">{c.cohortAvgDays}</th>
-                <th className="py-2">{c.cohortInteractions}</th>
+                <SortTh sort={sort} by="name" className="py-2 pr-3">{c.cohortName}</SortTh>
+                <SortTh sort={sort} by="total" className="py-2 pr-3">{c.cohortTotal}</SortTh>
+                <SortTh sort={sort} by="active" className="py-2 pr-3">{c.cohortInProgress}</SortTh>
+                <SortTh sort={sort} by="hired" className="py-2 pr-3">{outcomeName ?? c.cohortHired}</SortTh>
+                <SortTh sort={sort} by="conversion" className="py-2 pr-3">{c.cohortConversion}</SortTh>
+                <SortTh sort={sort} by="days" className="py-2 pr-3">{c.cohortAvgDays}</SortTh>
+                <SortTh sort={sort} by="interactions" className="py-2">{c.cohortInteractions}</SortTh>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-50 dark:divide-gray-800">
-              {[...rows, ...(unassigned ? [{ ...unassigned, name: c.unassignedProgram }] : [])].map((r) => (
+              {[...ordered, ...(unassigned ? [{ ...unassigned, name: c.unassignedProgram }] : [])].map((r) => (
                 <tr key={r.id}>
                   <td className="py-2 pr-3 font-medium text-gray-900 dark:text-gray-100">
                     {r.name}{r.term ? <span className="text-xs text-gray-400 ml-1">({r.term})</span> : null}

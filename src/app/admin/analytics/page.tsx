@@ -1,5 +1,6 @@
 'use client';
 
+import { SortTh, useTableSort } from '@/components/ui/SortTh';
 import { ProgramScorecard } from '@/components/admin/ProgramScorecard';
 import { May } from '@/lib/adminTierClient';
 import { AnalyticsNarrative } from '@/components/analytics/AnalyticsNarrative';
@@ -206,6 +207,7 @@ export default function AdminAnalyticsPage() {
   // Funnel KPIs (#815): conversion, time-to-hire and mentor capacity.
   const kpiPanel = usePanelData<FunnelKpi>(reportQuery === null ? null : `/api/admin/analytics/funnel${reportQuery}`);
   const kpi = kpiPanel.data;
+  const { rows: capacity, sort } = useTableSort(kpi?.capacity ?? [], { mentor: (m) => m.fullName, mentees: (m) => m.activeMenteeCount, ceiling: (m) => (m.capacityKnown ? m.mentorCapacity : null) });
   useEffect(() => {
     const fromUrl = new URLSearchParams(window.location.search).get('program');
     if (fromUrl) setProgram(fromUrl);
@@ -605,14 +607,14 @@ export default function AdminAnalyticsPage() {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="text-left text-xs text-gray-500">
-                      <th className="py-1.5 pr-3">{t.analytics.funnelKpi.mentor}</th>
-                      <th className="py-1.5 pr-3">{t.analytics.funnelKpi.activeMentees}</th>
-                      <th className="py-1.5 pr-3">{t.analytics.funnelKpi.ceiling}</th>
+                      <SortTh sort={sort} by="mentor" className="py-1.5 pr-3">{t.analytics.funnelKpi.mentor}</SortTh>
+                      <SortTh sort={sort} by="mentees" className="py-1.5 pr-3">{t.analytics.funnelKpi.activeMentees}</SortTh>
+                      <SortTh sort={sort} by="ceiling" className="py-1.5 pr-3">{t.analytics.funnelKpi.ceiling}</SortTh>
                       <td className="py-1.5" />
                     </tr>
                   </thead>
                   <tbody data-testid="capacity-table">
-                    {kpi.capacity.map((m) => (
+                    {capacity.map((m) => (
                       <tr key={m.id} className="border-t border-gray-100 dark:border-gray-800">
                         <td className="py-1.5 pr-3 text-gray-700 dark:text-gray-300"><PersonHoverCard personId={m.id} name={m.fullName} role="MENTOR" /></td>
                         <td className="py-1.5 pr-3 text-gray-900 dark:text-gray-100">{m.activeMenteeCount}</td>

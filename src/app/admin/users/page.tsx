@@ -1,6 +1,7 @@
 'use client';
 
 import { useLastPage } from '@/lib/useLastPage';
+import { ListPager } from '@/components/ui/ListPager';
 import { NoMatches } from '@/components/ui/NoMatches';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -764,13 +765,7 @@ export default function AdminUsersPage() {
             ))}
           </div>
         )}
-        {totalPages > 1 && (
-          <div className="flex items-center justify-center gap-3 pt-4 mt-2 border-t border-gray-50">
-            <Button variant="outline" size="sm" disabled={currentPage <= 1} onClick={() => setPage((p) => p - 1)}>{t.common.prev}</Button>
-            <span className="text-sm text-gray-500">{currentPage} / {totalPages}</span>
-            <Button variant="outline" size="sm" disabled={currentPage >= totalPages} onClick={() => setPage((p) => p + 1)}>{t.common.next}</Button>
-          </div>
-        )}
+        <ListPager page={currentPage} pageSize={PAGE_SIZE} total={total} onPage={setPage} />
       </Card>
 
       {/* Below the list: tiers change rarely, the list is what people come for. */}

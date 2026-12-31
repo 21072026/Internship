@@ -322,7 +322,7 @@ same row outcomes, same activity-log row:
 
 | | Where | Use it for |
 | --- | --- | --- |
-| **The admin panel** (#2552) | `/admin/import` → **Marketing accounts** | **production and the shared preview.** Runs inside the app, in the signed-in admin's own organisation; nobody connects to the database from outside |
+| **The admin panel** (#2552) | `/admin/import` → **Companies** | **production and the shared preview.** Runs inside the app, in the signed-in admin's own organisation; nobody connects to the database from outside |
 | **The CLI** | `npm run import:marketing-accounts` | a local database — rehearsals on synthetic data, development |
 
 ### The admin panel (#2552)
@@ -694,7 +694,7 @@ order; stop at the first one that does not hold.
 **Dry run, until clean**
 
 - [ ] Signed in as an ADMIN of the MARKETING organisation → `/admin/import` →
-      **Marketing accounts** → file → the chosen owner → overwrite **off** → **Preview**.
+      **Companies** → file → the chosen owner → overwrite **off** → **Preview**.
 - [ ] `ERROR` is **0**. Every `ERROR` and `SKIP` was fixed **in the source** (or in the app), a new
       export taken, and the preview repeated ([step 5](#5-fix-the-file-not-the-database)) — never
       by editing the database.
@@ -728,7 +728,7 @@ order; stop at the first one that does not hold.
 
 ## One lead typed in by hand (#2562)
 
-The **"New lead / account"** dialog on `/admin/companies` (MARKETING orgs, ADMIN only) is
+The **"New lead / company"** dialog on `/admin/companies` (MARKETING orgs, ADMIN only) is
 this importer with a file of one row — not a second lead writer.
 `POST /api/admin/marketing-accounts` builds the row with `manualAccountTable()` under the
 canonical headers, so the same validator, match key and diff decide it, and runs it through

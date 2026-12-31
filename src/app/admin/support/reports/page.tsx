@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Bug, GitPullRequest, MessageSquareReply, MessageSquareText, Paperclip, Star } from 'lucide-react';
+import { PeriodSelect } from '@/components/ui/PeriodSelect';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { PhoneFilters } from '@/components/ui/PhoneFilters';
@@ -94,7 +95,7 @@ export default function AdminSupportReportsPage() {
       <SupportTabs />
 
       <div className="mb-4 flex flex-wrap items-end gap-3" data-testid="report-filters">
-        <PhoneFilters label={t.candidates.filters} active={[type, status, pr, from, to, q.trim(), sort].filter(Boolean).length}>
+        <PhoneFilters label={t.candidates.filters} active={[type, status, pr, from, to, q.trim(), sort].filter(Boolean).length} onClear={() => set({ type: '', status: '', from: '', to: '', q: '', pr: '', sort: '' })}>
         <label className="flex flex-col text-xs text-gray-600 dark:text-gray-400">{a.filterType}
           <select className={field} value={type} onChange={(e) => set({ type: e.target.value })} data-testid="report-filter-type">
             <option value="">{a.all}</option>
@@ -115,6 +116,7 @@ export default function AdminSupportReportsPage() {
             <option value="without">{a.filterPrWithout}</option>
           </select>
         </label>
+        <PeriodSelect from={from} to={to} onChange={set} clearable className={field} />
         <label className="flex flex-col text-xs text-gray-600 dark:text-gray-400">{a.filterFrom}
           <input type="date" className={field} value={from} onChange={(e) => set({ from: e.target.value })} />
         </label>

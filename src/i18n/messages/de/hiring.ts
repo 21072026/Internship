@@ -62,7 +62,6 @@ const messages: typeof en = {
     statuses: { DRAFT: 'Entwurf', OPEN: 'Offen', ON_HOLD: 'Pausiert', FILLED: 'Besetzt', CANCELLED: 'Storniert' },
     filters: { searchPlaceholder: 'Stellenanforderungen suchen...', allCompanies: 'Alle Unternehmen', allStatuses: 'Alle Status' },
     screening: { title: 'Vorauswahlfragen', hint: 'Bis zu 8 Fragen, die Bewerbende beim Bewerben beantworten.', add: 'Frage hinzufügen', remove: 'Entfernen', type: 'Antworttyp', types: { TEXT: 'Text', BOOLEAN: 'Ja / Nein', SELECT: 'Auswahl' }, labelEn: 'Frage (EN)', labelTr: 'Frage (TR)', labelDe: 'Frage (DE)', options: 'Optionen (durch Komma getrennt)', required: 'Pflichtfeld' },
-    pagination: { previous: 'Zurück', next: 'Weiter', page: 'Seite {page} von {total}' },
     validation: { companyRequired: 'Unternehmen auswählen', filledExceedsOpenings: 'Besetzte Stellen dürfen die offenen Stellen nicht überschreiten', requiredSkillsInvalid: 'Gültige Kenntnisse eingeben', ownerInvalid: 'Aktiven Benutzer dieses Unternehmens auswählen', companyNotVerified: 'Ihr Unternehmen ist noch nicht verifiziert. Speichern Sie die Stelle bis dahin als Entwurf.' },
     errors: { loadFailed: 'Stellenanforderungen konnten nicht geladen werden.', saveFailed: 'Stellenanforderung konnte nicht gespeichert werden.' },
   },
@@ -372,9 +371,6 @@ const messages: typeof en = {
     expiresInDays: 'in {n} Tagen',
     expiresToday: 'heute',
     overdue: 'Überfällig',
-    showing: '{from}–{to} von {total}',
-    prev: 'Zurück',
-    next: 'Weiter',
     emptyTitle: 'Noch keine Angebote',
     emptyBody: 'Erstelle ein Angebot über die Mentoring-Karte eines Kandidaten.',
     benchmark: {

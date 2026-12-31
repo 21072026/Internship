@@ -1,6 +1,7 @@
 'use client';
 
 import { useLastPage } from '@/lib/useLastPage';
+import { ListPager } from '@/components/ui/ListPager';
 import { tabKeys } from '@/components/ui/rovingKeys';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useSession } from 'next-auth/react';
@@ -36,7 +37,7 @@ import { shownEmail } from '@/lib/leadEmail';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { OVERDUE_FILTER, UNASSIGNED_FILTER, candidateSort, isOverdueFilter, isUnassignedFilter } from '@/lib/unassignedCandidates';
 import { useLatestRequest } from '@/lib/useLatestRequest';
-import { useListState, useListScroll } from '@/lib/useListState';
+import { useListState, useListScroll, useListWalk } from '@/lib/useListState';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { sendRequest } from '@/lib/sendRequest';
 import { OptionsError } from '@/components/ui/OptionsError';
@@ -248,7 +249,6 @@ export default function CandidatesPage() {
     return () => clearTimeout(timeout);
   }, [fetchCandidates]);
 
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   useLastPage(loading || loadFailed ? null : candidates, total, PAGE_SIZE, page, setPage);
 
   const toggleSelect = (id: string) => {
@@ -329,6 +329,7 @@ export default function CandidatesPage() {
   };
 
   useListScroll(!loading);
+  useListWalk(loading ? null : candidates);
 
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
   // so the new result count is spoken (debounced) while a filter is active.
@@ -967,17 +968,7 @@ export default function CandidatesPage() {
         </>
       )}
 
-      {!loading && totalPages > 1 && (
-        <div className="flex items-center justify-center gap-3 mt-8">
-          <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
-            {t.common.prev}
-          </Button>
-          <span className="text-sm text-gray-500">{page} / {totalPages}</span>
-          <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))}>
-            {t.common.next}
-          </Button>
-        </div>
-      )}
+      {!loading && <ListPager page={page} pageSize={PAGE_SIZE} total={total} onPage={setPage} />}
     </div>
   );
 }

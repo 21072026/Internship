@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Printer } from 'lucide-react';
+import { PeriodSelect } from '@/components/ui/PeriodSelect';
 import { Button } from '@/components/ui/Button';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Select } from '@/components/ui/Select';
@@ -147,6 +148,7 @@ export default function OutcomesPage() {
         </Button>
       </div>
 
+      <PeriodSelect from={from} to={to} onChange={({ from: f, to: u }) => { setFrom(f); setTo(u); }} className="no-print mb-3" />
       <div className="no-print grid grid-cols-2 gap-3 mb-6 max-w-lg">
         <label className="text-sm">
           <span className="block font-medium text-gray-700 dark:text-gray-300 mb-1.5">{o.from}</span>

@@ -3,7 +3,8 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, Users, Star } from 'lucide-react';
+import { RecordPager } from '@/components/ui/RecordPager';
+import { Users, Star } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { useStageLabel } from '@/lib/pipelineStagesClient';
@@ -72,10 +73,7 @@ export default function AdminMentorDetailPage() {
   return (
     <div>
       <div className="mb-6">
-        <Link href="/admin/mentors" className="flex items-center gap-2 text-sm text-gray-500 hover:text-gray-700 mb-4">
-          <ArrowLeft className="h-4 w-4" />
-          {t.mentorDetail.back}
-        </Link>
+        <RecordPager list="/admin/mentors" id={user.id} label={t.mentorDetail.back} />
         {/* Same header shape as the candidate profile: the identity column is
             the one allowed to give (min-w-0 + break-words), because the action
             column now holds four controls with long labels (#1305). */}
