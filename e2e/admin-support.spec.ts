@@ -68,6 +68,8 @@ test('admin queue: reply takes assignment and IN_PROGRESS, close notifies the re
     await expect
       .poll(() => prisma.notification.count({ where: { userId: user.id, type: 'support.replied' } }), { timeout: 10_000 })
       .toBeGreaterThanOrEqual(1);
+    // The answer is mailed too: whoever asked has usually left the page.
+    await expect.poll(() => prisma.notificationDelivery.count({ where: { userId: user.id, eventKey: 'support.replied', channel: 'email' } })).toBe(1);
 
     // The user sees the admin reply in their pinned chat.
     const userView = await (await userPage.request.get('/api/support')).json();

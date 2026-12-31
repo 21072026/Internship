@@ -119,6 +119,8 @@ test('support chat: first message opens a ticket, next one appends, admin is not
 
     // Admins were notified about the new ticket (named sender → support.new).
     expect(await prisma.notification.count({ where: { userId: admin.id, type: 'support.new' } })).toBeGreaterThanOrEqual(1);
+    // Mailed for the opening only: four messages were sent by now.
+    await expect.poll(() => prisma.notificationDelivery.count({ where: { userId: admin.id, eventKey: { startsWith: 'support.new' }, channel: 'email' } })).toBe(1);
 
     // A closed ticket means the next message opens a fresh one.
     await prisma.supportTicket.update({ where: { id: firstJson.ticketId }, data: { status: 'CLOSED', closedAt: new Date() } });
