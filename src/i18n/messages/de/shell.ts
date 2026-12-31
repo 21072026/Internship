@@ -454,7 +454,11 @@ const messages: typeof en = {
     body: 'Da eine Weile nichts passiert ist, wirst du in etwa {minutes} Min. abgemeldet. Bleib angemeldet, um weiterzuarbeiten.',
     stay: 'Angemeldet bleiben',
     dismiss: 'Nicht jetzt',
-    extended: 'Sie bleiben weitere 12 Stunden angemeldet.',
+    extended: 'Du bleibst weitere 12 Stunden angemeldet.',
+    endedTitle: 'Du bist abgemeldet',
+    endedBody: 'Deine Sitzung ist beendet, deshalb kann auf dieser Seite nichts geladen oder gespeichert werden. Nach dem Anmelden kommst du hierher zurück. Kopiere vorher Text, den du noch nicht gespeichert hast.',
+    signIn: 'Anmelden',
+    stayHere: 'Auf dieser Seite bleiben',
   },
   savedViews: {
     edit: 'Ansicht „{name}“ bearbeiten',

@@ -73,6 +73,8 @@ test('a person changes their own name in the account settings', async ({ page })
   await field.fill(`  Renamed   Rep ${STAMP} `);
   await save.click();
   await expect.poll(async () => (await prisma.user.findUniqueOrThrow({ where: { id: repId }, select: { fullName: true } })).fullName).toBe(`Renamed Rep ${STAMP}`);
+  // The answer puts the stored spelling into the field; typing before it arrives is overwritten.
+  await expect(field).toHaveValue(`Renamed Rep ${STAMP}`);
   // An empty name is refused before anything is sent.
   await field.fill('   ');
   await save.click();
