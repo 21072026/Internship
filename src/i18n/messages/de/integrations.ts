@@ -11,6 +11,7 @@ const messages: typeof en = {
   },
   sources: {
     removeConfirm: 'Quelle „{name}“ löschen? Personen aus dieser Quelle bleiben, aber ihre Herkunft ist danach nicht mehr zu sehen. Das lässt sich nicht rückgängig machen.',
+    people: 'Personen',
     title: 'Empfehlungsquellen',
     subtitle: 'Woher die Mentees kamen — Volumen und Conversion pro Quelle verfolgen',
     newSource: 'Neue Quelle',

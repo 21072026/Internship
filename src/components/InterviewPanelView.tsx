@@ -28,6 +28,7 @@ import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 import { sendRequest } from '@/lib/sendRequest';
 import { useSave } from '@/lib/useSave';
 import { loadJson } from '@/lib/loadJson';
+import { InterviewPanelEdit } from '@/components/InterviewPanelEdit';
 import { MissingRecord } from '@/components/MissingRecord';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
@@ -305,6 +306,7 @@ export function InterviewPanelView({ panelId }: { panelId: string }) {
             </li>
           ))}
         </ul>
+        {panel.canEdit && <InterviewPanelEdit panelId={panelId} panel={panel} roster={roster} onDone={load} />}
         {panel.canClose && (
           <div className="mt-4 border-t border-gray-100 dark:border-gray-800 pt-3">
             <Button size="sm" variant="secondary" loading={busy} onClick={closePanel} data-testid="panel-close">
