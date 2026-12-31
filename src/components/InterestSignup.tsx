@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { MailSentNote } from '@/components/MailSentNote';
+import dynamic from 'next/dynamic';
 import { Button } from '@/components/ui/Button';
 import { EmailInput } from '@/components/ui/EmailInput';
 import { Select } from '@/components/ui/Select';
@@ -9,6 +9,9 @@ import { landingAttribution } from '@/lib/landingAttribution';
 import { NO_CONNECTION, sendRequest } from '@/lib/sendRequest';
 import { useFormTimer } from '@/lib/useFormTimer';
 import { LegalLink } from '@/components/LegalLink';
+
+// Shown after the sign-up only, and the landing page's JavaScript budget is tight.
+const MailSentNote = dynamic(() => import('@/components/MailSentNote').then((m) => m.MailSentNote), { ssr: false });
 
 const ROLES = ['MENTEE', 'MENTOR', 'COMPANY', 'OTHER'] as const;
 // The sales product has no students or mentors to ask for.

@@ -62,12 +62,12 @@ export function ApplyForm({ mentorId, portal = '/portal', elsewhere }: { mentorI
     setError('');
     setEmailTaken(false);
     try {
-      const res = await fetch('/api/apply', {
+      const res = await sendRequest('/api/apply', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ mentorId, ...form, skills, locale, website: website || undefined, elapsedMs: timer.elapsedMs(), formAnswers: customFields.payload() }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (data.code === 'email_taken') { setEmailTaken(true); return; }
       // A full programme reads as a capacity message in the applicant's own
       // language (#1745) — never a plan, a price or the server's English text.
