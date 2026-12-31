@@ -47,7 +47,7 @@ export interface DemoQuickLogin {
   password: string;
 }
 
-export function SignInClient({ demo, tenantSso = null, social = [], offerDemo = false, registerDoor = '/auth/register' }: { demo: DemoQuickLogin | null; tenantSso?: TenantSso | null; social?: { id: string; label: string }[]; offerDemo?: boolean; /** null: a tenant's own domain whose sign-up link is closed. */ registerDoor?: string | null }) {
+export function SignInClient({ demo, arrivedAs = null, tenantSso = null, social = [], offerDemo = false, registerDoor = '/auth/register' }: { demo: DemoQuickLogin | null; /** Which step of signing up led here, when one did. */ arrivedAs?: 'verify' | 'pending' | 'registered' | null; tenantSso?: TenantSso | null; social?: { id: string; label: string }[]; offerDemo?: boolean; /** null: a tenant's own domain whose sign-up link is closed. */ registerDoor?: string | null }) {
   const t = useT();
   const vertical = useVertical();
   const productName = useProductName();
@@ -314,8 +314,9 @@ export function SignInClient({ demo, tenantSso = null, social = [], offerDemo = 
           <div className="flex justify-center mb-3">
             <BrandTile />
           </div>
-          <h1 className="text-3xl font-bold text-gray-900">{t.auth.welcomeBack}</h1>
-          <p className="text-gray-500 mt-2">{t.auth.signinSubtitle}</p>
+          <h1 className="text-3xl font-bold text-gray-900">{arrivedAs ? t.auth.arrivedTitles[arrivedAs] : t.auth.welcomeBack}</h1>
+          {/* Nothing to sign in to yet: the notice below says what happens next. */}
+          {arrivedAs !== 'verify' && arrivedAs !== 'pending' && <p className="text-gray-500 mt-2">{t.auth.signinSubtitle}</p>}
         </div>
 
         {demo && (

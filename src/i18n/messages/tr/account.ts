@@ -134,6 +134,7 @@ const messages: typeof en = {
     ssoBackToSignIn: 'Girişe dön',
     ssoSigningIn: 'Giriş yapılıyor…',
     welcomeBack: 'Tekrar hoş geldin',
+    arrivedTitles: { verify: 'Az kaldı', pending: 'Kaydın alındı', registered: 'Hesabın hazır' },
     signinSubtitle: 'InternshipCRM hesabına giriş yap',
     email: 'E-posta adresi',
     password: 'Parola',
