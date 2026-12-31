@@ -13,10 +13,12 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
+import { useKeptForm } from '@/lib/useKeptForm';
 import Link from 'next/link';
 import { BrandTile } from '@/components/BrandMark';
 import { EmailInput } from '@/components/ui/EmailInput';
 import { Input } from '@/components/ui/Input';
+import { PasswordInput } from '@/components/ui/PasswordInput';
 import { Button } from '@/components/ui/Button';
 import { Suspense } from 'react';
 import { PRIVACY_POLICY_VERSION } from '@/lib/privacy';
@@ -88,6 +90,7 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null, deadI
   const locale = useLocale();
   const router = useRouter();
   const { status } = useSession();
+  const kept = useKeptForm(programme ? `register.${programme.slug}` : 'register');
   const searchParams = useSearchParams();
   // A marketing host is invitation-only (#2501): the token field is open by
   // default and the mentor application is not offered.
@@ -281,6 +284,7 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null, deadI
         throw new ShownError(passwordRefusalText(body, pw.policy, t.passwordPolicy) ?? apiFailure(res, body, t, { codes: { join_closed: t.auth.joinClosed } }));
       }
 
+      kept.forget();
       track(ANALYTICS_EVENTS.SIGNUP_COMPLETED);
       // Open sign-up: the account opens itself when the emailed link is
       // clicked ('verify'), unless the org runs manual approval ('pending').
@@ -362,7 +366,12 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null, deadI
         ) : (
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
           {signedIn}
-          <form method="post" onSubmit={onSubmit} className="space-y-4">
+          <form
+            // Not behind an invitation: its link says who is meant, and may be opened after somebody else's.
+            ref={inviteToken ? undefined : kept.ref}
+            method="post"
+            onSubmit={onSubmit}
+            className="space-y-4">
             {invitation || programme ? null : showToken ? (
               <Input
                 label={t.auth.invitationToken}
@@ -454,18 +463,16 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null, deadI
                 {t.auth.separateAccountHint.replace('{product}', productName)}
               </p>
             )}
-            <Input
+            <PasswordInput
               label={t.auth.password}
-              type="password"
               required
               autoComplete="new-password"
               {...register('password')}
               error={errors.password?.message}
             />
             <PasswordRules policy={pw.policy} rules={pw.rules} value={passwordValue} breachCheck={pw.breachCheck} />
-            <Input
+            <PasswordInput
               label={t.auth.confirmPassword}
-              type="password"
               required
               autoComplete="new-password"
               {...register('confirmPassword')}

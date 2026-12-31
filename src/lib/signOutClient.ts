@@ -3,6 +3,7 @@
 import { signOut } from 'next-auth/react';
 import { absoluteHere } from '@/lib/safeRedirect';
 import { forgetWalks } from '@/lib/listWalk';
+import { forgetAllKept } from '@/lib/keptInTab';
 import { forgetRecent } from '@/lib/recentRecords';
 import { markSigningOut } from '@/lib/signingOut';
 import { releasePushSubscription } from '@/lib/pushNotifications';
@@ -98,6 +99,7 @@ export async function signOutEverywhere(callbackUrl = '/auth/signin'): Promise<v
   // showing this account's messages in its tray.
   await releasePushSubscription();
   forgetRecent();
+  forgetAllKept();
   forgetWalks();
   try {
     await fetch('/api/auth/remember', { method: 'DELETE' });

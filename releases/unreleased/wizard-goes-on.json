@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **The first-run wizards go on where they were left.** The intern's and the mentor's wizard save at their end; a reload, or a phone that drops the tab while the CV link is copied from another app, emptied all steps. Step, texts and skills now stay in the tab (`src/lib/keptInTab.ts`, shared with the public forms) until Finish has saved them.",
+  "notes": {
+    "en": [
+      "If you leave the welcome wizard halfway, you continue on the same step with everything you had typed."
+    ],
+    "tr": [
+      "Hoş geldin adımlarını yarıda bırakırsan, yazdıklarınla birlikte aynı adımdan devam edersin."
+    ],
+    "de": [
+      "Wenn du den Willkommens-Assistenten mittendrin verlässt, machst du beim selben Schritt mit allen Eingaben weiter."
+    ]
+  }
+}

@@ -15,6 +15,7 @@ import { FlaskConical } from 'lucide-react';
 import { BrandTile } from '@/components/BrandMark';
 import { AUTH_SERVICE_UNAVAILABLE, AUTH_SSO_REQUIRED, authRefusalKey, parseWrongWorld } from '@/lib/authErrors';
 import { Input } from '@/components/ui/Input';
+import { PasswordInput } from '@/components/ui/PasswordInput';
 import { Button } from '@/components/ui/Button';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { homeAfterSignIn } from '@/lib/homeAfterSignIn';
@@ -417,9 +418,8 @@ export function SignInClient({ demo, arrivedAs = null, tenantSso = null, social 
               {...register('email')}
               error={fieldErrorText(errors.email?.message, t.common.fieldErrors)}
             />
-            <Input
+            <PasswordInput
               label={t.auth.password}
-              type="password"
               autoComplete="current-password"
               required
               {...register('password')}

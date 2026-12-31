@@ -16,6 +16,7 @@ import { useT } from '@/i18n/client';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 import { sendRequest } from '@/lib/sendRequest';
 import { loadJson, type LoadState } from '@/lib/loadJson';
+import { forgetKept, keep, readKept } from '@/lib/keptInTab';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { profileFieldErrorText } from '@/lib/profileFieldRule';
@@ -54,6 +55,10 @@ interface StoredProfile {
   cvUrl?: string | null;
   skills?: unknown;
 }
+
+/** The wizard saves at its end; until then a reload, or a phone that drops the tab while the CV link is copied elsewhere, must not empty it. */
+interface KeptWizard { step: number; done: Partial<Step1Data & Step2Data & Step3Data>; typed: Record<string, unknown>; skills: string[] }
+const keptName = (userId: string) => `onboarding.${userId}`;
 
 export function OnboardingForm() {
   const t = useT();
@@ -106,19 +111,33 @@ export function OnboardingForm() {
       graduationYear: user.graduationYear || undefined,
       cvUrl: user.cvUrl || '',
     };
-    setAllData(seed);
-    setSkills(Array.isArray(user.skills) ? user.skills : []);
-    step1Form.reset({ fullName: seed.fullName, phone: seed.phone });
+    const kept = readKept<KeptWizard>(keptName(user.id));
+    const start = { ...seed, ...kept?.typed };
+    setAllData({ ...seed, ...kept?.done });
+    setSkills(kept?.skills ?? (Array.isArray(user.skills) ? user.skills : []));
+    step1Form.reset({ fullName: start.fullName, phone: start.phone });
     step2Form.reset({
-      university: seed.university,
-      department: seed.department,
-      graduationYear: seed.graduationYear as number | undefined,
+      university: start.university,
+      department: start.department,
+      graduationYear: start.graduationYear as number | undefined,
     });
-    step3Form.reset({ cvUrl: seed.cvUrl });
+    step3Form.reset({ cvUrl: start.cvUrl });
+    setCurrentStep(kept?.step ?? 0);
     setProfileState('ready');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => { void loadProfile(); }, [loadProfile]);
+
+  useEffect(() => {
+    if (profileState !== 'ready') return;
+    const note = () => keep(keptName(userId), {
+      step: currentStep, done: allData, skills, typed: { ...step1Form.getValues(), ...step2Form.getValues(), ...step3Form.getValues() },
+    } satisfies KeptWizard);
+    // Not for a wizard nobody has touched yet.
+    if (currentStep > 0) note();
+    const watching = [step1Form.watch(note), step2Form.watch(note), step3Form.watch(note)];
+    return () => watching.forEach((w) => w.unsubscribe());
+  }, [profileState, userId, currentStep, allData, skills, step1Form, step2Form, step3Form]);
 
   const handleStep1 = step1Form.handleSubmit((data) => {
     setAllData((prev) => ({ ...prev, ...data }));
@@ -158,6 +177,7 @@ export function OnboardingForm() {
       }
       if (await customFields.save()) throw new ShownError(t.dynamicFields.saveFailed);
 
+      forgetKept(keptName(userId));
       router.push('/portal');
     } catch (err) {
       setError(shownMessage(err, t.common.error));

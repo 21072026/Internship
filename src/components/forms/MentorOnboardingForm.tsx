@@ -17,6 +17,7 @@ import { TEXT_LIMITS } from '@/lib/textLimits';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 import { sendRequest } from '@/lib/sendRequest';
 import { loadJson, type LoadState } from '@/lib/loadJson';
+import { forgetKept, keep, readKept } from '@/lib/keptInTab';
 import { LoadErrorCard, LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 
@@ -38,12 +39,17 @@ type Step2Data = z.infer<typeof step2Schema>;
 type Step3Data = z.infer<typeof step3Schema>;
 
 interface StoredProfile {
+  id: string;
   fullName?: string | null;
   bio?: string | null;
   interests?: string | null;
   mentorCapacity?: number | null;
   skills?: unknown;
 }
+
+/** Kept in the tab until Finish has saved it, as in OnboardingForm. */
+interface KeptWizard { step: number; done: Partial<Step1Data & Step2Data & Step3Data>; typed: Record<string, unknown>; skills: string[] }
+const keptName = (userId: string) => `onboarding.${userId}`;
 
 interface Slot { id: string; weekday: number; startTime: string; endTime: string }
 
@@ -69,6 +75,7 @@ export function MentorOnboardingForm() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
+  const [userId, setUserId] = useState('');
   const [profileState, setProfileState] = useState<LoadState>('loading');
   const [slotsFailed, setSlotsFailed] = useState(false);
   const [slots, setSlots] = useState<Slot[]>([]);
@@ -91,17 +98,21 @@ export function MentorOnboardingForm() {
     const got = await loadJson<{ user?: StoredProfile | null }>('/api/profile');
     const user = got.state === 'ok' ? got.data.user : null;
     if (!user) { setProfileState('failed'); return; }
+    setUserId(user.id);
     const seed = {
       fullName: user.fullName || '',
       bio: user.bio || '',
       interests: user.interests || '',
       mentorCapacity: user.mentorCapacity ?? undefined,
     };
-    setAllData(seed);
-    setSkills(Array.isArray(user.skills) ? user.skills : []);
-    step1Form.reset({ fullName: seed.fullName, bio: seed.bio });
-    step2Form.reset({ interests: seed.interests });
-    step3Form.reset({ mentorCapacity: seed.mentorCapacity });
+    const kept = readKept<KeptWizard>(keptName(user.id));
+    const start = { ...seed, ...kept?.typed };
+    setAllData({ ...seed, ...kept?.done });
+    setSkills(kept?.skills ?? (Array.isArray(user.skills) ? user.skills : []));
+    step1Form.reset({ fullName: start.fullName, bio: start.bio });
+    step2Form.reset({ interests: start.interests });
+    step3Form.reset({ mentorCapacity: start.mentorCapacity });
+    setCurrentStep(kept?.step ?? 0);
     setProfileState('ready');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -111,6 +122,17 @@ export function MentorOnboardingForm() {
     if (got.state === 'ok') setSlots(got.data.slots ?? []);
   }, []);
   useEffect(() => { void loadProfile(); void loadSlots(); }, [loadProfile, loadSlots]);
+
+  useEffect(() => {
+    if (profileState !== 'ready') return;
+    const note = () => keep(keptName(userId), {
+      step: currentStep, done: allData, skills, typed: { ...step1Form.getValues(), ...step2Form.getValues(), ...step3Form.getValues() },
+    } satisfies KeptWizard);
+    // Not for a wizard nobody has touched yet.
+    if (currentStep > 0) note();
+    const watching = [step1Form.watch(note), step2Form.watch(note), step3Form.watch(note)];
+    return () => watching.forEach((w) => w.unsubscribe());
+  }, [profileState, userId, currentStep, allData, skills, step1Form, step2Form, step3Form]);
 
   const handleStep1 = step1Form.handleSubmit((data) => {
     setAllData((prev) => ({ ...prev, ...data }));
@@ -175,6 +197,7 @@ export function MentorOnboardingForm() {
     setError('');
     try {
       await saveProfile();
+      forgetKept(keptName(userId));
       router.push('/mentor');
     } catch (err) {
       setError(shownMessage(err, t.common.error));

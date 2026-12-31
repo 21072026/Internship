@@ -13,6 +13,7 @@ import { PublicClientLink } from '@/components/landing/PublicClientLink';
 import { MailSentNote } from '@/components/MailSentNote';
 import { sendRequest } from '@/lib/sendRequest';
 import { useFormTimer } from '@/lib/useFormTimer';
+import { useKeptForm, useKeptList } from '@/lib/useKeptForm';
 import { DynamicFields, useDynamicFields } from '@/components/forms/DynamicFields';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 import { loadJson } from '@/lib/loadJson';
@@ -26,6 +27,8 @@ export function ApplyForm({ mentorId, portal = '/portal', elsewhere }: { mentorI
   // Sent along so the welcome mail and the new account speak the language read here.
   const locale = useLocale();
   const timer = useFormTimer();
+  const keptName = `apply.${mentorId}`;
+  const kept = useKeptForm(keptName, timer);
   const [website, setWebsite] = useState('');
   const [emailTaken, setEmailTaken] = useState(false);
   const [mentorName, setMentorName] = useState<string | null | undefined>(undefined);
@@ -36,6 +39,7 @@ export function ApplyForm({ mentorId, portal = '/portal', elsewhere }: { mentorI
   // A list, not a comma-joined string: a pasted CV block has to survive the
   // trip intact (@/lib/skills, #2314).
   const [skills, setSkills] = useState<string[]>([]);
+  useKeptList(keptName, skills, setSkills);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
@@ -72,6 +76,7 @@ export function ApplyForm({ mentorId, portal = '/portal', elsewhere }: { mentorI
       // A full programme reads as a capacity message in the applicant's own
       // language (#1745) — never a plan, a price or the server's English text.
       if (!res.ok) throw new ShownError(data.code === 'program_full' ? t.apply.programFull : data.code === 'not_eligible' ? t.apply.notEligible : data.code === 'invalid_answers' ? t.dynamicFields.answersFailed : data.code === 'mentor_full' || data.code === 'mentor_not_accepting' ? t.apply.fullTitle : apiFailure(res, data, t));
+      kept.forget();
       setDone(true);
     } catch (err) {
       setError(shownMessage(err, t.common.error));
@@ -114,16 +119,16 @@ export function ApplyForm({ mentorId, portal = '/portal', elsewhere }: { mentorI
             <p className="text-gray-500 mt-1 mb-6 text-center">
               {t.apply.subtitle.replace('{mentor}', mentorName)}
             </p>
-            <form onSubmit={submit} className="space-y-4">
+            <form ref={kept.ref} onSubmit={submit} className="space-y-4">
               {/* Honeypot: visually hidden, off-tab; real users never fill it. */}
               <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" value={website} onChange={(e) => setWebsite(e.target.value)} />
-              <Input label={t.apply.fullName} autoComplete="name" required maxLength={TEXT_LIMITS.userFullName} value={form.fullName} onChange={(e) => set('fullName', e.target.value)} />
-              <EmailInput label={t.apply.email} autoComplete="email" required value={form.email} onChange={(e) => set('email', e.target.value)} />
+              <Input name="fullName" label={t.apply.fullName} autoComplete="name" required maxLength={TEXT_LIMITS.userFullName} value={form.fullName} onChange={(e) => set('fullName', e.target.value)} />
+              <EmailInput name="email" label={t.apply.email} autoComplete="email" required value={form.email} onChange={(e) => set('email', e.target.value)} />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Input label={t.apply.phone} type="tel" autoComplete="tel" maxLength={TEXT_LIMITS.userPhone} value={form.phone} onChange={(e) => set('phone', e.target.value)} />
-                <Input label={t.apply.city} autoComplete="address-level2" maxLength={TEXT_LIMITS.profileShortText} value={form.city} onChange={(e) => set('city', e.target.value)} />
-                <Input label={t.apply.university} maxLength={TEXT_LIMITS.profileShortText} value={form.university} onChange={(e) => set('university', e.target.value)} />
-                <Input label={t.apply.department} maxLength={TEXT_LIMITS.profileShortText} value={form.department} onChange={(e) => set('department', e.target.value)} />
+                <Input name="phone" label={t.apply.phone} type="tel" autoComplete="tel" maxLength={TEXT_LIMITS.userPhone} value={form.phone} onChange={(e) => set('phone', e.target.value)} />
+                <Input name="city" label={t.apply.city} autoComplete="address-level2" maxLength={TEXT_LIMITS.profileShortText} value={form.city} onChange={(e) => set('city', e.target.value)} />
+                <Input name="university" label={t.apply.university} maxLength={TEXT_LIMITS.profileShortText} value={form.university} onChange={(e) => set('university', e.target.value)} />
+                <Input name="department" label={t.apply.department} maxLength={TEXT_LIMITS.profileShortText} value={form.department} onChange={(e) => set('department', e.target.value)} />
               </div>
               <SkillsField
                 label={t.apply.skills}
