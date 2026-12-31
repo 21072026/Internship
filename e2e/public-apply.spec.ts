@@ -107,7 +107,8 @@ test('an address with an account is told to sign in, and a bot opens no account'
     await page.getByRole('button', { name: 'Submit application' }).click();
     const taken = page.getByTestId('apply-email-taken');
     await expect(taken).toBeVisible();
-    await expect(taken.getByRole('link')).toHaveAttribute('href', '/auth/signin?callbackUrl=%2Fportal');
+    await expect(taken.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/auth/signin?callbackUrl=%2Fportal');
+    await expect(page.getByTestId('apply-email-taken-password')).toHaveAttribute('href', '/auth/forgot');
   } finally {
     for (const email of [botEmail, knownEmail, mentorEmail]) await cleanupByEmail(email);
   }

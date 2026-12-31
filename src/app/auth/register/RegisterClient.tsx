@@ -2,6 +2,7 @@
 import { fieldErrorText } from '@/lib/fieldErrorText';
 import { track, ANALYTICS_EVENTS } from '@/lib/track';
 import { SocialSignInButtons } from '@/components/SocialSignInButtons';
+import { AccountExists } from '@/components/forms/AccountExists';
 import { useT, useLocale } from "@/i18n/client";
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 
@@ -89,6 +90,8 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null, deadI
   const productName = useProductName();
   const isMarketing = vertical === 'MARKETING';
   const [error, setError] = useState('');
+  // The address that turned out to have an account already.
+  const [taken, setTaken] = useState('');
   const [loading, setLoading] = useState(false);
   // Registration is open: anyone can sign up as a mentee without an invitation.
   // The token field used to sit at the top of the form, which read as "you need
@@ -218,6 +221,7 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null, deadI
     }
     setLoading(true);
     setError('');
+    setTaken('');
 
     try {
       const res = await fetch('/api/register', {
@@ -257,6 +261,10 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null, deadI
         // The org has no free admin seat (#1752): the invitee is not the buyer —
         // a neutral sentence, never the plan or a price.
         if (body.code === 'plan_limit_reached') throw new ShownError(t.auth.adminSeatUnavailable);
+        if (body.code === 'email_taken') {
+          setTaken(data.email);
+          return;
+        }
         if (body.code === 'code_taken') {
           setCodeStatus('taken');
           throw new ShownError(t.auth.partnerCodeTaken);
@@ -474,6 +482,7 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null, deadI
                 {error}
               </div>
             )}
+            {taken && <AccountExists text={t.auth.accountExists} email={taken} signInHref={withTarget('/auth/signin', target)} testId="register-email-taken" />}
             <Button type="submit" className="w-full" size="lg" loading={loading}>
               {t.auth.createAccount}
             </Button>
