@@ -259,6 +259,7 @@ export const USER_LEFT: Readonly<Record<string, string>> = {
   'AffiliateApplication.decidedById': ADMIN_ACT,
   'AffiliatePartnerTerms.createdById': ADMIN_ACT,
   'AffiliatePayment.enteredById': ADMIN_ACT,
+  'AffiliateCustomer.manualTierSetById': ADMIN_ACT,
   'AffiliatePayout.paidById': ADMIN_ACT,
   'AffiliateRefund.enteredById': ADMIN_ACT,
   'AffiliateClawbackSettlement.createdById': ADMIN_ACT,
