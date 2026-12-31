@@ -65,8 +65,10 @@ function Block({ block }: { block: SheetBlock }) {
         </div>
       );
     case 'guide':
+      // On a phone the columns have fixed shares and long words hyphenate or
+      // break, so the width never depends on the reader's font.
       return (
-        <table className="w-full border-collapse">
+        <table className="w-full table-fixed border-collapse hyphens-auto break-words text-xs sm:table-auto sm:text-sm print:table-auto print:text-sm">
           <thead>
             <tr>{block.head.map((h) => <th key={h} scope="col" className={`${cell} font-semibold`}>{h}</th>)}</tr>
           </thead>
@@ -74,7 +76,7 @@ function Block({ block }: { block: SheetBlock }) {
             {block.rows.map(([first, ...rest]) => (
               <tr key={first}>
                 <th scope="row" className={`${cell} font-medium`}>{first}</th>
-                {rest.map((text, i) => <td key={i} className={`${cell} last:[overflow-wrap:anywhere]`}>{text}</td>)}
+                {rest.map((text, i) => <td key={i} className={`${cell} sm:last:[overflow-wrap:anywhere]`}>{text}</td>)}
               </tr>
             ))}
           </tbody>

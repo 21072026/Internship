@@ -19,3 +19,5 @@
   `is…Configured()` functions as the feature, so the page cannot promise what this server lacks.
 - A number bug found in one form (`20.000` read as 20) usually sits in its sibling: search for every
   `Number(` / `parseFloat(` on a typed value before closing it.
+- The PR gate's runner has other fonts than this container (no `--with-deps`): a table that just fits here overflowed
+  by 8 px there. A width test should widen the letters (`letterSpacing = '0.1em'`), and the layout must not depend on them.

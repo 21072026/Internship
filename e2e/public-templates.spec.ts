@@ -59,8 +59,9 @@ test('the marketing product gives its lead list away as an Excel file', async ({
   const [head] = XLSX.utils.sheet_to_json<string[]>(book.Sheets[book.SheetNames[0]], { header: 1 });
   expect(head).toHaveLength(12);
   expect(head).toContain('Ansprechperson');
-  // The example addresses must wrap: they pushed the table past a phone's edge.
+  // The long words must wrap, in whatever font the phone has: a wider one pushed the table past the edge.
   await page.setViewportSize({ width: 360, height: 800 });
+  await page.getByTestId('template-sheet').evaluate((el) => { el.style.letterSpacing = '0.1em'; });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   await context.close();
 });
