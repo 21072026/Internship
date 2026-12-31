@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **A lost connection is not a dead link** — the page that keeps somebody's data (`/consent/renew`) called every failure an invalid or expired link, although these links do not expire, and offered to \"request a new one\", which nobody can. It says what went wrong and keeps the button; a link that is really broken says what to do. The product-news confirmation names the reason too.",
+  "notes": {
+    "en": [
+      "If confirming your consent fails because of the connection, the page now says so and lets you try again instead of calling the link expired."
+    ],
+    "tr": [
+      "Onayını yenilerken bağlantı koparsa sayfa artık linkin süresi dolmuş demiyor; nedeni söylüyor ve yeniden denemene izin veriyor."
+    ],
+    "de": [
+      "Scheitert die Bestätigung deiner Einwilligung an der Verbindung, sagt die Seite das jetzt und lässt dich es erneut versuchen, statt den Link abgelaufen zu nennen."
+    ]
+  }
+}

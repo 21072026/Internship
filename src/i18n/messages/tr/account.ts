@@ -421,7 +421,7 @@ const messages: typeof en = {
     body: 'Verini (profil, CV ve etkileşim geçmişi) saklamamıza devam etmek istediğini onayla. Bu, rızanı yeniler.',
     button: 'Evet, verimi sakla',
     success: 'Teşekkürler — rızan yenilendi.',
-    error: 'Bu bağlantı geçersiz veya süresi dolmuş. Yeni bir bağlantı iste ya da bir yöneticiyle iletişime geç.',
+    error: 'Bu bağlantı geçerli değil.',
     back: 'Ana sayfaya dön',
   },
   // Herkese açık "hesabımı nasıl silerim" sayfası (/delete-account, docs/mobile-strategy.md).
