@@ -335,6 +335,7 @@ const messages: typeof en = {
     'org.plan_change_applied': 'Planwechsel durchgeführt',
     'org.plan_change_rejected': 'Planwechsel abgelehnt',
     'org.plan_change_requested': 'Planwechsel angefragt',
+    'org.feature_requested': 'Organisation hat eine Funktion angefragt',
     'org.self_signup': 'Organisation hat sich registriert',
     'org.updated': 'Organisation geändert',
     'org.vertical_move_refused': 'Wechsel in das andere Produkt abgelehnt',

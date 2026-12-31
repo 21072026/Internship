@@ -523,7 +523,6 @@ const messages = {
     programFilter: 'Programme',
     allPrograms: 'All programmes',
     unassignedProgram: 'No programme',
-    cohortCompareUnlockCta: 'Enable in settings →',
     benchmarkTitle: 'Cross-program benchmark',
     benchmarkConversion: 'Hire conversion',
     benchmarkDropRate: 'Drop-off rate',

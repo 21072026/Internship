@@ -25,3 +25,5 @@
   `/auth/reset/<token>` carries a key.
 - "Let mentors apply through a public form" was true for the default organization and for a tenant with its own domain, not for the
   organization somebody opens on `/signup`. Read a public claim as that new customer, not as the default organization.
+- A wall is part of the product too: open every locked state as an administrator of the *other* product and press its button. The
+  marketing wall named a plan nobody could buy there and posted to a route that refuses that product.

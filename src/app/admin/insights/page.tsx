@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Sparkles } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
+import { AskForFeature } from '@/components/AskForFeature';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { SkeletonRows } from '@/components/ui/Skeleton';
@@ -139,7 +140,10 @@ function InsightPanel({ kind }: { kind: Kind }) {
           )}
         </div>
         {data.locked && (
-          <p className="mt-3 text-sm text-gray-600 dark:text-gray-300" data-testid="insights-locked">{s.locked}</p>
+          <>
+            <p className="mt-3 text-sm text-gray-600 dark:text-gray-300" data-testid="insights-locked">{s.locked}</p>
+            <AskForFeature feature="AI_PACKAGE" className="mt-3" />
+          </>
         )}
         {/* No key, no button: say why, or the page looks like it lost its point. */}
         {!data.configured && !data.locked && !data.reason && !data.summary && (

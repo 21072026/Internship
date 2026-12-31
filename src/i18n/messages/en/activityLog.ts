@@ -339,6 +339,7 @@ const messages = {
     'org.plan_change_applied': 'Plan change applied',
     'org.plan_change_rejected': 'Plan change declined',
     'org.plan_change_requested': 'Plan change requested',
+    'org.feature_requested': 'Organization asked for a feature',
     'org.self_signup': 'Organization signed up',
     'org.updated': 'Organization changed',
     'org.vertical_move_refused': 'Move to the other product refused',

@@ -510,7 +510,6 @@ const messages: typeof en = {
     programFilter: 'Programm',
     allPrograms: 'Alle Programme',
     unassignedProgram: 'Ohne Programm',
-    cohortCompareUnlockCta: 'In den Einstellungen aktivieren →',
     benchmarkTitle: 'Programmübergreifender Benchmark',
     benchmarkConversion: 'Einstellungs-Conversion',
     benchmarkDropRate: 'Abbruchquote',

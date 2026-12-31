@@ -1,5 +1,6 @@
 import { getPlan, type PlanAudience } from '@/lib/plans';
 import { MARKETING_PLAN_KEYS } from '@/lib/marketingPlans';
+import type { PremiumFeature } from '@/lib/entitlementsCatalog';
 
 // The plan an enquiry came from (`?plan=` on the pricing buttons). Shared by the
 // form, which shows it, and the route, which trusts nothing the form sent.
@@ -7,6 +8,9 @@ export type InquiryPlan = { key: string; name: string };
 
 // The same words in every language (`pricing.mkt…Name`).
 const MARKETING_PLAN_NAMES = { team: 'Team', business: 'Business', enterprise: 'Enterprise' } as const;
+
+// Where the key itself does not read as a name.
+const FEATURE_NAMES: Partial<Record<PremiumFeature, string>> = { AI_PACKAGE: 'AI pack', SSO_SAML: 'Single sign-on', INTEGRATIONS_API: 'API and webhooks' };
 
 /** The plan, if it exists and is sold to this audience; otherwise null. */
 export function inquiryPlan(key: unknown, audience: PlanAudience | 'MARKETING'): InquiryPlan | null {
@@ -33,6 +37,12 @@ export function inquirySubjectLine(isProgram: boolean, plan: InquiryPlan | null,
     reach === 'email' ? null : `Please call in the ${reach}`,
   ].filter(Boolean);
   return parts.length > 0 ? `[${parts.join(' · ')}]` : null;
+}
+
+/** The line of a request for one feature, made by an organization's own admin. Also what finds the waiting one again. */
+export function featureRequestLine(feature: PremiumFeature, orgSlug: string): string {
+  const name = feature.charAt(0) + feature.slice(1).toLowerCase().replaceAll('_', ' ');
+  return `[Feature: ${FEATURE_NAMES[feature] ?? name} · Organization: ${orgSlug}]`;
 }
 
 /**

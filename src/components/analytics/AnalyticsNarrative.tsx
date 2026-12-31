@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
+import { AskForFeature } from '@/components/AskForFeature';
 import { Button } from '@/components/ui/Button';
 import { AiBadge } from '@/components/AiBadge';
 import { AiText } from '@/components/ai/AiText';
@@ -81,7 +82,10 @@ export function AnalyticsNarrative({ query }: { query: string }) {
         <AiBadge note />
       </div>
       {body.locked ? (
-        <p className="mt-2 text-sm text-gray-600 dark:text-gray-300" data-testid="analytics-narrative-locked">{n.locked}</p>
+        <>
+          <p className="mt-2 text-sm text-gray-600 dark:text-gray-300" data-testid="analytics-narrative-locked">{n.locked}</p>
+          <AskForFeature feature="AI_PACKAGE" className="mt-3" />
+        </>
       ) : body.narrative ? (
         <>
           <AiText as="p" text={body.narrative} className="mt-2 text-sm text-gray-800 dark:text-gray-200" testId="analytics-narrative-text" />

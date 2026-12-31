@@ -510,7 +510,6 @@ const messages: typeof en = {
     programFilter: 'Program',
     allPrograms: 'Tüm programlar',
     unassignedProgram: 'Programı olmayanlar',
-    cohortCompareUnlockCta: 'Ayarlardan aç →',
     benchmarkTitle: 'Programlar-arası kıyaslama',
     benchmarkConversion: 'İşe alım dönüşümü',
     benchmarkDropRate: 'Ayrılma oranı',

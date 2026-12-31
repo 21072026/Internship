@@ -116,6 +116,28 @@ test('an entitled admin still gets the premium cards, and still no failed reques
   }
 });
 
+// The request button on the locked panel is for whoever may change the plan. A
+// read-only admin must not pay a refused request (and an authz.capability_denied
+// row) for it on every opening.
+test('a read-only admin is not asked about a request they may not send', async ({ page }) => {
+  const email = uniqueEmail('gate-probe-observer');
+  const pw = 'GateObserver123';
+  const observer = await seedUser(email, pw, 'ADMIN', 'Gate Probe Observer');
+  await prisma.user.update({ where: { id: observer.id }, data: { adminLevel: 'OBSERVER' } });
+  try {
+    await signInAndSettle(page, email, pw, '/admin');
+    await setOrgFeatureFor(page, 'ADVANCED_ANALYTICS', false);
+    const asked: string[] = [];
+    page.on('request', (r) => { if (r.url().includes('/api/org/feature-request')) asked.push(r.url()); });
+    await page.goto('/admin/analytics');
+    await expect(page.getByTestId('premium-analytics-locked')).toBeVisible({ timeout: 15_000 });
+    await page.waitForLoadState('networkidle');
+    expect(asked).toEqual([]);
+  } finally {
+    await cleanupByEmail(email);
+  }
+});
+
 test('a mentor cannot read the analytics entitlements', async ({ page }) => {
   const mentorEmail = uniqueEmail('gate-probe-mentor');
   const pw = 'GateMentor123';

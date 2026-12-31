@@ -15,6 +15,7 @@ import { formatDate, formatDateTime } from '@/lib/relativeTime';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { DEFAULT_API_SCOPES, maxApiKeyExpiry, scopesForCapabilities, type ApiKeyStatus } from '@/lib/apiScopes';
 import { verticalCapabilities } from '@/lib/verticals';
+import { UpgradePrompt } from '@/components/UpgradePrompt';
 import { AuditDrainsCard } from '@/components/admin/AuditDrainsCard';
 import { KlaviyoCard } from '@/components/admin/KlaviyoCard';
 import { ChatAppsCard } from '@/components/admin/ChatAppsCard';
@@ -296,6 +297,7 @@ export default function IntegrationsPage() {
           {t.integrations.apiLocked}
         </div>
       )}
+      {apiLocked && <UpgradePrompt gate={{ code: 'feature_locked', feature: 'INTEGRATIONS_API' }} viewer="admin" className="mb-6" />}
 
       <TabStrip
         className="mb-6"
