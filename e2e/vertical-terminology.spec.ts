@@ -151,7 +151,7 @@ test('a MARKETING admin reads deal language on /admin/companies — and no mento
     await page.context().setExtraHTTPHeaders(asHost(MARKETING_HOST)); // MARKETING-org account => marketing host only (#2590)
     await signInAndSettle(page, mkt.email, 'TermPass123', '/admin');
     await page.goto('/admin/companies');
-    await expect(page.getByText('Manage the accounts you sell to and what each one needs')).toBeVisible();
+    await expect(page.getByText('Manage the companies you sell to and what each one needs')).toBeVisible();
     // The card's two counter badges, and the needs heading above the list.
     await expect(page.getByText('1 deals', { exact: true })).toBeVisible();
     await expect(page.getByText('1 needs', { exact: true })).toBeVisible();

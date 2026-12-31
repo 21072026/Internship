@@ -148,9 +148,6 @@ const messages: typeof en = {
       weekly_reports: 'Während des Praktikums kommen weiterhin Wochenberichte.',
       stage_movement: 'Die Beziehung hat in den letzten 60 Tagen die Phase gewechselt.',
     },
-    page: 'Seite {p} von {n}',
-    prev: 'Zurück',
-    next: 'Weiter',
   },
   adminRoles: {
     revokeConfirm: 'Zugriff auf „{scope}“ entziehen? Diese Person verliert ihn sofort.',

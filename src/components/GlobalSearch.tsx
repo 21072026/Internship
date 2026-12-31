@@ -1,15 +1,18 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Search } from 'lucide-react';
 import { useT } from '@/i18n/client';
 import { loadJson } from '@/lib/loadJson';
+import { RECENT_SHOWN, readRecent, recordOfPath, refKey, rememberPath } from '@/lib/recentRecords';
 
 // `href` comes from the server: only it knows which page this caller may open.
 interface UserHit { id: string; fullName: string; email: string; role: string; company?: string | null; href: string }
 interface CompanyHit { id: string; name: string; href: string }
 interface RecordHit extends CompanyHit { kind: 'requisition' | 'cohort' | 'campaign' }
+/** A record this browser opened before, named by the server as it is now. */
+interface RecentHit { ref: string; name: string; role?: string; kind?: 'company' | RecordHit['kind']; detail?: string | null; href: string }
 interface Found { users?: UserHit[]; companies?: CompanyHit[]; records?: RecordHit[] }
 
 interface Option {
@@ -45,6 +48,21 @@ export function GlobalSearch({ surface, mobile = false }: { surface?: 'sales'; m
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const enterPending = useRef(false);
+  const pathname = usePathname();
+  const [recent, setRecent] = useState<RecentHit[]>([]);
+  const empty = q.trim().length === 0;
+
+  // The desktop box is in the document on every page of the shell, so it keeps the list.
+  useEffect(() => { if (!mobile && pathname) rememberPath(pathname); }, [mobile, pathname]);
+
+  // Read as the box is entered, not with the page: most pages never ask.
+  const loadRecent = useCallback(async () => {
+    const here = recordOfPath(pathname ?? '');
+    const refs = readRecent().map(refKey).filter((key) => !here || key !== refKey(here));
+    if (refs.length === 0) { setRecent([]); return; }
+    const got = await loadJson<{ recent?: RecentHit[] }>(`/api/search/recent?refs=${encodeURIComponent(refs.join(','))}${surface === 'sales' ? '&surface=sales' : ''}`);
+    setRecent(got.state === 'ok' ? (got.data.recent ?? []).slice(0, RECENT_SHOWN) : []);
+  }, [pathname, surface]);
 
   const go = useCallback((href: string) => {
     setOpen(false);
@@ -90,13 +108,13 @@ export function GlobalSearch({ surface, mobile = false }: { surface?: 'sales'; m
 
   // One flat list drives both the rendering and the keyboard cursor, so the
   // active index can never drift out of step with what is on screen.
-  const options = useMemo<Option[]>(() => [
+  const options = useMemo<Option[]>(() => empty ? recent.map((r) => ({ key: `recent-${r.ref.replace(':', '-')}`, href: r.href })) : [
     ...users.map((u) => ({ key: `user-${u.id}`, href: u.href })),
     ...companies.map((c) => ({ key: `company-${c.id}`, href: c.href })),
     ...records.map((r) => ({ key: `${r.kind}-${r.id}`, href: r.href })),
-  ], [users, companies, records]);
+  ], [empty, recent, users, companies, records]);
 
-  const panelOpen = open && q.trim().length >= 2 && (options.length > 0 || searched || loading);
+  const panelOpen = open && (empty ? options.length > 0 : q.trim().length >= 2 && (options.length > 0 || searched || loading));
 
   // Keep the highlighted option visible inside the max-h-96 scroll area.
   useEffect(() => {
@@ -120,6 +138,12 @@ export function GlobalSearch({ surface, mobile = false }: { surface?: 'sales'; m
       return;
     }
     if (e.key === 'Enter') {
+      if (empty) {
+        // Nothing typed: Enter opens only what the arrow keys picked.
+        const picked = panelOpen ? options[activeIndex] : undefined;
+        if (picked) { e.preventDefault(); go(picked.href); }
+        return;
+      }
       if (q.trim().length < 2) return;
       e.preventDefault();
       // Nothing highlighted: Enter opens the best match, the first row. Pressed
@@ -172,7 +196,12 @@ export function GlobalSearch({ surface, mobile = false }: { surface?: 'sales'; m
           autoFocus={mobile}
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          onFocus={() => q.trim().length >= 2 && setOpen(true)}
+          onFocus={() => {
+            if (empty) void loadRecent();
+            if (empty || q.trim().length >= 2) setOpen(true);
+          }}
+          // Focused already (after Escape, or a page opened from here): a click asks again.
+          onClick={() => { if (empty && !open) { void loadRecent(); setOpen(true); } }}
           onKeyDown={onKeyDown}
           placeholder={t.search.placeholder}
           className={`min-w-0 flex-1 outline-none focus-visible:outline-none bg-transparent ${mobile ? 'text-base' : 'text-sm'}`}
@@ -184,13 +213,34 @@ export function GlobalSearch({ surface, mobile = false }: { surface?: 'sales'; m
           data-testid={`${idPrefix}-panel`}
           className={`absolute right-0 mt-2 ${mobile ? 'w-full' : 'w-72'} max-h-96 overflow-y-auto rounded-xl border border-gray-200 bg-white shadow-lg z-50`}
         >
+          {empty && <p className="px-4 pt-3 pb-1 text-xs font-medium text-gray-500" id={`${idPrefix}-recent-title`}>{t.search.recent}</p>}
           {options.length > 0 ? (
             <div
               id={LISTBOX_ID}
               role="listbox"
-              aria-label={t.search.placeholder}
+              aria-label={empty ? t.search.recent : t.search.placeholder}
               data-testid={`${idPrefix}-listbox`}
             >
+              {empty && recent.map((r, i) => (
+                <div
+                  key={r.ref}
+                  id={optionDomId(options[i].key)}
+                  data-testid={`${idPrefix}-option-${options[i].key}`}
+                  role="option"
+                  aria-selected={activeIndex === i}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => go(r.href)}
+                  className={optionClass(i)}
+                >
+                  <span className="font-medium text-gray-900">{r.name}</span>
+                  {(r.kind || surface !== 'sales') && (
+                    <span className="text-xs text-gray-500 ml-2">
+                      {r.kind === 'company' ? t.search.company : r.kind ? t.search.kinds[r.kind] : t.search.roles[r.role as keyof typeof t.search.roles] ?? r.role}
+                    </span>
+                  )}
+                  {r.detail && <span className="block text-xs text-gray-500 truncate">{r.detail}</span>}
+                </div>
+              ))}
               {users.map((u, i) => (
                 <div
                   key={u.id}

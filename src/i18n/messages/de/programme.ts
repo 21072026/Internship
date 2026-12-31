@@ -34,8 +34,6 @@ const messages: typeof en = {
     reopen: 'Wieder öffnen',
     outcome: { NO_ACTION: 'Kein Handlungsbedarf', REVIEWED: 'Geprüft', ESCALATED: 'Eskaliert' },
     reviewedBy: '{outcome} von {name}',
-    previous: 'Zurück',
-    next: 'Weiter',
     settingsTitle: 'Beobachtungsliste und Aufbewahrung von Nachrichten',
     keywordsLabel: 'Beobachtungswörter',
     keywordsHint: 'Ein Wort oder eine Wendung pro Zeile, höchstens {max}. Nur ganze Wörter, ohne Rücksicht auf Groß-/Kleinschreibung und Akzente. Telefonnummern und E-Mail-Adressen werden auch ohne Liste erkannt.',

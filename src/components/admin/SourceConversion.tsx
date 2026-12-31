@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Share2 } from 'lucide-react';
+import { SortTh, useTableSort } from '@/components/ui/SortTh';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { useT } from '@/i18n/client';
 import { useNumberFormat } from '@/lib/useNumberFormat';
@@ -54,6 +55,8 @@ export function SourceConversion() {
   }, []);
   useEffect(() => { void load(); }, [load]);
 
+  const { rows: ordered, sort } = useTableSort(rows ?? [], { name: (r) => r.name, total: (r) => r.mentees, pipeline: (r) => r.inPipeline, hired: (r) => r.hired, conversion: (r) => r.conversionToHired });
+
   if (failed) return <LoadErrorCard title={c.sourceConversionTitle} onRetry={() => void load()} testId="source-conversion-error" />;
   if (!rows) return null;
 
@@ -72,15 +75,15 @@ export function SourceConversion() {
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left text-xs text-gray-500 dark:text-gray-400 border-b border-gray-100 dark:border-gray-800">
-                <th className="py-2 pr-3">{c.sourceName}</th>
-                <th className="py-2 pr-3">{c.cohortTotal}</th>
-                <th className="py-2 pr-3">{c.sourceInPipeline}</th>
-                <th className="py-2 pr-3">{outcomeName ?? c.cohortHired}</th>
-                <th className="py-2">{c.cohortConversion}</th>
+                <SortTh sort={sort} by="name" className="py-2 pr-3">{c.sourceName}</SortTh>
+                <SortTh sort={sort} by="total" className="py-2 pr-3">{c.cohortTotal}</SortTh>
+                <SortTh sort={sort} by="pipeline" className="py-2 pr-3">{c.sourceInPipeline}</SortTh>
+                <SortTh sort={sort} by="hired" className="py-2 pr-3">{outcomeName ?? c.cohortHired}</SortTh>
+                <SortTh sort={sort} by="conversion" className="py-2">{c.cohortConversion}</SortTh>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-50 dark:divide-gray-800">
-              {rows.map((r) => (
+              {ordered.map((r) => (
                 <tr key={r.id} data-testid={`source-row-${r.id}`}>
                   <td className="py-2 pr-3 font-medium text-gray-900 dark:text-gray-100">{r.name}</td>
                   <td className="py-2 pr-3" data-testid="source-total">{r.mentees}</td>

@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
+import { PeriodSelect } from '@/components/ui/PeriodSelect';
+import { SortTh, useTableSort } from '@/components/ui/SortTh';
 import { Button } from '@/components/ui/Button';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { useT } from '@/i18n/client';
@@ -48,6 +50,13 @@ export default function ClosureReportPage() {
     load();
   }, [load]);
 
+  // A hidden score is null and stays last, so the order gives none away.
+  const { rows: groups, sort } = useTableSort(data?.groups ?? [], {
+    outcome: (g) => c.outcomes[g.outcome], reason: (g) => (g.reasonCode ? (reasons[g.reasonCode] ?? g.reasonCode) : null),
+    relations: (g) => g.relations, invited: (g) => g.invited, responses: (g) => g.responses,
+    overall: (g) => g.scores?.avgOverall, goals: (g) => g.scores?.avgGoalsMet, nps: (g) => (g.scores && !g.scores.nps.suppressed ? g.scores.nps.score : null),
+  });
+
   const setup = async () => {
     setBusy(true);
     await write('/api/admin/analytics/closure', { method: 'POST' });
@@ -79,6 +88,7 @@ export default function ClosureReportPage() {
           <p className="text-sm text-gray-600 dark:text-gray-300">{c.subtitle}</p>
         </div>
         <div className="flex flex-wrap items-end gap-2">
+          <PeriodSelect from={from} to={to} onChange={({ from: f, to: u }) => { setFrom(f); setTo(u); }} />
           <label className="text-sm">
             <span className="block text-gray-600 dark:text-gray-300">{c.from}</span>
             <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm dark:border-gray-700 dark:bg-gray-800" />
@@ -127,18 +137,18 @@ export default function ClosureReportPage() {
               <table className="min-w-full text-sm" data-testid="closure-table">
                 <thead className="text-left text-xs text-gray-500 dark:text-gray-400">
                   <tr>
-                    <th className="px-3 py-2">{c.outcome}</th>
-                    <th className="px-3 py-2">{c.reason}</th>
-                    <th className="px-3 py-2">{c.relations}</th>
-                    <th className="px-3 py-2">{c.invited}</th>
-                    <th className="px-3 py-2">{c.responses}</th>
-                    <th className="px-3 py-2">{c.avgOverall}</th>
-                    <th className="px-3 py-2">{c.avgGoals}</th>
-                    <th className="px-3 py-2">{c.nps}</th>
+                    <SortTh sort={sort} by="outcome" className="px-3 py-2">{c.outcome}</SortTh>
+                    <SortTh sort={sort} by="reason" className="px-3 py-2">{c.reason}</SortTh>
+                    <SortTh sort={sort} by="relations" className="px-3 py-2">{c.relations}</SortTh>
+                    <SortTh sort={sort} by="invited" className="px-3 py-2">{c.invited}</SortTh>
+                    <SortTh sort={sort} by="responses" className="px-3 py-2">{c.responses}</SortTh>
+                    <SortTh sort={sort} by="overall" className="px-3 py-2">{c.avgOverall}</SortTh>
+                    <SortTh sort={sort} by="goals" className="px-3 py-2">{c.avgGoals}</SortTh>
+                    <SortTh sort={sort} by="nps" className="px-3 py-2">{c.nps}</SortTh>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                  {data.groups.map((g) => (
+                  {groups.map((g) => (
                     <tr key={`${g.outcome}|${g.reasonCode ?? ''}`} data-testid={`closure-row-${g.outcome}-${g.reasonCode ?? 'none'}`}>
                       <td className="px-3 py-2">
                         <span className="font-medium text-gray-900 dark:text-gray-100">{c.outcomes[g.outcome]}</span>

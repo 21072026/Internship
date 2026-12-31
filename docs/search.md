@@ -20,3 +20,10 @@ route, or it hides rows the server found.
 Not covered on purpose: ids and references (audit action, payment reference on its
 own screen filters), and the skill filter, which has its own aliases
 (`src/lib/skillFilter.ts`).
+
+## Recently opened
+
+An empty search box lists the last records this browser opened. `src/lib/recentRecords.ts` keeps
+their kind and id in `localStorage` (never a name) and says which pages are a record;
+`GET /api/search/recent` names the ones the caller may open now, by the same scoping as
+`GET /api/search`, and leaves out the rest. `signOutEverywhere()` empties the list.

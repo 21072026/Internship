@@ -1,5 +1,6 @@
 'use client';
 
+import { SortTh, useTableSort } from '@/components/ui/SortTh';
 import { NoMatches } from '@/components/ui/NoMatches';
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -46,7 +47,7 @@ export default function AdminCohortsPage() {
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
-  const { values: { search }, set } = useListState({ search: '' });
+  const { values: { search, sort: order }, set } = useListState({ search: '', sort: '' });
   const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(null);
   // The clone dialog (#1643): the source, and the name/term the new programme gets.
   const [cloning, setCloning] = useState<{ id: string; name: string } | null>(null);
@@ -154,6 +155,10 @@ export default function AdminCohortsPage() {
 
   const q = search.trim();
   const filtered = cohorts.filter((c) => matchesSearch(q, [c.name]));
+  const { rows: ordered, sort } = useTableSort(filtered, {
+    name: (c) => c.name, term: (c) => c.term, interns: (c) => c.interns,
+    hired: (c) => hiredOf(c.distribution), rate: (c) => (c.interns ? hiredOf(c.distribution) / c.interns : 0),
+  }, [order, (next) => set({ sort: next })]);
 
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
   // so the new result count is spoken (debounced) while a filter is active.
@@ -214,16 +219,16 @@ export default function AdminCohortsPage() {
             <table role="table" className="stack-table w-full text-sm">
               <thead role="rowgroup">
                 <tr role="row" className="text-left text-gray-500 border-b border-gray-100">
-                  <th role="columnheader" className="py-2 pr-4">{t.cohorts.name}</th>
-                  <th role="columnheader" className="py-2 pr-4">{t.cohorts.term}</th>
-                  <th role="columnheader" className="py-2 pr-4">{t.cohorts.interns}</th>
-                  <th role="columnheader" className="py-2 pr-4">{t.cohorts.hired}</th>
-                  <th role="columnheader" className="py-2 pr-4">{t.cohorts.hireRate}</th>
+                  <SortTh sort={sort} by="name" role="columnheader" className="py-2 pr-4">{t.cohorts.name}</SortTh>
+                  <SortTh sort={sort} by="term" role="columnheader" className="py-2 pr-4">{t.cohorts.term}</SortTh>
+                  <SortTh sort={sort} by="interns" role="columnheader" className="py-2 pr-4">{t.cohorts.interns}</SortTh>
+                  <SortTh sort={sort} by="hired" role="columnheader" className="py-2 pr-4">{t.cohorts.hired}</SortTh>
+                  <SortTh sort={sort} by="rate" role="columnheader" className="py-2 pr-4">{t.cohorts.hireRate}</SortTh>
                   <td role="cell" className="py-2 text-right" />
                 </tr>
               </thead>
               <tbody role="rowgroup">
-                {filtered.map((c) => {
+                {ordered.map((c) => {
                   const hired = hiredOf(c.distribution);
                   const rate = c.interns ? Math.round((hired / c.interns) * 100) : 0;
                   return (

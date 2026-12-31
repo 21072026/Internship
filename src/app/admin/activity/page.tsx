@@ -2,11 +2,11 @@
 
 import { useListState } from '@/lib/useListState';
 import { useLastPage } from '@/lib/useLastPage';
+import { ListPager } from '@/components/ui/ListPager';
 import { NoMatches } from '@/components/ui/NoMatches';
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
-import { Button } from '@/components/ui/Button';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT } from '@/i18n/client';
@@ -68,7 +68,6 @@ export default function AdminActivityPage() {
     void load();
   }, [load]);
 
-  const pages = Math.max(1, Math.ceil(total / 50));
   useLastPage(loading || failed ? null : items, total, 50, page, setPage);
 
   return (
@@ -130,13 +129,7 @@ export default function AdminActivityPage() {
             ))}
           </div>
         )}
-        {pages > 1 && (
-          <div className="flex items-center justify-between mt-4">
-            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>←</Button>
-            <span className="text-sm text-gray-500">{page} / {pages}</span>
-            <Button variant="outline" size="sm" disabled={page >= pages} onClick={() => setPage((p) => p + 1)}>→</Button>
-          </div>
-        )}
+        <ListPager page={page} pageSize={50} total={total} onPage={setPage} />
       </Card>
     </div>
   );

@@ -5,6 +5,7 @@ import type { MatchBreakdownEntry } from '@/lib/matching/types';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
+import { RecordPager } from '@/components/ui/RecordPager';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -101,13 +102,13 @@ export default function AdminRequisitionDetailPage() {
   const skills = Array.isArray(requisition?.requiredSkills) ? (requisition.requiredSkills as unknown[]).filter((s): s is string => typeof s === 'string') : [];
 
   if (matches.state === 'failed' && !requisition) {
-    return <div><BackLink label={t.requisitions.title} /><p className="py-10 text-center text-red-600 dark:text-red-400" role="alert" data-testid="requisition-detail-failed">{text.matchesFailed}</p></div>;
+    return <div><RecordPager list="/admin/requisitions" id={id} label={t.requisitions.title} /><p className="py-10 text-center text-red-600 dark:text-red-400" role="alert" data-testid="requisition-detail-failed">{text.matchesFailed}</p></div>;
   }
   if (!requisition) return <p className="py-10 text-center text-gray-500" data-testid="page-loading">{t.common.loading}</p>;
 
   return (
     <div className="space-y-6" data-testid="requisition-detail">
-      <BackLink label={t.requisitions.title} />
+      <RecordPager list="/admin/requisitions" id={id} label={t.requisitions.title} />
       <header className="space-y-2">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{requisition.title}</h1>
@@ -180,10 +181,6 @@ export default function AdminRequisitionDetailPage() {
       </Card>
     </div>
   );
-}
-
-function BackLink({ label }: { label: string }) {
-  return <Link href="/admin/requisitions" className="text-sm text-blue-600 dark:text-blue-400">← {label}</Link>;
 }
 
 function ApplicantRow({ applicant, stageLabel, busy, onRemove }: {

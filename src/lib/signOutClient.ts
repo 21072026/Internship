@@ -2,6 +2,8 @@
 
 import { signOut } from 'next-auth/react';
 import { absoluteHere } from '@/lib/safeRedirect';
+import { forgetWalks } from '@/lib/listWalk';
+import { forgetRecent } from '@/lib/recentRecords';
 import { releasePushSubscription } from '@/lib/pushNotifications';
 
 // How long the sign-out waits for the service worker to confirm it emptied its
@@ -93,6 +95,8 @@ export async function signOutEverywhere(callbackUrl = '/auth/signin'): Promise<v
   // First, while the session still exists: a signed-out browser must not keep
   // showing this account's messages in its tray.
   await releasePushSubscription();
+  forgetRecent();
+  forgetWalks();
   try {
     await fetch('/api/auth/remember', { method: 'DELETE' });
   } catch {

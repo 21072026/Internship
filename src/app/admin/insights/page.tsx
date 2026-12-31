@@ -1,5 +1,6 @@
 'use client';
 
+import { PeriodSelect } from '@/components/ui/PeriodSelect';
 import { tabKeys } from '@/components/ui/rovingKeys';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -124,6 +125,7 @@ function InsightPanel({ kind }: { kind: Kind }) {
     <div className="space-y-4" data-testid={`insights-${kind}`}>
       <Card className="p-4">
         <div className="flex flex-wrap items-end gap-3">
+          <PeriodSelect from={range?.from ?? ''} to={range?.to ?? ''} onChange={(next) => { setRange(next); void load(next); }} />
           <label className="text-xs text-gray-600 dark:text-gray-300">
             {s.from}
             <Input type="date" value={range?.from ?? ''} onChange={(e) => setRange((r) => (r ? { ...r, from: e.target.value } : r))} onBlur={() => load(range)} data-testid="insights-from" />

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { changeListState, listStateQuery, pageNumber, readListState, type ListValues } from '@/lib/listUrlState';
+import { saveWalk } from '@/lib/listWalk';
 
 /** Typing should not rewrite the address on every key. */
 const WRITE_DELAY_MS = 150;
@@ -98,4 +99,25 @@ export function useListScroll(ready: boolean) {
     window.addEventListener('scroll', save, { capture: true, passive: true });
     return () => window.removeEventListener('scroll', save, { capture: true });
   }, [ready, path]);
+}
+
+// ── Walk ─────────────────────────────────────────────────────────────────────
+
+/**
+ * Keep the rows on screen, in order, for the pager of the record they open
+ * (`<RecordPager>`). `rows` is null while they load.
+ */
+export function useListWalk(rows: readonly { id: string }[] | null) {
+  const path = usePathname();
+  const ids = rows?.map((r) => r.id).join(',');
+  useEffect(() => {
+    if (ids === undefined) return;
+    const save = () => {
+      if (window.location.pathname === path) saveWalk(path, { href: path + window.location.search, ids: ids ? ids.split(',') : [] });
+    };
+    save();
+    // Again on the click that opens a row: the address is written late, or by that same click.
+    window.addEventListener('click', save);
+    return () => window.removeEventListener('click', save);
+  }, [ids, path]);
 }

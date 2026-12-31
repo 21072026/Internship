@@ -474,6 +474,8 @@ const messages = {
     invitePending: 'An open invitation for this address already exists in this organization.',
   },
   settings: {
+    find: 'Find a setting',
+    findNone: 'No setting matches.',
     testEmailTo: 'Recipient of the test e-mail',
     firstContactAdvance: {
       title: 'First contact moves the lead on',

@@ -817,6 +817,21 @@ const messages = {
       invalidAmount: 'One of the amounts is not a whole number of minor units.',
     },
   },
+  period: {
+    label: 'Period',
+    any: 'Any time',
+    custom: 'Custom range',
+    last7: 'Last 7 days',
+    last30: 'Last 30 days',
+    last90: 'Last 90 days',
+    last365: 'Last 365 days',
+    thisMonth: 'This month',
+    lastMonth: 'Last month',
+    thisQuarter: 'This quarter',
+    lastQuarter: 'Last quarter',
+    thisYear: 'This year',
+    lastYear: 'Last year',
+  },
 };
 
 export default messages;

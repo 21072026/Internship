@@ -68,3 +68,26 @@ test('an old anchor link opens the right tab', async ({ page }) => {
   await gotoSettled(page, '/admin/settings#email');
   await expect(page.getByTestId('settings-tab-email')).toHaveAttribute('aria-selected', 'true');
 });
+
+test('a setting is found by its name on any tab and gets the focus', async ({ page }) => {
+  await gotoSettled(page, '/admin/settings');
+  await expect(page.getByTestId('settings-form')).toHaveAttribute('data-state', 'ready', { timeout: 20_000 });
+  const find = page.getByTestId('settings-find');
+  const results = page.getByTestId('settings-find-results');
+
+  // A field on another tab.
+  await find.fill('two-factor');
+  await results.getByRole('button').filter({ hasText: 'Security & accounts' }).first().click();
+  await expect(page).toHaveURL(/\?tab=security$/);
+  await expect(page.locator('#require-2fa')).toBeFocused();
+  await expect(find).toHaveValue('');
+
+  // A card on a tab nobody has opened yet.
+  await find.fill('evaluation schedule');
+  await expect(results).toContainText('Evaluation & offers');
+  await find.press('Enter');
+  await expect(page.getByTestId('settings-tab-evaluation')).toHaveAttribute('aria-selected', 'true');
+
+  await find.fill('zzqx');
+  await expect(page.getByTestId('settings-find-none')).toBeVisible();
+});

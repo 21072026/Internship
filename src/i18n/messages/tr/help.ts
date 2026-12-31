@@ -243,10 +243,10 @@ const messages: typeof en = {
             ],
           },
           accounts: {
-            title: 'Hesaplar',
+            title: 'Şirketler',
             body: [
-              '“Şirketler” bütün firmaları, iletişim kişileri ve lead’leriyle listeler. “Yeni lead / hesap” telefondan ya da fuardan gelen bir lead’i girer. Zaten var olan firma ikinci kez açılmaz.',
-              'Birkaç hesabın sahibini birden değiştirmek için onları işaretle, sahibi seç ve “Sahibi ata”ya bas. “Sahibi yok” filtresi sahipsiz hesapları gösterir.',
+              '“Şirketler” bütün firmaları, iletişim kişileri ve lead’leriyle listeler. “Yeni lead / şirket” telefondan ya da fuardan gelen bir lead’i girer. Zaten var olan firma ikinci kez açılmaz.',
+              'Birkaç şirketin sahibini birden değiştirmek için onları işaretle, sahibi seç ve “Sahibi ata”ya bas. “Sahibi yok” filtresi sahipsiz şirketleri gösterir.',
             ],
           },
           outbox: {

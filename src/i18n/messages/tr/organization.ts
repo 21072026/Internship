@@ -470,6 +470,8 @@ const messages: typeof en = {
     invitePending: 'Bu adres için bu kurumda açık bir davet zaten var.',
   },
   settings: {
+    find: 'Ayar ara',
+    findNone: 'Buna uyan bir ayar yok.',
     testEmailTo: 'Test e-postasının alıcısı',
     firstContactAdvance: {
       title: 'İlk temas lead\'i ilerletir',

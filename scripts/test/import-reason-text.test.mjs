@@ -75,7 +75,7 @@ const en = getDictionary('en').importReasons;
 test('the values of the file are carried over as they are', () => {
   assert.equal(
     importReasonText('external_id "A{value}" differs from the external id "B" of the account this row matches', en),
-    'The matching account already has another external_id: “B”, not “A{value}”.',
+    'The matching company already has another external_id: “B”, not “A{value}”.',
   );
 });
 

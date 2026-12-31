@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { PeriodSelect } from '@/components/ui/PeriodSelect';
 import { Badge, RoleBadge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -288,6 +289,7 @@ export default function AdminInvitationsPage() {
             ))}
           </select>
         </div>
+        <PeriodSelect from={from} to={to} onChange={set} clearable className="min-h-11 px-3 py-2" />
         <div>
           <label htmlFor="invitations-from" className="block text-xs font-medium text-gray-500 mb-1">
             {v.fromLabel}

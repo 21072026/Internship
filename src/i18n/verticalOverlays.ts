@@ -488,8 +488,8 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         newCandidates: 'New Leads',
         recentlyRegistered: 'Recently added leads',
         noCandidates: 'No leads yet',
-        companies: 'Accounts',
-        quickActions: { browseCandidates: 'Browse Leads', manageCompanies: 'Manage Accounts' },
+        companies: 'Companies',
+        quickActions: { browseCandidates: 'Browse Leads', manageCompanies: 'Manage Companies' },
         unassignedLink: '{n} leads are not assigned yet →',
       },
       checklist: {
@@ -657,8 +657,8 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         externalId: { hint: 'The id this account carries in the product you sell. It is how usage data finds this account, so it must be unique within your organization.' },
       },
       companiesPage: {
-        exportSheet: 'Accounts',
-        subtitle: 'Manage the accounts you sell to and what each one needs',
+        exportSheet: 'Companies',
+        subtitle: 'Manage the companies you sell to and what each one needs',
         addLoginHint: 'Create a read-only login for a company to follow its linked leads.',
         mentorships: 'deals',
         positions: 'needs',
@@ -1895,8 +1895,8 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         newCandidates: 'Yeni Müşteri Adayları',
         recentlyRegistered: 'Son eklenen müşteri adayları',
         noCandidates: 'Henüz müşteri adayı yok',
-        companies: 'Hesaplar',
-        quickActions: { browseCandidates: 'Müşteri adaylarını görüntüle', manageCompanies: 'Hesapları yönet' },
+        companies: 'Şirketler',
+        quickActions: { browseCandidates: 'Müşteri adaylarını görüntüle', manageCompanies: 'Şirketleri yönet' },
         unassignedLink: '{n} müşteri adayı henüz atanmadı →',
       },
       checklist: {
@@ -2036,7 +2036,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         externalId: { hint: 'Bu hesabın sattığın üründeki kimliği. Kullanım verisi hesabı bununla bulur; bu yüzden kurumun içinde benzersiz olmalı.' },
       },
       companiesPage: {
-        exportSheet: 'Hesaplar',
+        exportSheet: 'Şirketler',
         subtitle: 'Sattığın müşteri firmalarını ve ihtiyaçlarını yönet',
         addLoginHint: 'Bir şirketin kendi müşteri adaylarını izlemesi için salt-okunur giriş oluştur.',
         mentorships: 'fırsat',
@@ -3265,8 +3265,8 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         newCandidates: 'Neue Leads',
         recentlyRegistered: 'Kürzlich hinzugefügte Leads',
         noCandidates: 'Noch keine Leads',
-        companies: 'Accounts',
-        quickActions: { browseCandidates: 'Leads durchsuchen', manageCompanies: 'Accounts verwalten' },
+        companies: 'Unternehmen',
+        quickActions: { browseCandidates: 'Leads durchsuchen', manageCompanies: 'Unternehmen verwalten' },
         unassignedLink: '{n} Leads sind noch nicht zugeordnet →',
       },
       checklist: {
@@ -3407,8 +3407,8 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         externalId: { hint: 'Die ID dieses Accounts in dem Produkt, das du verkaufst. Nutzungsdaten finden den Account darüber, daher muss sie in deiner Organisation eindeutig sein.' },
       },
       companiesPage: {
-        exportSheet: 'Konten',
-        subtitle: 'Kunden-Accounts und ihren Bedarf verwalten',
+        exportSheet: 'Unternehmen',
+        subtitle: 'Unternehmen, an die du verkaufst, und ihren Bedarf verwalten',
         addLoginHint: 'Erstelle einen Zugang mit Lesezugriff, damit ein Unternehmen seine verknüpften Leads einsehen kann.',
         mentorships: 'Deals',
         positions: 'Bedarfe',

@@ -1,5 +1,6 @@
 'use client';
 
+import { SortTh, useTableSort } from '@/components/ui/SortTh';
 import { NoMatches } from '@/components/ui/NoMatches';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -49,7 +50,7 @@ export default function AdminSourcesPage() {
   const newItem = useNewItem(!loading && !failed && sources.length === 0);
   const newLogin = useNewItem(false);
   const [error, setError] = useState<string | null>(null);
-  const { values: { search }, set } = useListState({ search: '' });
+  const { values: { search, sort: order }, set } = useListState({ search: '', sort: '' });
 
   const load = useCallback(async () => {
     const got = await loadJson<{ sources?: Source[] }>('/api/admin/sources');
@@ -128,6 +129,7 @@ export default function AdminSourcesPage() {
 
   const q = search.trim();
   const filtered = sources.filter((s) => matchesSearch(q, [s.name]));
+  const { rows: ordered, sort } = useTableSort(filtered, { name: (s) => s.name, mentees: (s) => s.mentees, hired: (s) => s.hired, conversion: (s) => s.conversion }, [order, (next) => set({ sort: next })]);
 
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
   // so the new result count is spoken (debounced) while a filter is active.
@@ -179,16 +181,16 @@ export default function AdminSourcesPage() {
             <table role="table" className="stack-table w-full text-sm">
               <thead role="rowgroup">
                 <tr role="row" className="text-left text-gray-500 border-b border-gray-100">
-                  <th role="columnheader" className="py-2 pr-4">{t.sources.name}</th>
+                  <SortTh sort={sort} by="name" role="columnheader" className="py-2 pr-4">{t.sources.name}</SortTh>
                   <th role="columnheader" className="py-2 pr-4">{t.sources.contact}</th>
-                  <th role="columnheader" className="py-2 pr-4">{t.sources.mentees}</th>
-                  <th role="columnheader" className="py-2 pr-4">{t.sources.hired}</th>
-                  <th role="columnheader" className="py-2 pr-4">{t.sources.conversion}</th>
+                  <SortTh sort={sort} by="mentees" role="columnheader" className="py-2 pr-4">{t.sources.mentees}</SortTh>
+                  <SortTh sort={sort} by="hired" role="columnheader" className="py-2 pr-4">{t.sources.hired}</SortTh>
+                  <SortTh sort={sort} by="conversion" role="columnheader" className="py-2 pr-4">{t.sources.conversion}</SortTh>
                   <td role="cell" className="py-2" />
                 </tr>
               </thead>
               <tbody role="rowgroup">
-                {filtered.map((s) => (
+                {ordered.map((s) => (
                   <tr role="row" key={s.id} data-testid={`source-row-${s.id}`} className="border-b border-gray-50">
                     <td role="cell" className="py-2 pr-4 font-medium text-gray-900">{s.name}</td>
                     <td role="cell" data-label={t.sources.contact} className="py-2 pr-4 text-gray-500">

@@ -1,7 +1,7 @@
 import { interpolate } from '@/lib/interpolate';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
+import { RecordPager } from '@/components/ui/RecordPager';
 import { redactCompanyForReader, redactContactForReader } from '@/lib/companyVisibility';
 import { stageLabel, type ResolvedStage } from '@/lib/pipelineStages';
 import { isOpenDeal, openValueText } from '@/lib/openDealValue';
@@ -147,13 +147,7 @@ export function CompanyDetailView({
 
   return (
     <div data-testid="company-detail">
-      <Link
-        href={backHref}
-        className="mb-4 inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-800"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        {backLabel}
-      </Link>
+      <RecordPager list={backHref} id={company.id} label={backLabel} />
 
       <div className="mb-8 flex flex-wrap items-start justify-between gap-3">
         <div>

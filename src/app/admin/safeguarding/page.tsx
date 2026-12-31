@@ -1,6 +1,7 @@
 'use client';
 
 import { useLastPage } from '@/lib/useLastPage';
+import { ListPager } from '@/components/ui/ListPager';
 import { tabKeys } from '@/components/ui/rovingKeys';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { useCallback, useEffect, useState } from 'react';
@@ -213,7 +214,6 @@ export default function SafeguardingPage() {
     { key: 'reviewed', label: s.tabReviewed },
     { key: 'all', label: s.tabAll },
   ];
-  const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
   useLastPage(data?.rows, data?.total ?? 0, data?.pageSize ?? 1, page, setPage);
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
   // so the new result count is spoken (debounced) while a filter is active.
@@ -363,19 +363,7 @@ export default function SafeguardingPage() {
           </ul>
         )}
 
-        {data && pages > 1 && (
-          <div className="flex items-center justify-between">
-            <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-              {s.previous}
-            </Button>
-            <span className="text-sm text-gray-600 dark:text-gray-400">
-              {page.toLocaleString(locale)} / {pages.toLocaleString(locale)}
-            </span>
-            <Button size="sm" variant="outline" disabled={page >= pages} onClick={() => setPage((p) => p + 1)}>
-              {s.next}
-            </Button>
-          </div>
-        )}
+        {data && <ListPager page={page} pageSize={data.pageSize} total={data.total} onPage={setPage} />}
       </Card>
 
       <SettingsCard />

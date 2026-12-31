@@ -2,12 +2,13 @@
 
 import { useListState } from '@/lib/useListState';
 import { useLastPage } from '@/lib/useLastPage';
+import { PeriodSelect } from '@/components/ui/PeriodSelect';
+import { ListPager } from '@/components/ui/ListPager';
 import { NoMatches } from '@/components/ui/NoMatches';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
-import { Button } from '@/components/ui/Button';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { PhoneFilters } from '@/components/ui/PhoneFilters';
 import { RelativeTime } from '@/components/ui/RelativeTime';
@@ -92,7 +93,6 @@ export default function AdminAuditPage() {
     load();
   }, [load]);
 
-  const pages = Math.max(1, Math.ceil(total / 50));
   useLastPage(loading || error ? null : items, total, 50, page, setPage);
   const input = 'w-full sm:w-auto px-3 py-2 border border-gray-300 rounded-lg text-sm';
 
@@ -104,10 +104,11 @@ export default function AdminAuditPage() {
       </div>
 
       <div className="flex flex-wrap gap-2 mb-4">
-        <PhoneFilters label={t.candidates.filters} active={[action, actor, targetId, from, to].filter(Boolean).length}>
+        <PhoneFilters label={t.candidates.filters} active={[action, actor, targetId, from, to].filter(Boolean).length} onClear={() => set({ action: '', actor: '', targetId: '', from: '', to: '' })}>
         <input data-testid="audit-filter-action" aria-label={t.audit.actionFilter} placeholder={t.audit.actionFilter} value={action} onChange={(e) => { set({ action: e.target.value }); }} className={input} />
         <input data-testid="audit-filter-actor" aria-label={t.audit.actorFilter} placeholder={t.audit.actorFilter} value={actor} onChange={(e) => { set({ actor: e.target.value }); }} className={input} />
         <input data-testid="audit-filter-target" aria-label={t.audit.targetFilter} placeholder={t.audit.targetFilter} value={targetId} onChange={(e) => { set({ targetId: e.target.value.trim() }); }} className={input} />
+        <PeriodSelect from={from} to={to} onChange={set} clearable className={input} />
         <label className="flex items-center gap-1 text-sm text-gray-500">
           <span className="w-20 shrink-0 sm:w-auto">{t.audit.from}</span>
           <input data-testid="audit-filter-from" type="date" value={from} onChange={(e) => { set({ from: e.target.value }); }} className={input} />
@@ -168,13 +169,7 @@ export default function AdminAuditPage() {
             ))}
           </div>
         )}
-        {pages > 1 && (
-          <div className="flex items-center justify-between mt-4">
-            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>←</Button>
-            <span className="text-sm text-gray-500">{page} / {pages}</span>
-            <Button variant="outline" size="sm" disabled={page >= pages} onClick={() => setPage((p) => p + 1)}>→</Button>
-          </div>
-        )}
+        <ListPager page={page} pageSize={50} total={total} onPage={setPage} />
       </Card>
     </div>
   );

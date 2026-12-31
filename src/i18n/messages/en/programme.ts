@@ -32,8 +32,6 @@ const messages = {
     reopen: 'Reopen',
     outcome: { NO_ACTION: 'No action', REVIEWED: 'Reviewed', ESCALATED: 'Escalated' },
     reviewedBy: '{outcome} by {name}',
-    previous: 'Previous',
-    next: 'Next',
     settingsTitle: 'Watch list and message retention',
     keywordsLabel: 'Watch keywords',
     keywordsHint: 'One word or phrase per line, up to {max}. Whole words only, ignoring case and accents. Phone numbers and e-mail addresses are detected without a list.',

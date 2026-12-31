@@ -148,9 +148,6 @@ const messages = {
       weekly_reports: 'During the internship, weekly reports keep coming in.',
       stage_movement: 'The relationship has moved stage within the last 60 days.',
     },
-    page: 'Page {p} of {n}',
-    prev: 'Previous',
-    next: 'Next',
   },
   adminRoles: {
     revokeConfirm: 'Revoke access to “{scope}”? This administrator loses it immediately.',

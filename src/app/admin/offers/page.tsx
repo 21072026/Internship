@@ -1,6 +1,7 @@
 'use client';
 
 import { useLastPage } from '@/lib/useLastPage';
+import { ListPager } from '@/components/ui/ListPager';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { NoMatches } from '@/components/ui/NoMatches';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -175,8 +176,6 @@ function OffersIndex() {
     })?.key;
   }, [searchParams]);
 
-  const from = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
-  const to = Math.min(page * PAGE_SIZE, total);
   useLastPage(loading || failed ? null : rows, total, PAGE_SIZE, page, (last) => setParams({ page: String(last) }));
 
   const expiry = (value: string) => {
@@ -373,29 +372,7 @@ function OffersIndex() {
             </table>
           </div>
 
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-gray-500" data-testid="admin-offers-showing">
-              {a.showing.replace('{from}', String(from)).replace('{to}', String(to)).replace('{total}', String(total))}
-            </span>
-            <div className="flex gap-2">
-              <button
-                onClick={() => setParams({ page: String(page - 1) })}
-                disabled={page <= 1}
-                data-testid="admin-offers-prev"
-                className="px-3 py-1.5 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 disabled:opacity-40"
-              >
-                {a.prev}
-              </button>
-              <button
-                onClick={() => setParams({ page: String(page + 1) })}
-                disabled={to >= total}
-                data-testid="admin-offers-next"
-                className="px-3 py-1.5 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 disabled:opacity-40"
-              >
-                {a.next}
-              </button>
-            </div>
-          </div>
+          <ListPager page={page} pageSize={PAGE_SIZE} total={total} onPage={(next) => setParams({ page: String(next) })} showCount testId="admin-offers-pager" />
         </>
       )}
     </div>

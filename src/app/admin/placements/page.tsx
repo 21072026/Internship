@@ -1,5 +1,7 @@
 'use client';
 
+import { PeriodSelect } from '@/components/ui/PeriodSelect';
+import { SortTh, useTableSort } from '@/components/ui/SortTh';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { useListState } from '@/lib/useListState';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
@@ -41,7 +43,7 @@ export default function PlacementsPage() {
   const p = t.placements;
 
   // In the address (docs/lists.md).
-  const { values: filters, set: setFilters } = useListState({ from: '', to: '', companyId: '', invoiceState: '', attribution: '', includeReversed: '' });
+  const { values: filters, set: setFilters } = useListState({ from: '', to: '', companyId: '', invoiceState: '', attribution: '', includeReversed: '', sort: '' });
   const includeReversed = filters.includeReversed === '1';
   const [rows, setRows] = useState<PlacementRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -58,6 +60,11 @@ export default function PlacementsPage() {
     if (includeReversed) sp.set('includeReversed', '1');
     return sp.toString();
   })();
+
+  const { rows: ordered, sort } = useTableSort(rows, {
+    placedAt: (r) => r.placedAt, mentee: (r) => r.mentee.fullName, company: (r) => r.company?.name, requisition: (r) => r.requisition?.title,
+    mentor: (r) => r.mentor?.fullName, source: (r) => r.source?.name, state: (r) => p.invoiceStates[r.invoiceState as InvoiceState] ?? r.invoiceState,
+  }, [filters.sort, (next) => setFilters({ sort: next })]);
 
   const load = useCallback(() => {
     let cancelled = false;
@@ -125,6 +132,7 @@ export default function PlacementsPage() {
 
       <OptionsError of={[companyOptions]} />
       <div className="flex flex-wrap items-end gap-3" data-testid="placements-filters">
+        <PeriodSelect from={filters.from} to={filters.to} onChange={setFilters} clearable className={inputClass} />
         <label className="flex flex-col gap-1 text-xs font-medium">
           {p.filters.from}
           <input type="date" value={filters.from} onChange={set('from')} className={inputClass} />
@@ -177,20 +185,20 @@ export default function PlacementsPage() {
           <table role="table" className="stack-table min-w-full text-sm" data-testid="placements-table">
             <thead role="rowgroup" className="text-left text-xs uppercase text-gray-500 dark:text-gray-400">
               <tr role="row">
-                <th role="columnheader" scope="col" className="px-3 py-2">{p.columns.placedAt}</th>
-                <th role="columnheader" scope="col" className="px-3 py-2">{p.columns.mentee}</th>
-                <th role="columnheader" scope="col" className="px-3 py-2">{p.columns.company}</th>
-                <th role="columnheader" scope="col" className="px-3 py-2">{p.columns.requisition}</th>
-                <th role="columnheader" scope="col" className="px-3 py-2">{p.columns.mentor}</th>
-                <th role="columnheader" scope="col" className="px-3 py-2">{p.columns.source}</th>
+                <SortTh sort={sort} by="placedAt" role="columnheader" scope="col" className="px-3 py-2">{p.columns.placedAt}</SortTh>
+                <SortTh sort={sort} by="mentee" role="columnheader" scope="col" className="px-3 py-2">{p.columns.mentee}</SortTh>
+                <SortTh sort={sort} by="company" role="columnheader" scope="col" className="px-3 py-2">{p.columns.company}</SortTh>
+                <SortTh sort={sort} by="requisition" role="columnheader" scope="col" className="px-3 py-2">{p.columns.requisition}</SortTh>
+                <SortTh sort={sort} by="mentor" role="columnheader" scope="col" className="px-3 py-2">{p.columns.mentor}</SortTh>
+                <SortTh sort={sort} by="source" role="columnheader" scope="col" className="px-3 py-2">{p.columns.source}</SortTh>
                 <th role="columnheader" scope="col" className="px-3 py-2">{p.columns.attribution}</th>
                 <th role="columnheader" scope="col" className="px-3 py-2">{p.columns.fee}</th>
-                <th role="columnheader" scope="col" className="px-3 py-2">{p.columns.invoiceState}</th>
+                <SortTh sort={sort} by="state" role="columnheader" scope="col" className="px-3 py-2">{p.columns.invoiceState}</SortTh>
                 <th role="columnheader" scope="col" className="px-3 py-2">{p.columns.actions}</th>
               </tr>
             </thead>
             <tbody role="rowgroup" className="divide-y divide-gray-100 dark:divide-gray-800">
-              {rows.map((row) => (
+              {ordered.map((row) => (
                 <tr role="row" key={row.id} data-testid={`placement-row-${row.relationId}`}>
                   <td role="cell" className="whitespace-nowrap px-3 py-2">{formatDate(row.placedAt, locale)}</td>
                   <td role="cell" data-label={p.columns.mentee} className="px-3 py-2">
