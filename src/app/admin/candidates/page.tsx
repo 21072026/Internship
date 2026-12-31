@@ -860,7 +860,7 @@ export default function CandidatesPage() {
                   </a>
                 )}
 
-                {!activeRelation && candidate.isActive && (
+                {!activeRelation && candidate.isActive && wholeOrg && (
                   <AssignMentorInline menteeId={candidate.id} mentors={mentors} meId={session?.user?.id} onAssigned={fetchCandidates} />
                 )}
               </Card>
@@ -967,7 +967,7 @@ export default function CandidatesPage() {
                   </a>
                 )}
 
-                {!activeRelation && candidate.isActive && (
+                {!activeRelation && candidate.isActive && wholeOrg && (
                   <AssignMentorInline
                     menteeId={candidate.id}
                     mentors={mentors}

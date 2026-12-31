@@ -248,7 +248,8 @@ export default function AdminCohortsPage() {
                       <td role="cell" className="py-2 text-right whitespace-nowrap">
                         <Link href={`/admin/cohorts/eligibility?programId=${encodeURIComponent(c.id)}`} aria-label={t.eligibility.link} title={t.eligibility.link} data-testid={`cohort-eligibility-${c.id}`} className="text-gray-400 hover:text-blue-600 mr-3"><ShieldCheck className="h-4 w-4 inline" /></Link>
                         <Link href={`/admin/programs/${c.id}/journey`} aria-label={t.programJourney.journeyLink} title={t.programJourney.journeyLink} data-testid={`cohort-journey-${c.id}`} className="text-gray-400 hover:text-blue-600 mr-3"><Route className="h-4 w-4 inline" /></Link>
-                        <May permission="program.write"><button onClick={() => startClone(c)} disabled={saving} aria-label={t.cohorts.clone} title={t.cohorts.clone} data-testid={`cohort-clone-${c.id}`} className="text-gray-400 hover:text-blue-600 mr-3"><Copy className="h-4 w-4 inline" /></button>
+                        <May permission="program.write" wholeOrg><button onClick={() => startClone(c)} disabled={saving} aria-label={t.cohorts.clone} title={t.cohorts.clone} data-testid={`cohort-clone-${c.id}`} className="text-gray-400 hover:text-blue-600 mr-3"><Copy className="h-4 w-4 inline" /></button></May>
+                        <May permission="program.write">
                         <button onClick={() => rename(c)} disabled={saving} aria-label={t.common.edit} className="text-gray-400 hover:text-blue-600 mr-3"><Pencil className="h-4 w-4 inline" /></button>
                         <button onClick={() => remove(c)} disabled={saving} data-testid={`cohort-delete-${c.id}`} aria-label={t.common.delete} className="text-gray-400 hover:text-red-600"><Trash2 className="h-4 w-4 inline" /></button></May>
                       </td>

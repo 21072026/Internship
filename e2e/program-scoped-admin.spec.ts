@@ -325,6 +325,13 @@ test('program admin: another programme’s records are closed by id, its own ope
       expect.soft([200, 201], `own programme: ${name}`).toContain((await ctxProg.post(url(a), { data: data(a) })).status());
     }
 
+    // A standing meeting, on a pair and on a project: its own, never another programme's (#4921).
+    const series = (parent: object) => ({ data: { ...parent, title: 'Weekly', daysOfWeek: [1], timeOfDay: '10:00', timeZone: 'Europe/Berlin' } });
+    for (const pick of [(s: Side) => ({ relationId: s.rel.id }), (s: Side) => ({ projectId: s.project.id })]) {
+      expect.soft([403, 404]).toContain((await ctxProg.post('/api/meeting-series', series(pick(b)))).status());
+      expect.soft([200, 201]).toContain((await ctxProg.post('/api/meeting-series', series(pick(a)))).status());
+    }
+
     // The lists: its own programme's meetings, calendar, health and calendar feed.
     const meetings = (await (await ctxProg.get('/api/meetings')).json()).meetings as { id: string }[];
     expect(meetings.map((m) => m.id)).toEqual([a.meeting.id]);

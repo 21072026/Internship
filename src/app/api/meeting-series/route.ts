@@ -418,8 +418,10 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   // A MENTEE passes this gate only to reach the project rule below (#2272):
-  // they write a series as the project's owner, never on a relation.
-  const gate = await requireRoleOrPermission(['MENTOR', 'MENTEE'], 'program.write', { request });
+  // they write a series as the project's owner, never on a relation. `listing`:
+  // a PROGRAM_ADMIN with a grant passes too, and the row's own rule below
+  // (ensure…Access) answers 404 for one outside its programmes.
+  const gate = await requireRoleOrPermission(['MENTOR', 'MENTEE'], 'program.write', { request, listing: true });
   if ('error' in gate) return gate.error;
   const { session } = gate;
   const raw = await request.json().catch(() => null);
@@ -499,8 +501,10 @@ export async function POST(request: Request) {
 
 export async function PUT(request: Request) {
   // A MENTEE passes this gate only to reach the project rule below (#2272):
-  // they write a series as the project's owner, never on a relation.
-  const gate = await requireRoleOrPermission(['MENTOR', 'MENTEE'], 'program.write', { request });
+  // they write a series as the project's owner, never on a relation. `listing`:
+  // a PROGRAM_ADMIN with a grant passes too, and the row's own rule below
+  // (ensure…Access) answers 404 for one outside its programmes.
+  const gate = await requireRoleOrPermission(['MENTOR', 'MENTEE'], 'program.write', { request, listing: true });
   if ('error' in gate) return gate.error;
   const { session } = gate;
   const earlyGate = await eitherSeriesModule(session.user.orgId);
@@ -621,8 +625,10 @@ export async function PUT(request: Request) {
 // removed, so no ghost entry is left on anyone's calendar (#1110).
 export async function DELETE(request: Request) {
   // A MENTEE passes this gate only to reach the project rule below (#2272):
-  // they write a series as the project's owner, never on a relation.
-  const gate = await requireRoleOrPermission(['MENTOR', 'MENTEE'], 'program.write', { request });
+  // they write a series as the project's owner, never on a relation. `listing`:
+  // a PROGRAM_ADMIN with a grant passes too, and the row's own rule below
+  // (ensure…Access) answers 404 for one outside its programmes.
+  const gate = await requireRoleOrPermission(['MENTOR', 'MENTEE'], 'program.write', { request, listing: true });
   if ('error' in gate) return gate.error;
   const { session } = gate;
   const earlyGate = await eitherSeriesModule(session.user.orgId);
