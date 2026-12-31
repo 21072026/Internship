@@ -281,6 +281,8 @@ const messages: typeof en = {
     saved: "Gespeichert.",
     notSimulated: "Seit der letzten Änderung kein Probelauf — vor dem Einschalten einen durchführen.",
     simulatedAt: "Letzter Probelauf",
+    goneOption: "Gelöscht",
+    missingRef: "Diese Regel nennt ein Tag, ein Dokument, eine Vorlage oder eine Phase, die es nicht mehr gibt; dieser Teil läuft nicht. Bearbeite die Regel.",
     invalidStored: "Diese Regel entspricht nicht mehr den erlaubten Schritten und wird nicht ausgeführt. Bitte bearbeiten und erneut speichern.",
     delayNote: "{n} Min. nach dem Wechsel",
     summaryEntry: "Betritt {stage}",
@@ -577,6 +579,8 @@ const messages: typeof en = {
     failed: 'Die verknüpften Datensätze konnten nicht gezählt werden. Lösche nur, wenn du sicher bist.',
     item: '{count} {label}',
     labels: {
+      nudgeRules: "Erinnerungsregeln (sie stoppen, bis du sie bearbeitest)",
+      automationRules: "Automatisierungsregeln (sie überspringen diesen Schritt)",
       needs: 'offene Positionen',
       entitlements: 'Premium-Freischaltungen',
       needAlerts: 'Bedarfsbenachrichtigungen',

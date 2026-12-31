@@ -77,6 +77,8 @@ export function NudgeEditor({
   const fields: ConditionFieldDef[] = useMemo(() => {
     const ops = (names: readonly string[]) =>
       names.map((o) => ({ value: o, label: t.nudges[`op${o[0].toUpperCase()}${o.slice(1)}` as 'opEq'] }));
+    // A condition on a deleted tag stays readable even when it was the last tag.
+    const used = (field: string) => initial.segment.conditions.some((c) => c.field === field);
     return [
       { value: 'role', label: t.nudges.fieldRole, ops: ops(SEGMENT_FIELDS.role.ops), input: 'select', options: [{ value: 'MENTEE', label: t.nudges.roleMENTEE }, { value: 'MENTOR', label: t.nudges.roleMENTOR }] },
       {
@@ -85,11 +87,11 @@ export function NudgeEditor({
       },
       { value: 'daysInStage', label: t.nudges.fieldDaysInStage, ops: ops(SEGMENT_FIELDS.daysInStage.ops), input: 'number' },
       { value: 'daysSinceLastInteraction', label: t.nudges.fieldDaysSinceLastInteraction, ops: ops(SEGMENT_FIELDS.daysSinceLastInteraction.ops), input: 'number' },
-      ...(options.cohorts.length ? [{ value: 'cohort', label: t.nudges.fieldCohort, ops: ops(SEGMENT_FIELDS.cohort.ops), input: 'multi' as const, options: options.cohorts.map((c) => ({ value: c.id, label: c.name })) }] : []),
-      ...(options.tags.length ? [{ value: 'tag', label: t.nudges.fieldTag, ops: ops(SEGMENT_FIELDS.tag.ops), input: 'select' as const, options: options.tags.map((c) => ({ value: c.id, label: c.name })) }] : []),
+      ...(options.cohorts.length || used('cohort') ? [{ value: 'cohort', label: t.nudges.fieldCohort, ops: ops(SEGMENT_FIELDS.cohort.ops), input: 'multi' as const, options: options.cohorts.map((c) => ({ value: c.id, label: c.name })) }] : []),
+      ...(options.tags.length || used('tag') ? [{ value: 'tag', label: t.nudges.fieldTag, ops: ops(SEGMENT_FIELDS.tag.ops), input: 'select' as const, options: options.tags.map((c) => ({ value: c.id, label: c.name })) }] : []),
       { value: 'hasNoMentor', label: t.nudges.fieldHasNoMentor, ops: ops(SEGMENT_FIELDS.hasNoMentor.ops), input: 'boolean' },
     ];
-  }, [t, options]);
+  }, [t, options, initial]);
 
   const markSaved = useUnsavedChanges(draft);
   const missing = missingLocales({ ...draft });
@@ -112,7 +114,7 @@ export function NudgeEditor({
     setBusy(false);
     const d = await res.json().catch(() => ({}));
     if (!res.ok) {
-      setError(t.nudges.errorSave.replace('{reason}', adminFailure(res, d, t)));
+      setError(t.nudges.errorSave.replace('{reason}', adminFailure(res, d, t, { codes: { foreign_reference: t.nudges.errorGone } })));
       return;
     }
     setSavedNote(true);
@@ -120,7 +122,7 @@ export function NudgeEditor({
     onSaved(ruleId ?? d.rule?.id);
   };
 
-  const condLabels = { field: t.nudges.segment, op: t.nudges.segment, value: t.nudges.segment, remove: t.nudges.removeCondition, yes: t.nudges.yes, no: t.nudges.no };
+  const condLabels = { field: t.nudges.segment, op: t.nudges.segment, value: t.nudges.segment, remove: t.nudges.removeCondition, yes: t.nudges.yes, no: t.nudges.no, gone: t.nudges.goneOption };
 
   return (
     <div className="space-y-5" data-testid="nudge-editor">

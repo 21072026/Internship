@@ -44,6 +44,7 @@ interface Rule {
   name: string;
   trigger: 'STAGE_ENTRY' | 'STAGE_EXIT';
   stageKey: string;
+  missing?: boolean;
   conditions: AutomationCondition[];
   actions: AutomationAction[];
   valid: boolean;
@@ -238,6 +239,7 @@ export default function AdminAutomationsPage() {
   const optionSelect = (label: string, value: string, options: Option[], onChange: (v: string) => void) => (
     <select aria-label={label} className={selectCls} value={value} onChange={(e) => onChange(e.target.value)}>
       {!value && <option value="">{A.choose}</option>}
+      {value && !options.some((o) => o.id === value) && <option value={value}>{A.goneOption}</option>}
       {options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
     </select>
   );
@@ -428,6 +430,7 @@ export default function AdminAutomationsPage() {
                             {' → '}
                             {r.actions.map((a) => actionLabel(a.type)).join(', ')}
                           </p>
+                          {r.valid && r.missing && <p className="mt-1 text-sm text-amber-700 dark:text-amber-400" data-testid={`automation-missing-${r.id}`}>{A.missingRef}</p>}
                           {!r.valid && <p className="mt-1 text-sm text-red-600">{A.invalidStored}</p>}
                           {r.lastSimulatedAt ? (
                             <p className="mt-1 text-xs text-gray-500">

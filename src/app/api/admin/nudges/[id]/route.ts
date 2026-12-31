@@ -48,6 +48,14 @@ export async function PATCH(request: Request, { params }: Ctx) {
     maxPerUserPer30Days: before.maxPerUserPer30Days, cooldownDays: before.cooldownDays, enabled: before.enabled,
     ...body,
   };
+  // Switching off always works: a rule that names a deleted tag no longer passes the gate.
+  if (body.enabled === false && Object.keys(body).length === 1) {
+    const off = await prisma.nudgeRule.updateMany({ where: { id, orgId: g.orgId, enabled: true }, data: { enabled: false } });
+    if (off.count > 0) {
+      await logActivity({ action: 'nudge.disabled', level: 'info', actorId: g.userId, actorEmail: g.email, targetType: 'nudgeRule', targetId: id, orgId: g.orgId, detail: before.name, request });
+    }
+    return NextResponse.json({ rule: await loadRule(id, g.orgId), missingLocales: before.missingLocales });
+  }
   const parsed = await parseForOrg(merged, g.orgId);
   if (!parsed.ok) return NextResponse.json({ error: 'Validation failed', code: parsed.code, issues: parsed.issues }, { status: 400 });
   const { count } = await prisma.nudgeRule.updateMany({ where: { id, orgId: g.orgId }, data: ruleData(parsed.rule) });

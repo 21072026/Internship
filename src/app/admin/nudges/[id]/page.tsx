@@ -64,6 +64,7 @@ export default function NudgeRulePage() {
   const [sends, setSends] = useState<Send[] | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [missing, setMissing] = useState(false);
   const [version, setVersion] = useState(0);
 
   const load = useCallback(async () => {
@@ -74,7 +75,9 @@ export default function NudgeRulePage() {
     ]);
     setFailed(!r.ok && r.status !== 404);
     if (!r.ok) { setNotFound(r.status === 404); return; }
-    setDraft(toDraft((await r.json()).rule));
+    const { rule } = await r.json();
+    setDraft(toDraft(rule));
+    setMissing(rule.missing === true);
     if (list.ok) setOptions((await list.json()).options ?? null);
     if (s.ok) setSends((await s.json()).sends ?? []);
     setVersion((v) => v + 1);
@@ -122,6 +125,7 @@ export default function NudgeRulePage() {
           <Button size="sm" variant="ghost" onClick={() => void remove()} data-testid="nudge-delete">{t.nudges.delete}</Button>
         </div>
       </div>
+      {missing && <p role="status" className="rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800" data-testid="nudge-missing">{t.nudges.missingRef}</p>}
       <NudgeGuardrails />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">

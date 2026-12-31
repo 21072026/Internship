@@ -23,6 +23,7 @@ interface RuleRow {
   lastEvaluatedAt: string | null;
   sentLast30Days: number;
   missingLocales: string[];
+  missing: boolean;
 }
 
 export default function NudgesPage() {
@@ -79,7 +80,7 @@ export default function NudgesPage() {
               <tbody role="rowgroup" className="divide-y divide-gray-100 dark:divide-gray-800">
                 {rules.map((r) => (
                   <tr role="row" key={r.id} data-testid={`nudge-row-${r.id}`}>
-                    <td role="cell" className="py-2 pr-3"><Link href={`/admin/nudges/${r.id}`} className="text-blue-600 hover:underline">{r.name}</Link></td>
+                    <td role="cell" className="py-2 pr-3"><Link href={`/admin/nudges/${r.id}`} className="text-blue-600 hover:underline">{r.name}</Link>{r.missing && <p className="mt-0.5 text-xs text-amber-700 dark:text-amber-400" data-testid={`nudge-missing-${r.id}`}>{t.nudges.missingRef}</p>}</td>
                     <td role="cell" data-label={t.nudges.colTrigger} className="py-2 pr-3">
                       {r.trigger?.kind === 'event' ? `${t.nudges.triggerEventPrefix} ${eventLabel(r.trigger.event)}` : t.nudges.triggerScan}
                     </td>

@@ -9,7 +9,8 @@ import { outcomeForStage } from '@/lib/outcomeComms';
 import { readTranslations } from '@/lib/goalTemplates';
 import { parseRequirementLabels } from '@/lib/documentRequirements';
 import type { Locale } from '@/i18n/config';
-import { MAX_RULES_PER_ORG, parseRuleInput, referencedRow, readStoredRule, type AutomationAction, type RuleInputResult } from './rule';
+import { MAX_RULES_PER_ORG, parseRuleInput, readStoredRule, type AutomationAction, type RuleInputResult } from './rule';
+import { automationRefs, goneRefs, refKey } from '@/lib/ruleReferences';
 import { SIMULATE_DEFAULT_LIMIT, SIMULATE_MAX_LIMIT, simulateRule, type HistoryMove, type SimulationResult } from './simulate';
 
 export interface StageOption {
@@ -45,19 +46,14 @@ export async function referenceOptions(orgId: string, locale: Locale) {
 
 /** The ids `actions` name that are not this org's (or no longer exist). */
 export async function foreignReferences(orgId: string, actions: readonly AutomationAction[]): Promise<string[]> {
-  const bad: string[] = [];
-  for (const action of actions) {
-    const ref = referencedRow(action);
-    if (!ref) continue;
-    const found =
-      ref.kind === 'tag'
-        ? await prisma.tag.count({ where: { id: ref.id, orgId } })
-        : ref.kind === 'documentRequirement'
-          ? await prisma.documentRequirement.count({ where: { id: ref.id, orgId, active: true } })
-          : await prisma.projectTaskTemplate.count({ where: { id: ref.id, orgId, archivedAt: null } });
-    if (found === 0) bad.push(`${action.type}: ${ref.id}`);
-  }
-  return bad;
+  return [...(await goneRefs(orgId, automationRefs(actions)))];
+}
+
+/** The rules that name a deleted tag, document, template or stage: that step fails, or the rule never matches (#4842). */
+export async function brokenRuleIds(orgId: string, rules: readonly { id: string; stageKey: string; actions: readonly AutomationAction[] }[], stages: readonly StageOption[]): Promise<Set<string>> {
+  const gone = await goneRefs(orgId, rules.flatMap((r) => automationRefs(r.actions)));
+  const keys = new Set(stages.map((s) => s.key));
+  return new Set(rules.filter((r) => !keys.has(r.stageKey) || automationRefs(r.actions).some((x) => gone.has(refKey(x)))).map((r) => r.id));
 }
 
 export type ValidatedRule = RuleInputResult | { ok: false; code: 'unknown_stage' | 'foreign_reference'; issues: string[] };
