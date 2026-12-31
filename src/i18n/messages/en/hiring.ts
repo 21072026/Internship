@@ -286,7 +286,7 @@ const messages = {
       EXPIRED: 'Expired',
       WITHDRAWN: 'Withdrawn',
     },
-    actions: { send: 'Send offer', withdraw: 'Withdraw', viewHistory: 'History', edit: 'Edit', hideHistory: 'Hide history' },
+    actions: { again: 'Offer again', send: 'Send offer', withdraw: 'Withdraw', viewHistory: 'History', edit: 'Edit', hideHistory: 'Hide history' },
     confirmWithdrawTitle: 'Withdraw this offer?',
     confirmWithdraw: 'The candidate will no longer be able to act on it. This cannot be undone.',
     confirmSendTitle: 'Send this offer?',
@@ -305,6 +305,7 @@ const messages = {
     suggestStageMove: 'Move to next stage',
     suggestStageDismiss: 'Not now',
     saved: 'Offer saved',
+    expiryPast: 'The decision deadline has already passed. Choose a later day.',
     saveError: 'Could not save the offer.',
     sensitiveNote: 'Compensation note is never shown to companies, and only shown to the candidate this offer belongs to.',
     compensation: {

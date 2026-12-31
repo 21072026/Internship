@@ -287,7 +287,7 @@ const messages: typeof en = {
       EXPIRED: 'Süresi doldu',
       WITHDRAWN: 'Geri çekildi',
     },
-    actions: { send: 'Teklifi gönder', withdraw: 'Geri çek', viewHistory: 'Geçmiş', edit: 'Düzenle', hideHistory: 'Geçmişi gizle' },
+    actions: { again: 'Yeniden teklif et', send: 'Teklifi gönder', withdraw: 'Geri çek', viewHistory: 'Geçmiş', edit: 'Düzenle', hideHistory: 'Geçmişi gizle' },
     confirmWithdrawTitle: 'Bu teklif geri çekilsin mi?',
     confirmWithdraw: 'Aday artık bu teklif üzerinde işlem yapamayacak. Bu işlem geri alınamaz.',
     confirmSendTitle: 'Bu teklif gönderilsin mi?',
@@ -306,6 +306,7 @@ const messages: typeof en = {
     suggestStageMove: 'Sonraki aşamaya taşı',
     suggestStageDismiss: 'Şimdi değil',
     saved: 'Teklif kaydedildi',
+    expiryPast: 'Karar son tarihi geçmiş. Daha ileri bir gün seç.',
     saveError: 'Teklif kaydedilemedi.',
     sensitiveNote: 'Ücret notu şirketlere asla gösterilmez, yalnızca bu teklifin sahibi adaya gösterilir.',
     compensation: {

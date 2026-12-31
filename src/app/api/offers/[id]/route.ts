@@ -8,6 +8,7 @@ import { authOptions } from '@/lib/auth';
 import { resolveOrgId } from '@/lib/orgScope';
 import { prisma } from '@/lib/prisma';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
+import { startOfUtcDay } from '@/lib/calendarDay';
 import { withTenantScope } from '@/lib/orgContext';
 import { logActivity } from '@/lib/activity';
 import {
@@ -202,6 +203,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
           if (!declineReasonCode || !isDeclineReasonCode(declineReasonCode)) {
             return NextResponse.json({ error: 'A valid declineReasonCode is required' }, { status: 400 });
           }
+        }
+
+        // "Decide by" a day that is over would reach the candidate and expire
+        // the same night. A draft can lie long enough for that.
+        if (actionStr === 'send' && offer.expiresAt && offer.expiresAt < startOfUtcDay(new Date())) {
+          return NextResponse.json({ error: 'The decide-by date has passed', code: 'offer_expiry_past' }, { status: 400 });
         }
 
         const { to } = transitionForAction(actionStr);

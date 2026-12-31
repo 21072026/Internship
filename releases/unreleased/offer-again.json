@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **Offer again.** An offer that was declined, expired or withdrawn is final, and the admin had to type its terms a second time. “Offer again” opens a new draft with the same terms and no deadline. An offer whose decision deadline is already over can no longer be sent (`offer_expiry_past`): it reached the candidate and expired the same night. A retry after a failed “Save and send” no longer leaves a second draft.",
+  "notes": {
+    "en": [
+      "An offer that expired, was declined or was withdrawn can be made again with one click, with the same terms."
+    ],
+    "tr": [
+      "Süresi dolan, reddedilen ya da geri çekilen bir teklif aynı şartlarla tek tıkla yeniden yapılabiliyor."
+    ],
+    "de": [
+      "Ein abgelaufenes, abgelehntes oder zurückgezogenes Angebot lässt sich mit einem Klick zu denselben Bedingungen erneut machen."
+    ]
+  }
+}
