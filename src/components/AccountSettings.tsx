@@ -48,6 +48,7 @@ import { loadJson, type LoadState } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { TwoFactorEnrolment } from '@/components/TwoFactorEnrolment';
 import { useToast } from '@/components/ui/Toast';
+import { copyToClipboard } from '@/lib/clipboard';
 
 // Universal account settings used by every role (admin/mentor/mentee/company):
 // change email, change password, and delete the account.
@@ -442,13 +443,9 @@ export function AccountSettings() {
 
   const copyRecoveryCodes = async () => {
     if (!twoFaRecoveryCodes) return;
-    try {
-      await navigator.clipboard.writeText(twoFaRecoveryCodes.join('\n'));
-      setTwoFaRecoveryCopied(true);
-    } catch {
-      // No clipboard permission (or an insecure origin): the codes are on
-      // screen and downloadable, so this is not worth an error banner.
-    }
+    // Refused: the codes are on screen and downloadable, so this is not worth
+    // an error banner.
+    if (await copyToClipboard(twoFaRecoveryCodes.join('\n'))) setTwoFaRecoveryCopied(true);
   };
 
   const downloadRecoveryCodes = () => {

@@ -9,6 +9,7 @@ import { useSave } from '@/lib/useSave';
 import { loadJson } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
+import { copyToClipboard } from '@/lib/clipboard';
 
 // Subscribe-in-your-calendar-app card (#915). The URL embeds a personal,
 // unguessable token; rotating invalidates the old URL immediately, revoking
@@ -65,13 +66,10 @@ export function IcsFeedCard() {
 
   const copy = async () => {
     if (!feedUrl) return;
-    try {
-      await navigator.clipboard.writeText(feedUrl);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Clipboard blocked (permissions/http) — the URL stays selectable below.
-    }
+    // Refused: the URL stays selectable below.
+    if (!(await copyToClipboard(feedUrl))) return;
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
 
   return (

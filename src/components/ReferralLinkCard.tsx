@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
 import { usePanelData } from '@/lib/usePanelData';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { copyToClipboard } from '@/lib/clipboard';
 
 // "Send it to your circle" (#51). Every role gets the same mechanism — a mentee
 // inviting friends, a mentor or admin sharing a link — and whoever registers
@@ -20,13 +21,10 @@ export function ReferralLinkCard() {
   const [copied, setCopied] = useState(false);
 
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      /* clipboard blocked — the input below is selectable, so nothing is lost */
-    }
+    // Refused: the input below is selectable, so nothing is lost.
+    if (!(await copyToClipboard(url))) return;
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
 
   if (failed) return <LoadErrorCard onRetry={reload} title={t.referral.title} testId="referral-error" />;

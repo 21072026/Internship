@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
 import { sendRequest } from '@/lib/sendRequest';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { copyToClipboard } from '@/lib/clipboard';
 
 // Standalone 2FA setup shown at the enforcement gate (/security-setup) for users
 // whose role requires 2FA but who haven't enabled it yet. Reuses /api/account/2fa.
@@ -84,12 +85,8 @@ export function TwoFactorSetupGate({ home }: { home: string }) {
               <Button
                 variant="outline"
                 onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(codes.join('\n'));
-                    setCopied(true);
-                  } catch {
-                    // On screen and downloadable anyway — not worth an error.
-                  }
+                  // Refused: on screen and downloadable anyway, not worth an error.
+                  if (await copyToClipboard(codes.join('\n'))) setCopied(true);
                 }}
               >
                 {copied ? t.account.recoveryCopied : t.account.recoveryCopy}
