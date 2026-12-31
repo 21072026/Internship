@@ -77,3 +77,8 @@
 - **`signIn(…, { redirect: false })` still redirects** when `/api/auth/providers` cannot be read, and resolves
   with `undefined`; it throws when the sign-in request is lost. Use `trySignIn()` (`src/lib/trySignIn.ts`).
 - A confirmation that may not say whether the address is known should at least read it back (`MailSentNote`; grep for the receipt you are about to write, it existed): the reader is the only one who can see the typo.
+- **Crawl once with an ear for `pageerror`.** A walk over every public page showed React #418 on about one
+  load in twenty, a different page each time, so no spec could pin it. To see where: replace the function
+  that throws 418 in the built chunk under `.next/static` with one that logs the fiber chain, and load the
+  pages in three browsers at once. Changing the chunk through `page.route()` hides the error, because
+  routing switches the browser cache off.
