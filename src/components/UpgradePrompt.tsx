@@ -7,7 +7,9 @@ import Link from 'next/link';
 import { Lock } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
+import { AskForFeature } from '@/components/AskForFeature';
 import { useLocale, useT } from '@/i18n/client';
+import { useVertical } from '@/lib/verticalClient';
 import { fillTemplate } from '@/components/ui/fillTemplate';
 import { planDisplayName, upgradeOffer, type GateInfo, type GateMetric } from '@/lib/upgradePrompt';
 import type { PlanAudience } from '@/lib/plans';
@@ -21,7 +23,9 @@ import type { PlanAudience } from '@/lib/plans';
 // and org checks, and the gate itself stays on the server.
 //
 // `viewer` decides the action, never the copy of the blocker:
-//   admin   — may file the upgrade request (programme wallet only);
+//   admin   — may file the upgrade request (programme wallet only), or ask
+//             for the feature itself where no listed plan includes it
+//             (POST /api/org/feature-request);
 //   staff   — a mentor or a non-request admin surface: told to ask an admin;
 //   company — an employer account: asks for the plan too (POST
 //             /api/company/plan-request); an admin answers and switches it on.
@@ -54,7 +58,12 @@ export function UpgradePrompt({
   // A request still waiting from an earlier visit.
   const waiting = usePanelData<{ open: boolean }>(isCompany ? '/api/company/plan-request' : null);
   const companySent = isCompany && (request === 'sent' || waiting.data?.open === true);
-  const offer = upgradeOffer(gate, audience);
+  // The programme price list means nothing to an organization of the other
+  // product: it has its own, and no plan request to file.
+  const ownPriceList = useVertical() === 'MARKETING' && !isCompany;
+  const offer = ownPriceList ? null : upgradeOffer(gate, audience);
+  // A feature no listed plan sells this reader is asked for by name.
+  const askFor = viewer === 'admin' && !offer && gate.code === 'feature_locked' ? gate.feature : null;
   const money = (eur: number) =>
     new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(eur);
 
@@ -64,7 +73,7 @@ export function UpgradePrompt({
     gate.code === 'feature_locked'
       ? offer
         ? fillTemplate(u.featureBody, { feature: featureName, plan: offer.planName })
-        : u.featureNoPlan
+        : ownPriceList ? null : u.featureNoPlan
       : fillTemplate(LIMIT_BODY[gate.metric](u), {
           usage: String(gate.usage ?? '?'),
           limit: String(gate.limit ?? '?'),
@@ -111,11 +120,12 @@ export function UpgradePrompt({
         <Lock className="h-5 w-5 text-amber-500 mt-0.5 flex-shrink-0" />
         <div className="min-w-0 space-y-1.5">
           <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">{title}</p>
-          <p className="text-sm text-gray-600 dark:text-gray-300" data-testid="upgrade-prompt-body">{body}</p>
+          {body && <p className="text-sm text-gray-600 dark:text-gray-300" data-testid="upgrade-prompt-body">{body}</p>}
           {price && <p className="text-sm font-medium text-gray-900 dark:text-gray-100" data-testid="upgrade-prompt-price">{price}</p>}
           {gate.code === 'plan_limit_reached' && gate.metric === 'ACTIVE_PAIRS' && <p className="text-xs text-gray-500 dark:text-gray-400">{u.reassurance}</p>}
           {viewer === 'staff' && <p className="text-xs text-gray-500 dark:text-gray-400">{u.askAdmin}</p>}
           {isCompany && !companySent && <p className="text-xs text-gray-500 dark:text-gray-400">{u.contactSales}</p>}
+          {askFor && <AskForFeature feature={askFor} />}
           <div className="flex flex-wrap items-center gap-3 pt-1">
             {canRequest && request !== 'sent' && (
               <Button size="sm" onClick={send} disabled={request === 'sending'} data-testid="upgrade-prompt-request">

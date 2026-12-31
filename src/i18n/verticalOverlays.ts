@@ -118,7 +118,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         board: { body: 'Your leads by stage. Move a card on when something changes.' },
       } } } },
       // The webhook picker's family heading (#1998), in the sales word.
-      integrations: { familyMentorship: 'Customer journeys' },
+      integrations: { familyMentorship: 'Customer journeys', apiLocked: 'Your plan does not include the public API and webhooks. Existing webhooks keep firing and you can still pause or delete them and revoke keys.' },
       // #1745: the plan-wall prompt, in sales words (the active-pair cap is
       // the internship meter; a MARKETING org sees it only if its plan has one).
       upgrade: {
@@ -1540,7 +1540,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         board: { body: 'Müşteri adayların aşamalarına göre dizili. Bir şey değiştiğinde kartı ilerlet.' },
       } } } },
       // The webhook picker's family heading (#1998), in the sales word.
-      integrations: { familyMentorship: 'Müşteri yolculukları' },
+      integrations: { familyMentorship: 'Müşteri yolculukları', apiLocked: 'Planın public API ve webhook\'ları içermiyor. Mevcut webhook\'lar çalışmaya devam eder; onları duraklatabilir, silebilir ve anahtarları iptal edebilirsin.' },
       upgrade: {
         limitBody: '{plan} planında {limit} aktif kayıttan {usage} tanesini kullanıyorsun.',
         reassurance: 'Mevcut lead ve hesaplar etkilenmez — yalnızca yeni bir aktif kayıt eklemek bekletilir.',
@@ -2838,7 +2838,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         board: { body: 'Deine Leads nach Phase. Schieb eine Karte weiter, wenn sich etwas ändert.' },
       } } } },
       // The webhook picker's family heading (#1998), in the sales word.
-      integrations: { familyMentorship: 'Kundenreisen' },
+      integrations: { familyMentorship: 'Kundenreisen', apiLocked: 'Dein Plan enthält die öffentliche API und Webhooks nicht. Bestehende Webhooks feuern weiter, und du kannst sie pausieren, löschen und Schlüssel widerrufen.' },
       upgrade: {
         limitBody: 'Du nutzt {usage} von {limit} aktiven Datensätzen im Plan {plan}.',
         reassurance: 'Bestehende Leads und Konten sind nicht betroffen — nur ein neuer aktiver Datensatz wird angehalten.',

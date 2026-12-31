@@ -335,6 +335,7 @@ const messages: typeof en = {
     'org.plan_change_applied': 'Plan değişikliği uygulandı',
     'org.plan_change_rejected': 'Plan değişikliği reddedildi',
     'org.plan_change_requested': 'Plan değişikliği istendi',
+    'org.feature_requested': 'Kurum bir özellik istedi',
     'org.self_signup': 'Kurum kendisi kaydoldu',
     'org.updated': 'Kurum bilgileri değişti',
     'org.vertical_move_refused': 'Diğer ürüne taşıma reddedildi',
