@@ -1,5 +1,5 @@
-// Webpack loader: the fix from facebook/react#36134 for the React that Next.js
-// bundles (#4460).
+// Webpack loader: two fixes for the React that Next.js bundles. The first is
+// facebook/react#36134 (#4460), the second (LATE_CHILD below) is ours.
 //
 // The App Router renders with next/dist/compiled/react-dom, not with the
 // react-dom in package.json. In the build that Next 15.5 ships, a promise that
@@ -21,13 +21,34 @@
 // development: `(executionContext & RenderContext) === NoContext && …`.
 const LOST_PING = /\?\s*((?:0 === \(executionContext & 2\))|(?:\(executionContext & RenderContext\) === NoContext))\s*&&\s*prepareFreshStack\(root, 0\)\s*:\s*\(workInProgressRootPingedLanes \|= pingedLanes\)/g;
 
+// The second fix. While React hydrates, a plain element whose direct child is a
+// server part that has not arrived yet is suspended and then rendered again
+// (`replaySuspendedUnitOfWork`). The first attempt had already moved the
+// hydration cursor from the element to its first child, and nothing moved it
+// back: the second attempt compared the element with its own child, reported a
+// mismatch (#418) and threw the server's HTML of the whole page away, on about one
+// public page load in twenty. The element's DOM node is known from the first
+// attempt, so the cursor is set back to it.
+//
+// If a new bundle changes these lines, check with e2e/react-late-child.spec.ts
+// whether it still needs this.
+const LATE_CHILD = /case 5:\s*resetHooksOnUnwind\((\w+)\);\s*default:/g;
+
 function patchReactDomClient(source) {
   const hits = source.match(LOST_PING) || [];
   if (hits.length !== 1) {
     throw new Error('react-dom-ping-loader: the React bundled with Next changed. If it carries facebook/react#36134, remove scripts/react-dom-ping-loader.cjs and its rule in next.config.js.');
   }
+  if ((source.match(LATE_CHILD) || []).length !== 1) {
+    throw new Error('react-dom-ping-loader: the replay of a suspended element changed in the React bundled with Next; see LATE_CHILD in scripts/react-dom-ping-loader.cjs.');
+  }
   const record = '(workInProgressRootPingedLanes |= pingedLanes)';
-  return source.replace(LOST_PING, (_, notRendering) => `? ${notRendering} ? prepareFreshStack(root, 0) : ${record} : ${record}`);
+  return source
+    .replace(LOST_PING, (_, notRendering) => `? ${notRendering} ? prepareFreshStack(root, 0) : ${record} : ${record}`)
+    .replace(LATE_CHILD, (_, fiber) => `case 5:
+      resetHooksOnUnwind(${fiber});
+      isHydrating && null === ${fiber}.alternate && null !== ${fiber}.stateNode && (nextHydratableInstance = ${fiber}.stateNode);
+    default:`);
 }
 
 module.exports = function reactDomPingLoader(source) {
