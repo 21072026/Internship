@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/Input';
 import { useT } from '@/i18n/client';
 import { adminFailure } from '@/lib/adminFailure';
 import { sendRequest } from '@/lib/sendRequest';
+import { useRefusal } from '@/hooks/useRefusal';
 
 // Self-service SSO onboarding inside the Enterprise SSO card (#1933): the
 // stored certificate's expiry badge, the IdP-metadata import and "Test
@@ -181,6 +182,7 @@ export function SsoTestConnection({ orgId }: { orgId: string }) {
   const o = t.organizations;
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<TestResult | null>(null);
+  const refusal = useRefusal();
   const [error, setError] = useState('');
 
   const run = async () => {
@@ -190,7 +192,7 @@ export function SsoTestConnection({ orgId }: { orgId: string }) {
     try {
       const res = await sendRequest(`/api/admin/organizations/${encodeURIComponent(orgId)}/sso/test`, { method: 'POST' });
       if (res.ok) setResult(await res.json());
-      else setError(t.common.error);
+      else setError(await refusal(res));
     } finally {
       setBusy(false);
     }

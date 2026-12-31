@@ -3,7 +3,7 @@
 import { useLastPage } from '@/lib/useLastPage';
 import { ListPager } from '@/components/ui/ListPager';
 import { NoMatches } from '@/components/ui/NoMatches';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { signIn, useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
@@ -35,6 +35,7 @@ import { useListState, useListScroll } from '@/lib/useListState';
 import { knownValue } from '@/lib/listUrlState';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
+import { useToast } from '@/components/ui/Toast';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { sendRequest } from '@/lib/sendRequest';
 import { May, useWholeOrg } from '@/lib/adminTierClient';
@@ -84,6 +85,7 @@ const STATUS_VIEWS = ['ACTIVE', 'WAITING', 'BENCHED', 'ARCHIVED'] as const;
 
 export default function AdminUsersPage() {
   const t = useT();
+  const toast = useToast();
   const write = useAdminWrite();
   const mayDeactivate = useDeactivateQuestion();
   const vertical = useVertical();
@@ -251,13 +253,20 @@ export default function AdminUsersPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ isActive: !u.isActive }),
       });
+      if (!res.ok) return;
       // Reload rather than patching in place: the active/archived split is a
       // server-side filter now, so the row belongs on the other tab.
-      if (res.ok) await load();
+      await load();
+      // The row has just left the screen: say where it went, and offer the way back.
+      const note = (u.isActive ? t.usersAdmin.deactivatedNote : t.usersAdmin.activatedNote).replace('{name}', u.fullName);
+      toast(note, 'success', u.isActive ? { label: t.usersAdmin.undo, onClick: () => void latestToggle.current({ ...u, isActive: false }) } : undefined);
     } finally {
       setBusyId(null);
     }
   };
+  // "Undo" is pressed later, maybe on another tab of the list: it must reload that one.
+  const latestToggle = useRef(toggleActive);
+  useEffect(() => { latestToggle.current = toggleActive; });
 
   // Push a fresh verification link to someone who never clicked the first one.
   // The self-service resend on the sign-in page only helps a user who comes
@@ -294,6 +303,7 @@ export default function AdminUsersPage() {
       const res = await fetch(`/api/admin/users/${u.id}/sign-out-all`, { method: 'POST' });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new ShownError(adminFailure(res, data, t, { fallback: t.usersAdmin.forceSignOutFailed }));
+      toast(t.usersAdmin.forceSignOutDone.replace('{name}', u.fullName));
     } catch (e) {
       setActionError({ userId: u.id, message: shownMessage(e, t.common.error) });
     } finally {

@@ -10,6 +10,7 @@ import { usePanelData } from '@/lib/usePanelData';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { interpolate } from '@/lib/interpolate';
+import { useRefusal } from '@/hooks/useRefusal';
 
 // Admin tiers & scope grants (#1579), on /admin/users. Reads and writes
 // /api/admin/roles, which only an ORG_ADMIN may open (`admin.grant`); for
@@ -26,6 +27,7 @@ const inputClass = 'rounded-lg border border-gray-300 px-2 py-1 text-sm dark:bor
 
 export function AdminRolesPanel() {
   const t = useT();
+  const refusal = useRefusal();
   const confirm = useConfirm();
   const r = t.adminRoles;
   const { data, failed, reload } = usePanelData<Data>('/api/admin/roles');
@@ -39,8 +41,8 @@ export function AdminRolesPanel() {
     try {
       const res = await sendRequest(url, { headers: { 'Content-Type': 'application/json' }, ...init });
       if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        setError((r.errors as Record<string, string>)[body.code] ?? r.errors.generic);
+        const body = await res.clone().json().catch(() => ({}));
+        setError((r.errors as Record<string, string>)[body.code] ?? (await refusal(res, r.errors.generic)));
       }
       reload();
     } finally {

@@ -136,6 +136,8 @@ const messages: typeof en = {
     loadFailed: 'Daten konnten nicht geladen werden',
     assignSubmit: 'Zuweisen',
     assignFailed: 'Die Mentorschaft konnte nicht erstellt werden.',
+    createdNote: 'Die Mentorschaft ist angelegt.',
+    companySavedNote: 'Das Unternehmen ist gespeichert.',
     planLimitReached:
       'Plangrenze erreicht: {usage}/{limit} aktive Mentorschaften im {plan}-Plan. Bestehende Mentees sind nicht betroffen — für mehr bitte upgraden.',
     requestAlreadyDecided: 'Diese Anfrage wurde bereits entschieden.',

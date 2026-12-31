@@ -169,7 +169,7 @@ export default function AdminSupportPage() {
         body: JSON.stringify({ ticketId, ...data }),
       });
       if (res.ok) await load();
-      else setErr(t.common.error);
+      else setErr(adminFailure(res, await res.json().catch(() => null), t));
     } catch {
       setErr(t.common.error);
     } finally {
