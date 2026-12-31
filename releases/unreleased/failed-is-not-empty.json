@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "**A list that could not be read no longer says it is empty** (#4927): stage automation, invitations (zeros in every counter), requisitions and the board showed \"nothing here yet, create the first\" below or instead of the error; the integrations status left out connector health, the calendar connection and the video allowance without a word. All of them now say that the read failed and offer a retry.",
+  "notes": {
+    "en": ["When invitations, requisitions, automations or the integration status cannot be loaded, the page says so and offers a retry instead of looking empty."],
+    "tr": ["Davetler, iş talepleri, otomasyonlar ya da entegrasyon durumu yüklenemezse sayfa bunu söylüyor ve tekrar denemeyi öneriyor; artık boş görünmüyor."],
+    "de": ["Lassen sich Einladungen, Stellen, Automationen oder der Integrationsstatus nicht laden, sagt die Seite das und bietet einen neuen Versuch an, statt leer auszusehen."]
+  }
+}

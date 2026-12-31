@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { PeriodSelect } from '@/components/ui/PeriodSelect';
 import { Badge, RoleBadge } from '@/components/ui/Badge';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Download, Mail, RefreshCw, Trash2, Ban } from 'lucide-react';
@@ -94,6 +95,7 @@ export default function AdminInvitationsPage() {
   const [truncated, setTruncated] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [unread, setUnread] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [pending, setPending] = useState<BulkAction | null>(null);
   const [busy, setBusy] = useState(false);
@@ -127,14 +129,15 @@ export default function AdminInvitationsPage() {
       setRows((data.invitations ?? []) as BoardInvitation[]);
       setCounts({ ...emptyInvitationCounts(), ...(data.counts ?? {}) });
       setTruncated(Boolean(data.truncated));
+      setUnread(false);
     } catch {
       if (!isLatest()) return;
       setRows([]);
-      setError(v.failed);
+      setUnread(true);
     } finally {
       if (isLatest()) setLoading(false);
     }
-  }, [params, v.failed, beginRequest]);
+  }, [params, beginRequest]);
 
   useEffect(() => {
     load();
@@ -257,7 +260,7 @@ export default function AdminInvitationsPage() {
                 : 'border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-800'
             }`}
           >
-            <span className="block text-lg font-semibold text-gray-900 dark:text-gray-100">{counts[s]}</span>
+            <span className="block text-lg font-semibold text-gray-900 dark:text-gray-100">{unread ? '—' : counts[s]}</span>
             <span className="block text-xs text-gray-500">{v.status[s]}</span>
           </button>
         ))}
@@ -421,7 +424,9 @@ export default function AdminInvitationsPage() {
 
       {loading ? (
         <p className="py-10 text-center text-sm text-gray-400">{v.loading}</p>
-      ) : rows.length === 0 && filtering && !error ? (
+      ) : unread ? (
+        <LoadErrorCard onRetry={() => void load()} />
+      ) : rows.length === 0 && filtering ? (
         <NoMatches onClear={clearFilters} />
       ) : rows.length === 0 ? (
         <div

@@ -470,7 +470,7 @@ export default function AdminBoardPage() {
       </div>
       {leadHandoff.strip}
 
-      {totalCount === 0 && !serverSearch ? (
+      {failed && totalCount === 0 ? null : totalCount === 0 && !serverSearch ? (
         /* Day one for a whole tenant: no mentorships at all, so no board. The
            step that fills it is inviting people, which is an admin route. */
         <Card>

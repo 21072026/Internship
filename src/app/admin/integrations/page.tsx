@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { AlertTriangle, Trash2 } from 'lucide-react';
-import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { LoadErrorCard, LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useT, useLocale } from '@/i18n/client';
 import { groupWebhookEvents, type WebhookEventFamily } from '@/lib/webhookEventFamilies';
 import { formatDate, formatDateTime } from '@/lib/relativeTime';
@@ -165,7 +165,7 @@ export default function IntegrationsPage() {
   const [health, setHealth] = useState<ConnectorHealth[]>([]);
   const [jaas, setJaas] = useState<JaasUsage | null>(null);
 
-  const [failed, setFailed] = useState({ hooks: false, keys: false });
+  const [failed, setFailed] = useState({ hooks: false, keys: false, google: false, health: false, jaas: false });
   const [read, setRead] = useState({ hooks: false, keys: false });
   const newHook = useNewItem(read.hooks && hooks.length === 0);
   const newKeyForm = useNewItem(read.keys && keys.length === 0);
@@ -177,7 +177,9 @@ export default function IntegrationsPage() {
       sendRequest('/api/admin/integrations/health'),
       sendRequest('/api/admin/integrations/jaas-usage'),
     ]);
-    setFailed({ hooks: !w.ok, keys: !k.ok });
+    // 401/403/404: not for this reader, so there is nothing to miss.
+    const down = (r: Response) => !r.ok && ![401, 403, 404].includes(r.status);
+    setFailed({ hooks: !w.ok, keys: !k.ok, google: down(g), health: down(h), jaas: down(v) });
     if (w.ok) { const d = await w.json(); setHooks(d.webhooks ?? []); setEventTypes(d.eventTypes ?? []); }
     if (k.ok) setKeys((await k.json()).keys ?? []);
     setRead((was) => ({ hooks: was.hooks || w.ok, keys: was.keys || k.ok }));
@@ -319,6 +321,7 @@ export default function IntegrationsPage() {
         <CardHeader><CardTitle>{t.integrations.health}</CardTitle></CardHeader>
         <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">{t.integrations.healthDesc}</p>
         <div className="divide-y divide-gray-50 dark:divide-gray-800">
+          {failed.health && <LoadErrorLine onRetry={() => void load()} testId="integration-health-error" />}
           {health.map((c) => (
             <div key={c.connector} data-testid={`health-row-${c.connector}`} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
               <div className="min-w-0">
@@ -346,6 +349,7 @@ export default function IntegrationsPage() {
         <Card>
           <CardHeader><CardTitle>{t.integrations.googleCalendar}</CardTitle></CardHeader>
           <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">{t.integrations.googleCalendarDesc}</p>
+          {failed.google && <LoadErrorLine onRetry={() => void load()} testId="google-status-error" />}
           {google && (
             <div className="flex items-center gap-2 mb-3">
               <span
@@ -377,6 +381,7 @@ export default function IntegrationsPage() {
         {/* The video allowance, counted from our own data (#2011). Reported so
             a human can decide about a paid tier from evidence; it charges
             nobody and gates nothing. */}
+        {failed.jaas && <LoadErrorCard onRetry={() => void load()} title={t.integrations.videoAllowance} testId="jaas-usage-error" />}
         {jaas && (
         <Card data-testid="jaas-usage">
           <CardHeader><CardTitle>{t.integrations.videoAllowance}</CardTitle></CardHeader>
