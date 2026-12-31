@@ -18,7 +18,8 @@ import { loadJson } from '@/lib/loadJson';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { sendRequest } from '@/lib/sendRequest';
 import { TEXT_LIMITS } from '@/lib/textLimits';
-import { useConfirm } from '@/components/ui/ConfirmProvider';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { DeleteImpactLines, useDeleteImpact } from '@/components/DeleteImpact';
 import { interpolate } from '@/lib/interpolate';
 import { May } from '@/lib/adminTierClient';
 
@@ -34,7 +35,6 @@ interface Source {
 
 export default function AdminSourcesPage() {
   const t = useT();
-  const confirm = useConfirm();
   const write = useAdminWrite();
   const nf = useNumberFormat();
   const [sources, setSources] = useState<Source[]>([]);
@@ -102,14 +102,23 @@ export default function AdminSourcesPage() {
     }
   };
 
-  const remove = async ({ id, name }: { id: string; name: string }) => {
-    if (!(await confirm({ message: interpolate(t.sources.removeConfirm, { name }), confirmLabel: t.common.delete, danger: true }))) return;
+  const [pendingDelete, setPendingDelete] = useState<Source | null>(null);
+  const impact = useDeleteImpact();
+
+  const remove = (source: Source) => {
+    setPendingDelete(source);
+    void impact.ask(`/api/admin/sources/${source.id}/delete-impact`);
+  };
+
+  const confirmRemove = async () => {
+    if (!pendingDelete || saving) return;
     setSaving(true);
     try {
-      const res = await write(`/api/admin/sources/${id}`, { method: 'DELETE' });
+      const res = await write(`/api/admin/sources/${pendingDelete.id}`, { method: 'DELETE' });
       if (res.ok) await load();
     } finally {
       setSaving(false);
+      setPendingDelete(null);
     }
   };
 
@@ -185,6 +194,7 @@ export default function AdminSourcesPage() {
                         onClick={() => remove(s)}
                         disabled={saving}
                         aria-label={t.common.delete}
+                        data-testid={`source-delete-${s.id}`}
                         className="text-gray-400 hover:text-red-600 transition-colors"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -226,6 +236,25 @@ export default function AdminSourcesPage() {
         </form>
         {loginMsg && <p className="text-sm text-gray-600 mt-2">{loginMsg}</p>}
       </Card></May>
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        message={
+          pendingDelete ? (
+            <>
+              <p>{interpolate(t.sources.removeConfirm, { name: pendingDelete.name })}</p>
+              <DeleteImpactLines impact={impact} testId="source-delete" labels={{ users: t.sources.people }} />
+            </>
+          ) : (
+            ''
+          )
+        }
+        cancelLabel={t.common.cancel}
+        confirmLabel={t.common.delete}
+        variant="danger"
+        loading={saving}
+        onConfirm={confirmRemove}
+        onCancel={() => setPendingDelete(null)}
+      />
     </div>
   );
 }

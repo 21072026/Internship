@@ -36,6 +36,7 @@ export const DELETE_IMPACT = {
     cascade: ['tasks', 'taskTemplates', 'members', 'meetings', 'meetingSeries', 'joinRequests'],
     detach: ['relations', 'conversations'],
   },
+  Source: { cascade: ['apiKeys', 'webhooks'], detach: ['users'] },
 } as const satisfies Record<string, ImpactLists>;
 
 /** Relations the dialog leaves out, and why. */

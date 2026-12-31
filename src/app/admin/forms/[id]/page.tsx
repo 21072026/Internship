@@ -177,7 +177,7 @@ export default function FormBuilderPage() {
         <Link href="/admin/forms" className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-blue-600"><ArrowLeft className="h-4 w-4" />{F.back}</Link>
         <h1 className="mt-2 flex flex-wrap items-center gap-2 text-2xl font-bold text-gray-900 dark:text-gray-100">
           <code>{form.key}</code>
-          <Badge variant={isPublished ? 'success' : 'default'} data-testid="form-version-badge">{isPublished ? F.live : F.draft} {F.version.replace('{n}', String(form.version))}</Badge>
+          <Badge variant={isPublished && !form.archivedAt ? 'success' : 'default'} data-testid="form-version-badge">{form.archivedAt ? F.retired : isPublished ? F.live : F.draft} {F.version.replace('{n}', String(form.version))}</Badge>
         </h1>
       </div>
 

@@ -228,6 +228,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (add.length > 0 && addable.length === 0) {
       return NextResponse.json({ error: 'No valid interviewers' }, { status: 400 });
     }
+    // Nobody left to score: such a panel could never complete.
+    if (remove.length > 0 && addable.length === 0 && panel.members.every((m) => remove.includes(m.userId))) {
+      return NextResponse.json({ error: 'A panel needs an interviewer', code: 'last_interviewer' }, { status: 409 });
+    }
 
     const changed: string[] = [];
     if (parsed.data.title !== undefined || parsed.data.scheduledAt !== undefined) {

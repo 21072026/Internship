@@ -16,6 +16,9 @@ import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { sendRequest } from '@/lib/sendRequest';
 import { May } from '@/lib/adminTierClient';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
+import { useAdminWrite } from '@/hooks/useAdminWrite';
+import { interpolate } from '@/lib/interpolate';
 
 // The programme's admin-defined forms (#1802): one row per form key, its live
 // and newest versions, and the way into the builder. The rules live in
@@ -38,6 +41,8 @@ export default function AdminFormsPage() {
   const F = t.formsAdmin;
   const locale = useLocale();
   const router = useRouter();
+  const confirm = useConfirm();
+  const write = useAdminWrite();
   const [rows, setRows] = useState<FormRow[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [key, setKey] = useState('');
@@ -77,6 +82,14 @@ export default function AdminFormsPage() {
     }
   };
 
+  // Every version stops being asked; the answers stay (DELETE archives).
+  const retire = async (row: FormRow) => {
+    const name = localized(row.title, locale) || row.key;
+    if (!(await confirm({ message: interpolate(F.retireConfirm, { name }), confirmLabel: F.retire, danger: true }))) return;
+    const res = await write(`/api/admin/forms/${row.id}`, { method: 'DELETE' });
+    if (res.ok) await load();
+  };
+
   const byKey = new Map<string, FormRow[]>();
   for (const r of rows ?? []) byKey.set(r.key, [...(byKey.get(r.key) ?? []), r]);
 
@@ -109,6 +122,7 @@ export default function AdminFormsPage() {
             {[...byKey.entries()].map(([k, versions]) => {
               const newest = versions.reduce((a, b) => (b.version > a.version ? b : a));
               const live = liveVersion(versions);
+              const retired = versions.every((v) => v.archivedAt);
               return (
                 <li key={k} className="flex flex-wrap items-center gap-3 py-3" data-testid={`form-row-${k}`}>
                   <div className="min-w-0 flex-1">
@@ -118,8 +132,10 @@ export default function AdminFormsPage() {
                     </p>
                   </div>
                   {live && <Badge variant="success">{F.live} {F.version.replace('{n}', String(live.version))}</Badge>}
-                  {!newest.publishedAt && <Badge variant="default">{F.draft} {F.version.replace('{n}', String(newest.version))}</Badge>}
+                  {retired && <Badge variant="default" data-testid={`form-retired-${k}`}>{F.retired}</Badge>}
+                  {!newest.publishedAt && !retired && <Badge variant="default">{F.draft} {F.version.replace('{n}', String(newest.version))}</Badge>}
                   <Link href={`/admin/forms/${newest.id}`} className="text-sm text-blue-600 hover:underline" data-testid={`form-open-${k}`}>{F.open}</Link>
+                  {!retired && <May permission="content.write"><button type="button" onClick={() => void retire(newest)} className="text-sm text-gray-500 hover:text-red-600" data-testid={`form-retire-${k}`}>{F.retire}</button></May>}
                 </li>
               );
             })}

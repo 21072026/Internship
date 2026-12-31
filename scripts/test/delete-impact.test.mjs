@@ -29,7 +29,7 @@ function relationsTo(parent) {
 for (const [model, lists] of Object.entries(DELETE_IMPACT)) {
   test(`${model}: every relation is named on the side the schema puts it`, () => {
     const actual = relationsTo(model);
-    assert.ok(actual.size > 5, 'the schema was read');
+    assert.ok(actual.size > 2, 'the schema was read');
     for (const [field, side] of actual) {
       if (UNNAMED_RELATIONS[`${model}.${field}`]) continue;
       // The delete route switches a project's recurring meetings off itself.

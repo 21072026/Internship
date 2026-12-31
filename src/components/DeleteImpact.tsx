@@ -40,12 +40,12 @@ export function useDeleteImpact() {
 }
 
 /** What goes with the record and what stays, under the dialog's question. */
-export function DeleteImpactLines({ impact, testId }: { impact: ImpactState; testId: string }) {
+export function DeleteImpactLines({ impact, testId, labels: own }: { impact: ImpactState; testId: string; labels?: Record<string, string> }) {
   const d = useT().deleteImpact;
   // Say that the counts are missing; an empty dialog would read as "nothing is linked".
   if (impact.failed) return <p className="mt-2" data-testid={`${testId}-impact-failed`}>{d.failed}</p>;
   if (!impact.counts) return null;
-  const labels: Record<string, string> = d.labels;
+  const labels: Record<string, string> = { ...d.labels, ...own };
   const items = (counts: Record<string, number>) =>
     Object.entries(counts).map(([key, count]) => interpolate(d.item, { count, label: labels[key] ?? key })).join(', ');
   const cascade = items(impact.counts.cascade);

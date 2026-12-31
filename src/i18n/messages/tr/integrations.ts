@@ -11,6 +11,7 @@ const messages: typeof en = {
   },
   sources: {
     removeConfirm: '“{name}” kaynağı silinsin mi? Bu kaynaktan gelen kişiler kalır ama nereden geldikleri artık görünmez. Geri alınamaz.',
+    people: 'kişi',
     title: 'Başvuru kaynakları',
     subtitle: 'Mentee\'lerin nereden geldiği — kaynağa göre hacim ve dönüşümü izle',
     newSource: 'Yeni kaynak',
