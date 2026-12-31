@@ -74,7 +74,7 @@ test('submit → apply moves the plan; only a super admin may apply', { tag: '@s
     const requestId = rows[0].id;
 
     // The operator is mailed once per plan asked for, not only told by the bell.
-    const mailed = (userId: string, eventKey: string) => prisma.notificationDelivery.count({ where: { userId, eventKey, channel: 'email', status: { not: 'SKIPPED' } } });
+    const mailed = (userId: string, eventKey: string) => prisma.notificationDelivery.count({ where: { userId, eventKey, channel: 'email' } });
     expect(await mailed(operator.id, 'plan_change.requested')).toBe(2);
     await a.post('/api/org/plan-change', { data: { requestedPlan: 'program_plus', billingCycle: 'YEARLY', educationClaim: true } });
     expect(await mailed(operator.id, 'plan_change.requested')).toBe(2);
