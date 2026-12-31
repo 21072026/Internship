@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "- **The marketing product's feature page describes the marketing product.** Four cards of `/features` on the marketing hosts still sold internship modules: the calendar card spoke of project calls and scheduled interviews, the report card of cohorts, placements and weekly reports, the branding card of the career newsletter and completion certificates, the API card of candidates and hiring records. They now name what is there: follow-up days, trial ends, lead sources, leads, deals and accounts. The categories have their own names too. A unit test reads every card that product shows, in three languages.",
+  "notes": {
+    "en": ["The feature page of the sales product describes calendar, reports, branding and API in sales terms."],
+    "tr": ["Satış ürününün özellik sayfası takvimi, raporları, marka ayarlarını ve API’yi artık satış diliyle anlatıyor."],
+    "de": ["Die Funktionsseite des Vertriebsprodukts beschreibt Kalender, Berichte, Branding und API jetzt in der Sprache des Vertriebs."]
+  }
+}
