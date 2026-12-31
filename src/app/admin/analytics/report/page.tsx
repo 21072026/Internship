@@ -1,5 +1,6 @@
 'use client';
 
+import { May } from '@/lib/adminTierClient';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Printer } from 'lucide-react';
@@ -170,7 +171,7 @@ export default function AnalyticsReportPage() {
       </p>
 
       {mentoring && <ProgramScorecard />}
-      <SurveysBlock />
+      <May permission="analytics.read" wholeOrg><SurveysBlock /></May>
 
       {dealValue?.enabled && (
         <Section title={t.dealValue.card.title}>

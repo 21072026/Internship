@@ -1,5 +1,6 @@
 'use client';
 
+import { useMay } from '@/lib/adminTierClient';
 import { useState } from 'react';
 import { usePanelData } from '@/lib/usePanelData';
 import { sendRequest } from '@/lib/sendRequest';
@@ -41,7 +42,7 @@ const LIMIT_BODY: Record<GateMetric, (u: ReturnType<typeof useT>['upgrade']) => 
 
 export function UpgradePrompt({
   gate,
-  viewer,
+  viewer: asked,
   audience = 'PROGRAM',
   className = '',
 }: {
@@ -54,6 +55,9 @@ export function UpgradePrompt({
   const locale = useLocale();
   const u = t.upgrade;
   const [request, setRequest] = useState<'idle' | 'sending' | 'sent' | 'failed' | 'seat'>('idle');
+  // An admin account that may not change the plan is told who can, like staff.
+  const mayAsk = useMay('org.settings.write');
+  const viewer = asked === 'admin' && !mayAsk ? 'staff' : asked;
   const isCompany = viewer === 'company';
   // A request still waiting from an earlier visit.
   const waiting = usePanelData<{ open: boolean }>(isCompany ? '/api/company/plan-request' : null);

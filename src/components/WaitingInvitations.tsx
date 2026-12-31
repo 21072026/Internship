@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useT } from '@/i18n/client';
 import { interpolate } from '@/lib/interpolate';
 import { loadJson } from '@/lib/loadJson';
+import { May } from '@/lib/adminTierClient';
 
 /**
  * Under an admin's empty list of people: how many invitations nobody answered
@@ -13,6 +14,11 @@ import { loadJson } from '@/lib/loadJson';
  * after it was sent. A failed read shows nothing: the list itself loaded.
  */
 export function WaitingInvitations() {
+  // The list of invitations belongs to whoever runs the whole organization.
+  return <May permission="user.read" wholeOrg><WaitingLine /></May>;
+}
+
+function WaitingLine() {
   const t = useT();
   const [waiting, setWaiting] = useState(0);
 

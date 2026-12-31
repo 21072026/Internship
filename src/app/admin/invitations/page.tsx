@@ -436,13 +436,13 @@ export default function AdminInvitationsPage() {
             <thead>
               <tr className="border-b border-gray-200 dark:border-gray-800 text-left text-gray-500">
                 <th className="px-4 py-3 w-10">
-                  <input
+                  <May permission="org.invite"><input
                     type="checkbox"
                     checked={allSelected}
                     onChange={toggleAll}
                     aria-label={v.selectAll}
                     data-testid="invitations-select-all"
-                  />
+                  /></May>
                 </th>
                 <th className="px-4 py-3 font-medium">{v.columns.recipient}</th>
                 <th className="px-4 py-3 font-medium">{v.columns.role}</th>
@@ -462,13 +462,13 @@ export default function AdminInvitationsPage() {
                   className="border-b border-gray-100 dark:border-gray-800/60 last:border-0"
                 >
                   <td className="px-4 py-3">
-                    <input
+                    <May permission="org.invite"><input
                       type="checkbox"
                       checked={selected.includes(row.id)}
                       onChange={() => toggle(row.id)}
                       aria-label={row.email ?? row.label ?? v.linkInvitation}
                       data-testid={`invitation-select-${row.id}`}
-                    />
+                    /></May>
                   </td>
                   <td className="px-4 py-3">
                     <div className="font-medium text-gray-900 dark:text-gray-100">

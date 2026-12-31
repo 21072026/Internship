@@ -23,7 +23,7 @@ import { fillTemplate } from '@/components/ui/fillTemplate';
 import { useLocale, useT } from '@/i18n/client';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
-import { May } from '@/lib/adminTierClient';
+import { EditableFields, May } from '@/lib/adminTierClient';
 
 // /admin/safeguarding (#2056) — the review queue for messages that shared a
 // contact detail or hit the org's watch list, plus the watch list itself and
@@ -118,6 +118,7 @@ function SettingsCard() {
     <Card className="p-5 space-y-4" data-testid="safeguarding-settings">
       <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100">{s.settingsTitle}</h2>
       {loadFailed && <LoadErrorLine onRetry={() => void load()} testId="safeguarding-settings-load-error" />}
+      <EditableFields permission="safeguarding.write" className="space-y-4">
       <div>
         <label htmlFor="safeguarding-keywords" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
           {s.keywordsLabel}
@@ -143,6 +144,7 @@ function SettingsCard() {
         hint={s.retentionHint.split('{floor}').join(floor)}
         data-testid="safeguarding-retention-days"
       />
+      </EditableFields>
       <div className="flex items-center gap-3">
         <May permission="safeguarding.write"><Button onClick={save} disabled={!data || state === 'saving'} data-testid="safeguarding-settings-save">
           {s.save}

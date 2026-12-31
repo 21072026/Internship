@@ -12,7 +12,7 @@ import { useLocale, useT } from '@/i18n/client';
 import { formatUsd, recentPeriods, successRate, type TaskUsage, type UsageTotals } from '@/lib/ai/consoleRules';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { useNumberFormat } from '@/lib/useNumberFormat';
-import { May } from '@/lib/adminTierClient';
+import { May, useMay } from '@/lib/adminTierClient';
 import { useRefusal } from '@/hooks/useRefusal';
 import { sendRequest } from '@/lib/sendRequest';
 
@@ -110,6 +110,7 @@ export default function AdminAiPage() {
   const [quotaDrafts, setQuotaDrafts] = useState<Record<string, string>>({});
   const [confirmOff, setConfirmOff] = useState(false);
   const [policyBusy, setPolicyBusy] = useState('');
+  const readOnly = !useMay('org.settings.write');
   const [policyMsg, setPolicyMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const beginRequest = useLatestRequest();
@@ -258,6 +259,7 @@ export default function AdminAiPage() {
                   <Input
                     label={a.quotaTitle}
                     type="number"
+                    disabled={readOnly}
                     min={0}
                     max={999999}
                     step={1}
@@ -308,7 +310,7 @@ export default function AdminAiPage() {
                     role="switch"
                     aria-checked={policy.enabled}
                     checked={policy.enabled}
-                    disabled={policyBusy !== ''}
+                    disabled={readOnly || policyBusy !== ''}
                     onChange={(e) => (e.target.checked ? void savePolicy('master', { enabled: true }) : setConfirmOff(true))}
                     className="h-4 w-4 rounded border-gray-300"
                     data-testid="ai-console-master"
@@ -342,7 +344,7 @@ export default function AdminAiPage() {
                               aria-checked={x.enabled}
                               aria-label={`${taskName(x)}: ${a.colEnabled}`}
                               checked={x.enabled}
-                              disabled={policyBusy !== ''}
+                              disabled={readOnly || policyBusy !== ''}
                               onChange={(e) => void savePolicy(`task-${x.id}`, { tasks: [{ id: x.id, enabled: e.target.checked }] })}
                               className="h-4 w-4 rounded border-gray-300"
                               data-testid={`ai-switch-${x.id}`}
@@ -353,6 +355,7 @@ export default function AdminAiPage() {
                         <td className="py-2">
                           <input
                             type="number"
+                            disabled={readOnly}
                             min={0}
                             max={999999}
                             step={1}

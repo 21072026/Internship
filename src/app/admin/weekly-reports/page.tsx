@@ -347,14 +347,14 @@ export default function AdminWeeklyReportsPage() {
                   <tr key={r.relationId} className="border-b border-gray-100" data-testid={`weekly-reports-row-${r.relationId}`}>
                     <td className="no-print px-2 py-2 align-top">
                       {eligible && (
-                        <input
+                        <May permission="relation.write"><input
                           type="checkbox"
                           checked={selected.has(r.relationId)}
                           onChange={() => toggle(r.relationId)}
                           aria-label={T.selectRow.replace('{name}', r.mentee.fullName)}
                           data-testid={`weekly-reports-select-${r.relationId}`}
                           className="h-4 w-4"
-                        />
+                        /></May>
                       )}
                     </td>
                     <td className="sticky left-0 z-10 min-w-[11rem] bg-white px-3 py-2 align-top">

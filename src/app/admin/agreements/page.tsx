@@ -15,7 +15,7 @@ import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { sendRequest } from '@/lib/sendRequest';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
-import { May } from '@/lib/adminTierClient';
+import { EditableFields, May } from '@/lib/adminTierClient';
 
 // The mentoring agreement editor (#1790). Every save publishes a NEW version
 // (the server numbers it); there is no edit control because there is no edit
@@ -175,6 +175,7 @@ export default function AdminAgreementsPage() {
       <Card>
         <CardHeader><CardTitle>{A.editTitle}</CardTitle></CardHeader>
         <form onSubmit={save} className="space-y-4" data-testid="agreement-form">
+          <EditableFields permission="content.write" className="space-y-4">
           {LOCALES.map((l) => (
             <label key={l} className="block">
               <span className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-200">{A.textFor.replace('{locale}', l.toUpperCase())}</span>
@@ -196,6 +197,7 @@ export default function AdminAgreementsPage() {
               <input type="date" value={effectiveFrom} onChange={(e) => setEffectiveFrom(e.target.value)} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" data-testid="agreement-effective" />
             </label>
           </div>
+          </EditableFields>
           {message && <p role={message.ok ? 'status' : 'alert'} className={message.ok ? 'text-sm text-green-700' : 'text-sm text-red-600'} data-testid="agreement-message">{message.text}</p>}
           <May permission="content.write"><Button type="submit" loading={saving} disabled={!report} data-testid="agreement-save">{A.newVersion}</Button></May>
         </form>

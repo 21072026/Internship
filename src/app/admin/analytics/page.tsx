@@ -993,7 +993,7 @@ export default function AdminAnalyticsPage() {
 
       {premium === true && (
         <>
-          <ProgramBenchmark />
+          <May permission="analytics.read" wholeOrg><ProgramBenchmark /></May>
           <SourceConversion />
           {/* The privacy floor (#1903): the cards above show every cohort and
               source to the admin, but the exported reports merge small groups
