@@ -138,6 +138,13 @@ choice into the text it sends (`translateColumn()`, `src/lib/importColumns.ts`),
 and its rule below stay as they are, and a changed choice needs a new preview before it can be
 applied. The CLI has no such step: the file names the stages.
 
+### A list without stages
+
+A row that names no stage writes its company and contact and **no lead**. The preview counts the
+rows that have a contact address and no lead yet (`metrics.withoutStage`), and the screen offers one
+stage for all of them (`defaultStage`). It never moves a record that exists, and an account whose
+own contact is somebody else is left alone. It also works after a first run without it.
+
 ### The `stage` column takes MARKETING funnel keys only
 
 The value is validated against **this organisation's own `PipelineStage` rows** — for a

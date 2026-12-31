@@ -199,6 +199,7 @@ async function runFile(text, store, options = {}) {
         authoritative: options.authoritative === true,
         trialLengthDays: store.trialLengthDays,
         ...(options.extraContacts ? { extraContacts: true } : {}),
+        ...(options.defaultStage ? { defaultStage: options.defaultStage } : {}),
         ...(store.now ? { now: store.now } : {}),
       }),
     apply: (chunk) => applyPlannedAccounts(chunk, writer),
@@ -1439,7 +1440,7 @@ test('cutover numbers: counted off the report, PII-free, and the second run read
   const store = memoryStore({ now: D_NOW });
   const first = await runFile(text, store, { apply: true, stageKeys: TRIAL_STAGES });
   assert.deepEqual(marketingImportMetrics(first.rows), {
-    accounts: 6,
+    accounts: 6, leads: 5, withoutStage: 0,
     matched: 0,
     withExternalId: 5,
     trials: 2,
@@ -1447,7 +1448,7 @@ test('cutover numbers: counted off the report, PII-free, and the second run read
   });
   const second = await runFile(text, store, { apply: true, stageKeys: TRIAL_STAGES });
   assert.deepEqual(marketingImportMetrics(second.rows), {
-    accounts: 6,
+    accounts: 6, leads: 5, withoutStage: 0,
     matched: 6,
     withExternalId: 5,
     trials: 2,
@@ -1477,7 +1478,7 @@ test('cutover numbers: SKIP and ERROR rows count toward nothing; a trial with no
   );
   assert.deepEqual(report.rows.map((r) => r.status), ['UNCHANGED', 'SKIP', 'ERROR']);
   assert.deepEqual(marketingImportMetrics(report.rows), {
-    accounts: 1,
+    accounts: 1, leads: 1, withoutStage: 0,
     matched: 1,
     withExternalId: 1,
     trials: 1,
@@ -1576,4 +1577,24 @@ test('a file with one row per person: the account once, everyone else in its add
 test('a machine\'s batch still skips the second row of an account', async () => {
   const report = await runFile(PEOPLE, memoryStore());
   assert.deepEqual(report.rows.map((r) => r.status), ['CREATE', 'SKIP', 'SKIP', 'SKIP']);
+});
+
+test('a list without stages: the screen is told how many, and a chosen stage makes them leads once', async () => {
+  const file = 'name,contact_name,contact_email\nAcme,Ada,ada@acme.example\nBolt,Ben,\nCore,Cem,cem@core.example';
+  const store = memoryStore();
+  const plain = marketingImportMetrics((await runFile(file, store)).rows);
+  assert.deepEqual([plain.accounts, plain.leads, plain.withoutStage], [3, 0, 2]);
+
+  // Imported as companies first: choosing the stage later still places them.
+  await runFile(file, store, { apply: true });
+  assert.equal(store.relations.length, 0);
+  const placed = await runFile(file, store, { apply: true, defaultStage: STAGES[0] });
+  assert.deepEqual(placed.rows.map((r) => r.status), ['UPDATE', 'UNCHANGED', 'UPDATE']);
+  assert.equal(store.relations.length, 2);
+
+  // A record that exists is never moved by the default.
+  store.relations[0].pipelineStatus = STAGES[1];
+  const again = await runFile(file, store, { defaultStage: STAGES[0] });
+  assert.deepEqual(again.rows.map((r) => r.status), ['UNCHANGED', 'UNCHANGED', 'UNCHANGED']);
+  assert.equal(marketingImportMetrics(again.rows).withoutStage, 0);
 });

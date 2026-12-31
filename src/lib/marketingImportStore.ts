@@ -657,6 +657,8 @@ function databaseWriter(context: WriterContext): MarketingAccountWriter {
 // ── The run ──────────────────────────────────────────────────────────────────
 
 export interface MarketingImportOptions {
+  /** The stage of a row that names none and whose contact has no lead yet. */
+  defaultStage?: string;
   /** The delimited text of the file. */
   text: string;
   /** `--owner`: the run's default funnel owner, and the organization. */
@@ -761,6 +763,7 @@ async function runMarketingAccountImportLocked(
     },
     mode: apply ? 'database' : 'preview',
     extraContacts: true,
+    ...(options.defaultStage ? { defaultStage: options.defaultStage } : {}),
     authoritative: options.authoritative,
     chunkSize: options.chunkSize,
   });
@@ -807,6 +810,8 @@ interface MarketingRunCore {
   phoneLeadKey?: boolean;
   /** See `MarketingDiffContext.extraContacts`. */
   extraContacts?: boolean;
+  /** See `MarketingDiffContext.defaultStage`; checked against the organization's stages. */
+  defaultStage?: string;
   /** The moment the written rows are dated (WriterContext.now); omitted = the wall clock. */
   now?: Date;
   /** The handle reads and writes go through (WriterContext.db); omitted = the root client. */
@@ -887,6 +892,7 @@ async function runMarketingRows(core: MarketingRunCore) {
           defaultOwnerEmail: owner.email,
           ownerIdByEmail: ownerIds,
           ...(core.extraContacts ? { extraContacts: true } : {}),
+          ...(core.defaultStage && stageKeys.includes(core.defaultStage) ? { defaultStage: core.defaultStage } : {}),
           orgKey: orgId ?? '',
           authoritative: core.authoritative === true,
           trialLengthDays,

@@ -82,6 +82,8 @@ const bodySchema = z.object({
   authoritative: z.boolean().optional(),
   delimiter: z.enum([',', ';', '\t', '|']).optional(),
   ownerId: z.string().trim().min(1).max(64).optional(),
+  // The stage of rows that name none; an unknown key is ignored by the engine.
+  defaultStage: z.string().max(64).optional(),
 });
 
 /** What the panel shows per row. The plan value (every input field) is not sent back. */
@@ -168,7 +170,7 @@ async function handlePost(request: Request) {
   if (!parsed.success) {
     return NextResponse.json({ code: 'invalid', error: 'Validation failed' }, { status: 400 });
   }
-  const { text, apply, authoritative, delimiter, ownerId } = parsed.data;
+  const { text, apply, authoritative, delimiter, ownerId, defaultStage } = parsed.data;
   const demo = demoBulkRefusal(apply === true);
   if (demo) return demo;
 
@@ -191,6 +193,7 @@ async function handlePost(request: Request) {
         apply: apply === true,
         authoritative: authoritative === true,
         ...(delimiter ? { delimiter } : {}),
+        ...(defaultStage ? { defaultStage } : {}),
         maxRows: MARKETING_IMPORT_MAX_ROWS,
         actor: { id: session.user.id, email: session.user.email ?? null },
         request,

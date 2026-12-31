@@ -878,6 +878,8 @@ export interface MarketingPlanValue {
     noteToAdd?: string;
   };
   funnel: MarketingFunnelPlan | null;
+  /** The file gives this row's contact no stage, and it has no lead yet (`placeable`). */
+  unplaced?: boolean;
   /**
    * The row is another person of an account an earlier row (`ofRow`) already
    * is: only this contact is written, into the account's address book.
@@ -943,6 +945,32 @@ export interface MarketingDiffContext {
    * the file import only; a machine's batch is one row per account.
    */
   extraContacts?: boolean;
+  /**
+   * The stage of a row that names none, chosen on the screen: without one a
+   * list of contacts lands as companies and the board stays empty. Never moves
+   * a record that exists (`placeable`).
+   */
+  defaultStage?: string;
+}
+
+/**
+ * A row without a stage whose contact could become a lead: there is an address,
+ * no record of that person yet, and the account's own contact is not somebody
+ * else (that account's lead may stand under the other person).
+ */
+function placeable(
+  value: MarketingAccountRow,
+  target: MarketingAccountTarget | undefined,
+  snapshot: Pick<MarketingTargetSnapshot, 'relations'>,
+  leadByEmail: ReadonlyMap<string, MarketingLeadTarget>,
+  context: MarketingDiffContext,
+): boolean {
+  if (value.stage) return false;
+  const key = leadContactKey(value);
+  if (!key) return false;
+  if (target?.contactEmail && normalizeEmailKey(target.contactEmail) !== key) return false;
+  const lead = leadByEmail.get(key) ?? leadByEmail.get(leadStandInEmail(key, context.orgKey));
+  return !lead || !snapshot.relations.some((r) => r.menteeId === lead.id);
 }
 
 /** What tells two people of one account apart: the address, else the name. */
@@ -1408,7 +1436,9 @@ export function diffMarketingAccounts(
     const noteToAdd = value.note && !target?.notes?.includes(value.note) ? value.note : null;
     if (noteToAdd) accountChanged = [...accountChanged, 'note'];
 
-    const funnel = planFunnel(value, target, {
+    const unplaced = placeable(value, target, snapshot, leadByEmail, context);
+    const placed = unplaced && context.defaultStage ? { ...value, stage: context.defaultStage } : value;
+    const funnel = planFunnel(placed, target, {
       leadByEmail,
       relations: snapshot.relations,
       seenLeadKeys,
@@ -1468,6 +1498,7 @@ export function diffMarketingAccounts(
           ...(noteToAdd ? { noteToAdd } : {}),
         },
         funnel,
+        ...(unplaced ? { unplaced: true } : {}),
         warnings,
       },
     });
@@ -1749,6 +1780,10 @@ function planFunnel(
 
 /** Counts an operator reports after a run — no name, no address, no row. */
 export interface MarketingImportMetrics {
+  /** Rows that stand in the pipeline after the run. */
+  leads: number;
+  /** Rows with a contact and no stage, whatever stage the screen then chose for them. */
+  withoutStage: number;
   /** Rows that landed or would land: CREATE + UPDATE + UNCHANGED. */
   accounts: number;
   /** …of which matched an existing account (UPDATE + UNCHANGED). */
@@ -1772,6 +1807,8 @@ export function marketingImportMetrics(
 ): MarketingImportMetrics {
   const metrics: MarketingImportMetrics = {
     accounts: 0,
+    leads: 0,
+    withoutStage: 0,
     matched: 0,
     withExternalId: 0,
     trials: 0,
@@ -1781,6 +1818,8 @@ export function marketingImportMetrics(
     if (!row.value || row.value.refused || row.value.extraContact) continue;
     if (row.status !== 'CREATE' && row.status !== 'UPDATE' && row.status !== 'UNCHANGED') continue;
     metrics.accounts += 1;
+    if (row.value.unplaced) metrics.withoutStage += 1;
+    if (row.value.funnel) metrics.leads += 1;
     if (row.status !== 'CREATE') metrics.matched += 1;
     if (row.value.input.externalId) metrics.withExternalId += 1;
     const end = row.value.funnel?.trialEnd;
