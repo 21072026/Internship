@@ -154,3 +154,21 @@ test('excess requests to the public endpoint are rate limited (429)', async ({ r
   }
   expect(statuses).toContain(429);
 });
+
+test('a refused application names everything missing at once and puts the cursor on the first of it', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/apply-as-mentor');
+  const submit = page.locator('form button[type="submit"]');
+  const expertise = page.getByTestId('mentor-expertise-input');
+  await submit.click();
+  await expect(page.locator('input[name="fullName"]')).toBeFocused();
+  await expect(expertise).toHaveAttribute('aria-invalid', 'true');
+
+  // The chips field is not one react-hook-form knows; it used to stay off screen.
+  await page.locator('input[name="fullName"]').fill('Ada Lovelace');
+  await page.locator('input[name="email"]').fill(uniqueEmail('mentor-app-focus'));
+  await page.locator('input[name="consent"]').check();
+  await submit.click();
+  await expect(expertise).toBeFocused();
+  await expect(expertise).toBeInViewport();
+});

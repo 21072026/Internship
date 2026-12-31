@@ -41,3 +41,6 @@
 - **A feature that writes on sign-in changes every shared test account.** Storing the reader's
   language made the seeded administrator German for all later specs; run a few unrelated specs
   after the new one, in the same database, before pushing.
+- Walk a first run with the fields a person really fills in, then compare what the next screen knows:
+  the approved mentor's empty profile was visible only because the application had just named the skills.
+- `expect(html).toContain(…)` prints the whole page on failure (90 KB); assert `html.includes(…)` with a message.

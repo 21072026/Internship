@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
+import { freshIp } from './helpers/rateLimit';
 import { signInAsFreshUser } from './helpers/auth';
 
 // #933: the admin side of the mentor-application lifecycle (#904 API, #905
@@ -159,11 +160,14 @@ test('saving an admin note does not overwrite the rejection reason', async ({ pa
   }
 });
 
-test('approving a new applicant creates an invitation and a second approve attempt is a no-op (idempotent)', async ({ page }) => {
+test('approving a new applicant creates an invitation and a second approve attempt is a no-op (idempotent)', async ({ page, request }) => {
   const adminEmail = uniqueEmail('mentor-app-review-admin');
   const pw = 'ReviewAdmin123';
   await seedUser(adminEmail, pw, 'ADMIN', 'Review Admin');
   const app = await seedApplication({ fullName: 'Approved New Mentor' });
+  // As the public form files it: with the organization it was sent to.
+  const { id: orgId } = await prisma.organization.findFirstOrThrow({ where: { slug: 'default' } });
+  await prisma.mentorApplication.update({ where: { id: app.id }, data: { orgId } });
 
   try {
     await signInAsFreshUser(page, adminEmail, pw, '/admin');
@@ -186,7 +190,22 @@ test('approving a new applicant creates an invitation and a second approve attem
     expect(second.status()).toBe(409);
     expect((await second.json()).code).toBe('already_decided');
     expect(await prisma.invitationToken.count({ where: { email: app.email } })).toBe(1);
+
+    // The account opened through the link starts with what the application said.
+    const { token } = await prisma.invitationToken.findFirstOrThrow({ where: { email: app.email } });
+    const landing = await (await request.get(`/auth/register?token=${token}`)).text();
+    expect(landing.includes('Approved New Mentor'), 'the name is filled in').toBe(true);
+    const registered = await request.post('/api/register', {
+      headers: freshIp('mentor-app-review register'),
+      data: { token, email: app.email, password: 'ReviewMentor123!', fullName: 'Approved New Mentor', consent: true },
+    });
+    expect(registered.status()).toBeLessThan(300);
+    const mentor = await prisma.user.findFirstOrThrow({ where: { email: app.email } });
+    expect(mentor).toMatchObject({ role: 'MENTOR', skills: ['React', 'Mentoring'], mentorCapacity: 3 });
+    // Written to the people who decide, so not on the profile by itself.
+    expect(mentor).toMatchObject({ bio: null, linkedinUrl: null });
   } finally {
+    await cleanupByEmail(app.email);
     await prisma.invitationToken.deleteMany({ where: { email: app.email } });
     await prisma.mentorApplication.deleteMany({ where: { id: app.id } });
     await cleanupByEmail(adminEmail);

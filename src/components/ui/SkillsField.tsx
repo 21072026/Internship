@@ -46,6 +46,7 @@ export function SkillsField({
   error,
   placeholder,
   disabled,
+  required,
   testId = 'skills-field',
   max = SKILL_LIMITS.maxSkills,
   maxLength = SKILL_LIMITS.maxSkillLength,
@@ -58,6 +59,8 @@ export function SkillsField({
   error?: string;
   placeholder?: string;
   disabled?: boolean;
+  /** At least one skill is needed; the form that says so also checks it. */
+  required?: boolean;
   testId?: string;
   /** Skills allowed in the list. Requisitions raise it (@/lib/skills). */
   max?: number;
@@ -258,6 +261,7 @@ export function SkillsField({
         <div className="mb-1.5 flex items-baseline justify-between gap-2">
           <label htmlFor={`${testId}-input`} className="block text-sm font-medium text-gray-700 dark:text-gray-300">
             {label}
+            {required && <span aria-hidden="true" className="ml-1 text-red-600 dark:text-red-400">*</span>}
           </label>
           <span data-testid={`${testId}-counter`} className={`text-xs tabular-nums ${counterTone}`}>
             {copy.count.replace('{count}', String(value.length)).replace('{max}', String(max))}
@@ -303,6 +307,8 @@ export function SkillsField({
         placeholder={atLimit ? copy.full : placeholder}
         aria-label={label}
         aria-describedby={`${testId}-help`}
+        aria-required={required || undefined}
+        aria-invalid={error ? true : undefined}
         role={suggestUrl ? 'combobox' : undefined}
         aria-autocomplete={suggestUrl ? 'list' : undefined}
         aria-expanded={suggestUrl ? open && options.length > 0 : undefined}
