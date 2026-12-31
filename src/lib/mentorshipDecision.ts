@@ -21,6 +21,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { ENDED_REMATCHED, effectiveLifecycleState } from '@/lib/relationLifecycle';
 import { endRelation, RELATION_CHANGED_BODY, RelationChangedError } from '@/lib/relationEnd';
+import { continueGroupWithout } from '@/lib/groupContinuation';
 import { raiseLifecycleChanged } from '@/lib/lifecycleEvents';
 import { recordMatchDecision } from '@/lib/matching/decision';
 import { scheduleCreateData, type RelationScheduleInput } from '@/lib/relationSchedule';
@@ -264,6 +265,7 @@ export async function decideMentorshipRequest(opts: {
         });
         if (replaced) {
           if (!(await endRelation(tx, replaced, { to: ENDED_REMATCHED, actorId }))) throw new RelationChangedError();
+          await continueGroupWithout(tx, replaced.id);
         }
         return created;
       });

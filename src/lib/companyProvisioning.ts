@@ -213,6 +213,8 @@ export async function convertInquiryToCompanyAccount(
         data: {
           orgId: input.orgId,
           name: input.companyName,
+          // The person who wrote, as the self-signup below keeps them.
+          contactName: input.contactFullName.trim() || null,
           contactEmail: email,
           industry: input.industry?.trim() || null,
           size: input.size?.trim() || null,
