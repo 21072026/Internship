@@ -15,12 +15,13 @@ const messages: typeof en = {
       items: {
         whenEarn: { q: 'Wann erhalte ich eine Provision?', a: 'Sobald ein von Ihnen geworbener Kunde eine Rechnung bezahlt, wird die Provision berechnet und als „Ausstehend“ angezeigt. Nachdem wir sie geprüft und freigegeben haben, wird sie mit einer der nächsten Überweisungen ausgezahlt.' },
         tierPercent: { q: 'Was bedeuten der feste Betrag und der Prozentsatz?', a: 'Zunächst erhalten Sie für jeden neuen zahlenden Kunden einmal einen festen Betrag. Sobald Sie die Zahl zahlender Kunden aus Ihren Bedingungen erreichen, erhalten Sie ab dann einen Prozentsatz dessen, was Ihre Kunden zahlen. Ihre genauen Werte stehen in „Ihre Provisionsbedingungen“ auf der Startseite.' },
-        howLong: { q: 'Wie lange bringt mir ein Kunde Provision?', a: 'Für die Provisionslaufzeit aus Ihren Bedingungen (zum Beispiel 24 Monate), gerechnet ab der ersten Zahlung dieses Kunden. Unter Meine Kunden sehen Sie, wann sie endet.' },
+        howLong: { q: 'Wie lange bringt mir ein Kunde Provision?', a: 'Für die Provisionslaufzeit aus Ihren Bedingungen (zum Beispiel 24 Monate), gezählt in Abrechnungsmonaten ab dem ersten bezahlten Monat dieses Kunden. Ein verspätet bezahlter Monat zählt weiterhin als dieser Monat. Unter Meine Kunden sehen Sie, wann sie endet.' },
         specialEnd: { q: 'Wann enden meine eigenen Bedingungen?', a: '„Ihre Provisionsbedingungen“ listen Ihre Zeiträume mit ihren Daten auf. Ein Zeitraum gilt, bis der nächste beginnt, und jeder Kunde behält die Bedingungen des Zeitraums, in dem er zum ersten Mal gezahlt hat.' },
         customerMissing: { q: 'Warum fehlt ein Kunde in meiner Liste?', a: 'Ein Kunde erscheint, sobald er sich über Ihren Link registriert hat. Hat jemand zuerst einen anderen Link benutzt, gehört er zu diesem Partner. Wenn Sie unsicher sind, schreiben Sie uns unter Support.' },
         whenPaid: { q: 'Wann und wie werde ich ausgezahlt?', a: 'Wir zahlen freigegebene Provisionen per Banküberweisung aus. Jede Überweisung erscheint mit Datum und Betrag unter Auszahlungen.' },
         changeBank: { q: 'Wie ändere ich meine Bankverbindung?', a: 'Unter Bankverbindung. Zu Ihrer Sicherheit werden Sie bei einer Änderung unter Umständen um eine erneute Bestätigung gebeten, und bei jeder Änderung erhalten Sie eine Benachrichtigung.' },
         severalLinks: { q: 'Kann ich mehr als einen Link verwenden?', a: 'Ja. Unter „Ein Link pro Kanal“ auf der Startseite können Sie für jeden Ort, an dem Sie posten, einen eigenen Link erstellen. Alle zählen für Ihr Konto.' },
+        lateMonth: { q: 'Was, wenn mein Kunde einen Monat verspätet zahlt?', a: 'Die Provision richtet sich nach dem Monat, für den eine Zahlung gilt, nicht nach ihrem Eingangstag. Ein Monat innerhalb der Provisionslaufzeit bringt Provision, auch wenn er verspätet bezahlt wird; unter Provisionen steht bei jeder Provision ihr Monat.' },
       },
     },
     sections: {
@@ -45,10 +46,10 @@ const messages: typeof en = {
         title: 'So wird Ihre Provision berechnet',
         body: [
           '„Ihre Provisionsbedingungen“ auf der Startseite zeigen genau, welche Bedingungen für Sie gelten. Die meisten Programme arbeiten in zwei Schritten.',
-          'Zuerst bringt Ihnen jeder neue zahlende Kunde bei seiner ersten Zahlung einmal einen festen Betrag. Der Betrag richtet sich nach dem Preis, den der Kunde zahlt.',
+          'Zuerst bringt Ihnen jeder neue zahlende Kunde bei seiner ersten Zahlung einmal einen festen Betrag. Der Betrag richtet sich nach dem Listenpreis der Nutzung im ersten bezahlten Monat.',
           'Sobald Sie eine bestimmte Zahl zahlender Kunden erreicht haben, erhalten Sie ab dann (nicht rückwirkend) einen Prozentsatz jeder Zahlung aller Ihrer Kunden, auch der früheren. „Auf dem Weg zur Prozentphase“ auf der Startseite zeigt, wie weit Sie sind.',
-          'Jeder Kunde bringt Ihnen für eine feste Zahl von Monaten ab seiner eigenen ersten Zahlung Provision.',
-          'Beispiel (erfunden): 10 Kunden, 20 %, 24 Monate. Ihre ersten neun Kunden bringen Ihnen je einen festen Betrag. Ab Ihrem zehnten Kunden bringt Ihnen jede Zahlung aller Ihrer Kunden 20 %, jeder Kunde für 24 Monate ab seiner ersten Zahlung.',
+          'Jeder Kunde bringt Ihnen für eine feste Zahl von Abrechnungsmonaten ab seinem ersten bezahlten Monat Provision. Maßgeblich ist der Monat, für den eine Zahlung gilt, nicht ihr Eingangstag: Auch ein verspätet bezahlter Monat bringt Provision.',
+          'Beispiel (erfunden): 10 Kunden, 20 %, 24 Monate. Ihre ersten neun Kunden bringen Ihnen je einen festen Betrag. Ab Ihrem zehnten Kunden bringt Ihnen jede Zahlung aller Ihrer Kunden 20 %, jeder Kunde für 24 Abrechnungsmonate ab seinem ersten bezahlten Monat.',
           'Ändern sich die Bedingungen des Programms, gilt die Änderung nur für spätere Zahlungen.',
         ],
       },
@@ -58,7 +59,7 @@ const messages: typeof en = {
       },
       statuses: {
         title: 'Was die Provisionsstatus bedeuten',
-        body: ['Ihre Provisionsbedingungen nennen auch, wie viele Tage nach einer Zahlung eine Provision fällig ist. Die erste Fälligkeit Ihrer freigegebenen Provisionen steht auf der Startseite. Unter Provisionen speichert „Als CSV herunterladen“ die Liste als Datei, zum Beispiel für Ihre Buchhaltung.'],
+        body: ['Ihre Provisionsbedingungen nennen auch, wie viele Tage nach einer Zahlung eine Provision fällig ist. Die erste Fälligkeit Ihrer freigegebenen Provisionen steht auf der Startseite. Unter Provisionen speichert „Als CSV herunterladen“ die Liste als Datei, zum Beispiel für Ihre Buchhaltung. Jede Provision nennt den Monat, für den sie gilt.'],
         steps: [
           'Ausstehend: berechnet, nachdem Ihr Kunde gezahlt hat; wir prüfen sie.',
           'Freigegeben: geprüft; sie wird mit einer der nächsten Überweisungen ausgezahlt.',
@@ -193,8 +194,8 @@ const messages: typeof en = {
     termsBoundaryPERCENT: 'Die erste Zahlung von Kunde Nr. {n} bringt bereits den Prozentsatz.',
     termsWindow: 'Jeder Kunde bringt den Prozentsatz {n} Monate lang ab seiner eigenen ersten Zahlung.',
     termsWindowNone: 'Der Prozentsatz ist zeitlich unbegrenzt.',
-    termsPercentRateMonth: 'Ab Beginn des Monats, in dem Ihr zahlender Kunde Nr. {n} zum ersten Mal zahlt, bringt jede spätere Zahlung Ihrer Kunden {percent} %, ebenso die ersten Zahlungen der Kunden nach Nr. {n}.',
-    termsWindowMonth: 'Jeder Kunde bringt den Prozentsatz {n} Monate lang ab Beginn des Monats seiner eigenen ersten Zahlung.',
+    termsPercentRateMonth: 'Ab Beginn des Monats, für den Ihr zahlender Kunde Nr. {n} zum ersten Mal zahlt, bringt jede spätere Zahlung Ihrer Kunden {percent} %, ebenso die ersten Zahlungen der Kunden nach Nr. {n}.',
+    termsWindowMonth: 'Jeder Kunde bringt den Prozentsatz {n} Monate lang ab Beginn des Monats, für den seine erste Zahlung gilt.',
     termsNoPercent: 'Nur Einmalprovisionen, keine Prozentphase.',
     termsDue: 'Eine Provision ist {n} Tage nach der Zahlung des Kunden fällig.',
     termsAfterNoticeSTOP_ALL: 'Endet eine Partnerschaft, entsteht nach Wirksamwerden der Kündigung nichts mehr.',
@@ -428,6 +429,8 @@ const messages: typeof en = {
         payPartner: { q: 'Wie wird ein Partner ausgezahlt?', a: 'Geben Sie die Provisionen unter Provisionen frei. Überweisen Sie dann das Geld von Ihrer Bank und erfassen Sie die Auszahlung unter Partner → Auszahlungen; der Partner wird im Portal und per E-Mail benachrichtigt.' },
         refund: { q: 'Was tue ich, wenn ein Kunde eine Erstattung erhält?', a: 'Wählen Sie bei der Zahlung „Erstattung erfassen“. Eine nicht ausgezahlte Provision sinkt um denselben Anteil oder wird storniert; eine ausgezahlte wird mit den nächsten Auszahlungen des Partners verrechnet. Erstattungen kommen auch über die Importe und die Schnittstelle.' },
         externalPage: { q: 'Kann die Programmseite unsere eigene Website sein?', a: 'Ja. Einstellungen → Öffentliche Seite → „Auf unserer eigenen Website“ und die https-Adresse eintragen. /partner und Partnerlinks darauf leiten Besucher mit Partnercode und Kampagnen-Tags dorthin. Bewerbungsformular (/partner/apply), Bedingungen und Partner-Anmeldung bleiben hier; verlinken Sie sie von Ihrer Website. Inhalt und Gestaltung, die Sie hier angelegt haben, bleiben gespeichert und kommen zurück, wenn Sie „In diesem System (hier gestaltet)“ wählen. Sollen Partnerlinks auf Ihre Website zeigen, tragen Sie auch die Empfehlungsadresse unter „Tracking & Preise“ ein.' },
+        serviceMonth: { q: 'Für welchen Monat zählt eine Zahlung?', a: 'Für den abgerechneten Monat, wenn Sie ihn angeben: „Leistungsmonat“ bei einer erfassten Zahlung, die Spalte Abrechnungszeitraum im Rechnungs-CSV oder billing_month in der Arbeitsmappe. Sonst der Monat des Zahlungstags. Provisionslaufzeit, Prozentwechsel und Kündigung zählen nach diesem Monat; die Fälligkeit zählt weiter ab dem Zahlungstag.' },
+        manualTier: { q: 'Warum steht bei einem Kunden „Manuell prüfen“?', a: 'Er zahlt von Anfang an und ist mitten im Monat gestartet, seine erste Rechnung umfasst also nur wenige Tage. Seine Einmalprovision wartet, bis Sie in der Kundenliste den Listenpreis seiner ersten 30 Tage eingeben; danach richtet sich die Stufe. Sie können ihn vor Ablauf der 30 Tage eingeben, er kann sich aber noch ändern. Der Partner sieht das nicht.' },
       },
     },
     sections: {
@@ -457,9 +460,9 @@ const messages: typeof en = {
         title: 'Der Provisionsplan',
         body: [
           'Ein Plan gilt für alle Partner der Organisation, sofern ein Partner keine eigenen Konditionen hat. Er hat zwei Phasen.',
-          'Einmalphase: Jeder neue zahlende Kunde bringt bei seiner ersten Zahlung einmal einen festen Betrag. Die Stufe richtet sich nach dem Listenpreis des Monats. Spätere Zahlungen dieses Kunden bringen in dieser Phase nichts.',
-          'Prozentphase: Ab dem N-ten zahlenden Kunden des Partners (der Schwelle) bringt jede Zahlung aller seiner Kunden einen Prozentsatz des gezahlten Betrags, frühere Kunden eingeschlossen, aber nie rückwirkend. Jeder Kunde bringt Provision für eine feste Zahl von Monaten ab seiner eigenen ersten Zahlung (die Provisionslaufzeit).',
-          'Beispiel (erfunden): Schwelle 10, 20 %, 24 Monate. Die ersten neun Kunden von Partner A bringen je einen festen Betrag. Mit dem zehnten Kunden wechselt Partner A: Ab dann bringt jede Zahlung aller seiner Kunden 20 %, jeder Kunde für 24 Monate ab seiner ersten Zahlung.',
+          'Einmalphase: Jeder neue zahlende Kunde bringt bei seiner ersten Zahlung einmal einen festen Betrag. Die Stufe richtet sich nach dem Listenpreis des Monats. Spätere Zahlungen dieses Kunden bringen in dieser Phase nichts. Bei einem Kunden ohne Testphase, der mitten im Monat startet, geben Sie die Basis der Stufe von Hand ein (siehe Kundenliste).',
+          'Prozentphase: Ab dem N-ten zahlenden Kunden des Partners (der Schwelle) bringt jede Zahlung aller seiner Kunden einen Prozentsatz des gezahlten Betrags, frühere Kunden eingeschlossen, aber nie rückwirkend. Jeder Kunde bringt Provision für eine feste Zahl von Abrechnungsmonaten ab seinem ersten bezahlten Monat (die Provisionslaufzeit); eine Zahlung zählt für den Monat, für den sie gilt, nicht für ihren Eingangstag.',
+          'Beispiel (erfunden): Schwelle 10, 20 %, 24 Monate. Die ersten neun Kunden von Partner A bringen je einen festen Betrag. Mit dem zehnten Kunden wechselt Partner A: Ab dann bringt jede Zahlung aller seiner Kunden 20 %, jeder Kunde für 24 Abrechnungsmonate ab seinem ersten bezahlten Monat.',
           'Ist „In Kalendermonaten zählen“ eingeschaltet, beginnen Wechsel und Laufzeiten am Monatsanfang. Eine Planänderung erzeugt eine neue Planversion und berechnet offene Provisionen neu; freigegebene und ausgezahlte bleiben, wie sie sind. „Auf Abweichungen prüfen“ unter Provisionen zeigt, wo der aktuelle Plan sie anders berechnen würde.',
         ],
       },
@@ -495,6 +498,7 @@ const messages: typeof en = {
           'Eine Zeile pro geworbenem Kunden: sein Partner, erste und letzte Zahlung, Zahl der Zahlungen, das Ende seiner Provisionslaufzeit und die Provision, die er gebracht hat. Der Partner sieht dasselbe Laufzeitende in seinem Portal.',
           'Suchen Sie nach Kundenname oder Referenz, oder grenzen Sie die Liste auf einen Partner ein. Die Filter stehen in der Adresse, ein Link öffnet also dieselbe Liste.',
           'Ein Kunde ohne Zahlungen und Provisionen kann gelöscht werden. Ein Kunde mit Umsätzen kann nur archiviert werden: Er verschwindet aus der Liste, alles andere bleibt, und eine spätere Zahlung wird ihm weiterhin zugeordnet.',
+          'Bei einem Kunden ohne Testphase, der mitten im Monat startet, steht „Manuell prüfen“: Seine erste Rechnung umfasst nur wenige Tage, deshalb wartet seine Einmalprovision, bis Sie den Listenpreis seiner ersten 30 Tage eingeben (als Betrag oder Anzahl Transaktionen). Der Hinweis über der Liste nennt, wie viele warten. Der Partner sieht das nicht.',
         ],
       },
       payments: {
@@ -502,7 +506,7 @@ const messages: typeof en = {
         body: ['Zahlungen kommen in der Regel von selbst, aus dem Quellsystem oder über einen Import. Erfassen Sie eine Zahlung nur dann von Hand, wenn sie auf anderem Weg kam.'],
         steps: [
           'Kunden → Zahlungen: Öffnen Sie „Zahlung erfassen“.',
-          'Geben Sie die Kundennummer und den Eingangstag ein. Die Basis erfassen Sie als „Basisbetrag“ (19,99) oder, sobald das Programm eine Preisliste hat, als „Anzahl Transaktionen“; den Betrag bestimmt dann die Preisliste.',
+          'Geben Sie die Kundennummer und den Eingangstag ein. Die Basis erfassen Sie als „Basisbetrag“ (19,99) oder, sobald das Programm eine Preisliste hat, als „Anzahl Transaktionen“; den Betrag bestimmt dann die Preisliste. Gilt die Zahlung für einen anderen Monat als den des Eingangstags, geben Sie ihn unter „Leistungsmonat“ an; ein verspätet bezahlter Monat zählt weiterhin als dieser Monat.',
           'Eine neue Kundennummer braucht ihren Partner; eine bekannte behält ihren eigenen.',
           'Die Provision wird beim Speichern sofort berechnet.',
           'Bekommt ein Kunde Geld zurück, wählen Sie bei der Zahlung „Erstattung erfassen“. Eine noch nicht ausgezahlte Provision sinkt um denselben Anteil oder wird storniert; eine bereits ausgezahlte wird zur Schuld, die mit den nächsten Auszahlungen verrechnet wird. Mit einer Begründung können Sie die Provision beim Partner belassen.',
@@ -511,7 +515,7 @@ const messages: typeof en = {
       invoices: {
         title: 'Monatlicher Rechnungsimport',
         body: [
-          'Einmal im Monat können Sie die Rechnungen des Vormonats als eine CSV-Datei importieren. Sie wählen aus der Kopfzeile der Datei, welche Spalte die Rechnungsnummer, das Datum, die Kundennummer und den gezahlten Bruttobetrag enthält. Die Auswahl wird für den nächsten Monat gespeichert.',
+          'Einmal im Monat können Sie die Rechnungen des Vormonats als eine CSV-Datei importieren. Sie wählen aus der Kopfzeile der Datei, welche Spalte die Rechnungsnummer, das Datum, die Kundennummer und den gezahlten Bruttobetrag enthält. Die Auswahl wird für den nächsten Monat gespeichert. Wählen Sie auch die optionale Spalte für den Abrechnungszeitraum: Jede Zahlung zählt dann für den abgerechneten Monat, nicht für den Zahlungstag.',
           'Lesen Sie immer zuerst die Vorschau. Zeilen, die nicht bezahlt, null oder Gutschriften sind, werden übersprungen, und der Import wird erst nach einer Vorschau genau dieser Datei angeboten.',
         ],
       },
@@ -519,7 +523,7 @@ const messages: typeof en = {
         title: 'Datenimport (Arbeitsmappe)',
         body: [
           'Eine Arbeitsmappe für die erste Übernahme und jede spätere Lieferung: Partner, Kunden, Rechnungen, Provisionen bis zum Stichtag und Auszahlungen, jede Tabelle an ihren Spalten erkannt. Die Vorlage in der Ansicht Import erklärt jede Spalte auf Englisch, Deutsch und Türkisch.',
-          'Rechnungen, die am oder vor dem Stichtag bezahlt wurden oder eine Provisionszeile haben, werden als Historie unverändert übernommen. Später bezahlte Rechnungen werden nach dem Plan und den Konditionen der Partner berechnet.',
+          'Rechnungen, die am oder vor dem Stichtag bezahlt wurden oder eine Provisionszeile haben, werden als Historie unverändert übernommen. Später bezahlte Rechnungen werden nach dem Plan und den Konditionen der Partner berechnet. Die Spalte billing_month der Rechnungstabelle nennt den Monat, für den jede Rechnung gilt; Provisionslaufzeit und Prozentwechsel zählen danach.',
           'Sie können dieselbe Datei erneut hochladen: Bereits Erfasstes bleibt unverändert, unbezahlte Rechnungen werden übersprungen, sodass eine spätere Lieferung nur das seither Bezahlte hinzufügt. Ein Problem an irgendeiner Stelle stoppt die ganze Lieferung; nichts wird halb geschrieben. Partner werden danach eingeladen; Passwörter aus einem anderen System werden nie übernommen.',
         ],
         steps: [

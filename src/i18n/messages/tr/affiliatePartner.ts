@@ -15,12 +15,13 @@ const messages: typeof en = {
       items: {
         whenEarn: { q: 'Komisyonu ne zaman kazanırım?', a: 'Getirdiğiniz bir müşteri bir faturayı ödediğinde komisyon hesaplanır ve “Bekliyor” olarak görünür. Kontrol edip onayladıktan sonra sonraki havalelerden biriyle ödenir.' },
         tierPercent: { q: 'Sabit tutar ve yüzde ne demek?', a: 'Başlangıçta ödeme yapan her yeni müşteri için bir kez sabit bir tutar kazanırsınız. Koşullarınızdaki ödeme yapan müşteri sayısına ulaştığınızda, o andan itibaren müşterilerinizin ödediğinin yüzdesini kazanırsınız. Tam değerleriniz ana sayfadaki “Komisyon koşullarınız”da yazar.' },
-        howLong: { q: 'Bir müşteriden ne kadar süre komisyon alırım?', a: 'Koşullarınızdaki komisyon süresi boyunca (örneğin 24 ay), o müşterinin ilk ödemesinden itibaren. Bitiş gününü Müşterilerim sayfasında görürsünüz.' },
+        howLong: { q: 'Bir müşteriden ne kadar süre komisyon alırım?', a: 'Koşullarınızdaki komisyon süresi boyunca (örneğin 24 ay); süre, o müşterinin ilk ücretli fatura ayından itibaren fatura ayı olarak sayılır. Geç ödenen bir ay da o aya sayılır. Bitiş gününü Müşterilerim sayfasında görürsünüz.' },
         specialEnd: { q: 'Özel koşullarım ne zaman bitiyor?', a: '“Komisyon koşullarınız” dönemlerinizi tarihleriyle listeler. Bir dönem bir sonraki başlayana kadar sürer ve her müşteri ilk ödemesinin düştüğü dönemin koşullarını korur.' },
         customerMissing: { q: 'Bir müşteri neden listemde yok?', a: 'Müşteri, linkinizle kaydolduğunda listeye girer. Biri önce başka bir link kullandıysa o partnere aittir. Emin değilseniz Destek altından bize yazın.' },
         whenPaid: { q: 'Ne zaman ve nasıl ödeme alırım?', a: 'Onaylanan komisyonları banka havalesiyle öderiz. Her havale tarihi ve tutarıyla Hak ediş ödemeleri altında görünür.' },
         changeBank: { q: 'Banka bilgilerimi nasıl değiştiririm?', a: 'Banka bilgileri altından. Güvenliğiniz için bir değişiklik sizden yeniden onay isteyebilir ve banka bilgileriniz her değiştiğinde size bildirim gelir.' },
         severalLinks: { q: 'Birden fazla link kullanabilir miyim?', a: 'Evet. Ana sayfadaki “Kanal başına link” bölümünde paylaştığınız her yer için bir link oluşturabilirsiniz. Hepsi sizin hesabınıza sayılır.' },
+        lateMonth: { q: 'Müşterim bir ayı geç öderse ne olur?', a: 'Komisyon, ödemenin geldiği güne göre değil, ait olduğu aya göre hesaplanır. Komisyon süresi içindeki bir ay geç ödense de komisyon kazandırır; Komisyonlar sayfasında her komisyonun hangi aya ait olduğu yazar.' },
       },
     },
     sections: {
@@ -45,10 +46,10 @@ const messages: typeof en = {
         title: 'Komisyonunuz nasıl hesaplanır',
         body: [
           'Ana sayfadaki “Komisyon koşullarınız” size hangi koşulların geçerli olduğunu tam olarak gösterir. Çoğu program iki adımda işler.',
-          'Önce, ödeme yapan her yeni müşteri ilk ödemesinde size bir kez sabit bir tutar kazandırır. Tutar, müşterinin ödediği fiyata göre belirlenir.',
+          'Önce, ödeme yapan her yeni müşteri ilk ödemesinde size bir kez sabit bir tutar kazandırır. Tutar, müşterinin ilk ücretli ayındaki kullanımının liste fiyatına göre belirlenir.',
           'Belirli sayıda ödeme yapan müşteriye ulaştığınızda, o andan itibaren (geriye dönük değil) tüm müşterilerinizin, öncekiler dahil, her ödemesinden yüzde kazanırsınız. Ana sayfadaki “Yüzde dönemine doğru” ne kadar kaldığını gösterir.',
-          'Her müşteri, kendi ilk ödemesinden itibaren belirli bir ay sayısı boyunca size komisyon kazandırır.',
-          'Örnek (uydurma): 10 müşteri, %20, 24 ay. İlk dokuz müşteriniz size birer sabit tutar kazandırır. Onuncu müşterinizden itibaren tüm müşterilerinizin her ödemesi size %20 kazandırır; her müşteri kendi ilk ödemesinden itibaren 24 ay boyunca.',
+          'Her müşteri, ilk ücretli fatura ayından itibaren belirli sayıda fatura ayı boyunca size komisyon kazandırır. Belirleyici olan ödemenin ait olduğu aydır, ödeme günü değil: geç ödenen bir ay da komisyon kazandırır.',
+          'Örnek (uydurma): 10 müşteri, %20, 24 ay. İlk dokuz müşteriniz size birer sabit tutar kazandırır. Onuncu müşterinizden itibaren tüm müşterilerinizin her ödemesi size %20 kazandırır; her müşteri kendi ilk ücretli fatura ayından itibaren 24 fatura ayı boyunca.',
           'Programın koşulları değişirse değişiklik yalnızca sonraki ödemelere uygulanır.',
         ],
       },
@@ -58,7 +59,7 @@ const messages: typeof en = {
       },
       statuses: {
         title: 'Komisyon durumları ne anlama gelir',
-        body: ['Komisyon koşullarınız, bir komisyonun ödemeden kaç gün sonra vadesinin geldiğini de söyler. Onaylanan komisyonlarınızın ilk ödeme gününü ana sayfada görürsünüz. Komisyonlar sayfasındaki “CSV olarak indir”, listeyi örneğin muhasebeniz için dosya olarak kaydeder.'],
+        body: ['Komisyon koşullarınız, bir komisyonun ödemeden kaç gün sonra vadesinin geldiğini de söyler. Onaylanan komisyonlarınızın ilk ödeme gününü ana sayfada görürsünüz. Komisyonlar sayfasındaki “CSV olarak indir”, listeyi örneğin muhasebeniz için dosya olarak kaydeder. Her komisyon, ait olduğu ayı gösterir.'],
         steps: [
           'Bekliyor: müşteriniz ödedikten sonra hesaplandı; kontrol ediyoruz.',
           'Onaylandı: kontrol edildi; sonraki havalelerden biriyle ödenir.',
@@ -193,8 +194,8 @@ const messages: typeof en = {
     termsBoundaryPERCENT: '{n}. müşterinin ilk ödemesi artık yüzde kazandırır.',
     termsWindow: 'Her müşteri, kendi ilk ödemesinden itibaren {n} ay boyunca yüzde kazandırır.',
     termsWindowNone: 'Yüzdenin süre sınırı yok.',
-    termsPercentRateMonth: 'Ödeme yapan {n}. müşterinin ilk ödeme yaptığı ayın başından itibaren, müşterilerinizin sonraki her ödemesi %{percent} kazandırır; {n}. müşteriden sonraki müşterilerin ilk ödemeleri de öyle.',
-    termsWindowMonth: 'Her müşteri, kendi ilk ödeme ayının başından itibaren {n} ay boyunca yüzde kazandırır.',
+    termsPercentRateMonth: 'Ödeme yapan {n}. müşterinin ilk ödemesinin ait olduğu ayın başından itibaren, müşterilerinizin sonraki her ödemesi %{percent} kazandırır; {n}. müşteriden sonraki müşterilerin ilk ödemeleri de öyle.',
+    termsWindowMonth: 'Her müşteri, ilk ödemesinin ait olduğu ayın başından itibaren {n} ay boyunca yüzde kazandırır.',
     termsNoPercent: 'Yalnızca tek seferlik komisyon, yüzde aşaması yok.',
     termsDue: 'Komisyonun vadesi, müşterinin ödemesinden {n} gün sonra gelir.',
     termsAfterNoticeSTOP_ALL: 'Partnerlik sona erdiğinde, fesih yürürlüğe girdikten sonra hiçbir şey birikmez.',
@@ -428,6 +429,8 @@ const messages: typeof en = {
         payPartner: { q: 'Partnere ödeme nasıl yapılır?', a: 'Komisyonları Komisyonlar ekranında onaylayın. Sonra parayı bankanızdan gönderin ve havaleyi Partnerler → Ödemeler altında kaydedin; partner portalında bildirim, ayrıca e-posta alır.' },
         refund: { q: 'Müşteri iade alırsa ne yapmalıyım?', a: 'Ödemenin satırında “İade kaydet” deyin. Ödenmemiş komisyon aynı oranda azalır ya da iptal edilir; partnere ödenmiş komisyon sonraki partner ödemelerinden düşülür. İadeler içe aktarmalardan ve arayüzden de gelir.' },
         externalPage: { q: 'Program sayfası kendi web sitemiz olabilir mi?', a: 'Evet. Ayarlar → Tanıtım sayfası → “Kendi web sitemizde” seçeneğini seçip https adresini girin. /partner ve ona giden partner linkleri ziyaretçiyi partner kodu ve kampanya etiketleriyle oraya gönderir. Başvuru formu (/partner/apply), koşullar ve partner girişi burada kalır; sitenizden bunlara link verin. Burada hazırladığınız metin ve tasarım saklanır, “Bu sistemde (burada tasarlanan)” seçeneğine dönünce geri gelir. Partner linkleri sitenizi göstersin istiyorsanız Takip ve fiyatlar altındaki referans adresini de girin.' },
+        serviceMonth: { q: 'Bir ödeme hangi aya sayılır?', a: 'Belirttiyseniz faturaladığı aya: elle girişte “Hizmet ayı”, fatura CSV’sinde fatura dönemi sütunu, çalışma kitabında billing_month. Belirtilmezse ödeme gününün ayına. Komisyon süresi, yüzdeye geçiş ve fesih bu aya göre sayılır; vade yine ödeme gününden sayılır.' },
+        manualTier: { q: 'Bir müşteride neden “Elle kontrol gerekli” yazıyor?', a: 'Müşteri ücretsiz dönem olmadan ay ortasında başladı; ilk faturası yalnızca birkaç günü kapsıyor. Kademe komisyonu, Müşteri listesinde ilk 30 günün liste fiyatını girmenizi bekler; kademe bu tutara göre seçilir. 30 gün dolmadan da girebilirsiniz, ama tutar değişebilir. Partner bunu görmez.' },
       },
     },
     sections: {
@@ -457,9 +460,9 @@ const messages: typeof en = {
         title: 'Komisyon planı',
         body: [
           'Bir partnerin özel şartları yoksa kurumun tüm partnerleri için tek bir plan geçerlidir. Planın iki aşaması vardır.',
-          'Tek seferlik aşama: ödeme yapan her yeni müşteri, ilk ödemesinde bir kez sabit bir tutar kazandırır. Kademeyi o ayın liste fiyatı belirler. Aynı müşterinin sonraki ödemeleri bu aşamada komisyon kazandırmaz.',
-          'Yüzde aşaması: partnerin N. ödeme yapan müşterisinden (eşik) itibaren, tüm müşterilerinin her ödemesi ödenen tutarın yüzdesini kazandırır; önceki müşteriler dahil, ama geriye dönük değil. Her müşteri, kendi ilk ödemesinden itibaren belirli bir ay sayısı boyunca kazandırır (komisyon süresi).',
-          'Örnek (uydurma): eşik 10, %20, 24 ay. Partner A’nın ilk dokuz müşterisi birer sabit tutar kazandırır. Onuncu müşteriyle Partner A yüzde aşamasına geçer: o andan itibaren tüm müşterilerinin her ödemesi %20 kazandırır, her müşteri kendi ilk ödemesinden itibaren 24 ay boyunca.',
+          'Tek seferlik aşama: ödeme yapan her yeni müşteri, ilk ödemesinde bir kez sabit bir tutar kazandırır. Kademeyi o ayın liste fiyatı belirler. Aynı müşterinin sonraki ödemeleri bu aşamada komisyon kazandırmaz. Ücretsiz dönem olmadan ay ortasında başlayan bir müşteride kademenin tabanını siz elle girersiniz (bkz. Müşteri listesi).',
+          'Yüzde aşaması: partnerin N. ödeme yapan müşterisinden (eşik) itibaren, tüm müşterilerinin her ödemesi ödenen tutarın yüzdesini kazandırır; önceki müşteriler dahil, ama geriye dönük değil. Her müşteri, ilk ücretli fatura ayından itibaren belirli sayıda fatura ayı boyunca kazandırır (komisyon süresi); bir ödeme, geldiği güne değil ait olduğu aya sayılır.',
+          'Örnek (uydurma): eşik 10, %20, 24 ay. Partner A’nın ilk dokuz müşterisi birer sabit tutar kazandırır. Onuncu müşteriyle Partner A yüzde aşamasına geçer: o andan itibaren tüm müşterilerinin her ödemesi %20 kazandırır, her müşteri kendi ilk ücretli fatura ayından itibaren 24 fatura ayı boyunca.',
           '“Takvim ayına göre say” açıksa geçiş ve süreler takvim ayının başından başlar. Planı değiştirmek yeni bir plan sürümü oluşturur ve bekleyen komisyonları yeniden hesaplar; onaylanmış ve ödenmiş olanlar olduğu gibi kalır. Komisyonlar ekranındaki “Farkları kontrol et”, güncel planın bunları nerede farklı hesaplayacağını gösterir.',
         ],
       },
@@ -495,6 +498,7 @@ const messages: typeof en = {
           'Getirilen her müşteri için bir satır: partneri, ilk ve son ödemesi, ödeme sayısı, komisyon süresinin bitişi ve kazandırdığı komisyon. Partner aynı bitiş tarihini kendi portalında görür.',
           'Müşteri adı ya da referansıyla arayabilir veya listeyi tek bir partnere daraltabilirsiniz. Filtreler adreste durur; paylaştığınız link aynı listeyi açar.',
           'Ödemesi ve komisyonu olmayan bir müşteri silinebilir. Üzerinde para olan bir müşteri yalnızca arşivlenebilir: listeden kalkar, geri kalan her şey durur ve sonraki bir ödeme yine ona işlenir.',
+          'Ücretsiz dönemi olmadan ay ortasında başlayan bir müşteride “Elle kontrol gerekli” yazar: ilk faturası yalnızca birkaç günü kapsadığı için kademe komisyonu, ilk 30 günün liste fiyatını (tutar ya da işlem sayısı olarak) girmenizi bekler. Listenin üstündeki uyarı kaç müşterinin beklediğini söyler. Partner bunu görmez.',
         ],
       },
       payments: {
@@ -502,7 +506,7 @@ const messages: typeof en = {
         body: ['Ödemeler genellikle kendiliğinden gelir: kaynak sistemden ya da bir içe aktarmayla. Bir ödemeyi yalnızca başka bir yoldan geldiyse elle girin.'],
         steps: [
           'Müşteriler → Ödemeler: “Ödeme kaydet” bölümünü açın.',
-          'Müşteri numarasını ve ödemenin alındığı günü girin. Tabanı “Taban tutar” olarak (19,99) ya da programın fiyat listesi varsa “İşlem sayısı” olarak verin; tutarı o zaman fiyat listesi belirler.',
+          'Müşteri numarasını ve ödemenin alındığı günü girin. Tabanı “Taban tutar” olarak (19,99) ya da programın fiyat listesi varsa “İşlem sayısı” olarak verin; tutarı o zaman fiyat listesi belirler. Ödeme, ödeme gününün ayından farklı bir aya aitse “Hizmet ayı” alanına o ayı girin; geç ödenen bir ay yine o ay sayılır.',
           'Yeni bir müşteri numarası partnerini ister; bilinen bir numara kendi partnerini korur.',
           'Kaydettiğiniz anda komisyon hesaplanır.',
           'Müşteriye para iade edilirse ödemenin satırında “İade kaydet” deyin. Henüz ödenmemiş komisyon aynı oranda azalır ya da iptal edilir; partnere ödenmiş komisyon borç olur ve sonraki partner ödemelerinden düşülür. Gerekçe yazarak komisyonu partnerde bırakabilirsiniz.',
@@ -511,7 +515,7 @@ const messages: typeof en = {
       invoices: {
         title: 'Aylık fatura içe aktarma',
         body: [
-          'Ayda bir, geçen ayın faturalarını tek bir CSV dosyası olarak içe aktarabilirsiniz. Dosyanın başlık satırından hangi sütunun fatura numarası, tarih, müşteri numarası ve ödenen brüt tutar olduğunu seçersiniz. Seçim bir sonraki ay için hatırlanır.',
+          'Ayda bir, geçen ayın faturalarını tek bir CSV dosyası olarak içe aktarabilirsiniz. Dosyanın başlık satırından hangi sütunun fatura numarası, tarih, müşteri numarası ve ödenen brüt tutar olduğunu seçersiniz. Seçim bir sonraki ay için hatırlanır. İsteğe bağlı fatura dönemi sütununu da seçin: her ödeme o zaman ödendiği güne değil, faturaladığı aya sayılır.',
           'Önce mutlaka önizlemeyi okuyun. Ödenmemiş, sıfır veya iade faturası olan satırlar atlanır ve içe aktarma ancak tam o dosyanın önizlemesinden sonra sunulur.',
         ],
       },
@@ -519,7 +523,7 @@ const messages: typeof en = {
         title: 'Veri aktarımı (çalışma kitabı)',
         body: [
           'İlk devir ve sonraki her teslimat için tek bir çalışma kitabı: partnerler, müşteriler, faturalar, kesim gününe kadarki komisyonlar ve havaleler; her tablo sütunlarından tanınır. İçe aktar ekranındaki şablon her sütunu İngilizce, Almanca ve Türkçe açıklar.',
-          'Kesim gününde veya öncesinde ödenmiş ya da bir komisyon satırı olan faturalar geçmiş olarak, olduğu gibi alınır. Daha sonra ödenen faturalar plana ve partnerlerin şartlarına göre hesaplanır.',
+          'Kesim gününde veya öncesinde ödenmiş ya da bir komisyon satırı olan faturalar geçmiş olarak, olduğu gibi alınır. Daha sonra ödenen faturalar plana ve partnerlerin şartlarına göre hesaplanır. Faturalar tablosundaki billing_month sütunu her faturanın ait olduğu ayı belirtir; komisyon süresi ve yüzdeye geçiş buna göre sayılır.',
           'Aynı dosyayı yeniden yükleyebilirsiniz: zaten kayıtlı olanlar değişmeden kalır, ödenmemiş faturalar atlanır; yani sonraki bir teslimat yalnızca o zamandan beri ödenenleri ekler. Herhangi bir yerdeki bir sorun tüm teslimatı durdurur; hiçbir şey yarım yazılmaz. Partnerler sonradan davet edilir; başka bir sistemden hiçbir parola alınmaz.',
         ],
         steps: [
