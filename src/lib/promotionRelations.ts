@@ -6,6 +6,7 @@
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { notify } from '@/lib/notify';
+import { continueGroupWithout } from '@/lib/groupContinuation';
 import { raiseLifecycleChanged } from '@/lib/lifecycleEvents';
 import { funnelEnteredAtForKindChange } from '@/lib/placementKind';
 import {
@@ -96,6 +97,7 @@ export async function applyPromotionChoice(
     // status ACTIVE reads as ACTIVE or PAUSED, never a terminal state.
     const from = effectiveLifecycleState(r) as EndedRelation['from'];
     if (!(await endRelation(tx, r, { to: ENDED_EARLY, reasonCode: PROMOTION_END_REASON, actorId: input.actorId, now }))) throw new PromotionConflictError();
+    await continueGroupWithout(tx, r.id);
     ended.push({ relationId: r.id, orgId: r.orgId, from, mentorId: r.mentorId, menteeName: r.mentee.fullName });
   }
   return { changed: ended.map((e) => e.relationId), ended };

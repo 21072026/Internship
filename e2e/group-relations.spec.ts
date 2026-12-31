@@ -148,6 +148,48 @@ test('a group keeps its members when its mentor changes', async ({ playwright, b
   }
 });
 
+// The group's first mentee leaves it (#4781): by a re-match, then the next first
+// one by a promotion to mentor. The others stay mentored, by the same mentor.
+test('a group goes on when its first mentee leaves', async ({ playwright, baseURL }) => {
+  const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  const pw = 'GroupPass123!';
+  const org = await prisma.organization.create({ data: { name: `GroupLeave ${stamp}`, slug: `group-leave-${stamp}` } });
+  const admin = await playwright.request.newContext({ baseURL });
+  try {
+    const adminEmail = uniqueEmail('grplv-admin');
+    await seedUser(adminEmail, pw, 'ADMIN', 'Group Leave Admin', org.id);
+    const [mentor, other] = await Promise.all(['One', 'Two'].map((n) => seedUser(uniqueEmail(`grplv-m${n}`), pw, 'MENTOR', `Mentor ${n}`, org.id)));
+    const [a, b, c] = await Promise.all(['A', 'B', 'C'].map((n) => seedUser(uniqueEmail(`grplv-${n}`), pw, 'MENTEE', `Mentee ${n}`, org.id)));
+    expect((await signInViaApi(admin, adminEmail, pw)).ok).toBe(true);
+    const formed = await admin.post('/api/admin/relations/group', { data: { mentorId: mentor.id, menteeIds: [a.id, b.id, c.id] } });
+    const groupId = (await formed.json()).relation.id as string;
+    // B sits longest, so B is the one the group is recorded under next.
+    await prisma.relationParticipant.updateMany({ where: { relationId: groupId, userId: b.id }, data: { joinedAt: new Date(Date.now() - 86_400_000) } });
+    const live = () => prisma.mentorshipRelation.findFirstOrThrow({ where: { orgId: org.id, relationType: 'GROUP', status: 'ACTIVE' }, include: { participants: { where: { isPrimaryPair: false }, select: { userId: true } } } });
+
+    const rematch = await prisma.mentorshipRequest.create({ data: { menteeId: a.id, replacesRelationId: groupId, rematchReason: 'no_fit' } });
+    const approved = await admin.put('/api/admin/mentorship-requests', { data: { requestId: rematch.id, action: 'approve', mentorId: other.id } });
+    expect(approved.status(), await approved.text()).toBe(200);
+    expect((await prisma.mentorshipRelation.findUniqueOrThrow({ where: { id: groupId } })).lifecycleState).toBe('ENDED_REMATCHED');
+    const second = await live();
+    expect(second).toMatchObject({ mentorId: mentor.id, menteeId: b.id, previousRelationId: null, participants: [{ userId: c.id }] });
+    // The one who left has the new mentor only.
+    expect(await prisma.mentorshipRelation.findMany({ where: { menteeId: a.id, status: 'ACTIVE' }, select: { mentorId: true, relationType: true } })).toEqual([{ mentorId: other.id, relationType: 'ONE_TO_ONE' }]);
+
+    const promoted = await admin.patch(`/api/users/${b.id}`, { data: { role: 'MENTOR', promotionChoice: 'END' } });
+    expect(promoted.status(), await promoted.text()).toBe(200);
+    expect(await live()).toMatchObject({ mentorId: mentor.id, menteeId: c.id, participants: [] });
+  } finally {
+    await admin.dispose();
+    await prisma.mentorshipRequest.deleteMany({ where: { mentee: { orgId: org.id } } });
+    await prisma.matchDecision.deleteMany({ where: { orgId: org.id } });
+    await prisma.notification.deleteMany({ where: { user: { orgId: org.id } } });
+    await prisma.mentorshipRelation.deleteMany({ where: { orgId: org.id } });
+    await prisma.user.deleteMany({ where: { orgId: org.id } });
+    await prisma.organization.deleteMany({ where: { id: org.id } });
+  }
+});
+
 // The screen (#1804): "Form a group" creates one, the card carries the Group
 // chip, and its members panel lists the pair and the seats.
 test('the admin forms a group from /admin/mentorship and sees its members', async ({ page }) => {

@@ -72,6 +72,8 @@ test('an admin converts an enquiry into a company plus an invited login', async 
     expect(company).not.toBeNull();
     expect(company!.orgId).not.toBeNull();
     expect(company!.contactEmail).toBe(contactEmail);
+    // …and the name that goes with it.
+    expect(company!.contactName).toBe((await prisma.companyInquiry.findUniqueOrThrow({ where: { id: inquiry.id } })).contactName);
     expect(company!.industry).toBe('Software');
     if (admin.orgId) expect(company!.orgId).toBe(admin.orgId);
     // The success link opens the account it created, not the list (#2560).

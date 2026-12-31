@@ -1,0 +1,18 @@
+{
+  "bump": "patch",
+  "changelog": "- **A group goes on when its first mentee leaves** (#4781). A re-match or a promotion of the mentee a group is recorded under ended the group for everybody. The others now go on in a new group with the same mentor (`continueGroupWithout()`, in the same transaction). A company opened from an enquiry also keeps the name of the person who wrote (`Company.contactName`), as a self-signup does.",
+  "notes": {
+    "en": [
+      "When the first mentee of a group gets another mentor or becomes a mentor, the other members now keep their group and their mentor.",
+      "A company you open from an enquiry now also shows the name of the person who wrote."
+    ],
+    "tr": [
+      "Bir grubun ilk mentee'si başka bir mentora geçtiğinde ya da mentor olduğunda diğer üyeler artık gruplarını ve mentorlarını korur.",
+      "Talepten açtığın şirkette artık talebi yazan kişinin adı da görünür."
+    ],
+    "de": [
+      "Wenn der erste Mentee einer Gruppe einen anderen Mentor bekommt oder selbst Mentor wird, behalten die übrigen Mitglieder jetzt ihre Gruppe und ihren Mentor.",
+      "Ein Unternehmen, das du aus einer Anfrage anlegst, zeigt jetzt auch den Namen der Person, die geschrieben hat."
+    ]
+  }
+}
