@@ -12,7 +12,7 @@
 // lifecycle; the nudge is ONE per request, ever.
 import { tenantAdminIds } from '@/lib/tenantAdmins';
 import { prisma } from '@/lib/prisma';
-import { notify } from '@/lib/notify';
+import { notifyEvent } from '@/lib/notifications/router';
 import { defaultOrgId } from '@/lib/defaultOrg';
 import { REQUEST_NUDGE_AFTER_DAYS, expiryAction } from '@/lib/requestExpiryRule';
 
@@ -55,7 +55,7 @@ export async function sweepMentorshipRequests(now: Date = new Date()): Promise<R
       });
       if (moved.count === 1) {
         result.expired++;
-        await notify(req.menteeId, 'mentorship_request.expired', {}, '/portal');
+        await notifyEvent(req.menteeId, 'mentorship_request.expired', {}, { orgId: req.mentee.orgId, dedupeKey: `mentorship-request-expired:${req.id}` });
       }
     } else if (action === 'nudge') {
       const claimed = await prisma.mentorshipRequest.updateMany({
@@ -76,9 +76,9 @@ export async function sweepMentorshipRequests(now: Date = new Date()): Promise<R
         // A request has no programme yet: an org-level notice, no PROGRAM_ADMIN (#3485).
         recipients = await tenantAdminIds(orgId);
       }
-      for (const userId of recipients) {
-        await notify(userId, 'mentorship_request.nudge', { from: req.mentee.fullName }, mentor && recipients[0] === mentor.id ? '/mentor/applications' : '/admin/mentorship');
-      }
+      // On the bell and by mail: a week without an answer usually means that
+      // whoever has to answer has not been signed in.
+      await notifyEvent(recipients, 'mentorship_request.nudge', { from: req.mentee.fullName }, { orgId: req.mentee.orgId, dedupeKey: `mentorship-request-nudge:${req.id}` });
     }
   }
   return result;

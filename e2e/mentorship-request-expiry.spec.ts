@@ -100,6 +100,7 @@ test('past its expiry a request no longer blocks; the sweep expires it and tells
   expect(swept.ok()).toBeTruthy();
   expect((await prisma.mentorshipRequest.findUniqueOrThrow({ where: { id: open.id } })).status).toBe('EXPIRED');
   expect(await prisma.notification.count({ where: { userId: menteeId, type: 'mentorship_request.expired' } })).toBe(1);
+  expect(await prisma.notificationDelivery.count({ where: { userId: menteeId, eventKey: 'mentorship_request.expired', channel: 'email' } })).toBe(1);
   // A second run finds nothing new.
   await ctx.admin.get('/api/cron?job=mentorship-requests');
   expect(await prisma.notification.count({ where: { userId: menteeId, type: 'mentorship_request.expired' } })).toBe(1);
@@ -115,6 +116,7 @@ test('on day 7 the named mentor is nudged exactly once', async () => {
     await ctx.admin.get('/api/cron?job=mentorship-requests');
     await ctx.admin.get('/api/cron?job=mentorship-requests');
     expect(await prisma.notification.count({ where: { userId: mentorId, type: 'mentorship_request.nudge' } })).toBe(1);
+    expect(await prisma.notificationDelivery.count({ where: { userId: mentorId, eventKey: 'mentorship_request.nudge', channel: 'email' } })).toBe(1);
     const after = await prisma.mentorshipRequest.findUniqueOrThrow({ where: { id: req.id } });
     expect(after.status).toBe('PENDING');
     expect(after.nudgeSentAt).not.toBeNull();
