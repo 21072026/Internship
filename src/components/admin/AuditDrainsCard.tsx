@@ -1,5 +1,7 @@
 'use client';
 
+import { adminFailure } from '@/lib/adminFailure';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useOnce } from '@/lib/useOnce';
 import { useCallback, useEffect, useState } from 'react';
 import { Trash2 } from 'lucide-react';
@@ -46,6 +48,7 @@ export function AuditDrainsCard({ onLocked }: { onLocked?: () => void }) {
   const confirm = useConfirm();
   const locale = useLocale();
   const [drains, setDrains] = useState<Drain[]>([]);
+  const [failed, setFailed] = useState(false);
   const [auditRows, setAuditRows] = useState<number | null>(null);
   const [url, setUrl] = useState('');
   const [format, setFormat] = useState<AuditDrainFormat>('json_lines');
@@ -56,6 +59,7 @@ export function AuditDrainsCard({ onLocked }: { onLocked?: () => void }) {
 
   const load = useCallback(async () => {
     const res = await sendRequest('/api/admin/audit-drains');
+    setFailed(!res.ok);
     if (!res.ok) return;
     const d = await res.json();
     setDrains(d.drains ?? []);
@@ -86,10 +90,10 @@ export function AuditDrainsCard({ onLocked }: { onLocked?: () => void }) {
       await load();
     } else if (res.status === 400) {
       setError(t.integrations.auditStreamUrlInvalid);
-    }
+    } else setError(adminFailure(res, await res.json().catch(() => ({})), t));
   };
   const patch = async (id: string, body: Record<string, unknown>) => {
-    const res = await sendRequest(`/api/admin/audit-drains?id=${id}`, {
+    const res = await write(`/api/admin/audit-drains?id=${id}`, {
       method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
     });
     await noteLocked(res);
@@ -152,7 +156,9 @@ export function AuditDrainsCard({ onLocked }: { onLocked?: () => void }) {
         {error && <p role="alert" className="text-xs text-red-600 dark:text-red-400" data-testid="audit-drain-error">{error}</p>}
         <Button type="submit" size="sm" disabled={!url || busy} data-testid="audit-drain-add">{t.integrations.auditStreamAdd}</Button>
       </form>
-      {drains.length === 0 ? (
+      {failed ? (
+        <LoadErrorLine onRetry={() => void load()} testId="audit-drains-error" />
+      ) : drains.length === 0 ? (
         <p className="text-sm text-gray-400" data-testid="audit-drains-empty">{t.integrations.auditStreamNone}</p>
       ) : (
         <div className="divide-y divide-gray-50 dark:divide-gray-800" data-testid="audit-drain-list">

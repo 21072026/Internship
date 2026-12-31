@@ -1,5 +1,6 @@
 'use client';
 
+import { useLatestRequest } from '@/lib/useLatestRequest';
 import { knownValue } from '@/lib/listUrlState';
 import { useListState } from '@/lib/useListState';
 import { tabKeys } from '@/components/ui/rovingKeys';
@@ -57,21 +58,25 @@ export default function PlanRequestsPage() {
   const [limit, setLimit] = useState(100);
   const [hasMore, setHasMore] = useState(false);
 
+  const beginRequest = useLatestRequest();
   const load = useCallback(() => {
+    const isLatest = beginRequest();
     setFailed(false);
     fetch(`/api/admin/plan-requests?status=${filter}&limit=${limit}`)
       .then(async (r) => {
+        if (!isLatest()) return;
         if (r.status === 403) {
           setForbidden(true);
           return;
         }
         if (!r.ok) throw new Error('load');
         const d = await r.json();
+        if (!isLatest()) return;
         setRows(d.requests ?? []);
         setHasMore(Boolean(d.hasMore));
       })
-      .catch(() => setFailed(true));
-  }, [filter, limit]);
+      .catch(() => { if (isLatest()) setFailed(true); });
+  }, [filter, limit, beginRequest]);
   useEffect(() => {
     load();
   }, [load]);

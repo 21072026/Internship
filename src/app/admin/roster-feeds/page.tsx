@@ -29,7 +29,8 @@ import { adminFailure } from '@/lib/adminFailure';
 import { importReasonText } from '@/lib/importReasonText';
 import { interpolate } from '@/lib/interpolate';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
-import { loadJson } from '@/lib/loadJson';
+import { loadJson, type LoadState } from '@/lib/loadJson';
+import { useLatestRequest } from '@/lib/useLatestRequest';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { sendRequest } from '@/lib/sendRequest';
 import { May } from '@/lib/adminTierClient';
@@ -211,6 +212,7 @@ export default function AdminRosterFeedsPage() {
   const [runs, setRuns] = useState<RunSummary[]>([]);
   const [detail, setDetail] = useState<{ feed: Feed; run: RunSummary } | null>(null);
   const [rows, setRows] = useState<RowResult[]>([]);
+  const [rowsFailed, setRowsFailed] = useState(false);
   const [rowFilter, setRowFilter] = useState('');
   const [rowPage, setRowPage] = useState(1);
   const [rowTotal, setRowTotal] = useState(0);
@@ -226,10 +228,17 @@ export default function AdminRosterFeedsPage() {
     load();
   }, [load]);
 
+  // Another feed's runs must not stand under this feed's name, nor "no runs"
+  // where they could not be read.
+  const [runsState, setRunsState] = useState<LoadState>('loading');
+  const beginRuns = useLatestRequest();
   const loadRuns = useCallback(async (feed: Feed) => {
-    const res = await sendRequest(`/api/admin/roster-feeds/${feed.id}/runs`);
-    if (res.ok) setRuns((await res.json()).runs);
-  }, []);
+    const isLatest = beginRuns();
+    const got = await loadJson<{ runs: RunSummary[] }>(`/api/admin/roster-feeds/${feed.id}/runs`);
+    if (!isLatest()) return;
+    setRunsState(got.state === 'ok' ? 'ready' : 'failed');
+    if (got.state === 'ok') setRuns(got.data.runs);
+  }, [beginRuns]);
 
   // Only the newest request may set the table: a slower earlier one (a
   // filter changed mid-flight) must not overwrite the answer to a later one.
@@ -239,7 +248,9 @@ export default function AdminRosterFeedsPage() {
     const q = new URLSearchParams({ page: String(page) });
     if (status) q.set('status', status);
     const res = await sendRequest(`/api/admin/roster-feeds/${feed.id}/runs/${run.id}?${q}`);
-    if (!res.ok || seq !== rowsRequest.current) return;
+    if (seq !== rowsRequest.current) return;
+    setRowsFailed(!res.ok);
+    if (!res.ok) return;
     const body = await res.json();
     if (seq !== rowsRequest.current) return;
     setRows(body.rows);
@@ -366,12 +377,16 @@ export default function AdminRosterFeedsPage() {
   const openHistory = async (f: Feed) => {
     setHistoryFeed(f);
     setDetail(null);
+    setRuns([]);
+    setRunsState('loading');
     await loadRuns(f);
   };
 
   const openDetail = (f: Feed, r: RunSummary) => {
     setRowFilter('');
     setRowPage(1);
+    setRows([]);
+    setRowTotal(0);
     setDetail({ feed: f, run: r });
   };
 
@@ -744,7 +759,11 @@ export default function AdminRosterFeedsPage() {
               </Button>
             </div>
           </CardHeader>
-          {runs.length === 0 ? (
+          {runsState === 'loading' ? (
+            <SkeletonRows rows={3} />
+          ) : runsState === 'failed' ? (
+            <LoadErrorLine onRetry={() => void loadRuns(historyFeed)} testId="roster-runs-error" />
+          ) : runs.length === 0 ? (
             <EmptyState testId="roster-runs" title={L.noRuns} />
           ) : (
             <div className="overflow-x-auto">
@@ -841,6 +860,9 @@ export default function AdminRosterFeedsPage() {
               data-testid="roster-row-filter"
             />
           </div>
+          {rowsFailed && detail && (
+            <LoadErrorLine onRetry={() => void loadRows(detail.feed, detail.run, rowFilter, rowPage)} testId="roster-rows-error" />
+          )}
           <div className="overflow-x-auto">
             <table className="w-full text-sm" data-testid="roster-rows">
               <thead>

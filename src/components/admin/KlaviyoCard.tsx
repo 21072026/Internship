@@ -187,7 +187,7 @@ export function KlaviyoCard() {
       if (res.ok) {
         setReset(await res.json());
         setResetConfirm('');
-      }
+      } else setMessage({ ok: false, text: errorText((await res.json().catch(() => ({}))).code) });
     } finally {
       setBusy(null);
     }

@@ -1,5 +1,6 @@
 'use client';
 
+import { useLatestRequest } from '@/lib/useLatestRequest';
 import { useState, useEffect, useCallback, useId } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useT } from '@/i18n/client';
@@ -8,7 +9,7 @@ import { Card } from '@/components/ui/Card';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { LoadErrorCard, LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useToast } from '@/components/ui/Toast';
 import { loadJson, type LoadState } from '@/lib/loadJson';
 import type { FieldComparison } from '@/lib/mergeFieldRule';
@@ -398,28 +399,31 @@ export function DuplicateQueue<R extends QueueRecord, P extends { id: string }>(
   // a time.
   const [shown, setShown] = useState(PAGE_SIZE);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [failed, setFailed] = useState(false);
   const [success, setSuccess] = useState('');
   const [dismissed, setDismissed] = useState(false);
   // `?with=<id>`: a record page sent the admin here to merge that record (#4566).
   const withId = useSearchParams().get('with');
   const [picking, setPicking] = useState(!!withId);
 
+  const beginRequest = useLatestRequest();
   const fetchPairs = useCallback(async () => {
+    const isLatest = beginRequest();
     setLoading(true);
-    setError('');
+    setFailed(false);
     try {
       const res = await fetch(`${api}${dismissed ? '?dismissed=1' : ''}`);
       if (!res.ok) throw new Error('scan failed');
       const data = await res.json();
+      if (!isLatest()) return;
       setPairs(data.pairs || []);
       setShown(PAGE_SIZE);
     } catch {
-      setError(t.duplicates.failed);
+      if (isLatest()) setFailed(true);
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
-  }, [t, api, dismissed]);
+  }, [api, dismissed, beginRequest]);
 
   useEffect(() => {
     fetchPairs();
@@ -458,14 +462,11 @@ export function DuplicateQueue<R extends QueueRecord, P extends { id: string }>(
 
       {picking && <ManualPair kind={kind} withId={withId} onMerged={handleMerged} />}
 
-      {error && (
-        <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
-          {error}
-        </div>
-      )}
-
       {loading ? (
         <Card><SkeletonRows rows={6} /></Card>
+      ) : failed ? (
+        // Never "no duplicates" for a scan that did not run.
+        <LoadErrorCard onRetry={() => void fetchPairs()} title={t.duplicates.failed} testId="duplicates-load-error" />
       ) : pairs.length === 0 ? (
         <Card>
           <EmptyState testId="duplicates" icon={GitMerge} title={dismissed ? t.duplicates.emptyDismissed : kind.copy.empty} />

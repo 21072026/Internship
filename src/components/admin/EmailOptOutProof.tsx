@@ -1,5 +1,6 @@
 'use client';
 
+import { useLatestRequest } from '@/lib/useLatestRequest';
 import { useCallback, useEffect, useState } from 'react';
 import { useLocale, useT } from '@/i18n/client';
 import { formatDateTime } from '@/lib/relativeTime';
@@ -34,13 +35,17 @@ export function EmailOptOutProof() {
 
   const [failed, setFailed] = useState(false);
 
+  const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
+    const isLatest = beginRequest();
     const params = new URLSearchParams({ suppressed: '1', days: String(days), limit: '50' });
     if (query) params.set('to', query);
     const res = await sendRequest(`/api/admin/email-log?${params.toString()}`);
-    setFailed(!res.ok);
-    if (res.ok) setBody(await res.json());
-  }, [days, query]);
+    const next = res.ok ? ((await res.json()) as Body) : null;
+    if (!isLatest()) return;
+    setFailed(!next);
+    if (next) setBody(next);
+  }, [days, query, beginRequest]);
   useEffect(() => { void load(); }, [load]);
 
   return (

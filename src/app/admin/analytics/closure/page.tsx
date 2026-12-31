@@ -1,5 +1,6 @@
 'use client';
 
+import { useLatestRequest } from '@/lib/useLatestRequest';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
@@ -41,11 +42,14 @@ export default function ClosureReportPage() {
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
 
+  const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
+    const isLatest = beginRequest();
     const got = await loadJson<Report>(`/api/admin/analytics/closure?from=${from}&to=${to}`);
+    if (!isLatest()) return;
     setFailed(got.state !== 'ok');
     if (got.state === 'ok') setData(got.data);
-  }, [from, to]);
+  }, [from, to, beginRequest]);
   useEffect(() => {
     load();
   }, [load]);

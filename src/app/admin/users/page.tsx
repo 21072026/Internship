@@ -216,8 +216,8 @@ export default function AdminUsersPage() {
     try {
       const res =
         ids.length === 1
-          ? await sendRequest(`/api/admin/users/${ids[0]}/bench`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ benched }) })
-          : await sendRequest('/api/admin/users/bench', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userIds: ids, benched }) });
+          ? await write(`/api/admin/users/${ids[0]}/bench`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ benched }) })
+          : await write('/api/admin/users/bench', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userIds: ids, benched }) });
       if (res.ok) {
         setSelected(new Set());
         await load();

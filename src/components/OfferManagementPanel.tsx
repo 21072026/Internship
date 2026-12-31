@@ -106,19 +106,21 @@ export function OfferManagementPanel({
     load();
   }, [load]);
 
+  const [historyFailed, setHistoryFailed] = useState('');
+  const loadHistory = async (id: string) => {
+    setHistoryFailed('');
+    const got = await loadJson<{ offer: { history?: HistoryEntry[] } }>(`/api/offers/${id}`);
+    if (got.state === 'ok') setHistoryById((m) => ({ ...m, [id]: got.data.offer.history ?? [] }));
+    else setHistoryFailed(id);
+  };
+
   const toggleHistory = async (id: string) => {
     if (historyOpenId === id) {
       setHistoryOpenId(null);
       return;
     }
     setHistoryOpenId(id);
-    if (!historyById[id]) {
-      const res = await fetch(`/api/offers/${id}`);
-      if (res.ok) {
-        const data = await res.json();
-        setHistoryById((m) => ({ ...m, [id]: data.offer.history ?? [] }));
-      }
-    }
+    if (!historyById[id]) await loadHistory(id);
   };
 
   const runAction = async (id: string, action: 'send' | 'withdraw') => {
@@ -296,7 +298,9 @@ export function OfferManagementPanel({
 
               {historyOpenId === o.id && (
                 <div className="mt-3 pt-3 border-t border-gray-100 dark:border-gray-700" data-testid={`offer-history-${o.id}`}>
-                  {(historyById[o.id]?.length ?? 0) === 0 ? (
+                  {historyFailed === o.id ? (
+                    <LoadErrorLine onRetry={() => void loadHistory(o.id)} testId="offer-history-error" />
+                  ) : (historyById[o.id]?.length ?? 0) === 0 ? (
                     <p className="text-xs text-gray-400">{t.offers.historyEmpty}</p>
                   ) : (
                     <ol className="space-y-1.5">

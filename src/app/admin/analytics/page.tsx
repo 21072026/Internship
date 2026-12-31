@@ -242,6 +242,7 @@ export default function AdminAnalyticsPage() {
   const showProjects = has('projects');
 
   useEffect(() => {
+    let live = true;
     const qs = analyticsQuery(range, program);
     setLoading(true);
     setError(null);
@@ -249,13 +250,15 @@ export default function AdminAnalyticsPage() {
       .then((r) => {
         // A programme from a stale link (deleted, or another org's) is a 404:
         // fall back to every programme rather than an error screen.
+        if (!live) return null;
         if (r.status === 404 && program !== 'all') { set({ program: 'all' }); return null; }
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         return r.json();
       })
-      .then((d) => { if (d) setData(d); })
-      .catch((e) => { console.error('[analytics]', e); setError(t.common.error); })
-      .finally(() => setLoading(false));
+      .then((d) => { if (d && live) setData(d); })
+      .catch((e) => { if (!live) return; console.error('[analytics]', e); setError(t.common.error); })
+      .finally(() => { if (live) setLoading(false); });
+    return () => { live = false; };
   }, [range, program, set, t.common.error]);
 
   const maxFunnel = data ? Math.max(1, ...stages.map((s) => data.funnel[s.key] || 0)) : 1;
