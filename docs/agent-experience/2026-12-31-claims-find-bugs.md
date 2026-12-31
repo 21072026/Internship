@@ -90,3 +90,6 @@
 - **Print the public pages once.** `page.pdf()` on `/trust` showed what no screen test does: the
   global print rule hides every `header`, and that included the page's own title. A table inside
   `overflow-x-auto` is cut at the sheet's edge, because paper does not scroll.
+- **Try a page the way a browser translates it.** Wrapping every text node in `<font><font>` and then
+  using the page found a crash no other test could: React throws when a text node it holds has been
+  replaced. `e2e/translated-page.spec.ts` has the helper.

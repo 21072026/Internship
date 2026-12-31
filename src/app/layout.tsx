@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { cookies, headers } from 'next/headers';
 import { EARLY_INPUT } from '@/lib/earlyInput';
 import { PRINT_LIGHT } from '@/lib/printLight';
+import { TRANSLATED_PAGE } from '@/lib/translatedPage';
 import { isEmbeddedAppUserAgent } from '@/lib/embeddedApp';
 import { getServerSession } from 'next-auth';
 import './globals.css';
@@ -203,7 +204,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             CSP allows this inline script by it, not by 'unsafe-inline'. The
             browser hides a nonce from the DOM once parsed, so hydration reads
             "" there — hence suppressHydrationWarning, not a real mismatch. */}
-        <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: NO_FLASH + PRINT_LIGHT + EARLY_INPUT }} />
+        <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: NO_FLASH + PRINT_LIGHT + TRANSLATED_PAGE + EARLY_INPUT }} />
       </head>
       <body>
         <a
