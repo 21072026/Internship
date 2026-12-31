@@ -118,3 +118,4 @@
 ## Round 196
 
 - **Open every dialog at 844 × 340.** That is a phone held sideways and also a laptop at 200 % zoom. A script that clicks each button of a page, scrolls the dialog's last button into view and asks `elementFromPoint` whether it is really there found the ones that cannot scroll. Block every non-GET request in that script, so that clicking around saves nothing.
+- **After squeezing something into one row, look at it with `html { font-size: 24px }`.** The compact cookie row from the round before was measured at 320 and 390 px and still pushed "Accept all" off the screen at 150 % font size. Launching Chromium with a font-size preference changes nothing when headless; set the root size and check `getComputedStyle` before trusting the walk.

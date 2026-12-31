@@ -33,7 +33,7 @@ export default async function CareerTipsPage() {
             <ul className="mt-4 grid gap-6 sm:grid-cols-2">
               {CAREER_TIPS.filter((tip) => tip.topic === topic).map((tip) => (
                 <li key={tip.key} className="relative rounded-2xl border border-gray-200 bg-white p-6 hover:border-blue-300">
-                  <h3 className="text-lg font-semibold">
+                  <h3 className="text-lg font-semibold [overflow-wrap:anywhere]">
                     <PublicLink href={tipPath(tip.key)} className="inline-flex items-center gap-2 text-blue-700 after:absolute after:inset-0 hover:underline dark:text-blue-400">
                       <span aria-hidden="true">{tip.emoji}</span> {tip.content[locale].subject} <ArrowRight className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
                     </PublicLink>

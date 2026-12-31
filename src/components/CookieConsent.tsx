@@ -99,24 +99,25 @@ export function CookieConsent() {
             </p>
           </div>
           {!customizing && (
-            /* One compact row on a phone (wrapping made the banner two buttons tall),
-               each as wide as its words need; the original inline group from sm: up. */
-            <div className="grid grid-cols-[auto_auto_auto] gap-2 sm:flex sm:flex-wrap sm:flex-shrink-0">
+            /* One compact row on a phone: a label breaks into two lines before the row
+               does. With a large font it does break, or "Accept all" would run off the
+               screen. The original inline group from sm: up. */
+            <div className="flex flex-wrap gap-2 sm:flex-shrink-0">
               <button
                 onClick={() => setCustomizing(true)}
-                className="min-h-11 px-2 py-1 sm:min-h-0 sm:px-3 sm:py-2 rounded-lg text-xs sm:text-sm font-medium text-gray-700 border border-gray-300 hover:bg-gray-50"
+                className="min-h-11 grow basis-[min-content] px-2 py-1 sm:min-h-0 sm:grow-0 sm:basis-auto sm:px-3 sm:py-2 rounded-lg text-xs sm:text-sm font-medium text-gray-700 border border-gray-300 hover:bg-gray-50"
               >
                 {t.cookies.customize}
               </button>
               <button
                 onClick={() => save(false, false)}
-                className="min-h-11 px-2 py-1 sm:min-h-0 sm:px-3 sm:py-2 rounded-lg text-xs sm:text-sm font-medium text-gray-700 border border-gray-300 hover:bg-gray-50"
+                className="min-h-11 grow basis-[min-content] px-2 py-1 sm:min-h-0 sm:grow-0 sm:basis-auto sm:px-3 sm:py-2 rounded-lg text-xs sm:text-sm font-medium text-gray-700 border border-gray-300 hover:bg-gray-50"
               >
                 {t.cookies.necessaryOnly}
               </button>
               <button
                 onClick={() => save(true, true)}
-                className="min-h-11 px-2 py-1 sm:min-h-0 sm:px-3 sm:py-2 rounded-lg text-xs sm:text-sm font-medium text-white bg-blue-600 hover:bg-blue-700"
+                className="min-h-11 grow basis-[min-content] px-2 py-1 sm:min-h-0 sm:grow-0 sm:basis-auto sm:px-3 sm:py-2 rounded-lg text-xs sm:text-sm font-medium text-white bg-blue-600 hover:bg-blue-700"
               >
                 {t.cookies.acceptAll}
               </button>
