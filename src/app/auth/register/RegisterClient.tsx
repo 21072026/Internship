@@ -36,6 +36,7 @@ import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 import { sendRequest } from '@/lib/sendRequest';
 import { trySignIn } from '@/lib/trySignIn';
 import { TEXT_LIMITS } from '@/lib/textLimits';
+import { LegalLink } from '@/components/LegalLink';
 
 // The password rule is the org's policy (#1544), fetched once and applied with
 // the same pure check the server runs — so the form never accepts a password
@@ -478,9 +479,9 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null, deadI
               <input type="checkbox" className="mt-0.5" {...register('consent')} />
               <span>
                 {t.auth.consentNote}{' '}
-                <Link href="/privacy" className="text-blue-600 underline">{t.auth.privacyLink}</Link>
+                <LegalLink to="/privacy">{t.auth.privacyLink}</LegalLink>
                 {' '}&{' '}
-                <Link href="/terms" className="text-blue-600 underline">{t.auth.termsLink}</Link>
+                <LegalLink to="/terms">{t.auth.termsLink}</LegalLink>
               </span>
             </label>
             {errors.consent && <p role="alert" className="text-xs text-red-600">{t.auth.consentRequired}</p>}

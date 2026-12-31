@@ -3,10 +3,11 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { BrandTile } from '@/components/BrandMark';
-import { Input } from '@/components/ui/Input';
+import { EmailInput } from '@/components/ui/EmailInput';
 import { Button } from '@/components/ui/Button';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { useT, useLocale } from '@/i18n/client';
+import { MailSentNote } from '@/components/MailSentNote';
 import { apiFailure } from '@/lib/apiFailure';
 import { NO_CONNECTION, sendRequest } from '@/lib/sendRequest';
 import { takeSignInEmail } from '@/lib/signInEmailHint';
@@ -25,16 +26,19 @@ export default function ForgotPasswordPage() {
     if (typed) setEmail((now) => now || typed);
   }, []);
 
+  const request = () =>
+    sendRequest('/api/auth/forgot', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email }),
+    });
+
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError('');
     try {
-      const res = await sendRequest('/api/auth/forgot', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
-      });
+      const res = await request();
       // Every answer of the server reads the same (it never says whether the
       // address has an account). A request that never left and one the server
       // turned away for its IP say nothing about the address, and no mail follows.
@@ -59,14 +63,16 @@ export default function ForgotPasswordPage() {
 
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
           {sent ? (
-            <div className="p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">
-              {t.auth.forgotSent}
-            </div>
+            <>
+              <div role="status" className="p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">
+                {t.auth.forgotSent}
+              </div>
+              <MailSentNote email={email.trim()} resend={request} onCorrect={() => setSent(false)} perhaps />
+            </>
           ) : (
             <form method="post" onSubmit={onSubmit} className="space-y-4">
-              <Input
+              <EmailInput
                 label={t.auth.email}
-                type="email"
                 autoComplete="email"
                 required
                 value={email}

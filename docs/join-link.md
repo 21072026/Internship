@@ -20,7 +20,8 @@ invite people one by one, upload a list, or give out a single mentor's `/apply` 
 - **Mail.** Nothing new is sent. The person gets the verification mail every open
   sign-up gets, in the organization's brand; its admins get the existing notification.
 - **Rate limit.** 60 sign-ups per 15 minutes and address, in a bucket of its own,
-  because a class signs up from one school network.
+  because a class signs up from one school network. Asking for the confirmation mail
+  again has 30 per network and 5 per e-mail address for the same reason.
 - An invitation token always wins over a `join` value in the same request.
 
 ## The mentor application link: /join/<slug>/mentor

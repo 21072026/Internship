@@ -14,6 +14,7 @@ import { sendRequest } from '@/lib/sendRequest';
 import { useFormTimer } from '@/lib/useFormTimer';
 import { landingAttribution, landingEntryPath } from '@/lib/landingAttribution';
 import { TEXT_LIMITS } from '@/lib/textLimits';
+import { LegalLink } from '@/components/LegalLink';
 
 // The employer self-signup form (#1865). The server decides everything that
 // matters (free-mail refusal, rate limit, PENDING status); this only collects
@@ -107,7 +108,7 @@ export function CompanySignupForm() {
         <input type="checkbox" className="mt-0.5" checked={consent} onChange={(e) => setConsent(e.target.checked)} data-testid="company-signup-consent" />
         <span>
           {s.consent}{' '}
-          <Link href="/privacy" className="text-blue-600 underline">{s.consentLink}</Link>
+          <LegalLink to="/privacy">{s.consentLink}</LegalLink>
         </span>
       </label>
 

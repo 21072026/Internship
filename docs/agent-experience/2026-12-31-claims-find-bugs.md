@@ -76,3 +76,4 @@
   newsletter page showed the unsubscribe button once more, to somebody who was already unsubscribed.
 - **`signIn(…, { redirect: false })` still redirects** when `/api/auth/providers` cannot be read, and resolves
   with `undefined`; it throws when the sign-in request is lost. Use `trySignIn()` (`src/lib/trySignIn.ts`).
+- A confirmation that may not say whether the address is known should at least read it back (`MailSentNote`; grep for the receipt you are about to write, it existed): the reader is the only one who can see the typo.

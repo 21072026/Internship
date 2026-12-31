@@ -140,6 +140,7 @@ const messages: typeof en = {
   },
   a11y: {
     skipToContent: 'İçeriğe geç',
+    newTab: '(yeni sekmede açılır)',
     charactersRemaining: '{count} karakter kaldı',
     characterLimitReached: 'Karakter sınırına ulaşıldı',
     resultsShown: '{count} sonuç gösteriliyor',

@@ -18,6 +18,7 @@ import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 import { loadJson } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { TEXT_LIMITS } from '@/lib/textLimits';
+import { LegalLink } from '@/components/LegalLink';
 
 /** The application behind a mentor's own link. `portal` is where somebody with an account asks this mentor instead; `elsewhere` is shown when that link is wrong or closed. The page around it (chrome, share card) is the server's. */
 export function ApplyForm({ mentorId, portal = '/portal', elsewhere }: { mentorId: string; portal?: string; elsewhere?: ReactNode }) {
@@ -61,12 +62,12 @@ export function ApplyForm({ mentorId, portal = '/portal', elsewhere }: { mentorI
     setError('');
     setEmailTaken(false);
     try {
-      const res = await fetch('/api/apply', {
+      const res = await sendRequest('/api/apply', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ mentorId, ...form, skills, locale, website: website || undefined, elapsedMs: timer.elapsedMs(), formAnswers: customFields.payload() }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (data.code === 'email_taken') { setEmailTaken(true); return; }
       // A full programme reads as a capacity message in the applicant's own
       // language (#1745) — never a plan, a price or the server's English text.
@@ -136,7 +137,7 @@ export function ApplyForm({ mentorId, portal = '/portal', elsewhere }: { mentorI
               {/* Said before the data is sent (GDPR Art. 13), like on every other public form. */}
               <p className="text-xs text-gray-600">
                 {t.apply.privacyNote}{' '}
-                <PublicClientLink href="/privacy" target="_blank" className="text-blue-600 underline" data-testid="apply-privacy">{t.apply.privacyLink}</PublicClientLink>
+                <LegalLink to="/privacy" testid="apply-privacy">{t.apply.privacyLink}</LegalLink>
               </p>
               {/* Beside the button: at the top of the card a phone would not show it. */}
               {error && <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}

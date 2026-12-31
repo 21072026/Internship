@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { PRIVACY_POLICY_VERSION } from '@/lib/privacy';
 import { useT } from '@/i18n/client';
 import { sendRequest } from '@/lib/sendRequest';
+import { LegalLink } from '@/components/LegalLink';
 
 // Social sign-up's consent step (#1962): the same data-sharing note and the
 // same privacy / terms checkbox the register form shows, before a social
@@ -54,9 +55,9 @@ export default function SocialConsentPage() {
           <input type="checkbox" className="mt-0.5" data-testid="social-consent-checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
           <span>
             {t.auth.consentNote}{' '}
-            <Link href="/privacy" className="text-blue-600 underline">{t.auth.privacyLink}</Link>
+            <LegalLink to="/privacy">{t.auth.privacyLink}</LegalLink>
             {' '}&{' '}
-            <Link href="/terms" className="text-blue-600 underline">{t.auth.termsLink}</Link>
+            <LegalLink to="/terms">{t.auth.termsLink}</LegalLink>
           </span>
         </label>
         {error && <p className="text-xs text-red-600" role="alert">{error}</p>}

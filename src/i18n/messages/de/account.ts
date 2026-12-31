@@ -300,7 +300,7 @@ const messages: typeof en = {
     consentRequired: 'Bitte akzeptieren Sie die Datenschutzhinweise, um fortzufahren.',
     submit: 'Meine Organisation anlegen',
     successTitle: 'Prüfen Sie Ihr Postfach',
-    successBody: 'Wir haben einen Bestätigungslink an {email} gesendet. Öffnen Sie ihn, um Ihr Administratorkonto zu aktivieren, und melden Sie sich dann an.',
+    successBody: 'Wir haben einen Bestätigungslink gesendet. Öffnen Sie ihn, um Ihr Administratorkonto zu aktivieren, und melden Sie sich dann an.',
     signInLink: 'Zur Anmeldung',
     haveAccount: 'Sie haben schon ein Konto?',
     signIn: 'Anmelden',
@@ -346,6 +346,8 @@ const messages: typeof en = {
   },
   mailSent: {
     sentTo: 'Die E-Mail ging an {email}.',
+    // Where the page may not say whether a mail went out at all.
+    typed: 'Die eingegebene Adresse: {email}',
     notThere: 'Nach ein paar Minuten nichts da? Oft liegt sie im Spam-Ordner.',
     resend: 'Link erneut senden',
     sentAgain: 'Sofern diese Adresse verwendet werden kann, ist der Link erneut unterwegs.',

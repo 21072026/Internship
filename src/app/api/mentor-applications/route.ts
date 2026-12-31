@@ -7,7 +7,7 @@ import { locales } from '@/i18n/config';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { enforceRateLimit, rateLimit } from '@/lib/rateLimit';
+import { enforceFormFlood, enforceRateLimit, rateLimit } from '@/lib/rateLimit';
 import { notify } from '@/lib/notify';
 import { withTenantScope } from '@/lib/orgContext';
 import { mentorProgramme } from '@/lib/joinLink';
@@ -65,8 +65,8 @@ const applySchema = z.object({
 // needed, and no User exists until an admin approves (#905). The session is read only
 // to recognise the applicant's own address, never as a condition.
 export async function POST(request: Request) {
-  const limited = enforceRateLimit(request, 'mentor-application', { limit: 5, windowMs: 15 * 60 * 1000 });
-  if (limited) return limited;
+  const flooded = enforceFormFlood(request, 'mentor-application');
+  if (flooded) return flooded;
   // The form's own gate (requireVerticalCapability on /apply-as-mentor), held
   // on the write too: a direct POST on a product without mentorship would file
   // an application in the internship world and tell its admins about it.
@@ -88,6 +88,8 @@ export async function POST(request: Request) {
   // the duplicate-pending and existing-account checks below.
   const email = parsed.data.email.trim().toLowerCase();
 
+  const limited = enforceRateLimit(request, 'mentor-application', { limit: 5, windowMs: 15 * 60 * 1000 });
+  if (limited) return limited;
   // Honeypot filled, or submitted implausibly fast (<3s) → silently accept so
   // bots get no signal, but nothing is created.
   if (looksAutomated({ ...parsed.data, honeypot: website })) return NextResponse.json({ ok: true });

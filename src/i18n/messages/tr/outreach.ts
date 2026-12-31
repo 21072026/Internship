@@ -617,7 +617,7 @@ const messages: typeof en = {
     "consent": "Adresimi onayladıktan sonra ara sıra ürün haberleri almayı kabul ediyorum. İstediğim zaman abonelikten çıkabilirim.",
     "privacy": "Gizlilik ve saklama süresi",
     "submit": "Bana haber ver",
-    "received": "Neredeyse tamam: az önce gönderdiğimiz e-postayı aç ve adresini onayla. Birkaç dakika içinde gelmezse spam klasörüne bak. Zaten listede olan bir adrese ikinci e-posta gitmez.",
+    "received": "Neredeyse tamam: az önce gönderdiğimiz e-postayı aç ve adresini onayla. Zaten listede olan bir adrese ikinci e-posta gitmez.",
     "errorRate": "Kısa sürede birkaç istek geldi. Lütfen bir saat sonra tekrar dene.",
     "errorUnavailable": "Kayıt burada şu an kapalı.",
     "errorEmail": "Lütfen e-posta adresini kontrol et, örneğin ad@ornek.com.",

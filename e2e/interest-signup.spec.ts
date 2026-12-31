@@ -277,3 +277,17 @@ test('default-tenant admin can list subscribers with a required orgId', async ({
     await prisma.subscriber.delete({ where: { id: row.id } });
   }
 });
+
+test('a mistyped address does not spend the hourly limit of a public form', async ({ request }) => {
+  const forms = [
+    { url: '/api/subscribe', good: { ...data(), website: 'robot' } },
+    { url: '/api/company-inquiry', good: { companyName: 'Acme Sales', contactName: 'Reader', email: 'reader@example.test', consent: true, website: 'robot' } },
+  ];
+  for (const { url, good } of forms) {
+    const headers = { ...floodIp(`typo-${url}-${run}`), 'x-forwarded-host': url === '/api/subscribe' ? host : 'localhost' };
+    for (let i = 0; i < 4; i++) expect((await request.post(url, { headers, data: { ...good, email: 'reader@company' } })).status()).toBe(400);
+    // The honeypot keeps these out of the database; they count like any valid one.
+    for (let i = 0; i < 3; i++) expect((await request.post(url, { headers, data: good })).status()).toBe(200);
+    expect((await request.post(url, { headers, data: good })).status()).toBe(429);
+  }
+});

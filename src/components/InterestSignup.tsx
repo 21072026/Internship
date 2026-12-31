@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { PublicClientLink as Link } from '@/components/landing/PublicClientLink';
+import dynamic from 'next/dynamic';
 import { Button } from '@/components/ui/Button';
 import { EmailInput } from '@/components/ui/EmailInput';
 import { Select } from '@/components/ui/Select';
@@ -8,6 +8,10 @@ import { useLocale, useT } from '@/i18n/client';
 import { landingAttribution } from '@/lib/landingAttribution';
 import { NO_CONNECTION, sendRequest } from '@/lib/sendRequest';
 import { useFormTimer } from '@/lib/useFormTimer';
+import { LegalLink } from '@/components/LegalLink';
+
+// Shown after the sign-up only, and the landing page's JavaScript budget is tight.
+const MailSentNote = dynamic(() => import('@/components/MailSentNote').then((m) => m.MailSentNote), { ssr: false });
 
 const ROLES = ['MENTEE', 'MENTOR', 'COMPANY', 'OTHER'] as const;
 // The sales product has no students or mentors to ask for.
@@ -20,6 +24,7 @@ export function InterestSignup({ marketing = false }: { marketing?: boolean }) {
   const timer = useFormTimer();
   const roles: readonly (typeof ROLES)[number][] = marketing ? MARKETING_ROLES : ROLES;
   const [sent, setSent] = useState(false);
+  const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [emailInvalid, setEmailInvalid] = useState(false);
@@ -44,7 +49,7 @@ export function InterestSignup({ marketing = false }: { marketing?: boolean }) {
           utm: landingAttribution(window.location.search), referrer: document.referrer,
         }),
       });
-      if (res.ok) { setSent(true); return; }
+      if (res.ok) { setTyped(String(data.get('email') ?? '').trim()); setSent(true); return; }
       const code = ((await res.json().catch(() => null)) as { code?: string } | null)?.code;
       if (code === 'invalid_email') {
         setEmailInvalid(true);
@@ -64,7 +69,10 @@ export function InterestSignup({ marketing = false }: { marketing?: boolean }) {
       <details>
         <summary className="flex min-h-11 cursor-pointer items-center justify-center text-center underline underline-offset-4">{t.title}</summary>
         {sent ? (
+          <>
           <p ref={receipt} tabIndex={-1} role="status" className="mt-4 rounded-lg border border-green-200 bg-green-50 p-4 text-center text-green-800 focus:outline-none">{t.received}</p>
+          <MailSentNote email={typed} onCorrect={() => setSent(false)} perhaps />
+          </>
         ) : (
           <form className="mt-4 space-y-4 text-left" onSubmit={submit}>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -72,6 +80,7 @@ export function InterestSignup({ marketing = false }: { marketing?: boolean }) {
                 ref={emailField}
                 label={t.email}
                 name="email"
+                defaultValue={typed}
                 required
                 maxLength={191}
                 autoComplete="email"
@@ -83,7 +92,7 @@ export function InterestSignup({ marketing = false }: { marketing?: boolean }) {
             <label className="absolute -left-[10000px]" aria-hidden="true">{t.website}<input name="website" tabIndex={-1} autoComplete="off" /></label>
             <label className="flex items-start gap-2">
               <input required type="checkbox" name="consent" className="mt-1" />
-              <span>{t.consent} <Link href="/privacy" className="underline">{t.privacy}</Link></span>
+              <span>{t.consent} <LegalLink to="/privacy">{t.privacy}</LegalLink></span>
             </label>
             {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-red-700">{error}</p>}
             <Button type="submit" variant="outline" className="w-full" loading={busy}>{t.submit}</Button>

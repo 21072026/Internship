@@ -140,6 +140,7 @@ const messages: typeof en = {
   },
   a11y: {
     skipToContent: 'Zum Inhalt springen',
+    newTab: '(öffnet in neuem Tab)',
     charactersRemaining: 'Noch {count} Zeichen',
     characterLimitReached: 'Zeichenlimit erreicht',
     resultsShown: '{count} Ergebnisse angezeigt',
