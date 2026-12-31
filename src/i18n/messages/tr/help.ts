@@ -525,6 +525,7 @@ const messages: typeof en = {
           '“Taslak kaydet” sonraya saklar; mentorun raporu “Raporu gönder”den sonra inceler.',
           'Mentorun değişiklik isterse yorumu oku, raporu düzelt ve yeniden gönder. Onaylanan rapor artık değiştirilemez.',
           'Cuma öğleden sonraya kadar rapor yoksa sana hatırlatma gelir.',
+          'Bir haftayı kaçırdın mı? Formun üstünde hâlâ açık olan haftalar durur. Birini seç ve yaz, geç teslim sayılır.',
           '“Staj günlüğünü yazdır” raporları kâğıda döker, örneğin üniversiten için.',
         ],
       },

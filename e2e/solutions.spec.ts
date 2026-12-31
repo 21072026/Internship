@@ -84,6 +84,15 @@ test('the job placement page names the prices of the price list and links to the
   await page.goto('/solutions/job-placement');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('After the course, the job');
   await expect(page.getByTestId('solution-page')).not.toContainText(/\{\w+\}/);
-  // The three other solutions, and the list of all.
-  await expect(page.getByTestId('solution-more').getByRole('link')).toHaveCount(4);
+  // The four other solutions, and the list of all.
+  await expect(page.getByTestId('solution-more').getByRole('link')).toHaveCount(5);
+});
+
+test('the internship reports page shows the reports screen in the reader\'s language', async ({ page }) => {
+  await page.goto('/de/solutions/internship-reports');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Jede Woche geschrieben, gelesen, abgelegt');
+  await expect(page.getByTestId('solution-page')).not.toContainText(/\{\w+\}/);
+  const shot = page.getByTestId('solution-page').locator('img').first();
+  await expect(shot).toHaveAttribute('alt', /Wochenberichte/);
+  expect((await page.request.get('/screenshots/reports-desktop-light-de.webp')).status()).toBe(200);
 });

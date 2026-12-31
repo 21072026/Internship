@@ -13,6 +13,7 @@ const messages: typeof en = {
     companyT: 'Şirketler gelen kutusundaki CV’leri değil, adayları değerlendirir',
     companyD: 'Partner şirket adayın profilini ve aşamasını görür, görüşünü mentora tek tıkla iletir.',
     companyAlt: 'Şirketin aday ekranı: aşaması, hedef pozisyonu, üniversitesi ve becerileriyle bir aday profili; mentora notla birlikte görüş bildirmek için İlgileniyorum, Kısa liste ve Geç düğmeleri.',
+    reportsAlt: 'Haftalık rapor tablosu: her satırda bir stajyer, her sütunda bir hafta; haftalar onaylı, bekliyor, geç ya da eksik olarak işaretli.',
   },
   guidance: {
     helpLabel: 'Bu nedir?',

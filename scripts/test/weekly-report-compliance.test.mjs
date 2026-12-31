@@ -17,7 +17,7 @@ import { register } from 'node:module';
 register(new URL('./ts-extensionless-resolve.mjs', import.meta.url));
 
 const {
-  internshipWindow, expectedWeeks, complianceForRelation, rollUp, weekByWeek, INTERNSHIP_STAGE_KEY,
+  internshipWindow, expectedWeeks, complianceForRelation, rollUp, weekByWeek, openWeeks, INTERNSHIP_STAGE_KEY,
 } = await import('../../src/lib/weeklyReportCompliance.ts');
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -129,4 +129,20 @@ test('week-by-week detail names each owed week’s state', () => {
     { weekStart: MON(1), status: 'DRAFT', submittedAt: null },
   ]);
   assert.deepEqual(rows.map((r) => [r.state, r.late]), [['approved', false], ['draft', false], ['missing', false]]);
+});
+
+test('open weeks: owed weeks nobody began, and earlier reports still a draft or sent back', () => {
+  const reports = [
+    { weekStart: MON(0), status: 'APPROVED', submittedAt: null },
+    { weekStart: MON(1), status: 'CHANGES_REQUESTED', submittedAt: null },
+    { weekStart: MON(3), status: 'DRAFT', submittedAt: null },
+    // The running week is always open, so it is never listed.
+    { weekStart: MON(4), status: 'DRAFT', submittedAt: null },
+  ];
+  assert.deepEqual(
+    openWeeks([MON(0), MON(1), MON(2), MON(3)], reports, MON(4)).map((week) => [week.weekStart.toISOString(), week.report?.status ?? null]),
+    [[MON(3).toISOString(), 'DRAFT'], [MON(2).toISOString(), null], [MON(1).toISOString(), 'CHANGES_REQUESTED']]
+  );
+  // A report sent back stays open when the internship no longer owes the week.
+  assert.equal(openWeeks([], reports, MON(4)).length, 2);
 });

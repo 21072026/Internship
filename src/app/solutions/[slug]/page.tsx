@@ -45,6 +45,7 @@ function shotAlt(t: Dictionary, name: TourShotName): string {
     mentee: t.productTour.menteeAlt,
     mentor: t.productTour.mentorAlt,
     company: t.productTour.companyAlt,
+    reports: t.productTour.reportsAlt,
     'mkt-pipeline': t.productTourMarketing.pipelineAlt,
     'mkt-rep': t.productTourMarketing.repAlt,
     'mkt-insights': t.productTourMarketing.insightsAlt,

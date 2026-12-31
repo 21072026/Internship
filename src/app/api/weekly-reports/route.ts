@@ -9,11 +9,14 @@ import { emit } from '@/lib/events/emit';
 import { withTenantScope } from '@/lib/orgContext';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { utcWeekStart } from '@/lib/week';
-import { canReadWeeklyReports, reportOrganizationId, tellMentorOfWeeklyReport, weeklyReportRelation } from '@/lib/weeklyReports';
+import { canReadWeeklyReports, openReportWeeks, reportOrganizationId, tellMentorOfWeeklyReport, weeklyReportRelation } from '@/lib/weeklyReports';
 import { isUniqueViolation } from '@/lib/prismaErrors';
 
 const createSchema = z.strictObject({
   relationId: z.string().min(1),
+  // The week the report is about; left out, the running one. A past week has to
+  // be one this internship still owes a report for.
+  weekStart: z.iso.date().optional(),
   summary: z.string().max(TEXT_LIMITS.weeklyReportSummary).default(''),
   hoursSpent: z.number().int().min(0).max(168).nullable().optional(),
   blockers: z.string().max(TEXT_LIMITS.weeklyReportBlockers).nullable().optional(),
@@ -31,9 +34,12 @@ export async function GET(request: Request) {
     if (!(await canReadWeeklyReports(session.user, relation))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     const page = Math.max(1, Number(query.get('page')) || 1);
     const pageSize = Math.min(50, Math.max(1, Number(query.get('pageSize')) || 20));
-    const [reports, total] = await Promise.all([
+    // Asked for by the author only: nobody else can write in them.
+    const open = page === 1 && relation.menteeId === session.user.id && relation.status === 'ACTIVE' ? openReportWeeks(relation) : null;
+    const [reports, total, openWeeks] = await Promise.all([
       prisma.weeklyReport.findMany({ where: { relationId }, orderBy: { weekStart: 'desc' }, skip: (page - 1) * pageSize, take: pageSize }),
       prisma.weeklyReport.count({ where: { relationId } }),
+      open ?? [],
     ]);
     return NextResponse.json({
       reports,
@@ -43,6 +49,7 @@ export async function GET(request: Request) {
       totalPages: Math.ceil(total / pageSize),
       hasMore: page * pageSize < total,
       currentWeekStart: utcWeekStart(new Date()),
+      openWeeks,
     });
   });
 }
@@ -64,12 +71,20 @@ export async function POST(request: Request) {
     if (!orgId) return NextResponse.json({ error: 'The mentorship has no organization configured', code: 'missing_organization' }, { status: 409 });
     const summary = parsed.data.summary.trim();
     if (parsed.data.status === 'SUBMITTED' && !summary) return NextResponse.json({ error: 'Summary is required before submission', code: 'summary_required' }, { status: 400 });
+    const runningWeek = utcWeekStart(new Date());
+    const weekStart = parsed.data.weekStart ? new Date(parsed.data.weekStart) : runningWeek;
+    if (weekStart.getTime() !== runningWeek.getTime() && !(await openReportWeeks(relation)).some((week) => week.weekStart.getTime() === weekStart.getTime())) {
+      const exists = await prisma.weeklyReport.count({ where: { relationId: relation.id, weekStart } });
+      return exists
+        ? NextResponse.json({ error: 'A report already exists for this week', code: 'weekly_report_exists' }, { status: 409 })
+        : NextResponse.json({ error: 'No report is expected for this week', code: 'week_not_open' }, { status: 409 });
+    }
     try {
       const report = await prisma.weeklyReport.create({
         data: {
           orgId,
           relationId: relation.id,
-          weekStart: utcWeekStart(new Date()),
+          weekStart,
           summary,
           hoursSpent: parsed.data.hoursSpent ?? null,
           blockers: parsed.data.blockers?.trim() || null,

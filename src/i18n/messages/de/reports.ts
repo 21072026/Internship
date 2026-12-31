@@ -273,8 +273,8 @@ const messages: typeof en = {
     none: '—',
   },
   weeklyReports: {
-    title: 'Wochenberichte', current: 'Diese Woche', history: 'Berichtsverlauf', overviewTab: 'Übersicht', reportsTab: 'Wochenberichte',
-    summary: 'Woran hast du gearbeitet?', summaryPlaceholder: 'Fasse deine Arbeit und Fortschritte dieser Woche zusammen...', hours: 'Aufgewendete Stunden', blockers: 'Hindernisse', blockersPlaceholder: 'Gab es Hindernisse für deinen Fortschritt?',
+    title: 'Wochenberichte', current: 'Diese Woche', openWeeks: 'Für diese Wochen kannst du den Bericht noch schreiben:', showAllWeeks: 'Alle {count} Wochen zeigen', continueWriting: 'Bericht bearbeiten', history: 'Berichtsverlauf', overviewTab: 'Übersicht', reportsTab: 'Wochenberichte',
+    summary: 'Woran hast du gearbeitet?', summaryPlaceholder: 'Fasse deine Arbeit und Fortschritte der Woche zusammen...', hours: 'Aufgewendete Stunden', blockers: 'Hindernisse', blockersPlaceholder: 'Gab es Hindernisse für deinen Fortschritt?',
     saveDraft: 'Entwurf speichern', submit: 'Bericht einreichen', approve: 'Genehmigen', requestChanges: 'Änderungen anfordern', mentorComment: 'Mentorenkommentar', commentPlaceholder: 'Feedback für den Mentee hinzufügen...',
     noReports: 'Noch keine Wochenberichte.', printDiary: 'Praktikumstagebuch drucken', weekOf: 'Woche vom {date}', weekRange: '{start} – {end}', statusLabel: 'Status', loadMore: 'Weitere Berichte laden', loading: 'Wochenberichte werden geladen...', saved: 'Bericht gespeichert.', reviewed: 'Bericht geprüft.', error: 'Der Wochenbericht konnte nicht gespeichert werden.',
     errors: {
@@ -282,6 +282,7 @@ const messages: typeof en = {
       mentor_comment_required: 'Schreibe zuerst einen Kommentar: Er sagt, was geändert werden soll.',
       hours_range: 'Gib ganze Stunden zwischen 0 und 168 ein.',
       weekly_report_exists: 'Für diese Woche gibt es schon einen Bericht. Lade die Seite neu, um ihn zu sehen.',
+      week_not_open: 'Für diese Woche wird kein Bericht erwartet. Lade die Seite neu, um die offenen Wochen zu sehen.',
       invalid_transition: 'Dieser Bericht hat sich inzwischen geändert. Lade die Seite neu, um den Stand zu sehen.',
     },
     status: { DRAFT: 'Entwurf', SUBMITTED: 'Eingereicht', APPROVED: 'Genehmigt', CHANGES_REQUESTED: 'Änderungen angefordert' },

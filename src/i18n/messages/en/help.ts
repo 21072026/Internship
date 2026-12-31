@@ -529,6 +529,7 @@ const messages = {
           '“Save draft” keeps it for later; your mentor starts reviewing after “Submit report”.',
           'If your mentor asks for changes, read the comment, correct the report and submit it again. An approved report can no longer be changed.',
           'No report by Friday afternoon? You get a reminder.',
+          'Missed a week? Above the form you see the weeks that are still open. Pick one and write it; it counts as late.',
           '“Print internship diary” puts the reports on paper, for example for your university.',
         ],
       },

@@ -50,6 +50,8 @@ export const INTERNSHIP_STAGE_KEY = 'INTERNSHIP_IN_PROGRESS_450';
 /** Statuses that count as "handed in". Mirrors SUBMITTED_WEEKLY_REPORT_STATUSES in lib/weeklyReports.ts. */
 const SUBMITTED = new Set(['SUBMITTED', 'APPROVED', 'CHANGES_REQUESTED']);
 const REVIEWED = new Set(['APPROVED', 'CHANGES_REQUESTED']);
+/** The states the author can still write in; PATCH /api/weekly-reports/[id] refuses the others. */
+const EDITABLE = new Set(['DRAFT', 'CHANGES_REQUESTED']);
 
 export interface StageMove {
   fromStatus: string;
@@ -166,6 +168,21 @@ export function complianceForRelation({ expected, reports }: { expected: Date[];
     if (report.submittedAt && report.submittedAt.getTime() > utcWeekEnd(week).getTime()) late.push(week);
   }
   return { expected: expected.length, submitted, reviewed, missing, late, rate: ratio(submitted, expected.length) };
+}
+
+/**
+ * The past weeks an intern can still write in, newest first: owed weeks nobody
+ * began, and reports of an earlier week that are still a draft or were sent
+ * back. The running week is not among them; it is always open. Written now,
+ * such a week is `late`, never on time.
+ */
+export function openWeeks<R extends ReportRow>(expected: Date[], reports: R[], runningWeek: Date): { weekStart: Date; report: R | null }[] {
+  const begun = new Set(reports.map((r) => r.weekStart.getTime()));
+  const isPast = (week: Date) => week.getTime() < runningWeek.getTime();
+  return [
+    ...expected.filter((week) => isPast(week) && !begun.has(week.getTime())).map((weekStart) => ({ weekStart, report: null })),
+    ...reports.filter((r) => isPast(r.weekStart) && EDITABLE.has(r.status)).map((report) => ({ weekStart: report.weekStart, report })),
+  ].sort((a, b) => b.weekStart.getTime() - a.weekStart.getTime());
 }
 
 export interface RollUp {

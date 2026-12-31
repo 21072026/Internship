@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **A weekly report can be written after its week.** An intern could only write in the running week: a forgotten report, a draft left over the weekend and a report the mentor sent back after the week had ended could not be opened again. The panel now lists the weeks that are still open (`openWeeks()`), keeps what was typed per week, and `POST /api/weekly-reports` takes a `weekStart` for a week the internship owes. Such a report counts as late. New public page `/solutions/internship-reports`.",
+  "notes": {
+    "en": [
+      "Interns can write a forgotten weekly report later, and correct one their mentor sent back after the week was over."
+    ],
+    "tr": [
+      "Stajyerler unuttukları haftalık raporu sonradan yazabiliyor, hafta bittikten sonra düzeltme istenen raporu da düzeltebiliyor."
+    ],
+    "de": [
+      "Praktikanten können einen vergessenen Wochenbericht nachreichen und einen Bericht überarbeiten, den der Mentor nach Ablauf der Woche zurückgegeben hat."
+    ]
+  }
+}
