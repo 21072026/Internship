@@ -130,3 +130,27 @@ test('whoever was imported gets a sign-in link with one button, once they have n
     await cleanupByEmail(adminEmail);
   }
 });
+
+// The other side of the same record: the person signs up on their own, is told
+// the address is taken, and gets to a password from there.
+test('an imported person who signs up is led to choosing a password', async ({ page }) => {
+  const email = uniqueEmail('if-selfsignup');
+  const person = await prisma.user.create({ data: { email, password: '!imported-no-login', fullName: 'Imported Self', role: 'MENTEE' } });
+  try {
+    await gotoSettled(page, '/auth/register');
+    await page.fill('input[name="fullName"]', 'Imported Self');
+    await page.fill('input[name="email"]', email);
+    await page.fill('input[name="password"]', 'Quiet-Harbour-4821!');
+    await page.fill('input[name="confirmPassword"]', 'Quiet-Harbour-4821!');
+    await page.locator('input[type="checkbox"][name="consent"]').check();
+    await page.getByRole('button', { name: /Create Account/i }).click();
+
+    await page.getByTestId('register-email-taken-password').click();
+    await expect(page).toHaveURL(/\/auth\/forgot$/);
+    await expect(page.locator('input[type="email"]')).toHaveValue(email);
+    await page.getByRole('button', { name: 'Send reset link' }).click();
+    await expect.poll(() => prisma.passwordResetToken.count({ where: { userId: person.id, used: false } })).toBe(1);
+  } finally {
+    await cleanupByEmail(email);
+  }
+});

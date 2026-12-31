@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { SkillsField } from '@/components/ui/SkillsField';
 import { useLocale, useT } from '@/i18n/client';
+import { AccountExists } from '@/components/forms/AccountExists';
 import { PublicClientLink } from '@/components/landing/PublicClientLink';
 import { MailSentNote } from '@/components/MailSentNote';
 import { sendRequest } from '@/lib/sendRequest';
@@ -140,15 +141,7 @@ export function ApplyForm({ mentorId, portal = '/portal', elsewhere }: { mentorI
               {/* Beside the button: at the top of the card a phone would not show it. */}
               {error && <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
               {emailTaken && (
-                <div role="alert" className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-gray-800" data-testid="apply-email-taken">
-                  <p>{t.apply.emailTaken}</p>
-                  <PublicClientLink
-                    href={`/auth/signin?callbackUrl=${encodeURIComponent(portal)}`}
-                    className="mt-3 inline-flex min-h-[44px] items-center rounded-lg bg-blue-600 px-4 font-medium text-white hover:bg-blue-700"
-                  >
-                    {t.auth.signIn}
-                  </PublicClientLink>
-                </div>
+                <AccountExists text={t.apply.emailTaken} email={form.email} signInHref={`/auth/signin?callbackUrl=${encodeURIComponent(portal)}`} testId="apply-email-taken" />
               )}
               <Button type="submit" className="w-full" size="lg" loading={sending}>
                 {t.apply.submit}
