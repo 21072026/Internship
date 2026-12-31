@@ -150,7 +150,7 @@ export function CompanyDetailView({
       <RecordPager list={backHref} id={company.id} label={backLabel} />
 
       <div className="mb-8 flex flex-wrap items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100" data-testid="company-detail-name">
             {company.name}
           </h1>
@@ -362,7 +362,7 @@ export function CompanyDetailView({
                   <div className="flex flex-wrap items-center gap-2">
                     <InteractionTypeBadge type={i.type} />
                     <span className="text-gray-500">{date(i.date)}</span>
-                    <Link href={personHref(i.relation)} className={linkClass} data-testid={`company-detail-interaction-lead-${i.id}`}>
+                    <Link href={personHref(i.relation)} className={`min-w-0 ${linkClass}`} data-testid={`company-detail-interaction-lead-${i.id}`}>
                       {d.interactionWith.replace('{name}', i.relation.mentee.fullName)}
                     </Link>
                   </div>
@@ -387,9 +387,9 @@ export function CompanyDetailView({
                 {company.requisitions.map((req) => (
                   <li
                     key={req.id}
-                    className="flex items-center justify-between rounded-lg bg-gray-50 px-3 py-2 text-xs"
+                    className="flex items-center justify-between gap-2 rounded-lg bg-gray-50 px-3 py-2 text-xs"
                   >
-                    <span className="font-medium text-gray-700">{req.title}</span>
+                    <span className="min-w-0 font-medium text-gray-700">{req.title}</span>
                     <span className="text-gray-500">
                       {req.filled}/{req.openings}
                     </span>

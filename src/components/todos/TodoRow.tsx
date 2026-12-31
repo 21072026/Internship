@@ -187,17 +187,17 @@ export function TodoRow({
           </span>
         )}
         {todo.project && (
-          <Link href={`/projects/${todo.project.id}`} className="shrink-0 text-xs text-gray-400 hover:text-blue-600">
+          <Link href={`/projects/${todo.project.id}`} className="max-w-full text-xs text-gray-400 hover:text-blue-600">
             {t.todos.fromProject.replace('{project}', todo.project.name)}
           </Link>
         )}
         {todo.lead && (
-          <Link href={`/sales/leads/${todo.lead.id}`} className="shrink-0 text-xs text-blue-600 hover:underline dark:text-blue-400" data-testid={`todo-lead-${todo.id}`}>
+          <Link href={`/sales/leads/${todo.lead.id}`} className="max-w-full text-xs text-blue-600 hover:underline dark:text-blue-400" data-testid={`todo-lead-${todo.id}`}>
             {todo.lead.name}
           </Link>
         )}
         {todo.author && (
-          <span className="shrink-0 text-xs text-gray-400">
+          <span className="max-w-full text-xs text-gray-400">
             {t.todos.fromPerson.replace('{name}', todo.author.fullName)}
           </span>
         )}
@@ -217,7 +217,7 @@ export function TodoRow({
           </span>
         )}
         {showAssignee && todo.assignee && (
-          <span className="shrink-0 text-xs text-gray-400" data-testid={`todo-assignee-${todo.id}`}>
+          <span className="max-w-full text-xs text-gray-400" data-testid={`todo-assignee-${todo.id}`}>
             {t.todos.forPerson.replace('{name}', todo.assignee.fullName)}
           </span>
         )}

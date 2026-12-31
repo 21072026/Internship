@@ -341,8 +341,8 @@ async function AdminDashboard() {
               <p className="text-sm text-gray-600 dark:text-gray-400 text-center py-4">{t.dashboard.noMentorships}</p>
             )}
             {stats.recentRelations.map((rel) => (
-              <div key={rel.id} className="flex items-center justify-between py-2">
-                <div>
+              <div key={rel.id} className="flex items-center justify-between gap-2 py-2">
+                <div className="min-w-0">
                   <p className="text-sm font-medium text-gray-900">
                     <Link href={`/admin/candidates/${rel.mentee.id}`} className="hover:text-blue-700 hover:underline">
                       {rel.mentee.fullName}

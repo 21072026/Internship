@@ -306,7 +306,7 @@ export default function AdminAnalyticsPage() {
         {/* Up to five controls: on a phone (and in German, where the labels are
             longest) they have to wrap, or the row pushed the whole page 51px
             wider than the screen (#1305). */}
-        <div className="relative flex flex-wrap items-center gap-2 no-print">
+        <div className="relative flex min-w-0 flex-wrap items-center gap-2 no-print">
           <div>
           <Select
             aria-label={t.analytics.dateRange}
@@ -323,7 +323,7 @@ export default function AdminAnalyticsPage() {
           />
           </div>
           {showMentorship && (data?.programs?.length ?? 0) > 0 && (
-            <div>
+            <div className="max-w-full">
             <Select
               aria-label={t.analytics.programFilter}
               className="w-auto"

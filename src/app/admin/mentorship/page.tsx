@@ -850,9 +850,9 @@ export default function MentorshipPage() {
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
-                    <Link href={`/admin/candidates/${rel.mentee.id}`} className="font-semibold text-gray-900 hover:text-blue-700 hover:underline">{rel.mentee.fullName}</Link>
+                    <Link href={`/admin/candidates/${rel.mentee.id}`} className="min-w-0 font-semibold text-gray-900 hover:text-blue-700 hover:underline">{rel.mentee.fullName}</Link>
                     <span className="text-gray-400">→</span>
-                    <span className="font-semibold text-gray-900">
+                    <span className="min-w-0 font-semibold text-gray-900">
                       <PersonHoverCard personId={rel.mentor.id} name={rel.mentor.fullName} role="MENTOR" />
                     </span>
                     <StatusBadge status={rel.status} />
@@ -870,7 +870,7 @@ export default function MentorshipPage() {
                   </div>
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-500">
                     {rel.company && (
-                      <span>🏢 <Link href={`/admin/companies/${rel.company.id}`} className="text-blue-600 hover:underline dark:text-blue-400">{rel.company.name}</Link></span>
+                      <span className="min-w-0">🏢 <Link href={`/admin/companies/${rel.company.id}`} className="text-blue-600 hover:underline dark:text-blue-400">{rel.company.name}</Link></span>
                     )}
                     <span>📅 {t.mentorships.started} {formatDate(rel.startDate, locale)}</span>
                     <Badge variant="default">{rel._count.interactions} {t.mentorships.interactions}</Badge>

@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "**A long name stays inside its card** (#4932): a filter select was as wide as its longest option, so one long company or programme name pushed the filter row of offers, placements, analytics and the terminology settings off the screen. Every select now ends at its container. Person, company, project, event, rule and requisition names wrap inside their card instead of running out of it.",
+  "notes": {
+    "en": ["Long company, programme and person names no longer push filters and buttons off the screen."],
+    "tr": ["Uzun şirket, program ve kişi adları artık filtreleri ve düğmeleri ekranın dışına itmiyor."],
+    "de": ["Lange Firmen-, Programm- und Personennamen schieben Filter und Schaltflächen nicht mehr aus dem Bild."]
+  }
+}
