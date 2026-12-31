@@ -141,7 +141,7 @@ export function CompanyDetailView({
   const showNeeds = showAdminEditors || company.requisitions.length > 0;
   // Only a sales product estimates deals (#4273): without an estimate, no column.
   const showValues = company.mentorships.some((r) => r.value);
-  const openValue = openValueText(company.mentorships, stages, locale);
+  const openValue = openValueText([...company.mentorships, ...data.olderDeals], stages, locale);
   const now = new Date();
   const linkClass = 'text-blue-600 hover:underline dark:text-blue-400';
 
@@ -337,6 +337,11 @@ export function CompanyDetailView({
                 ))}
               </tbody>
             </table>
+            {data.olderDeals.length > 0 && (
+              <p className="mt-3 text-sm text-gray-600 dark:text-gray-400" data-testid="company-detail-relations-capped">
+                {interpolate(t.common.listNewestOf, { shown: String(company.mentorships.length), total: String(company.mentorships.length + data.olderDeals.length) })}
+              </p>
+            )}
           </div>
         )}
       </Card>

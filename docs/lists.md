@@ -51,6 +51,8 @@ link). Every paged list calls it; a list rendered on the server clamps the page 
 **Cut lists.** A list without pages that returns only its first rows reads one more than it shows
 (`readListLimit()` + `capRows()`, `src/lib/listLimit.ts`) and renders `<ListCapNote>`: it says that there
 are more and loads them. An export is never cut.
+A sum is not cut either: a total over a list adds up every record, not the rows on screen. The choices of a
+select or a checkbox list are complete; a long one gets a filter box (`AnnouncementAudiencePicker`).
 
 **Filters.** They sit in `<PhoneFilters label active onClear>`: folded behind one counted button on a phone, with
 "Clear filters" beside them while one is in use.

@@ -25,11 +25,14 @@ export type QueueResult =
 
 const PAGE = 500;
 
+/** The most frequent ones first; deciding on them brings the next into view. */
+export const UNMAPPED_SHOWN = 500;
+
 export async function listUnmappedTerms(orgId: string, resolution: string = 'PENDING') {
   return prisma.unmappedSkillTerm.findMany({
     where: { orgId, resolution },
     orderBy: [{ occurrences: 'desc' }, { term: 'asc' }],
-    take: 500,
+    take: UNMAPPED_SHOWN + 1,
     select: {
       id: true,
       term: true,

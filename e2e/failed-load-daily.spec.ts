@@ -1,6 +1,7 @@
-import { test, expect, type Locator, type Page } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { asHost, gotoSettled, MARKETING_HOST, signInAndSettle } from './helpers/auth';
+import { clickAtRest } from './helpers/clickAtRest';
 
 // #4208, the rest of #4200: the wizards, the availability editor, the talent
 // pool and the company's candidate page. A read without an answer is said, with
@@ -55,22 +56,6 @@ async function breakRequests(page: Page, url: RegExp, method = 'GET') {
       ? route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"boom"}' })
       : route.continue());
   return { restore: () => { down = false; } };
-}
-
-/**
- * Click once the button has stopped moving. The cards above it are still filling
- * in, and a card that grows between mouse down and mouse up takes the button away
- * from under the pointer: the button has the focus and nobody clicked it.
- */
-async function clickAtRest(target: Locator) {
-  let last = '';
-  await expect.poll(async () => {
-    const now = JSON.stringify(await target.boundingBox());
-    const still = now === last;
-    last = now;
-    return still;
-  }, { intervals: [300] }).toBe(true);
-  await target.click();
 }
 
 test('the mentee wizard starts from the stored profile and answers, or not at all', async ({ page }) => {
@@ -202,7 +187,7 @@ test('planning a meeting does not claim the rep has no leads', async ({ page }) 
 test('a failed read never says a mentee was never active, and never hides waiting requests', async ({ page }) => {
   const relation = await prisma.mentorshipRelation.findFirstOrThrow({ where: { menteeId, mentorId } });
   await signInAndSettle(page, mentorEmail, PASSWORD, '/mentor');
-  const reads = await breakRequests(page, /\/api\/users\/[^/]+\/activity$/);
+  const reads = await breakRequests(page, /\/api\/users\/[^/]+\/activity(\?|$)/);
   await gotoSettled(page, `/mentor/mentees/${relation.id}`);
   await expect(page.getByTestId('user-activity-load-error')).toBeVisible();
   await expect(page.getByText('No recorded activity yet.')).toHaveCount(0);

@@ -35,7 +35,7 @@ export async function GET(request: Request) {
     if (!scope) return NextResponse.json({ error: 'Not found' }, { status: 404 });
     const [org, programs, terminology, orgTerminology] = await Promise.all([
       prisma.organization.findUnique({ where: { id: orgId }, select: { plan: true } }),
-      prisma.cohort.findMany({ where: { orgId }, select: { id: true, name: true }, orderBy: { name: 'asc' }, take: 200 }),
+      prisma.cohort.findMany({ where: { orgId }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
       resolveTerminology({ orgId, programId: scope.programId }),
       scope.programId ? resolveTerminology({ orgId }) : null,
     ]);

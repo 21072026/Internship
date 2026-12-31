@@ -222,6 +222,7 @@ const messages: typeof en = {
     emailSuggestion: 'Soll es {email} heißen?',
     listCapped: 'Die ersten {count} Einträge werden angezeigt. Es gibt weitere.',
     listCappedMore: 'Mehr anzeigen',
+    listNewestOf: 'Die neuesten {shown} von {total} Einträgen werden angezeigt.',
     unsavedLeave: 'Du hast auf dieser Seite ungespeicherte Änderungen. Ohne Speichern verlassen?',
     unsavedLeaveAction: 'Ohne Speichern verlassen',
     unsavedDiscard: 'Deine Änderung hier ist nicht gespeichert. Verwerfen?',

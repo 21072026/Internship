@@ -31,7 +31,7 @@ export async function GET(request: Request) {
       // Through the resolver (#1621): values and the layer each one came from.
       resolveSettings(at),
       prisma.holidayCalendar.findMany({ where: { orgId }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
-      prisma.cohort.findMany({ where: { orgId }, select: { id: true, name: true }, orderBy: { name: 'asc' }, take: 200 }),
+      prisma.cohort.findMany({ where: { orgId }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
     ]);
     const { values, sources } = resolved;
     const mode = values.slaDayMode;

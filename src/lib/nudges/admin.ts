@@ -15,7 +15,7 @@ export async function nudgeEditorOptions(orgId: string, locale: Locale) {
   const [stages, guard, cohorts, tags] = await Promise.all([
     resolvePipelineStages(orgId, locale),
     nudgeGuardStageKeys(orgId),
-    prisma.cohort.findMany({ where: { orgId }, select: { id: true, name: true }, orderBy: { createdAt: 'desc' }, take: 200 }),
+    prisma.cohort.findMany({ where: { orgId }, select: { id: true, name: true }, orderBy: { createdAt: 'desc' } }),
     prisma.tag.findMany({ where: { orgId }, select: { id: true, name: true }, orderBy: { name: 'asc' }, take: 500 }),
   ]);
   return {

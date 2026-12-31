@@ -1,11 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT } from '@/i18n/client';
 import { sendRequest } from '@/lib/sendRequest';
+import { usePanelData } from '@/lib/usePanelData';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { interpolate } from '@/lib/interpolate';
 
@@ -26,18 +28,10 @@ export function AdminRolesPanel() {
   const t = useT();
   const confirm = useConfirm();
   const r = t.adminRoles;
-  const [data, setData] = useState<Data | null>(null);
+  const { data, failed, reload } = usePanelData<Data>('/api/admin/roles');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [pick, setPick] = useState<Record<string, string>>({});
-
-  const load = useCallback(async () => {
-    const res = await sendRequest('/api/admin/roles');
-    setData(res.ok ? await res.json() : null);
-  }, []);
-  useEffect(() => {
-    load();
-  }, [load]);
 
   const call = async (init: RequestInit, url = '/api/admin/roles') => {
     setBusy(true);
@@ -48,12 +42,20 @@ export function AdminRolesPanel() {
         const body = await res.json().catch(() => ({}));
         setError((r.errors as Record<string, string>)[body.code] ?? r.errors.generic);
       }
-      await load();
+      reload();
     } finally {
       setBusy(false);
     }
   };
 
+  if (failed) {
+    return (
+      <Card className="mb-6" data-testid="admin-roles-panel">
+        <CardHeader><CardTitle>{r.title}</CardTitle></CardHeader>
+        <LoadErrorLine onRetry={reload} testId="admin-roles-load-error" />
+      </Card>
+    );
+  }
   if (!data) return null;
   const tierLabel = (tier: string | null) => (tier ? (r.tiers as Record<string, string>)[tier] ?? tier : '—');
 
