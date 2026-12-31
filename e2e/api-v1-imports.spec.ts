@@ -69,7 +69,7 @@ test('a queued import reports every row on its own and the report is the queuing
     headers: key.headers,
     data: {
       candidates: [
-        { email: fresh, fullName: 'Ada Import', university: 'Example University', allowPossibleDuplicate: true },
+        { email: fresh, fullName: 'Ada Import', university: 'Example University', skills: ['Python'], allowPossibleDuplicate: true },
         { email: tenants.orgA.mentee.email, fullName: 'Someone Else' },
         { email: 'not-an-email', fullName: 'Broken Row' },
         { email: fresh.toUpperCase(), fullName: 'Ada Again', allowPossibleDuplicate: true },
@@ -101,6 +101,7 @@ test('a queued import reports every row on its own and the report is the queuing
 
   const created = await prisma.user.findFirstOrThrow({ where: { email: fresh, orgId: tenants.orgA.org.id } });
   expect(created).toMatchObject({ id: byRow[1].id, role: 'MENTEE', fullName: 'Ada Import' });
+  expect(await prisma.userSkill.count({ where: { userId: created.id } })).toBe(1);
   // Nothing else was created, and the submitted rows are not kept.
   expect(await prisma.user.count({ where: { fullName: { in: ['Broken Row', 'Ada Again', 'Role Smuggler', 'Other Tenant Person'] } } })).toBe(0);
   expect((await prisma.apiImport.findUniqueOrThrow({ where: { id: queued.id } })).input).toBeNull();

@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **Skills written through the API reach the skill catalogue at once** (#4784). `POST`/`PATCH /api/v1/candidates` and the bulk import stored the list only; the skills report, the matching and the admin's queue of unknown skills saw it after the next deploy.",
+  "notes": {
+    "en": [
+      "Skills of candidates added through the API now show up in the skills gap report and in matching right away."
+    ],
+    "tr": [
+      "API ile eklenen adayların becerileri artık beceri açığı raporunda ve eşleştirmede hemen görünür."
+    ],
+    "de": [
+      "Skills von Kandidaten, die über die API angelegt werden, erscheinen jetzt sofort in der Skill-Lücke und beim Matching."
+    ]
+  }
+}

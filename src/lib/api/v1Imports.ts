@@ -28,6 +28,7 @@ import { randomBytes } from 'crypto';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
+import { syncUserSkills } from '@/lib/skillsResolve';
 import { createUser } from '@/lib/userCreate';
 import { runWithOrg } from '@/lib/orgContext';
 import { entitled } from '@/lib/entitlements';
@@ -176,6 +177,7 @@ export function candidateImportHooks(orgId: string, rows: unknown[], dryRun: boo
           },
           select: { id: true },
         }, { source: 'api_import' });
+        if (c.skills) await syncUserSkills(created.id, orgId, c.skills);
         out.push({ row: p.row, key: p.key, status: 'CREATE' as const, targetId: created.id, value: c });
       }
       return out;
