@@ -74,7 +74,7 @@ export async function POST(request: Request) {
     const runningWeek = utcWeekStart(new Date());
     const weekStart = parsed.data.weekStart ? new Date(parsed.data.weekStart) : runningWeek;
     if (weekStart.getTime() !== runningWeek.getTime() && !(await openReportWeeks(relation)).some((week) => week.weekStart.getTime() === weekStart.getTime())) {
-      const exists = await prisma.weeklyReport.count({ where: { relationId: relation.id, weekStart } });
+      const exists = await prisma.weeklyReport.count({ where: { orgId, relationId: relation.id, weekStart } });
       return exists
         ? NextResponse.json({ error: 'A report already exists for this week', code: 'weekly_report_exists' }, { status: 409 })
         : NextResponse.json({ error: 'No report is expected for this week', code: 'week_not_open' }, { status: 409 });
