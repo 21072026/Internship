@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **A request for a programme opens an organization.** On `/admin/company-inquiries` a super admin gets \"Open an organization\" for requests from the programme form: the wizard starts with the name, the first administrator's address and language, and the request closes once the organization exists. The only action before was to convert the sender into a company account.",
+  "notes": {
+    "en": [
+      "Requests: someone who asks for a programme of their own gets an organization in a few clicks, already filled in."
+    ],
+    "tr": [
+      "Talepler: kendi programını isteyen biri için kurum, bilgileri dolu gelen sihirbazla birkaç tıkla açılır."
+    ],
+    "de": [
+      "Anfragen: Wer ein eigenes Programm möchte, bekommt in wenigen Klicks eine Organisation; die Angaben sind schon ausgefüllt."
+    ]
+  }
+}

@@ -135,3 +135,39 @@ test('a tenant admin sees the wizard refuse, and cannot ask for slugs', async ({
   expect((await page.request.get('/api/admin/organizations/slug-availability?slug=anything')).status()).toBe(403);
   expect((await page.request.post('/api/admin/organizations', { data: { name: 'X', vertical: 'INTERNSHIP' } })).status()).toBe(403);
 });
+
+test('a request for a programme opens the wizard filled in, and closes with it', async ({ page }) => {
+  const email = await superAdmin();
+  const stamp = Date.now();
+  const name = `Acme Akademie ${stamp}`;
+  const slug = `acme-akademie-${stamp}`;
+  slugs.push(slug);
+  const { orgId } = await prisma.user.findFirstOrThrow({ where: { email }, select: { orgId: true } });
+  const base = { orgId, contactName: 'Robin Beispiel', locale: 'de', consentAt: new Date(), consentTextVersion: 'e2e' };
+  const programme = await prisma.companyInquiry.create({ data: { ...base, companyName: name, email: `robin-${stamp}@example.com`, message: '[Mentoring programme · Plan: Community]\n\nWir haben 20 Paare.' } });
+  const employer = await prisma.companyInquiry.create({ data: { ...base, companyName: `Acme Firma ${stamp}`, email: `firma-${stamp}@example.com`, message: 'Mentoring programme for our interns' } });
+  try {
+    await signInAndSettle(page, email, PASSWORD, '/admin');
+    await page.goto('/admin/company-inquiries');
+    // A company that hires keeps its own step, and only that one.
+    await expect(page.getByTestId(`convert-inquiry-${employer.id}`)).toBeVisible();
+    await expect(page.getByTestId(`inquiry-open-organization-${employer.id}`)).toHaveCount(0);
+    await expect(page.getByTestId(`convert-inquiry-${programme.id}`)).toHaveCount(0);
+
+    await page.getByTestId(`inquiry-open-organization-${programme.id}`).click();
+    await page.waitForURL('**/admin/organizations/new**');
+    expect(page.url()).not.toContain('robin');
+    await expect(page.getByTestId('org-wizard-inquiry')).toContainText('Robin Beispiel');
+    await expect(page.getByTestId('org-wizard-name')).toHaveValue(name);
+    await expect(page.getByTestId('org-wizard-slug-status')).toHaveAttribute('data-state', 'available');
+    for (let i = 0; i < 3; i++) await page.getByTestId('org-wizard-next').click();
+    await expect(page.getByTestId('org-wizard-admin-email')).toHaveValue(`robin-${stamp}@example.com`);
+    await expect(page.locator('#org-wizard-admin-locale')).toHaveValue('de');
+    await page.getByTestId('org-wizard-next').click();
+    await page.getByTestId('org-wizard-create').click();
+    await expect(page.getByTestId('org-wizard-done')).toBeVisible();
+    await expect.poll(async () => (await prisma.companyInquiry.findUniqueOrThrow({ where: { id: programme.id } })).status).toBe('CLOSED');
+  } finally {
+    await prisma.companyInquiry.deleteMany({ where: { id: { in: [programme.id, employer.id] } } });
+  }
+});

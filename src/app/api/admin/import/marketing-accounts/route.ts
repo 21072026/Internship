@@ -1,3 +1,4 @@
+import { demoBulkRefusal } from '@/lib/demoUploads';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { withTenantScope } from '@/lib/orgContext';
@@ -168,6 +169,8 @@ async function handlePost(request: Request) {
     return NextResponse.json({ code: 'invalid', error: 'Validation failed' }, { status: 400 });
   }
   const { text, apply, authoritative, delimiter, ownerId } = parsed.data;
+  const demo = demoBulkRefusal(apply === true);
+  if (demo) return demo;
 
   const picked = ownerId ? await findLeadOwner(orgId, ownerId) : null;
   if (ownerId && !picked) {

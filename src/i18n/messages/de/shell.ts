@@ -177,6 +177,7 @@ const messages: typeof en = {
     pastInvite: 'Dieser Termin ist bereits vorbei. Die Einladung wird trotzdem verschickt.',
     codes: {
       demo_blocked: 'Das ist in der gemeinsamen Demo abgeschaltet.',
+      demo_preview_only: 'In der gemeinsamen Demo gibt es nur die Vorschau. Übernehmen geht nicht, denn alle Besucher würden die Liste sehen.',
       permission_denied: 'Dein Konto darf diese Änderung nicht vornehmen.',
       note_changed: 'Inzwischen wurde eine neuere Version gespeichert. Dein Text ist noch da; vergleiche ihn damit und speichere erneut.',
       no_connection: 'Keine Verbindung. Der Vorgang wurde nicht abgeschlossen. Prüfe deine Verbindung und versuche es erneut.',

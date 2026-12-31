@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **The public demo previews a list and never takes it in.** `/api/admin/migrate`, `/api/admin/invite/bulk` and the marketing account import wrote whatever a visitor brought into the shared demo; the candidate import refused even the preview. All four now preview and answer the run with `demo_preview_only` (`demoBulkRefusal()`, held by `check:demo-blocklist`).",
+  "notes": {
+    "en": [
+      "Live demo: you can preview your own list there, and it is never stored."
+    ],
+    "tr": [
+      "Canlı demo: kendi listeni orada önizleyebilirsin, liste hiçbir zaman kaydedilmez."
+    ],
+    "de": [
+      "Live-Demo: Du kannst dort eine Vorschau deiner eigenen Liste ansehen, gespeichert wird sie nie."
+    ]
+  }
+}

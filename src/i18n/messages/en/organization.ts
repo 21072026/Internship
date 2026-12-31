@@ -2,6 +2,8 @@ const messages = {
   orgWizard: {
     title: 'New organization',
     subtitle: 'Five steps to a configured organization with its first administrator invited.',
+    fromInquiry: 'For the request from {name}. It is closed once the organization exists.',
+    fromInquiryClear: 'Start blank',
     backToList: 'Back to organizations',
     notSuperAdmin: 'Only a platform administrator can create organizations.',
     progress: 'Progress',

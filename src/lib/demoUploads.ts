@@ -17,3 +17,17 @@ export function demoFileRefusal(fileCount: number): NextResponse | null {
     { status: 403 },
   );
 }
+
+/**
+ * The refusal for writing a list of people or companies on the public demo, or
+ * null. The preview stays open, because it writes nothing and is what a buyer
+ * comes to see; the run itself would put a real list where every visitor reads it.
+ * `npm run check:demo-blocklist` names the routes that have to ask here.
+ */
+export function demoBulkRefusal(writes: boolean): NextResponse | null {
+  if (!IS_DEMO_MODE || !writes) return null;
+  return NextResponse.json(
+    { error: 'This is a shared demo: a list can be previewed here, not brought in.', code: 'demo_preview_only' },
+    { status: 403 },
+  );
+}

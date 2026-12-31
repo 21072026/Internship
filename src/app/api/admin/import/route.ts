@@ -1,3 +1,4 @@
+import { demoBulkRefusal } from '@/lib/demoUploads';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { isUniqueViolation } from '@/lib/prismaErrors';
@@ -47,6 +48,8 @@ export async function POST(request: Request) {
   if (!parsed.success) return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
 
   const dryRun = parsed.data.dryRun === true;
+  const demo = demoBulkRefusal(!dryRun);
+  if (demo) return demo;
   const table = candidateTable(parsed.data.csv);
   if (table.rows.length > MAX_ROWS) {
     return NextResponse.json({ error: `At most ${MAX_ROWS} rows per file`, code: 'too_many_rows', maxRows: MAX_ROWS }, { status: 413 });

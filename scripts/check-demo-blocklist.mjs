@@ -112,6 +112,15 @@ for (const { path, file } of routeFiles(API_DIR)) {
   );
 }
 
+// 4. A route that writes a whole list of people or companies keeps its preview on
+// the demo and refuses the run itself (demoBulkRefusal in src/lib/demoUploads.ts).
+const PREVIEW_ONLY = ['/api/admin/import', '/api/admin/import/marketing-accounts', '/api/admin/migrate', '/api/admin/invite/bulk'];
+for (const path of PREVIEW_ONLY) {
+  const route = routeFiles(API_DIR).find((r) => r.path === path);
+  if (!route) problems.push(`expected route ${path} does not exist — update PREVIEW_ONLY in this script.`);
+  else if (!/demoBulkRefusal\(/.test(readFileSync(route.file, 'utf8'))) problems.push(`${path} writes a list a demo visitor brings. Call demoBulkRefusal() before the run.`);
+}
+
 if (problems.length > 0) {
   console.error('demo blocklist check FAILED:\n');
   for (const p of problems) console.error(`  - ${p}`);

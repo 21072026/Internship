@@ -29,10 +29,17 @@ export type InquiryReach = (typeof INQUIRY_REACH)[number];
 /** The `referrer` of a request a signed-in company made inside the app; a public one carries a full URL or nothing. */
 export const IN_APP_REQUEST_REFERRER = '/company';
 
+const PROGRAM_LINE = 'Mentoring programme';
+
+/** Somebody who wants an organization of their own, not a company that wants to hire: read back from the line below. */
+export function isProgramRequest(message: string | null): boolean {
+  return !!message && (message.startsWith(`[${PROGRAM_LINE}]`) || message.startsWith(`[${PROGRAM_LINE} ·`));
+}
+
 /** The line an admin reads above the visitor's own message, or null for a plain company enquiry. */
 export function inquirySubjectLine(isProgram: boolean, plan: InquiryPlan | null, reach: InquiryReach = 'email'): string | null {
   const parts = [
-    isProgram ? 'Mentoring programme' : null,
+    isProgram ? PROGRAM_LINE : null,
     plan ? `Plan: ${plan.name}` : null,
     reach === 'email' ? null : `Please call in the ${reach}`,
   ].filter(Boolean);
