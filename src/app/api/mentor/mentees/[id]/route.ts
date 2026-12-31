@@ -4,16 +4,13 @@ import { requireRoleOrPermission } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
 import { enforceRateLimit } from '@/lib/rateLimit';
-import { createPasswordResetToken } from '@/lib/passwordReset';
-import { mailIsOnItsWay } from '@/lib/mailDeliveryRule';
-import { sendPasswordResetEmail } from '@/services/emailService';
+import { sendActivationLink } from '@/lib/menteeActivation';
 import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
 import { inCallerTenant } from '@/lib/tenantFilter';
 import { logActivity } from '@/lib/activity';
 import { isErasedAccount, isPendingActivation, isUnusableEmail } from '@/lib/menteeAccount';
 import { emailTakenInOrgWorld } from '@/lib/userWorld';
-import { appOriginForOrg } from '@/lib/orgLinkOrigin';
 import { logger } from '@/lib/logger';
 import { retireMailedSignInLinks } from '@/lib/mailedSignInLinks';
 
@@ -111,30 +108,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         await retireMailedSignInLinks(mentee.id);
       }
 
-      const token = await createPasswordResetToken(mentee.id, 'SET_INITIAL');
-      const appUrl = await appOriginForOrg(session.user.orgId); // the mentor's tenant is the mentee's (#2495)
-      const setPasswordUrl = `${appUrl}/auth/reset?token=${token}`;
-      let emailSent = true;
-      try {
-        // #1720: prefer the mentee's own stored language when they have one —
-        // this row may be months old — and fall back to the mentor's, since a
-        // never-activated account has never chosen anything.
-        const activationLocale =
-          mentee.preferredLanguage ??
-          (await prisma.user.findUnique({ where: { id: session.user.id }, select: { preferredLanguage: true } }))
-            ?.preferredLanguage;
-        emailSent = mailIsOnItsWay(await sendPasswordResetEmail({
-          to: email,
-          token,
-          fullName: mentee.fullName,
-          purpose: 'SET_INITIAL',
-          orgId: mentee.orgId,
-          locale: activationLocale,
-        }));
-      } catch (e) {
-        logger.error('Mentee activation email failed', { error: e });
-        emailSent = false;
-      }
+      // #1720: prefer the mentee's own stored language when they have one —
+      // this row may be months old — and fall back to the mentor's.
+      const sender = await prisma.user.findUnique({ where: { id: session.user.id }, select: { preferredLanguage: true } });
+      const { emailSent, setPasswordUrl } = await sendActivationLink({ ...mentee, email }, sender?.preferredLanguage);
 
       // Returning the link is what #875 removed from the *admin reset* endpoint,
       // and deliberately not the same thing: there the target is a live account

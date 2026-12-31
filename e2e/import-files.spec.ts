@@ -82,3 +82,36 @@ test('a Windows CSV keeps its umlauts, and an old .xls says what to do', async (
     await cleanupByEmail(adminEmail);
   }
 });
+
+test('whoever was imported gets a sign-in link with one button, once they have none yet', async ({ page }) => {
+  const adminEmail = uniqueEmail('if-access-admin');
+  await seedUser(adminEmail, PW, 'ADMIN', 'IF Access Admin');
+  const tag = `ifa-${Date.now()}`;
+  const people = () => prisma.user.findMany({ where: { email: { startsWith: tag } }, select: { id: true, password: true }, orderBy: { email: 'asc' } });
+  try {
+    await signInAndSettle(page, adminEmail, PW, '/admin');
+    await gotoSettled(page, '/admin/import');
+    const [file] = await Promise.all([page.waitForEvent('download'), page.getByTestId('import-template').click()]);
+    expect(file.suggestedFilename()).toBe('people.xlsx');
+
+    await page.getByTestId('import-csv').fill(`Full name,Email\nAda One,${tag}-1@example.com\nBen Two,${tag}-2@example.com`);
+    await page.getByTestId('import-run').click();
+    const next = page.getByTestId('import-next');
+    await expect(next.getByTestId('import-send-access')).toContainText('(2)');
+    await expect(next.getByTestId('import-next-pair')).toHaveAttribute('href', '/admin/matching/rounds');
+    // A record nobody can sign in to, so the link for a first password may be sent.
+    const [first, second] = await people();
+    expect(first.password).toBe('!imported-no-login');
+
+    // Somebody with a password is not sent one.
+    await prisma.user.update({ where: { id: second.id }, data: { password: '$2a$10$notarealhashnotarealhashno' } });
+    await next.getByTestId('import-send-access').click();
+    await expect(next.getByRole('status')).toContainText('no usable address: 1');
+    await expect(next.getByTestId('import-send-access')).toHaveCount(0);
+    expect(await prisma.passwordResetToken.count({ where: { userId: first.id, purpose: 'SET_INITIAL', used: false } })).toBe(1);
+    expect(await prisma.passwordResetToken.count({ where: { userId: second.id } })).toBe(0);
+  } finally {
+    await prisma.user.deleteMany({ where: { email: { startsWith: tag } } });
+    await cleanupByEmail(adminEmail);
+  }
+});

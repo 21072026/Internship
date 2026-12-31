@@ -19,13 +19,17 @@ import { emailAllowed } from '@/lib/notificationPrefs';
 import { emailGroupAllowedForCategory } from '@/lib/emailGroups';
 import { sendMenteesBulkAssignedEmail } from '@/services/emailService';
 import { requirePermission } from '@/lib/authz';
+import { requireCapability } from '@/lib/capabilityGate';
+import { isPendingActivation, isUnusableEmail } from '@/lib/menteeAccount';
+import { sendActivationLink } from '@/lib/menteeActivation';
+import { enforceRateLimit } from '@/lib/rateLimit';
 import { canTransition, createStageGateCache, type GateFailure } from '@/lib/stageGate';
 import { getLocale } from '@/i18n/server';
 import { logger } from '@/lib/logger';
 
 const bodySchema = z.object({
   candidateIds: z.array(z.string().min(1)).min(1).max(200),
-  action: z.enum(['activate', 'deactivate', 'advanceStage', 'addTag', 'removeTag', 'assignOwner']),
+  action: z.enum(['activate', 'deactivate', 'advanceStage', 'addTag', 'removeTag', 'assignOwner', 'sendAccess']),
   // Required by addTag/removeTag (#887) and ignored by everything else.
   tagId: z.string().min(1).optional(),
   // Required by assignOwner (#2439) and ignored by everything else. The new
@@ -278,6 +282,41 @@ export async function POST(request: Request) {
       skipped: candidateIds.length - reassigned,
       partial,
     });
+  }
+
+  // The link for a first password, for records that never had one (an import, a
+  // person a mentor typed in). Whoever has a password is skipped: theirs is the
+  // "forgot password" way, and an address nobody reads gets no mail.
+  if (action === 'sendAccess') {
+    // A marketing lead never signs in, like the one-person form (PATCH /api/mentor/mentees/[id]).
+    const capGate = await requireCapability(session.user.orgId, 'mentorship');
+    if (capGate) return capGate;
+    const limited = enforceRateLimit(request, 'mentee-activation-bulk', { limit: 30, windowMs: 60 * 60 * 1000, subject: session.user.id });
+    if (limited) return limited;
+    const people = await prisma.user.findMany({
+      where: withinTenant({ id: { in: candidateIds }, role: 'MENTEE' as const, isActive: true }, tenant),
+      select: { id: true, email: true, fullName: true, password: true, orgId: true, preferredLanguage: true },
+    });
+    const sender = await prisma.user.findUnique({ where: { id: session.user.id }, select: { preferredLanguage: true } });
+    let sent = 0;
+    let failed = 0;
+    for (const { password, ...person } of people) {
+      if (!isPendingActivation({ password }) || isUnusableEmail(person.email)) continue;
+      const { emailSent } = await sendActivationLink(person, sender?.preferredLanguage);
+      if (emailSent) sent++;
+      else failed++;
+      await logActivity({
+        action: 'mentee.activation_link_sent',
+        level: 'warning',
+        actorId: session.user.id,
+        actorEmail: session.user.email ?? null,
+        targetType: 'user',
+        targetId: person.id,
+        detail: `sent to ${person.email}${emailSent ? '' : ' (email not sent)'}`,
+        request,
+      });
+    }
+    return NextResponse.json({ ok: true, updated: sent, failed, skipped: candidateIds.length - sent - failed });
   }
 
   if (action === 'activate' || action === 'deactivate') {

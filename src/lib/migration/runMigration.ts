@@ -26,6 +26,7 @@ import bcrypt from 'bcryptjs';
 import { randomBytes, randomUUID } from 'crypto';
 import { prisma } from '@/lib/prisma';
 import { isUniqueViolation } from '@/lib/prismaErrors';
+import { IMPORTED_NO_LOGIN_PASSWORD } from '@/lib/menteeAccount';
 import { createUser } from '@/lib/userCreate';
 import { runImport, type ImportReport, type PlannedRow, type RowResult } from '@/lib/importPreview';
 import { findActiveMentorship, lockMentees, lockRelationAndMentee } from '@/lib/activeMentorship';
@@ -234,10 +235,11 @@ async function runLocked(input: MigrationInput, opts: MigrationOptions): Promise
         for (const p of chunk) {
           try {
             if (p.status === 'CREATE') {
-              password ??= bcrypt.hash(randomBytes(18).toString('hex'), 10);
+              // A mentee is a record until somebody sends them the link for a first password.
+              if (p.value.role !== 'MENTEE') password ??= bcrypt.hash(randomBytes(18).toString('hex'), 10);
               const v = p.value;
               const created = await createUser(prisma, {
-                data: { email: v.email, fullName: v.fullName, role: v.role, phone: v.phone, university: v.university, department: v.department, password: await password, orgId },
+                data: { email: v.email, fullName: v.fullName, role: v.role, phone: v.phone, university: v.university, department: v.department, password: v.role === 'MENTEE' ? IMPORTED_NO_LOGIN_PASSWORD : await password!, orgId },
                 select: { id: true },
               }, { source: 'migration' });
               people.set(v.email, { id: created.id, role: v.role, sameOrg: true });

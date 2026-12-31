@@ -3,8 +3,6 @@ import { prisma } from '@/lib/prisma';
 import { isUniqueViolation } from '@/lib/prismaErrors';
 import { createUser } from '@/lib/userCreate';
 import { z } from 'zod';
-import bcrypt from 'bcryptjs';
-import { randomBytes } from 'crypto';
 import { logActivity } from '@/lib/activity';
 import { resolveOrgId } from '@/lib/orgScope';
 import { withTenantScope } from '@/lib/orgContext';
@@ -12,6 +10,7 @@ import { duplicateLookup, loadDuplicatePool } from '@/lib/duplicateDetection';
 import { normalizeEmail, worldOfOrg, worldUserWhere } from '@/lib/userWorld';
 import { candidateTable, planCandidates, validateCandidate, type CandidatePlan, type ImportRow } from '@/lib/csvImport';
 import { runImport, type RowResult, type RowStatus } from '@/lib/importPreview';
+import { IMPORTED_NO_LOGIN_PASSWORD } from '@/lib/menteeAccount';
 import { requirePermission } from '@/lib/authz';
 import { logger } from '@/lib/logger';
 
@@ -56,11 +55,8 @@ export async function POST(request: Request) {
   // The importing admin's world, resolved once: the organization's product
   // does not change mid-import.
   const world = await worldOfOrg(orgId);
-  // Nobody knows this password — the account is claimed through a reset. ONE
-  // hash per import, not per row, and only when something is written: bcrypt
-  // at cost 10 is ~90 ms, which made a 500-row file a 45-second request for a
-  // secret that is thrown away.
-  let password: Promise<string> | null = null;
+  // Whoever this run created: the screen offers to send them their sign-in link.
+  const createdIds: string[] = [];
 
   const report = await runImport<ImportRow, CandidatePlan>({
     dryRun,
@@ -103,17 +99,21 @@ export async function POST(request: Request) {
         // Row by row, each caught: one row that cannot be written is that
         // row's report line, never the chunk's or the file's.
         try {
-          password ??= bcrypt.hash(randomBytes(18).toString('hex'), 10);
-          await createUser(prisma, {
+          const created = await createUser(prisma, {
             data: {
               ...p.value.data,
-              password: await password,
+              // A record, not yet an account: the marker lets an admin send the
+              // link for a first password. A random hash here read as "has a
+              // password", and nobody could give the person access any more.
+              password: IMPORTED_NO_LOGIN_PASSWORD,
               role: 'MENTEE',
               // Inherit the importing admin's org so CSV-imported users stay inside
               // the tenant's counts/isolation, like every other create path (#678).
               orgId,
             },
+            select: { id: true },
           }, { source: 'import', actorId: session.user.id });
+          createdIds.push(created.id);
           out.push(result);
         } catch (error) {
           // Another request took the address between the check and the write.
@@ -151,6 +151,6 @@ export async function POST(request: Request) {
   if (dryRun) return NextResponse.json({ dryRun: true, willCreate: create, skipped, errors, rows, report: shared });
 
   await logActivity({ action: 'users.bulk_import', actorId: session.user.id, actorEmail: session.user.email ?? null, detail: `created ${create}` });
-  return NextResponse.json({ created: create, skipped, errors, rows, report: shared });
+  return NextResponse.json({ created: create, skipped, errors, rows, report: shared, createdIds });
   });
 }

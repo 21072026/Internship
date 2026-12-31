@@ -13,6 +13,8 @@ import { NoMatches } from '@/components/ui/NoMatches';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { WaitingInvitations } from '@/components/WaitingInvitations';
 import Link from "next/link";
+import { useConfirm } from '@/components/ui/ConfirmProvider';
+import { accessResult } from '@/lib/accessResult';
 import { useVertical } from '@/lib/verticalClient';
 import { useT } from "@/i18n/client";
 import { useResolvedStages, useStageLabel } from '@/lib/pipelineStagesClient';
@@ -89,6 +91,7 @@ export default function CandidatesPage() {
   // A marketing lead never signs in: an empty screen offers the lead form and
   // the list import there, not an invitation (#4350).
   const isMarketing = useVertical() === 'MARKETING';
+  const confirm = useConfirm();
   const stages = useResolvedStages();
   const [archivedCount, setArchivedCount] = useState(0);
   const label = useStageLabel();
@@ -257,7 +260,7 @@ export default function CandidatesPage() {
     });
   };
 
-  const runBulkAction = async (action: 'activate' | 'deactivate' | 'advanceStage' | 'addTag' | 'removeTag' | 'assignOwner') => {
+  const runBulkAction = async (action: 'activate' | 'deactivate' | 'advanceStage' | 'addTag' | 'removeTag' | 'assignOwner' | 'sendAccess') => {
     setBulkBusy(true);
     setBulkNote('');
     try {
@@ -289,6 +292,7 @@ export default function CandidatesPage() {
           const done = action === 'activate' ? t.candidates.bulkActivated : t.candidates.bulkDeactivated;
           setBulkNote(done.replace('{n}', String(data.updated ?? 0)));
         }
+        if (action === 'sendAccess') setBulkNote(accessResult(t.candidates, data));
         if (action === 'assignOwner') {
           setBulkNote(t.candidates.bulkOwnerReassigned.replace('{n}', String(data.updated ?? 0)) + (stopped && `.${stopped}`));
         }
@@ -599,6 +603,19 @@ export default function CandidatesPage() {
             <Button size="sm" variant="outline" loading={bulkBusy} onClick={() => runBulkAction('advanceStage')}>
               {t.candidates.bulkAdvanceStage}
             </Button>
+            {!isMarketing && (
+              <Button
+                size="sm"
+                variant="outline"
+                data-testid="bulk-send-access"
+                loading={bulkBusy}
+                onClick={async () => {
+                  if (await confirm({ confirmLabel: t.candidates.bulkSendAccess, message: t.candidates.bulkSendAccessConfirm.replace('{n}', String(selected.size)) })) await runBulkAction('sendAccess');
+                }}
+              >
+                {t.candidates.bulkSendAccess}
+              </Button>
+            )}
             {/* Tagging in bulk is the whole point of a tag: you notice a shared
                 property across a filtered list and mark all of them at once. */}
             {tags.length > 0 && (

@@ -1,9 +1,8 @@
 import { prisma } from '@/lib/prisma';
 import { syncUserSkills } from '@/lib/skillsResolve';
+import { IMPORTED_NO_LOGIN_PASSWORD } from '@/lib/menteeAccount';
 import { createUser } from '@/lib/userCreate';
 import { sourceOnly, withApiKey } from '@/lib/apiKey';
-import { randomBytes } from 'crypto';
-import bcrypt from 'bcryptjs';
 import { KEYSET_ORDER, apiError, apiOk, keysetWhere, paginate, parseFilters, parseListQuery } from '@/lib/api/v1';
 import { apiWrite, writeOk } from '@/lib/api/v1Write';
 import { candidateSelect, serializeCandidate } from '@/lib/api/v1Resources';
@@ -95,7 +94,7 @@ export async function POST(request: Request) {
           department: body.department ?? null,
           graduationYear: body.graduationYear ?? null,
           ...(skills ? { skills } : {}),
-          password: await bcrypt.hash(randomBytes(18).toString('hex'), 10),
+          password: IMPORTED_NO_LOGIN_PASSWORD,
           role: 'MENTEE',
           orgId: key.orgId,
         },

@@ -1,0 +1,18 @@
+{
+  "bump": "minor",
+  "changelog": "- **An imported person can be given access.** The file import, the roster feed, `/api/v1` candidates and imports, the programme migration and a source partner's submission stored a random password hash, which reads as \"has a password\": no admin or mentor could send the link for a first one, and an invitation was refused because the address was taken. They write the no-login marker now (`IMPORTED_NO_LOGIN_PASSWORD`), so the activation panel appears, the privacy notice is accepted with the first password, and announcements and newsletters wait until there is an account. A record that signs in through single sign-on or a social identity loses the marker. After an import `/admin/import` says what comes next and sends the links with one button; the candidates list has the same as a bulk action (`sendAccess`). `/admin/import` offers the empty table as an Excel file and leads a list to a matching round.",
+  "notes": {
+    "en": [
+      "After importing a list you can send everyone their sign-in link with one click, or select people in the list and send it later.",
+      "The import page offers an empty Excel table with the right columns."
+    ],
+    "tr": [
+      "Liste içe aktardıktan sonra herkese giriş bağlantısını tek tıkla gönderebilirsin; istersen listeden kişi seçip sonra da gönderebilirsin.",
+      "İçe aktarma sayfası, doğru sütunlarla boş bir Excel tablosu sunuyor."
+    ],
+    "de": [
+      "Nach dem Import einer Liste kannst du allen mit einem Klick ihren Anmeldelink senden oder später Personen in der Liste auswählen.",
+      "Die Importseite bietet eine leere Excel-Tabelle mit den richtigen Spalten."
+    ]
+  }
+}
