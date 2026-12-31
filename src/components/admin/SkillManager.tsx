@@ -16,6 +16,7 @@ import { interpolate } from '@/lib/interpolate';
 import { sendRequest } from '@/lib/sendRequest';
 import { useOptions } from '@/lib/useOptions';
 import { OptionsError } from '@/components/ui/OptionsError';
+import { SearchSelect } from '@/components/ui/SearchSelect';
 import { useUrlTab } from '@/components/ui/UrlTabs';
 import { May, useMay } from '@/lib/adminTierClient';
 
@@ -402,20 +403,15 @@ function Vocabulary() {
                       {panel?.id === row.id && panel.kind === 'merge' && (
                         <div className="mt-2 max-w-md space-y-2" data-testid="skill-merge-panel">
                           <OptionsError of={[activeOptions]} />
-                          <select
+                          <SearchSelect
+                            label={m.mergePick}
+                            hideLabel
+                            small
+                            inline testId="skill-merge-target"
                             value={mergeTarget}
-                            onChange={(e) => pickMergeTarget(row, e.target.value)}
-                            data-testid="skill-merge-target"
-                            aria-label={m.mergePick}
-                            className="block w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-2 py-1 text-sm"
-                          >
-                            <option value="">{m.mergePick}</option>
-                            {allActive.filter((s) => s.id !== row.id).map((s) => (
-                              <option key={s.id} value={s.id}>
-                                {s.labelEn}
-                              </option>
-                            ))}
-                          </select>
+                            onChange={(skillId) => pickMergeTarget(row, skillId)}
+                            options={[{ value: '', label: m.mergePick }, ...allActive.filter((s) => s.id !== row.id).map((s) => ({ value: s.id, label: s.labelEn }))]}
+                          />
                           {mergeInfo && (
                             <p data-testid="skill-merge-preview" className="text-xs text-gray-700 dark:text-gray-300">
                               {interpolate(m.mergePreview, {
@@ -525,22 +521,22 @@ function Vocabulary() {
                           ))}
                           <OptionsError of={[activeOptions]} />
                           <div className="flex gap-2">
-                            <select
-                              value={edgeAdd}
-                              onChange={(e) => setEdgeAdd(e.target.value)}
-                              aria-label={m.addNeighbour}
-                              data-testid="skill-edge-add"
-                              className="flex-1 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-2 py-1 text-xs"
-                            >
-                              <option value="">{m.addNeighbour}</option>
-                              {allActive
-                                .filter((s) => s.id !== row.id && !edgeDraft.some((e) => e.skillId === s.id))
-                                .map((s) => (
-                                  <option key={s.id} value={s.id}>
-                                    {s.labelEn}
-                                  </option>
-                                ))}
-                            </select>
+                            <div className="min-w-0 flex-1">
+                              <SearchSelect
+                                label={m.addNeighbour}
+                                hideLabel
+                                small
+                                inline testId="skill-edge-add"
+                                value={edgeAdd}
+                                onChange={setEdgeAdd}
+                                options={[
+                                  { value: '', label: m.addNeighbour },
+                                  ...allActive
+                                    .filter((s) => s.id !== row.id && !edgeDraft.some((e) => e.skillId === s.id))
+                                    .map((s) => ({ value: s.id, label: s.labelEn })),
+                                ]}
+                              />
+                            </div>
                             <button
                               type="button"
                               disabled={!edgeAdd}
@@ -714,20 +710,17 @@ function Queue() {
                     {aliasFor === term.id && <OptionsError of={[targets]} />}
                     {aliasFor === term.id && (
                       <div className="mt-2 flex max-w-sm gap-2">
-                        <select
-                          value={aliasTarget}
-                          onChange={(e) => setAliasTarget(e.target.value)}
-                          aria-label={m.aliasPick}
-                          data-testid="skill-queue-alias-target"
-                          className="flex-1 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-2 py-1 text-xs font-normal"
-                        >
-                          <option value="">{m.aliasPick}</option>
-                          {targets.items.map((s) => (
-                            <option key={s.id} value={s.id}>
-                              {s.labelEn}
-                            </option>
-                          ))}
-                        </select>
+                        <div className="min-w-0 flex-1 font-normal">
+                          <SearchSelect
+                            label={m.aliasPick}
+                            hideLabel
+                            small
+                            inline testId="skill-queue-alias-target"
+                            value={aliasTarget}
+                            onChange={setAliasTarget}
+                            options={[{ value: '', label: m.aliasPick }, ...targets.items.map((s) => ({ value: s.id, label: s.labelEn }))]}
+                          />
+                        </div>
                         <button
                           type="button"
                           disabled={!aliasTarget || busy === term.id}

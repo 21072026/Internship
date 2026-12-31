@@ -3,6 +3,7 @@ import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { acceptConfirmDialog, cancelConfirmDialog, confirmDialog } from './helpers/confirm';
 import { pickPerson } from './helpers/personPicker';
 import { gotoSettled, signInAndSettle } from './helpers/auth';
+import { chooseOption, expectChosen } from './helpers/searchSelect';
 
 test.afterAll(async () => {
   await prisma.$disconnect();
@@ -175,11 +176,7 @@ test('the /admin/mentorship assign form asks for confirmation before assigning a
     await gotoSettled(page, '/admin/mentorship');
     await page.getByRole('button', { name: 'Assign mentorship' }).click();
 
-    // Exact + the trailing "*" of the required-field label: an unqualified
-    // getByLabel('Mentor') substring-matches the dialog's own accessible name
-    // too ("Assign mentorship" contains "mentor"), which resolved to 2
-    // elements (the dialog and the <select>) and made selectOption ambiguous.
-    await page.getByLabel('Mentor*', { exact: true }).selectOption(mentor.id);
+    await chooseOption(page, 'assign-mentor', { value: mentor.id, label: mentor.fullName });
     // The mentee field is a server-side search (#1437), not a <select>.
     await pickPerson(page, 'assign-mentee', newMentee);
 
@@ -194,7 +191,7 @@ test('the /admin/mentorship assign form asks for confirmation before assigning a
     const afterCancel = await prisma.mentorshipRelation.findFirst({ where: { mentorId: mentor.id, menteeId: newMentee.id } });
     expect(afterCancel).toBeNull();
     // The underlying assign form is still open and the selection survived.
-    await expect(page.getByLabel('Mentor*', { exact: true })).toHaveValue(mentor.id);
+    await expectChosen(page, 'assign-mentor', { value: mentor.id, label: mentor.fullName });
 
     const postRequest = page.waitForRequest((r) => r.method() === 'POST' && r.url().includes('/api/mentorship'), { timeout: 10_000 });
     await page.getByRole('button', { name: 'Assign', exact: true }).click();

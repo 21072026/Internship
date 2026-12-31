@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
+import { SearchSelect } from '@/components/ui/SearchSelect';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { useOptions } from '@/lib/useOptions';
@@ -297,15 +298,15 @@ export function ProjectForm({
             <Select label={t.projects.owner} value={ownerType} onChange={(e) => { setOwnerType(e.target.value as typeof ownerType); setOwnerUserId(''); setOwnerCompanyId(''); }}
               options={[{ value: 'ADMIN', label: t.projects.ownerAdmin }, { value: 'MENTOR', label: t.projects.ownerMentor }, { value: 'MENTEE', label: t.projects.ownerMentee }, { value: 'COMPANY', label: t.projects.ownerCompany }]} />
             {ownerType === 'MENTOR' && (
-              <Select label={t.projects.ownerMentor} value={ownerUserId} onChange={(e) => setOwnerUserId(e.target.value)}
+              <SearchSelect label={t.projects.ownerMentor} testId="project-owner-mentor" value={ownerUserId} onChange={setOwnerUserId}
                 options={[{ value: '', label: '—' }, ...mentors.map((m) => ({ value: m.id, label: m.fullName }))]} />
             )}
             {ownerType === 'MENTEE' && (
-              <Select label={t.projects.ownerMentee} value={ownerUserId} onChange={(e) => setOwnerUserId(e.target.value)}
+              <SearchSelect label={t.projects.ownerMentee} testId="project-owner-mentee" value={ownerUserId} onChange={setOwnerUserId}
                 options={[{ value: '', label: '—' }, ...mentees.map((m) => ({ value: m.id, label: m.fullName }))]} />
             )}
             {ownerType === 'COMPANY' && (
-              <Select label={t.projects.ownerCompany} value={ownerCompanyId} onChange={(e) => setOwnerCompanyId(e.target.value)}
+              <SearchSelect label={t.projects.ownerCompany} testId="project-owner-company" value={ownerCompanyId} onChange={setOwnerCompanyId}
                 options={[{ value: '', label: '—' }, ...companies.map((c) => ({ value: c.id, label: c.name }))]} />
             )}
           </div>

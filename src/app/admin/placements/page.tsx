@@ -1,6 +1,7 @@
 'use client';
 
 import { PeriodSelect } from '@/components/ui/PeriodSelect';
+import { SearchSelect } from '@/components/ui/SearchSelect';
 import { SortTh, useTableSort } from '@/components/ui/SortTh';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { useListState } from '@/lib/useListState';
@@ -144,13 +145,18 @@ export default function PlacementsPage() {
           {p.filters.to}
           <input type="date" value={filters.to} onChange={set('to')} className={inputClass} />
         </label>
-        <label className="flex flex-col gap-1 text-xs font-medium">
-          {p.filters.company}
-          <select value={filters.companyId} onChange={set('companyId')} className={inputClass}>
-            <option value="">{p.filters.allCompanies}</option>
-            {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-        </label>
+        <div className="flex max-w-full flex-col gap-1 text-xs font-medium sm:max-w-xs">
+          <span aria-hidden="true">{p.filters.company}</span>
+          <SearchSelect
+            label={p.filters.company}
+            hideLabel
+            small
+            testId="placements-filter-company"
+            value={filters.companyId}
+            onChange={(companyId) => setFilters({ companyId })}
+            options={[{ value: '', label: p.filters.allCompanies }, ...companies.map((c) => ({ value: c.id, label: c.name }))]}
+          />
+        </div>
         <label className="flex flex-col gap-1 text-xs font-medium">
           {p.filters.invoiceState}
           <select value={filters.invoiceState} onChange={set('invoiceState')} className={inputClass} data-testid="placements-filter-state">

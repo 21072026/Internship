@@ -18,6 +18,7 @@ import { DECLINE_REASON_CODES, OFFER_STATUSES } from '@/lib/offers';
 import { OfferBenchmarkCard } from '@/components/OfferBenchmarkCard';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { OptionsError } from '@/components/ui/OptionsError';
+import { SearchSelect } from '@/components/ui/SearchSelect';
 import { useOptions } from '@/lib/useOptions';
 
 interface OfferRow {
@@ -232,20 +233,18 @@ function OffersIndex() {
         </label>
 
         <OptionsError of={[companyOptions]} />
-        <label className="text-sm">
-          <span className="block text-gray-500 mb-1">{a.filters.company}</span>
-          <select
+        <div className="max-w-full text-sm sm:max-w-xs">
+          <span aria-hidden="true" className="block text-gray-500 mb-1">{a.filters.company}</span>
+          <SearchSelect
+            label={a.filters.company}
+            hideLabel
+            small
+            testId="admin-offers-company"
             value={searchParams.get('companyId') ?? ''}
-            onChange={(e) => setParams({ companyId: e.target.value })}
-            data-testid="admin-offers-company"
-            className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-2 py-1.5 text-sm"
-          >
-            <option value="">{a.filters.anyCompany}</option>
-            {companies.map((company) => (
-              <option key={company.id} value={company.id}>{company.name}</option>
-            ))}
-          </select>
-        </label>
+            onChange={(companyId) => setParams({ companyId })}
+            options={[{ value: '', label: a.filters.anyCompany }, ...companies.map((c) => ({ value: c.id, label: c.name }))]}
+          />
+        </div>
 
         <label className="text-sm">
           <span className="block text-gray-500 mb-1">{a.filters.declineReason}</span>

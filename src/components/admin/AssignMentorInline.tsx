@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 import { Sparkles, X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { SearchSelect } from '@/components/ui/SearchSelect';
 import { AiBadge } from '@/components/AiBadge';
 import { ArtifactMeta, type ArtifactInfo } from '@/components/ai/ArtifactMeta';
 import { useT } from '@/i18n/client';
@@ -240,27 +241,31 @@ export function AssignMentorInline({
             {a.assignToMe}
           </Button>
         )}
-        <select
-          value={choice}
-          onChange={(e) => setChoice(e.target.value)}
-          disabled={busy}
-          aria-label={a.chooseMentor}
-          className="flex-1 min-w-[8rem] rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-800 px-2.5 py-1.5 text-sm"
-        >
-          <option value="">{a.chooseMentor}</option>
-          {others.map((m) => (
-            <option key={m.id} value={m.id}>
-              {/* Full or paused mentors stay selectable (#942) — the label is
-                  advisory, never a restriction. */}
-              {m.availability
-                ? `${m.fullName} · ${formatMentorAvailability(
-                    { mentorCapacity: m.mentorCapacity ?? null, activeMenteeCount: m.activeMenteeCount ?? 0, availability: m.availability },
-                    t.mentorAvailability
-                  )}`
-                : m.fullName}
-            </option>
-          ))}
-        </select>
+        <div className="min-w-[8rem] flex-1">
+          <SearchSelect
+            label={a.chooseMentor}
+            hideLabel
+            small
+            testId="assign-mentor-choice"
+            value={choice}
+            onChange={setChoice}
+            disabled={busy}
+            // Full or paused mentors stay selectable (#942): the label is
+            // advisory, never a restriction.
+            options={[
+              { value: '', label: a.chooseMentor },
+              ...others.map((m) => ({
+                value: m.id,
+                label: m.availability
+                  ? `${m.fullName} · ${formatMentorAvailability(
+                      { mentorCapacity: m.mentorCapacity ?? null, activeMenteeCount: m.activeMenteeCount ?? 0, availability: m.availability },
+                      t.mentorAvailability
+                    )}`
+                  : m.fullName,
+              })),
+            ]}
+          />
+        </div>
         <Button size="sm" variant="outline" loading={busy} disabled={!choice} onClick={() => assign(choice)}>
           {a.assign}
         </Button>

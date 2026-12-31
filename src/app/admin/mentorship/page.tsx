@@ -24,6 +24,7 @@ import { RelationParticipantsPanel } from '@/components/admin/RelationParticipan
 import { PersonPicker, type PickedPerson } from '@/components/ui/PersonPicker';
 import { PICKER_ROLES } from '@/lib/userPickerQuery';
 import { Select } from '@/components/ui/Select';
+import { SearchSelect } from '@/components/ui/SearchSelect';
 import { ListSortSelect } from '@/components/ListSortSelect';
 import { parseListSort } from '@/lib/listSort';
 import { PhoneFilters } from '@/components/ui/PhoneFilters';
@@ -576,13 +577,14 @@ export default function MentorshipPage() {
               </div>
             )}
             <div className="space-y-4">
-              <Select
+              <SearchSelect
                 label={t.mentorships.mentor}
+                testId="assign-mentor"
                 required
                 options={mentorOptions}
                 placeholder={t.mentorships.selectMentor}
                 value={formData.mentorId}
-                onChange={(e) => setFormData((p) => ({ ...p, mentorId: e.target.value }))}
+                onChange={(mentorId) => setFormData((p) => ({ ...p, mentorId }))}
               />
               <PersonPicker
                 label={t.mentorships.mentee}
@@ -600,11 +602,12 @@ export default function MentorshipPage() {
                   setFormData((p) => ({ ...p, menteeId: m?.id ?? '' }));
                 }}
               />
-              <Select
+              <SearchSelect
                 label={t.mentorships.companyOptional}
+                testId="assign-company"
                 options={companyOptions}
                 value={formData.companyId}
-                onChange={(e) => setFormData((p) => ({ ...p, companyId: e.target.value }))}
+                onChange={(companyId) => setFormData((p) => ({ ...p, companyId }))}
               />
               <OptionsError of={[programOptions]} testId="assign-program-error" />
               {programs.length > 0 && (
@@ -681,14 +684,14 @@ export default function MentorshipPage() {
               </div>
             )}
             <div className="space-y-4">
-              <Select
+              <SearchSelect
                 label={t.changeMentor.newMentor}
                 required
-                data-testid="change-mentor-select"
+                testId="change-mentor-select"
                 options={transferMentorOptions}
                 placeholder={t.changeMentor.selectNewMentor}
                 value={transferData.toMentorId}
-                onChange={(e) => setTransferData((p) => ({ ...p, toMentorId: e.target.value }))}
+                onChange={(toMentorId) => setTransferData((p) => ({ ...p, toMentorId }))}
               />
               <Select
                 label={t.changeMentor.reason}
@@ -891,11 +894,13 @@ export default function MentorshipPage() {
                     lifecycle moves (#1770) are rare and sit in the menu. */}
                 <div className="flex w-full items-center gap-2 sm:w-auto sm:shrink-0">
                   <div className="min-w-0 flex-1">
-                    <Select
-                      aria-label={t.mentorships.changeCompany}
+                    <SearchSelect
+                      label={t.mentorships.changeCompany}
+                      hideLabel
+                      testId={`relation-company-${rel.id}`}
                       options={companyOptions}
                       value={rel.company?.id ?? ''}
-                      onChange={(e) => handleChangeCompany(rel.id, e.target.value)}
+                      onChange={(companyId) => handleChangeCompany(rel.id, companyId)}
                       className="w-full sm:w-44"
                     />
                   </div>

@@ -4,6 +4,7 @@ import path from 'path';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInAsFreshUser } from './helpers/auth';
 import { acceptConfirmDialog, cancelConfirmDialog, confirmDialog } from './helpers/confirm';
+import { chooseOption } from './helpers/searchSelect';
 
 test.afterAll(async () => {
   await prisma.$disconnect();
@@ -53,7 +54,7 @@ test('approving a request with an available mentor skips the dialog and approves
     await expect(row).toBeVisible({ timeout: 10_000 });
 
     const putRequest = page.waitForRequest((r) => r.method() === 'PUT' && r.url().includes('/api/admin/mentorship-requests'), { timeout: 10_000 });
-    await row.locator('select').selectOption(mentor.id);
+    await chooseOption(row, `request-mentor-${requestId}`, { value: mentor.id, label: mentor.fullName });
     await row.getByRole('button', { name: 'Approve', exact: true }).click();
     await putRequest;
     await expect(confirmDialog(page)).toHaveCount(0);
@@ -93,7 +94,7 @@ test('approving a request with an at-capacity mentor asks for confirmation; canc
 
     const row = page.getByTestId(`request-${requestId}`);
     await expect(row).toBeVisible({ timeout: 10_000 });
-    await row.locator('select').selectOption(mentor.id);
+    await chooseOption(row, `request-mentor-${requestId}`, { value: mentor.id, label: mentor.fullName });
 
     // Cancel: the dialog opens but no PUT leaves the page, and the relation is
     // never created.
@@ -146,7 +147,7 @@ test('approving a request with a not-accepting mentor asks for confirmation and 
 
     const row = page.getByTestId(`request-${requestId}`);
     await expect(row).toBeVisible({ timeout: 10_000 });
-    await row.locator('select').selectOption(mentor.id);
+    await chooseOption(row, `request-mentor-${requestId}`, { value: mentor.id, label: mentor.fullName });
 
     const putRequest = page.waitForRequest((r) => r.method() === 'PUT' && r.url().includes('/api/admin/mentorship-requests'), { timeout: 10_000 });
     await row.getByRole('button', { name: 'Approve', exact: true }).click();

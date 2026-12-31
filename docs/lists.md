@@ -67,6 +67,10 @@ stays ticked.
 its period and other filters in the address with `useReportPeriod(defaultPeriod, extra)` (`src/lib/useReportPeriod.ts`);
 the default period is not written, so a link without dates always means "until today".
 
+**Choosing a record.** A filter or field over the organization's own records (companies, mentors, skills) is
+`<SearchSelect>`: a plain list below 25 choices, a field to type in from there on. For people out of the whole
+organization use `<PersonPicker>`, which asks the server.
+
 **No match.** A filter without a hit renders `<NoMatches onClear={…} />`, never the
 first-run empty state.
 

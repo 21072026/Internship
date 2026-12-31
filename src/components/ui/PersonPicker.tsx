@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
-import { X } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useT } from '@/i18n/client';
+import { Combobox } from '@/components/ui/Combobox';
 import { fillTemplate } from '@/components/ui/fillTemplate';
 import type { PickerRole } from '@/lib/userPickerQuery';
 
@@ -62,7 +62,7 @@ export function usePeopleSearch(
 }
 
 /**
- * The searchable people picker (#1437) — an ARIA 1.2 combobox over
+ * The searchable people picker (#1437) — a `Combobox` over
  * `usePeopleSearch`. It replaced a native `<select>` that needed the tenant's
  * whole user list to open: a thousand options, no search, unusable by keyboard
  * or on a phone. Typing asks the server for one page that matches; arrows move,
@@ -102,162 +102,32 @@ export function PersonPicker({
   describe?: (person: PickedPerson) => string;
   testId: string;
 }) {
-  const t = useT();
-  const copy = t.personPicker;
-  const inputId = useId();
-  const listboxId = `${testId}-listbox`;
-  const [draft, setDraft] = useState(selectedName ?? '');
-  const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(-1);
-  // The text the admin typed — the selected name is not a search term.
-  const term = value && draft === (selectedName ?? '') ? '' : draft;
-  const { people, total, loading, failed } = usePeopleSearch(term, { roles, enabled: open && !disabled });
+  const copy = useT().personPicker;
+  const [query, setQuery] = useState({ term: '', open: false });
+  const { people, total, loading, failed } = usePeopleSearch(query.term, { roles, enabled: query.open });
   const excluded = new Set(excludeIds);
-  const options = people
+  const offered = people
     .filter((p) => !excluded.has(p.id))
     .sort((a, b) => (preferRole ? Number(b.role === preferRole) - Number(a.role === preferRole) : 0));
 
-  // The parent reset or replaced the pick (form cleared, a preset applied):
-  // show its name. A pick cleared by typing here is not a reset — the draft is
-  // what the admin is typing.
-  const lastValue = useRef(value);
-  useEffect(() => {
-    if (lastValue.current === value) return;
-    lastValue.current = value;
-    if (value) setDraft(selectedName ?? '');
-    else if (!open) setDraft('');
-  }, [value, selectedName, open]);
-
-  useEffect(() => setActive(-1), [term]);
-
-  function pick(person: PickedPerson) {
-    lastValue.current = person.id;
-    setDraft(person.fullName);
-    setOpen(false);
-    onChange(person);
-  }
-
-  function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      setOpen(true);
-      setActive((i) => Math.min(i + 1, options.length - 1));
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      setActive((i) => Math.max(i - 1, 0));
-    } else if (e.key === 'Enter') {
-      if (open && active >= 0 && options[active]) {
-        e.preventDefault();
-        pick(options[active]);
-      }
-    } else if (e.key === 'Escape') {
-      if (open) {
-        // Closing the list must not also close the dialog around it.
-        e.stopPropagation();
-        setOpen(false);
-      }
-    }
-  }
-
-  const showList = open && options.length > 0;
-  const more = total > people.length;
+  let status: ReactNode = '';
+  if (!loading && failed) status = copy.failed;
+  else if (!loading && offered.length === 0) status = copy.noMatches;
+  else if (total > people.length) status = fillTemplate(copy.more, { shown: String(people.length), total: String(total) });
 
   return (
-    <div className="w-full" data-testid={testId}>
-      <label htmlFor={inputId} className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
-        {label}
-        {required && <span className="text-red-500 ml-1">*</span>}
-      </label>
-      <div className="relative">
-        <input
-          id={inputId}
-          data-testid={`${testId}-input`}
-          type="text"
-          role="combobox"
-          aria-autocomplete="list"
-          aria-expanded={showList}
-          // Only while the listbox exists: an IDREF to a missing element is an axe violation.
-          aria-controls={showList ? listboxId : undefined}
-          aria-activedescendant={showList && active >= 0 ? `${listboxId}-${active}` : undefined}
-          aria-describedby={`${testId}-status`}
-          aria-required={required || undefined}
-          autoComplete="off"
-          disabled={disabled}
-          value={draft}
-          placeholder={placeholder ?? copy.placeholder}
-          onFocus={() => setOpen(true)}
-          onBlur={() => {
-            setOpen(false);
-            // Leaving the field with half a name typed: show the pick again, if any.
-            if (value) setDraft(selectedName ?? '');
-          }}
-          onChange={(e) => {
-            setDraft(e.target.value);
-            setOpen(true);
-            if (value) {
-              lastValue.current = '';
-              onChange(null);
-            }
-          }}
-          onKeyDown={onKeyDown}
-          className="block min-h-11 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3.5 py-2.5 pr-10 text-sm text-gray-900 dark:text-gray-100 transition-colors duration-150 focus:outline-none focus:ring-1 focus:border-blue-500 focus:ring-blue-500 disabled:bg-gray-50 disabled:text-gray-500"
-        />
-        {value && !disabled && (
-          <button
-            type="button"
-            aria-label={copy.clear}
-            data-testid={`${testId}-clear`}
-            onClick={() => {
-              lastValue.current = '';
-              setDraft('');
-              onChange(null);
-            }}
-            className="absolute right-1 top-1/2 -translate-y-1/2 inline-flex h-9 w-9 items-center justify-center rounded-md text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
-        )}
-      </div>
-      {showList && (
-        <ul
-          id={listboxId}
-          role="listbox"
-          aria-label={label}
-          data-testid={listboxId}
-          className="relative z-20 mt-1 max-h-60 overflow-auto rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 py-1 shadow-lg"
-        >
-          {options.map((person, i) => (
-            <li
-              key={person.id}
-              id={`${listboxId}-${i}`}
-              role="option"
-              aria-selected={person.id === value || i === active}
-              data-testid={`${testId}-option-${person.id}`}
-              // Keep the focus in the input: its blur would close the list before the click.
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => pick(person)}
-              onMouseEnter={() => setActive(i)}
-              className={`cursor-pointer px-3.5 py-2 text-sm ${
-                i === active
-                  ? 'bg-blue-100 text-blue-900 dark:bg-blue-900/60 dark:text-blue-100'
-                  : 'text-gray-800 dark:text-gray-200'
-              }`}
-            >
-              {person.fullName}
-              {describe?.(person)}
-            </li>
-          ))}
-        </ul>
-      )}
-      <p id={`${testId}-status`} data-testid={`${testId}-status`} aria-live="polite" className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-        {open && !loading && failed
-          ? copy.failed
-          : open && !loading && options.length === 0
-            ? copy.noMatches
-            : open && more
-              ? fillTemplate(copy.more, { shown: String(people.length), total: String(total) })
-              : ''}
-      </p>
-    </div>
+    <Combobox
+      label={label}
+      testId={testId}
+      value={value}
+      selectedName={selectedName}
+      options={offered.map((p) => ({ id: p.id, label: p.fullName, text: <>{p.fullName}{describe?.(p)}</> }))}
+      onPick={(id) => onChange(offered.find((p) => p.id === id) ?? null)}
+      onQuery={(term, open) => setQuery({ term, open })}
+      status={status}
+      placeholder={placeholder ?? copy.placeholder}
+      required={required}
+      disabled={disabled}
+    />
   );
 }

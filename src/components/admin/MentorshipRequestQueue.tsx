@@ -6,6 +6,7 @@ import { Inbox, Repeat2 } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { SearchSelect } from '@/components/ui/SearchSelect';
 import { useT } from '@/i18n/client';
 import { mentorshipAssignmentError } from '@/lib/mentorshipAssignmentError';
 import { UpgradePrompt } from '@/components/UpgradePrompt';
@@ -401,31 +402,32 @@ export function MentorshipRequestQueue({ mentors, onApproved }: {
                 </div>
               )}
             </div>
-            {/* A <select> is as wide as its longest option, and a mentor's option
-                carries a translated availability note ("… · Pausiert bis …"), so
-                in German it pushed the row ~200px past a 360px phone (#2165).
-                `max-w-full` + `min-w-0` let it shrink to the row instead. */}
+            {/* `max-w-full` + `min-w-0` keep the row inside a phone (#2165). */}
             <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 flex-shrink-0">
-              <select
-                value={choices[r.id] ?? ''}
-                onChange={(e) => setChoices((c) => ({ ...c, [r.id]: e.target.value }))}
-                aria-label={q.chooseMentor}
-                className="min-w-0 max-w-full rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-800 px-2.5 py-1.5 text-sm"
-              >
-                <option value="">{q.chooseMentor}</option>
-                {mentors.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {/* Full or paused mentors stay selectable (#942) — the
-                        label is advisory, never a restriction. */}
-                    {m.availability
-                      ? `${m.fullName} · ${formatMentorAvailability(
-                          { mentorCapacity: m.mentorCapacity ?? null, activeMenteeCount: m.activeMenteeCount ?? 0, availability: m.availability },
-                          t.mentorAvailability
-                        )}`
-                      : m.fullName}
-                  </option>
-                ))}
-              </select>
+              <div className="w-64 min-w-0 max-w-full">
+                <SearchSelect
+                  label={q.chooseMentor}
+                  hideLabel
+                  small
+                  testId={`request-mentor-${r.id}`}
+                  value={choices[r.id] ?? ''}
+                  onChange={(mentorId) => setChoices((c) => ({ ...c, [r.id]: mentorId }))}
+                  // Full or paused mentors stay selectable (#942): the label is
+                  // advisory, never a restriction.
+                  options={[
+                    { value: '', label: q.chooseMentor },
+                    ...mentors.map((m) => ({
+                      value: m.id,
+                      label: m.availability
+                  ? `${m.fullName} · ${formatMentorAvailability(
+                      { mentorCapacity: m.mentorCapacity ?? null, activeMenteeCount: m.activeMenteeCount ?? 0, availability: m.availability },
+                      t.mentorAvailability
+                    )}`
+                  : m.fullName,
+                    })),
+                  ]}
+                />
+              </div>
               <input
                 type="text"
                 value={notes[r.id] ?? ''}
