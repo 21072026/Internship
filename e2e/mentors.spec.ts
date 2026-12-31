@@ -21,7 +21,8 @@ test('admin can open the Mentors list and see a mentor', async ({ page }) => {
     await page.waitForURL((u) => !u.pathname.includes('/auth/signin'), { timeout: 20_000 });
 
     await page.goto('/admin');
-    await page.getByRole('link', { name: 'Mentors', exact: true }).click();
+    // Not by its exact name: waiting applications put a count beside it.
+    await page.getByTestId('nav-family-mentors').click();
     await page.waitForURL((u) => u.pathname.includes('/admin/mentors'), { timeout: 15_000 });
 
     await expect(page.getByText(menteeName)).toBeVisible();
