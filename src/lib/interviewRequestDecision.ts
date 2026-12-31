@@ -114,7 +114,10 @@ export async function decideInterviewRequest(session: Session, id: string, input
     });
     const dedupeKey = `interview-request-decided:${current.id}`;
     if (nextStatus === 'APPROVED') {
-      await notifyEvent([current.menteeId, ...companyUsers.map((u) => u.id)], 'interview_request.approved', { requisitionId: current.requisitionId }, { dedupeKey, orgId });
+      // The company asked and is seldom signed in: it is mailed as well. The
+      // candidate's own mail is the appointment, once there is one.
+      await notifyEvent(companyUsers.map((u) => u.id), 'interview_request.approved', { requisitionId: current.requisitionId }, { dedupeKey, orgId });
+      await notifyEvent(current.menteeId, 'interview_request.approved', { requisitionId: current.requisitionId }, { channels: ['inApp', 'chat'], dedupeKey, orgId });
     } else if (companyUsers.length > 0) {
       await notifyEvent(
         companyUsers.map((u) => u.id),

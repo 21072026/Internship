@@ -12,7 +12,7 @@ import { resolveOrgId } from '@/lib/orgScope';
 import { requireCapability } from '@/lib/capabilityGate';
 import { enforceRateLimit } from '@/lib/rateLimit';
 import { logActivity } from '@/lib/activity';
-import { notify } from '@/lib/notify';
+import { notifyEvent } from '@/lib/notifications/router';
 import { findActiveMentorship } from '@/lib/activeMentorship';
 import { outreachQuota } from '@/lib/outreachQuota';
 import { programGrantsFor } from '@/lib/authzScope';
@@ -202,9 +202,7 @@ export async function POST(request: Request) {
     const deciders = mentorship
       ? [mentorship.mentorId]
       : (await tenantAdminIds(orgId, { companyId })).slice(0, 20); // a PROGRAM_ADMIN only when its grant covers the company (#3485)
-    for (const userId of deciders) {
-      await notify(userId, 'outreach.requested', { company: company?.name ?? '', name: mentee?.fullName ?? '' }, '/messages');
-    }
+    await notifyEvent(deciders, 'outreach.requested', { company: company?.name ?? '', name: mentee?.fullName ?? '' }, { orgId });
     await logActivity({
       action: 'outreach.requested',
       actorId: session.user.id,

@@ -18,6 +18,7 @@ export type LinkKind =
   | 'mentorApplicationQueue'
   | 'signupQueue'
   | 'planQueue'
+  | 'messages'
   | 'billing'
   | 'project'
   | 'dashboard'
@@ -96,6 +97,7 @@ export function notificationLink(
   if (kind === 'support') return '/messages/support';
   if (kind === 'supportQueue') return role === 'ADMIN' ? ADMIN_SUPPORT_PATH : '/messages/support';
   if (kind === 'inquiryQueue') return role === 'ADMIN' ? '/admin/company-inquiries' : root;
+  if (kind === 'messages') return '/messages';
   if (kind === 'planQueue') return role === 'ADMIN' ? '/admin/plan-requests' : root;
   if (kind === 'billing') return role === 'ADMIN' ? '/admin/billing' : root;
   if (kind === 'signupQueue') return role === 'ADMIN' ? '/admin/users?view=WAITING' : root;
