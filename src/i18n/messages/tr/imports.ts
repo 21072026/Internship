@@ -345,6 +345,8 @@ const messages: typeof en = {
     tab: 'Sayfa',
     emptyFile: 'Boş Excel dosyasını indir',
     emptyFileName: 'program-listeleri',
+    overPlan: 'Planın {limit} etkin eşleşme içeriyor, bu listeyle {n} oluyor. Hepsi taşınır; sonradan yeni eşleşme eklemek için daha büyük bir plan gerekir.',
+    overPlanLink: 'Planları karşılaştır',
     workbookHint: 'Bütün listeler tek Excel dosyasında, ayrı sayfalarda mı? Dosyayı bir kez seç; her liste kendi sayfasını bulur, istersen değiştirirsin.',
     tabNone: 'Bu listeyi getirme',
     loaded: '{n} satır · {cols} sütun',

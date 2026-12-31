@@ -92,7 +92,7 @@ const messages: typeof en = {
     save: 'Speichern',
     transferHint: 'Ändere den Inhaber, um dieses Projekt zu übertragen.',
     showcaseTitle: 'Projekt-Showcase',
-    showcaseSubtitle: 'Gemeinschafts- und Unternehmens-Praktikumsprojekte.',
+    showcaseSubtitle: 'Praktikumsprojekte aus der Community und aus Unternehmen: was entsteht, mit welchen Technologien und wie man mitmacht.',
     backDashboard: 'Zurück zum Dashboard',
     backHome: 'Zurück zur Startseite',
     noPublic: 'Noch keine öffentlichen Projekte.',

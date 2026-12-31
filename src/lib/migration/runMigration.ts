@@ -22,6 +22,7 @@
 //     holds an account in another tenant is reported, not linked.
 //   • Every created row carries the importing admin's org (#678).
 
+import { checkActiveRelationLimit } from '@/lib/planGate';
 import { randomUUID } from 'crypto';
 import { prisma } from '@/lib/prisma';
 import { isUniqueViolation } from '@/lib/prismaErrors';
@@ -99,6 +100,8 @@ export interface MigrationResult {
   stages: { key: string; label: string }[];
   /** The people this run created, for sending them their sign-in link. */
   createdIds: string[];
+  /** The plan stops new pairs at `limit`, and with this file there are `active`. Said, not enforced: a programme moves over whole. */
+  overPlan?: { limit: number; active: number };
 }
 
 interface KnownPerson {
@@ -315,6 +318,9 @@ async function runLocked(input: MigrationInput, opts: MigrationOptions): Promise
           pairs.set(key, { relationId: null, status: value.status, startingStage: startStage, existed: false });
           return { row, key, status: 'CREATE', value };
         });
+        const adding = plan.filter((r) => (r.status === 'CREATE' || r.status === 'UPDATE') && r.value?.status === 'ACTIVE').length;
+        const gate = adding ? await checkActiveRelationLimit(orgId, adding) : null;
+        if (gate && !gate.allowed && gate.limit !== null) result.overPlan = { limit: gate.limit, active: gate.usage + adding };
         return { plan, absent: [] };
       },
       apply: async (chunk, ctx) => {

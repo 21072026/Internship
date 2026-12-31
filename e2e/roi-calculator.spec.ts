@@ -33,3 +33,9 @@ test('a visitor fills the calculator and gets the total and the price', async ({
   await page.getByTestId('roi-calc-talk').click();
   await page.waitForURL((u) => u.pathname === '/signup' && u.searchParams.get('plan') === 'program');
 });
+
+test('the pricing page leads to the calculator, in the reader\'s language', async ({ page }) => {
+  await page.goto('/de/pricing');
+  await page.getByTestId('pricing-roi').getByRole('link').click();
+  await expect(page).toHaveURL(/\/de\/roi-calculator$/);
+});

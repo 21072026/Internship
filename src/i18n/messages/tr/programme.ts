@@ -92,7 +92,7 @@ const messages: typeof en = {
     save: 'Kaydet',
     transferHint: 'Projeyi taşımak için sahibini değiştir.',
     showcaseTitle: 'Proje vitrini',
-    showcaseSubtitle: 'Topluluk ve şirket staj projeleri.',
+    showcaseSubtitle: 'Topluluğun ve şirketlerin staj projeleri: her biri ne geliştiriyor, hangi teknolojilerle ve nasıl katılınır.',
     backDashboard: 'Panele dön',
     backHome: 'Ana sayfaya dön',
     noPublic: 'Henüz herkese açık proje yok.',

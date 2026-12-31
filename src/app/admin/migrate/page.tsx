@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { Download, MailX, Upload } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -29,6 +30,7 @@ interface Result {
   dryRun: boolean;
   sheets: Partial<Record<Sheet, SheetReport>>;
   createdIds?: string[];
+  overPlan?: { limit: number; active: number };
 }
 interface Stage {
   key: string;
@@ -298,6 +300,12 @@ export default function MigratePage() {
       {result && (
         <div className="space-y-4" data-testid="migrate-result" data-dry-run={result.dryRun ? 'true' : 'false'}>
           <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{result.dryRun ? m.previewTitle : m.doneTitle}</h2>
+          {result.overPlan && (
+            <p className="rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-800" data-testid="migrate-over-plan">
+              {m.overPlan.replace('{limit}', String(result.overPlan.limit)).replace('{n}', String(result.overPlan.active))}{' '}
+              <Link href="/pricing" className="font-medium underline">{m.overPlanLink}</Link>
+            </p>
+          )}
           {!result.dryRun && !!result.createdIds?.length && (
             <AfterImport key={result.createdIds[0]} ids={result.createdIds} access={m.nextAccess} paired={!!result.sheets.pairs} />
           )}

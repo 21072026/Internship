@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **The migration preview says when a list goes past the plan.** A free organization can bring more active pairs than its plan includes, and learned about the limit only when the next pair was refused. The preview now names both numbers; nothing about the limit itself changes.",
+  "notes": {
+    "en": [
+      "Moving a programme over: the preview says when your list holds more active pairs than your plan includes."
+    ],
+    "tr": [
+      "Program taşıma: listen planındakinden çok etkin eşleşme içeriyorsa önizleme bunu söyler."
+    ],
+    "de": [
+      "Programm übernehmen: Die Vorschau sagt, wenn deine Liste mehr aktive Paare enthält als dein Plan."
+    ]
+  }
+}
