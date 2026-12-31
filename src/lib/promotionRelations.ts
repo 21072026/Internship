@@ -3,6 +3,7 @@
 // promotion's own transaction, so the role and the relations change together
 // or not at all.
 
+import { ownedRecordLink } from '@/lib/ownedRecordLink';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { notify } from '@/lib/notify';
@@ -107,6 +108,6 @@ export async function applyPromotionChoice(
 export async function afterPromotionEnded(ended: readonly EndedRelation[], actorId: string): Promise<void> {
   for (const e of ended) {
     await raiseLifecycleChanged({ relationId: e.relationId, orgId: e.orgId, from: e.from, to: ENDED_EARLY, reasonCode: PROMOTION_END_REASON, actorId });
-    await notify(e.mentorId, lifecycleNotificationType(e.from, 'ENDED_EARLY'), { name: e.menteeName }, '/mentor');
+    await notify(e.mentorId, lifecycleNotificationType(e.from, 'ENDED_EARLY'), { name: e.menteeName }, await ownedRecordLink({ id: e.relationId, orgId: e.orgId }));
   }
 }

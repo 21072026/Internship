@@ -223,7 +223,7 @@ export async function sendMenteeAssignedEmail({
           ${brandHeader(brand, parts.heading)}
           ${parts.greeting}
           ${parts.body}
-          ${ctaBlock(brand, `${base}${home}`, parts.cta)}
+          ${ctaBlock(brand, `${base}${home}`, path ? esc(M.ctaRecord) : parts.cta)}
         </div>
       `,
     },

@@ -1,3 +1,4 @@
+import { ownedRecordLink } from '@/lib/ownedRecordLink';
 import { prisma } from '@/lib/prisma';
 import { logActivity } from '@/lib/activity';
 import { notify } from '@/lib/notify';
@@ -314,8 +315,9 @@ export async function decideMentorshipRequest(opts: {
     );
     // The mentor deciding their own queue doesn't need to be told about
     // themself — no echo (#886 rule).
+    const recordLink = await ownedRecordLink(relation);
     if (mentorId !== actorId) {
-      await notify(mentorId, 'mentorship_request.menteeAssigned', { menteeName: req.mentee.fullName }, '/mentor');
+      await notify(mentorId, 'mentorship_request.menteeAssigned', { menteeName: req.mentee.fullName }, recordLink);
     }
 
     // Email both sides (#668) — the decision used to be in-app only, so a mentee
@@ -354,6 +356,7 @@ export async function decideMentorshipRequest(opts: {
           // This half of the pair goes to the MENTOR, so the token and the
           // preference lookup are the mentor's, not the mentee's.
           userId: mentor.id,
+          path: recordLink,
         });
       } catch (e) {
         logger.error('Mentee assignment email failed', { error: e });

@@ -1,3 +1,4 @@
+import { ownedRecordLink } from '@/lib/ownedRecordLink';
 import { NextResponse } from 'next/server';
 import { seatScopedActor } from '@/lib/companySeatGate';
 import { getServerSession } from 'next-auth';
@@ -118,7 +119,7 @@ export async function POST(request: Request) {
       const params = { candidate: session.user.name ?? '', role: requisition.title };
       const companyRecipients = new Set([...companyUsers.map((u) => u.id), ...(requisition.ownerId ? [requisition.ownerId] : [])]);
       for (const userId of companyRecipients) await notifyIfAllowed(userId, 'stageUpdates', 'job_application.received', params, `/company/requisitions/${requisition.id}`);
-      for (const m of mentorships) await notifyIfAllowed(m.mentorId, 'stageUpdates', 'job_application.mentee_applied', params, `/mentor/mentees/${session.user.id}`);
+      for (const m of mentorships) await notifyIfAllowed(m.mentorId, 'stageUpdates', 'job_application.mentee_applied', params, await ownedRecordLink({ id: m.id, orgId }));
       return NextResponse.json({ application }, { status: 201 });
     });
   });

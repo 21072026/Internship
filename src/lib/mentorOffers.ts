@@ -206,7 +206,7 @@ export async function answerMentorOffer(opts: { session: Session; offerId: strin
     await reopen();
     return result;
   }
-  await notify(offer.mentorId, 'mentor_offer.accepted', { menteeName }, '/mentor');
+  await notify(offer.mentorId, 'mentor_offer.accepted', { menteeName }, `/mentor/mentees/${result.body.relationId}`);
   await logActivity({ action: 'mentor_offer.accepted', actorId: session.user.id, actorEmail: session.user.email ?? null, targetType: 'mentor_offer', targetId: offerId, request });
   return { status: 200, body: { ok: true, status: 'ACCEPTED' } };
 }

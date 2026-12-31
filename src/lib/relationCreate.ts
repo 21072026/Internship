@@ -22,6 +22,7 @@
  * how many relations it is about to add (`checkActiveRelationLimit(orgId, n)`).
  */
 
+import { ownedRecordLink } from '@/lib/ownedRecordLink';
 import type { Prisma, User } from '@prisma/client';
 import { emit } from '@/lib/events/emit';
 import { notify } from '@/lib/notify';
@@ -95,8 +96,9 @@ export async function announceNewRelation({ relation, mentor, mentee, companyId,
 
   // Neither side should learn about the pairing only by happening to log in
   // (#668). In-app is unconditional; e-mail honours the `mentorship` opt-out.
+  const recordLink = await ownedRecordLink(relation);
   await notify(mentee.id, 'mentorship_request.mentorAssigned', { mentorName: mentor.fullName }, '/portal');
-  await notify(mentor.id, 'mentorship_request.menteeAssigned', { menteeName: mentee.fullName }, '/mentor');
+  await notify(mentor.id, 'mentorship_request.menteeAssigned', { menteeName: mentee.fullName }, recordLink);
   // The kickoff prompt (#1792): each side is asked to read the agreement.
   if ((await shellCapabilities(relation.orgId)).includes('mentorship')) {
     await notify(mentee.id, 'agreement.review', {}, '/portal');
@@ -116,7 +118,7 @@ export async function announceNewRelation({ relation, mentor, mentee, companyId,
   }
   if (mentor.email && emailAllowed(mentor, 'mentorship') && emailGroupAllowedForCategory(mentor, 'mentee-assigned')) {
     try {
-      await sendMenteeAssignedEmail({ mentorName: mentor.fullName, menteeName: mentee.fullName, orgId: mentor.orgId, userId: mentor.id });
+      await sendMenteeAssignedEmail({ mentorName: mentor.fullName, menteeName: mentee.fullName, orgId: mentor.orgId, userId: mentor.id, path: recordLink });
     } catch (e) {
       logger.error('Mentee assignment email failed', { error: e });
     }

@@ -334,6 +334,7 @@ const messages: typeof en = {
       greeting: 'Merhaba {mentor},',
       body: '{mentee} sana mentee olarak atandı. Mentorluğu başlatmak için onunla iletişime geç ve ilk etkileşimini kaydetmeyi unutma.',
       cta: 'Panonu aç',
+      ctaRecord: 'Sayfasını aç',
     },
     menteesBulkAssignedEmail: {
       subject: 'Sana {count} mentee atandı',

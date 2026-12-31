@@ -317,6 +317,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           heading: 'You have a new lead',
           body: '{mentee} has been assigned to you as a lead. Reach out to them to set up a demo, and log your first interaction when you do.',
           cta: 'Open your sales dashboard',
+          ctaRecord: 'Open the lead',
         },
         menteesBulkAssignedEmail: {
           subject: '{count} leads were assigned to you',
@@ -1733,6 +1734,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           heading: 'Yeni bir müşteri adayın var',
           body: '{mentee} sana müşteri adayı olarak atandı. Bir demo ayarlamak için iletişime geç ve ilk etkileşimini kaydetmeyi unutma.',
           cta: 'Satış panonu aç',
+          ctaRecord: 'Müşteri adayını aç',
         },
         menteesBulkAssignedEmail: {
           subject: 'Sana {count} müşteri adayı atandı',
@@ -3031,6 +3033,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           heading: 'Du hast einen neuen Lead',
           body: '{mentee} wurde dir als Lead zugewiesen. Melde dich, um eine Demo zu vereinbaren, und erfasse dabei deine erste Interaktion.',
           cta: 'Vertriebs-Dashboard öffnen',
+          ctaRecord: 'Lead öffnen',
         },
         menteesBulkAssignedEmail: {
           subject: 'Dir wurden {count} Leads zugewiesen',

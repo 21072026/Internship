@@ -14,6 +14,7 @@ import { locales, type Locale } from '@/i18n/config';
 import type { EmailGroupId } from '@/lib/emailGroups';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
+import { matchesSearch } from '@/lib/searchText';
 import { sendRequest } from '@/lib/sendRequest';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 
@@ -156,11 +157,11 @@ export default function NotificationTemplatesPage() {
 
   const label = (e: EventRow) => e.locales[uiLocale]?.defaultSubject || e.key;
   // Matches the sentence on screen, the text it was changed to, and the group's name.
-  const needle = filter.trim().toLocaleLowerCase(uiLocale);
+  const needle = filter.trim();
   const shownGroups = (groups ?? [])
     .map((g) => {
       const name = (t.emailGroups as Record<string, { name: string }>)[g.group]?.name ?? '';
-      const hit = (text: string | null | undefined) => !!text?.toLocaleLowerCase(uiLocale).includes(needle);
+      const hit = (text: string | null | undefined) => matchesSearch(needle, [text]);
       return { ...g, events: !needle || hit(name) ? g.events : g.events.filter((e) => hit(label(e)) || hit(e.locales[uiLocale]?.subject)) };
     })
     .filter((g) => g.events.length > 0);
