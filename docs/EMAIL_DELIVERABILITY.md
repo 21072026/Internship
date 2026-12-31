@@ -288,7 +288,7 @@ had to switch off e-mail entirely — which also stopped their password reset.
 
 ### The taxonomy
 
-`src/lib/emailGroups.ts` is the single source of truth. Twelve groups, each one
+`src/lib/emailGroups.ts` is the single source of truth. Fourteen groups (thirteen with a switch, one essential), each one
 a kind of mail a reasonable person would describe the same way; **every
 `sendEmail` category belongs to exactly one group** (the module throws at import
 time if a category is claimed twice, because "which switch turns this mail off?"

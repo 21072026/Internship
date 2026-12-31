@@ -6,3 +6,8 @@
 - The same gap hid a worse one: a report sent back on Monday for the week before had no form to correct it in,
   while the `PATCH` route allowed it. The e2e test sent the correction through the API, so it was green.
 - After switching to a newer `main`, run `npx prisma generate` before `tsc`; the errors point at files you never touched.
+- Check that a path is free before copying a prepared file into `src/`: `src/lib/templates.ts` existed
+  (the document templates), and a plain `cp -r` replaced it. `git status` showing ` M` for a file you
+  meant to add is the sign.
+- `playwright`'s `page.pdf()` counts the printed pages of a sheet (`/Type /Page`), which a screenshot
+  with `emulateMedia({ media: 'print' })` does not show.

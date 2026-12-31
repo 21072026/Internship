@@ -16,6 +16,7 @@ import { demoFormOpen } from '@/lib/demoForm';
 import { primaryMarketingHost } from '@/lib/hostWorld';
 import { EDUCATION_DISCOUNT_RATE, getPlan } from '@/lib/plans';
 import { formatPercent } from '@/lib/money';
+import { TEMPLATES, templatePath } from '@/lib/publicTemplates';
 import { SOLUTION_LABELS, findSolution, solutionPath, solutionsFor } from '@/lib/solutions';
 
 // One page per job a buyer searches for ("Praktikumsverwaltung", "staj
@@ -75,6 +76,7 @@ export default async function SolutionPage({ params }: Params) {
   const faq = copy.faq.map((f) => ({ q: f.q, a: fill(f.a) }));
   const shot = [...(isMarketing ? MARKETING_TOUR_SHOTS : PRODUCT_TOUR_SHOTS), ...SOLUTION_SHOTS].find((s) => s.name === solution.shot)!;
   const host = (isMarketing && primaryMarketingHost()) || 'interncrm.com';
+  const template = TEMPLATES.find((candidate) => candidate.solution === solution.slug);
   const others = solutionsFor(solution.product).filter((s) => s.slug !== solution.slug);
 
   // `?solution=` tells the request form which page the visitor read.
@@ -183,6 +185,7 @@ export default async function SolutionPage({ params }: Params) {
           <p className="mt-4 flex flex-wrap justify-center gap-x-6">
             {primary.href !== '/pricing' && <Link href={localizeHref('/pricing', lang)} className={quietLink}>{labels.pricing}</Link>}
             <Link href={localizeHref('/features', lang)} className={quietLink}>{labels.features}</Link>
+            {template && <Link href={localizeHref(templatePath(template.slug), lang)} className={quietLink}>{template.copy[locale].title}</Link>}
           </p>
           <nav aria-label={labels.more} className="mt-8 text-gray-600" data-testid="solution-more">
             <p className="text-sm">{labels.more}</p>

@@ -2,6 +2,7 @@ import { getServerDictionary, resolveRequestVertical, urlLocale } from '@/i18n/s
 import { requestProductName } from '@/lib/hostBrand';
 import { APP_VERSION } from '@/lib/version';
 import { IS_DEMO_MODE, demoUrl } from '@/lib/demoMode';
+import { TEMPLATE_LABELS } from '@/lib/publicTemplates';
 import { SOLUTION_LABELS, solutionPath, solutionsFor } from '@/lib/solutions';
 import { hasPublicEmployers } from '@/lib/employerPageStore';
 import { PublicFooterView, type PublicFooterFacts } from './PublicFooterView';
@@ -46,7 +47,10 @@ export async function publicFooterFacts(): Promise<PublicFooterFacts> {
     // holds the whole copy of those pages, which no browser bundle should carry.
     solutions: {
       title: SOLUTION_LABELS[locale].column,
-      links: solutionsFor(isMarketing ? 'marketing' : 'internship').map((s) => ({ href: solutionPath(s.slug), label: s.copy[locale].nav })),
+      links: [
+        ...solutionsFor(isMarketing ? 'marketing' : 'internship').map((s) => ({ href: solutionPath(s.slug), label: s.copy[locale].nav })),
+        ...(isMarketing ? [] : [{ href: '/templates', label: TEMPLATE_LABELS[locale].column }]),
+      ],
     },
     urlLocale: await urlLocale(),
     productName: await requestProductName(vertical),

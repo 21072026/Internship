@@ -77,7 +77,7 @@ export function CookieConsent() {
       role="dialog"
       aria-label={t.cookies.title}
       data-testid="cookie-banner"
-      className="fixed bottom-0 inset-x-0 z-[200] p-3 sm:p-4"
+      className="no-print fixed bottom-0 inset-x-0 z-[200] p-3 sm:p-4"
       // Notched phones: keep the banner off the home bar. env() resolves to 0
       // where there is no inset, so this is a no-op on every other device.
       style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}

@@ -9,7 +9,8 @@
 //
 // Safe for the live single-tenant install: the grandfathered "default" org is
 // ENTERPRISE (maxActiveRelations = null = unlimited), so the gate is a no-op
-// there. A null/unassigned org also fails open. It only bites FREE/PRO tenants.
+// there. A null/unassigned org also fails open. It only bites FREE tenants:
+// a paid plan over its band is charged the published overage instead.
 //
 // The count below is NOT the billing number, and the difference is deliberate
 // (#1750): a plan cap is about CAPACITY ("you may not run more than 25 active
@@ -27,6 +28,7 @@
 import { countActiveRelations, countOrgProjects } from '@/lib/metering';
 import { prisma } from '@/lib/prisma';
 import { planLimits, isOrgPlan, type OrgPlan } from '@/lib/orgPlans';
+import { LEGACY_PLAN_MAP, overagePerPairCents } from '@/lib/plans';
 
 export interface PlanGateResult {
   allowed: boolean;
@@ -50,7 +52,11 @@ export async function checkActiveRelationLimit(orgId: string | null | undefined,
   if (limit == null) return { allowed: true, plan, limit: null, usage: 0 };
 
   const usage = await countActiveRelations(orgId);
-  return { allowed: usage + adding <= limit, plan, limit, usage };
+  // /pricing: over the band a paid plan is charged the overage, and "we do not
+  // block a new match to force" an upgrade. Only a plan with no overage to
+  // charge (the free one) stops at its limit.
+  const overageCharged = overagePerPairCents(LEGACY_PLAN_MAP[plan]) !== null;
+  return { allowed: overageCharged || usage + adding <= limit, plan, limit, usage };
 }
 
 // Resolve the tenant from the mentee, then check the active-relation limit.

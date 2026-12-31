@@ -634,6 +634,11 @@ html.dark option { background-color: #111827; color: #f3f4f6; }
   .no-print {
     display: none !important;
   }
+  /* The room kept for a fixed bar (the cookie question) is a screen matter: on
+     paper it pushed the last lines onto a second sheet. */
+  body {
+    padding-bottom: 0;
+  }
   main {
     overflow: visible !important;
   }

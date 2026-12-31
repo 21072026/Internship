@@ -53,6 +53,12 @@ test('FREE: 25 active mentorships — the 25th fits, the 26th does not, and a ba
   assert.equal(count.args.where.orgId, 'org-f');
 });
 
+test('a paid plan over its band is charged, never blocked, as /pricing says', async () => {
+  onPlan('PRO');
+  db.handlers['mentorshipRelation.count'] = () => 500;
+  assert.deepEqual(await checkActiveRelationLimit('org-p'), { allowed: true, plan: 'PRO', limit: 200, usage: 500 });
+});
+
 test('the mentee path resolves the org from the mentee', async () => {
   db.handlers['user.findUnique'] = () => ({ orgId: 'org-m' });
   onPlan('PRO');
