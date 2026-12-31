@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **A typo no longer spends a public form's hourly limit** — the demo request, product-news, mentor application, employer sign-up and profile contact forms counted a refused request like a sent one, so a corrected address could be turned away for an hour. The tight limit is spent by valid requests only; a loose one of 30 an hour bounds the rest (`enforceFormFlood()`).",
+  "notes": {
+    "en": [
+      "Correcting a mistyped address in a public form no longer uses up your attempts."
+    ],
+    "tr": [
+      "Herkese açık bir formda yanlış yazılan adresi düzeltmek artık deneme hakkından düşmüyor."
+    ],
+    "de": [
+      "Wer in einem öffentlichen Formular eine falsch getippte Adresse korrigiert, verbraucht damit keinen Versuch mehr."
+    ]
+  }
+}

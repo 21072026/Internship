@@ -103,6 +103,15 @@ export function rateLimitState(
   return { limit, remaining: Math.max(0, limit - entry.count), resetAt: entry.resetAt };
 }
 
+/**
+ * The loose half of a public form's limit: every request, valid or not. The tight
+ * half (a few an hour) is spent AFTER validation, so somebody correcting a typo —
+ * or the colleague behind the same office address — is not turned away for an hour.
+ */
+export function enforceFormFlood(request: Request, bucket: string): NextResponse | null {
+  return enforceRateLimit(request, `${bucket}-any`, { limit: 30, windowMs: 60 * 60 * 1000 });
+}
+
 const BREACH_LOG_EVERY_MS = 60_000;
 const breachLoggedAt = new Map<string, number>();
 

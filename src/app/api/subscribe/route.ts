@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { locales } from '@/i18n/config';
 import { prisma } from '@/lib/prisma';
 import { isUniqueViolation } from '@/lib/prismaErrors';
-import { enforceRateLimit } from '@/lib/rateLimit';
+import { enforceFormFlood, enforceRateLimit } from '@/lib/rateLimit';
 import { requestHostHeader, resolvePublicInquiryTarget } from '@/lib/publicHostOrg';
 import { readInquiryAttribution } from '@/lib/inquiryAttribution';
 import { PRIVACY_POLICY_VERSION } from '@/lib/privacy';
@@ -28,14 +28,16 @@ const schema = z.object({
 });
 
 export async function POST(request: Request) {
-  const limited = enforceRateLimit(request, 'subscribe', { limit: 3, windowMs: 3600000 });
-  if (limited) return limited;
+  const flooded = enforceFormFlood(request, 'subscribe');
+  if (flooded) return flooded;
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     // A browser accepts `name@company`, we do not: say which field.
     const code = parsed.error.issues.some((i) => i.path[0] === 'email') ? 'invalid_email' : undefined;
     return NextResponse.json({ error: 'Invalid request', code }, { status: 400 });
   }
+  const limited = enforceRateLimit(request, 'subscribe', { limit: 3, windowMs: 3600000 });
+  if (limited) return limited;
   const input = parsed.data;
   if (looksAutomated({ ...input, honeypot: input.website })) return NextResponse.json({ ok: true });
   const target = await resolvePublicInquiryTarget(requestHostHeader(request.headers));

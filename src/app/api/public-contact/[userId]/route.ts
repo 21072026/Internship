@@ -1,7 +1,7 @@
 import { NextResponse, after } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
-import { enforceRateLimit } from '@/lib/rateLimit';
+import { enforceFormFlood, enforceRateLimit } from '@/lib/rateLimit';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { notificationCategoryAllowed } from '@/lib/notificationPrefs';
 import { notify } from '@/lib/notify';
@@ -26,14 +26,16 @@ const schema = z.object({
 
 export async function POST(request: Request, { params }: { params: Promise<{ userId: string }> }) {
   // 3 messages/hour/IP, plus a global bucket to blunt distributed spam bursts.
-  const limited = enforceRateLimit(request, 'public-contact', { limit: 3, windowMs: 60 * 60 * 1000 });
-  if (limited) return limited;
+  const flooded = enforceFormFlood(request, 'public-contact');
+  if (flooded) return flooded;
 
   const { userId } = await params;
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
   const { name, email, message, website } = parsed.data;
 
+  const limited = enforceRateLimit(request, 'public-contact', { limit: 3, windowMs: 60 * 60 * 1000 });
+  if (limited) return limited;
   // Honeypot filled, or submitted implausibly fast (<3s) → silently accept
   // (200) so bots get no signal, but drop the message.
   if (looksAutomated({ ...parsed.data, honeypot: website })) return NextResponse.json({ ok: true });

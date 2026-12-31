@@ -15,7 +15,7 @@ import { convertInquiryToMarketingLead } from '@/lib/inquiryLead';
 import { sendInquiryReceipt } from '@/lib/inquiryReceipt';
 import { attachInquiryToCompany, openAccountOfContact } from '@/lib/inquiryAttach';
 import { INQUIRY_REACH, inquiryPlan, inquirySubjectLine } from '@/lib/inquiryPlan';
-import { enforceRateLimit } from '@/lib/rateLimit';
+import { enforceFormFlood, enforceRateLimit } from '@/lib/rateLimit';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { notify } from '@/lib/notify';
 import { orgWhere } from '@/lib/tenantFilter';
@@ -75,8 +75,8 @@ const schema = z.object({
 });
 
 export async function POST(request: Request) {
-  const limited = enforceRateLimit(request, 'company-inquiry', { limit: 3, windowMs: 60 * 60 * 1000 });
-  if (limited) return limited;
+  const flooded = enforceFormFlood(request, 'company-inquiry');
+  if (flooded) return flooded;
 
   // WHICH TENANT A PUBLIC ENQUIRY BELONGS TO (#1559, #2569).
   //
@@ -124,6 +124,8 @@ export async function POST(request: Request) {
 
   if (!consent) return NextResponse.json({ error: 'Consent is required' }, { status: 400 });
 
+  const limited = enforceRateLimit(request, 'company-inquiry', { limit: 3, windowMs: 60 * 60 * 1000 });
+  if (limited) return limited;
   // Where the sender may pick a call (src/lib/inquiryCall.ts), every answer
   // carries a token: the one to a dropped bot submission is worth nothing.
   const received = async (id: string) =>

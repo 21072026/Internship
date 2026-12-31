@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { enforceRateLimit } from '@/lib/rateLimit';
+import { enforceFormFlood, enforceRateLimit } from '@/lib/rateLimit';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { tenantAdminIds } from '@/lib/tenantAdmins';
 import { requestHostHeader, resolvePublicInquiryTarget } from '@/lib/publicHostOrg';
@@ -50,8 +50,8 @@ const schema = z.object({
 const ACCEPTED = { ok: true, code: 'check_inbox' } as const;
 
 export async function POST(request: Request) {
-  const limited = enforceRateLimit(request, 'company-signup', { limit: 5, windowMs: 60 * 60 * 1000 });
-  if (limited) return limited;
+  const flooded = enforceFormFlood(request, 'company-signup');
+  if (flooded) return flooded;
 
   const target = await resolvePublicInquiryTarget(requestHostHeader(request.headers));
   if (!target.open || target.vertical !== 'INTERNSHIP' || !target.orgId) {
@@ -63,6 +63,8 @@ export async function POST(request: Request) {
   if (!parsed.success) return NextResponse.json({ error: 'Invalid request', code: 'validation_failed' }, { status: 400 });
   const data = parsed.data;
   if (!data.consent) return NextResponse.json({ error: 'Consent is required', code: 'consent_required' }, { status: 400 });
+  const limited = enforceRateLimit(request, 'company-signup', { limit: 5, windowMs: 60 * 60 * 1000 });
+  if (limited) return limited;
   if (looksAutomated({ ...data, honeypot: data.website })) {
     return NextResponse.json(ACCEPTED, { status: 202 });
   }
