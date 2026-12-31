@@ -11,3 +11,7 @@
   meant to add is the sign.
 - `playwright`'s `page.pdf()` counts the printed pages of a sheet (`/Type /Page`), which a screenshot
   with `emulateMedia({ media: 'print' })` does not show.
+- A page that says "we name every one" needs a test against the registry it means. `/ai` said seven features while
+  `src/lib/ai/tasks.ts` had 22, and the marketing overlay named the one feature that product cannot reach.
+  An overlay replaces an array whole, so a page can be right in one product and wrong in the other.
+- `tsc` in a fresh worktree reports `scopes.generated` as missing: run `node scripts/i18n-scopes.mjs` there first.
