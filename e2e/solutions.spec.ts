@@ -84,8 +84,8 @@ test('the job placement page names the prices of the price list and links to the
   await page.goto('/solutions/job-placement');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('After the course, the job');
   await expect(page.getByTestId('solution-page')).not.toContainText(/\{\w+\}/);
-  // The four other solutions, and the list of all.
-  await expect(page.getByTestId('solution-more').getByRole('link')).toHaveCount(5);
+  // The five other solutions, and the list of all.
+  await expect(page.getByTestId('solution-more').getByRole('link')).toHaveCount(6);
 });
 
 test('the internship reports page shows the reports screen in the reader\'s language', async ({ page }) => {
@@ -95,4 +95,13 @@ test('the internship reports page shows the reports screen in the reader\'s lang
   const shot = page.getByTestId('solution-page').locator('img').first();
   await expect(shot).toHaveAttribute('alt', /Wochenberichte/);
   expect((await page.request.get('/screenshots/reports-desktop-light-de.webp')).status()).toBe(200);
+});
+
+test('the page for a running programme says what moves over and what does not', async ({ page, request }) => {
+  await page.goto('/solutions/move-your-programme');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Switch while the programme is running');
+  await expect(page.getByTestId('solution-page')).not.toContainText(/\{\w+\}/);
+  await expect(page.getByTestId('solution-limit')).toContainText('do not move over');
+  await expect(page.getByTestId('solution-cta')).toHaveAttribute('href', '/signup?solution=move-your-programme');
+  expect((await request.get('/solutions/move-your-programme', { headers: AS_MARKETING })).status()).toBe(404);
 });
