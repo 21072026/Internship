@@ -471,7 +471,7 @@ test.describe('a MARKETING recipient reads sales words, an INTERNSHIP one the sa
     // stops reaching the mail again: every runtime test still passes, because
     // SMTP never runs in a test env.
     for (const fn of [
-      'sendInvitationEmail',
+      'renderInvitation',
       'sendRoleChangeEmail',
       'checkStageDeadlineReminders',
       'checkNextActionReminders',
