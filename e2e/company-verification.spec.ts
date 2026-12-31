@@ -163,3 +163,18 @@ test('a company approved with only a draft is led to publishing it', async ({ pa
     await prisma.user.deleteMany({ where: { email } });
   }
 });
+
+test('a declined company reads why and can write to the team from there', async ({ page }) => {
+  const own = await prisma.company.create({ data: { orgId: org.id, name: `Acme Declined ${stamp}`, verificationStatus: 'REJECTED', rejectionReason: 'No such address' }, select: { id: true } });
+  const email = uniqueEmail('cv-declined');
+  await prisma.user.create({ data: { email, password: await bcrypt.hash(PW, 10), role: 'COMPANY', orgId: org.id, fullName: 'CV Declined', skills: [], companyId: own.id } });
+  try {
+    await signInAndSettle(page, email, PW, '/company');
+    await expect(page.getByTestId('company-verification-banner')).toContainText('No such address');
+    await page.getByTestId('company-verification-contact').click();
+    await expect(page).toHaveURL(/\/messages\/support$/);
+    await expect(page.locator('textarea').first()).toBeVisible();
+  } finally {
+    await prisma.user.deleteMany({ where: { email } });
+  }
+});

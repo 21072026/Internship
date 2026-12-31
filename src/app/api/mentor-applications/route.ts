@@ -126,7 +126,8 @@ export async function POST(request: Request) {
 
   const pending = await prisma.mentorApplication.findFirst({
     // In this programme: one waiting somewhere else is neither in the way nor ours to mention.
-    where: { email, status: 'PENDING', orgId },
+    // Under review is still undecided: a second row would be decided twice.
+    where: { email, status: { in: ['PENDING', 'UNDER_REVIEW'] }, orgId },
     select: { id: true },
   });
   if (pending) {
