@@ -23,6 +23,10 @@ import { changedFields } from '@/lib/changedFields';
 import { sendRequest } from '@/lib/sendRequest';
 import { copyToClipboard } from '@/lib/clipboard';
 import { useToast } from '@/components/ui/Toast';
+import { useListScroll, useListState } from '@/lib/useListState';
+import { knownValue } from '@/lib/listUrlState';
+import { useLastPage } from '@/lib/useLastPage';
+import { NoMatches } from '@/components/ui/NoMatches';
 import { May } from '@/lib/adminTierClient';
 
 type Company = { id: string; name: string };
@@ -49,6 +53,7 @@ const fromDraft = (d: QuestionDraft): ScreeningQuestion => ({
   ...(d.type === 'SELECT' ? { options: d.options.split(',').map((o) => o.trim()).filter(Boolean) } : {}),
 });
 
+const PAGE_SIZE = 20;
 const emptyForm = { companyId: '', title: '', description: '', status: 'DRAFT', openings: '1', filled: '0', requiredSkills: '', city: '', workMode: '', startDate: '', ownerId: '' };
 
 /** The form as the API takes it. */
@@ -73,20 +78,14 @@ export function RequisitionsManager({ admin }: { admin: boolean }) {
   const [items, setItems] = useState<Requisition[]>([]);
   const [companies, setCompanies] = useState<Company[]>([]);
   const [owners, setOwners] = useState<Owner[]>([]);
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
+  const [total, setTotal] = useState(0);
   const [couldPublish, setCouldPublish] = useState(false);
-  const [search, setSearch] = useState('');
-  // `?companyId=` pre-filters the list — the company form links here (#1875).
-  // Read once on mount from the URL rather than useSearchParams(), which would
-  // need its own Suspense boundary on this statically rendered page.
-  const [companyFilter, setCompanyFilter] = useState('');
-  useEffect(() => {
-    if (!admin) return;
-    const fromUrl = new URLSearchParams(window.location.search).get('companyId');
-    if (fromUrl) setCompanyFilter(fromUrl);
-  }, [admin]);
-  const [statusFilter, setStatusFilter] = useState('');
+  // In the address, so a role opened from here leads back to the same rows. The
+  // company form links here with `?companyId=` (#1875); a company sees its own only.
+  const { values, set, page, setPage } = useListState({ search: '', companyId: '', status: '', page: '1' });
+  const { search } = values;
+  const companyFilter = admin ? values.companyId : '';
+  const statusFilter = knownValue(values.status, ['', ...STATUSES], '');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   // The form is a dialog over the page, so its refusal is said inside it (#4195).
@@ -107,7 +106,7 @@ export function RequisitionsManager({ admin }: { admin: boolean }) {
     const isLatest = beginRequest();
     setLoading(true);
     setError('');
-    const qs = new URLSearchParams({ page: String(page), pageSize: '20' });
+    const qs = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) });
     if (search.trim()) qs.set('search', search.trim());
     if (companyFilter) qs.set('companyId', companyFilter);
     if (statusFilter) qs.set('status', statusFilter);
@@ -119,14 +118,16 @@ export function RequisitionsManager({ admin }: { admin: boolean }) {
       setItems(data.requisitions ?? []);
       setCompanies(data.companies ?? []);
       setOwners(data.owners ?? []);
-      setTotalPages(data.totalPages ?? 1);
+      setTotal(data.total ?? 0);
       setCouldPublish(!!data.couldPublishRoles);
     } catch (e) { if (isLatest()) setError(shownMessage(e, r.errors.loadFailed)); }
     finally { if (isLatest()) setLoading(false); }
   }, [t, page, search, companyFilter, statusFilter, r.errors.loadFailed, beginRequest]);
 
   useEffect(() => { void load(); }, [load]);
-  useEffect(() => { setPage(1); }, [search, companyFilter, statusFilter]);
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  useLastPage(loading || error ? null : items, total, PAGE_SIZE, page, setPage);
+  useListScroll(!loading);
 
   const availableOwners = useMemo(() => owners.filter((o) => !form.companyId || o.companyId === form.companyId), [owners, form.companyId]);
   const openCreate = () => { setFormError(''); setEditing(null); setQuestions([]); setForm({ ...emptyForm, companyId: admin ? '' : companies[0]?.id ?? '' }); setShowForm(true); };
@@ -181,13 +182,13 @@ export function RequisitionsManager({ admin }: { admin: boolean }) {
       <May permission="company.write"><Button onClick={openCreate}><Plus className="h-4 w-4" />{r.create}</Button></May>
     </div>
     <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-5">
-      <Input aria-label={r.filters.searchPlaceholder} placeholder={r.filters.searchPlaceholder} value={search} onChange={(e) => setSearch(e.target.value)} />
-      {admin && <Select aria-label={r.company} value={companyFilter} onChange={(e) => setCompanyFilter(e.target.value)} options={[{ value: '', label: r.filters.allCompanies }, ...companies.map((c) => ({ value: c.id, label: c.name }))]} />}
-      <Select aria-label={r.status} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} options={[{ value: '', label: r.filters.allStatuses }, ...STATUSES.map((s) => ({ value: s, label: statusLabel(s) }))]} />
+      <Input aria-label={r.filters.searchPlaceholder} placeholder={r.filters.searchPlaceholder} value={search} onChange={(e) => set({ search: e.target.value })} />
+      {admin && <Select aria-label={r.company} value={companyFilter} onChange={(e) => set({ companyId: e.target.value })} options={[{ value: '', label: r.filters.allCompanies }, ...companies.map((c) => ({ value: c.id, label: c.name }))]} />}
+      <Select aria-label={r.status} value={statusFilter} onChange={(e) => set({ status: e.target.value })} options={[{ value: '', label: r.filters.allStatuses }, ...STATUSES.map((s) => ({ value: s, label: statusLabel(s) }))]} />
     </div>
     {error && <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">{error}</div>}
     {couldPublish && <p className="mb-4 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-gray-800 dark:border-blue-900 dark:text-gray-200" data-testid="requisitions-publish-hint">{r.publishHint} <Link href="/company/profile#public-page" className="font-medium text-blue-700 underline dark:text-blue-300">{r.publishHintLink}</Link></p>}
-    {loading ? <PageLoading label={t.common.loading} /> : items.length === 0 ? <Card><EmptyState
+    {loading ? <PageLoading label={t.common.loading} /> : items.length === 0 && (search.trim() || companyFilter || statusFilter) ? <Card><NoMatches onClear={() => set({ search: '', companyId: '', status: '' })} /></Card> : items.length === 0 ? <Card><EmptyState
         testId="requisitions"
         icon={Briefcase}
         role={admin ? 'ADMIN' : 'COMPANY'}

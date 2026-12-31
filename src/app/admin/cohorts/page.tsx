@@ -24,6 +24,7 @@ import { loadJson } from '@/lib/loadJson';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { useAskText } from '@/components/ui/ConfirmProvider';
 import { sendRequest } from '@/lib/sendRequest';
+import { useListState } from '@/lib/useListState';
 import { May } from '@/lib/adminTierClient';
 
 interface Cohort {
@@ -45,7 +46,7 @@ export default function AdminCohortsPage() {
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
-  const [search, setSearch] = useState('');
+  const { values: { search }, set } = useListState({ search: '' });
   const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(null);
   // The clone dialog (#1643): the source, and the name/term the new programme gets.
   const [cloning, setCloning] = useState<{ id: string; name: string } | null>(null);
@@ -190,7 +191,7 @@ export default function AdminCohortsPage() {
             type="search"
             data-testid="cohort-search"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => set({ search: e.target.value })}
             aria-label={t.cohorts.searchPlaceholder}
             placeholder={t.cohorts.searchPlaceholder}
             className="w-full sm:w-64 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
@@ -207,7 +208,7 @@ export default function AdminCohortsPage() {
         ) : cohorts.length === 0 ? (
           <p className="text-center py-10 text-gray-400">{t.cohorts.none}</p>
         ) : filtered.length === 0 ? (
-          <NoMatches onClear={() => setSearch('')} />
+          <NoMatches onClear={() => set({ search: '' })} />
         ) : (
           <div className="overflow-x-auto">
             <table role="table" className="stack-table w-full text-sm">

@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/Card';
 import { revealFocused } from '@/lib/revealFocused';
 import { Button } from '@/components/ui/Button';
 import { PhoneFilters } from '@/components/ui/PhoneFilters';
+import { NoMatches } from '@/components/ui/NoMatches';
 import { Select } from '@/components/ui/Select';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
@@ -16,6 +17,8 @@ import { useLocale, useT } from '@/i18n/client';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { useNumberFormat } from '@/lib/useNumberFormat';
+import { useListState } from '@/lib/useListState';
+import { matchesSearch } from '@/lib/searchText';
 import { May } from '@/lib/adminTierClient';
 
 // /admin/weekly-reports (#1918) — "every intern's submission status this term"
@@ -80,8 +83,10 @@ export default function AdminWeeklyReportsPage() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
-  const [filters, setFilters] = useState({ cohortId: '', mentorId: '', companyId: '', status: '' });
-  const [search, setSearch] = useState('');
+  // In the address: a booklet opened from here leads back to the same rows.
+  const { values, set } = useListState({ cohortId: '', mentorId: '', companyId: '', status: '', search: '' });
+  const { search, cohortId, mentorId, companyId, status } = values;
+  const filters = useMemo(() => ({ cohortId, mentorId, companyId, status }), [cohortId, mentorId, companyId, status]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [sending, setSending] = useState(false);
   const [openRow, setOpenRow] = useState<Row | null>(null);
@@ -120,9 +125,8 @@ export default function AdminWeeklyReportsPage() {
   const pct = (rate: number | null) => (rate === null ? T.notStarted : nf.percent(rate));
 
   const visible = useMemo(() => {
-    const q = search.trim().toLocaleLowerCase(locale);
-    return q ? rows.filter((r) => r.mentee.fullName.toLocaleLowerCase(locale).includes(q)) : rows;
-  }, [rows, search, locale]);
+    return rows.filter((r) => matchesSearch(search, [r.mentee.fullName]));
+  }, [rows, search]);
 
   // One column per calendar week that any listed intern owes, oldest first.
   const weekColumns = useMemo(
@@ -235,20 +239,20 @@ export default function AdminWeeklyReportsPage() {
             <input
               type="search"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => set({ search: e.target.value })}
               placeholder={T.search}
               data-testid="weekly-reports-search"
               className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
             />
           </label>
           <PhoneFilters label={t.candidates.filters} active={[filters.cohortId, filters.mentorId, filters.companyId, filters.status].filter(Boolean).length}>
-          <Select label={T.cohort} value={filters.cohortId} onChange={(e) => setFilters({ ...filters, cohortId: e.target.value })}
+          <Select label={T.cohort} value={filters.cohortId} onChange={(e) => set({ cohortId: e.target.value })}
             options={option((facets?.cohorts ?? []).map((c) => ({ id: c.id, label: c.name })))} data-testid="weekly-reports-cohort" />
-          <Select label={T.mentor} value={filters.mentorId} onChange={(e) => setFilters({ ...filters, mentorId: e.target.value })}
+          <Select label={T.mentor} value={filters.mentorId} onChange={(e) => set({ mentorId: e.target.value })}
             options={option((facets?.mentors ?? []).map((m) => ({ id: m.id, label: m.fullName })))} data-testid="weekly-reports-mentor" />
-          <Select label={T.company} value={filters.companyId} onChange={(e) => setFilters({ ...filters, companyId: e.target.value })}
+          <Select label={T.company} value={filters.companyId} onChange={(e) => set({ companyId: e.target.value })}
             options={option((facets?.companies ?? []).map((c) => ({ id: c.id, label: c.name })))} data-testid="weekly-reports-company" />
-          <Select label={T.status} value={filters.status} onChange={(e) => setFilters({ ...filters, status: e.target.value })}
+          <Select label={T.status} value={filters.status} onChange={(e) => set({ status: e.target.value })}
             options={[{ value: '', label: T.all }, { value: 'ACTIVE', label: T.statusActive }, { value: 'COMPLETED', label: T.statusCompleted }]} data-testid="weekly-reports-status" />
           </PhoneFilters>
         </div>
@@ -304,6 +308,8 @@ export default function AdminWeeklyReportsPage() {
         <SkeletonRows rows={6} />
       ) : rows.length === 0 ? (
         <Card><p className="text-sm text-gray-600" data-testid="weekly-reports-empty">{Object.values(filters).some(Boolean) ? T.empty : T.noInterns}</p></Card>
+      ) : visible.length === 0 ? (
+        <Card><NoMatches onClear={() => set({ search: '' })} /></Card>
       ) : (
         // The page never scrolls sideways — the matrix does, in here.
         // `relative`: the cells' sr-only labels are absolutely positioned, and

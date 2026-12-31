@@ -1,7 +1,8 @@
 'use client';
 
 import { tabKeys } from '@/components/ui/rovingKeys';
-import { useState, type ComponentType } from 'react';
+import { type ComponentType } from 'react';
+import { useUrlTab } from '@/components/ui/UrlTabs';
 import { useT } from '@/i18n/client';
 import { BillingPlanTab } from '@/components/billing/BillingPlanTab';
 import { BillingFeaturesTab } from '@/components/billing/BillingFeaturesTab';
@@ -26,9 +27,11 @@ const TABS: { key: TabKey; Component: ComponentType<{ goTo: (tab: TabKey) => voi
   { key: 'usage', Component: BillingUsageTab },
 ];
 
+const TAB_KEYS = TABS.map((x) => x.key);
+
 export default function AdminBillingPage() {
   const t = useT();
-  const [tab, setTab] = useState<TabKey>('plan');
+  const [tab, setTab] = useUrlTab(TAB_KEYS);
   const Active = (TABS.find((x) => x.key === tab) ?? TABS[0]).Component;
 
   return (

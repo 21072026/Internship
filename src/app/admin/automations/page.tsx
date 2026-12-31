@@ -27,6 +27,7 @@ import {
 } from '@/lib/automation/rule';
 import type { SimulationResult } from '@/lib/automation/simulate';
 import { interpolate } from '@/lib/interpolate';
+import { useUrlTab } from '@/components/ui/UrlTabs';
 import { sendRequest } from '@/lib/sendRequest';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 
@@ -73,10 +74,12 @@ interface Draft {
 
 const selectCls = 'w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-2 py-1.5 text-sm';
 
+const TABS = ['rules', 'runs'] as const;
+
 export default function AdminAutomationsPage() {
   const t = useT();
   const A = t.automations;
-  const [tab, setTab] = useState<'rules' | 'runs'>('rules');
+  const [tab, setTab] = useUrlTab(TABS);
   const [rules, setRules] = useState<Rule[]>([]);
   const [stages, setStages] = useState<Stage[]>([]);
   const [refs, setRefs] = useState<{ tags: Option[]; documentRequirements: Option[]; goalTemplates: Option[] }>({ tags: [], documentRequirements: [], goalTemplates: [] });
@@ -368,7 +371,7 @@ export default function AdminAutomationsPage() {
       </div>
       <Card>
         <div className="flex gap-2" role="tablist" onKeyDown={tabKeys}>
-          {(['rules', 'runs'] as const).map((k) => (
+          {TABS.map((k) => (
             <button
               key={k}
               type="button"

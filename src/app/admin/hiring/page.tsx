@@ -35,11 +35,10 @@ type Payload = {
   queues: Record<HiringQueue, { total: number; items: Row[] }>;
 };
 
-const SEE_ALL: Record<HiringQueue, string> = {
+// Only the two queues that have a list of their own; the others open here.
+const SEE_ALL: Partial<Record<HiringQueue, string>> = {
   awaitingDecision: '/admin/interview-requests',
-  stalledApplications: '/admin/candidates',
   offersExpiring: '/admin/offers?status=SENT&expiringWithinDays=7',
-  emptyRoles: '/admin/requisitions',
 };
 
 export default function AdminHiringPage() {
@@ -50,10 +49,12 @@ export default function AdminHiringPage() {
   const [data, setData] = useState<Payload | null>(null);
   const [failed, setFailed] = useState(false);
 
-  const load = useCallback(async () => {
+  const [whole, setWhole] = useState<HiringQueue | null>(null);
+
+  const load = useCallback(async (all?: HiringQueue) => {
     setFailed(false);
     try {
-      const res = await fetch('/api/admin/hiring/queues');
+      const res = await fetch(`/api/admin/hiring/queues${all ? `?all=${all}` : ''}`);
       if (!res.ok) throw new Error(String(res.status));
       setData(await res.json());
     } catch {
@@ -128,7 +129,7 @@ export default function AdminHiringPage() {
                         {labels.title}
                         <Badge variant={q.total > 0 ? 'warning' : 'default'} data-testid={`hiring-queue-${queue}-count`}>{q.total}</Badge>
                       </CardTitle>
-                      <Link href={SEE_ALL[queue]} className="text-sm font-medium text-blue-700 hover:underline dark:text-blue-300">{text.seeAll}</Link>
+                      {SEE_ALL[queue] && <Link href={SEE_ALL[queue]} className="text-sm font-medium text-blue-700 hover:underline dark:text-blue-300">{text.seeAll}</Link>}
                     </div>
                     {queue === 'stalledApplications' && (
                       <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">{text.queues.stalledApplications.hint.replace('{days}', String(data.stallDays))}</p>
@@ -152,7 +153,12 @@ export default function AdminHiringPage() {
                         })}
                       </ul>
                       {q.total > q.items.length && (
-                        <p className="mt-2 text-xs text-gray-600 dark:text-gray-400">{text.countOf.replace('{shown}', String(q.items.length)).replace('{total}', String(q.total))}</p>
+                        <p className="mt-2 text-xs text-gray-600 dark:text-gray-400">
+                          {text.countOf.replace('{shown}', String(q.items.length)).replace('{total}', String(q.total))}
+                          {!SEE_ALL[queue] && whole !== queue && (
+                            <button type="button" className="ml-2 font-medium text-blue-700 hover:underline dark:text-blue-300" onClick={() => { setWhole(queue); void load(queue); }} data-testid={`hiring-queue-${queue}-all`}>{text.seeAll}</button>
+                          )}
+                        </p>
                       )}
                     </>
                   )}

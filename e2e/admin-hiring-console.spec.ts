@@ -136,6 +136,7 @@ test('the four queues hold exactly what is waiting, and the header counts the te
 
   expect(body.queues.offersExpiring.total).toBe(1);
   expect(idsOf('offersExpiring')).toEqual([ids.offerSoon]);
+  expect(body.queues.emptyRoles.items[0].href).toBe(`/admin/requisitions/${body.queues.emptyRoles.items[0].id}`);
   expect(body.queues.offersExpiring.items[0].href).toBe('/admin/offers?status=SENT&expiringWithinDays=7');
 
   // Open with a seat left and nobody open in the funnel — not the busy one, not the full one, not the draft.
