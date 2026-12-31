@@ -8,11 +8,12 @@ import { ToastProvider } from '@/components/ui/Toast';
 import { ConfirmProvider } from '@/components/ui/ConfirmProvider';
 import { LiveRegionProvider } from '@/components/ui/LiveRegion';
 import { CookieConsent } from '@/components/CookieConsent';
-import { FeedbackWidget } from '@/components/FeedbackWidget';
+import { FeedbackWidgetLoader } from '@/components/FeedbackWidgetLoader';
 import { SessionTimeoutWarning } from '@/components/SessionTimeoutWarning';
 import { ImpersonationBanner } from '@/components/ImpersonationBanner';
 import { ActivityTracker } from '@/components/ActivityTracker';
 import { ErrorTrackingListener } from '@/components/ErrorTrackingListener';
+import { MissingPartNotice } from '@/components/MissingPartNotice';
 import { WebVitalsReporter } from '@/components/WebVitalsReporter';
 import { NumberWheelGuard } from '@/components/NumberWheelGuard';
 import { ClippedTextTitles } from '@/components/ClippedTextTitles';
@@ -78,10 +79,11 @@ export function Providers({
             <ClippedTextTitles />
             {/* Renders nothing; inert without NEXT_PUBLIC_ERROR_TRACKING (#1600). */}
             <ErrorTrackingListener />
+            <MissingPartNotice />
             {/* Renders nothing; sends nothing without NEXT_PUBLIC_WEB_VITALS_SAMPLE_RATE (#1593). */}
             <WebVitalsReporter />
             {/* Signed-in only; renders nothing otherwise (#3130). */}
-            <FeedbackWidget replay={feedbackReplay} />
+            <FeedbackWidgetLoader replay={feedbackReplay} />
             {/* WCAG 2.2.1: warns five minutes before an idle session ends and
                 offers to extend it; signed-in only (#2864). */}
             <SessionTimeoutWarning />

@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import { useModalFocus } from '@/components/ui/useModalFocus';
 import { PendingAttachmentList } from '@/components/MessageThread';
-import { installFeedbackCollector, snapshotFeedbackContext } from '@/lib/feedbackCollector';
+import { snapshotFeedbackContext } from '@/lib/feedbackCollector';
 import { captureViewport, FEEDBACK_UI_ATTR } from '@/lib/feedbackScreenshot';
 import { FEEDBACK_DESCRIPTION_MAX } from '@/lib/feedbackContext';
 import {
@@ -102,13 +102,6 @@ export function FeedbackWidget({ replay }: { replay?: ReplayConfig }) {
   const locale = useLocale();
   const replayOn = !!replay?.enabled;
   const ids = useId();
-
-  // On mount, not on `authenticated`: the session resolves a beat after
-  // hydration, and an error in that beat is often the one being reported.
-  // The buffers stay in memory either way (feedbackCollector.ts).
-  useEffect(() => {
-    installFeedbackCollector();
-  }, []);
 
   // The replay recorder (#3131) runs only for a signed-in session, and its
   // buffer is dropped on sign-out — it never spans two people on one browser.

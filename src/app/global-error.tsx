@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { reportBoundaryError } from '@/lib/reportBoundaryError';
+import { isMissingPart, reloadForMissingPart } from '@/lib/stalePage';
 
 /**
  * The last boundary: it catches a throw in the **root layout itself** (#1602).
@@ -15,8 +16,8 @@ import { reportBoundaryError } from '@/lib/reportBoundaryError';
  * everything else has already broken.
  *
  * Hence: zero component imports, the copy inlined per locale, and all styling
- * in one inline `<style>` block. The only import is the error reporter, which
- * is a dependency-free console/tracker funnel.
+ * in one inline `<style>` block. The only imports are dependency-free: the error
+ * reporter (a console/tracker funnel) and the rule for a page from an old build.
  */
 
 type Copy = { title: string; description: string; retry: string; home: string; reference: string };
@@ -158,6 +159,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
   const [theme, setTheme] = useState<'dark' | 'light' | undefined>(undefined);
 
   useEffect(() => {
+    if (isMissingPart(error) && reloadForMissingPart()) return;
     reportBoundaryError(error, { scope: 'global', digest: error.digest });
   }, [error]);
 
@@ -199,7 +201,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
             </p>
           )}
           <div className="ge-actions">
-            <button type="button" className="ge-btn ge-btn-primary" onClick={() => reset()} data-testid="global-error-retry">
+            <button type="button" className="ge-btn ge-btn-primary" onClick={() => (isMissingPart(error) ? window.location.reload() : reset())} data-testid="global-error-retry">
               {copy.retry}
             </button>
             {/* A plain <a>, not next/link, on purpose: a client-side navigation

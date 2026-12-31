@@ -330,7 +330,7 @@ const messages: typeof en = {
     messagesHint: 'Bunun yerine birine göndermek ister misin?',
   },
   notFound: { title: 'Sayfa bulunamadı', description: 'Bu sayfa bulunamadı.', backHome: 'Ana sayfaya dön' },
-  errorBoundary: { title: 'Bir şeyler ters gitti', description: 'Beklenmeyen bir hata oluştu. Tekrar deneyebilir veya panele dönebilirsin.', descriptionPublic: 'Beklenmeyen bir hata oluştu. Tekrar deneyebilir veya ana sayfaya dönebilirsin.', retry: 'Tekrar dene', backHome: 'Panele dön', digest: 'Hata referansı:' },
+  errorBoundary: { missingPart: 'Sayfanın bir bölümü yüklenemedi. Sayfayı yenileyip tekrar dene.', reload: 'Yenile', title: 'Bir şeyler ters gitti', description: 'Beklenmeyen bir hata oluştu. Tekrar deneyebilir veya panele dönebilirsin.', descriptionPublic: 'Beklenmeyen bir hata oluştu. Tekrar deneyebilir veya ana sayfaya dönebilirsin.', retry: 'Tekrar dene', backHome: 'Panele dön', digest: 'Hata referansı:' },
   theme: { toggle: 'Temayı değiştir', light: 'Açık', dark: 'Koyu', system: 'Sistem', systemHint: 'Cihazının görünümünü takip eder.', next: 'sonraki' },
   fontSize: { decrease: 'Yazı boyutunu küçült', increase: 'Yazı boyutunu büyüt', small: 'Küçük', medium: 'Normal', large: 'Büyük', extraLarge: 'Çok Büyük' },
   density: { toggle: 'Yoğunluğu değiştir', comfortable: 'Ferah', compact: 'Sık', next: 'sonraki' },

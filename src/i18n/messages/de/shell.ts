@@ -330,7 +330,7 @@ const messages: typeof en = {
     messagesHint: 'Lieber jemandem schicken?',
   },
   notFound: { title: 'Seite nicht gefunden', description: 'Diese Seite konnte nicht gefunden werden.', backHome: 'Zurück zur Startseite' },
-  errorBoundary: { title: 'Etwas ist schiefgelaufen', description: 'Ein unerwarteter Fehler ist aufgetreten. Du kannst es erneut versuchen oder zum Dashboard zurückkehren.', descriptionPublic: 'Ein unerwarteter Fehler ist aufgetreten. Du kannst es erneut versuchen oder zur Startseite zurückkehren.', retry: 'Erneut versuchen', backHome: 'Zurück zum Dashboard', digest: 'Fehlerreferenz:' },
+  errorBoundary: { missingPart: 'Ein Teil dieser Seite konnte nicht geladen werden. Lade die Seite neu und versuche es noch einmal.', reload: 'Neu laden', title: 'Etwas ist schiefgelaufen', description: 'Ein unerwarteter Fehler ist aufgetreten. Du kannst es erneut versuchen oder zum Dashboard zurückkehren.', descriptionPublic: 'Ein unerwarteter Fehler ist aufgetreten. Du kannst es erneut versuchen oder zur Startseite zurückkehren.', retry: 'Erneut versuchen', backHome: 'Zurück zum Dashboard', digest: 'Fehlerreferenz:' },
   theme: { toggle: 'Theme wechseln', light: 'Hell', dark: 'Dunkel', system: 'System', systemHint: 'Folgt dem Erscheinungsbild deines Geräts.', next: 'nächste' },
   fontSize: { decrease: 'Schrift verkleinern', increase: 'Schrift vergrößern', small: 'Klein', medium: 'Normal', large: 'Groß', extraLarge: 'Sehr groß' },
   density: { toggle: 'Dichte wechseln', comfortable: 'Komfortabel', compact: 'Kompakt', next: 'nächste' },

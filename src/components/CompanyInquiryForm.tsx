@@ -17,8 +17,9 @@ import type { SolutionTopic } from '@/lib/solutions';
 import { INQUIRY_REACH, inquiryPlan, type InquiryPlan, type InquiryReach } from '@/lib/inquiryPlan';
 import { LegalLink } from '@/components/LegalLink';
 
-// Shown only after a sent form, so the landing page does not carry it.
-const InquiryCallPicker = dynamic(() => import('@/components/InquiryCallPicker').then((m) => m.InquiryCallPicker), { ssr: false });
+// Shown only after a sent form, so the landing page does not carry it. When it
+// does not load, the receipt stays without it: the enquiry has arrived.
+const InquiryCallPicker = dynamic(() => import('@/components/InquiryCallPicker').then((m) => m.InquiryCallPicker).catch(() => () => null), { ssr: false });
 
 // Demo/contact form for companies (#1104). Anti-spam is server-side (honeypot +
 // minimum render-to-submit time + rate limit); here we only capture the honeypot
