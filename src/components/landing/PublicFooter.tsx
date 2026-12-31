@@ -2,6 +2,7 @@ import { getServerDictionary, resolveRequestVertical, urlLocale } from '@/i18n/s
 import { requestProductName } from '@/lib/hostBrand';
 import { APP_VERSION } from '@/lib/version';
 import { IS_DEMO_MODE, demoUrl } from '@/lib/demoMode';
+import { TIP_LABELS } from '@/lib/careerTips';
 import { TEMPLATE_LABELS, templatePath, templatesFor } from '@/lib/publicTemplates';
 import { SOLUTION_LABELS, solutionPath, solutionsFor } from '@/lib/solutions';
 import { hasPublicEmployers } from '@/lib/employerPageStore';
@@ -49,7 +50,7 @@ export async function publicFooterFacts(): Promise<PublicFooterFacts> {
       title: SOLUTION_LABELS[locale].column,
       links: [
         ...solutionsFor(isMarketing ? 'marketing' : 'internship').map((s) => ({ href: solutionPath(s.slug), label: s.copy[locale].nav })),
-        ...(isMarketing ? templatesFor('marketing').map((s) => ({ href: templatePath(s.slug), label: s.copy[locale].nav })) : [{ href: '/templates', label: TEMPLATE_LABELS[locale].column }]),
+        ...(isMarketing ? templatesFor('marketing').map((s) => ({ href: templatePath(s.slug), label: s.copy[locale].nav })) : [{ href: '/templates', label: TEMPLATE_LABELS[locale].column }, { href: '/career-tips', label: TIP_LABELS[locale].nav }]),
       ],
     },
     urlLocale: await urlLocale(),
