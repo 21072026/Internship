@@ -167,10 +167,15 @@ export async function PATCH(request: Request) {
       if (!mentorOk || !menteeOk) {
         return NextResponse.json({ error: 'Consent is no longer active', code: 'consent_missing' }, { status: 400 });
       }
-      await prisma.evaluation.update({
-        where: { id: evaluationId },
+      // Exactly the wording the author approved: an edit saved since then
+      // cleared the approval, and must not go public under it.
+      const published = await prisma.evaluation.updateMany({
+        where: { id: evaluationId, publicExcerpt: evaluation.publicExcerpt, excerptApprovedAt: evaluation.excerptApprovedAt },
         data: { publishedAt: new Date(), sharedPublicly: true },
       });
+      if (published.count === 0) {
+        return NextResponse.json({ error: 'The author has not approved this excerpt', code: 'not_approved' }, { status: 409 });
+      }
       await logActivity({
         action: 'testimonial.publish',
         actorId: session.user.id,

@@ -64,9 +64,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       if (!parsed.success) return NextResponse.json({ error: 'Validation failed', details: z.flattenError(parsed.error) }, { status: 400 });
       const summary = parsed.data.summary === undefined ? report.summary : parsed.data.summary.trim();
       if (parsed.data.status === 'SUBMITTED' && !summary) return NextResponse.json({ error: 'Summary is required before submission', code: 'summary_required' }, { status: 400 });
-      const reportUpdate = await prisma.weeklyReport.update({
-        where: { id: report.id },
+      // Handed in or reviewed from another tab since: that version stands.
+      const { count } = await prisma.weeklyReport.updateMany({
+        where: { id: report.id, orgId: await settingsOrgOf(session), status: report.status },
         data: {
+          // Never empty: an update without fields counts as zero rows.
+          updatedAt: new Date(),
           ...(parsed.data.summary !== undefined ? { summary } : {}),
           ...(parsed.data.hoursSpent !== undefined ? { hoursSpent: parsed.data.hoursSpent } : {}),
           ...(parsed.data.blockers !== undefined ? { blockers: parsed.data.blockers?.trim() || null } : {}),
@@ -75,6 +78,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
           ...(parsed.data.status ? { status: 'SUBMITTED' as const, submittedAt: report.submittedAt ?? new Date(), mentorComment: null, reviewedById: null, reviewedAt: null } : {}),
         },
       });
+      if (count === 0) return NextResponse.json({ error: 'This report changed in the meantime', code: 'invalid_transition' }, { status: 409 });
+      const reportUpdate = await prisma.weeklyReport.findUniqueOrThrow({ where: { id: report.id } });
       // Handed in (#1998): from DRAFT, or again after changes were requested.
       if (parsed.data.status) {
         await emit(

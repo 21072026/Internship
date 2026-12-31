@@ -349,7 +349,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       // on the row would leave the amount meaningless, so the merge is checked,
       // not the patch.
       const compensationPatch = pickCompensationInput(parsed.data);
-      const data: Prisma.OfferUncheckedUpdateInput = {};
+      const data: Prisma.OfferUncheckedUpdateManyInput = {};
       if (Object.keys(compensationPatch).length > 0) {
         const { compensationNote: _note, ...current } = await prisma.offer.findUniqueOrThrow({ where: { id }, select: compensationSelect() });
         void _note;
@@ -367,7 +367,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       if (compensationNote !== undefined) data.compensationNote = compensationNote;
       if (expiresAt !== undefined) data.expiresAt = expiresAt ? new Date(expiresAt) : null;
 
-      const updated = await prisma.offer.update({ where: { id }, data, select: { ...baseSelect, ...compensationSelect() } });
+      // Still a draft at the moment of the write: an offer sent from another tab
+      // is a promise, and its terms no longer change. `updatedAt` keeps an empty
+      // edit from counting as zero rows.
+      const { count } = await prisma.offer.updateMany({ where: withinTenant({ id, status: 'DRAFT' }, await tenantWhere(session)), data: { ...data, updatedAt: new Date() } });
+      if (count === 0) return NextResponse.json({ error: 'Offer changed meanwhile', code: 'offer_changed' }, { status: 409 });
+      const updated = await prisma.offer.findUniqueOrThrow({ where: { id }, select: { ...baseSelect, ...compensationSelect() } });
       return NextResponse.json({ offer: updated });
     });
   });

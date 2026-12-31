@@ -1,5 +1,6 @@
 // Moved out of src/app/api/meeting-requests/[id]/route.ts (#1951) so the
 // chat card's Accept/Decline call the same code; see decideMeetingRequest().
+import type { Prisma } from '@prisma/client';
 import type { Session } from 'next-auth';
 import { NextResponse } from 'next/server';
 import { requireCapability } from '@/lib/capabilityGate';
@@ -23,6 +24,14 @@ import { logger } from '@/lib/logger';
 import { isPastTime } from '@/lib/pastTime';
 
 const schema = z.object({ action: z.enum(['accept', 'decline']) });
+
+const alreadyHandled = () => NextResponse.json({ error: 'Already handled', code: 'already_handled' }, { status: 409 });
+
+/** One answer per request: false when somebody answered it first. */
+async function claimRequest(db: Prisma.TransactionClient, id: string, status: 'ACCEPTED' | 'DECLINED'): Promise<boolean> {
+  const { count } = await db.meetingRequest.updateMany({ where: { id, status: 'PENDING' }, data: { status } });
+  return count > 0;
+}
 
 // Email the requester the outcome (#668) — previously in-app only, so a mentee
 // waiting on a slot had no way to learn it was confirmed. Opt-out respected and
@@ -71,7 +80,7 @@ export async function decideMeetingRequest(session: Session, id: string, input: 
   const isAdmin = await sessionCan(session, 'relation.write', programOfRelation(rel.id));
   const allowed = isAdmin || rel.mentorId === session.user.id;
   if (!allowed) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-  if (req.status !== 'PENDING') return NextResponse.json({ error: 'Already handled', code: 'already_handled' }, { status: 409 });
+  if (req.status !== 'PENDING') return alreadyHandled();
 
   const parsed = schema.safeParse(input);
   if (!parsed.success) return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
@@ -82,7 +91,7 @@ export async function decideMeetingRequest(session: Session, id: string, input: 
       : `/messages/${rel.id}`;
 
   if (parsed.data.action === 'decline') {
-    await prisma.meetingRequest.update({ where: { id }, data: { status: 'DECLINED' } });
+    if (!(await claimRequest(prisma, id, 'DECLINED'))) return alreadyHandled();
     await notify(req.requestedById, 'meeting_request.declined', {}, requesterLink);
     await emailDecision(req.requestedById, { requestId: req.id, topic: req.topic, accepted: false, link: requesterLink });
     return NextResponse.json({ ok: true, status: 'DECLINED' });
@@ -108,7 +117,7 @@ export async function decideMeetingRequest(session: Session, id: string, input: 
     if (!countered || countered.status !== 'SCHEDULED' || countered.scheduledAt?.getTime() !== req.proposedAt.getTime()) {
       return NextResponse.json({ error: 'Move the meeting to the proposed time first', code: 'move_first' }, { status: 409 });
     }
-    await prisma.meetingRequest.update({ where: { id }, data: { status: 'ACCEPTED' } });
+    if (!(await claimRequest(prisma, id, 'ACCEPTED'))) return alreadyHandled();
     await notify(req.requestedById, 'meeting_request.accepted', { topic: req.topic }, requesterLink);
     await emailDecision(req.requestedById, {
       requestId: req.id,
@@ -158,8 +167,11 @@ export async function decideMeetingRequest(session: Session, id: string, input: 
       window: { start: req.proposedAt, end },
       extraCheck: policyExempt(session.user, rel.mentorId) ? undefined : (tx, external) => findPolicyViolation(tx, { mentorId: rel.mentorId, start: req.proposedAt, end, policy, external }),
     },
-    (tx) =>
-      tx.meeting.create({
+    // The answer and the meeting are one write: a request declined a moment ago
+    // books nothing, and a booked one is never left PENDING.
+    async (tx) => {
+      if (!(await claimRequest(tx, id, 'ACCEPTED'))) return null;
+      return tx.meeting.create({
         data: {
           relationId: rel.id,
           title: req.topic,
@@ -171,19 +183,23 @@ export async function decideMeetingRequest(session: Session, id: string, input: 
           createdById: session.user.id,
         },
         select: pushableSelect,
-      }),
+      });
+    },
   );
   if (!booked.ok) {
     await discardProviderEvent(rel.mentorId, resolved.conference);
     return NextResponse.json(booked.conflict ? conflictBody(booked.conflict) : policyBody(booked.refused), { status: 409 });
   }
   const meeting = booked.result;
+  if (!meeting) {
+    await discardProviderEvent(rel.mentorId, resolved.conference);
+    return alreadyHandled();
+  }
   await adoptProviderEvent([meeting.id], resolved.conference);
   // Mirror it into both participants' own calendars (#1986) — the accepted
   // request used to be the one scheduling path that never reached a calendar.
   // Fire-and-forget: a third party's API may not make accepting fail or hang.
   pushMeetingInBackground(meeting, [rel.mentorId, rel.menteeId]);
-  await prisma.meetingRequest.update({ where: { id }, data: { status: 'ACCEPTED' } });
   await notify(req.requestedById, 'meeting_request.accepted', { topic: req.topic }, `/messages/${rel.id}`);
   await emailDecision(req.requestedById, {
     requestId: req.id,
