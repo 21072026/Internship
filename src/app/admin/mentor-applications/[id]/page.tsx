@@ -18,6 +18,7 @@ import { MentorScreeningPanel, type ScreeningFields } from '@/components/admin/M
 import type { ScreeningItem } from '@/lib/mentorScreeningRule';
 import { adminFailure } from '@/lib/adminFailure';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { RecordMissing } from '@/components/ui/RecordMissing';
 import { loadJson } from '@/lib/loadJson';
 import { EditableFields, May } from '@/lib/adminTierClient';
 import { useRefusal } from '@/hooks/useRefusal';
@@ -149,7 +150,7 @@ export default function MentorApplicationDetailPage() {
 
   if (loading) return <p className="text-gray-400 py-12 text-center">…</p>;
   if (failed && !app) return <LoadErrorCard onRetry={() => void load()} />;
-  if (!app) return <p className="text-gray-400 py-12 text-center">{a.notFound}</p>;
+  if (!app) return <RecordMissing list="/admin/mentor-applications" />;
 
   const decidable = app.status === 'PENDING' || app.status === 'UNDER_REVIEW';
   // Decided before notes and reasons had separate columns? Then this text is

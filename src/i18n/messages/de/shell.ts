@@ -263,6 +263,9 @@ const messages: typeof en = {
     sessionExpired: 'Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.',
     forbidden: 'Dazu bist du nicht berechtigt.',
     alreadyGone: 'Dieser Eintrag existiert nicht mehr – er wurde vermutlich bereits entfernt.',
+    recordMissing: 'Diesen Eintrag gibt es hier nicht',
+    recordMissingHint: 'Er wurde gelöscht, oder dein Konto hat keinen Zugriff darauf.',
+    backToList: 'Zurück zur Liste',
   },
   imageViewer: {
     title: 'Bildanzeige',

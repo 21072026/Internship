@@ -77,6 +77,37 @@ test.describe('Admin screens say when something failed', () => {
     }
   });
 
+  test('the page of a record that is gone says so and leads back to its list', async ({ page }) => {
+    test.setTimeout(120_000);
+    const email = uniqueEmail('record-gone');
+    const RECORDS: [string, string][] = [
+      ['/admin/acquisition/no-such-id', '/admin/acquisition'],
+      ['/admin/candidates/no-such-id', '/admin/candidates'],
+      ['/admin/forms/no-such-id', '/admin/forms'],
+      ['/admin/matching/rounds/no-such-id', '/admin/matching/rounds'],
+      ['/admin/mentor-applications/no-such-id', '/admin/mentor-applications'],
+      ['/admin/mentors/no-such-id', '/admin/mentors'],
+      ['/admin/nudges/no-such-id', '/admin/nudges'],
+      ['/admin/programs/no-such-id/journey', '/admin/cohorts'],
+      ['/admin/requisitions/no-such-id', '/admin/requisitions'],
+      ['/admin/support/reports/no-such-id', '/admin/support/reports'],
+      ['/admin/surveys/no-such-id', '/admin/surveys'],
+      ['/admin/surveys/no-such-id/results', '/admin/surveys'],
+    ];
+    try {
+      await signIn(page, email);
+      for (const [url, list] of RECORDS) {
+        await page.goto(url);
+        const gone = page.getByTestId('record-missing');
+        await expect(gone, url).toBeVisible();
+        await expect(gone.getByRole('link', { name: 'Back to the list' }), url).toHaveAttribute('href', list);
+        await expect(page.getByRole('button', { name: 'Try again' }), url).toHaveCount(0);
+      }
+    } finally {
+      await cleanupByEmail(email);
+    }
+  });
+
   test('a panel that cannot be loaded stays on the page and offers a retry', async ({ page }) => {
     test.setTimeout(180_000);
     const email = uniqueEmail('panel-failure');

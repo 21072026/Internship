@@ -18,6 +18,7 @@ import type { RoundDiagnostics } from '@/lib/matching/roundDiagnostics';
 import { matchesSearch } from '@/lib/searchText';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { RecordMissing } from '@/components/ui/RecordMissing';
 import { loadJson } from '@/lib/loadJson';
 import { useRefusal } from '@/hooks/useRefusal';
 import { sendRequest } from '@/lib/sendRequest';
@@ -162,7 +163,7 @@ export default function MatchRoundBoardPage() {
     });
 
   if (failed && !round) return <LoadErrorCard onRetry={() => void load()} />;
-  if (missing) return <p className="py-12 text-center text-gray-500">{t.common.notFound}</p>;
+  if (missing) return <RecordMissing list="/admin/matching/rounds" />;
   if (!round) return <SkeletonRows rows={5} />;
   const stats = round.stats ?? {};
   const unmatchedTotal = Object.values(stats.unmatched ?? {}).reduce((a, n) => a + (n ?? 0), 0);

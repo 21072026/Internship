@@ -18,6 +18,7 @@ import { useResolvedStages, useStageLabel } from '@/lib/pipelineStagesClient';
 import { SALES_CHANNELS } from '@/lib/salesChannels';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { LoadErrorCard, LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { RecordMissing } from '@/components/ui/RecordMissing';
 import { loadJson } from '@/lib/loadJson';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { useMay } from '@/lib/adminTierClient';
@@ -200,14 +201,7 @@ export default function PostCampaignPage({ params }: { params: Promise<{ id: str
     await load();
   };
 
-  if (missing) {
-    return (
-      <div>
-        <Link href="/admin/acquisition" className="text-sm text-blue-600 hover:underline">{c.back}</Link>
-        <p className="mt-4 text-gray-500">{c.failed}</p>
-      </div>
-    );
-  }
+  if (missing) return <RecordMissing list="/admin/acquisition" />;
   if (failed && !campaign) return <LoadErrorCard onRetry={() => void load()} />;
   if (!campaign) return <SkeletonRows />;
 

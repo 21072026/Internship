@@ -29,6 +29,7 @@ import { loadJson } from '@/lib/loadJson';
 import { sendRequest } from '@/lib/sendRequest';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { OptionsError } from '@/components/ui/OptionsError';
+import { RecordMissing } from '@/components/ui/RecordMissing';
 import { useOptions } from '@/lib/useOptions';
 import { May } from '@/lib/adminTierClient';
 
@@ -196,7 +197,7 @@ export default function ProgramJourneyPage() {
   const statusVariant = (s: StepStatus) => (s === 'delivered' || s === 'due' ? 'success' : s === 'missed' || s === 'unresolved' ? 'danger' : s === 'skipped' || s === 'would_skip' ? 'warning' : 'default');
 
   if (failed && !program) return <LoadErrorCard onRetry={() => void load()} />;
-  if (missing) return <p className="py-10 text-center text-gray-500">{T.errors.generic}</p>;
+  if (missing) return <RecordMissing list="/admin/cohorts" />;
 
   return (
     <div className="space-y-6">

@@ -8,6 +8,8 @@ import { ArrowLeft, BarChart3, BellRing, Lock } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { loadJson } from '@/lib/loadJson';
+import { RecordMissing } from '@/components/ui/RecordMissing';
 import { useLocale, useT } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
 import type { SurveyCompletion } from '@/lib/surveyCompletion';
@@ -34,18 +36,15 @@ export default function SurveyCompletionPage() {
   const { id } = useParams<{ id: string }>();
   const [data, setData] = useState<Wire | null>(null);
   const [failed, setFailed] = useState(false);
+  const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState('');
   const [status, setStatus] = useState('');
 
   const load = useCallback(async () => {
-    setFailed(false);
-    try {
-      const res = await fetch(`/api/admin/surveys/${id}/completion`);
-      if (!res.ok) throw new Error(String(res.status));
-      setData((await res.json()).completion);
-    } catch {
-      setFailed(true);
-    }
+    const got = await loadJson<{ completion: Wire }>(`/api/admin/surveys/${id}/completion`);
+    setFailed(got.state === 'failed');
+    setMissing(got.state === 'closed');
+    if (got.state === 'ok') setData(got.data.completion);
   }, [id]);
 
   useEffect(() => {
@@ -75,6 +74,8 @@ export default function SurveyCompletionPage() {
   const reason = (why: string) => (c as Record<string, string>)[`why_${why}`] ?? why;
   const pendingTotal = data ? data.pendingByReminders.reduce((a, b) => a + b, 0) : 0;
   const answeredPct = data && data.rate !== null ? data.rate : null;
+
+  if (missing) return <RecordMissing list="/admin/surveys" />;
 
   return (
     <div className="space-y-6">

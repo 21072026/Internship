@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "**An admin page of a deleted record says so** (#4925): an old link or bookmark to a person, survey, form, campaign, requisition, report … ended in \"Something went wrong, try again\", a bare \"Not found\" or an empty page. All twelve record pages now show `RecordMissing` with the way back to the list. The pipeline editor of an organization no longer draws the built-in stages, ready to be saved, over a failed read.",
+  "notes": {
+    "en": ["Opening an old link to a deleted record now tells you that it is gone and takes you back to the list."],
+    "tr": ["Silinmiş bir kaydın eski bağlantısını açınca kaydın artık olmadığı yazıyor ve tek tıkla listeye dönülüyor."],
+    "de": ["Ein alter Link auf einen gelöschten Eintrag sagt jetzt, dass es ihn nicht mehr gibt, und führt zurück zur Liste."]
+  }
+}

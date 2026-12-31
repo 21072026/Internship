@@ -271,6 +271,9 @@ const messages = {
     sessionExpired: 'Your session has expired. Please sign in again.',
     forbidden: 'You are not allowed to do that.',
     alreadyGone: 'That record is no longer there — it may have been removed already.',
+    recordMissing: 'This record is not here',
+    recordMissingHint: 'It was deleted, or your account has no access to it.',
+    backToList: 'Back to the list',
   },
   imageViewer: {
     title: 'Image viewer',

@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
 import { PIPELINE_PHASES, stageKeyFromLabel } from '@/lib/pipeline';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { RecordMissing } from '@/components/ui/RecordMissing';
 import { GATE_CAPABILITY_CHOICES } from '@/lib/stageGateRule';
 import { adminFailure } from '@/lib/adminFailure';
 import { sendRequest } from '@/lib/sendRequest';
@@ -87,8 +89,12 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
 
   const markSaved = useUnsavedChanges(loading ? null : stages);
 
+  // Unread stages are not the built-in ones: an editor drawn over a failed read
+  // would offer to save what the organization never had.
+  const [unread, setUnread] = useState<'missing' | 'failed' | null>(null);
   const load = useCallback(async () => {
     setLoading(true);
+    setUnread(null);
     const res = await sendRequest(`/api/admin/organizations/${id}/pipeline-stages`);
     if (res.ok) {
       const data = await res.json();
@@ -100,11 +106,9 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
       setUsage(data.usage ?? {});
       setReferences(data.references ?? {});
       setBuiltInKeys(data.builtInKeys ?? []);
-    } else {
-      setErr(t.pipelineStages.loadFailed);
-    }
+    } else setUnread(res.status === 404 || res.status === 403 ? 'missing' : 'failed');
     setLoading(false);
-  }, [id, t]);
+  }, [id]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -196,6 +200,9 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
     else { setErr(t.pipelineStages.resetFailed); setErrDetail(adminFailure(res, data, t)); }
     setSaving(false);
   };
+
+  if (unread === 'missing') return <RecordMissing list="/admin/organizations" />;
+  if (unread === 'failed') return <LoadErrorCard onRetry={() => void load()} />;
 
   return (
     <div className="max-w-3xl mx-auto sm:p-6" data-testid="pipeline-stages-editor">

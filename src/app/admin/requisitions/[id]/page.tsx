@@ -10,6 +10,9 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Select } from '@/components/ui/Select';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { RecordMissing } from '@/components/ui/RecordMissing';
 import { useT } from '@/i18n/client';
 import { APPLICATION_STAGES, DISPOSITION_CODES, canTransition, type ApplicationStage } from '@/lib/applications';
 import { sendRequest } from '@/lib/sendRequest';
@@ -51,21 +54,20 @@ export default function AdminRequisitionDetailPage() {
   const t = useT();
   const text = t.requisitionDetail;
   const [requisition, setRequisition] = useState<Requisition | null>(null);
-  const [matches, setMatches] = useState<Load<Match[]>>({ state: 'loading' });
+  const [matches, setMatches] = useState<Load<Match[]> | { state: 'closed' }>({ state: 'loading' });
   const [applicants, setApplicants] = useState<Load<Applicant[]>>({ state: 'loading' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const [m, b] = await Promise.all([
-      fetch(`/api/requisitions/${id}/matches`).catch(() => null),
+      loadJson<{ requisition: Requisition; matches?: Match[] }>(`/api/requisitions/${id}/matches`),
       fetch(`/api/company/requisitions/${id}/applications?pageSize=${APPLICANT_PAGE}`).catch(() => null),
     ]);
-    if (m?.ok) {
-      const body = await m.json();
-      setRequisition(body.requisition);
-      setMatches({ state: 'ready', data: body.matches ?? [] });
-    } else setMatches({ state: 'failed' });
+    if (m.state === 'ok') {
+      setRequisition(m.data.requisition);
+      setMatches({ state: 'ready', data: m.data.matches ?? [] });
+    } else setMatches({ state: m.state });
     if (b?.ok) {
       const body = await b.json();
       const columns = (body.columns ?? {}) as Record<string, { items: Applicant[] }>;
@@ -101,8 +103,9 @@ export default function AdminRequisitionDetailPage() {
   const stageLabel = (stage: string) => (t.requisitionPipeline.stages as Record<string, string>)[stage] ?? stage;
   const skills = Array.isArray(requisition?.requiredSkills) ? (requisition.requiredSkills as unknown[]).filter((s): s is string => typeof s === 'string') : [];
 
+  if (matches.state === 'closed') return <RecordMissing list="/admin/requisitions" />;
   if (matches.state === 'failed' && !requisition) {
-    return <div><RecordPager list="/admin/requisitions" id={id} label={t.requisitions.title} /><p className="py-10 text-center text-red-600 dark:text-red-400" role="alert" data-testid="requisition-detail-failed">{text.matchesFailed}</p></div>;
+    return <div><RecordPager list="/admin/requisitions" id={id} label={t.requisitions.title} /><LoadErrorCard onRetry={() => void load()} testId="requisition-detail-failed" /></div>;
   }
   if (!requisition) return <p className="py-10 text-center text-gray-500" data-testid="page-loading">{t.common.loading}</p>;
 
