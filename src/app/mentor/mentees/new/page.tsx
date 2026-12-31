@@ -15,6 +15,7 @@ import { UpgradePrompt } from '@/components/UpgradePrompt';
 import { parseGateBody, type GateInfo } from '@/lib/upgradePrompt';
 import { copyToClipboard } from '@/lib/clipboard';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { sendRequest } from '@/lib/sendRequest';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 
 export default function NewMenteePage() {
@@ -48,7 +49,7 @@ export default function NewMenteePage() {
     setError('');
     setGate(null);
     try {
-      const res = await fetch('/api/mentor/mentees', {
+      const res = await sendRequest('/api/mentor/mentees', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...form, ...referrer, ...(confirmDuplicate ? { confirmDuplicate: true } : {}) }),

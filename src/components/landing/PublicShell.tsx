@@ -12,6 +12,7 @@ import { PublicHeader } from './PublicHeader';
 import { PublicFooter } from './PublicFooter';
 import { resolveRequestVertical } from '@/i18n/server';
 import { AnalyticsScripts } from '@/components/AnalyticsScripts';
+import { HydrationSlot } from '@/components/HydrationSlot';
 import { JsonLd } from '@/components/JsonLd';
 import { getServerDictionary, urlLocale } from '@/i18n/server';
 import { pageSiteUrl, requestSiteUrl } from '@/lib/siteUrl';
@@ -128,11 +129,13 @@ export async function PublicShell({
           button — token-less sign-up would mint a MENTEE in the internship org. */}
       <PublicHeader showRegister={showRegister && !session && !isMarketing && (await hasSignUpDoor())} showDemo={!session && (await demoFormOpen())} showSignup={!session && !isMarketing && selfServeSignupEnabled()} dashboardHref={dashboardHref} hideInternshipLinks={isMarketing} urlLocale={lang} />
       <main id="main-content" className="flex-1">
-        {children}
+        <HydrationSlot>{children}</HydrationSlot>
       </main>
       <JsonLd data={organization} />
       {breadcrumbList && <JsonLd data={breadcrumbList} />}
-      <PublicFooter />
+      {/* Awaits, and stands in a plain element: without the slot a late footer made
+          the browser throw the page's server HTML away (React #418). */}
+      <HydrationSlot><PublicFooter /></HydrationSlot>
       {/* Public pages only (#1242) — never the signed-in CRM, where a pageview
           would carry a mentee's name in the URL to a third party. */}
       <AnalyticsScripts />

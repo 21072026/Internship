@@ -155,7 +155,7 @@ export function MentorOnboardingForm() {
     setSavingSlot(true);
     setSlotError('');
     try {
-      const res = await fetch('/api/availability', {
+      const res = await sendRequest('/api/availability', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ weekday: Number(weekday), startTime, endTime }),

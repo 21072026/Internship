@@ -29,6 +29,7 @@ import { RelativeTime } from '@/components/ui/RelativeTime';
 import { locales } from '@/i18n/config';
 import { Select } from '@/components/ui/Select';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { sendRequest } from '@/lib/sendRequest';
 import { useSave } from '@/lib/useSave';
 import { loadJson, type LoadState } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
@@ -90,7 +91,7 @@ export default function MentorInvitePage() {
     setError('');
     setSuccess('');
     try {
-      const res = await fetch('/api/invite', {
+      const res = await sendRequest('/api/invite', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
