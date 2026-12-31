@@ -535,7 +535,7 @@ const messages = {
     unavailableBody: 'This form is not taking requests at the moment. Please write to us by email and we will get back to you.',
     backHome: '← Back to home',
   },
-  publicContact: { title: 'Send a message', name: 'Your name', email: 'Your email', message: 'Message', send: 'Send', sent: 'Message sent — thank you!', error: 'Could not send. Please try again later.', notice: 'Protected against spam. Your message goes to this person as a notification.' },
+  publicContact: { title: 'Send a message', name: 'Your name', email: 'Your email', message: 'Message', send: 'Send', sent: 'Message sent — thank you!', answerTo: 'The answer will come to {email}.', error: 'Could not send. Please try again later.', notice: 'Protected against spam. Your message goes to this person as a notification.' },
   // Tab titles and search snippets (#1376). Server-only: read by
   // src/lib/pageMetadata.ts. A public page's TITLE is its own H1 string
   // wherever it has one, so the two cannot drift; these are only the titles

@@ -39,7 +39,7 @@ async function Wordmark({ className, oneLine = false, href }: Props) {
   const brand = await getOrgBranding(orgId, noOrgFallbackName);
   const logoUrl = shownLogoUrl(brand.logoUrl);
   const content = (
-    <span className={`flex items-center gap-2 ${oneLine ? 'min-w-0' : ''} ${className ?? ''}`}>
+    <span className={`flex items-center gap-2 min-w-0 ${logoUrl && !oneLine ? 'flex-wrap' : ''} ${className ?? ''}`}>
       {logoUrl ? (
         // eslint-disable-next-line @next/next/no-img-element -- a stored or inline tenant logo, not a local asset
         <img src={logoUrl} alt="" className="h-7 w-auto max-w-[150px] flex-shrink-0 object-contain" />
@@ -47,12 +47,15 @@ async function Wordmark({ className, oneLine = false, href }: Props) {
         <BrandMark className="h-7 w-7 flex-shrink-0 text-blue-600" />
       )}
       {/* Keep the mobile wordmark on one line; the regular sidebar/desktop
-          wordmark may still wrap as before. A name too long for the bar ends in
+          wordmark may still wrap as before, and breaks a single word that is wider
+          than the sidebar ("Berufsbildungszentrum" ran over the page beside it).
+          Next to a wide uploaded logo the name moves below it once fewer than
+          6rem are left. A name too long for the bar ends in
           an ellipsis instead of running under the bar's buttons — `shrink-0` let
           a long tenant name overlap the messages
           icon on a phone. A short name never reaches the limit, so it is not
           squeezed. */}
-      <span className={`font-bold text-gray-900 dark:text-gray-100 ${oneLine ? 'min-w-0 truncate' : ''}`} title={oneLine ? brand.name : undefined}>{brand.name}</span>
+      <span className={`font-bold text-gray-900 dark:text-gray-100 min-w-0 ${oneLine ? 'truncate' : `break-words ${logoUrl ? 'grow basis-24' : ''}`}`} title={oneLine ? brand.name : undefined}>{brand.name}</span>
     </span>
   );
   if (!href) return content;

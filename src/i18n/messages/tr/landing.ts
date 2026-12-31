@@ -527,7 +527,7 @@ const messages: typeof en = {
     unavailableBody: 'Bu form şu anda talep almıyor. Lütfen bize e-postayla yazın, size dönelim.',
     backHome: '← Ana sayfaya dön',
   },
-  publicContact: { title: 'Mesaj gönder', name: 'Adınız', email: 'E-postanız', message: 'Mesaj', send: 'Gönder', sent: 'Mesaj gönderildi — teşekkürler!', error: 'Gönderilemedi. Lütfen daha sonra tekrar deneyin.', notice: 'Spam’e karşı korumalı. Mesajınız bu kişiye bildirim olarak iletilir.' },
+  publicContact: { title: 'Mesaj gönder', name: 'Adınız', email: 'E-postanız', message: 'Mesaj', send: 'Gönder', sent: 'Mesaj gönderildi — teşekkürler!', answerTo: 'Yanıt {email} adresine gelecek.', error: 'Gönderilemedi. Lütfen daha sonra tekrar deneyin.', notice: 'Spam’e karşı korumalı. Mesajınız bu kişiye bildirim olarak iletilir.' },
   seo: {
     pricingTitle: 'Fiyatlar: küçük programlar için ücretsiz',
     pricingDescription: 'Küçük programlar için ücretsiz. Üzerinde yalnızca o ay aktif olan eşleşmeler için ödersiniz; mentor ve mentee için hiç ücret alınmaz.',

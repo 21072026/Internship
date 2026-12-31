@@ -74,7 +74,7 @@ export default async function EmployerPage({ params }: Props) {
         <div className="flex items-center gap-4">
           {employer.logoUrl && (
             // eslint-disable-next-line @next/next/no-img-element -- the company's uploaded logo, not a local asset
-            <img src={employer.logoUrl} alt="" className="h-16 w-16 rounded-lg border border-gray-200 object-contain bg-white" />
+            <img src={employer.logoUrl} alt="" className="h-16 w-16 shrink-0 rounded-lg border border-gray-200 object-contain bg-white" />
           )}
           <div className="min-w-0">
             <h1 className="text-3xl font-bold text-gray-900 break-words">{employer.name}</h1>

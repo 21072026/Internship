@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "- **The message form on a public profile works like the other public forms.** It had placeholder-only fields below the 44 px touch height, no offer for a mistyped e-mail domain and lost the message on a reload. It now uses the shared fields (visible labels, `EmailInput`), keeps what was typed in the tab (`useKeptForm`), stops at the server's length limits and reads the sender's address back after sending, because the answer comes only by e-mail. A name that wraps no longer squeezes the picture beside it (public profile, employer page, company candidate page, own profile picture) and a long one stays inside the card.",
+  "notes": {
+    "en": ["Writing to someone from their public profile: the message survives a reload, a mistyped e-mail address is pointed out, and the page shows where the answer will go."],
+    "tr": ["Herkese açık profilden birine yazarken mesajın sayfa yenilense de kalıyor, yanlış yazılan e-posta adresi fark ediliyor ve yanıtın hangi adrese geleceği gösteriliyor."],
+    "de": ["Nachricht über ein öffentliches Profil: Der Text bleibt beim Neuladen stehen, eine vertippte E-Mail-Adresse fällt auf, und du siehst, wohin die Antwort geht."]
+  }
+}

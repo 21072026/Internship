@@ -148,20 +148,26 @@ test('public contact form notifies the owner; honeypot drops bots', async ({ pag
     await page.goto(`/p/${user.id}`);
     // Product link + contact form are present on the public page.
     await expect(page.getByRole('link', { name: /InternshipCRM/i }).first()).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByPlaceholder(/Your name|Adınız|Ihr Name/)).toBeVisible();
+    await expect(page.getByLabel(/Your name|Adınız|Ihr Name/)).toBeVisible();
 
     // What the sender reads: too many messages is its own sentence, a sent one is confirmed.
     let answer = 429;
     await page.route('**/api/public-contact/*', (route) => route.fulfill({ status: answer, contentType: 'application/json', body: '{}' }));
-    const form = page.locator('form').filter({ has: page.getByPlaceholder(/Your name/) });
-    await page.getByPlaceholder(/Your name/).fill('Recruiter');
-    await page.getByPlaceholder(/Your email/).fill('r@co.example');
-    await page.getByPlaceholder(/^Message/).fill('We have a role for you.');
+    const form = page.locator('form').filter({ has: page.getByLabel(/Your name/) });
+    await page.getByLabel(/Your name/).fill('Recruiter');
+    await page.getByLabel(/Your email/).fill('r@co.example');
+    await form.getByLabel(/^Message/).fill('We have a role for you.');
     await form.getByRole('button', { name: 'Send' }).click();
     await expect(form.getByRole('alert')).toContainText(/too many/i);
+    // A sender who comes back later finds the message as written.
+    await page.reload();
+    await expect(form.getByLabel(/^Message/)).toHaveValue('We have a role for you.');
     answer = 200;
     await form.getByRole('button', { name: 'Send' }).click();
     await expect(page.getByTestId('public-contact-sent')).toBeFocused();
+    await expect(page.getByTestId('public-contact-sent')).toContainText('r@co.example');
+    await page.reload();
+    await expect(form.getByLabel(/^Message/)).toHaveValue('');
     await page.unroute('**/api/public-contact/*');
 
     // Genuine submission → notification for the owner.
@@ -181,6 +187,24 @@ test('public contact form notifies the owner; honeypot drops bots', async ({ pag
       expect(notes.length).toBe(1);
       expect((notes[0].params as { name?: string })?.name).toBe('Recruiter');
     }).toPass({ timeout: 10_000 });
+  } finally {
+    await cleanupByEmail(email);
+  }
+});
+
+test('a long name on a phone wraps inside the card and leaves the picture its size', async ({ page }) => {
+  const email = uniqueEmail('longname');
+  const user = await seedUser(email, 'Pass123!', 'MENTEE', 'Maximiliane Wolfeschlegelsteinhausenbergerdorff');
+  await prisma.user.update({ where: { id: user.id }, data: { publicProfile: true, displayName: user.fullName } });
+  try {
+    await page.setViewportSize({ width: 375, height: 760 });
+    await page.goto(`/p/${user.id}`);
+    expect((await page.getByTestId('public-profile-avatar').boundingBox())?.width).toBe(64);
+    const heading = page.getByRole('heading', { level: 1 });
+    await expect(heading).toContainText('Maximiliane');
+    expect(await heading.evaluate((h) => h.scrollWidth - h.clientWidth)).toBeLessThanOrEqual(0);
+    const box = await heading.boundingBox();
+    expect(box!.x + box!.width).toBeLessThanOrEqual(375 - 32);
   } finally {
     await cleanupByEmail(email);
   }
