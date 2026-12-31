@@ -103,3 +103,5 @@
   zero-width space from a chat) were refused by the browser, one of them with nothing visibly wrong.
 - **Sign in once with cookies dropped.** NextAuth answers a missing CSRF cookie with `ok: true` and a `csrf=true` URL;
   only the emptied form showed that nothing had happened.
+- **A spam filter that answers "thank you" hides its own mistakes.** After changing how a form is sent, compare what it
+  sends with every signal the filter reads: the early submit (`earlyInput.ts`) had made real requests look 100 ms old.

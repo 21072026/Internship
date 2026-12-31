@@ -61,3 +61,20 @@ test('the menu a phone opens early opens when the code is there', async ({ page 
   await page.waitForTimeout(500);
   await expect(menu).toHaveAttribute('aria-expanded', 'true');
 });
+
+test('a request filled and sent early is not taken for a robot', async ({ page }) => {
+  let sent: { elapsedMs?: number; companyName?: string } | null = null;
+  await page.route('**/api/company-inquiry', (route) => { sent = route.request().postDataJSON(); return route.fulfill({ json: { ok: true } }); });
+  const release = await openWithoutCode(page, '/for-companies');
+  const form = page.getByTestId('company-inquiry-form');
+  await form.locator('#company').fill('Acme Sales');
+  await form.locator('#your-name').fill('Buyer');
+  await form.locator('#work-email').fill('buyer@example.test');
+  await form.getByTestId('inquiry-consent').check();
+  // The time a person takes; the server drops what is sent within three seconds.
+  await page.waitForTimeout(3200);
+  await form.locator('button[type="submit"]').click();
+  release();
+  await expect.poll(() => sent?.companyName).toBe('Acme Sales');
+  expect(sent!.elapsedMs).toBeGreaterThanOrEqual(3000);
+});
