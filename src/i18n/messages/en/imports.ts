@@ -493,7 +493,7 @@ const messages = {
       file: 'File',
       paste: 'Or paste the file content',
       owner: 'Default owner',
-      ownerHint: 'Owns every row that names no owner_email. Use the same owner on every re-run.',
+      ownerHint: 'Owns every row that names nobody in the owner column. Use the same person on every re-run.',
       ownerSelf: 'Organization default (else me)',
       ownerUsed: 'Default owner of this run: {name}',
       authoritative: 'Overwrite values the file disagrees with',

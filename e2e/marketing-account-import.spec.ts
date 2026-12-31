@@ -199,6 +199,8 @@ test('a hand-kept list: its own status words become stages, its notes land on th
     await expect(page.getByTestId('marketing-import-apply')).toBeEnabled({ timeout: 30_000 });
     expect(await counts(page)).toEqual({ CREATE: 3, UPDATE: 0, UNCHANGED: 0, SKIP: 0, ERROR: 0 });
     await expect(words.getByRole('combobox')).toHaveCount(2);
+    // No external ids and no trials in this list: no line of zeros about them.
+    await expect(page.getByTestId('marketing-import-metrics')).toHaveCount(0);
 
     await page.getByTestId('marketing-import-apply').click();
     await acceptConfirmDialog(page);
@@ -218,6 +220,22 @@ test('a hand-kept list: its own status words become stages, its notes land on th
     // The same list again adds nothing, the note included.
     await page.getByTestId('marketing-import-preview').click();
     await expect(page.getByTestId('marketing-import-count-UNCHANGED')).toHaveAttribute('data-count', '3', { timeout: 30_000 });
+
+    // Everywhere a lead is listed, the customer's own address: never the stand-in we generated.
+    const alpha = await prisma.user.findFirstOrThrow({ where: { orgId: org.id, role: 'MENTEE', company: { name: 'Alpha Handel GmbH' } } });
+    expect(alpha.email).toContain('@import.local');
+    const answers = await page.evaluate(async (id) => ({
+      card: await (await fetch(`/api/people/${id}/card`)).text(),
+      directory: await (await fetch('/api/users?view=directory')).text(),
+      duplicates: await (await fetch('/api/admin/duplicates?q=a%40alpha.example')).text(),
+    }), alpha.id);
+    for (const body of Object.values(answers)) {
+      expect(body).toContain('a@alpha.example');
+      expect(body).not.toContain('import.local');
+    }
+    await gotoSettled(page, '/admin');
+    await expect(page.getByText('a@alpha.example', { exact: true })).toBeVisible();
+    await expect(page.getByText('import.local')).toHaveCount(0);
   } finally {
     await cleanupOrg(org.id, [adminEmail]);
   }

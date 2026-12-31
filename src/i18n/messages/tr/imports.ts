@@ -490,7 +490,7 @@ const messages: typeof en = {
       file: 'Dosya',
       paste: 'Ya da dosya içeriğini yapıştır',
       owner: 'Varsayılan sahip',
-      ownerHint: 'owner_email vermeyen her satırın sahibi. Her yeniden çalıştırmada aynı sahibi seç.',
+      ownerHint: 'Sorumlu sütununda kimse yazmayan her satırın sahibi. Her yeniden çalıştırmada aynı kişiyi seç.',
       ownerSelf: 'Kurum varsayılanı (yoksa ben)',
       ownerUsed: 'Bu çalıştırmanın varsayılan sahibi: {name}',
       authoritative: 'Dosyanın uyuşmadığı değerlerin üzerine yaz',

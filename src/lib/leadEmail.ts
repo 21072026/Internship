@@ -9,3 +9,9 @@ const STAND_IN_SUFFIX = '@import.local';
 export function shownEmail(email: string, accountContactEmail?: string | null): string {
   return email.toLowerCase().endsWith(STAND_IN_SUFFIX) && accountContactEmail ? accountContactEmail : email;
 }
+
+/** The address that reaches the person, or null: a stand-in without a real one behind it is nobody's mailbox. */
+export function realEmail(email: string, accountContactEmail?: string | null): string | null {
+  const shown = shownEmail(email, accountContactEmail);
+  return shown.toLowerCase().endsWith(STAND_IN_SUFFIX) ? null : shown;
+}

@@ -490,7 +490,7 @@ const messages: typeof en = {
       file: 'Datei',
       paste: 'Oder den Dateiinhalt einfügen',
       owner: 'Standard-Verantwortliche/r',
-      ownerHint: 'Verantwortlich für jede Zeile ohne owner_email. Bei jedem erneuten Lauf dieselbe Person wählen.',
+      ownerHint: 'Verantwortlich für jede Zeile, die niemanden in der Spalte für die Verantwortlichen nennt. Bei jedem erneuten Lauf dieselbe Person wählen.',
       ownerSelf: 'Standard der Organisation (sonst ich)',
       ownerUsed: 'Standardverantwortlich in diesem Lauf: {name}',
       authoritative: 'Werte überschreiben, denen die Datei widerspricht',

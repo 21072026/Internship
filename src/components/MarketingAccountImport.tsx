@@ -271,7 +271,8 @@ export function MarketingAccountImport({
               )}
             </p>
           )}
-          {report.metrics && (
+          {/* The cutover numbers: only for a file that brings ids or trials. */}
+          {report.metrics && report.metrics.withExternalId + report.metrics.trials > 0 && (
             <p className="text-xs text-gray-600 dark:text-gray-400" data-testid="marketing-import-metrics">
               {m.metrics
                 .replace('{a}', String(report.metrics.accounts))
