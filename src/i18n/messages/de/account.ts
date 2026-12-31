@@ -44,6 +44,8 @@ const messages: typeof en = {
     mentorCta: 'Link für Mentor-Bewerbungen',
   },
   invite: {
+    needsAccess: 'Diese Person steht schon auf deiner Liste, ihr fehlt nur der Anmeldelink.',
+    needsAccessCta: 'Liste öffnen und senden',
     linkField: 'Registrierungslink',
     title: 'Einladungen senden',
     subtitle: 'Lade Mentoren und Mentees ein, der Plattform beizutreten',

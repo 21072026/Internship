@@ -103,6 +103,13 @@ test('whoever was imported gets a sign-in link with one button, once they have n
     const [first, second] = await people();
     expect(first.password).toBe('!imported-no-login');
 
+    // Inviting somebody who is on the list already leads to the link instead.
+    const invite = await page.request.post('/api/invite', { data: { email: `${tag}-1@example.com`, role: 'MENTEE' } });
+    expect(invite.status()).toBe(409);
+    expect((await invite.json()).code).toBe('needs_access');
+    const roster = await page.request.post('/api/admin/invite/bulk', { data: { rows: `${tag}-1@example.com`, defaultRole: 'MENTEE', dryRun: true } });
+    expect((await roster.json()).rows[0]).toMatchObject({ status: 'skip', reason: 'needs_access' });
+
     // Somebody with a password is not sent one.
     await prisma.user.update({ where: { id: second.id }, data: { password: '$2a$10$notarealhashnotarealhashno' } });
     await next.getByTestId('import-send-access').click();

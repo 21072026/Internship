@@ -44,6 +44,8 @@ const messages: typeof en = {
     mentorCta: 'Mentor başvuru bağlantısı',
   },
   invite: {
+    needsAccess: 'Bu kişi zaten listende; yalnızca giriş bağlantısı eksik.',
+    needsAccessCta: 'Listeyi aç ve gönder',
     linkField: 'Kayıt bağlantısı',
     title: 'Davet Gönder',
     subtitle: 'Platforma katılmaları için mentor ve mentee davet et',

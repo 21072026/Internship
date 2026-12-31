@@ -48,6 +48,7 @@ export type BulkInviteReason =
   | 'unmailable_domain'
   | 'duplicate_in_paste'
   | 'already_user'
+  | 'needs_access'
   | 'already_invited'
   | 'too_many_rows'
   | 'send_failed';
@@ -97,6 +98,8 @@ export interface BulkInviteContext {
   defaultRole: BulkInviteRole;
   /** Lowercased addresses that already have an account. */
   existingUserEmails: ReadonlySet<string>;
+  /** Of those, the organization's own records nobody can sign in to yet: they need the sign-in link. */
+  needsAccessEmails?: ReadonlySet<string>;
   /** Lowercased addresses with an unused, unexpired invitation. */
   pendingInviteEmails: ReadonlySet<string>;
 }
@@ -227,7 +230,7 @@ export function validateBulkInvite(
     }
     seen.add(key);
     if (ctx.existingUserEmails.has(key)) {
-      push('skip', 'already_user');
+      push('skip', ctx.needsAccessEmails?.has(key) ? 'needs_access' : 'already_user');
       continue;
     }
     if (ctx.pendingInviteEmails.has(key)) {

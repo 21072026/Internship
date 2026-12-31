@@ -71,6 +71,8 @@ export default function InvitePage() {
   const locale = useLocale();
   const [success, setSuccess] = useState('');
   const [error, setError] = useState('');
+  // The address of somebody on the list who only lacks the sign-in link.
+  const [needsAccess, setNeedsAccess] = useState('');
   // The admin-seat quota (#1752) renders the upgrade prompt, not a sentence.
   const [gate, setGate] = useState<GateInfo | null>(null);
   const [loading, setLoading] = useState(false);
@@ -203,6 +205,7 @@ export default function InvitePage() {
   const sendInvite = async (data: InviteData) => {
     setLoading(true);
     setError('');
+    setNeedsAccess('');
     setGate(null);
     setSuccess('');
 
@@ -230,6 +233,10 @@ export default function InvitePage() {
         // Keyed on `code`, so it stays right when the route gains other 409s.
         if (body.code === 'already_mentored') {
           setError(t.assignMentor.alreadyAssigned);
+          return;
+        }
+        if (body.code === 'needs_access') {
+          setNeedsAccess(data.email ?? '');
           return;
         }
         const wall = parseGateBody(body);
@@ -322,6 +329,12 @@ export default function InvitePage() {
           {error && (
             <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
               {error}
+            </div>
+          )}
+          {needsAccess && (
+            <div role="alert" className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800" data-testid="invite-needs-access">
+              {t.invite.needsAccess}{' '}
+              <Link href={`/admin/candidates?noAccess=1&search=${encodeURIComponent(needsAccess)}`} className="font-medium underline">{t.invite.needsAccessCta}</Link>
             </div>
           )}
           {gate && <UpgradePrompt gate={gate} viewer="admin" className="mb-4" />}

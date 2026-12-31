@@ -43,6 +43,8 @@ const messages = {
     mentorCta: 'Mentor application link',
   },
   invite: {
+    needsAccess: 'This person is already on your list and only needs a sign-in link.',
+    needsAccessCta: 'Open the list and send it',
     linkField: 'Registration link',
     title: 'Send Invitations',
     subtitle: 'Invite mentors and mentees to join the platform',

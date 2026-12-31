@@ -5,6 +5,7 @@ import { actorFromSession, can, requireRoleOrPermission } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
 import { createInvitation, invitationOrgWhere } from '@/lib/inviteCreate';
 import { resolveOrgId } from '@/lib/orgScope';
+import { WITHOUT_ACCESS_WHERE } from '@/lib/menteeAccount';
 import { emailTakenInOrgWorld } from '@/lib/userWorld';
 import { withTenantScope } from '@/lib/orgContext';
 import { isProjectOwner } from '@/lib/projectAccess';
@@ -181,6 +182,15 @@ export async function POST(request: Request) {
         // not run. Single-world deployments: same lookup, same 409.
         const inviterOrgId = resolveOrgId(session);
         if (await emailTakenInOrgWorld(email, inviterOrgId)) {
+          // On this organization's own list, but never given a password: what the
+          // admin wants is the sign-in link, not a second record. Said to an
+          // admin only, about their own organization.
+          const record = admin
+            ? await prisma.user.findFirst({ where: withinTenant({ email, role: 'MENTEE' as const, ...WITHOUT_ACCESS_WHERE }, await tenantWhere(session)), select: { id: true } })
+            : null;
+          if (record && !(await requireCapability(inviterOrgId, 'mentorship'))) {
+            return NextResponse.json({ error: 'This person is on the list but has no sign-in link yet', code: 'needs_access' }, { status: 409 });
+          }
           return NextResponse.json(
             { error: 'A user with this email already exists', code: 'email_taken' },
             { status: 409 }

@@ -305,6 +305,13 @@ export default function BulkInvitePage() {
                   </div>
                 ))}
 
+              {shown.rows.some((r) => r.reason === 'needs_access') && (
+                <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800" data-testid="bulk-invite-needs-access">
+                  {t.bulkInvite.needsAccess.replace('{n}', String(shown.rows.filter((r) => r.reason === 'needs_access').length))}{' '}
+                  <Link href="/admin/candidates?noAccess=1" className="font-medium underline">{t.invite.needsAccessCta}</Link>
+                </p>
+              )}
+
               <div className="overflow-x-auto">
                 <table className="min-w-full text-sm">
                   <thead>
