@@ -1,3 +1,4 @@
+import { execFileSync } from 'child_process';
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { nudgeSendJobKey } from '@/lib/nudges/rule';
@@ -144,6 +145,32 @@ test('an event rule with a 60-minute delay queues one send per matching person, 
     await prisma.mentorshipRelation.deleteMany({ where: { orgId: org.id } }).catch(() => {});
     await cleanupByEmail(mentorEmail);
     await cleanupByEmail(menteeEmail);
+    await prisma.organization.delete({ where: { id: org.id } }).catch(() => {});
+  }
+});
+
+// The two events nothing raised before #4840: rules saved on them start switched off, the rest stay on.
+test('the deploy step switches off rules that never could fire, and only those', { tag: '@smoke' }, async () => {
+  const stamp = `${Date.now()}-${Math.round(performance.now())}`;
+  const org = await prisma.organization.create({ data: { name: `NudgeOff ${stamp}`, slug: `nudge-off-${stamp}` } });
+  const mk = (name: string, trigger: Record<string, string>) =>
+    prisma.nudgeRule.create({ data: { orgId: org.id, name, enabled: true, trigger, segment: { conditions: [] }, channel: 'IN_APP', bodyEn: 'Hi' } });
+  const email = uniqueEmail('nudge-off');
+  const person = await seedUser(email, 'NudgePass123', 'MENTEE', 'Off Person', org.id);
+  try {
+    await mk('meeting', { kind: 'event', event: 'meeting.completed' });
+    await mk('pairing', { kind: 'event', event: 'relation.created' });
+    await mk('assigned', { kind: 'event', event: 'mentorship.created' });
+    await mk('daily', { kind: 'scan' });
+    // Turned on again by an admin after the step ran, and in use since.
+    const used = await mk('used', { kind: 'event', event: 'meeting.completed' });
+    await prisma.nudgeSend.create({ data: { orgId: org.id, ruleId: used.id, userId: person.id, dedupeKey: 'evt:x', channel: 'IN_APP', status: 'SENT' } });
+    execFileSync('node', ['prisma/backfill-nudge-silent-triggers.mjs'], { env: process.env, encoding: 'utf8' });
+    const on = await prisma.nudgeRule.findMany({ where: { orgId: org.id, enabled: true }, select: { name: true }, orderBy: { name: 'asc' } });
+    expect(on.map((r) => r.name)).toEqual(['assigned', 'daily', 'used']);
+  } finally {
+    await prisma.nudgeRule.deleteMany({ where: { orgId: org.id } }).catch(() => {});
+    await cleanupByEmail(email);
     await prisma.organization.delete({ where: { id: org.id } }).catch(() => {});
   }
 });

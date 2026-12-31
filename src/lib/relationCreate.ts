@@ -25,6 +25,7 @@
 import { ownedRecordLink } from '@/lib/ownedRecordLink';
 import type { Prisma, User } from '@prisma/client';
 import { emit } from '@/lib/events/emit';
+import { raiseRelationCreated } from '@/lib/relationCreatedEvent';
 import { notify } from '@/lib/notify';
 import { emailAllowed } from '@/lib/notificationPrefs';
 import { emailGroupAllowedForCategory } from '@/lib/emailGroups';
@@ -82,6 +83,7 @@ export async function announceNewRelation({ relation, mentor, mentee, companyId,
       { relationId: relation.id, mentorId: mentor.id, menteeId: mentee.id, companyId },
       { orgId: actor.orgId, actor: { id: actor.id, type: 'user' } },
     );
+    await raiseRelationCreated({ relationId: relation.id, orgId: relation.orgId ?? actor.orgId, mentorId: mentor.id, menteeId: mentee.id, actorId: actor.id });
   }
 
   // The per-pairing audit record (#1789). Never throws.

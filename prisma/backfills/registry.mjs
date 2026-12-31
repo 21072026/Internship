@@ -207,4 +207,14 @@ export const BACKFILLS = [
     optional: true,
     why: 'Every reader accepts an open lost record too (isStandingLoss), so a failed run leaves the old counts, not a broken screen.',
   },
+  // Nudge rules on two events nothing raised until now (#4840) are switched off
+  // once, so the release that raises them mails nobody by itself. REQUIRED: it
+  // runs before the container swap, and going on without it would start mail to
+  // real people. `once`: an admin who turns a rule on again keeps it on.
+  {
+    id: '0041-nudge-silent-triggers',
+    script: 'prisma/backfill-nudge-silent-triggers.mjs',
+    once: true,
+    optional: false,
+  },
 ];
