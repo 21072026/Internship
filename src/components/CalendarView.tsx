@@ -196,7 +196,12 @@ export function CalendarView({
   // month grid is the whole reason this component was unusable on mobile.
   useEffect(() => {
     if (initialView) return;
-    const saved = window.localStorage.getItem(storageKey);
+    let saved: string | null = null;
+    try {
+      saved = window.localStorage.getItem(storageKey);
+    } catch {
+      // A browser that refuses storage: the calendar opens in its default view.
+    }
     if (saved && (VIEWS as string[]).includes(saved)) {
       setView(saved as CalendarViewMode);
       return;
