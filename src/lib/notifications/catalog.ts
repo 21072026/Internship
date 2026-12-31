@@ -402,6 +402,9 @@ export const NOTIFICATION_EVENTS = [
   // so no mentorship was created and an admin has to decide what should have
   // happened. In-app only, matching what the send site does today (#419) —
   // mailing every admin about a link that did not happen is not the fix.
+  // The same anomaly with another cause: whoever the invitation names has left
+  // or paused since, so the newcomer has nobody until an admin assigns them.
+  { key: 'mentorship.autoLinkUnavailable', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['name'] },
   { key: 'mentorship.autoLinkSkipped', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['name'] },
 
   // Re-match (#1801) and the one-step mentor transfer (#2289). Both end one

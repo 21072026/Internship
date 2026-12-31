@@ -191,6 +191,8 @@ const messages: typeof en = {
       'mentorship.connected': '{name} ist über deine Einladung beigetreten — ihr seid jetzt verbunden.',
       'mentorship.ending_soon': 'Deine Paarung mit {name} endet am {date} — Zeit, den Abschluss zu planen.',
       'mentorship.extended': 'Deine Paarung mit {name} wurde bis {date} verlängert.',
+      'mentorship.autoLinkUnavailable':
+        '{name} hat sich über eine Einladung registriert, aber die darin genannte Person ist nicht mehr verfügbar — es wurde keine Mentorschaft angelegt.',
       'mentorship.autoLinkSkipped':
         '{name} hat sich über eine Einladung registriert, aber der vorverknüpfte Kandidat hat bereits einen aktiven Mentor — es wurde keine Mentorschaft angelegt.',
       'signup.pendingApproval': 'Neue Selbstregistrierung wartet auf Freigabe: {name}.',

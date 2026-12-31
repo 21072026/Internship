@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import crypto from 'crypto';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { freshIp } from './helpers/rateLimit';
+import { signInViaApi } from './helpers/auth';
 
 /**
  * ONE MENTEE, AT MOST ONE ACTIVE MENTOR — EPIC F / #419.
@@ -279,5 +280,24 @@ test('the integrity report names a mentee with two active mentors and clears onc
     await cleanupByEmail(mentorAEmail);
     await cleanupByEmail(mentorBEmail);
     await cleanupByEmail(adminEmail);
+  }
+});
+
+test('a deactivated mentor cannot be assigned from a screen that was already open (#4789)', async ({ request }) => {
+  const adminEmail = uniqueEmail('oam-off-admin');
+  const mentorEmail = uniqueEmail('oam-off-mentor');
+  const menteeEmail = uniqueEmail('oam-off-mentee');
+  await seedUser(adminEmail, PASSWORD, 'ADMIN', 'OAM Off Admin');
+  const mentor = await seedUser(mentorEmail, PASSWORD, 'MENTOR', 'OAM Off Mentor');
+  const mentee = await seedUser(menteeEmail, PASSWORD, 'MENTEE', 'OAM Off Mentee');
+  await prisma.user.update({ where: { id: mentor.id }, data: { isActive: false } });
+  try {
+    expect((await signInViaApi(request, adminEmail, PASSWORD)).ok).toBe(true);
+    const res = await request.post('/api/mentorship', { data: { mentorId: mentor.id, menteeId: mentee.id } });
+    expect(res.status()).toBe(400);
+    expect((await res.json()).code).toBe('invalid_mentor');
+    expect(await prisma.mentorshipRelation.count({ where: { menteeId: mentee.id } })).toBe(0);
+  } finally {
+    for (const e of [menteeEmail, mentorEmail, adminEmail]) await cleanupByEmail(e);
   }
 });

@@ -26,6 +26,7 @@ import { raiseLifecycleChanged } from '@/lib/lifecycleEvents';
 import { recordMatchDecision } from '@/lib/matching/decision';
 import { scheduleCreateData, type RelationScheduleInput } from '@/lib/relationSchedule';
 import { isBenched, MENTOR_BENCHED_ERROR } from '@/lib/participantState';
+import { writePairSeats } from '@/lib/relationParticipants';
 import { relationScheduleDefaults } from '@/lib/relationScheduleDefaults';
 import { logger } from '@/lib/logger';
 
@@ -255,6 +256,7 @@ export async function decideMentorshipRequest(opts: {
         const created = await tx.mentorshipRelation.create({
           data: { mentorId, menteeId: req.menteeId, orgId: gate.orgId, cohortId: programId, pipelineStatus, ...(replaced ? { kind: replaced.kind } : {}), ...trialWindow, ...schedule },
         });
+        await writePairSeats(tx, created);
         // `status: 'PENDING'` in the where is the real serializer for THIS
         // request: the UPDATE takes the row lock MySQL grants anyway, so two
         // concurrent approvals of the same request cannot both match. The loser
