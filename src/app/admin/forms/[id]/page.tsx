@@ -18,6 +18,7 @@ import { diffFields, missingLocales, proxyWarnings } from '@/lib/forms/builderRu
 import { locales as FORM_LOCALES } from '@/i18n/config';
 import { FormFieldInput, type RenderedField } from '@/components/forms/FormFieldInput';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { RecordMissing } from '@/components/ui/RecordMissing';
 import { loadJson } from '@/lib/loadJson';
 import { sendRequest } from '@/lib/sendRequest';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
@@ -172,7 +173,7 @@ export default function FormBuilderPage() {
   const untranslated = useMemo(() => missingLocales(payload().fields), [fields]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (failed && !form) return <LoadErrorCard onRetry={() => void load()} />;
-  if (missing) return <Card><p className="py-8 text-center text-gray-500">{t.common.notFound}</p></Card>;
+  if (missing) return <RecordMissing list="/admin/forms" />;
   if (!form) return <Card><SkeletonRows rows={4} /></Card>;
   const isPublished = !!form.publishedAt;
 

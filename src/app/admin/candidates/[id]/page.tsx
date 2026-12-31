@@ -70,6 +70,7 @@ import { sendRequest } from '@/lib/sendRequest';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { interpolate } from '@/lib/interpolate';
 import { OptionsError } from '@/components/ui/OptionsError';
+import { RecordMissing } from '@/components/ui/RecordMissing';
 import { useOptions } from '@/lib/useOptions';
 import { useRefusal } from '@/hooks/useRefusal';
 import { ShownError, shownMessage } from '@/lib/apiFailure';
@@ -459,7 +460,7 @@ export default function AdminMenteeDetailPage() {
 
   if (loading) return <div className="text-center py-12 text-gray-400" data-testid="page-loading">{t.common.loading}</div>;
   if (failed && !user) return <LoadErrorCard onRetry={() => void load()} />;
-  if (!user) return <div className="text-center py-12 text-gray-400">{t.common.notFound}</div>;
+  if (!user) return <RecordMissing list="/admin/candidates" />;
 
   const rel = user.menteeRelations[0];
 

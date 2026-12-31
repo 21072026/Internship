@@ -263,6 +263,9 @@ const messages: typeof en = {
     sessionExpired: 'Oturumunun süresi doldu. Lütfen tekrar giriş yap.',
     forbidden: 'Bunu yapma yetkin yok.',
     alreadyGone: 'Bu kayıt artık mevcut değil — daha önce kaldırılmış olabilir.',
+    recordMissing: 'Bu kayıt burada yok',
+    recordMissingHint: 'Silinmiş ya da hesabının erişimi olmayan bir kayıt.',
+    backToList: 'Listeye dön',
   },
   imageViewer: {
     title: 'Resim görüntüleyici',

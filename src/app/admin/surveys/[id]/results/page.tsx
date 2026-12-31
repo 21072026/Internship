@@ -1,13 +1,15 @@
 'use client';
 
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ArrowLeft, Lock, Sparkles } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { usePanelData } from '@/lib/usePanelData';
+import { RecordMissing } from '@/components/ui/RecordMissing';
 import { useT } from '@/i18n/client';
 import { useNumberFormat } from '@/lib/useNumberFormat';
 import type { Breakdown, DistributionBin, QuestionResult, SurveyResults } from '@/lib/surveyResults';
@@ -246,27 +248,20 @@ export default function SurveyResultsPage() {
   const t = useT();
   const s = t.surveyResults;
   const { id } = useParams<{ id: string }>();
-  const [data, setData] = useState<SurveyResults | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-
-  useEffect(() => {
-    setFailed(false);
-    fetch(`/api/admin/surveys/${id}/results`)
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((body) => setData(body.results))
-      .catch(() => setFailed(true));
-  }, [id, attempt]);
+  const { data: body, failed, closed, reload } = usePanelData<{ results: SurveyResults }>(`/api/admin/surveys/${id}/results`);
+  const data = body?.results ?? null;
 
   const roleLabel = (key: string, fallback: string) => (s as Record<string, string>)[`role_${key}`] ?? fallback;
   const rate = data?.responseRate;
+
+  if (closed) return <RecordMissing list="/admin/surveys" />;
 
   return (
     <div className="space-y-6">
       <Link href="/admin/surveys" className="inline-flex min-h-[44px] items-center gap-1 text-sm text-blue-600 dark:text-blue-400">
         <ArrowLeft className="h-4 w-4" /> {s.back}
       </Link>
-      {failed && <LoadErrorCard onRetry={() => setAttempt((n) => n + 1)} testId="survey-results-load-error" />}
+      {failed && <LoadErrorCard onRetry={reload} testId="survey-results-load-error" />}
       {!data && !failed && <p className="text-gray-500">{t.common.loading}</p>}
       {data && (
         <>

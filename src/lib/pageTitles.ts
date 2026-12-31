@@ -36,6 +36,7 @@ const EXTRA: readonly (readonly [string, Pick])[] = [
   ['/admin/affiliates/settings', (t) => t.affiliateSettings.title],
   ['/admin/affiliates/help', (t) => t.affiliateAdmin.guideTab],
   ['/admin/analytics/closure', (t) => t.closure.title],
+  ['/admin/analytics/executive', (t) => t.executive.title],
   ['/admin/analytics/outcomes', (t) => t.outcomes.title],
   ['/admin/analytics/report', (t) => t.analytics.fullReportTitle],
   ['/admin/analytics/roi', (t) => t.roi.title],

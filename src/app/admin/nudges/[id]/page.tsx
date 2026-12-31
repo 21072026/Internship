@@ -16,6 +16,7 @@ import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { sendRequest } from '@/lib/sendRequest';
 import { LoadErrorCard, LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { RecordMissing } from '@/components/ui/RecordMissing';
 
 interface Preview {
   matched: number;
@@ -107,7 +108,7 @@ export default function NudgeRulePage() {
     if (res.ok) router.push('/admin/nudges');
   };
 
-  if (notFound) return <p className="text-sm text-gray-500"><Link href="/admin/nudges" className="text-blue-600 hover:underline">{t.nudges.back}</Link></p>;
+  if (notFound) return <RecordMissing list="/admin/nudges" />;
   if (failed) return <LoadErrorCard onRetry={() => void load()} />;
   if (!draft || !options) return null;
 

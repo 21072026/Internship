@@ -175,7 +175,7 @@ test('a programme vocabulary reaches its admin pages and its own pairs', async (
   await gotoSettled(adminPage, `/admin/programs/${otherCohortId}/journey`);
   // (The form is there only until the API refuses the id, so read the served
   // page, which carries the vocabulary, and not a field that goes away.)
-  await expect(adminPage.getByText('Something went wrong')).toBeVisible();
+  await expect(adminPage.getByTestId('record-missing')).toBeVisible();
   expect(await adminPage.content()).not.toContain('The guide');
   await adminCtx.close();
 

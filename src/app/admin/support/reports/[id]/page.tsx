@@ -23,6 +23,7 @@ import {
   type SupportReportStatusKey,
 } from '@/lib/supportReportStatus';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { RecordMissing } from '@/components/ui/RecordMissing';
 import { loadJson } from '@/lib/loadJson';
 import { May } from '@/lib/adminTierClient';
 import { useRefusal } from '@/hooks/useRefusal';
@@ -127,7 +128,7 @@ export default function AdminSupportReportPage({ params }: { params: Promise<{ i
 
   if (failed) return <div>{header}<LoadErrorCard onRetry={() => void load()} /></div>;
   if (report === null) return <div>{header}<p className="py-10 text-center text-gray-400" data-testid="page-loading">{t.common.loading}</p></div>;
-  if (report === 'missing') return <div>{header}<Card><p className="py-10 text-center text-gray-500">{t.common.notFound}</p></Card></div>;
+  if (report === 'missing') return <RecordMissing list="/admin/support/reports" />;
 
   const fileUrl = (f: ReportFile) => `/api/admin/support/reports/${report.id}/files/${f.id}`;
   const screenshot = report.files.find((f) => f.kind === 'SCREENSHOT');

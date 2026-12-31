@@ -17,6 +17,7 @@ import { FormAnswersPanel } from '@/components/forms/FormAnswersPanel';
 import { useNumberFormat } from '@/lib/useNumberFormat';
 import { loadJson } from '@/lib/loadJson';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { RecordMissing } from '@/components/ui/RecordMissing';
 import { May, useWholeOrg } from '@/lib/adminTierClient';
 
 interface MentorRelation {
@@ -58,7 +59,7 @@ export default function AdminMentorDetailPage() {
 
   if (loading) return <div className="text-center py-12 text-gray-400" data-testid="page-loading">{t.common.loading}</div>;
   if (failed) return <LoadErrorCard onRetry={() => void load()} />;
-  if (!user) return <div className="text-center py-12 text-gray-400">{t.common.notFound}</div>;
+  if (!user) return <RecordMissing list="/admin/mentors" />;
 
   const relations = user.mentorRelations ?? [];
   const active = relations.filter((r) => r.status === 'ACTIVE');
