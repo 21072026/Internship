@@ -438,7 +438,7 @@ const messages: typeof en = {
     nextPair: 'Eşleştirme yap',
     title: 'İçe aktarma',
     subtitle: 'Listeyi yapıştır ya da dosyadan yükle, önizlemeyi kontrol et, sonra içe aktar.',
-    inviteHint: 'Kendisi giriş yapacak kişilere davet gönder:',
+    inviteHint: 'Kişiler kendileri kaydolup profilini doldursun istersen onun yerine davet gönder:',
     inviteLink: 'Toplu davet',
     bulkImport: 'Toplu mentee içe aktar',
     bulkImportHint: 'Excel veya CSV dosyası seç ya da satırları yapıştır. Sütunlar: ad, e-posta, telefon, üniversite, bölüm; yalnız e-posta zorunlu.',

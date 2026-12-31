@@ -438,7 +438,7 @@ const messages: typeof en = {
     nextPair: 'Zuordnungen anlegen',
     title: 'Import',
     subtitle: 'Liste einfügen oder aus einer Datei laden, Vorschau prüfen, dann importieren.',
-    inviteHint: 'Wer sich selbst anmelden soll, bekommt stattdessen eine Einladung:',
+    inviteHint: 'Sollen sich die Personen selbst registrieren und ihr Profil ausfüllen, lade sie stattdessen ein:',
     inviteLink: 'Sammel-Einladungen',
     bulkImport: 'Mentees im Stapel importieren',
     bulkImportHint: 'Wähle eine Excel- oder CSV-Datei oder füge die Zeilen ein. Spalten: Name, E-Mail, Telefon, Hochschule, Studiengang; nur die E-Mail ist Pflicht.',

@@ -441,7 +441,7 @@ const messages = {
     nextPair: 'Create pairings',
     title: 'Import',
     subtitle: 'Paste a list or load a file, check the preview, then import it.',
-    inviteHint: 'People who should sign in themselves get an invitation instead:',
+    inviteHint: 'To have people register and fill in their own profile, invite them instead:',
     inviteLink: 'Bulk invitations',
     bulkImport: 'Bulk import mentees',
     bulkImportHint: 'Choose an Excel or CSV file, or paste the rows. Columns: name, email, phone, university, department; only the email is required.',
