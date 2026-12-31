@@ -176,6 +176,7 @@ const messages: typeof en = {
     'crmBcc.rotate': 'Adresse zur E-Mail-Ablage erneuert',
     'deal.value_changed': 'Wert eines Deals geändert',
     'document.certificate_generate': 'Zertifikat erstellt',
+    'document.delete': 'Dokument gelöscht',
     'document.download': 'Dokument heruntergeladen',
     'document.review': 'Dokument geprüft',
     'document.review.invite': 'Dokumentprüfung angefragt',

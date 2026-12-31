@@ -180,6 +180,7 @@ const messages = {
     'crmBcc.rotate': 'E-mail logging address renewed',
     'deal.value_changed': 'Deal value changed',
     'document.certificate_generate': 'Certificate created',
+    'document.delete': 'Document deleted',
     'document.download': 'Document downloaded',
     'document.review': 'Document reviewed',
     'document.review.invite': 'Document review requested',

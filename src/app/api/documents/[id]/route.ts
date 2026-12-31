@@ -90,7 +90,18 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
-  await prisma.document.delete({ where: { id } }).catch(() => null);
+  const { count } = await prisma.document.deleteMany({ where: { id } });
+  // Whose document and by whom; never its title or file name.
+  if (count > 0) {
+    await logActivity({
+      action: 'document.delete',
+      actorId: session.user.id,
+      actorEmail: session.user.email ?? null,
+      targetType: doc.ownerId ? 'user' : 'document',
+      targetId: doc.ownerId ?? doc.id,
+      request: _request,
+    });
+  }
   return NextResponse.json({ ok: true });
   });
 }

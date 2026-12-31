@@ -5,7 +5,7 @@ test.afterAll(async () => {
   await prisma.$disconnect();
 });
 
-test('downloading a document records an access-log entry', async ({ page }) => {
+test('downloading and deleting a document records an access-log entry', async ({ page }) => {
   const adminEmail = uniqueEmail('dal-admin');
   await seedUser(adminEmail, 'AdminPass123', 'ADMIN', 'DAL Admin');
   let docId = '';
@@ -29,6 +29,12 @@ test('downloading a document records an access-log entry', async ({ page }) => {
     await expect.poll(async () =>
       prisma.activityLog.count({ where: { action: 'document.download', targetId: docId } })
     , { timeout: 10_000 }).toBeGreaterThanOrEqual(1);
+
+    expect((await page.request.delete(`/api/documents/${docId}`)).ok()).toBeTruthy();
+    expect(await prisma.document.count({ where: { id: docId } })).toBe(0);
+    expect(await prisma.activityLog.findMany({ where: { action: 'document.delete', targetId: docId }, select: { actorEmail: true, detail: true } })).toEqual([
+      { actorEmail: adminEmail, detail: null },
+    ]);
   } finally {
     await prisma.activityLog.deleteMany({ where: { targetId: docId } });
     await prisma.document.deleteMany({ where: { id: docId } });

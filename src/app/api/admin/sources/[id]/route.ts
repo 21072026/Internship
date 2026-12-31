@@ -18,8 +18,9 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
   const source = await prisma.source.findFirst({ where: withinTenant({ id }, await tenantWhere(session)), select: { id: true } });
   if (!source) return NextResponse.json({ error: 'Not found' }, { status: 404 });
   await prisma.user.updateMany({ where: { sourceId: id }, data: { sourceId: null } });
-  await prisma.source.delete({ where: { id } }).catch(() => null);
-  await logActivity({
+  const { count } = await prisma.source.deleteMany({ where: { id } });
+  // Deleted a moment ago by somebody else: their entry says so.
+  if (count > 0) await logActivity({
     action: 'source.deleted',
     level: 'warning',
     actorId: session.user.id,

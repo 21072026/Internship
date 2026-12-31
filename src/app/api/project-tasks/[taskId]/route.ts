@@ -280,7 +280,7 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
     );
   }
 
-  await prisma.projectTask.delete({ where: { id: taskId } }).catch(() => null);
+  await prisma.projectTask.deleteMany({ where: { id: taskId } });
   return NextResponse.json({ ok: true });
   });
 }

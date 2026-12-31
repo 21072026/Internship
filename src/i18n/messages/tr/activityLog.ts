@@ -176,6 +176,7 @@ const messages: typeof en = {
     'crmBcc.rotate': 'E-posta kayıt adresi yenilendi',
     'deal.value_changed': 'Fırsatın değeri değişti',
     'document.certificate_generate': 'Sertifika oluşturuldu',
+    'document.delete': 'Doküman silindi',
     'document.download': 'Doküman indirildi',
     'document.review': 'Doküman incelendi',
     'document.review.invite': 'Doküman incelemesi istendi',
