@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { AddressCheck } from '@/components/AddressCheck';
+import { useRouter } from 'next/navigation';
+import { MailSentNote } from '@/components/MailSentNote';
 import { BrandTile } from '@/components/BrandMark';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { useT, useLocale } from '@/i18n/client';
+import { sendRequest } from '@/lib/sendRequest';
 import { rememberSignInEmail, takeSignInEmail } from '@/lib/signInEmailHint';
 
 // The confirmation after a sign-in link was requested (#1959). Static on
@@ -13,6 +15,7 @@ import { rememberSignInEmail, takeSignInEmail } from '@/lib/signInEmailHint';
 export default function MagicLinkSentPage() {
   const t = useT();
   const locale = useLocale();
+  const router = useRouter();
   // What was typed a moment ago, from this tab only; empty after a reload.
   const [email, setEmail] = useState('');
   useEffect(() => {
@@ -34,7 +37,17 @@ export default function MagicLinkSentPage() {
           <div className="p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm" data-testid="magic-link-sent">
             {t.auth.magicSentBody}
           </div>
-          <AddressCheck email={email} href="/auth/magic" onChange={() => rememberSignInEmail(email)} spam />
+          {email && (
+            <MailSentNote
+              email={email}
+              resend={() => sendRequest('/api/auth/magic-link', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) })}
+              onCorrect={() => {
+                rememberSignInEmail(email);
+                router.push('/auth/magic');
+              }}
+              perhaps
+            />
+          )}
 
           <div className="flex items-center justify-center gap-4 mt-6">
             <Link href="/auth/signin" className="text-sm text-blue-600 hover:underline font-medium">

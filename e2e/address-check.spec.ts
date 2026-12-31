@@ -17,10 +17,12 @@ test('the password reset confirmation leads back to the filled field', async ({ 
   await page.goto('/auth/forgot');
   await page.getByLabel('Email').fill(TYPO);
   await page.locator('button[type="submit"]').click();
-  const check = page.getByTestId('address-check');
+  const check = page.getByTestId('mail-sent-note');
   await expect(check).toContainText(TYPO);
   await expect(check).toContainText('spam folder');
-  await check.getByRole('button').click();
+  await check.getByTestId('mail-sent-resend').click();
+  await expect(check.getByTestId('mail-sent-again')).toBeVisible();
+  await check.getByTestId('mail-sent-correct').click();
   await expect(page.getByLabel('Email')).toHaveValue(TYPO);
 });
 
@@ -29,9 +31,9 @@ test('the sign-in link confirmation knows the address, and only in this tab', as
   await page.getByLabel('Email').fill(TYPO);
   await page.locator('button[type="submit"]').click();
   await page.waitForURL(/\/auth\/magic\/sent$/);
-  const check = page.getByTestId('address-check');
+  const check = page.getByTestId('mail-sent-note');
   await expect(check).toContainText(TYPO);
-  await check.getByRole('link').click();
+  await check.getByTestId('mail-sent-correct').click();
   await page.waitForURL(/\/auth\/magic$/);
   await expect(page.getByLabel('Email')).toHaveValue(TYPO);
 
@@ -47,7 +49,19 @@ test('the product-news receipt leads back to the form', async ({ page }) => {
   await signup.locator('input[type="email"]').fill(TYPO);
   await signup.locator('input[name="consent"]').check();
   await signup.getByRole('button', { name: 'Keep me posted' }).click();
-  await expect(signup.getByTestId('address-check')).toContainText(TYPO);
-  await signup.getByTestId('address-check').getByRole('button').click();
+  await expect(signup.getByTestId('mail-sent-note')).toContainText(TYPO);
+  await signup.getByTestId('mail-sent-correct').click();
   await expect(signup.locator('input[type="email"]')).toHaveValue(TYPO);
+});
+
+test('the privacy policy opened from a form leaves what was typed', async ({ page, context }) => {
+  await page.goto('/for-companies');
+  const form = page.getByTestId('company-inquiry-form');
+  await form.locator('#company').fill('Acme Sales');
+  const [policy] = await Promise.all([context.waitForEvent('page'), form.getByRole('link', { name: 'opens in a new tab' }).first().click()]);
+  await expect(policy).toHaveURL(/\/privacy$/);
+  await policy.close();
+  await expect(form.locator('#company')).toHaveValue('Acme Sales');
+  // The link sits in the checkbox's label; following it does not tick the box.
+  await expect(form.getByTestId('inquiry-consent')).not.toBeChecked();
 });

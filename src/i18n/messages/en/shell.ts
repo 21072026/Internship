@@ -138,6 +138,7 @@ const messages = {
   },
   a11y: {
     skipToContent: 'Skip to content',
+    newTab: '(opens in a new tab)',
     // WCAG 4.1.3 status messages — spoken by the app-wide live region
     // (components/ui/LiveRegion.tsx), never rendered on screen.
     charactersRemaining: '{count} characters remaining',

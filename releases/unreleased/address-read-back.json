@@ -1,6 +1,6 @@
 {
   "bump": "patch",
-  "changelog": "- **\"We have sent you a mail\" reads the address back** — the confirmations of a password reset, a sign-in link, a product-news sign-up, a mentor application and a new organization show the typed address with a way back to the filled form (`AddressCheck`); a typo used to end in waiting for a mail that never came. The reset and sign-in link fields also offer the likely domain for a mistyped one.",
+  "changelog": "- **\"We have sent you a mail\" reads the address back** — the confirmations of a password reset, a sign-in link, a product-news sign-up, a mentor application and a new organization show the typed address with a way back to the filled form (`MailSentNote`, until now only on two forms); a typo used to end in waiting for a mail that never came. The reset and sign-in link fields also offer the likely domain for a mistyped one.",
   "notes": {
     "en": [
       "After you ask for a password or sign-in link, the page shows the address you typed and lets you correct it if it is wrong."

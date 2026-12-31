@@ -622,7 +622,7 @@ const messages = {
     "consent": "I agree to receive occasional product updates after confirming my address. I can unsubscribe at any time.",
     "privacy": "Privacy and retention",
     "submit": "Keep me posted",
-    "received": "Almost there: open the e-mail we just sent and confirm your address. Nothing there after a few minutes? Check the spam folder. An address that is already on the list gets no second e-mail.",
+    "received": "Almost there: open the e-mail we just sent and confirm your address. An address that is already on the list gets no second e-mail.",
     "errorRate": "That is a few requests in a short time. Please try again in an hour.",
     "errorUnavailable": "Sign-up is not available here right now.",
     "errorEmail": "Please check the e-mail address, for example name@example.com.",

@@ -280,12 +280,6 @@ const messages: typeof en = {
     breached: 'Bu parola bilinen bir veri sızıntısında yer almış. Farklı bir parola seç.',
     failed: 'Parola politikaya uymuyor: {rules}.',
   },
-  // Under every "we have sent you a mail" (AddressCheck).
-  addressCheck: {
-    typed: 'Yazılan adres: {email}',
-    change: 'Adres yanlış mı? Düzelt',
-    spam: 'Birkaç dakika içinde gelmediyse spam klasörüne de bak.',
-  },
   signup: {
     metaTitle: 'Programınızı ücretsiz başlatın',
     title: 'Mentorluk programınızı başlatın',
@@ -306,7 +300,7 @@ const messages: typeof en = {
     consentRequired: 'Devam etmek için gizlilik bildirimini kabul edin.',
     submit: 'Kurumumu oluştur',
     successTitle: 'E-postanızı kontrol edin',
-    successBody: '{email} adresine bir onay bağlantısı gönderdik. Yönetici hesabınızı etkinleştirmek için açın, ardından giriş yapın.',
+    successBody: 'Bir onay bağlantısı gönderdik. Yönetici hesabınızı etkinleştirmek için açın, ardından giriş yapın.',
     signInLink: 'Giriş sayfasına git',
     haveAccount: 'Zaten hesabınız var mı?',
     signIn: 'Giriş yap',
@@ -352,6 +346,8 @@ const messages: typeof en = {
   },
   mailSent: {
     sentTo: 'E-posta şu adrese gitti: {email}',
+    // Where the page may not say whether a mail went out at all.
+    typed: 'Yazılan adres: {email}',
     notThere: 'Birkaç dakika içinde gelmediyse spam klasöründe olabilir.',
     resend: 'Bağlantıyı yeniden gönder',
     sentAgain: 'Bu adres kullanılabiliyorsa bağlantı yeniden yola çıktı.',

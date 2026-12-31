@@ -1539,7 +1539,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       interest: {
         roles: { MENTOR: 'Danışman' },
         title: 'Henüz hazır değil misiniz? Haber verelim',
-        received: 'Neredeyse tamam: az önce gönderdiğimiz e-postayı açın ve adresinizi onaylayın. Birkaç dakika içinde gelmezse spam klasörüne bakın. Zaten listede olan bir adrese ikinci e-posta gitmez.',
+        received: 'Neredeyse tamam: az önce gönderdiğimiz e-postayı açın ve adresinizi onaylayın. Zaten listede olan bir adrese ikinci e-posta gitmez.',
         errorRate: 'Kısa sürede birkaç istek geldi. Lütfen bir saat sonra tekrar deneyin.',
         errorEmail: 'Lütfen e-posta adresini kontrol edin, örneğin ad@ornek.com.',
         failed: 'İşlem tamamlanamadı. Lütfen tekrar deneyin.',
@@ -2855,7 +2855,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       // A buyer reads these on the public site: Sie, like the rest of its pages.
       interest: {
         roles: { MENTOR: 'Ansprechperson' },
-        received: 'Fast geschafft: Öffnen Sie die E-Mail, die wir gerade geschickt haben, und bestätigen Sie Ihre Adresse. Nach ein paar Minuten nichts da? Schauen Sie im Spam-Ordner nach. Eine Adresse, die schon auf der Liste steht, bekommt keine zweite E-Mail.',
+        received: 'Fast geschafft: Öffnen Sie die E-Mail, die wir gerade geschickt haben, und bestätigen Sie Ihre Adresse. Eine Adresse, die schon auf der Liste steht, bekommt keine zweite E-Mail.',
         errorRate: 'Das waren mehrere Anfragen in kurzer Zeit. Bitte versuchen Sie es in einer Stunde erneut.',
         errorEmail: 'Bitte prüfen Sie die E-Mail-Adresse, zum Beispiel name@beispiel.de.',
         confirmBody: 'Bitte bestätigen Sie, dass Sie gelegentliche Produktneuigkeiten angefordert haben. Der Link gilt sieben Tage. Falls Sie dies nicht angefordert haben, ignorieren Sie diese Nachricht oder melden Sie sich unten ab.',

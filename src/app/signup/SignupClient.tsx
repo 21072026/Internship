@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { PublicClientLink as Link } from '@/components/landing/PublicClientLink';
 import { MailCheck } from 'lucide-react';
-import { AddressCheck } from '@/components/AddressCheck';
+import { MailSentNote } from '@/components/MailSentNote';
 import { useLocale, useT } from '@/i18n/client';
 import { NO_CONNECTION, sendRequest } from '@/lib/sendRequest';
 import type { SolutionTopic } from '@/lib/solutions';
@@ -12,12 +12,12 @@ import { EmailInput } from '@/components/ui/EmailInput';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { OutcomePanel } from '@/components/ui/OutcomePanel';
-import { ResendVerification } from '@/components/auth/ResendVerification';
 import { PasswordRules } from '@/components/auth/PasswordRules';
 import { passwordPolicyError, passwordRefusalText, usePasswordPolicy } from '@/lib/passwordPolicyClient';
 import { landingAttribution, landingEntryPath } from '@/lib/landingAttribution';
 import { PRIVACY_POLICY_VERSION } from '@/lib/privacy';
 import { browserTimeZone } from '@/lib/timezone';
+import { LegalLink } from '@/components/LegalLink';
 
 /**
  * The form that posts to POST /api/public/signup/org (#1749). It never signs
@@ -46,10 +46,13 @@ export function SignupClient({ topics }: { topics: readonly SolutionTopic[] }) {
         <OutcomePanel>
           <MailCheck className="h-10 w-10 text-blue-600 mx-auto" />
           <h2 className="mt-4 text-xl font-semibold text-gray-900">{s.successTitle}</h2>
-          <p className="mt-2 text-gray-600">{s.successBody.replace('{email}', sentTo)}</p>
+          <p className="mt-2 text-gray-600">{s.successBody}</p>
         </OutcomePanel>
-        <ResendVerification email={sentTo} />
-        <AddressCheck email={sentTo} onChange={() => setSentTo(null)} />
+        <MailSentNote
+          email={sentTo}
+          resend={() => sendRequest('/api/auth/verify-email/resend', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: sentTo }) })}
+          onCorrect={() => setSentTo(null)}
+        />
         <Link href="/auth/signin" className="mt-6 inline-block text-sm font-medium text-blue-600 hover:underline">
           {s.signInLink}
         </Link>
@@ -120,9 +123,9 @@ export function SignupClient({ topics }: { topics: readonly SolutionTopic[] }) {
         <input type="checkbox" name="consent" className="mt-0.5" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
         <span>
           {s.consentNote}{' '}
-          <Link href="/privacy" className="text-blue-600 underline">{t.auth.privacyLink}</Link>
+          <LegalLink to="/privacy">{t.auth.privacyLink}</LegalLink>
           {' '}{s.consentAnd}{' '}
-          <Link href="/terms" className="text-blue-600 underline">{t.auth.termsLink}</Link>
+          <LegalLink to="/terms">{t.auth.termsLink}</LegalLink>
         </span>
       </label>
       {error && (

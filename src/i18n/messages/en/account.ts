@@ -284,12 +284,6 @@ const messages = {
   },
   // Self-serve tenant signup (#1751): the public /signup page. INTERNSHIP-only
   // (the page answers 404 on a vertical without `mentorship`).
-  // Under every "we have sent you a mail" (AddressCheck).
-  addressCheck: {
-    typed: 'You entered: {email}',
-    change: 'Wrong address? Change it',
-    spam: 'Nothing there after a few minutes? Check the spam folder.',
-  },
   signup: {
     metaTitle: 'Start your programme free',
     title: 'Start your mentoring programme',
@@ -310,7 +304,7 @@ const messages = {
     consentRequired: 'Please accept the privacy notice to continue.',
     submit: 'Create my organization',
     successTitle: 'Check your email',
-    successBody: 'We sent a confirmation link to {email}. Open it to activate your administrator account, then sign in.',
+    successBody: 'We sent a confirmation link. Open it to activate your administrator account, then sign in.',
     signInLink: 'Go to sign-in',
     haveAccount: 'Already have an account?',
     signIn: 'Sign in',
@@ -358,6 +352,8 @@ const messages = {
   },
   mailSent: {
     sentTo: 'The mail went to {email}.',
+    // Where the page may not say whether a mail went out at all.
+    typed: 'The address you entered: {email}',
     notThere: 'Nothing there after a few minutes? A look at the spam folder often helps.',
     resend: 'Send the link again',
     sentAgain: 'If this address can be used, the link is on its way again.',

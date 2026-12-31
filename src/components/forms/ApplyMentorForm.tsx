@@ -8,7 +8,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { PublicClientLink as Link } from '@/components/landing/PublicClientLink';
 import { CheckCircle2 } from 'lucide-react';
-import { AddressCheck } from '@/components/AddressCheck';
+import { MailSentNote } from '@/components/MailSentNote';
 import { OutcomePanel } from '@/components/ui/OutcomePanel';
 import { EmailInput } from '@/components/ui/EmailInput';
 import { Input } from '@/components/ui/Input';
@@ -21,6 +21,7 @@ import { TEXT_LIMITS } from '@/lib/textLimits';
 import { interpolate } from '@/lib/interpolate';
 import { NO_CONNECTION, sendRequest } from '@/lib/sendRequest';
 import { useFormTimer } from '@/lib/useFormTimer';
+import { LegalLink } from '@/components/LegalLink';
 
 const applyMentorSchema = z.object({
   fullName: z.string().min(1),
@@ -139,7 +140,7 @@ export function ApplyMentorForm({ programme }: { programme?: { slug: string; nam
             <CheckCircle2 className="h-12 w-12 text-green-500 mx-auto mb-3" />
             <h1 className="text-xl font-bold text-gray-900 mb-1">{t.applyMentor.thanksTitle}</h1>
             <p className="text-gray-500 text-sm">{t.applyMentor.thanksBody}</p>
-            <AddressCheck email={getValues('email')} onChange={() => setDone(false)} />
+            <MailSentNote email={getValues('email').trim()} onCorrect={() => setDone(false)} perhaps />
             <p className="text-gray-400 text-xs mt-3">{t.applyMentor.noAccountYet}</p>
             {/* For everyone: the route may not say which address already has an account. */}
             <p className="text-gray-500 text-xs mt-2" data-testid="apply-mentor-have-account">{t.applyMentor.haveAccount}</p>
@@ -211,9 +212,9 @@ export function ApplyMentorForm({ programme }: { programme?: { slug: string; nam
                 <input type="checkbox" className="mt-0.5" {...register('consent')} aria-invalid={errors.consent ? true : undefined} />
                 <span>
                   {t.applyMentor.consentNote}{' '}
-                  <Link href="/privacy" className="text-blue-600 underline">{t.applyMentor.privacyLink}</Link>
+                  <LegalLink to="/privacy">{t.applyMentor.privacyLink}</LegalLink>
                   {' '}&{' '}
-                  <Link href="/terms" className="text-blue-600 underline">{t.applyMentor.termsLink}</Link>
+                  <LegalLink to="/terms">{t.applyMentor.termsLink}</LegalLink>
                 </span>
               </label>
               {errors.consent && <p role="alert" className="text-xs text-red-600">{t.applyMentor.consentRequired}</p>}

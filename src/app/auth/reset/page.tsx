@@ -19,6 +19,7 @@ import { trySignIn } from '@/lib/trySignIn';
 import { useVertical } from '@/lib/verticalClient';
 import { homeAfterSignIn } from '@/lib/homeAfterSignIn';
 import { rememberSignInEmail } from '@/lib/signInEmailHint';
+import { LegalLink } from '@/components/LegalLink';
 
 function ResetForm() {
   const t = useT();
@@ -180,9 +181,9 @@ function ResetForm() {
                   <input type="checkbox" className="mt-0.5" checked={consent} onChange={(e) => setConsent(e.target.checked)} data-testid="reset-consent" />
                   <span>
                     {t.auth.firstUseConsent}{' '}
-                    <Link href="/privacy" target="_blank" className="text-blue-600 underline">{t.auth.privacyLink}</Link>
+                    <LegalLink to="/privacy">{t.auth.privacyLink}</LegalLink>
                     {' '}&{' '}
-                    <Link href="/terms" target="_blank" className="text-blue-600 underline">{t.auth.termsLink}</Link>
+                    <LegalLink to="/terms">{t.auth.termsLink}</LegalLink>
                   </span>
                 </label>
               )}

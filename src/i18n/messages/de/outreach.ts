@@ -617,7 +617,7 @@ const messages: typeof en = {
     "consent": "Ich möchte nach Bestätigung meiner Adresse gelegentliche Produktneuigkeiten erhalten. Ich kann mich jederzeit abmelden.",
     "privacy": "Datenschutz und Aufbewahrung",
     "submit": "Benachrichtigen",
-    "received": "Fast geschafft: Öffne die E-Mail, die wir gerade geschickt haben, und bestätige deine Adresse. Nach ein paar Minuten nichts da? Schau im Spam-Ordner nach. Eine Adresse, die schon auf der Liste steht, bekommt keine zweite E-Mail.",
+    "received": "Fast geschafft: Öffne die E-Mail, die wir gerade geschickt haben, und bestätige deine Adresse. Eine Adresse, die schon auf der Liste steht, bekommt keine zweite E-Mail.",
     "errorRate": "Das waren mehrere Anfragen in kurzer Zeit. Bitte versuche es in einer Stunde erneut.",
     "errorUnavailable": "Die Anmeldung ist hier gerade nicht möglich.",
     "errorEmail": "Bitte prüfe die E-Mail-Adresse, zum Beispiel name@beispiel.de.",

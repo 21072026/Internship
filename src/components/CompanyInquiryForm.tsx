@@ -15,6 +15,7 @@ import { landingAttribution, landingEntryPath } from '@/lib/landingAttribution';
 import { useFormTimer } from '@/lib/useFormTimer';
 import type { SolutionTopic } from '@/lib/solutions';
 import { INQUIRY_REACH, inquiryPlan, type InquiryPlan, type InquiryReach } from '@/lib/inquiryPlan';
+import { LegalLink } from '@/components/LegalLink';
 
 // Shown only after a sent form, so the landing page does not carry it.
 const InquiryCallPicker = dynamic(() => import('@/components/InquiryCallPicker').then((m) => m.InquiryCallPicker), { ssr: false });
@@ -259,7 +260,7 @@ export function CompanyInquiryForm({ variant = 'internship', topics, liveDemo = 
         <input type="checkbox" className="mt-0.5" checked={consent} onChange={(e) => { setConsent(e.target.checked); setConsentMissing(false); }} ref={consentField} aria-invalid={consentMissing || undefined} aria-describedby={consentMissing ? 'inquiry-consent-error' : undefined} data-testid="inquiry-consent" />
         <span>
           {c.consent}{' '}
-          <Link href="/privacy" className="text-blue-600 underline">{c.consentLink}</Link>
+          <LegalLink to="/privacy">{c.consentLink}</LegalLink>
         </span>
       </label>
 
