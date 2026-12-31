@@ -74,3 +74,5 @@
   learns which case it was.
 - **An "undo" that fails must not fall back to the first screen.** After a failed "subscribe me again" the
   newsletter page showed the unsubscribe button once more, to somebody who was already unsubscribed.
+- **`signIn(…, { redirect: false })` still redirects** when `/api/auth/providers` cannot be read, and resolves
+  with `undefined`; it throws when the sign-in request is lost. Use `trySignIn()` (`src/lib/trySignIn.ts`).

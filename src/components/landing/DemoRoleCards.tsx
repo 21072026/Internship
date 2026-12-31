@@ -1,9 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { signIn } from 'next-auth/react';
 import { useT } from '@/i18n/client';
 import type { DemoAccount } from '@/lib/demoMode';
+import { NO_CONNECTION } from '@/lib/sendRequest';
+import { settledUser, trySignIn } from '@/lib/trySignIn';
 
 const HOME: Record<DemoAccount['role'], string> = { admin: '/admin', mentor: '/mentor', mentee: '/portal', company: '/company', partner: '/affiliate' };
 
@@ -15,31 +16,27 @@ const HOME: Record<DemoAccount['role'], string> = { admin: '/admin', mentor: '/m
 export function DemoRoleCards({ accounts, password }: { accounts: DemoAccount[]; password: string }) {
   const t = useT();
   const [busy, setBusy] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState('');
 
   const enter = async (account: DemoAccount) => {
     setBusy(account.email);
-    setFailed(false);
-    const result = await signIn('credentials', { redirect: false, email: account.email, password, totp: '' }).catch(() => null);
-    if (!result || result.error) {
-      setFailed(true);
+    setFailure('');
+    const result = await trySignIn('credentials', { email: account.email, password, totp: '' });
+    if (result.error) {
+      setFailure(result.error === NO_CONNECTION ? t.apiErrors.codes.no_connection : t.demo.enterFailed);
       setBusy(null);
       return;
     }
     // A strict-cookie browser may apply the session a moment late: wait until it
     // is this account's before leaving (the same reason as on the sign-in page).
-    for (let i = 0; i < 6; i++) {
-      const session = await fetch('/api/auth/session', { cache: 'no-store' }).then((r) => r.json()).catch(() => null);
-      if (session?.user?.email === account.email) break;
-      await new Promise((r) => setTimeout(r, 200));
-    }
+    await settledUser((user) => user.email === account.email);
     window.location.assign(HOME[account.role]);
   };
 
   return (
     <div data-testid="demo-roles">
-      {failed && (
-        <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{t.demo.enterFailed}</p>
+      {failure && (
+        <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{failure}</p>
       )}
       <ul className="grid gap-4 sm:grid-cols-2">
         {accounts.map((a) => (

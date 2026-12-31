@@ -5,7 +5,7 @@ import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { signIn, useSession } from 'next-auth/react';
+import { useSession } from 'next-auth/react';
 import { BrandTile } from '@/components/BrandMark';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -14,6 +14,8 @@ import { passwordPolicyError, passwordRefusalText, usePasswordPolicy } from '@/l
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { useT, useLocale } from '@/i18n/client';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { sendRequest } from '@/lib/sendRequest';
+import { trySignIn } from '@/lib/trySignIn';
 import { useVertical } from '@/lib/verticalClient';
 import { homeAfterSignIn } from '@/lib/homeAfterSignIn';
 import { rememberSignInEmail } from '@/lib/signInEmailHint';
@@ -80,20 +82,20 @@ function ResetForm() {
     }
     setLoading(true);
     try {
-      const res = await fetch('/api/auth/reset', {
+      const res = await sendRequest('/api/auth/reset', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token, password, ...(consentDue ? { consent } : {}) }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new ShownError(data.code === 'consent_required' ? t.auth.consentRequired : passwordRefusalText(data, pw.policy, t.passwordPolicy) ?? apiFailure(res, data, t));
       // The first password of an account somebody else opened: its owner just
       // typed it, so they are not asked for it again. The credentials provider
       // decides as on the sign-in page; a refusal, or somebody else's session in
       // this browser, falls through to that page.
       if (initial && status === 'unauthenticated' && data.email) {
-        const signedIn = await signIn('credentials', { redirect: false, email: data.email, password, totp: '' }).catch(() => null);
-        if (signedIn && !signedIn.error) {
+        const signedIn = await trySignIn('credentials', { email: data.email, password, totp: '' });
+        if (!signedIn.error) {
           const session = await fetch('/api/auth/session', { cache: 'no-store' }).then((r) => r.json()).catch(() => null);
           // A full navigation: the fresh cookie accompanies the next request.
           window.location.assign(homeAfterSignIn(session?.user?.role, vertical));

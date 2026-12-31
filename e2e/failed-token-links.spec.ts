@@ -150,7 +150,7 @@ test('a product-news confirmation and sign-up name a lost connection', async ({ 
   await page.route(/\/api\/subscribe(\/confirm)?$/, (route) => route.abort());
   await page.goto('/interest/confirm?t=any-token');
   await page.getByRole('button', { name: 'Confirm my subscription' }).click();
-  await expect(page.getByRole('status')).toContainText('No connection');
+  await expect(page.getByRole('status').filter({ hasText: 'No connection' })).toBeVisible();
 
   await page.goto('/');
   const signup = page.getByTestId('interest-signup');

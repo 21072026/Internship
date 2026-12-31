@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **Signing in without a connection says so** — a lost request left the sign-in button spinning for good, or threw the visitor onto NextAuth's own error page, and a sign-in link opened at such a moment was called used up. `trySignIn()` answers with an outcome instead: the form stays, names the reason and can be sent again; the sign-in link offers another try. Registration, password reset and the onboarding form name a lost connection too.",
+  "notes": {
+    "en": [
+      "If the connection drops while you sign in, the page now tells you and lets you try again instead of loading forever."
+    ],
+    "tr": [
+      "Giriş yaparken bağlantı koparsa sayfa artık sonsuza dek beklemiyor; nedeni söylüyor ve yeniden denemene izin veriyor."
+    ],
+    "de": [
+      "Bricht die Verbindung beim Anmelden ab, sagt die Seite das jetzt und lässt dich es erneut versuchen, statt endlos zu laden."
+    ]
+  }
+}
