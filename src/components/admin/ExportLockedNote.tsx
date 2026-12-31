@@ -14,7 +14,7 @@ export function ExportLockedNote({ className = '' }: { className?: string }) {
   return (
     <p className={`w-full text-xs text-gray-500 dark:text-gray-400 ${className}`} data-testid="export-locked-note">
       {t.common.exportLocked}{' '}
-      {mayAsk && <Link href="/admin/billing" className="text-blue-600 hover:underline dark:text-blue-400">{t.upgrade.openBilling}</Link>}
+      {mayAsk && <Link href="/admin/billing" className="text-blue-600 underline dark:text-blue-400">{t.upgrade.openBilling}</Link>}
     </p>
   );
 }
