@@ -15,6 +15,7 @@ import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { parseCommissionPlan, termsPlan, type PartnerTermPeriod } from '@/lib/affiliateCommissionRule';
 import { parseCalendarDay } from '@/lib/calendarDay';
+import { loadManualTier } from '@/lib/affiliateManualTier';
 import { canRemovePeriod, changedPaymentIds, checkNewPeriod, parseTermPeriod, type TermsIssue } from '@/lib/affiliatePartnerTermsRule';
 
 type Db = Prisma.TransactionClient | typeof prisma;
@@ -168,7 +169,8 @@ export async function addPartnerTerms(
           select: { id: true, customerId: true, amountMinor: true, listAmountMinor: true, currency: true, receivedAt: true, servicePeriod: true },
         }),
       ]);
-      const changed = changedPaymentIds({ plan, partner: { noticeEffectiveAt: partner?.noticeEffectiveAt ?? null }, payments, existing: existing.map(toPeriod), added: parsed.period });
+      const manualTier = (await loadManualTier(t, orgId, [partnerId])).get(partnerId);
+      const changed = changedPaymentIds({ plan, partner: { noticeEffectiveAt: partner?.noticeEffectiveAt ?? null, manualTier }, payments, existing: existing.map(toPeriod), added: parsed.period });
       if (changed.length > 0) throw new PartnerTermsError('invalid_input', [{ field: 'counter', code: 'changes_past' }]);
     }
     const row = await t.affiliatePartnerTerms.create({ data: { orgId, partnerId, ...parsed.period, createdById: actorId === 'system' ? null : actorId }, select: { id: true } });

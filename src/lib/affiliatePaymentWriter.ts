@@ -44,6 +44,7 @@ import {
   type StoredCommission,
 } from '@/lib/affiliateCommissionSync';
 import { loadTermPeriods } from '@/lib/affiliatePartnerTerms';
+import { loadManualTier } from '@/lib/affiliateManualTier';
 import { priceByList, resolvePaymentBase, wantsListPrice, type PaymentBase, type PaymentBaseIssue } from '@/lib/affiliatePaymentBaseRule';
 import { readStoredPriceList } from '@/lib/affiliatePriceListRule';
 import { differenceRef, invoiceDifference } from '@/lib/affiliateInvoiceTotalRule';
@@ -76,6 +77,7 @@ export type AffiliateWriteErrorCode =
   | 'payout_mismatch' // a payout's commissions are not all APPROVED, of this partner, in one currency
   | 'payout_before_accrual' // the transfer day is before a selected commission accrued
   | 'invalid_transition' // a terminated partner is final: no state change leaves TERMINATED
+  | 'not_required' // a hand-set tier base for a customer the directly-paid rule does not cover (#4863)
   | 'busy' // the partner is locked by long-running work or a deadlock was resolved; retry
   | 'conflict'; // a guarded commission write found a row in another state than it read — an invariant broke
 
@@ -231,7 +233,9 @@ async function syncLocked(tx: Tx, orgId: string, partner: LockedPartner, loaded:
   });
 
   const termPeriods = (await loadTermPeriods(tx, orgId, [partner.id])).get(partner.id) ?? [];
-  const evaluation = evaluatePartner(plan, { noticeEffectiveAt: partner.noticeEffectiveAt, termPeriods }, payments);
+  // Directly-paid customers whose one-off commission waits for a hand-set base (#4863).
+  const manualTier = (await loadManualTier(tx, orgId, [partner.id])).get(partner.id);
+  const evaluation = evaluatePartner(plan, { noticeEffectiveAt: partner.noticeEffectiveAt, termPeriods, manualTier }, payments);
   const changes = planCommissionChanges({ evaluation, payments, stored, planVersion, recordedBeforePlan, imported, refunded: reducedByPayment(paymentRows) });
 
   if (changes.create.length > 0) {
@@ -521,6 +525,47 @@ export async function resyncPartnerCommissions(orgId: string, partnerId: string,
   }
 }
 
+/**
+ * Enters (or corrects) the base a directly-paid customer's one-off commission is
+ * chosen by (#4863, src/lib/affiliateManualTierRule.ts): the list price of its
+ * first 30 days, gross, minor units. Under the partner lock, with the partner's
+ * re-evaluation and an AuditLog row in the same transaction, so the commission
+ * appears (or moves, while still PENDING) with the base. Refused for a customer the
+ * rule does not cover (`not_required`) — the base must never override the ordinary
+ * rule for anyone else. An approved or paid commission is frozen and shows up as
+ * drift instead, like any other.
+ */
+export async function setManualTierBase(orgId: string, customerId: string, baseMinor: number, actorId: string): Promise<SyncResult & { partnerId: string }> {
+  if (!Number.isSafeInteger(baseMinor) || baseMinor < 1 || baseMinor > MAX_AMOUNT_MINOR) throw new AffiliateWriteError('invalid_input', ['amount_range']);
+  const customer = await prisma.affiliateCustomer.findFirst({ where: { id: customerId, orgId }, select: { id: true, partnerId: true } });
+  if (!customer) throw new AffiliateWriteError('unknown_customer');
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const partner = await lockPartner(tx, orgId, customer.partnerId);
+      const required = (await loadManualTier(tx, orgId, [partner.id])).get(partner.id)?.has(customer.id) ?? false;
+      if (!required) throw new AffiliateWriteError('not_required');
+      const before = await tx.affiliateCustomer.findFirst({ where: { id: customer.id, orgId }, select: { manualTierBaseMinor: true } });
+      await tx.affiliateCustomer.updateMany({
+        where: { id: customer.id, orgId },
+        data: { manualTierBaseMinor: baseMinor, manualTierSetAt: new Date(), manualTierSetById: actorId === 'system' ? null : actorId },
+      });
+      const sync = await syncLocked(tx, orgId, partner, await loadPlan(tx, orgId));
+      await tx.auditLog.create({
+        data: {
+          orgId,
+          actorId,
+          action: 'affiliate.customer.manual_tier',
+          targetId: customer.id,
+          detail: auditDetail({ partnerId: partner.id, customerId: customer.id, from: before?.manualTierBaseMinor ?? null, to: baseMinor, ...sync }),
+        },
+      });
+      return { partnerId: partner.id, ...sync };
+    }, TX_OPTIONS);
+  } catch (e) {
+    throw mapPrismaError(e);
+  }
+}
+
 export interface PartnerStatePatch {
   status: 'ACTIVE' | 'SUSPENDED' | 'TERMINATED';
   /** Required for TERMINATED (when the termination takes effect); cleared otherwise. */
@@ -665,7 +710,7 @@ export async function driftReport(orgId: string): Promise<(CommissionDrift & { p
   if (!settings || !parsed?.ok) return [];
   // The whole programme in three queries, grouped by partner here — not two
   // queries per partner (a migrated programme holds thousands of them).
-  const [partners, paymentRows, commissionRows, periodsBy] = await Promise.all([
+  const [partners, paymentRows, commissionRows, periodsBy, manualBy] = await Promise.all([
     prisma.affiliatePartner.findMany({ where: { orgId }, select: { id: true, noticeEffectiveAt: true } }),
     prisma.affiliatePayment.findMany({
       where: { orgId },
@@ -676,6 +721,7 @@ export async function driftReport(orgId: string): Promise<(CommissionDrift & { p
       select: { id: true, partnerId: true, paymentId: true, kind: true, amountMinor: true, grossAmountMinor: true, currency: true, dueAt: true, windowEndsAt: true, planVersion: true, status: true },
     }),
     loadTermPeriods(prisma, orgId),
+    loadManualTier(prisma, orgId),
   ]);
   const paymentsBy = new Map<string, typeof paymentRows>();
   for (const p of paymentRows) {
@@ -697,7 +743,7 @@ export async function driftReport(orgId: string): Promise<(CommissionDrift & { p
     if (payments.length === 0) continue;
     const recordedBeforePlan = new Set(effective === null ? [] : payments.filter((p) => p.createdAt < effective).map((p) => p.id));
     const imported = new Set(payments.filter((p) => p.source === 'IMPORT').map((p) => p.id));
-    const evaluation = evaluatePartner(parsed.plan, { noticeEffectiveAt: partner.noticeEffectiveAt, termPeriods: periodsBy.get(partner.id) }, payments);
+    const evaluation = evaluatePartner(parsed.plan, { noticeEffectiveAt: partner.noticeEffectiveAt, termPeriods: periodsBy.get(partner.id), manualTier: manualBy.get(partner.id) }, payments);
     const changes = planCommissionChanges({
       evaluation,
       payments,

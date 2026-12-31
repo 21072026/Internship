@@ -395,7 +395,14 @@ export interface PartnerFacts {
    * Which period `current` / `switchedAt` describe: the one holding `now`. Absent =
    * the latest period (a period may start in the future, #4075).
    */
-  now?: Date;
+  now?: Date;  /**
+   * Customers whose one-off commission is set by hand (#4863,
+   * src/lib/affiliateManualTierRule.ts): present = required, the value = the base an
+   * admin entered (minor units), null = not entered yet. A first payment that would
+   * earn its TIER commission earns it on that base, or nothing yet
+   * (`MANUAL_TIER_PENDING`). Absent = no customer needs it, exactly as before.
+   */
+  manualTier?: ReadonlyMap<string, number | null>;
 }
 
 export type NoneReason =
@@ -404,7 +411,8 @@ export type NoneReason =
   | 'NEW_CUSTOMER_AFTER_NOTICE' // the customer first paid after the termination took effect
   | 'AFTER_NOTICE' // STOP_ALL: nothing accrues after the termination took effect
   | 'BEFORE_SWITCH' // a later payment before the percent phase started
-  | 'WINDOW_CLOSED'; // past the customer's percent window
+  | 'WINDOW_CLOSED' // past the customer's percent window
+  | 'MANUAL_TIER_PENDING'; // a directly-paid customer's one-off commission, waiting for its base (#4863)
 
 export type PaymentOutcome =
   | { kind: 'TIER' | 'PERCENT'; amountMinor: number }
@@ -650,12 +658,15 @@ export function evaluatePartner(plan: CommissionPlan, partner: PartnerFacts, pay
     };
 
     // A first payment's tier is chosen by the month's list price when known (#3845).
-    const tierBase = p.listAmountMinor ?? p.amountMinor;
+    // A directly-paid customer's by the base an admin entered (#4863), or not yet.
+    const manual = partner.manualTier?.has(p.customerId) ? (partner.manualTier.get(p.customerId) ?? null) : undefined;
+    const tier = (): PaymentEvaluation =>
+      manual === null ? none('MANUAL_TIER_PENDING', ord, windowEndsAt) : earn('TIER', tierCommissionMinor(plan, manual ?? p.listAmountMinor ?? p.amountMinor));
     if (first.id === p.id) {
       // Customers before the Nth keep their one-off commission even when they first
       // paid in the month the percent phase starts (#3845).
-      if (n === null || ord < n) return earn('TIER', tierCommissionMinor(plan, tierBase));
-      if (ord === n && plan.boundaryCustomer === 'TIER') return earn('TIER', tierCommissionMinor(plan, tierBase));
+      if (n === null || ord < n) return tier();
+      if (ord === n && plan.boundaryCustomer === 'TIER') return tier();
       return percent();
     }
 
