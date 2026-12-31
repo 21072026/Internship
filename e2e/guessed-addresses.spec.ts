@@ -41,6 +41,11 @@ test('a guessed address opens the page it means', async ({ request }) => {
   expect(await target('/get-started')).toBe('/signup');
   expect(await target('/signup', AS_MARKETING)).toBe('/#demo');
   expect(await target('/de/signup', AS_MARKETING)).toBe('/de#demo');
+  // The campaign that brought them reaches the form's page.
+  for (const from of ['/demo', '/signup']) {
+    expect(await target(`${from}?utm_source=fair&x=1`, AS_MARKETING)).toBe('/?utm_source=fair#demo');
+    expect(await target(`/de${from}?utm_source=fair`, AS_MARKETING)).toBe('/de?utm_source=fair#demo');
+  }
   // Where the reader was going is kept.
   expect(await target('/login?callbackUrl=%2Fportal')).toBe('/auth/signin?callbackUrl=%2Fportal');
   // A word nobody listed stays a 404.

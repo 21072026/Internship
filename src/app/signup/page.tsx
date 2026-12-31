@@ -4,6 +4,7 @@ import { PublicLink as Link } from '@/components/landing/PublicLink';
 import { CheckCircle } from 'lucide-react';
 import { getServerDictionary, urlLocale } from '@/i18n/server';
 import { localizeHref } from '@/lib/localePath';
+import { campaignQuery } from '@/lib/inquiryAttribution';
 import { pageMetadata } from '@/lib/pageMetadata';
 import { PublicShell } from '@/components/landing/PublicShell';
 import { requestVerticalHas } from '@/lib/verticalPage';
@@ -25,8 +26,8 @@ export async function generateMetadata(): Promise<Metadata> {
 // is enforced) it says that we open the organization by hand and carries the
 // programme enquiry form itself — never a dead form. The endpoint is the control; this flag
 // read only decides which of the two states to show.
-export default async function SignupPage() {
-  if (!(await requestVerticalHas('mentorship'))) redirect(localizeHref('/#demo', await urlLocale()));
+export default async function SignupPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  if (!(await requestVerticalHas('mentorship'))) redirect(localizeHref(`/${campaignQuery(await searchParams)}#demo`, await urlLocale()));
   const { t, locale } = await getServerDictionary();
   const s = t.signup;
   // The numbers come from the price list, never from a string (#1730).

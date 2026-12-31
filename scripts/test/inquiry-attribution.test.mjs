@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  campaignQuery,
   cleanReferrer,
   originLine,
   readInquiryAttribution,
@@ -68,4 +69,10 @@ test('utmFromSearch reads only utm_* parameters', () => {
     campaign: 'autumn',
   });
   assert.deepEqual(utmFromSearch(''), {});
+});
+
+test('a page that sends its reader on passes the campaign and nothing else', () => {
+  assert.equal(campaignQuery({ utm_source: 'fair', utm_medium: ['card', 'x'], utm_term: ' ', role: 'admin', email: 'a@b.example' }), '?utm_source=fair&utm_medium=card');
+  assert.equal(campaignQuery({ utm_source: 'a&b=c#d' }), '?utm_source=a%26b%3Dc%23d');
+  assert.equal(campaignQuery({}), '');
 });

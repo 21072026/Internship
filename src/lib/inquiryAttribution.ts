@@ -107,3 +107,19 @@ export function utmFromSearch(search: string): Partial<Record<UtmKey, string>> {
   }
   return out;
 }
+
+/**
+ * The campaign part of a page's own `searchParams`, as `?utm_…` (or ''): what a
+ * page that only sends its reader on has to pass along, or the campaign that
+ * paid for the visit is gone before a form can read it.
+ */
+export function campaignQuery(params: Record<string, string | string[] | undefined>): string {
+  const out = new URLSearchParams();
+  for (const key of UTM_KEYS) {
+    const raw = params[`utm_${key}`];
+    const v = cleanUtm(Array.isArray(raw) ? raw[0] : raw);
+    if (v) out.set(`utm_${key}`, v);
+  }
+  const query = out.toString();
+  return query && `?${query}`;
+}
