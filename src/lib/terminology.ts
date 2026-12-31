@@ -169,12 +169,13 @@ function escapeRegExp(s: string): string {
 // Whole-word match, longest spelling first. Not a word: anything glued to a
 // letter, digit or `_`; inside `{…}`; part of a path or an address; or the
 // start of a host (`mentor.example`). Turkish also refuses a form followed by
-// an apostrophe suffix — `Mentor'un` must not become `Coach'un`.
+// an apostrophe suffix — `Mentor'un` must not become `Coach'un`. The character in
+// front is captured, not looked behind at: Safari before 16.4 cannot read that.
 function matcher(locale: Locale, spellings: string[]): RegExp {
   const alternation = [...spellings].sort((a, b) => b.length - a.length).map(escapeRegExp).join('|');
   const suffix = locale === 'tr' ? "|['’]\\p{L}" : '';
   return new RegExp(
-    `(?<![\\p{L}\\p{N}_{/@.\\-])(?:${alternation})(?![\\p{L}\\p{N}_}/@]|\\.[\\p{L}\\p{N}]${suffix})`,
+    `(^|[^\\p{L}\\p{N}_{/@.\\-])(${alternation})(?![\\p{L}\\p{N}_}/@]|\\.[\\p{L}\\p{N}]${suffix})`,
     'gu',
   );
 }
@@ -183,7 +184,7 @@ function matcher(locale: Locale, spellings: string[]): RegExp {
 export function swapTerms(text: string, locale: Locale, terms: LocaleTerms | undefined): string {
   const map = replacements(locale, terms);
   if (map.size === 0) return text;
-  return text.replace(matcher(locale, [...map.keys()]), (m) => map.get(m) ?? m);
+  return text.replace(matcher(locale, [...map.keys()]), (_, lead: string, word: string) => lead + (map.get(word) ?? word));
 }
 
 function walk(node: unknown, swap: (s: string) => string): unknown {
@@ -206,7 +207,7 @@ export function applyTerminology<T extends object>(dict: T, locale: Locale, term
   const map = replacements(locale, terms?.[locale]);
   if (map.size === 0) return dict;
   const re = matcher(locale, [...map.keys()]);
-  return walk(dict, (s) => s.replace(re, (m) => map.get(m) ?? m)) as T;
+  return walk(dict, (s) => s.replace(re, (_, lead: string, word: string) => lead + (map.get(word) ?? word))) as T;
 }
 
 // One walk per (base dictionary, locale, terminology): the first request of an

@@ -95,3 +95,5 @@
   replaced. `e2e/translated-page.spec.ts` has the helper.
 - **Walk the app once with `localStorage` throwing.** Counting files with a `try` found one unguarded
   read; the walk found the calendar, whose file guards the write and not the read.
+- **grep the built chunks for syntax old browsers cannot read.** `(?<!` in `.next/static/chunks/app/layout-*.js`
+  meant a blank page on every iPhone before iOS 16.4, for a month, with every test green.
