@@ -1,0 +1,18 @@
+{
+  "bump": "patch",
+  "changelog": "- **Three sweeps that nothing started now run daily** (#4870) — `expireOffers()`, `expireDocuments()` and `checkReEngagementReminders()` had no job since the cron moved to the queue and ran only through a manual `GET /api/cron`. They are the jobs `offers.expire` (00:15), `documents.expire` (08:00) and `reminders.reEngagement` (09:00), for internship organizations only: in a marketing organization nothing is closed and nobody is written to. A date that passed more than seven days ago is closed without a message (`lateNoticeSince()`); `scripts/test/sweeps-are-scheduled.test.mjs` keeps every sweep of that route on a job. The operations console reads the latest runs in one query instead of one per schedule.",
+  "notes": {
+    "en": [
+      "Offers and documents whose date has passed are now closed by themselves every day, and the people concerned are told.",
+      "People who asked to be contacted again later now get that message on the day they chose."
+    ],
+    "tr": [
+      "Süresi dolan teklifler ve belgeler artık her gün kendiliğinden kapanıyor, ilgili kişilere haber veriliyor.",
+      "Daha sonra yeniden yazılmasını isteyen kişiler bu mesajı artık seçtikleri gün alıyor."
+    ],
+    "de": [
+      "Angebote und Dokumente, deren Datum abgelaufen ist, werden jetzt täglich von selbst geschlossen, und die Beteiligten werden informiert.",
+      "Wer später wieder angeschrieben werden wollte, bekommt die Nachricht jetzt am gewählten Tag."
+    ]
+  }
+}

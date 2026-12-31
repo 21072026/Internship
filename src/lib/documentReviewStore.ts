@@ -9,6 +9,8 @@
 // submit or a race loses with a 409 instead of writing twice.
 import { randomBytes } from 'node:crypto';
 import { tenantAdminIds } from '@/lib/tenantAdmins';
+import { lateNoticeSince } from '@/lib/calendarDay';
+import { worldUserWhere } from '@/lib/userWorld';
 import { prisma } from '@/lib/prisma';
 import { notify } from '@/lib/notify';
 import { logger } from '@/lib/logger';
@@ -139,12 +141,13 @@ export function newReviewToken(): string {
  * and the owner and the org's admins are told. The missing-document reminder
  * then picks the requirement up again by itself — completion is derived.
  * Platform-wide on purpose: a cron has no tenant context, so each notice is
- * addressed through the document's own requirement org.
+ * addressed through the document's own requirement org. Internship
+ * organizations only: a marketing organization's records are managed by hand.
  */
 export async function expireDocuments(now: Date = new Date()): Promise<{ checked: number; expired: number }> {
   const due = await prisma.document.findMany({
-    where: { reviewStatus: 'APPROVED', validUntil: { lt: now }, isTemplate: false },
-    select: reviewDocumentSelect,
+    where: { reviewStatus: 'APPROVED', validUntil: { lt: now }, isTemplate: false, owner: { is: worldUserWhere('INTERNSHIP') } },
+    select: { ...reviewDocumentSelect, validUntil: true },
     take: 500,
   });
   let expired = 0;
@@ -152,6 +155,8 @@ export async function expireDocuments(now: Date = new Date()): Promise<{ checked
     const claim = await prisma.document.updateMany({ where: { id: doc.id, reviewStatus: 'APPROVED' }, data: { reviewStatus: 'EXPIRED' } });
     if (claim.count === 0) continue;
     expired += 1;
+    // Long over: the missing-document reminder still asks for a new one.
+    if (doc.validUntil && doc.validUntil < lateNoticeSince(now)) continue;
     try {
       const requirement = labelFor(doc);
       if (doc.ownerId) await notify(doc.ownerId, 'document.expired', { requirement }, ownerLink(doc.owner?.role));

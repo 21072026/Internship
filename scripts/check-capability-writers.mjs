@@ -113,11 +113,9 @@ const EXEMPT = {
     'hands it the transaction client. It exists as a lib only so the counting rule has one home; ' +
     'it opens no request path of its own, so a vertical without `placements` cannot reach it.',
   'src/lib/offerNotify.ts':
-    'expireOffers() is the scheduled expiry sweep. It runs from /api/cron with no session and ' +
-    'no tenant context on purpose (see its header), so there is no actor whose vertical could be ' +
-    'read. It also only ever flips an offer a gated handler already created, and letting an ' +
-    'existing SENT offer expire is the safe direction: a vertical without `placements` cannot ' +
-    'create one, and an offer already out there should stop being open rather than dangle.',
+    'expireOffers() is the scheduled expiry sweep (`offers.expire`). It runs with no session, so there ' +
+    'is no actor whose vertical could be read; its own query names the internship organizations ' +
+    'instead, so an offer in any other vertical is never touched by it.',
   'src/lib/mergeUsers.ts':
     'The duplicate-user merge re-points existing InterviewRequest rows at the surviving user. It ' +
     'creates no placement and changes no placement state; it is an admin identity operation whose ' +

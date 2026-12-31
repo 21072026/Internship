@@ -160,7 +160,7 @@ export async function checkRetentionReminders() {
  * date that was set months ago: someone can withdraw in between, and the whole
  * promise of the one-click link is that withdrawing actually stops the mail.
  */
-export async function checkReEngagementReminders(opts: { userIds?: readonly string[] } = {}) {
+export async function checkReEngagementReminders(opts: { userIds?: readonly string[]; since?: Date } = {}) {
   // `userIds`: "Re-invite the bench" (#1778) — the same message, the same
   // consent check and the same stamp, for the given people only.
   const people = await dueForReminder(new Date(), opts);

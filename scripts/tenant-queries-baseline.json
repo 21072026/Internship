@@ -809,10 +809,6 @@
       "count": 1,
       "reason": "Settles one ledger row by its unique (dedupeKey, channel)."
     },
-    "src/lib/offerNotify.ts": {
-      "count": 1,
-      "reason": "Expiry sweep over every org's sent offers; each notice goes to the offer's own people under its orgId."
-    },
     "src/lib/operationsConsole.ts": {
       "count": 1,
       "reason": "`jobWhere` is queueScopeWhere(scope), the caller's own organisation or world."

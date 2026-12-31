@@ -33,7 +33,8 @@ the text the owner is told.
 
 ## Expiry and the backfill
 
-The cron calls `expireDocuments()` before the missing-document reminder. It runs
+The daily `documents.expire` job calls `expireDocuments()`, before the missing-document
+reminder. A document that ended more than a week ago is closed without a notice. It runs
 one guarded `updateMany` per document, `APPROVED` → `EXPIRED`, and notifies the
 owner and the org's admins. Rows older than the column read `PENDING`, so the
 deploy runs `prisma/backfill-document-reviews.mjs`. It marks `APPROVED` every

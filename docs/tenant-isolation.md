@@ -222,9 +222,10 @@ Writes that happen **outside a request**, where no context is bound and the
 middleware never engages, so each binds its own org:
 
 - **the offer-expiry cron** (`expireOffers()` in `src/lib/offerNotify.ts`, run
-  from `/api/cron`) sweeps **every** tenant's due offers and claims each row with
+  by the `offers.expire` job) sweeps **every internship** organization's due offers (a marketing
+  organization's records are managed by hand) and claims each row with
   `status: 'SENT'` rather than a tenant filter. That is the required behaviour —
-  one tick must expire every org's offers, and there is no session to resolve an
+  one tick must expire all of their offers, and there is no session to resolve an
   org from;
 - **the deploy backfills** (`prisma/backfill-organization.mjs`,
   `prisma/backfill-relation-start-stage.mjs`) run as plain Node scripts that

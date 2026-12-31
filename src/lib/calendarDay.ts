@@ -23,3 +23,11 @@ export function startOfUtcDay(now: Date | number): Date {
   const d = new Date(now);
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 }
+
+/** How late a sweep may still tell people: a date that passed longer ago is closed without a message. */
+export const LATE_NOTICE_DAYS = 7;
+
+/** The oldest date a sweep running at `now` still writes to anyone about. */
+export function lateNoticeSince(now: Date): Date {
+  return new Date(startOfUtcDay(now).getTime() - LATE_NOTICE_DAYS * 86_400_000);
+}
