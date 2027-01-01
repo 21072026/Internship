@@ -34,8 +34,17 @@ test('documents: typed uploads with versioning, templates, and download', async 
     const list = await (await page.request.get(`/api/documents?userId=${mentee.id}`)).json();
     expect(list.documents.length).toBe(2);
 
-    // The latest doc downloads.
+    // A wrong title is corrected in place: same file, same version.
     const docId = (await up2.json()).document.id;
+    await page.goto(`/admin/candidates/${mentee.id}?tab=documents`);
+    const row = page.getByTestId(`doc-${docId}`);
+    await page.getByTestId(`doc-rename-${docId}`).click();
+    await row.getByRole('textbox').fill('Signed contract');
+    await row.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(row.getByText('Signed contract', { exact: true })).toBeVisible();
+    expect(await prisma.document.findUniqueOrThrow({ where: { id: docId }, select: { title: true, version: true, filename: true } })).toEqual({ title: 'Signed contract', version: 2, filename: 'doc.pdf' });
+
+    // The latest doc downloads.
     const dl = await page.request.get(`/api/documents/${docId}`);
     expect(dl.ok()).toBeTruthy();
     expect(dl.headers()['content-type']).toContain('application/pdf');

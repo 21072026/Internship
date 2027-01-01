@@ -130,6 +130,7 @@ test('another org\'s admin cannot change org A\'s files or document requirements
   });
   expect(create.status()).toBe(404);
   expect((await rq.delete(`/api/admin/document-requirements/${ids.requirementDel}?orgId=${orgA.org.id}`)).status()).toBe(404);
+  expect((await rq.patch(`/api/documents/${ids.docDel}`, { data: { title: 'Taken over' } })).status()).toBe(404);
   expect((await rq.delete(`/api/documents/${ids.docDel}`)).status()).toBe(404);
   expect((await rq.delete(`/api/documents/${ids.template}`)).status()).toBe(404);
   expect((await rq.delete(`/api/cv/${orgA.mentee.id}`)).status()).toBe(404);

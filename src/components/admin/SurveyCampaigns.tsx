@@ -13,16 +13,20 @@ import { useLocale, useT } from '@/i18n/client';
 import { pickLocalized } from '@/lib/surveySchema';
 import { sendRequest } from '@/lib/sendRequest';
 import { May } from '@/lib/adminTierClient';
+import { NewSurveyCampaign, type SendableSurvey, type SurveyTriggerKey } from '@/components/admin/NewSurveyCampaign';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
+import { interpolate } from '@/lib/interpolate';
 import { useRefusal } from '@/hooks/useRefusal';
 
 // The programme's survey campaigns (#1887): which survey goes out when, how
 // many invitations it has sent, and the two things that may change afterwards,
-// pause/resume and the name. The trigger stays fixed; the route says why.
+// pause/resume and the name. The trigger stays fixed; the route says why. One
+// that has invited nobody yet can be deleted and set up anew.
 
 interface Campaign {
   id: string;
   name: string;
-  trigger: 'STAGE_ENTERED' | 'DAYS_AFTER_START' | 'DAYS_BEFORE_END' | 'DAYS_AFTER_END' | 'RECURRING' | 'MANUAL';
+  trigger: SurveyTriggerKey;
   stageKey: string | null;
   dayOffset: number | null;
   everyDays: number | null;
@@ -32,9 +36,10 @@ interface Campaign {
   _count: { sends: number };
 }
 
-export function SurveyCampaigns({ reload }: { reload: number }) {
+export function SurveyCampaigns({ reload, surveys }: { reload: number; surveys: SendableSurvey[] }) {
   const t = useT();
   const refusal = useRefusal();
+  const confirm = useConfirm();
   const c = t.surveyCampaigns;
   const locale = useLocale();
   const stageLabel = useStageLabel();
@@ -68,13 +73,23 @@ export function SurveyCampaigns({ reload }: { reload: number }) {
     await load();
   };
 
+  const remove = async (row: Campaign) => {
+    if (!(await confirm({ message: interpolate(c.removeConfirm, { name: row.name }), confirmLabel: c.remove, danger: true }))) return;
+    setBusy(row.id);
+    setError('');
+    const res = await sendRequest(`/api/admin/survey-campaigns/${row.id}`, { method: 'DELETE' });
+    setBusy(null);
+    if (!res.ok) setError(await refusal(res));
+    await load();
+  };
+
   const when = (row: Campaign) =>
     c[`trigger_${row.trigger}`]
       .replace('{n}', String((row.trigger === 'RECURRING' ? row.everyDays : row.dayOffset) ?? ''))
       .replace('{stage}', row.stageKey ? stageLabel(row.stageKey) : '');
 
-  // Nothing to manage yet: the form above is where a campaign starts.
-  if (!failed && !rows?.length) return null;
+  // Nothing to send yet: a survey comes first, in the form above.
+  if (!failed && !rows?.length && !surveys.length) return null;
 
   return (
     <Card className="mb-6" data-testid="survey-campaigns">
@@ -82,6 +97,7 @@ export function SurveyCampaigns({ reload }: { reload: number }) {
       <p className="mb-3 text-sm text-gray-500">{c.subtitle}</p>
       {failed && <LoadErrorLine onRetry={() => void load()} testId="survey-campaigns-error" />}
       {error && <p role="alert" className="mb-3 text-sm text-red-600">{error}</p>}
+      <May permission="content.write"><NewSurveyCampaign surveys={surveys} onCreated={() => void load()} /></May>
       <ul className="divide-y divide-gray-100 dark:divide-gray-800">
         {(rows ?? []).map((row) => (
           <li key={row.id} className="flex flex-wrap items-center gap-3 py-3" data-testid={`survey-campaign-${row.id}`}>
@@ -127,6 +143,9 @@ export function SurveyCampaigns({ reload }: { reload: number }) {
                 <May permission="content.write"><Button type="button" size="sm" variant="outline" loading={busy === row.id} onClick={() => void patch(row.id, { active: !row.active })} data-testid="survey-campaign-toggle">
                   {row.active ? c.pause : c.resume}
                 </Button></May>
+                {row._count.sends === 0 && (
+                  <May permission="content.write"><Button type="button" size="sm" variant="ghost" disabled={busy === row.id} onClick={() => void remove(row)} data-testid="survey-campaign-delete">{c.remove}</Button></May>
+                )}
               </>
             )}
           </li>

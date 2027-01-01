@@ -135,7 +135,10 @@ again updates it.
 
 A campaign turns a survey from something an admin sends into something the
 programme sends: **who** (the survey's audience, or an override: MENTEE,
-MENTOR or BOTH) gets **which** survey **when**.
+MENTOR or BOTH) gets **which** survey **when**. It is set up on `/admin/surveys`
+("New sending", `NewSurveyCampaign.tsx`). A campaign that has invited nobody can
+be deleted; one that has is paused, so its history keeps its meaning (409). The
+survey itself is opened and closed in the list below it.
 
 | Trigger | Fires | Period key |
 |---|---|---|

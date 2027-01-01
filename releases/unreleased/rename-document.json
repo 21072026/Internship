@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "**An uploaded document can be renamed** (#4998): `PATCH /api/documents/[id]` takes a title, asks the same permission as deleting and answers 404 across tenants; file, version and review stay. Until now a document that kept its file name had to be deleted and uploaded again.",
+  "notes": {
+    "en": ["An uploaded document or template can be renamed without uploading it again."],
+    "tr": ["Yüklenen bir belge ya da şablonun adı, yeniden yüklemeden değiştirilebilir."],
+    "de": ["Ein hochgeladenes Dokument oder eine Vorlage lässt sich umbenennen, ohne die Datei neu hochzuladen."]
+  }
+}
