@@ -217,6 +217,8 @@ const messages: typeof en = {
     deactivate: 'Deaktivieren',
     deactivateWithMentees: '{name} betreut noch aktive Mentees: {n}. Sie bleiben zugeordnet, obwohl sich {name} nicht mehr anmelden kann. Über den Link am archivierten Konto kannst du sie an einen anderen Mentor übergeben.',
     menteesToHandOver: 'Aktive Mentees zu übergeben: {n}',
+    leftovers: 'Weitere Aufgaben dieser Person',
+    leftoversNone: 'Dieser Person ist sonst nichts zugeordnet.',
     openWorkStays: '{name} hat noch offene Aufgaben. Sie bleiben zugeordnet, obwohl sich {name} nicht mehr anmelden kann:',
     openWorkToo: 'Auch das bleibt {name} zugeordnet:',
     openWork: {

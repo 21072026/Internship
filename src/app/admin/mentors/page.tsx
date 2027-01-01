@@ -22,7 +22,7 @@ import { useToast } from '@/components/ui/Toast';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { May } from '@/lib/adminTierClient';
 import { MentorEditDialog } from '@/components/admin/MentorEditDialog';
-import { HandoverLink, WaitingLinks, useDeactivateQuestion } from '@/components/admin/MentorHandover';
+import { HandoverLink, LeftoversList, WaitingLinks, useDeactivateQuestion } from '@/components/admin/MentorHandover';
 
 interface MentorUser {
   id: string;
@@ -234,6 +234,7 @@ export default function MentorsPage() {
                       <Badge variant="default" data-testid={`not-accepting-${m.id}`}>{t.mentors.status.not_accepting}</Badge>
                     )}
                     <HandoverLink person={m} />
+                    {!m.isActive && <LeftoversList userId={m.id} />}
                     <WaitingLinks person={m} />
                     <div className="flex flex-wrap items-center gap-2">
                       <May permission="user.write"><Button variant="outline" size="sm" onClick={() => setEditing(m)}>

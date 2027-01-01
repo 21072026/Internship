@@ -1,11 +1,13 @@
 'use client';
 
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import Link from 'next/link';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { useT } from '@/i18n/client';
 import { loadJson } from '@/lib/loadJson';
-import { leftoverLines, type AccountLeftovers } from '@/lib/accountLeftovers';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { ACCOUNT_LEFTOVERS, LEFTOVER_PAGES, leftoverLines, type AccountLeftovers, type LeftoverItems } from '@/lib/accountLeftovers';
+import { usePanelData } from '@/lib/usePanelData';
 
 // Switching off an account that still looks after people (#4795). The pairs stay
 // as they are, with somebody who can no longer sign in, and nothing on the screen
@@ -88,6 +90,43 @@ export function WaitingLinks({ person, by = 'owner' }: { person: Pick<Person, 'i
     </span>
   );
 }
+
+/** What is with this account besides its people, read when opened: each by name, with the page that hands it over. */
+export function LeftoversList({ userId, asCard = false }: { userId: string; asCard?: boolean }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const { data, failed, reload } = usePanelData<{ work?: Partial<AccountLeftovers>; items?: LeftoverItems }>(open ? `/api/admin/users/${userId}/leftovers?items=1` : null);
+  const kinds = ACCOUNT_LEFTOVERS.filter((kind) => (data?.work?.[kind] ?? 0) > 0);
+  return (
+    <details onToggle={(e) => setOpen(e.currentTarget.open)} className="w-full min-w-0 text-sm" data-testid={`leftovers-${userId}`}>
+      <summary className={`cursor-pointer ${asCard ? 'text-base font-semibold text-gray-900 dark:text-gray-100' : 'text-xs font-medium text-gray-600 dark:text-gray-300'}`}>{t.usersAdmin.leftovers}</summary>
+      {open && (
+        <div className="mt-2 space-y-2">
+          {failed ? <LoadErrorLine onRetry={reload} /> : !data ? (
+            <p className="text-gray-500">{t.common.loading}</p>
+          ) : kinds.length === 0 ? (
+            <p className="text-gray-500">{t.usersAdmin.leftoversNone}</p>
+          ) : kinds.map((kind) => {
+            const label = t.usersAdmin.openWork[kind].replace('{n}', String(data.work![kind]));
+            const page = LEFTOVER_PAGES[kind];
+            return (
+              <div key={kind}>
+                <p className="text-gray-700 dark:text-gray-200">{page ? <Link href={page} className={LEFTOVER}>{label}</Link> : label}</p>
+                {!!data.items?.[kind]?.length && (
+                  <ul className="ml-4 list-disc">
+                    {data.items[kind].map((item) => <li key={item.id} className="break-words"><Link href={item.href} className={LEFTOVER}>{item.name}</Link></li>)}
+                  </ul>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </details>
+  );
+}
+
+const LEFTOVER = 'text-blue-600 hover:underline dark:text-blue-400';
 
 /** On a deactivated account: the way to the people it left behind. */
 export function HandoverLink({ person }: { person: Person }) {

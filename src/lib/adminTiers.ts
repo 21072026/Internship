@@ -106,8 +106,8 @@ export async function addScopeGrant(
   // The cohort / company must be the target's own org's — an id from another
   // tenant is the same 404 as an unknown one.
   const [cohort, company] = await Promise.all([
-    grant.cohortId ? prisma.cohort.findFirst({ where: { id: grant.cohortId, orgId: target.orgId }, select: { id: true } }) : null,
-    grant.companyId ? prisma.company.findFirst({ where: { id: grant.companyId, orgId: target.orgId }, select: { id: true } }) : null,
+    grant.cohortId ? prisma.cohort.findFirst({ where: { id: grant.cohortId, orgId: target.orgId }, select: { id: true, name: true } }) : null,
+    grant.companyId ? prisma.company.findFirst({ where: { id: grant.companyId, orgId: target.orgId }, select: { id: true, name: true } }) : null,
   ]);
   if ((grant.cohortId && !cohort) || (grant.companyId && !company)) return { ok: false, status: 404, code: 'outside_org' };
   try {
@@ -118,6 +118,7 @@ export async function addScopeGrant(
     const detail = `${grant.cohortId ? `cohort ${grant.cohortId}` : ''}${grant.cohortId && grant.companyId ? ' + ' : ''}${grant.companyId ? `company ${grant.companyId}` : ''}`;
     await audit(actor, 'ADMIN_SCOPE_GRANT', target.id, detail);
     await logActivity({ action: 'user.admin_scope_granted', level: 'warning', actorId: actor.id, actorEmail: actor.email ?? null, targetType: 'user', targetId: target.id, detail, request });
+    if (target.id !== actor.id) await notify(target.id, 'admin_scope.granted', { name: [cohort?.name, company?.name].filter(Boolean).join(' · ') }, '/admin');
     return { ok: true, changed: true, grantId: row.id };
   } catch (e) {
     if (isUniqueViolation(e)) return { ok: false, status: 409, code: 'duplicate_grant' };

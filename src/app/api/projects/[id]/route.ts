@@ -8,6 +8,7 @@ import { sessionCan } from '@/lib/authz';
 import { z } from 'zod';
 import { canViewProject, resolveOwner, isProjectOwner, isProjectMember, projectInCallerTenant } from '@/lib/projectAccess';
 import { logActivity } from '@/lib/activity';
+import { noticeOwner } from '@/lib/handoverNotices';
 import { withTenantScope } from '@/lib/orgContext';
 import { requireCapability } from '@/lib/capabilityGate';
 import { createOrGetProjectConversation } from '@/lib/conversations';
@@ -188,6 +189,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     if (newOwnerId) {
       await createOrGetProjectConversation(id);
       syncProjectSeriesInBackground(id);
+      if (newOwnerId !== project.ownerUserId) await noticeOwner(newOwnerId, session.user.id, { kind: 'project', id, name: updated.name });
     }
     if (transferred) {
       await logActivity({ action: 'project.transfer', level: 'warning', actorId: session.user.id, actorEmail: session.user.email ?? null, targetType: 'project', targetId: id, detail: transferred });

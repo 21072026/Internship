@@ -7,6 +7,7 @@ import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
 import { resolveOwner } from '@/lib/projectAccess';
 import { scopeForRole, logScopeDenial, andScope } from '@/lib/authzScope';
+import { noticeOwner } from '@/lib/handoverNotices';
 import { logActivity } from '@/lib/activity';
 import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere } from '@/lib/tenantFilter';
@@ -238,6 +239,7 @@ export async function POST(request: Request) {
     include,
   });
   await createOrGetProjectConversation(project.id);
+  await noticeOwner(owner.ownerUserId, session.user.id, { kind: 'project', id: project.id, name: project.name });
   await logActivity({ action: 'project.create', actorId: session.user.id, actorEmail: session.user.email ?? null, targetType: 'project', targetId: project.id });
   return NextResponse.json({ project }, { status: 201 });
   });

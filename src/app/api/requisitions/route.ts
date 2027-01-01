@@ -1,4 +1,5 @@
 import { pageNumber } from '@/lib/listUrlState';
+import { noticeOwner } from '@/lib/handoverNotices';
 import { logAdminChange } from '@/lib/activity';
 import { publicRolePath, roleCouldBePublic } from '@/lib/employerPage';
 import { employerPagesFor } from '@/lib/employerPageStore';
@@ -164,6 +165,7 @@ export async function POST(request: Request) {
     // Dual-write the canonical twin of the required skills (#1818).
     await syncRequisitionSkills(requisition.id, scope.orgId, skills);
     await raiseRequisitionStatus(prisma, { requisitionId: requisition.id, orgId: scope.orgId, from: null, to: requisition.status }, scope.session.user.id);
+    await noticeOwner(requisition.ownerId, scope.session.user.id, { kind: 'requisition', id: requisition.id, title: requisition.title });
     await logAdminChange(scope.session, request, 'requisition.create', { type: 'Requisition', id: requisition.id }, requisition.title);
     return NextResponse.json({ requisition }, { status: 201 });
   });

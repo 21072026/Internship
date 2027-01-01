@@ -276,6 +276,8 @@ const messages = {
       'project.joinApproved': 'Your request to join "{project}" was approved.',
       'project.joinRejected': 'Your request to join "{project}" was declined.',
       'project.memberAdded': 'You were added to project "{project}".',
+      'project.ownerAssigned': 'You are now an owner of project "{project}".',
+      'requisition.ownerAssigned': 'You are now responsible for the role "{title}".',
       'weekly_report_review.submitted': '{menteeName} handed in a weekly report.',
       'weekly_report_review.approved': 'Your weekly report was approved.',
       'weekly_report_review.changes': 'Changes were requested for your weekly report.',
@@ -298,6 +300,7 @@ const messages = {
       'role_changed.toMentor': 'An administrator converted your account to a mentor account.',
       'role_changed.toMentee': 'An administrator converted your account to a mentee account.',
       'admin_tier.changed': 'An administrator changed your admin access level, so you were signed out on every device.',
+      'admin_scope.granted': 'You now look after "{name}" as an administrator.',
       // Account mails (#3399): only the template editor reads these lines — the
       // sent mail without a template is the bespoke one in emailRender.ts.
       'invitation.renewalAsked': '{name} opened your invitation after it had expired and asks for a new link. You can resend it from your invitations.',
