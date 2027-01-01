@@ -7,6 +7,7 @@ import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { withTenantScope } from '@/lib/orgContext';
 import { logActivity } from '@/lib/activity';
 import { sessionCan } from '@/lib/authz';
+import { NOT_CALLED_OFF } from '@/lib/panelsToDecide';
 import { canRemindPanel } from '@/lib/interviewPanel';
 import { notifyEvent } from '@/lib/notifications/router';
 
@@ -25,7 +26,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   return await withTenantScope(session, async () => {
     const { id } = await params;
     const panel = await prisma.interviewPanel.findFirst({
-      where: withinTenant({ id }, await tenantWhere(session)),
+      where: withinTenant({ id, ...NOT_CALLED_OFF }, await tenantWhere(session)),
       select: {
         id: true, orgId: true, closedAt: true, scheduledAt: true, subjectId: true, createdById: true,
         members: { select: { userId: true } },

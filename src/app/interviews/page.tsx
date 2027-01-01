@@ -36,6 +36,7 @@ interface PanelRow {
   closedAt: string | null;
   outcome: string | null;
   toDecide: boolean;
+  calledOff: boolean;
   scoresMissing: boolean;
   createdAt: string;
   memberCount: number;
@@ -200,7 +201,7 @@ export default function InterviewsPage() {
                     </p>
                   </div>
                   <Badge variant={p.toDecide || p.scoresMissing ? 'warning' : p.complete ? 'success' : 'default'}>
-                    {p.toDecide ? t.interviewPanel.statusToDecide : p.outcome ? outcomeText[p.outcome] ?? p.outcome : p.closedAt ? t.interviewPanel.closed : p.complete ? t.interviewPanel.complete : p.mine && !p.iSubmitted ? t.interviewPanel.statusToScore : p.scoresMissing ? t.interviewPanel.statusScoresMissing : t.interviewPanel.waiting}
+                    {p.toDecide ? t.interviewPanel.statusToDecide : p.outcome ? outcomeText[p.outcome] ?? p.outcome : p.closedAt ? t.interviewPanel.closed : p.complete ? t.interviewPanel.complete : p.calledOff ? t.interviewPanel.calledOff : p.mine && !p.iSubmitted ? t.interviewPanel.statusToScore : p.scoresMissing ? t.interviewPanel.statusScoresMissing : t.interviewPanel.waiting}
                   </Badge>
                 </div>
               </div>

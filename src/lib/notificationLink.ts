@@ -42,7 +42,9 @@ export type LinkKind =
   // A group session (#4222): its card on the reader's own sessions page.
   | 'groupSession'
   // One interview panel: the same page for every interviewer.
-  | 'interviewPanel';
+  | 'interviewPanel'
+  // An interview a company asked for: the role for the company, the calendar for the mentor.
+  | 'interviewRequest';
 
 type LinkIds = {
   relationId?: string;
@@ -103,6 +105,12 @@ export function notificationLink(
   if (kind === 'groupSession') {
     const eventId = validId(ids.eventId);
     return eventId && (role === 'MENTEE' || role === 'MENTOR' || role === 'ADMIN') ? `${root}/events?event=${eventId}` : root;
+  }
+  if (kind === 'interviewRequest') {
+    if (role === 'ADMIN') return '/admin/interview-requests';
+    if (role === 'MENTOR') return '/mentor/meetings';
+    const requisitionId = validId(ids.requisitionId);
+    return role === 'COMPANY' && requisitionId ? `/company/requisitions/${requisitionId}` : root;
   }
   if (kind === 'interviewPanel') {
     const panelId = validId(ids.panelId);

@@ -14,8 +14,9 @@ import { loadJson } from '@/lib/loadJson';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { RecordMissing } from '@/components/ui/RecordMissing';
 import { useT } from '@/i18n/client';
-import { APPLICATION_STAGES, DISPOSITION_CODES, canTransition, type ApplicationStage } from '@/lib/applications';
+import { APPLICATION_STAGES, DISPOSITION_CODES, canTransition, isClosedRole, type ApplicationStage } from '@/lib/applications';
 import { sendRequest } from '@/lib/sendRequest';
+import { ClosedRoleNotice, type LeftOpen } from '@/components/admin/ClosedRoleNotice';
 import { May } from '@/lib/adminTierClient';
 
 // The admin's requisition detail (#1401): who is on this role (the applicant
@@ -56,16 +57,18 @@ export default function AdminRequisitionDetailPage() {
   const [requisition, setRequisition] = useState<Requisition | null>(null);
   const [matches, setMatches] = useState<Load<Match[]> | { state: 'closed' }>({ state: 'loading' });
   const [applicants, setApplicants] = useState<Load<Applicant[]>>({ state: 'loading' });
+  const [leftOpen, setLeftOpen] = useState<LeftOpen | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const [m, b] = await Promise.all([
-      loadJson<{ requisition: Requisition; matches?: Match[] }>(`/api/requisitions/${id}/matches`),
+      loadJson<{ requisition: Requisition; matches?: Match[]; leftOpen?: LeftOpen | null }>(`/api/requisitions/${id}/matches`),
       fetch(`/api/company/requisitions/${id}/applications?pageSize=${APPLICANT_PAGE}`).catch(() => null),
     ]);
     if (m.state === 'ok') {
       setRequisition(m.data.requisition);
+      setLeftOpen(m.data.leftOpen ?? null);
       setMatches({ state: 'ready', data: m.data.matches ?? [] });
     } else setMatches({ state: m.state });
     if (b?.ok) {
@@ -126,6 +129,8 @@ export default function AdminRequisitionDetailPage() {
 
       {error && <p className="text-sm text-red-600 dark:text-red-400" role="alert" data-testid="requisition-detail-error">{error}</p>}
 
+      {leftOpen && <ClosedRoleNotice role={requisition} leftOpen={leftOpen} onDone={load} />}
+
       <Card data-testid="requisition-applicants">
         <CardHeader><CardTitle>{text.applicantsTitle}</CardTitle></CardHeader>
         {applicants.state === 'loading' ? <p className="text-sm text-gray-500">{t.common.loading}</p>
@@ -148,7 +153,7 @@ export default function AdminRequisitionDetailPage() {
           : matches.data.length === 0 ? <p className="text-sm text-gray-600 dark:text-gray-400" data-testid="requisition-matches-empty">{text.matchesEmpty}</p>
           : <ul className="divide-y divide-gray-100 dark:divide-gray-800">
               {matches.data.map((m) => {
-                const canAdd = !m.application || canTransition(m.application.stage, 'SHORTLISTED');
+                const canAdd = !isClosedRole(requisition.status) && (!m.application || canTransition(m.application.stage, 'SHORTLISTED'));
                 return (
                   <li key={m.candidate.id} className="flex flex-wrap items-start justify-between gap-3 py-3" data-testid={`requisition-match-${m.candidate.id}`}>
                     <div className="min-w-0">

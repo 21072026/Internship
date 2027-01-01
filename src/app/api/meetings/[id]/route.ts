@@ -20,6 +20,7 @@ import type { BusyWindow } from '@/lib/busyWindowsRule';
 import { findPolicyViolation, policyBody, policyExempt, recordPolicyOverride } from '@/lib/bookingPolicy';
 import type { PolicyViolation } from '@/lib/bookingPolicyRule';
 import { cancelMeetingRows } from '@/lib/meetingCancel';
+import { interviewMeetingsCalledOff, interviewMeetingsMoved } from '@/lib/interviewMeeting';
 import { noticeMeetingsCancelled, noticeMeetingsRescheduled } from '@/lib/meetingChangeNotices';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { programGrantsFor } from '@/lib/authzScope';
@@ -242,6 +243,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       // (#1982). Inline rather than after(): the rows are bounded by
       // MAX_BATCH_ROWS and the reads must run inside this tenant scope.
       await noticeMeetingsCancelled(ids, session.user.id, cancelReason ?? null);
+      await interviewMeetingsCalledOff(ids, session.user, cancelReason ?? null, request);
       return NextResponse.json({ ok: true, status: 'CANCELLED', changed: ids.length });
     }
 
@@ -391,6 +393,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     // Told on their own clock — only when the TIME moved; a new title or room
     // link is not a reschedule (#1982).
     await noticeMeetingsRescheduled(retimedIds, session.user.id);
+    await interviewMeetingsMoved(retimedIds, session.user.id);
 
     const head = moved[0] ?? row;
     return NextResponse.json({
@@ -445,6 +448,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
     // Read before the rows are gone.
     const ahead = targets.filter((t) => t.status === 'SCHEDULED' && (!t.scheduledAt || t.scheduledAt.getTime() > Date.now()));
     await noticeMeetingsCancelled(ahead.map((t) => t.id), session.user.id, null, { inAppOnly: true });
+    await interviewMeetingsCalledOff(ahead.map((t) => t.id), session.user, null, request);
 
     // Before the delete, not after: the link rows cascade away with the meeting,
     // and a withdrawal with nothing left to read leaves a ghost event behind.

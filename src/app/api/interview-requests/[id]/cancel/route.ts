@@ -9,7 +9,9 @@ import { resolveOrgId } from '@/lib/orgScope';
 import { requireRoleOrPermission } from '@/lib/authz';
 import { logActivity } from '@/lib/activity';
 import { emit } from '@/lib/events/emit';
-import { notify, notifyIfAllowed } from '@/lib/notify';
+import { notifyEvent } from '@/lib/notifications/router';
+import { tellInterviewCalledOff } from '@/lib/interviewMeeting';
+import { noticeMeetingsCancelled } from '@/lib/meetingChangeNotices';
 import { cancelMeetingRows } from '@/lib/meetingCancel';
 import { CANCELLABLE_INTERVIEW_STATUSES, cancelInterviewRequestSchema, interviewRequestActorWhere } from '@/lib/interviewRequests';
 
@@ -80,19 +82,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       // Tell everyone who was expecting it — except the one who called it off.
       const title = current.requisition.title;
       const mentorId = current.mentee.menteeRelations[0]?.mentorId ?? null;
-      if (current.menteeId !== session.user.id) await notify(current.menteeId, 'interview_request.cancelled', { title }, '/portal');
-      if (mentorId && mentorId !== session.user.id) {
-        await notifyIfAllowed(mentorId, 'meetingReminders', 'interview_request.cancelled', { title }, '/mentor/meetings');
+      // With a meeting on the calendar the mail is its cancellation, which takes
+      // it off the calendar too; without one there was only the approval. The
+      // reason stays with the programme and the company, whoever wrote it.
+      const opts = { orgId, dedupeKey: `interview:${current.id}:cancelled`, ...(current.meetingId ? { channels: ['inApp', 'push'] as const } : {}) };
+      for (const userId of [current.menteeId, mentorId]) {
+        if (userId && userId !== session.user.id) await notifyEvent(userId, 'interview_request.cancelled', { title }, opts);
       }
-      if (role !== 'COMPANY') {
-        const companyUsers = await prisma.user.findMany({
-          where: { orgId, companyId: current.companyId, role: 'COMPANY', isActive: true },
-          select: { id: true },
-        });
-        for (const user of companyUsers) {
-          await notifyIfAllowed(user.id, 'mentorship', 'interview_request.cancelled', { title }, `/company/requisitions/${current.requisitionId}`);
-        }
-      }
+      if (current.meetingId) await noticeMeetingsCancelled([current.meetingId], session.user.id, null, { mailOnly: true });
+      await tellInterviewCalledOff(current.id, session.user.id);
       await logActivity({
         action: 'interview_request.cancelled',
         actorId: session.user.id,

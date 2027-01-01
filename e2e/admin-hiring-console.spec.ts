@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import bcrypt from 'bcryptjs';
 import { prisma, uniqueEmail } from './helpers/db';
 import { gotoSettled, signInAsFreshUser, signInViaApi } from './helpers/auth';
+import { acceptConfirmDialog } from './helpers/confirm';
 import { statusForStage, type ApplicationStage } from '../src/lib/applications';
 
 // The hiring desk (#1874): four bounded queues of things waiting on the
@@ -99,6 +100,12 @@ test.beforeAll(async ({ playwright }, info) => {
   await prisma.interviewPanel.update({ where: { id: ids.panelUnscored }, data: { scheduledAt: ago(3) } });
   const upcoming = await panel('m5', ago(5), null);
   await prisma.interviewPanel.update({ where: { id: upcoming }, data: { scheduledAt: ahead(1) } });
+
+  // Cancelled with people still on it: one waits for an answer, one has an offer.
+  ids.reqClosed = (await req('Cancelled role', 'CANCELLED', 1)).id;
+  await prisma.requisition.update({ where: { id: ids.reqClosed }, data: { closedAt: ago(8) } });
+  ids.leftOpen = await app('m4', ids.reqClosed, 'SHORTLISTED', ago(30), ago(25));
+  ids.leftOffer = await app('m5', ids.reqClosed, 'OFFER', ago(30), new Date());
 
   ids.contact = (await prisma.candidateOutreach.create({ data: { orgId: org.id, companyId: company.id, menteeId: u.m1.id, requestedById: u.company.id, createdAt: ago(2) }, select: { id: true } })).id;
   await prisma.candidateOutreach.create({ data: { orgId: org.id, companyId: company.id, menteeId: u.m2.id, requestedById: u.company.id, status: 'DECLINED' } });
@@ -200,6 +207,9 @@ test('the four queues hold exactly what is waiting, and the header counts the te
   expect(idsOf('emptyRoles')).toEqual([ids.reqEmpty]);
   expect(body.queues.emptyRoles.items[0]).toMatchObject({ openings: 2, filled: 0, daysWaiting: 9 });
 
+  // The role is listed once, and its applicant is not a stalled one as well.
+  expect(body.queues.closedRoles).toMatchObject({ total: 1, items: [{ id: ids.reqClosed, leftOpen: 1, daysWaiting: 8, href: `/admin/requisitions/${ids.reqClosed}` }] });
+
   expect(body.header).toEqual({ openRoles: 3, hiresThisMonth: 1, offersOutstanding: 2, acceptanceRate: 50 });
 
   // Nobody said how the job was found, and nobody billed it.
@@ -228,7 +238,7 @@ test('the page shows each queue with its rows and links, and an empty tenant get
   await expect(page.getByTestId('hiring-header-acceptanceRate')).toHaveText('50%');
   for (const [queue, id] of [
     ['awaitingDecision', ids.irPending], ['stalledApplications', ids.stalled], ['offersExpiring', ids.offerSoon], ['emptyRoles', ids.reqEmpty],
-    ['unstatedHires', ids.unstated], ['toSchedule', ids.irApproved], ['panelsToDecide', ids.panelUndecided], ['scoresMissing', ids.panelUnscored], ['contactRequests', ids.contact],
+    ['unstatedHires', ids.unstated], ['toSchedule', ids.irApproved], ['panelsToDecide', ids.panelUndecided], ['scoresMissing', ids.panelUnscored], ['contactRequests', ids.contact], ['closedRoles', ids.reqClosed],
   ] as const) {
     await expect(page.getByTestId(`hiring-queue-${queue}-count`)).toHaveText('1');
     await expect(page.getByTestId(`hiring-queue-${queue}-row-${id}`)).toBeVisible();
@@ -252,7 +262,29 @@ test('the page shows each queue with its rows and links, and an empty tenant get
     await expect(page.getByTestId(`hiring-queue-${queue}-empty`)).toBeVisible();
     await expect(page.getByTestId(`hiring-queue-${queue}-count`)).toHaveText('0');
   }
-  for (const queue of ['unstatedHires', 'toSchedule', 'scoresMissing', 'panelsToDecide', 'contactRequests']) await expect(page.getByTestId(`hiring-queue-${queue}`)).toHaveCount(0);
+  for (const queue of ['unstatedHires', 'toSchedule', 'scoresMissing', 'panelsToDecide', 'contactRequests', 'closedRoles']) await expect(page.getByTestId(`hiring-queue-${queue}`)).toHaveCount(0);
   await expect(page.getByTestId('hiring-header-acceptanceRate')).toHaveText('No data yet');
   await expect(page.getByTestId('page-loading')).toHaveCount(0);
+});
+
+test('a closed role closes the applications nobody answered, and leaves the offer alone', async ({ page }) => {
+  await signInAsFreshUser(page, emails.admin, PW, '/admin');
+  await gotoSettled(page, '/admin/requisitions?status=CANCELLED');
+  await expect(page.getByTestId(`requisition-left-open-${ids.reqClosed}`)).toHaveText('Still waiting: 1');
+  await page.getByTestId(`requisition-details-${ids.reqClosed}`).click();
+  await expect(page.getByTestId('closed-role-applications')).toContainText('1');
+  await expect(page.getByTestId('closed-role-offers')).toBeVisible();
+  await expect(page.getByTestId('closed-role-interviews')).toHaveCount(0);
+  const axe = await new AxeBuilder({ page }).include('[data-testid="closed-role-notice"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+  await page.getByTestId('closed-role-close').click();
+  await acceptConfirmDialog(page);
+  await expect(page.getByTestId('closed-role-applications')).toHaveCount(0);
+  expect(await prisma.application.findUnique({ where: { id: ids.leftOpen }, select: { stage: true, status: true, dispositionCode: true } })).toEqual({ stage: 'REJECTED', status: 'REJECTED', dispositionCode: 'OTHER' });
+  expect((await prisma.application.findUnique({ where: { id: ids.leftOffer }, select: { stage: true } }))?.stage).toBe('OFFER');
+
+  // An open role says nothing of the kind.
+  await gotoSettled(page, `/admin/requisitions/${ids.reqBusy}`);
+  await expect(page.getByTestId('requisition-detail')).toBeVisible();
+  await expect(page.getByTestId('closed-role-notice')).toHaveCount(0);
 });

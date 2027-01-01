@@ -3,6 +3,7 @@ import type { Prisma } from '@prisma/client';
 import { panelsMissingScores, panelsToDecide } from '@/lib/panelsToDecide';
 import { blindLabel, isBlindFor } from '@/lib/blindReview';
 import { requirePermission } from '@/lib/authz';
+import { CLOSED_ROLE_STATUSES, LEFT_OPEN_STAGES } from '@/lib/applications';
 import { prisma } from '@/lib/prisma';
 import { ATTRIBUTION_UNSTATED, UNSTATED_PLACEMENT_WHERE } from '@/lib/placementQuery';
 import { withTenantScope } from '@/lib/orgContext';
@@ -37,10 +38,12 @@ import {
 //   scoresMissing        an interview more than a day ago, and an interviewer has not scored it
 //   panelsToDecide       a finished interview panel without an outcome (src/lib/panelsToDecide.ts)
 //   contactRequests      a company asked to write to a candidate (#1394), nobody answered
+//   closedRoles          a role filled or cancelled with applicants still unanswered
 //   stalledApplications  an open Application whose latest ApplicationEvent is
 //                        older than `hiringStallDays` (the clock is derived
 //                        from the events, #1828 — terminal stages never appear,
-//                        because only status ACTIVE is open)
+//                        because only status ACTIVE is open); one left on a
+//                        closed role is counted with its role instead
 //   offersExpiring       Offer SENT with expiresAt in the next 7 days, soonest first
 //   emptyRoles           Requisition OPEN with a seat left and no open application
 //   unstatedHires        ledger rows nobody answered "how was the job found?" for
@@ -74,7 +77,10 @@ export async function GET(request: Request) {
         status: 'ACTIVE',
         createdAt: { lt: stallCutoff },
         events: { none: { createdAt: { gte: stallCutoff } } },
+        NOT: { stage: { in: [...LEFT_OPEN_STAGES] }, requisition: { status: { in: [...CLOSED_ROLE_STATUSES] } } },
       };
+      const leftOpen: Prisma.ApplicationWhereInput = { orgId, stage: { in: [...LEFT_OPEN_STAGES] } };
+      const closedWhere: Prisma.RequisitionWhereInput = { orgId, status: { in: [...CLOSED_ROLE_STATUSES] }, applications: { some: leftOpen } };
       // Offer is in TENANT_MODELS, but the middleware scopes only under
       // MT_ENFORCE_ISOLATION; the desk is one tenant's work list either way, so
       // every offer read here names the org like the other three queues.
@@ -111,7 +117,7 @@ export async function GET(request: Request) {
 
       const [
         pending, pendingTotal, toSchedule, toScheduleTotal, panels, contacts, contactsTotal, stalled, stalledTotal, expiring, expiringTotal, empty, emptyTotal,
-        openRoles, hiresThisMonth, offersOutstanding, decided, unstated, unstatedTotal,
+        openRoles, hiresThisMonth, offersOutstanding, decided, unstated, unstatedTotal, closed, closedTotal,
       ] = await Promise.all([
         prisma.interviewRequest.findMany({
           where: pendingWhere,
@@ -198,6 +204,13 @@ export async function GET(request: Request) {
           select: { id: true, placedAt: true, mentee: { select: { fullName: true } }, company: { select: { name: true } } },
         }),
         prisma.placement.count({ where: unstatedWhere }),
+        prisma.requisition.findMany({
+          where: closedWhere,
+          orderBy: [{ closedAt: 'asc' }, { id: 'asc' }],
+          take: takeOf('closedRoles'),
+          select: { id: true, title: true, closedAt: true, updatedAt: true, company: { select: { name: true } }, _count: { select: { applications: { where: leftOpen } } } },
+        }),
+        prisma.requisition.count({ where: closedWhere }),
       ]);
 
       // A panel keeps its candidate as a bare id.
@@ -275,6 +288,17 @@ export async function GET(request: Request) {
               company: c.company.name,
               daysWaiting: wholeDaysBetween(c.createdAt, now),
               href: `/admin/candidates/${c.mentee.id}`,
+            })),
+          },
+          closedRoles: {
+            total: closedTotal,
+            items: closed.map((q) => ({
+              id: q.id,
+              requisition: q.title,
+              company: q.company.name,
+              leftOpen: q._count.applications,
+              daysWaiting: wholeDaysBetween(q.closedAt ?? q.updatedAt, now),
+              href: `/admin/requisitions/${q.id}`,
             })),
           },
           stalledApplications: {

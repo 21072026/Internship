@@ -13,7 +13,7 @@ import { blindLabel, isBlindFor } from '@/lib/blindReview';
 import { resolveSetting } from '@/lib/settingsResolver';
 import { settingsOrgOf } from '@/lib/settingsOrg';
 import { logActivity } from '@/lib/activity';
-import { notifyIfAllowed } from '@/lib/notify';
+import { notifyEvent } from '@/lib/notifications/router';
 import { findActiveMentorship } from '@/lib/activeMentorship';
 import { sessionCan } from '@/lib/authz';
 import { z } from 'zod';
@@ -39,7 +39,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     // no-op with it until #3588). Another org's panel reads as missing.
     const panel = await prisma.interviewPanel.findFirst({
       where: withinTenant({ id }, await tenantWhere(session)),
-      include: { members: true, scorecards: true },
+      include: { members: true, scorecards: true, interviewRequest: { select: { status: true } }, meeting: { select: { status: true } } },
     });
     if (!panel) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
@@ -54,6 +54,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       submittedAt: panel.scorecards.find((s) => s.authorId === m.userId)?.submittedAt ?? null,
     }));
     const complete = isPanelComplete(state, panel.closedAt);
+    const calledOff = panel.interviewRequest?.status === 'CANCELLED' || panel.meeting?.status === 'CANCELLED';
     const canDecide = complete && !panel.outcome && (mayRun || isSubjectsMentor);
     const reveal = canSeeOtherScorecards({
       members: state,
@@ -111,7 +112,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
         complete,
         // Closing ends a collection that waits for somebody; with every score in there is nothing to end.
         canClose: mayRun && !complete,
-        canRemind: (mayRun || panel.createdById === session.user.id) && canRemindPanel({ closedAt: panel.closedAt, scheduledAt: panel.scheduledAt, missing: state.filter((s) => !s.submittedAt && s.userId !== session.user.id).length }, new Date()),
+        calledOff,
+        canRemind: !calledOff && (mayRun || panel.createdById === session.user.id) && canRemindPanel({ closedAt: panel.closedAt, scheduledAt: panel.scheduledAt, missing: state.filter((s) => !s.submittedAt && s.userId !== session.user.id).length }, new Date()),
         // #1893 — the two correction affordances. Both are re-checked by their
         // own routes; these flags only decide whether a button is offered.
         canEdit: (mayRun || panel.createdById === session.user.id) && !panel.closedAt,
@@ -269,14 +271,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       await Promise.all(
         addable.map((u) =>
           blindEnabled
-            ? notifyIfAllowed(u.id, 'goalsEvaluations', 'interview.assignedBlind', undefined, `/interviews/${id}`)
-            : notifyIfAllowed(
-                u.id,
-                'goalsEvaluations',
-                'interview.assigned',
-                { name: subjectName ?? '' },
-                `/interviews/${id}`
-              )
+            ? notifyEvent(u.id, 'interview.assignedBlind', { panelId: id })
+            : notifyEvent(u.id, 'interview.assigned', { name: subjectName ?? '', panelId: id })
         )
       );
       changed.push(`+${addable.length} interviewers`);

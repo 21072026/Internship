@@ -11,20 +11,20 @@ import { resolveOrgId } from '@/lib/orgScope';
 import { requireRoleOrPermission } from '@/lib/authz';
 import { logActivity } from '@/lib/activity';
 import { emit } from '@/lib/events/emit';
-import { notify, notifyIfAllowed } from '@/lib/notify';
+import { notifyEvent } from '@/lib/notifications/router';
+import { confirmedTime, tellCompany } from '@/lib/interviewMeeting';
 import { findActiveMentorship } from '@/lib/activeMentorship';
 import { resolveMeetingLink, meetingLinkRefusal } from '@/lib/meetingRoom';
 import { adoptProviderEvent, discardProviderEvent } from '@/lib/conferenceGeneration';
 import { meetingEnd } from '@/lib/meetingDuration';
 import { inviteGuests, normalizeGuests } from '@/lib/meetingGuests';
 import { pushMeetingInBackground } from '@/lib/googleCalendarSync';
-import { formatInTimeZone, isValidTimeZone } from '@/lib/timezone';
+import { isValidTimeZone } from '@/lib/timezone';
 import { sendMeetingInviteEmail } from '@/services/emailService';
 import { resolveTemplateId } from '@/lib/evaluationTemplates';
 import { resolveSetting } from '@/lib/settingsResolver';
 import { settingsOrgOf } from '@/lib/settingsOrg';
 import {
-  intlLocaleFor,
   interviewRequestActorWhere,
   isProposedSlot,
   scheduleInterviewRequestSchema,
@@ -37,10 +37,6 @@ import { TEXT_LIMITS } from '@/lib/textLimits';
 class NotApproved extends Error {}
 
 /** The confirmed time as the recipient reads it: their zone, their language, the zone named (#1422). */
-function confirmedTime(when: Date, timeZone: string | null | undefined, preferredLanguage: string | null | undefined): string {
-  return formatInTimeZone(when, timeZone, undefined, intlLocaleFor(preferredLanguage));
-}
-
 // POST — turn an APPROVED interview request into a real Meeting (#1844): the
 // approver picks one of the company's proposed slots (or another time, saying
 // so with `override`), the Meeting is created and linked in both directions,
@@ -227,8 +223,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         const blindEnabled = await resolveSetting('blindReview', { orgId: await settingsOrgOf(session) });
         for (const interviewer of interviewers) {
           await (blindEnabled
-            ? notifyIfAllowed(interviewer.id, 'goalsEvaluations', 'interview.assignedBlind', undefined, `/interviews/${created.panelId}`)
-            : notifyIfAllowed(interviewer.id, 'goalsEvaluations', 'interview.assigned', { name: current.mentee.fullName }, `/interviews/${created.panelId}`));
+            ? notifyEvent(interviewer.id, 'interview.assignedBlind', { panelId: created.panelId })
+            : notifyEvent(interviewer.id, 'interview.assigned', { name: current.mentee.fullName, panelId: created.panelId }));
         }
         await logActivity({
           action: 'interview_panel.created',
@@ -264,19 +260,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       }
 
       // Everyone hears the CONFIRMED time, on their own clock (#1422).
-      const link = `/company/requisitions/${current.requisitionId}`;
-      await notify(current.mentee.id, 'interview_request.scheduled', { title: current.requisition.title, when: confirmedTime(when, current.mentee.timezone, current.mentee.preferredLanguage) }, '/portal');
+      const dedupeKey = `interview:${current.id}:scheduled:${when.toISOString()}`;
+      // The mentee's mail is the invitation above, with the calendar file.
+      await notifyEvent(current.mentee.id, 'interview_request.scheduled', { title: current.requisition.title, when: confirmedTime(when, current.mentee.timezone, current.mentee.preferredLanguage) }, { orgId, dedupeKey, channels: ['inApp', 'push'] });
       if (relation.mentorId !== session.user.id) {
         const mentor = await prisma.user.findUnique({ where: { id: relation.mentorId }, select: { timezone: true, preferredLanguage: true } });
-        await notifyIfAllowed(relation.mentorId, 'meetingReminders', 'interview_request.scheduled', { title: current.requisition.title, when: confirmedTime(when, mentor?.timezone, mentor?.preferredLanguage) }, '/mentor/meetings');
+        await notifyEvent(relation.mentorId, 'interview_request.scheduled', { title: current.requisition.title, when: confirmedTime(when, mentor?.timezone, mentor?.preferredLanguage) }, { orgId, dedupeKey });
       }
-      const companyUsers = await prisma.user.findMany({
-        where: { orgId, companyId: current.companyId, role: 'COMPANY', isActive: true },
-        select: { id: true, timezone: true, preferredLanguage: true },
-      });
-      for (const user of companyUsers) {
-        await notifyIfAllowed(user.id, 'mentorship', 'interview_request.scheduled', { title: current.requisition.title, when: confirmedTime(when, user.timezone, user.preferredLanguage) }, link);
-      }
+      await tellCompany({ ...current, orgId }, 'scheduled', when, session.user.id);
       await logActivity({
         action: 'interview_request.scheduled',
         actorId: session.user.id,

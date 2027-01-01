@@ -109,8 +109,8 @@ test('an INTERVIEWER reads only the candidates of the panels it sits on', { tag:
   expect((await listOf('interviewer')).total).toBe(1);
   expect((await listOf('recruiter')).total).toBe(2);
   const countOf = async (seat: 'interviewer' | 'recruiter') => (await (await ctx[seat].get('/api/requisitions')).json()).requisitions.find((r: { id: string }) => r.id === ids.requisition).applications;
-  expect(await countOf('interviewer')).toEqual({ total: 1, new: 1 });
-  expect(await countOf('recruiter')).toEqual({ total: 2, new: 2 });
+  expect(await countOf('interviewer')).toEqual({ total: 1, new: 1, leftOpen: 0 });
+  expect(await countOf('recruiter')).toEqual({ total: 2, new: 2, leftOpen: 0 });
   expect((await ctx.interviewer.get(`/api/company/candidates/${ids.menteeA}`)).status()).toBe(200);
   expect((await ctx.interviewer.get(`/api/company/candidates/${ids.menteeB}`)).status()).toBe(404);
   expect((await ctx.recruiter.get(`/api/company/candidates/${ids.menteeB}`)).status()).toBe(200);

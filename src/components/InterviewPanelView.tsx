@@ -47,6 +47,7 @@ interface PanelData {
     complete: boolean;
     canClose: boolean;
     canRemind: boolean;
+    calledOff: boolean;
     // #1893 — the owner or an admin can put a panel closed too early back to
     // collecting. The route re-checks both, and the blind gate is recomputed on
     // every read, so reopening cannot reveal anything.
@@ -303,7 +304,7 @@ export function InterviewPanelView({ panelId }: { panelId: string }) {
           <div className="flex items-center justify-between gap-2">
             <CardTitle>{t.interviewPanel.interviewers}</CardTitle>
             <Badge variant={panel.complete ? 'success' : 'default'} data-testid="panel-state">
-              {panel.closedAt ? t.interviewPanel.closed : panel.complete ? t.interviewPanel.complete : t.interviewPanel.waiting}
+              {panel.closedAt ? t.interviewPanel.closed : panel.complete ? t.interviewPanel.complete : panel.calledOff ? t.interviewPanel.calledOff : t.interviewPanel.waiting}
             </Badge>
           </div>
         </CardHeader>

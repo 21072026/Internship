@@ -5,6 +5,13 @@ import { signInAndSettle } from './helpers/auth';
 // #1053 / #1054 — starting a call from where the person already is: one click,
 // one question (the topic), then the room is on screen.
 
+// Starting a call is limited to 10 a minute per client address, and a fast run
+// of the two instant-meeting specs reaches that: each test is its own client.
+test.beforeEach(async ({ page }) => {
+  const part = () => 1 + Math.floor(Math.random() * 250);
+  await page.context().setExtraHTTPHeaders({ 'x-forwarded-for': `10.${part()}.${part()}.${part()}` });
+});
+
 test.afterAll(async () => {
   await prisma.$disconnect();
 });

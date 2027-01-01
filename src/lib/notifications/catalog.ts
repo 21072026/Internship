@@ -365,9 +365,11 @@ export const NOTIFICATION_EVENTS = [
   // the row with its "add what was discussed" placeholder.
   { key: 'meeting.logPrompt', category: 'interactions', emailGroup: 'task_reminders', defaultChannels: ['chat'], delivery: 'immediate', link: 'relation', params: ['title'] },
   { key: 'interaction.logged', category: 'interactions', emailGroup: 'task_reminders', defaultChannels: ['inApp'], delivery: 'immediate', link: 'relation', params: [] },
-  { key: 'interview.assigned', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'dashboard', params: ['name'] },
-  { key: 'interview.assignedBlind', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'dashboard', params: [] },
+  { key: 'interview.assigned', category: 'goalsEvaluations', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'interviewPanel', params: ['name'] },
+  { key: 'interview.assignedBlind', category: 'goalsEvaluations', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'interviewPanel', params: [] },
   // Asked for by whoever runs the panel, once a day at most; names nobody, because blind review is still on for the reader.
+  { key: 'interview.moved', category: 'goalsEvaluations', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'interviewPanel', params: ['when'] },
+  { key: 'interview.calledOff', category: 'goalsEvaluations', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'interviewPanel', params: ['when'] },
   { key: 'interview.scoreMissing', category: 'goalsEvaluations', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'interviewPanel', params: [] },
   { key: 'interview.panelComplete', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: [], audience: ['ADMIN', 'MENTOR', 'COMPANY'] },
   // The outcome of a closed panel, told to the company — the decision only, never a score (#1846).
@@ -386,8 +388,9 @@ export const NOTIFICATION_EVENTS = [
   { key: 'interview_request.approved', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'requisition', params: [], audience: ['MENTEE', 'COMPANY'] },
   { key: 'interview_request.declined', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'requisition', params: ['reasonCode'], audience: ['COMPANY'] },
   // The confirmed interview time, on the recipient's own clock (#1844); the cancellation of it.
-  { key: 'interview_request.scheduled', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email', 'push'], delivery: 'immediate', link: 'dashboard', params: ['title', 'when'], audience: ['MENTEE', 'MENTOR', 'COMPANY', 'ADMIN'] },
-  { key: 'interview_request.cancelled', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email', 'push'], delivery: 'immediate', link: 'dashboard', params: ['title'], audience: ['MENTEE', 'MENTOR', 'COMPANY', 'ADMIN'] },
+  { key: 'interview_request.scheduled', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email', 'push'], delivery: 'immediate', link: 'interviewRequest', params: ['title', 'when'], audience: ['MENTEE', 'MENTOR', 'COMPANY', 'ADMIN'] },
+  { key: 'interview_request.moved', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'interviewRequest', params: ['title', 'when'], audience: ['COMPANY'] },
+  { key: 'interview_request.cancelled', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email', 'push'], delivery: 'immediate', link: 'interviewRequest', params: ['title'], audience: ['MENTEE', 'MENTOR', 'COMPANY', 'ADMIN'] },
   { key: 'affiliate_application.new', category: 'messages', emailGroup: 'inbound_requests', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['name'] },
   // A partner's customers whose commission window ends soon (#3556): one mail per
   // partner and run, sent with the copy src/lib/affiliateWindowNoticeMail.ts builds.
