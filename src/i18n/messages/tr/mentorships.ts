@@ -104,6 +104,7 @@ const messages: typeof en = {
     searchPlaceholder: 'İsim, e-posta veya yeteneğe göre ara…',
   },
   mentorDetail: {
+    earlierMentees: 'Önceki mentee’ler',
     back: 'Mentorlara dön',
     profile: 'Profil',
     activeMentees: 'Aktif mentee\'ler',

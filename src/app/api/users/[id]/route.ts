@@ -78,6 +78,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
           cvUrl: true,
           createdAt: true,
           mentorCapacity: true,
+          acceptingMentees: true,
+          isActive: true,
           // A lead record's real address lives on its account (the user row
           // holds a generated stand-in) — shown instead of the stand-in.
           company: { select: { contactEmail: true } },
@@ -91,6 +93,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
               status: true,
               pipelineStatus: true,
               startDate: true,
+              menteeId: true,
+              lifecycleState: true,
+              endReasonCode: true,
+              completedAt: true,
+              nextActionAt: true,
               mentee: { select: { id: true, fullName: true, email: true, ...LEAD_ADDRESS_SELECT } },
               company: { select: { name: true } },
               evaluations: { select: { scores: true } },
@@ -141,12 +148,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       // Sent alongside `interactions` rather than derived from it on the client,
       // because the messages themselves are not in this payload.
       const lastContacts = await getLastContacts(
-        rest.menteeRelations.map((relation) => ({ id: relation.id, menteeId: relation.menteeId })),
+        [...rest.menteeRelations, ...rest.mentorRelations].map((relation) => ({ id: relation.id, menteeId: relation.menteeId })),
       );
 
       return NextResponse.json({
         user: {
           ...rest,
+          mentorRelations: rest.mentorRelations.map((relation) => ({ ...relation, lastContactAt: lastContacts.get(relation.id)?.at ?? null })),
           menteeRelations: rest.menteeRelations.map((relation) => ({
             ...relation,
             contact: undefined,
