@@ -1,3 +1,4 @@
+import { numbersLine } from '@/lib/mailTable';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { directKeyFor } from '@/lib/conversations';
@@ -156,6 +157,9 @@ export function activityDigestTable(
   hrefOf?: (item: MenteeActivity) => string | null,
 ): string {
   const A = copy ?? getDictionary(resolveLocale(locale)).notifications.activityDigestEmail;
+  const C = A.columns;
+  // Name and last sign-in on one line, the day's numbers wrapping below it: one
+  // column per number made the mail wider than a phone.
   const rows = items
     .map((m) => {
       const login =
@@ -173,28 +177,28 @@ export function activityDigestTable(
         hours > 0
           ? A.onSiteHours.replace('{h}', String(hours)).replace('{m}', String(mins))
           : A.onSiteMinutes.replace('{m}', String(mins))
-      } · ${A.onSitePages.replace('{n}', String(m.pageViews))}`;
+      }, ${A.onSitePages.replace('{n}', String(m.pageViews))}`;
       const href = hrefOf?.(m);
       const name = href ? `<a href="${esc(href)}" style="color:#2563eb;">${esc(m.menteeName)}</a>` : esc(m.menteeName);
+      const details = numbersLine([
+        [C.onSite, onSite],
+        [C.goals, m.goalsCompleted],
+        [C.interactions, m.interactions],
+        [C.meetings, m.meetings],
+        [C.stage, m.pipelineChanges],
+        [C.messages, `${m.messagesSent}/${m.messagesReceived}`],
+      ]);
       return `<tr>
-        <td style="padding:6px 8px;border-bottom:1px solid #eee;">${name}${flag}</td>
-        <td style="padding:6px 8px;border-bottom:1px solid #eee;">${esc(login)}</td>
-        <td style="padding:6px 8px;border-bottom:1px solid #eee;">${esc(onSite)}</td>
-        <td style="padding:6px 8px;border-bottom:1px solid #eee;">${m.goalsCompleted}</td>
-        <td style="padding:6px 8px;border-bottom:1px solid #eee;">${m.interactions}</td>
-        <td style="padding:6px 8px;border-bottom:1px solid #eee;">${m.meetings}</td>
-        <td style="padding:6px 8px;border-bottom:1px solid #eee;">${m.pipelineChanges}</td>
-        <td style="padding:6px 8px;border-bottom:1px solid #eee;">${m.messagesSent}/${m.messagesReceived}</td>
+        <td style="padding:8px 8px 2px 0;">${name}${flag}</td>
+        <td style="padding:8px 0 2px;text-align:right;white-space:nowrap;">${esc(login)}</td>
+      </tr><tr>
+        <td colspan="2" style="padding:0 0 8px;border-bottom:1px solid #eee;line-height:1.6;">${details}</td>
       </tr>`;
     })
     .join('');
-  const C = A.columns;
   return `<table style="border-collapse:collapse;width:100%;font-size:13px;">
     <thead><tr style="text-align:left;color:#6b7280;">
-      <th style="padding:6px 8px;">${esc(C.mentee)}</th><th style="padding:6px 8px;">${esc(C.login)}</th>
-      <th style="padding:6px 8px;">${esc(C.onSite)}</th><th style="padding:6px 8px;">${esc(C.goals)}</th>
-      <th style="padding:6px 8px;">${esc(C.interactions)}</th><th style="padding:6px 8px;">${esc(C.meetings)}</th>
-      <th style="padding:6px 8px;">${esc(C.stage)}</th><th style="padding:6px 8px;">${esc(C.messages)}</th>
+      <th style="padding:6px 8px 6px 0;">${esc(C.mentee)}</th><th style="padding:6px 0;text-align:right;">${esc(C.login)}</th>
     </tr></thead>
     <tbody>${rows}</tbody>
   </table>`;

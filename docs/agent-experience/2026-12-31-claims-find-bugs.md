@@ -148,3 +148,5 @@
   four faults in a minute, because a card does not clip and the page itself does not scroll.
 - **Look at the mails too (round 209).** A throw-away unit spec that imports the senders, a fake SMTP on a fixed port and
   a 360 px page showed two faults in nine mails: an unbroken link (scroll width 480) and a time zone printed twice.
+- **A table in a mail gets two columns at most (round 210).** There is no scroll box in a mail client: an eight-column
+  table widens the whole mail. Render the body function straight to a file from a throw-away unit spec; no SMTP needed.

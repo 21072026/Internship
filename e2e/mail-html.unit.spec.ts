@@ -1,4 +1,5 @@
 // The document and the plain-text part every mail is sent with (src/lib/mailHtml.ts).
+import { mailReportTable } from '../src/lib/mailTable';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect } from '@playwright/test';
@@ -98,4 +99,14 @@ test('no mail writes the time zone twice', () => {
   const dir = join(process.cwd(), 'src/services/email');
   const twice = readdirSync(dir).filter((f) => /formatInTimeZone\([^`\n]*\)\} \(\$\{zoneLabel/.test(readFileSync(join(dir, f), 'utf8')));
   expect(twice).toEqual([]);
+});
+
+test('a report with more columns than a phone holds becomes one named block per row', () => {
+  const cols = (n: number) => Array.from({ length: n }, (_, i) => ({ label: `C${i}` }));
+  expect(mailReportTable(cols(3), [['a', 1, 2]])).toContain('<table');
+  const wide = mailReportTable(cols(5), [['<b>x</b>', 1, 2, 3, 4]]);
+  expect(wide).not.toContain('<table');
+  expect(wide).not.toContain('<b>x</b>');
+  expect(wide).toContain('C0: <strong>&lt;b&gt;x&lt;/b&gt;</strong>');
+  for (const pair of ['C1: <strong>1</strong> ·', 'C2: <strong>2</strong> ·', 'C3: <strong>3</strong> ·', 'C4: <strong>4</strong></span>']) expect(wide).toContain(pair);
 });

@@ -248,6 +248,16 @@ test.describe('the fragments every meeting mail shares follow the body', () => {
     expect(activityDigestTable(items, 'tr')).not.toBe(activityDigestTable(items, 'en'));
   });
 
+  test('the activity table has two columns, so the mail stays as wide as a phone', () => {
+    const row = { menteeId: 'm1', relationId: 'r1', menteeName: 'Mia', lastLoginAt: null, lastSeenAt: null, daysSinceLogin: 0, timeOnSiteSec: 0, pageViews: 0, topPages: [], goalsCompleted: 11, goalsOpen: 0, active: true, interactions: 12, meetings: 13, pipelineChanges: 14, messagesSent: 15, messagesReceived: 16 };
+    for (const locale of locales) {
+      const C = getDictionary(locale).notifications.activityDigestEmail.columns;
+      const html = activityDigestTable([row], locale);
+      for (const tr of html.split('</tr>')) expect((tr.match(/<t[dh][ >]/g) ?? []).length).toBeLessThanOrEqual(2);
+      for (const [label, value] of [[C.goals, '11'], [C.interactions, '12'], [C.meetings, '13'], [C.stage, '14'], [C.messages, '15/16']]) expect(html).toContain(`${label}: <strong>${value}</strong>`);
+    }
+  });
+
   test('a mentee name in the activity table is text, never markup', () => {
     const row = { menteeName: '<a href="https://evil.example">Mia</a>', daysSinceLogin: 0, timeOnSiteSec: 0, pageViews: 0, goalsCompleted: 0, interactions: 0, meetings: 0, pipelineChanges: 0, messagesSent: 0, messagesReceived: 0 };
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
