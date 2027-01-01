@@ -1,4 +1,5 @@
 import { createHmac, randomUUID } from 'crypto';
+import type { Prisma } from '@prisma/client';
 
 // The audit stream (#2012) — the rules half, Prisma-free so
 // scripts/test/audit-drain.test.mjs can pin every decision without a database.
@@ -35,6 +36,9 @@ export const AUDIT_DRAIN_MAX_BATCHES_PER_TICK = 10;
 export const AUDIT_DRAIN_TIMEOUT_MS = 10_000;
 /** Consecutive failures after which the drain pauses itself (≈ 3.5 days at the capped backoff) rather than retrying forever. */
 export const AUDIT_DRAIN_PAUSE_AFTER_FAILURES = 20;
+
+/** A drain that paused itself. One a person paused stands below the ceiling; resuming clears the count. */
+export const SELF_PAUSED_DRAIN_WHERE = { active: false, failures: { gte: AUDIT_DRAIN_PAUSE_AFTER_FAILURES } } satisfies Prisma.AuditDrainWhereInput;
 /** The URL column is @db.Text; the route caps what a person may paste. */
 export const AUDIT_DRAIN_URL_MAX = 2000;
 /** `AuditDrain.format` as the HTTP header the receiver reads. */

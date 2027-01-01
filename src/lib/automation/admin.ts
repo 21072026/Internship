@@ -56,6 +56,43 @@ export async function brokenRuleIds(orgId: string, rules: readonly { id: string;
   return new Set(rules.filter((r) => !keys.has(r.stageKey) || automationRefs(r.actions).some((x) => gone.has(refKey(x)))).map((r) => r.id));
 }
 
+/** What a run ends as when a step of it did not work. */
+export const FAILED_RUN = ['FAILED', 'PARTIAL'] as const;
+
+/**
+ * The rules whose last run did not work, and when that was. A later good run
+ * clears it, and so does the dry run a corrected rule needs before it may go on.
+ */
+export async function failingRules(orgId: string, rules: readonly { id: string; lastSimulatedAt: string | null }[]): Promise<Map<string, string>> {
+  if (rules.length === 0) return new Map();
+  const last = await prisma.automationRun.groupBy({
+    by: ['ruleId', 'status'],
+    where: { orgId, ruleId: { in: rules.map((r) => r.id) }, status: { in: ['SUCCESS', ...FAILED_RUN] } },
+    _max: { createdAt: true },
+  });
+  const newest = (ruleId: string, bad: boolean) =>
+    Math.max(0, ...last.filter((l) => l.ruleId === ruleId && (l.status !== 'SUCCESS') === bad).map((l) => l._max.createdAt?.getTime() ?? 0));
+  return new Map(rules.flatMap((r) => {
+    const failed = newest(r.id, true);
+    const settled = Math.max(newest(r.id, false), r.lastSimulatedAt ? Date.parse(r.lastSimulatedAt) : 0);
+    return failed > settled ? [[r.id, new Date(failed).toISOString()] as const] : [];
+  }));
+}
+
+/** The org's rules as the list shows them: what they name that is gone, and a last run that did not work. */
+export async function listRules(orgId: string, stages: readonly StageOption[]) {
+  const rows = await prisma.automationRule.findMany({ where: { orgId }, select: ruleSelect, orderBy: [{ position: 'asc' }, { createdAt: 'asc' }] });
+  const rules = rows.map(serializeRule);
+  const [broken, failing] = await Promise.all([brokenRuleIds(orgId, rules, stages), failingRules(orgId, rules)]);
+  return rules.map((r) => ({ ...r, missing: broken.has(r.id), failedAt: failing.get(r.id) ?? null }));
+}
+
+/** Rules that are switched on and do not do their job. The dashboard's number. */
+export async function rulesInTrouble(orgId: string): Promise<number> {
+  if ((await prisma.automationRule.count({ where: { orgId, enabled: true } })) === 0) return 0;
+  return (await listRules(orgId, await stageOptions(orgId))).filter((r) => r.enabled && (!r.valid || r.missing || r.failedAt)).length;
+}
+
 export type ValidatedRule = RuleInputResult | { ok: false; code: 'unknown_stage' | 'foreign_reference'; issues: string[] };
 
 /** parseRuleInput() + the org checks: the stage is one of the org's, every named row is the org's. */

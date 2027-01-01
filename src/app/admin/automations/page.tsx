@@ -31,6 +31,11 @@ import { interpolate } from '@/lib/interpolate';
 import { useUrlTab } from '@/components/ui/UrlTabs';
 import { LoadErrorCard, LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { sendRequest } from '@/lib/sendRequest';
+import Link from 'next/link';
+import { useListState } from '@/lib/useListState';
+import { knownValue } from '@/lib/listUrlState';
+import { FilterChips } from '@/components/ui/FilterChips';
+import { NoMatches } from '@/components/ui/NoMatches';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 
 // Stage automation (#1704): the org's rules, an editor built from the action
@@ -46,6 +51,7 @@ interface Rule {
   trigger: 'STAGE_ENTRY' | 'STAGE_EXIT';
   stageKey: string;
   missing?: boolean;
+  failedAt?: string | null;
   conditions: AutomationCondition[];
   actions: AutomationAction[];
   valid: boolean;
@@ -79,6 +85,7 @@ interface Draft {
 const selectCls = 'w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-2 py-1.5 text-sm';
 
 const TABS = ['rules', 'runs'] as const;
+const OUTCOMES = ['', 'failed'] as const;
 
 export default function AdminAutomationsPage() {
   const t = useT();
@@ -435,6 +442,12 @@ export default function AdminAutomationsPage() {
                           </p>
                           {r.valid && r.missing && <p className="mt-1 text-sm text-amber-700 dark:text-amber-400" data-testid={`automation-missing-${r.id}`}>{A.missingRef}</p>}
                           {!r.valid && <p className="mt-1 text-sm text-red-600">{A.invalidStored}</p>}
+                          {r.failedAt && (
+                            <p className="mt-1 text-sm text-red-600 dark:text-red-400" data-testid={`automation-failed-${r.id}`}>
+                              {A.lastRunFailed} (<RelativeTime date={r.failedAt} />){' '}
+                              <Link href={`/admin/automations?tab=runs&outcome=failed&rule=${r.id}`} className="text-blue-600 hover:underline dark:text-blue-400">{A.showFailedRuns}</Link>
+                            </p>
+                          )}
                           {r.lastSimulatedAt ? (
                             <p className="mt-1 text-xs text-gray-500">
                               {A.simulatedAt}: <RelativeTime date={r.lastSimulatedAt} />
@@ -528,7 +541,10 @@ function SimulationPanel({ result, stageLabel, actionLabel }: { result: Simulati
 
 function RunLog({ rules, stageLabel, actionLabel }: { rules: Rule[]; stageLabel: (k: string) => string; actionLabel: (t: string) => string }) {
   const A = useT().automations;
-  const [ruleId, setRuleId] = useState('');
+  // In the address (docs/lists.md): a rule's card links to its failed runs.
+  const { values, set } = useListState({ rule: '', outcome: '' });
+  const ruleId = values.rule;
+  const outcome = knownValue(values.outcome, OUTCOMES, '');
   const [runs, setRuns] = useState<Run[]>([]);
   const [next, setNext] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -537,6 +553,7 @@ function RunLog({ rules, stageLabel, actionLabel }: { rules: Rule[]; stageLabel:
   const fetchPage = useCallback(async (before: string | null) => {
     const qs = new URLSearchParams();
     if (ruleId) qs.set('ruleId', ruleId);
+    if (outcome) qs.set('outcome', outcome);
     if (before) qs.set('before', before);
     const res = await sendRequest(`/api/admin/automations/runs?${qs}`);
     setLoading(false);
@@ -545,7 +562,7 @@ function RunLog({ rules, stageLabel, actionLabel }: { rules: Rule[]; stageLabel:
     const data = await res.json();
     setRuns((list) => (before ? [...list, ...data.runs] : data.runs));
     setNext(data.nextBefore);
-  }, [ruleId]);
+  }, [ruleId, outcome]);
   useEffect(() => { setLoading(true); fetchPage(null); }, [fetchPage]);
 
   const variant = useMemo(
@@ -568,16 +585,21 @@ function RunLog({ rules, stageLabel, actionLabel }: { rules: Rule[]; stageLabel:
 
   return (
     <Card data-testid="automation-run-log">
-      <div className="mb-3 max-w-xs">
-        <select className={selectCls} value={ruleId} onChange={(e) => setRuleId(e.target.value)} aria-label={A.colRule}>
-          <option value="">{A.allRules}</option>
-          {rules.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-        </select>
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <div className="w-full max-w-xs">
+          <select className={selectCls} value={ruleId} onChange={(e) => set({ rule: e.target.value })} aria-label={A.colRule}>
+            <option value="">{A.allRules}</option>
+            {rules.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+          </select>
+        </div>
+        <FilterChips testId="automation-outcome" value={outcome} onChange={(next) => set({ outcome: next })} options={OUTCOMES.map((o) => ({ value: o, label: o ? A.onlyFailed : A.allRuns }))} />
       </div>
       {failed && <LoadErrorLine onRetry={() => void fetchPage(null)} />}
       {loading ? (
         <SkeletonRows rows={3} />
-      ) : runs.length === 0 ? failed ? null : (
+      ) : runs.length === 0 ? failed ? null : ruleId || outcome ? (
+        <NoMatches onClear={() => set({ rule: '', outcome: '' })} />
+      ) : (
         <p className="text-sm text-gray-500">{A.runsEmpty}</p>
       ) : (
         <ul className="space-y-3">

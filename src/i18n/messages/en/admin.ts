@@ -417,6 +417,11 @@ const messages = {
     enableWarning: "Run a dry run first: a rule is switched on only after you have seen what it would have done.",
     runsEmpty: "Nothing has run yet.",
     allRules: "All rules",
+    allRuns: "All runs",
+    onlyFailed: "Only failed",
+    lastRunFailed: "The last run failed",
+    showFailedRuns: "Show failed runs",
+    inTrouble: "Automations that do not work",
     colRule: "Rule",
     loadMore: "Load more",
     runStatus: {

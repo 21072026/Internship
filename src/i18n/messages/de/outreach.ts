@@ -507,6 +507,7 @@ const messages: typeof en = {
     noToken: 'Diese Seite wird über den Link in unserer E-Mail geöffnet.',
   },
   nudges: {
+    inTrouble: "Erinnerungen, die nicht laufen können",
     title: "Erinnerungen",
     subtitle: "Erinnerungen, die du selbst schreibst: wer sie bekommt, wann und wie oft. Prüfe die Empfänger, bevor du eine Regel einschaltest.",
     newRule: "Neue Erinnerung",

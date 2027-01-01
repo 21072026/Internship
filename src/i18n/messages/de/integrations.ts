@@ -378,6 +378,7 @@ const messages: typeof en = {
       'Das Videokonto ist eingerichtet, meldet uns seine Gespräche aber noch nicht. Die Null oben heißt „nicht gemessen“, nicht „nichts verbraucht“. Wer diese Installation betreibt, schaltet die Zählung ein (JAAS_WEBHOOK_SECRET).',
     videoAllowancePrivacy: 'Es werden keine Namen gespeichert: ein geschlüsselter Hash pro Teilnehmendem und Monat, und nichts, was auf ein Konto zurückführt.',
     auditStream: 'Audit-Stream (SIEM)',
+    auditStreamsPaused: 'Nach Fehlern angehaltene Audit-Streams',
     auditStreamDesc:
       'Streame das Audit-Protokoll — Impersonation, Passwort-Resets, Kontozusammenführungen, Kündigungen — als signiertes zeilenweises JSON an dein SIEM. Jedes Paket trägt eine HMAC-SHA256-Signatur; ein Ausfall des Empfängers wird ab der letzten zugestellten Zeile nachgeliefert, nichts geht verloren.',
     auditStreamRows: '{n} Einträge im Audit-Protokoll',

@@ -378,6 +378,7 @@ const messages = {
     videoAllowancePrivacy: 'No names are stored: one keyed hash per participant per month, and nothing that links back to an account.',
     // The audit stream (#2012) — where the audit trail is POSTed to.
     auditStream: 'Audit stream (SIEM)',
+    auditStreamsPaused: 'Audit streams paused after failures',
     auditStreamDesc:
       'Stream the audit trail — impersonation, password resets, account merges, cancellations — to your SIEM as signed newline-delimited JSON. Every batch carries an HMAC-SHA256 signature; a receiver outage is replayed from the last delivered row, never lost.',
     auditStreamRows: '{n} rows in the audit trail',

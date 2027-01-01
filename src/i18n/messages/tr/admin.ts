@@ -417,6 +417,11 @@ const messages: typeof en = {
     enableWarning: "Önce kuru çalıştır: bir kural, ne yapacağını gördükten sonra açılır.",
     runsEmpty: "Henüz hiçbir şey çalışmadı.",
     allRules: "Tüm kurallar",
+    allRuns: "Tüm çalışmalar",
+    onlyFailed: "Yalnızca hatalı",
+    lastRunFailed: "Son çalışma hatalı",
+    showFailedRuns: "Hatalı çalışmaları göster",
+    inTrouble: "Çalışmayan otomasyonlar",
     colRule: "Kural",
     loadMore: "Daha fazla yükle",
     runStatus: {

@@ -507,6 +507,7 @@ const messages: typeof en = {
     noToken: 'Bu sayfa e-postamızdaki bağlantıdan açılır.',
   },
   nudges: {
+    inTrouble: "Çalışamayan hatırlatmalar",
     title: "Hatırlatmalar",
     subtitle: "Kendi yazdığın hatırlatmalar: kime, ne zaman ve ne sıklıkla gideceği. Bir kuralı açmadan önce kimlere gideceğine bak.",
     newRule: "Yeni hatırlatma",

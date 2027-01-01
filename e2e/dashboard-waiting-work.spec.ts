@@ -76,3 +76,57 @@ test('the dashboard names a webhook that was switched off and an API key about t
     await prisma.organization.delete({ where: { id: org.id } });
   }
 });
+
+// A rule that is on and does nothing looks like one that works until its page is opened.
+test('the dashboard counts automations and nudges that are on and do not work', async ({ page }) => {
+  const stamp = `${Date.now()}`;
+  const org = await prisma.organization.create({ data: { name: `Rules ${stamp}`, slug: `rules-${stamp}`, vertical: 'INTERNSHIP' } });
+  const email = uniqueEmail('rules-admin');
+  const admin = await seedUser(email, 'AdminPass123', 'ADMIN', 'Rules Admin', org.id);
+  const mentee = await seedUser(uniqueEmail('rules-mentee'), 'AdminPass123', 'MENTEE', 'Rules Mentee', org.id);
+  const hour = (n: number) => new Date(Date.now() + n * 3_600_000);
+  const rule = (name: string, enabled: boolean, actions: object[]) => prisma.automationRule.create({
+    data: { orgId: org.id, name, enabled, trigger: 'STAGE_ENTRY', stageKey: 'HIRED_660', conditions: [], actions: actions as never, lastSimulatedAt: hour(-48) },
+  });
+  const run = (ruleId: string, n: number, status: string, at: number) => prisma.automationRun.create({
+    data: { orgId: org.id, ruleId, eventId: `rules-${stamp}-${n}`, relationId: 'none', fromStage: 'HIREABLE_600', toStage: 'HIRED_660', status, results: [], createdAt: hour(at) },
+  });
+  const notify = [{ type: 'notifyRole', role: 'mentor' }];
+  const nudge = (name: string, tag: string | null) => prisma.nudgeRule.create({
+    data: { orgId: org.id, name, enabled: true, trigger: { kind: 'scan' }, segment: { conditions: tag ? [{ field: 'tag', op: 'has', value: tag }] : [] } },
+  });
+  try {
+    const failing = await rule('Failing rule', true, notify);
+    await run(failing.id, 1, 'SUCCESS', -5);
+    await run(failing.id, 2, 'FAILED', -2);
+    const recovered = await rule('Recovered rule', true, notify);
+    await run(recovered.id, 3, 'FAILED', -5);
+    await run(recovered.id, 4, 'SUCCESS', -2);
+    await rule('Gone tag', true, [{ type: 'addTag', tagId: 'deleted-tag' }]);
+    await rule('Gone tag, off', false, [{ type: 'addTag', tagId: 'deleted-tag' }]);
+    await nudge('Gone tag nudge', 'deleted-tag');
+    await nudge('Good nudge', null);
+
+    await signInAsFreshUser(page, email, 'AdminPass123', '/admin');
+    await expect(page.getByTestId('dashboard-rules-troubled')).toContainText('2');
+    await expect(page.getByTestId('dashboard-nudges-troubled')).toContainText('1');
+    await page.getByTestId('dashboard-rules-troubled').click();
+    await expect(page.getByTestId(`automation-failed-${failing.id}`)).toBeVisible();
+    await expect(page.getByTestId(`automation-failed-${recovered.id}`)).toHaveCount(0);
+
+    // Its link opens the log narrowed to that rule's failed runs; a reload keeps it.
+    await page.getByTestId(`automation-failed-${failing.id}`).getByRole('link').click();
+    const statuses = page.getByTestId('automation-run-status');
+    await expect(statuses).toHaveCount(1);
+    await expect(page).toHaveURL(/outcome=failed/);
+    await page.reload();
+    await expect(statuses).toHaveCount(1);
+    await page.getByTestId('automation-outcome-all').click();
+    await expect(statuses).toHaveCount(2);
+  } finally {
+    await prisma.nudgeRule.deleteMany({ where: { orgId: org.id } });
+    await prisma.automationRule.deleteMany({ where: { orgId: org.id } });
+    await prisma.user.deleteMany({ where: { id: { in: [admin.id, mentee.id] } } });
+    await prisma.organization.delete({ where: { id: org.id } });
+  }
+});
