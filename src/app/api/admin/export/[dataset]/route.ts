@@ -4,7 +4,10 @@ import { settingsOrgOf } from '@/lib/settingsOrg';
 import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { buildAcceptanceReport } from '@/lib/contributorTermsReport';
-import { lastContactByCompany } from '@/lib/lastContact';
+import { getLastContacts, lastContactByCompany } from '@/lib/lastContact';
+import { inquiryListWhere } from '@/lib/inquiryList';
+import { inquiriesSheet, mentorshipsSheet, type MentorshipExportRow } from '@/lib/reports/adminListSheets';
+import { GET as mentorshipsGET } from '@/app/api/mentorship/route';
 import { GET as candidatesGET } from '@/app/api/candidates/route';
 import { GET as offersGET } from '@/app/api/offers/route';
 import { GET as requisitionsGET } from '@/app/api/requisitions/route';
@@ -58,7 +61,7 @@ import { AFFILIATE_ADMIN_EXPORTS, affiliateAdminCsv } from '@/lib/affiliateAdmin
 // paged candidate list, stay free to view. REPORT_EXPORT sells the file — the
 // whole filtered set in one workbook — not the right to read one's own data.
 
-const DATASETS = ['candidates', 'analytics', 'analytics-full', 'contributor-terms', 'skills-gap', 'placements', 'requisitions', 'offers', 'companies', ...AFFILIATE_ADMIN_EXPORTS] as const;
+const DATASETS = ['candidates', 'analytics', 'analytics-full', 'contributor-terms', 'skills-gap', 'placements', 'requisitions', 'offers', 'companies', 'mentorships', 'company-inquiries', ...AFFILIATE_ADMIN_EXPORTS] as const;
 type Dataset = (typeof DATASETS)[number];
 
 /** Call another route handler in-process with the caller's query string. */
@@ -195,6 +198,43 @@ export async function GET(request: Request, { params }: { params: Promise<{ data
         if (!list.ok) return NextResponse.json({ error: 'Export failed' }, { status: list.status });
         const dict = { title: t.offersAdmin.title, requisition: t.placements.columns.requisition, columns: t.offersAdmin.columns, statuses: t.offers.status, declineReasons: t.offerDeclineReasons };
         return csvFile(dataset, toCsv(offersSheet(list.rows, dict), locale));
+      }
+      case 'mentorships': {
+        const blocked = await requireCapability(orgId, 'mentorship');
+        if (blocked) return blocked;
+        const list = await everyPage<MentorshipExportRow>(mentorshipsGET, request, '/api/mentorship', 'relations');
+        if (!list.ok) return NextResponse.json({ error: 'Export failed' }, { status: list.status });
+        const tenant = await tenantWhere(session);
+        const [contacts, programs] = await Promise.all([
+          getLastContacts(list.rows),
+          prisma.cohort.findMany({
+            where: withinTenant({ id: { in: [...new Set(list.rows.flatMap((r) => r.cohortId ?? []))] } }, tenant),
+            select: { id: true, name: true },
+          }),
+        ]);
+        const sheet = mentorshipsSheet(list.rows, {
+          lastContact: new Map([...contacts].map(([id, c]) => [id, c.at])),
+          programs: new Map(programs.map((c) => [c.id, c.name])),
+          stage: label,
+        }, t);
+        return csvFile(dataset, toCsv(sheet, locale));
+      }
+      case 'company-inquiries': {
+        // The list's own permission and filters; the list stops at a number of rows, the file does not.
+        const reader = await requirePermission('company.read', { request });
+        if ('error' in reader) return reader.error;
+        const rows = await prisma.companyInquiry.findMany({
+          where: withinTenant(inquiryListWhere(new URL(request.url).searchParams), await tenantWhere(session)),
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          select: {
+            companyName: true, contactName: true, email: true, phone: true, openRoles: true, marketplaces: true, message: true,
+            locale: true, status: true, createdAt: true, handledAt: true, utmSource: true, utmCampaign: true, referrer: true, entryPath: true,
+            handledBy: { select: { fullName: true } },
+            convertedCompany: { select: { name: true } },
+          },
+        });
+        const marketing = !!orgId && (await verticalFor(orgId)) === 'MARKETING';
+        return csvFile(dataset, toCsv(inquiriesSheet(rows, t, marketing), locale));
       }
       case 'affiliate-commissions':
       case 'affiliate-payments':

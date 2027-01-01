@@ -1,6 +1,7 @@
 'use client';
 
 import { useLatestRequest } from '@/lib/useLatestRequest';
+import { ExportCsvLink } from '@/components/admin/ExportCsvLink';
 import { useListState } from '@/lib/useListState';
 import { knownValue } from '@/lib/listUrlState';
 import { useState, useEffect, useCallback } from 'react';
@@ -227,9 +228,15 @@ export default function CompanyInquiriesPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">{a.title}</h1>
-        <p className="text-gray-500 mt-1">{a.subtitle}</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1 basis-72">
+          <h1 className="text-2xl font-bold text-gray-900">{a.title}</h1>
+          <p className="text-gray-500 mt-1">{a.subtitle}</p>
+        </div>
+        <ExportCsvLink
+          dataset="company-inquiries"
+          qs={new URLSearchParams({ ...(statusFilter !== 'ALL' ? { status: statusFilter } : {}), ...(search ? { search } : {}) }).toString()}
+        />
       </div>
 
       {hasUnowned && (

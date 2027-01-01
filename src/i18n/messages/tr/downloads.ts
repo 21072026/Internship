@@ -35,6 +35,23 @@ const messages: typeof en = {
       project: 'Proje',
       mentor: 'Mentor',
     },
+    pair: {
+      state: 'Durum',
+      endReason: 'Bitiş nedeni',
+      started: 'Başlangıç',
+      plannedEnd: 'Planlanan bitiş',
+      ended: 'Bitiş',
+      followUp: 'Takip günü',
+    },
+    enquiry: {
+      received: 'Geliş (UTC)',
+      contact: 'İlgili kişi',
+      status: 'Durum',
+      message: 'Mesaj',
+      handledBy: 'İlgilenen',
+      handledAt: 'İlgilenildi (UTC)',
+      becameAccount: 'Açılan hesap',
+    },
     dropReasons: {
       stage: 'Aşama',
       reason: 'Neden',

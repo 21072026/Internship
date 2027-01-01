@@ -36,6 +36,23 @@ const messages = {
       project: 'Project',
       mentor: 'Mentor',
     },
+    pair: {
+      state: 'State',
+      endReason: 'Why it ended',
+      started: 'Started',
+      plannedEnd: 'Planned end',
+      ended: 'Ended',
+      followUp: 'Follow-up',
+    },
+    enquiry: {
+      received: 'Received (UTC)',
+      contact: 'Contact',
+      status: 'Status',
+      message: 'Message',
+      handledBy: 'Handled by',
+      handledAt: 'Handled (UTC)',
+      becameAccount: 'Became account',
+    },
     dropReasons: {
       stage: 'Stage',
       reason: 'Reason',
