@@ -33,7 +33,7 @@ const include = {
     where: { archivedAt: null },
     orderBy: { order: 'asc' },
     include: {
-      assignee: { select: { id: true, fullName: true } },
+      assignee: { select: { id: true, fullName: true, isActive: true } },
       // A to-do from the shared pool reads its wording from the template, in the
       // viewer's language (#1113) — so the client needs it alongside the snapshot.
       template: { select: { id: true, title: true, translations: true, archivedAt: true } },

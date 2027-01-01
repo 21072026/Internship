@@ -84,6 +84,6 @@ export const SUBSCRIPTION_SELECT = {
   isActive: true,
   lastSentAt: true,
   createdAt: true,
-  recipientUser: { select: { id: true, fullName: true, email: true } },
+  recipientUser: { select: { id: true, fullName: true, email: true, isActive: true } },
   sends: { orderBy: { sentAt: 'desc' as const }, take: 10, select: { periodKey: true, status: true, error: true, sentAt: true } },
 } as const;

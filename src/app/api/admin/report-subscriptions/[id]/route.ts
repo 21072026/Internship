@@ -51,7 +51,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   };
   // Re-checked in full: switching on an old subscription must meet today's
   // rules (the recipient may have left, the plan may have lost REPORT_EXPORT).
-  const problem = await subscriptionWriteProblem(gate.orgId, next);
+  // Only pausing is always allowed: these are the very subscriptions to stop.
+  const onlyPauses = parsed.data.isActive === false && Object.keys(parsed.data).length === 1;
+  const problem = onlyPauses ? null : await subscriptionWriteProblem(gate.orgId, next);
   if (problem) return problem;
   // Left out, the stored slice stays (a pause must not lose it, nor trip over an
   // attribute deleted since); null takes it away.

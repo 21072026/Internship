@@ -599,6 +599,7 @@ const messages: typeof en = {
     decisionWindowDaysInvalid: '1 ile 365 arasında tam gün sayısı gir.',
     defaultLeadOwner: 'Varsayılan aday sahibi',
     defaultLeadOwnerNone: 'Kimse — yeni talepler sahipsiz listesinde bekler',
+    defaultLeadOwnerGone: 'Seçili kişinin hesabı kapalı ya da rolü değişti. Yeni talepler sahipsiz bekliyor, başka birini seç.',
     inquiryCalls: 'Web sitesinden talep gönderen görüşme saatini seçsin',
     inquiryCallsHint: 'Varsayılan olarak kapalı. Demo formunu gönderen ziyaretçi, varsayılan lead sahibinin boş saatlerinden birini seçer. Görüşme o kişinin takvimine yazılır, ziyaretçiye e-postayla davet gider. Talep o kişinin lead’i olmadıysa seçilen saat talebin üzerinde görünür ve görüşmeyi bir yönetici ayarlar.',
     inquiryCallsHours: 'Saatleri belirle',

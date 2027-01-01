@@ -4,11 +4,13 @@ import { useCallback } from 'react';
 import Link from 'next/link';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { useT } from '@/i18n/client';
+import { loadJson } from '@/lib/loadJson';
+import { leftoverLines, type AccountLeftovers } from '@/lib/accountLeftovers';
 
 // Switching off an account that still looks after people (#4795). The pairs stay
 // as they are, with somebody who can no longer sign in, and nothing on the screen
-// said so. Asked only when there is somebody to hand over: every other account is
-// still switched off with one click.
+// said so. Asked only when something stays behind (mentees, meetings, open roles, …):
+// every other account is still switched off with one click.
 
 interface Person {
   id: string;
@@ -27,11 +29,23 @@ export function useDeactivateQuestion(): (person: Person) => Promise<boolean> {
   const confirm = useConfirm();
   return useCallback(
     async (person) => {
-      if (!person.activeMentees) return true;
+      // Not read is not "nothing": the question about the mentees stands by itself.
+      const got = await loadJson<{ work?: Partial<AccountLeftovers> }>(`/api/admin/users/${person.id}/leftovers`);
+      const lines = leftoverLines(got.state === 'ok' ? got.data.work : null, t.usersAdmin.openWork);
+      if (!person.activeMentees && lines.length === 0) return true;
+      const named = (text: string) => text.replace(/\{name\}/g, () => person.fullName);
       return confirm({
-        message: t.usersAdmin.deactivateWithMentees
-          .replace(/\{name\}/g, () => person.fullName)
-          .replace('{n}', String(person.activeMentees)),
+        message: (
+          <>
+            {!!person.activeMentees && <span className="block">{named(t.usersAdmin.deactivateWithMentees).replace('{n}', String(person.activeMentees))}</span>}
+            {lines.length > 0 && (
+              <span className={`block ${person.activeMentees ? 'mt-3' : ''}`} data-testid="deactivate-open-work">
+                {named(person.activeMentees ? t.usersAdmin.openWorkToo : t.usersAdmin.openWorkStays)}
+                {lines.map((line) => <span key={line} className="mt-1 block">• {line}</span>)}
+              </span>
+            )}
+          </>
+        ),
         confirmLabel: t.usersAdmin.deactivate,
         danger: true,
       });

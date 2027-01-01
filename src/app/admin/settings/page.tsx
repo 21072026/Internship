@@ -435,6 +435,9 @@ export default function AdminSettingsPage() {
   // tenant-scoped, so another org's staff never reach the list.
   const leadOwnerOptions = useStaffOptions(hasTrialStage);
   const leadOwners = leadOwnerOptions.items;
+  // The reader is an admin, so a list that was read is never empty.
+  const leadOwnerMissing = !!defaultLeadOwnerId && !leadOwners.some((o) => o.id === defaultLeadOwnerId);
+  const leadOwnerGone = leadOwnerMissing && leadOwners.length > 0;
   useEffect(() => { load(); }, [load]);
   // The launch list links to one field (#4149): focus it once the form is enabled.
   useEffect(() => {
@@ -812,14 +815,15 @@ export default function AdminSettingsPage() {
                       {/* A saved owner who is no longer in the list (left, deactivated)
                           is still shown as selected-but-unknown rather than silently
                           replaced; the server already reads it as "nobody". */}
-                      {defaultLeadOwnerId && !leadOwners.some((o) => o.id === defaultLeadOwnerId) && (
-                        <option value={defaultLeadOwnerId}>—</option>
+                      {leadOwnerMissing && (
+                        <option value={defaultLeadOwnerId}>{leadOwnerGone ? t.common.accountOff : '—'}</option>
                       )}
                       {leadOwners.map((o) => (
                         <option key={o.id} value={o.id}>{o.fullName}</option>
                       ))}
                     </select>
                     <OptionsError of={[leadOwnerOptions]} />
+                    {leadOwnerGone && <p className="mt-1 text-sm text-amber-700 dark:text-amber-400" data-testid="default-lead-owner-gone">{t.settings.defaultLeadOwnerGone}</p>}
                     <p className="text-xs text-gray-500 mt-1">{t.settings.defaultLeadOwnerHint}</p>
                   </div>
                 )}

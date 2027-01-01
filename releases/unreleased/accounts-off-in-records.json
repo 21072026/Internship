@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "Records that point at a switched-off account say so: the owner of a requisition (list and form), the default lead owner in Settings and the team recipient of a scheduled report. Pausing a scheduled report no longer fails when its recipient's account is off or the plan lost the export format, and a roster feed whose host no longer resolves can be switched off.",
+  "notes": {
+    "en": ["Roles, scheduled reports and the default lead owner now tell you when the person they name no longer has an active account, and such a report can be paused."],
+    "tr": ["İş talepleri, zamanlanmış raporlar ve varsayılan aday sahibi, gösterdikleri kişinin hesabı kapandığında bunu söylüyor; böyle bir rapor artık duraklatılabiliyor."],
+    "de": ["Stellen, geplante Berichte und die Standard-Zuständigkeit für Leads zeigen jetzt, wenn das Konto der genannten Person deaktiviert ist. Ein solcher Bericht lässt sich jetzt pausieren."]
+  }
+}

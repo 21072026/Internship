@@ -274,3 +274,32 @@ test('the weekly meeting an owner sets is what a member reads', async ({ page })
     await cleanupByEmail(menteeEmail);
   }
 });
+
+test('a lead sees who has which goal and puts one back for the team', async ({ page }) => {
+  const mentorEmail = uniqueEmail('goal-lead');
+  const menteeEmail = uniqueEmail('goal-gone');
+  const mentor = await seedUser(mentorEmail, password, 'MENTOR', 'Goal Lead');
+  const mentee = await seedUser(menteeEmail, password, 'MENTEE', 'Goal Gone');
+  await prisma.user.update({ where: { id: mentee.id }, data: { isActive: false } });
+  const project = await prisma.project.create({
+    data: { name: `Goal Project ${Date.now()}`, ownerType: 'MENTOR', ownerUserId: mentor.id, members: { create: [{ userId: mentor.id, role: 'OWNER' }, { userId: mentee.id, role: 'MENTEE' }] } },
+  });
+  await acceptContributorTerms(mentor.id, { projectId: project.id });
+  const task = await prisma.projectTask.create({ data: { projectId: project.id, title: 'Write the test plan', assigneeId: mentee.id, createdById: mentor.id } });
+  try {
+    await signInAndSettle(page, mentorEmail, password, '/mentor');
+    await gotoSettled(page, `/projects/${project.id}`);
+    await page.getByTestId('assigned-goals-count').click();
+    await expect(page.getByTestId(`goal-${task.id}`)).toContainText('Goal Gone (Account off)');
+    await page.getByTestId(`take-back-${task.id}`).click();
+    await expect(page.getByTestId(`claim-${task.id}`)).toBeVisible();
+    await expect(page.getByTestId('assigned-goals')).toHaveCount(0);
+    expect((await prisma.projectTask.findUnique({ where: { id: task.id } }))?.assigneeId).toBeNull();
+  } finally {
+    await prisma.projectTask.deleteMany({ where: { projectId: project.id } });
+    await prisma.projectMember.deleteMany({ where: { projectId: project.id } });
+    await prisma.project.delete({ where: { id: project.id } }).catch(() => {});
+    await cleanupByEmail(mentorEmail);
+    await cleanupByEmail(menteeEmail);
+  }
+});

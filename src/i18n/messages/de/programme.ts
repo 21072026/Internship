@@ -166,7 +166,7 @@ const messages: typeof en = {
     teamGoals: 'Ziele des Teams',
     noGoals: 'Noch keine Ziele.',
     claimGoal: 'Übernehmen',
-    releaseGoal: 'Zurückgeben',
+    takeBackGoal: 'Zurück zu den offenen Zielen',
     unassigned: 'Nicht zugewiesen',
     goalTemplates: 'Zielvorlagen',
     goalTemplatesHint: 'Die Auswahl für ein neues Mitglied: die eigenen Ziele dieses Projekts plus der gemeinsame Pool. Markiere, was es bekommen soll, und sende alles auf einmal. Hier landet nichts von selbst \u2014 füge unten hinzu, was du behalten willst.',
@@ -179,7 +179,7 @@ const messages: typeof en = {
     clearSelection: 'Zurücksetzen',
     selected: '{n} ausgewählt',
     sendGoals: 'Ziele senden',
-    assignedGoalsHint: 'Ein Ziel, das du jemandem gibst, erscheint auf dessen Aufgabenliste — nicht hier.',
+    assignedGoalsHint: 'Ein Ziel, das du jemandem gibst, erscheint auf dessen Aufgabenliste. Das Team sieht es hier nicht, du schon.',
     assignedGoalsCount: '{n} Ziel(e) an Teammitglieder vergeben',
   },
   goalTemplateAdmin: {

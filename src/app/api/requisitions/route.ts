@@ -75,7 +75,7 @@ export async function GET(request: Request) {
       prisma.requisition.findMany({
         where, skip: (page - 1) * pageSize, take: pageSize,
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-        include: { company: { select: { id: true, name: true, slug: true, isPublicProfile: true, publicRoles: true, verificationStatus: true } }, owner: { select: { id: true, fullName: true } } },
+        include: { company: { select: { id: true, name: true, slug: true, isPublicProfile: true, publicRoles: true, verificationStatus: true } }, owner: { select: { id: true, fullName: true, isActive: true } } },
       }),
       prisma.requisition.count({ where }),
       prisma.company.findMany({
@@ -159,7 +159,7 @@ export async function POST(request: Request) {
         ...(data.screeningQuestions ? { screeningQuestions: data.screeningQuestions } : {}),
         closedAt: closedAtForStatus(data.status),
       },
-      include: { company: { select: { id: true, name: true } }, owner: { select: { id: true, fullName: true } } },
+      include: { company: { select: { id: true, name: true } }, owner: { select: { id: true, fullName: true, isActive: true } } },
     });
     // Dual-write the canonical twin of the required skills (#1818).
     await syncRequisitionSkills(requisition.id, scope.orgId, skills);

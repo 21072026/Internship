@@ -39,7 +39,7 @@ type Requisition = {
   openings: number; filled: number; requiredSkills: unknown; city: string | null;
   workMode: string | null; startDate: string | null; ownerId: string | null;
   screeningQuestions?: unknown;
-  publicPath?: string | null; company: Company; owner: { id: string; fullName: string } | null;
+  publicPath?: string | null; company: Company; owner: { id: string; fullName: string; isActive: boolean } | null;
   applications?: { total: number; new: number };
 };
 
@@ -143,6 +143,10 @@ export function RequisitionsManager({ admin }: { admin: boolean }) {
   useListWalk(loading || error ? null : items);
 
   const availableOwners = useMemo(() => owners.filter((o) => !form.companyId || o.companyId === form.companyId), [owners, form.companyId]);
+  const ownerName = (o: NonNullable<Requisition['owner']>) => (o.isActive ? o.fullName : `${o.fullName} (${t.common.accountOff})`);
+  // The one who is responsible today stays a choice after leaving: without it
+  // the form read "nobody" over a requisition that still names them.
+  const goneOwner = editing?.owner && !editing.owner.isActive ? editing.owner : null;
   const openCreate = () => { setFormError(''); setEditing(null); setQuestions([]); setForm({ ...emptyForm, companyId: admin ? '' : companies[0]?.id ?? '' }); setShowForm(true); };
   const openEdit = (item: Requisition) => {
     setFormError('');
@@ -234,7 +238,7 @@ export function RequisitionsManager({ admin }: { admin: boolean }) {
       /></Card> :
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">{items.map((item) => <Card key={item.id}>
         <CardHeader><div className="flex min-w-0 items-start justify-between gap-3"><div className="min-w-0"><CardTitle className="break-words">{item.title}</CardTitle><p className="text-sm text-gray-500 dark:text-gray-400">{item.company.name}</p></div><Badge variant={badgeVariant[item.status] ?? 'default'}>{statusLabel(item.status)}</Badge></div></CardHeader>
-        <div className="space-y-3 text-sm"><div className="flex flex-wrap gap-x-6 gap-y-1 text-gray-600 dark:text-gray-300"><span>{r.filled}: <strong>{item.filled}/{item.openings}</strong></span>{!!item.applications?.total && <span data-testid={`requisition-applications-${item.id}`}>{r.applications}: <strong>{item.applications.total}</strong>{item.applications.new > 0 && ` (${r.newApplications.replace('{n}', String(item.applications.new))})`}</span>}{item.owner && <span>{r.owner}: {item.owner.fullName}</span>}{item.city && <span>{r.city}: {item.city}</span>}</div>
+        <div className="space-y-3 text-sm"><div className="flex flex-wrap gap-x-6 gap-y-1 text-gray-600 dark:text-gray-300"><span>{r.filled}: <strong>{item.filled}/{item.openings}</strong></span>{!!item.applications?.total && <span data-testid={`requisition-applications-${item.id}`}>{r.applications}: <strong>{item.applications.total}</strong>{item.applications.new > 0 && ` (${r.newApplications.replace('{n}', String(item.applications.new))})`}</span>}{item.owner && <span>{r.owner}: {ownerName(item.owner)}</span>}{item.city && <span>{r.city}: {item.city}</span>}</div>
         {Array.isArray(item.requiredSkills) && item.requiredSkills.length > 0 && <div className="flex flex-wrap gap-1">{item.requiredSkills.map((skill) => <Badge key={String(skill)}>{String(skill)}</Badge>)}</div>}
         <div className="flex flex-wrap gap-2"><Link className="inline-flex items-center rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-200" href={admin ? `/admin/requisitions/${item.id}` : `/company/requisitions/${item.id}`} data-testid={`requisition-details-${item.id}`}>{r.details}</Link>{item.publicPath && <a className="inline-flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-200" href={item.publicPath} data-testid={`requisition-public-${item.id}`}><Globe className="h-4 w-4" aria-hidden="true" />{r.publicPage}</a>}{item.publicPath && <Button size="sm" variant="outline" onClick={() => void copyLink(item.publicPath!)} data-testid={`requisition-copy-link-${item.id}`}><Copy className="h-4 w-4" aria-hidden="true" />{r.copyPublicLink}</Button>}<May permission="company.write">{item.status === 'DRAFT' && item.company.verificationStatus === 'VERIFIED' && <Button size="sm" loading={publishing === item.id} onClick={() => void publish(item)} data-testid={`requisition-publish-${item.id}`}><Send className="h-4 w-4" aria-hidden="true" />{r.publish}</Button>}<Button size="sm" variant="outline" onClick={() => openEdit(item)}><Pencil className="h-4 w-4" />{r.edit}</Button>{!['CANCELLED', 'FILLED'].includes(item.status) && <Button size="sm" variant="ghost" onClick={() => setClosing(item)} data-testid={`requisition-close-${item.id}`}><XCircle className="h-4 w-4" />{r.close}</Button>}</May></div></div>
       </Card>)}</div>}
@@ -255,7 +259,7 @@ export function RequisitionsManager({ admin }: { admin: boolean }) {
         testId="requisition-skills"
       />
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3"><Input label={r.city} value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} /><Input label={r.workMode} value={form.workMode} onChange={(e) => setForm({ ...form, workMode: e.target.value })} /><Input type="date" label={r.startDate} value={form.startDate} onChange={(e) => setForm({ ...form, startDate: e.target.value })} /></div>
-      <Select label={r.owner} value={form.ownerId} onChange={(e) => setForm({ ...form, ownerId: e.target.value })} options={[{ value: '', label: r.noOwner }, ...availableOwners.map((o) => ({ value: o.id, label: o.fullName }))]} />
+      <Select label={r.owner} value={form.ownerId} onChange={(e) => setForm({ ...form, ownerId: e.target.value })} options={[{ value: '', label: r.noOwner }, ...(goneOwner ? [{ value: goneOwner.id, label: ownerName(goneOwner) }] : []), ...availableOwners.map((o) => ({ value: o.id, label: o.fullName }))]} />
       <fieldset className="space-y-3 rounded-lg border border-gray-200 p-3 dark:border-gray-700" data-testid="requisition-screening">
         <legend className="px-1 text-sm font-medium text-gray-700 dark:text-gray-300">{r.screening.title}</legend>
         <p className="text-xs text-gray-600 dark:text-gray-400">{r.screening.hint}</p>
