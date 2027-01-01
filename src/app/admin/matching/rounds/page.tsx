@@ -3,6 +3,7 @@
 import { fieldKeys } from '@/components/ui/fieldKeys';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Plus } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
@@ -61,6 +62,7 @@ export default function MatchRoundsPage() {
   }, [limit]);
   useEffect(() => { void load(); }, [load]);
 
+  const router = useRouter();
   const create = async () => {
     setBusy(true);
     setError('');
@@ -72,7 +74,7 @@ export default function MatchRoundsPage() {
     setBusy(false);
     if (!res.ok) return setError(await refusal(res, L.errors.generic));
     const { round } = await res.json();
-    window.location.href = `/admin/matching/rounds/${round.id}`;
+    router.push(`/admin/matching/rounds/${round.id}`);
   };
 
   return (

@@ -3,7 +3,7 @@
 import { useNumberFormat } from '@/lib/useNumberFormat';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { ArrowLeft, Lock, Play, RotateCcw, Send, Shuffle, Trash2, Unlock } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
@@ -78,6 +78,7 @@ export default function MatchRoundBoardPage() {
   const dims = t.matchScore.dimensions as Record<string, string>;
   const ruleName = (r: string) => dims[r] ?? r;
   const { id } = useParams<{ id: string }>();
+  const router = useRouter();
 
   const [round, setRound] = useState<Round | null>(null);
   const [failed, setFailed] = useState(false);
@@ -443,7 +444,7 @@ export default function MatchRoundBoardPage() {
         onConfirm={async () => {
           const ok = await call(`/api/admin/match-rounds/${id}`, { method: 'DELETE' });
           setConfirm(null);
-          if (ok) window.location.href = '/admin/matching/rounds';
+          if (ok) router.push('/admin/matching/rounds');
         }}
       />
     </div>
