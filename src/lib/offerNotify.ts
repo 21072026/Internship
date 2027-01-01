@@ -9,6 +9,8 @@
 //   decided → the admin who made the offer (`offer_<outcome>.admin`, with the
 //             decision mail) and the offering company's seats that may see the
 //             candidate (`offer_<outcome>.company`);
+//   expired → the same two, and the mentee and their active mentor
+//             (`offer_expired.*`);
 //   withdrawn → all four, except whoever withdrew it (`offer_withdrawn.*`).
 // The mails are rendered here and handed over as they are (`email`), so the
 // router's preference, quiet-hour and ledger rules apply without a word of the
@@ -82,7 +84,7 @@ export async function notifyOfferDecided(offerId: string, outcome: 'ACCEPTED' | 
       position: true,
       companyId: true,
       requisitionId: true,
-      relation: { select: { orgId: true, mentee: { select: { id: true, fullName: true } } } },
+      relation: { select: { id: true, orgId: true, mentorId: true, status: true, mentee: { select: { id: true, fullName: true } } } },
       createdBy: { select: { id: true, fullName: true, preferredLanguage: true } },
     },
   });
@@ -105,6 +107,13 @@ export async function notifyOfferDecided(offerId: string, outcome: 'ACCEPTED' | 
     userId: admin.id,
   });
   await notifyEvent(admin.id, ADMIN_EVENT[outcome], { menteeName: mentee.fullName, position: offer.position, menteeId: mentee.id }, { dedupeKey, orgId, email });
+  // A lapse is nobody's decision, so the candidate and their mentor hear it too.
+  if (outcome === 'EXPIRED') {
+    await notifyEvent(mentee.id, 'offer_expired.mentee', { position: offer.position }, { dedupeKey, orgId });
+    if (offer.relation.mentorId && offer.relation.status === 'ACTIVE') {
+      await notifyEvent(offer.relation.mentorId, 'offer_expired.mentor', { menteeName: mentee.fullName, position: offer.position, relationId: offer.relation.id }, { dedupeKey, orgId });
+    }
+  }
   // The company names the candidate only to the seats that may already see
   // them (an INTERVIEWER off their panels may not, #1870).
   if (offer.companyId) {

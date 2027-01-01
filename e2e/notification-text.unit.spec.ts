@@ -34,6 +34,13 @@ test.describe('renderNotification', () => {
     expect(typeof renderNotification({ type: 'message.new', params: [1, 2] }, en, 'en')).toBe('string');
   });
 
+  test('a calendar day reads in the viewer\'s date format, and an impossible one never crashes', () => {
+    const n = { type: 'offer_sent.reminder', params: { position: 'Engineer', date: '2036-03-09' } };
+    expect(renderNotification(n, tr, 'tr')).toContain('09.03.2036');
+    expect(renderNotification(n, en, 'en')).toContain('03/09/2036');
+    expect(renderNotification({ ...n, params: { position: 'Engineer', date: '2036-99-99' } }, de, 'de')).toContain('2036-99-99');
+  });
+
   test('stage change resolves built-in stage keys to localized labels', { tag: '@smoke' }, () => {
     const n = { type: 'stage.changed', params: { from: 'APPLICATION_100', to: 'INTERVIEW_PENDING_250' } };
     const outTr = renderNotification(n, tr, 'tr');

@@ -282,6 +282,7 @@ export const NOTIFICATION_EVENTS = [
   // is the draft waiting in the app.
   { key: 'outcome.needsMessage', category: 'stageUpdates', emailGroup: 'pipeline_updates', defaultChannels: ['inApp'], delivery: 'immediate', link: 'relation', params: ['name'] },
   { key: 'offer_sent.new', category: 'stageUpdates', emailGroup: 'pipeline_updates', defaultChannels: ['inApp', 'email', 'push'], delivery: 'immediate', link: 'dashboard', params: ['position'], audience: ['MENTEE'] },
+  { key: 'offer_sent.reminder', category: 'stageUpdates', emailGroup: 'pipeline_updates', defaultChannels: ['inApp', 'email', 'push'], delivery: 'immediate', link: 'dashboard', params: ['position', 'date'], audience: ['MENTEE'] },
   { key: 'offer_accepted.admin', category: 'stageUpdates', emailGroup: 'pipeline_updates', defaultChannels: ['inApp', 'email', 'push'], delivery: 'immediate', link: 'mentee', params: ['menteeName', 'position'], audience: ['ADMIN'] },
   { key: 'offer_declined.admin', category: 'stageUpdates', emailGroup: 'pipeline_updates', defaultChannels: ['inApp', 'email', 'push'], delivery: 'immediate', link: 'mentee', params: ['menteeName', 'position'], audience: ['ADMIN'] },
   // The hiring loop's offer events for the other two parties (#1944): the
@@ -296,6 +297,9 @@ export const NOTIFICATION_EVENTS = [
   { key: 'job_application.received', category: 'stageUpdates', emailGroup: 'pipeline_updates', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'requisition', params: ['candidate', 'role'], audience: ['COMPANY', 'MENTOR', 'ADMIN'] },
   { key: 'job_application.mentee_applied', category: 'stageUpdates', emailGroup: 'pipeline_updates', defaultChannels: ['inApp'], delivery: 'immediate', link: 'mentee', params: ['candidate', 'role'], audience: ['MENTOR', 'ADMIN'] },
   { key: 'offer_expired.admin', category: 'stageUpdates', emailGroup: 'pipeline_updates', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'mentee', params: ['menteeName', 'position'], audience: ['ADMIN'] },
+  // The candidate could decide until last night, and their mentor helps with what comes next.
+  { key: 'offer_expired.mentee', category: 'stageUpdates', emailGroup: 'pipeline_updates', defaultChannels: ['inApp', 'email', 'push'], delivery: 'immediate', link: 'dashboard', params: ['position'], audience: ['MENTEE'] },
+  { key: 'offer_expired.mentor', category: 'stageUpdates', emailGroup: 'pipeline_updates', defaultChannels: ['inApp'], delivery: 'immediate', link: 'relation', params: ['menteeName', 'position'], audience: ['MENTOR'] },
   // An offer taken back before it was answered: everybody but the one who did it.
   { key: 'offer_withdrawn.mentee', category: 'stageUpdates', emailGroup: 'pipeline_updates', defaultChannels: ['inApp', 'email', 'push'], delivery: 'immediate', link: 'dashboard', params: ['position'], audience: ['MENTEE'] },
   { key: 'offer_withdrawn.mentor', category: 'stageUpdates', emailGroup: 'pipeline_updates', defaultChannels: ['inApp'], delivery: 'immediate', link: 'relation', params: ['menteeName', 'position'], audience: ['MENTOR'] },

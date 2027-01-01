@@ -13,6 +13,7 @@ import type { Locale } from '@/i18n/config';
 import { pipelineLabel, PIPELINE_STATUSES } from '@/lib/pipeline';
 import { curatedStageLabel } from '@/lib/programTemplates';
 import { interpolate } from '@/lib/interpolate';
+import { formatDay } from '@/lib/relativeTime';
 
 export interface RenderableNotification {
   type: string;
@@ -49,6 +50,8 @@ export function renderNotification(n: RenderableNotification, t: NotificationDic
   const values: Record<string, string> = {};
   for (const [k, v] of Object.entries(params)) {
     if (typeof v === 'string' || typeof v === 'number') values[k] = String(v);
+    // A calendar day is stored as "2027-01-31" and read the way the viewer writes dates.
+    if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(v))) values[k] = formatDay(v, locale);
   }
   // Stage-change payloads store stage KEYS (plus a label snapshot for custom
   // stages); swap in the localized/display label before interpolation.

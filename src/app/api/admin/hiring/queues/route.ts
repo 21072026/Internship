@@ -93,7 +93,9 @@ export async function GET(request: Request) {
       // Offer is in TENANT_MODELS, but the middleware scopes only under
       // MT_ENFORCE_ISOLATION; the desk is one tenant's work list either way, so
       // every offer read here names the org like the other three queues.
-      const expiringWhere: Prisma.OfferWhereInput = { orgId, status: 'SENT', expiresAt: { gte: now, lte: daysAhead(now, OFFER_EXPIRY_WINDOW_DAYS) } };
+      // Left alone for a day: nobody is still writing it, and the candidate has not seen it.
+      const draftWhere: Prisma.OfferWhereInput = { orgId, status: 'DRAFT', updatedAt: { lt: daysAgo(now, 1) } };
+      const expiringWhere: Prisma.OfferWhereInput = { orgId, status: 'SENT', expiresAt: { gte: startOfUtcDay(now), lte: daysAhead(now, OFFER_EXPIRY_WINDOW_DAYS) } };
       const emptyWhere: Prisma.RequisitionWhereInput = {
         orgId,
         status: 'OPEN',
@@ -144,7 +146,7 @@ export async function GET(request: Request) {
 
       const [
         pending, pendingTotal, toSchedule, toScheduleTotal, panels, contacts, contactsTotal, stalled, stalledTotal, expiring, expiringTotal, empty, emptyTotal,
-        openRoles, hiresThisMonth, offersOutstanding, decided, unstated, unstatedTotal, closed, closedTotal, shownApplications, late, lateTotal,
+        openRoles, hiresThisMonth, offersOutstanding, decided, unstated, unstatedTotal, closed, closedTotal, shownApplications, late, lateTotal, drafts, draftsTotal,
       ] = await Promise.all([
         prisma.interviewRequest.findMany({
           where: pendingWhere,
@@ -249,6 +251,13 @@ export async function GET(request: Request) {
           select: { id: true, title: true, startDate: true, company: { select: { name: true } } },
         }),
         prisma.requisition.count({ where: lateWhere }),
+        prisma.offer.findMany({
+          where: draftWhere,
+          orderBy: [{ updatedAt: 'asc' }, { id: 'asc' }],
+          take: takeOf('offerDrafts'),
+          select: { id: true, position: true, updatedAt: true, company: { select: { name: true } }, relation: { select: { mentee: { select: { id: true, fullName: true } } } } },
+        }),
+        prisma.offer.count({ where: draftWhere }),
       ]);
 
       // A panel keeps its candidate as a bare id.
@@ -342,6 +351,17 @@ export async function GET(request: Request) {
               href: `/admin/candidates/${c.mentee.id}`,
             })),
           },
+          offerDrafts: {
+            total: draftsTotal,
+            items: drafts.map((o) => ({
+              id: o.id,
+              candidate: o.relation.mentee.fullName,
+              position: o.position,
+              company: o.company?.name ?? null,
+              daysWaiting: wholeDaysBetween(o.updatedAt, now),
+              href: `/admin/candidates/${o.relation.mentee.id}#offers`,
+            })),
+          },
           offersEnded: {
             total: ended.length,
             items: endedShown.flatMap(({ id, offerStatus, position, endedAt }) => {
@@ -352,7 +372,7 @@ export async function GET(request: Request) {
                 position,
                 offerStatus,
                 daysWaiting: wholeDaysBetween(endedAt, now),
-                href: `/admin/candidates/${mentee.id}`,
+                href: `/admin/candidates/${mentee.id}#offers`,
               }] : [];
             }),
           },

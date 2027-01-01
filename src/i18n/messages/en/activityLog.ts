@@ -332,6 +332,7 @@ const messages = {
     'offer.decline': 'Offer declined',
     'offer.expire': 'Offer expired',
     'offer.send': 'Offer sent',
+    'offer.discard': 'Offer draft deleted',
     'offer.withdraw': 'Offer withdrawn',
     'offer_template.reset': 'Offer letter template reset',
     'offer_template.save': 'Offer letter template changed',

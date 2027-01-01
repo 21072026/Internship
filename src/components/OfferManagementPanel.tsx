@@ -89,7 +89,7 @@ export function OfferManagementPanel({
   const [loadFailed, setLoadFailed] = useState(false);
   const [wizardOpen, setWizardOpen] = useState(false);
   const [editing, setEditing] = useState<OfferDraftFields | null>(null);
-  const [confirm, setConfirm] = useState<{ id: string; action: 'send' | 'withdraw' } | null>(null);
+  const [confirm, setConfirm] = useState<{ id: string; action: 'send' | 'withdraw' | 'discard' } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [historyOpenId, setHistoryOpenId] = useState<string | null>(null);
   const [historyById, setHistoryById] = useState<Record<string, HistoryEntry[]>>({});
@@ -124,10 +124,10 @@ export function OfferManagementPanel({
     if (!historyById[id]) await loadHistory(id);
   };
 
-  const runAction = async (id: string, action: 'send' | 'withdraw') => {
+  const runAction = async (id: string, action: 'send' | 'withdraw' | 'discard') => {
     setBusyId(id);
     try {
-      const res = await fetch(`/api/offers/${id}`, {
+      const res = await fetch(`/api/offers/${id}`, action === 'discard' ? { method: 'DELETE' } : {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action }),
@@ -138,7 +138,7 @@ export function OfferManagementPanel({
       }
       await load();
       recordChanged();
-      toast(t.offers.saved);
+      toast(action === 'discard' ? t.offers.discarded : t.offers.saved);
     } catch {
       toast(t.offers.saveError, 'error');
     } finally {
@@ -269,6 +269,9 @@ export function OfferManagementPanel({
                       <May permission="company.write"><Button size="sm" loading={busyId === o.id} onClick={() => setConfirm({ id: o.id, action: 'send' })}>
                         {t.offers.actions.send}
                       </Button></May>
+                      <May permission="company.write"><Button size="sm" variant="ghost" data-testid={`offer-discard-${o.id}`} onClick={() => setConfirm({ id: o.id, action: 'discard' })}>
+                        {t.offers.actions.discard}
+                      </Button></May>
                     </>
                   )}
                   {o.status === 'SENT' && (
@@ -336,11 +339,11 @@ export function OfferManagementPanel({
 
       <ConfirmDialog
         open={!!confirm}
-        title={confirm?.action === 'send' ? t.offers.confirmSendTitle : t.offers.confirmWithdrawTitle}
-        message={confirm?.action === 'send' ? t.offers.confirmSend : t.offers.confirmWithdraw}
-        confirmLabel={confirm?.action === 'send' ? t.offers.actions.send : t.offers.actions.withdraw}
+        title={confirm?.action === 'send' ? t.offers.confirmSendTitle : confirm?.action === 'discard' ? t.offers.confirmDiscardTitle : t.offers.confirmWithdrawTitle}
+        message={confirm?.action === 'send' ? t.offers.confirmSend : confirm?.action === 'discard' ? t.offers.confirmDiscard : t.offers.confirmWithdraw}
+        confirmLabel={confirm ? t.offers.actions[confirm.action] : ''}
         cancelLabel={t.offers.wizard.cancel}
-        variant={confirm?.action === 'withdraw' ? 'danger' : 'default'}
+        variant={confirm?.action === 'send' ? 'default' : 'danger'}
         loading={busyId === confirm?.id}
         onConfirm={() => confirm && runAction(confirm.id, confirm.action)}
         onCancel={() => setConfirm(null)}

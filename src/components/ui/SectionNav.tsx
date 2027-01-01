@@ -1,7 +1,13 @@
+'use client';
+
+import { useEffect } from 'react';
+
 /**
  * The table of contents of a page that is a dozen cards long — account settings
  * (#4155), a mentee's record (#4175): plain anchors, so a link to one section can be shared and works before
- * the page has hydrated. One scrolling row on a phone, wrapped from `sm` up.
+ * the page has hydrated. A record that loads after the page did has no section
+ * yet when the browser looks for the address's one, so the row goes there itself.
+ * One scrolling row on a phone, wrapped from `sm` up.
  */
 export function SectionNav({
   label,
@@ -14,6 +20,12 @@ export function SectionNav({
   testId?: string;
   className?: string;
 }) {
+  useEffect(() => {
+    const here = sections.find((s) => window.location.hash === `#${s.id}`);
+    if (here && window.scrollY === 0) document.getElementById(here.id)?.scrollIntoView({ block: 'start' });
+    // Once, when the row appears: afterwards the page is the reader's.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
     <nav
       aria-label={label}
