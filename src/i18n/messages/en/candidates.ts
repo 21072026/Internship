@@ -70,6 +70,23 @@ const messages = {
       stage_gate_blocked: '{n} missing something the next stage requires',
     },
   },
+  // The table form of a list page and its column heads.
+  listView: {
+    label: 'View',
+    cards: 'Cards',
+    table: 'Table',
+    select: 'Select',
+    name: 'Name',
+    email: 'E-mail',
+    phone: 'Phone',
+    stage: 'Stage',
+    company: 'Company',
+    tags: 'Tags',
+    industry: 'Industry',
+    owner: 'Owner',
+    verification: 'Verification',
+    actions: 'Actions',
+  },
   candidateDetail: {
     deleteEntryConfirm: 'Delete the entry “{from} → {to}” from the stage history? Reports that count stage changes no longer include it. The current stage stays as it is.',
     mergeWith: 'Merge with another record',

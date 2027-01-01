@@ -5,6 +5,7 @@ import { ListPager } from '@/components/ui/ListPager';
 import { tabKeys } from '@/components/ui/rovingKeys';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useSession } from 'next-auth/react';
+import { ListTable, ListViewSwitch, useListView } from '@/components/ui/ListView';
 import { ListSortSelect } from '@/components/ListSortSelect';
 import { SavedViews } from '@/components/SavedViews';
 import { AssignMentorInline } from '@/components/admin/AssignMentorInline';
@@ -119,6 +120,7 @@ export default function CandidatesPage() {
     tags: '', tagMode: 'or', archived: '', orphan: '', noAccess: '', mine: '', owner: '', sort: '', page: '1',
   });
   const PAGE_SIZE = 24;
+  const [view, setView] = useListView('candidates');
   const [loading, setLoading] = useState(true);
   const { search, skills: skillFilter, graduationYear: yearFilter, status: statusFilter, city: cityFilter, project: projectFilter, source: sourceFilter } = f;
   // Both lists answer for the whole organization only.
@@ -647,6 +649,7 @@ export default function CandidatesPage() {
           <p className="text-sm text-gray-500">
             {loading ? t.common.loading : `${total} ${t.candidates.found}`}
           </p>
+          <ListViewSwitch value={view} onChange={setView} />
         </div>
         {selected.size > 0 && (
           <div className="flex items-center gap-2 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 rounded-lg px-3 py-1.5">
@@ -788,6 +791,7 @@ export default function CandidatesPage() {
         </Card>
       ) : (
         <>
+        {view === 'cards' && (
         <div data-testid="candidates-mobile-list" className="space-y-4 md:hidden">
           {candidates.map((candidate) => {
             const activeRelation = candidate.menteeRelations[0];
@@ -870,6 +874,59 @@ export default function CandidatesPage() {
             );
           })}
         </div>
+        )}
+        {view === 'table' ? (
+        <ListTable
+          testId="candidates-table"
+          head={
+            <>
+              <th className="relative w-10"><span className="sr-only">{t.listView.select}</span></th>
+              <th>{t.listView.name}</th>
+              <th>{t.listView.stage}</th>
+              <th>{t.candidates.mentor}</th>
+              <th className="hidden lg:table-cell print:table-cell">{t.listView.company}</th>
+              <th className="hidden xl:table-cell print:table-cell">{t.listView.phone}</th>
+              <th className="hidden xl:table-cell print:table-cell">{t.listView.tags}</th>
+            </>
+          }
+        >
+          {candidates.map((candidate) => {
+            const activeRelation = candidate.menteeRelations[0];
+            return (
+              <tr key={candidate.id} data-testid={`candidate-row-${candidate.id}`} className={`hover:bg-gray-50 dark:hover:bg-gray-800 ${candidate.isActive ? '' : 'opacity-60'}`}>
+                <td>
+                  <input type="checkbox" checked={selected.has(candidate.id)} onChange={() => toggleSelect(candidate.id)} aria-label={`${t.candidates.selectOne}: ${candidate.fullName}`} />
+                </td>
+                <td className="max-w-[16rem]">
+                  <Link href={`/admin/candidates/${candidate.id}`} className="block break-words font-medium text-gray-900 hover:text-blue-700 hover:underline dark:text-gray-100 dark:hover:text-blue-300">
+                    {candidate.fullName}
+                  </Link>
+                  <span className="flex items-center gap-1.5 text-xs text-gray-500">
+                    <span className="truncate">{realEmail(candidate.email, leadAddress(candidate))}</span>
+                    <LanguageBadge language={candidate.preferredLanguage} />
+                  </span>
+                </td>
+                <td>
+                  <div className="flex flex-wrap gap-1">
+                    <Badge variant={activeRelation?.pipelineStatus ? 'info' : 'warning'} className="whitespace-normal break-words">
+                      {activeRelation?.pipelineStatus ? label(activeRelation.pipelineStatus) : t.candidates.unassigned}
+                    </Badge>
+                    {!candidate.isActive && <Badge variant="danger">{t.candidates.inactive}</Badge>}
+                    {activeRelation?.kind === 'COACHING' && <Badge variant="default">{t.relationKind.coachingBadge}</Badge>}
+                    {candidate.orphan && <Badge variant="warning" title={t.candidates.orphanHint}>{t.candidates.orphanBadge}</Badge>}
+                  </div>
+                </td>
+                <td className="break-words">
+                  {activeRelation ? <PersonHoverCard personId={activeRelation.mentor.id} name={activeRelation.mentor.fullName} role="MENTOR" /> : t.common.none}
+                </td>
+                <td className="hidden break-words lg:table-cell print:table-cell">{activeRelation?.company?.name ?? t.common.none}</td>
+                <td className="hidden whitespace-nowrap xl:table-cell print:table-cell">{candidate.phone || t.common.none}</td>
+                <td className="hidden xl:table-cell print:table-cell"><TagChips tags={(candidate.tags ?? []).map((ut) => ut.tag)} /></td>
+              </tr>
+            );
+          })}
+        </ListTable>
+        ) : (
         <div data-testid="candidates-desktop-list" className="hidden md:grid md:grid-cols-2 xl:grid-cols-3 gap-6">
           {candidates.map((candidate) => {
             const activeRelation = candidate.menteeRelations[0];
@@ -982,6 +1039,7 @@ export default function CandidatesPage() {
             );
           })}
         </div>
+        )}
         </>
       )}
 

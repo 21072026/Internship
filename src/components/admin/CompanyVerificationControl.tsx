@@ -15,6 +15,9 @@ const STATUS_VARIANT: Record<string, 'success' | 'warning' | 'danger' | 'default
   SUSPENDED: 'danger',
 };
 
+/** The badge colour of a verification status. */
+export const verificationVariant = (status: string) => STATUS_VARIANT[status] ?? 'default';
+
 const NEEDS_REASON: ReadonlySet<VerificationAction> = new Set(['reject', 'suspend']);
 
 // The employer-verification badge and the admin's decision buttons on a company
@@ -70,7 +73,7 @@ export function CompanyVerificationControl({
     <div className="mb-3 space-y-2" data-testid={`company-verification-${companyId}`}>
       <div className="flex flex-wrap items-center gap-2">
         {status !== 'VERIFIED' && (
-          <Badge variant={STATUS_VARIANT[status] ?? 'default'} data-testid={`company-verification-status-${companyId}`}>
+          <Badge variant={verificationVariant(status)} data-testid={`company-verification-status-${companyId}`}>
             {v.statuses[status as keyof typeof v.statuses] ?? status}
           </Badge>
         )}
