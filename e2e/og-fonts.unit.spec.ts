@@ -22,7 +22,7 @@ test('a share card with a Turkish name is drawn without asking anybody for a fon
     return [...asked];
   };
   try {
-    expect((await draw({})).some((url) => url.includes('fonts.googleapis.com')), 'the built-in font still asks, so the next line proves something').toBe(true);
+    expect((await draw({})).some((url) => new URL(url).hostname === 'fonts.googleapis.com'), 'the built-in font still asks, so the next line proves something').toBe(true);
     expect(await draw(fonts)).toEqual([]);
   } finally {
     globalThis.fetch = real;
