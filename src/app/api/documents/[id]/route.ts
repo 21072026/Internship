@@ -1,10 +1,12 @@
 import { NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
+import { z } from 'zod';
+import { getServerSession, type Session } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { sessionCan } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
 import { canAccessUserDocs } from '@/lib/documentAccess';
 import { logActivity } from '@/lib/activity';
+import { TEXT_LIMITS } from '@/lib/textLimits';
 import { downloadHeaders } from '@/lib/download';
 import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
@@ -71,7 +73,43 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   });
 }
 
-// DELETE — remove a document. Templates: admin only. Owned: access-controlled.
+// Renaming and deleting ask the same question. Templates: admin only. Owned: access-controlled.
+async function mayChange(session: Session, doc: { isTemplate: boolean; ownerId: string | null }): Promise<boolean> {
+  // A template is the programme's content: an admin's write, by the permission layer (#1571).
+  if (doc.isTemplate) return sessionCan(session, 'content.write');
+  return !!doc.ownerId && canAccessUserDocs(session.user, doc.ownerId);
+}
+
+const renameSchema = z.object({ title: z.string().trim().min(1).max(TEXT_LIMITS.documentTitle) });
+
+// PATCH { title } — rename. The file, its version and its review stay as they are.
+export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const session = await getServerSession(authOptions);
+  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  const { id } = await params;
+  return await withTenantScope(session, async () => {
+    const doc = await loadInCallerOrg(id, resolveOrgId(session));
+    if (!doc) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    if (!(await mayChange(session, doc))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    const parsed = renameSchema.safeParse(await request.json().catch(() => null));
+    if (!parsed.success) return NextResponse.json({ error: 'Validation failed', details: z.flattenError(parsed.error) }, { status: 400 });
+    const { count } = await prisma.document.updateMany({ where: { id }, data: { title: parsed.data.title } });
+    if (count === 0) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    // Whose document and by whom; never its title, as below.
+    await logActivity({
+      action: 'document.rename',
+      actorId: session.user.id,
+      actorEmail: session.user.email ?? null,
+      targetType: doc.ownerId ? 'user' : 'document',
+      targetId: doc.ownerId ?? doc.id,
+      request,
+    });
+    return NextResponse.json({ ok: true });
+  });
+}
+
+// DELETE — remove a document.
 export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -81,14 +119,7 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
   const doc = await loadInCallerOrg(id, resolveOrgId(session));
   if (!doc) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
-  if (doc.isTemplate) {
-    // A template is the programme's content: an admin's write, by the permission layer (#1571).
-    if (!(await sessionCan(session, 'content.write'))) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    }
-  } else if (!doc.ownerId || !(await canAccessUserDocs(session.user, doc.ownerId))) {
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-  }
+  if (!(await mayChange(session, doc))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
   const { count } = await prisma.document.deleteMany({ where: { id } });
   // Whose document and by whom; never its title or file name.

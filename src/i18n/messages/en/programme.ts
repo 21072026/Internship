@@ -611,6 +611,7 @@ const messages = {
     curatedTitle: 'Ready-made templates',
     uploadedTitle: 'Uploaded templates',
     upload: 'Upload',
+    rename: 'Rename “{title}”',
     download: 'Download',
     titlePlaceholder: 'Title (optional)',
     types: { CV: 'CV', CONTRACT: 'Contract', CERTIFICATE: 'Certificate', OTHER: 'Other' },

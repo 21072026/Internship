@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSession } from 'next-auth/react';
-import { FileText, Download, Trash2, Upload } from 'lucide-react';
+import { FileText, Download, Pencil, Trash2, Upload } from 'lucide-react';
 import { FileField } from '@/components/ui/FileField';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
@@ -17,6 +17,8 @@ import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 import { useSave } from '@/lib/useSave';
 import { loadJson, type LoadState } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { interpolate } from '@/lib/interpolate';
+import { TEXT_LIMITS } from '@/lib/textLimits';
 import { May, useMay } from '@/lib/adminTierClient';
 
 interface Doc {
@@ -67,6 +69,9 @@ export function DocumentsManager({
   const [pendingDelete, setPendingDelete] = useState<{ id: string; title: string } | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  const [renaming, setRenaming] = useState<{ id: string; title: string } | null>(null);
+  const [savingName, setSavingName] = useState(false);
+
   const query = templates ? 'templates=1' : `userId=${targetUserId ?? ''}`;
   const load = useCallback(async () => {
     const got = await loadJson<{ documents?: Doc[]; requirements?: Requirement[] }>(`/api/documents?${query}`);
@@ -98,6 +103,25 @@ export function DocumentsManager({
       setError(shownMessage(err, t.common.error));
     } finally {
       setUploading(false);
+    }
+  };
+
+  const rename = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!renaming?.title.trim() || savingName) return;
+    setSavingName(true);
+    try {
+      const saved = await sendSave(`/api/documents/${renaming.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: renaming.title }),
+      });
+      // Refused: the field stays open with what was typed.
+      if (!saved.ok) return;
+      setRenaming(null);
+      await load();
+    } finally {
+      setSavingName(false);
     }
   };
 
@@ -160,7 +184,17 @@ export function DocumentsManager({
             <div key={d.id} data-testid={`doc-${d.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
               <FileText className="h-4 w-4 text-gray-400 flex-shrink-0" />
               <div className="min-w-40 flex-1">
-                <p className="text-sm text-gray-800 line-clamp-2 break-words" title={d.title}>{d.title}</p>
+                {renaming?.id === d.id ? (
+                  <form onSubmit={rename} className="flex flex-wrap items-center gap-2 py-1" onKeyDown={(e) => { if (e.key === 'Escape') setRenaming(null); }}>
+                    <div className="min-w-40 flex-1">
+                      <Input aria-label={interpolate(t.documents.rename, { title: d.title })} maxLength={TEXT_LIMITS.documentTitle} value={renaming.title} onChange={(e) => setRenaming({ id: d.id, title: e.target.value })} required autoFocus />
+                    </div>
+                    <Button type="submit" size="sm" loading={savingName}>{t.common.save}</Button>
+                    <Button type="button" size="sm" variant="ghost" onClick={() => setRenaming(null)}>{t.common.cancel}</Button>
+                  </form>
+                ) : (
+                  <p className="text-sm text-gray-800 line-clamp-2 break-words" title={d.title}>{d.title}</p>
+                )}
                 <p className="text-xs text-gray-600 dark:text-gray-400">{kb(d.size)} · v{d.version}</p>
                 {!templates && d.reviewStatus === 'REJECTED' && d.reviews?.[0]?.note && (
                   <p className="text-xs text-red-700 dark:text-red-300" data-testid={`doc-rejected-${d.id}`}>{t.documentReview.rejectedBecause.replace('{reason}', d.reviews[0].note)}</p>
@@ -177,6 +211,9 @@ export function DocumentsManager({
               )}
               {!templates && <Badge variant="info">{typeLabel(d.type)}</Badge>}
               <a href={`/api/documents/${d.id}`} target="_blank" rel="noopener noreferrer" aria-label={t.documents.download} className="text-gray-400 hover:text-blue-600"><Download className="h-4 w-4" /></a>
+              {canDelete && (
+                <May permission="content.write"><button onClick={() => setRenaming({ id: d.id, title: d.title })} aria-label={interpolate(t.documents.rename, { title: d.title })} data-testid={`doc-rename-${d.id}`} className="-m-1 p-1.5 text-gray-400 hover:text-blue-600"><Pencil className="h-4 w-4" /></button></May>
+              )}
               {canDelete && (
                 <May permission="content.write"><button onClick={() => remove(d)} aria-label={t.common.delete} className="-m-1 p-1.5 text-gray-400 hover:text-red-600"><Trash2 className="h-4 w-4" /></button></May>
               )}

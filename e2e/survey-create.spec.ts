@@ -2,6 +2,8 @@ import { test, expect } from '@playwright/test';
 import { openNewItem } from './helpers/newItem';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInAndSettle } from './helpers/auth';
+import { acceptConfirmDialog } from './helpers/confirm';
+import { createSurvey } from '../src/lib/surveys';
 import { createSurveyInvitation } from '../src/lib/surveyTokens';
 
 // A survey made from a built-in instrument (#1877): the admin picks it on
@@ -31,6 +33,48 @@ test.describe('survey from an instrument', () => {
     for (const email of [admin, mentee]) await cleanupByEmail(email);
     await prisma.organization.deleteMany({ where: { id: orgId } });
     await prisma.$disconnect();
+  });
+
+  test('a draft is opened from the list and sent by a trigger; an unused sending can be deleted', async ({ page }) => {
+    const survey = await createSurvey(orgId, {
+      key: `draft_${stamp}`,
+      title: { en: 'Draft pulse' },
+      audience: 'MENTEE',
+      anonymity: 'CONFIDENTIAL',
+      questions: [{ key: 'nps', type: 'NPS', labels: { en: 'Would you recommend us?' }, required: true }],
+    });
+    await signInAndSettle(page, admin, PW, '/admin');
+    await page.goto('/admin/surveys');
+    await openNewItem(page, 'survey-campaign-new');
+    const form = page.getByTestId('survey-campaign-new-form');
+    await form.getByLabel('When it goes out').selectOption('DAYS_AFTER_START');
+    await form.getByLabel(/^Number of days/).fill('45');
+    await form.getByTestId('survey-campaign-create').click();
+    await expect(form).toHaveCount(0);
+    const campaign = await prisma.surveyCampaign.findFirstOrThrow({ where: { surveyId: survey.id } });
+    expect(campaign).toMatchObject({ orgId, name: 'Draft pulse', trigger: 'DAYS_AFTER_START', dayOffset: 45, everyDays: null, stageKey: null });
+    const row = page.getByTestId(`survey-campaign-${campaign.id}`);
+    await expect(row).toContainText('45 days after the start');
+    await expect(row).toContainText('Survey is not open');
+
+    const statusButton = page.getByTestId(`survey-status-${survey.id}`);
+    await statusButton.click();
+    await expect(row).not.toContainText('Survey is not open');
+    expect((await prisma.survey.findUniqueOrThrow({ where: { id: survey.id } })).status).toBe('OPEN');
+    await expect(statusButton).toHaveText('Close');
+    await statusButton.click();
+    await acceptConfirmDialog(page);
+    await expect(statusButton).toHaveText('Open again');
+
+    // Somebody was invited: the history stays. Nobody was: it may go.
+    const send = await prisma.surveyCampaignSend.create({ data: { campaignId: campaign.id, userId: menteeId, periodKey: 'day:45' } });
+    expect((await page.request.delete(`/api/admin/survey-campaigns/${campaign.id}`)).status()).toBe(409);
+    await prisma.surveyCampaignSend.delete({ where: { id: send.id } });
+    await row.getByTestId('survey-campaign-delete').click();
+    await acceptConfirmDialog(page);
+    await expect(row).toHaveCount(0);
+    expect(await prisma.surveyCampaign.count({ where: { id: campaign.id } })).toBe(0);
+    await prisma.survey.delete({ where: { id: survey.id } });
   });
 
   test('an admin creates, opens and sends an instrument; the link answers it signed out', async ({ page }) => {

@@ -613,6 +613,7 @@ const messages: typeof en = {
     curatedTitle: 'Hazır şablonlar',
     uploadedTitle: 'Yüklenen şablonlar',
     upload: 'Yükle',
+    rename: '“{title}” adını değiştir',
     download: 'İndir',
     titlePlaceholder: 'Başlık (opsiyonel)',
     types: { CV: 'CV', CONTRACT: 'Sözleşme', CERTIFICATE: 'Sertifika', OTHER: 'Diğer' },

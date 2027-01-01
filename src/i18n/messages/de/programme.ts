@@ -613,6 +613,7 @@ const messages: typeof en = {
     curatedTitle: 'Fertige Vorlagen',
     uploadedTitle: 'Hochgeladene Vorlagen',
     upload: 'Hochladen',
+    rename: '„{title}“ umbenennen',
     download: 'Herunterladen',
     titlePlaceholder: 'Titel (optional)',
     types: { CV: 'Lebenslauf', CONTRACT: 'Vertrag', CERTIFICATE: 'Zertifikat', OTHER: 'Sonstiges' },
