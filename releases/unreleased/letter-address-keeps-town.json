@@ -1,0 +1,4 @@
+{
+  "bump": "patch",
+  "changelog": "- **A long address on a campaign letter keeps its town.** The address window holds six lines and the rest was cut from the end, so a letter to \"Technologiepark, Haus 4, 2. OG, Ringstr. 2, 1010 Wien\" lost the town and the country. The additions above the street now share one line."
+}

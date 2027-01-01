@@ -122,6 +122,11 @@ export function addressBlock(input: {
   lines.push(...addressLines);
   const country = (input.country ?? '').trim().toUpperCase();
   if (country && country !== 'DE') lines.push((input.countryName?.(country) ?? country).toUpperCase());
+  // Too many lines for the window: the additions above the street ("Haus 4,
+  // 2. OG") share one. Cutting the end instead lost the town, and the letter.
+  const firstAddressLine = lines.length - addressLines.length - (country && country !== 'DE' ? 1 : 0);
+  const spare = Math.min(lines.length - ADDRESS_BLOCK_MAX_LINES, addressLines.length - 2);
+  if (spare > 0) lines.splice(firstAddressLine, spare + 1, lines.slice(firstAddressLine, firstAddressLine + spare + 1).join(', '));
   return lines.slice(0, ADDRESS_BLOCK_MAX_LINES);
 }
 
@@ -138,9 +143,9 @@ export function salutation(contactName: string | null | undefined): string {
 
 export function renderLetter(body: string, vars: { company: string; contactName?: string | null; link: string }): string {
   return body
-    .replaceAll('{salutation}', salutation(vars.contactName))
-    .replaceAll('{company}', vars.company)
-    .replaceAll('{link}', vars.link);
+    .replaceAll('{salutation}', () => salutation(vars.contactName))
+    .replaceAll('{company}', () => vars.company)
+    .replaceAll('{link}', () => vars.link);
 }
 
 // ── The block list ──────────────────────────────────────────────────────────
