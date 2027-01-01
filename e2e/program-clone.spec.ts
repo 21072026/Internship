@@ -127,6 +127,7 @@ test('cloning a programme copies its configuration and no person, audited, tenan
     await signInAndSettle(page, orgEmail, PASSWORD, '/admin');
     await page.context().addCookies([{ name: 'locale', value: 'en', url: baseURL! }]);
     await gotoSettled(page, '/admin/cohorts');
+    await page.getByTestId(`cohort-actions-${source.id}`).click();
     await page.getByTestId(`cohort-clone-${source.id}`).click();
     await expect(page.getByTestId('cohort-clone-name')).toHaveValue(`Interns 2027 ${s}`);
     await expect(page.getByTestId('cohort-clone-term')).toHaveValue('2027 Spring');

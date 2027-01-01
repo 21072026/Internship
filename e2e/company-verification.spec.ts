@@ -178,3 +178,27 @@ test('a declined company reads why and can write to the team from there', async 
     await prisma.user.deleteMany({ where: { email } });
   }
 });
+
+test('a pending company is approved on its own page, and a verified one is suspended from its menu', async ({ page }) => {
+  const own = await prisma.company.create({ data: { orgId: org.id, name: `Acme Onpage ${stamp}`, verificationStatus: 'PENDING' }, select: { id: true } });
+  const email = uniqueEmail('cv-onpage');
+  await prisma.user.create({ data: { email, password: await bcrypt.hash(PW, 10), role: 'ADMIN', orgId: org.id, fullName: 'CV Onpage', skills: [] } });
+  const status = async () => (await prisma.company.findUniqueOrThrow({ where: { id: own.id } })).verificationStatus;
+  try {
+    await signInAndSettle(page, email, PW, '/admin');
+    await page.goto(`/admin/companies/${own.id}`);
+    await page.getByTestId(`company-verification-approve-${own.id}`).click();
+    await expect(page.getByTestId(`company-verification-${own.id}`)).toHaveCount(0);
+    expect(await status()).toBe('VERIFIED');
+
+    await page.getByTestId(`company-actions-${own.id}`).click();
+    await page.getByTestId(`company-verification-suspend-${own.id}`).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('textbox').fill('Spam postings');
+    await dialog.getByRole('button', { name: 'Suspend' }).click();
+    await expect(page.getByTestId(`company-verification-${own.id}`)).toContainText('Spam postings');
+    expect(await status()).toBe('SUSPENDED');
+  } finally {
+    await prisma.user.deleteMany({ where: { email } });
+  }
+});

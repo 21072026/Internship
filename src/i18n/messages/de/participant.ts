@@ -8,7 +8,7 @@ const messages: typeof en = {
     rangeFrom: 'Von',
     rangeTo: 'Bis',
     rangeApply: 'Anzeigen',
-    exportXlsx: 'Exportieren (Excel)',
+    exportXlsx: 'Excel exportieren',
     print: 'Drucken',
     exportMetric: 'Kennzahl',
     exportValue: 'Wert',

@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { signInAndSettle } from './helpers/auth';
 import { cleanupByEmail, seedUser, uniqueEmail } from './helpers/db';
+import { openNewItem } from './helpers/newItem';
 
 const PASSWORD = 'LateAnswers123!';
 
@@ -53,6 +54,7 @@ test.describe('An admin screen shows the answer to the last question', () => {
     await page.route('**/api/cohorts', (route) => (route.request().method() === 'POST' ? route.fulfill({ status: 500, json: { error: 'down' } }) : route.fallback()));
     await page.goto('/admin/cohorts');
     const main = page.locator('main');
+    await openNewItem(page);
     await main.locator('form input').first().fill('Autumn');
     await main.locator('form button[type="submit"]').click();
     await expect(page.getByTestId('cohort-clone-notice')).toBeVisible();

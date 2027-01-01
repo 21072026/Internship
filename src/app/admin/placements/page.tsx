@@ -2,6 +2,7 @@
 
 import { PeriodSelect } from '@/components/ui/PeriodSelect';
 import { ExportCsvLink } from '@/components/admin/ExportCsvLink';
+import { PhoneFilters } from '@/components/ui/PhoneFilters';
 import { SearchSelect } from '@/components/ui/SearchSelect';
 import { SortTh, useTableSort } from '@/components/ui/SortTh';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
@@ -184,6 +185,7 @@ export default function PlacementsPage() {
 
       <OptionsError of={[companyOptions]} />
       <div className="flex flex-wrap items-end gap-3" data-testid="placements-filters">
+        <PhoneFilters label={t.common.filters} active={FILTER_KEYS.filter((key) => filters[key]).length + (includeReversed ? 1 : 0)}>
         <PeriodSelect from={filters.from} to={filters.to} onChange={setFilters} clearable className={inputClass} />
         <label className="flex flex-col gap-1 text-xs font-medium">
           {p.filters.from}
@@ -224,6 +226,7 @@ export default function PlacementsPage() {
           <input type="checkbox" checked={includeReversed} onChange={(e) => setFilters({ includeReversed: e.target.checked ? '1' : '' })} data-testid="placements-include-reversed" />
           {p.filters.includeReversed}
         </label>
+        </PhoneFilters>
       </div>
 
       {message && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{message}</p>}

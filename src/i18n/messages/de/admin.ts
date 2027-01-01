@@ -606,7 +606,7 @@ const messages: typeof en = {
     openActivity: 'Im Aktivitätsprotokoll öffnen',
     forbidden: 'Du hast keine Berechtigung, das Prüfprotokoll zu lesen.',
     loadError: 'Das Prüfprotokoll konnte nicht geladen werden.',
-    exportCsv: 'Als CSV exportieren',
+    exportCsv: 'CSV exportieren',
     exportHint: 'Alle Zeilen, die zu den Filtern passen, nicht nur diese Seite (bis zu {n}).',
   },
   retentionAdmin: {

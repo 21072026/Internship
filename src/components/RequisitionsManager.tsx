@@ -2,6 +2,7 @@
 
 import { REQUISITION_STATUSES, RequisitionFormDialog, type RequisitionCompany, type RequisitionOwner, type RequisitionRecord } from '@/components/RequisitionFormDialog';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { PhoneFilters } from '@/components/ui/PhoneFilters';
 import { ListPager } from '@/components/ui/ListPager';
 import { PageLoading } from '@/components/ui/Skeleton';
 import { Plus, Copy, CopyPlus, Globe, Pencil, XCircle, Briefcase, Send } from 'lucide-react';
@@ -143,8 +144,10 @@ export function RequisitionsManager({ admin }: { admin: boolean }) {
     </div>
     <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-5">
       <Input aria-label={r.filters.searchPlaceholder} placeholder={r.filters.searchPlaceholder} value={search} onChange={(e) => set({ search: e.target.value })} />
+      <PhoneFilters label={t.common.filters} active={[admin && companyFilter, statusFilter].filter(Boolean).length}>
       {admin && <SearchSelect label={r.company} hideLabel testId="requisitions-filter-company" value={companyFilter} onChange={(companyId) => set({ companyId })} options={[{ value: '', label: r.filters.allCompanies }, ...companies.map((c) => ({ value: c.id, label: c.name }))]} />}
       <Select aria-label={r.status} value={statusFilter} onChange={(e) => set({ status: e.target.value })} options={[{ value: '', label: r.filters.allStatuses }, ...REQUISITION_STATUSES.map((s) => ({ value: s, label: statusLabel(s) }))]} />
+      </PhoneFilters>
     </div>
     {error && <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">{error}</div>}
     {couldPublish && <p className="mb-4 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-gray-800 dark:border-blue-900 dark:text-gray-200" data-testid="requisitions-publish-hint">{r.publishHint} <Link href="/company/profile#public-page" className="font-medium text-blue-700 underline dark:text-blue-300">{r.publishHintLink}</Link></p>}

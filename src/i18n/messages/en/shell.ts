@@ -225,6 +225,7 @@ const messages = {
   },
   common: {
     undo: 'Undo',
+    filters: 'Filters',
     moreActions: 'More actions',
     makeCopy: 'Copy',
     copyOf: '{name} (copy)',

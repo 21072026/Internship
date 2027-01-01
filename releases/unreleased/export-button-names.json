@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "The export buttons of companies, reports, imports and the other lists say the same words: `Export CSV` / `Export Excel` (TR `CSV indir` / `Excel indir`, DE `CSV exportieren` / `Excel exportieren`).",
+  "notes": {
+    "en": [
+      "The export buttons are named the same on every list."
+    ],
+    "tr": [
+      "Dışa aktarma düğmeleri her listede aynı adı taşıyor."
+    ],
+    "de": [
+      "Die Export-Schaltflächen heißen in jeder Liste gleich."
+    ]
+  }
+}

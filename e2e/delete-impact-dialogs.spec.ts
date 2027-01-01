@@ -53,6 +53,7 @@ test('programme, project and company dialogs name what goes and what stays', asy
     await expect.poll(() => prisma.project.count({ where: { id: project.id } })).toBe(0);
 
     await page.goto('/admin/cohorts');
+    await page.getByTestId(`cohort-actions-${cohort.id}`).click();
     await page.getByTestId(`cohort-delete-${cohort.id}`).click();
     await expect(confirmDialog(page)).toContainText(cohort.name);
     await expect(page.getByTestId('cohort-delete-cascade')).toContainText('1 steps');

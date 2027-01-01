@@ -606,7 +606,7 @@ const messages: typeof en = {
     openActivity: 'Aktivite kaydında aç',
     forbidden: 'Denetim kaydını okuma yetkin yok.',
     loadError: 'Denetim kaydı yüklenemedi.',
-    exportCsv: 'CSV olarak dışa aktar',
+    exportCsv: 'CSV indir',
     exportHint: 'Yalnızca bu sayfa değil, filtreye uyan tüm satırlar (en fazla {n}).',
   },
   retentionAdmin: {

@@ -6,7 +6,7 @@ const messages = {
     rangeFrom: 'From',
     rangeTo: 'To',
     rangeApply: 'Show',
-    exportXlsx: 'Export (Excel)',
+    exportXlsx: 'Export Excel',
     print: 'Print',
     exportMetric: 'Metric',
     exportValue: 'Value',

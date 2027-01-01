@@ -217,6 +217,7 @@ const messages: typeof en = {
   },
   common: {
     undo: 'Geri al',
+    filters: 'Filtreler',
     moreActions: 'Diğer işlemler',
     makeCopy: 'Kopyala',
     copyOf: '{name} (kopya)',
