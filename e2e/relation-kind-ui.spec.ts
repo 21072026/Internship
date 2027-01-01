@@ -134,6 +134,35 @@ test('coaching hides the stage; a hire asks for the attribution and still passes
         return [r.pipelineStatus, r.employmentAttribution];
       }, { timeout: 15_000 })
       .toEqual(['EMPLOYED_700', 'THROUGH_US']);
+
+    // ── Both boards ask the same question; cancelling leaves the card where it was.
+    const now = async () => {
+      const r = await prisma.mentorshipRelation.findUniqueOrThrow({ where: { id: relation.id } });
+      return [r.pipelineStatus, r.employmentAttribution];
+    };
+    // Wide enough for the whole outcome row: a drop near its edge scrolls the board under the pointer.
+    await page.setViewportSize({ width: 2200, height: 1000 });
+    for (const [board, url] of [[mentorPage, '/mentor/board'], [page, '/admin/board']] as const) {
+      await prisma.mentorshipRelation.update({ where: { id: relation.id }, data: { pipelineStatus: 'HIREABLE_600', employmentAttribution: null } });
+      await gotoSettled(board, url);
+      const card = board.getByTestId('board-card').filter({ hasText: 'Coached Cem' });
+      await card.dragTo(board.getByTestId('board-column-HIRED_660'));
+      await board.getByTestId('employment-attribution-cancel').click();
+      expect(await now()).toEqual(['HIREABLE_600', null]);
+      await card.dragTo(board.getByTestId('board-column-HIRED_660'));
+      await board.getByTestId('employment-attribution-ALREADY_EMPLOYED').check();
+      await board.getByTestId('employment-attribution-confirm').click();
+      await expect.poll(now, { timeout: 15_000 }).toEqual(['HIRED_660', 'ALREADY_EMPLOYED']);
+      // From one finished stage to the next it is not asked again.
+      await card.dragTo(board.getByTestId('board-column-EMPLOYED_700'));
+      await expect.poll(now, { timeout: 15_000 }).toEqual(['EMPLOYED_700', 'ALREADY_EMPLOYED']);
+      await expect(board.getByTestId('employment-attribution-dialog')).toHaveCount(0);
+    }
+
+    // ── A wrong answer is corrected on the candidate page, without a stage move.
+    await gotoSettled(page, `/admin/candidates/${mentee.id}`);
+    await page.getByTestId('employment-attribution-select').selectOption('THROUGH_US');
+    await expect.poll(now, { timeout: 15_000 }).toEqual(['EMPLOYED_700', 'THROUGH_US']);
     await mentorContext.close();
   } finally {
     await prisma.documentRequirement.deleteMany({ where: { orgId: org.id } });

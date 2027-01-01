@@ -358,8 +358,8 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
         if (!reasonCheck.ok) {
           return NextResponse.json({ error: reasonCheck.error }, { status: 400 });
         }
-        // The hire-stage attribution rule (#1503) — not enforced until the UI
-        // sends it (EMPLOYMENT_ATTRIBUTION_REQUIRED), but every move asks it.
+        // The hire-stage attribution rule (#1503): a missing one is allowed
+        // (EMPLOYMENT_ATTRIBUTION_REQUIRED), a sent one is checked.
         const attributionCheck = await validateEmploymentAttribution({
           orgId: relation.orgId,
           toStatus: pipelineStatus!,

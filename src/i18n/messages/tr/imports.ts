@@ -198,6 +198,7 @@ const messages: typeof en = {
     name: "Ad",
     transport: "Aktarım",
     url: "Dosya adresi (https)",
+    sftpUnavailable: "Dosya henüz SFTP ile alınamıyor, bu yüzden bu beslemenin her çalışması başarısız olur. Dosyayı HTTPS üzerinden sun ve burada HTTPS seç.",
     sftpHost: "SFTP sunucusu",
     sftpPort: "Port",
     sftpUsername: "Kullanıcı adı",

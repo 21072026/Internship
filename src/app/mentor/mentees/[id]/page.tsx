@@ -386,7 +386,7 @@ export default function MenteeDetailPage() {
   const needsAttribution = useNeedsAttribution();
   const [pendingHire, setPendingHire] = useState<string | null>(null);
   const handlePipelineChange = (pipelineStatus: string) => {
-    if (needsAttribution(pipelineStatus, relation?.kind)) {
+    if (needsAttribution(pipelineStatus, relation?.kind, relation?.pipelineStatus)) {
       setPendingHire(pipelineStatus);
       return;
     }

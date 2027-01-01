@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "**A roster feed no longer offers SFTP** (#5000): no run can fetch over it yet, so a feed set up that way failed every time. A stored one says why and can be switched to HTTPS.",
+  "notes": {
+    "en": ["A new roster feed no longer offers SFTP, which could not fetch a file yet. An existing one explains how to switch to HTTPS."],
+    "tr": ["Yeni kişi listesi beslemesi artık SFTP sunmuyor, çünkü dosya henüz bu yolla alınamıyordu. Var olan besleme HTTPS'e nasıl geçileceğini söyler."],
+    "de": ["Ein neuer Personenlisten-Feed bietet kein SFTP mehr an, weil darüber noch keine Datei abgeholt werden konnte. Ein bestehender erklärt den Wechsel zu HTTPS."]
+  }
+}

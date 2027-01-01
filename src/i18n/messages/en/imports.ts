@@ -201,6 +201,7 @@ const messages = {
     name: "Name",
     transport: "Transport",
     url: "File URL (https)",
+    sftpUnavailable: "Files cannot be fetched over SFTP yet, so every run of this feed fails. Serve the file over HTTPS and switch to HTTPS here.",
     sftpHost: "SFTP host",
     sftpPort: "Port",
     sftpUsername: "User name",

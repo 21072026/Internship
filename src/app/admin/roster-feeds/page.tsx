@@ -503,12 +503,17 @@ export default function AdminRosterFeedsPage() {
           <form onSubmit={save} className="space-y-5" data-testid="roster-feed-form">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Input label={L.name} value={draft.name} onChange={(e) => set('name', e.target.value)} error={fieldErrors.name} data-testid="feed-name" />
-              <Select
-                label={L.transport}
-                value={draft.transport}
-                onChange={(e) => set('transport', e.target.value)}
-                options={ROSTER_TRANSPORTS.map((v) => ({ value: v, label: v }))}
-              />
+              {/* No run can fetch over SFTP yet (src/lib/rosterIngest.ts), so it is not a choice for a
+                  new feed. One stored that way says so and can be moved to HTTPS. */}
+              {(draft.transport === 'SFTP' || feeds.some((f) => f.id === editingId && f.transport === 'SFTP')) && (
+                <Select
+                  label={L.transport}
+                  value={draft.transport}
+                  onChange={(e) => set('transport', e.target.value)}
+                  options={ROSTER_TRANSPORTS.map((v) => ({ value: v, label: v }))}
+                  error={draft.transport === 'SFTP' ? L.sftpUnavailable : undefined}
+                />
+              )}
             </div>
 
             {draft.transport === 'HTTPS' ? (

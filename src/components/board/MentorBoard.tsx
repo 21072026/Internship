@@ -24,6 +24,8 @@ import { useBoardStages } from '@/components/board/useBoardStages';
 import { useBoardFilters } from '@/components/board/useBoardFilters';
 import { useBoardWipLimits } from '@/components/board/useBoardWipLimits';
 import { DropoffReasonDialog } from '@/components/DropoffReasonDialog';
+import { EmploymentAttributionDialog, useNeedsAttribution } from '@/components/EmploymentAttributionDialog';
+import type { EmploymentAttribution } from '@/lib/placementKind';
 import { StageClockChip } from '@/components/StageClockChip';
 import { useFilterAnnouncement } from '@/hooks/useFilterAnnouncement';
 import { matchesMenteeQuery } from '@/lib/menteeFilter';
@@ -55,6 +57,8 @@ interface Relation {
   /** The affiliate partner behind the lead, named by GET /api/mentorship (#3647). */
   affiliatePartner?: string | null;
   pipelineStatus: string;
+  /** PLACEMENT | COACHING: a coaching pair is no hire. */
+  kind?: string | null;
   // The stage clock (#1724), both served by GET /api/mentorship inside the
   // caller's existing scope. `stageDeadline` is the org's per-stage SLA once
   // one is configured (lib/stageSla.ts); `daysInStage` is the shared
@@ -333,7 +337,7 @@ export function MentorBoard({
   // negative stage; the server still enforces the rule, so a reason-less undo
   // into a negative stage fails safely (reverted + error toast) rather than
   // silently bypassing validation.
-  const moveTo = async (relationId: string, pipelineStatus: string, opts?: { silent?: boolean; expected?: string; reasonCode?: string; reasonNote?: string }) => {
+  const moveTo = async (relationId: string, pipelineStatus: string, opts?: { silent?: boolean; expected?: string; reasonCode?: string; reasonNote?: string; employmentAttribution?: EmploymentAttribution }) => {
     const prev = relationsRef.current;
     const from = prev.find((r) => r.id === relationId)?.pipelineStatus;
     if (from === pipelineStatus) return;
@@ -343,7 +347,7 @@ export function MentorBoard({
       const res = await fetch(`/api/mentorship/${relationId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pipelineStatus, expectedStage: opts?.expected ?? from, ...(opts?.reasonCode ? { reasonCode: opts.reasonCode, reasonNote: opts.reasonNote } : {}) }),
+        body: JSON.stringify({ pipelineStatus, expectedStage: opts?.expected ?? from, ...(opts?.reasonCode ? { reasonCode: opts.reasonCode, reasonNote: opts.reasonNote } : {}), ...(opts?.employmentAttribution ? { employmentAttribution: opts.employmentAttribution } : {}) }),
       });
       if (!res.ok) {
         const movedTo = await stageMovedMeanwhile(res);
@@ -377,8 +381,13 @@ export function MentorBoard({
   // Gate for drag-and-drop: a move into a
   // negative/off-path stage collects a reason first (#810).
   const [pendingMove, setPendingMove] = useState<{ relationId: string; toStatus: string } | null>(null);
+  // A move into a hire stage asks whose outcome it is, as the record page does (#1507).
+  const needsAttribution = useNeedsAttribution();
+  const offPath = (key: string) => stages.find((s) => s.key === key)?.isOffPath ?? false;
   const requestMove = (relationId: string, toStatus: string) => {
-    if (stages.find((s) => s.key === toStatus)?.isOffPath) {
+    const card = relationsRef.current.find((r) => r.id === relationId);
+    if (card?.pipelineStatus === toStatus) return;
+    if (offPath(toStatus) || needsAttribution(toStatus, card?.kind, card?.pipelineStatus)) {
       setPendingMove({ relationId, toStatus });
     } else {
       moveTo(relationId, toStatus);
@@ -760,10 +769,19 @@ export function MentorBoard({
       )}
 
       <DropoffReasonDialog
-        open={!!pendingMove}
+        open={!!pendingMove && offPath(pendingMove.toStatus)}
         stageLabel={pendingMove ? label(pendingMove.toStatus) : ''}
         onConfirm={(reasonCode, reasonNote) => {
           if (pendingMove) moveTo(pendingMove.relationId, pendingMove.toStatus, { reasonCode, reasonNote });
+          setPendingMove(null);
+        }}
+        onCancel={() => setPendingMove(null)}
+      />
+      <EmploymentAttributionDialog
+        open={!!pendingMove && !offPath(pendingMove.toStatus)}
+        stageLabel={pendingMove ? label(pendingMove.toStatus) : ''}
+        onConfirm={(employmentAttribution) => {
+          if (pendingMove) moveTo(pendingMove.relationId, pendingMove.toStatus, { employmentAttribution });
           setPendingMove(null);
         }}
         onCancel={() => setPendingMove(null)}

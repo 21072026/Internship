@@ -19,14 +19,24 @@ import { EMPLOYMENT_ATTRIBUTIONS, type EmploymentAttribution } from '@/lib/place
  * Does a move to `toStatus` need the attribution question? Only into the
  * tenant's own finished stages (the same `outcomeStageKeysFrom()` the server
  * reads), never in MARKETING (a sale is not a hire) and never for a coaching
- * pair, which is outside the hiring funnel.
+ * pair, which is outside the hiring funnel. From one finished stage to the
+ * next (hired, then employed) it was asked on the way in.
  */
-export function useNeedsAttribution(): (toStatus: string, kind?: string | null) => boolean {
+export function useNeedsAttribution(): (toStatus: string, kind?: string | null, fromStatus?: string | null) => boolean {
+  const isHire = useIsHire();
+  return useCallback(
+    (toStatus, kind, fromStatus) => isHire(toStatus, kind) && !(fromStatus && isHire(fromStatus, kind)),
+    [isHire],
+  );
+}
+
+/** Is a pair at this stage a hire, which carries an attribution? */
+export function useIsHire(): (stage: string, kind?: string | null) => boolean {
   const stages = useResolvedStages();
   const vertical = useVertical();
   const finished = useMemo(() => new Set(outcomeStageKeysFrom(stages).finished), [stages]);
   return useCallback(
-    (toStatus: string, kind?: string | null) => vertical !== 'MARKETING' && kind !== 'COACHING' && finished.has(toStatus),
+    (stage: string, kind?: string | null) => vertical !== 'MARKETING' && kind !== 'COACHING' && finished.has(stage),
     [vertical, finished],
   );
 }
