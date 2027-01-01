@@ -1,10 +1,10 @@
 'use client';
 
-import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { PeriodSelect } from '@/components/ui/PeriodSelect';
 import { Badge, RoleBadge } from '@/components/ui/Badge';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { ButtonLink } from '@/components/ui/ButtonLink';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Download, Mail, RefreshCw, Trash2, Ban } from 'lucide-react';
@@ -230,12 +230,10 @@ export default function AdminInvitationsPage() {
             <Download className="h-4 w-4" />
             {v.exportCsv}
           </Button>
-          <May permission="org.invite"><Link href="/admin/invite">
-            <Button size="sm" data-testid="invitations-send">
-              <Mail className="h-4 w-4" />
-              {v.sendInvitation}
-            </Button>
-          </Link></May>
+          <May permission="org.invite"><ButtonLink href="/admin/invite" size="sm" data-testid="invitations-send">
+            <Mail className="h-4 w-4" />
+            {v.sendInvitation}
+          </ButtonLink></May>
         </div>
       </div>
 

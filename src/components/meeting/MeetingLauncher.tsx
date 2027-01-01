@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Check, Copy, ExternalLink, Video, X } from 'lucide-react';
+import { ButtonLink } from '@/components/ui/ButtonLink';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useToast } from '@/components/ui/Toast';
@@ -272,16 +273,16 @@ function MeetingSidePanel({ meeting, onClose }: { meeting: ActiveMeeting; onClos
   const linkFallback = (message: string) => (
     <div className="hidden lg:flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
       <p className="text-sm text-gray-600 dark:text-gray-400">{message}</p>
-      <a href={meeting.meetLink} target="_blank" rel="noopener noreferrer" data-testid="meeting-open-external">
-        <Button size="sm">
-          <ExternalLink className="h-4 w-4" />
-          {openLabel}
-        </Button>
-      </a>
+      <ButtonLink size="sm" href={meeting.meetLink} target="_blank" rel="noopener noreferrer" data-testid="meeting-open-external">
+        <ExternalLink className="h-4 w-4" />
+        {openLabel}
+      </ButtonLink>
       {freeFallback && (
         <>
           <p className="text-xs text-gray-500 dark:text-gray-400 max-w-xs">{t.meetingRoom.instant.freeRoomHint}</p>
-          <a
+          <ButtonLink
+            size="sm"
+            variant="outline"
             href={freeFallback}
             target="_blank"
             rel="noopener noreferrer"
@@ -292,11 +293,9 @@ function MeetingSidePanel({ meeting, onClose }: { meeting: ActiveMeeting; onClos
             // a blocked clipboard must not stop the room from opening.
             onClick={() => navigator.clipboard?.writeText(freeFallback).catch(() => {})}
           >
-            <Button size="sm" variant="outline">
-              <ExternalLink className="h-4 w-4" />
-              {t.meetingRoom.instant.openFreeRoom}
-            </Button>
-          </a>
+            <ExternalLink className="h-4 w-4" />
+            {t.meetingRoom.instant.openFreeRoom}
+          </ButtonLink>
         </>
       )}
     </div>
@@ -377,12 +376,10 @@ function MeetingSidePanel({ meeting, onClose }: { meeting: ActiveMeeting; onClos
 
       {/* Phone: a strip with a Join button — a video this small helps nobody. */}
       <div className="lg:hidden p-3">
-        <a href={meeting.meetLink} target="_blank" rel="noopener noreferrer" className="block">
-          <Button className="w-full" size="sm">
-            <Video className="h-4 w-4" />
-            {provider ? openLabel : t.meetingRoom.instant.join}
-          </Button>
-        </a>
+        <ButtonLink size="sm" href={meeting.meetLink} target="_blank" rel="noopener noreferrer" className="w-full">
+          <Video className="h-4 w-4" />
+          {provider ? openLabel : t.meetingRoom.instant.join}
+        </ButtonLink>
       </div>
     </aside>
   );
