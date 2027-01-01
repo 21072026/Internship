@@ -31,7 +31,9 @@ import { FirstRunPanel } from '@/components/FirstRunPanel';
 import { invitationProgress } from '@/lib/invitationProgress';
 import { RelationLifecycleBadge } from '@/components/ui/RelationLifecycleBadge';
 import { CLOCK_RUNS_FOR, overdueStageWhere } from '@/lib/stageClock';
-import { OVERDUE_FILTER, UNASSIGNED_FILTER, unassignedMenteeWhere } from '@/lib/unassignedCandidates';
+import { quietNowWhere } from '@/lib/quietNow';
+import { resolveOrgId } from '@/lib/orgScope';
+import { OVERDUE_FILTER, QUIET_FILTER, UNASSIGNED_FILTER, unassignedMenteeWhere } from '@/lib/unassignedCandidates';
 import { I18nScope } from '@/i18n/scope';
 
 // Bound to the caller's org (#2356): this is a server component, so its Prisma
@@ -57,7 +59,8 @@ async function getStats(session: Session | null, stages: Awaited<ReturnType<type
     ? (grantRelationTerms(grants).length ? { mentorships: { some: rel } } : NOBODY)
     : {}) as Prisma.CompanyWhereInput;
   return withTenantScope(session, async () => {
-  const [menteeCount, mentorCount, companyCount, activeRelations, recentRelations, recentCandidates, pipelineGroups, overdueCount, totalRelations, unassignedCount, sampleCount] =
+  const quiet = await quietNowWhere(resolveOrgId(session));
+  const [menteeCount, mentorCount, companyCount, activeRelations, recentRelations, recentCandidates, pipelineGroups, overdueCount, totalRelations, unassignedCount, quietCount, sampleCount] =
     await Promise.all([
       prisma.user.count({ where: withinTenant<Prisma.UserWhereInput>({ AND: [{ role: 'MENTEE', isActive: true }, mentees] }, tenant) }),
       prisma.user.count({ where: withinTenant<Prisma.UserWhereInput>({ AND: [{ role: 'MENTOR', isActive: true }, mentors] }, tenant) }),
@@ -112,6 +115,14 @@ async function getStats(session: Session | null, stages: Awaited<ReturnType<type
       prisma.user.count({
         where: withinTenant<Prisma.UserWhereInput>({ AND: [{ role: 'MENTEE', isActive: true }, unassignedMenteeWhere(), mentees] }, tenant),
       }),
+      // Nobody was in contact for as long as the mentor reminder waits: the
+      // people behind /admin/candidates?status=quiet, by the same where.
+      prisma.user.count({
+        where: withinTenant<Prisma.UserWhereInput>(
+          { AND: [{ role: 'MENTEE', isActive: true, menteeRelations: { some: { AND: [quiet, rel] } } }, mentees] },
+          tenant,
+        ),
+      }),
       prisma.user.count({ where: withinTenant<Prisma.UserWhereInput>({ sampleData: true }, tenant) }),
     ]);
 
@@ -130,6 +141,7 @@ async function getStats(session: Session | null, stages: Awaited<ReturnType<type
     overdueCount,
     totalRelations,
     unassignedCount,
+    quietCount,
     sampleCount,
     programScoped: grants !== null,
   };
@@ -307,6 +319,15 @@ async function AdminDashboard() {
                     String(Object.values(stats.pipelineCounts).reduce((a, b) => a + b, 0)),
                   )}
                 </span>
+                {stats.quietCount > 0 && (
+                  <Link
+                    href={`/admin/candidates?status=${QUIET_FILTER}`}
+                    data-testid="dashboard-quiet"
+                    className="font-medium text-blue-600 hover:underline"
+                  >
+                    {t.dashboard.quietLink.replace('{n}', String(stats.quietCount))}
+                  </Link>
+                )}
                 {stats.unassignedCount > 0 && (
                   <Link
                     href={`/admin/candidates?status=${UNASSIGNED_FILTER}`}

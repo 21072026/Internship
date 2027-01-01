@@ -48,6 +48,9 @@ Hepsi aynı fonksiyondan okur; biri değişirse hepsi değişir:
 - `/api/candidates` → `menteeRelations[].lastContactAt` — `/admin/candidates` listesi, tablosu ve dışa aktarılan
   dosya; `?status=quiet` ("Yakın zamanda temas yok" süzgeci) `quietRelationWhere()`'i kullanır (eşik: kurumun
   `reminderDays` ayarı, program başına ayar burada okunmaz)
+- `/admin` panosu → "Yakın zamanda temas yok: N" bağlantısı; `?status=quiet` ile aynı `quietNowWhere()`
+  (`src/lib/quietNow.ts`) ile sayar ve o listeyi açar. `/api/users` → `quietMentees`: aynı sayı mentor/temsilci başına,
+  `/admin/mentors` ve `/admin/users` satırlarında.
 - `/api/companies` → `lastContactAt` (şirketin bütün kayıtları içindeki en yeni temas) ve `?contact=quiet`: açık bir
   kaydı olan ve o süre boyunca hiçbir kaydında temas olmayan şirketler. Okuyanın görebildiği ilişkilerden
   hesaplanır; şirketin kendi hesabına verilmez

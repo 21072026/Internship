@@ -16,6 +16,8 @@ interface Person {
   isActive: boolean;
   /** From GET /api/users: the people `/admin/candidates?owner=<id>` lists. */
   activeMentees?: number;
+  /** Those of them nobody was in contact with lately: `&status=quiet`. */
+  quietMentees?: number;
 }
 
 export function useDeactivateQuestion(): (person: Person) => Promise<boolean> {
@@ -45,6 +47,21 @@ export function HandoverFirst({ userId, count }: { userId: string; count: number
         {t.usersAdmin.menteesToHandOver.replace('{n}', String(count))}
       </Link>
     </p>
+  );
+}
+
+/** On an active account: the people it has not been in contact with lately. */
+export function QuietLink({ person }: { person: Person }) {
+  const t = useT();
+  if (!person.isActive || !person.quietMentees) return null;
+  return (
+    <Link
+      href={`/admin/candidates?owner=${person.id}&status=quiet`}
+      data-testid={`quiet-${person.id}`}
+      className="text-xs font-medium text-amber-800 underline hover:text-amber-900 dark:text-amber-300 dark:hover:text-amber-200"
+    >
+      {t.usersAdmin.quietMentees.replace('{n}', String(person.quietMentees))}
+    </Link>
   );
 }
 

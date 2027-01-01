@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "**The admin dashboard, the mentor list and the user list say how many people had no recent contact** (#4973): the number of open records nobody was in contact with for as long as the mentor reminder waits, per organisation under the pipeline and per mentor or sales rep on their row. Both count by `quietNowWhere()` (`src/lib/quietNow.ts`), the where of `/admin/candidates?status=quiet` that they open, and are absent at zero.",
+  "notes": {
+    "en": [
+      "The admin dashboard, the mentor list and the user list now show how many people had no recent contact, with a link to them."
+    ],
+    "tr": [
+      "Yönetim panosu, mentor listesi ve kullanıcı listesi artık yakın zamanda temas kurulmayan kişi sayısını gösterir ve o kişilere götürür."
+    ],
+    "de": [
+      "Die Übersicht der Verwaltung, die Mentorenliste und die Nutzerliste zeigen jetzt, zu wie vielen Personen es zuletzt keinen Kontakt gab, und führen zu ihnen."
+    ]
+  }
+}
