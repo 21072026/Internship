@@ -62,6 +62,11 @@ const messages: typeof en = {
     bulkDeactivateConfirm: 'Seçili kayıt: {n}. Bu kayıtlar arşive geçer, içlerinden oturumu açık olanın oturumu kapanır. Oradan yeniden etkinleştirebilirsin.',
     bulkAdvanceStageConfirm: 'Seçili kayıt: {n}. Her biri bir sonraki aşamasına geçer; tek tek taşımadaki bildirimler ve otomasyonlar aynen çalışır. Toplu geri alma yok.',
     bulkAssignOwnerConfirm: 'Seçili kayıt: {n}. Hepsi {name} adlı kişiye geçer.',
+    bulkProgramLabel: 'Kohort',
+    bulkSetProgram: 'Kohorta al',
+    bulkSetProgramConfirm: 'Seçili kayıt: {n}. Hepsi {name} kohortuna geçer; şu an bir kohorttalarsa onun yerini alır.',
+    bulkProgramDone: 'Kohorta alınan: {n}.',
+    bulkProgramSkipped: 'Henüz kimse ilgilenmediği ya da zaten o kohortta olduğu için atlanan: {n}.',
     bulkTooMany: 'Bir seferde en çok {max} kayıt. Seçili: {n}.',
     advanceSkip: {
       final_stage: '{n} zaten son aşamada',

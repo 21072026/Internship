@@ -16,6 +16,9 @@ import { defaultOrgId } from '@/lib/defaultOrg';
 import { MAX_TAGS_PER_USER } from '@/lib/tags';
 import { transferMentorship } from '@/lib/mentorTransfer';
 import { planFollowUp } from '@/lib/followUpPlan';
+import { refuseForeignTargets } from '@/lib/relationTargets';
+import { relationScheduleDefaults } from '@/lib/relationScheduleDefaults';
+import { scheduleOnProgrammeJoin } from '@/lib/relationSchedule';
 import { parseNextActionDate, parseNextActionNote, parseNextActionTime } from '@/lib/nextActionRule';
 import { notify } from '@/lib/notify';
 import { emailAllowed } from '@/lib/notificationPrefs';
@@ -32,12 +35,14 @@ import { logger } from '@/lib/logger';
 
 const bodySchema = z.object({
   candidateIds: z.array(z.string().min(1)).min(1).max(200),
-  action: z.enum(['activate', 'deactivate', 'advanceStage', 'addTag', 'removeTag', 'assignOwner', 'sendAccess', 'followUp']),
+  action: z.enum(['activate', 'deactivate', 'advanceStage', 'addTag', 'removeTag', 'assignOwner', 'sendAccess', 'followUp', 'setProgram']),
   // Required by addTag/removeTag (#887) and ignored by everything else.
   tagId: z.string().min(1).optional(),
   // Required by assignOwner (#2439) and ignored by everything else. The new
   // owner is a mentor: this repo's owner column IS `MentorshipRelation.mentorId`.
   ownerId: z.string().min(1).optional(),
+  // setProgram: the cohort everybody ticked joins.
+  cohortId: z.string().min(1).max(64).optional(),
   // followUp: the day (required), and optionally a time and the words.
   dueOn: z.string().max(10).nullable().optional(),
   dueAt: z.string().max(12).nullable().optional(),
@@ -289,6 +294,59 @@ export async function POST(request: Request) {
       skipped: candidateIds.length - reassigned,
       partial,
     });
+  }
+
+  // One cohort for everybody ticked: the same columns, schedule defaults and
+  // history line as the cohort field on a person's page. Whoever has no live
+  // record, or is in that cohort already, is left alone and counted.
+  if (action === 'setProgram') {
+    const may = await requirePermission('relation.write', { request });
+    if ('error' in may) return may.error;
+    const blocked = await requireCapability(session.user.orgId, 'mentorship');
+    if (blocked) return blocked;
+    const cohortId = parsed.data.cohortId;
+    if (!cohortId) return NextResponse.json({ error: 'cohortId is required', code: 'cohort_required' }, { status: 400 });
+    const refused = await refuseForeignTargets(session, { cohortId });
+    if (refused) return refused;
+    const relations = await prisma.mentorshipRelation.findMany({
+      where: withinTenant({ menteeId: { in: candidateIds }, status: 'ACTIVE' as const, mentee: { role: 'MENTEE' as const } }, tenant),
+      select: { id: true, orgId: true, menteeId: true, cohortId: true, startDate: true, expectedEndDate: true, expectedMeetingIntervalWeeks: true },
+    });
+    const joined = new Set<string>();
+    let partial = false;
+    const day = (d: Date | null) => d?.toISOString().slice(0, 10) ?? null;
+    for (const relation of relations) {
+      if (relation.cohortId === cohortId) continue;
+      try {
+        const agreed = scheduleOnProgrammeJoin(relation, {}, await relationScheduleDefaults(relation.orgId, cohortId));
+        const { count } = await prisma.mentorshipRelation.updateMany({
+          where: withinTenant({ id: relation.id, status: 'ACTIVE' as const, cohortId: relation.cohortId }, tenant),
+          data: { cohortId, ...agreed },
+        });
+        if (count === 0) continue;
+        joined.add(relation.menteeId);
+        await logActivity({
+          action: 'relation.updated',
+          actorId: session.user.id,
+          actorEmail: session.user.email ?? null,
+          targetType: 'relation',
+          targetId: relation.id,
+          orgId: relation.orgId,
+          detail: JSON.stringify({
+            changes: [
+              { field: 'cohort', from: relation.cohortId, to: cohortId },
+              ...(agreed.expectedEndDate ? [{ field: 'endDate', from: null, to: day(agreed.expectedEndDate) }] : []),
+            ],
+          }),
+          request,
+        });
+      } catch (e) {
+        logger.error('Bulk cohort change stopped early', { error: e });
+        partial = true;
+        break;
+      }
+    }
+    return NextResponse.json({ ok: true, updated: joined.size, skipped: new Set(candidateIds).size - joined.size, partial });
   }
 
   // One follow-up day for everybody ticked: the live record of each person, with

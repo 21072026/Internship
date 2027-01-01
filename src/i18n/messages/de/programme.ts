@@ -423,6 +423,7 @@ const messages: typeof en = {
     running: 'Laufend',
     archive: 'Archiv',
     archiveIt: 'Archivieren: wird für Neues nicht mehr angeboten',
+    runningPairs: 'Laufende Mentorings',
     restoreIt: 'Aus dem Archiv holen',
     archivedDone: '„{name}“ ist archiviert. Personen und Berichte bleiben, wie sie sind.',
     restoredDone: '„{name}“ läuft wieder.',

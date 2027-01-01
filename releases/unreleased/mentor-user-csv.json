@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "**The mentor list and the user list download as CSV** (#5088): `<ExportCsvLink>` on `/admin/mentors` and `/admin/users`, datasets `mentors` and `users` of `/api/admin/export/[dataset]`, with the filters, search and order of the screen and every page of it. The mentor list's filter is one function for both, `mentorsListed()`; the account state's words are `accountStateWord()`.",
+  "notes": {
+    "en": [
+      "Mentors and users can be downloaded as a CSV file, filtered the way you see them on the screen."
+    ],
+    "tr": [
+      "Mentor ve kullanıcı listeleri, ekranda süzdüğün haliyle CSV dosyası olarak indirilebilir."
+    ],
+    "de": [
+      "Mentoren und Benutzer lassen sich als CSV-Datei herunterladen, so gefiltert, wie du sie auf dem Bildschirm siehst."
+    ]
+  }
+}

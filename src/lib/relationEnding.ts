@@ -29,6 +29,8 @@ export const MAX_ENDING_LEAD_DAYS = 90;
 /** "Behind" = the gap since the last meeting is more than 1.5 × the agreed interval. */
 export const CADENCE_BEHIND_FACTOR = 1.5;
 export const MAX_EXTEND_MONTHS = 24;
+/** Pairings one bulk extension takes: a page of the list and some room. */
+export const BULK_EXTEND_MAX = 100;
 
 /** A configured lead outside 1…MAX reads as the default. */
 export function endingLeadDays(raw: unknown): number {

@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "`/admin/operations` shows one error that happens on several pages as one row with its places, resolves them together, and opens with ten rows, so the scheduled jobs below stay in reach. `/admin/users` shows the admin tiers under everyone and under admins only. The mentor capacity table on `/admin/analytics` leaves out admins who mentor nobody.",
+  "notes": {
+    "en": ["The same error on several pages is now one entry on the operations page."],
+    "tr": ["Birden çok sayfada çıkan aynı hata, operasyon sayfasında artık tek kayıt."],
+    "de": ["Derselbe Fehler auf mehreren Seiten ist auf der Betriebsseite jetzt ein Eintrag."]
+  }
+}

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { Prisma } from '@prisma/client';
 import { requirePermission } from '@/lib/authz';
+import { isMentoring } from '@/lib/mentorAvailability';
 import { prisma } from '@/lib/prisma';
 import { entitled } from '@/lib/entitlements';
 import { settingsOrgOf } from '@/lib/settingsOrg';
@@ -119,10 +120,10 @@ export async function GET(request: Request) {
     // are the org's, not a programme's, so a PROGRAM_ADMIN gets none (#1577).
     let capacity = null;
     if (capabilities.includes('mentorship') && !grants) {
-      const mentors = await prisma.user.findMany({
+      const mentors = (await prisma.user.findMany({
         where: withinTenant({ role: { in: ['MENTOR' as const, 'ADMIN' as const] }, isActive: true }, tenant),
-        select: { mentorCapacity: true },
-      });
+        select: { role: true, mentorCapacity: true, _count: { select: { mentorRelations: { where: { status: 'ACTIVE' } } } } },
+      })).filter(isMentoring);
       const stated = mentors.filter((m) => m.mentorCapacity != null && m.mentorCapacity > 0);
       capacity = capacityRequirement(placements, {
         mentors: mentors.length,

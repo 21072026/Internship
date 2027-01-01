@@ -1,9 +1,11 @@
-// The mentorship list and the enquiry list as export sheets, labels already in
-// the caller's language. Pure: src/app/api/admin/export/[dataset]/route.ts reads
+// The admin lists (mentorships, enquiries, mentors, users) as export sheets, labels
+// already in the caller's language. Pure: src/app/api/admin/export/[dataset]/route.ts reads
 // the rows by the screens' own filters.
 import type { Dictionary } from '@/i18n/dictionaries';
 import { csvTime } from '@/lib/csvCell';
+import { accountStateWord, type AccountState } from '@/lib/accountState';
 import { realEmail } from '@/lib/leadEmail';
+import { mentorStatus, type MentorListRow } from '@/lib/mentorListRule';
 import { effectiveLifecycleState } from '@/lib/relationLifecycle';
 import type { Cell, Sheet } from './render';
 
@@ -97,5 +99,56 @@ export function inquiriesSheet(rows: InquiryExportRow[], t: Dictionary, marketin
     [c.handledBy, (r) => r.handledBy?.fullName ?? ''],
     [c.handledAt, (r) => csvTime(r.handledAt)],
     [c.becameAccount, (r) => r.convertedCompany?.name ?? ''],
+  ]);
+}
+
+export interface MentorExportRow extends MentorListRow {
+  email: string;
+  phone?: string | null;
+  department?: string | null;
+  isActive: boolean;
+}
+
+function mentorStatusWord(r: MentorExportRow, t: Dictionary): string {
+  const status = mentorStatus(r);
+  // Closed to mentees who pick for themselves: an admin can still assign somebody.
+  return t.mentors.status[status === 'self_match_full' ? 'available' : status];
+}
+
+export function mentorsSheet(rows: MentorExportRow[], t: Dictionary): Sheet {
+  const p = t.fileText.person;
+  return sheetOf(t.mentors.title, rows, [
+    [p.name, (r) => r.fullName],
+    [p.email, (r) => realEmail(r.email) ?? ''],
+    [p.phone, (r) => r.phone ?? ''],
+    [p.department, (r) => r.department ?? ''],
+    [t.mentors.skillsLabel, (r) => (r.skills ?? []).join(', ')],
+    [t.mentorDetail.activeMentees, (r) => r._count.mentorRelations],
+    [t.mentors.capacityLabel, (r) => r.mentorCapacity ?? ''],
+    [t.fileText.enquiry.status, (r) => (r.isActive ? mentorStatusWord(r, t) : t.usersAdmin.stateDeactivated)],
+  ]);
+}
+
+export interface UserExportRow {
+  id: string;
+  fullName: string;
+  email: string;
+  role: string;
+  accountState: AccountState;
+  activeMentees: number;
+}
+
+export function usersSheet(rows: UserExportRow[], dates: Map<string, { createdAt: Date; lastLoginAt: Date | null }>, t: Dictionary): Sheet {
+  const p = t.fileText.person;
+  const roles = t.roleNames as Record<string, string>;
+  return sheetOf(t.usersAdmin.title, rows, [
+    [p.name, (r) => r.fullName],
+    [p.email, (r) => realEmail(r.email) ?? ''],
+    [t.fileText.account.role, (r) => roles[r.role.toLowerCase()] ?? r.role],
+    [t.fileText.enquiry.status, (r) => accountStateWord(r.accountState, t.usersAdmin)],
+    [t.fileText.subscriber.signedUp, (r) => csvTime(dates.get(r.id)?.createdAt ?? null)],
+    [t.fileText.account.lastSignIn, (r) => csvTime(dates.get(r.id)?.lastLoginAt ?? null)],
+    // Only somebody who looks after people has a number here.
+    [t.mentorDetail.activeMentees, (r) => (r.role === 'MENTOR' || r.activeMentees > 0 ? r.activeMentees : '')],
   ]);
 }

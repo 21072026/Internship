@@ -566,6 +566,7 @@ const messages = {
     appErrorsLoadFailed: 'Could not load the application errors.',
     appErrorsMore: '{count} more open errors are not shown.',
     appErrorSeen: '{count}× · last {last} · first {first}',
+    appErrorPlaces: 'and {count} more',
     appErrorSince: 'since',
     appErrorDetails: 'Details',
     resolve: 'Mark resolved',

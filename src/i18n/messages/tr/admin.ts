@@ -566,6 +566,7 @@ const messages: typeof en = {
     appErrorsLoadFailed: 'Uygulama hataları yüklenemedi.',
     appErrorsMore: '{count} açık hata daha var, burada gösterilmiyor.',
     appErrorSeen: '{count}× · son {last} · ilk {first}',
+    appErrorPlaces: 've {count} yer daha',
     appErrorSince: 'ilk sürüm',
     appErrorDetails: 'Ayrıntılar',
     resolve: 'Çözüldü işaretle',

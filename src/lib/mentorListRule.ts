@@ -2,6 +2,7 @@
 // holds the whole list. Who has room is the pickers' own rule
 // (getMentorAvailability), so the list never offers somebody an assignment warns about.
 import { getMentorAvailability } from '@/lib/mentorAvailability';
+import { matchesSearch } from '@/lib/searchText';
 
 export const MENTOR_SHOW = ['', 'available', 'at_capacity', 'not_accepting', 'waiting', 'no_expertise'] as const;
 export type MentorShow = (typeof MENTOR_SHOW)[number];
@@ -40,4 +41,15 @@ export function sortMentors<T extends MentorListRow>(rows: T[], sort: MentorSort
   const byName = (a: T, b: T) => a.fullName.localeCompare(b.fullName, locale);
   const way = sort === 'most' ? -1 : 1;
   return [...rows].sort((a, b) => (sort === 'name' ? 0 : way * (a._count.mentorRelations - b._count.mentorRelations)) || byName(a, b));
+}
+
+/** The list as the filters leave it: one rule for the screen and for its file. */
+export function mentorsListed<T extends MentorListRow & { email: string; isActive: boolean }>(
+  rows: T[],
+  by: { q: string; show: MentorShow; sort: MentorSort; active: boolean },
+  locale: string,
+): T[] {
+  const q = by.q.trim();
+  const found = rows.filter((m) => m.isActive === by.active && mentorShown(m, by.show) && (!q || matchesSearch(q, [m.fullName, m.email, ...(m.skills ?? [])])));
+  return sortMentors(found, by.sort, locale);
 }

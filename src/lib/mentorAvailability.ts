@@ -118,3 +118,8 @@ function baseAvailability({
   // fall back to a capacity-derived guess.
   return { status: atCapacity ? 'at_capacity' : 'available', source: 'capacity', capacityKnown };
 }
+
+/** An admin counts as a mentor once they have an active pair or named a number of seats. */
+export function isMentoring(person: { role: string; mentorCapacity: number | null; _count: { mentorRelations: number } }): boolean {
+  return person.role === 'MENTOR' || person.mentorCapacity != null || person._count.mentorRelations > 0;
+}

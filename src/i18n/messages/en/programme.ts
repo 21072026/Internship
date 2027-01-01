@@ -421,6 +421,7 @@ const messages = {
     running: 'Running',
     archive: 'Archive',
     archiveIt: 'Archive: no longer offered for new work',
+    runningPairs: 'Running mentorships',
     restoreIt: 'Take out of the archive',
     archivedDone: '"{name}" is archived. Its people and reports stay as they are.',
     restoredDone: '"{name}" is running again.',
