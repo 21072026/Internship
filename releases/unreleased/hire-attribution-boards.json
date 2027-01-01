@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "**The boards ask how a job was found** (#5000): a card dropped on a hire stage opens the same question as the record pages, so a job the person found alone no longer counts as a placement by default; a move between two finished stages is not asked twice. The admin corrects the answer on the candidate page, and the placement row follows unless it is invoiced.",
+  "notes": {
+    "en": ["Moving somebody to “hired” on the board now asks whether the job came through the programme, and the answer can be corrected on the candidate's page."],
+    "tr": ["Panoda birini “işe alındı” aşamasına taşıyınca işin program aracılığıyla bulunup bulunmadığı sorulur; cevap adayın sayfasında düzeltilebilir."],
+    "de": ["Wer jemanden auf dem Board auf „eingestellt“ zieht, wird jetzt gefragt, ob der Job über das Programm kam. Die Antwort lässt sich auf der Kandidatenseite korrigieren."]
+  }
+}

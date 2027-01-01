@@ -20,6 +20,9 @@ const messages: typeof en = {
   },
   // Whose outcome a hire is (#1507, the UI of #1503).
   employmentAttribution: {
+    label: 'İş nasıl bulundu',
+    notStated: 'Belirtilmemiş',
+    notStatedHint: 'Belirtilene kadar bizim aracılığımızla sayılır.',
     dialogTitle: '"{stage}" aşamasına geçiş — iş nasıl bulundu?',
     dialogHint: 'Sayılarda yalnızca program aracılığıyla bulunan iş yerleştirme sayılır.',
     options: { THROUGH_US: 'Bizim aracılığımızla (program)', SELF_FOUND: 'Kendi buldu', ALREADY_EMPLOYED: 'Zaten çalışıyordu' },

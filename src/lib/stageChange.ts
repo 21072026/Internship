@@ -69,12 +69,11 @@ export async function validateDropoffReason(input: DropoffReasonInput): Promise<
 // rule lives here, next to the drop-off reason, so every stage write path can
 // call the same function.
 //
-// NOT ENFORCED YET, on purpose: no screen sends an attribution today (the
-// board, the stage select, the candidate detail, the offer auto-advance), so a
-// 400 for a missing one would break every hire. Until the UI that asks for it
-// ships, a missing attribution on a hire stage is allowed and stays NULL (read
-// as THROUGH_US); a value that IS sent must be on the whitelist. The UI change
-// flips EMPLOYMENT_ATTRIBUTION_REQUIRED in the same PR.
+// Asked by every screen that moves one pair (the boards, the candidate and the
+// mentee page), NOT REQUIRED here: a bulk advance, the offer auto-advance and
+// API clients have nobody to ask, so a 400 for a missing one would break those
+// hires. A missing attribution stays NULL (read as THROUGH_US) and is corrected
+// on the candidate page; a value that IS sent must be on the whitelist.
 export const EMPLOYMENT_ATTRIBUTION_REQUIRED = false;
 
 export interface EmploymentAttributionInput {

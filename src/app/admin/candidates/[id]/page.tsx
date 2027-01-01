@@ -36,8 +36,8 @@ import { SectionNav } from '@/components/ui/SectionNav';
 import { useVertical } from '@/lib/verticalClient';
 import { MenteeActivationPanel } from '@/components/MenteeActivationPanel';
 import { DropoffReasonDialog } from '@/components/DropoffReasonDialog';
-import { EmploymentAttributionDialog, useNeedsAttribution } from '@/components/EmploymentAttributionDialog';
-import type { EmploymentAttribution } from '@/lib/placementKind';
+import { EmploymentAttributionDialog, useIsHire, useNeedsAttribution } from '@/components/EmploymentAttributionDialog';
+import { EMPLOYMENT_ATTRIBUTIONS, type EmploymentAttribution } from '@/lib/placementKind';
 import { OfferManagementPanel } from '@/components/OfferManagementPanel';
 import { CandidateHiringPanel } from '@/components/CandidateHiringPanel';
 import { RelationTimeline } from '@/components/RelationTimeline';
@@ -323,12 +323,14 @@ export default function AdminMenteeDetailPage() {
   // A move into a hire stage asks whose outcome it is first (#1507): the
   // answer decides whether it counts as a placement.
   const needsAttribution = useNeedsAttribution();
+  const isHire = useIsHire();
+  const attributionText = (stored?: string | null) => t.employmentAttribution.options[stored as EmploymentAttribution] ?? t.employmentAttribution.notStated;
   const [pendingHire, setPendingHire] = useState<{ relationId: string; toStatus: string } | null>(null);
 
   const requestStageChange = (relationId: string, toStatus: string, kind?: string | null) => {
     if (isNegativeStage(toStatus)) {
       setPendingMove({ kind: 'live', relationId, toStatus });
-    } else if (needsAttribution(toStatus, kind)) {
+    } else if (needsAttribution(toStatus, kind, user?.menteeRelations.find((r) => r.id === relationId)?.pipelineStatus)) {
       setPendingHire({ relationId, toStatus });
     } else {
       changeStage(relationId, toStatus);
@@ -634,6 +636,21 @@ export default function AdminMenteeDetailPage() {
                     onChange={(e) => requestStageChange(rel.id, e.target.value, rel.kind)}
                   />
                 )}
+                {/* Corrected here: a bulk move does not ask, and an answer can be wrong. */}
+                {isHire(rel.pipelineStatus, rel.kind) && (
+                  <Select
+                    label={t.employmentAttribution.label}
+                    data-testid="employment-attribution-select"
+                    hint={rel.employmentAttribution ? undefined : t.employmentAttribution.notStatedHint}
+                    options={[
+                      ...(rel.employmentAttribution ? [] : [{ value: '', label: t.employmentAttribution.notStated }]),
+                      ...EMPLOYMENT_ATTRIBUTIONS.map((value) => ({ value, label: t.employmentAttribution.options[value] })),
+                    ]}
+                    value={rel.employmentAttribution ?? ''}
+                    disabled={saving}
+                    onChange={(e) => changeRelField(rel.id, { employmentAttribution: e.target.value })}
+                  />
+                )}
                 {hasProjects && <Select
                   label={t.candidateDetail.project}
                   options={[{ value: '', label: t.candidateDetail.noProject }, ...projects.map((p) => ({ value: p.id, label: p.name }))]}
@@ -667,6 +684,7 @@ export default function AdminMenteeDetailPage() {
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-lg" data-testid="relation-facts">
                   {rel.kind !== 'COACHING' && <Field label={t.candidateDetail.stage} value={label(rel.pipelineStatus)} />}
+                  {isHire(rel.pipelineStatus, rel.kind) && <Field label={t.employmentAttribution.label} value={attributionText(rel.employmentAttribution)} />}
                   {hasProjects && <Field label={t.candidateDetail.project} value={rel.project?.name} />}
                   {hasMentorship && <Field label={t.candidateDetail.cohort} value={rel.cohort?.name} />}
                   <Field label={t.candidateDetail.stageDeadline} value={rel.stageDeadline ? formatDate(rel.stageDeadline, locale, { timeZone: 'UTC' }) : null} />

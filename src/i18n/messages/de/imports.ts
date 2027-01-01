@@ -198,6 +198,7 @@ const messages: typeof en = {
     name: "Name",
     transport: "Übertragung",
     url: "Datei-URL (https)",
+    sftpUnavailable: "Dateien lassen sich noch nicht per SFTP abholen, deshalb schlägt jeder Lauf dieses Feeds fehl. Stelle die Datei über HTTPS bereit und wähle hier HTTPS.",
     sftpHost: "SFTP-Server",
     sftpPort: "Port",
     sftpUsername: "Benutzername",

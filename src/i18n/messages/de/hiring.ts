@@ -20,6 +20,9 @@ const messages: typeof en = {
   },
   // Whose outcome a hire is (#1507, the UI of #1503).
   employmentAttribution: {
+    label: 'Wie der Job gefunden wurde',
+    notStated: 'Nicht angegeben',
+    notStatedHint: 'Zählt als durch uns, bis es angegeben ist.',
     dialogTitle: 'Wechsel zu „{stage}“ — wie wurde die Stelle gefunden?',
     dialogHint: 'Nur eine über das Programm gefundene Stelle zählt in den Zahlen als Vermittlung.',
     options: { THROUGH_US: 'Über uns (das Programm)', SELF_FOUND: 'Selbst gefunden', ALREADY_EMPLOYED: 'War bereits beschäftigt' },

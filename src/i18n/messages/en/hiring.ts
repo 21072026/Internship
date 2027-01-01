@@ -18,6 +18,9 @@ const messages = {
   },
   // Whose outcome a hire is (#1507, the UI of #1503).
   employmentAttribution: {
+    label: 'How the job was found',
+    notStated: 'Not stated',
+    notStatedHint: 'Counts as through us until it is stated.',
     dialogTitle: 'Moving to "{stage}" — how was the job found?',
     dialogHint: 'Only a job found through the programme counts as a placement in the numbers.',
     options: { THROUGH_US: 'Through us (the programme)', SELF_FOUND: 'Found it on their own', ALREADY_EMPLOYED: 'Was already employed' },
