@@ -45,6 +45,9 @@ const STATUS_FILTERS = ['ALL', 'ACTIVE', 'PAUSED', 'COMPLETED', 'ENDED'] as cons
 type StatusFilter = (typeof STATUS_FILTERS)[number];
 import { CADENCE_PRESETS_WEEKS, DURATION_PRESETS_MONTHS, cadenceLabel, monthsLabel } from '@/lib/relationSchedule';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
+import { FollowUpChip } from '@/components/FollowUpChip';
+import { RelativeTime } from '@/components/ui/RelativeTime';
+import { FOLLOW_UP_LATE_FILTER, NO_FOLLOW_UP_FILTER, QUIET_FILTER } from '@/lib/unassignedCandidates';
 import { ExportCsvLink } from '@/components/admin/ExportCsvLink';
 import { useListState, useListScroll } from '@/lib/useListState';
 import { knownValue } from '@/lib/listUrlState';
@@ -91,6 +94,9 @@ interface MentorshipRelation {
   mentee: { id: string; fullName: string; email: string };
   company: { id: string; name: string } | null;
   _count: { interactions: number };
+  // Absent for a reader the follow-up is not shown to.
+  nextActionAt?: string | null;
+  lastContactAt?: string | null;
   // The mentoring agreement against the version in force (#1792) — a report
   // column; absent for a vertical without pairs.
   agreementStatus?: AgreementStatus | null;
@@ -126,6 +132,8 @@ interface TransferLink {
   mentee?: { id: string; fullName: string } | null;
   mentor?: { id: string; fullName: string } | null;
 }
+
+const ATTENTION_FILTERS = ['', FOLLOW_UP_LATE_FILTER, NO_FOLLOW_UP_FILTER, QUIET_FILTER] as const;
 
 export default function MentorshipPage() {
   const t = useT();
@@ -164,13 +172,14 @@ export default function MentorshipPage() {
   // The plan's active-mentorship cap renders the upgrade prompt (#1745).
   const [formGate, setFormGate] = useState<GateInfo | null>(null);
   // Filters and page live in the address (docs/lists.md).
-  const { values, set, page, setPage } = useListState({ status: 'ALL', agreement: '', program: '', search: '', sort: 'newest', page: '1' });
+  const { values, set, page, setPage } = useListState({ status: 'ALL', attention: '', agreement: '', program: '', search: '', sort: 'newest', page: '1' });
   const { search, program: programFilter } = values;
   const sort = parseListSort(values.sort);
   // ACTIVE is the coarse live status (paused included); COMPLETED, PAUSED and
   // ENDED are lifecycle states (#1774) — a completion is never an early end.
   const statusFilter = knownValue<StatusFilter>(values.status, STATUS_FILTERS, 'ALL');
   const agreementFilter = knownValue<AgreementStatus | ''>(values.agreement, AGREEMENT_STATUSES, '');
+  const attentionFilter = knownValue(values.attention, ATTENTION_FILTERS, '');
   const PAGE_SIZE = 20;
   useLastPage(loading || failed ? null : relations, total, PAGE_SIZE, page, setPage);
   // Confirmation held for a picked mentor whose server-reported
@@ -203,6 +212,7 @@ export default function MentorshipPage() {
   const listQuery = new URLSearchParams({
     ...(statusFilter === 'ACTIVE' ? { status: 'ACTIVE' } : statusFilter !== 'ALL' ? { lifecycle: statusFilter } : {}),
     ...(search ? { search } : {}),
+    ...(attentionFilter ? { attention: attentionFilter } : {}),
     ...(agreementFilter ? { agreement: agreementFilter } : {}),
     ...(programFilter ? { program: programFilter } : {}),
     sort,
@@ -214,6 +224,7 @@ export default function MentorshipPage() {
     setLoading(true);
     try {
       const params = new URLSearchParams(listQuery);
+      params.set('lastContact', '1');
       params.set('page', String(page));
       params.set('pageSize', String(PAGE_SIZE));
       const res = await fetch(`/api/mentorship?${params}`);
@@ -772,7 +783,20 @@ export default function MentorshipPage() {
                     : t.relationLifecycle.endedFilter}
           </button>
         ))}
-        <PhoneFilters label={t.candidates.filters} active={[agreementFilter, programFilter].filter(Boolean).length} onClear={() => set({ search: '', status: 'ALL', agreement: '', program: '' })}>
+        <PhoneFilters label={t.candidates.filters} active={[attentionFilter, agreementFilter, programFilter].filter(Boolean).length} onClear={() => set({ search: '', status: 'ALL', attention: '', agreement: '', program: '' })}>
+        {/* The pairs waiting for somebody, named as on the candidates list. */}
+        <select
+          aria-label={t.listView.needsAttention}
+          data-testid="mentorship-attention-filter"
+          value={attentionFilter}
+          onChange={(e) => set({ attention: e.target.value })}
+          className="min-h-11 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm"
+        >
+          <option value="">{t.listView.needsAttention}: {t.agreementCard.filterAll}</option>
+          <option value={FOLLOW_UP_LATE_FILTER}>{t.listView.followUpLate}</option>
+          <option value={NO_FOLLOW_UP_FILTER}>{t.listView.noFollowUp}</option>
+          <option value={QUIET_FILTER}>{t.listView.noRecentContact}</option>
+        </select>
         {/* Filter by agreement status (#1792). A report, not a gate. */}
         <select
           aria-label={t.agreementCard.column}
@@ -816,11 +840,12 @@ export default function MentorshipPage() {
         <SavedViews
           storageKey="mentorship-views"
           surface="mentorship"
-          current={{ search, statusFilter, agreementFilter, programFilter, sort }}
+          current={{ search, statusFilter, attentionFilter, agreementFilter, programFilter, sort }}
           onApply={(f) =>
             set({
               search: f.search || '',
               status: knownValue(f.statusFilter, STATUS_FILTERS, 'ALL'),
+              attention: f.attentionFilter || '',
               agreement: f.agreementFilter || '',
               program: f.programFilter || '',
               sort: parseListSort(f.sort),
@@ -838,8 +863,8 @@ export default function MentorshipPage() {
         <Card>
           {/* The explanation is for an empty programme; a filter that matches
               nothing only says so. */}
-          {search || statusFilter !== 'ALL' || agreementFilter || programFilter ? (
-            <NoMatches onClear={() => set({ search: '', status: 'ALL', agreement: '', program: '' })} />
+          {search || statusFilter !== 'ALL' || attentionFilter || agreementFilter || programFilter ? (
+            <NoMatches onClear={() => set({ search: '', status: 'ALL', attention: '', agreement: '', program: '' })} />
           ) : (
             <>
             <EmptyState
@@ -885,6 +910,12 @@ export default function MentorshipPage() {
                     )}
                     <span>📅 {t.mentorships.started} {formatDate(rel.startDate, locale)}</span>
                     <Badge variant="default">{rel._count.interactions} {t.mentorships.interactions}</Badge>
+                    {rel.status === 'ACTIVE' && (
+                      <span data-testid={`mentorship-last-contact-${rel.id}`}>
+                        {t.listView.lastContact}: {rel.lastContactAt ? <RelativeTime date={rel.lastContactAt} /> : t.listView.neverContacted}
+                      </span>
+                    )}
+                    {rel.status === 'ACTIVE' && rel.nextActionAt && <FollowUpChip at={rel.nextActionAt} />}
                     {rel.agreementStatus && (
                       <Badge variant={rel.agreementStatus === 'SIGNED' ? 'success' : rel.agreementStatus === 'UNSIGNED' ? 'default' : 'warning'} data-testid={`mentorship-agreement-${rel.id}`} data-status={rel.agreementStatus}>
                         {t.agreementCard.column}: {t.agreementCard.status[rel.agreementStatus]}

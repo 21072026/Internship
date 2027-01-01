@@ -44,6 +44,7 @@ import { isEligible } from '@/lib/eligibility';
 import { boardPageParams, listIsPaged, recipientPageParams } from '@/lib/boardPage';
 import { searchWhere } from '@/lib/searchText';
 import { getLastContacts } from '@/lib/lastContact';
+import { pairAttentionWhere } from '@/lib/quietNow';
 import { logger } from '@/lib/logger';
 
 const createRelationSchema = z.object({
@@ -129,6 +130,13 @@ export async function GET(request: Request) {
     const agreementParam = searchParams.get('agreement');
     const showsAgreement = isAdmin && (await shellCapabilities(session.user.orgId)).includes('mentorship');
     const activeAgreement = showsAgreement ? await getActiveAgreement(resolveOrgId(session)) : null;
+    // `?attention=` — the pairs waiting for somebody (src/lib/quietNow.ts). An
+    // admin's question: whom the owner has not followed up is not shown to the pair.
+    const attentionParam = isAdmin ? searchParams.get('attention') : null;
+    const attention = attentionParam ? await pairAttentionWhere(attentionParam, resolveOrgId(session)) : null;
+    if (attentionParam && !attention) {
+      return NextResponse.json({ error: 'Unknown attention filter' }, { status: 400 });
+    }
     // Pagination is opt-in, so the callers that expect the full list
     // (mentee/mentor dashboards, meeting/email composers) keep working. It used
     // to switch on `page` alone, which made `?pageSize=20` silently return the
@@ -186,6 +194,7 @@ export async function GET(request: Request) {
       // and its owner still moves it back or wins it back from there.
       salesBook && status === 'ACTIVE' ? openOrStandingLossWhere() : status ? { status } : undefined,
       lifecycleWhere,
+      attention ?? undefined,
       programWhere,
       search
         ? searchWhere<Prisma.MentorshipRelationWhereInput>(search, (text) => [
@@ -369,7 +378,7 @@ export async function GET(request: Request) {
       }),
     ]);
 
-    return NextResponse.json({ relations: await withAgreement(withAffiliate(withStageClock(relations), relations, await affiliateNamesFor(relations))), total, page, pageSize });
+    return NextResponse.json({ relations: await withLastContact(await withAgreement(withAffiliate(withStageClock(relations), relations, await affiliateNamesFor(relations)))), total, page, pageSize });
     });
   } catch (error) {
     logger.error('Get mentorships error', { error });
