@@ -460,6 +460,8 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         // the same word — the action key stays `assignOwner` (#2439), only the
         // label follows the vertical.
         bulkOwnerLabel: 'Rep',
+        bulkFollowUpTitle: 'Follow-up for {n} leads',
+        bulkFollowUpHint: 'The owner is reminded on that day.',
         allOwners: 'All reps',
         bulkAssignOwner: 'Assign rep',
         selectOne: 'Select lead',
@@ -1888,6 +1890,8 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         mentor: 'Temsilci',
         mineFilter: 'Benim müşterilerim',
         bulkOwnerLabel: 'Temsilci',
+        bulkFollowUpTitle: '{n} müşteri adayı için takip',
+        bulkFollowUpHint: 'Temsilci o gün hatırlatma alır.',
         allOwners: 'Tüm temsilciler',
         bulkAssignOwner: 'Temsilci ata',
         selectOne: 'Müşteri adayını seç',
@@ -3212,6 +3216,8 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         mentor: 'Vertriebsmitarbeiter',
         mineFilter: 'Meine Kunden',
         bulkOwnerLabel: 'Vertriebsmitarbeiter',
+        bulkFollowUpTitle: 'Wiedervorlage für {n} Leads',
+        bulkFollowUpHint: 'Der Vertriebsmitarbeiter wird an diesem Tag erinnert.',
         allOwners: 'Alle Vertriebsmitarbeiter',
         bulkAssignOwner: 'Vertriebsmitarbeiter zuweisen',
         selectOne: 'Lead auswählen',

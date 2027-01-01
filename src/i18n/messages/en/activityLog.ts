@@ -134,6 +134,7 @@ const messages = {
     'candidates.bulk.addTag': 'Tag added to several people',
     'candidates.bulk.advanceStage': 'Several people moved to a stage',
     'candidates.bulk.assignOwner': 'Several people assigned',
+    'candidates.bulk.followUp': 'Several follow-ups planned',
     'candidates.bulk.deactivate': 'Several accounts closed',
     'candidates.bulk.removeTag': 'Tag removed from several people',
     'chat.disable': 'Chat integration switched off',

@@ -10,6 +10,8 @@ import { ListTable, ListViewSwitch, useListView } from '@/components/ui/ListView
 import { ListSortSelect } from '@/components/ListSortSelect';
 import { SavedViews } from '@/components/SavedViews';
 import { AssignMentorInline } from '@/components/admin/AssignMentorInline';
+import { FollowUpChip } from '@/components/FollowUpChip';
+import { BulkFollowUp, type PlanFollowUp } from '@/components/admin/BulkFollowUp';
 import type { MentorAvailability } from '@/lib/mentorAvailability';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { NoMatches } from '@/components/ui/NoMatches';
@@ -78,6 +80,7 @@ interface Candidate {
     pipelineStatus?: string;
     /** src/lib/lastContact.ts; null = no contact yet. */
     lastContactAt?: string | null;
+    nextActionAt?: string | null;
     /** COACHING pairs are badged (#1507); absent reads as PLACEMENT. */
     kind?: string | null;
     mentor: { id: string; fullName: string };
@@ -276,11 +279,11 @@ export default function CandidatesPage() {
     });
   };
 
-  const runBulkAction = async (action: 'activate' | 'deactivate' | 'advanceStage' | 'addTag' | 'removeTag' | 'assignOwner' | 'sendAccess') => {
+  const runBulkAction = async (action: 'activate' | 'deactivate' | 'advanceStage' | 'addTag' | 'removeTag' | 'assignOwner' | 'sendAccess' | 'followUp', step?: Parameters<PlanFollowUp>[0]): Promise<boolean> => {
     const n = String(selected.size);
     if (selected.size > BULK_MAX) {
       setBulkNote(interpolate(t.candidates.bulkTooMany, { max: String(BULK_MAX), n }));
-      return;
+      return true;
     }
     // One row is the single action; several at once are not to be hit by a slip.
     if (selected.size > 1 && (action === 'deactivate' || action === 'advanceStage' || action === 'assignOwner')) {
@@ -289,7 +292,7 @@ export default function CandidatesPage() {
         advanceStage: [interpolate(t.candidates.bulkAdvanceStageConfirm, { n }), t.candidates.bulkAdvanceStage],
         assignOwner: [interpolate(t.candidates.bulkAssignOwnerConfirm, { n, name: mentors.find((m) => m.id === bulkOwnerId)?.fullName ?? '' }), t.candidates.bulkAssignOwner],
       }[action];
-      if (!(await confirm({ message, confirmLabel, danger: action === 'deactivate' }))) return;
+      if (!(await confirm({ message, confirmLabel, danger: action === 'deactivate' }))) return false;
     }
     setBulkBusy(true);
     setBulkNote('');
@@ -302,6 +305,7 @@ export default function CandidatesPage() {
           action,
           ...(action === 'addTag' || action === 'removeTag' ? { tagId: bulkTagId } : {}),
           ...(action === 'assignOwner' ? { ownerId: bulkOwnerId } : {}),
+          ...step,
         }),
       });
       if (res.ok) {
@@ -323,6 +327,10 @@ export default function CandidatesPage() {
           setBulkNote(done.replace('{n}', String(data.updated ?? 0)));
         }
         if (action === 'sendAccess') setBulkNote(accessResult(t.candidates, data));
+        if (action === 'followUp') {
+          const left = data.skipped > 0 && !data.partial ? ` ${interpolate(t.candidates.bulkFollowUpSkipped, { n: String(data.skipped) })}` : '';
+          setBulkNote(interpolate(t.candidates.bulkFollowUpDone, { n: String(data.updated ?? 0) }) + left + stopped);
+        }
         if (action === 'assignOwner') {
           setBulkNote(t.candidates.bulkOwnerReassigned.replace('{n}', String(data.updated ?? 0)) + (stopped && `.${stopped}`));
         }
@@ -344,6 +352,7 @@ export default function CandidatesPage() {
         setSelected(new Set());
         await fetchCandidates();
       }
+      return res.ok;
     } finally {
       setBulkBusy(false);
     }
@@ -657,7 +666,7 @@ export default function CandidatesPage() {
           <ListViewSwitch value={view} onChange={setView} />
         </div>
         {selected.size > 0 && (
-          <div className="flex items-center gap-2 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 rounded-lg px-3 py-1.5">
+          <div data-testid="candidates-bulk-bar" className="flex w-full flex-wrap items-center gap-2 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 rounded-lg px-3 py-2">
             <span className="text-sm text-blue-800 dark:text-blue-200">{selected.size} {t.candidates.selected}</span>
             <Button size="sm" variant="outline" loading={bulkBusy} onClick={() => runBulkAction('deactivate')}>
               {t.candidates.bulkDeactivate}
@@ -681,6 +690,7 @@ export default function CandidatesPage() {
                 {t.candidates.bulkSendAccess}
               </Button>
             )}
+            <BulkFollowUp count={selected.size} busy={bulkBusy} onPlan={(step) => runBulkAction('followUp', step)} />
             {/* Tagging in bulk is the whole point of a tag: you notice a shared
                 property across a filtered list and mark all of them at once. */}
             {tags.length > 0 && (
@@ -829,6 +839,10 @@ export default function CandidatesPage() {
                         t.candidates.unassigned
                       )}
                     </p>
+                    {activeRelation && (
+                      <p className="text-xs text-gray-600 dark:text-gray-300">{t.listView.lastContact}: {lastContact(activeRelation.lastContactAt)}</p>
+                    )}
+                    {activeRelation?.nextActionAt && <p><FollowUpChip at={activeRelation.nextActionAt} /></p>}
                   </div>
                   <div className="flex max-w-[9rem] flex-shrink-0 flex-col items-end gap-1">
                     <Badge data-testid="candidate-mobile-stage" variant={activeRelation?.pipelineStatus ? 'info' : 'warning'} className="max-w-full text-center whitespace-normal break-words">
@@ -928,6 +942,7 @@ export default function CandidatesPage() {
                 <td className="hidden break-words lg:table-cell print:table-cell">{activeRelation?.company?.name ?? t.common.none}</td>
                 <td className="whitespace-nowrap" data-testid={`candidate-last-contact-${candidate.id}`}>
                   {activeRelation ? lastContact(activeRelation.lastContactAt) : t.common.none}
+                  {activeRelation?.nextActionAt && <div><FollowUpChip at={activeRelation.nextActionAt} /></div>}
                 </td>
                 <td className="hidden whitespace-nowrap 2xl:table-cell print:table-cell">{candidate.phone || t.common.none}</td>
                 <td className="hidden 2xl:table-cell print:table-cell"><TagChips tags={(candidate.tags ?? []).map((ut) => ut.tag)} /></td>
@@ -1012,6 +1027,7 @@ export default function CandidatesPage() {
                       🕓 {t.listView.lastContact}: {lastContact(activeRelation.lastContactAt)}
                     </p>
                   )}
+                  {activeRelation?.nextActionAt && <p><FollowUpChip at={activeRelation.nextActionAt} /></p>}
                 </div>
 
                 {candidate.skills.length > 0 && (

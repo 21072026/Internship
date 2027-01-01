@@ -27,7 +27,7 @@ import { DropoffReasonDialog } from '@/components/DropoffReasonDialog';
 import { StageClockChip } from '@/components/StageClockChip';
 import { useFilterAnnouncement } from '@/hooks/useFilterAnnouncement';
 import { matchesMenteeQuery } from '@/lib/menteeFilter';
-import { FollowUpChip } from '@/components/FollowUpPanel';
+import { FollowUpChip } from '@/components/FollowUpChip';
 import { TrialEndChip } from '@/components/TrialEndPanel';
 import { LostTrialOpenChip } from '@/components/LostTrialOpen';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';

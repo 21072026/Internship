@@ -1,17 +1,13 @@
 // The writes behind the lead list's selection bar (#4273). Every lead goes
 // through the rule its own page uses: canWriteSalesRecord() decides,
-// handOffLead() moves it, nextActionPatch() plus one FollowUpEvent plans its
-// step. One lead's refusal never undoes another's write, and the answer names
+// handOffLead() moves it, planFollowUp() plans its step. One lead's refusal never undoes another's write, and the answer names
 // every lead that was left out and why. Server-only.
 import type { Session } from 'next-auth';
 import { prisma } from '@/lib/prisma';
 import { canWriteSalesRecord } from '@/lib/salesBook';
 import { handOffLead, tellAboutHandoffs, type HandedOff } from '@/lib/leadHandoff';
-import { nextActionTypeFor, type HandoffAction } from '@/lib/leadHandoffRule';
-import { handoffActionLabelsByLocale } from '@/lib/handoffLabels';
-import { nextActionPatch } from '@/lib/nextActionRule';
-import { followUpEventFor } from '@/lib/followUpEventRule';
-import { followUpEventWrite } from '@/lib/followUpEvents';
+import type { HandoffAction } from '@/lib/leadHandoffRule';
+import { planFollowUp } from '@/lib/followUpPlan';
 import { getDictionary } from '@/i18n/dictionaries';
 import { defaultLocale, isLocale } from '@/i18n/config';
 
@@ -36,7 +32,6 @@ export async function planFollowUps(opts: {
   const { session, orgId, ids, at, time, note } = opts;
   const rows = await prisma.mentorshipRelation.findMany({ where: { id: { in: ids }, orgId } });
   const byId = new Map(rows.map((r) => [r.id, r]));
-  const labels = handoffActionLabelsByLocale();
   const out: BulkOutcome = { done: [], skipped: [] };
   for (const id of ids) {
     const relation = byId.get(id);
@@ -48,20 +43,7 @@ export async function planFollowUps(opts: {
       out.skipped.push({ id, code: 'inactive_relation' });
       continue;
     }
-    const patch = nextActionPatch(relation, {
-      nextActionAt: at,
-      nextActionTime: time,
-      ...(note === null ? {} : { nextActionNote: note, nextActionType: nextActionTypeFor(null, note, labels) }),
-    });
-    const facts = followUpEventFor(
-      { at: relation.nextActionAt, note: relation.nextActionNote },
-      { at, note: note ?? relation.nextActionNote },
-    );
-    // The columns and their history line land together or not at all.
-    await prisma.$transaction([
-      prisma.mentorshipRelation.update({ where: { id }, data: patch }),
-      ...(facts ? [followUpEventWrite({ relationId: id, facts, recordUpdatedAt: relation.updatedAt, actorId: session.user.id })] : []),
-    ]);
+    await planFollowUp(relation, { at, time, note }, session.user.id);
     out.done.push(id);
   }
   return out;
