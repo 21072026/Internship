@@ -9,6 +9,8 @@ const messages = {
     endsOn: 'Ends {date}',
     meets: 'meets {rhythm}',
     endDate: 'Planned end:',
+    endingFilter: 'Ending soon or past the end',
+    endPassed: 'End date passed',
     noEndDate: 'No end date agreed',
     extendedTimes: 'Extended {n}×',
     extendBy: 'Extend by {n} months',

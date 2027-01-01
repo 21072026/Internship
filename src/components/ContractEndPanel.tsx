@@ -9,7 +9,7 @@ import { useToast } from '@/components/ui/Toast';
 import { useT, useLocale } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
 import { daysUntilUtcDay } from '@/lib/trialReminderRule';
-import { CONTRACT_STAGE_KEY, parseContractEndDate } from '@/lib/contractEndRule';
+import { CONTRACT_STAGE_KEY, isCancellationPending, parseContractEndDate } from '@/lib/contractEndRule';
 import { useMay } from '@/lib/adminTierClient';
 
 // A won customer's notice period (#2841, PATCH /api/mentorship/[id]/contract-end).
@@ -124,5 +124,17 @@ export function ContractEndPanel({
       )}
       {error && <p role="alert" className="mt-2 text-xs text-red-700 dark:text-red-300" data-testid="contract-end-error">{error}</p>}
     </div>
+  );
+}
+
+/** A compact read-only line for lists: the customer gave notice, and when the contract ends. */
+export function ContractEndChip({ pipelineStatus, contractEndsAt }: { pipelineStatus: string | null | undefined; contractEndsAt: string | null | undefined }) {
+  const t = useT();
+  const locale = useLocale();
+  if (!contractEndsAt || !isCancellationPending({ pipelineStatus, contractEndsAt })) return null;
+  return (
+    <span className="text-xs text-gray-500 dark:text-gray-400" data-testid="contract-end-chip">
+      {t.contractEnd.date}: {formatDate(contractEndsAt, locale, { timeZone: 'UTC' })}
+    </span>
   );
 }

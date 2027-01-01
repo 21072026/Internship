@@ -29,6 +29,12 @@ Two limits are not configurable — the same two as
 2. **No automatic closure and no automatic extension.** A pairing past its end
    date stays as it is until a person ends or extends it.
 
+## Where an admin sees them
+
+Nothing closes a pair by itself, so `/admin/mentorship?attention=ending` lists the live, unpaused
+pairs whose agreed end falls within the organisation's lead or has passed, with the extension in the
+row; the dashboard counts the same set (`endingPairWhere()`, `src/lib/quietNow.ts`, #5010).
+
 ## Extending
 
 `extendRelation()` (`src/lib/relationExtend.ts`) is the only writer of an

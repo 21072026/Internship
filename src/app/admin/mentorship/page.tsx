@@ -48,6 +48,8 @@ import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnno
 import { FollowUpChip } from '@/components/FollowUpChip';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { FOLLOW_UP_LATE_FILTER, NO_FOLLOW_UP_FILTER, QUIET_FILTER } from '@/lib/unassignedCandidates';
+import { ENDING_FILTER, daysUntilEnd, originalDurationMonths } from '@/lib/relationEnding';
+import { useSave } from '@/lib/useSave';
 import { ExportCsvLink } from '@/components/admin/ExportCsvLink';
 import { useListState, useListScroll } from '@/lib/useListState';
 import { knownValue } from '@/lib/listUrlState';
@@ -81,6 +83,7 @@ interface MentorshipRelation {
   id: string;
   status: string;
   startDate: string;
+  expectedEndDate?: string | null;
   // How the pairing ended, when COMPLETED does not say it (#1801/#2289). The
   // list shows it, because a pairing the mentee left is not a pairing that
   // finished and a row that renders both as "Completed" is the falsehood these
@@ -133,7 +136,41 @@ interface TransferLink {
   mentor?: { id: string; fullName: string } | null;
 }
 
-const ATTENTION_FILTERS = ['', FOLLOW_UP_LATE_FILTER, NO_FOLLOW_UP_FILTER, QUIET_FILTER] as const;
+const ATTENTION_FILTERS = ['', FOLLOW_UP_LATE_FILTER, NO_FOLLOW_UP_FILTER, QUIET_FILTER, ENDING_FILTER] as const;
+
+/** The agreed end of a live pair and, once it is due, the extension by its original length. */
+function PairEnd({ id, start, end, ask, onExtended }: { id: string; start: string; end: string; ask: boolean; onExtended: () => void }) {
+  const t = useT();
+  const s = t.relationSchedule;
+  const locale = useLocale();
+  const toast = useToast();
+  const send = useSave();
+  const [busy, setBusy] = useState(false);
+  const day = (value: string) => formatDate(value, locale, { timeZone: 'UTC' });
+  const passed = daysUntilEnd(new Date(end), new Date()) < 0;
+  const extend = async () => {
+    setBusy(true);
+    const res = await send(`/api/mentorship/${id}/extend`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    setBusy(false);
+    if (!res.ok) return;
+    const { expectedEndDate } = (await res.json()) as { expectedEndDate: string };
+    toast(s.endsOn.replace('{date}', day(expectedEndDate)));
+    onExtended();
+  };
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2" data-testid={`mentorship-end-${id}`}>
+      {s.endsOn.replace('{date}', day(end))}
+      {passed && <Badge variant="warning">{s.endPassed}</Badge>}
+      {(passed || ask) && (
+        <May permission="relation.write">
+          <Button size="sm" variant="outline" loading={busy} onClick={() => void extend()} data-testid={`mentorship-extend-${id}`}>
+            {s.extendBy.replace('{n}', String(originalDurationMonths(new Date(start), new Date(end))))}
+          </Button>
+        </May>
+      )}
+    </span>
+  );
+}
 
 export default function MentorshipPage() {
   const t = useT();
@@ -796,6 +833,7 @@ export default function MentorshipPage() {
           <option value={FOLLOW_UP_LATE_FILTER}>{t.listView.followUpLate}</option>
           <option value={NO_FOLLOW_UP_FILTER}>{t.listView.noFollowUp}</option>
           <option value={QUIET_FILTER}>{t.listView.noRecentContact}</option>
+          <option value={ENDING_FILTER}>{t.relationSchedule.endingFilter}</option>
         </select>
         {/* Filter by agreement status (#1792). A report, not a gate. */}
         <select
@@ -909,6 +947,15 @@ export default function MentorshipPage() {
                       <span className="min-w-0">🏢 <Link href={`/admin/companies/${rel.company.id}`} className="text-blue-600 hover:underline dark:text-blue-400">{rel.company.name}</Link></span>
                     )}
                     <span>📅 {t.mentorships.started} {formatDate(rel.startDate, locale)}</span>
+                    {rel.status === 'ACTIVE' && rel.expectedEndDate && (
+                      <PairEnd
+                        id={rel.id}
+                        start={rel.startDate}
+                        end={rel.expectedEndDate}
+                        ask={attentionFilter === ENDING_FILTER}
+                        onExtended={fetchRelations}
+                      />
+                    )}
                     <Badge variant="default">{rel._count.interactions} {t.mentorships.interactions}</Badge>
                     {rel.status === 'ACTIVE' && (
                       <span data-testid={`mentorship-last-contact-${rel.id}`}>

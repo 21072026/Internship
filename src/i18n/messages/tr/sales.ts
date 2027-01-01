@@ -546,6 +546,7 @@ const messages: typeof en = {
     daysLeft: '{d} gün kaldı',
   },
   trialEnd: {
+    endingFilter: 'Denemesi 7 gün içinde biten',
     title: 'Deneme bitişi',
     date: 'Deneme bitiş tarihi',
     save: 'Deneme bitişini kaydet',
