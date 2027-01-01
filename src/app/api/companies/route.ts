@@ -201,7 +201,7 @@ export async function GET(request: Request) {
         companies = await prisma.company.findMany({
           where,
           include,
-          orderBy: sort === 'created' ? { createdAt: 'desc' } : COMPANY_NAME_ORDER,
+          orderBy: sort === 'created' ? [{ createdAt: 'desc' }, { id: 'asc' }] : COMPANY_NAME_ORDER,
           ...(all ? {} : { skip, take: pageSize }),
         });
       } else {
