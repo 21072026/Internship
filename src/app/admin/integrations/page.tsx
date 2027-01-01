@@ -480,7 +480,7 @@ export default function IntegrationsPage() {
                       </p>
                       {(h.company || h.ownerSource) && (
                         <p className="text-xs text-gray-500 dark:text-gray-400" data-testid={`webhook-scope-owner-${h.id}`}>
-                          {h.company ? `${t.integrations.ownedByCompany}: ${h.company.name}` : `${t.integrations.ownedBySource}: ${h.ownerSource?.name}`}
+                          {h.company ? <>{t.integrations.ownedByCompany}: <Link href={`/admin/companies/${h.company.id}`} className="text-blue-600 hover:underline dark:text-blue-400">{h.company.name}</Link></> : `${t.integrations.ownedBySource}: ${h.ownerSource?.name}`}
                         </p>
                       )}
                       {h.disabledAt && (
@@ -619,7 +619,7 @@ export default function IntegrationsPage() {
                     </p>
                     {(k.company || k.source) && (
                       <p className="text-xs text-gray-500 dark:text-gray-400" data-testid={`api-key-scope-owner-${k.id}`}>
-                        {k.company ? `${t.integrations.ownedByCompany}: ${k.company.name}` : `${t.integrations.ownedBySource}: ${k.source?.name}`}
+                        {k.company ? <>{t.integrations.ownedByCompany}: <Link href={`/admin/companies/${k.company.id}`} className="text-blue-600 hover:underline dark:text-blue-400">{k.company.name}</Link></> : `${t.integrations.ownedBySource}: ${k.source?.name}`}
                       </p>
                     )}
                     <p className="text-xs text-gray-500 dark:text-gray-400" data-testid={`api-key-expiry-${k.id}`}>

@@ -58,6 +58,23 @@ test('a company is archived: off the list and the pickers, its records stay, and
     await page.goto('/admin/companies');
     await expect(page.getByTestId(`company-detail-link-${old.id}`)).toBeVisible();
     await expect(page.getByTestId('companies-show-archived')).toHaveCount(0);
+
+    // Several at once: the one with an open role stays and is counted.
+    await prisma.requisition.update({ where: { id: role.id }, data: { status: 'OPEN' } });
+    await page.getByTestId('companies-select-all').check();
+    await page.getByTestId('companies-bulk-archive').click();
+    const toasts = page.getByTestId('toast-stack');
+    await expect(toasts).toContainText('Archived: 1. Not archived, a role there is still open: 1.');
+    await expect(page.getByTestId(`company-detail-link-${next.id}`)).toHaveCount(0);
+    await expect(page.getByTestId(`company-detail-link-${old.id}`)).toBeVisible();
+    await toasts.getByRole('button', { name: 'Undo' }).click();
+    await expect(page.getByTestId(`company-detail-link-${next.id}`)).toBeVisible();
+    // Another tenant's company is skipped like one that does not exist.
+    const foreign = await prisma.company.create({ data: { name: `Foreign ${stamp}`, orgId: (await prisma.organization.findFirstOrThrow({ where: { slug: 'default' } })).id } });
+    const res = await page.request.put('/api/companies/archive', { data: { companyIds: [foreign.id], archived: true } });
+    expect(await res.json()).toEqual({ changed: [], openRoles: 0 });
+    expect((await prisma.company.findUniqueOrThrow({ where: { id: foreign.id } })).archivedAt).toBeNull();
+    await prisma.company.delete({ where: { id: foreign.id } });
   } finally {
     await prisma.mentorshipRelation.deleteMany({ where: { orgId: org.id } });
     await prisma.requisition.deleteMany({ where: { orgId: org.id } });

@@ -14,12 +14,13 @@ import { THEME_CYCLE, applyTheme, readStoredTheme } from '@/lib/theme';
 import { loadJson } from '@/lib/loadJson';
 import { matchesSearch } from '@/lib/searchText';
 import { helpHrefFrom } from '@/lib/helpHref';
+import { useRecentRecords } from '@/lib/useRecentRecords';
 
 interface UserHit { id: string; fullName: string; email: string; role: string; href: string }
 interface CompanyHit { id: string; name: string; href: string; contact?: string | null }
 interface RecordHit extends CompanyHit { kind: 'requisition' | 'cohort' | 'project' | 'campaign' }
 
-type GroupId = 'goTo' | 'search' | 'actions';
+type GroupId = 'recent' | 'goTo' | 'search' | 'actions';
 
 interface PaletteOption {
   /** Stable key — also the DOM id (aria-activedescendant) and the testid suffix. */
@@ -32,12 +33,14 @@ interface PaletteOption {
   run?: () => void;
 }
 
-const GROUP_ORDER: GroupId[] = ['goTo', 'search', 'actions'];
+const GROUP_ORDER: GroupId[] = ['recent', 'goTo', 'search', 'actions'];
 const LISTBOX_ID = 'command-palette-listbox';
 const optionDomId = (key: string) => `command-palette-option-${key}`;
 const groupHeadingId = (group: GroupId) => `command-palette-group-${group}`;
 /** How many destinations to show before the user has typed anything. */
 const GOTO_PREVIEW = 6;
+/** And how many records opened before, above them. */
+const RECENT_PREVIEW = 4;
 
 /**
  * ⌘K command palette (#2079), mounted once per authenticated shell.
@@ -101,6 +104,8 @@ export function CommandPalette({
   // palette never asks. The server stays the authority either way.
   const canSearch = role === 'ADMIN' || role === 'MENTOR';
 
+  const { recent, loadRecent } = useRecentRecords();
+
   const openPalette = useCallback(() => {
     setSheetOpen(false);
     setQ('');
@@ -109,7 +114,8 @@ export function CommandPalette({
     setRecords([]);
     setActiveIndex(0);
     setOpen(true);
-  }, []);
+    if (canSearch) void loadRecent();
+  }, [canSearch, loadRecent]);
 
   // Global bindings. Both live here so one mounted component owns every
   // shortcut the registry advertises.
@@ -234,6 +240,15 @@ export function CommandPalette({
       href: link.href,
     }));
 
+    const before: PaletteOption[] = needle ? [] : recent.slice(0, RECENT_PREVIEW).map((r) => ({
+      key: `recent-${r.ref.replace(':', '-')}`,
+      group: 'recent',
+      label: r.name,
+      hint: r.kind === 'company' ? t.search.company : r.kind ? t.search.kinds[r.kind] : (t.search.roles as Record<string, string>)[r.role ?? ''] ?? r.role,
+      icon: r.kind === 'company' ? Building2 : r.kind ? FileText : UserIcon,
+      href: r.href,
+    }));
+
     const hits: PaletteOption[] = [
       ...users.map((u) => ({
         key: `user-${u.id}`, group: 'search' as const, label: u.fullName, hint: u.email, icon: UserIcon, href: u.href,
@@ -255,8 +270,8 @@ export function CommandPalette({
       }]
       : [];
 
-    return [...goTo, ...hits, ...actions.filter((a) => matches(a.label)), ...inSettings];
-  }, [q, loading, t.commandPalette, role, navLabels, users, companies, records, actions, t.search, capabilities, superAdmin, operator, adminTier]);
+    return [...before, ...goTo, ...hits, ...actions.filter((a) => matches(a.label)), ...inSettings];
+  }, [q, loading, t.commandPalette, role, navLabels, recent, users, companies, records, actions, t.search, capabilities, superAdmin, operator, adminTier]);
 
   // Reset the cursor whenever the candidate set changes shape, so the highlight
   // can never point past the end of the list.
@@ -264,6 +279,16 @@ export function CommandPalette({
   useEffect(() => {
     setActiveIndex((i) => (options.length === 0 ? 0 : Math.min(i, options.length - 1)));
   }, [options.length]);
+
+  // The records opened before come a moment after the palette, above what it
+  // already lists: a cursor moved in the meantime stays on its option.
+  const recentOnTop = useRef(0);
+  const shownBefore = q.trim() ? 0 : Math.min(recent.length, RECENT_PREVIEW);
+  useEffect(() => {
+    const more = shownBefore - recentOnTop.current;
+    recentOnTop.current = shownBefore;
+    setActiveIndex((i) => (i === 0 ? 0 : Math.max(0, i + more)));
+  }, [shownBefore]);
 
   // Keep the highlighted option inside the scroll area.
   useEffect(() => {
@@ -356,7 +381,7 @@ export function CommandPalette({
                           id={groupHeadingId(group)}
                           className="px-4 pt-3 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-500"
                         >
-                          {t.commandPalette.groups[group]}
+                          {group === 'recent' ? t.search.recent : t.commandPalette.groups[group]}
                         </p>
                         {inGroup.map((option) => {
                           const index = options.indexOf(option);

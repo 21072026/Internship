@@ -18,7 +18,7 @@ import { useModalFocus } from '@/components/ui/useModalFocus';
 import { COMPANY_SORT_KEYS, DEFAULT_COMPANY_SORT } from '@/lib/companySort';
 
 
-import { AccountOwnerBar } from '@/components/admin/AccountOwnerBar';
+import { CompanyBulkBar } from '@/components/admin/CompanyBulkBar';
 import { interpolate } from '@/lib/interpolate';
 import { CompanyActions, CompanyEditDialog } from '@/components/admin/CompanyActions';
 import { CompanyForm } from '@/components/forms/CompanyForm';
@@ -47,7 +47,7 @@ import { sendRequest } from '@/lib/sendRequest';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { OptionsError } from '@/components/ui/OptionsError';
 import { useOptions } from '@/lib/useOptions';
-import { May } from '@/lib/adminTierClient';
+import { May, useMay } from '@/lib/adminTierClient';
 import { FilterChips } from '@/components/ui/FilterChips';
 import { notArchived } from '@/lib/notArchived';
 
@@ -122,6 +122,7 @@ export default function CompaniesPage() {
   const [selected, setSelected] = useState<string[]>([]);
   const teamOptions = useOptions<{ id: string; fullName: string }>(isMarketing ? '/api/sales/team' : null, 'members');
   const team = teamOptions.items;
+  const canSelect = useMay('company.write');
   // "From Klaviyo" (docs/integrations/klaviyo.md) — MARKETING only, server-side
   // like the other filters. Pre-set by the new-leads bell's ?source=klaviyo link.
   const source = values.source === 'klaviyo' ? 'klaviyo' : 'all';
@@ -130,6 +131,8 @@ export default function CompaniesPage() {
   const verification = isCompanyVerificationStatus(values.verification) ? values.verification : 'all';
   const contact = values.contact === 'quiet' ? 'quiet' : 'all';
   const show = knownValue(values.show, ['', 'archived'] as const, '');
+  // What was picked in one list is not acted on in the other.
+  useEffect(() => setSelected([]), [show]);
   const filtered = Boolean(search.trim()) || permission !== 'all' || owner !== 'all' || source !== 'all' || verification !== 'all' || contact !== 'all';
   const [showForm, setShowForm] = useState(false);
   useAskedNew('company', () => setShowForm(true));
@@ -329,7 +332,7 @@ export default function CompaniesPage() {
     company.lastContactAt ? <RelativeTime date={company.lastContactAt} /> : company._count.mentorships > 0 ? t.listView.neverContacted : t.common.none;
 
   // One row's checkbox and actions, the same on a card and in the table.
-  const rowCheckbox = (company: Company) => isMarketing && team.length > 0 && (
+  const rowCheckbox = (company: Company) => canSelect && (
     <input
       type="checkbox"
       className={view === 'table' ? '' : 'mt-1.5 shrink-0'}
@@ -625,12 +628,13 @@ export default function CompaniesPage() {
       )}
 
       <OptionsError of={[teamOptions]} />
-      {isMarketing && !loading && companies.length > 0 && team.length > 0 && (
-        <AccountOwnerBar
+      {canSelect && !loading && companies.length > 0 && (
+        <CompanyBulkBar
           ids={companies.map((c) => c.id)}
           selected={selected}
           onSelect={setSelected}
           team={team}
+          archived={show === 'archived'}
           onDone={() => {
             setSelected([]);
             void fetchCompanies();
@@ -670,7 +674,7 @@ export default function CompaniesPage() {
           testId="companies-table"
           head={
             <>
-              {isMarketing && team.length > 0 && <th className="relative w-10"><span className="sr-only">{t.listView.select}</span></th>}
+              {canSelect && <th className="relative w-10"><span className="sr-only">{t.listView.select}</span></th>}
               <th>{t.listView.name}</th>
               <th>{t.listView.industry}</th>
               <th className="hidden lg:table-cell print:table-cell">{t.listView.email}</th>
@@ -684,7 +688,7 @@ export default function CompaniesPage() {
         >
           {companies.map((company) => (
             <tr key={company.id} data-testid={`company-row-${company.id}`} className="hover:bg-gray-50 dark:hover:bg-gray-800">
-              {isMarketing && team.length > 0 && <td>{rowCheckbox(company)}</td>}
+              {canSelect && <td>{rowCheckbox(company)}</td>}
               <td className="max-w-[18rem]">
                 <Link href={`/admin/companies/${company.id}`} data-testid={`company-detail-link-${company.id}`} className="break-words font-medium text-gray-900 hover:text-blue-700 hover:underline dark:text-gray-100 dark:hover:text-blue-300">
                   {company.name}

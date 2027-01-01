@@ -1,18 +1,15 @@
 {
   "bump": "patch",
-  "changelog": "**A name on an admin screen opens its record** (#4829): agreements, mentor capacity, automation runs and dry runs, placements, weekly reports, re-engagement, the matching simulation, the two-factor and contributor-terms lists show people through `PersonHoverCard`; companies (and roles) on mentorships, placements, weekly reports and a requisition are links. The no-contact reminder and the daily activity digest link every name to the recipient's own page for that person. `companyInquiryRetentionDays` is a deployment-wide setting like the other windows its sweep reads: a tenant row for it was accepted and never used.",
+  "changelog": "Names in admin tables open their record: the company on a candidate's page, in the candidates table and next to a company's webhooks and API keys; a matching round's cohort; a tag in `/admin/tags` and a source in the source conversion report open the people they belong to.",
   "notes": {
     "en": [
-      "People and companies named on the admin screens (agreements, placements, weekly reports, automations, matching and more) now open their record.",
-      "The names in the no-contact reminder and the daily activity e-mail are links to that person."
+      "Company, cohort, tag and source names in the admin tables are links: one click opens the record or its people."
     ],
     "tr": [
-      "Yönetim ekranlarında adı geçen kişi ve şirketler (sözleşmeler, yerleştirmeler, haftalık raporlar, otomasyonlar, eşleştirme ve diğerleri) artık kendi sayfasını açar.",
-      "Temas hatırlatması ve günlük aktivite e-postasındaki isimler o kişinin sayfasına bağlantıdır."
+      "Yönetim tablolarındaki şirket, kohort, etiket ve kaynak adları artık bağlantı: tek tıkla kaydı ya da ona bağlı kişileri açar."
     ],
     "de": [
-      "Personen und Unternehmen, die in der Verwaltung genannt werden (Vereinbarungen, Vermittlungen, Wochenberichte, Automatisierungen, Matching und mehr), öffnen jetzt ihren Datensatz.",
-      "Die Namen in der Kontakt-Erinnerung und in der täglichen Aktivitäts-E-Mail sind Links zu dieser Person."
+      "Namen von Unternehmen, Kohorten, Tags und Quellen in den Verwaltungstabellen sind jetzt Links: Ein Klick öffnet den Datensatz oder die zugehörigen Personen."
     ]
   }
 }

@@ -40,6 +40,17 @@ test('an admin finds the person and the company they just had open', async ({ pa
     await input.press('Enter');
     await page.waitForURL((u) => u.pathname === `/admin/candidates/${person.id}`);
 
+    // The command palette starts with them too, without the record on screen.
+    // A fresh page: the shortcut is not taken from a field somebody types in.
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-shortcuts', 'ready');
+    await page.keyboard.press('Control+k');
+    await expect(page.getByTestId(`command-palette-option-recent-company-${company.id}`)).toContainText(`Recent Company ${stamp}`);
+    await expect(page.getByTestId(`command-palette-option-recent-person-${person.id}`)).toHaveCount(0);
+    await page.getByTestId('command-palette-input').fill('tag');
+    await expect(page.getByTestId(`command-palette-option-recent-company-${company.id}`)).toHaveCount(0);
+    await page.keyboard.press('Escape');
+
     // The browser holds no name, and another organization's id brings none back.
     const kept = await page.evaluate(() => localStorage.getItem('recent-records'));
     expect(kept).toContain(`person:${person.id}`);
