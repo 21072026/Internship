@@ -672,7 +672,9 @@ const messages: typeof en = {
     signatureTitlePlaceholder: 'örn. Mentor',
     preview: 'Önizleme',
     generate: 'PDF oluştur',
-    noteLeft: 'Taslakta köşeli parantez içindeki notumuz duruyor. Önce o paragrafı kendi sözlerinle değiştir.',
+    noteLeft: 'Taslakta köşeli parantez içinde boşluklar duruyor. Önce onları kendi sözlerinle doldur.',
+    ownText: 'Kendi metnin: yukarıdaki tarih ve beceriler onu artık değiştirmez.',
+    backToDraft: 'Taslağa geri dön',
     success: 'Sertifika oluşturuldu ve mentee’nin belgelerine kaydedildi.',
   },
   dynamicFields: {

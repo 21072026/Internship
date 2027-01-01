@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **Free template: mentoring session guide** (`/templates/mentoring-session-guide`). One page for an hour together: five questions with a time for each, notes, next steps with a name and a date, and the next appointment. In English, Turkish and German.",
+  "notes": {
+    "en": [
+      "New free template: a one-page guide for a mentoring session, with notes and next steps."
+    ],
+    "tr": [
+      "Yeni ücretsiz şablon: notları ve sonraki adımlarıyla tek sayfalık mentorluk görüşme formu."
+    ],
+    "de": [
+      "Neue kostenlose Vorlage: ein Gesprächsleitfaden für das Mentoring auf einer Seite, mit Notizen und nächsten Schritten."
+    ]
+  }
+}
