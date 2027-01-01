@@ -120,6 +120,29 @@ test.describe('report segments', () => {
     await page.getByTestId('segment-picker').selectOption('Legal');
     await expect(page.getByTestId('report-segment-suppressed')).toBeVisible();
 
+    // The schedule form offers the same slice, and the list says which one it is (#4995).
+    await gotoSettled(page, '/admin/reports/subscriptions');
+    const form = page.getByTestId('report-sub-form');
+    await form.getByLabel('E-mail address').fill(`seg-form-${stamp}@example.com`);
+    await form.getByTestId('segment-by-picker').selectOption('department');
+    await form.getByTestId('segment-picker').selectOption('Engineering');
+    await form.getByRole('button', { name: 'Create', exact: true }).click();
+    await expect(page.getByTestId('report-sub-slice')).toHaveText('Department: Engineering');
+    const stored = await prisma.reportSubscription.findFirstOrThrow({ where: { orgId, recipientEmail: `seg-form-${stamp}@example.com` } });
+    expect(stored.params).toEqual({ segmentBy: 'department', segment: 'Engineering' });
+
+    // Corrected in place, and a pause keeps the slice.
+    await page.getByTestId('report-sub-edit').click();
+    const edit = page.getByTestId('report-sub-edit-form');
+    await edit.getByLabel('Hour (UTC)').fill('9');
+    await edit.getByTestId('segment-picker').selectOption('Sales');
+    await edit.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByTestId('report-sub-slice')).toHaveText('Department: Sales');
+    await expect(edit).toHaveCount(0);
+    await page.getByTestId('report-sub-toggle').click();
+    await expect.poll(async () => (await prisma.reportSubscription.findUniqueOrThrow({ where: { id: stored.id } })).isActive).toBe(false);
+    expect(await prisma.reportSubscription.findUniqueOrThrow({ where: { id: stored.id } })).toMatchObject({ hour: 9, cadence: 'WEEKLY', params: { segmentBy: 'department', segment: 'Sales' } });
+
     // A subscription can store the slice; deleting the attribute degrades it.
     const sub = await page.request.post('/api/admin/report-subscriptions', {
       data: { reportKey: 'pipeline-funnel', cadence: 'WEEKLY', dayOfWeek: 1, hour: 6, locale: 'en', format: 'EMAIL_SUMMARY', recipientEmail: `seg-dean-${stamp}@example.com`, segmentBy: 'department' },

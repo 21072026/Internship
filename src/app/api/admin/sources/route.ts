@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { logActivity } from '@/lib/activity';
 import { z } from 'zod';
+import { sourceSchema } from '@/lib/sourceSchema';
 import { withTenantScope } from '@/lib/orgContext';
 import { outcomeStageKeys } from '@/lib/pipelineStages';
 import { attributedLeadWhere } from '@/lib/leadAttribution';
@@ -10,7 +11,6 @@ import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { resolveOrgId } from '@/lib/orgScope';
 import { defaultOrgId } from '@/lib/defaultOrg';
 import { findOrCreateSource } from '@/lib/leadSource';
-import { SOURCE_NAME_MAX } from '@/lib/leadSourceName';
 import { requirePermission } from '@/lib/authz';
 import { OUR_HIRE_WHERE, PLACEMENT_RELATION_WHERE } from '@/lib/placement';
 
@@ -87,19 +87,13 @@ export async function GET(request: Request) {
   });
 }
 
-const schema = z.object({
-  name: z.string().trim().min(1).max(SOURCE_NAME_MAX),
-  contactName: z.string().trim().max(120).optional(),
-  contactEmail: z.email().max(160).optional().or(z.literal('')),
-});
-
 // POST — create a source (admin).
 export async function POST(request: Request) {
   const gate = await requirePermission('user.write', { request });
   if ('error' in gate) return gate.error;
   const { session } = gate;
   return await withTenantScope(session, async () => {
-  const parsed = schema.safeParse(await request.json().catch(() => null));
+  const parsed = sourceSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Validation failed', details: z.flattenError(parsed.error) }, { status: 400 });
   const { name, contactName, contactEmail } = parsed.data;
   // Unique PER TENANT (#2570): `(orgId, name)`. Created through the one

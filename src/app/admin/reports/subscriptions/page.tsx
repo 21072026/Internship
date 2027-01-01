@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { CalendarClock, Pause, Play, Send, Trash2 } from 'lucide-react';
+import { CalendarClock, Pause, Pencil, Play, Send, Trash2 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
@@ -24,6 +24,7 @@ import { sendRequest } from '@/lib/sendRequest';
 import { OptionsError } from '@/components/ui/OptionsError';
 import { useStaffOptions } from '@/lib/useOptions';
 import { NewItemCard, useNewItem } from '@/components/admin/NewItemCard';
+import { ReportSlicePickers, useSliceAttributes, useSliceText, type SliceAttribute } from '@/components/admin/ReportSlice';
 import { May } from '@/lib/adminTierClient';
 
 // /admin/reports/subscriptions (#1905): the org's scheduled reports. The
@@ -41,6 +42,8 @@ interface Send {
 interface Subscription {
   id: string;
   reportKey: string;
+  /** The stored slice: { segmentBy, segment? }. */
+  params: unknown;
   cadence: 'WEEKLY' | 'MONTHLY' | 'QUARTERLY';
   dayOfWeek: number | null;
   dayOfMonth: number | null;
@@ -72,7 +75,80 @@ const BLANK = {
   hour: 7,
   locale: 'en' as string,
   format: 'EMAIL_SUMMARY' as string,
+  segmentBy: '',
+  segment: '',
 };
+
+type Schedule = Pick<typeof BLANK, 'cadence' | 'dayOfWeek' | 'dayOfMonth' | 'hour' | 'locale' | 'format' | 'segmentBy' | 'segment'>;
+
+const isSliceable = (reportKey: string) => !!REPORT_DEFINITIONS.find((d) => d.key === reportKey)?.segmentSubject;
+
+/** What the API takes for a schedule, from the form of a new or an existing one. */
+const scheduleBody = (s: Schedule) => ({
+  cadence: s.cadence,
+  dayOfWeek: s.cadence === 'WEEKLY' ? s.dayOfWeek : null,
+  dayOfMonth: s.cadence === 'WEEKLY' ? null : s.dayOfMonth,
+  hour: s.hour,
+  locale: s.locale,
+  format: s.format,
+});
+
+const sliceBody = (s: Schedule, reportKey: string) =>
+  isSliceable(reportKey) && s.segmentBy ? { segmentBy: s.segmentBy, segment: s.segment.trim() || null } : { segmentBy: null, segment: null };
+
+/** When, in which language and form, and which slice: the part that can be changed later. */
+function ScheduleFields({ value, onChange, reportKey, attributes, localHour }: {
+  value: Schedule;
+  onChange: (patch: Partial<Schedule>) => void;
+  reportKey: string;
+  attributes: SliceAttribute[];
+  localHour: (hour: number) => string;
+}) {
+  const U = useT().reportSubscriptions.ui;
+  return (
+    <>
+      <Select
+        label={U.cadenceLabel}
+        value={value.cadence}
+        onChange={(e) => onChange({ cadence: e.target.value })}
+        options={CADENCES.map((c) => ({ value: c, label: U.cadences[c] }))}
+      />
+      {value.cadence === 'WEEKLY' ? (
+        <Select
+          label={U.weekday}
+          value={String(value.dayOfWeek)}
+          onChange={(e) => onChange({ dayOfWeek: Number(e.target.value) })}
+          options={U.weekdays.map((d, i) => ({ value: String(i + 1), label: d }))}
+        />
+      ) : (
+        <Input label={U.dayOfMonth} type="number" min={1} max={28} value={value.dayOfMonth} onChange={(e) => onChange({ dayOfMonth: Number(e.target.value) })} />
+      )}
+      <Input label={U.hour} hint={localHour(value.hour) || undefined} type="number" min={0} max={23} value={value.hour} onChange={(e) => onChange({ hour: Number(e.target.value) })} />
+      <Select
+        label={U.language}
+        value={value.locale}
+        onChange={(e) => onChange({ locale: e.target.value })}
+        options={SUBSCRIPTION_LOCALES.map((l) => ({ value: l, label: U.languages[l] }))}
+      />
+      <Select
+        label={U.formatLabel}
+        value={value.format}
+        onChange={(e) => onChange({ format: e.target.value })}
+        options={FORMATS.map((f) => ({ value: f, label: U.formats[f] }))}
+      />
+      {/* An org without attributes has nothing to slice by. */}
+      {attributes.length > 0 && (
+        <ReportSlicePickers
+          attributes={attributes}
+          sliceable={isSliceable(reportKey)}
+          segmentBy={value.segmentBy}
+          segment={value.segment}
+          onChange={onChange}
+        />
+      )}
+    </>
+  );
+}
 
 export default function ReportSubscriptionsPage() {
   const capabilities = useCapabilities();
@@ -88,6 +164,8 @@ export default function ReportSubscriptionsPage() {
   // Which entitlement the 403 named (#1745): export or analytics, read from its `code` body.
   const [lockedFeature, setLockedFeature] = useState<PremiumFeature>('REPORT_EXPORT');
   const staffOptions = useStaffOptions(!locked);
+  const { options: attributeOptions, attributes } = useSliceAttributes(!locked);
+  const sliceText = useSliceText(attributes);
   const [form, setForm] = useState<typeof BLANK>({ ...BLANK, locale });
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -136,6 +214,44 @@ export default function ReportSubscriptionsPage() {
   // which cannot take "vor 5 Tagen". The delivery history below is relative.
   const date = (iso: string) => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
 
+  const patchForm = (patch: Partial<Schedule>) => setForm((f) => ({ ...f, ...patch }));
+
+  // The recipient and the report stay: another one is another subscription.
+  const [editing, setEditing] = useState<{ sub: Subscription; draft: Schedule } | null>(null);
+  const [editError, setEditError] = useState<string | null>(null);
+  const startEdit = (s: Subscription) => {
+    const { segmentBy = '', segment = '' } = (s.params ?? {}) as { segmentBy?: string; segment?: string };
+    setEditError(null);
+    setEditing({
+      sub: s,
+      draft: { cadence: s.cadence, dayOfWeek: s.dayOfWeek ?? 1, dayOfMonth: s.dayOfMonth ?? 1, hour: s.hour, locale: s.locale, format: s.format, segmentBy, segment },
+    });
+  };
+  const saveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editing) return;
+    const { sub, draft } = editing;
+    const before = (sub.params ?? {}) as { segmentBy?: string; segment?: string };
+    const sliceChanged = draft.segmentBy !== (before.segmentBy ?? '') || draft.segment.trim() !== (before.segment ?? '');
+    setBusy(sub.id);
+    setEditError(null);
+    try {
+      const res = await sendRequest(`/api/admin/report-subscriptions/${sub.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...scheduleBody(draft), ...(sliceChanged ? sliceBody(draft, sub.reportKey) : {}) }),
+      });
+      if (!res.ok) {
+        setEditError(errorText((await res.json().catch(() => ({}))).code));
+        return;
+      }
+      setEditing(null);
+      await load();
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const create = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
@@ -146,12 +262,8 @@ export default function ReportSubscriptionsPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           reportKey: form.reportKey,
-          cadence: form.cadence,
-          dayOfWeek: form.cadence === 'WEEKLY' ? form.dayOfWeek : null,
-          dayOfMonth: form.cadence === 'WEEKLY' ? null : form.dayOfMonth,
-          hour: form.hour,
-          locale: form.locale,
-          format: form.format,
+          ...scheduleBody(form),
+          ...sliceBody(form, form.reportKey),
           ...(form.kind === 'team'
             ? { recipientUserId: form.recipientUserId || null }
             : { recipientEmail: form.recipientEmail || null, recipientName: form.recipientName || null }),
@@ -257,36 +369,9 @@ export default function ReportSubscriptionsPage() {
               <Input label={U.name} value={form.recipientName} onChange={(e) => set('recipientName', e.target.value)} maxLength={191} />
             </>
           )}
-          <Select
-            label={U.cadenceLabel}
-            value={form.cadence}
-            onChange={(e) => set('cadence', e.target.value)}
-            options={CADENCES.map((c) => ({ value: c, label: U.cadences[c] }))}
-          />
-          {form.cadence === 'WEEKLY' ? (
-            <Select
-              label={U.weekday}
-              value={String(form.dayOfWeek)}
-              onChange={(e) => set('dayOfWeek', Number(e.target.value))}
-              options={U.weekdays.map((d, i) => ({ value: String(i + 1), label: d }))}
-            />
-          ) : (
-            <Input label={U.dayOfMonth} type="number" min={1} max={28} value={form.dayOfMonth} onChange={(e) => set('dayOfMonth', Number(e.target.value))} />
-          )}
-          <Input label={U.hour} hint={localHour(form.hour) || undefined} type="number" min={0} max={23} value={form.hour} onChange={(e) => set('hour', Number(e.target.value))} />
-          <Select
-            label={U.language}
-            value={form.locale}
-            onChange={(e) => set('locale', e.target.value)}
-            options={SUBSCRIPTION_LOCALES.map((l) => ({ value: l, label: U.languages[l] }))}
-          />
-          <Select
-            label={U.formatLabel}
-            value={form.format}
-            onChange={(e) => set('format', e.target.value)}
-            options={FORMATS.map((f) => ({ value: f, label: U.formats[f] }))}
-          />
+          <ScheduleFields value={form} onChange={patchForm} reportKey={form.reportKey} attributes={attributes} localHour={localHour} />
           <div className="sm:col-span-2">
+            <OptionsError of={[attributeOptions]} />
             {formError && <p role="alert" className="mb-3 text-sm text-red-700 dark:text-red-300" data-testid="report-sub-error">{formError}</p>}
             <p className="mb-3 text-xs text-gray-500 dark:text-gray-400">{U.floorHint}</p>
             <Button type="submit" disabled={saving}>{U.create}</Button>
@@ -314,6 +399,7 @@ export default function ReportSubscriptionsPage() {
                     <p className="mt-0.5 break-words text-sm text-gray-600 dark:text-gray-300">
                       {s.recipientUser ? s.recipientUser.fullName : s.recipientName ? `${s.recipientName} · ${s.recipientEmail}` : s.recipientEmail}
                     </p>
+                    {sliceText(s.params) && <p className="mt-0.5 break-words text-sm text-gray-600 dark:text-gray-300" data-testid="report-sub-slice">{sliceText(s.params)}</p>}
                     <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
                       {schedule(s)} · {U.languages[s.locale]} · {U.formats[s.format]} ·{' '}
                       <span className={s.isActive ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}>
@@ -322,9 +408,12 @@ export default function ReportSubscriptionsPage() {
                       · {s.lastSentAt ? U.lastSent.replace('{date}', date(s.lastSentAt)) : U.neverSent}
                     </p>
                   </div>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-2 sm:shrink-0">
                     <May permission="content.write"><Button size="sm" variant="outline" onClick={() => testSend(s)} disabled={busy === s.id} data-testid="report-sub-test">
                       <Send className="mr-1 h-3.5 w-3.5" />{U.test}
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => startEdit(s)} disabled={busy === s.id} aria-expanded={editing?.sub.id === s.id} data-testid="report-sub-edit">
+                      <Pencil className="mr-1 h-3.5 w-3.5" />{t.common.edit}
                     </Button>
                     <Button size="sm" variant="outline" onClick={() => toggle(s)} disabled={busy === s.id} data-testid="report-sub-toggle">
                       {s.isActive ? <Pause className="mr-1 h-3.5 w-3.5" /> : <Play className="mr-1 h-3.5 w-3.5" />}
@@ -335,6 +424,22 @@ export default function ReportSubscriptionsPage() {
                     </Button></May>
                   </div>
                 </div>
+                {editing?.sub.id === s.id && (
+                  <form onSubmit={saveEdit} className="mt-4 grid grid-cols-1 gap-4 border-t border-gray-100 pt-4 dark:border-gray-800 sm:grid-cols-2" data-testid="report-sub-edit-form">
+                    <ScheduleFields
+                      value={editing.draft}
+                      onChange={(patch) => setEditing((e) => e && { ...e, draft: { ...e.draft, ...patch } })}
+                      reportKey={s.reportKey}
+                      attributes={attributes}
+                      localHour={localHour}
+                    />
+                    <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
+                      {editError && <p role="alert" className="w-full text-sm text-red-700 dark:text-red-300">{editError}</p>}
+                      <Button type="submit" size="sm" disabled={busy === s.id}>{t.common.save}</Button>
+                      <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(null)}>{t.common.cancel}</Button>
+                    </div>
+                  </form>
+                )}
                 <details className="mt-3 text-sm">
                   <summary className="cursor-pointer text-gray-600 dark:text-gray-300">{U.history}</summary>
                   {s.sends.length === 0 ? (

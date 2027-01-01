@@ -406,6 +406,8 @@ const messages = {
       contactPhone: 'Contact phone',
       source: 'Source',
       sourcePlaceholder: 'e.g. Trade fair, LinkedIn, Phone',
+      owner: 'Owner',
+      ownerDefault: 'Default owner, otherwise me',
       stage: 'Starting stage',
       submit: 'Create lead',
       created: 'Lead created and placed on the board.',

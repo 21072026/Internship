@@ -10,6 +10,9 @@ import { useModalFocus } from '@/components/ui/useModalFocus';
 import { useResolvedStages } from '@/lib/pipelineStagesClient';
 import { onPathKeys, startStageKey } from '@/lib/pipeline';
 import { resolveNewLeadNames } from '@/lib/newLeadNameRule';
+import { OptionsError } from '@/components/ui/OptionsError';
+import { Select } from '@/components/ui/Select';
+import { useStaffOptions } from '@/lib/useOptions';
 import { adminFailure } from '@/lib/adminFailure';
 
 // "New lead / account" for a MARKETING org (#2562). The dialog only collects
@@ -75,6 +78,9 @@ export function NewMarketingLeadDialog({
   }, [stages]);
   const [fields, setFields] = useState(EMPTY);
   const [stage, setStage] = useState('');
+  // Left at '' the server names the owner: the org's default one, else whoever types it in.
+  const [ownerId, setOwnerId] = useState('');
+  const owners = useStaffOptions(!isSales);
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   // The field rules (#3821) speak under their fields, not in the banner, from
@@ -114,7 +120,7 @@ export function NewMarketingLeadDialog({
     try {
       // Blank optional fields are left out, so the import reads them as
       // "the form said nothing" rather than as an empty value.
-      const body: Record<string, string> = { stage: chosenStage, ...(companyId ? { companyId } : {}) };
+      const body: Record<string, string> = { stage: chosenStage, ...(companyId ? { companyId } : {}), ...(ownerId ? { ownerId } : {}) };
       for (const [key, value] of Object.entries(fields)) {
         if (value.trim()) body[key] = value.trim();
       }
@@ -346,6 +352,19 @@ export function NewMarketingLeadDialog({
               ))}
             </select>
           </div>
+          {!isSales && (
+            <div>
+              <Select
+                id="new-lead-owner"
+                data-testid="new-lead-owner"
+                label={nl.owner}
+                options={[{ value: '', label: nl.ownerDefault }, ...owners.items.map((o) => ({ value: o.id, label: o.fullName }))]}
+                value={ownerId}
+                onChange={(e) => setOwnerId(e.target.value)}
+              />
+              <OptionsError of={[owners]} />
+            </div>
+          )}
           <div className="flex flex-wrap justify-end gap-2 pt-2">
             <Button type="button" variant="outline" onClick={onClose}>
               {/* The lead is saved by then: "Cancel" would read as taking it back. */}

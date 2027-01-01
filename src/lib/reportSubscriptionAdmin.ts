@@ -2,6 +2,7 @@
 // and the write-time checks a subscription must pass before it is stored.
 import type { Session } from 'next-auth';
 import { NextResponse } from 'next/server';
+import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { entitled } from '@/lib/entitlements';
 import { settingsOrgOf } from '@/lib/settingsOrg';
@@ -47,6 +48,22 @@ export async function subscriptionWriteProblem(orgId: string, input: Subscriptio
     }
   }
   return null;
+}
+
+/** Slice by an org attribute (#1920): its key, and optionally one value. */
+export const sliceFields = {
+  segmentBy: z.string().regex(/^[a-z][a-z0-9_]{0,63}$/).nullable().optional(),
+  segment: z.string().trim().max(191).nullable().optional(),
+};
+
+export const sliceParams = (segmentBy: string, segment: string | null | undefined) => ({ segmentBy, ...(segment ? { segment } : {}) });
+
+/** A slice must name a segmentable attribute of this org, on a report that can be sliced. */
+export async function sliceProblem(orgId: string, reportKey: string, segmentBy: string | null | undefined): Promise<NextResponse | null> {
+  if (!segmentBy) return null;
+  const attr = await prisma.orgAttribute.findFirst({ where: { orgId, key: segmentBy, isSegmentable: true }, select: { id: true } });
+  if (attr && getReportDefinition(reportKey)?.segmentSubject) return null;
+  return NextResponse.json({ error: 'Not a segmentable attribute for this report', code: 'invalid_segment' }, { status: 400 });
 }
 
 /** What the admin screen and API return for one subscription — no other tenant's data, no tokens. */

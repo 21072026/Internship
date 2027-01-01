@@ -446,6 +446,7 @@ const messages: typeof en = {
     'sla.breach_acknowledged': 'Geciken kayıt görüldü',
     'sla.breach_snoozed': 'Geciken kayıt ertelendi',
     'source.created': 'Kaynak oluşturuldu',
+    'source.updated': 'Kaynak değiştirildi',
     'source.deleted': 'Kaynak silindi',
     'source.mentee_added': 'Kaynak kişi ekledi',
     'sourceuser.created': 'Kaynak hesabı oluşturuldu',

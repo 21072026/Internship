@@ -12,6 +12,7 @@ const messages = {
     people: 'people',
     title: 'Referral sources',
     subtitle: 'Where mentees came from — track volume and conversion by source',
+    edit: 'Edit source',
     newSource: 'New source',
     name: 'Name',
     contact: 'Contact',

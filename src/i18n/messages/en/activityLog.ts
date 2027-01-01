@@ -450,6 +450,7 @@ const messages = {
     'sla.breach_acknowledged': 'Overdue item acknowledged',
     'sla.breach_snoozed': 'Overdue item postponed',
     'source.created': 'Source created',
+    'source.updated': 'Source changed',
     'source.deleted': 'Source deleted',
     'source.mentee_added': 'Person added by a source',
     'sourceuser.created': 'Source account created',
