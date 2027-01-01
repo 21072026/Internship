@@ -171,3 +171,6 @@
 - **Compare the product with its own free sample (round 224).** Writing the public reference letter showed that the product's
   draft was one empty paragraph, and that a written letter was lost by changing a date or clicking beside the window. Text a
   person typed is state of its own; only the untouched draft may follow the fields.
+- **`toHaveURL` is true before a reload (PR 5047).** The address changes, then the page reloads for a missing part; what a test did
+  in between was lost with the old document. Wait for the `load` event and then `waitForURL()`. And never run `next dev` between
+  a build and an e2e run: it overwrites `.next`.

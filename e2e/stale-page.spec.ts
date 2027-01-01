@@ -46,13 +46,22 @@ test.describe('signed in', () => {
   test.afterAll(() => cleanupByEmail(email));
 
   test('the next page opens after a deploy, and an action that lost its code says so', async ({ page }) => {
+    let lastPart = Date.now();
+    page.on('requestfinished', (request) => {
+      if (request.url().includes('/_next/static/chunks/')) lastPart = Date.now();
+    });
     await signInAndSettle(page, email, 'StalePage123!', '/mentor');
+    // The dashboard loads parts of its own late; a deploy in that moment reloads the dashboard instead.
+    await expect.poll(() => Date.now() - lastPart).toBeGreaterThan(700);
     await newVersionGoesLive(page);
+    const reloaded = page.waitForEvent('load');
     await page.evaluate(() => {
       const link = document.querySelector<HTMLAnchorElement>('a[href="/mentor/analytics"], a[href="/mentor/interactions"], a[href="/mentor/calendar"]')!;
       link.click();
     });
-    await expect(page).toHaveURL(/\/mentor\/(analytics|interactions|calendar)$/);
+    // The old page has the new address and a heading before it reloads; only the new one, hydrated, can say anything.
+    await reloaded;
+    await page.waitForURL(/\/mentor\/(analytics|interactions|calendar)$/);
     await expect(page.locator('main h1').first()).toBeVisible();
     await expect(page.getByTestId('route-error-boundary')).toHaveCount(0);
 
