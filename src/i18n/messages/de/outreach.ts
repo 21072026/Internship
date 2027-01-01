@@ -273,6 +273,9 @@ const messages: typeof en = {
     hours: '{n} Std.',
   },
   announcements: {
+    reuse: 'Wiederverwenden',
+    reuseReplace: 'Die Ankündigung, die du gerade schreibst, durch diese ersetzen?',
+    reused: 'Die Ankündigung steht oben im Formular. Bearbeite und sende sie, die alte bleibt unverändert.',
     title: 'Ankündigungen',
     emailSubject: 'Ankündigung',
     emailOpenLink: 'Ankündigungslink öffnen',

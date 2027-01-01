@@ -181,6 +181,10 @@ html.density-compact .space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 
  */
 .text-gray-400,
 .text-gray-500 { color: #676e7c; }
+/* A dialog's backdrop covers the whole window wherever it is rendered: as a child
+   of a `space-y-*` page it took that margin and left a light strip at the top. */
+.fixed.inset-0 { margin-block: 0 !important; }
+
 /* A placeholder is text too: Tailwind's default gray-400 is 2.5:1 on white. */
 input::placeholder,
 textarea::placeholder { color: #676e7c; }

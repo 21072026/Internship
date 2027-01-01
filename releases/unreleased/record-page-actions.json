@@ -1,0 +1,21 @@
+{
+  "bump": "minor",
+  "changelog": "A company's page (`/admin/companies/[id]`) carries the actions its list row has: edit, feature access, login, export, merge, archive and delete (`CompanyActions`, one component for both). A role's page (`/admin/requisitions/[id]`) opens the same form as the list (`RequisitionFormDialog`). A person's page (candidate, mentor) links to their row under Users (`quick-account`). A dialog's backdrop no longer leaves a light strip at the top of a `space-y-*` page. `?new=company` and `?new=role[&companyId=]` open those create forms (`useAskedNew`): the command palette uses them, and a company's menu starts a role for it.",
+  "notes": {
+    "en": [
+      "A company and a role can be edited on their own page, and a company archived or deleted there, without going back to the list.",
+      "A candidate's or mentor's page now leads straight to their account settings.",
+      "A new role can be started from the company it is for, and the command palette opens the form for a new company or role directly."
+    ],
+    "tr": [
+      "Şirket ve iş talebi kendi sayfasında düzenlenebiliyor, şirket orada arşivlenip silinebiliyor; listeye dönmek gerekmiyor.",
+      "Aday ve mentor sayfasından kişinin hesap ayarlarına tek tıkla geçiliyor.",
+      "Yeni iş talebi, ait olduğu şirketten başlatılabiliyor; komut paleti de yeni şirket ve iş talebi formunu doğrudan açıyor."
+    ],
+    "de": [
+      "Unternehmen und Stellen lassen sich auf ihrer eigenen Seite bearbeiten, Unternehmen dort auch archivieren oder löschen, ohne Umweg über die Liste.",
+      "Von der Seite einer Kandidatin oder eines Mentors geht es direkt zu den Kontoeinstellungen.",
+      "Eine neue Stelle lässt sich direkt beim Unternehmen anlegen, und die Befehlspalette öffnet das Formular für ein neues Unternehmen oder eine neue Stelle direkt."
+    ]
+  }
+}

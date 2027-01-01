@@ -3,8 +3,9 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { signIn, useSession } from 'next-auth/react';
-import { MessageSquare, LogIn } from 'lucide-react';
+import { MessageSquare, LogIn, UserCog } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { ButtonLink } from '@/components/ui/ButtonLink';
 import { useAskText } from '@/components/ui/ConfirmProvider';
 import { useT } from '@/i18n/client';
 import { roleHome } from '@/lib/roleHome';
@@ -17,10 +18,13 @@ import { useMay } from '@/lib/adminTierClient';
 export function UserQuickActions({
   userId,
   role,
+  account,
   className = '',
 }: {
   userId: string;
   role?: string | null;
+  /** Given on an administrator's page of a person: the way to their row under Users, where access is managed. */
+  account?: { email: string; isActive: boolean };
   className?: string;
 }) {
   const t = useT();
@@ -89,6 +93,11 @@ export function UserQuickActions({
         <Button type="button" size="sm" variant="outline" loading={busy === 'impersonate'} onClick={loginAs} data-testid="quick-login-as">
           <LogIn className="mr-1 h-4 w-4" /> {t.usersAdmin.loginAs}
         </Button>
+      )}
+      {account && (
+        <ButtonLink size="sm" variant="outline" href={`/admin/users?search=${encodeURIComponent(account.email)}${account.isActive ? '' : '&view=ARCHIVED'}`} data-testid="quick-account">
+          <UserCog className="mr-1 h-4 w-4" aria-hidden /> {t.usersAdmin.accountSettings}
+        </ButtonLink>
       )}
       {error && <span role="alert" className="text-xs text-red-600">{error}</span>}
     </div>

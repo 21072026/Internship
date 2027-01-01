@@ -9,13 +9,10 @@ import { parseGateBody, type GateInfo } from '@/lib/upgradePrompt';
 import { useCallback, useRef, useState, useEffect } from 'react';
 import Link from 'next/link';
 import { verticalHasCapability } from '@/lib/verticals';
-import { MoreMenu } from '@/components/ui/MoreMenu';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { ExportLockedNote } from '@/components/admin/ExportLockedNote';
 import { Button } from '@/components/ui/Button';
-import { DeleteImpactLines, useDeleteImpact } from '@/components/DeleteImpact';
-import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { useModalFocus } from '@/components/ui/useModalFocus';
 import { COMPANY_SORT_KEYS, DEFAULT_COMPANY_SORT } from '@/lib/companySort';
@@ -23,14 +20,14 @@ import { COMPANY_SORT_KEYS, DEFAULT_COMPANY_SORT } from '@/lib/companySort';
 
 import { AccountOwnerBar } from '@/components/admin/AccountOwnerBar';
 import { interpolate } from '@/lib/interpolate';
+import { CompanyActions, CompanyEditDialog } from '@/components/admin/CompanyActions';
 import { CompanyForm } from '@/components/forms/CompanyForm';
-import { CompanyEntitlements } from '@/components/admin/CompanyEntitlements';
 import { NewMarketingLeadDialog } from '@/components/admin/NewMarketingLeadDialog';
 import { CompanyVerificationControl, verificationVariant } from '@/components/admin/CompanyVerificationControl';
 import { COMPANY_VERIFICATION_STATUSES, isCompanyVerificationStatus } from '@/lib/companyVerification';
 import { useVertical } from '@/lib/verticalClient';
 import { marketingEmailAllowed, type PermissionRow } from '@/lib/contactPermissionRule';
-import { Archive, ArchiveRestore, Building2, Plus, KeyRound, Pencil, Trash2, Search, Sparkles, UserPlus, Download, GitMerge } from 'lucide-react';
+import { Building2, Plus, KeyRound, Search, UserPlus, Download } from 'lucide-react';
 import { useAnalyticsEntitlements } from '@/lib/analyticsEntitlementsClient';
 import { PhoneFilters } from '@/components/ui/PhoneFilters';
 import { RelativeTime } from '@/components/ui/RelativeTime';
@@ -42,17 +39,16 @@ import { adminFailure } from '@/lib/adminFailure';
 import { ShownError } from '@/lib/apiFailure';
 import { useListState, useListScroll, useListWalk } from '@/lib/useListState';
 import { knownValue } from '@/lib/listUrlState';
+import { useAskedNew } from '@/lib/useAskedNew';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { useConfirmSimilarCompanies } from '@/components/admin/SimilarCompanies';
-import { changedFields } from '@/lib/changedFields';
 import { sendRequest } from '@/lib/sendRequest';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { OptionsError } from '@/components/ui/OptionsError';
 import { useOptions } from '@/lib/useOptions';
 import { May } from '@/lib/adminTierClient';
 import { FilterChips } from '@/components/ui/FilterChips';
-import { useToast } from '@/components/ui/Toast';
 import { notArchived } from '@/lib/notArchived';
 
 interface Company {
@@ -92,10 +88,8 @@ export default function CompaniesPage() {
   const isMarketing = vertical === 'MARKETING';
   const canProvisionLogins = verticalHasCapability(vertical, 'placements');
   const [showNewLead, setShowNewLead] = useState(false);
-  // `?new=lead` opens the dialog: the launch list's "add your first leads" (#4149).
-  useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('new') === 'lead') setShowNewLead(true);
-  }, []);
+  // The launch list's "add your first leads" (#4149).
+  useAskedNew('lead', () => setShowNewLead(true));
   const [companies, setCompanies] = useState<Company[]>([]);
   // The company <select> below provisions a login and must offer EVERY company,
   // not the page currently on screen — so it reads the same route with `all=1`
@@ -137,20 +131,10 @@ export default function CompaniesPage() {
   const contact = values.contact === 'quiet' ? 'quiet' : 'all';
   const show = knownValue(values.show, ['', 'archived'] as const, '');
   const filtered = Boolean(search.trim()) || permission !== 'all' || owner !== 'all' || source !== 'all' || verification !== 'all' || contact !== 'all';
-  const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(null);
-  const [deleting, setDeleting] = useState(false);
   const [showForm, setShowForm] = useState(false);
-  const [editingCompany, setEditingCompany] = useState<Company | null>(null);
-  // The record the edit dialog is filled from. It is read from
-  // GET /api/companies/[id], not borrowed from the paged list row that was
-  // clicked: opening a company is the read the access log records (#2433), and
-  // that route is where it is recorded. The list row still decides which
-  // company the dialog is for, and titles it while the read is in flight.
-  const [editingDetail, setEditingDetail] = useState<Company | null>(null);
-  const [editLoadFailed, setEditLoadFailed] = useState(false);
-  /** Which company the in-flight detail read was asked about. */
-  const editForRef = useRef<string | null>(null);
-  const [entitlingCompany, setEntitlingCompany] = useState<Company | null>(null);
+  useAskedNew('company', () => setShowForm(true));
+  // From a row, or "Open existing account" in the new-lead dialog.
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [error, setError] = useState('');
   // The plan's company band (#1752): the upgrade prompt above the list.
   const [gate, setGate] = useState<GateInfo | null>(null);
@@ -172,36 +156,11 @@ export default function CompaniesPage() {
     // After the form is on the page (it may be open already).
     setTimeout(() => (companyId ? loginNameRef : loginPickerRef).current?.focus(), 0);
   };
-  const closeCompanyForm = () => {
-    editForRef.current = null;
-    setShowForm(false);
-    setEditingCompany(null);
-    setEditingDetail(null);
-    setEditLoadFailed(false);
-  };
+  // The company's own page sends its "create login" here.
+  useAskedNew('login', (params) => openLogin(params.get('companyId') ?? ''));
 
-  // Same tagging as the delete-impact read below: open A, close, open B, and
-  // A's slower answer must not fill B's form, one click before a save that
-  // would write A's fields onto B.
-  const openEdit = async (company: Company) => {
-    editForRef.current = company.id;
-    setEditingCompany(company);
-    setEditingDetail(null);
-    setEditLoadFailed(false);
-    try {
-      const res = await fetch(`/api/companies/${company.id}`);
-      if (!res.ok) throw new Error('detail');
-      const data = await res.json();
-      if (editForRef.current !== company.id) return;
-      setEditingDetail(data.company);
-    } catch {
-      // No silent fallback to the list row: a form that opens anyway would be
-      // a company opened without the read that records it.
-      if (editForRef.current !== company.id) return;
-      setEditLoadFailed(true);
-    }
-  };
-  const companyDialogRef = useModalFocus<HTMLDivElement>(showForm || editingCompany !== null, closeCompanyForm);
+  const closeCompanyForm = () => setShowForm(false);
+  const companyDialogRef = useModalFocus<HTMLDivElement>(showForm, closeCompanyForm);
 
   const createCompanyLogin = async () => {
     setClBusy(true);
@@ -358,79 +317,8 @@ export default function CompaniesPage() {
     setShowForm(false);
   };
 
-  const handleUpdate = async (data: {
-    name?: string;
-    description?: string;
-    contactEmail?: string;
-    industry?: string;
-  }) => {
-    if (!editingCompany) return;
-    // Only what was changed here: a colleague's edit of another field stays.
-    const changes = changedFields(data, editingDetail ?? {});
-    if (Object.keys(changes).length === 0) {
-      closeCompanyForm();
-      return;
-    }
-    const res = await sendRequest(`/api/companies/${editingCompany.id}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(changes),
-    });
-    if (!res.ok) {
-      const body = await res.json();
-      throw new ShownError(adminFailure(res, body, t, { fallback: t.companiesPage.updateFailed }));
-    }
+  const reload = async () => {
     await Promise.all([fetchCompanies(), refreshPickerIfLoaded()]);
-    closeCompanyForm();
-  };
-
-  const toast = useToast();
-  const archive = async (company: Company, archived: boolean) => {
-    setError('');
-    const res = await sendRequest(`/api/companies/${company.id}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ archived }),
-    });
-    if (!res.ok) {
-      setError(adminFailure(res, await res.json(), t, { fallback: t.companiesPage.updateFailed }));
-      window.scrollTo({ top: 0 });
-      return;
-    }
-    toast((archived ? t.companiesPage.archiving.archivedDone : t.companiesPage.archiving.restoredDone).replace('{name}', company.name));
-    await Promise.all([fetchCompanies(), refreshPickerIfLoaded()]);
-  };
-
-  // Deleting an account is the one action on this page that cannot be undone,
-  // and the native `confirm()` it used to go through could only repeat the
-  // company's name back (#2441). The dialog now states the consequences the
-  // schema actually produces — what cascades away with the row, and what stays
-  // behind with its company link cleared — with the counts fetched first.
-  const dd = t.companiesPage.deleteDialog;
-
-  const impact = useDeleteImpact();
-
-  const askDelete = (company: Company) => {
-    setPendingDelete({ id: company.id, name: company.name });
-    void impact.ask(`/api/companies/${company.id}/delete-impact`);
-  };
-
-  const closeDeleteDialog = () => {
-    impact.drop();
-    setPendingDelete(null);
-  };
-
-  const confirmDelete = async () => {
-    if (!pendingDelete) return;
-    setDeleting(true);
-    try {
-      const res = await sendRequest(`/api/companies/${pendingDelete.id}`, { method: 'DELETE' });
-      if (!res.ok) setError(t.common.deleteFailed);
-      closeDeleteDialog();
-      await Promise.all([fetchCompanies(), refreshPickerIfLoaded()]);
-    } finally {
-      setDeleting(false);
-    }
   };
 
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
@@ -452,57 +340,7 @@ export default function CompaniesPage() {
     />
   );
   const rowActions = (company: Company) => (
-    <div className="flex shrink-0 items-center">
-      <May permission="company.write"><button
-        onClick={() => void openEdit(company)}
-        data-testid={`edit-company-${company.id}`}
-        title={t.companiesPage.editCompany}
-        aria-label={`${t.companiesPage.editCompany}: ${company.name}`}
-        className="inline-flex h-9 w-9 max-lg:h-11 max-lg:w-11 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-800"
-      >
-        <Pencil className="h-4 w-4" aria-hidden />
-      </button>
-      <MoreMenu inline label={`${t.companiesPage.moreActions}: ${company.name}`} testId={`company-actions-${company.id}`}>
-        <Button variant="ghost" size="sm" onClick={() => setEntitlingCompany(company)}>
-          <Sparkles className="h-4 w-4" aria-hidden />
-          {t.entitlements.title}
-        </Button>
-        {canProvisionLogins && (
-          <Button variant="ghost" size="sm" onClick={() => openLogin(company.id)} data-testid={`add-company-login-${company.id}`}>
-            <KeyRound className="h-4 w-4" aria-hidden />
-            {t.companiesPage.addLogin}
-          </Button>
-        )}
-        {/* One company, one JSON file (#2435). A plain link, like the
-            account export on /admin/settings: the route answers with
-            Content-Disposition, so the browser saves it. */}
-        <a
-          href={`/api/companies/${company.id}/export`}
-          download
-          data-testid={`export-company-${company.id}`}
-          className="flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-100 max-lg:min-h-11 dark:text-gray-300 dark:hover:bg-gray-800"
-        >
-          <Download className="h-4 w-4" aria-hidden />
-          {t.companiesPage.exportJson}
-        </a>
-        <Link
-          href={`/admin/duplicates?tab=companies&with=${company.id}`}
-          data-testid={`merge-company-${company.id}`}
-          className="flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-100 max-lg:min-h-11 dark:text-gray-300 dark:hover:bg-gray-800"
-        >
-          <GitMerge className="h-4 w-4" aria-hidden />
-          {t.companiesPage.mergeWith}
-        </Link>
-        <Button variant="ghost" size="sm" onClick={() => void archive(company, !company.archivedAt)} data-testid={`archive-company-${company.id}`}>
-          {company.archivedAt ? <ArchiveRestore className="h-4 w-4" aria-hidden /> : <Archive className="h-4 w-4" aria-hidden />}
-          {company.archivedAt ? t.companiesPage.archiving.restoreIt : t.companiesPage.archiving.archiveIt}
-        </Button>
-        <Button variant="ghost" size="sm" className="text-red-600 dark:text-red-400" onClick={() => askDelete(company)} data-testid={`delete-company-${company.id}`}>
-          <Trash2 className="h-4 w-4" aria-hidden />
-          {dd.title}
-        </Button>
-      </MoreMenu></May>
-    </div>
+    <CompanyActions company={company} onEdit={() => setEditingId(company.id)} onChanged={reload} onDeleted={reload} onAddLogin={() => openLogin(company.id)} />
   );
 
   return (
@@ -556,9 +394,7 @@ export default function CompaniesPage() {
           onCreated={() => Promise.all([fetchCompanies(), refreshPickerIfLoaded()]).then(() => undefined)}
           onOpenAccount={(companyId) => {
             setShowNewLead(false);
-            // The edit dialog reads the full record from GET /api/companies/[id]
-            // (the access-logged read, #2433); the row only has to name it.
-            void openEdit({ id: companyId, name: '', requisitions: [], _count: { mentorships: 0 } });
+            setEditingId(companyId);
           }}
         />
       )}
@@ -626,8 +462,9 @@ export default function CompaniesPage() {
       </Card></May>
       )}
 
-      {/* Create/Edit Modal */}
-      {(showForm || editingCompany) && (
+      {editingId && <CompanyEditDialog companyId={editingId} onClose={() => setEditingId(null)} onSaved={reload} />}
+
+      {showForm && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div
             ref={companyDialogRef}
@@ -638,67 +475,12 @@ export default function CompaniesPage() {
             className="bg-white rounded-2xl p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto"
           >
             <h2 id="company-form-title" className="text-xl font-bold text-gray-900 mb-6">
-              {editingCompany ? t.companiesPage.editCompany : t.companiesPage.addCompany}
+              {t.companiesPage.addCompany}
             </h2>
-            {editingCompany && !editingDetail ? (
-              editLoadFailed ? (
-                <div data-testid="company-edit-load-failed">
-                  <p className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
-                    {t.companiesPage.openFailed}
-                  </p>
-                  <Button type="button" variant="outline" onClick={closeCompanyForm}>
-                    {t.common.cancel}
-                  </Button>
-                </div>
-              ) : (
-                <p className="text-center py-8 text-gray-400" data-testid="company-edit-loading">
-                  {t.common.loading}
-                </p>
-              )
-            ) : (
-              <CompanyForm
-                defaultValues={editingDetail || undefined}
-                onSubmit={editingCompany ? handleUpdate : handleCreate}
-                onCancel={closeCompanyForm}
-                isEditing={!!editingCompany}
-                companyId={editingCompany?.id}
-                logoUrl={editingDetail?.logoUrl}
-              />
-            )}
+            <CompanyForm onSubmit={handleCreate} onCancel={closeCompanyForm} />
           </div>
         </div>
       )}
-
-      {/* Premium entitlements modal */}
-      {entitlingCompany && (
-        <CompanyEntitlements
-          companyId={entitlingCompany.id}
-          companyName={entitlingCompany.name}
-          onClose={() => setEntitlingCompany(null)}
-        />
-      )}
-
-      {/* Delete confirmation (#2441) — replaces the browser's confirm(). */}
-      <ConfirmDialog
-        open={pendingDelete !== null}
-        title={dd.title}
-        variant="danger"
-        loading={deleting}
-        confirmLabel={dd.confirm}
-        cancelLabel={t.common.cancel}
-        onConfirm={confirmDelete}
-        onCancel={closeDeleteDialog}
-        message={
-          pendingDelete ? (
-            <>
-              <p>{dd.intro.replace('{name}', pendingDelete.name)}</p>
-              <DeleteImpactLines impact={impact} testId="company-delete" />
-            </>
-          ) : (
-            ''
-          )
-        }
-      />
 
       {/* Search + order. Both are query parameters on /api/companies — the
           search box has its own testid because AdminNav renders a sidebar

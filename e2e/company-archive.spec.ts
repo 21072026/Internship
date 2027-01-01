@@ -26,7 +26,7 @@ test('a company is archived: off the list and the pickers, its records stay, and
     await page.goto('/admin/companies');
     await page.getByTestId(`company-actions-${old.id}`).click();
     await page.getByTestId(`archive-company-${old.id}`).click();
-    await expect(page.locator('#main-content').getByRole('alert')).toContainText(/open role/i);
+    await expect(page.getByRole('status').filter({ hasText: /open role/i })).toBeVisible();
     expect((await prisma.company.findUniqueOrThrow({ where: { id: old.id } })).archivedAt).toBeNull();
     await prisma.requisition.update({ where: { id: role.id }, data: { status: 'CANCELLED' } });
 

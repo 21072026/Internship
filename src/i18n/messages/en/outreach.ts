@@ -278,6 +278,9 @@ const messages = {
     hours: '{n} h',
   },
   announcements: {
+    reuse: 'Use again',
+    reuseReplace: 'Replace the announcement you are writing with this one?',
+    reused: 'The announcement is in the form above. Edit and send it; the old one stays as it is.',
     title: 'Announcements',
     emailSubject: 'Announcement',
     emailOpenLink: 'Open announcement link',

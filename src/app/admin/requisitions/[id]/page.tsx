@@ -18,6 +18,8 @@ import { APPLICATION_STAGES, DISPOSITION_CODES, canTransition, isClosedRole, typ
 import { sendRequest } from '@/lib/sendRequest';
 import { ClosedRoleNotice, type LeftOpen } from '@/components/admin/ClosedRoleNotice';
 import { May } from '@/lib/adminTierClient';
+import { Pencil } from 'lucide-react';
+import { RequisitionFormDialog, type RequisitionCompany, type RequisitionOwner, type RequisitionRecord } from '@/components/RequisitionFormDialog';
 
 // The admin's requisition detail (#1401): who is on this role (the applicant
 // board's rows, flattened), and who would fit it (the matching-candidates list,
@@ -79,6 +81,22 @@ export default function AdminRequisitionDetailPage() {
   }, [id]);
   useEffect(() => { void load(); }, [load]);
 
+  // The form takes the whole role and the people it can be given to.
+  const [form, setForm] = useState<{ item: RequisitionRecord; companies: RequisitionCompany[]; owners: RequisitionOwner[] } | null>(null);
+  const [opening, setOpening] = useState(false);
+  const openEdit = async () => {
+    if (!requisition) return;
+    setOpening(true);
+    setError('');
+    const [one, list] = await Promise.all([
+      loadJson<{ requisition: RequisitionRecord }>(`/api/requisitions/${id}`),
+      loadJson<{ companies?: RequisitionCompany[]; owners?: RequisitionOwner[] }>(`/api/requisitions?companyId=${requisition.company.id}&pageSize=1`),
+    ]);
+    setOpening(false);
+    if (one.state !== 'ok' || list.state !== 'ok') setError(t.requisitions.errors.loadFailed);
+    else setForm({ item: one.data.requisition, companies: list.data.companies ?? [], owners: list.data.owners ?? [] });
+  };
+
   const shortlist = async (menteeId: string) => {
     setError(''); setBusy(menteeId);
     const res = await sendRequest(`/api/requisitions/${id}/shortlist`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ menteeId }) });
@@ -119,6 +137,7 @@ export default function AdminRequisitionDetailPage() {
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="min-w-0 text-2xl font-bold text-gray-900 dark:text-gray-100">{requisition.title}</h1>
           <Badge>{(t.requisitions.statuses as Record<string, string>)[requisition.status] ?? requisition.status}</Badge>
+          <May permission="company.write"><Button size="sm" variant="outline" className="ml-auto" loading={opening} onClick={() => void openEdit()} data-testid="requisition-edit"><Pencil className="h-4 w-4" aria-hidden />{t.requisitions.edit}</Button></May>
         </div>
         <p className="text-sm text-gray-700 dark:text-gray-300">
           {t.requisitions.company}: <strong><Link href={`/admin/companies/${requisition.company.id}`} className="text-blue-600 hover:underline dark:text-blue-400">{requisition.company.name}</Link></strong> · {t.requisitions.filled}: <strong>{requisition.filled}/{requisition.openings}</strong>
@@ -129,6 +148,7 @@ export default function AdminRequisitionDetailPage() {
 
       {error && <p className="text-sm text-red-600 dark:text-red-400" role="alert" data-testid="requisition-detail-error">{error}</p>}
 
+      {form && <RequisitionFormDialog admin {...form} onClose={() => setForm(null)} onSaved={load} />}
       {leftOpen && <ClosedRoleNotice role={requisition} leftOpen={leftOpen} onDone={load} />}
 
       <Card data-testid="requisition-applicants">

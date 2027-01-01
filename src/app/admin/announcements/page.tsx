@@ -1,9 +1,10 @@
 'use client';
 
+import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { tabKeys } from '@/components/ui/rovingKeys';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ANNOUNCEMENT_READ_FLOOR } from '@/lib/announcementReachRule';
-import { ImagePlus, X, Pencil, Trash2 } from 'lucide-react';
+import { ImagePlus, X, CopyPlus, Pencil, Trash2 } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
@@ -82,6 +83,7 @@ const HISTORY_PAGE = 20;
 
 export default function AdminAnnouncementsPage() {
   const t = useT();
+  const confirm = useConfirm();
   const refusal = useRefusal();
   const lightbox = useImageLightbox();
   const locale = useLocale();
@@ -272,6 +274,22 @@ export default function AdminAnnouncementsPage() {
     setEditLink(a.link ?? '');
     setEditDropImage(false);
     setEditImageAlt(a.imageAlt ?? '');
+  };
+
+  // The composer with an earlier announcement's words and readers. Its picture
+  // and its time are its own.
+  const reuse = async (a: AnnouncementRecord) => {
+    if (filledLocales(bodies).length > 0 && !(await confirm({ message: t.announcements.reuseReplace, confirmLabel: t.announcements.reuse }))) return;
+    const texts = filledLocales(a.translations).length > 0 ? a.translations : { [locale]: a.text };
+    setError(null);
+    setBodies(texts);
+    setMachine(a.machineTranslated ?? []);
+    setTab(filledLocales(texts)[0] ?? locale);
+    setLink(a.link ?? '');
+    setAudience(a.audience ?? {});
+    setScheduleAt('');
+    setResult(t.announcements.reused);
+    window.scrollTo({ top: 0 });
   };
 
   const cancelEdit = () => {
@@ -658,8 +676,17 @@ export default function AdminAnnouncementsPage() {
                       </button></May>
                     )}
                     {editId !== a.id && (
-                      <span className="ml-auto flex items-center gap-1">
+                      <span className="ml-auto flex flex-wrap items-center gap-1">
                         <May permission="content.write"><button
+                          type="button"
+                          data-testid={`announcement-reuse-${a.id}`}
+                          onClick={() => void reuse(a)}
+                          className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-gray-200 hover:text-gray-700"
+                        >
+                          <CopyPlus className="h-3.5 w-3.5" aria-hidden />
+                          {t.announcements.reuse}
+                        </button>
+                        <button
                           type="button"
                           data-testid={`announcement-edit-${a.id}`}
                           onClick={() => startEdit(a)}

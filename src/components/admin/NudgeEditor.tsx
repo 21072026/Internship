@@ -38,6 +38,23 @@ export const EMPTY_NUDGE: NudgeDraft = {
   subjectEn: '', subjectTr: '', subjectDe: '', bodyEn: '', bodyTr: '', bodyDe: '', maxPerUserPer30Days: 2, cooldownDays: 7,
 };
 
+/** A stored rule as the editor takes it. */
+export function nudgeDraftOf(r: Record<string, unknown>): NudgeDraft {
+  const s = (k: string) => (typeof r[k] === 'string' ? (r[k] as string) : '');
+  return {
+    name: s('name'),
+    enabled: r.enabled === true,
+    trigger: (r.trigger as NudgeDraft['trigger']) ?? { kind: 'scan' },
+    segment: (r.segment as NudgeDraft['segment']) ?? { conditions: [] },
+    delayMinutes: Number(r.delayMinutes) || 0,
+    channel: (r.channel as NudgeDraft['channel']) ?? 'EMAIL',
+    subjectEn: s('subjectEn'), subjectTr: s('subjectTr'), subjectDe: s('subjectDe'),
+    bodyEn: s('bodyEn'), bodyTr: s('bodyTr'), bodyDe: s('bodyDe'),
+    maxPerUserPer30Days: Number(r.maxPerUserPer30Days) || 2,
+    cooldownDays: Number(r.cooldownDays ?? 7),
+  };
+}
+
 const EVENT_LABEL_KEY: Record<NudgeEventTrigger, 'evMentorshipCreated' | 'evRelationCreated' | 'evInteractionLogged' | 'evEvaluationAdded' | 'evMeetingCompleted' | 'evLifecycleChanged'> = {
   'mentorship.created': 'evMentorshipCreated',
   'relation.created': 'evRelationCreated',

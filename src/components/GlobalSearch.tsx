@@ -9,8 +9,8 @@ import { RECENT_SHOWN, readRecent, recordOfPath, refKey, rememberPath } from '@/
 
 // `href` comes from the server: only it knows which page this caller may open.
 interface UserHit { id: string; fullName: string; email: string; role: string; company?: string | null; href: string }
-interface CompanyHit { id: string; name: string; href: string }
-interface RecordHit extends CompanyHit { kind: 'requisition' | 'cohort' | 'campaign' }
+interface CompanyHit { id: string; name: string; href: string; /** Who matched there, when the company's own name did not. */ contact?: string | null }
+interface RecordHit extends CompanyHit { kind: 'requisition' | 'cohort' | 'project' | 'campaign' }
 /** A record this browser opened before, named by the server as it is now. */
 interface RecentHit { ref: string; name: string; role?: string; kind?: 'company' | RecordHit['kind']; detail?: string | null; href: string }
 interface Found { users?: UserHit[]; companies?: CompanyHit[]; records?: RecordHit[] }
@@ -270,6 +270,7 @@ export function GlobalSearch({ surface, mobile = false }: { surface?: 'sales'; m
                 >
                   <span className="font-medium text-gray-900">{c.name}</span>
                   <span className="text-xs text-gray-500 ml-2">{t.search.company}</span>
+                  {c.contact && <span className="block text-xs text-gray-500 truncate">{c.contact}</span>}
                 </div>
               ))}
               {records.map((r, ri) => (
