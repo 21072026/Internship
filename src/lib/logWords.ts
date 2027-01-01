@@ -1,6 +1,7 @@
 import type { Dictionary } from '@/i18n/dictionaries';
 import type { Locale } from '@/i18n/config';
 import { codesInLog, type LogName } from '@/lib/logDetailRule';
+import { settingNames } from '@/lib/settingNames';
 import { resolvePipelineStages, stageLabel } from '@/lib/pipelineStages';
 
 /**
@@ -10,7 +11,7 @@ import { resolvePipelineStages, stageLabel } from '@/lib/pipelineStages';
  * the kinds the row is about are looked up, so another module's `NEW` stays one.
  */
 export async function logWords(
-  rows: { targetType?: string | null; detail: string | null }[],
+  rows: { action?: string; targetType?: string | null; detail: string | null }[],
   { orgId, locale, t }: { orgId: string | null | undefined; locale: Locale; t: Dictionary },
 ): Promise<Record<string, LogName>> {
   const words: Record<string, LogName> = {};
@@ -19,7 +20,17 @@ export async function logWords(
     for (const code of used) if (Object.hasOwn(from, code)) words[code] = { name: from[code], href: null };
   };
 
-  const pairing = codes('relation', 'MentorshipRelation', 'statusChange');
+  // The audit trail has no target type; there the action says what a row is about.
+  const ofAction = (action: string) => rows.filter((r) => r.action === action);
+  if (ofAction('setting.changed').length > 0) {
+    for (const [key, name] of Object.entries(settingNames(t))) words[key] = { name, href: null };
+  }
+  // Some settings hold a stage.
+  const holdStages = [...ofAction('org.pipeline_stages_replaced'), ...ofAction('setting.changed')].flatMap((r) => codesInLog(r.detail));
+  const invited = rows.filter((r) => r.action?.startsWith('invite.')).flatMap((r) => codesInLog(r.detail));
+  say(Object.fromEntries(Object.entries(t.roleNames).map(([role, name]) => [role.toUpperCase(), name])), new Set(invited));
+
+  const pairing = new Set([...codes('relation', 'MentorshipRelation', 'statusChange'), ...holdStages]);
   if (pairing.size > 0) {
     const stages = await resolvePipelineStages(orgId, locale);
     say(Object.fromEntries(stages.map((s) => [s.key, stageLabel(stages, s.key, locale)])), pairing);

@@ -27,7 +27,8 @@ import { TrialConversionCard, type TrialConversionData } from '@/components/admi
 import { GoLiveMetricsCard, type GoLiveMetricsData } from '@/components/admin/GoLiveMetricsCard';
 import { DealValueCard } from '@/components/admin/DealValueCard';
 import { BarChart, LineChart } from '@/components/charts';
-import { useT } from '@/i18n/client';
+import { useLocale, useT } from '@/i18n/client';
+import { formatMonth } from '@/lib/relativeTime';
 import { useAnalyticsEntitlements } from '@/lib/analyticsEntitlementsClient';
 import { UNSPECIFIED_REASON } from '@/lib/dropoffReasons';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
@@ -192,6 +193,7 @@ const menuItem = 'block rounded-md px-3 py-2 text-sm text-gray-700 hover:bg-gray
 
 export default function AdminAnalyticsPage() {
   const t = useT();
+  const locale = useLocale();
   const nf = useNumberFormat();
   const label = useStageLabel();
   const stages = useResolvedStages();
@@ -406,7 +408,7 @@ export default function AdminAnalyticsPage() {
             testId="analytics-trend-chart"
             ariaLabel={t.analytics.trends}
             height={176}
-            categories={data.trends.months.map((m) => m.slice(2))}
+            categories={data.trends.months.map((m) => formatMonth(m, locale, '2-digit'))}
             series={[
               { key: 'new', label: t.analytics.trendNewRelations, color: 'var(--chart-1)', values: data.trends.newRelations, testIdPrefix: 'trend-bar-new-' },
               { key: 'interactions', label: t.analytics.trendInteractions, color: 'var(--chart-2)', values: data.trends.interactions, testIdPrefix: 'trend-bar-interactions-' },
@@ -663,7 +665,7 @@ export default function AdminAnalyticsPage() {
                   height={140}
                   yMax={100}
                   formatValue={(v) => nf.rate(v)}
-                  categories={kpi.cohortConversion.months.map((m) => m.month.slice(2))}
+                  categories={kpi.cohortConversion.months.map((m) => formatMonth(m.month, locale, '2-digit'))}
                   series={[
                     { key: 'rate', label: t.analytics.cohortKpi.rate, color: 'var(--chart-1)', values: kpi.cohortConversion.months.map((m) => m.rate), testIdPrefix: 'conversion-point-' },
                   ]}
@@ -681,7 +683,7 @@ export default function AdminAnalyticsPage() {
                     <tbody>
                       {kpi.cohortConversion.months.map((m) => (
                         <tr key={m.month} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
-                          <td className="py-1.5 pr-3 text-gray-600 dark:text-gray-400">{m.month}</td>
+                          <td className="py-1.5 pr-3 text-gray-600 dark:text-gray-400">{formatMonth(m.month, locale)}</td>
                           <td className="py-1.5 pr-3 text-right text-gray-700 dark:text-gray-300">{m.entered}</td>
                           <td className="py-1.5 pr-3 text-right text-gray-700 dark:text-gray-300">{m.converted}</td>
                           <td
@@ -733,7 +735,7 @@ export default function AdminAnalyticsPage() {
                     <tbody>
                       {kpi.retention.cohorts.map((c) => (
                         <tr key={c.month} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
-                          <td className="py-1.5 pr-3 text-gray-600 dark:text-gray-400">{c.month}</td>
+                          <td className="py-1.5 pr-3 text-gray-600 dark:text-gray-400">{formatMonth(c.month, locale)}</td>
                           <td className="py-1.5 pr-3 text-right text-gray-700 dark:text-gray-300">{c.won}</td>
                           {c.buckets.map((b) => (
                             <td

@@ -50,7 +50,8 @@ export function LogDetail({ detail, names, className = '' }: { detail: string | 
     words = read.facts
       .map((f) => {
         const value = f.from ? `${say(f.from)} → ${say(f.value)}` : say(f.value);
-        const name = f.key ? W.keys[f.key] : f.name;
+        const own = names && Object.hasOwn(names, f.field) ? names[f.field].name : null;
+        const name = own ?? (f.key ? W.keys[f.key] : f.name);
         return name ? `${name}: ${value}` : value;
       })
       .join(' · ');

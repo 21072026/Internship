@@ -32,6 +32,8 @@ export type LogValue =
 export interface LogFact {
   /** A known name, or null when `name` is all there is. */
   key: LogDetailKey | null;
+  /** The name the writer stored, by which the reader's own word for it is found. */
+  field: string;
   /** The field's own name in readable form ("brandColor" → "brand color"). */
   name: string;
   /** Set for a change; absent for a plain fact. */
@@ -73,6 +75,8 @@ const DENIED = /^(\S+) denied \((\w+)\) for \w+\/(.+)$/;
 const HANDED_OVER = /^mentee \S+ · (\S+) → (\S+) · reason (\w+)(?: · (?:replaced relation \S+|in place))?(?: · ([\s\S]+))?$/;
 /** An application's move: the ids and the way it came about are for the stored line. */
 const STAGE_MOVE = /^(?:\w+; application=\w+; )?(new|[A-Z][A-Z0-9_]+) -> ([A-Z][A-Z0-9_]+);(?:.*?\breason=(\w+))?.*$/;
+/** The new stages of a pipeline: what there are, not how many were written. */
+const STAGES_REPLACED = /^\d+ stage\(s\): (.+)$/;
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
 /** Record ids tell a reader nothing; the whole stored line stays one click away. */
 const isId = (key: string) => key === 'id' || /Ids?$/.test(key);
@@ -88,6 +92,8 @@ function isRecord(v: unknown): v is Record<string, unknown> {
 function toValue(v: unknown): LogValue {
   if (v === null || v === undefined || v === '') return { kind: 'none' };
   if (typeof v === 'boolean') return { kind: 'bool', value: v };
+  // A setting is stored as text, a switch included.
+  if (v === 'true' || v === 'false') return { kind: 'bool', value: v === 'true' };
   if (v === '[redacted]') return { kind: 'hidden' };
   if (typeof v === 'string') {
     if (ISO.test(v)) return { kind: 'date', iso: v };
@@ -117,7 +123,7 @@ function toValue(v: unknown): LogValue {
 function fact(field: string, value: LogValue, from?: LogValue): LogFact {
   const known = ALIASES[field] ?? field;
   const key = (LOG_DETAIL_KEYS as readonly string[]).includes(known) ? (known as LogDetailKey) : null;
-  return { key, name: readableName(field), value, ...(from ? { from } : {}) };
+  return { key, field, name: readableName(field), value, ...(from ? { from } : {}) };
 }
 
 export function readLogDetail(detail: string | null | undefined): LogDetail | null {
@@ -133,6 +139,9 @@ export function readLogDetail(detail: string | null | undefined): LogDetail | nu
   if (handed) return { kind: 'move', from: handed[1], to: handed[2], reason: handed[3], note: handed[4] ?? null };
   const moved = STAGE_MOVE.exec(line);
   if (moved) return { kind: 'move', from: moved[1] === 'new' ? '' : moved[1], to: moved[2], reason: moved[3] ?? null, note: null };
+
+  const stages = STAGES_REPLACED.exec(line);
+  if (stages) return { kind: 'text', text: stages[1] };
 
   if (!line.startsWith('{')) return { kind: 'text', text: line };
   let data: unknown;
@@ -157,7 +166,7 @@ export function readLogDetail(detail: string | null | undefined): LogDetail | nu
     if (field === 'to' && 'from' in data) continue;
     if (isId(field)) continue;
     if (field === 'from' && 'to' in data) {
-      facts.push({ key: null, name: '', from: toValue(raw), value: toValue(data.to) });
+      facts.push({ key: null, field: '', name: '', from: toValue(raw), value: toValue(data.to) });
       continue;
     }
     if (field.endsWith('Minor') && typeof raw === 'number' && currency) {

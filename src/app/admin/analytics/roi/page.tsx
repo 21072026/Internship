@@ -11,6 +11,8 @@ import { ProgramCostPanel } from '@/components/admin/ProgramCostPanel';
 import { useT, useLocale } from '@/i18n/client';
 import { useAdvancedAnalytics } from '@/lib/analyticsEntitlementsClient';
 import { formatMinor, type RoiAssumptions, type RoiResult, type RoiStep } from '@/lib/roi';
+import { workingText } from '@/lib/roiWorking';
+import { formatDay } from '@/lib/relativeTime';
 import { currencyDigits } from '@/lib/programCostForm';
 import { parseTypedNumber } from '@/lib/money';
 import { useLatestRequest } from '@/lib/useLatestRequest';
@@ -153,7 +155,7 @@ export default function RoiPage() {
         <div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{r.title}</h1>
           <p className="text-gray-500 mt-1">{r.subtitle}</p>
-          {data && <p className="text-xs text-gray-400 mt-1" data-testid="roi-window">{data.window.from} – {data.window.to}</p>}
+          {data && <p className="text-xs text-gray-400 mt-1" data-testid="roi-window">{formatDay(data.window.from, locale)} – {formatDay(data.window.to, locale)}</p>}
         </div>
         <Button variant="outline" size="sm" className="no-print" onClick={() => window.print()} data-testid="roi-print-button">
           <Printer className="mr-1 h-4 w-4" /> {s.print}
@@ -233,9 +235,11 @@ export default function RoiPage() {
                 <tbody>
                   {result.steps.map((step) => (
                     <tr key={step.key} data-testid={`roi-step-${step.key}`} className="border-b border-gray-100 dark:border-gray-800 last:border-0 align-top">
-                      <td className="py-1.5 pr-3 text-gray-700 dark:text-gray-300">{r.steps[step.key]}</td>
-                      <td className="py-1.5 pr-3 text-right font-medium text-gray-900 dark:text-gray-100 whitespace-nowrap">{stepValue(step)}</td>
-                      <td className="py-1.5 font-mono text-[11px] text-gray-400 break-all">{step.expression}</td>
+                      <td className="py-1.5 pr-3 text-gray-700 dark:text-gray-300">
+                        {r.steps[step.key]}
+                        <span className="block text-xs text-gray-500 dark:text-gray-400">{workingText(step, { currency: resultCurrency, locale, phrases: r.working })}</span>
+                      </td>
+                      <td className="py-1.5 text-right font-medium text-gray-900 dark:text-gray-100 whitespace-nowrap">{stepValue(step)}</td>
                     </tr>
                   ))}
                 </tbody>

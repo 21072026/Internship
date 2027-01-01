@@ -2,7 +2,8 @@
 
 import { Info } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
-import { useT } from '@/i18n/client';
+import { useLocale, useT } from '@/i18n/client';
+import { formatMonth } from '@/lib/relativeTime';
 import { useStageLabel } from '@/lib/pipelineStagesClient';
 import { useNumberFormat } from '@/lib/useNumberFormat';
 
@@ -29,6 +30,7 @@ const th = 'py-1.5 pr-3';
 
 export function TrialConversionCard({ data }: { data: TrialConversionData }) {
   const t = useT();
+  const locale = useLocale();
   const nf = useNumberFormat();
   const pct = (rate: number | null) => (rate === null ? '—' : nf.rate(rate));
   const label = useStageLabel();
@@ -58,7 +60,7 @@ export function TrialConversionCard({ data }: { data: TrialConversionData }) {
                 <tbody>
                   {data.months.map((m) => (
                     <tr key={m.month} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
-                      <td className="py-1.5 pr-3 text-gray-600 dark:text-gray-400">{m.month}</td>
+                      <td className="py-1.5 pr-3 text-gray-600 dark:text-gray-400">{formatMonth(m.month, locale)}</td>
                       <td className="py-1.5 pr-3 text-right text-gray-700 dark:text-gray-300">{m.started}</td>
                       <td className="py-1.5 pr-3 text-right text-gray-700 dark:text-gray-300">{m.paid}</td>
                       <td

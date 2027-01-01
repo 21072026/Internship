@@ -25,22 +25,28 @@ test('a configuration change is a list of before and after, without record ids',
     changes: [{ field: 'messageRetentionDays', from: null, to: '0' }, { field: 'url', from: '[redacted]', to: null, redacted: true, fromFingerprint: 'x' }, { field: 'events', from: null, to: '["a.b","c.d"]' }],
   }));
   assert.deepEqual(d.facts, [
-    { key: null, name: 'message retention days', from: { kind: 'none' }, value: text('0') },
-    { key: null, name: 'url', from: { kind: 'hidden' }, value: { kind: 'none' } },
-    { key: 'events', name: 'events', from: { kind: 'none' }, value: text('a.b, c.d') },
+    { key: null, field: 'messageRetentionDays', name: 'message retention days', from: { kind: 'none' }, value: text('0') },
+    { key: null, field: 'url', name: 'url', from: { kind: 'hidden' }, value: { kind: 'none' } },
+    { key: 'events', field: 'events', name: 'events', from: { kind: 'none' }, value: text('a.b, c.d') },
   ]);
 });
 
 test('facts: money, dates, a from/to pair, counts', () => {
   assert.deepEqual(readLogDetail('{"partnerId":"p","count":2,"amountMinor":4500,"currency":"EUR"}').facts, [
-    { key: 'count', name: 'count', value: text('2') },
-    { key: 'amount', name: 'amount minor', value: { kind: 'money', minor: 4500, currency: 'EUR' } },
+    { key: 'count', field: 'count', name: 'count', value: text('2') },
+    { key: 'amount', field: 'amountMinor', name: 'amount minor', value: { kind: 'money', minor: 4500, currency: 'EUR' } },
   ]);
   assert.deepEqual(readLogDetail('{"from":"PRIVATE","to":"SHARED","taskId":"x"}').facts, [
-    { key: null, name: '', from: text('PRIVATE'), value: text('SHARED') },
+    { key: null, field: '', name: '', from: text('PRIVATE'), value: text('SHARED') },
   ]);
   assert.deepEqual(readLogDetail('{"title":"Soon","scheduledAt":"2026-12-31T15:40:31.454Z"}').facts[1].value, { kind: 'date', iso: '2026-12-31T15:40:31.454Z' });
   assert.deepEqual(readLogDetail('{"counts":{"notes":2,"tags":1}}').facts[0].value, text('notes 2, tags 1'));
+});
+
+test('a switch is yes or no, and replaced stages are the stages themselves', () => {
+  const [change] = readLogDetail('{"key":"blindReview","changes":[{"field":"blindReview","from":"false","to":"true"}]}').facts;
+  assert.deepEqual([change.from, change.value], [{ kind: 'bool', value: false }, { kind: 'bool', value: true }]);
+  assert.deepEqual(readLogDetail('2 stage(s): LEAD_NEW, DEAL_WON'), text('LEAD_NEW, DEAL_WON'));
 });
 
 test('anything else is the stored line, a cut JSON line too', () => {

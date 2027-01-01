@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "**Readable figures on the analytics reports**: the ROI report and the public ROI calculator print how each figure was calculated in the reader's language and with real amounts (`workingText()`, `src/lib/roiWorking.ts`) instead of the raw `sum(4 cost lines) = 2700000`. Report windows and months go through `formatDay()` / `formatMonth()` rather than `2026-08-01` and `26-08`. A scheduled report's hour is picked on the reader's own clock, with UTC beside it. The cohort, source, survey, destination and closure tables stack on a phone.",
+  "notes": {
+    "en": ["The ROI report and the ROI calculator now show how each figure was calculated in plain words and real amounts.", "Reports write dates and months in your language, and you pick the time of a scheduled report on your own clock.", "Four more report tables are readable on a phone without scrolling sideways."],
+    "tr": ["Yatırım getirisi raporu ve hesaplayıcısı, her rakamın nasıl hesaplandığını artık açık sözlerle ve gerçek tutarlarla gösteriyor.", "Raporlarda tarihler ve aylar kendi dilinde yazıyor; zamanlanmış raporun saatini de kendi saatine göre seçiyorsun.", "Dört rapor tablosu daha telefonda yana kaydırmadan okunuyor."],
+    "de": ["Der ROI-Bericht und der ROI-Rechner zeigen jetzt in klaren Worten und echten Beträgen, wie jede Zahl berechnet wurde.", "Berichte schreiben Daten und Monate in deiner Sprache, und die Uhrzeit eines geplanten Berichts wählst du nach deiner eigenen Uhr.", "Vier weitere Berichtstabellen sind auf dem Handy ohne seitliches Scrollen lesbar."]
+  }
+}

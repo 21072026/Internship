@@ -15,6 +15,7 @@ import type { PremiumFeature } from '@/lib/entitlementsCatalog';
 import { PremiumAnalyticsLocked } from '@/components/admin/PremiumAnalyticsLocked';
 import { useLocale, useT } from '@/i18n/client';
 import { intlLocaleFor } from '@/lib/intlLocale';
+import { formatTime } from '@/lib/relativeTime';
 import { availableReports, REPORT_DEFINITIONS } from '@/lib/reports/definitions';
 import { useCapabilities } from '@/lib/capabilitiesClient';
 import { CADENCES, FORMATS, SUBSCRIPTION_LOCALES } from '@/lib/reportSubscriptions';
@@ -96,13 +97,16 @@ const scheduleBody = (s: Schedule) => ({
 const sliceBody = (s: Schedule, reportKey: string) =>
   isSliceable(reportKey) && s.segmentBy ? { segmentBy: s.segmentBy, segment: s.segment.trim() || null } : { segmentBy: null, segment: null };
 
+const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
+
 /** When, in which language and form, and which slice: the part that can be changed later. */
-function ScheduleFields({ value, onChange, reportKey, attributes, localHour }: {
+function ScheduleFields({ value, onChange, reportKey, attributes, localTime }: {
   value: Schedule;
   onChange: (patch: Partial<Schedule>) => void;
   reportKey: string;
   attributes: SliceAttribute[];
-  localHour: (hour: number) => string;
+  /** An hour in UTC on the reader's own clock; '' where the two agree. */
+  localTime: (hour: number) => string;
 }) {
   const U = useT().reportSubscriptions.ui;
   return (
@@ -123,7 +127,14 @@ function ScheduleFields({ value, onChange, reportKey, attributes, localHour }: {
       ) : (
         <Input label={U.dayOfMonth} type="number" min={1} max={28} value={value.dayOfMonth} onChange={(e) => onChange({ dayOfMonth: Number(e.target.value) })} />
       )}
-      <Input label={U.hour} hint={localHour(value.hour) || undefined} type="number" min={0} max={23} value={value.hour} onChange={(e) => onChange({ hour: Number(e.target.value) })} />
+      <Select
+        label={U.hour}
+        value={String(value.hour)}
+        onChange={(e) => onChange({ hour: Number(e.target.value) })}
+        options={HOURS.map((hour) => ({ hour, utc: `${String(hour).padStart(2, '0')}:00 UTC`, local: localTime(hour) }))
+          .sort((x, y) => (x.local || x.utc).localeCompare(y.local || y.utc))
+          .map(({ hour, utc, local }) => ({ value: String(hour), label: local ? `${local} (${utc})` : utc }))}
+      />
       <Select
         label={U.language}
         value={value.locale}
@@ -189,12 +200,12 @@ export default function ReportSubscriptionsPage() {
   // the browser only, so it appears after mount; nothing to add where the two agree.
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
-  const localHour = (hour: number) => {
-    if (!mounted || !Number.isInteger(hour) || hour < 0 || hour > 23) return '';
+  const localTime = (hour: number) => {
+    if (!mounted) return '';
     const at = new Date();
     at.setUTCHours(hour, 0, 0, 0);
     if (at.getTimezoneOffset() === 0) return '';
-    return U.hourLocal.replace('{time}', new Intl.DateTimeFormat(intlLocaleFor(locale), { hour: '2-digit', minute: '2-digit' }).format(at));
+    return formatTime(at, intlLocaleFor(locale));
   };
 
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => setForm((f) => ({ ...f, [key]: value }));
@@ -207,8 +218,8 @@ export default function ReportSubscriptionsPage() {
   const schedule = (s: Subscription) => {
     const tpl = s.cadence === 'WEEKLY' ? U.scheduleWeekly : s.cadence === 'MONTHLY' ? U.scheduleMonthly : U.scheduleQuarterly;
     const day = s.cadence === 'WEEKLY' ? U.weekdays[(s.dayOfWeek ?? 1) - 1] : String(s.dayOfMonth);
-    const local = localHour(s.hour);
-    return tpl.replace('{day}', day).replace('{hour}', String(s.hour).padStart(2, '0')) + (local && ` (${local})`);
+    const local = localTime(s.hour);
+    return tpl.replace('{day}', day).replace('{hour}', String(s.hour).padStart(2, '0')) + (local && ` (${U.hourLocal.replace('{time}', local)})`);
   };
   // Absolute on purpose: the German sentence is "Zuletzt gesendet am {date}",
   // which cannot take "vor 5 Tagen". The delivery history below is relative.
@@ -369,7 +380,7 @@ export default function ReportSubscriptionsPage() {
               <Input label={U.name} value={form.recipientName} onChange={(e) => set('recipientName', e.target.value)} maxLength={191} />
             </>
           )}
-          <ScheduleFields value={form} onChange={patchForm} reportKey={form.reportKey} attributes={attributes} localHour={localHour} />
+          <ScheduleFields value={form} onChange={patchForm} reportKey={form.reportKey} attributes={attributes} localTime={localTime} />
           <div className="sm:col-span-2">
             <OptionsError of={[attributeOptions]} />
             {formError && <p role="alert" className="mb-3 text-sm text-red-700 dark:text-red-300" data-testid="report-sub-error">{formError}</p>}
@@ -431,7 +442,7 @@ export default function ReportSubscriptionsPage() {
                       onChange={(patch) => setEditing((e) => e && { ...e, draft: { ...e.draft, ...patch } })}
                       reportKey={s.reportKey}
                       attributes={attributes}
-                      localHour={localHour}
+                      localTime={localTime}
                     />
                     <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
                       {editError && <p role="alert" className="w-full text-sm text-red-700 dark:text-red-300">{editError}</p>}

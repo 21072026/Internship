@@ -10,7 +10,7 @@ import { ProgramScorecard } from '@/components/admin/ProgramScorecard';
 import { useResolvedStages, useStageLabel } from '@/lib/pipelineStagesClient';
 import { useT, useLocale } from '@/i18n/client';
 import { useAdvancedAnalytics } from '@/lib/analyticsEntitlementsClient';
-import { formatDate } from '@/lib/relativeTime';
+import { formatDate, formatDay, formatMonth } from '@/lib/relativeTime';
 import { verticalHasCapability } from '@/lib/verticals';
 import { useVertical } from '@/lib/verticalClient';
 import type { TrialConversionData } from '@/components/admin/TrialConversionCard';
@@ -50,6 +50,8 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 const th = 'text-left text-xs text-gray-500 py-1.5 pr-4 border-b border-gray-200';
 const td = 'py-1.5 pr-4 text-sm border-b border-gray-100';
+// A table that stacks on a phone: the line is under the record, not under each value.
+const stacked = 'stack-table w-full max-sm:[&_td]:border-0 max-sm:[&_tr]:border-b max-sm:[&_tr]:border-gray-100';
 
 // The surveys (#1910), floored like the results screen: no rate and no NPS
 // under a survey's floor. Renders nothing when the programme has no surveys.
@@ -65,18 +67,18 @@ function SurveysBlock() {
   const label = (prefix: string, v: string) => (s as Record<string, string>)[`${prefix}_${v}`] ?? v;
   return (
     <Section title={s.reportTitle}>
-      <table className="w-full" data-testid="report-surveys"><thead><tr>
+      <table className={stacked} data-testid="report-surveys"><thead><tr>
         <th className={th}>{s.colSurvey}</th><th className={th}>{s.colStatus}</th><th className={th}>{s.colInvited}</th>
         <th className={th}>{s.colResponses}</th><th className={th}>{s.colRate}</th><th className={th}>{s.colNps}</th>
       </tr></thead><tbody>
         {rows.map((r) => (
           <tr key={r.id} data-testid={`report-survey-${r.id}`}>
             <td className={td}>{r.title}</td>
-            <td className={td}>{label('status', r.status)}</td>
-            <td className={td}>{r.invited}</td>
-            <td className={td}>{r.responses}</td>
-            <td className={td}>{r.rate === null ? s.belowFloor : nf.rate(r.rate)}</td>
-            <td className={td}>{r.nps === null ? (r.npsN > 0 ? s.belowFloor : '—') : `${r.nps} (n=${r.npsN})`}</td>
+            <td className={td} data-label={s.colStatus}>{label('status', r.status)}</td>
+            <td className={td} data-label={s.colInvited}>{r.invited}</td>
+            <td className={td} data-label={s.colResponses}>{r.responses}</td>
+            <td className={td} data-label={s.colRate}>{r.rate === null ? s.belowFloor : nf.rate(r.rate)}</td>
+            <td className={td} data-label={s.colNps}>{r.nps === null ? (r.npsN > 0 ? s.belowFloor : '—') : `${r.nps} (n=${r.npsN})`}</td>
           </tr>
         ))}
       </tbody></table>
@@ -167,7 +169,7 @@ export default function AnalyticsReportPage() {
 
       <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-1">{c.fullReportTitle}</h1>
       <p className="text-sm text-gray-500 mb-8">
-        {data.range ? `${data.range.from} → ${data.range.to} · ` : ''}{formatDate(new Date(), locale)}
+        {data.range ? `${formatDay(data.range.from, locale)} – ${formatDay(data.range.to, locale)} · ` : ''}{formatDate(new Date(), locale)}
       </p>
 
       {mentoring && <ProgramScorecard />}
@@ -203,7 +205,7 @@ export default function AnalyticsReportPage() {
             <th className={th}>{c.fullReportMonth}</th><th className={th}>{c.trendNewRelations}</th><th className={th}>{c.trendInteractions}</th>
           </tr></thead><tbody>
             {data.trends.months.map((m, i) => (
-              <tr key={m}><td className={td}>{m}</td><td className={td}>{data.trends!.newRelations[i]}</td><td className={td}>{data.trends!.interactions[i]}</td></tr>
+              <tr key={m}><td className={td}>{formatMonth(m, locale)}</td><td className={td}>{data.trends!.newRelations[i]}</td><td className={td}>{data.trends!.interactions[i]}</td></tr>
             ))}
           </tbody></table>
         </Section>
@@ -227,14 +229,14 @@ export default function AnalyticsReportPage() {
       {mentoring && (
         <Section title={c.cohortCompareTitle}>
           {cohorts && cohorts.length > 0 ? (
-            <table className="w-full"><thead><tr>
+            <table className={stacked}><thead><tr>
               <th className={th}>{c.cohortName}</th><th className={th}>{c.cohortTotal}</th><th className={th}>{c.cohortInProgress}</th>
               <th className={th}>{c.cohortHired}</th><th className={th}>{c.cohortConversion}</th><th className={th}>{c.cohortAvgDays}</th>
             </tr></thead><tbody>
               {cohorts.map((r) => (
                 <tr key={r.id}>
-                  <td className={td}>{r.name}{r.term ? ` (${r.term})` : ''}</td><td className={td}>{r.total}</td><td className={td}>{r.inProgress}</td>
-                  <td className={td}>{r.hired}</td><td className={td}>{nf.rate(r.conversionToHired)}</td><td className={td}>{r.avgDaysToHired ?? '—'}</td>
+                  <td className={td}>{r.name}{r.term ? ` (${r.term})` : ''}</td><td className={td} data-label={c.cohortTotal}>{r.total}</td><td className={td} data-label={c.cohortInProgress}>{r.inProgress}</td>
+                  <td className={td} data-label={c.cohortHired}>{r.hired}</td><td className={td} data-label={c.cohortConversion}>{nf.rate(r.conversionToHired)}</td><td className={td} data-label={c.cohortAvgDays}>{r.avgDaysToHired ?? '—'}</td>
                 </tr>
               ))}
             </tbody></table>
@@ -244,14 +246,14 @@ export default function AnalyticsReportPage() {
 
       <Section title={c.sourceConversionTitle}>
         {sources && sources.length > 0 ? (
-          <table className="w-full"><thead><tr>
+          <table className={stacked}><thead><tr>
             <th className={th}>{c.sourceName}</th><th className={th}>{c.cohortTotal}</th><th className={th}>{c.sourceInPipeline}</th>
             <th className={th}>{c.cohortHired}</th><th className={th}>{c.cohortConversion}</th>
           </tr></thead><tbody>
             {sources.map((r) => (
               <tr key={r.id}>
-                <td className={td}>{r.name}</td><td className={td}>{r.mentees}</td><td className={td}>{r.inPipeline}</td>
-                <td className={td}>{r.hired}</td><td className={td}>{nf.rate(r.conversionToHired)}</td>
+                <td className={td}>{r.name}</td><td className={td} data-label={c.cohortTotal}>{r.mentees}</td><td className={td} data-label={c.sourceInPipeline}>{r.inPipeline}</td>
+                <td className={td} data-label={c.cohortHired}>{r.hired}</td><td className={td} data-label={c.cohortConversion}>{nf.rate(r.conversionToHired)}</td>
               </tr>
             ))}
           </tbody></table>
@@ -267,7 +269,7 @@ export default function AnalyticsReportPage() {
             </tr></thead><tbody>
               {trial.months.map((m) => (
                 <tr key={m.month}>
-                  <td className={td}>{m.month}</td><td className={td}>{m.started}</td><td className={td}>{m.paid}</td>
+                  <td className={td}>{formatMonth(m.month, locale)}</td><td className={td}>{m.started}</td><td className={td}>{m.paid}</td>
                   <td className={td}>{m.rate === null ? '—' : nf.rate(m.rate)}</td>
                 </tr>
               ))}

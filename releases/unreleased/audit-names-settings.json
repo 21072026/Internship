@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "**The audit trail names settings, stages and roles as the screens do**: a changed setting reads \"Meeting reminders: empty → 30\" instead of its key in English (`settingNames()`, `src/lib/settingNames.ts`), a switch reads yes/no, and `GET /api/admin/audit` carries the words of `logWords()` like the activity log.",
+  "notes": {
+    "en": [
+      "The audit trail now names changed settings, pipeline stages and roles the way the screens do."
+    ],
+    "tr": [
+      "Denetim kaydı, değişen ayarları, aşamaları ve rolleri artık ekranlardaki adlarıyla yazıyor."
+    ],
+    "de": [
+      "Das Audit-Protokoll nennt geänderte Einstellungen, Phasen und Rollen jetzt so wie die Bildschirme."
+    ]
+  }
+}

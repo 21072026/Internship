@@ -96,7 +96,7 @@ test.describe('programme ROI', () => {
     for (const key of ['programCost', 'totalCost', 'placements', 'recordedValue', 'assumedValue', 'realisedValue', 'costPerPlacement', 'net', 'roiPercent']) {
       await expect(page.getByTestId(`roi-step-${key}`)).toBeVisible();
     }
-    await expect(page.getByTestId('roi-step-assumedValue')).toContainText('1 x 1800000 = 1800000');
+    await expect(page.getByTestId('roi-step-assumedValue')).toContainText('1 × €18,000.00');
     await expect(page.getByTestId('roi-estimate-warning')).toBeVisible();
     await expect(page.getByTestId('roi-placements-note')).toContainText('1');
 

@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { PremiumAnalyticsLocked } from '@/components/admin/PremiumAnalyticsLocked';
 import { ForecastPanel } from '@/components/admin/ForecastPanel';
-import { useT } from '@/i18n/client';
+import { useLocale, useT } from '@/i18n/client';
+import { formatDay } from '@/lib/relativeTime';
 import { useReportPeriod } from '@/lib/useReportPeriod';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
@@ -45,6 +46,7 @@ const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 // growth — a mentee concept) and the programme-cohort selector are not shown.
 export function ExecutiveDashboard({ hasMentorship }: { hasMentorship: boolean }) {
   const t = useT();
+  const locale = useLocale();
   const e = t.executive;
   const premium = useAdvancedAnalytics();
   const [data, setData] = useState<ExecutiveResponse | null>(null);
@@ -113,7 +115,7 @@ export function ExecutiveDashboard({ hasMentorship }: { hasMentorship: boolean }
         <div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{e.title}</h1>
           <p className="text-gray-500 mt-1">{e.subtitle}</p>
-          {data && <p className="text-xs text-gray-400 mt-1" data-testid="executive-window">{data.window.from} – {data.window.to}</p>}
+          {data && <p className="text-xs text-gray-400 mt-1" data-testid="executive-window">{formatDay(data.window.from, locale)} – {formatDay(data.window.to, locale)}</p>}
         </div>
         <Button variant="outline" size="sm" className="no-print" onClick={() => window.print()} data-testid="executive-print-button">
           <Printer className="mr-1 h-4 w-4" /> {e.print}
@@ -164,7 +166,7 @@ export function ExecutiveDashboard({ hasMentorship }: { hasMentorship: boolean }
                       {points.map((p, i) => (
                         <div
                           key={p.period.from}
-                          title={`${p.period.from} – ${p.period.to}: ${p.score ?? '—'}`}
+                          title={`${formatDay(p.period.from, locale)} – ${formatDay(p.period.to, locale)}: ${p.score ?? '—'}`}
                           className={`flex-1 rounded-sm ${i === points.length - 1 ? 'bg-blue-600' : 'bg-blue-200 dark:bg-blue-900'}`}
                           style={{ height: `${Math.max(p.score ?? 0, 3)}%` }}
                         />

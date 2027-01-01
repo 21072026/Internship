@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma';
 import { requirePermission } from '@/lib/authz';
 import { withinTenant } from '@/lib/tenantFilter';
 import { logNames } from '@/lib/logNames';
+import { logWords } from '@/lib/logWords';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import { auditWhereFor } from '@/lib/auditQuery';
 import { actionLabel } from '@/lib/activityLabels';
@@ -49,7 +50,8 @@ export async function GET(request: Request) {
   // Names, not cuids. Looked up inside the tenant: an id from another org (or
   // a deleted account) renders as the bare id rather than a stranger's name.
   const ids = [...new Set(rows.flatMap((r) => [r.actorId, r.targetId]).filter((x): x is string => Boolean(x)))];
-  const [people, names] = await Promise.all([
+  const { t, locale } = await getServerDictionary();
+  const [people, records, words] = await Promise.all([
     ids.length
       ? prisma.user.findMany({
           where: withinTenant<Prisma.UserWhereInput>({ id: { in: ids } }, tenant),
@@ -57,6 +59,7 @@ export async function GET(request: Request) {
         })
       : [],
     logNames(rows, tenant, await shellCapabilities(gate.session.user.orgId)),
+    logWords(rows, { orgId: gate.session.user.orgId, locale, t }),
   ]);
   const byId = new Map(people.map((p) => [p.id, { id: p.id, name: p.fullName, email: p.email }]));
 
@@ -81,7 +84,7 @@ export async function GET(request: Request) {
       })
     : [];
 
-  const { activityActions } = (await getServerDictionary()).t;
+  const { activityActions } = t;
   const items = rows.map((r) => ({
     id: r.id,
     action: r.action,
@@ -95,5 +98,5 @@ export async function GET(request: Request) {
     activity: pairActivity(r, activity),
   }));
 
-  return NextResponse.json({ items, names, total, page, pageSize: PAGE_SIZE });
+  return NextResponse.json({ items, names: { ...words, ...records }, total, page, pageSize: PAGE_SIZE });
 }

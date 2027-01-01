@@ -162,9 +162,10 @@ test.describe('report subscriptions screen', () => {
         await page.goto('/admin/reports/subscriptions');
         await openNewItem(page);
         const form = page.getByTestId('report-sub-form');
-        await expect(form.getByText('10:00 your time')).toBeVisible();
-        await form.getByLabel('Hour (UTC)').fill('12');
-        await expect(form.getByText('15:00 your time')).toBeVisible();
+        const time = form.getByLabel('Time');
+        await expect(time.locator('option:checked')).toHaveText('10:00 (07:00 UTC)');
+        await time.selectOption({ label: '15:00 (12:00 UTC)' });
+        await expect(time).toHaveValue('12');
       } finally {
         await prisma.orgEntitlement.deleteMany({ where: { orgId } });
       }

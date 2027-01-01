@@ -173,15 +173,20 @@ export type RoiStepKey =
   | 'net'
   | 'roiPercent';
 
+/** What a step calculates with: an operator, an amount in minor units, or a phrase of `roi.working`. */
+export type RoiTerm = '+' | '−' | '×' | '÷' | { minor: number } | { n: number } | { phrase: RoiPhrase; n: number };
+export type RoiPhrase = 'costLines' | 'hours' | 'pairs' | 'coaching' | 'recordedValues' | 'reportedOnly';
+
 /**
  * One line of the show-your-working panel. `expression` is the arithmetic in
- * plain ASCII (`"1200000 - 450000"`), deliberately NOT localised: it is the
- * calculation, and the reader's label for the step comes from the `roi.steps`
- * i18n block keyed by `key`.
+ * plain ASCII (`"1200000 - 450000"`, minor units) for whoever reads the API;
+ * a screen prints `terms` through `workingText()`, in the reader's language
+ * and with real amounts. The label comes from `roi.steps` keyed by `key`.
  */
 export interface RoiStep {
   key: RoiStepKey;
   expression: string;
+  terms: RoiTerm[];
   /** Minor units, or null for a step that is not money (a count, a percentage). */
   valueMinor: number | null;
   count?: number;
@@ -381,35 +386,41 @@ export function computeRoi(input: RoiInput): RoiResult {
   const steps: RoiStep[] = [
     {
       key: 'programCost',
+      terms: [{ phrase: 'costLines', n: input.costs.length }],
       expression: `sum(${input.costs.length} cost lines) = ${programCostMinor}`,
       valueMinor: programCostMinor,
       count: input.costs.length,
     },
     {
       key: 'mentorTimeCost',
+      terms: [{ phrase: 'hours', n: mentorHours }, '×', { minor: assumptions.mentorHourValueMinor }],
       expression: `${mentorHours} h x ${assumptions.mentorHourValueMinor} = ${mentorTimeCostMinor}`,
       valueMinor: mentorTimeCostMinor,
       count: mentorHours,
     },
     {
       key: 'totalCost',
+      terms: [{ minor: programCostMinor }, '+', { minor: mentorTimeCostMinor }],
       expression: `${programCostMinor} + ${mentorTimeCostMinor} = ${totalCostMinor}`,
       valueMinor: totalCostMinor,
     },
     {
       key: 'placements',
+      terms: [{ phrase: 'pairs', n: input.placements.length }, '−', { phrase: 'coaching', n: input.placements.length - placementCount }],
       expression: `${input.placements.length} relations - ${input.placements.length - placementCount} coaching = ${placementCount}`,
       valueMinor: null,
       count: placementCount,
     },
     {
       key: 'recordedValue',
+      terms: [{ phrase: 'recordedValues', n: valuedPlacements }],
       expression: `sum(${valuedPlacements} recorded placement values) = ${recordedValueMinor}`,
       valueMinor: recordedValueMinor,
       count: valuedPlacements,
     },
     {
       key: 'assumedValue',
+      terms: [{ n: assumedPlacements }, '×', { minor: assumedPerPlacementMinor }],
       expression: `${assumedPlacements} x ${assumedPerPlacementMinor} = ${assumedValueMinor}`,
       valueMinor: assumedValueMinor,
       count: assumedPlacements,
@@ -418,6 +429,7 @@ export function computeRoi(input: RoiInput): RoiResult {
       ? [
           {
             key: 'timeSavedValue' as const,
+            terms: [{ phrase: 'hours' as const, n: input.timeSaved.hours }, '×' as const, { minor: input.timeSaved.hourValueMinor }],
             expression: `${input.timeSaved.hours} h x ${input.timeSaved.hourValueMinor} = ${timeSavedValueMinor}`,
             valueMinor: timeSavedValueMinor,
             count: input.timeSaved.hours,
@@ -426,6 +438,7 @@ export function computeRoi(input: RoiInput): RoiResult {
       : []),
     {
       key: 'realisedValue',
+      terms: [{ minor: recordedValueMinor }, '+', { minor: assumedValueMinor }, ...(input.timeSaved ? ['+' as const, { minor: timeSavedValueMinor }] : [])],
       expression: input.timeSaved
         ? `${recordedValueMinor} + ${assumedValueMinor} + ${timeSavedValueMinor} = ${realisedValueMinor}`
         : `${recordedValueMinor} + ${assumedValueMinor} = ${realisedValueMinor}`,
@@ -433,11 +446,13 @@ export function computeRoi(input: RoiInput): RoiResult {
     },
     {
       key: 'successFee',
+      terms: [{ phrase: 'reportedOnly', n: 0 }],
       expression: `sum(success fees) = ${successFeeMinor} (reported, not added to value)`,
       valueMinor: successFeeMinor,
     },
     {
       key: 'costPerPlacement',
+      terms: [{ minor: totalCostMinor }, '÷', { n: placementCount }],
       expression:
         costPerPlacementMinor === null
           ? `${totalCostMinor} / 0 placements = n/a`
@@ -446,11 +461,13 @@ export function computeRoi(input: RoiInput): RoiResult {
     },
     {
       key: 'net',
+      terms: [{ minor: realisedValueMinor }, '−', { minor: totalCostMinor }],
       expression: `${realisedValueMinor} - ${totalCostMinor} = ${netMinor}`,
       valueMinor: netMinor,
     },
     {
       key: 'roiPercent',
+      terms: [{ minor: netMinor }, '÷', { minor: totalCostMinor }],
       expression:
         roiPercent === null ? `${netMinor} / 0 cost = n/a` : `${netMinor} / ${totalCostMinor} x 100 = ${roiPercent}`,
       valueMinor: null,
