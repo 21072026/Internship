@@ -20,6 +20,8 @@ import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnno
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { useNumberFormat } from '@/lib/useNumberFormat';
 import { knownValue } from '@/lib/listUrlState';
+import { ListPager } from '@/components/ui/ListPager';
+import { useLastPage } from '@/lib/useLastPage';
 import { useListState } from '@/lib/useListState';
 import { matchesSearch } from '@/lib/searchText';
 import { May } from '@/lib/adminTierClient';
@@ -75,7 +77,8 @@ const CELL: Record<WeekState, { cls: string; letter: string }> = {
   missing: { cls: 'bg-red-100 text-red-800 border-red-300', letter: '✕' },
 };
 
-const PAGE_SIZE = 100;
+/** All of them up to the route's own limit: search, order and print work on what is loaded. */
+const PAGE_SIZE = 500;
 
 export default function AdminWeeklyReportsPage() {
   const t = useT();
@@ -91,7 +94,7 @@ export default function AdminWeeklyReportsPage() {
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   // In the address: a booklet opened from here leads back to the same rows.
-  const { values, set } = useListState({ cohortId: '', mentorId: '', companyId: '', status: '', search: '', sort: '' });
+  const { values, set, page, setPage } = useListState({ cohortId: '', mentorId: '', companyId: '', status: '', search: '', sort: '', page: '1' });
   const { search, cohortId, mentorId, companyId } = values;
   const status = knownValue(values.status, ['ACTIVE', 'COMPLETED'], '');
   const filters = useMemo(() => ({ cohortId, mentorId, companyId, status }), [cohortId, mentorId, companyId, status]);
@@ -104,7 +107,7 @@ export default function AdminWeeklyReportsPage() {
     const isLatest = beginRequest();
     setLoading(true);
     setFailed(false);
-    const params = new URLSearchParams({ pageSize: String(PAGE_SIZE) });
+    const params = new URLSearchParams({ pageSize: String(PAGE_SIZE), page: String(page) });
     for (const [k, v] of Object.entries(filters)) if (v) params.set(k, v);
     if (!facets) params.set('facets', '1');
     try {
@@ -125,8 +128,9 @@ export default function AdminWeeklyReportsPage() {
     }
     // `facets` is read once on the first load and deliberately not a dependency.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filters, beginRequest]);
+  }, [filters, page, beginRequest]);
   useEffect(() => { load(); }, [load]);
+  useLastPage(loading || failed ? null : rows, total, PAGE_SIZE, page, setPage);
 
   const dateFmt = useMemo(() => new Intl.DateTimeFormat(locale, { day: '2-digit', month: '2-digit', timeZone: 'UTC' }), [locale]);
   const longDate = useMemo(() => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }), [locale]);
@@ -398,6 +402,7 @@ export default function AdminWeeklyReportsPage() {
           </table>
         </div>
       )}
+      {!failed && !loading && <ListPager page={page} pageSize={PAGE_SIZE} total={total} onPage={setPage} testId="weekly-reports-pager" />}
 
       {openRow && <DetailPanel row={openRow} onClose={() => setOpenRow(null)} />}
     </div>

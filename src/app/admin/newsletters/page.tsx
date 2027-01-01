@@ -37,6 +37,10 @@ import {
   type NewsletterIssueContent,
   type NewsletterTip,
 } from '@/lib/newsletter';
+import { ListPager } from '@/components/ui/ListPager';
+import { useListState } from '@/lib/useListState';
+import { useLastPage } from '@/lib/useLastPage';
+import { useLatestRequest } from '@/lib/useLatestRequest';
 import { loadJson, type LoadState } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { adminFailure } from '@/lib/adminFailure';
@@ -106,6 +110,9 @@ const WITH_LIBRARY = { write: ['compose', 'issues', 'schedule'], read: ['issues'
 /** The schedule walks the curated library, and a sales organization has none. */
 const NO_LIBRARY = { write: ['compose', 'issues'], read: ['issues'] } as const;
 
+/** The page size of the history route. */
+const HISTORY_PAGE = 20;
+
 export default function AdminNewslettersPage() {
   const mayWrite = useMay('content.write');
   const byProduct = useVertical() === 'MARKETING' ? NO_LIBRARY : WITH_LIBRARY;
@@ -139,6 +146,8 @@ export default function AdminNewslettersPage() {
   const [history, setHistory] = useState<IssueRecord[]>([]);
   const [historyFailed, setHistoryFailed] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(true);
+  const [historyTotal, setHistoryTotal] = useState(0);
+  const { page, setPage } = useListState({ page: '1' });
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [rowBusy, setRowBusy] = useState(false);
 
@@ -157,16 +166,20 @@ export default function AdminNewslettersPage() {
   const current = bodies[tab] ?? emptyIssue();
   const filledLocales = useMemo(() => locales.filter((l) => isFilled(bodies[l])), [bodies]);
 
+  const beginHistory = useLatestRequest();
   const fetchHistory = useCallback(async () => {
+    const isLatest = beginHistory();
     setHistoryLoading(true);
-    try {
-      const got = await loadJson<{ newsletters?: IssueRecord[] }>('/api/admin/newsletters');
-      setHistoryFailed(got.state !== 'ok');
-      if (got.state === 'ok') setHistory(got.data.newsletters ?? []);
-    } finally {
-      setHistoryLoading(false);
+    const got = await loadJson<{ newsletters?: IssueRecord[]; total?: number }>(`/api/admin/newsletters?page=${page}`);
+    if (!isLatest()) return;
+    setHistoryFailed(got.state !== 'ok');
+    if (got.state === 'ok') {
+      setHistory(got.data.newsletters ?? []);
+      setHistoryTotal(got.data.total ?? 0);
     }
-  }, []);
+    setHistoryLoading(false);
+  }, [page, beginHistory]);
+  useLastPage(historyLoading || historyFailed ? null : history, historyTotal, HISTORY_PAGE, page, setPage);
 
   const loadCadence = useCallback(async () => {
     setCadenceState('loading');
@@ -814,6 +827,7 @@ export default function AdminNewslettersPage() {
               ))}
             </ul>
           )}
+          {!historyLoading && !historyFailed && <ListPager page={page} pageSize={HISTORY_PAGE} total={historyTotal} onPage={setPage} testId="newsletter-pager" />}
         </div>
       </Card>
       </div>

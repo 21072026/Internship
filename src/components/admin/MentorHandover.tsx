@@ -60,7 +60,7 @@ export function WaitingLinks({ person, by = 'owner' }: { person: Pick<Person, 'i
   if (!person.isActive || !(person.quietMentees || person.lateMentees)) return null;
   const list = `/admin/candidates?${by}=${person.id}&status=`;
   return (
-    <span className="inline-flex flex-wrap gap-x-3 gap-y-1 sm:flex-col">
+    <span className="inline-flex flex-wrap gap-x-3 gap-y-2 sm:flex-col">
       {!!person.lateMentees && (
         <Link href={`${list}follow-up-late`} data-testid={`follow-up-late-${person.id}`} className={WAITING}>
           {t.usersAdmin.lateMentees.replace('{n}', String(person.lateMentees))}

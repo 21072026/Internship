@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "**Lists that stopped at their first page go on** (#4993): the announcement and newsletter histories turn pages (they showed the newest 20 and did not say so), the weekly report matrix loads up to 500 interns and pages beyond that (its search, order and print covered the first 100), and the skill vocabulary shows more than 100 skills; its pickers read every live skill by name (`GET /api/admin/skills?view=names`).",
+  "notes": {
+    "en": ["Older announcements and newsletter issues can be paged through, and the weekly report and skill lists no longer stop after 100 rows."],
+    "tr": ["Eski duyurulara ve bülten sayılarına sayfa sayfa ulaşılır; haftalık rapor ve beceri listeleri artık 100 satırda durmaz."],
+    "de": ["Ältere Ankündigungen und Newsletter-Ausgaben lassen sich durchblättern; Wochenbericht und Skill-Liste enden nicht mehr nach 100 Zeilen."]
+  }
+}

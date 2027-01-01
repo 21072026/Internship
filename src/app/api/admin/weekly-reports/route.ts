@@ -27,8 +27,9 @@ import { COMPLIANCE_RELATION_SELECT, INTERNED_WHERE, complianceRows, type Compli
 // at the same query count; above it the roll-up is `null` (narrow the filter —
 // a cohort is the unit a coordinator signs for) rather than an unbounded scan.
 
-const MAX_PAGE_SIZE = 100;
 const ROLLUP_LIMIT = 500;
+// The screen searches, sorts and prints what it holds, so it may hold the whole set.
+const MAX_PAGE_SIZE = ROLLUP_LIMIT;
 
 function parseDate(value: string | null): Date | null | 'invalid' {
   if (!value) return null;
