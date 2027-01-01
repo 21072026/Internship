@@ -404,6 +404,10 @@ test('admin can withdraw a sent offer', async ({ page }) => {
 
     const after = await prisma.offer.findUniqueOrThrow({ where: { id: offer.id } });
     expect(after.status).toBe('WITHDRAWN');
+    // The candidate was asked to decide, so they hear it is gone; the admin did it.
+    const toldOf = (userId: string) => prisma.notification.count({ where: { userId, type: { startsWith: 'offer_withdrawn.' } } });
+    await expect.poll(() => toldOf(s.mentee.id)).toBe(1);
+    expect(await toldOf(s.admin.id)).toBe(0);
 
     // The same terms again: a new draft, the withdrawn one stays as it is.
     await page.getByTestId(`offer-again-${offer.id}`).click();

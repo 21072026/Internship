@@ -22,8 +22,8 @@ const emails = {
   mentee: uniqueEmail('loop-mentee'),
 };
 const guestEmail = `interviewer-${stamp}@guest.example.com`;
-const SLOT_A = '2027-03-10T09:00:00.000Z';
-const SLOT_B = '2027-03-11T13:30:00.000Z';
+const SLOT_A = '2036-03-10T09:00:00.000Z';
+const SLOT_B = '2036-03-11T13:30:00.000Z';
 let org: { id: string };
 let company: { id: string };
 let adminUser: { id: string };
@@ -109,7 +109,7 @@ test('approve → schedule → the company sees the confirmed time; only the pro
   expect(past.status()).toBe(400);
   expect((await past.json()).code).toBe('slot_in_past');
 
-  const notProposed = await admin.post(url, { data: { ...body, slot: '2027-03-12T10:00:00.000Z' } });
+  const notProposed = await admin.post(url, { data: { ...body, slot: '2036-03-12T10:00:00.000Z' } });
   expect(notProposed.status()).toBe(400);
   expect((await notProposed.json()).code).toBe('slot_not_proposed');
   expect((await admin.post(url, { data: { ...body, timeZone: 'Mars/Olympus' } })).status()).toBe(400);
@@ -158,7 +158,7 @@ test('approve → schedule → the company sees the confirmed time; only the pro
   await gotoSettled(page, `/company/requisitions/${req.id}`);
   const shown = page.locator('[data-testid="interview-scheduled-at"]:visible');
   await expect(shown).toBeVisible();
-  await expect(shown).toContainText('2027');
+  await expect(shown).toContainText('2036');
   await expect(shown).toContainText('GMT');
   await expect(page.getByText('Coordinate the interview with the program team.')).toHaveCount(0);
 });
@@ -441,4 +441,35 @@ test('a cancellation writes CANCELLED and takes the meeting off the calendars wi
   // Terminal: a second cancellation and a late schedule are both refused.
   expect((await companyCtx.post(url, { data: {} })).status()).toBe(409);
   expect((await admin.post(`/api/interview-requests/${requestId}/schedule`, { data: { slot: SLOT_A, timeZone: 'Europe/Berlin' } })).status()).toBe(409);
+});
+
+test('a rejected or withdrawn application calls off the interview still ahead, never one that took place', async () => {
+  for (const by of ['company side', 'applicant'] as const) {
+    const role = await prisma.requisition.create({ data: { orgId: org.id, companyId: company.id, title: `Closed ${by}`, status: 'OPEN', openings: 1, requiredSkills: [] }, select: { id: true } });
+    const pair = { orgId: org.id, companyId: company.id, requisitionId: role.id, menteeId: menteeUser.id };
+    const application = await prisma.application.create({ data: { ...pair, stage: 'INTERVIEW', status: 'ACTIVE', source: 'SHORTLIST' }, select: { id: true } });
+    const held = await prisma.interviewRequest.create({ data: { ...pair, status: 'SCHEDULED', scheduledAt: new Date(Date.now() - 86_400_000) }, select: { id: true } });
+    const ahead = await prisma.interviewRequest.create({ data: { ...pair, status: 'APPROVED' }, select: { id: true } });
+    const scheduled = await admin.post(`/api/interview-requests/${ahead.id}/schedule`, { data: { slot: SLOT_B, override: true, timeZone: 'Europe/Berlin' } });
+    expect(scheduled.status(), await scheduled.text()).toBe(200);
+    const mentorTold = () => prisma.notification.count({ where: { userId: mentorUser.id, type: 'interview_request.cancelled' } });
+    const before = await mentorTold();
+    const offer = await prisma.offer.create({
+      data: { orgId: org.id, relationId: relation.id, companyId: company.id, requisitionId: role.id, position: `Closed ${by}`, status: 'SENT', sentAt: new Date(), createdById: adminUser.id },
+      select: { id: true },
+    });
+    const closed = by === 'applicant'
+      ? await mentee.patch(`/api/applications/${application.id}`, { data: { action: 'withdraw' } })
+      : await admin.patch(`/api/applications/${application.id}/stage`, { data: { expectedStage: 'INTERVIEW', toStage: 'REJECTED', dispositionCode: 'SKILLS' } });
+    expect(closed.status(), await closed.text()).toBe(200);
+    await expect.poll(async () => (await prisma.interviewRequest.findUniqueOrThrow({ where: { id: ahead.id } })).status, { timeout: 30_000 }).toBe('CANCELLED');
+    expect((await prisma.meeting.findUniqueOrThrow({ where: { id: (await scheduled.json()).meetingId } })).status).toBe('CANCELLED');
+    expect((await prisma.interviewRequest.findUniqueOrThrow({ where: { id: held.id } })).status).toBe('SCHEDULED');
+    // The mentor hears of it either way.
+    await expect.poll(mentorTold, { timeout: 15_000 }).toBe(before + 1);
+    // The unanswered offer goes too, and the other side is told.
+    await expect.poll(async () => (await prisma.offer.findUniqueOrThrow({ where: { id: offer.id } })).status, { timeout: 15_000 }).toBe('WITHDRAWN');
+    const [told, type] = by === 'applicant' ? [adminUser.id, 'offer_withdrawn.admin'] : [menteeUser.id, 'offer_withdrawn.mentee'];
+    await expect.poll(() => prisma.notification.count({ where: { userId: told, type } }), { timeout: 15_000 }).toBe(1);
+  }
 });

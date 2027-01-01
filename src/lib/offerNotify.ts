@@ -8,7 +8,8 @@
 //             active mentor (`offer_sent.mentor`);
 //   decided → the admin who made the offer (`offer_<outcome>.admin`, with the
 //             decision mail) and the offering company's seats that may see the
-//             candidate (`offer_<outcome>.company`).
+//             candidate (`offer_<outcome>.company`);
+//   withdrawn → all four, except whoever withdrew it (`offer_withdrawn.*`).
 // The mails are rendered here and handed over as they are (`email`), so the
 // router's preference, quiet-hour and ledger rules apply without a word of the
 // copy changing — and the channels are no longer pinned, so chat rides along
@@ -115,6 +116,39 @@ export async function notifyOfferDecided(offerId: string, outcome: 'ACCEPTED' | 
         { menteeName: mentee.fullName, position: offer.position, ...(offer.requisitionId ? { requisitionId: offer.requisitionId } : {}) },
         { dedupeKey, orgId }
       );
+    }
+  }
+}
+
+// WITHDRAWN — the candidate was told to decide, so they hear there is nothing
+// left to decide; so do the mentor, the company and the admin who made the
+// offer. Whoever took it back is not told what they just did.
+export async function notifyOfferWithdrawn(offerId: string, actorId: string): Promise<void> {
+  const offer = await prisma.offer.findUnique({
+    where: { id: offerId },
+    select: {
+      id: true,
+      position: true,
+      companyId: true,
+      requisitionId: true,
+      createdById: true,
+      relation: { select: { id: true, orgId: true, mentorId: true, status: true, mentee: { select: { id: true, fullName: true } } } },
+    },
+  });
+  if (!offer) return;
+  const { relation, position } = offer;
+  const { mentee, orgId } = relation;
+  const opts = { orgId, dedupeKey: `offer-withdrawn:${offer.id}` };
+  const named = { menteeName: mentee.fullName, position };
+  if (mentee.id !== actorId) await notifyEvent(mentee.id, 'offer_withdrawn.mentee', { position }, opts);
+  if (relation.mentorId && relation.mentorId !== actorId && relation.status === 'ACTIVE') {
+    await notifyEvent(relation.mentorId, 'offer_withdrawn.mentor', { ...named, relationId: relation.id }, opts);
+  }
+  if (offer.createdById !== actorId) await notifyEvent(offer.createdById, 'offer_withdrawn.admin', { ...named, menteeId: mentee.id }, opts);
+  if (offer.companyId) {
+    const seats = (await companyUsersWhoMaySee(orgId, offer.companyId, mentee.id)).map((s) => s.id).filter((id) => id !== actorId);
+    if (seats.length > 0) {
+      await notifyEvent(seats, 'offer_withdrawn.company', { ...named, ...(offer.requisitionId ? { requisitionId: offer.requisitionId } : {}) }, opts);
     }
   }
 }

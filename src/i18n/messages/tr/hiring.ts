@@ -14,7 +14,7 @@ const messages: typeof en = {
   portalApplications: {
     title: 'Başvurularım', subtitle: 'Başvurduğun her pozisyon ve durumu.',
     empty: 'Henüz hiçbir pozisyona başvurmadın.', emptyHint: 'İlanlar sayfasındaki açık pozisyonlara göz at.', browse: 'İlanlara göz at',
-    applied: 'Başvuru {date}', withdraw: 'Geri çek', withdrawTitle: 'Bu başvuruyu geri çekmek istiyor musun?', withdrawBody: 'Şirket seni bu pozisyon için artık değerlendirmeyecek. Bu işlem geri alınamaz.', cancel: 'Vazgeç',
+    applied: 'Başvuru {date}', withdraw: 'Geri çek', withdrawTitle: 'Bu başvuruyu geri çekmek istiyor musun?', withdrawBody: 'Şirket seni bu pozisyon için artık değerlendirmeyecek; önündeki mülakat ve cevaplamadığın teklif de iptal olur. Bu işlem geri alınamaz.', cancel: 'Vazgeç',
     stages: { APPLIED: 'Başvurdu', SCREENING: 'İnceleniyor', SHORTLISTED: 'Kısa listede', INTERVIEW: 'Mülakat', OFFER: 'Teklif', HIRED: 'İşe alındı', REJECTED: 'Seçilmedi', WITHDRAWN: 'Geri çekildi' },
     failed: 'Başvuru geri çekilemedi.',
   },
@@ -329,7 +329,7 @@ const messages: typeof en = {
     },
     actions: { again: 'Yeniden teklif et', send: 'Teklifi gönder', withdraw: 'Geri çek', viewHistory: 'Geçmiş', edit: 'Düzenle', hideHistory: 'Geçmişi gizle' },
     confirmWithdrawTitle: 'Bu teklif geri çekilsin mi?',
-    confirmWithdraw: 'Aday artık bu teklif üzerinde işlem yapamayacak. Bu işlem geri alınamaz.',
+    confirmWithdraw: 'Aday artık bu teklife cevap veremeyecek ve bunu bildirimle öğrenecek. Bu işlem geri alınamaz.',
     confirmSendTitle: 'Bu teklif gönderilsin mi?',
     confirmSend: 'Aday e-posta ve uygulama içinden bilgilendirilecek ve ardından kabul veya reddedebilecek.',
     historyEmpty: 'Henüz bir işlem yok.',

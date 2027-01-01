@@ -8,6 +8,8 @@ import { automationSubscriber } from './automation';
 import { nudgeSubscriber } from './nudge';
 import { placementSubscriber } from './placement';
 import { seriesCalendarSubscriber } from './seriesCalendar';
+import { interviewCancelSubscriber } from './interviewCancel';
+import { offerWithdrawSubscriber } from './offerWithdraw';
 
 let registered = false;
 
@@ -20,4 +22,6 @@ export function registerAllSubscribers(): void {
   registerSubscriber(nudgeSubscriber);
   registerSubscriber(placementSubscriber);
   registerSubscriber(seriesCalendarSubscriber);
+  registerSubscriber(interviewCancelSubscriber);
+  registerSubscriber(offerWithdrawSubscriber);
 }

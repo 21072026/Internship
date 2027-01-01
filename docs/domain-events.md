@@ -135,6 +135,14 @@ harmless.
   `mentorship.lifecycle_changed` / `mentorship.transferred` → the relation's recurring
   1:1s are reconciled with their people's Google Calendars, read live, so a rerun
   changes nothing.
+- **`interview-cancel`** (`subscribers/interviewCancel.ts`, #5052):
+  `application.stage_changed` to `REJECTED` / `WITHDRAWN` → the interview requests still
+  ahead of that application are called off through `callOffInterviewRequest()`
+  (`src/lib/interviewCancel.ts`), the same step as the cancel button. Guarded, so a
+  rerun finds nothing.
+- **`offer-withdraw`** (`subscribers/offerWithdraw.ts`, #5052): the same event → an offer
+  the candidate has not answered yet is withdrawn (`src/lib/offerWithdraw.ts`) when they
+  withdrew or an admin closed the application. A company or a mentor never touches an offer, so after their move it stays open for the admin. Guarded as above.
 
 ### Inside a transaction: never `emit()` directly (#1998)
 

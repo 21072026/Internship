@@ -24,7 +24,7 @@ import {
 import { requireRoleOrPermission } from '@/lib/authz';
 import { validateCompensation, type CompensationFields } from '@/lib/compensation';
 import { compensationInputShape, mergeCompensation, pickCompensationInput } from '@/lib/compensationInput';
-import { notifyOfferSent, notifyOfferDecided } from '@/lib/offerNotify';
+import { notifyOfferSent, notifyOfferDecided, notifyOfferWithdrawn } from '@/lib/offerNotify';
 import { validateOfferRequisition } from '@/lib/requisitions';
 import { applyAcceptedOffer, requisitionCountDetail, type RequisitionCount } from '@/lib/hiringOutcome';
 import { advanceOnAcceptedOffer } from '@/lib/offerAutoAdvance';
@@ -301,6 +301,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
           await correctPlacements([offer.relationId]);
         }
         if (actionStr === 'decline') await notifyOfferDecided(id, 'DECLINED');
+        if (actionStr === 'withdraw') await notifyOfferWithdrawn(id, session.user.id);
 
         // On the bus (#1998), after the commit: one event per action, and the
         // acceptance that took the requisition's last seat fills it.

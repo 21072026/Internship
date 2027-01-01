@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "**A rejected or withdrawn application takes its interview with it.** The request, the meeting and the panel stayed as they were, so the candidate, the company and the interviewers kept an appointment nobody needed. The `interview-cancel` subscriber listens to `application.stage_changed` and calls off what is still ahead through the cancel button's own step, now `callOffInterviewRequest()` in `src/lib/interviewCancel.ts`. An interview that already took place stays as it was.",
+  "notes": {
+    "en": ["When an application is rejected or withdrawn, an interview still ahead is called off too, and everyone who was expecting it is told."],
+    "tr": ["Bir başvuru reddedilince ya da geri çekilince önündeki mülakat da iptal olur, bekleyen herkese haber verilir."],
+    "de": ["Wird eine Bewerbung abgelehnt oder zurückgezogen, wird auch ein noch bevorstehendes Interview abgesagt und alle Beteiligten erfahren davon."]
+  }
+}

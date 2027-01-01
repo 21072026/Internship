@@ -55,8 +55,8 @@ test('a planned and a cancelled meeting each leave a history line, and no intera
 
   const plan = (title: string, scheduledAt: string) =>
     page.request.post('/api/meetings', { data: { relationIds: [ids.rel], title, scheduledAt, meetLink: '' } });
-  expect((await plan(`Demo call ${STAMP}`, '2027-01-15T09:30:00.000Z')).ok()).toBe(true);
-  expect((await plan(`Pricing call ${STAMP}`, '2027-01-20T09:30:00.000Z')).ok()).toBe(true);
+  expect((await plan(`Demo call ${STAMP}`, '2036-01-15T09:30:00.000Z')).ok()).toBe(true);
+  expect((await plan(`Pricing call ${STAMP}`, '2036-01-20T09:30:00.000Z')).ok()).toBe(true);
   const pricing = await prisma.meeting.findFirstOrThrow({ where: { relationId: ids.rel, title: `Pricing call ${STAMP}` } });
   const cancel = await page.request.patch(`/api/meetings/${pricing.id}`, { data: { status: 'CANCELLED' } });
   expect(cancel.ok()).toBe(true);
@@ -68,9 +68,9 @@ test('a planned and a cancelled meeting each leave a history line, and no intera
   const lines = page.locator('[data-testid="sales-lead-system-row"][data-source="meeting"]');
   await expect(lines).toHaveCount(3);
   // Newest first: the cancellation, then the two plans — times in Berlin.
-  await expect(lines.nth(0)).toContainText('Meeting on 20 Jan 2027, 10:30 (GMT+1) cancelled');
+  await expect(lines.nth(0)).toContainText('Meeting on 20 Jan 2036, 10:30 (GMT+1) cancelled');
   await expect(lines.nth(0)).toContainText(`Pricing call ${STAMP}`);
-  await expect(page.getByTestId('sales-lead-interactions')).toContainText('Meeting scheduled for 15 Jan 2027, 10:30 (GMT+1)');
+  await expect(page.getByTestId('sales-lead-interactions')).toContainText('Meeting scheduled for 15 Jan 2036, 10:30 (GMT+1)');
   await expect(page.getByTestId('sales-lead-interactions')).toContainText(`Demo call ${STAMP}`);
 
   // They are system lines: the "Interactions" filter hides them.
@@ -89,7 +89,7 @@ test('meetings planned from the lead page show up one after another, without a r
   for (let i = 1; i <= 3; i++) {
     await page.getByTestId('sales-lead-plan-meeting').click();
     const dialog = page.getByTestId('plan-meeting-dialog');
-    await dialog.getByTestId('plan-meeting-date').fill(`2027-02-0${i}`);
+    await dialog.getByTestId('plan-meeting-date').fill(`2036-02-0${i}`);
     await dialog.getByTestId('plan-meeting-title-input').fill(`Follow-up ${i} ${STAMP}`);
     await dialog.getByRole('button', { name: /plan|schedule|create|save/i }).last().click();
     await expect(dialog).toHaveCount(0);
