@@ -1,0 +1,18 @@
+{
+  "bump": "patch",
+  "changelog": "**A long link is saved or refused with the reason** (#4951): a CV link over 191 characters (a shared-drive link) ended in a server error; `User.cvUrl` is TEXT now and takes 2048. A webhook address over 191 characters ended the same way although the routes announced 500 or 2048; every way to register one now has the column's limit, and the form says so while the address is in the field.",
+  "notes": {
+    "en": [
+      "Long CV links from shared drives can be saved.",
+      "A webhook address that is too long is pointed out in the form."
+    ],
+    "tr": [
+      "Paylaşılan sürücülerdeki uzun CV bağlantıları kaydedilebiliyor.",
+      "Fazla uzun webhook adresi formda söyleniyor."
+    ],
+    "de": [
+      "Lange Links zum Lebenslauf aus geteilten Ablagen lassen sich speichern.",
+      "Auf eine zu lange Webhook-Adresse weist das Formular hin."
+    ]
+  }
+}

@@ -1,5 +1,7 @@
 'use client';
 
+import { interpolate } from '@/lib/interpolate';
+import { TEXT_LIMITS } from '@/lib/textLimits';
 import { fieldKeys } from '@/components/ui/fieldKeys';
 import { useOnce } from '@/lib/useOnce';
 import Link from 'next/link';
@@ -190,10 +192,12 @@ export default function IntegrationsPage() {
   useEffect(() => { load(); }, [load]);
 
   const [busy, once] = useOnce();
+  // Said, not cut off: a shortened address would be saved and never reached.
+  const urlTooLong = url.trim().length > TEXT_LIMITS.webhookUrl ? interpolate(t.common.addressTooLong, { max: TEXT_LIMITS.webhookUrl, n: url.trim().length }) : undefined;
   const addHook = (e: React.FormEvent) => {
     e.preventDefault();
     void once(async () => {
-      if (!url || events.length === 0) return;
+      if (!url || urlTooLong || events.length === 0) return;
       const res = await write('/api/admin/webhooks', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url, events }),
       });
@@ -449,9 +453,9 @@ export default function IntegrationsPage() {
           )}
           <May permission="org.integrations.write"><NewItemCard plain item={newHook} name="new-webhook" title={t.integrations.addWebhook} className="mb-4">
           <form onSubmit={addHook} className="space-y-2">
-            <Input label={t.integrations.webhookUrl} placeholder="https://example.com/webhook" value={url} onChange={(e) => setUrl(e.target.value)} />
+            <Input label={t.integrations.webhookUrl} placeholder="https://example.com/webhook" value={url} onChange={(e) => setUrl(e.target.value)} error={urlTooLong} />
             <EventPicker eventTypes={eventTypes} selected={events} onToggle={toggleEvent} />
-            <Button type="submit" size="sm" loading={busy} disabled={!url || events.length === 0}>{t.integrations.addWebhook}</Button>
+            <Button type="submit" size="sm" loading={busy} disabled={!url || !!urlTooLong || events.length === 0}>{t.integrations.addWebhook}</Button>
           </form></NewItemCard></May>
           {failed.hooks ? <LoadErrorLine onRetry={() => void load()} /> : hooks.length === 0 ? <p className="text-sm text-gray-400">{t.integrations.noWebhooks}</p> : (
             <div className="divide-y divide-gray-50">

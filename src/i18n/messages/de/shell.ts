@@ -237,6 +237,7 @@ const messages: typeof en = {
     noFileChosen: 'Keine Datei ausgewählt',
     onThisPage: 'Auf dieser Seite',
     exportCsv: 'CSV exportieren',
+    addressTooLong: 'Die Adresse darf höchstens {max} Zeichen haben; diese hat {n}.',
     exportLocked: 'Exporte (CSV / Excel) sind im Program-Plan enthalten.',
     // A stage move made by an unattended job, not a person (#2527).
     systemActor: 'System',

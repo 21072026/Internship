@@ -264,6 +264,10 @@ export const TEXT_LIMITS = {
    * MeetingSeries.fixedLink are the same width and share the bound.
    */
   profileUrl: 191,
+  /** User.cvUrl — @db.Text: a pasted share link; an uploaded CV's own path is short */
+  cvUrl: 2048,
+  /** Webhook.url — VARCHAR(191), the same for every way to register one */
+  webhookUrl: 191,
   /** User.city / university / department / referralSource — VARCHAR(191), and previously uncapped */
   profileShortText: 191,
 

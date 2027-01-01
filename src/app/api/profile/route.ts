@@ -39,7 +39,7 @@ const updateProfileSchema = z.object({
   languages: z.array(z.string().trim().min(1).max(80)).max(50).optional(),
   skillLevels: z.record(z.string(), z.number().int().min(1).max(5)).optional(),
   // Full URL or an internal path (/api/cv/<id> set on CV upload).
-  cvUrl: z.string().refine((v) => /^https?:\/\//.test(v) || v.startsWith('/'), 'Invalid URL').or(z.literal('')).nullable().optional(),
+  cvUrl: z.string().max(TEXT_LIMITS.cvUrl).refine((v) => /^https?:\/\//.test(v) || v.startsWith('/'), 'Invalid URL').or(z.literal('')).nullable().optional(),
   publicProfile: z.boolean().optional(),
   // Public-profile project showcase toggle (#1091) — the section rides
   // publicProfile; this lets the user turn just that section off.
