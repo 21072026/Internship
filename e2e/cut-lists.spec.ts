@@ -82,10 +82,10 @@ test.describe('A cut list says so, and a total covers every record', () => {
     expect(first.hasMore).toBe(true);
     await page.goto(`/admin/candidates/${person.targetId}`);
     const card = page.locator('main');
-    await expect(card.getByText('· entry 0', { exact: true })).toHaveCount(1);
-    await expect(card.getByText('· entry 29', { exact: true })).toHaveCount(0);
+    await expect(card.getByText('entry 0', { exact: true })).toHaveCount(1);
+    await expect(card.getByText('entry 29', { exact: true })).toHaveCount(0);
     await card.getByTestId('list-cap-more').last().click();
-    await expect(card.getByText('· entry 29', { exact: true })).toHaveCount(1);
+    await expect(card.getByText('entry 29', { exact: true })).toHaveCount(1);
   });
 
   test('the admin roles that did not load are not an empty page', async ({ page }) => {

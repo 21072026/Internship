@@ -42,6 +42,8 @@ export interface LogFact {
 export type LogDetail =
   | { kind: 'text'; text: string }
   | { kind: 'denied'; permission: string; code: DenialCode; tier: string | null }
+  /** A move from one thing to another, why, and what the person wrote about it. */
+  | { kind: 'move'; from: string; to: string; reason: string | null; note: string | null }
   | { kind: 'facts'; facts: LogFact[] };
 
 /** A record a line names by id, as it is called now. */
@@ -50,8 +52,13 @@ export interface LogName { name: string; href: string | null }
 const RECORD_ID = /\bc[a-z0-9]{24}\b/g;
 /** The record ids inside a stored line. */
 export const idsInLog = (line: string | null | undefined): string[] => line?.match(RECORD_ID) ?? [];
-/** The same line with the names of the records that still have one. */
-export const nameIdsIn = (line: string, names: Record<string, LogName> = {}): string => line.replace(RECORD_ID, (id) => names[id]?.name ?? id);
+const CODE = /\b[A-Z][A-Z0-9_]{2,}\b/g;
+/** The codes inside a stored line: stages, statuses, and the reason a writer gave. */
+export const codesInLog = (line: string | null | undefined): string[] =>
+  line ? [...(line.match(CODE) ?? []), ...[...line.matchAll(/\breason[ =](\w+)/g)].map((m) => m[1])] : [];
+/** The same line with the names of the records and the words of the codes that have one. */
+export const nameIdsIn = (line: string, names: Record<string, LogName> = {}): string =>
+  line.replace(CODE, (code) => (Object.hasOwn(names, code) ? names[code].name : code)).replace(RECORD_ID, (id) => names[id]?.name ?? id);
 
 /** The writers' names for the same thing. */
 const ALIASES: Record<string, LogDetailKey> = {
@@ -62,6 +69,10 @@ const ALIASES: Record<string, LogDetailKey> = {
 };
 
 const DENIED = /^(\S+) denied \((\w+)\) for \w+\/(.+)$/;
+/** `src/lib/mentorTransfer.ts` */
+const HANDED_OVER = /^mentee \S+ · (\S+) → (\S+) · reason (\w+)(?: · (?:replaced relation \S+|in place))?(?: · ([\s\S]+))?$/;
+/** An application's move: the ids and the way it came about are for the stored line. */
+const STAGE_MOVE = /^(?:\w+; application=\w+; )?(new|[A-Z][A-Z0-9_]+) -> ([A-Z][A-Z0-9_]+);(?:.*?\breason=(\w+))?.*$/;
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
 /** Record ids tell a reader nothing; the whole stored line stays one click away. */
 const isId = (key: string) => key === 'id' || /Ids?$/.test(key);
@@ -117,6 +128,11 @@ export function readLogDetail(detail: string | null | undefined): LogDetail | nu
   if (denied && (DENIAL_CODES as readonly string[]).includes(denied[2])) {
     return { kind: 'denied', permission: denied[1], code: denied[2] as DenialCode, tier: denied[3] === 'no tier' ? null : denied[3] };
   }
+
+  const handed = HANDED_OVER.exec(line);
+  if (handed) return { kind: 'move', from: handed[1], to: handed[2], reason: handed[3], note: handed[4] ?? null };
+  const moved = STAGE_MOVE.exec(line);
+  if (moved) return { kind: 'move', from: moved[1] === 'new' ? '' : moved[1], to: moved[2], reason: moved[3] ?? null, note: null };
 
   if (!line.startsWith('{')) return { kind: 'text', text: line };
   let data: unknown;

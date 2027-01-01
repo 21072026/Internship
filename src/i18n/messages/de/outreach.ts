@@ -48,6 +48,7 @@ const messages: typeof en = {
   },
   // A row of the activity log and the audit trail in words (src/lib/logDetailRule.ts).
   logDetail: {
+    salesHandoff: 'von der zuständigen Person übergeben',
     yes: 'ja', no: 'nein', empty: 'leer', hidden: 'verborgen', more: 'Details',
     denied: '{permission} abgelehnt: {reason}',
     denials: {
@@ -335,6 +336,8 @@ const messages: typeof en = {
     title: 'Unternehmensanfragen',
     subtitle: 'Anfragen von Arbeitgebern und Programmverantwortlichen über die öffentlichen Seiten. Antworte per E-Mail — die Benachrichtigungsmail trägt bereits ihre Adresse als Antwortadresse.',
     status: { new: 'Neu', contacted: 'Kontaktiert', closed: 'Geschlossen', all: 'Alle' },
+    movedNote: '{name} steht jetzt unter „{status}“.',
+    undo: 'Rückgängig',
     searchPlaceholder: 'Nach Unternehmen, Person, E-Mail, Telefon oder Text suchen',
     earlier: 'Frühere Anfragen von dieser Adresse: {n}',
     reply: 'Antworten',

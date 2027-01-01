@@ -59,28 +59,28 @@ export default async function AdminReEngagementPage() {
         </div>
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900">
-          <table className="w-full text-sm" data-testid="pool-table">
-            <thead>
-              <tr className="border-b border-gray-200 dark:border-gray-800 text-left text-gray-500">
-                <th className="px-4 py-3 font-medium">{r.colWhen}</th>
-                <th className="px-4 py-3 font-medium">{t.contributorTermsAdmin.colName}</th>
-                <th className="px-4 py-3 font-medium">{r.colNote}</th>
-                <td className="px-4 py-3 font-medium text-right" />
+          <table role="table" className="stack-table w-full text-sm" data-testid="pool-table">
+            <thead role="rowgroup">
+              <tr role="row" className="border-b border-gray-200 dark:border-gray-800 text-left text-gray-500">
+                <th role="columnheader" className="px-4 py-3 font-medium">{r.colWhen}</th>
+                <th role="columnheader" className="px-4 py-3 font-medium">{t.contributorTermsAdmin.colName}</th>
+                <th role="columnheader" className="px-4 py-3 font-medium">{r.colNote}</th>
+                <td role="cell" className="px-4 py-3 font-medium text-right" />
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {people.map((p) => (
-                <tr key={p.id} data-testid={`pool-row-${p.id}`} className="border-b border-gray-100 dark:border-gray-800/60 last:border-0">
-                  <td className="px-4 py-3 text-gray-600 dark:text-gray-300">
+                <tr role="row" key={p.id} data-testid={`pool-row-${p.id}`} className="border-b border-gray-100 dark:border-gray-800/60 last:border-0">
+                  <td role="cell" className="px-4 py-3 text-gray-600 dark:text-gray-300">
                     {formatDate(p.reEngageAt!, locale)}
                     {p.reEngageNotifiedAt && <span className="ml-2 text-xs text-green-600">· {r.notified}</span>}
                   </td>
-                  <td className="px-4 py-3">
+                  <td role="cell" data-label={t.contributorTermsAdmin.colName} className="px-4 py-3">
                     <div className="font-medium text-gray-900 dark:text-gray-100"><PersonHoverCard personId={p.id} name={p.fullName} role="MENTEE" /></div>
                     <div className="text-xs text-gray-400">{p.email}</div>
                   </td>
-                  <td className="px-4 py-3 text-gray-500">{p.reEngageNote ?? '—'}</td>
-                  <td className="px-4 py-3 text-right">
+                  <td role="cell" data-label={r.colNote} data-empty={p.reEngageNote == null || undefined} className="px-4 py-3 text-gray-500">{p.reEngageNote ?? '—'}</td>
+                  <td role="cell" className="px-4 py-3 text-right">
                     <PoolRemoveButton userId={p.id} label={r.remove} />
                   </td>
                 </tr>

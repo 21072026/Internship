@@ -230,32 +230,32 @@ export default function PostCampaignsPage() {
         !showForm && <EmptyState testId="post-campaigns-empty" title={c.title} body={c.empty} icon={Send} />
       ) : (
         <Card className="overflow-x-auto p-0">
-          <table className="w-full text-sm" data-testid="post-campaigns-table">
-            <thead className="bg-gray-50 text-left text-xs uppercase text-gray-500">
-              <tr>
-                <th className="px-4 py-3">{c.colName}</th>
-                <th className="px-4 py-3">{c.colStatus}</th>
-                <th className="px-4 py-3 text-right">{c.colRecipients}</th>
-                <th className="px-4 py-3 text-right">{c.colInquiries}</th>
-                <th className="px-4 py-3 text-right">{c.colConverted}</th>
+          <table role="table" className="stack-table w-full text-sm" data-testid="post-campaigns-table">
+            <thead role="rowgroup" className="bg-gray-50 text-left text-xs uppercase text-gray-500">
+              <tr role="row">
+                <th role="columnheader" className="px-4 py-3">{c.colName}</th>
+                <th role="columnheader" className="px-4 py-3">{c.colStatus}</th>
+                <th role="columnheader" className="px-4 py-3 text-right">{c.colRecipients}</th>
+                <th role="columnheader" className="px-4 py-3 text-right">{c.colInquiries}</th>
+                <th role="columnheader" className="px-4 py-3 text-right">{c.colConverted}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody role="rowgroup" className="divide-y divide-gray-100">
               {rows.map((r) => (
-                <tr key={r.id} data-testid={`post-campaign-row-${r.code}`}>
-                  <td className="px-4 py-3">
+                <tr role="row" key={r.id} data-testid={`post-campaign-row-${r.code}`}>
+                  <td role="cell" className="px-4 py-3">
                     <Link href={`/admin/acquisition/${r.id}`} className="font-medium text-blue-600 hover:underline">
                       {r.name}
                     </Link>
                     <span className="ml-2 font-mono text-xs text-gray-500">{r.code}</span>
                   </td>
-                  <td className="px-4 py-3">
+                  <td role="cell" data-label={c.colStatus} className="px-4 py-3">
                     <Badge variant={r.status === 'SENT' ? 'success' : 'default'}>{c.statuses[r.status]}</Badge>
                     {r.sentAt && <RelativeTime date={r.sentAt} className="ml-2 text-xs text-gray-500" />}
                   </td>
-                  <td className="px-4 py-3 text-right tabular-nums">{r.recipients}</td>
-                  <td className="px-4 py-3 text-right tabular-nums">{r.inquiries}</td>
-                  <td className="px-4 py-3 text-right tabular-nums">{r.converted}</td>
+                  <td role="cell" data-label={c.colRecipients} className="px-4 py-3 text-right tabular-nums">{r.recipients}</td>
+                  <td role="cell" data-label={c.colInquiries} className="px-4 py-3 text-right tabular-nums">{r.inquiries}</td>
+                  <td role="cell" data-label={c.colConverted} className="px-4 py-3 text-right tabular-nums">{r.converted}</td>
                 </tr>
               ))}
             </tbody>

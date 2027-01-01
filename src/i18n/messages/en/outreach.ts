@@ -46,6 +46,7 @@ const messages = {
   },
   // A row of the activity log and the audit trail in words (src/lib/logDetailRule.ts).
   logDetail: {
+    salesHandoff: 'handed over by the lead’s owner',
     yes: 'yes', no: 'no', empty: 'empty', hidden: 'hidden', more: 'Details',
     denied: '{permission} was refused: {reason}',
     denials: {
@@ -340,6 +341,8 @@ const messages = {
     title: 'Company enquiries',
     subtitle: 'Requests from employers and programme owners, left on the public pages. Reply by email — the notification mail already has their address as Reply-To.',
     status: { new: 'New', contacted: 'Contacted', closed: 'Closed', all: 'All' },
+    movedNote: '{name} is now under “{status}”.',
+    undo: 'Undo',
     searchPlaceholder: 'Search by company, person, e-mail, phone or text',
     earlier: 'Earlier requests from this address: {n}',
     reply: 'Reply',

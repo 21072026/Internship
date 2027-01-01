@@ -1,5 +1,6 @@
 'use client';
 
+import { RecordHistoryPanel } from '@/components/admin/RecordHistoryPanel';
 import { useEffect, useState, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import { leadAddress } from '@/lib/leadContact';
@@ -191,8 +192,9 @@ export default function AdminMentorDetailPage() {
       </div>
       {editing && <MentorEditDialog mentor={user} onClose={() => setEditing(false)} onSaved={load} />}
       {/* Answers to the org's own questions (#1803); nothing when none is asked. */}
-      <div className="mt-6">
+      <div className="mt-6 space-y-6">
         {wholeOrg && <FormAnswersPanel userId={id} />}
+        <RecordHistoryPanel recordId={id} />
       </div>
     </div>
   );

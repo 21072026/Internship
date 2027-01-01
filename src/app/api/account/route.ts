@@ -106,7 +106,7 @@ export async function PUT(request: Request) {
     // survive the password change that was meant to shut them out.
     await retireMailedSignInLinks(user.id);
     if (data.email) {
-      await logActivity({ action: 'account.email_change', level: 'warning', actorId: user.id, actorEmail: data.email, detail: `from ${user.email}` });
+      await logActivity({ action: 'account.email_change', level: 'warning', actorId: user.id, actorEmail: data.email, targetType: 'user', targetId: user.id, detail: `from ${user.email}` });
       // Both addresses hear about it (#1717): the old one is the only place a
       // hijacked account's real owner can still be reached.
       await sendSecurityNotice('emailChanged', { userId: user.id, request, emailChange: { from: user.email, to: data.email } });

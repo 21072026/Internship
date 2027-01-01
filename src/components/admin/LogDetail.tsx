@@ -42,6 +42,10 @@ export function LogDetail({ detail, names, className = '' }: { detail: string | 
     const tiers: Record<string, string> = t.adminRoles.tiers;
     const why = interpolate(W.denied, { permission: read.permission, reason: W.denials[read.code] });
     words = read.tier ? `${why} · ${tiers[read.tier] ?? read.tier}` : why;
+  } else if (read.kind === 'move') {
+    const to = nameIdsIn(read.to, names);
+    const why = read.reason && (names?.[read.reason]?.name ?? read.reason);
+    words = [read.from ? `${nameIdsIn(read.from, names)} → ${to}` : to, why, read.note].filter(Boolean).join(' · ');
   } else {
     words = read.facts
       .map((f) => {

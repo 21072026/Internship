@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **The activity log speaks the reader's language about stages and reasons** (#5020). A stage move, an application's move, a request's status and a change of mentor show the stage names and the reason in words instead of codes, on the log and in a record's change history. The stored line is unchanged and one click away.",
+  "notes": {
+    "en": [
+      "For administrators: the activity log writes stages and reasons in words instead of internal codes."
+    ],
+    "tr": [
+      "Yöneticiler için: aktivite günlüğü aşamaları ve gerekçeleri iç kodlar yerine sözle yazıyor."
+    ],
+    "de": [
+      "Für die Verwaltung: Das Aktivitätsprotokoll nennt Phasen und Gründe in Worten statt mit internen Codes."
+    ]
+  }
+}

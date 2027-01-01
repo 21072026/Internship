@@ -133,30 +133,30 @@ export function EmailSuppressionPanel({ scopeOrg }: { scopeOrg?: boolean }) {
         <p className="text-xs text-gray-400" data-testid="email-suppression-empty">{s.suppressionsEmpty}</p>
       ) : (
         <div className="overflow-x-auto" tabIndex={0}>
-          <table className="w-full text-xs" data-testid="email-suppression-table">
-            <thead>
-              <tr className="text-left text-gray-500 dark:text-gray-400">
-                <th className="py-1 pr-2 font-medium">{s.suppressionsColAddress}</th>
-                <th className="py-1 pr-2 font-medium">{s.suppressionsColReason}</th>
-                <th className="py-1 pr-2 font-medium">{s.suppressionsColWhen}</th>
-                <th className="py-1 pr-2 font-medium">{s.suppressionsColSource}</th>
-                <th className="py-1 pr-2 font-medium">{s.suppressionsColDetail}</th>
-                <td className="py-1" />
+          <table role="table" className="stack-table w-full text-xs" data-testid="email-suppression-table">
+            <thead role="rowgroup">
+              <tr role="row" className="text-left text-gray-500 dark:text-gray-400">
+                <th role="columnheader" className="py-1 pr-2 font-medium">{s.suppressionsColAddress}</th>
+                <th role="columnheader" className="py-1 pr-2 font-medium">{s.suppressionsColReason}</th>
+                <th role="columnheader" className="py-1 pr-2 font-medium">{s.suppressionsColWhen}</th>
+                <th role="columnheader" className="py-1 pr-2 font-medium">{s.suppressionsColSource}</th>
+                <th role="columnheader" className="py-1 pr-2 font-medium">{s.suppressionsColDetail}</th>
+                <td role="cell" className="py-1" />
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {rows.map((r) => (
-                <tr key={r.id} data-testid={`email-suppression-row-${r.id}`} className="border-t border-gray-100 dark:border-gray-800">
-                  <td className="py-1.5 pr-2 whitespace-nowrap font-mono">{r.email}</td>
-                  <td className="py-1.5 pr-2 whitespace-nowrap">{reasonLabel(r.reason)}</td>
-                  <td className="py-1.5 pr-2 whitespace-nowrap text-gray-500 dark:text-gray-400">
+                <tr role="row" key={r.id} data-testid={`email-suppression-row-${r.id}`} className="border-t border-gray-100 dark:border-gray-800">
+                  <td role="cell" className="py-1.5 pr-2 whitespace-nowrap font-mono">{r.email}</td>
+                  <td role="cell" data-label={s.suppressionsColReason} className="py-1.5 pr-2 whitespace-nowrap">{reasonLabel(r.reason)}</td>
+                  <td role="cell" data-label={s.suppressionsColWhen} className="py-1.5 pr-2 whitespace-nowrap text-gray-500 dark:text-gray-400">
                     <RelativeTime date={r.suppressedAt} title={formatDateTime(r.suppressedAt, locale)} />
                   </td>
-                  <td className="py-1.5 pr-2 whitespace-nowrap text-gray-500 dark:text-gray-400">{r.source ?? '—'}</td>
-                  <td className="py-1.5 pr-2 max-w-xs truncate text-gray-500 dark:text-gray-400" title={r.detail ?? undefined}>
+                  <td role="cell" data-label={s.suppressionsColSource} data-empty={r.source == null || undefined} className="py-1.5 pr-2 whitespace-nowrap text-gray-500 dark:text-gray-400">{r.source ?? '—'}</td>
+                  <td role="cell" data-label={s.suppressionsColDetail} data-empty={r.detail == null || undefined} className="py-1.5 pr-2 max-w-xs truncate text-gray-500 dark:text-gray-400" title={r.detail ?? undefined}>
                     {r.detail ?? '—'}
                   </td>
-                  <td className="py-1.5 whitespace-nowrap text-right">
+                  <td role="cell" className="py-1.5 whitespace-nowrap text-right">
                     {r.releasedAt ? (
                       <span className="text-gray-400" title={r.releaseReason ?? undefined}>
                         {s.suppressionsReleasedOn} <RelativeTime date={r.releasedAt} title={formatDateTime(r.releasedAt, locale)} />

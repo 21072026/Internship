@@ -563,6 +563,7 @@ const messages: typeof en = {
     leaseExpired: 'abgelaufen',
   },
   activity: {
+    recordTitle: 'Änderungsverlauf',
     title: 'Aktivitätsprotokoll',
     subtitle: 'Anmeldeereignisse und wichtige Aktionen in der gesamten App',
     allLevels: 'Alle Stufen',

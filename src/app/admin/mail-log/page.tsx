@@ -148,24 +148,24 @@ export default function OrgMailLogPage() {
       ) : (
         <Card padding="sm">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm" data-testid="mail-log-table">
-              <thead className="text-xs text-gray-500">
-                <tr>
-                  <th className="py-2 pr-3">{m.colWhen}</th>
-                  <th className="py-2 pr-3">{m.colStatus}</th>
-                  <th className="py-2 pr-3">{m.colCategory}</th>
-                  <th className="py-2 pr-3">{m.colTo}</th>
-                  <th className="py-2">{m.colReason}</th>
+            <table role="table" className="stack-table w-full text-left text-sm" data-testid="mail-log-table">
+              <thead role="rowgroup" className="text-xs text-gray-500">
+                <tr role="row">
+                  <th role="columnheader" className="py-2 pr-3">{m.colWhen}</th>
+                  <th role="columnheader" className="py-2 pr-3">{m.colStatus}</th>
+                  <th role="columnheader" className="py-2 pr-3">{m.colCategory}</th>
+                  <th role="columnheader" className="py-2 pr-3">{m.colTo}</th>
+                  <th role="columnheader" className="py-2">{m.colReason}</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 {rows.map((r) => (
-                  <tr key={r.id} className="border-t border-gray-100 align-top dark:border-gray-800" data-testid="mail-log-row" data-status={r.status}>
-                    <td className="whitespace-nowrap py-2 pr-3 text-gray-600 dark:text-gray-400"><RelativeTime date={r.createdAt} /></td>
-                    <td className="py-2 pr-3"><Badge variant={VARIANT[r.status] ?? 'default'}>{m.status[r.status] ?? r.status}</Badge></td>
-                    <td className="py-2 pr-3 text-gray-700 dark:text-gray-300">{mailText.kind(r.category)}</td>
-                    <td className="break-all py-2 pr-3 text-gray-800 dark:text-gray-200" data-private>{r.to}</td>
-                    <td className="py-2 text-xs text-gray-600 dark:text-gray-400">{mailText.reason(r.reason) ?? '—'}</td>
+                  <tr role="row" key={r.id} className="border-t border-gray-100 align-top dark:border-gray-800" data-testid="mail-log-row" data-status={r.status}>
+                    <td role="cell" className="whitespace-nowrap py-2 pr-3 text-gray-600 dark:text-gray-400"><RelativeTime date={r.createdAt} /></td>
+                    <td role="cell" data-label={m.colStatus} className="py-2 pr-3"><Badge variant={VARIANT[r.status] ?? 'default'}>{m.status[r.status] ?? r.status}</Badge></td>
+                    <td role="cell" data-label={m.colCategory} className="py-2 pr-3 text-gray-700 dark:text-gray-300">{mailText.kind(r.category)}</td>
+                    <td role="cell" data-label={m.colTo} className="break-all py-2 pr-3 text-gray-800 dark:text-gray-200" data-private>{r.to}</td>
+                    <td role="cell" data-label={m.colReason} className="py-2 text-xs text-gray-600 dark:text-gray-400">{mailText.reason(r.reason) ?? '—'}</td>
                   </tr>
                 ))}
               </tbody>

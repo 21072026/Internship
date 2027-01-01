@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **Admin row tables stack on a phone** (#5020). Twenty tables (administrator tiers, AI switches, invitations, SLA queue, mail log, mail queue, webhook deliveries, orphaned applicants, eligibility rules …) use `.stack-table`: each row is a block with its column names, where the controls used to lie past the right edge. Invitations get a \"select all\" above the rows there.",
+  "notes": {
+    "en": [
+      "For administrators on a phone: tables such as administrator tiers, AI switches, invitations and the mail log show each entry as a block, so every button and menu is on the screen."
+    ],
+    "tr": [
+      "Telefondaki yöneticiler için: yönetici kademeleri, yapay zekâ anahtarları, davetler ve mail günlüğü gibi tablolar her kaydı alt alta gösteriyor; düğme ve menüler ekranın dışında kalmıyor."
+    ],
+    "de": [
+      "Für die Verwaltung auf dem Handy: Tabellen wie Admin-Stufen, KI-Schalter, Einladungen und Mail-Protokoll zeigen jeden Eintrag als Block, sodass alle Schaltflächen und Menüs auf dem Bildschirm liegen."
+    ]
+  }
+}

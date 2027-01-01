@@ -32,30 +32,30 @@ export default async function AdminRetentionPage() {
         </div>
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-gray-200 dark:border-gray-800 text-left text-gray-500">
-                <th className="px-4 py-3 font-medium">{r.colName}</th>
-                <th className="px-4 py-3 font-medium">{r.colConsent}</th>
-                <th className="px-4 py-3 font-medium">{r.colMonths}</th>
-                <th className="px-4 py-3 font-medium">{r.colStatus}</th>
-                <td className="px-4 py-3 font-medium" />
+          <table role="table" className="stack-table w-full text-sm">
+            <thead role="rowgroup">
+              <tr role="row" className="border-b border-gray-200 dark:border-gray-800 text-left text-gray-500">
+                <th role="columnheader" className="px-4 py-3 font-medium">{r.colName}</th>
+                <th role="columnheader" className="px-4 py-3 font-medium">{r.colConsent}</th>
+                <th role="columnheader" className="px-4 py-3 font-medium">{r.colMonths}</th>
+                <th role="columnheader" className="px-4 py-3 font-medium">{r.colStatus}</th>
+                <td role="cell" className="px-4 py-3 font-medium" />
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {items.map((it) => (
-                <tr key={it.userId} className="border-b border-gray-100 dark:border-gray-800/60 last:border-0">
-                  <td className="px-4 py-3">
+                <tr role="row" key={it.userId} className="border-b border-gray-100 dark:border-gray-800/60 last:border-0">
+                  <td role="cell" className="px-4 py-3">
                     <div className="font-medium text-gray-900 dark:text-gray-100">
                       <PersonHoverCard personId={it.userId} name={it.fullName} role="MENTEE" />
                     </div>
                     <div className="text-xs text-gray-400">{it.email}</div>
                   </td>
-                  <td className="px-4 py-3 text-gray-600 dark:text-gray-300">
+                  <td role="cell" data-label={r.colConsent} data-empty={it.consentAt == null || undefined} className="px-4 py-3 text-gray-600 dark:text-gray-300">
                     {it.consentAt ? formatDate(it.consentAt, locale) : '—'}
                   </td>
-                  <td className="px-4 py-3 text-gray-600 dark:text-gray-300">{it.monthsSinceConsent ?? '—'}</td>
-                  <td className="px-4 py-3">
+                  <td role="cell" data-label={r.colMonths} data-empty={it.monthsSinceConsent == null || undefined} className="px-4 py-3 text-gray-600 dark:text-gray-300">{it.monthsSinceConsent ?? '—'}</td>
+                  <td role="cell" data-label={r.colStatus} className="px-4 py-3">
                     <span
                       className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
                         it.status === 'overdue'
@@ -66,7 +66,7 @@ export default async function AdminRetentionPage() {
                       {it.status === 'overdue' ? r.statusOverdue : r.statusDue}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-right">
+                  <td role="cell" className="px-4 py-3 text-right">
                     <Link href={`/admin/candidates/${it.userId}`} className="text-blue-600 hover:underline">
                       {r.review} →
                     </Link>
