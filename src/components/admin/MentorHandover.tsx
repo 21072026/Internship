@@ -54,11 +54,11 @@ export function HandoverFirst({ userId, count }: { userId: string; count: number
 
 const WAITING = 'text-xs font-medium text-amber-800 underline hover:text-amber-900 dark:text-amber-300 dark:hover:text-amber-200';
 
-/** On an active account: the people waiting for it, and the list of them. */
-export function WaitingLinks({ person }: { person: Person }) {
+/** On an active account, or a cohort: the people waiting in it, and the list of them. */
+export function WaitingLinks({ person, by = 'owner' }: { person: Pick<Person, 'id' | 'isActive' | 'quietMentees' | 'lateMentees'>; by?: 'owner' | 'cohort' }) {
   const t = useT();
   if (!person.isActive || !(person.quietMentees || person.lateMentees)) return null;
-  const list = `/admin/candidates?owner=${person.id}&status=`;
+  const list = `/admin/candidates?${by}=${person.id}&status=`;
   return (
     <span className="inline-flex flex-wrap gap-x-3 gap-y-1 sm:flex-col">
       {!!person.lateMentees && (

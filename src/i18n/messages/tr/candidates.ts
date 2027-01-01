@@ -27,6 +27,8 @@ const messages: typeof en = {
     cityPlaceholder: 'Şehre göre filtrele',
     projectPlaceholder: 'Projeye göre filtrele',
     allSources: 'Tüm kaynaklar',
+    allCohorts: 'Tüm kohortlar',
+    cohortFilterLabel: 'Kohorta göre filtrele',
     allStages: 'Tüm aşamalar',
     filters: 'Filtreler',
     searchPlaceholder: 'Ad, e-posta, üniversite ara...',

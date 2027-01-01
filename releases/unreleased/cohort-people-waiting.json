@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "**A cohort opens its people** (#4990): the cohort list links each name to the candidates list, which got a cohort filter (saved views and exports included), and shows how many of them have no recent contact or an overdue follow-up. `GET /api/cohorts` counts both by `pairAttentionWhere()`. Also: a mentor list view saved before the list could be sorted is marked as open again.",
+  "notes": {
+    "en": ["The cohort list opens the people of a cohort and shows who has had no recent contact or has an overdue follow-up; candidates can be filtered by cohort."],
+    "tr": ["Kohort listesi kohorttaki kişileri açar, yakın zamanda temas kurulmayanları ve takibi gecikenleri gösterir; adaylar kohorta göre süzülür."],
+    "de": ["Die Kohortenliste öffnet die Personen einer Kohorte und zeigt, wo Kontakt oder Wiedervorlage aussteht; Kandidaten lassen sich nach Kohorte filtern."]
+  }
+}

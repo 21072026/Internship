@@ -121,7 +121,11 @@ export async function GET(request: Request) {
     }
     if (company) relSome.company = { name: company };
     if (project) relSome.project = { name: { contains: project } };
-    if (cohortId) relSome.cohortId = cohortId;
+    if (cohortId) {
+      relSome.cohortId = cohortId;
+      // Who is in the cohort now: a handed-over record counts once, as in its own list.
+      relSome.AND ??= [CURRENT_LINK_WHERE];
+    }
     if (Object.keys(relSome).length) where.menteeRelations = { some: relSome };
 
     // Skill terms (#1820): every term must match — a canonical skill's label or

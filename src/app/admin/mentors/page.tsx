@@ -149,7 +149,8 @@ export default function MentorsPage() {
         <SavedViews
           storageKey="mentors-views"
           surface="mentors"
-          current={{ search, statusView, show, sort }}
+          // The default order is no filter: a view saved before there was one still reads as open.
+          current={{ search, statusView, show, sort: sort === 'newest' ? '' : sort }}
           onApply={(f) => set({ search: f.search || '', view: f.statusView === 'ARCHIVED' ? 'ARCHIVED' : 'ACTIVE', show: f.show || '', sort: f.sort || 'newest' })}
         />
       </div>

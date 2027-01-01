@@ -27,6 +27,8 @@ const messages: typeof en = {
     cityPlaceholder: 'Nach Stadt filtern',
     projectPlaceholder: 'Nach Projekt filtern',
     allSources: 'Alle Quellen',
+    allCohorts: 'Alle Kohorten',
+    cohortFilterLabel: 'Nach Kohorte filtern',
     allStages: 'Alle Phasen',
     filters: 'Filter',
     searchPlaceholder: 'Nach Name, E-Mail, Universität suchen...',
