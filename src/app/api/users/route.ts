@@ -6,6 +6,8 @@ import { programPeopleWhere, programRelationWhere } from '@/lib/programScopeRule
 import { requireRoleOrPermission } from '@/lib/authz';
 import { parseListSort, userOrderBy } from '@/lib/listSort';
 import { prisma } from '@/lib/prisma';
+import { quietNowWhere } from '@/lib/quietNow';
+import { resolveOrgId } from '@/lib/orgScope';
 import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { accountState } from '@/lib/accountState';
@@ -131,22 +133,24 @@ async function shownInDirectory<T extends object>(view: string | null, users: T[
  * How many active mentees (leads) each listed person still looks after, by the
  * same rule as `GET /api/candidates?owner=`: a live relation with somebody whose
  * own account is active. Finished relations are history, not work (#4795).
+ * `quietMentees` is the part of them nobody was in contact with lately, by the
+ * rule of `?status=quiet`.
  */
-async function withActiveMentees<T extends { id: string }>(users: T[], tenant: Awaited<ReturnType<typeof tenantWhere>>, grants?: Parameters<typeof programRelationWhere>[0]) {
-  const counts = users.length
-    ? await prisma.mentorshipRelation.groupBy({
-        by: ['mentorId'],
-        where: withinTenant<Prisma.MentorshipRelationWhereInput>({
-          AND: [
-            lookedAfterWhere(users.map((u) => u.id)),
-            ...(grants ? [programRelationWhere(grants)] : []),
-          ],
-        }, tenant),
-        _count: { _all: true },
-      })
-    : [];
-  const byId = new Map(counts.map((c) => [c.mentorId, c._count._all]));
-  return users.map((u) => ({ ...u, activeMentees: byId.get(u.id) ?? 0 }));
+async function withActiveMentees<T extends { id: string }>(users: T[], tenant: Awaited<ReturnType<typeof tenantWhere>>, orgId: string | null, grants?: Parameters<typeof programRelationWhere>[0]) {
+  const countBy = async (ids: string[], more: Prisma.MentorshipRelationWhereInput[] = []) => {
+    if (!ids.length) return new Map<string, number>();
+    const counts = await prisma.mentorshipRelation.groupBy({
+      by: ['mentorId'],
+      where: withinTenant<Prisma.MentorshipRelationWhereInput>({
+        AND: [lookedAfterWhere(ids), ...(grants ? [programRelationWhere(grants)] : []), ...more],
+      }, tenant),
+      _count: { _all: true },
+    });
+    return new Map(counts.map((c) => [c.mentorId, c._count._all]));
+  };
+  const active = await countBy(users.map((u) => u.id));
+  const quiet = active.size ? await countBy([...active.keys()], [await quietNowWhere(orgId)]) : active;
+  return users.map((u) => ({ ...u, activeMentees: active.get(u.id) ?? 0, quietMentees: quiet.get(u.id) ?? 0 }));
 }
 
 export async function GET(request: Request) {
@@ -299,7 +303,7 @@ export async function GET(request: Request) {
       const pageParam = searchParams.get('page');
       if (!pageParam) {
         const users = await prisma.user.findMany({ where, select, orderBy: { createdAt: 'desc' } });
-        return NextResponse.json({ users: view === 'picker' ? users : await withActiveMentees(await shownInDirectory(view, withAccountState(users)), tenant, grants) });
+        return NextResponse.json({ users: view === 'picker' ? users : await withActiveMentees(await shownInDirectory(view, withAccountState(users)), tenant, resolveOrgId(session), grants) });
       }
 
       const page = pageNumber(pageParam);
@@ -320,7 +324,7 @@ export async function GET(request: Request) {
         }),
       ]);
 
-      return NextResponse.json({ users: view === 'picker' ? users : await withActiveMentees(await shownInDirectory(view, withAccountState(users)), tenant, grants), total, page, perPage, archivedCount, waitingCount });
+      return NextResponse.json({ users: view === 'picker' ? users : await withActiveMentees(await shownInDirectory(view, withAccountState(users)), tenant, resolveOrgId(session), grants), total, page, perPage, archivedCount, waitingCount });
     });
   } catch (error) {
     logger.error('Get users error', { error });

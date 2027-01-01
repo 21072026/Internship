@@ -17,9 +17,8 @@ import { userOrderBy } from '@/lib/listSort';
 import { CLOCK_RUNS_FOR, overdueStageWhere } from '@/lib/stageClock';
 import { resolvePipelineStages } from '@/lib/pipelineStages';
 import { candidateSort, isOverdueFilter, isQuietFilter, isUnassignedFilter, unassignedMenteeWhere } from '@/lib/unassignedCandidates';
-import { getLastContacts, quietRelationWhere } from '@/lib/lastContact';
-import { reminderDaysReader } from '@/lib/relationHealthLive';
-import { DAY_MS } from '@/lib/stageClock';
+import { getLastContacts } from '@/lib/lastContact';
+import { quietNowWhere } from '@/lib/quietNow';
 import { logger } from '@/lib/logger';
 import { leadAddressWhere } from '@/lib/leadContact';
 
@@ -107,10 +106,8 @@ export async function GET(request: Request) {
     // `quiet`: nobody was in contact for as long as the mentor reminder waits.
     const quietOnly = isQuietFilter(pipelineStatus);
     if (quietOnly) {
-      const orgId = resolveOrgId(session);
-      const [stages, days] = await Promise.all([resolvePipelineStages(orgId), reminderDaysReader()(orgId)]);
       relSome.AND = [
-        await quietRelationWhere(stages, new Date(Date.now() - days * DAY_MS)),
+        await quietNowWhere(resolveOrgId(session)),
         ...(grants ? [programRelationWhere(grants)] : []),
       ];
     } else if (overdueOnly) {

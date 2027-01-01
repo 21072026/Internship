@@ -49,6 +49,23 @@ test('last contact is shown, and the quiet filter keeps only open records withou
     await expect(page.getByTestId('candidates-status-filter-chip')).toContainText('No recent contact');
     const res = await (await page.request.get('/api/candidates?status=quiet')).json();
     expect(res.candidates.map((c: { id: string }) => c.id)).toEqual([ids.Quiet]);
+
+    // The dashboard names the same number and opens this list.
+    await page.goto('/admin');
+    await expect(page.getByTestId('dashboard-quiet')).toContainText('No recent contact: 1');
+    await page.getByTestId('dashboard-quiet').click();
+    await page.waitForURL(/status=quiet/);
+    await expect(page.getByTestId(`candidate-card-${ids.Quiet}`)).toBeVisible();
+
+    // So do the staff lists, per person.
+    for (const list of ['/admin/mentors', '/admin/users?role=MENTOR']) {
+      await page.goto(list);
+      await expect(page.getByTestId(`quiet-${mentor.id}`)).toHaveText('No recent contact: 1');
+    }
+    await page.getByTestId(`quiet-${mentor.id}`).click();
+    await page.waitForURL((u) => u.searchParams.get('status') === 'quiet' && u.searchParams.get('owner') === mentor.id);
+    await expect(page.getByTestId(`candidate-card-${ids.Quiet}`)).toBeVisible();
+    await expect(page.getByTestId(`candidate-card-${ids.Spoken}`)).toHaveCount(0);
   } finally {
     await prisma.interactionLog.deleteMany({ where: { relation: { orgId: org.id } } }).catch(() => {});
     await prisma.mentorshipRelation.deleteMany({ where: { orgId: org.id } }).catch(() => {});

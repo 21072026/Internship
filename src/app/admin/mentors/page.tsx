@@ -22,7 +22,7 @@ import { loadJson } from '@/lib/loadJson';
 import { useToast } from '@/components/ui/Toast';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { May } from '@/lib/adminTierClient';
-import { HandoverLink, useDeactivateQuestion } from '@/components/admin/MentorHandover';
+import { HandoverLink, QuietLink, useDeactivateQuestion } from '@/components/admin/MentorHandover';
 
 interface MentorUser {
   id: string;
@@ -34,6 +34,7 @@ interface MentorUser {
   isActive: boolean;
   _count: { mentorRelations: number };
   activeMentees?: number;
+  quietMentees?: number;
 }
 
 export default function MentorsPage() {
@@ -229,6 +230,7 @@ export default function MentorsPage() {
                       {m._count.mentorRelations}{cap != null ? `/${cap}` : ''} {t.mentors.mentee}
                     </Badge>
                     <HandoverLink person={m} />
+                    <QuietLink person={m} />
                     <div className="flex flex-wrap items-center gap-2">
                       <May permission="user.write"><Button variant="outline" size="sm" onClick={() => openEdit(m)}>
                         <Pencil className="h-3.5 w-3.5" />
