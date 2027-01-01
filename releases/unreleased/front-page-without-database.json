@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "- **The front page opens while the database is away.** `/` read its live numbers and published stories without a fallback, so a database restart answered every visitor of both products with an error page. Both are left out now when they cannot be read (`optionalPart()`). The general failure message (`common.error`, sign-up form and ~150 other places) now says to try again in a moment.",
+  "notes": {
+    "en": ["When something fails on our side, the message now says what to do: try again in a moment."],
+    "tr": ["Bizim tarafımızda bir şey ters gittiğinde mesaj artık ne yapılacağını da söylüyor: birazdan tekrar dene."],
+    "de": ["Wenn bei uns etwas schiefgeht, sagt die Meldung jetzt auch, was zu tun ist: gleich noch einmal versuchen."]
+  }
+}

@@ -26,6 +26,7 @@ import { TawkChat } from '@/components/TawkChat';
 import { getAllReleaseNotes } from '@/lib/releaseNotes';
 import { listPublishedStories } from '@/lib/testimonials';
 import { getPublicStats } from '@/lib/publicStats';
+import { optionalPart } from '@/lib/optionalPart';
 import { buildLiveStripPieces } from '@/lib/liveStrip';
 import { headers } from 'next/headers';
 import { CompanyInquiryForm } from '@/components/CompanyInquiryForm';
@@ -100,12 +101,15 @@ async function HomePage() {
   // published stories the section does not exist — no heading, no empty grid,
   // no "testimonials coming soon" placeholder. The count is computed live,
   // never written into copy by hand (§4.3).
-  const stories = await listPublishedStories(3);
+  const [stories, stats] = await Promise.all([
+    optionalPart('stories', () => listPublishedStories(3), []),
+    optionalPart('stats', getPublicStats, { mentors: 0, openProjects: 0, waitingCandidates: 0 }),
+  ]);
 
   // Live numbers under the role cards (#1099) — served from the same cached helper the public
   // /api/public/stats endpoint uses, so the landing never fans out its own
   // count() queries per request.
-  const livePieces = buildLiveStripPieces(await getPublicStats(), {
+  const livePieces = buildLiveStripPieces(stats, {
     mentors: L.liveMentors,
     openProjects: L.liveProjects,
     waitingCandidates: L.liveWaiting,

@@ -255,7 +255,7 @@ const messages = {
     none: '—',
     cancel: 'Cancel',
     closeDialog: 'Close',
-    error: 'Something went wrong',
+    error: 'Something went wrong. Please try again in a moment.',
     delete: 'Delete',
     clearFilter: 'Clear filter',
     clearFilters: 'Clear filters',

@@ -150,3 +150,8 @@
   a 360 px page showed two faults in nine mails: an unbroken link (scroll width 480) and a time zone printed twice.
 - **A table in a mail gets two columns at most (round 210).** There is no scroll box in a mail client: an eight-column
   table widens the whole mail. Render the body function straight to a file from a throw-away unit spec; no SMTP needed.
+- **Start the built app against a closed port (round 211).** `DATABASE_URL` on a port nobody listens on, then `curl` every
+  path of the sitemap: 44 of 56 public pages did not need the database, and the front page of both products was not one
+  of them.
+- **A proxy rule can be tried here (round 213).** The Caddy release binary runs in the container; a ten-line Node upstream
+  that is stopped for four seconds shows what a visitor gets. `lb_try_duration` saves page requests, not posts with a body.
