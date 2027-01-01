@@ -6,12 +6,12 @@
 // (Placement is in TENANT_MODELS) and an explicit `orgId` in the WHERE, which is
 // what protects a deployment where MT_ENFORCE_ISOLATION is off.
 
+import { isDay } from '@/lib/listUrlState';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { isEmploymentAttribution } from '@/lib/placementKind';
 import { isInvoiceState } from '@/lib/placementRule';
 
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
 /** What the screen draws. The CSV has every row: it is what gets invoiced from. */
 export const PLACEMENTS_SHOWN = 1000;
 
@@ -59,8 +59,8 @@ export async function loadPlacements(orgId: string, filters: PlacementFilters, l
   const placedAt: Prisma.DateTimeFilter = {};
   // Calendar days, inclusive at both ends, read as UTC (the period arithmetic
   // the rest of the commercial screens use).
-  if (filters.from && DAY.test(filters.from)) placedAt.gte = new Date(`${filters.from}T00:00:00.000Z`);
-  if (filters.to && DAY.test(filters.to)) placedAt.lt = new Date(new Date(`${filters.to}T00:00:00.000Z`).getTime() + 86_400_000);
+  if (filters.from && isDay(filters.from)) placedAt.gte = new Date(`${filters.from}T00:00:00.000Z`);
+  if (filters.to && isDay(filters.to)) placedAt.lt = new Date(new Date(`${filters.to}T00:00:00.000Z`).getTime() + 86_400_000);
 
   const rows = await prisma.placement.findMany({
     where: {

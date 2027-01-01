@@ -1,3 +1,4 @@
+import { pageNumber } from '@/lib/listUrlState';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requirePermission } from '@/lib/authz';
@@ -26,7 +27,7 @@ export async function GET(request: Request) {
     const relationId = params.get('relationId');
     const menteeId = params.get('menteeId');
     if (!relationId && !menteeId) return NextResponse.json({ error: 'relationId or menteeId is required' }, { status: 400 });
-    const page = Math.max(1, Number.parseInt(params.get('page') ?? '1', 10) || 1);
+    const page = pageNumber(params.get('page'));
     const pageSize = Math.min(PAGE_MAX, Math.max(1, Number.parseInt(params.get('pageSize') ?? '20', 10) || 20));
 
     return withTenantScope(session, async () => {

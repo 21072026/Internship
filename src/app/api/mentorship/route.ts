@@ -1,3 +1,5 @@
+import { dateText } from '@/lib/dateInput';
+import { pageNumber } from '@/lib/listUrlState';
 import { NextResponse } from 'next/server';
 import { CONTACT_INTERACTION_WHERE } from '@/lib/interactionOutcome';
 import { affiliatePartnerNames, affiliatePartnerNameFor } from '@/lib/affiliateLeadSource';
@@ -52,7 +54,7 @@ const createRelationSchema = z.object({
   // The programme (the Cohort row) the pairing joins (#1626). Checked against
   // the caller's tenant and, for a PROGRAM_ADMIN, its grants; never defaulted.
   cohortId: z.string().min(1).max(64).optional(),
-  startDate: z.string().optional(),
+  startDate: dateText.optional(),
   // PLACEMENT (default) | COACHING (#1503); whitelisted below, never z.enum.
   kind: z.string().max(16).optional(),
   // The audit record (#1789): the suggestion batch the admin was shown and
@@ -87,7 +89,12 @@ export async function GET(request: Request) {
     // MT_ENFORCE_ISOLATION is on (no-op while it's off). See orgContext.ts (#543).
     return await withTenantScope(session, async () => {
     const { searchParams } = new URL(request.url);
-    const status = searchParams.get('status');
+    const statusParam = searchParams.get('status');
+    const status = statusParam === 'ACTIVE' || statusParam === 'COMPLETED' ? statusParam : null;
+    if (statusParam && !status) {
+      // Refused, not ignored: a typo must not answer with a wider list.
+      return NextResponse.json({ error: 'Unknown status' }, { status: 400 });
+    }
     // The lifecycle filter (#1774): PAUSED, a real COMPLETED, or ENDED — every
     // other ending (early, re-matched, reassigned, won back). Separate from
     // `status`, whose ACTIVE/COMPLETED meaning many callers rely on.
@@ -139,7 +146,7 @@ export async function GET(request: Request) {
     // other filters: it narrows, it never widens. Any other value is ignored.
     const salesBook = searchParams.get('surface') === 'sales' ? await salesBookScope(session) : undefined;
     const pageParam = searchParams.get('page');
-    const page = Math.max(1, parseInt(pageParam || '1', 10) || 1);
+    const page = pageNumber(pageParam);
     const pageSize = Math.min(100, Math.max(1, parseInt(searchParams.get('pageSize') || '20', 10) || 20));
 
     // A COMPANY login in a vertical without `placements` (MARKETING, #2348
@@ -175,11 +182,9 @@ export async function GET(request: Request) {
       session.user.role === 'COMPANY'
         ? { orgId: companyOrgId, companyId: session.user.companyId }
         : undefined,
-      // Unvalidated on purpose, exactly as before: an unknown value is a Prisma
-      // error, not a silently wider list.
       // The sales board keeps the lost column: a loss closes the record (#2847),
       // and its owner still moves it back or wins it back from there.
-      salesBook && status === 'ACTIVE' ? openOrStandingLossWhere() : status ? { status: status as Prisma.MentorshipRelationWhereInput['status'] } : undefined,
+      salesBook && status === 'ACTIVE' ? openOrStandingLossWhere() : status ? { status } : undefined,
       lifecycleWhere,
       programWhere,
       search

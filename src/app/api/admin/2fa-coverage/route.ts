@@ -1,3 +1,4 @@
+import { pageNumber } from '@/lib/listUrlState';
 import { NextResponse } from 'next/server';
 import { requirePermission } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
@@ -73,7 +74,7 @@ export async function GET(request: Request) {
       });
     }
 
-    const page = Math.max(1, Number.parseInt(url.searchParams.get('page') ?? '1', 10) || 1);
+    const page = pageNumber(url.searchParams.get('page'));
     const perPage = Math.min(PER_PAGE_MAX, Math.max(1, Number.parseInt(url.searchParams.get('perPage') ?? '', 10) || PER_PAGE_DEFAULT));
     const [missingTotal, items] = await Promise.all([
       prisma.user.count({ where: missingWhere }),

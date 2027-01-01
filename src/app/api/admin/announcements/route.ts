@@ -1,3 +1,4 @@
+import { pageNumber } from '@/lib/listUrlState';
 import { NextResponse } from 'next/server';
 import { imageAltField } from '@/lib/announcementImage';
 import { normalizeMachineList } from '@/lib/machineTranslation';
@@ -118,7 +119,7 @@ async function handleGet(request: Request) {
 
   return await withTenantScope(session, async () => {
   const { searchParams } = new URL(request.url);
-  const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
+  const page = pageNumber(searchParams.get('page'));
   const pageSize = 20;
 
   // The sending history of the caller's own tenant, by hand (#2542, #2590):

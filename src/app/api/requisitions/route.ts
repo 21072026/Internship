@@ -1,3 +1,4 @@
+import { pageNumber } from '@/lib/listUrlState';
 import { logAdminChange } from '@/lib/activity';
 import { publicRolePath, roleCouldBePublic } from '@/lib/employerPage';
 import { employerPagesFor } from '@/lib/employerPageStore';
@@ -44,7 +45,7 @@ export async function GET(request: Request) {
   if ('error' in scope) return scope.error;
   return withTenantScope(scope.session, async () => {
     const params = new URL(request.url).searchParams;
-    const page = Math.max(1, Number.parseInt(params.get('page') ?? '1', 10) || 1);
+    const page = pageNumber(params.get('page'));
     const pageSize = Math.min(REQUISITION_LIMITS.pageSize, Math.max(1, Number.parseInt(params.get('pageSize') ?? '20', 10) || 20));
     const requestedCompanyId = params.get('companyId') || undefined;
     const status = params.get('status') || undefined;

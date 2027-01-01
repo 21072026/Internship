@@ -1,3 +1,4 @@
+import { dayText } from '@/lib/dateInput';
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { z } from 'zod';
@@ -18,7 +19,7 @@ const schema = z.object({
   text: z.string().max(2000),
   notifyUserId: z.string().min(1).max(64).nullable().optional(),
   followUp: z
-    .object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable().optional() })
+    .object({ date: dayText, time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable().optional() })
     .nullable()
     .optional(),
 });

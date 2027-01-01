@@ -1,3 +1,4 @@
+import { dateText } from '@/lib/dateInput';
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { requireCapability } from '@/lib/capabilityGate';
@@ -140,10 +141,10 @@ const editSchema = z.object({
   position: z.string().min(1).max(TEXT_LIMITS.offerPosition).optional(),
   requisitionId: z.string().max(100).nullable().optional(),
   companyId: z.string().nullable().optional(),
-  startDate: z.string().nullable().optional(),
+  startDate: dateText.nullable().optional(),
   compensationNote: z.string().max(2000).nullable().optional(),
   ...compensationInputShape,
-  expiresAt: z.string().nullable().optional(),
+  expiresAt: dateText.nullable().optional(),
 });
 
 const actionSchema = z.object({

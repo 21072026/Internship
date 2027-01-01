@@ -1,3 +1,4 @@
+import { pageNumber } from '@/lib/listUrlState';
 import { NextResponse } from 'next/server';
 import { requirePermission } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
@@ -30,7 +31,7 @@ export async function GET(request: Request) {
   const action = sp.get('action');
   const q = sp.get('q')?.trim();
   const target = sp.get('target')?.trim();
-  const page = Math.max(1, Number(sp.get('page')) || 1);
+  const page = pageNumber(sp.get('page'));
 
   const tenant = await tenantWhere(session);
   const where: Prisma.ActivityLogWhereInput = {};

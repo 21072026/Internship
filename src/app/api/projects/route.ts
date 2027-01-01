@@ -1,3 +1,4 @@
+import { dateText } from '@/lib/dateInput';
 import { NextResponse } from 'next/server';
 import type { Prisma } from '@prisma/client';
 import { getServerSession } from 'next-auth';
@@ -104,8 +105,8 @@ const schema = z.object({
   status: z.enum(['DRAFT', 'ACTIVE', 'COMPLETED', 'ARCHIVED', 'CANCELLED']).optional(),
   isPublic: z.boolean().optional(),
   goals: z.string().max(TEXT_LIMITS.projectGoals).optional().nullable(),
-  startDate: z.string().optional().nullable(),
-  endDate: z.string().optional().nullable(),
+  startDate: dateText.optional().nullable(),
+  endDate: dateText.optional().nullable(),
   // Which contributor terms this project's members accept (#1026).
   contributorTermsKey: z.string().max(60).optional().nullable().or(z.literal('')),
   contributorTermsRequired: z.boolean().optional(),

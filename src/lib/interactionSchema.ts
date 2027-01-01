@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isPlausibleDate } from '@/lib/dateInput';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { INTERACTION_TYPES } from '@/lib/interactionTypes';
 import { CALL_DIRECTIONS, CALL_MINUTES_MAX } from '@/lib/callDetails';
@@ -15,7 +16,7 @@ import { isDayOnly } from '@/lib/relativeTime';
 const dateString = z
   .string()
   .min(1)
-  .refine((s) => !Number.isNaN(new Date(s).getTime()), 'Invalid date');
+  .refine(isPlausibleDate, 'Invalid date');
 
 export const interactionFieldsSchema = z.object({
   date: dateString,

@@ -7,6 +7,7 @@
 // sees only its own requisitions — another company's is a 404, never a 403
 // that confirms the id), the counts (a `groupBy`, never the length of a fetched
 // page) and the SQL that runs the filters.
+import { pageNumber } from '@/lib/listUrlState';
 import { APPLICATION_STAGES, isApplicationStage, type ApplicationStage } from '@/lib/applications';
 import { skillKey } from '@/lib/skills';
 
@@ -56,7 +57,7 @@ export function parseBoardFilters(params: URLSearchParams): { ok: true; filters:
     answers.push({ questionId, value: value === 'true' ? true : value === 'false' ? false : value });
   }
   if (answers.length > BOARD_ANSWER_FILTERS_MAX) return { ok: false, code: 'too_many_answer_filters' };
-  const page = Math.max(1, Number.parseInt(params.get('page') ?? '1', 10) || 1);
+  const page = pageNumber(params.get('page'));
   const pageSize = Math.min(BOARD_PAGE_SIZE_MAX, Math.max(1, Number.parseInt(params.get('pageSize') ?? '', 10) || BOARD_PAGE_SIZE_DEFAULT));
   return {
     ok: true,

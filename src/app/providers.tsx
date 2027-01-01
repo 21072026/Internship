@@ -16,6 +16,7 @@ import { ErrorTrackingListener } from '@/components/ErrorTrackingListener';
 import { MissingPartNotice } from '@/components/MissingPartNotice';
 import { WebVitalsReporter } from '@/components/WebVitalsReporter';
 import { NumberWheelGuard } from '@/components/NumberWheelGuard';
+import { DateFieldGuard } from '@/components/DateFieldGuard';
 import { ClippedTextTitles } from '@/components/ClippedTextTitles';
 import { TimezoneSync } from '@/components/TimezoneSync';
 import { MeetingLauncherProvider } from '@/components/meeting/MeetingLauncher';
@@ -76,6 +77,7 @@ export function Providers({
             </FloatingNotesProvider>
             <CookieConsent />
             <NumberWheelGuard />
+            <DateFieldGuard />
             <ClippedTextTitles />
             {/* Renders nothing; inert without NEXT_PUBLIC_ERROR_TRACKING (#1600). */}
             <ErrorTrackingListener />

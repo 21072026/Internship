@@ -1,3 +1,4 @@
+import { dateText } from '@/lib/dateInput';
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { requireCapability } from '@/lib/capabilityGate';
@@ -23,10 +24,10 @@ const patchSchema = z.object({
   status: z.enum(['OPEN', 'DONE']).optional(),
   title: z.string().trim().min(1).max(TEXT_LIMITS.goalTitle).optional(),
   description: z.string().max(TEXT_LIMITS.goalDescription).nullable().optional(),
-  dueDate: z.string().nullable().optional(),
+  dueDate: dateText.nullable().optional(),
   // #1858
   successCriteria: z.string().max(TEXT_LIMITS.goalSuccessCriteria).nullable().optional(),
-  targetDate: z.string().nullable().optional(),
+  targetDate: dateText.nullable().optional(),
   progress: z.number().int().min(GOAL_PROGRESS_MIN).max(GOAL_PROGRESS_MAX).nullable().optional(),
   visibility: z.enum(GOAL_VISIBILITIES).optional(),
 });

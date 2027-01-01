@@ -1,3 +1,4 @@
+import { pageNumber } from '@/lib/listUrlState';
 import { NextResponse } from 'next/server';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { resolveOrgId } from '@/lib/orgScope';
@@ -97,7 +98,7 @@ export async function GET(request: Request) {
   if (capabilityRefusal) return capabilityRefusal;
 
   const { searchParams } = new URL(request.url);
-  const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
+  const page = pageNumber(searchParams.get('page'));
   const pageSize = 20;
 
   // The caller's own tenant, by hand (#2542, #2590). This history — and the

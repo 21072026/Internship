@@ -1,3 +1,4 @@
+import { dayText, isPlausibleDate } from '@/lib/dateInput';
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { z } from 'zod';
@@ -263,7 +264,7 @@ export async function GET(request: Request) {
 // (Local, not exported: a route file may only export its handlers — Next type-
 // checks that. The PATCH side keeps its own copy, five lines and one comment.)
 const dueDateSchema = z
-  .union([z.string().regex(/^\d{4}-\d{2}-\d{2}$/), z.iso.datetime()])
+  .union([dayText, z.iso.datetime().refine(isPlausibleDate, 'invalid date')])
   .nullable()
   .optional();
 

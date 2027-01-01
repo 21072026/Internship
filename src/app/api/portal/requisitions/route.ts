@@ -1,3 +1,4 @@
+import { pageNumber } from '@/lib/listUrlState';
 import { NextResponse } from 'next/server';
 import type { Prisma } from '@prisma/client';
 import { requireRoleOrPermission } from '@/lib/authz';
@@ -29,7 +30,7 @@ export async function GET(request: Request) {
   const city = text('city', REQUISITION_LIMITS.city);
   const workMode = text('workMode', REQUISITION_LIMITS.workMode);
   const skill = text('skill', REQUISITION_LIMITS.skill);
-  const page = Math.max(1, Number.parseInt(params.get('page') ?? '1', 10) || 1);
+  const page = pageNumber(params.get('page'));
   const pageSize = Math.min(REQUISITION_LIMITS.pageSize, Math.max(1, Number.parseInt(params.get('pageSize') ?? '20', 10) || 20));
 
   return withTenantScope(session, async () => {

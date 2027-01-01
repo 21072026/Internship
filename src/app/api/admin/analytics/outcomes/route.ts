@@ -1,3 +1,4 @@
+import { isDay } from '@/lib/listUrlState';
 import { logAdminChange } from '@/lib/activity';
 import { NextResponse } from 'next/server';
 import { requireCapability } from '@/lib/capabilityGate';
@@ -18,7 +19,6 @@ import { defaultOutcomePeriod, loadOutcomeReport } from '@/lib/outcomesData';
 // completed. ADMIN only, tenant-scoped. GET is the report; POST sets up the
 // instrument (the survey and its DAYS_AFTER_END campaign) in one call.
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 // GET ?from=YYYY-MM-DD&to=YYYY-MM-DD — completions in that period (default:
 // the last twelve months), with the knowledge rate next to every bucket and
@@ -34,7 +34,7 @@ export async function GET(request: Request) {
   const period = defaultOutcomePeriod();
   const from = params.get('from');
   const to = params.get('to');
-  if ((from && !DATE.test(from)) || (to && !DATE.test(to))) return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
+  if ((from && !isDay(from)) || (to && !isDay(to))) return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
   if (from) period.from = new Date(`${from}T00:00:00Z`);
   if (to) period.to = new Date(`${to}T23:59:59.999Z`);
   if (period.to < period.from) return NextResponse.json({ error: 'Validation failed' }, { status: 400 });

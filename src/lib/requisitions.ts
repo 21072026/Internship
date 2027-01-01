@@ -1,3 +1,4 @@
+import { isPlausibleDate } from '@/lib/dateInput';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { defaultOrgId } from '@/lib/defaultOrg';
@@ -20,7 +21,7 @@ export const REQUISITION_LIMITS = {
 } as const;
 
 const nullableText = (max: number) => z.string().trim().max(max).nullable().optional();
-const isoDate = z.iso.datetime({ offset: true }).nullable().optional();
+const isoDate = z.iso.datetime({ offset: true }).refine(isPlausibleDate, 'invalid date').nullable().optional();
 
 export const requisitionInputSchema = z.strictObject({
   companyId: z.string().min(1).optional(),

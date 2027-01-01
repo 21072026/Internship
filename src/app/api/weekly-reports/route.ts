@@ -1,3 +1,4 @@
+import { pageNumber } from '@/lib/listUrlState';
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { requireCapability } from '@/lib/capabilityGate';
@@ -32,7 +33,7 @@ export async function GET(request: Request) {
     const relation = await weeklyReportRelation(relationId, await tenantWhere(session));
     if (!relation) return NextResponse.json({ error: 'Relation not found' }, { status: 404 });
     if (!(await canReadWeeklyReports(session.user, relation))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    const page = Math.max(1, Number(query.get('page')) || 1);
+    const page = pageNumber(query.get('page'));
     const pageSize = Math.min(50, Math.max(1, Number(query.get('pageSize')) || 20));
     // Asked for by the author only: nobody else can write in them.
     const open = page === 1 && relation.menteeId === session.user.id && relation.status === 'ACTIVE' ? openReportWeeks(relation) : null;
