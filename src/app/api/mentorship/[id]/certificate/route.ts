@@ -18,9 +18,7 @@ import { notifyIfAllowed } from '@/lib/notify';
 import type { DocumentType } from '@prisma/client';
 import { requireCapability } from '@/lib/capabilityGate';
 
-// Kept in sync with the single-page layout budget in certificatePdf.ts — long
-// enough for a certificate paragraph or a short reference letter, short
-// enough to stay on one A4 landscape page (no pagination is implemented).
+// Enough for a reference letter; certificatePdf.ts sets a long one smaller and goes on to a further page.
 const BODY_MAX = 4000;
 
 const genSchema = z.object({
@@ -105,6 +103,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       signatureName: signatureName || relation.mentor.fullName,
       signatureTitle: signatureTitle || '',
       generatedAt: new Date(),
+      locale,
     });
 
     const prior = await prisma.document.findFirst({

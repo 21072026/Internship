@@ -663,6 +663,7 @@ const messages = {
     signatureTitlePlaceholder: 'e.g. Mentor',
     preview: 'Preview',
     generate: 'Generate PDF',
+    noteLeft: 'The draft still holds our note in square brackets. Replace that paragraph with your own words first.',
     success: 'Certificate generated and saved to the mentee’s documents.',
   },
   dynamicFields: {

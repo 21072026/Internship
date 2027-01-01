@@ -23,7 +23,8 @@ An offer carries a letter the candidate reads, downloads as a branded PDF and ac
   UI nor the PDF says otherwise.
 - **The PDF is rendered on request** from the snapshot (`src/lib/offerLetterPdf.ts`, on
   `certificatePdf.ts`'s branding helpers), not stored as a `Document` blob: the snapshot is the
-  record and the bytes are reproducible from it. The standard PDF fonts are WinAnsi, so
-  `pdfSafeText()` folds ğ/ş/ı/İ to their base letters in the PDF only; the on-screen letter keeps them.
+  record and the bytes are reproducible from it. `embedPdfFonts()`
+  (`src/lib/pdfFonts.ts`) embeds Liberation Sans from `public/fonts`, which has ğ/ş/ı/İ; only a
+  character that font lacks is folded to its base letter, in the PDF only.
 - **Erasure** — `letterSnapshot`, `acceptedIp`, `acceptedUserAgent` are cleared by the account
   erasure sweep (`src/lib/accountErasure.ts`).

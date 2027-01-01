@@ -59,9 +59,9 @@ export function buildCertificateBody(v: CertificateVars, locale: CertLocale): st
   const company = v.companyName;
   const skillsBlock = v.skills.length
     ? {
-        en: `\n## Skills demonstrated\n${v.skills.map((s) => `- ${s}`).join('\n')}\n`,
-        tr: `\n## Gösterilen beceriler\n${v.skills.map((s) => `- ${s}`).join('\n')}\n`,
-        de: `\n## Gezeigte Fähigkeiten\n${v.skills.map((s) => `- ${s}`).join('\n')}\n`,
+        en: `\n## Skills demonstrated\n${v.skills.join(', ')}\n`,
+        tr: `\n## Gösterilen beceriler\n${v.skills.join(', ')}\n`,
+        de: `\n## Gezeigte Fähigkeiten\n${v.skills.join(', ')}\n`,
       }[locale]
     : '';
 
@@ -81,6 +81,13 @@ Diese Bescheinigung wird zur Bestätigung des oben genannten Praktikums ausgeste
 
 Duration: **${v.duration}**${skillsBlock}
 This certificate is issued to confirm the completion of the internship described above.`;
+}
+
+const NOTES = ['[Bu paragrafı kendi gözlemlerinizle güncelleyin.]', '[Diesen Absatz mit eigenen Beobachtungen aktualisieren.]', '[Update this paragraph with your own observations.]'];
+
+/** The draft still holds our note to its author; it must not reach the signed letter. */
+export function hasAuthorNote(body: string): boolean {
+  return NOTES.some((note) => body.includes(note));
 }
 
 // A free-text starter the mentor is expected to rewrite in their own words

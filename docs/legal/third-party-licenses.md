@@ -2,7 +2,7 @@
 
 <!-- GENERATED FILE — do not edit by hand.
      Regenerate with: npm run check:licenses -- --write
-     license-inventory-signature: 0fff03add8a587d5 -->
+     license-inventory-signature: 064cfef11faea6a6 -->
 
 > Not legal advice. This is the machine-checked inventory a procurement
 > questionnaire asks for, and the input to a lawyer’s review — not a
@@ -18,7 +18,7 @@ commercial grant impossible. Both questions are checked separately, per
 package, by `npm run check:licenses` on every pull request.
 
 **Scope**: the production dependency tree read from `package-lock.json`
-— 272 packages over 288 installation paths, the same set
+— 273 packages over 289 installation paths, the same set
 described by that build’s CycloneDX SBOM at `/sbom.cdx.json` (both read this
 one source, so the two documents cannot disagree).
 
@@ -35,7 +35,7 @@ generation — so the exclusion changes no answer today.
 
 | Verdict | Packages | What it means |
 |---|---:|---|
-| ok | 255 | Permissive. No obligation beyond keeping the copyright notice. |
+| ok | 256 | Permissive. No obligation beyond keeping the copyright notice. |
 | ok · attribution | 1 | Permissive with an explicit attribution requirement (usually a data set rather than code). Satisfied by this inventory plus the notice shipped inside the package. |
 | ok · weak copyleft | 15 | File- or library-level copyleft (LGPL, MPL, EPL). Compatible with both the AGPL distribution and the commercial grant as long as the package is shipped unmodified and its own source stays available. Modifying one of these in place is what would change the answer. |
 | ok · allowlisted | 1 | The declared string is not a resolvable SPDX expression, and the real licence was established by hand. Every entry carries its reason in scripts/license-policy.mjs. |
@@ -48,7 +48,7 @@ licence being granted on top of it.
 
 | Declared licence | Packages | Verdict |
 |---|---:|---|
-| `MIT` | 179 | ok |
+| `MIT` | 180 | ok |
 | `Apache-2.0` | 31 | ok |
 | `ISC` | 29 | ok |
 | `LGPL-3.0-or-later` | 10 | ok · weak copyleft |
@@ -141,6 +141,7 @@ Declares the bare, non-SPDX string "BSD", which by itself is unresolvable — "B
 | `@node-saml/node-saml` | 5.2.0 | `MIT` | ok |
 | `@opentelemetry/api` | 1.10.0 | `Apache-2.0` | ok |
 | `@panva/hkdf` | 1.2.1 | `MIT` | ok |
+| `@pdf-lib/fontkit` | 1.1.1 | `MIT` | ok |
 | `@pdf-lib/standard-fonts` | 1.0.0 | `MIT` | ok |
 | `@pdf-lib/upng` | 1.0.1 | `MIT` | ok |
 | `@pinojs/redact` | 0.4.0 | `MIT` | ok |

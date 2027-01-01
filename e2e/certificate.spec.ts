@@ -60,6 +60,11 @@ test('certificate: mentor generates a PDF for a completed internship; mentee dow
     await expect(genButton).toBeVisible({ timeout: 10_000 });
     await genButton.click();
     await expect(mentorPage.getByTestId('certificate-modal')).toBeVisible();
+    // The reference draft carries a note to its author, which must not be signed.
+    await mentorPage.getByTestId('variant-reference').click();
+    await mentorPage.getByTestId('generate-certificate-submit').click();
+    await expect(mentorPage.getByTestId('certificate-modal').getByRole('alert')).toContainText('square brackets');
+    await mentorPage.getByTestId('variant-certificate').click();
     await mentorPage.getByTestId('certificate-body').fill('Certificate body edited by the mentor for this e2e test.');
     await mentorPage.getByTestId('generate-certificate-submit').click();
     await expect(mentorPage.getByTestId('certificate-generated')).toBeVisible({ timeout: 15_000 });

@@ -3,6 +3,7 @@ import { getCardDictionary, resolveRequestVertical } from '@/i18n/server';
 import type { Dictionary } from '@/i18n/dictionaries';
 import { themeColorFor } from '@/lib/accent';
 import { brandAssetDataUri, hostBrand } from '@/lib/hostBrand';
+import { cardFonts } from '@/lib/ogFonts';
 import { productNameFor } from '@/lib/verticals';
 
 // The share cards (#1378): what a link to a public page shows on LinkedIn,
@@ -122,7 +123,7 @@ export async function renderCard(copy: CardCopy | null, as?: { name: string; col
         <div style={{ display: 'flex', height: 8, width: 160, background: brand, borderRadius: 4 }} />
       </div>
     ),
-    OG_SIZE
+    { ...OG_SIZE, ...(await cardFonts()) }
   );
 }
 
