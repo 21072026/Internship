@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "**Ending a pairing no longer leaves its meetings behind.** The meetings a pair still had ahead stayed scheduled after an end, a change of mentor or a re-match, and both sides kept getting reminders. The three dialogs now say how many there are and call them off with the same step (`cancelMeetings`, `src/lib/pairMeetings.ts`), through the one cancel path, with the usual notices. Ticked by default in the screens; the API does nothing unless asked. Interviews are never touched.",
+  "notes": {
+    "en": ["When you end a pairing or change its mentor, you can call off the meetings they still had planned in the same step."],
+    "tr": ["Bir eşleşmeyi bitirirken ya da mentoru değiştirirken önlerindeki görüşmeleri de aynı adımda iptal edebilirsin."],
+    "de": ["Beendest du eine Paarung oder wechselst den Mentor, kannst du ihre noch geplanten Termine im selben Schritt absagen."]
+  }
+}

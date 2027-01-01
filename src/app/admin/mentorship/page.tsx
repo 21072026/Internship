@@ -4,6 +4,7 @@ import { ListPager } from '@/components/ui/ListPager';
 import { NoMatches } from '@/components/ui/NoMatches';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { WaitingInvitations } from '@/components/WaitingInvitations';
+import { MeetingsToComeField, useMeetingsToCome } from '@/components/MeetingsToComeField';
 import { useT, useLocale } from "@/i18n/client";
 import { UNASSIGNED_PROGRAM } from '@/lib/programFilterRule';
 import { mentorshipAssignmentError } from "@/lib/mentorshipAssignmentError";
@@ -238,6 +239,7 @@ export default function MentorshipPage() {
   // its answer, not a guess here: the admin needs to know whether a record was
   // closed behind them.
   const [notice, setNotice] = useState('');
+  const transferMeetings = useMeetingsToCome(transferTarget?.relationId ?? null);
   const transferDialogRef = useModalFocus<HTMLDivElement>(transferTarget !== null, () =>
     setTransferTarget(null)
   );
@@ -467,6 +469,7 @@ export default function MentorshipPage() {
           toMentorId: transferData.toMentorId,
           reasonCode: transferData.reasonCode,
           reasonNote: transferData.reasonNote.trim() || undefined,
+          cancelMeetings: transferMeetings.cancel || undefined,
         }),
       });
       const body = await res.json().catch(() => ({}));
@@ -777,6 +780,7 @@ export default function MentorshipPage() {
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                 />
               </div>
+              <MeetingsToComeField {...transferMeetings} />
               <p className="text-xs text-gray-500">{t.changeMentor.privacy}</p>
             </div>
             <div className="flex justify-end gap-3 mt-6">

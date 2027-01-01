@@ -15,6 +15,7 @@ import { createOrGetProjectConversation } from '@/lib/conversations';
 import { mergeTeam, internCount } from '@/lib/projectTeam';
 import { httpUrl } from '@/lib/httpUrl';
 import { TEXT_LIMITS } from '@/lib/textLimits';
+import { isRunningProject } from '@/lib/runningProject';
 
 const include = {
   ownerUser: { select: { id: true, fullName: true, role: true } },
@@ -191,6 +192,9 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       syncProjectSeriesInBackground(id);
       if (newOwnerId !== project.ownerUserId) await noticeOwner(newOwnerId, session.user.id, { kind: 'project', id, name: updated.name });
     }
+    // Closing the project takes its recurring meeting out of the team's calendars,
+    // opening it again puts it back.
+    if (isRunningProject(updated.status) !== isRunningProject(project.status)) syncProjectSeriesInBackground(id);
     if (transferred) {
       await logActivity({ action: 'project.transfer', level: 'warning', actorId: session.user.id, actorEmail: session.user.email ?? null, targetType: 'project', targetId: id, detail: transferred });
     }

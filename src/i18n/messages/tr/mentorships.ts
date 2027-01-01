@@ -167,6 +167,7 @@ const messages: typeof en = {
     role: 'Rol',
     add: 'Ekle',
     remove: 'Çıkar',
+    confirmRemove: '{name} gruptan çıkarılsın mı? Geçmişte ayrılmış olarak görünmeye devam eder.',
     roles: { MENTOR: 'Mentor', MENTEE: 'Mentee', FACILITATOR: 'Kolaylaştırıcı' },
     errors: {
       too_few: 'Bir mentor ve en az iki mentee seç.',
@@ -188,6 +189,8 @@ const messages: typeof en = {
     },
   },
   relationLifecycle: {
+    cancelMeetings: 'Önlerindeki görüşmeleri de iptal et: {n}',
+    cancelMeetingsHint: 'İki tarafa da haber verilir. Yoksa görüşmeler takvimde kalır ve hatırlatmaları gelmeye devam eder.',
     // The /admin/mentorship filter (#1774): every ending that is not a completion.
     endedFilter: 'Diğer biçimde sona erdi',
     actions: 'Eşleşme durumu',

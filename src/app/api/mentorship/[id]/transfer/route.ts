@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { withTenantScope } from '@/lib/orgContext';
 import { transferMentorship } from '@/lib/mentorTransfer';
 import { isAdminEndReasonCode, REASON_NOTE_REQUIRED_FOR } from '@/lib/relationLifecycle';
+import { callOffPairMeetings } from '@/lib/pairMeetings';
 import { logger } from '@/lib/logger';
 
 // POST /api/mentorship/<id>/transfer — change this mentee's mentor (#2289).
@@ -29,6 +30,8 @@ const transferSchema = z.object({
   // the same shape the re-match route validates with.
   reasonCode: z.string().min(1).max(40),
   reasonNote: z.string().max(2000).optional(),
+  // Also call off what the outgoing mentor still has on the calendar with them.
+  cancelMeetings: z.boolean().optional(),
 });
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -65,6 +68,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         callerOrgId: session.user.orgId,
         request,
       });
+      // Only a handover leaves meetings behind: a corrected pairing had none.
+      if (parsed.data.cancelMeetings && result.status === 200 && 'mode' in result.body && result.body.mode === 'transferred') {
+        await callOffPairMeetings({ id, orgId: session.user.orgId ?? null }, session.user.id);
+      }
       return NextResponse.json(result.body, { status: result.status });
     });
   } catch (error) {

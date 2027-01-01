@@ -31,6 +31,7 @@ import { createOriginBook } from './links';
 import { createBrandBook, resolveLocale, worldHeading, ctaBlock, worldAccent, emailBrand } from './layout';
 import { recordOptOut } from './unsubscribe';
 import { sendEmail } from './send';
+import { RUNNING_PROJECT_WHERE } from '@/lib/runningProject';
 
 // Weekly per-mentor digest: stale mentees, upcoming meetings, new applications.
 export async function sendWeeklyMentorDigests() {
@@ -233,7 +234,14 @@ async function overdueTodoBlock(
   withHeading = true,
 ): Promise<string> {
   const rows = await prisma.projectTask.findMany({
-    where: { ...reach, done: false, archivedAt: null, dueDate: { lt: overdueBefore() } },
+    where: {
+      ...reach,
+      done: false,
+      archivedAt: null,
+      dueDate: { lt: overdueBefore() },
+      // What a closed project left undone is nobody's overdue work.
+      AND: [{ OR: [{ projectId: null }, { project: { is: RUNNING_PROJECT_WHERE } }] }],
+    },
     orderBy: { dueDate: 'asc' },
     take: OVERDUE_DIGEST_SCAN,
     select: {

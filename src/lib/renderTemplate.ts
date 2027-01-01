@@ -14,15 +14,35 @@ function inline(s: string): string {
   return escapeHtml(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
 }
 
+// A text wrapped by hand in the editor reads on as one line: an indented line under
+// a bullet belongs to that bullet, and a full-length line that stops in the middle of
+// a sentence goes on below. A short line ("Date: …") keeps its own line.
+const WRAPPED_FROM = 60;
+const STARTS_A_BLOCK = /^\s*(#{1,3}\s|-\s|\d+[.)]\s)/;
+
+function joinWrappedLines(lines: string[]): string[] {
+  const out: string[] = [];
+  let last = '';
+  for (const raw of lines) {
+    const line = raw.trimEnd();
+    const previous = out[out.length - 1] ?? '';
+    const underBullet = /^\s*-\s/.test(previous) && /^\s{2,}\S/.test(line);
+    const midSentence = last.length >= WRAPPED_FROM && !/^#/.test(last) && !/[.:!?]$/.test(last) && /^\S/.test(line) && !/^\s*-\s/.test(previous);
+    if (line && previous && !STARTS_A_BLOCK.test(line) && (underBullet || midSentence)) out[out.length - 1] = `${previous} ${line.trimStart()}`;
+    else out.push(line);
+    last = line;
+  }
+  return out;
+}
+
 /** Render the template markdown subset to an HTML string. */
 export function templateToHtml(md: string): string {
-  const lines = md.replace(/\r\n/g, '\n').split('\n');
+  const lines = joinWrappedLines(md.replace(/\r\n/g, '\n').split('\n'));
   const out: string[] = [];
   let listOpen = false;
   const closeList = () => { if (listOpen) { out.push('</ul>'); listOpen = false; } };
 
-  for (const raw of lines) {
-    const line = raw.replace(/\s+$/, '');
+  for (const line of lines) {
     if (line === '') { closeList(); continue; }
 
     const h = /^(#{1,3})\s+(.*)$/.exec(line);

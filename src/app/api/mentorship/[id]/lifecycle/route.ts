@@ -20,6 +20,7 @@ import {
   stageClockPatch,
   statusForLifecycle,
 } from '@/lib/relationLifecycle';
+import { callOffPairMeetings, countPairMeetingsToCome } from '@/lib/pairMeetings';
 import { logger } from '@/lib/logger';
 
 // POST /api/mentorship/<id>/lifecycle — the ONE writer of a pairing's lifecycle
@@ -44,6 +45,8 @@ const lifecycleSchema = z.object({
   // The pair's agreed next steps (#1795), only with an end. Shown to BOTH
   // sides afterwards — unlike reasonNote, which only staff read.
   closurePlan: z.string().max(CLOSURE_PLAN_MAX).optional(),
+  // With an end: also call off the pair's meetings still to come.
+  cancelMeetings: z.boolean().optional(),
 });
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -169,7 +172,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         request,
       });
 
-      return NextResponse.json({ ok: true, from, to, status: statusForLifecycle(to) });
+      const cancelledMeetings = ending && parsed.data.cancelMeetings ? await callOffPairMeetings(relation, session.user.id) : 0;
+      return NextResponse.json({ ok: true, from, to, status: statusForLifecycle(to), cancelledMeetings });
     });
   } catch (error) {
     logger.error('Relation lifecycle error', { error });
@@ -214,6 +218,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
         state: effectiveLifecycleState(relation),
         pausedAt: relation.pausedAt,
         endReasonCode: relation.endReasonCode,
+        // What the end dialog offers to call off.
+        meetingsToCome: await countPairMeetingsToCome(id),
         events: events.map(({ changedBy, ...e }) => ({ ...e, changedByName: changedBy.fullName })),
       });
     });

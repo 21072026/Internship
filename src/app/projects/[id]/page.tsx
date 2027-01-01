@@ -27,6 +27,7 @@ import { projectTermsState } from '@/lib/contributorTerms';
 import { templateToHtml } from '@/lib/renderTemplate';
 import { ContributorTermsAccept } from '@/components/ContributorTermsAccept';
 import { outsideProgram } from '@/lib/programReach';
+import { isRunningProject } from '@/lib/runningProject';
 
 export const dynamic = 'force-dynamic';
 
@@ -206,8 +207,8 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
   }
 
   // A public project accepts join requests from anyone signed in who is not on
-  // it yet (mentees and mentors alike).
-  const canRequestToJoin = !!viewer && !isMember && p.isPublic && (role === 'MENTEE' || role === 'MENTOR');
+  // it yet (mentees and mentors alike), while it is running.
+  const canRequestToJoin = !!viewer && !isMember && p.isPublic && isRunningProject(p.status) && (role === 'MENTEE' || role === 'MENTOR');
   const existingRequest = canRequestToJoin
     ? await prisma.projectJoinRequest.findUnique({
         where: { projectId_userId: { projectId: id, userId: viewer!.user.id } },
@@ -323,7 +324,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
 
               {isLead && <ProjectJoinRequests projectId={id} />}
 
-              <ProjectWeeklyMeeting projectId={id} canManage={isLead} canStartInstant={canStartMeeting} projectName={p.name} team={team} />
+              <ProjectWeeklyMeeting projectId={id} canManage={isLead} canStartInstant={canStartMeeting} projectName={p.name} team={team} closed={!isRunningProject(p.status)} />
 
               {viewer && (
                 <ProjectGoals projectId={id} myId={viewer.user.id} canLead={isLead} isMember={isMember} />

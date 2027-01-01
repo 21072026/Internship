@@ -13,6 +13,7 @@ import { interviewRequestActorWhere } from '@/lib/interviewRequests';
 import { eventLinkFor } from '@/lib/groupEvents';
 import { getLocale } from '@/i18n/server';
 import { reportRelationScope } from '@/lib/programScopeRule';
+import { RUNNING_PROJECT_WHERE } from '@/lib/runningProject';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Widest window a single request may ask for, so month-hopping can't pull a decade. */
@@ -181,8 +182,9 @@ export async function GET(request: Request) {
             project: {
               is: withinTenant<Prisma.ProjectWhereInput>(
                 wholeOrg
-                  ? {}
+                  ? RUNNING_PROJECT_WHERE
                   : {
+                      ...RUNNING_PROJECT_WHERE,
                       OR: [
                         { members: { some: { userId: id } } },
                         { relations: { some: { AND: [roleRelWhere, { status: 'ACTIVE' }] } } },

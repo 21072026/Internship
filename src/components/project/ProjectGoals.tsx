@@ -10,6 +10,7 @@ import { resolveTemplateTitle } from '@/lib/goalTemplates';
 import type { TeamMember } from '@/lib/projectTeam';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { useRecordChanged } from '@/lib/recordChange';
 import { loadJson } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useNumberFormat } from '@/lib/useNumberFormat';
@@ -100,6 +101,8 @@ export function ProjectGoals({
   }, [projectId]);
 
   useEffect(() => { load(); }, [load]);
+  // Somebody joined or left: the choice of people and the open goals changed.
+  useRecordChanged(() => void load());
   useEffect(() => { if (canLead) loadTemplates(); }, [canLead, loadTemplates]);
 
   const call = async (url: string, method: string, body?: unknown, key = 'x') => {

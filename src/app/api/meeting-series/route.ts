@@ -26,6 +26,7 @@ import { durationMinutesField } from '@/lib/meetingDurationField';
 import { logger } from '@/lib/logger';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { outsideProgram } from '@/lib/programReach';
+import { isRunningProject } from '@/lib/runningProject';
 
 // A recurring project meeting is a *rule*, not a pile of rows (#1110).
 //
@@ -379,7 +380,7 @@ export async function GET(request: Request) {
 
     const project = await prisma.project.findUnique({
       where: { id: projectId },
-      select: { id: true, ownerType: true, ownerUserId: true, ownerCompanyId: true, orgId: true },
+      select: { id: true, ownerType: true, ownerUserId: true, ownerCompanyId: true, orgId: true, status: true },
     });
     // Another tenant's project answers like a missing one (#2542 follow-up).
     // …and another programme's for a PROGRAM_ADMIN (#1577).
@@ -410,7 +411,8 @@ export async function GET(request: Request) {
         // The rule alone reads as a puzzle ("Mon, Thu · 09:00" — is that today?);
         // the resolved next occurrence is what people actually want to know, and
         // it is the only form that survives the reader being in another zone.
-        nextOccurrence: nextRuleOccurrence(s)?.toISOString() ?? null,
+        // A closed project has none: the rule rests until it is opened again.
+        nextOccurrence: isRunningProject(project.status) ? (nextRuleOccurrence(s)?.toISOString() ?? null) : null,
       })),
     });
   });

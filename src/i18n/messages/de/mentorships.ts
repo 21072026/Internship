@@ -167,6 +167,7 @@ const messages: typeof en = {
     role: 'Rolle',
     add: 'Hinzufügen',
     remove: 'Entfernen',
+    confirmRemove: '{name} aus der Gruppe entfernen? Im Verlauf bleibt der Eintrag als ausgetreten stehen.',
     roles: { MENTOR: 'Mentor', MENTEE: 'Mentee', FACILITATOR: 'Moderation' },
     errors: {
       too_few: 'Wähle einen Mentor und mindestens zwei Mentees.',
@@ -188,6 +189,8 @@ const messages: typeof en = {
     },
   },
   relationLifecycle: {
+    cancelMeetings: 'Auch ihre kommenden Termine absagen: {n}',
+    cancelMeetingsHint: 'Beide Seiten werden benachrichtigt. Sonst bleiben die Termine im Kalender und beide werden weiter erinnert.',
     // The /admin/mentorship filter (#1774): every ending that is not a completion.
     endedFilter: 'Anders beendet',
     actions: 'Status der Zusammenarbeit',

@@ -17,6 +17,7 @@ import { defaultLocale } from '@/i18n/config';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import type { Prisma } from '@prisma/client';
 import { logger } from '@/lib/logger';
+import { RUNNING_PROJECT_WHERE } from '@/lib/runningProject';
 
 // One person's to-do list, whole (#1113).
 //
@@ -230,12 +231,12 @@ export async function GET(request: Request) {
     });
 
     // The open goals on my own projects: nobody has taken them, so they are an
-    // invitation rather than an obligation — listed apart from the rest. Only on
+    // invitation (to a project still running) rather than an obligation — listed apart from the rest. Only on
     // my own list; on someone else's page they would be noise.
     let open: Row[] = [];
     if (ownList && !archived) {
       const memberships = await prisma.projectMember.findMany({
-        where: { userId: viewerId },
+        where: { userId: viewerId, project: { is: RUNNING_PROJECT_WHERE } },
         select: { projectId: true },
       });
       const projectIds = memberships.map((m) => m.projectId);

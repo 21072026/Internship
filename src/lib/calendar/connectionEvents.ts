@@ -4,6 +4,7 @@ import { enabledSyncProviders } from '@/lib/calendar/provider';
 import { pushMeeting } from '@/lib/googleCalendarSync';
 import { pushableSelect } from '@/lib/calendar/pushable';
 import { syncSeries } from '@/lib/googleCalendarSeriesSync';
+import { RUNNING_PROJECT_WHERE } from '@/lib/runningProject';
 
 type Kind = 'GOOGLE' | 'MICROSOFT';
 
@@ -37,7 +38,7 @@ export async function fillCalendar(userId: string, kind: Kind, connectedAt: Date
     where: {
       createdAt: { lt: connectedAt },
       active: true,
-      OR: [{ relation: { status: 'ACTIVE', ...mine } }, { project: { members: { some: { userId } } } }],
+      OR: [{ relation: { status: 'ACTIVE', ...mine } }, { project: { ...RUNNING_PROJECT_WHERE, members: { some: { userId } } } }],
     },
   });
   for (const s of series) await syncSeries(s, { userId, kind });

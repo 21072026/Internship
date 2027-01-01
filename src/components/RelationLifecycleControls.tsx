@@ -7,6 +7,7 @@
 // per row) and on /mentor/mentees/[id] (with the history list).
 
 import { useCallback, useEffect, useState } from 'react';
+import { MeetingsToComeField, useMeetingsToCome } from '@/components/MeetingsToComeField';
 import { useT, useLocale } from '@/i18n/client';
 import { Button } from '@/components/ui/Button';
 import { MoreMenu } from '@/components/ui/MoreMenu';
@@ -67,6 +68,7 @@ export function RelationLifecycleControls({
   const [note, setNote] = useState('');
   // The pair's agreed next steps (#1795) — read by both sides afterwards.
   const [plan, setPlan] = useState('');
+  const meetings = useMeetingsToCome(action === 'end' ? relationId : null);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [events, setEvents] = useState<LifecycleEvent[] | null>(null);
@@ -92,7 +94,7 @@ export function RelationLifecycleControls({
     setAction(next);
   };
 
-  const post = async (to: string, body: Record<string, string> = {}) => {
+  const post = async (to: string, body: Record<string, string | boolean> = {}) => {
     setSaving(true);
     setError('');
     try {
@@ -135,7 +137,7 @@ export function RelationLifecycleControls({
       if (!isLifecycleEndReasonCode(reasonCode)) return setError(L.reasonRequired);
       if (reasonCode === REASON_NOTE_REQUIRED_FOR && !trimmed) return setError(L.noteRequired);
       const closurePlan = plan.trim();
-      await post(endStateForReason(reasonCode), { reasonCode, ...(trimmed ? { reasonNote: trimmed } : {}), ...(closurePlan ? { closurePlan } : {}) });
+      await post(endStateForReason(reasonCode), { reasonCode, ...(trimmed ? { reasonNote: trimmed } : {}), ...(closurePlan ? { closurePlan } : {}), ...(meetings.cancel ? { cancelMeetings: true } : {}) });
     } else if (action === 'pause') {
       await post('PAUSED', trimmed ? { reasonNote: trimmed } : {});
     } else if (action === 'reopen') {
@@ -271,6 +273,7 @@ export function RelationLifecycleControls({
                   <p className="mt-1 text-xs text-gray-500">{t.closure.planHint}</p>
                 </div>
               )}
+              {action === 'end' && <MeetingsToComeField {...meetings} />}
               <div>
                 <label htmlFor={`lifecycle-note-${relationId}`} className="block text-sm font-medium text-gray-700 mb-1">
                   {L.note}

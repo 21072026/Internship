@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "**Removing somebody from a project or a group asks first.** Both were one click on a small icon. Removing a project member now also returns their unfinished goals to the project's open goals (`releasedGoals`): they used to stay on the list of somebody who could no longer open the project, and nobody else could take them. Finished goals and the steps of a pair's own goal stay where they are. The team list, the choice of people and the goals on the page follow at once.",
+  "notes": {
+    "en": ["Removing somebody from a project now asks first, and what they had not finished becomes an open goal of the project that others can take."],
+    "tr": ["Birini projeden çıkarırken artık önce soruluyor; bitirmediği hedefler projenin açık hedefleri olur ve başkası üstlenebilir."],
+    "de": ["Bevor jemand aus einem Projekt entfernt wird, fragt die App jetzt nach. Nicht erledigte Ziele werden wieder zu offenen Zielen, die andere übernehmen können."]
+  }
+}

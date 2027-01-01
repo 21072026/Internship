@@ -38,6 +38,7 @@ import {
   worldHeading,
 } from './layout';
 import { sendEmail } from './send';
+import { TAKING_PLACE_WHERE } from '@/lib/runningProject';
 
 // Reminders for meetings starting within the next ~60 minutes that haven't been
 // reminded yet (#777).
@@ -379,11 +380,8 @@ async function sendProjectMeetingSeriesRemindersInner() {
   const leadsSettingOf = (orgId: string | null, programId: string | null) =>
     settingsOrgOfRow(orgId).then((org) => resolveSettingRaw('meetingReminderLeadsMinutes', { orgId: org, programId }));
   const seriesList = await prisma.meetingSeries.findMany({
-    // A project's recurring call, and a standing 1:1 on a live relation (#2013).
-    where: {
-      active: true,
-      OR: [{ projectId: { not: null } }, { relationId: { not: null }, relation: { is: { status: 'ACTIVE' } } }],
-    },
+    // A running project's recurring call, and a standing 1:1 on a live relation (#2013).
+    where: { active: true, ...TAKING_PLACE_WHERE },
     select: {
       id: true,
       title: true,

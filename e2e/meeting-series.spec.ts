@@ -21,6 +21,7 @@ test('a recurring project meeting is a rule: no rows, one calendar entry, gone w
   const project = await prisma.project.create({
     data: {
       name: `Series Project ${Date.now()}`,
+      contributorTermsRequired: false,
       ownerType: 'MENTOR',
       ownerUserId: mentor.id,
       members: {
@@ -103,6 +104,25 @@ test('a recurring project meeting is a rule: no rows, one calendar entry, gone w
       new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth(), target.getUTCDate(), 15, 30)).toISOString()
     );
 
+    // A closed project meets no more: the entry goes, the rule stays and says so, and opening it again brings it back.
+    const seriesOnCalendar = async () =>
+      ((await (await page.request.get(`/api/calendar-events?${dayQuery}`)).json()).events as { type: string }[]).filter((e) => e.type === 'series').length;
+    const nextOf = async () => (await (await page.request.get(`/api/meeting-series?projectId=${project.id}`)).json()).series[0].nextOccurrence;
+    const setStatus = async (status: string) => expect((await page.request.put(`/api/projects/${project.id}`, { data: { status } })).ok()).toBeTruthy();
+    await prisma.projectTask.create({ data: { projectId: project.id, title: 'Open goal' } });
+    const openGoals = async () => (await (await page.request.get('/api/todos')).json()).open.length;
+    expect(await openGoals()).toBe(1);
+    await setStatus('COMPLETED');
+    expect(await seriesOnCalendar()).toBe(0);
+    expect(await nextOf()).toBeNull();
+    expect(await openGoals()).toBe(0);
+    await page.goto(`/projects/${project.id}`);
+    await expect(page.getByTestId('weekly-meeting-rests')).toBeVisible();
+    await expect(page.getByTestId('add-weekly-meeting')).toHaveCount(0);
+    await setStatus('ACTIVE');
+    expect(await seriesOnCalendar()).toBe(1);
+    expect(await nextOf()).not.toBeNull();
+
     // A row left by the pre-#1110 generator: cancelling has to take it with it,
     // otherwise it haunts the calendar forever — the bug this replaces.
     await prisma.meeting.create({
@@ -142,6 +162,7 @@ test('a recurring project meeting is a rule: no rows, one calendar entry, gone w
     if (seriesId) await prisma.meetingSeriesReminder.deleteMany({ where: { seriesId } });
     await prisma.meeting.deleteMany({ where: { relationId: { in: relations.map((r) => r.id) } } });
     await prisma.meetingSeries.deleteMany({ where: { projectId: project.id } });
+    await prisma.projectTask.deleteMany({ where: { projectId: project.id } });
     await prisma.mentorshipRelation.deleteMany({ where: { id: { in: relations.map((r) => r.id) } } });
     await prisma.projectMember.deleteMany({ where: { projectId: project.id } });
     await prisma.project.deleteMany({ where: { id: project.id } });

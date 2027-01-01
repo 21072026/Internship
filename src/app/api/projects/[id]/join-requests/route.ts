@@ -14,6 +14,7 @@ import { isProjectOwner, projectInCallerTenant } from '@/lib/projectAccess';
 import { createOrGetProjectConversation } from '@/lib/conversations';
 import { sendProjectJoinRequestEmail } from '@/services/emailService';
 import { logger } from '@/lib/logger';
+import { isRunningProject } from '@/lib/runningProject';
 
 // Requests to join a project (#51). Only *public* projects accept them — a
 // private project is not advertised, so asking to join one is meaningless. The
@@ -80,6 +81,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (!project) return NextResponse.json({ error: 'Not found' }, { status: 404 });
     if (!project.isPublic) {
       return NextResponse.json({ error: 'This project is not open to join requests', code: 'not_public' }, { status: 403 });
+    }
+    // Finished work takes nobody in any more.
+    if (!isRunningProject(project.status)) {
+      return NextResponse.json({ error: 'This project is closed', code: 'project_closed' }, { status: 409 });
     }
 
     const already = await prisma.projectMember.findUnique({

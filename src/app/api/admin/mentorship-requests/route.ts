@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { relationScheduleFields } from '@/lib/relationSchedule';
 import { MATCH_DECISION_NOTE_MAX } from '@/lib/matching/decisionRule';
 import { getLocale } from '@/i18n/server';
+import { callOffPairMeetings } from '@/lib/pairMeetings';
 import { prisma } from '@/lib/prisma';
 import { decideMentorshipRequest } from '@/lib/mentorshipDecision';
 import { withTenantScope } from '@/lib/orgContext';
@@ -127,6 +128,8 @@ const decideSchema = z.object({
   decisionNote: z.string().max(MATCH_DECISION_NOTE_MAX).optional(),
   // Required for 'cancel' (#1775) — checked in decideMentorshipRequest.
   reason: z.string().max(500).optional(),
+  // Re-match only: also call off the replaced pair's meetings still to come.
+  cancelMeetings: z.boolean().optional(),
   // The agreed duration and rhythm (#1784), all optional.
   ...relationScheduleFields,
 });
@@ -145,14 +148,14 @@ export async function PUT(request: Request) {
   return await withTenantScope(session, async () => {
   const parsed = decideSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
-  const { requestId, action, mentorId, suggestionBatchId, decisionNote, reason, expectedEndDate, durationMonths, expectedMeetingIntervalWeeks } = parsed.data;
+  const { requestId, action, mentorId, suggestionBatchId, decisionNote, reason, cancelMeetings, expectedEndDate, durationMonths, expectedMeetingIntervalWeeks } = parsed.data;
 
   // The request and the chosen mentor must both be in the caller's tenant; a
   // foreign id reads as not found, never as "exists" (#2542).
   const tenant = await tenantWhere(session);
   const inTenant = await prisma.mentorshipRequest.findFirst({
     where: { id: requestId, mentee: { is: withinTenant({}, tenant) } },
-    select: { id: true },
+    select: { id: true, replacesRelationId: true },
   });
   if (!inTenant) return NextResponse.json({ error: 'Not found' }, { status: 404 });
   if (mentorId) {
@@ -178,6 +181,10 @@ export async function PUT(request: Request) {
     actorEmail: session.user.email ?? null,
     request,
   });
+  // What the replaced mentor still had on the calendar with them, if the admin asked.
+  if (action === 'approve' && cancelMeetings && result.status === 200 && inTenant.replacesRelationId) {
+    await callOffPairMeetings({ id: inTenant.replacesRelationId, orgId: session.user.orgId ?? null }, session.user.id);
+  }
   return NextResponse.json(result.body, { status: result.status });
   });
 }

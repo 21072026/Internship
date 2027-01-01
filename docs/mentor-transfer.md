@@ -69,6 +69,11 @@ never began is its own small lie. The tracked collections are `interactions`,
 row the system writes on its own, and a cron run must not be what makes a
 mistake un-correctable.
 
+Meetings still **ahead** stay with the old pairing as well, so both sides would
+keep being reminded of them. The dialog says how many there are and calls them
+off when the admin leaves the box ticked (`cancelMeetings`, `src/lib/pairMeetings.ts`;
+the end and the re-match approval offer the same). An interview is never one of them.
+
 ### What moves, and what does not
 
 **Nothing moves.** Every child row stays on the relation it was written under.
