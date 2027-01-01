@@ -358,7 +358,8 @@ export async function listDrafts(
   };
   const [rows, total, pending] = await runUnscoped(() =>
     Promise.all([
-      prisma.outboundDraft.findMany({ where, orderBy: { createdAt: 'desc' }, take: OUTBOX_PAGE_SIZE, select: LIST_SELECT }),
+      // What waits for a decision comes in the order it lapses; the rest is a history, newest first.
+      prisma.outboundDraft.findMany({ where, orderBy: status === 'DRAFT' ? [{ notAfter: 'asc' }, { id: 'asc' }] : [{ createdAt: 'desc' }, { id: 'desc' }], take: OUTBOX_PAGE_SIZE, select: LIST_SELECT }),
       prisma.outboundDraft.count({ where }),
       prisma.outboundDraft.count({ where: { AND: [scope, { status: 'DRAFT' }] } }),
     ]),

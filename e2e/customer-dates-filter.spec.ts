@@ -70,3 +70,34 @@ test('the lead list finds trials about to end and customers who gave notice', as
   await expect(page.getByTestId('dashboard-close-late')).toHaveCount(0);
   await expect(page.getByTestId('dashboard-trial-ending')).toHaveCount(0);
 });
+
+test('the dashboard counts mail waiting for approval, and the outbox starts with what lapses first', async ({ page }) => {
+  const orgId = tenants.orgA.org.id;
+  // Held later, but its time is over sooner.
+  const held = (key: string, createdAgo: number, lapsesIn: number, status: 'DRAFT' | 'SENT' = 'DRAFT') =>
+    prisma.outboundDraft.create({
+      data: {
+        orgId, status, category: 'deadline', lane: 'TRANSACTIONAL', reason: 'held_lead', trigger: 'deadline', rcpt: key, dedupeKey: key,
+        summary: JSON.stringify({ subject: key }), createdAt: new Date(Date.now() - createdAgo * DAY), notAfter: new Date(Date.now() + lapsesIn * DAY),
+      },
+      select: { id: true },
+    });
+  try {
+    const soon = await held('soon', 9, 0.5);
+    const fresh = await held('fresh', 0, 14);
+    await held('sent', 1, 3, 'SENT');
+    await signInAsTenantActor(page, tenants.orgA.admin);
+    await gotoSettled(page, '/admin');
+    await expect(page.getByTestId('dashboard-held-mail')).toContainText('2');
+    await page.getByTestId('dashboard-held-mail').click();
+    await page.waitForURL(/\/admin\/outbox/);
+    const rows = page.getByTestId('outbox-list').locator('> li');
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(0)).toHaveAttribute('data-testid', `outbox-row-${soon.id}`);
+    await expect(rows.nth(0).getByTestId('outbox-expires')).toHaveClass(/amber/);
+    await expect(rows.nth(1)).toHaveAttribute('data-testid', `outbox-row-${fresh.id}`);
+    await expect(rows.nth(1).getByTestId('outbox-expires')).not.toHaveClass(/amber/);
+  } finally {
+    await prisma.outboundDraft.deleteMany({ where: { orgId } });
+  }
+});

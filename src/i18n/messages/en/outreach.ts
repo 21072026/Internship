@@ -662,6 +662,7 @@ const messages = {
 },
   // The outbound approval inbox (#2960): /admin/outbox and /sales/outbox.
   outbox: {
+    waiting: 'E-mails waiting for approval',
     title: 'Outbox',
     intro: 'Automated mail to your leads and customers waits here until someone sends, schedules or discards it.',
     approvalOn: 'E-mails to leads and customers wait here until someone approves them.',
