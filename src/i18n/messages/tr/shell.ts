@@ -187,6 +187,7 @@ const messages: typeof en = {
       already_decided: 'Bu talep zaten yanıtlandı.',
       already_pending: 'Zaten açık bir talep var.',
       already_member: 'Bu kişi zaten üye.',
+      project_closed: 'Bu proje kapandı, artık yeni katılım almıyor.',
       mentor_benched: 'Bu kişi ara verdi ve yeni atama almıyor.',
       filled_exceeds_openings: 'Dolan pozisyon sayısı açık pozisyonları aşamaz.',
       panel_open: 'Henüz puan vermeyen mülakatçılar var.',

@@ -168,6 +168,7 @@ const messages = {
     role: 'Role',
     add: 'Add',
     remove: 'Remove',
+    confirmRemove: 'Remove {name} from the group? They stay in its history as somebody who left.',
     roles: { MENTOR: 'Mentor', MENTEE: 'Mentee', FACILITATOR: 'Facilitator' },
     errors: {
       too_few: 'Pick a mentor and at least two mentees.',
@@ -189,6 +190,8 @@ const messages = {
     },
   },
   relationLifecycle: {
+    cancelMeetings: 'Call off their meetings still to come: {n}',
+    cancelMeetingsHint: 'Both sides are told. Otherwise the meetings stay on the calendar and both keep getting reminders.',
     // The /admin/mentorship filter (#1774): every ending that is not a completion.
     endedFilter: 'Ended (other)',
     actions: 'Pairing state',

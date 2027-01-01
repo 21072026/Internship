@@ -7,6 +7,7 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { SearchSelect } from '@/components/ui/SearchSelect';
+import { MeetingsToComeField, useMeetingsToCome } from '@/components/MeetingsToComeField';
 import { useT } from '@/i18n/client';
 import { mentorshipAssignmentError } from '@/lib/mentorshipAssignmentError';
 import { UpgradePrompt } from '@/components/UpgradePrompt';
@@ -93,6 +94,9 @@ export function MentorshipRequestQueue({ mentors, onApproved }: {
   const [suggesting, setSuggesting] = useState<string | null>(null);
   // Per-request decision note (#1789) — stored on the audit record only.
   const [notes, setNotes] = useState<Record<string, string>>({});
+  // Re-match: call off what the old pair still has on the calendar, per request.
+  const [callOff, setCallOff] = useState<Record<string, boolean>>({});
+  const noteCallOff = useCallback((id: string, on: boolean) => setCallOff((c) => (c[id] === on ? c : { ...c, [id]: on })), []);
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState('');
   // A plan wall gets the upgrade prompt instead of a sentence (#1745).
@@ -159,7 +163,7 @@ export function MentorshipRequestQueue({ mentors, onApproved }: {
           // For the audit record of an approval (#1789): the suggestion batch
           // shown for this request, if any, and the admin's note.
           ...(action === 'approve'
-            ? { suggestionBatchId: suggested[requestId]?.batchId ?? undefined, decisionNote: notes[requestId]?.trim() || undefined }
+            ? { suggestionBatchId: suggested[requestId]?.batchId ?? undefined, decisionNote: notes[requestId]?.trim() || undefined, cancelMeetings: callOff[requestId] || undefined }
             : {}),
           // A cancellation's reason (#1775).
           ...(action === 'cancel' ? { reason } : {}),
@@ -354,6 +358,7 @@ export function MentorshipRequestQueue({ mentors, onApproved }: {
                   )}
                   {r.rematchNote && <p className="mt-0.5 whitespace-pre-line">{r.rematchNote}</p>}
                   <p className="mt-1 text-[11px] text-amber-700">{rm.adminPrivacyHint}</p>
+                  <ReplacedPairMeetings requestId={r.id} relationId={r.replacesRelationId} onChange={noteCallOff} />
                 </div>
               )}
               {(r.preferredField || preferredLanguages.length > 0 || r.preferredMentor) && (
@@ -499,4 +504,11 @@ export function MentorshipRequestQueue({ mentors, onApproved }: {
     />
     </>
   );
+}
+
+function ReplacedPairMeetings({ requestId, relationId, onChange }: { requestId: string; relationId: string; onChange: (requestId: string, cancel: boolean) => void }) {
+  const meetings = useMeetingsToCome(relationId);
+  const { cancel } = meetings;
+  useEffect(() => onChange(requestId, cancel), [requestId, cancel, onChange]);
+  return meetings.count > 0 ? <div className="mt-2 rounded-lg bg-white dark:bg-gray-800"><MeetingsToComeField {...meetings} /></div> : null;
 }

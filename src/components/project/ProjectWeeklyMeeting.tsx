@@ -53,6 +53,7 @@ export function ProjectWeeklyMeeting({
   canStartInstant = false,
   projectName,
   team = [],
+  closed = false,
 }: {
   projectId: string;
   canManage: boolean;
@@ -62,6 +63,8 @@ export function ProjectWeeklyMeeting({
   projectName?: string;
   /** The project team, so a recurring slot can be checked against every member's clock (#1210). */
   team?: MeetingTeamMember[];
+  /** The project is over: its recurring meeting rests until it is opened again. */
+  closed?: boolean;
 }) {
   const t = useT();
   const sendSave = useSave();
@@ -252,8 +255,9 @@ export function ProjectWeeklyMeeting({
           ))}
         </ul>
       )}
+      {closed && series.length > 0 && <p className="mt-1 text-xs text-gray-500 dark:text-gray-400" data-testid="weekly-meeting-rests">{t.projects.meetingRests}</p>}
 
-      {canManage && !showForm && (
+      {canManage && !closed && !showForm && (
         <Button type="button" size="sm" variant="outline" className="mt-2" onClick={() => openForm()} data-testid="add-weekly-meeting">
           {series.length === 0 ? t.projects.setWeeklyMeeting : t.projects.addAnotherMeeting}
         </Button>

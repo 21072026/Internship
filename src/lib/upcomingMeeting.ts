@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma';
 import { parseDaysOfWeek, ruleOccurrences, SERIES_RULE_SELECT } from '@/lib/meetingSeriesOccurrences';
 import { parseJaasMeetingLink } from '@/lib/meetingLink';
 import { MAX_MEETING_MINUTES, meetingDurationMinutes } from '@/lib/meetingDuration';
+import { RUNNING_PROJECT_WHERE } from '@/lib/runningProject';
 
 // "There is a meeting about to start / happening right now" (#51 follow-up).
 //
@@ -129,7 +130,7 @@ export async function getUpcomingMeeting(userId: string, now = new Date()): Prom
       where: {
         active: true,
         OR: [
-          ...(projectIds.length > 0 ? [{ projectId: { in: projectIds } }] : []),
+          ...(projectIds.length > 0 ? [{ projectId: { in: projectIds }, project: { is: RUNNING_PROJECT_WHERE } }] : []),
           { relation: { is: { status: 'ACTIVE', OR: [{ mentorId: userId }, { menteeId: userId }] } } },
         ],
       },

@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { z } from 'zod';
@@ -56,7 +57,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       orderBy: { addedAt: 'asc' },
       select: { role: true, functionalRole: true, addedAt: true, user: { select: { id: true, fullName: true, role: true } } },
     });
-    return NextResponse.json({ members });
+    // What each of them still has to do here: removing them gives it back to the team.
+    const open = await prisma.projectTask.groupBy({ by: ['assigneeId'], where: { ...OPEN_GOAL, projectId: id, assigneeId: { not: null } }, _count: true });
+    const openGoals = new Map(open.map((row) => [row.assigneeId, row._count]));
+    return NextResponse.json({ members: members.map((m) => ({ ...m, openGoals: openGoals.get(m.user.id) ?? 0 })) });
   });
 }
 
@@ -119,7 +123,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   });
 }
 
-// DELETE — remove a member; the last OWNER is protected.
+/** Unfinished work of a project. A step of a pair's own goal (`goalId`) stays with the pair. */
+const OPEN_GOAL = { done: false, archivedAt: null, goalId: null } satisfies Prisma.ProjectTaskWhereInput;
+
+// DELETE — remove a member; the last OWNER is protected. What they left unfinished
+// becomes an open goal of the project again, or it would stay on the list of
+// somebody who can no longer open the project. What they finished stays theirs.
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -160,14 +169,15 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
         successor = { ownerUserId: nextOwner.userId, ownerType };
       }
     }
-    await prisma.$transaction([
+    const [, released] = await prisma.$transaction([
       prisma.projectMember.delete({ where: { projectId_userId: { projectId: id, userId } } }),
+      prisma.projectTask.updateMany({ where: { ...OPEN_GOAL, projectId: id, assigneeId: userId }, data: { assigneeId: null } }),
       ...(successor ? [prisma.project.update({ where: { id }, data: successor })] : []),
     ]);
     await removeProjectConversationParticipant(id, userId);
     syncProjectSeriesInBackground(id);
 
     await logActivity({ action: 'project.member_remove', actorId: session.user.id, actorEmail: session.user.email ?? null, targetType: 'project', targetId: id, detail: userId });
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, releasedGoals: released.count });
   });
 }

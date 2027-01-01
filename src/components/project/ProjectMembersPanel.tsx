@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Trash2, UserPlus } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -12,6 +13,8 @@ import { apiFailure } from '@/lib/apiFailure';
 import { loadJson } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { sendRequest } from '@/lib/sendRequest';
+import { recordChanged } from '@/lib/recordChange';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
 
 // Managing who is on the project (#617/#618/#51).
 //
@@ -24,6 +27,7 @@ interface Member {
   role: 'OWNER' | 'MENTOR' | 'MENTEE';
   functionalRole: 'DEVELOPER' | 'TESTER' | 'MARKETING' | null;
   addedAt?: string;
+  openGoals?: number;
   user: { id: string; fullName: string; role: string };
 }
 
@@ -55,6 +59,8 @@ export function ProjectMembersPanel({
   isPublic?: boolean;
 }) {
   const t = useT();
+  const confirm = useConfirm();
+  const router = useRouter();
   const locale = useLocale();
   const [members, setMembers] = useState<Member[]>([]);
   const [mentors, setMentors] = useState<{ id: string; fullName: string }[]>([]);
@@ -110,7 +116,16 @@ export function ProjectMembersPanel({
       return false;
     }
     await load();
+    // The team list and its goals stand on the same page.
+    recordChanged();
+    router.refresh();
     return true;
+  };
+
+  const remove = async (m: Member) => {
+    const question = t.projects.confirmRemoveMember.replace('{name}', m.user.fullName);
+    const goals = m.openGoals ? ` ${t.projects.openGoalsReturn.replace('{n}', String(m.openGoals))}` : '';
+    if (await confirm({ message: question + goals, confirmLabel: t.projects.removeMember, danger: true })) await call('DELETE', { userId: m.user.id });
   };
 
   // Transfer = make the target an OWNER, then step down yourself.
@@ -159,8 +174,8 @@ export function ProjectMembersPanel({
             </span>
             <button
               type="button"
-              onClick={() => call('DELETE', { userId: m.user.id })}
-              aria-label={t.common.delete}
+              onClick={() => void remove(m)}
+              aria-label={`${t.projects.removeMember}: ${m.user.fullName}`}
               data-testid={`member-remove-${m.user.id}`}
               className="-m-1 p-1.5 text-gray-400 hover:text-red-600"
             >

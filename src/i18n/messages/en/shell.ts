@@ -195,6 +195,7 @@ const messages = {
       already_decided: 'This request has already been answered.',
       already_pending: 'There is already an open request.',
       already_member: 'This person is already a member.',
+      project_closed: 'This project is closed and takes nobody in any more.',
       mentor_benched: 'This person is on a break and takes no new assignments.',
       filled_exceeds_openings: 'Filled positions cannot exceed the openings.',
       panel_open: 'Some interviewers have not scored yet.',

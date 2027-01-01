@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "**A closed project goes quiet.** Completing, archiving or cancelling a project left its recurring meeting running: the team kept getting reminders, the banner, the calendar entry and the feed entry, and the slot stayed blocked. Every reader now asks the same rule (`src/lib/runningProject.ts`), connected calendars follow the status change, and the project page says that the meeting rests. Nothing stored changes, so opening the project again brings it all back. Its open goals are no longer offered and its overdue to-dos leave the digest mail, and a closed public project takes no more join requests (409 `project_closed`).",
+  "notes": {
+    "en": ["When you complete, archive or cancel a project, its recurring meeting stops and nobody is reminded any more. Open the project again and it continues."],
+    "tr": ["Bir projeyi tamamladığında, arşivlediğinde ya da iptal ettiğinde düzenli toplantısı da durur, kimseye hatırlatma gitmez. Projeyi yeniden açarsan devam eder."],
+    "de": ["Schließt du ein Projekt ab, archivierst oder brichst du es ab, ruht auch sein wiederkehrendes Treffen und niemand wird mehr erinnert. Öffnest du es wieder, geht es weiter."]
+  }
+}

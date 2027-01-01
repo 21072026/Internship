@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { chooseOption } from './helpers/searchSelect';
+import { acceptConfirmDialog, confirmDialog } from './helpers/confirm';
 
 test.afterAll(async () => {
   await prisma.$disconnect();
@@ -60,9 +61,18 @@ test('owners panel: add an owner from the picker; last-owner removal shows the e
     // Target the row's own remove button by id: `locator('div', { hasText })`
     // matches every ancestor div containing the name, and .last() is not
     // reliably the member row, so the click could land on another button.
+    // What they had not finished goes back to the team; what they finished stays theirs.
+    const [open, done] = await Promise.all([false, true].map((isDone) =>
+      prisma.projectTask.create({ data: { projectId: project.id, title: isDone ? 'Finished goal' : 'Unfinished goal', assigneeId: mentor.id, done: isDone } })));
+    await page.reload();
     await panel.getByTestId(`member-remove-${mentor.id}`).click();
+    await expect(confirmDialog(page)).toContainText('Their unfinished goals become open goals of the project: 1');
+    await acceptConfirmDialog(page);
     await expect(members.getByText('Owners Mentor')).toHaveCount(0, { timeout: 10_000 });
+    expect((await prisma.projectTask.findUniqueOrThrow({ where: { id: open.id } })).assigneeId).toBeNull();
+    expect((await prisma.projectTask.findUniqueOrThrow({ where: { id: done.id } })).assigneeId).toBe(mentor.id);
     await panel.getByTestId(`member-remove-${admin.id}`).click();
+    await acceptConfirmDialog(page);
     await expect(panel.getByText('at least one owner', { exact: false })).toBeVisible({ timeout: 10_000 });
   } finally {
     await ctx.close();

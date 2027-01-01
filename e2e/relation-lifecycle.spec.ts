@@ -162,3 +162,67 @@ test('admin pauses and resumes on /admin/mentorship; the mentor ends with a reas
     await cleanupByEmail(adminEmail);
   }
 });
+
+test('ending a pair, or changing its mentor, calls off the meetings still ahead when asked, never an interview', async ({ page }) => {
+  const ended = await seedMenteeWithRelation('lcmeet', PASSWORD);
+  const moved = await seedMenteeWithRelation('lcmove', PASSWORD);
+  const asked = await seedMenteeWithRelation('lcask', PASSWORD);
+  const adminEmail = uniqueEmail('lcmeet-admin');
+  const newMentorEmail = uniqueEmail('lcmeet-new');
+  const admin = await seedUser(adminEmail, PASSWORD, 'ADMIN', 'Meetings Admin');
+  const newMentor = await seedUser(newMentorEmail, PASSWORD, 'MENTOR', 'Next Mentor');
+  const DAY = 86_400_000;
+  const meeting = async (pair: SeededRelation, title: string, days: number) =>
+    (await prisma.meeting.create({ data: { relationId: pair.relationId, title, scheduledAt: new Date(Date.now() + days * DAY), rsvpToken: `${title}-${pair.relationId}`, createdById: pair.mentorId }, select: { id: true } })).id;
+  const stateOf = async (pair: SeededRelation) =>
+    Object.fromEntries((await prisma.meeting.findMany({ where: { relationId: pair.relationId }, select: { title: true, status: true } })).map((m) => [m.title, m.status]));
+  const requestIds: string[] = [];
+  try {
+    // The seed's own meeting would count too.
+    await prisma.meeting.deleteMany({ where: { relationId: { in: [ended.relationId, moved.relationId, asked.relationId] } } });
+    await meeting(ended, 'held', -3);
+    await meeting(ended, 'next', 2);
+    await meeting(ended, 'later', 9);
+    const interview = await meeting(ended, 'interview', 4);
+    await prisma.interviewPanel.create({ data: { subjectId: ended.menteeId, title: 'Interview', meetingId: interview } });
+    await meeting(moved, 'next', 2);
+    await meeting(asked, 'next', 2);
+
+    await signInAndSettle(page, adminEmail, PASSWORD, '/admin');
+    await gotoSettled(page, '/admin/mentorship');
+    const row = page.getByTestId(`mentorship-row-${ended.relationId}`);
+    await row.getByTestId(`mentorship-actions-${ended.relationId}`).click();
+    await row.getByTestId('lifecycle-end').click();
+    const dialog = page.getByTestId('lifecycle-dialog');
+    await expect(dialog.getByTestId('cancel-meetings')).toBeChecked();
+    await expect(dialog).toContainText('Call off their meetings still to come: 2');
+    await dialog.getByTestId('lifecycle-reason').selectOption('schedule_conflict');
+    await dialog.getByTestId('lifecycle-submit').click();
+    await expect(dialog).toBeHidden();
+    expect(await stateOf(ended)).toEqual({ held: 'SCHEDULED', next: 'CANCELLED', later: 'CANCELLED', interview: 'SCHEDULED' });
+    // Both sides hear of each meeting.
+    expect(await prisma.notification.count({ where: { userId: { in: [ended.menteeId, ended.mentorId] }, type: 'meeting.cancelled' } })).toBe(4);
+
+    const transfer = (data: object) => page.request.post(`/api/mentorship/${moved.relationId}/transfer`, { data });
+    expect((await transfer({ toMentorId: newMentor.id, reasonCode: 'no_fit', cancelMeetings: true })).status()).toBe(200);
+    expect(await stateOf(moved)).toEqual({ next: 'CANCELLED' });
+
+    const request = await prisma.mentorshipRequest.create({ data: { menteeId: asked.menteeId, status: 'PENDING', replacesRelationId: asked.relationId, rematchReason: 'no_fit' }, select: { id: true } });
+    requestIds.push(request.id);
+    await gotoSettled(page, '/admin/mentorship');
+    await expect(page.getByTestId(`rematch-detail-${request.id}`).getByTestId('cancel-meetings')).toBeChecked();
+    await page.getByTestId(`rematch-detail-${request.id}`).getByTestId('cancel-meetings').uncheck();
+    // Not asked: the meeting stays, as it did before.
+    const approve = await page.request.put('/api/admin/mentorship-requests', { data: { requestId: request.id, action: 'approve', mentorId: newMentor.id } });
+    expect(approve.status()).toBe(200);
+    expect(await stateOf(asked)).toEqual({ next: 'SCHEDULED' });
+  } finally {
+    await prisma.interviewPanel.deleteMany({ where: { subjectId: ended.menteeId } });
+    await prisma.mentorshipRequest.deleteMany({ where: { id: { in: requestIds } } });
+    await prisma.meeting.deleteMany({ where: { relationId: { in: [ended.relationId, moved.relationId, asked.relationId] } } });
+    await prisma.mentorshipRelation.deleteMany({ where: { mentorId: newMentor.id } });
+    for (const pair of [ended, moved, asked]) await cleanupMenteeWithRelation(pair);
+    await cleanupByEmail(admin.email);
+    await cleanupByEmail(newMentor.email);
+  }
+});

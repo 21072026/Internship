@@ -187,6 +187,7 @@ const messages: typeof en = {
       already_decided: 'Diese Anfrage wurde bereits beantwortet.',
       already_pending: 'Es gibt bereits eine offene Anfrage.',
       already_member: 'Diese Person ist bereits Mitglied.',
+      project_closed: 'Dieses Projekt ist abgeschlossen und nimmt niemanden mehr auf.',
       mentor_benched: 'Diese Person pausiert und nimmt keine neuen Zuordnungen an.',
       filled_exceeds_openings: 'Es können nicht mehr Stellen besetzt als offen sein.',
       panel_open: 'Einige Interviewer haben noch nicht bewertet.',

@@ -9,6 +9,7 @@ import { weekdays } from '@/lib/seriesRrule';
 import { productNameForOrg } from '@/lib/orgBrand';
 import { forgetBusy } from '@/lib/calendarFreeBusy';
 import { logger } from '@/lib/logger';
+import { RUNNING_PROJECT_WHERE } from '@/lib/runningProject';
 
 /**
  * A recurring meeting on its people's own calendars (#2654) — Google, and since
@@ -77,8 +78,9 @@ async function audienceOf(series: SyncableSeries): Promise<string[]> {
     return relation ? [...new Set([relation.mentorId, relation.menteeId])] : [];
   }
   if (!series.projectId) return [];
+  // A closed project meets no more: its event is withdrawn like a completed relation's.
   const members = await prisma.projectMember.findMany({
-    where: { projectId: series.projectId },
+    where: { projectId: series.projectId, project: { is: RUNNING_PROJECT_WHERE } },
     select: { userId: true },
   });
   return [...new Set(members.map((m) => m.userId))];
@@ -199,7 +201,7 @@ export function syncSeriesInBackground(series: SyncableSeries): void {
 /**
  * Reconcile the active series of a relation or a project after its PEOPLE
  * changed (#4347): the audience is read live, so a leaver's event is withdrawn
- * and a joiner gets one.
+ * and a joiner gets one. Also after a project was closed or opened again.
  */
 export async function syncSeriesOf(where: Pick<Prisma.MeetingSeriesWhereInput, 'relationId' | 'projectId'>): Promise<void> {
   if (!anyCalendarSyncEnabled()) return;

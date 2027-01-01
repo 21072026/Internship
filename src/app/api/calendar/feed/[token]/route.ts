@@ -13,6 +13,7 @@ import { shellCapabilities } from '@/lib/shellCapabilities';
 import { hasSalesSurface } from '@/lib/salesSurface';
 import { programGrantsFor } from '@/lib/authzScope';
 import { reportRelationScope } from '@/lib/programScopeRule';
+import { RUNNING_PROJECT_WHERE } from '@/lib/runningProject';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Overall event cap, kept from #915 and applied to the whole fan-out, not per query. */
@@ -125,8 +126,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
             project: {
               is: withinTenant<Prisma.ProjectWhereInput>(
                 user.role === 'ADMIN' && !reach
-                  ? {}
+                  ? RUNNING_PROJECT_WHERE
                   : {
+                      ...RUNNING_PROJECT_WHERE,
                       OR: [
                         { members: { some: { userId: user.id } } },
                         { relations: { some: { AND: [roleRelWhere, { status: 'ACTIVE' }] } } },

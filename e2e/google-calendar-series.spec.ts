@@ -95,6 +95,12 @@ test('a series is ONE recurring event per connected member: created, moved in pl
       .poll(async () => (await eventsNamed(title)).map((e) => [e.id, e.summary, e.recurrence?.[0]]), { timeout: 15_000 })
       .toEqual([[event.id, `${title} moved`, 'RRULE:FREQ=WEEKLY;BYDAY=TU']]);
 
+    // A finished project meets no more; opened again, the meeting is back.
+    for (const [status, events] of [['COMPLETED', 0], ['ACTIVE', 1]] as const) {
+      expect((await request.put(`/api/projects/${project.id}`, { data: { status } })).ok()).toBeTruthy();
+      await expect.poll(async () => (await eventsNamed(title)).length, { timeout: 15_000 }).toBe(events);
+    }
+
     // A member who leaves the project loses the event, without a save of the series (#4347).
     expect((await request.delete(`/api/projects/${project.id}/members`, { data: { userId: mentor.id } })).ok()).toBeTruthy();
     await expect.poll(async () => (await eventsNamed(title)).length, { timeout: 15_000 }).toBe(0);

@@ -23,6 +23,7 @@ import { meetingEnd, meetingDurationMinutes, MAX_MEETING_MINUTES } from '@/lib/m
 import { ruleOccurrences, SERIES_RULE_SELECT } from '@/lib/meetingSeriesOccurrences';
 import { firstConflict, overlaps, withoutWindows, type BusyWindow, type Window } from '@/lib/busyWindowsRule';
 import { providerBusy } from '@/lib/calendarFreeBusy';
+import { TAKING_PLACE_WHERE } from '@/lib/runningProject';
 
 /**
  * Busy windows from people's real calendars (#1997), by user id — fetched by
@@ -93,11 +94,11 @@ export async function busyWindows(
     }),
     db.meetingSeries.findMany({
       // A standing 1:1 ends with its mentorship (#4279): a completed relation's
-      // rule stays stored but holds nobody's hour any more.
+      // rule stays stored but holds nobody's hour any more. So does a closed project's.
       where: {
         active: true,
         ...participantWhere(userIds),
-        AND: [{ OR: [{ relationId: null }, { relation: { is: { status: 'ACTIVE' } } }] }],
+        AND: [TAKING_PLACE_WHERE],
       },
       select: { title: true, durationMinutes: true, ...SERIES_RULE_SELECT },
     }),

@@ -10,6 +10,7 @@ import { PersonPicker } from '@/components/ui/PersonPicker';
 import { PICKER_ROLES } from '@/lib/userPickerQuery';
 import { formatDate } from '@/lib/relativeTime';
 import { sendRequest } from '@/lib/sendRequest';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { May } from '@/lib/adminTierClient';
 
 interface Participant {
@@ -31,6 +32,7 @@ export function RelationParticipantsPanel({ relationId, active }: { relationId: 
   const t = useT();
   const locale = useLocale();
   const g = t.relationGroups;
+  const confirm = useConfirm();
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState<Participant[]>([]);
   const [userId, setUserId] = useState('');
@@ -76,7 +78,8 @@ export function RelationParticipantsPanel({ relationId, active }: { relationId: 
     }
   }
 
-  async function remove(id: string) {
+  async function remove(id: string, name: string) {
+    if (!(await confirm({ message: g.confirmRemove.replace('{name}', name), confirmLabel: g.remove, danger: true }))) return;
     setError('');
     setBusy(true);
     try {
@@ -105,7 +108,7 @@ export function RelationParticipantsPanel({ relationId, active }: { relationId: 
                   {r.leftAt && <span className="ml-1 text-xs">{g.leftOn.replace('{date}', formatDate(r.leftAt, locale))}</span>}
                 </span>
                 {active && !r.primary && !r.leftAt && (
-                  <May permission="relation.write"><Button size="sm" variant="outline" disabled={busy} data-testid={`group-remove-${r.userId}`} onClick={() => remove(r.userId)}>
+                  <May permission="relation.write"><Button size="sm" variant="outline" disabled={busy} data-testid={`group-remove-${r.userId}`} onClick={() => remove(r.userId, r.fullName ?? '')}>
                     {g.remove}
                   </Button></May>
                 )}
