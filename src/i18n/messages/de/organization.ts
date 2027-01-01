@@ -455,7 +455,6 @@ const messages: typeof en = {
     none: 'Noch keine Organisationen',
     searchPlaceholder: 'Organisationen suchen...',
     tenantScopeNote: 'Du verwaltest deine eigene Organisation. Das Anlegen von Organisationen und das Bearbeiten anderer Organisationen erfordert einen Super-Admin.',
-    admins: 'Administratoren',
     inviteAdmin: 'Admin einladen',
     inviteAdminTitle: 'Administrator zu {org} einladen',
     inviteAdminHint: 'Die Person registriert sich als Administrator dieser Organisation, auf deren eigener Produktseite. Lass die E-Mail leer, um nur einen Link zu erstellen und ihn selbst zu teilen. Der Link funktioniert einmal und läuft nach 7 Tagen ab.',

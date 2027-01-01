@@ -196,7 +196,7 @@ const messages: typeof en = {
   },
   placements: {
     title: 'Yerleştirmeler',
-    subtitle: 'Her işe alım için bir satır: kim, nereye yerleşti, hangi mentora ve kaynağa yazıldı, faturalandı mı. Bir ilişki işe alım aşamanıza ulaştığında satır kendiliğinden oluşur; aşamadan geri çıkarsa silinmez, geri alındı olarak işaretlenir.',
+    subtitle: 'Her işe alım için bir satır: kim nereye yerleşti, hangi mentora ve kaynağa yazıldı, faturalandı mı. Satırı işe alım aşaması açar ve geri alır, hiçbiri silinmez.',
     empty: 'Henüz yerleştirme yok.',
     notStated: 'belirtilmemiş',
     reversed: 'geri alındı',

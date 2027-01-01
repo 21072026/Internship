@@ -195,7 +195,7 @@ const messages = {
   },
   placements: {
     title: 'Placements',
-    subtitle: 'One row per hire: who was placed, where, credited to which mentor and source, and whether it has been invoiced. A row is stamped automatically when a relation reaches your hire stage and marked reversed — never deleted — if it leaves it again.',
+    subtitle: 'One row per hire: who was placed where, which mentor and source it is credited to, and whether it is invoiced. The hiring stage adds and reverses rows; none is deleted.',
     empty: 'No placements yet.',
     notStated: 'not stated',
     reversed: 'reversed',

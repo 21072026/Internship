@@ -459,7 +459,6 @@ const messages = {
     none: 'No organizations yet',
     searchPlaceholder: 'Search organizations...',
     tenantScopeNote: 'You are managing your own organization. Creating organizations and editing other organizations requires a super admin.',
-    admins: 'Administrators',
     inviteAdmin: 'Invite admin',
     inviteAdminTitle: 'Invite an administrator to {org}',
     inviteAdminHint: "The person registers as an administrator of this organization, on its own product site. Leave the email empty to create a link only and share it yourself. The link works once and expires after 7 days.",
