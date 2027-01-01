@@ -25,6 +25,7 @@ import { resultCountMessage, useFilterAnnouncement } from '@/hooks/useFilterAnno
 import { useListState } from '@/lib/useListState';
 import { knownValue } from '@/lib/listUrlState';
 import { matchesSearch } from '@/lib/searchText';
+import { PAST_END_FILTER, isPastEnd } from '@/lib/runningProject';
 
 interface Task {
   id: string;
@@ -64,7 +65,7 @@ const STATUS_VARIANT: Record<ProjectStatus, 'success' | 'info' | 'default' | 'wa
 };
 
 const PROJECT_STATUSES: ProjectStatus[] = ['DRAFT', 'ACTIVE', 'COMPLETED', 'ARCHIVED', 'CANCELLED'];
-const FILTERS = ['', 'REQUESTS', ...PROJECT_STATUSES] as const;
+const FILTERS = ['', 'REQUESTS', PAST_END_FILTER, ...PROJECT_STATUSES] as const;
 
 export function ProjectsManager({ isAdmin }: { isAdmin: boolean }) {
   const t = useT();
@@ -101,11 +102,11 @@ export function ProjectsManager({ isAdmin }: { isAdmin: boolean }) {
     p.name, p.description, p.ownerType === 'COMPANY' ? p.ownerCompany?.name : p.ownerUser?.fullName,
     ...(p.team ?? []).map((m) => m.fullName), ...p.technologies,
   ]));
-  const within = (f: (typeof FILTERS)[number]) => found.filter((p) => (f === 'REQUESTS' ? (p._count?.joinRequests ?? 0) > 0 : !f || p.status === f));
+  const within = (f: (typeof FILTERS)[number]) => found.filter((p) => (f === 'REQUESTS' ? (p._count?.joinRequests ?? 0) > 0 : f === PAST_END_FILTER ? isPastEnd(p) : !f || p.status === f));
   const shown = within(status);
   const chips = FILTERS.map((f) => ({
     value: f,
-    label: f === '' ? t.projects.filterAll : f === 'REQUESTS' ? t.projects.joinRequests : t.projects[f.toLowerCase() as Lowercase<ProjectStatus>],
+    label: f === '' ? t.projects.filterAll : f === 'REQUESTS' ? t.projects.joinRequests : f === PAST_END_FILTER ? t.projects.pastEnd : t.projects[f.toLowerCase() as Lowercase<ProjectStatus>],
     count: within(f).length,
   })).filter((c) => c.value === '' || c.value === status || c.count > 0);
   // WCAG 4.1.3 (#2864): the new result count is spoken while a filter is active.
@@ -232,6 +233,7 @@ export function ProjectsManager({ isAdmin }: { isAdmin: boolean }) {
                     <div className="flex min-w-0 items-center gap-2 flex-wrap">
                       <span className="min-w-0 font-medium text-gray-900">{p.name}</span>
                       <Badge variant={STATUS_VARIANT[p.status]}>{t.projects[p.status.toLowerCase() as 'draft' | 'active' | 'completed' | 'archived' | 'cancelled']}</Badge>
+                      {isPastEnd(p) && <Badge variant="warning" data-testid="project-past-end">{t.projects.pastEnd}</Badge>}
                       {p.isPublic && <Badge variant="purple">{t.projects.public}</Badge>}
                     </div>
                     <div className="flex gap-1 flex-shrink-0">
@@ -274,7 +276,7 @@ export function ProjectsManager({ isAdmin }: { isAdmin: boolean }) {
                         <span key={tech} className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 text-xs">{tech}</span>
                       ))}
                     </div>
-                    <div className="flex gap-3 mt-2 text-xs">
+                    <div className="flex flex-wrap gap-x-3 gap-y-1 mt-2 text-xs">
                       {p.repoUrl && <a href={p.repoUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-gray-600 hover:text-blue-600"><Github className="h-3.5 w-3.5" />{t.projects.repo}</a>}
                       {p.demoUrl && <a href={p.demoUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-gray-600 hover:text-blue-600"><ExternalLink className="h-3.5 w-3.5" />{t.projects.demo}</a>}
                       {p.boardUrl && <a href={p.boardUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-gray-600 hover:text-blue-600"><Trello className="h-3.5 w-3.5" />{t.projects.board}</a>}

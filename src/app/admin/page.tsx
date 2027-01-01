@@ -39,6 +39,8 @@ import { CLOSE_LATE_FILTER, NOTICE_GIVEN_FILTER, TRIAL_ENDING_FILTER, closeLateW
 import { TRIAL_EXPIRED_STAGE_KEY } from '@/lib/trialReminderRule';
 import { ADMIN_REVIEW_SCOPE, dueReviewIds } from '@/lib/documentReviewStore';
 import { resolveOrgId } from '@/lib/orgScope';
+import { PAST_END_FILTER, pastEndWhere } from '@/lib/runningProject';
+import { SWITCHED_OFF_WEBHOOK_WHERE, keyEndingWhere } from '@/lib/integrationsWaiting';
 import { OVERDUE_FILTER, FOLLOW_UP_LATE_FILTER, OWNER_OFF_FILTER, QUIET_FILTER, UNASSIGNED_FILTER, ownerOffWhere, unassignedMenteeWhere } from '@/lib/unassignedCandidates';
 import { I18nScope } from '@/i18n/scope';
 
@@ -76,7 +78,7 @@ async function getStats(session: Session | null, stages: Awaited<ReturnType<type
       tenant,
     ),
   });
-  const [menteeCount, mentorCount, companyCount, activeRelations, recentRelations, recentCandidates, pipelineGroups, overdueCount, totalRelations, unassignedCount, quietCount, lateCount, ownerOffCount, trialEndingCount, noticeGivenCount, closeLateCount, endingCount, evaluationDueCount, joinRequestCount, mentorRequestCount, dueReviews, heldMailCount, sampleCount] =
+  const [menteeCount, mentorCount, companyCount, activeRelations, recentRelations, recentCandidates, pipelineGroups, overdueCount, totalRelations, unassignedCount, quietCount, lateCount, ownerOffCount, trialEndingCount, noticeGivenCount, closeLateCount, endingCount, evaluationDueCount, joinRequestCount, mentorRequestCount, dueReviews, heldMailCount, pastEndCount, webhooksOffCount, keysEndingCount, sampleCount] =
     await Promise.all([
       prisma.user.count({ where: withinTenant<Prisma.UserWhereInput>({ AND: [{ role: 'MENTEE', isActive: true }, mentees] }, tenant) }),
       prisma.user.count({ where: withinTenant<Prisma.UserWhereInput>({ AND: [{ role: 'MENTOR', isActive: true }, mentors] }, tenant) }),
@@ -153,6 +155,11 @@ async function getStats(session: Session | null, stages: Awaited<ReturnType<type
       !grants && orgId ? dueReviewIds(orgId, ADMIN_REVIEW_SCOPE) : [],
       // MARKETING: mail to leads and customers somebody has to release, /admin/outbox.
       grants || !session ? 0 : pendingDraftCount({ id: session.user.id, role: session.user.role, orgId }),
+      // /admin/projects?status=PAST_END, by that list's scope.
+      projects ? prisma.project.count({ where: withinTenant<Prisma.ProjectWhereInput>({ AND: [projects, pastEndWhere()] }, tenant) }) : 0,
+      // /admin/integrations, which a PROGRAM_ADMIN cannot open.
+      grants ? 0 : prisma.webhook.count({ where: { ...SWITCHED_OFF_WEBHOOK_WHERE, orgId } }),
+      grants ? 0 : prisma.apiKey.count({ where: withinTenant<Prisma.ApiKeyWhereInput>(keyEndingWhere(), tenant) }),
       prisma.user.count({ where: withinTenant<Prisma.UserWhereInput>({ sampleData: true }, tenant) }),
     ]);
 
@@ -180,6 +187,9 @@ async function getStats(session: Session | null, stages: Awaited<ReturnType<type
     mentorRequestCount,
     dueReviewCount: dueReviews.length,
     heldMailCount,
+    pastEndCount,
+    webhooksOffCount,
+    keysEndingCount,
     trialEndingCount,
     noticeGivenCount,
     closeLateCount,
@@ -228,6 +238,9 @@ async function AdminDashboard() {
     { id: 'mentor-requests', count: hasMentorship ? stats.mentorRequestCount : 0, label: t.mentorshipRequests.queueTitle, href: '/admin/mentorship' },
     { id: 'document-reviews', count: capabilities.includes('documents') ? stats.dueReviewCount : 0, label: t.documentReview.queueTitle, href: '/admin/documents' },
     { id: 'join-requests', count: capabilities.includes('projects') ? stats.joinRequestCount : 0, label: t.projects.waitingToJoin, href: '/admin/projects?status=REQUESTS' },
+    { id: 'projects-past-end', count: capabilities.includes('projects') ? stats.pastEndCount : 0, label: t.projects.pastEndRunning, href: `/admin/projects?status=${PAST_END_FILTER}` },
+    { id: 'webhooks-off', count: stats.webhooksOffCount, label: t.integrations.webhooksOff, href: '/admin/integrations?tab=api' },
+    { id: 'keys-ending', count: stats.keysEndingCount, label: t.integrations.keysEnding, href: '/admin/integrations?tab=api' },
     { id: 'quiet', count: stats.quietCount, label: t.listView.noRecentContact, href: people(QUIET_FILTER) },
     { id: 'unassigned', count: stats.unassignedCount, label: t.candidates.unassigned, href: people(UNASSIGNED_FILTER) },
   ].filter((w) => w.count > 0);

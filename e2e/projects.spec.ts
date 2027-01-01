@@ -74,6 +74,9 @@ test('the project list is narrowed by status and searched', async ({ page }) => 
   await project('Shop front', 'ACTIVE', ['React']);
   const bot = await project('Chat helper', 'ACTIVE', ['Python']);
   await project('Old site', 'COMPLETED', ['PHP']);
+  // Its last day is long over and nobody closed it.
+  const late = await project('Wiki', 'ACTIVE', ['Go']);
+  await prisma.project.updateMany({ where: { orgId: org.id, name: { in: ['Wiki', 'Old site'] } }, data: { endDate: new Date('2026-03-31T00:00:00Z') } });
   await prisma.projectJoinRequest.create({ data: { projectId: bot.id, userId: asker.id } });
   const cards = page.getByTestId('project-card');
   try {
@@ -86,9 +89,22 @@ test('the project list is narrowed by status and searched', async ({ page }) => 
     await expect(cards).toHaveCount(1);
     await expect(cards).toContainText('Chat helper');
 
+    await page.goto('/admin');
+    await expect(page.getByTestId('dashboard-projects-past-end')).toContainText('1');
+    await page.getByTestId('dashboard-projects-past-end').click();
+    await expect(page).toHaveURL(/status=PAST_END/);
+    await expect(cards).toHaveCount(1);
+    await expect(cards).toContainText('Wiki');
+    await expect(cards.getByTestId('project-past-end')).toBeVisible();
+    // A new last day takes it off both.
+    await prisma.project.update({ where: { id: late.id }, data: { endDate: new Date('2036-03-31T00:00:00Z') } });
+    await page.goto('/admin');
+    await expect(page.getByTestId('dashboard-join-requests')).toBeVisible();
+    await expect(page.getByTestId('dashboard-projects-past-end')).toHaveCount(0);
+
     await page.goto('/admin/projects');
-    await expect(cards).toHaveCount(3);
-    await expect(page.getByTestId('projects-status-active')).toHaveText('Active: 2');
+    await expect(cards).toHaveCount(4);
+    await expect(page.getByTestId('projects-status-active')).toHaveText('Active: 3');
     await expect(page.getByTestId('projects-status-draft')).toHaveCount(0);
 
     await page.getByTestId('projects-status-completed').click();

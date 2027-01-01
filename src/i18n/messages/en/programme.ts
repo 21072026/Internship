@@ -57,6 +57,7 @@ const messages = {
   },
   projects: {
     waitingToJoin: 'Projects with join requests',
+    pastEnd: 'Past the end date', pastEndRunning: 'Running projects past their end date',
     filterAll: 'All', searchPlaceholder: 'Search project, owner, member or technology…',
     joinHint: 'Want to work on this project? Sign in and ask to join. The team decides on your request.',
     capacityReached: 'No new projects can be created right now. Your existing projects are unaffected — please try again later.',
