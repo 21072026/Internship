@@ -10,16 +10,15 @@ import { SkeletonRows } from '@/components/ui/Skeleton';
 import { PremiumAnalyticsLocked } from '@/components/admin/PremiumAnalyticsLocked';
 import { parseGateError } from '@/lib/upgradePrompt';
 import type { PremiumFeature } from '@/lib/entitlementsCatalog';
-import { useT, useLocale } from '@/i18n/client';
+import { useT } from '@/i18n/client';
 import { availableReports } from '@/lib/reports/definitions';
 import { useCapabilities } from '@/lib/capabilitiesClient';
 import { pick } from '@/lib/reports/render';
-import { attributeLabel } from '@/lib/orgAttributesRule';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { useNumberFormat } from '@/lib/useNumberFormat';
 import { sendRequest } from '@/lib/sendRequest';
 import { OptionsError } from '@/components/ui/OptionsError';
-import { useOptions } from '@/lib/useOptions';
+import { ReportSlicePickers, useSliceAttributes } from '@/components/admin/ReportSlice';
 import { useReportPeriod } from '@/lib/useReportPeriod';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
@@ -28,16 +27,6 @@ import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 // side by side, or one value), read it here and download it. Everything a
 // table shows comes from GET /api/admin/reports/[key] — the privacy floor and
 // the segment split are applied there, never in this page.
-
-interface Attribute {
-  key: string;
-  labelEn: string;
-  labelTr: string;
-  labelDe: string;
-  type: string;
-  options: string[];
-  isSegmentable: boolean;
-}
 
 interface Report {
   title: string;
@@ -52,7 +41,6 @@ interface Report {
 export default function AdminReportsPage() {
   const t = useT();
   const nf = useNumberFormat();
-  const locale = useLocale();
   const L = t.reportsExplorer;
   const capabilities = useCapabilities();
   const reports = useMemo(() => availableReports(capabilities), [capabilities]);
@@ -60,8 +48,7 @@ export default function AdminReportsPage() {
   // sent to a colleague as a link.
   const { from, to, setPeriod, extra, setExtra } = useReportPeriod({ from: '', to: '' }, { report: reports[0].key, segmentBy: '', segment: '' });
   const { report: reportKey, segmentBy, segment } = extra;
-  const attributeOptions = useOptions<Attribute>('/api/admin/attributes', 'attributes');
-  const attributes = useMemo(() => attributeOptions.items.filter((a) => a.isSegmentable), [attributeOptions.items]);
+  const { options: attributeOptions, attributes } = useSliceAttributes();
   const [report, setReport] = useState<Report | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<'' | 'failed' | 'unavailable'>('');
@@ -113,14 +100,6 @@ export default function AdminReportsPage() {
 
   const exportHref = (format: 'csv' | 'xlsx') => `${base}?${query ? `${query}&` : ''}format=${format}`;
 
-  const segmentValues =
-    attr?.type === 'SELECT'
-      ? attr.options
-      : attr?.type === 'DATE'
-        ? (['lt1y', '1to3y', '3to5y', 'gte5y'] as const).map((b) => b)
-        : null;
-  const tenure = t.reports.segment.tenure as Record<string, string>;
-
   return (
     <div>
       <div className="mb-6">
@@ -138,34 +117,13 @@ export default function AdminReportsPage() {
             data-testid="report-picker"
           />
           {/* A report the plan does not include has nothing to slice or date. */}
-          {!locked && <Select
-            label={L.sliceBy}
-            options={[{ value: '', label: L.noSlice }, ...attributes.map((a) => ({ value: a.key, label: attributeLabel(a, locale) }))]}
-            value={segmentBy}
-            disabled={!def.segmentSubject}
-            hint={def.segmentSubject ? undefined : L.notSliceable}
-            onChange={(e) => {
-              setExtra({ segmentBy: e.target.value, segment: '' });
-            }}
-            data-testid="segment-by-picker"
-          />}
-          {locked ? null : segmentValues ? (
-            <Select
-              label={L.segment}
-              options={[{ value: '', label: L.allSegments }, ...segmentValues.map((v) => ({ value: v, label: attr?.type === 'DATE' ? tenure[v] ?? v : v }))]}
-              value={segment}
-              disabled={!segmentBy}
-              onChange={(e) => setExtra({ segment: e.target.value })}
-              data-testid="segment-picker"
-            />
-          ) : (
-            <Input
-              label={L.segment}
-              placeholder={L.allSegments}
-              value={segment}
-              disabled={!segmentBy}
-              onChange={(e) => setExtra({ segment: e.target.value })}
-              data-testid="segment-input"
+          {!locked && (
+            <ReportSlicePickers
+              attributes={attributes}
+              sliceable={!!def.segmentSubject}
+              segmentBy={segmentBy}
+              segment={segment}
+              onChange={setExtra}
             />
           )}
         </div>

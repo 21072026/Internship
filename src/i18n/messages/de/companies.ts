@@ -402,6 +402,8 @@ const messages: typeof en = {
       contactPhone: 'Telefon des Ansprechpartners',
       source: 'Quelle',
       sourcePlaceholder: 'z. B. Messe, LinkedIn, Telefon',
+      owner: 'Zuständig',
+      ownerDefault: 'Standardmäßig zuständige Person, sonst ich',
       stage: 'Startphase',
       submit: 'Lead anlegen',
       created: 'Lead angelegt und auf das Board gesetzt.',

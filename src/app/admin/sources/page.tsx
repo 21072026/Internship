@@ -4,7 +4,7 @@ import { SortTh, useTableSort } from '@/components/ui/SortTh';
 import { NoMatches } from '@/components/ui/NoMatches';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Trash2 } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -24,6 +24,7 @@ import { DeleteImpactLines, useDeleteImpact } from '@/components/DeleteImpact';
 import { interpolate } from '@/lib/interpolate';
 import { useListState } from '@/lib/useListState';
 import { NewItemCard, useNewItem } from '@/components/admin/NewItemCard';
+import { SourceEditDialog } from '@/components/admin/SourceEditDialog';
 import { May } from '@/lib/adminTierClient';
 
 interface Source {
@@ -107,6 +108,7 @@ export default function AdminSourcesPage() {
     }
   };
 
+  const [editing, setEditing] = useState<Source | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Source | null>(null);
   const impact = useDeleteImpact();
 
@@ -206,15 +208,22 @@ export default function AdminSourcesPage() {
                     <td role="cell" data-label={t.sources.hired} className="py-2 pr-4">{s.hired}</td>
                     <td role="cell" data-label={t.sources.conversion} className="py-2 pr-4">{nf.rate(s.conversion)}</td>
                     <td role="cell" className="py-2 text-right">
-                      <May permission="user.write"><button
+                      <May permission="user.write"><div className="inline-flex items-center gap-3"><button
+                        onClick={() => setEditing(s)}
+                        aria-label={`${t.common.edit}: ${s.name}`}
+                        data-testid={`source-edit-${s.id}`}
+                        className="p-1 text-gray-400 hover:text-blue-600 transition-colors"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button><button
                         onClick={() => remove(s)}
                         disabled={saving}
-                        aria-label={t.common.delete}
+                        aria-label={`${t.common.delete}: ${s.name}`}
                         data-testid={`source-delete-${s.id}`}
-                        className="text-gray-400 hover:text-red-600 transition-colors"
+                        className="p-1 text-gray-400 hover:text-red-600 transition-colors"
                       >
                         <Trash2 className="h-4 w-4" />
-                      </button></May>
+                      </button></div></May>
                     </td>
                   </tr>
                 ))}
@@ -240,6 +249,7 @@ export default function AdminSourcesPage() {
         </form>
         {loginMsg && <p className="text-sm text-gray-600 mt-2">{loginMsg}</p>}
       </NewItemCard></May>
+      {editing && <SourceEditDialog source={editing} onClose={() => setEditing(null)} onSaved={() => void load()} />}
       <ConfirmDialog
         open={pendingDelete !== null}
         message={

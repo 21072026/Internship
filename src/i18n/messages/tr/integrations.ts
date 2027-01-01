@@ -14,6 +14,7 @@ const messages: typeof en = {
     people: 'kişi',
     title: 'Başvuru kaynakları',
     subtitle: 'Mentee\'lerin nereden geldiği — kaynağa göre hacim ve dönüşümü izle',
+    edit: 'Kaynağı düzenle',
     newSource: 'Yeni kaynak',
     name: 'Ad',
     contact: 'İletişim',

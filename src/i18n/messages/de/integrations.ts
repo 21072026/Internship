@@ -14,6 +14,7 @@ const messages: typeof en = {
     people: 'Personen',
     title: 'Empfehlungsquellen',
     subtitle: 'Woher die Mentees kamen — Volumen und Conversion pro Quelle verfolgen',
+    edit: 'Quelle bearbeiten',
     newSource: 'Neue Quelle',
     name: 'Name',
     contact: 'Kontakt',

@@ -72,6 +72,24 @@ test('two orgs may both have a Source called X; the same org a second time is a 
     expect(picked.status()).toBe(200);
     expect(await picked.json()).toMatchObject({ created: false, source: { id: idB } });
 
+    // A rename follows the same rule: another tenant's source is not there, a taken name is refused.
+    const other = ((await (await pageA.request.post('/api/admin/sources', { data: { name: `${name} 2` } })).json()) as { source: { id: string } }).source.id;
+    expect((await pageA.request.patch(`/api/admin/sources/${idB}`, { data: { name: 'Taken over' } })).status()).toBe(404);
+    expect((await pageA.request.patch(`/api/admin/sources/${other}`, { data: { name: name.toUpperCase() } })).status()).toBe(409);
+    // The screen itself is the internship product's.
+    await pageA.goto('/admin/sources');
+    await pageA.getByTestId(`source-edit-${other}`).click();
+    const dialog = pageA.getByRole('dialog');
+    await dialog.locator('#source-edit-name').fill(name);
+    await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(dialog.getByRole('alert')).toHaveText('This name is already in use.');
+    await dialog.locator('#source-edit-name').fill(`${name} renamed`);
+    await dialog.getByLabel('Contact email').fill('partner@example.com');
+    await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(pageA.getByTestId(`source-row-${other}`)).toContainText(`${name} renamed`);
+    expect(await prisma.source.findUniqueOrThrow({ where: { id: other } })).toMatchObject({ name: `${name} renamed`, contactEmail: 'partner@example.com', orgId: defaultOrg.id });
+    await prisma.source.delete({ where: { id: other } });
+
     // Each tenant lists only its own.
     const listA = ((await (await pageA.request.get('/api/admin/sources')).json()) as { sources: { id: string }[] }).sources;
     expect(listA.map((s) => s.id)).toContain(idA);

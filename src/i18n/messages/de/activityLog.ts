@@ -446,6 +446,7 @@ const messages: typeof en = {
     'sla.breach_acknowledged': 'Überfälliger Eintrag bestätigt',
     'sla.breach_snoozed': 'Überfälliger Eintrag verschoben',
     'source.created': 'Quelle erstellt',
+    'source.updated': 'Quelle geändert',
     'source.deleted': 'Quelle gelöscht',
     'source.mentee_added': 'Person durch eine Quelle hinzugefügt',
     'sourceuser.created': 'Quellenkonto erstellt',

@@ -402,6 +402,8 @@ const messages: typeof en = {
       contactPhone: 'Muhatap telefonu',
       source: 'Kaynak',
       sourcePlaceholder: 'örn. Fuar, LinkedIn, Telefon',
+      owner: 'Sorumlu',
+      ownerDefault: 'Varsayılan sorumlu, yoksa ben',
       stage: 'Başlangıç aşaması',
       submit: 'Lead oluştur',
       created: 'Lead oluşturuldu ve panoya yerleştirildi.',

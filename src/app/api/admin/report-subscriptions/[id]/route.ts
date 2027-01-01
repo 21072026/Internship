@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { logActivity } from '@/lib/activity';
-import { SUBSCRIPTION_SELECT, subscriptionAdminOrg, subscriptionWriteProblem } from '@/lib/reportSubscriptionAdmin';
+import { SUBSCRIPTION_SELECT, sliceFields, sliceParams, sliceProblem, subscriptionAdminOrg, subscriptionWriteProblem } from '@/lib/reportSubscriptionAdmin';
 import { requirePermission } from '@/lib/authz';
 
 // PATCH / DELETE one report subscription (#1905). The row must be the caller's
@@ -18,6 +19,7 @@ const patchSchema = z.object({
   locale: z.string().max(8).optional(),
   format: z.string().max(16).optional(),
   isActive: z.boolean().optional(),
+  ...sliceFields,
 });
 
 async function own(id: string, orgId: string) {
@@ -51,6 +53,11 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   // rules (the recipient may have left, the plan may have lost REPORT_EXPORT).
   const problem = await subscriptionWriteProblem(gate.orgId, next);
   if (problem) return problem;
+  // Left out, the stored slice stays (a pause must not lose it, nor trip over an
+  // attribute deleted since); null takes it away.
+  const { segmentBy, segment } = parsed.data;
+  const badSlice = await sliceProblem(gate.orgId, sub.reportKey, segmentBy);
+  if (badSlice) return badSlice;
 
   const updated = await prisma.reportSubscription.update({
     where: { id: sub.id },
@@ -61,6 +68,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       hour: next.hour,
       locale: next.locale,
       format: next.format,
+      ...(segmentBy !== undefined ? { params: segmentBy ? sliceParams(segmentBy, segment) : Prisma.DbNull } : {}),
       ...(parsed.data.isActive !== undefined ? { isActive: parsed.data.isActive } : {}),
     },
     select: SUBSCRIPTION_SELECT,

@@ -269,3 +269,26 @@ test('a MARKETING admin sees no internship panel on a lead; an INTERNSHIP admin 
     await cleanupOrg(marketing.id, [mkt.adminEmail, mkt.leadEmail]);
   }
 });
+
+test('the admin names who owns the new lead (#4995)', async ({ page }) => {
+  const stamp = `${Date.now()}-${Math.round(performance.now())}`;
+  const { org } = await marketingOrg(stamp);
+  const adminEmail = uniqueEmail('lead-owner-admin');
+  const repEmail = uniqueEmail('lead-owner-rep');
+  await seedUser(adminEmail, PW, 'ADMIN', 'Lead Owner Admin', org.id);
+  const rep = await seedUser(repEmail, PW, 'MENTOR', 'Lead Owner Rep', org.id);
+  try {
+    await page.context().setExtraHTTPHeaders(asHost(MARKETING_HOST));
+    await signInAndSettle(page, adminEmail, PW, '/admin');
+    await gotoSettled(page, '/admin/companies');
+    await page.getByTestId('new-lead-button').click();
+    const dialog = page.getByTestId('new-lead-dialog');
+    await dialog.getByTestId('new-lead-owner').selectOption({ label: 'Lead Owner Rep' });
+    await fillLead(page, { name: `Owned Handel ${stamp}`, country: 'de', vat: '', contact: 'Olga Owned', email: uniqueEmail('olga') });
+    await expect(dialog.getByTestId('new-lead-created')).toBeVisible({ timeout: 20_000 });
+    const relation = await prisma.mentorshipRelation.findFirstOrThrow({ where: { orgId: org.id } });
+    expect(relation.mentorId).toBe(rep.id);
+  } finally {
+    await cleanupOrg(org.id, [adminEmail, repEmail]);
+  }
+});
