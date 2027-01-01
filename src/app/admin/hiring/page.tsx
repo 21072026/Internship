@@ -28,6 +28,7 @@ type Row = {
   daysWaiting?: number;
   expiresAt?: string;
   placedAt?: string;
+  startDate?: string;
   openings?: number;
   filled?: number;
   missing?: number;
@@ -50,7 +51,7 @@ const SEE_ALL: Partial<Record<HiringQueue, string>> = {
   unstatedHires: '/admin/placements?attribution=UNSTATED',
 };
 
-const ONLY_WHEN_WAITING = new Set<HiringQueue>(['toSchedule', 'scoresMissing', 'panelsToDecide', 'contactRequests', 'offersEnded', 'hiredElsewhere', 'closedRoles', 'unstatedHires']);
+const ONLY_WHEN_WAITING = new Set<HiringQueue>(['toSchedule', 'scoresMissing', 'panelsToDecide', 'interviewsHeld', 'contactRequests', 'offersEnded', 'hiredElsewhere', 'closedRoles', 'startPassed', 'unstatedHires']);
 
 export default function AdminHiringPage() {
   const t = useT();
@@ -80,6 +81,7 @@ export default function AdminHiringPage() {
     switch (queue) {
       case 'awaitingDecision':
       case 'toSchedule':
+      case 'interviewsHeld':
         return { title: `${row.candidate} · ${row.requisition}`, detail: [row.company, waiting(row.daysWaiting ?? 0)].filter(Boolean).join(' · ') };
       case 'contactRequests':
         return { title: [row.candidate, row.company].filter(Boolean).join(' · '), detail: waiting(row.daysWaiting ?? 0) };
@@ -106,6 +108,8 @@ export default function AdminHiringPage() {
           title: `${row.candidate} · ${row.position}`,
           detail: [row.company, row.expiresAt ? text.expires.replace('{when}', formatDate(row.expiresAt, locale)) : null].filter(Boolean).join(' · '),
         };
+      case 'startPassed':
+        return { title: `${row.requisition}`, detail: [row.company, row.startDate ? text.started.replace('{when}', formatDate(row.startDate, locale)) : null].filter(Boolean).join(' · ') };
       case 'emptyRoles':
         return {
           title: `${row.requisition}`,
@@ -147,7 +151,8 @@ export default function AdminHiringPage() {
           </dl>
 
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-            {HIRING_QUEUES.map((queue) => {
+            {/* What waits comes first; an empty list keeps its place at the end. */}
+            {[...HIRING_QUEUES].sort((a, b) => Number(data.queues[a].total === 0) - Number(data.queues[b].total === 0)).map((queue) => {
               const q = data.queues[queue];
               const labels = text.queues[queue];
               // Work in between two steps, not a list somebody checks: no card when there is none.
@@ -165,7 +170,7 @@ export default function AdminHiringPage() {
                     {queue === 'stalledApplications' && (
                       <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">{text.queues.stalledApplications.hint.replace('{days}', String(data.stallDays))}</p>
                     )}
-                    {(queue === 'offersEnded' || queue === 'hiredElsewhere') && (
+                    {(queue === 'offersEnded' || queue === 'hiredElsewhere' || queue === 'interviewsHeld' || queue === 'startPassed') && (
                       <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">{text.queues[queue].hint}</p>
                     )}
                     {queue === 'unstatedHires' && (

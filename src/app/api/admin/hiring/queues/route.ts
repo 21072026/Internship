@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import type { Prisma } from '@prisma/client';
 import { applicationsWithEndedOffer } from '@/lib/endedOffers';
 import { openApplicationsOfHired } from '@/lib/hiredElsewhere';
+import { interviewsWithoutResult } from '@/lib/interviewsHeld';
+import { startOfUtcDay } from '@/lib/calendarDay';
 import { panelsMissingScores, panelsToDecide } from '@/lib/panelsToDecide';
 import { blindLabel, isBlindFor } from '@/lib/blindReview';
 import { requirePermission } from '@/lib/authz';
@@ -39,6 +41,7 @@ import {
 //   toSchedule           InterviewRequest APPROVED with no time yet, oldest decision first
 //   scoresMissing        an interview more than a day ago, and an interviewer has not scored it
 //   panelsToDecide       a finished interview panel without an outcome (src/lib/panelsToDecide.ts)
+//   interviewsHeld       an interview without a panel took place, and nobody said what came of it (src/lib/interviewsHeld.ts)
 //   contactRequests      a company asked to write to a candidate (#1394), nobody answered
 //   offersEnded          an open application whose last offer was declined, lapsed or withdrawn (src/lib/endedOffers.ts)
 //   hiredElsewhere       somebody hired for one role, with older applications still open (src/lib/hiredElsewhere.ts)
@@ -47,9 +50,10 @@ import {
 //                        older than `hiringStallDays` (the clock is derived
 //                        from the events, #1828 — terminal stages never appear,
 //                        because only status ACTIVE is open); one left on a
-//                        closed role, after an ended offer or of somebody
+//                        closed role, after an interview or an ended offer, or of somebody
 //                        hired elsewhere is counted there instead
 //   offersExpiring       Offer SENT with expiresAt in the next 7 days, soonest first
+//   startPassed          Requisition OPEN with a seat left whose start day is over
 //   emptyRoles           Requisition OPEN with a seat left and no open application
 //   unstatedHires        ledger rows nobody answered "how was the job found?" for
 export async function GET(request: Request) {
@@ -97,11 +101,15 @@ export async function GET(request: Request) {
         applications: { none: { status: 'ACTIVE' } },
       };
 
+      const lateWhere: Prisma.RequisitionWhereInput = {
+        orgId, status: 'OPEN', filled: { lt: prisma.requisition.fields.openings }, startDate: { lt: startOfUtcDay(now) },
+      };
+
       const unstatedWhere: Prisma.PlacementWhereInput = { orgId, reversedAt: null, ...UNSTATED_PLACEMENT_WHERE };
 
       // The sidebar badge (#1874) wants only the actionable sum, not the desk.
       if (new URL(request.url).searchParams.get('summary') === '1') {
-        const [pendingCount, toScheduleCount, contactCount, expiringCount, undecided, unscored, ended] = await Promise.all([
+        const [pendingCount, toScheduleCount, contactCount, expiringCount, undecided, unscored, ended, held] = await Promise.all([
           prisma.interviewRequest.count({ where: pendingWhere }),
           prisma.interviewRequest.count({ where: toScheduleWhere }),
           prisma.candidateOutreach.count({ where: contactWhere }),
@@ -109,22 +117,26 @@ export async function GET(request: Request) {
           panelsToDecide(orgId),
           panelsMissingScores(orgId, now),
           applicationsWithEndedOffer(orgId),
+          interviewsWithoutResult(orgId, now),
         ]);
-        return NextResponse.json({ actionable: pendingCount + toScheduleCount + contactCount + expiringCount + undecided.length + unscored.length + ended.length });
+        return NextResponse.json({ actionable: pendingCount + toScheduleCount + contactCount + expiringCount + undecided.length + unscored.length + ended.length + held.length });
       }
 
       // One queue on request in full: these have no list of their own to link to.
       const all = new URL(request.url).searchParams.get('all');
       const takeOf = (queue: HiringQueue) => (all === queue ? HIRING_QUEUE_ALL : HIRING_QUEUE_TAKE);
 
-      const [undecided, unscored, endedOffers, afterHire] = await Promise.all([
-        panelsToDecide(orgId), panelsMissingScores(orgId, now), applicationsWithEndedOffer(orgId), openApplicationsOfHired(orgId),
+      const [undecided, unscored, endedOffers, afterHire, heldAll] = await Promise.all([
+        panelsToDecide(orgId), panelsMissingScores(orgId, now), applicationsWithEndedOffer(orgId), openApplicationsOfHired(orgId), interviewsWithoutResult(orgId, now),
       ]);
       const hiredIds = new Set(afterHire.map((a) => a.id));
       const ended = endedOffers.filter((a) => !hiredIds.has(a.id));
+      const endedIds = new Set(ended.map((a) => a.id));
+      const held = heldAll.filter((a) => !hiredIds.has(a.id) && !endedIds.has(a.id));
+      const heldShown = held.slice(0, takeOf('interviewsHeld'));
       const hired = [...Map.groupBy(afterHire, (a) => a.menteeId)].map(([menteeId, open]) => ({ menteeId, hiredAt: open[0].hiredAt, open: open.length }));
       const hiredShown = hired.slice(0, takeOf('hiredElsewhere'));
-      const elsewhere = [...hiredIds, ...ended.map((a) => a.id)];
+      const elsewhere = [...hiredIds, ...endedIds, ...held.map((a) => a.id)];
       if (elsewhere.length > 0) stalledWhere.id = { notIn: elsewhere };
       const endedShown = ended.slice(0, takeOf('offersEnded'));
       const unscoredShown = unscored.slice(0, HIRING_QUEUE_TAKE);
@@ -132,7 +144,7 @@ export async function GET(request: Request) {
 
       const [
         pending, pendingTotal, toSchedule, toScheduleTotal, panels, contacts, contactsTotal, stalled, stalledTotal, expiring, expiringTotal, empty, emptyTotal,
-        openRoles, hiresThisMonth, offersOutstanding, decided, unstated, unstatedTotal, closed, closedTotal, endedApplications,
+        openRoles, hiresThisMonth, offersOutstanding, decided, unstated, unstatedTotal, closed, closedTotal, shownApplications, late, lateTotal,
       ] = await Promise.all([
         prisma.interviewRequest.findMany({
           where: pendingWhere,
@@ -157,7 +169,7 @@ export async function GET(request: Request) {
             company: { select: { name: true } },
           },
         }),
-        prisma.interviewRequest.count({ where: toScheduleWhere }),
+        prisma.interviewRequest.count({ where: { ...toScheduleWhere, orgId } }),
         prisma.interviewPanel.findMany({
           where: { orgId, id: { in: [...undecidedShown, ...unscoredShown].map((p) => p.id) } },
           select: {
@@ -227,9 +239,16 @@ export async function GET(request: Request) {
         }),
         prisma.requisition.count({ where: closedWhere }),
         prisma.application.findMany({
-          where: { orgId, id: { in: endedShown.map((a) => a.id) } },
-          select: { id: true, mentee: { select: { id: true, fullName: true } } },
+          where: { orgId, id: { in: [...endedShown, ...heldShown].map((a) => a.id) } },
+          select: { id: true, mentee: { select: { id: true, fullName: true } }, requisition: { select: { id: true, title: true, company: { select: { name: true } } } } },
         }),
+        prisma.requisition.findMany({
+          where: lateWhere,
+          orderBy: [{ startDate: 'asc' }, { id: 'asc' }],
+          take: takeOf('startPassed'),
+          select: { id: true, title: true, startDate: true, company: { select: { name: true } } },
+        }),
+        prisma.requisition.count({ where: lateWhere }),
       ]);
 
       // A panel keeps its candidate as a bare id.
@@ -299,6 +318,20 @@ export async function GET(request: Request) {
               href: `/interviews/${id}`,
             })),
           },
+          interviewsHeld: {
+            total: held.length,
+            items: heldShown.flatMap(({ id, heldAt }) => {
+              const a = shownApplications.find((row) => row.id === id);
+              return a ? [{
+                id,
+                candidate: a.mentee.fullName,
+                requisition: a.requisition.title,
+                company: a.requisition.company.name,
+                daysWaiting: wholeDaysBetween(heldAt, now),
+                href: `/admin/requisitions/${a.requisition.id}`,
+              }] : [];
+            }),
+          },
           contactRequests: {
             total: contactsTotal,
             items: contacts.map((c) => ({
@@ -312,7 +345,7 @@ export async function GET(request: Request) {
           offersEnded: {
             total: ended.length,
             items: endedShown.flatMap(({ id, offerStatus, position, endedAt }) => {
-              const mentee = endedApplications.find((a) => a.id === id)?.mentee;
+              const mentee = shownApplications.find((a) => a.id === id)?.mentee;
               return mentee ? [{
                 id,
                 candidate: mentee.fullName,
@@ -364,6 +397,16 @@ export async function GET(request: Request) {
               company: o.company?.name ?? null,
               expiresAt: o.expiresAt,
               href: `/admin/offers?status=SENT&expiringWithinDays=${OFFER_EXPIRY_WINDOW_DAYS}`,
+            })),
+          },
+          startPassed: {
+            total: lateTotal,
+            items: late.map((q) => ({
+              id: q.id,
+              requisition: q.title,
+              company: q.company.name,
+              startDate: q.startDate,
+              href: `/admin/requisitions?search=${encodeURIComponent(q.title)}`,
             })),
           },
           emptyRoles: {

@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "**The hiring desk asks what came of an interview, and names roles whose start day is over.** An interview without a scorecard panel took place and nothing asked for its result until the application counted as stalled; the new queue `interviewsHeld` (`interviewsWithoutResult()`, `src/lib/interviewsHeld.ts`) lists it from the day after and counts in the menu badge. `startPassed` lists open roles with a seat left whose start date is in the past, which candidates still read in the listing. Queues with something waiting come before the empty ones.",
+  "notes": {
+    "en": ["The hiring desk shows interviews that took place without a result, and open roles whose start date has passed."],
+    "tr": ["İşe alım masası, yapılan ama sonucu girilmeyen mülakatları ve başlangıç günü geçmiş açık pozisyonları gösterir."],
+    "de": ["Der Recruiting-Schreibtisch zeigt geführte Gespräche ohne Ergebnis und offene Stellen, deren Startdatum verstrichen ist."]
+  }
+}
