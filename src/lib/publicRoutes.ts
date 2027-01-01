@@ -77,6 +77,7 @@ export const PUBLIC_ROUTES: readonly {
   { path: '/templates/weekly-internship-report', llms: 'Weekly internship report: a one-page form to print or copy', priority: 0.8, changeFrequency: 'monthly', needs: 'default-vertical' },
   { path: '/templates/internship-evaluation', llms: 'Internship evaluation form: a one-page form to print or copy', priority: 0.8, changeFrequency: 'monthly', needs: 'default-vertical' },
   { path: '/templates/mentoring-agreement', llms: 'Mentoring agreement: a short text for mentor and mentee to sign', priority: 0.8, changeFrequency: 'monthly', needs: 'default-vertical' },
+  { path: '/templates/mentoring-session-guide', llms: 'Mentoring session guide: five questions, notes and next steps on one page', priority: 0.8, changeFrequency: 'monthly', needs: 'default-vertical' },
   { path: '/templates/internship-agreement-checklist', llms: 'Internship agreement checklist: what company and intern settle before the first day', priority: 0.8, changeFrequency: 'monthly', needs: 'default-vertical' },
   { path: '/templates/internship-onboarding-plan', llms: 'Onboarding plan for interns: the first weeks on one page, with a name and a date per step', priority: 0.8, changeFrequency: 'monthly', needs: 'default-vertical' },
   { path: '/templates/internship-confirmation', llms: 'Internship confirmation: one-page proof of dates, hours and tasks', priority: 0.8, changeFrequency: 'monthly', needs: 'default-vertical' },

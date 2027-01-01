@@ -1,6 +1,7 @@
 import type { Locale } from '@/i18n/config';
 import { INTERNSHIP_FORM_TEMPLATES } from './internshipFormTemplates';
 import { INTERN_TRACKER_TEMPLATE } from './internTrackerTemplate';
+import { MENTORING_FORM_TEMPLATES } from './mentoringFormTemplates';
 import { DEFAULT_AGREEMENT_BODY } from './mentoringAgreementDefault';
 
 // The free templates (/templates/<slug>): a form somebody searches for before
@@ -307,6 +308,7 @@ export const TEMPLATES: readonly Template[] = [
       },
     },
   },
+  ...MENTORING_FORM_TEMPLATES,
   ...INTERNSHIP_FORM_TEMPLATES,
   INTERN_TRACKER_TEMPLATE,
   {
