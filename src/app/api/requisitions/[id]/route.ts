@@ -1,3 +1,4 @@
+import { noticeOwner } from '@/lib/handoverNotices';
 import { logAdminChange } from '@/lib/activity';
 import { NextResponse } from 'next/server';
 import { requireCompanySeat } from '@/lib/companySeatGate';
@@ -71,6 +72,7 @@ export async function PATCH(request: Request, { params }: Context) {
     // inserts rows that reference the requisition, and inside the transaction
     // that row is locked by this very write.
     let saved: string | null = null;
+    let handedTo: { ownerId: string; title: string } | null = null;
     let mirror: { id: string; skills: string[] } | null = null;
     const response = await prisma.$transaction(async (tx) => {
       const current = await tx.requisition.findFirst({
@@ -112,11 +114,14 @@ export async function PATCH(request: Request, { params }: Context) {
       const requisition = await tx.requisition.findUnique({ where: { id: current.id }, include: { company: { select: { id: true, name: true } }, owner: { select: { id: true, fullName: true, isActive: true } } } });
       if (skills) mirror = { id: current.id, skills };
       await raiseRequisitionStatus(tx, { requisitionId: current.id, orgId: scope.orgId, from: current.status, to: status }, scope.session.user.id);
+      if (requisition?.ownerId && requisition.ownerId !== current.ownerId) handedTo = { ownerId: requisition.ownerId, title: requisition.title };
       saved = `${requisition?.title ?? ''} · ${status}`;
       return NextResponse.json({ requisition });
     });
     const synced = mirror as { id: string; skills: string[] } | null;
     if (synced) await syncRequisitionSkills(synced.id, scope.orgId, synced.skills);
+    const handed = handedTo as { ownerId: string; title: string } | null;
+    if (handed) await noticeOwner(handed.ownerId, scope.session.user.id, { kind: 'requisition', id, title: handed.title });
     if (saved) await logAdminChange(scope.session, request, 'requisition.update', { type: 'Requisition', id }, saved);
     return response;
   });

@@ -139,6 +139,14 @@ test('everything else that stays with an account is named before it is switched 
     await page.getByTestId('confirm-dialog-confirm').click();
     await expect.poll(async () => (await prisma.user.findUnique({ where: { id: staff.id } }))!.isActive).toBe(false);
 
+    // Afterwards the archived account lists it by name, each with its page.
+    await page.goto('/admin/users?view=ARCHIVED&search=Busy');
+    const rest = page.getByTestId(`leftovers-${staff.id}`);
+    await rest.locator('summary').click();
+    await expect(rest.getByRole('link', { name: 'Kept project' })).toHaveAttribute('href', /^\/projects\//);
+    await expect(rest.getByRole('link', { name: /^Session [12]$/ })).toHaveCount(2);
+    await expect(rest.getByRole('link', { name: 'Session -3' })).toHaveCount(0);
+
     // Nothing stays behind: still one click.
     await page.goto('/admin/mentors?search=Idle');
     await page.getByRole('button', { name: 'Deactivate', exact: true }).click();

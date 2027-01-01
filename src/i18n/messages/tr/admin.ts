@@ -217,6 +217,8 @@ const messages: typeof en = {
     deactivate: 'Pasifleştir',
     deactivateWithMentees: '{name} üzerinde hâlâ aktif mentee var: {n}. Hesap kapanınca giriş yapamaz, mentee\'ler ise onun üzerinde kalır. Arşivdeki hesabın üzerindeki bağlantıyla onları başka bir mentora devredebilirsin.',
     menteesToHandOver: 'Devredilecek aktif mentee: {n}',
+    leftovers: 'Üzerindeki diğer işler',
+    leftoversNone: 'Üzerinde başka iş yok.',
     openWorkStays: '{name} üzerinde hâlâ açık iş var. Hesap kapanınca giriş yapamaz, bunlar ise onun üzerinde kalır:',
     openWorkToo: 'Bunlar da {name} üzerinde kalır:',
     openWork: {

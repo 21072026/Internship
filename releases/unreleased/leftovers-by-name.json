@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "A switched-off account (users and mentors lists) and the mentor page list by name what is still with that person: meetings, group sessions, projects, roles, companies, support requests, each linked to the page that hands it over.",
+  "notes": {
+    "en": ["An archived account now lists what is still with that person, each entry linked so you can hand it over."],
+    "tr": ["Arşivdeki hesap artık kişinin üzerinde kalan işleri tek tek listeler; bağlantısından devredebilirsin."],
+    "de": ["Ein archiviertes Konto listet jetzt auf, was der Person noch zugeordnet ist, jeweils mit Link zum Übergeben."]
+  }
+}

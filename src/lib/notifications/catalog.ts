@@ -510,6 +510,8 @@ export const NOTIFICATION_EVENTS = [
   { key: 'project.joinApproved', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'project', params: ['project'] },
   { key: 'project.joinRejected', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'project', params: ['project'] },
   { key: 'project.memberAdded', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'project', params: ['project'] },
+  { key: 'project.ownerAssigned', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'project', params: ['project'] },
+  { key: 'requisition.ownerAssigned', category: 'stageUpdates', emailGroup: 'pipeline_updates', defaultChannels: ['inApp'], delivery: 'immediate', link: 'requisition', params: ['title'], audience: ['COMPANY'] },
   { key: 'weekly_report_review.approved', category: 'weeklyReports', emailGroup: 'task_reminders', defaultChannels: ['inApp'], delivery: 'immediate', link: 'weeklyReports', params: [] },
   // The mentor's half (#4198): a handed-in report waits for them.
   { key: 'weekly_report_review.submitted', category: 'weeklyReports', emailGroup: 'task_reminders', defaultChannels: ['inApp'], delivery: 'immediate', link: 'weeklyReports', params: ['menteeName'] },
@@ -568,6 +570,7 @@ export const NOTIFICATION_EVENTS = [
   // An admin tier change (#1579) signs the person out everywhere; this tells
   // them why when they are back. No params: the new tier is on their screen.
   { key: 'admin_tier.changed', category: 'announcements', emailGroup: 'account_security', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: [] },
+  { key: 'admin_scope.granted', category: 'announcements', emailGroup: 'account_security', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['name'] },
   // Account mails (#3399): invitation, password reset and e-mail verification.
   // They are NEVER published through notifyEvent() — each has its own sender in
   // emailService.ts, because the mail carries a one-time token. They are here

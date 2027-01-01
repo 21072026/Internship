@@ -1,5 +1,6 @@
 'use client';
 
+import { LeftoversList } from '@/components/admin/MentorHandover';
 import { RecordHistoryPanel } from '@/components/admin/RecordHistoryPanel';
 import { useEffect, useState, useCallback } from 'react';
 import { useParams } from 'next/navigation';
@@ -194,6 +195,7 @@ export default function AdminMentorDetailPage() {
       {/* Answers to the org's own questions (#1803); nothing when none is asked. */}
       <div className="mt-6 space-y-6">
         {wholeOrg && <FormAnswersPanel userId={id} />}
+        {wholeOrg && <Card><LeftoversList userId={id} asCard /></Card>}
         <RecordHistoryPanel recordId={id} />
       </div>
     </div>

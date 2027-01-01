@@ -217,6 +217,8 @@ const messages = {
     deactivate: 'Deactivate',
     deactivateWithMentees: '{name} still has active mentees: {n}. They stay assigned to {name}, who will no longer be able to sign in. Hand them over to another mentor: the link is on the archived account.',
     menteesToHandOver: 'Active mentees to hand over: {n}',
+    leftovers: 'Other work with this person',
+    leftoversNone: 'Nothing else is with this person.',
     openWorkStays: '{name} still has open work. It stays with {name}, who will no longer be able to sign in:',
     openWorkToo: 'This stays with {name} too:',
     openWork: {

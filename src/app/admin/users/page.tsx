@@ -39,7 +39,7 @@ import { useToast } from '@/components/ui/Toast';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { sendRequest } from '@/lib/sendRequest';
 import { May, useWholeOrg } from '@/lib/adminTierClient';
-import { HandoverLink, WaitingLinks, useDeactivateQuestion } from '@/components/admin/MentorHandover';
+import { HandoverLink, LeftoversList, WaitingLinks, useDeactivateQuestion } from '@/components/admin/MentorHandover';
 
 interface AdminUser {
   id: string;
@@ -613,6 +613,7 @@ export default function AdminUsersPage() {
                         : t.usersAdmin.inactive}
                   </Badge>
                   <HandoverLink person={u} />
+                  {!u.isActive && <LeftoversList userId={u.id} />}
                   <WaitingLinks person={u} />
                   {lockedIds.has(u.id) && (
                     <Badge variant="danger" data-testid={`locked-badge-${u.id}`}>{t.usersAdmin.locked}</Badge>
