@@ -380,6 +380,10 @@ const messages: typeof en = {
     status: { SIGNED: 'Unterzeichnet', MENTOR_ONLY: 'Nur Mentor:in', MENTEE_ONLY: 'Nur Mentee', UNSIGNED: 'Nicht unterzeichnet' },
   },
   agreementsAdmin: {
+    remind: 'Fehlende Zustimmungen anmahnen',
+    remindConfirm: 'Personen mit fehlender Zustimmung: {n}. Jede bekommt eine Benachrichtigung und eine E-Mail, höchstens einmal am Tag. Jetzt senden?',
+    reminded: 'Erinnert: {n}.',
+    remindedNobody: 'Niemand wurde erinnert: heute schon geschehen, oder diese Nachrichten sind abgeschaltet.',
     signedCount: '{n} von {total} Zuordnungen von beiden Seiten akzeptiert',
     show: 'Anzeigen',
     showAll: 'Alle Zuordnungen',

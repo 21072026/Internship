@@ -1,6 +1,7 @@
 import { test, expect, type Browser } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { gotoSettled, signInAndSettle } from './helpers/auth';
+import { acceptConfirmDialog } from './helpers/confirm';
 
 // The mentoring agreement at kickoff (#1792). Its own org.
 //   • an admin creates the pairing → both sides are prompted, both accept (the
@@ -98,6 +99,23 @@ test.describe('mentoring agreement at kickoff', () => {
     expect(report.relations.find((r: { relationId: string }) => r.relationId === relationId)).toMatchObject({ status: 'SIGNED' });
 
     for (const s of [asAdmin, asMentee, asMentor]) await s.ctx.close();
+  });
+
+  test('the admin reminds only those whose acceptance is missing, once a day', async ({ browser }) => {
+    const relationId = (await prisma.mentorshipRelation.create({ data: { orgId, mentorId, menteeId: mentee2Id } })).id;
+    const count = (userId: string) => prisma.notification.count({ where: { userId, type: 'agreement.remind' } });
+    const asAdmin = await signedIn(browser, admin, '/admin');
+    await gotoSettled(asAdmin.page, '/admin/agreements');
+    await asAdmin.page.getByTestId('agreement-remind').click();
+    await acceptConfirmDialog(asAdmin.page);
+    // The first mentee accepted in the test above; the mentor did for that pairing only.
+    await expect(asAdmin.page.getByText('Reminded: 2.')).toBeVisible();
+    expect([await count(mentorId), await count(mentee2Id), await count(menteeId)]).toEqual([1, 1, 0]);
+    expect(await (await asAdmin.page.request.post('/api/admin/agreements/remind')).json()).toMatchObject({ missing: 2, reminded: 0 });
+    expect(await count(mentee2Id)).toBe(1);
+    expect((await prisma.notification.findFirstOrThrow({ where: { userId: mentorId, type: 'agreement.remind' } })).link).toBe(`/mentor/mentees/${relationId}`);
+    await prisma.mentorshipRelation.delete({ where: { id: relationId } });
+    await asAdmin.ctx.close();
   });
 
   test('an unsigned pair keeps full access — the agreement is a prompt, never a gate', async ({ browser }) => {

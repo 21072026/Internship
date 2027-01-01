@@ -143,6 +143,8 @@ const messages: typeof en = {
     closed: 'Geschlossen',
     waiting: 'Warten auf die anderen',
     close: 'Panel jetzt schließen',
+    statusScoresMissing: 'Bewertung fehlt', remind: 'An fehlende Bewertungen erinnern', remindHint: 'Jede Person bekommt eine Benachrichtigung und eine E-Mail, höchstens einmal am Tag.',
+    reminded: 'Erinnert: {n}.', remindedNobody: 'Niemand wurde erinnert: heute schon geschehen, oder diese Nachrichten sind abgeschaltet.',
     closeHint: 'Beendet die Erhebung und gibt die abgegebenen Scorecards frei. Nutze das, wenn jemand nicht bewerten wird.',
     edit: 'Panel bearbeiten',
     editHint: 'Korrigiere den Titel, die Zeit oder wer bewertet. Wer schon bewertet hat, bleibt im Panel.',
@@ -343,11 +345,13 @@ const messages: typeof en = {
     },
   },
   hiringDesk: {
+    missingScores: 'Fehlende Bewertungen: {n}',
     title: 'Recruiting-Schreibtisch', subtitle: 'Was heute im Programm wartet.',
     header: { openRoles: 'Offene Stellen', hiresThisMonth: 'Einstellungen diesen Monat', offersOutstanding: 'Offene Angebote', acceptanceRate: 'Angebotsannahme (90 Tage)', noData: 'Noch keine Daten' },
     queues: {
       awaitingDecision: { title: 'Gesprächsanfragen ohne Entscheidung', empty: 'Nichts wartet – jede Gesprächsanfrage ist entschieden.' },
       toSchedule: { title: 'Genehmigte Gespräche ohne Termin', empty: 'Jedes genehmigte Gespräch hat einen Termin.' },
+      scoresMissing: { title: 'Gespräche mit fehlender Bewertung', empty: 'Alle haben bewertet.' },
       panelsToDecide: { title: 'Gespräche, die auf deine Entscheidung warten', empty: 'Jedes abgeschlossene Gesprächspanel hat ein Ergebnis.' },
       contactRequests: { title: 'Unternehmen, die Kontakt aufnehmen möchten', empty: 'Jede Kontaktanfrage ist beantwortet.' },
       stalledApplications: { title: 'Festgefahrene Bewerbungen', hint: 'Seit {days} Tagen oder länger kein Phasenwechsel.', empty: 'Nichts festgefahren – jede offene Bewerbung hat sich kürzlich bewegt.' },

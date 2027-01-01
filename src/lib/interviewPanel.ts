@@ -56,6 +56,11 @@ export function canSeeOtherScorecards(opts: {
   return !!me.submittedAt || opts.viewerIsAdmin;
 }
 
+/** Somebody still owes a scorecard for an interview that is not in the future. */
+export function canRemindPanel(panel: { closedAt: Date | string | null; scheduledAt: Date | string | null; missing: number }, now: Date): boolean {
+  return !panel.closedAt && panel.missing > 0 && (!panel.scheduledAt || new Date(panel.scheduledAt) <= now);
+}
+
 export interface CriterionDivergence {
   key: string;
   min: number;

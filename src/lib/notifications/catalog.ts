@@ -85,9 +85,11 @@ export interface NotificationLinkIds {
   /** An `inquiry` link: the company that asked, which the enquiry list is searched for. */
   inquiryOf: string;
   ticketId: string;
+  /** An `interviewPanel` link: the panel's own page. */
+  panelId: string;
 }
 
-export const LINK_ID_KEYS = ['relationId', 'menteeId', 'projectId', 'conversationId', 'requisitionId', 'reportId', 'eventId', 'inquiryOf', 'ticketId'] as const;
+export const LINK_ID_KEYS = ['relationId', 'menteeId', 'projectId', 'conversationId', 'requisitionId', 'reportId', 'eventId', 'inquiryOf', 'ticketId', 'panelId'] as const;
 
 export interface NotificationEventDef {
   /** Matches a key of `notifications.events` in src/i18n/dictionaries.ts. */
@@ -365,6 +367,8 @@ export const NOTIFICATION_EVENTS = [
   { key: 'interaction.logged', category: 'interactions', emailGroup: 'task_reminders', defaultChannels: ['inApp'], delivery: 'immediate', link: 'relation', params: [] },
   { key: 'interview.assigned', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'dashboard', params: ['name'] },
   { key: 'interview.assignedBlind', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'dashboard', params: [] },
+  // Asked for by whoever runs the panel, once a day at most; names nobody, because blind review is still on for the reader.
+  { key: 'interview.scoreMissing', category: 'goalsEvaluations', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'interviewPanel', params: [] },
   { key: 'interview.panelComplete', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: [], audience: ['ADMIN', 'MENTOR', 'COMPANY'] },
   // The outcome of a closed panel, told to the company — the decision only, never a score (#1846).
   // In-app (and chat, #1944) — the channels these sends have always used; no mail.
@@ -492,6 +496,8 @@ export const NOTIFICATION_EVENTS = [
   { key: 'evaluation.dueFinal', category: 'goalsEvaluations', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'relation', params: ['menteeName'] },
   // The kickoff prompt to read the mentoring agreement (#1792) — in-app, a prompt not a gate.
   { key: 'agreement.review', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp'], delivery: 'immediate', link: 'relation', params: [] },
+  // An admin asks those who have not accepted the version in force, once a day at most (src/lib/agreementReminder.ts).
+  { key: 'agreement.remind', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'relation', params: ['count'] },
   // Program journey steps (#1852): in-app only — the daily sweep delivers each
   // step to the pair once, under the recipient's `mentorship` preference
   // (src/lib/programJourney.ts). No mail: #1703's automation engine owns that.

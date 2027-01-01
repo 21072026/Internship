@@ -143,6 +143,8 @@ const messages: typeof en = {
     closed: 'Kapatıldı',
     waiting: 'Diğerleri bekleniyor',
     close: 'Paneli şimdi kapat',
+    statusScoresMissing: 'Puan eksik', remind: 'Puanlamayanlara hatırlat', remindHint: 'Her birine bir bildirim ve bir e-posta gider, günde en fazla bir kez.',
+    reminded: 'Hatırlatılan: {n}.', remindedNobody: 'Kimseye gönderilmedi: bugün zaten hatırlatıldı ya da bu mesajları kapatmışlar.',
     closeHint: 'Toplamayı bitirir ve gönderilmiş scorecard’ları açar. Bir görüşmeci puanlamayacaksa kullan.',
     edit: 'Paneli düzenle',
     editHint: 'Başlığı, saati ya da kimlerin puanlayacağını düzelt. Puanını vermiş bir görüşmeci panelde kalır.',
@@ -343,11 +345,13 @@ const messages: typeof en = {
     },
   },
   hiringDesk: {
+    missingScores: 'Eksik puan: {n}',
     title: 'İşe alım masası', subtitle: 'Bugün programda bekleyen işler.',
     header: { openRoles: 'Açık pozisyonlar', hiresThisMonth: 'Bu ay işe alınanlar', offersOutstanding: 'Yanıt bekleyen teklifler', acceptanceRate: 'Teklif kabul oranı (90 gün)', noData: 'Henüz veri yok' },
     queues: {
       awaitingDecision: { title: 'Karar bekleyen mülakat talepleri', empty: 'Bekleyen yok — her mülakat talebine karar verildi.' },
       toSchedule: { title: 'Saati verilmemiş onaylı mülakatlar', empty: 'Onaylanan her mülakatın saati var.' },
+      scoresMissing: { title: 'Puanı eksik mülakatlar', empty: 'Her görüşmeci puanladı.' },
       panelsToDecide: { title: 'Kararını bekleyen mülakatlar', empty: 'Biten her mülakat panelinin kararı var.' },
       contactRequests: { title: 'Adayla iletişim izni isteyen şirketler', empty: 'Her iletişim isteğinin cevabı var.' },
       stalledApplications: { title: 'Takılan başvurular', hint: '{days} gün veya daha uzun süredir aşama değişmedi.', empty: 'Takılan yok — her açık başvuru yakın zamanda ilerledi.' },

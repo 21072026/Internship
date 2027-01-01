@@ -142,6 +142,8 @@ const messages = {
     closed: 'Closed',
     waiting: 'Waiting for the others',
     close: 'Close panel now',
+    statusScoresMissing: 'Scores missing', remind: 'Remind those who have not scored', remindHint: 'Sends one notification and one e-mail to each of them, at most once a day.',
+    reminded: 'Reminded: {n}.', remindedNobody: 'Nobody was reminded: they already were today, or have switched these messages off.',
     closeHint: 'Ends the collection and reveals the scorecards that were submitted. Use it when an interviewer will not score.',
     edit: 'Edit panel',
     editHint: 'Correct the title, the time or who scores. An interviewer who already scored stays on the panel.',
@@ -342,11 +344,13 @@ const messages = {
     },
   },
   hiringDesk: {
+    missingScores: 'Scores missing: {n}',
     title: 'Hiring desk', subtitle: 'What is waiting on the programme today.',
     header: { openRoles: 'Open roles', hiresThisMonth: 'Hires this month', offersOutstanding: 'Offers outstanding', acceptanceRate: 'Offer acceptance (90 days)', noData: 'No data yet' },
     queues: {
       awaitingDecision: { title: 'Interview requests awaiting a decision', empty: 'Nothing waiting — every interview request has been decided.' },
       toSchedule: { title: 'Approved interviews without a time', empty: 'Every approved interview has a time.' },
+      scoresMissing: { title: 'Interviews with a score missing', empty: 'Every interviewer has scored.' },
       panelsToDecide: { title: 'Interviews awaiting your decision', empty: 'Every finished interview panel has an outcome.' },
       contactRequests: { title: 'Companies asking to contact a candidate', empty: 'Every contact request has an answer.' },
       stalledApplications: { title: 'Stalled applications', hint: 'No stage change for {days} days or more.', empty: 'Nothing stalled — every open application moved recently.' },

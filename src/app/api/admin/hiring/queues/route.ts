@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { Prisma } from '@prisma/client';
-import { panelsToDecide } from '@/lib/panelsToDecide';
+import { panelsMissingScores, panelsToDecide } from '@/lib/panelsToDecide';
 import { blindLabel, isBlindFor } from '@/lib/blindReview';
 import { requirePermission } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
@@ -34,6 +34,7 @@ import {
 //
 //   awaitingDecision     InterviewRequest PENDING, oldest first
 //   toSchedule           InterviewRequest APPROVED with no time yet, oldest decision first
+//   scoresMissing        an interview more than a day ago, and an interviewer has not scored it
 //   panelsToDecide       a finished interview panel without an outcome (src/lib/panelsToDecide.ts)
 //   contactRequests      a company asked to write to a candidate (#1394), nobody answered
 //   stalledApplications  an open Application whose latest ApplicationEvent is
@@ -89,21 +90,23 @@ export async function GET(request: Request) {
 
       // The sidebar badge (#1874) wants only the actionable sum, not the desk.
       if (new URL(request.url).searchParams.get('summary') === '1') {
-        const [pendingCount, toScheduleCount, contactCount, expiringCount, undecided] = await Promise.all([
+        const [pendingCount, toScheduleCount, contactCount, expiringCount, undecided, unscored] = await Promise.all([
           prisma.interviewRequest.count({ where: pendingWhere }),
           prisma.interviewRequest.count({ where: toScheduleWhere }),
           prisma.candidateOutreach.count({ where: contactWhere }),
           prisma.offer.count({ where: expiringWhere }),
           panelsToDecide(orgId),
+          panelsMissingScores(orgId, now),
         ]);
-        return NextResponse.json({ actionable: pendingCount + toScheduleCount + contactCount + expiringCount + undecided.length });
+        return NextResponse.json({ actionable: pendingCount + toScheduleCount + contactCount + expiringCount + undecided.length + unscored.length });
       }
 
       // One queue on request in full: these have no list of their own to link to.
       const all = new URL(request.url).searchParams.get('all');
       const takeOf = (queue: HiringQueue) => (all === queue ? HIRING_QUEUE_ALL : HIRING_QUEUE_TAKE);
 
-      const undecided = await panelsToDecide(orgId);
+      const [undecided, unscored] = await Promise.all([panelsToDecide(orgId), panelsMissingScores(orgId, now)]);
+      const unscoredShown = unscored.slice(0, HIRING_QUEUE_TAKE);
       const undecidedShown = undecided.slice(0, HIRING_QUEUE_TAKE);
 
       const [
@@ -135,7 +138,7 @@ export async function GET(request: Request) {
         }),
         prisma.interviewRequest.count({ where: toScheduleWhere }),
         prisma.interviewPanel.findMany({
-          where: { orgId, id: { in: undecidedShown.map((p) => p.id) } },
+          where: { orgId, id: { in: [...undecidedShown, ...unscoredShown].map((p) => p.id) } },
           select: {
             id: true, title: true, subjectId: true,
             members: { where: { userId: session.user.id }, select: { id: true } },
@@ -241,6 +244,17 @@ export async function GET(request: Request) {
               company: r.company.name,
               daysWaiting: wholeDaysBetween(r.decidedAt ?? r.createdAt, now),
               href: '/admin/interview-requests?status=APPROVED',
+            })),
+          },
+          scoresMissing: {
+            total: unscored.length,
+            items: unscoredShown.map(({ id, since, missing }) => ({
+              id,
+              candidate: panelOf.get(id)?.candidate ?? '',
+              panel: panelOf.get(id)?.title ?? null,
+              missing,
+              daysWaiting: wholeDaysBetween(since, now),
+              href: `/interviews/${id}`,
             })),
           },
           panelsToDecide: {
