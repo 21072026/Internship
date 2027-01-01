@@ -28,6 +28,13 @@ export function isOverdueFilter(value: string | null | undefined): boolean {
   return value === OVERDUE_FILTER;
 }
 
+/** The third: an open relation without contact for the organisation's reminder period (`quietRelationWhere()`). */
+export const QUIET_FILTER = 'quiet';
+
+export function isQuietFilter(value: string | null | undefined): boolean {
+  return value === QUIET_FILTER;
+}
+
 /** The User `where` fragment: no open relation and no lost deal. */
 export function unassignedMenteeWhere() {
   return { menteeRelations: { none: openOrStandingLossWhere() } };

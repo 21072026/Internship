@@ -16,7 +16,10 @@ import { programMenteeWhere, programRelationWhere } from '@/lib/programScopeRule
 import { userOrderBy } from '@/lib/listSort';
 import { CLOCK_RUNS_FOR, overdueStageWhere } from '@/lib/stageClock';
 import { resolvePipelineStages } from '@/lib/pipelineStages';
-import { candidateSort, isOverdueFilter, isUnassignedFilter, unassignedMenteeWhere } from '@/lib/unassignedCandidates';
+import { candidateSort, isOverdueFilter, isQuietFilter, isUnassignedFilter, unassignedMenteeWhere } from '@/lib/unassignedCandidates';
+import { getLastContacts, quietRelationWhere } from '@/lib/lastContact';
+import { reminderDaysReader } from '@/lib/relationHealthLive';
+import { DAY_MS } from '@/lib/stageClock';
 import { logger } from '@/lib/logger';
 import { leadAddressWhere } from '@/lib/leadContact';
 
@@ -101,7 +104,16 @@ export async function GET(request: Request) {
     const unassignedOnly = isUnassignedFilter(pipelineStatus);
     // `overdue` is the set behind the dashboard's "N overdue": the same where.
     const overdueOnly = isOverdueFilter(pipelineStatus);
-    if (overdueOnly) {
+    // `quiet`: nobody was in contact for as long as the mentor reminder waits.
+    const quietOnly = isQuietFilter(pipelineStatus);
+    if (quietOnly) {
+      const orgId = resolveOrgId(session);
+      const [stages, days] = await Promise.all([resolvePipelineStages(orgId), reminderDaysReader()(orgId)]);
+      relSome.AND = [
+        await quietRelationWhere(stages, new Date(Date.now() - days * DAY_MS)),
+        ...(grants ? [programRelationWhere(grants)] : []),
+      ];
+    } else if (overdueOnly) {
       relSome.AND = [
         overdueStageWhere(await resolvePipelineStages(resolveOrgId(session))),
         ...(grants ? [programRelationWhere(grants)] : []),
@@ -197,7 +209,7 @@ export async function GET(request: Request) {
           ...(orphanOnly ? [orphanApplicantWhere()] : []),
           ...(noAccessOnly ? [WITHOUT_ACCESS_WHERE] : []),
           ...(unassignedOnly ? [unassignedMenteeWhere()] : []),
-          ...(overdueOnly ? [CLOCK_RUNS_FOR] : []),
+          ...(overdueOnly || quietOnly ? [CLOCK_RUNS_FOR] : []),
           ...programScope,
         ],
       };
@@ -230,8 +242,12 @@ export async function GET(request: Request) {
     // export), which is unbounded and does not render a badge — an `IN` list of
     // every candidate in the org is not worth a column nothing reads.
     const orphanIds = all || orphanOnly ? null : await markOrphanApplicants(candidates.map((c) => c.id));
+    const lastContacts = await getLastContacts(
+      candidates.flatMap((c) => c.menteeRelations.map((r) => ({ id: r.id, menteeId: c.id }))),
+    );
     const withOrphan = candidates.map((c) => ({
       ...c,
+      menteeRelations: c.menteeRelations.map((r) => ({ ...r, lastContactAt: lastContacts.get(r.id)?.at ?? null })),
       // Under `?orphan=1` every row matched the rule by construction.
       orphan: orphanIds ? orphanIds.has(c.id) : orphanOnly,
     }));

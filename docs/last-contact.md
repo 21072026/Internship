@@ -45,6 +45,9 @@ Hepsi aynı fonksiyondan okur; biri değişirse hepsi değişir:
 - `/mentor` mentee kartları
 - `/api/users/[id]` → `menteeRelations[].lastContactAt` — `/admin/candidates/[id]`
   sayfasındaki "Sıradaki aksiyon" önerisi (`lib/matching.ts`)
+- `/api/candidates` → `menteeRelations[].lastContactAt` — `/admin/candidates` listesi, tablosu ve dışa aktarılan
+  dosya; `?status=quiet` ("Yakın zamanda temas yok" süzgeci) `quietRelationWhere()`'i kullanır (eşik: kurumun
+  `reminderDays` ayarı, program başına ayar burada okunmaz)
 - `src/lib/dormantFirstContact.ts` — mentee'nin kendi grup mesajı da bir yaşam
   belirtisi sayılır, yani damgayı ve "hâlâ ilgileniyor musun?" sayaçlarını
   sıfırlar (bkz. [dormant-first-contacts.md](dormant-first-contacts.md))

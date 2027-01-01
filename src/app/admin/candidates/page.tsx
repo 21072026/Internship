@@ -5,6 +5,7 @@ import { ListPager } from '@/components/ui/ListPager';
 import { tabKeys } from '@/components/ui/rovingKeys';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useSession } from 'next-auth/react';
+import { RelativeTime } from '@/components/ui/RelativeTime';
 import { ListTable, ListViewSwitch, useListView } from '@/components/ui/ListView';
 import { ListSortSelect } from '@/components/ListSortSelect';
 import { SavedViews } from '@/components/SavedViews';
@@ -38,7 +39,7 @@ import { clipSkillLabel } from '@/lib/skills';
 import { useAnalyticsEntitlements } from '@/lib/analyticsEntitlementsClient';
 import { realEmail } from '@/lib/leadEmail';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
-import { OVERDUE_FILTER, UNASSIGNED_FILTER, candidateSort, isOverdueFilter, isUnassignedFilter } from '@/lib/unassignedCandidates';
+import { OVERDUE_FILTER, QUIET_FILTER, UNASSIGNED_FILTER, candidateSort, isOverdueFilter, isUnassignedFilter } from '@/lib/unassignedCandidates';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { useListState, useListScroll, useListWalk } from '@/lib/useListState';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
@@ -75,6 +76,8 @@ interface Candidate {
   tags?: { tag: TagOption }[];
   menteeRelations: {
     pipelineStatus?: string;
+    /** src/lib/lastContact.ts; null = no contact yet. */
+    lastContactAt?: string | null;
     /** COACHING pairs are badged (#1507); absent reads as PLACEMENT. */
     kind?: string | null;
     mentor: { id: string; fullName: string };
@@ -262,6 +265,7 @@ export default function CandidatesPage() {
     });
   };
 
+  const lastContact = (at: string | null | undefined) => (at ? <RelativeTime date={at} /> : t.listView.neverContacted);
   const allVisibleSelected = candidates.length > 0 && candidates.every((c) => selected.has(c.id));
   const toggleSelectAll = () => {
     setSelected((prev) => {
@@ -480,6 +484,7 @@ export default function CandidatesPage() {
               { value: '', label: t.candidates.allStages },
               { value: UNASSIGNED_FILTER, label: t.candidates.unassigned },
               { value: OVERDUE_FILTER, label: t.candidates.stageOverdue },
+              { value: QUIET_FILTER, label: t.candidates.noRecentContact },
               ...stages.map((s) => ({ value: s.key, label: s.label })),
             ]}
             value={statusFilter}
@@ -885,8 +890,9 @@ export default function CandidatesPage() {
               <th>{t.listView.stage}</th>
               <th>{t.candidates.mentor}</th>
               <th className="hidden lg:table-cell print:table-cell">{t.listView.company}</th>
-              <th className="hidden xl:table-cell print:table-cell">{t.listView.phone}</th>
-              <th className="hidden xl:table-cell print:table-cell">{t.listView.tags}</th>
+              <th>{t.listView.lastContact}</th>
+              <th className="hidden 2xl:table-cell print:table-cell">{t.listView.phone}</th>
+              <th className="hidden 2xl:table-cell print:table-cell">{t.listView.tags}</th>
             </>
           }
         >
@@ -920,8 +926,11 @@ export default function CandidatesPage() {
                   {activeRelation ? <PersonHoverCard personId={activeRelation.mentor.id} name={activeRelation.mentor.fullName} role="MENTOR" /> : t.common.none}
                 </td>
                 <td className="hidden break-words lg:table-cell print:table-cell">{activeRelation?.company?.name ?? t.common.none}</td>
-                <td className="hidden whitespace-nowrap xl:table-cell print:table-cell">{candidate.phone || t.common.none}</td>
-                <td className="hidden xl:table-cell print:table-cell"><TagChips tags={(candidate.tags ?? []).map((ut) => ut.tag)} /></td>
+                <td className="whitespace-nowrap" data-testid={`candidate-last-contact-${candidate.id}`}>
+                  {activeRelation ? lastContact(activeRelation.lastContactAt) : t.common.none}
+                </td>
+                <td className="hidden whitespace-nowrap 2xl:table-cell print:table-cell">{candidate.phone || t.common.none}</td>
+                <td className="hidden 2xl:table-cell print:table-cell"><TagChips tags={(candidate.tags ?? []).map((ut) => ut.tag)} /></td>
               </tr>
             );
           })}
@@ -996,6 +1005,11 @@ export default function CandidatesPage() {
                       👤 {t.candidates.mentor}:{' '}
                       <PersonHoverCard personId={activeRelation.mentor.id} name={activeRelation.mentor.fullName} role="MENTOR" />
                       {activeRelation.company && ` · ${activeRelation.company.name}`}
+                    </p>
+                  )}
+                  {activeRelation && (
+                    <p className="text-xs text-gray-600" data-testid={`candidate-last-contact-${candidate.id}`}>
+                      🕓 {t.listView.lastContact}: {lastContact(activeRelation.lastContactAt)}
                     </p>
                   )}
                 </div>

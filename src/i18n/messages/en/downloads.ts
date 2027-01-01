@@ -21,6 +21,7 @@ const messages = {
       sources: 'Sources',
     },
     person: {
+      lastContact: 'Last contact (UTC)',
       name: 'Name',
       email: 'Email',
       phone: 'Phone',
