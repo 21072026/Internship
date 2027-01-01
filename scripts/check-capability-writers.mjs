@@ -69,6 +69,13 @@ const MODELS = {
 // promise that the path is sessionless and was reasoned about, with the reason
 // in the value — a reader should never have to go find out why.
 const EXEMPT = {
+  'src/lib/interviewCancel.ts':
+    'callOffInterviewRequest() is the body of the gated /cancel route, and callOffInterviewsOfClosedApplication() follows ' +
+    'an application that a gated route just rejected or withdrew (the interview-cancel subscriber). Both only move an ' +
+    'existing request to CANCELLED, never create one.',
+  'src/lib/offerWithdraw.ts':
+    'withdrawOffersOfClosedApplication() follows an application that a gated route just closed (the offer-withdraw ' +
+    'subscriber). It only moves an existing SENT offer to WITHDRAWN, never creates one.',
   'src/lib/interviewMeeting.ts':
     'interviewMeetingsCalledOff() / interviewMeetingsMoved() follow a Meeting that PATCH/DELETE /api/meetings/[id] ' +
     'just cancelled, deleted or moved. They touch only a request that is already SCHEDULED — a row only the gated ' +

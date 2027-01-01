@@ -12,7 +12,7 @@ const messages = {
   portalApplications: {
     title: 'My applications', subtitle: 'Every role you applied for, and where it stands.',
     empty: 'You have not applied for anything yet.', emptyHint: 'Browse the open roles on the Jobs page.', browse: 'Browse jobs',
-    applied: 'Applied {date}', withdraw: 'Withdraw', withdrawTitle: 'Withdraw this application?', withdrawBody: 'The company will no longer consider you for this role. This cannot be undone.', cancel: 'Cancel',
+    applied: 'Applied {date}', withdraw: 'Withdraw', withdrawTitle: 'Withdraw this application?', withdrawBody: 'The company will no longer consider you for this role. An interview still ahead and an offer you have not answered are called off too. This cannot be undone.', cancel: 'Cancel',
     stages: { APPLIED: 'Applied', SCREENING: 'In review', SHORTLISTED: 'Shortlisted', INTERVIEW: 'Interview', OFFER: 'Offer', HIRED: 'Hired', REJECTED: 'Not selected', WITHDRAWN: 'Withdrawn' },
     failed: 'The application could not be withdrawn.',
   },
@@ -328,7 +328,7 @@ const messages = {
     },
     actions: { again: 'Offer again', send: 'Send offer', withdraw: 'Withdraw', viewHistory: 'History', edit: 'Edit', hideHistory: 'Hide history' },
     confirmWithdrawTitle: 'Withdraw this offer?',
-    confirmWithdraw: 'The candidate will no longer be able to act on it. This cannot be undone.',
+    confirmWithdraw: 'The candidate can no longer answer it and will be told. This cannot be undone.',
     confirmSendTitle: 'Send this offer?',
     confirmSend: 'The candidate will be notified by email and in-app, and can then accept or decline.',
     historyEmpty: 'No activity yet.',

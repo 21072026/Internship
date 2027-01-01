@@ -14,7 +14,7 @@ const messages: typeof en = {
   portalApplications: {
     title: 'Meine Bewerbungen', subtitle: 'Jede Stelle, auf die du dich beworben hast, und wo sie steht.',
     empty: 'Du hast dich noch auf nichts beworben.', emptyHint: 'Sieh dir die offenen Stellen auf der Stellenseite an.', browse: 'Stellen ansehen',
-    applied: 'Beworben am {date}', withdraw: 'Zurückziehen', withdrawTitle: 'Diese Bewerbung zurückziehen?', withdrawBody: 'Das Unternehmen berücksichtigt dich für diese Stelle nicht mehr. Das lässt sich nicht rückgängig machen.', cancel: 'Abbrechen',
+    applied: 'Beworben am {date}', withdraw: 'Zurückziehen', withdrawTitle: 'Diese Bewerbung zurückziehen?', withdrawBody: 'Das Unternehmen berücksichtigt dich für diese Stelle nicht mehr. Ein noch anstehendes Interview und ein offenes Angebot entfallen ebenfalls. Das lässt sich nicht rückgängig machen.', cancel: 'Abbrechen',
     stages: { APPLIED: 'Beworben', SCREENING: 'In Prüfung', SHORTLISTED: 'Engere Wahl', INTERVIEW: 'Gespräch', OFFER: 'Angebot', HIRED: 'Eingestellt', REJECTED: 'Nicht ausgewählt', WITHDRAWN: 'Zurückgezogen' },
     failed: 'Die Bewerbung konnte nicht zurückgezogen werden.',
   },
@@ -329,7 +329,7 @@ const messages: typeof en = {
     },
     actions: { again: 'Erneut anbieten', send: 'Angebot senden', withdraw: 'Zurückziehen', viewHistory: 'Verlauf', edit: 'Bearbeiten', hideHistory: 'Verlauf ausblenden' },
     confirmWithdrawTitle: 'Dieses Angebot zurückziehen?',
-    confirmWithdraw: 'Der Kandidat kann dann nicht mehr darauf reagieren. Das kann nicht rückgängig gemacht werden.',
+    confirmWithdraw: 'Der Kandidat kann dann nicht mehr darauf antworten und wird benachrichtigt. Das kann nicht rückgängig gemacht werden.',
     confirmSendTitle: 'Dieses Angebot senden?',
     confirmSend: 'Der Kandidat wird per E-Mail und in der App benachrichtigt und kann dann annehmen oder ablehnen.',
     historyEmpty: 'Noch keine Aktivität.',
