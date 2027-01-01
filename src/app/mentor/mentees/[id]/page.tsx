@@ -724,7 +724,7 @@ export default function MenteeDetailPage() {
           {/* Interactions */}
           <Card id="interactions" className="scroll-mt-20">
             <CardHeader>
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
                 <CardTitle>{t.mentor.interactionLog} ({relation.interactions.length})</CardTitle>
                 <Button size="sm" onClick={openNewLog}>
                   <Plus className="h-4 w-4" />

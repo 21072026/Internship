@@ -333,7 +333,7 @@ export function MentorshipRequestPanel({ rematchRelationId }: { rematchRelationI
               rows={3}
               maxLength={2000}
               showCounter
-              className="mb-2"
+              wrapperClassName="mb-2"
               data-testid="rematch-note"
             />
             <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">{rm.staysLive}</p>
@@ -427,7 +427,7 @@ export function MentorshipRequestPanel({ rematchRelationId }: { rematchRelationI
             rows={3}
             maxLength={TEXT_LIMITS.mentorshipRequestMessage}
             showCounter
-            className="mb-2"
+            wrapperClassName="mb-2"
           />
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-1.5">
             <Input

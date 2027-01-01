@@ -254,7 +254,7 @@ export default function CompanyCandidateDetailPage() {
           </div>
         )}
 
-        <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-gray-100 dark:border-gray-800">
+        {(candidate.cvUrl || links.length > 0) && <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-gray-100 dark:border-gray-800">
           {candidate.cvUrl && (
             <a href={cvViewHref(candidate.cvUrl)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm text-blue-600 dark:text-blue-400 hover:underline">
               <FileText className="h-4 w-4" /> {t.cv.view}
@@ -265,7 +265,7 @@ export default function CompanyCandidateDetailPage() {
               <ExternalLink className="h-4 w-4" /> {l.label}
             </a>
           ))}
-        </div>
+        </div>}
       </Card>
 
       {/* Ask to message the candidate (#1840) — mentor-gated, server-checked. */}
@@ -401,7 +401,7 @@ export default function CompanyCandidateDetailPage() {
           rows={3}
           maxLength={TEXT_LIMITS.companyInterestNote}
           showCounter
-          className="mb-2"
+          wrapperClassName="mb-2"
         />
         {interestError ? (
           <div role="alert" data-testid="company-interest-error" className="flex flex-wrap items-center gap-3">

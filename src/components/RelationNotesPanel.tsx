@@ -108,7 +108,7 @@ export function RelationNotesPanel({ relationId }: { relationId: string }) {
           rows={3}
           maxLength={5000}
           showCounter
-          className="mb-2"
+          wrapperClassName="mb-2"
         />
         <Button type="submit" size="sm" loading={saving} disabled={!body.trim()}>{c.add}</Button>
       </form>
@@ -128,7 +128,7 @@ export function RelationNotesPanel({ relationId }: { relationId: string }) {
                     rows={3}
                     maxLength={5000}
                     showCounter
-                    className="mb-2"
+                    wrapperClassName="mb-2"
                   />
                   <div className="flex gap-2">
                     <Button size="sm" loading={saving} disabled={!editBody.trim()} onClick={() => saveEdit(n.id)}>{t.common.save}</Button>

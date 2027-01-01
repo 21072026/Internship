@@ -133,3 +133,7 @@
   opened on "missing documents", and its button, an upload, is refused there.
 - **Open each role's first screen full length on a phone (round 203).** The mentee read a note written for the operator
   above "I agree", and the mentor was told how to run the first week of somebody seven weeks in.
+- **A label can spill out of its button without the page getting wider (round 204).** The usual overflow check
+  (`scrollWidth > innerWidth`) is green then. Compare the range of a button's contents with its box, in German.
+- **React #418 on every page of a local demo server is the build, not the code:** `NEXT_PUBLIC_APP_ENV` was given to
+  `next start` only. Check the live page before looking for a cause.

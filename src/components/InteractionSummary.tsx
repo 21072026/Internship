@@ -93,9 +93,9 @@ export function InteractionSummary({ relationId }: { relationId: string }) {
 
   return (
     <div className="mb-4" data-testid="interaction-summary">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-xs text-gray-500 dark:text-gray-400">{a.hint}</p>
-        <Button type="button" variant="outline" size="sm" loading={loading} onClick={() => run()}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="min-w-0 flex-1 basis-48 text-xs text-gray-500 dark:text-gray-400">{a.hint}</p>
+        <Button type="button" className="flex-shrink-0 whitespace-nowrap" variant="outline" size="sm" loading={loading} onClick={() => run()}>
           <Sparkles className="h-4 w-4 mr-1" /> {a.button}
         </Button>
       </div>
