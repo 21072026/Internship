@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "**Overdue follow-ups on the dashboard and on each mentor's or rep's row** (#4984), linked to the list of exactly those people. The \"no recent contact\" numbers no longer count people put aside until a later day, whom the list they open leaves out.",
+  "notes": {
+    "en": [
+      "Administration: the dashboard and the staff lists show how many follow-ups are overdue, with a link to the people."
+    ],
+    "tr": [
+      "Yönetim: pano ve ekip listeleri geciken takip sayısını gösterir, tıklayınca o kişiler açılır."
+    ],
+    "de": [
+      "Verwaltung: Dashboard und Teamlisten zeigen, wie viele Wiedervorlagen überfällig sind, mit Link zu den Personen."
+    ]
+  }
+}

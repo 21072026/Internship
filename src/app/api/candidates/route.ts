@@ -14,11 +14,11 @@ import { searchWhere } from '@/lib/searchText';
 import type { Prisma } from '@prisma/client';
 import { programMenteeWhere, programRelationWhere } from '@/lib/programScopeRule';
 import { userOrderBy } from '@/lib/listSort';
-import { CLOCK_RUNS_FOR, overdueStageWhere, stoppedStageKeys } from '@/lib/stageClock';
+import { CLOCK_RUNS_FOR, overdueStageWhere } from '@/lib/stageClock';
 import { resolvePipelineStages } from '@/lib/pipelineStages';
-import { candidateSort, followUpFilterWhere, isOverdueFilter, isQuietFilter, isUnassignedFilter, unassignedMenteeWhere } from '@/lib/unassignedCandidates';
+import { candidateSort, isOverdueFilter, isQuietFilter, isUnassignedFilter, unassignedMenteeWhere } from '@/lib/unassignedCandidates';
 import { getLastContacts } from '@/lib/lastContact';
-import { quietNowWhere } from '@/lib/quietNow';
+import { pairAttentionWhere } from '@/lib/quietNow';
 import { logger } from '@/lib/logger';
 import { leadAddressWhere } from '@/lib/leadContact';
 
@@ -106,17 +106,9 @@ export async function GET(request: Request) {
     // `follow-up-late` / `no-follow-up`: the planned day has passed, or there is none.
     // `quiet`: nobody was in contact for as long as the mentor reminder waits.
     const quietOnly = isQuietFilter(pipelineStatus);
-    if (quietOnly) {
-      relSome.AND = [
-        await quietNowWhere(resolveOrgId(session)),
-        ...(grants ? [programRelationWhere(grants)] : []),
-      ];
-    } else if (followUpFilterWhere(pipelineStatus, [])) {
-      const stopped = stoppedStageKeys(await resolvePipelineStages(resolveOrgId(session)));
-      relSome.AND = [
-        followUpFilterWhere(pipelineStatus, stopped),
-        ...(grants ? [programRelationWhere(grants)] : []),
-      ];
+    const attention = await pairAttentionWhere(pipelineStatus, resolveOrgId(session));
+    if (attention) {
+      relSome.AND = [attention, ...(grants ? [programRelationWhere(grants)] : [])];
     } else if (overdueOnly) {
       relSome.AND = [
         overdueStageWhere(await resolvePipelineStages(resolveOrgId(session))),

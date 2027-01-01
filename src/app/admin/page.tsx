@@ -31,9 +31,9 @@ import { FirstRunPanel } from '@/components/FirstRunPanel';
 import { invitationProgress } from '@/lib/invitationProgress';
 import { RelationLifecycleBadge } from '@/components/ui/RelationLifecycleBadge';
 import { CLOCK_RUNS_FOR, overdueStageWhere } from '@/lib/stageClock';
-import { quietNowWhere } from '@/lib/quietNow';
+import { pairAttentionWhere } from '@/lib/quietNow';
 import { resolveOrgId } from '@/lib/orgScope';
-import { OVERDUE_FILTER, QUIET_FILTER, UNASSIGNED_FILTER, unassignedMenteeWhere } from '@/lib/unassignedCandidates';
+import { OVERDUE_FILTER, FOLLOW_UP_LATE_FILTER, QUIET_FILTER, UNASSIGNED_FILTER, unassignedMenteeWhere } from '@/lib/unassignedCandidates';
 import { I18nScope } from '@/i18n/scope';
 
 // Bound to the caller's org (#2356): this is a server component, so its Prisma
@@ -59,8 +59,15 @@ async function getStats(session: Session | null, stages: Awaited<ReturnType<type
     ? (grantRelationTerms(grants).length ? { mentorships: { some: rel } } : NOBODY)
     : {}) as Prisma.CompanyWhereInput;
   return withTenantScope(session, async () => {
-  const quiet = await quietNowWhere(resolveOrgId(session));
-  const [menteeCount, mentorCount, companyCount, activeRelations, recentRelations, recentCandidates, pipelineGroups, overdueCount, totalRelations, unassignedCount, quietCount, sampleCount] =
+  const [quiet, late] = await Promise.all([QUIET_FILTER, FOLLOW_UP_LATE_FILTER].map((f) => pairAttentionWhere(f, resolveOrgId(session))));
+  // People, by the where of the list the number opens.
+  const waitingCount = (waiting: Prisma.MentorshipRelationWhereInput | null) => prisma.user.count({
+    where: withinTenant<Prisma.UserWhereInput>(
+      { AND: [{ role: 'MENTEE', isActive: true, menteeRelations: { some: { AND: [waiting ?? {}, rel] } } }, mentees] },
+      tenant,
+    ),
+  });
+  const [menteeCount, mentorCount, companyCount, activeRelations, recentRelations, recentCandidates, pipelineGroups, overdueCount, totalRelations, unassignedCount, quietCount, lateCount, sampleCount] =
     await Promise.all([
       prisma.user.count({ where: withinTenant<Prisma.UserWhereInput>({ AND: [{ role: 'MENTEE', isActive: true }, mentees] }, tenant) }),
       prisma.user.count({ where: withinTenant<Prisma.UserWhereInput>({ AND: [{ role: 'MENTOR', isActive: true }, mentors] }, tenant) }),
@@ -117,12 +124,9 @@ async function getStats(session: Session | null, stages: Awaited<ReturnType<type
       }),
       // Nobody was in contact for as long as the mentor reminder waits: the
       // people behind /admin/candidates?status=quiet, by the same where.
-      prisma.user.count({
-        where: withinTenant<Prisma.UserWhereInput>(
-          { AND: [{ role: 'MENTEE', isActive: true, menteeRelations: { some: { AND: [quiet, rel] } } }, mentees] },
-          tenant,
-        ),
-      }),
+      waitingCount(quiet),
+      // The planned follow-up day has passed: ?status=follow-up-late.
+      waitingCount(late),
       prisma.user.count({ where: withinTenant<Prisma.UserWhereInput>({ sampleData: true }, tenant) }),
     ]);
 
@@ -142,6 +146,7 @@ async function getStats(session: Session | null, stages: Awaited<ReturnType<type
     totalRelations,
     unassignedCount,
     quietCount,
+    lateCount,
     sampleCount,
     programScoped: grants !== null,
   };
@@ -319,24 +324,35 @@ async function AdminDashboard() {
                     String(Object.values(stats.pipelineCounts).reduce((a, b) => a + b, 0)),
                   )}
                 </span>
-                {stats.quietCount > 0 && (
-                  <Link
-                    href={`/admin/candidates?status=${QUIET_FILTER}`}
-                    data-testid="dashboard-quiet"
-                    className="font-medium text-blue-600 hover:underline"
-                  >
-                    {t.dashboard.quietLink.replace('{n}', String(stats.quietCount))}
-                  </Link>
-                )}
-                {stats.unassignedCount > 0 && (
-                  <Link
-                    href={`/admin/candidates?status=${UNASSIGNED_FILTER}`}
-                    data-testid="dashboard-unassigned"
-                    className="font-medium text-blue-600 hover:underline"
-                  >
-                    {t.dashboard.unassignedLink.replace('{n}', String(stats.unassignedCount))}
-                  </Link>
-                )}
+                <span className="flex flex-wrap gap-x-4 gap-y-1">
+                  {stats.lateCount > 0 && (
+                    <Link
+                      href={`/admin/candidates?status=${FOLLOW_UP_LATE_FILTER}`}
+                      data-testid="dashboard-follow-up-late"
+                      className="font-medium text-blue-600 hover:underline"
+                    >
+                      {t.dashboard.followUpLateLink.replace('{n}', String(stats.lateCount))}
+                    </Link>
+                  )}
+                  {stats.quietCount > 0 && (
+                    <Link
+                      href={`/admin/candidates?status=${QUIET_FILTER}`}
+                      data-testid="dashboard-quiet"
+                      className="font-medium text-blue-600 hover:underline"
+                    >
+                      {t.dashboard.quietLink.replace('{n}', String(stats.quietCount))}
+                    </Link>
+                  )}
+                  {stats.unassignedCount > 0 && (
+                    <Link
+                      href={`/admin/candidates?status=${UNASSIGNED_FILTER}`}
+                      data-testid="dashboard-unassigned"
+                      className="font-medium text-blue-600 hover:underline"
+                    >
+                      {t.dashboard.unassignedLink.replace('{n}', String(stats.unassignedCount))}
+                    </Link>
+                  )}
+                </span>
               </div>
             </div>
           );

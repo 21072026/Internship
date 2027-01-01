@@ -14,7 +14,7 @@ test.afterAll(async () => {
 test('last contact is shown, and the quiet filter keeps only open records without one', async ({ page }) => {
   const stamp = `${Date.now()}-${Math.round(performance.now())}`;
   const org = await prisma.organization.create({ data: { name: `Quiet ${stamp}`, slug: `quiet-${stamp}` } });
-  const names = ['Quiet', 'Spoken', 'Fresh', 'Hired'] as const;
+  const names = ['Quiet', 'Spoken', 'Fresh', 'Hired', 'Pooled'] as const;
   const emails = Object.fromEntries(names.map((n) => [n, uniqueEmail(`lc-${n.toLowerCase()}`)]));
   const staff = [uniqueEmail('lc-admin'), uniqueEmail('lc-mentor')];
   await seedUser(staff[0], 'LastContact123', 'ADMIN', 'Contact Admin', org.id);
@@ -27,10 +27,13 @@ test('last contact is shown, and the quiet filter keeps only open records withou
     const relation = await prisma.mentorshipRelation.create({
       data: {
         orgId: org.id, mentorId: mentor.id, menteeId: person.id,
+        nextActionAt: n === 'Spoken' ? new Date(Date.now() - 3 * DAY) : null,
         startDate: n === 'Fresh' ? new Date() : old,
         pipelineStatus: n === 'Hired' ? 'EMPLOYED_700' : 'INTERNSHIP_IN_PROGRESS_450',
       },
     });
+    // Put aside until a day to come: not on the quiet list, so not in its number.
+    if (n === 'Pooled') await prisma.user.update({ where: { id: person.id }, data: { reEngageAt: new Date(Date.now() + 60 * DAY) } });
     if (n === 'Spoken') {
       await prisma.interactionLog.create({ data: { relationId: relation.id, type: 'Meeting', notes: 'Spoke', date: new Date(Date.now() - 2 * DAY) } });
     }
@@ -57,10 +60,17 @@ test('last contact is shown, and the quiet filter keeps only open records withou
     await page.waitForURL(/status=quiet/);
     await expect(page.getByTestId(`candidate-card-${ids.Quiet}`)).toBeVisible();
 
+    await page.goto('/admin');
+    await expect(page.getByTestId('dashboard-follow-up-late')).toContainText('Follow-up overdue: 1');
+    await page.getByTestId('dashboard-follow-up-late').click();
+    await page.waitForURL(/status=follow-up-late/);
+    await expect(page.getByTestId(`candidate-card-${ids.Spoken}`)).toBeVisible();
+
     // So do the staff lists, per person.
     for (const list of ['/admin/mentors', '/admin/users?role=MENTOR']) {
       await page.goto(list);
       await expect(page.getByTestId(`quiet-${mentor.id}`)).toHaveText('No recent contact: 1');
+      await expect(page.getByTestId(`follow-up-late-${mentor.id}`)).toHaveText('Follow-up overdue: 1');
     }
     await page.getByTestId(`quiet-${mentor.id}`).click();
     await page.waitForURL((u) => u.searchParams.get('status') === 'quiet' && u.searchParams.get('owner') === mentor.id);
