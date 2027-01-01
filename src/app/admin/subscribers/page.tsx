@@ -76,29 +76,29 @@ export default function SubscribersPage() {
             <EmptyState testId="subscribers" title={t.empty} />
           ) : (
             <div className="overflow-x-auto" tabIndex={0}>
-              <table className="w-full text-left text-sm" data-testid="subscribers-table">
-                <thead>
-                  <tr className="border-b border-gray-200 text-gray-500 dark:border-gray-800">
-                    <th className="py-2 pr-4 font-medium">{t.email}</th>
-                    <th className="py-2 pr-4 font-medium">{dict.bulkInvite.colRole}</th>
-                    <th className="py-2 pr-4 font-medium">{t.state}</th>
-                    <th className="py-2 font-medium">{t.source}</th>
+              <table role="table" className="stack-table w-full text-left text-sm" data-testid="subscribers-table">
+                <thead role="rowgroup">
+                  <tr role="row" className="border-b border-gray-200 text-gray-500 dark:border-gray-800">
+                    <th role="columnheader" className="py-2 pr-4 font-medium">{t.email}</th>
+                    <th role="columnheader" className="py-2 pr-4 font-medium">{dict.bulkInvite.colRole}</th>
+                    <th role="columnheader" className="py-2 pr-4 font-medium">{t.state}</th>
+                    <th role="columnheader" className="py-2 font-medium">{t.source}</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                   {rows.map((row) => {
                     const s = state(row);
                     return (
-                      <tr key={row.id} className="border-b border-gray-100 align-top last:border-0 dark:border-gray-800">
-                        <td className="py-3 pr-4 text-gray-900 dark:text-gray-100" data-private>
+                      <tr role="row" key={row.id} className="border-b border-gray-100 align-top last:border-0 dark:border-gray-800">
+                        <td role="cell" className="py-3 pr-4 text-gray-900 dark:text-gray-100" data-private>
                           {row.email} <span className="text-xs uppercase text-gray-500">{row.locale}</span>
                         </td>
-                        <td className="py-3 pr-4 text-gray-700 dark:text-gray-300">{t.roles[row.role]}</td>
-                        <td className="py-3 pr-4">
+                        <td role="cell" data-label={dict.bulkInvite.colRole} className="py-3 pr-4 text-gray-700 dark:text-gray-300">{t.roles[row.role]}</td>
+                        <td role="cell" data-label={t.state} className="py-3 pr-4">
                           <Badge variant={s.variant}>{s.label}</Badge>
                           <p className="mt-1 text-xs text-gray-500"><RelativeTime date={s.at} /></p>
                         </td>
-                        <td className="py-3 text-gray-700 dark:text-gray-300">{[row.utmSource, row.utmCampaign].filter(Boolean).join(' / ') || '—'}</td>
+                        <td role="cell" data-label={t.source} className="py-3 text-gray-700 dark:text-gray-300">{[row.utmSource, row.utmCampaign].filter(Boolean).join(' / ') || '—'}</td>
                       </tr>
                     );
                   })}

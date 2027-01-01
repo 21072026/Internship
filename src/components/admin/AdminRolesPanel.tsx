@@ -79,23 +79,23 @@ export function AdminRolesPanel() {
       <p className="mb-3 text-sm text-gray-500">{r.subtitle}</p>
       {error && <p className="mb-2 text-sm text-red-600" role="alert" data-testid="admin-roles-error">{error}</p>}
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="text-left text-xs text-gray-500">
-              <th className="py-1 pr-3">{r.person}</th>
-              <th className="py-1 pr-3">{r.tier}</th>
-              <th className="py-1 pr-3">{r.scope}</th>
+        <table role="table" className="stack-table w-full text-sm">
+          <thead role="rowgroup">
+            <tr role="row" className="text-left text-xs text-gray-500">
+              <th role="columnheader" className="py-1 pr-3">{r.person}</th>
+              <th role="columnheader" className="py-1 pr-3">{r.tier}</th>
+              <th role="columnheader" className="py-1 pr-3">{r.scope}</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             {data.admins.map((a) => (
-              <tr key={a.id} data-testid={`admin-roles-row-${a.id}`} className="border-t border-gray-100 align-top dark:border-gray-800">
-                <td className="py-2 pr-3">
+              <tr role="row" key={a.id} data-testid={`admin-roles-row-${a.id}`} className="border-t border-gray-100 align-top dark:border-gray-800">
+                <td role="cell" className="py-2 pr-3">
                   <div className="font-medium text-gray-900 dark:text-gray-100">{a.fullName}</div>
                   <div className="min-w-40 break-words text-xs text-gray-500">{a.email}</div>
                   {!a.isActive && <Badge variant="warning">{r.inactive}</Badge>}
                 </td>
-                <td className="py-2 pr-3">
+                <td role="cell" data-label={r.tier} className="py-2 pr-3">
                   {a.id === data.me ? (
                     <span title={r.selfHint}>{tierLabel(a.tier)}</span>
                   ) : (
@@ -111,7 +111,7 @@ export function AdminRolesPanel() {
                     </select>
                   )}
                 </td>
-                <td className="py-2 pr-3">
+                <td role="cell" data-label={r.scope} className="py-2 pr-3">
                   {a.tier !== 'PROGRAM_ADMIN' ? (
                     <span className="text-xs text-gray-500">{a.tier === 'OBSERVER' ? r.scopeAllRead : r.scopeAll}</span>
                   ) : (

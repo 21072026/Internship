@@ -153,16 +153,16 @@ function EligibilityPage() {
   };
 
   const ruleRow = (r: Rule, editable: boolean) => (
-    <tr key={r.id} data-testid={`eligibility-rule-${r.id}`} className="border-t border-gray-100 dark:border-gray-800">
-      <td className="py-1.5 pr-3">
+    <tr role="row" key={r.id} data-testid={`eligibility-rule-${r.id}`} className="border-t border-gray-100 dark:border-gray-800">
+      <td role="cell" className="py-1.5 pr-3">
         <Badge variant={r.effect === 'ALLOW' ? 'success' : 'danger'}>{r.effect === 'ALLOW' ? e.allow : e.deny}</Badge>
       </td>
-      <td className="py-1.5 pr-3" data-testid={`eligibility-rule-target-${r.id}`}>{(e.targets as Record<string, string>)[r.appliesTo ?? 'MENTEE'] ?? r.appliesTo}</td>
-      <td className="py-1.5 pr-3">{labelOf(r.attribute)}</td>
-      <td className="py-1.5 pr-3">{opLabel(r.operator)}</td>
-      <td className="py-1.5 pr-3 break-all">{valueText(r)}</td>
-      <td className="py-1.5 pr-3">{r.priority}</td>
-      <td className="py-1.5 pr-3">
+      <td role="cell" data-label={e.appliesTo} className="py-1.5 pr-3" data-testid={`eligibility-rule-target-${r.id}`}>{(e.targets as Record<string, string>)[r.appliesTo ?? 'MENTEE'] ?? r.appliesTo}</td>
+      <td role="cell" data-label={e.attribute} className="py-1.5 pr-3">{labelOf(r.attribute)}</td>
+      <td role="cell" data-label={e.operator} className="py-1.5 pr-3">{opLabel(r.operator)}</td>
+      <td role="cell" data-label={e.value} className="py-1.5 pr-3 break-all">{valueText(r)}</td>
+      <td role="cell" data-label={e.priority} className="py-1.5 pr-3">{r.priority}</td>
+      <td role="cell" data-label={e.active} className="py-1.5 pr-3">
         {editable ? (
           <input
             type="checkbox"
@@ -173,7 +173,7 @@ function EligibilityPage() {
           />
         ) : r.active ? e.yes : e.no}
       </td>
-      <td className="py-1.5 text-right">
+      <td role="cell" className="py-1.5 text-right">
         {editable && (
           <button type="button" aria-label={t.common.delete} disabled={busy} className="text-gray-400 hover:text-red-600" onClick={() => deleteRule(r)}>
             <Trash2 className="h-4 w-4" />
@@ -184,20 +184,20 @@ function EligibilityPage() {
   );
 
   const table = (rules: Rule[], editable: boolean, testId: string) => (
-    <table className="w-full text-sm" data-testid={testId}>
-      <thead>
-        <tr className="text-left text-xs text-gray-500">
-          <th className="py-1 pr-3">{e.effect}</th>
-          <th className="py-1 pr-3">{e.appliesTo}</th>
-          <th className="py-1 pr-3">{e.attribute}</th>
-          <th className="py-1 pr-3">{e.operator}</th>
-          <th className="py-1 pr-3">{e.value}</th>
-          <th className="py-1 pr-3">{e.priority}</th>
-          <th className="py-1 pr-3">{e.active}</th>
-          <td />
+    <table role="table" className="stack-table w-full text-sm" data-testid={testId}>
+      <thead role="rowgroup">
+        <tr role="row" className="text-left text-xs text-gray-500">
+          <th role="columnheader" className="py-1 pr-3">{e.effect}</th>
+          <th role="columnheader" className="py-1 pr-3">{e.appliesTo}</th>
+          <th role="columnheader" className="py-1 pr-3">{e.attribute}</th>
+          <th role="columnheader" className="py-1 pr-3">{e.operator}</th>
+          <th role="columnheader" className="py-1 pr-3">{e.value}</th>
+          <th role="columnheader" className="py-1 pr-3">{e.priority}</th>
+          <th role="columnheader" className="py-1 pr-3">{e.active}</th>
+          <td role="cell" />
         </tr>
       </thead>
-      <tbody>{rules.map((r) => ruleRow(r, editable))}</tbody>
+      <tbody role="rowgroup">{rules.map((r) => ruleRow(r, editable))}</tbody>
     </table>
   );
 

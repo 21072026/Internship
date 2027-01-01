@@ -772,27 +772,27 @@ export default function AdminRosterFeedsPage() {
             <EmptyState testId="roster-runs" title={L.noRuns} />
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-left text-gray-500">
-                    <th className="py-2 pr-3 font-medium">{L.started}</th>
-                    <th className="py-2 pr-3 font-medium">{L.status}</th>
-                    <th className="py-2 pr-3 font-medium">{L.result}</th>
-                    <td className="py-2" />
+              <table role="table" className="stack-table w-full text-sm">
+                <thead role="rowgroup">
+                  <tr role="row" className="text-left text-gray-500">
+                    <th role="columnheader" className="py-2 pr-3 font-medium">{L.started}</th>
+                    <th role="columnheader" className="py-2 pr-3 font-medium">{L.status}</th>
+                    <th role="columnheader" className="py-2 pr-3 font-medium">{L.result}</th>
+                    <td role="cell" className="py-2" />
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+                <tbody role="rowgroup" className="divide-y divide-gray-100 dark:divide-gray-800">
                   {runs.map((r) => (
-                    <tr key={r.id} data-testid={`roster-run-row-${r.id}`}>
-                      <td className="py-2 pr-3 whitespace-nowrap">
+                    <tr role="row" key={r.id} data-testid={`roster-run-row-${r.id}`}>
+                      <td role="cell" className="py-2 pr-3 whitespace-nowrap">
                         <RelativeTime date={r.startedAt} />
                         {r.dryRun && <span className="ml-1 text-xs text-gray-500">({L.dry})</span>}
                       </td>
-                      <td className="py-2 pr-3">
+                      <td role="cell" data-label={L.status} className="py-2 pr-3">
                         <Badge variant={STATUS_VARIANT[r.status] ?? 'default'}>{statusLabel(r.status)}</Badge>
                       </td>
-                      <td className="py-2 pr-3 text-gray-600 dark:text-gray-300">{summary(r)}</td>
-                      <td className="py-2 text-right whitespace-nowrap">
+                      <td role="cell" data-label={L.result} className="py-2 pr-3 text-gray-600 dark:text-gray-300">{summary(r)}</td>
+                      <td role="cell" className="py-2 text-right whitespace-nowrap">
                         {r.status === 'ABORTED_SAFETY' && !r.dryRun && r.safetyReason?.startsWith('deactivation_ceiling') && (
                           <May permission="org.integrations.write"><Button
                             type="button"
@@ -869,22 +869,22 @@ export default function AdminRosterFeedsPage() {
             <LoadErrorLine onRetry={() => void loadRows(detail.feed, detail.run, rowFilter, rowPage)} testId="roster-rows-error" />
           )}
           <div className="overflow-x-auto">
-            <table className="w-full text-sm" data-testid="roster-rows">
-              <thead>
-                <tr className="text-left text-gray-500">
-                  <th className="py-2 pr-3 font-medium">{L.row}</th>
-                  <th className="py-2 pr-3 font-medium">{L.key}</th>
-                  <th className="py-2 pr-3 font-medium">{L.action}</th>
-                  <th className="py-2 font-medium">{L.message}</th>
+            <table role="table" className="stack-table w-full text-sm" data-testid="roster-rows">
+              <thead role="rowgroup">
+                <tr role="row" className="text-left text-gray-500">
+                  <th role="columnheader" className="py-2 pr-3 font-medium">{L.row}</th>
+                  <th role="columnheader" className="py-2 pr-3 font-medium">{L.key}</th>
+                  <th role="columnheader" className="py-2 pr-3 font-medium">{L.action}</th>
+                  <th role="columnheader" className="py-2 font-medium">{L.message}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+              <tbody role="rowgroup" className="divide-y divide-gray-100 dark:divide-gray-800">
                 {rows.map((r) => (
-                  <tr key={`${r.rowNumber}`}>
-                    <td className="py-2 pr-3 text-gray-500">{r.rowNumber > 0 ? r.rowNumber : '—'}</td>
-                    <td className="py-2 pr-3 break-all">{r.key}</td>
-                    <td className="py-2 pr-3">{actionLabel(r.status)}</td>
-                    <td className="py-2 text-gray-600 dark:text-gray-300">{r.message ?? ''}</td>
+                  <tr role="row" key={`${r.rowNumber}`}>
+                    <td role="cell" className="py-2 pr-3 text-gray-500">{r.rowNumber > 0 ? r.rowNumber : '—'}</td>
+                    <td role="cell" data-label={L.key} className="py-2 pr-3 break-all">{r.key}</td>
+                    <td role="cell" data-label={L.action} className="py-2 pr-3">{actionLabel(r.status)}</td>
+                    <td role="cell" data-label={L.message} data-empty={r.message == null || undefined} className="py-2 text-gray-600 dark:text-gray-300">{r.message ?? ''}</td>
                   </tr>
                 ))}
               </tbody>

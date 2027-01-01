@@ -123,9 +123,6 @@ export async function accountIdsMatching(query: string, tenant: Tenant): Promise
   return people.map((p) => p.id);
 }
 
-<<<<<<< ours
-/** What a typed name means as the target of a row: an id as it stands, else people, their pairings and companies. */
-=======
 /**
  * Everything a record page calls its own history: the record, the pairings it is
  * part of, and what hangs off it (documents, applications, interviews, offers,
@@ -146,7 +143,6 @@ export async function recordTargetIds(id: string, tenant: Tenant): Promise<strin
 }
 
 /** What a typed name means as the target of a row: an id as it stands, else people, their pairings, companies, and who wrote in. */
->>>>>>> theirs
 export async function targetIdsMatching(query: string, tenant: Tenant): Promise<string[]> {
   const people = await accountIdsMatching(query, tenant);
   const [relations, companies, inquiries, applicants] = await Promise.all([

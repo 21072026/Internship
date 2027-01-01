@@ -114,24 +114,24 @@ export function SsoRoleMappings({ orgId, locked }: { orgId: string; locked: bool
       {mappings.length === 0 ? (
         <p className="text-sm text-gray-500" data-testid="sso-role-mappings-empty">{t.organizations.ssoRoleNone}</p>
       ) : (
-        <table className="w-full text-sm" data-testid="sso-role-mappings-table">
-          <thead>
-            <tr className="text-left text-xs text-gray-500">
-              <th className="py-1">{t.organizations.ssoRoleClaim}</th>
-              <th className="py-1">{t.organizations.ssoRoleValue}</th>
-              <th className="py-1">{t.organizations.ssoRoleRole}</th>
-              <th className="py-1">{t.organizations.ssoRolePriority}</th>
-              <td />
+        <table role="table" className="stack-table w-full text-sm" data-testid="sso-role-mappings-table">
+          <thead role="rowgroup">
+            <tr role="row" className="text-left text-xs text-gray-500">
+              <th role="columnheader" className="py-1">{t.organizations.ssoRoleClaim}</th>
+              <th role="columnheader" className="py-1">{t.organizations.ssoRoleValue}</th>
+              <th role="columnheader" className="py-1">{t.organizations.ssoRoleRole}</th>
+              <th role="columnheader" className="py-1">{t.organizations.ssoRolePriority}</th>
+              <td role="cell" />
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             {mappings.map((m) => (
-              <tr key={m.id} data-testid={`sso-role-mapping-${m.id}`} className="border-t border-gray-100 dark:border-gray-800">
-                <td className="py-1 break-all">{m.claim}</td>
-                <td className="py-1 break-all">{m.matchValue}</td>
-                <td className="py-1">{roleLabel(m.role)}</td>
-                <td className="py-1">{m.priority}</td>
-                <td className="py-1 text-right">
+              <tr role="row" key={m.id} data-testid={`sso-role-mapping-${m.id}`} className="border-t border-gray-100 dark:border-gray-800">
+                <td role="cell" className="py-1 break-all">{m.claim}</td>
+                <td role="cell" data-label={t.organizations.ssoRoleValue} className="py-1 break-all">{m.matchValue}</td>
+                <td role="cell" data-label={t.organizations.ssoRoleRole} className="py-1">{roleLabel(m.role)}</td>
+                <td role="cell" data-label={t.organizations.ssoRolePriority} className="py-1">{m.priority}</td>
+                <td role="cell" className="py-1 text-right">
                   <May permission="org.settings.write"><Button type="button" size="sm" variant="outline" disabled={busy || locked} onClick={() => remove(m)}>
                     {t.organizations.ssoRoleRemove}
                   </Button></May>

@@ -65,24 +65,24 @@ function DeliveryLedger({ workspaceId }: { workspaceId: string }) {
           {note}
         </p>
       )}
-      <table className="w-full text-xs" data-testid={`chat-ledger-${workspaceId}`}>
-        <thead>
-          <tr className="text-left text-gray-500 dark:text-gray-400">
-            <th className="py-1 pr-3 font-medium">{c.colWhen}</th>
-            <th className="py-1 pr-3 font-medium">{c.colEvent}</th>
-            <th className="py-1 pr-3 font-medium">{c.colRecipient}</th>
-            <th className="py-1 pr-3 font-medium">{c.colStatus}</th>
-            <th className="py-1 font-medium">{c.colReason}</th>
+      <table role="table" className="stack-table w-full text-xs" data-testid={`chat-ledger-${workspaceId}`}>
+        <thead role="rowgroup">
+          <tr role="row" className="text-left text-gray-500 dark:text-gray-400">
+            <th role="columnheader" className="py-1 pr-3 font-medium">{c.colWhen}</th>
+            <th role="columnheader" className="py-1 pr-3 font-medium">{c.colEvent}</th>
+            <th role="columnheader" className="py-1 pr-3 font-medium">{c.colRecipient}</th>
+            <th role="columnheader" className="py-1 pr-3 font-medium">{c.colStatus}</th>
+            <th role="columnheader" className="py-1 font-medium">{c.colReason}</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+        <tbody role="rowgroup" className="divide-y divide-gray-100 dark:divide-gray-800">
           {items.map((d) => (
-            <tr key={d.id} data-testid={`chat-delivery-${d.id}`} data-status={d.status}>
-              <td className="py-1 pr-3 whitespace-nowrap text-gray-600 dark:text-gray-300"><RelativeTime date={d.createdAt} /></td>
-              <td className="py-1 pr-3 font-mono text-gray-700 dark:text-gray-200">{d.eventKey}</td>
-              <td className="py-1 pr-3 text-gray-700 dark:text-gray-200">{d.recipient ?? '—'}</td>
-              <td className="py-1 pr-3"><Badge variant={STATUS_VARIANT[d.status]}>{c.status[d.status]}</Badge></td>
-              <td className="py-1 text-gray-600 dark:text-gray-300">
+            <tr role="row" key={d.id} data-testid={`chat-delivery-${d.id}`} data-status={d.status}>
+              <td role="cell" className="py-1 pr-3 whitespace-nowrap text-gray-600 dark:text-gray-300"><RelativeTime date={d.createdAt} /></td>
+              <td role="cell" data-label={c.colEvent} className="py-1 pr-3 font-mono text-gray-700 dark:text-gray-200">{d.eventKey}</td>
+              <td role="cell" data-label={c.colRecipient} data-empty={d.recipient == null || undefined} className="py-1 pr-3 text-gray-700 dark:text-gray-200">{d.recipient ?? '—'}</td>
+              <td role="cell" data-label={c.colStatus} className="py-1 pr-3"><Badge variant={STATUS_VARIANT[d.status]}>{c.status[d.status]}</Badge></td>
+              <td role="cell" data-label={c.colReason} className="py-1 text-gray-600 dark:text-gray-300">
                 {d.error ? <span className="font-mono break-all" data-testid={`chat-delivery-error-${d.id}`}>{d.error}</span> : null}
                 {d.status === 'FAILED' && (
                   <Button size="sm" variant="outline" className="ml-2" disabled={busy === d.id} onClick={() => retry(d.id)} data-testid={`chat-retry-${d.id}`}>

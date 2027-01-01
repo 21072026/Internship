@@ -450,26 +450,26 @@ export function KlaviyoCard() {
         <div className="mt-6" data-testid="klaviyo-preview-table">
           <h3 className="mb-2 text-sm font-semibold text-gray-900 dark:text-gray-100">{k.previewTitle}</h3>
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="text-gray-500">
-                <tr>
-                  <th className="py-1 pr-3 font-medium">{k.previewColumns.status}</th>
-                  <th className="py-1 pr-3 font-medium">{k.previewColumns.account}</th>
-                  <th className="py-1 pr-3 font-medium">{k.previewColumns.contact}</th>
-                  <th className="py-1 pr-3 font-medium">{k.previewColumns.email}</th>
-                  <th className="py-1 pr-3 font-medium">{k.previewColumns.source}</th>
-                  <th className="py-1 pr-3 font-medium">{k.previewColumns.consent}</th>
+            <table role="table" className="stack-table w-full text-left text-xs">
+              <thead role="rowgroup" className="text-gray-500">
+                <tr role="row">
+                  <th role="columnheader" className="py-1 pr-3 font-medium">{k.previewColumns.status}</th>
+                  <th role="columnheader" className="py-1 pr-3 font-medium">{k.previewColumns.account}</th>
+                  <th role="columnheader" className="py-1 pr-3 font-medium">{k.previewColumns.contact}</th>
+                  <th role="columnheader" className="py-1 pr-3 font-medium">{k.previewColumns.email}</th>
+                  <th role="columnheader" className="py-1 pr-3 font-medium">{k.previewColumns.source}</th>
+                  <th role="columnheader" className="py-1 pr-3 font-medium">{k.previewColumns.consent}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+              <tbody role="rowgroup" className="divide-y divide-gray-100 dark:divide-gray-800">
                 {preview.map((r) => (
-                  <tr key={r.row} title={r.reason ? importReasonText(r.reason, t.importReasons) : undefined}>
-                    <td className="py-1 pr-3">{k.statuses[r.status]}</td>
-                    <td className="py-1 pr-3">{r.accountName}</td>
-                    <td className="py-1 pr-3">{r.contactName}</td>
-                    <td className="py-1 pr-3 break-all">{r.email}</td>
-                    <td className="py-1 pr-3 break-all">{r.source}</td>
-                    <td className="py-1 pr-3">{r.consent}</td>
+                  <tr role="row" key={r.row} title={r.reason ? importReasonText(r.reason, t.importReasons) : undefined}>
+                    <td role="cell" className="py-1 pr-3">{k.statuses[r.status]}</td>
+                    <td role="cell" data-label={k.previewColumns.account} className="py-1 pr-3">{r.accountName}</td>
+                    <td role="cell" data-label={k.previewColumns.contact} className="py-1 pr-3">{r.contactName}</td>
+                    <td role="cell" data-label={k.previewColumns.email} className="py-1 pr-3 break-all">{r.email}</td>
+                    <td role="cell" data-label={k.previewColumns.source} className="py-1 pr-3 break-all">{r.source}</td>
+                    <td role="cell" data-label={k.previewColumns.consent} className="py-1 pr-3">{r.consent}</td>
                   </tr>
                 ))}
               </tbody>

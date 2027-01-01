@@ -319,24 +319,24 @@ export default function AdminAiPage() {
                 </label>
               </div>
               <div className="mt-4 overflow-x-auto">
-                <table className="w-full min-w-[560px] text-sm text-gray-800 dark:text-gray-200" data-testid="ai-console-switch-table">
-                  <thead>
-                    <tr className="text-left text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                      <th className="py-2 pr-3 font-medium">{a.colTask} / {a.colModel}</th>
-                      <th className="py-2 pr-3 font-medium">{a.colAudience}</th>
-                      <th className="py-2 pr-3 font-medium">{a.colEnabled}</th>
-                      <th className="py-2 font-medium">{a.colTaskQuota}</th>
+                <table role="table" className="stack-table w-full text-sm md:min-w-[560px] text-gray-800 dark:text-gray-200" data-testid="ai-console-switch-table">
+                  <thead role="rowgroup">
+                    <tr role="row" className="text-left text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                      <th role="columnheader" className="py-2 pr-3 font-medium">{a.colTask} / {a.colModel}</th>
+                      <th role="columnheader" className="py-2 pr-3 font-medium">{a.colAudience}</th>
+                      <th role="columnheader" className="py-2 pr-3 font-medium">{a.colEnabled}</th>
+                      <th role="columnheader" className="py-2 font-medium">{a.colTaskQuota}</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody role="rowgroup">
                     {policy.tasks.map((x) => (
-                      <tr key={x.id} className={`border-t border-gray-100 dark:border-gray-800 ${!policy.enabled || !x.enabled ? 'text-gray-400 dark:text-gray-500' : ''}`} data-testid={`ai-switch-row-${x.id}`}>
-                        <td className="py-2 pr-3">
+                      <tr role="row" key={x.id} className={`border-t border-gray-100 dark:border-gray-800 ${!policy.enabled || !x.enabled ? 'text-gray-400 dark:text-gray-500' : ''}`} data-testid={`ai-switch-row-${x.id}`}>
+                        <td role="cell" className="py-2 pr-3">
                           {taskName(x)}
                           <span className="block font-mono text-xs text-gray-500 dark:text-gray-400" data-testid={`ai-model-${x.id}`}>{models[x.id]}</span>
                         </td>
-                        <td className="py-2 pr-3">{x.audience === 'participant' ? a.audienceParticipant : a.audienceOperator}</td>
-                        <td className="py-2 pr-3">
+                        <td role="cell" data-label={a.colAudience} className="py-2 pr-3">{x.audience === 'participant' ? a.audienceParticipant : a.audienceOperator}</td>
+                        <td role="cell" data-label={a.colEnabled} className="py-2 pr-3">
                           <label className="inline-flex items-center gap-2">
                             <input
                               type="checkbox"
@@ -352,7 +352,7 @@ export default function AdminAiPage() {
                             <span>{x.enabled ? a.taskOn : a.taskOff}</span>
                           </label>
                         </td>
-                        <td className="py-2">
+                        <td role="cell" data-label={a.colTaskQuota} className="py-2">
                           <input
                             type="number"
                             disabled={readOnly}

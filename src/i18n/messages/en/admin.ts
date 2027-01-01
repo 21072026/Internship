@@ -563,6 +563,7 @@ const messages = {
     leaseExpired: 'expired',
   },
   activity: {
+    recordTitle: 'Change history',
     title: 'Activity log',
     subtitle: 'Auth events and key actions across the app',
     allLevels: 'All levels',

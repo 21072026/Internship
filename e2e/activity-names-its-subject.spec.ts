@@ -40,6 +40,23 @@ test('the log names the pairing, links to it, is filtered by it, and knows who o
     await page.getByTestId('log-target').first().click();
     await expect(page).toHaveURL(new RegExp(`/admin/candidates/${e.id}`));
 
+    // The record's own page tells the same, for the person, their mentor and the company.
+    await prisma.activityLog.create({ data: { orgId, action: 'company.view', targetType: 'company', targetId: company.id } });
+    await prisma.activityLog.create({ data: { orgId, action: 'company.update', actorEmail: admin, targetType: 'company', targetId: company.id, detail: 'renamed by hand' } });
+    const history = page.getByTestId('record-history');
+    for (const path of [`/admin/candidates/${e.id}`, `/admin/mentors/${m.id}`]) {
+      await page.goto(path);
+      await history.locator('summary').first().click();
+      await expect(history.getByText('Pairing opened')).toBeVisible();
+      await expect(history.getByText('Subject Admin').first()).toBeVisible();
+      await expect(history.getByText(`Company: empty → Acme ${stamp}`)).toBeVisible();
+    }
+    await page.goto(`/admin/companies/${company.id}`);
+    await history.locator('summary').first().click();
+    await expect(history.getByText('renamed by hand')).toBeVisible();
+    // Opening the page is a read, and a read is no change.
+    await expect(history.getByRole('listitem')).toHaveCount(1);
+
     const feed = await (await page.request.get('/api/admin/activity?action=user.merge')).json();
     expect(feed.items).toHaveLength(1);
     expect(feed.names).toEqual({});

@@ -435,10 +435,15 @@ export default function AdminInvitationsPage() {
         </div>
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900">
-          <table className="w-full text-sm" data-testid="invitations-table">
-            <thead>
-              <tr className="border-b border-gray-200 dark:border-gray-800 text-left text-gray-500">
-                <th className="px-4 py-3 w-10">
+          {/* The stacked rows of a phone have no header to hold it. */}
+          <May permission="org.invite"><label className="flex min-h-11 items-center gap-2 border-b border-gray-200 px-4 text-sm text-gray-600 dark:border-gray-800 md:hidden">
+            <input type="checkbox" checked={allSelected} onChange={toggleAll} data-testid="invitations-select-all-phone" />
+            {v.selectAll}
+          </label></May>
+          <table role="table" className="stack-table w-full text-sm" data-testid="invitations-table">
+            <thead role="rowgroup">
+              <tr role="row" className="border-b border-gray-200 dark:border-gray-800 text-left text-gray-500">
+                <th role="columnheader" className="px-4 py-3 w-10">
                   <May permission="org.invite"><input
                     type="checkbox"
                     checked={allSelected}
@@ -447,24 +452,24 @@ export default function AdminInvitationsPage() {
                     data-testid="invitations-select-all"
                   /></May>
                 </th>
-                <th className="px-4 py-3 font-medium">{v.columns.recipient}</th>
-                <th className="px-4 py-3 font-medium">{v.columns.role}</th>
-                <th className="px-4 py-3 font-medium">{v.columns.status}</th>
-                <th className="px-4 py-3 font-medium">{v.columns.sent}</th>
-                <th className="px-4 py-3 font-medium">{v.columns.opened}</th>
-                <th className="px-4 py-3 font-medium">{v.columns.registered}</th>
-                <th className="px-4 py-3 font-medium">{v.columns.verified}</th>
-                <th className="px-4 py-3 font-medium">{v.columns.invitedBy}</th>
+                <th role="columnheader" className="px-4 py-3 font-medium">{v.columns.recipient}</th>
+                <th role="columnheader" className="px-4 py-3 font-medium">{v.columns.role}</th>
+                <th role="columnheader" className="px-4 py-3 font-medium">{v.columns.status}</th>
+                <th role="columnheader" className="px-4 py-3 font-medium">{v.columns.sent}</th>
+                <th role="columnheader" className="px-4 py-3 font-medium">{v.columns.opened}</th>
+                <th role="columnheader" className="px-4 py-3 font-medium">{v.columns.registered}</th>
+                <th role="columnheader" className="px-4 py-3 font-medium">{v.columns.verified}</th>
+                <th role="columnheader" className="px-4 py-3 font-medium">{v.columns.invitedBy}</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {rows.map((row) => (
-                <tr
+                <tr role="row"
                   key={row.id}
                   data-testid={`invitation-row-${row.id}`}
                   className="border-b border-gray-100 dark:border-gray-800/60 last:border-0"
                 >
-                  <td className="px-4 py-3">
+                  <td role="cell" className="px-4 py-3">
                     <May permission="org.invite"><input
                       type="checkbox"
                       checked={selected.includes(row.id)}
@@ -473,29 +478,29 @@ export default function AdminInvitationsPage() {
                       data-testid={`invitation-select-${row.id}`}
                     /></May>
                   </td>
-                  <td className="px-4 py-3">
+                  <td role="cell" className="px-4 py-3">
                     <div className="font-medium text-gray-900 dark:text-gray-100">
                       {row.email ?? v.linkInvitation}
                     </div>
                     {row.label && <div className="text-xs text-gray-400">{row.label}</div>}
                   </td>
-                  <td className="px-4 py-3">
+                  <td role="cell" data-label={v.columns.role} className="px-4 py-3">
                     <RoleBadge role={row.role} />
                   </td>
-                  <td className="px-4 py-3">
+                  <td role="cell" data-label={v.columns.status} className="px-4 py-3">
                     <Badge variant={STATUS_VARIANT[row.status]} data-testid={`invitation-status-${row.id}`}>
                       {v.status[row.status]}
                     </Badge>
                   </td>
-                  <td className="px-4 py-3 text-gray-500"><RelativeTime date={row.createdAt} className="whitespace-nowrap" /></td>
-                  <td className="px-4 py-3 text-gray-500">{row.openedAt ? <RelativeTime date={row.openedAt} className="whitespace-nowrap" /> : '—'}</td>
-                  <td className="px-4 py-3 text-gray-500">
+                  <td role="cell" data-label={v.columns.sent} className="px-4 py-3 text-gray-500"><RelativeTime date={row.createdAt} className="whitespace-nowrap" /></td>
+                  <td role="cell" data-label={v.columns.opened} data-empty={row.openedAt == null || undefined} className="px-4 py-3 text-gray-500">{row.openedAt ? <RelativeTime date={row.openedAt} className="whitespace-nowrap" /> : '—'}</td>
+                  <td role="cell" data-label={v.columns.registered} data-empty={row.registeredAt == null || undefined} className="px-4 py-3 text-gray-500">
                     {row.registeredAt ? <RelativeTime date={row.registeredAt} className="whitespace-nowrap" /> : '—'}
                   </td>
-                  <td className="px-4 py-3 text-gray-500">
+                  <td role="cell" data-label={v.columns.verified} data-empty={row.verifiedAt == null || undefined} className="px-4 py-3 text-gray-500">
                     {row.verifiedAt ? <RelativeTime date={row.verifiedAt} className="whitespace-nowrap" /> : '—'}
                   </td>
-                  <td className="px-4 py-3 text-gray-500">{row.invitedByName ?? '—'}</td>
+                  <td role="cell" data-label={v.columns.invitedBy} data-empty={row.invitedByName == null || undefined} className="px-4 py-3 text-gray-500">{row.invitedByName ?? '—'}</td>
                 </tr>
               ))}
             </tbody>

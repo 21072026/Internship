@@ -563,6 +563,7 @@ const messages: typeof en = {
     leaseExpired: 'süresi dolmuş',
   },
   activity: {
+    recordTitle: 'Değişiklik geçmişi',
     title: 'Aktivite günlüğü',
     subtitle: 'Kimlik olayları ve uygulama genelinde önemli işlemler',
     allLevels: 'Tüm seviyeler',

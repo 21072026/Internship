@@ -29,6 +29,7 @@ import { DocumentsManager } from '@/components/DocumentsManager';
 import { CertificateGenerator } from '@/components/CertificateGenerator';
 import { canIssueCertificate } from '@/lib/certificateEligibility';
 import { UserActivityPanel } from '@/components/UserActivityPanel';
+import { RecordHistoryPanel } from '@/components/admin/RecordHistoryPanel';
 import { CandidateEraseDangerZone } from '@/components/CandidateEraseDangerZone';
 import { AddInteractionForm } from '@/components/AddInteractionForm';
 import { ContactActions } from '@/components/ContactActions';
@@ -890,6 +891,7 @@ export default function AdminMenteeDetailPage() {
           <DocumentsManager targetUserId={id} />
         </div>
         {wholeOrg && <UserActivityPanel userId={id} />}
+        <RecordHistoryPanel recordId={id} />
         {user?.role === 'MENTEE' && (
           <May permission="user.merge"><Link href={`/admin/duplicates?with=${id}`} data-testid="merge-candidate" className="text-sm text-blue-600 hover:underline dark:text-blue-300">
             {t.candidateDetail.mergeWith}

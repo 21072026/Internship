@@ -168,49 +168,49 @@ export function ContributorTermsReport({
         </div>
       ) : (
         <div tabIndex={0} role="region" aria-label={labels.title} className="overflow-x-auto rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900">
-          <table className="w-full text-sm" data-testid="terms-report-table">
-            <thead>
-              <tr className="border-b border-gray-200 dark:border-gray-800 text-left text-gray-500">
-                <th className="px-4 py-3 font-medium">{labels.colName}</th>
-                <th className="px-4 py-3 font-medium">{labels.colScope}</th>
-                <th className="px-4 py-3 font-medium">{labels.colTerms}</th>
-                <th className="px-4 py-3 font-medium">{labels.colAcceptedAt}</th>
-                <th className="px-4 py-3 font-medium">{labels.colStatus}</th>
-                <th className="px-4 py-3 font-medium">{labels.colEvidence}</th>
+          <table role="table" className="stack-table w-full text-sm" data-testid="terms-report-table">
+            <thead role="rowgroup">
+              <tr role="row" className="border-b border-gray-200 dark:border-gray-800 text-left text-gray-500">
+                <th role="columnheader" className="px-4 py-3 font-medium">{labels.colName}</th>
+                <th role="columnheader" className="px-4 py-3 font-medium">{labels.colScope}</th>
+                <th role="columnheader" className="px-4 py-3 font-medium">{labels.colTerms}</th>
+                <th role="columnheader" className="px-4 py-3 font-medium">{labels.colAcceptedAt}</th>
+                <th role="columnheader" className="px-4 py-3 font-medium">{labels.colStatus}</th>
+                <th role="columnheader" className="px-4 py-3 font-medium">{labels.colEvidence}</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {filtered.map((r) => {
                 const Icon = STATUS_ICON[r.status];
                 return (
-                  <tr
+                  <tr role="row"
                     key={`${r.userId}-${r.termsKey}-${r.projectId ?? 'platform'}`}
                     data-testid={`terms-report-row-${r.userId}-${r.projectId ?? 'platform'}`}
                     className="border-b border-gray-100 dark:border-gray-800/60 last:border-0"
                   >
-                    <td className="px-4 py-3">
+                    <td role="cell" className="px-4 py-3">
                       <div className="font-medium text-gray-900 dark:text-gray-100"><PersonHoverCard personId={r.userId} name={r.fullName} role={r.role} /></div>
                       <div className="text-xs text-gray-400">{r.email}</div>
                     </td>
-                    <td className="px-4 py-3 text-gray-600 dark:text-gray-300">
+                    <td role="cell" data-label={labels.colScope} className="px-4 py-3 text-gray-600 dark:text-gray-300">
                       {r.projectName ?? labels.scopePlatform}
                     </td>
-                    <td className="px-4 py-3 text-gray-600 dark:text-gray-300">
+                    <td role="cell" data-label={labels.colTerms} className="px-4 py-3 text-gray-600 dark:text-gray-300">
                       {r.termsKey} v{r.currentVersion}
                       {r.status === 'outdated' && (
                         <span className="ml-1 text-xs text-amber-600">({labels.acceptedVersionShort} v{r.acceptedVersion})</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-gray-600 dark:text-gray-300">
+                    <td role="cell" data-label={labels.colAcceptedAt} data-empty={r.acceptedAt == null || undefined} className="px-4 py-3 text-gray-600 dark:text-gray-300">
                       {r.acceptedAt ? formatDate(new Date(r.acceptedAt), locale) : '—'}
                     </td>
-                    <td className="px-4 py-3">
+                    <td role="cell" data-label={labels.colStatus} className="px-4 py-3">
                       <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_STYLE[r.status]}`}>
                         <Icon className="h-3.5 w-3.5" />
                         {statusLabel(r.status)}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-xs text-gray-500">
+                    <td role="cell" data-label={labels.colEvidence} data-empty={!r.evidence || undefined} className="px-4 py-3 text-xs text-gray-500">
                       {r.evidence ? labels.evidenceRecorded : '—'}
                     </td>
                   </tr>

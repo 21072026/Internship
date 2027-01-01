@@ -85,34 +85,34 @@ export function WebhookDeliveries({ hookId }: { hookId: string }) {
         <p className="text-xs text-gray-400">{t.integrations.deliveriesEmpty}</p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-xs" data-testid={`webhook-deliveries-table-${hookId}`}>
-            <thead>
-              <tr className="text-left text-gray-500 dark:text-gray-400">
-                <th className="py-1 pr-2 font-medium">{t.integrations.deliveryWhen}</th>
-                <th className="py-1 pr-2 font-medium">{t.integrations.deliveryEvent}</th>
-                <th className="py-1 pr-2 font-medium">{t.integrations.deliveryStatus}</th>
-                <th className="py-1 pr-2 font-medium">{t.integrations.deliveryCode}</th>
-                <th className="py-1 pr-2 font-medium">{t.integrations.deliveryAttempt}</th>
-                <th className="py-1 pr-2 font-medium">{t.integrations.deliveryDuration}</th>
-                <th className="py-1 pr-2 font-medium">{t.integrations.deliveryError}</th>
-                <td className="py-1" />
+          <table role="table" className="stack-table w-full text-xs" data-testid={`webhook-deliveries-table-${hookId}`}>
+            <thead role="rowgroup">
+              <tr role="row" className="text-left text-gray-500 dark:text-gray-400">
+                <th role="columnheader" className="py-1 pr-2 font-medium">{t.integrations.deliveryWhen}</th>
+                <th role="columnheader" className="py-1 pr-2 font-medium">{t.integrations.deliveryEvent}</th>
+                <th role="columnheader" className="py-1 pr-2 font-medium">{t.integrations.deliveryStatus}</th>
+                <th role="columnheader" className="py-1 pr-2 font-medium">{t.integrations.deliveryCode}</th>
+                <th role="columnheader" className="py-1 pr-2 font-medium">{t.integrations.deliveryAttempt}</th>
+                <th role="columnheader" className="py-1 pr-2 font-medium">{t.integrations.deliveryDuration}</th>
+                <th role="columnheader" className="py-1 pr-2 font-medium">{t.integrations.deliveryError}</th>
+                <td role="cell" className="py-1" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+            <tbody role="rowgroup" className="divide-y divide-gray-100 dark:divide-gray-800">
               {rows.map((r) => (
-                <tr key={r.id} data-testid={`webhook-delivery-${r.id}`}>
-                  <td className="py-1 pr-2 whitespace-nowrap"><RelativeTime date={r.createdAt} /></td>
-                  <td className="py-1 pr-2 font-mono">{r.eventName}</td>
-                  <td className="py-1 pr-2">
+                <tr role="row" key={r.id} data-testid={`webhook-delivery-${r.id}`}>
+                  <td role="cell" className="py-1 pr-2 whitespace-nowrap"><RelativeTime date={r.createdAt} /></td>
+                  <td role="cell" data-label={t.integrations.deliveryEvent} className="py-1 pr-2 font-mono">{r.eventName}</td>
+                  <td role="cell" data-label={t.integrations.deliveryStatus} className="py-1 pr-2">
                     <span className={`rounded-full px-2 py-0.5 ${STATUS_CLASS[r.status]}`}>
                       {t.integrations[`deliveryStatus${r.status}` as const]}
                     </span>
                   </td>
-                  <td className="py-1 pr-2">{r.responseCode ?? '—'}</td>
-                  <td className="py-1 pr-2">{r.attempt}</td>
-                  <td className="py-1 pr-2">{r.durationMs != null ? `${r.durationMs} ms` : '—'}</td>
-                  <td className="py-1 pr-2 max-w-[16rem] truncate" title={r.error ?? undefined}>{r.error ?? ''}</td>
-                  <td className="py-1 text-right">
+                  <td role="cell" data-label={t.integrations.deliveryCode} data-empty={r.responseCode == null || undefined} className="py-1 pr-2">{r.responseCode ?? '—'}</td>
+                  <td role="cell" data-label={t.integrations.deliveryAttempt} className="py-1 pr-2">{r.attempt}</td>
+                  <td role="cell" data-label={t.integrations.deliveryDuration} data-empty={r.durationMs == null || undefined} className="py-1 pr-2">{r.durationMs != null ? `${r.durationMs} ms` : '—'}</td>
+                  <td role="cell" data-label={t.integrations.deliveryError} data-empty={r.error == null || undefined} className="py-1 pr-2 max-w-[16rem] truncate" title={r.error ?? undefined}>{r.error ?? ''}</td>
+                  <td role="cell" className="py-1 text-right">
                     {r.status !== 'PENDING' && (
                       <button type="button" disabled={busy} className="text-blue-600 hover:underline disabled:opacity-50" data-testid={`webhook-replay-${r.id}`} onClick={() => void replay(r.id)}>
                         {t.integrations.replay}

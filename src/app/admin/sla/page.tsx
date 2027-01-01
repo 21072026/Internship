@@ -224,23 +224,23 @@ export default function AdminSlaPage() {
           )
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm" data-testid="sla-table">
-              <thead>
-                <tr className="text-left text-xs text-gray-500 border-b border-gray-200 dark:border-gray-700">
-                  <td className="py-2 pr-2 w-8" />
-                  <th className="py-2 pr-3">{S.colName}</th>
-                  <th className="py-2 pr-3">{S.colStage}</th>
-                  <th className="py-2 pr-3">{S.colPastDue}</th>
-                  <th className="py-2 pr-3">{S.colLevel}</th>
-                  <th className="py-2 pr-3">{S.colOwner}</th>
-                  <th className="py-2 pr-3">{S.colState}</th>
-                  <td className="py-2" />
+            <table role="table" className="stack-table w-full text-sm" data-testid="sla-table">
+              <thead role="rowgroup">
+                <tr role="row" className="text-left text-xs text-gray-500 border-b border-gray-200 dark:border-gray-700">
+                  <td role="cell" className="py-2 pr-2 w-8" />
+                  <th role="columnheader" className="py-2 pr-3">{S.colName}</th>
+                  <th role="columnheader" className="py-2 pr-3">{S.colStage}</th>
+                  <th role="columnheader" className="py-2 pr-3">{S.colPastDue}</th>
+                  <th role="columnheader" className="py-2 pr-3">{S.colLevel}</th>
+                  <th role="columnheader" className="py-2 pr-3">{S.colOwner}</th>
+                  <th role="columnheader" className="py-2 pr-3">{S.colState}</th>
+                  <td role="cell" className="py-2" />
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 {data.items.map((it) => (
-                  <tr key={it.id} className="border-b border-gray-100 dark:border-gray-800 align-top" data-testid={`sla-row-${it.id}`}>
-                    <td className="py-2 pr-2">
+                  <tr role="row" key={it.id} className="border-b border-gray-100 dark:border-gray-800 align-top" data-testid={`sla-row-${it.id}`}>
+                    <td role="cell" className="py-2 pr-2">
                       <input
                         type="checkbox"
                         aria-label={S.selectRow.replace('{name}', it.menteeName)}
@@ -256,24 +256,24 @@ export default function AdminSlaPage() {
                         }
                       />
                     </td>
-                    <td className="py-2 pr-3">
+                    <td role="cell" className="py-2 pr-3">
                       <Link href={`/admin/candidates/${it.menteeId}`} className="text-blue-600 hover:underline">
                         {it.menteeName}
                       </Link>
                     </td>
-                    <td className="py-2 pr-3">{stageLabel(it.stageKey)}</td>
-                    <td className="py-2 pr-3">{fillTemplate(S.daysPastDue, { n: String(it.daysPastDue) })}</td>
-                    <td className="py-2 pr-3">
+                    <td role="cell" data-label={S.colStage} className="py-2 pr-3">{stageLabel(it.stageKey)}</td>
+                    <td role="cell" data-label={S.colPastDue} className="py-2 pr-3">{fillTemplate(S.daysPastDue, { n: String(it.daysPastDue) })}</td>
+                    <td role="cell" data-label={S.colLevel} className="py-2 pr-3">
                       <Badge variant={it.level >= 2 ? 'danger' : 'warning'}>{it.level >= 2 ? S.levelAdmin : S.levelMentor}</Badge>
                     </td>
-                    <td className="py-2 pr-3">{it.ownerName}</td>
-                    <td className="py-2 pr-3 text-xs text-gray-600 dark:text-gray-400">
+                    <td role="cell" data-label={S.colOwner} className="py-2 pr-3">{it.ownerName}</td>
+                    <td role="cell" data-label={S.colState} className="py-2 pr-3 text-xs text-gray-600 dark:text-gray-400">
                       {it.acknowledgedAt && <div>{S.acknowledged}</div>}
                       {it.snoozedUntil && new Date(it.snoozedUntil).getTime() > Date.now() && (
                         <div>{fillTemplate(S.snoozedUntil, { date: formatDate(it.snoozedUntil, locale) })}</div>
                       )}
                     </td>
-                    <td className="py-2 text-right whitespace-nowrap">
+                    <td role="cell" className="py-2 text-right whitespace-nowrap">
                       {!it.acknowledgedAt && (
                         <Button size="sm" variant="outline" disabled={busy} onClick={() => acknowledge([it.id])} data-testid={`sla-ack-${it.id}`}>
                           {S.acknowledge}

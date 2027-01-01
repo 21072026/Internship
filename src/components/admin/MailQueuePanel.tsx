@@ -107,34 +107,34 @@ export function MailQueuePanel() {
       /* tabIndex: the rows do not wrap, so a keyboard user must be able to
          pan the scroller (same trade-off as the delivery log above it). */
       <div className="overflow-x-auto" tabIndex={0}>
-        <table className="w-full text-xs" data-testid={testId}>
-          <thead>
-            <tr className="text-left text-gray-500 dark:text-gray-400">
-              <th className="py-1 pr-2 font-medium">{s.mailQueueColWhen}</th>
-              <th className="py-1 pr-2 font-medium">{s.mailQueueColLane}</th>
-              <th className="py-1 pr-2 font-medium">{s.mailQueueColCategory}</th>
-              <th className="py-1 pr-2 font-medium">{s.mailQueueColWorld}</th>
-              <th className="py-1 pr-2 font-medium">{s.mailQueueColAttempts}</th>
-              <th className="py-1 pr-2 font-medium">{s.mailQueueColReason}</th>
-              <th className="py-1 pr-2 font-medium">{s.mailQueueColRecipient}</th>
-              <td className="py-1" />
+        <table role="table" className="stack-table w-full text-xs" data-testid={testId}>
+          <thead role="rowgroup">
+            <tr role="row" className="text-left text-gray-500 dark:text-gray-400">
+              <th role="columnheader" className="py-1 pr-2 font-medium">{s.mailQueueColWhen}</th>
+              <th role="columnheader" className="py-1 pr-2 font-medium">{s.mailQueueColLane}</th>
+              <th role="columnheader" className="py-1 pr-2 font-medium">{s.mailQueueColCategory}</th>
+              <th role="columnheader" className="py-1 pr-2 font-medium">{s.mailQueueColWorld}</th>
+              <th role="columnheader" className="py-1 pr-2 font-medium">{s.mailQueueColAttempts}</th>
+              <th role="columnheader" className="py-1 pr-2 font-medium">{s.mailQueueColReason}</th>
+              <th role="columnheader" className="py-1 pr-2 font-medium">{s.mailQueueColRecipient}</th>
+              <td role="cell" className="py-1" />
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             {rows.map((r) => (
-              <tr key={r.id} data-testid={`mail-queue-row-${r.id}`} className="border-t border-gray-100 dark:border-gray-800">
-                <td className="py-1.5 pr-2 whitespace-nowrap text-gray-500 dark:text-gray-400">
+              <tr role="row" key={r.id} data-testid={`mail-queue-row-${r.id}`} className="border-t border-gray-100 dark:border-gray-800">
+                <td role="cell" className="py-1.5 pr-2 whitespace-nowrap text-gray-500 dark:text-gray-400">
                   <RelativeTime date={r.queuedAt} title={formatDateTime(r.queuedAt, locale)} />
                 </td>
-                <td className="py-1.5 pr-2 whitespace-nowrap">{laneLabel(r.lane)}</td>
-                <td className="py-1.5 pr-2 whitespace-nowrap">{r.category ?? '—'}</td>
-                <td className="py-1.5 pr-2 whitespace-nowrap text-gray-500 dark:text-gray-400">{r.world ?? '—'}</td>
-                <td className="py-1.5 pr-2 whitespace-nowrap">
+                <td role="cell" data-label={s.mailQueueColLane} className="py-1.5 pr-2 whitespace-nowrap">{laneLabel(r.lane)}</td>
+                <td role="cell" data-label={s.mailQueueColCategory} data-empty={r.category == null || undefined} className="py-1.5 pr-2 whitespace-nowrap">{r.category ?? '—'}</td>
+                <td role="cell" data-label={s.mailQueueColWorld} data-empty={r.world == null || undefined} className="py-1.5 pr-2 whitespace-nowrap text-gray-500 dark:text-gray-400">{r.world ?? '—'}</td>
+                <td role="cell" data-label={s.mailQueueColAttempts} className="py-1.5 pr-2 whitespace-nowrap">
                   {r.attempts}/{r.maxAttempts}
                 </td>
-                <td className="py-1.5 pr-2 whitespace-nowrap font-mono">{r.reason ?? '—'}</td>
-                <td className="py-1.5 pr-2 whitespace-nowrap font-mono text-gray-500 dark:text-gray-400">{r.rcpt ?? '—'}</td>
-                <td className="py-1.5 whitespace-nowrap text-right">
+                <td role="cell" data-label={s.mailQueueColReason} data-empty={r.reason == null || undefined} className="py-1.5 pr-2 whitespace-nowrap font-mono">{r.reason ?? '—'}</td>
+                <td role="cell" data-label={s.mailQueueColRecipient} data-empty={r.rcpt == null || undefined} className="py-1.5 pr-2 whitespace-nowrap font-mono text-gray-500 dark:text-gray-400">{r.rcpt ?? '—'}</td>
+                <td role="cell" className="py-1.5 whitespace-nowrap text-right">
                   {r.actionable ? (
                     <May permission="mail.write"><Button
                       type="button"

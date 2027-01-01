@@ -157,24 +157,24 @@ export function OrphanApplicantsPanel() {
         </div>
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-gray-200 text-left text-gray-500 dark:border-gray-800">
-                <th className="px-4 py-3 font-medium">{o.colApplicant}</th>
-                <th className="px-4 py-3 font-medium">{o.colApplied}</th>
-                <th className="px-4 py-3 font-medium">{o.colDeclinedBy}</th>
-                <th className="px-4 py-3 font-medium">{o.colDeleteIn}</th>
-                <td className="px-4 py-3 font-medium" />
+          <table role="table" className="stack-table w-full text-sm">
+            <thead role="rowgroup">
+              <tr role="row" className="border-b border-gray-200 text-left text-gray-500 dark:border-gray-800">
+                <th role="columnheader" className="px-4 py-3 font-medium">{o.colApplicant}</th>
+                <th role="columnheader" className="px-4 py-3 font-medium">{o.colApplied}</th>
+                <th role="columnheader" className="px-4 py-3 font-medium">{o.colDeclinedBy}</th>
+                <th role="columnheader" className="px-4 py-3 font-medium">{o.colDeleteIn}</th>
+                <td role="cell" className="px-4 py-3 font-medium" />
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {data.items.map((row) => (
-                <tr
+                <tr role="row"
                   key={row.id}
                   data-testid={`orphan-row-${row.id}`}
                   className="border-b border-gray-100 last:border-0 dark:border-gray-800/60"
                 >
-                  <td className="px-4 py-3">
+                  <td role="cell" className="px-4 py-3">
                     <Link
                       href={`/admin/candidates/${row.id}`}
                       className="font-medium text-gray-900 hover:underline dark:text-gray-100"
@@ -183,10 +183,10 @@ export function OrphanApplicantsPanel() {
                     </Link>
                     <div className="text-xs text-gray-400">{row.email}</div>
                   </td>
-                  <td className="px-4 py-3 text-gray-600 dark:text-gray-300">
+                  <td role="cell" data-label={o.colApplied} className="px-4 py-3 text-gray-600 dark:text-gray-300">
                     <RelativeTime date={row.createdAt} />
                   </td>
-                  <td className="px-4 py-3 text-gray-600 dark:text-gray-300">
+                  <td role="cell" data-label={o.colDeclinedBy} className="px-4 py-3 text-gray-600 dark:text-gray-300">
                     {/* "No decision recorded" is only true when there is no
                         decision. A declined request whose decider's account has
                         since been deleted has a DATE — printing both would put
@@ -196,7 +196,7 @@ export function OrphanApplicantsPanel() {
                       <div className="text-xs text-gray-400"><RelativeTime date={row.declinedAt} /></div>
                     )}
                   </td>
-                  <td className="px-4 py-3">
+                  <td role="cell" data-label={o.colDeleteIn} className="px-4 py-3">
                     {/* The countdown already accounts for an outstanding
                         set-password link, which holds the sweep off until it
                         expires (clause 7 in src/lib/orphanApplicant.ts) — so a
@@ -224,7 +224,7 @@ export function OrphanApplicantsPanel() {
                       </div>
                     )}
                   </td>
-                  <td className="px-4 py-3">
+                  <td role="cell" className="px-4 py-3">
                     {erasing === row.id ? (
                       <UserEraseForm
                         userId={row.id}

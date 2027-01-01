@@ -1,3 +1,4 @@
+import { RecordHistoryPanel } from '@/components/admin/RecordHistoryPanel';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { getServerSession } from 'next-auth';
@@ -71,6 +72,7 @@ export default async function AdminCompanyDetailPage({ params }: { params: Promi
   });
   const stages = await resolvePipelineStages(session.user.orgId, locale);
   return (
+    <div className="space-y-6">
     <CompanyDetailView
       data={data}
       role={session.user.role}
@@ -86,5 +88,7 @@ export default async function AdminCompanyDetailPage({ params }: { params: Promi
       enquiry={<LeadEnquiryCard enquiries={enquiries} locale={locale} L={t.sales.lead.enquiry} openRolesLabel={t.companyInquiriesAdmin.openRoles} />}
       accountNotes={await accountNotesFor(session, id)}
     />
+    <RecordHistoryPanel recordId={id} />
+    </div>
   );
 }

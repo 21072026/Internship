@@ -7,7 +7,7 @@ import { getServerDictionary } from '@/i18n/server';
 import { searchWhere } from '@/lib/searchText';
 import type { Prisma } from '@prisma/client';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
-import { accountIdsMatching, logNames, targetIdsMatching } from '@/lib/logNames';
+import { accountIdsMatching, logNames, recordTargetIds, targetIdsMatching } from '@/lib/logNames';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 
 const PAGE_SIZE = 50;
@@ -15,7 +15,8 @@ const LEVELS = ['DEBUG', 'INFO', 'WARNING', 'ERROR'] as const;
 
 // GET — admin activity feed with filters: level, action (a piece of the
 // code, or its name in the reader's language), q (the actor's name or e-mail address),
-// target (whom or what it was done to: a name or an id), and page.
+// target (whom or what it was done to: a name or an id), record (the changes
+// to one record, for its own page: no reads and no debug rows), and page.
 //
 // Only the caller's own tenant (cross-world isolation): an INTERNSHIP admin
 // and a MARKETING admin each see their own org's entries. A row still NULL —
@@ -50,6 +51,8 @@ export async function GET(request: Request) {
     });
   }
   if (target) terms.push({ targetId: { in: await targetIdsMatching(target, tenant) } });
+  const record = sp.get('record')?.trim();
+  if (record) terms.push({ targetId: { in: await recordTargetIds(record, tenant) }, level: { not: 'DEBUG' }, action: { not: 'company.view' } });
   if (terms.length > 0) where.AND = terms;
   const scoped = withinTenant(where, tenant);
 
