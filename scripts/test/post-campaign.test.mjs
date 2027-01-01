@@ -96,6 +96,11 @@ test('the address block follows DIN 5008', () => {
   ]);
   assert.equal(addressBlock({ companyName: 'Shop', address: '' }), null);
   assert.equal(addressBlock({ companyName: 'S', address: 'a\nb\nc\nd\ne\nf\ng' }).length, 6);
+  // The town and the country survive a long address: what stands above the street shares a line.
+  assert.deepEqual(
+    addressBlock({ companyName: 'Musterbau GmbH', contactName: 'Eva Weber', address: 'Technologiepark, Haus 4, 2. OG, Ringstr. 2, 1010 Wien', country: 'AT', countryName: () => 'Österreich' }),
+    ['Musterbau GmbH', 'z. Hd. Eva Weber', 'Technologiepark, Haus 4, 2. OG', 'Ringstr. 2', '1010 Wien', 'ÖSTERREICH'],
+  );
 });
 
 test('the salutation never guesses a gender', () => {
