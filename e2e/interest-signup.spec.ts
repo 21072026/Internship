@@ -211,7 +211,8 @@ test('confirmation mail contains the confirmation link and RFC 8058 unsubscribe 
     resetMailTransportsForTests();
     expect(await sendSubscriberMail(row.id, true)).toBe('SENT');
     expect(smtp.messages).toHaveLength(1);
-    const message = smtp.messages[0].data;
+    // The body is quoted-printable: a long line, the link included, may be folded with `=`.
+    const message = smtp.messages[0].data.replace(/=\r?\n/g, '');
     expect(message).toMatch(/List-Unsubscribe:/i);
     expect(message).toMatch(/List-Unsubscribe-Post: List-Unsubscribe=One-Click/i);
     expect(message).toContain('/interest/confirm');
