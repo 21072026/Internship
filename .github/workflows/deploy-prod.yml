@@ -251,6 +251,14 @@ jobs:
           git checkout -q --force --detach FETCH_HEAD
           git clean -qfdx
 
+      # A swap during a load test makes its numbers worthless (#4991). At most 10
+      # minutes, and never red. A manual dispatch does not wait.
+      - name: Wait for a running load test
+        if: ${{ github.event_name != 'workflow_dispatch' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash infra/server/wait-for-load-test.sh
+
       - name: Deploy
         env:
           IMAGE: ${{ needs.build.outputs.image }}

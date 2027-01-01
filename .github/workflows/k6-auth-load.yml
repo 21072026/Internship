@@ -45,7 +45,12 @@ jobs:
   load:
     name: k6 ${{ matrix.scenario }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # actions: read lets the wait step see a running deploy.
+    permissions:
+      actions: read
+      contents: read
+    # 15 for the run, up to 15 more for the wait.
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       # One at a time: the two scenarios would otherwise measure each other.
@@ -67,6 +72,14 @@ jobs:
           tar -xzf "$dir/k6.tgz" --strip-components=1 -C "$dir"
           "$dir/k6" version
           echo "$dir" >> "$GITHUB_PATH"
+
+      # Prod, preview, demo and topic envs share one server; a run during a swap
+      # measures the swap (#4991). Bounded, and never red by itself. The deploy
+      # jobs hold while this step or the measurement runs; they know it by name.
+      - name: Wait for running deploys
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/wait-for-deploys.mjs
 
       - name: Run k6/authenticated-load.js
         if: matrix.scenario == 'auth'
