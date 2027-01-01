@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "**Requisitions and offers as CSV** (#4940): both admin lists have \"Export CSV\", with the filters that are set and every page of the list. The file has the columns of the screen, so an offer's pay is not in it. The placement ledger uses the same link: without the plan's export the page now says so, where the link used to open a page of JSON.",
+  "notes": {
+    "en": ["You can download requisitions and offers as a CSV file, filtered as on the screen."],
+    "tr": ["İş taleplerini ve teklifleri ekrandaki filtrelerle CSV dosyası olarak indirebilirsin."],
+    "de": ["Stellen und Angebote kannst du als CSV-Datei herunterladen, gefiltert wie auf dem Bildschirm."]
+  }
+}

@@ -10,6 +10,7 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
+import { ExportCsvLink } from '@/components/admin/ExportCsvLink';
 import { SearchSelect } from '@/components/ui/SearchSelect';
 import { Textarea } from '@/components/ui/Textarea';
 import { useT } from '@/i18n/client';
@@ -105,15 +106,22 @@ export function RequisitionsManager({ admin }: { admin: boolean }) {
   const formDialogRef = useModalFocus<HTMLFormElement>(showForm, () => setShowForm(false));
 
   const statusLabel = (status: string) => r.statuses[status as keyof typeof r.statuses] ?? status;
+  // The filters as the list and its file send them.
+  const filterQuery = useMemo(() => {
+    const qs = new URLSearchParams();
+    if (search.trim()) qs.set('search', search.trim());
+    if (companyFilter) qs.set('companyId', companyFilter);
+    if (statusFilter) qs.set('status', statusFilter);
+    return qs.toString();
+  }, [search, companyFilter, statusFilter]);
   const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
     const isLatest = beginRequest();
     setLoading(true);
     setError('');
-    const qs = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) });
-    if (search.trim()) qs.set('search', search.trim());
-    if (companyFilter) qs.set('companyId', companyFilter);
-    if (statusFilter) qs.set('status', statusFilter);
+    const qs = new URLSearchParams(filterQuery);
+    qs.set('page', String(page));
+    qs.set('pageSize', String(PAGE_SIZE));
     try {
       const res = await fetch(`/api/requisitions?${qs}`);
       const data = await res.json();
@@ -127,7 +135,7 @@ export function RequisitionsManager({ admin }: { admin: boolean }) {
       setCouldPublish(!!data.couldPublishRoles);
     } catch (e) { if (isLatest()) { setError(shownMessage(e, r.errors.loadFailed)); setUnread(true); setItems([]); } }
     finally { if (isLatest()) setLoading(false); }
-  }, [t, page, search, companyFilter, statusFilter, r.errors.loadFailed, beginRequest]);
+  }, [t, page, filterQuery, r.errors.loadFailed, beginRequest]);
 
   useEffect(() => { void load(); }, [load]);
   useLastPage(loading || error ? null : items, total, PAGE_SIZE, page, setPage);
@@ -200,7 +208,10 @@ export function RequisitionsManager({ admin }: { admin: boolean }) {
   return <div data-testid={admin ? 'admin-requisitions' : 'company-requisitions'}>
     <div className="flex flex-wrap items-start justify-between gap-3 mb-6">
       <div><h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{r.title}</h1><p className="text-gray-500 dark:text-gray-400 mt-1">{r.subtitle}</p></div>
-      <May permission="company.write"><Button onClick={openCreate}><Plus className="h-4 w-4" />{r.create}</Button></May>
+      <div className="flex flex-wrap items-start gap-2">
+        {admin && <ExportCsvLink dataset="requisitions" qs={filterQuery} />}
+        <May permission="company.write"><Button onClick={openCreate}><Plus className="h-4 w-4" />{r.create}</Button></May>
+      </div>
     </div>
     <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-5">
       <Input aria-label={r.filters.searchPlaceholder} placeholder={r.filters.searchPlaceholder} value={search} onChange={(e) => set({ search: e.target.value })} />

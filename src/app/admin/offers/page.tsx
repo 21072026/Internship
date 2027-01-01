@@ -18,6 +18,7 @@ import { DECLINE_REASON_CODES, OFFER_STATUSES } from '@/lib/offers';
 import { OfferBenchmarkCard } from '@/components/OfferBenchmarkCard';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { OptionsError } from '@/components/ui/OptionsError';
+import { ExportCsvLink } from '@/components/admin/ExportCsvLink';
 import { SearchSelect } from '@/components/ui/SearchSelect';
 import { useOptions } from '@/lib/useOptions';
 
@@ -193,9 +194,12 @@ function OffersIndex() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{a.title}</h1>
-        <p className="text-gray-500 mt-1 max-w-3xl">{a.subtitle}</p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{a.title}</h1>
+          <p className="text-gray-500 mt-1 max-w-3xl">{a.subtitle}</p>
+        </div>
+        <ExportCsvLink dataset="offers" qs={query} />
       </div>
 
       {/* Structured compensation read model (#1851); collapsed until asked. */}

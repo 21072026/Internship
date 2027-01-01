@@ -55,7 +55,7 @@ const messages = {
     publishHint: 'Only signed-in candidates see your open roles. You can also give each one a public page to share.',
     publishHintLink: 'Open the setting',
     title: 'Requisitions', subtitle: 'Manage structured hiring demand and open positions.', create: 'Create requisition', edit: 'Edit', save: 'Save', cancel: 'Cancel', close: 'Cancel requisition', closeConfirm: 'Cancel “{title}”? Nobody can apply to it afterwards. The applicants and their history stay, and you can reopen it through Edit.', closeKeep: 'Keep it', details: 'Details',
-    requisitionTitle: 'Title', description: 'Description', openings: 'Openings', filled: 'Filled', requiredSkills: 'Required skills', skillsHint: 'A pasted list is split for you.', city: 'City', workMode: 'Work mode', startDate: 'Start date', owner: 'Owner', noOwner: 'No owner', company: 'Company', status: 'Status',
+    createdOn: 'Created', requisitionTitle: 'Title', description: 'Description', openings: 'Openings', filled: 'Filled', requiredSkills: 'Required skills', skillsHint: 'A pasted list is split for you.', city: 'City', workMode: 'Work mode', startDate: 'Start date', owner: 'Owner', noOwner: 'No owner', company: 'Company', status: 'Status',
     applications: 'Applications', newApplications: '{n} new',
     statuses: { DRAFT: 'Draft', OPEN: 'Open', ON_HOLD: 'On hold', FILLED: 'Filled', CANCELLED: 'Cancelled' },
     filters: { searchPlaceholder: 'Search requisitions...', allCompanies: 'All companies', allStatuses: 'All statuses' },
@@ -164,7 +164,6 @@ const messages = {
     title: 'Placements',
     subtitle: 'One row per hire: who was placed, where, credited to which mentor and source, and whether it has been invoiced. A row is stamped automatically when a relation reaches your hire stage and marked reversed — never deleted — if it leaves it again.',
     empty: 'No placements yet.',
-    exportCsv: 'Export CSV',
     reversed: 'reversed',
     refPrompt: 'Invoice number or reference',
     filters: {

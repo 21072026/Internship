@@ -57,7 +57,7 @@ const messages: typeof en = {
     publishHint: 'Açık pozisyonlarınızı yalnızca giriş yapmış adaylar görüyor. İsterseniz her birine paylaşabileceğiniz herkese açık bir sayfa verebilirsiniz.',
     publishHintLink: 'Ayarı aç',
     title: 'İş talepleri', subtitle: 'İşe alım ihtiyaçları ve açık pozisyonlar bir arada.', create: 'İş talebi oluştur', edit: 'Düzenle', save: 'Kaydet', cancel: 'Vazgeç', close: 'İş talebini iptal et', closeConfirm: '“{title}” ilanı iptal edilsin mi? Sonrasında kimse başvuramaz. Adaylar ve geçmişleri kalır, Düzenle ile yeniden açabilirsin.', closeKeep: 'Vazgeç', details: 'Ayrıntılar',
-    requisitionTitle: 'Başlık', description: 'Açıklama', openings: 'Kontenjan', filled: 'Dolan', requiredSkills: 'Gerekli yetkinlikler', skillsHint: 'Yapıştırılan liste otomatik bölünür.', city: 'Şehir', workMode: 'Çalışma şekli', startDate: 'Başlangıç tarihi', owner: 'Sorumlu', noOwner: 'Sorumlu yok', company: 'Şirket', status: 'Durum',
+    createdOn: 'Oluşturulma', requisitionTitle: 'Başlık', description: 'Açıklama', openings: 'Kontenjan', filled: 'Dolan', requiredSkills: 'Gerekli yetkinlikler', skillsHint: 'Yapıştırılan liste otomatik bölünür.', city: 'Şehir', workMode: 'Çalışma şekli', startDate: 'Başlangıç tarihi', owner: 'Sorumlu', noOwner: 'Sorumlu yok', company: 'Şirket', status: 'Durum',
     applications: 'Başvurular', newApplications: '{n} yeni',
     statuses: { DRAFT: 'Taslak', OPEN: 'Açık', ON_HOLD: 'Beklemede', FILLED: 'Doldu', CANCELLED: 'İptal edildi' },
     filters: { searchPlaceholder: 'İş taleplerinde ara...', allCompanies: 'Tüm şirketler', allStatuses: 'Tüm durumlar' },
@@ -165,7 +165,6 @@ const messages: typeof en = {
     title: 'Yerleştirmeler',
     subtitle: 'Her işe alım için bir satır: kim, nereye yerleşti, hangi mentora ve kaynağa yazıldı, faturalandı mı. Bir ilişki işe alım aşamanıza ulaştığında satır kendiliğinden oluşur; aşamadan geri çıkarsa silinmez, geri alındı olarak işaretlenir.',
     empty: 'Henüz yerleştirme yok.',
-    exportCsv: 'CSV dışa aktar',
     reversed: 'geri alındı',
     refPrompt: 'Fatura numarası veya referansı',
     filters: {

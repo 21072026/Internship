@@ -5,6 +5,8 @@ import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { buildAcceptanceReport } from '@/lib/contributorTermsReport';
 import { GET as candidatesGET } from '@/app/api/candidates/route';
+import { GET as offersGET } from '@/app/api/offers/route';
+import { GET as requisitionsGET } from '@/app/api/requisitions/route';
 import { GET as companiesGET } from '@/app/api/companies/route';
 import { prisma } from '@/lib/prisma';
 import { verticalHasCapability } from '@/lib/verticals';
@@ -28,6 +30,7 @@ import { requirePermission } from '@/lib/authz';
 import { requireCapability } from '@/lib/capabilityGate';
 import { loadPlacements, placementFiltersFrom } from '@/lib/placementQuery';
 import { placementsSheet } from '@/lib/placementSheet';
+import { offersSheet, requisitionsSheet, type OfferExportRow, type RequisitionExportRow } from '@/lib/hiringSheets';
 import { AFFILIATE_ADMIN_EXPORTS, affiliateAdminCsv } from '@/lib/affiliateAdminExport';
 
 // GET /api/admin/export/[dataset] — the ONE door every admin export goes
@@ -54,7 +57,7 @@ import { AFFILIATE_ADMIN_EXPORTS, affiliateAdminCsv } from '@/lib/affiliateAdmin
 // paged candidate list, stay free to view. REPORT_EXPORT sells the file — the
 // whole filtered set in one workbook — not the right to read one's own data.
 
-const DATASETS = ['candidates', 'analytics', 'analytics-full', 'contributor-terms', 'skills-gap', 'placements', 'companies', ...AFFILIATE_ADMIN_EXPORTS] as const;
+const DATASETS = ['candidates', 'analytics', 'analytics-full', 'contributor-terms', 'skills-gap', 'placements', 'requisitions', 'offers', 'companies', ...AFFILIATE_ADMIN_EXPORTS] as const;
 type Dataset = (typeof DATASETS)[number];
 
 /** Call another route handler in-process with the caller's query string. */
@@ -66,6 +69,26 @@ async function internal(handler: (req: Request) => Promise<Response>, request: R
   const res = await handler(new Request(target, { headers: request.headers }));
   return { ok: res.ok, status: res.status, body: res.ok ? await res.json() : null };
 }
+
+/** Every page of a paged list, with the caller's filters and order. */
+async function everyPage<T>(handler: (req: Request) => Promise<Response>, request: Request, path: string, key: string): Promise<{ ok: true; rows: T[] } | { ok: false; status: number }> {
+  const rows: T[] = [];
+  for (let page = 1; ; page++) {
+    const res = await internal(handler, request, path, { page: String(page), pageSize: '100' });
+    if (!res.ok) return { ok: false, status: res.status };
+    const got = (res.body[key] ?? []) as T[];
+    rows.push(...got);
+    if (got.length === 0 || rows.length >= res.body.total) return { ok: true, rows };
+  }
+}
+
+const csvFile = (dataset: string, csv: string) =>
+  new NextResponse(csv, {
+    headers: {
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Disposition': `attachment; filename="${dataset}-${new Date().toISOString().slice(0, 10)}.csv"`,
+    },
+  });
 
 export async function GET(request: Request, { params }: { params: Promise<{ dataset: string }> }) {
   const gate = await requirePermission('audit.export', { request });
@@ -96,12 +119,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ data
         if (!res.ok) return NextResponse.json({ error: 'Export failed' }, { status: res.status });
         const sheet = candidatesSheet(res.body.candidates ?? [], label, t.fileText, verticalHasCapability(await verticalFor(orgId ?? ''), 'mentorship'));
         if (new URL(request.url).searchParams.get('format') === 'csv') {
-          return new NextResponse(toCsv(sheet, locale), {
-            headers: {
-              'Content-Type': 'text/csv; charset=utf-8',
-              'Content-Disposition': `attachment; filename="candidates-${new Date().toISOString().slice(0, 10)}.csv"`,
-            },
-          });
+          return csvFile(dataset, toCsv(sheet, locale));
         }
         return NextResponse.json({ sheets: [sheet] });
       }
@@ -156,12 +174,22 @@ export async function GET(request: Request, { params }: { params: Promise<{ data
         const blocked = await requireCapability(orgId, 'placements');
         if (blocked) return blocked;
         const rows = await loadPlacements(orgId, placementFiltersFrom(new URL(request.url).searchParams));
-        return new NextResponse(toCsv(placementsSheet(rows, t.placements), locale), {
-          headers: {
-            'Content-Type': 'text/csv; charset=utf-8',
-            'Content-Disposition': `attachment; filename="placements-${new Date().toISOString().slice(0, 10)}.csv"`,
-          },
-        });
+        return csvFile(dataset, toCsv(placementsSheet(rows, t.placements), locale));
+      }
+      case 'requisitions': {
+        const blocked = await requireCapability(orgId, 'placements');
+        if (blocked) return blocked;
+        const list = await everyPage<RequisitionExportRow>(requisitionsGET, request, '/api/requisitions', 'requisitions');
+        if (!list.ok) return NextResponse.json({ error: 'Export failed' }, { status: list.status });
+        return csvFile(dataset, toCsv(requisitionsSheet(list.rows, t.requisitions), locale));
+      }
+      case 'offers': {
+        const blocked = await requireCapability(orgId, 'placements');
+        if (blocked) return blocked;
+        const list = await everyPage<OfferExportRow>(offersGET, request, '/api/offers', 'offers');
+        if (!list.ok) return NextResponse.json({ error: 'Export failed' }, { status: list.status });
+        const dict = { title: t.offersAdmin.title, requisition: t.placements.columns.requisition, columns: t.offersAdmin.columns, statuses: t.offers.status, declineReasons: t.offerDeclineReasons };
+        return csvFile(dataset, toCsv(offersSheet(list.rows, dict), locale));
       }
       case 'affiliate-commissions':
       case 'affiliate-payments':
