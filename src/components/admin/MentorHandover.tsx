@@ -18,6 +18,8 @@ interface Person {
   activeMentees?: number;
   /** Those of them nobody was in contact with lately: `&status=quiet`. */
   quietMentees?: number;
+  /** Those whose planned follow-up day has passed: `&status=follow-up-late`. */
+  lateMentees?: number;
 }
 
 export function useDeactivateQuestion(): (person: Person) => Promise<boolean> {
@@ -50,18 +52,26 @@ export function HandoverFirst({ userId, count }: { userId: string; count: number
   );
 }
 
-/** On an active account: the people it has not been in contact with lately. */
-export function QuietLink({ person }: { person: Person }) {
+const WAITING = 'text-xs font-medium text-amber-800 underline hover:text-amber-900 dark:text-amber-300 dark:hover:text-amber-200';
+
+/** On an active account: the people waiting for it, and the list of them. */
+export function WaitingLinks({ person }: { person: Person }) {
   const t = useT();
-  if (!person.isActive || !person.quietMentees) return null;
+  if (!person.isActive || !(person.quietMentees || person.lateMentees)) return null;
+  const list = `/admin/candidates?owner=${person.id}&status=`;
   return (
-    <Link
-      href={`/admin/candidates?owner=${person.id}&status=quiet`}
-      data-testid={`quiet-${person.id}`}
-      className="text-xs font-medium text-amber-800 underline hover:text-amber-900 dark:text-amber-300 dark:hover:text-amber-200"
-    >
-      {t.usersAdmin.quietMentees.replace('{n}', String(person.quietMentees))}
-    </Link>
+    <span className="inline-flex flex-wrap gap-x-3 gap-y-1 sm:flex-col">
+      {!!person.lateMentees && (
+        <Link href={`${list}follow-up-late`} data-testid={`follow-up-late-${person.id}`} className={WAITING}>
+          {t.usersAdmin.lateMentees.replace('{n}', String(person.lateMentees))}
+        </Link>
+      )}
+      {!!person.quietMentees && (
+        <Link href={`${list}quiet`} data-testid={`quiet-${person.id}`} className={WAITING}>
+          {t.usersAdmin.quietMentees.replace('{n}', String(person.quietMentees))}
+        </Link>
+      )}
+    </span>
   );
 }
 

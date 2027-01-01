@@ -39,7 +39,7 @@ import { useToast } from '@/components/ui/Toast';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { sendRequest } from '@/lib/sendRequest';
 import { May, useWholeOrg } from '@/lib/adminTierClient';
-import { HandoverLink, QuietLink, useDeactivateQuestion } from '@/components/admin/MentorHandover';
+import { HandoverLink, WaitingLinks, useDeactivateQuestion } from '@/components/admin/MentorHandover';
 
 interface AdminUser {
   id: string;
@@ -63,6 +63,7 @@ interface AdminUser {
   // Active mentees (leads) this person still looks after.
   activeMentees?: number;
   quietMentees?: number;
+  lateMentees?: number;
 }
 
 // Which badge each account state gets. `warning` (amber) is for "waiting on
@@ -600,7 +601,7 @@ export default function AdminUsersPage() {
                         : t.usersAdmin.inactive}
                   </Badge>
                   <HandoverLink person={u} />
-                  <QuietLink person={u} />
+                  <WaitingLinks person={u} />
                   {lockedIds.has(u.id) && (
                     <Badge variant="danger" data-testid={`locked-badge-${u.id}`}>{t.usersAdmin.locked}</Badge>
                   )}

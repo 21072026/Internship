@@ -6,7 +6,8 @@ import { programPeopleWhere, programRelationWhere } from '@/lib/programScopeRule
 import { requireRoleOrPermission } from '@/lib/authz';
 import { parseListSort, userOrderBy } from '@/lib/listSort';
 import { prisma } from '@/lib/prisma';
-import { quietNowWhere } from '@/lib/quietNow';
+import { pairAttentionWhere } from '@/lib/quietNow';
+import { FOLLOW_UP_LATE_FILTER, QUIET_FILTER } from '@/lib/unassignedCandidates';
 import { resolveOrgId } from '@/lib/orgScope';
 import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
@@ -134,7 +135,8 @@ async function shownInDirectory<T extends object>(view: string | null, users: T[
  * same rule as `GET /api/candidates?owner=`: a live relation with somebody whose
  * own account is active. Finished relations are history, not work (#4795).
  * `quietMentees` is the part of them nobody was in contact with lately, by the
- * rule of `?status=quiet`.
+ * rule of `?status=quiet`; `lateMentees` those whose follow-up day has passed
+ * (`?status=follow-up-late`).
  */
 async function withActiveMentees<T extends { id: string }>(users: T[], tenant: Awaited<ReturnType<typeof tenantWhere>>, orgId: string | null, grants?: Parameters<typeof programRelationWhere>[0]) {
   const countBy = async (ids: string[], more: Prisma.MentorshipRelationWhereInput[] = []) => {
@@ -149,8 +151,12 @@ async function withActiveMentees<T extends { id: string }>(users: T[], tenant: A
     return new Map(counts.map((c) => [c.mentorId, c._count._all]));
   };
   const active = await countBy(users.map((u) => u.id));
-  const quiet = active.size ? await countBy([...active.keys()], [await quietNowWhere(orgId)]) : active;
-  return users.map((u) => ({ ...u, activeMentees: active.get(u.id) ?? 0, quietMentees: quiet.get(u.id) ?? 0 }));
+  const waiting = async (filter: string) => {
+    const where = active.size ? await pairAttentionWhere(filter, orgId) : null;
+    return where ? countBy([...active.keys()], [where]) : new Map<string, number>();
+  };
+  const [quiet, late] = await Promise.all([waiting(QUIET_FILTER), waiting(FOLLOW_UP_LATE_FILTER)]);
+  return users.map((u) => ({ ...u, activeMentees: active.get(u.id) ?? 0, quietMentees: quiet.get(u.id) ?? 0, lateMentees: late.get(u.id) ?? 0 }));
 }
 
 export async function GET(request: Request) {
