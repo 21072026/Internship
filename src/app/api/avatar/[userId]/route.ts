@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth';
 import { sessionCan } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
+import { withoutLocation } from '@/lib/photoLocation';
 import { resolveOrgId } from '@/lib/orgScope';
 import { inCallerTenant } from '@/lib/tenantFilter';
 import { userInCallerOrg } from '@/lib/ownerOrg';
@@ -35,8 +36,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ use
   }
 
   // Inline is right here — the avatar is displayed in an <img>. The only thing
-  // missing was a route-level nosniff (#890).
-  return new NextResponse(Buffer.from(avatar.data), {
+  // missing was a route-level nosniff (#890). Pictures stored before the upload
+  // blanked the place they were taken still carry it.
+  return new NextResponse(Buffer.from(withoutLocation(avatar.data)), {
     headers: {
       'Content-Type': avatar.contentType,
       'Content-Length': String(avatar.size),

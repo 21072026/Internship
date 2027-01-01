@@ -5,7 +5,8 @@ import { ImagePlus, X } from 'lucide-react';
 import { useT } from '@/i18n/client';
 import { ImageLightbox, useImageLightbox } from '@/components/ui/ImageLightbox';
 import { loadJson, type LoadState } from '@/lib/loadJson';
-import { FOLLOW_UP_IMAGE_MAX } from '@/lib/followUpImageRule';
+import { fitImage } from '@/lib/fitImage';
+import { FOLLOW_UP_IMAGE_BYTES, FOLLOW_UP_IMAGE_MAX } from '@/lib/followUpImageRule';
 
 // Images on a follow-up, the UI half (#3932; the API and the rules are #3931,
 // src/lib/followUpImages.ts and followUpImageRule.ts). A pasted or picked image
@@ -48,7 +49,7 @@ export function useFollowUpImageDrafts(relationId: string | null) {
       try {
         for (const file of files.slice(0, room)) {
           const body = new FormData();
-          body.append('file', file);
+          body.append('file', await fitImage(file, { side: 2400, onlyAbove: FOLLOW_UP_IMAGE_BYTES }));
           const res = await fetch(`/api/mentorship/${relationId}/follow-up-images`, { method: 'POST', body });
           const data = await res.json().catch(() => ({}));
           if (!res.ok) {

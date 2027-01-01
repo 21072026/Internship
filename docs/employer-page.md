@@ -83,7 +83,7 @@ generic brand card.
 
 ## The logo
 
-The company uploads a **file** (PNG, JPEG or WebP, 2 MB) on `/company/profile`,
+The company uploads a **file** (PNG, JPEG or WebP; the browser makes it at most 800 px wide first, the route takes 2 MB) on `/company/profile`,
 or an admin does in the company form: `POST /api/companies/[id]/logo` (#4558).
 It is a `CompanyLogo` row, served at `/api/company-logo/<id>`; each upload has a
 new id, so the response is cached for good. An external address would never

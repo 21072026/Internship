@@ -11,6 +11,7 @@ import { logActivity } from '@/lib/activity';
 import { runUnscoped } from '@/lib/tenantAmbient';
 import { getOrgBranding } from '@/lib/orgBranding';
 import { IS_DEMO_MODE } from '@/lib/demoMode';
+import { orgSupportEmail } from '@/lib/orgSupportEmail';
 import {
   dedupeKeyFor,
   opsAlertWindow,
@@ -594,6 +595,14 @@ export async function prepareEmail({
   // permission to ignore the recipient's stored choice.
   const mergedHeaders = { ...(computed ?? {}), ...(headers ?? {}) };
 
+  // An answer reaches a person: the organization's own support address, unless the
+  // sender named one. The sending mailbox keeps only answers that carry a thread token
+  // (inboundEmail.ts). A mail one person wrote to another is left out: its answer is
+  // meant for that person and nobody at the support desk.
+  const answersTo =
+    replyTo ??
+    (category === 'message' || category === 'mentor-direct' ? null : await orgSupportEmail(tenantOrgId).catch(() => null));
+
   // After the SMTP short-circuits on purpose: a mail that is not going out
   // costs no brand lookup.
   const senderName = fromName || (await recipientSenderName(orgId, userId, storedOrg));
@@ -622,7 +631,7 @@ export async function prepareEmail({
         subject,
         html: mailDocument(body, { subject, locale: locale ? resolveLocale(locale) : null }),
         text: htmlToText(body),
-        ...(replyTo ? { replyTo } : {}),
+        ...(answersTo ? { replyTo: answersTo } : {}),
         ...(attachments?.length ? { attachments } : {}),
         ...(mergedHeaders && Object.keys(mergedHeaders).length ? { headers: mergedHeaders } : {}),
       },

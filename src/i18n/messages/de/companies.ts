@@ -545,7 +545,7 @@ const messages: typeof en = {
   },
   companyLogo: {
     label: 'Logo',
-    hint: 'PNG, JPEG oder WebP, bis 2 MB.',
+    hint: 'PNG, JPEG oder WebP.',
     upload: 'Logo hochladen',
     replace: 'Ersetzen',
     remove: 'Entfernen',

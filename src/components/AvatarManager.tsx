@@ -9,6 +9,7 @@ import { useT } from '@/i18n/client';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 import { useSave } from '@/lib/useSave';
+import { fitImage } from '@/lib/fitImage';
 
 // Upload / replace / remove a profile picture.
 export function AvatarManager({
@@ -40,7 +41,7 @@ export function AvatarManager({
     setError('');
     try {
       const fd = new FormData();
-      fd.append('file', file);
+      fd.append('file', await fitImage(file, { side: 512 }));
       fd.append('targetUserId', targetUserId);
       const res = await fetch('/api/avatar', { method: 'POST', body: fd });
       const data = await res.json();

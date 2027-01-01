@@ -540,7 +540,7 @@ const messages: typeof en = {
     notificationBlackoutDatesHint: 'Programın kapalı olduğu günler, virgülle ayrılmış YYYY-AA-GG biçiminde (ör. 2026-12-24, 2026-12-31). Böyle bir günde oluşan e-postalar, push bildirimleri ve sohbet mesajları bir sonraki açık güne kadar bekletilir — hiçbiri silinmez. Uygulama içi bildirimler ve güvenlik bildirimleri hiç bekletilmez.',
     notificationBlackoutWeekends: 'Hafta sonu e-postalarını ve push bildirimlerini pazartesiye kadar beklet',
     supportEmail: 'Destek e-postası',
-    supportEmailHint: 'Kullanıcıların bu adresi destek sayfasında görür ve oraya yazabilir. Teknik uyarılar da (SSO sertifikası, kişi listesi aktarımı) buraya gider. Marka ayarlarında ayrı bir destek e-postası varsa o kullanılır.',
+    supportEmailHint: 'Kullanıcıların bu adresi destek sayfasında görür ve oraya yazabilir; maillerimize verilen yanıtlar da oraya gelir. Teknik uyarılar da (SSO sertifikası, kişi listesi aktarımı) buraya gider. Marka ayarlarında ayrı bir destek e-postası varsa o kullanılır.',
     weeklyDigest: 'Haftalık mentor özetini gönder',
     require2fa: 'İki adımlı doğrulamayı zorunlu kıl',
     require2faOff: 'İsteğe bağlı (yalnızca test için kapalı önerilir)',

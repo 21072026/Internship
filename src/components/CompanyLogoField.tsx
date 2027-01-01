@@ -5,6 +5,7 @@ import { Building2, Trash2, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
+import { fitImage } from '@/lib/fitImage';
 import { apiFailure } from '@/lib/apiFailure';
 import { shownLogoUrl } from '@/lib/logoUrl';
 import { sendRequest } from '@/lib/sendRequest';
@@ -39,10 +40,11 @@ export function CompanyLogoField({ companyId, initialLogoUrl }: { companyId: str
     if (await confirm({ message: c.removeQuestion, confirmLabel: c.remove, danger: true })) await send({ method: 'DELETE' });
   }
 
-  function upload(file: File) {
+  async function upload(file: File) {
+    setBusy(true);
     const body = new FormData();
-    body.append('file', file);
-    void send({ method: 'POST', body });
+    body.append('file', await fitImage(file, { side: 800 }));
+    await send({ method: 'POST', body });
   }
 
   return (
@@ -68,7 +70,7 @@ export function CompanyLogoField({ companyId, initialLogoUrl }: { companyId: str
               data-testid="company-logo-file"
               onChange={(e) => {
                 const file = e.target.files?.[0];
-                if (file) upload(file);
+                if (file) void upload(file);
               }}
             />
             <Button type="button" variant="outline" size="sm" loading={busy} onClick={() => fileRef.current?.click()} data-testid="company-logo-upload">

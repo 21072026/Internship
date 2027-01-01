@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "- **A phone photo works as a profile picture.** A photo of more than 2 MB was refused, which is nearly every photo a phone takes. The browser now makes it small and upright before the upload (`src/lib/fitImage.ts`), which also removes the camera's data, the place it was taken included; a company logo and an image on a follow-up go the same way. Profile pictures stored earlier, or sent by another client, are served without the place as well (`src/lib/photoLocation.ts`). A CV may have 10 MB like every other document (it was 5).",
+  "notes": {
+    "en": ["A photo straight from your phone now works as a profile picture, and the place it was taken is removed from it.", "A CV can now be up to 10 MB."],
+    "tr": ["Telefonla çektiğin fotoğraf artık doğrudan profil resmi olabiliyor; çekildiği yerin bilgisi fotoğraftan siliniyor.", "CV artık 10 MB'a kadar olabilir."],
+    "de": ["Ein Foto direkt vom Handy funktioniert jetzt als Profilbild, und der Aufnahmeort wird daraus entfernt.", "Ein Lebenslauf darf jetzt bis zu 10 MB groß sein."]
+  }
+}
