@@ -11,6 +11,7 @@ import { CONSENTING_POOL_WHERE, rankRequisitionMatches } from '@/lib/requisition
 import { stageProgressOf } from '@/lib/matching/requisitionFit';
 import { recordRequisitionFits } from '@/lib/requisitionFitStore';
 import { resolvePipelineStages } from '@/lib/pipelineStages';
+import { LEFT_OPEN_STAGES, isClosedRole } from '@/lib/applications';
 import { activeRelationWhere } from '@/lib/relationLifecycle';
 
 // GET — the candidates who fit one requisition (#1401), for the admin's
@@ -48,6 +49,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         },
       });
       if (!requisition) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+
+      // What a closed role still has hanging on it: nobody else clears it.
+      const waitingInterview = isClosedRole(requisition.status)
+        ? await prisma.interviewRequest.count({
+            where: { orgId, requisitionId: requisition.id, OR: [{ status: { in: ['PENDING', 'APPROVED'] } }, { status: 'SCHEDULED', scheduledAt: { gt: new Date() } }] },
+          })
+        : 0;
 
       const requiredSkillIds = requisition.skills.map((s) => s.skillId);
       const niceSkillIds = requisition.skills.filter((s) => !s.required).map((s) => s.skillId);
@@ -118,6 +126,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
           filled: requisition.filled, requiredSkills: requisition.requiredSkills, city: requisition.city, company: requisition.company,
           canonicalSkillCount: requiredSkillIds.length,
         },
+        leftOpen: isClosedRole(requisition.status)
+          ? {
+              applications: applications.filter((a) => (LEFT_OPEN_STAGES as readonly string[]).includes(a.stage)).length,
+              offers: applications.filter((a) => a.stage === 'OFFER').length,
+              interviews: waitingInterview,
+            }
+          : null,
         matches,
       });
     });

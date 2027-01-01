@@ -7,16 +7,13 @@ import { withTenantScope } from '@/lib/orgContext';
 import { withRequestScope } from '@/lib/requestContext';
 import { resolveOrgId } from '@/lib/orgScope';
 import { logActivity } from '@/lib/activity';
-import { canPerformApplicationAction, canTransition } from '@/lib/applications';
+import { canPerformApplicationAction, canTransition, isClosedRole } from '@/lib/applications';
 import { moveApplicationStage } from '@/lib/applicationStage';
 import { stageTransaction } from '@/lib/applicationStageEvents';
 import { CONSENTING_POOL_WHERE } from '@/lib/requisitionMatchRule';
 import { isUniqueViolation } from '@/lib/prismaErrors';
 
 const bodySchema = z.strictObject({ menteeId: z.string().trim().min(1).max(64) });
-
-/** A role that is no longer hiring takes no new shortlist entries. */
-const CLOSED_STATUSES = ['FILLED', 'CANCELLED'];
 
 // POST — an admin puts a candidate on a requisition's shortlist (#1401). The
 // shortlist IS the Application at SHORTLISTED (#1828/#1836), so this never
@@ -57,7 +54,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     return withTenantScope(session, async () => {
       const requisition = await prisma.requisition.findFirst({ where: { id, orgId }, select: { id: true, companyId: true, status: true } });
       if (!requisition) return NextResponse.json({ error: 'Not found' }, { status: 404 });
-      if (CLOSED_STATUSES.includes(requisition.status)) {
+      // A role that is no longer hiring takes no new shortlist entries.
+      if (isClosedRole(requisition.status)) {
         return NextResponse.json({ error: 'This requisition is closed', code: 'requisition_closed' }, { status: 409 });
       }
       const mentee = await prisma.user.findFirst({ where: { id: menteeId, orgId, role: 'MENTEE' }, select: { id: true } });

@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "**A closed role no longer forgets its applicants.** When a requisition is filled or cancelled, its unanswered applications used to stay open for good and sat among the stalled ones on the hiring desk. The desk now lists such roles on their own (`closedRoles`), the role list shows how many people still wait, and the admin role page closes all of them with one reason through `POST /api/applications/bulk-stage`. Applications with an offer are left alone, still planned interviews are linked. A closed role no longer offers \"Add to shortlist\", which the server refused anyway.",
+  "notes": {
+    "en": ["When a role is filled or cancelled, you now see which applicants still wait for an answer and can close them all in one step."],
+    "tr": ["Bir pozisyon dolunca ya da iptal edilince cevap bekleyen adayları artık görüyor, hepsini tek adımda kapatabiliyorsun."],
+    "de": ["Wird eine Stelle besetzt oder geschlossen, siehst du jetzt, wer noch auf eine Antwort wartet, und kannst alle in einem Schritt abschließen."]
+  }
+}

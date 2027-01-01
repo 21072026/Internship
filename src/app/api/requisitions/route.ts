@@ -6,6 +6,7 @@ import { employerPagesFor } from '@/lib/employerPageStore';
 import { NextResponse } from 'next/server';
 import { requireCompanySeat, seatScopedActor } from '@/lib/companySeatGate';
 import { visibleApplicationsWhere } from '@/lib/applicationStage';
+import { LEFT_OPEN_STAGES, isClosedRole } from '@/lib/applications';
 import { getServerSession } from 'next-auth';
 import { requireCapability } from '@/lib/capabilityGate';
 import type { Prisma } from '@prisma/client';
@@ -100,7 +101,7 @@ export async function GET(request: Request) {
     const requisitions = items.map((item) => {
       const own = counts.filter((c) => c.requisitionId === item.id);
       const path = publicRolePath(item, item.company);
-      return { ...item, publicPath: origin !== null && path ? `${origin}${path}` : null, applications: { total: own.reduce((n, c) => n + c._count._all, 0), new: own.find((c) => c.stage === 'APPLIED')?._count._all ?? 0 } };
+      return { ...item, publicPath: origin !== null && path ? `${origin}${path}` : null, applications: { total: own.reduce((n, c) => n + c._count._all, 0), new: own.find((c) => c.stage === 'APPLIED')?._count._all ?? 0, leftOpen: isClosedRole(item.status) ? own.filter((c) => (LEFT_OPEN_STAGES as readonly string[]).includes(c.stage)).reduce((n, c) => n + c._count._all, 0) : 0 } };
     });
     // The switch lives on the company profile, where nobody looks while posting a role.
     const couldPublishRoles = origin !== null && scope.session.user.role === 'COMPANY'

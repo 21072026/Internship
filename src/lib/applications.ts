@@ -36,6 +36,17 @@ export function isApplicationStage(value: string): value is ApplicationStage {
 export const APPLICATION_STATUSES = ['ACTIVE', 'HIRED', 'REJECTED', 'WITHDRAWN'] as const;
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 
+/** A role in one of these no longer hires. */
+export const CLOSED_ROLE_STATUSES = ['FILLED', 'CANCELLED'] as const;
+export const isClosedRole = (status: string): boolean => (CLOSED_ROLE_STATUSES as readonly string[]).includes(status);
+
+/**
+ * The open stages a closed role leaves behind (#1828): these people still wait
+ * for an answer. OFFER is not one of them: an offer is answered or withdrawn on
+ * the offer itself, never by clearing the role.
+ */
+export const LEFT_OPEN_STAGES = ['APPLIED', 'SCREENING', 'SHORTLISTED', 'INTERVIEW'] as const;
+
 export const TERMINAL_STAGES = ['HIRED', 'REJECTED', 'WITHDRAWN'] as const;
 export type TerminalStage = (typeof TERMINAL_STAGES)[number];
 
