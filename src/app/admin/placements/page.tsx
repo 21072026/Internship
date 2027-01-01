@@ -22,7 +22,9 @@ import { INVOICE_STATES, effectiveAttribution, formatMinor, nextInvoiceStates, t
 import type { PlacementRow } from '@/lib/placementQuery';
 import { useMay } from '@/lib/adminTierClient';
 import { useSave } from '@/lib/useSave';
-import { useAskText } from '@/components/ui/ConfirmProvider';
+import { useAskText, useConfirm } from '@/components/ui/ConfirmProvider';
+import { useToast } from '@/components/ui/Toast';
+import { Button } from '@/components/ui/Button';
 import { sendRequest } from '@/lib/sendRequest';
 import { OptionsError } from '@/components/ui/OptionsError';
 import { useOptions } from '@/lib/useOptions';
@@ -45,6 +47,9 @@ export default function PlacementsPage() {
   const t = useT();
   const askText = useAskText();
   const mayCorrect = useMay('relation.write');
+  const mayBill = useMay('org.settings.write');
+  const toast = useToast();
+  const confirm = useConfirm();
   const sendSave = useSave();
   const locale = useLocale();
   const p = t.placements;
@@ -111,6 +116,36 @@ export default function PlacementsPage() {
         const code = body?.code as keyof typeof p.errors | undefined;
         setMessage((code && p.errors[code]) || p.errors.generic);
       }
+      load();
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  // Only what is still to bill can be ticked, and only what is on screen counts.
+  const billable = mayBill ? ordered.filter((r) => nextInvoiceStates(r.invoiceState, !!r.reversedAt).includes('INVOICED')) : [];
+  const [ticked, setTicked] = useState<string[]>([]);
+  const chosen = billable.filter((r) => ticked.includes(r.id)).map((r) => r.id);
+
+  async function changeChosen(to: 'INVOICED' | 'WAIVED') {
+    let invoiceRef: string | null = null;
+    if (to === 'INVOICED') {
+      invoiceRef = await askText({ label: p.refPrompt, confirmLabel: p.bulk.invoice.replace('{n}', String(chosen.length)) });
+      if (!invoiceRef) return;
+    } else if (!(await confirm({ message: p.bulk.waiveConfirm.replace('{n}', String(chosen.length)), confirmLabel: p.actions.WAIVED }))) {
+      return;
+    }
+    setBusyId('bulk');
+    try {
+      const res = await sendSave('/api/admin/placements/bulk-invoice', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids: chosen, invoiceState: to, invoiceRef }),
+      });
+      if (!res.ok) return;
+      const { changed, skipped } = await res.json();
+      toast(`${p.bulk.done.replace('{n}', String(changed))}${skipped ? ` ${p.bulk.skipped.replace('{n}', String(skipped))}` : ''}`);
+      setTicked([]);
       load();
     } finally {
       setBusyId(null);
@@ -204,6 +239,26 @@ export default function PlacementsPage() {
           <EmptyState testId="placements-empty" title={p.empty} icon={Receipt} />
         )
       ) : (
+        <>
+        {billable.length > 1 && (
+          <div className="flex flex-wrap items-center gap-3 text-sm" data-testid="placements-bulk">
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={chosen.length === billable.length}
+                onChange={(e) => setTicked(e.target.checked ? billable.map((r) => r.id) : [])}
+                data-testid="placements-select-all"
+              />
+              {p.bulk.selectAll.replace('{n}', String(billable.length))}
+            </label>
+            {chosen.length > 0 && (
+              <>
+                <Button size="sm" disabled={busyId !== null} onClick={() => void changeChosen('INVOICED')} data-testid="placements-bulk-invoice">{p.bulk.invoice.replace('{n}', String(chosen.length))}</Button>
+                <Button size="sm" variant="outline" disabled={busyId !== null} onClick={() => void changeChosen('WAIVED')} data-testid="placements-bulk-waive">{p.bulk.waive.replace('{n}', String(chosen.length))}</Button>
+              </>
+            )}
+          </div>
+        )}
         <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700">
           <table role="table" className="stack-table min-w-full text-sm" data-testid="placements-table">
             <thead role="rowgroup" className="text-left text-xs uppercase text-gray-500 dark:text-gray-400">
@@ -223,7 +278,20 @@ export default function PlacementsPage() {
             <tbody role="rowgroup" className="divide-y divide-gray-100 dark:divide-gray-800">
               {ordered.map((row) => (
                 <tr role="row" key={row.id} data-testid={`placement-row-${row.relationId}`}>
-                  <td role="cell" className="whitespace-nowrap px-3 py-2">{formatDate(row.placedAt, locale)}</td>
+                  <td role="cell" className="whitespace-nowrap px-3 py-2">
+                    {billable.length > 1 && billable.includes(row) ? (
+                      <label className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          aria-label={p.bulk.select.replace('{name}', row.mentee.fullName ?? '')}
+                          checked={ticked.includes(row.id)}
+                          onChange={(e) => setTicked(e.target.checked ? [...ticked, row.id] : ticked.filter((id) => id !== row.id))}
+                          data-testid="placement-select"
+                        />
+                        {formatDate(row.placedAt, locale)}
+                      </label>
+                    ) : formatDate(row.placedAt, locale)}
+                  </td>
                   <td role="cell" data-label={p.columns.mentee} className="px-3 py-2">
                     <Link href={`/admin/candidates/${row.mentee.id}`} className="text-blue-600 hover:underline dark:text-blue-400">
                       {row.mentee.fullName ?? '—'}
@@ -235,8 +303,8 @@ export default function PlacementsPage() {
                   <td role="cell" data-label={p.columns.source} data-empty={!row.source?.name || undefined} className="px-3 py-2">{row.source?.name ?? '—'}</td>
                   <td role="cell" data-label={p.columns.attribution} className="px-3 py-2">
                     {p.attributions[effectiveAttribution(row.attribution)]}
-                    {/* Assumed, not said: asked here, except once the row is billed. */}
-                    {!row.attributionStated && (mayCorrect && row.invoiceState !== 'INVOICED' ? (
+                    {/* Assumed, not said: asked here. */}
+                    {!row.attributionStated && (mayCorrect ? (
                       <select
                         value=""
                         disabled={busyId === row.id}
@@ -264,7 +332,7 @@ export default function PlacementsPage() {
                   </td>
                   <td role="cell" data-label={p.columns.actions} className="px-3 py-2">
                     <div className="flex flex-wrap gap-1">
-                      {nextInvoiceStates(row.invoiceState, !!row.reversedAt).map((to) => (
+                      {(mayBill ? nextInvoiceStates(row.invoiceState, !!row.reversedAt) : []).map((to) => (
                         <button
                           key={to}
                           type="button"
@@ -283,6 +351,7 @@ export default function PlacementsPage() {
             </tbody>
           </table>
         </div>
+        </>
       )}
       {!loading && !failed && <ListCapNote hasMore={hasMore} limit={rows.length} />}
     </div>

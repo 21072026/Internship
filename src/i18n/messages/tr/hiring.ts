@@ -171,6 +171,15 @@ const messages: typeof en = {
     notStated: 'belirtilmemiş',
     reversed: 'geri alındı',
     refPrompt: 'Fatura numarası veya referansı',
+    bulk: {
+      selectAll: 'Faturalanacakların tümünü seç ({n})',
+      select: '{name} satırını seç',
+      invoice: 'Faturalandı işaretle ({n})',
+      waive: 'Ücretten vazgeç ({n})',
+      waiveConfirm: 'Seçilen işe alımların ücretinden vazgeçilsin mi? ({n})',
+      done: 'Güncellenen: {n}.',
+      skipped: 'Bu arada değiştiği için atlanan: {n}.',
+    },
     filters: {
       from: 'Başlangıç',
       to: 'Bitiş',
@@ -336,6 +345,7 @@ const messages: typeof en = {
       stalledApplications: { title: 'Takılan başvurular', hint: '{days} gün veya daha uzun süredir aşama değişmedi.', empty: 'Takılan yok — her açık başvuru yakın zamanda ilerledi.' },
       offersExpiring: { title: '7 gün içinde süresi dolan teklifler', empty: 'Önümüzdeki 7 günde süresi dolan teklif yok.' },
       emptyRoles: { title: 'Adayı olmayan açık pozisyonlar', empty: 'Her açık pozisyonun hunisinde biri var.' },
+      unstatedHires: { title: 'Nasıl bulunduğu belirtilmemiş işler', hint: 'Biri aksini belirtene kadar bizim aracılığımızla sayılır.', empty: 'Her işe alımın cevabı var.' },
     },
     seeAll: 'Tümünü gör', countOf: '{total} kayıttan {shown} tanesi', daysWaitingOne: '1 gündür bekliyor', daysWaiting: '{n} gündür bekliyor', today: 'bugünden beri',
     expires: 'Süre sonu {when}', seats: '{openings} kontenjanın {filled} tanesi doldu',

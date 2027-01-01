@@ -10,7 +10,7 @@ import { formatDate } from '@/lib/relativeTime';
 import { HIRING_QUEUES, type HiringQueue } from '@/lib/hiringQueues';
 import { useNumberFormat } from '@/lib/useNumberFormat';
 
-// The programme owner's hiring desk (#1874): four queues of things waiting on a
+// The programme owner's hiring desk (#1874): queues of things waiting on a
 // human, each with its real total, at most 20 rows and a link to the screen
 // where the action is taken. Every queue resolves to rows or an explicit empty
 // state; a failed request shows an error with a retry, never a spinner that
@@ -25,6 +25,7 @@ type Row = {
   stage?: string;
   daysWaiting?: number;
   expiresAt?: string;
+  placedAt?: string;
   openings?: number;
   filled?: number;
   href: string;
@@ -35,10 +36,11 @@ type Payload = {
   queues: Record<HiringQueue, { total: number; items: Row[] }>;
 };
 
-// Only the two queues that have a list of their own; the others open here.
+// Only the queues that have a list of their own; the others open here.
 const SEE_ALL: Partial<Record<HiringQueue, string>> = {
   awaitingDecision: '/admin/interview-requests',
   offersExpiring: '/admin/offers?status=SENT&expiringWithinDays=7',
+  unstatedHires: '/admin/placements?attribution=UNSTATED',
 };
 
 export default function AdminHiringPage() {
@@ -84,6 +86,8 @@ export default function AdminHiringPage() {
           title: `${row.requisition}`,
           detail: [row.company, text.seats.replace('{filled}', String(row.filled ?? 0)).replace('{openings}', String(row.openings ?? 0)), waiting(row.daysWaiting ?? 0)].filter(Boolean).join(' · '),
         };
+      case 'unstatedHires':
+        return { title: `${row.candidate}`, detail: [row.company, row.placedAt ? formatDate(row.placedAt, locale) : null].filter(Boolean).join(' · ') };
     }
   };
 
@@ -121,6 +125,8 @@ export default function AdminHiringPage() {
             {HIRING_QUEUES.map((queue) => {
               const q = data.queues[queue];
               const labels = text.queues[queue];
+              // A question left open, not daily work: no card when there is none.
+              if (queue === 'unstatedHires' && q.total === 0) return null;
               return (
                 <Card key={queue} data-testid={`hiring-queue-${queue}`}>
                   <CardHeader>
@@ -129,10 +135,13 @@ export default function AdminHiringPage() {
                         {labels.title}
                         <Badge variant={q.total > 0 ? 'warning' : 'default'} data-testid={`hiring-queue-${queue}-count`}>{q.total}</Badge>
                       </CardTitle>
-                      {SEE_ALL[queue] && <Link href={SEE_ALL[queue]} className="text-sm font-medium text-blue-700 hover:underline dark:text-blue-300">{text.seeAll}</Link>}
+                      {SEE_ALL[queue] && <Link href={SEE_ALL[queue]} className="shrink-0 whitespace-nowrap text-sm font-medium text-blue-700 hover:underline dark:text-blue-300">{text.seeAll}</Link>}
                     </div>
                     {queue === 'stalledApplications' && (
                       <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">{text.queues.stalledApplications.hint.replace('{days}', String(data.stallDays))}</p>
+                    )}
+                    {queue === 'unstatedHires' && (
+                      <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">{text.queues.unstatedHires.hint}</p>
                     )}
                   </CardHeader>
                   {q.items.length === 0 ? (

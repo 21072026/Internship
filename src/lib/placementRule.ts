@@ -97,8 +97,9 @@ export type LedgerCorrection = Partial<LedgerFacts> & { invoiceState?: InvoiceSt
  * often only known (or put right) after the hire was stamped.
  *
  * An INVOICED row is left exactly as it was billed; the admin undoes the
- * invoice first. A row from before #1765 carries no attribution and keeps none,
- * so an old hire never turns invoiceable by itself. A value the relation does
+ * invoice first. A row from before #1765 carries no attribution and keeps none
+ * until somebody states one; its invoice state stays, so an old hire never turns
+ * invoiceable by itself. A value the relation does
  * not know never clears one the ledger has.
  */
 export function placementCorrection(
@@ -110,6 +111,8 @@ export function placementCorrection(
   const attribution = effectiveAttribution(now.attribution);
   if (row.attribution !== null && row.attribution !== attribution) {
     Object.assign(out, { attribution }, initialLedgerState(attribution));
+  } else if (row.attribution === null && now.attribution) {
+    out.attribution = attribution;
   }
   if (now.companyId && now.companyId !== row.companyId) out.companyId = now.companyId;
   if (now.offer && row.offerId === null) {

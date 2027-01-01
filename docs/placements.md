@@ -55,7 +55,10 @@ by the ROI report and the `placement-outcomes` report.
 `INVOICED` needs an invoice reference and a live (not reversed) hire.
 `PATCH /api/admin/placements/[id]` is `org.settings.write` (ORG_ADMIN), writes with
 a guarded `updateMany` (409 `state_conflict` on a race) and an `AuditLog`
-`PLACEMENT_INVOICE_STATE` row with `orgId`.
+`PLACEMENT_INVOICE_STATE` row with `orgId`. `POST /api/admin/placements/bulk-invoice` bills
+several hires on one reference, or waives them: the same write per row
+(`changeInvoiceState()`, `src/lib/placementInvoice.ts`), a row that may not move is skipped
+and counted.
 
 ## Not in scope
 

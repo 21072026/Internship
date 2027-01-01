@@ -246,3 +246,34 @@ test('the ledger names the hires nobody answered for and takes the answer in the
     await s.cleanup();
   }
 });
+
+test('several hires go on one invoice, and a row that may not move is skipped', async ({ page }) => {
+  const s = await seed('bulk');
+  const other = await prisma.mentorshipRelation.create({
+    data: { orgId: s.org.id, mentorId: s.mentor.id, menteeId: s.mentee.id, companyId: s.company.id, status: 'COMPLETED', pipelineStatus: 'HIRED_660', employmentAttribution: 'THROUGH_US' },
+  });
+  try {
+    for (const relationId of [s.relation.id, other.id]) {
+      await prisma.placement.create({
+        data: { orgId: s.org.id, relationId, menteeId: s.mentee.id, companyId: s.company.id, placedAt: new Date(), attribution: 'THROUGH_US', invoiceState: 'INVOICEABLE' },
+      });
+    }
+    await signInAndSettle(page, s.adminEmail, PW, '/admin');
+    await gotoSettled(page, '/admin/placements');
+    await page.getByTestId('placements-select-all').check();
+    // Waived by somebody else after this page was read.
+    await prisma.placement.update({ where: { relationId: other.id }, data: { invoiceState: 'WAIVED' } });
+    await page.getByTestId('placements-bulk-invoice').click();
+    await page.getByTestId('confirm-dialog-input').fill('INV-BULK-1');
+    await page.getByTestId('confirm-dialog-confirm').click();
+    await expect(page.getByText('Updated: 1. Skipped, because they changed meanwhile: 1.')).toBeVisible();
+    await expect(page.getByTestId(`placement-row-${s.relation.id}`)).toContainText('INV-BULK-1');
+    expect(await placementOf(other.id)).toMatchObject({ invoiceState: 'WAIVED', invoiceRef: null });
+    const billed = (await placementOf(s.relation.id))!;
+    expect(await prisma.auditLog.count({ where: { orgId: s.org.id, targetId: billed.id, action: 'PLACEMENT_INVOICE_STATE' } })).toBe(1);
+  } finally {
+    await prisma.placement.deleteMany({ where: { relationId: other.id } });
+    await prisma.mentorshipRelation.deleteMany({ where: { id: other.id } });
+    await s.cleanup();
+  }
+});

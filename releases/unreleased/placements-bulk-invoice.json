@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "**Several placements on one invoice** (#5008): tick the invoiceable hires and mark them invoiced with one reference, or waive them together (`POST /api/admin/placements/bulk-invoice`). An answer stated for a hire from before attributions were recorded now reaches the ledger row, and the billing buttons are only drawn for an admin who may use them.",
+  "notes": {
+    "en": [
+      "On Placements you can now select several hires and mark them invoiced with one invoice number."
+    ],
+    "tr": [
+      "Yerleştirmeler sayfasında birden çok işe alımı seçip tek fatura numarasıyla faturalandı olarak işaretleyebilirsin."
+    ],
+    "de": [
+      "Bei den Vermittlungen kannst du mehrere Einstellungen auswählen und mit einer Rechnungsnummer als abgerechnet markieren."
+    ]
+  }
+}

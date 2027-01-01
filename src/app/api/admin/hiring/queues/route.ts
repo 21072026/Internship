@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import type { Prisma } from '@prisma/client';
 import { requirePermission } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
+import { ATTRIBUTION_UNSTATED, UNSTATED_PLACEMENT_WHERE } from '@/lib/placementQuery';
 import { withTenantScope } from '@/lib/orgContext';
 import { withRequestScope } from '@/lib/requestContext';
 import { requireCapability } from '@/lib/capabilityGate';
@@ -21,7 +22,7 @@ import {
   type HiringQueue,
 } from '@/lib/hiringQueues';
 
-// GET — the four hiring queues a programme owner works through each morning
+// GET — the hiring queues a programme owner works through each morning
 // (#1874), plus the header numbers. ADMIN only, tenant-scoped.
 //
 // Every queue is ONE bounded query with `take` and a `count()` over the same
@@ -36,6 +37,7 @@ import {
 //                        because only status ACTIVE is open)
 //   offersExpiring       Offer SENT with expiresAt in the next 7 days, soonest first
 //   emptyRoles           Requisition OPEN with a seat left and no open application
+//   unstatedHires        ledger rows nobody answered "how was the job found?" for
 export async function GET(request: Request) {
   return withRequestScope(request, async () => {
     const gate = await requirePermission('company.read', { request });
@@ -76,6 +78,8 @@ export async function GET(request: Request) {
         applications: { none: { status: 'ACTIVE' } },
       };
 
+      const unstatedWhere: Prisma.PlacementWhereInput = { orgId, reversedAt: null, ...UNSTATED_PLACEMENT_WHERE };
+
       // The sidebar badge (#1874) wants only the actionable sum — two counts, not the desk.
       if (new URL(request.url).searchParams.get('summary') === '1') {
         const [pendingCount, expiringCount] = await Promise.all([
@@ -91,7 +95,7 @@ export async function GET(request: Request) {
 
       const [
         pending, pendingTotal, stalled, stalledTotal, expiring, expiringTotal, empty, emptyTotal,
-        openRoles, hiresThisMonth, offersOutstanding, decided,
+        openRoles, hiresThisMonth, offersOutstanding, decided, unstated, unstatedTotal,
       ] = await Promise.all([
         prisma.interviewRequest.findMany({
           where: pendingWhere,
@@ -143,6 +147,14 @@ export async function GET(request: Request) {
           where: { orgId, status: { in: ['ACCEPTED', 'DECLINED', 'EXPIRED'] }, decidedAt: { gte: daysAgo(now, ACCEPTANCE_WINDOW_DAYS) } },
           _count: { _all: true },
         }),
+        // Newest first: the one somebody still remembers the answer to.
+        prisma.placement.findMany({
+          where: unstatedWhere,
+          orderBy: [{ placedAt: 'desc' }, { id: 'asc' }],
+          take: HIRING_QUEUE_TAKE,
+          select: { id: true, placedAt: true, mentee: { select: { fullName: true } }, company: { select: { name: true } } },
+        }),
+        prisma.placement.count({ where: unstatedWhere }),
       ]);
 
       const decidedBy = (status: string) => decided.find((g) => g.status === status)?._count._all ?? 0;
@@ -199,6 +211,16 @@ export async function GET(request: Request) {
               filled: q.filled,
               daysWaiting: wholeDaysBetween(q.createdAt, now),
               href: `/admin/requisitions/${q.id}`,
+            })),
+          },
+          unstatedHires: {
+            total: unstatedTotal,
+            items: unstated.map((p) => ({
+              id: p.id,
+              candidate: p.mentee.fullName,
+              company: p.company?.name ?? null,
+              placedAt: p.placedAt,
+              href: `/admin/placements?attribution=${ATTRIBUTION_UNSTATED}`,
             })),
           },
         },

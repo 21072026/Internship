@@ -135,7 +135,11 @@ test('correction: a row follows whose hire it was, its company and its offer', (
 
 test('correction: an invoiced row stays as billed, an old one gains no attribution, an unknown clears nothing', () => {
   assert.equal(placementCorrection({ ...row, invoiceState: 'INVOICED' }, { attribution: 'SELF_FOUND', companyId: 'c2', offer: { id: 'o1', requisitionId: null } }), null);
-  assert.equal(placementCorrection({ ...row, attribution: null, invoiceState: 'NOT_INVOICEABLE' }, facts), null);
+  const old = { ...row, attribution: null, invoiceState: 'NOT_INVOICEABLE' };
+  assert.equal(placementCorrection(old, { ...facts, attribution: null }), null);
+  // Stated later: the ledger says so, and its invoice state stays.
+  assert.deepEqual(placementCorrection(old, { ...facts, attribution: 'SELF_FOUND' }), { attribution: 'SELF_FOUND' });
+  assert.deepEqual(placementCorrection(old, { ...facts, attribution: 'THROUGH_US' }), { attribution: 'THROUGH_US' });
   assert.equal(placementCorrection(row, { ...facts, companyId: null }), null);
   assert.equal(placementCorrection({ ...row, offerId: 'o0' }, { ...facts, offer: { id: 'o1', requisitionId: null } }), null);
 });

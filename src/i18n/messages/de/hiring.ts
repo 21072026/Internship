@@ -171,6 +171,15 @@ const messages: typeof en = {
     notStated: 'nicht angegeben',
     reversed: 'storniert',
     refPrompt: 'Rechnungsnummer oder Referenz',
+    bulk: {
+      selectAll: 'Alle abrechenbaren auswählen ({n})',
+      select: '{name} auswählen',
+      invoice: 'Als abgerechnet markieren ({n})',
+      waive: 'Erlassen ({n})',
+      waiveConfirm: 'Gebühr für die ausgewählten Einstellungen erlassen? ({n})',
+      done: 'Aktualisiert: {n}.',
+      skipped: 'Übersprungen, weil inzwischen geändert: {n}.',
+    },
     filters: {
       from: 'Von',
       to: 'Bis',
@@ -336,6 +345,7 @@ const messages: typeof en = {
       stalledApplications: { title: 'Festgefahrene Bewerbungen', hint: 'Seit {days} Tagen oder länger kein Phasenwechsel.', empty: 'Nichts festgefahren – jede offene Bewerbung hat sich kürzlich bewegt.' },
       offersExpiring: { title: 'Angebote, die in 7 Tagen ablaufen', empty: 'In den nächsten 7 Tagen läuft kein Angebot ab.' },
       emptyRoles: { title: 'Offene Stellen ohne Bewerbungen', empty: 'Jede offene Stelle hat jemanden im Prozess.' },
+      unstatedHires: { title: 'Einstellungen ohne Zurechnung', hint: 'Sie zählen als über uns, bis jemand etwas anderes angibt.', empty: 'Zu jeder Einstellung gibt es eine Angabe.' },
     },
     seeAll: 'Alle anzeigen', countOf: '{shown} von {total}', daysWaitingOne: 'wartet seit 1 Tag', daysWaiting: 'wartet seit {n} Tagen', today: 'seit heute',
     expires: 'Läuft ab {when}', seats: '{filled} von {openings} besetzt',
