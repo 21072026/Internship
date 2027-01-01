@@ -142,7 +142,7 @@ const messages = {
     closed: 'Closed',
     waiting: 'Waiting for the others',
     close: 'Close panel now',
-    statusScoresMissing: 'Scores missing', remind: 'Remind those who have not scored', remindHint: 'Sends one notification and one e-mail to each of them, at most once a day.',
+    calledOff: 'Interview called off', statusScoresMissing: 'Scores missing', remind: 'Remind those who have not scored', remindHint: 'Sends one notification and one e-mail to each of them, at most once a day.',
     reminded: 'Reminded: {n}.', remindedNobody: 'Nobody was reminded: they already were today, or have switched these messages off.',
     closeHint: 'Ends the collection and reveals the scorecards that were submitted. Use it when an interviewer will not score.',
     edit: 'Edit panel',

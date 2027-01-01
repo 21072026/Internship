@@ -69,6 +69,11 @@ const MODELS = {
 // promise that the path is sessionless and was reasoned about, with the reason
 // in the value — a reader should never have to go find out why.
 const EXEMPT = {
+  'src/lib/interviewMeeting.ts':
+    'interviewMeetingsCalledOff() / interviewMeetingsMoved() follow a Meeting that PATCH/DELETE /api/meetings/[id] ' +
+    'just cancelled, deleted or moved. They touch only a request that is already SCHEDULED — a row only the gated ' +
+    '/schedule route can produce — to copy the meeting\'s own time or end onto it, and never create one. The meeting ' +
+    'route is open to every vertical, so a 403 there would block the meeting itself.',
   'src/lib/interviewRequestDecision.ts':
     'decideInterviewRequest() (#1949) IS the body of PATCH /api/interview-requests/[id], moved to a lib so the chat ' +
     "card's Approve/Decline call the same code. Its FIRST statement is requireCapability(session.user.orgId, " +

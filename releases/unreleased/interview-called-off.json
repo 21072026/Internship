@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "**Everyone on an interview hears when it is set, moved or called off.** The company's contacts, the panel's interviewers and the mentor now get these notices by e-mail as the catalogue always said, not only in the bell. A called-off interview mails its cancellation to the candidate and the external guests, who had only ever received the invitation, and tells the interviewers. Moving or cancelling the interview's meeting from the calendar takes the request and the open panel along (`src/lib/interviewMeeting.ts`); the request used to keep the old time and the status SCHEDULED. A panel whose interview was called off says so and no longer waits for scores.",
+  "notes": {
+    "en": ["Candidates, companies and interviewers get an e-mail when an interview is moved or called off."],
+    "tr": ["Mülakatın saati değişince veya iptal edilince aday, şirket ve görüşmeciler e-posta alır."],
+    "de": ["Bewerber, Unternehmen und Interviewer bekommen eine E-Mail, wenn ein Gespräch verschoben oder abgesagt wird."]
+  }
+}

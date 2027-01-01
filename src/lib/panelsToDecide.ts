@@ -51,6 +51,11 @@ export async function panelsToDecide(orgId: string): Promise<{ id: string; ready
   `);
 }
 
+/** The Prisma half of "this interview was not called off", for a panel `where`. */
+export const NOT_CALLED_OFF = {
+  NOT: [{ interviewRequest: { is: { status: 'CANCELLED' } } }, { meeting: { is: { status: 'CANCELLED' as const } } }],
+};
+
 /** An interviewer has this long after the interview before the desk calls the score late. */
 const SCORE_GRACE_MS = 86_400_000;
 
@@ -59,15 +64,19 @@ const SCORE_GRACE_MS = 86_400_000;
  * ago and that still miss somebody's scorecard, longest waiting first. Same two
  * limits as above: the newest panel of the candidate, and a candidate who still
  * has an open application. Without a date the panel counts from the day it was
- * convened.
+ * convened. An interview that was called off waits for nobody.
  */
 export async function panelsMissingScores(orgId: string, now = new Date()): Promise<{ id: string; since: Date; missing: number }[]> {
   const rows = await prisma.$queryRaw<{ id: string; since: Date; missing: bigint }[]>(Prisma.sql`
     SELECT p.id, COALESCE(p.scheduledAt, p.createdAt) AS since, COUNT(*) AS missing
     FROM \`InterviewPanel\` p
     JOIN \`InterviewPanelMember\` m ON m.panelId = p.id
+    LEFT JOIN \`InterviewRequest\` r ON r.panelId = p.id
+    LEFT JOIN \`Meeting\` mt ON mt.id = p.meetingId
     WHERE p.orgId = ${orgId}
       AND p.closedAt IS NULL
+      AND (r.status IS NULL OR r.status <> 'CANCELLED')
+      AND (mt.status IS NULL OR mt.status <> 'CANCELLED')
       AND COALESCE(p.scheduledAt, p.createdAt) < ${new Date(now.getTime() - SCORE_GRACE_MS)}
       AND NOT EXISTS (
         SELECT 1 FROM \`Evaluation\` e

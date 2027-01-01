@@ -381,6 +381,38 @@ test('a panel is made from the form behind its button', async ({ page }) => {
   await expect(page.getByTestId(`panel-${made.id}`)).toBeVisible();
 });
 
+const mailed = async (userId: string, eventKey: string) => prisma.notificationDelivery.count({ where: { userId, eventKey, channel: 'email' } });
+
+test('an interview moved and then called off from the calendar takes its request and panel along, and the company and the interviewer hear of both', async () => {
+  const role = await prisma.requisition.create({ data: { orgId: org.id, companyId: company.id, title: 'Moved Role', status: 'OPEN', openings: 1, requiredSkills: [] }, select: { id: true } });
+  const asked = await prisma.interviewRequest.create({ data: { orgId: org.id, companyId: company.id, requisitionId: role.id, menteeId: menteeUser.id, status: 'APPROVED' }, select: { id: true } });
+  const scheduled = await admin.post(`/api/interview-requests/${asked.id}/schedule`, { data: { slot: SLOT_B, override: true, timeZone: 'Europe/Berlin', createPanel: true, interviewerIds: [mentorUser.id] } });
+  expect(scheduled.status(), await scheduled.text()).toBe(200);
+  const { meetingId: meeting, panelId } = await scheduled.json();
+  const companyUser = await prisma.user.findFirstOrThrow({ where: { email: emails.company }, select: { id: true } });
+  const reads = (userId: string, type: string) => prisma.notification.findMany({ where: { userId, type }, select: { link: true } });
+  expect(await reads(mentorUser.id, 'interview.assigned')).toContainEqual({ link: `/interviews/${panelId}` });
+  expect(await mailed(mentorUser.id, 'interview.assigned')).toBeGreaterThan(0);
+
+  const later = new Date(new Date(SLOT_B).getTime() + 26 * 3_600_000).toISOString();
+  expect((await admin.patch(`/api/meetings/${meeting}`, { data: { scheduledAt: later, timeZone: 'Europe/Berlin', force: true } })).status()).toBe(200);
+  const moved = await prisma.interviewRequest.findUniqueOrThrow({ where: { id: asked.id }, include: { panel: true } });
+  expect(moved.scheduledAt?.toISOString()).toBe(later);
+  expect(moved.panel?.scheduledAt?.toISOString()).toBe(later);
+  expect(await reads(companyUser.id, 'interview_request.moved')).toEqual([{ link: `/company/requisitions/${role.id}` }]);
+  expect(await reads(mentorUser.id, 'interview.moved')).toEqual([{ link: `/interviews/${panelId}` }]);
+
+  const before = (await reads(companyUser.id, 'interview_request.cancelled')).length;
+  expect((await admin.patch(`/api/meetings/${meeting}`, { data: { status: 'CANCELLED', cancelReason: 'Position on hold' } })).status()).toBe(200);
+  expect(await prisma.interviewRequest.findUniqueOrThrow({ where: { id: asked.id } })).toMatchObject({ status: 'CANCELLED', cancelReason: 'Position on hold' });
+  expect(await reads(companyUser.id, 'interview_request.cancelled')).toHaveLength(before + 1);
+  expect(await reads(mentorUser.id, 'interview.calledOff')).toEqual([{ link: `/interviews/${panelId}` }]);
+  // Nobody owes a score for an interview that will not take place.
+  const panel = (await (await admin.get(`/api/interview-panels/${panelId}`)).json()).panel;
+  expect(panel).toMatchObject({ calledOff: true, canRemind: false });
+  expect((await admin.post(`/api/interview-panels/${panelId}/remind`)).status()).toBe(404);
+});
+
 test('a cancellation writes CANCELLED and takes the meeting off the calendars without deleting it', async () => {
   const url = `/api/interview-requests/${requestId}/cancel`;
   // The mentee is not an actor here.
@@ -403,6 +435,9 @@ test('a cancellation writes CANCELLED and takes the meeting off the calendars wi
   // The mentee and the mentor are told; the company cancelled, so it is not.
   expect(await prisma.notification.count({ where: { userId: menteeUser.id, type: 'interview_request.cancelled' } })).toBe(1);
   expect(await prisma.notification.count({ where: { userId: mentorUser.id, type: 'interview_request.cancelled' } })).toBe(1);
+  // Whoever was invited by mail is told by mail that it is off: the mentee and the company's guest.
+  expect(await mailed(menteeUser.id, 'meeting.cancelled')).toBe(1);
+  expect(await prisma.emailLog.count({ where: { to: guestEmail, subject: { startsWith: 'Cancelled' } } })).toBe(1);
   // Terminal: a second cancellation and a late schedule are both refused.
   expect((await companyCtx.post(url, { data: {} })).status()).toBe(409);
   expect((await admin.post(`/api/interview-requests/${requestId}/schedule`, { data: { slot: SLOT_A, timeZone: 'Europe/Berlin' } })).status()).toBe(409);

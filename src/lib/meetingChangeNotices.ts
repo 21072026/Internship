@@ -191,8 +191,9 @@ export async function noticeMeetingsRescheduled(ids: string[], actorId: string) 
 /**
  * Rows that were just called off, with the reason the canceller gave.
  * `inAppOnly` is the outright delete (#4283): it rings the bell and sends no mail.
+ * `mailOnly` is an interview called off: its own bell line names the role.
  */
-export async function noticeMeetingsCancelled(ids: string[], actorId: string, reason: string | null, { inAppOnly = false } = {}) {
+export async function noticeMeetingsCancelled(ids: string[], actorId: string, reason: string | null, { inAppOnly = false, mailOnly = false } = {}) {
   if (ids.length === 0) return;
   const rows = await loadRows(ids);
   if (rows.length === 0) return;
@@ -205,7 +206,7 @@ export async function noticeMeetingsCancelled(ids: string[], actorId: string, re
     // this meeting WITHOUT the join button, so none still says "join".
     const card = meetingChatCard(row, 'cancelled');
     const dedupeKey = `meeting-cancelled:${row.id}`;
-    await attempt('inApp', () =>
+    if (!mailOnly) await attempt('inApp', () =>
       why
         ? notifyEvent(person.id, 'meeting.cancelledReason', { title: row.title, when, reason: why }, { dedupeKey, chatCard: card })
         : notifyEvent(person.id, 'meeting.cancelled', { title: row.title, when }, { dedupeKey, chatCard: card }),

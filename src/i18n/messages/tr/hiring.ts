@@ -143,7 +143,7 @@ const messages: typeof en = {
     closed: 'Kapatıldı',
     waiting: 'Diğerleri bekleniyor',
     close: 'Paneli şimdi kapat',
-    statusScoresMissing: 'Puan eksik', remind: 'Puanlamayanlara hatırlat', remindHint: 'Her birine bir bildirim ve bir e-posta gider, günde en fazla bir kez.',
+    calledOff: 'Mülakat iptal edildi', statusScoresMissing: 'Puan eksik', remind: 'Puanlamayanlara hatırlat', remindHint: 'Her birine bir bildirim ve bir e-posta gider, günde en fazla bir kez.',
     reminded: 'Hatırlatılan: {n}.', remindedNobody: 'Kimseye gönderilmedi: bugün zaten hatırlatıldı ya da bu mesajları kapatmışlar.',
     closeHint: 'Toplamayı bitirir ve gönderilmiş scorecard’ları açar. Bir görüşmeci puanlamayacaksa kullan.',
     edit: 'Paneli düzenle',

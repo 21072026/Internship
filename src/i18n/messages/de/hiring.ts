@@ -143,7 +143,7 @@ const messages: typeof en = {
     closed: 'Geschlossen',
     waiting: 'Warten auf die anderen',
     close: 'Panel jetzt schließen',
-    statusScoresMissing: 'Bewertung fehlt', remind: 'An fehlende Bewertungen erinnern', remindHint: 'Jede Person bekommt eine Benachrichtigung und eine E-Mail, höchstens einmal am Tag.',
+    calledOff: 'Gespräch abgesagt', statusScoresMissing: 'Bewertung fehlt', remind: 'An fehlende Bewertungen erinnern', remindHint: 'Jede Person bekommt eine Benachrichtigung und eine E-Mail, höchstens einmal am Tag.',
     reminded: 'Erinnert: {n}.', remindedNobody: 'Niemand wurde erinnert: heute schon geschehen, oder diese Nachrichten sind abgeschaltet.',
     closeHint: 'Beendet die Erhebung und gibt die abgegebenen Scorecards frei. Nutze das, wenn jemand nicht bewerten wird.',
     edit: 'Panel bearbeiten',

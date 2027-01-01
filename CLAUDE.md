@@ -744,13 +744,15 @@ marketing names redirect there, and their apex now serves **mail only**.
   the interview approval all go through it, and `visibleApplicationsWhere()` is the one "which rows may
   this actor see" filter (not yours = 404, never a 403 that confirms the id). A hand-rolled
   `prisma.application.update` of `stage` skips the event, the derived status and the race guard at once.
-- **An interview request's SCHEDULED and CANCELLED are written by two routes only** (#1844):
+- **An interview request's SCHEDULED and CANCELLED are written in three places only** (#1844):
   `POST /api/interview-requests/[id]/schedule` creates the `Meeting` and flips the status in ONE
   transaction (a guarded `updateMany` on `APPROVED`; the loser of a race rolls its meeting back and
   answers 409), and `/cancel` writes `CANCELLED` and calls `cancelMeetingRows()`
   (`src/lib/meetingCancel.ts`) — the one way a meeting leaves the calendars (status flip, late-cancel
   record, Google withdrawal), shared with `PATCH /api/meetings/[id]`; a Meeting row is never deleted
-  for it. Who may act is `interviewRequestActorWhere()` in `src/lib/interviewRequests.ts` (ADMIN the
+  for it. The third is `interviewMeetingsCalledOff()` (`src/lib/interviewMeeting.ts`): an interview's
+  meeting cancelled or deleted from the calendar calls the request off with it, and a moved one takes
+  the request's and the open panel's time along. Who may act is `interviewRequestActorWhere()` in `src/lib/interviewRequests.ts` (ADMIN the
   org, MENTOR the mentees they actively mentor, COMPANY its own request and only for cancel) — the
   decision route reads the same rule, do not copy the filter. A slot the company did not propose
   needs `override: true`; the company's interviewers are `MeetingGuest` rows, never accounts; every

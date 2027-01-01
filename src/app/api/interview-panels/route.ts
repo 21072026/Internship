@@ -12,12 +12,12 @@ import { capRows, readListLimit } from '@/lib/listLimit';
 import { requireRoleOrPermission, sessionCan } from '@/lib/authz';
 import { z } from 'zod';
 import { logActivity } from '@/lib/activity';
-import { notifyIfAllowed } from '@/lib/notify';
+import { notifyEvent } from '@/lib/notifications/router';
 import { resolveTemplateId } from '@/lib/evaluationTemplates';
 import { resolveSetting } from '@/lib/settingsResolver';
 import { settingsOrgOf } from '@/lib/settingsOrg';
 import { isPanelComplete } from '@/lib/interviewPanel';
-import { panelsMissingScores, panelsToDecide } from '@/lib/panelsToDecide';
+import { NOT_CALLED_OFF, panelsMissingScores, panelsToDecide } from '@/lib/panelsToDecide';
 import { blindLabel, isBlindFor } from '@/lib/blindReview';
 
 // Interview panels (#824). An admin (or a mentor running the round) assigns a
@@ -88,8 +88,8 @@ export async function POST(request: Request) {
     await Promise.all(
       interviewers.map((i) =>
         blindEnabled
-          ? notifyIfAllowed(i.id, 'goalsEvaluations', 'interview.assignedBlind', undefined, `/interviews/${panel.id}`)
-          : notifyIfAllowed(i.id, 'goalsEvaluations', 'interview.assigned', { name: subject.fullName }, `/interviews/${panel.id}`)
+          ? notifyEvent(i.id, 'interview.assignedBlind', { panelId: panel.id })
+          : notifyEvent(i.id, 'interview.assigned', { name: subject.fullName, panelId: panel.id })
       )
     );
     await logActivity({
@@ -125,6 +125,7 @@ export async function GET(request: Request) {
     // The two things a panel can wait for: the reader's own scorecard, and — for
     // whoever runs the organization's interviews — a decision.
     const toScore: Prisma.InterviewPanelWhereInput = {
+      ...NOT_CALLED_OFF,
       closedAt: null,
       members: { some: { userId: me } },
       scorecards: { none: { authorId: me, submittedAt: { not: null } } },
@@ -146,6 +147,8 @@ export async function GET(request: Request) {
       include: {
         members: true,
         scorecards: { select: { authorId: true, submittedAt: true } },
+        interviewRequest: { select: { status: true } },
+        meeting: { select: { status: true } },
       },
     });
 
@@ -183,6 +186,7 @@ export async function GET(request: Request) {
           scheduledAt: p.scheduledAt,
           closedAt: p.closedAt,
           outcome: p.outcome,
+          calledOff: p.interviewRequest?.status === 'CANCELLED' || p.meeting?.status === 'CANCELLED',
           toDecide: !!undecided?.has(p.id),
           scoresMissing: !!unscored?.has(p.id),
           createdAt: p.createdAt,
