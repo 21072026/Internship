@@ -35,6 +35,10 @@ import {
 import { adminFailure } from '@/lib/adminFailure';
 import { ShownError, shownMessage } from '@/lib/apiFailure';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { ListPager } from '@/components/ui/ListPager';
+import { useListState } from '@/lib/useListState';
+import { useLastPage } from '@/lib/useLastPage';
+import { useLatestRequest } from '@/lib/useLatestRequest';
 import { loadJson } from '@/lib/loadJson';
 import { sendRequest } from '@/lib/sendRequest';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
@@ -73,6 +77,9 @@ interface AnnouncementRecord {
   readWithheld: 'not_sent' | 'small_audience' | 'pruned' | null;
 }
 
+/** The page size of the history route. */
+const HISTORY_PAGE = 20;
+
 export default function AdminAnnouncementsPage() {
   const t = useT();
   const refusal = useRefusal();
@@ -99,6 +106,8 @@ export default function AdminAnnouncementsPage() {
   const [history, setHistory] = useState<AnnouncementRecord[]>([]);
   const [historyFailed, setHistoryFailed] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(true);
+  const [historyTotal, setHistoryTotal] = useState(0);
+  const { page, setPage } = useListState({ page: '1' });
   const fileRef = useRef<HTMLInputElement>(null);
   // Editing a published announcement (#1162): which row is open, and the draft
   // being typed into it. An edit corrects the record — it never re-broadcasts.
@@ -117,16 +126,20 @@ export default function AdminAnnouncementsPage() {
   const { quota, refreshQuota } = useBroadcastQuota();
   const quotaMessage = useBroadcastQuotaMessage();
 
+  const beginHistory = useLatestRequest();
   const fetchHistory = useCallback(async () => {
+    const isLatest = beginHistory();
     setHistoryLoading(true);
-    try {
-      const got = await loadJson<{ announcements?: AnnouncementRecord[] }>('/api/admin/announcements');
-      setHistoryFailed(got.state !== 'ok');
-      if (got.state === 'ok') setHistory(got.data.announcements ?? []);
-    } finally {
-      setHistoryLoading(false);
+    const got = await loadJson<{ announcements?: AnnouncementRecord[]; total?: number }>(`/api/admin/announcements?page=${page}`);
+    if (!isLatest()) return;
+    setHistoryFailed(got.state !== 'ok');
+    if (got.state === 'ok') {
+      setHistory(got.data.announcements ?? []);
+      setHistoryTotal(got.data.total ?? 0);
     }
-  }, []);
+    setHistoryLoading(false);
+  }, [page, beginHistory]);
+  useLastPage(historyLoading || historyFailed ? null : history, historyTotal, HISTORY_PAGE, page, setPage);
 
   useEffect(() => {
     fetchHistory();
@@ -671,6 +684,7 @@ export default function AdminAnnouncementsPage() {
               ))}
             </div>
           )}
+          {!historyLoading && !historyFailed && <ListPager page={page} pageSize={HISTORY_PAGE} total={historyTotal} onPage={setPage} testId="announcement-pager" />}
         </Card>
       </div>
 

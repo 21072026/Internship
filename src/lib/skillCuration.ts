@@ -33,6 +33,16 @@ export const MAX_EDGES_PER_SKILL = 50;
 export const MAX_ALIASES_PER_SKILL = 50;
 const PAGE_SIZE = 100;
 
+/** Every live skill by name: what a picker offers. */
+export async function skillNames(orgId: string) {
+  return prisma.skill.findMany({
+    where: { orgId, status: 'ACTIVE', mergedIntoId: null },
+    orderBy: [{ labelEn: 'asc' }, { id: 'asc' }],
+    select: { id: true, labelEn: true },
+    take: MAX_SKILLS_PER_ORG,
+  });
+}
+
 export type CurationError = { ok: false; status: 400 | 404 | 409; code: string };
 export type CurationResult<T> = ({ ok: true } & T) | CurationError;
 
@@ -42,6 +52,8 @@ export interface SkillListQuery {
   q?: string;
   status?: 'ACTIVE' | 'RETIRED' | 'MERGED' | 'ALL';
   page?: number;
+  /** At least this many rows: a list that grows keeps its length when it is read again. */
+  shown?: number;
 }
 
 /** The vocabulary with usage counts, aliases and adjacency, one page at a time. */
@@ -73,14 +85,15 @@ export async function listSkills(orgId: string, query: SkillListQuery = {}) {
       : {}),
   };
   const page = Math.max(1, Math.floor(query.page ?? 1));
+  const pageSize = Math.min(MAX_SKILLS_PER_ORG, Math.max(PAGE_SIZE, Math.ceil(query.shown || 0)));
   const [total, orgTotal, rows] = await Promise.all([
     prisma.skill.count({ where }),
     prisma.skill.count({ where: { orgId } }),
     prisma.skill.findMany({
       where,
       orderBy: [{ labelEn: 'asc' }, { id: 'asc' }],
-      skip: (page - 1) * PAGE_SIZE,
-      take: PAGE_SIZE,
+      skip: (page - 1) * pageSize,
+      take: pageSize,
       select: {
         id: true,
         key: true,
@@ -104,7 +117,7 @@ export async function listSkills(orgId: string, query: SkillListQuery = {}) {
     orgTotal,
     limit: MAX_SKILLS_PER_ORG,
     page,
-    pageSize: PAGE_SIZE,
+    pageSize,
     skills: rows.map((row) => ({
       id: row.id,
       key: row.key,

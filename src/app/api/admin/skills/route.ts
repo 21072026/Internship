@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
 import { logActivity } from '@/lib/activity';
-import { createSkill, listSkills } from '@/lib/skillCuration';
+import { createSkill, listSkills, skillNames } from '@/lib/skillCuration';
 import { requirePermission } from '@/lib/authz';
 
 // The org's canonical skill vocabulary (#1817). ADMIN only, checked here; the
@@ -23,12 +23,14 @@ export async function GET(request: Request) {
     const orgId = resolveOrgId(session);
     if (!orgId) return NextResponse.json({ skills: [], total: 0 });
     const url = new URL(request.url);
+    if (url.searchParams.get('view') === 'names') return NextResponse.json({ skills: await skillNames(orgId) });
     const status = url.searchParams.get('status') ?? 'ACTIVE';
     return NextResponse.json(
       await listSkills(orgId, {
         q: url.searchParams.get('q') ?? '',
         status: (STATUSES.has(status) ? status : 'ACTIVE') as 'ACTIVE' | 'RETIRED' | 'MERGED' | 'ALL',
         page: pageNumber(url.searchParams.get('page')),
+        shown: pageNumber(url.searchParams.get('shown')),
       }),
     );
   });

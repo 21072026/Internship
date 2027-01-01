@@ -245,7 +245,7 @@ export default function AdminCohortsPage() {
                   return (
                     <tr role="row" key={c.id} data-testid={`cohort-row-${c.id}`} className="border-b border-gray-50">
                       <td role="cell" className="py-2 pr-4 font-medium text-gray-900">
-                        <span className="flex flex-col items-start gap-1">
+                        <span className="flex flex-col items-start gap-2">
                           <Link href={`/admin/candidates?cohort=${encodeURIComponent(c.id)}`} data-testid={`cohort-people-${c.id}`} className="hover:text-blue-600 hover:underline">{c.name}</Link>
                           <WaitingLinks person={{ ...c, isActive: true }} by="cohort" />
                         </span>

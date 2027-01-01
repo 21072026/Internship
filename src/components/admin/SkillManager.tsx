@@ -173,10 +173,12 @@ function Vocabulary() {
 
   const [failed, setFailed] = useState(false);
   const beginRequest = useLatestRequest();
+  // Asked for in hundreds, so most presses of "show more" need no request.
+  const shown = Math.ceil(visible / 100) * 100;
   const load = useCallback(() => {
     const isLatest = beginRequest();
     setLoading(true);
-    const params = new URLSearchParams({ q, status });
+    const params = new URLSearchParams({ q, status, shown: String(shown) });
     fetch(`/api/admin/skills?${params}`)
       .then((r) => { if (!r.ok) throw new Error('load'); return r.json(); })
       .then((d) => {
@@ -189,10 +191,10 @@ function Vocabulary() {
       })
       .catch(() => { if (isLatest()) setFailed(true); })
       .finally(() => { if (isLatest()) setLoading(false); });
-  }, [q, status, beginRequest]);
+  }, [q, status, shown, beginRequest]);
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
   // so the new result count is spoken (debounced) while a filter is active.
-  useFilterAnnouncement(!loading && q.trim() !== '' ? resultCountMessage(t.a11y, rows.length) : null);
+  useFilterAnnouncement(!loading && q.trim() !== '' ? resultCountMessage(t.a11y, total) : null);
 
   useEffect(() => {
     const timer = setTimeout(load, 200);
@@ -201,7 +203,7 @@ function Vocabulary() {
 
   // The merge target and the neighbour picker choose among live skills.
   // Asked again each time one of them opens.
-  const activeOptions = useOptions<SkillRow>(panel?.kind === 'merge' || panel?.kind === 'edges' ? '/api/admin/skills?status=ACTIVE' : null, 'skills');
+  const activeOptions = useOptions<Pick<SkillRow, 'id' | 'labelEn'>>(panel?.kind === 'merge' || panel?.kind === 'edges' ? '/api/admin/skills?view=names' : null, 'skills');
   const allActive = activeOptions.items;
 
   const call = async (id: string, url: string, init: RequestInit) => {
@@ -612,7 +614,7 @@ function Vocabulary() {
               })}
             </tbody>
           </table>
-          {rows.length > visible && (
+          {total > visible && (
             <div className="border-t border-gray-100 p-3 text-center dark:border-gray-800">
               <button
                 type="button"
@@ -620,7 +622,7 @@ function Vocabulary() {
                 data-testid="skill-admin-more"
                 className="min-h-11 rounded-lg px-4 py-2 text-sm font-medium text-blue-600 hover:bg-gray-50 dark:text-blue-400 dark:hover:bg-gray-800"
               >
-                {interpolate(m.showMore, { shown: String(visible), total: String(rows.length) })}
+                {interpolate(m.showMore, { shown: String(Math.min(visible, rows.length)), total: String(total) })}
               </button>
             </div>
           )}
@@ -673,7 +675,7 @@ function Queue() {
     }
   };
 
-  const targets = useOptions<SkillRow>(aliasFor ? '/api/admin/skills?status=ACTIVE' : null, 'skills');
+  const targets = useOptions<Pick<SkillRow, 'id' | 'labelEn'>>(aliasFor ? '/api/admin/skills?view=names' : null, 'skills');
   const openAlias = (term: QueueTerm) => {
     setAliasFor(aliasFor === term.id ? null : term.id);
     setAliasTarget('');
