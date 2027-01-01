@@ -360,6 +360,7 @@ const messages: typeof en = {
     },
   },
   hiringDesk: {
+    offerEnd: { DECLINED: 'Vom Kandidaten abgelehnt', EXPIRED: 'Abgelaufen', WITHDRAWN: 'Zurückgezogen' },
     leftOpen: 'Unbeantwortete Bewerbungen: {n}',
     missingScores: 'Fehlende Bewertungen: {n}',
     title: 'Recruiting-Schreibtisch', subtitle: 'Was heute im Programm wartet.',
@@ -370,6 +371,7 @@ const messages: typeof en = {
       scoresMissing: { title: 'Gespräche mit fehlender Bewertung', empty: 'Alle haben bewertet.' },
       panelsToDecide: { title: 'Gespräche, die auf deine Entscheidung warten', empty: 'Jedes abgeschlossene Gesprächspanel hat ein Ergebnis.' },
       contactRequests: { title: 'Unternehmen, die Kontakt aufnehmen möchten', empty: 'Jede Kontaktanfrage ist beantwortet.' },
+      offersEnded: { title: 'Kandidaten, deren Angebot nicht zustande kam', hint: 'Mach ein neues Angebot oder schließe die Bewerbung ab.', empty: 'Nach jedem erfolglosen Angebot wurde entschieden.' },
       closedRoles: { title: 'Geschlossene Stellen mit wartenden Bewerbungen', empty: 'Bei jeder geschlossenen Stelle sind alle Bewerbungen beantwortet.' },
       stalledApplications: { title: 'Festgefahrene Bewerbungen', hint: 'Seit {days} Tagen oder länger kein Phasenwechsel.', empty: 'Nichts festgefahren – jede offene Bewerbung hat sich kürzlich bewegt.' },
       offersExpiring: { title: 'Angebote, die in 7 Tagen ablaufen', empty: 'In den nächsten 7 Tagen läuft kein Angebot ab.' },

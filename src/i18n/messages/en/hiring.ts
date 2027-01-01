@@ -359,6 +359,7 @@ const messages = {
     },
   },
   hiringDesk: {
+    offerEnd: { DECLINED: 'Declined by the candidate', EXPIRED: 'Expired', WITHDRAWN: 'Withdrawn' },
     leftOpen: 'Unanswered applicants: {n}',
     missingScores: 'Scores missing: {n}',
     title: 'Hiring desk', subtitle: 'What is waiting on the programme today.',
@@ -369,6 +370,7 @@ const messages = {
       scoresMissing: { title: 'Interviews with a score missing', empty: 'Every interviewer has scored.' },
       panelsToDecide: { title: 'Interviews awaiting your decision', empty: 'Every finished interview panel has an outcome.' },
       contactRequests: { title: 'Companies asking to contact a candidate', empty: 'Every contact request has an answer.' },
+      offersEnded: { title: 'Candidates whose offer came to nothing', hint: 'Make a new offer or close the application.', empty: 'Every offer that came to nothing has been followed up.' },
       closedRoles: { title: 'Closed roles with applicants still waiting', empty: 'Every closed role has answered its applicants.' },
       stalledApplications: { title: 'Stalled applications', hint: 'No stage change for {days} days or more.', empty: 'Nothing stalled — every open application moved recently.' },
       offersExpiring: { title: 'Offers expiring within 7 days', empty: 'No offer expires in the next 7 days.' },

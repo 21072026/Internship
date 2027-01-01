@@ -360,6 +360,7 @@ const messages: typeof en = {
     },
   },
   hiringDesk: {
+    offerEnd: { DECLINED: 'Aday reddetti', EXPIRED: 'Süresi doldu', WITHDRAWN: 'Geri çekildi' },
     leftOpen: 'Cevapsız başvuru: {n}',
     missingScores: 'Eksik puan: {n}',
     title: 'İşe alım masası', subtitle: 'Bugün programda bekleyen işler.',
@@ -370,6 +371,7 @@ const messages: typeof en = {
       scoresMissing: { title: 'Puanı eksik mülakatlar', empty: 'Her görüşmeci puanladı.' },
       panelsToDecide: { title: 'Kararını bekleyen mülakatlar', empty: 'Biten her mülakat panelinin kararı var.' },
       contactRequests: { title: 'Adayla iletişim izni isteyen şirketler', empty: 'Her iletişim isteğinin cevabı var.' },
+      offersEnded: { title: 'Teklifi sonuçsuz kalan adaylar', hint: 'Yeni bir teklif yap ya da başvuruyu kapat.', empty: 'Sonuçsuz kalan her teklifin ardından bir karar verildi.' },
       closedRoles: { title: 'Kapanan pozisyonlarda bekleyen adaylar', empty: 'Kapanan her pozisyonun adaylarına cevap verildi.' },
       stalledApplications: { title: 'Takılan başvurular', hint: '{days} gün veya daha uzun süredir aşama değişmedi.', empty: 'Takılan yok — her açık başvuru yakın zamanda ilerledi.' },
       offersExpiring: { title: '7 gün içinde süresi dolan teklifler', empty: 'Önümüzdeki 7 günde süresi dolan teklif yok.' },

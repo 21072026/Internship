@@ -288,3 +288,33 @@ test('a closed role closes the applications nobody answered, and leaves the offe
   await expect(page.getByTestId('requisition-detail')).toBeVisible();
   await expect(page.getByTestId('closed-role-notice')).toHaveCount(0);
 });
+
+test('an offer that came to nothing waits for a new offer or a decision', async ({ page }) => {
+  const pair = await prisma.mentorshipRelation.findFirstOrThrow({ where: { menteeId: u.m2.id }, select: { id: true } });
+  const ended = await prisma.offer.create({
+    data: { orgId: org.id, relationId: pair.id, companyId: company.id, requisitionId: ids.reqBusy, createdById: u.admin.id, position: 'Engineer', status: 'DECLINED', decidedAt: ago(1) },
+    select: { id: true },
+  });
+  const queue = async () => (await (await adminCtx.get('/api/admin/hiring/queues')).json()).queues.offersEnded;
+  const badge = async () => (await (await adminCtx.get('/api/admin/hiring/queues?summary=1')).json()).actionable as number;
+  expect((await queue()).items).toMatchObject([{ id: ids.fresh, offerStatus: 'DECLINED', position: 'Engineer', daysWaiting: 1, href: `/admin/candidates/${u.m2.id}` }]);
+  const waiting = await badge();
+
+  await signInAsFreshUser(page, emails.admin, PW, '/admin');
+  await gotoSettled(page, '/admin/hiring');
+  await expect(page.getByTestId(`hiring-queue-offersEnded-row-${ids.fresh}`)).toContainText('Declined by the candidate');
+
+  // A new draft is an answer on its way.
+  const again = await prisma.offer.create({
+    data: { orgId: org.id, relationId: pair.id, companyId: company.id, requisitionId: ids.reqBusy, createdById: u.admin.id, position: 'Engineer', status: 'DRAFT' },
+    select: { id: true },
+  });
+  expect((await queue()).total).toBe(0);
+  expect(await badge()).toBe(waiting - 1);
+  // So is a stage moved after the offer ended.
+  await prisma.offer.delete({ where: { id: again.id } });
+  expect((await queue()).total).toBe(1);
+  await prisma.applicationEvent.create({ data: { applicationId: ids.fresh, fromStage: 'SCREENING', toStage: 'SHORTLISTED' } });
+  expect((await queue()).total).toBe(0);
+  await prisma.offer.delete({ where: { id: ended.id } });
+});
