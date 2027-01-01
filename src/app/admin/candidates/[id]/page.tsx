@@ -617,7 +617,7 @@ export default function AdminMenteeDetailPage() {
             <div className="space-y-4">
               <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
                 <div className="min-w-0"><span className="text-gray-500">{t.candidateDetail.mentor}:</span> <span className="font-medium" data-testid="mentorship-mentor"><PersonHoverCard personId={rel.mentor.id} name={rel.mentor.fullName} role="MENTOR" /></span></div>
-                {rel.company && <div className="min-w-0"><span className="text-gray-500">{t.candidateDetail.company}:</span> <span className="font-medium">{rel.company.name}</span></div>}
+                {rel.company && <div className="min-w-0"><span className="text-gray-500">{t.candidateDetail.company}:</span> <Link href={`/admin/companies/${rel.company.id}`} className="font-medium text-blue-600 hover:underline" data-testid="mentorship-company">{rel.company.name}</Link></div>}
                 {/* Where the pairing stands (#1774), the end reason on hover. */}
                 <div><RelationLifecycleBadge relation={rel} /></div>
               </div>

@@ -2,6 +2,7 @@
 
 import { fieldKeys } from '@/components/ui/fieldKeys';
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { Check, GitMerge, Loader2, Pencil, Trash2, X } from 'lucide-react';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useT } from '@/i18n/client';
@@ -161,7 +162,9 @@ export function TagManager() {
                         style={{ backgroundColor: row.color ?? '#cbd5e1' }}
                         aria-hidden="true"
                       />
-                      <span className="font-medium text-gray-900 dark:text-gray-100">{row.name}</span>
+                      {row.usageCount > 0
+                        ? <Link href={`/admin/candidates?tags=${row.id}`} className="font-medium text-gray-900 hover:text-blue-600 hover:underline dark:text-gray-100" data-testid={`tag-people-${row.id}`}>{row.name}</Link>
+                        : <span className="font-medium text-gray-900 dark:text-gray-100">{row.name}</span>}
                     </span>
                   )}
 

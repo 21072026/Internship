@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { Share2 } from 'lucide-react';
 import { SortTh, useTableSort } from '@/components/ui/SortTh';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -8,6 +9,7 @@ import { useT } from '@/i18n/client';
 import { useNumberFormat } from '@/lib/useNumberFormat';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
+import { useWholeOrg } from '@/lib/adminTierClient';
 
 interface SourceRow {
   id: string;
@@ -36,6 +38,8 @@ interface SourceRow {
 export function SourceConversion() {
   const t = useT();
   const nf = useNumberFormat();
+  // The list's source filter needs every source's name, which a programme admin does not get.
+  const wholeOrg = useWholeOrg();
   const c = t.analytics;
   const [rows, setRows] = useState<SourceRow[] | null>(null);
   const [unsourced, setUnsourced] = useState(0);
@@ -85,7 +89,11 @@ export function SourceConversion() {
             <tbody className="divide-y divide-gray-50 dark:divide-gray-800">
               {ordered.map((r) => (
                 <tr key={r.id} data-testid={`source-row-${r.id}`}>
-                  <td className="py-2 pr-3 font-medium text-gray-900 dark:text-gray-100">{r.name}</td>
+                  <td className="py-2 pr-3 font-medium text-gray-900 dark:text-gray-100">
+                    {wholeOrg
+                      ? <Link href={`/admin/candidates?source=${r.id}`} className="hover:text-blue-600 hover:underline">{r.name}</Link>
+                      : r.name}
+                  </td>
                   <td className="py-2 pr-3" data-testid="source-total">{r.mentees}</td>
                   <td className="py-2 pr-3">{r.inPipeline}</td>
                   <td className="py-2 pr-3">{r.hired}</td>

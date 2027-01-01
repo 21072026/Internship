@@ -988,7 +988,7 @@ export default function CandidatesPage() {
                 <td className="break-words">
                   {activeRelation ? <PersonHoverCard personId={activeRelation.mentor.id} name={activeRelation.mentor.fullName} role="MENTOR" /> : t.common.none}
                 </td>
-                <td className="hidden break-words lg:table-cell print:table-cell">{activeRelation?.company?.name ?? t.common.none}</td>
+                <td className="hidden break-words lg:table-cell print:table-cell">{activeRelation?.company ? <Link href={`/admin/companies/${activeRelation.company.id}`} className="hover:text-blue-700 hover:underline dark:hover:text-blue-300">{activeRelation.company.name}</Link> : t.common.none}</td>
                 <td className="whitespace-nowrap" data-testid={`candidate-last-contact-${candidate.id}`}>
                   {activeRelation ? lastContact(activeRelation.lastContactAt) : t.common.none}
                   {activeRelation?.nextActionAt && <div><FollowUpChip at={activeRelation.nextActionAt} /></div>}

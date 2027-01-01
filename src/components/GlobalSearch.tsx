@@ -5,14 +5,13 @@ import { usePathname, useRouter } from 'next/navigation';
 import { Search } from 'lucide-react';
 import { useT } from '@/i18n/client';
 import { loadJson } from '@/lib/loadJson';
-import { RECENT_SHOWN, readRecent, recordOfPath, refKey, rememberPath } from '@/lib/recentRecords';
+import { rememberPath } from '@/lib/recentRecords';
+import { useRecentRecords } from '@/lib/useRecentRecords';
 
 // `href` comes from the server: only it knows which page this caller may open.
 interface UserHit { id: string; fullName: string; email: string; role: string; company?: string | null; href: string }
 interface CompanyHit { id: string; name: string; href: string; /** Who matched there, when the company's own name did not. */ contact?: string | null }
 interface RecordHit extends CompanyHit { kind: 'requisition' | 'cohort' | 'project' | 'campaign' }
-/** A record this browser opened before, named by the server as it is now. */
-interface RecentHit { ref: string; name: string; role?: string; kind?: 'company' | RecordHit['kind']; detail?: string | null; href: string }
 interface Found { users?: UserHit[]; companies?: CompanyHit[]; records?: RecordHit[] }
 
 interface Option {
@@ -49,20 +48,11 @@ export function GlobalSearch({ surface, mobile = false }: { surface?: 'sales'; m
   const listRef = useRef<HTMLDivElement>(null);
   const enterPending = useRef(false);
   const pathname = usePathname();
-  const [recent, setRecent] = useState<RecentHit[]>([]);
+  const { recent, loadRecent } = useRecentRecords(surface);
   const empty = q.trim().length === 0;
 
   // The desktop box is in the document on every page of the shell, so it keeps the list.
   useEffect(() => { if (!mobile && pathname) rememberPath(pathname); }, [mobile, pathname]);
-
-  // Read as the box is entered, not with the page: most pages never ask.
-  const loadRecent = useCallback(async () => {
-    const here = recordOfPath(pathname ?? '');
-    const refs = readRecent().map(refKey).filter((key) => !here || key !== refKey(here));
-    if (refs.length === 0) { setRecent([]); return; }
-    const got = await loadJson<{ recent?: RecentHit[] }>(`/api/search/recent?refs=${encodeURIComponent(refs.join(','))}${surface === 'sales' ? '&surface=sales' : ''}`);
-    setRecent(got.state === 'ok' ? (got.data.recent ?? []).slice(0, RECENT_SHOWN) : []);
-  }, [pathname, surface]);
 
   const go = useCallback((href: string) => {
     setOpen(false);

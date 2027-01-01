@@ -58,6 +58,8 @@ test('an admin renames, merges and deletes tags without losing people', async ({
     await page.goto('/admin/tags');
     await expect(page.getByTestId('tag-admin-table')).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId(`tag-usage-${backEnd.id}`)).toHaveText('2');
+    // The label's name opens the people who carry it.
+    await expect(page.getByTestId(`tag-people-${backEnd.id}`)).toHaveAttribute('href', `/admin/candidates?tags=${backEnd.id}`);
 
     // Rename in place: the id survives, so nobody loses the label.
     await page.getByTestId(`tag-edit-${backend.id}`).click();

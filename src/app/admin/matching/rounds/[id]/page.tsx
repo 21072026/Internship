@@ -185,7 +185,7 @@ export default function MatchRoundBoardPage() {
           <h1 className="text-2xl font-bold" data-testid="round-title">{round.name}</h1>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-gray-600">
             <Badge variant={STATUS_VARIANT[round.status]} data-testid="round-status">{L.statuses[round.status]}</Badge>
-            {round.cohort && <span>{round.cohort.name}</span>}
+            {round.cohort && <Link href={`/admin/cohorts?search=${encodeURIComponent(round.cohort.name)}`} className="text-blue-600 hover:underline dark:text-blue-400" data-testid="round-cohort">{round.cohort.name}</Link>}
           </div>
         </div>
         {editable && (
