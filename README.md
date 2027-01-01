@@ -1,17 +1,41 @@
 # Internship CRM
 
-Mentor ↔ Mentee CRM & internship management system. Tracks each mentee through a hiring
-pipeline (first contact → internship → hired), with interaction logging, role-based
-dashboards, and email reminders. Built to replace a spreadsheet-based mentoring workflow.
+Run an internship and mentoring programme in one place: applications, matching, a shared
+pipeline from the first contact to the job, meetings, weekly reports and certificates.
+For universities, training providers, NGOs and companies that host interns. The interface
+is in English, Turkish and German.
+
+**[Website](https://interncrm.com)** ·
+**[Try the live demo](https://interncrm.com/demo)** (no account needed) ·
+[Features](https://interncrm.com/features) ·
+[Pricing](https://interncrm.com/pricing) ·
+[Ask for a walkthrough](https://interncrm.com/for-companies) ·
+[Türkçe](https://interncrm.com/tr) ·
+[Deutsch](https://interncrm.com/de)
+
+[![A mentor's board: each mentee is a card in the column of their stage](public/screenshots/mentor-desktop-light.webp)](https://interncrm.com/demo)
 
 ## Features
 
-- **Role-based access** — Admin, Mentor, Mentee, each with its own dashboard.
-- **Mentorship pipeline** — granular status per mentee (`APPLICATION_100` … `EMPLOYED_700`).
-- **Interaction logs** — meetings / feedback / emails per mentorship.
-- **Candidate browsing & matching** — search/filter mentees, assign mentors & companies.
-- **Invitation-based registration** — email tokens with role assignment.
-- **Email reminders** — cron nudges mentors with stale (14-day) mentees.
+- **One pipeline per mentee**, from first contact through the internship to the job, with deadlines.
+- **Matching**: search candidates, assign mentors and companies, one active mentor per mentee.
+- **Everything that happened**: meetings, calls, e-mails and notes on the same record.
+- **Weekly reports, goals and certificates** for the person doing the internship.
+- **An employer area**: roles, applications, interviews and offers.
+- **A dashboard per role**: admin, mentor, mentee and company.
+- **Moves in from Excel or CSV**, with a preview before anything is written.
+- **Calendar, single sign-on, API and webhooks**: see [Integrations](https://interncrm.com/integrations).
+
+The full list is the [feature catalogue](https://interncrm.com/features); what changed
+lately is in the [release notes](https://interncrm.com/release-notes).
+
+## Use it
+
+| | |
+|---|---|
+| **Hosted** | [Start on interncrm.com](https://interncrm.com/signup). Updates and backups are ours. |
+| **Self-hosted** | Free under the AGPL-3.0: see [Local setup](#local-setup) and [License](#license). |
+| **Commercial license** | For closed-source use: see [Commercial licensing & hosting](#commercial-licensing--hosting). |
 
 ## Tech stack
 
@@ -108,18 +132,15 @@ See [`.env.example`](.env.example) for the full list.
 | `npm run build` | Production build |
 | `npm run start` | Serve production build |
 | `npm run lint` | Lint (`next lint`) |
-
 | `npm run check:i18n` | Verify EN/TR/DE dictionary key parity (`scripts/check-i18n.ts`); CI gate |
 | `npm run test:e2e` | Playwright smoke tests |
 | `npm run test:e2e:headed` | Run the Playwright smoke tests with a visible browser |
 | `npm run test:stress` | Load/stress test against the app (`scripts/stress-test.mjs`; see `docs/testing.md`) |
-| `npm run import:csv` | Bulk-import candidates from a CSV file (`scripts/import-csv.mjs`; dry-run by default, `--apply` to write) |
 | `npm run import:csv` | Import legacy mentoring CSV data from a file or URL (`scripts/import-csv.mjs`); dry-run by default, use `--owner=<email> --apply` to write |
 | `npm run seed:templates` | Seed the built-in document templates (`prisma/seed-templates.mjs`) |
 | `npm run db:dev:up` | Start the local dev MySQL via Docker Compose (`docker-compose.dev.yml`) |
 | `npm run db:dev:down` | Stop and remove the local dev MySQL container |
 | `npm run postinstall` | Regenerate the Prisma client (runs automatically after `npm install`) |
-
 | `npx prisma db push` | Sync schema to DB (local only — schema changes: [docs/migrations.md](docs/migrations.md)) |
 | `npx prisma db seed` | Seed first admin |
 
@@ -147,9 +168,9 @@ the stress test nightly and **emails the team on failure**.
 
 ## Deployment
 
-CI/CD via GitHub Actions, running on a **self-hosted runner** (the Caddy-fronted Docker host itself, so
-deploys cost no hosted Actions minutes). Every merge to `main` goes to **both** the shared
-preview and production; every PR additionally gets its own throwaway environment.
+CI/CD via GitHub Actions: the image is built on a GitHub-hosted runner, and the server's
+self-hosted runner pulls it and swaps the container. Every merge to `main` goes to **both** the
+shared preview and production; every PR that changes the app gets its own throwaway environment.
 
 | Environment | URL | Trigger | Workflow |
 |-------------|-----|---------|----------|
@@ -157,8 +178,8 @@ preview and production; every PR additionally gets its own throwaway environment
 | Preview | https://preview.interncrm.com | push to `main` | [`deploy-preview.yml`](.github/workflows/deploy-preview.yml) |
 | Topic (per PR) | `https://pr<N>.interncrm.com` | every push to the PR | [`topic-preview.yml`](.github/workflows/topic-preview.yml) |
 
-Each deploy builds the Docker image from source on the server, applies the schema with
-`prisma db push`, swaps the container and health-checks it. Prod and preview also run
+Each deploy pulls the image, applies the schema with `prisma db push`, swaps the container
+and health-checks it. Prod and preview also run
 every 6 hours as a safety net: they compare the live container's `/api/health` `sha`
 against `origin/main` and only rebuild if the environment has actually drifted (e.g. a push
 arrived while the runner was offline). Both can be dispatched manually against any

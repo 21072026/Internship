@@ -21,6 +21,7 @@ test('llms.txt describes the internship product and its public pages', async ({ 
   expect(res.headers()['content-type']).toContain('text/markdown');
   const body = await res.text();
   expect(body.startsWith('# Internship CRM\n')).toBe(true);
+  expect(body, 'the other two languages have addresses of their own').toContain('put /tr or /de in front');
   expect(body).toContain('/privacy)');
   expect(body).toContain('/apply-as-mentor)');
 });
