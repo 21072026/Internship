@@ -65,7 +65,8 @@ function History({ recordId }: { recordId: string }) {
     <Card data-testid="record-history">
       <details onToggle={(e) => setOpen(e.currentTarget.open)}>
         <summary className="cursor-pointer text-base font-semibold text-gray-900 dark:text-gray-100">{t.activity.recordTitle}</summary>
-        <div className="mt-4">
+        {/* Closed, it has read nothing yet: a loading placeholder in there would never end. */}
+        {open && <div className="mt-4">
           {state === 'loading' ? (
             <PageLoading label={t.common.loading} rows={3} />
           ) : state !== 'ready' ? (
@@ -88,7 +89,7 @@ function History({ recordId }: { recordId: string }) {
             </ul>
           )}
           <ListPager page={page} pageSize={PAGE_SIZE} total={total} onPage={setPage} />
-        </div>
+        </div>}
       </details>
     </Card>
   );

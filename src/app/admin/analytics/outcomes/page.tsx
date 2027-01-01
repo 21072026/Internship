@@ -103,7 +103,7 @@ export default function OutcomesPage() {
       <Card className="mb-4" data-testid={testId}>
         <CardHeader><CardTitle>{title}</CardTitle></CardHeader>
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="stack-table w-full text-sm">
             <thead>
               <tr className="text-left text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
                 <th className="py-2 pr-3">{o.colGroup}</th>
@@ -117,10 +117,10 @@ export default function OutcomesPage() {
               {rows.map((b) => (
                 <tr key={b.label ?? '∅'} className="text-gray-900 dark:text-gray-100">
                   <td className="py-2 pr-3">{groupName(b)}</td>
-                  <td className="py-2 pr-3 text-right">{b.eligible}</td>
-                  <td className="py-2 pr-3 text-right">{b.known}</td>
-                  <td className="py-2 pr-3 text-right">{pct(b.knowledgeRate)}</td>
-                  <td className="py-2 pr-3 text-right" title={b.destinations ? undefined : floorNote(data!.floor)}>
+                  <td className="py-2 pr-3 text-right" data-label={o.colEligible}>{b.eligible}</td>
+                  <td className="py-2 pr-3 text-right" data-label={o.colKnown}>{b.known}</td>
+                  <td className="py-2 pr-3 text-right" data-label={o.colRate}>{pct(b.knowledgeRate)}</td>
+                  <td className="py-2 pr-3 text-right" data-label={o.placed} title={b.destinations ? undefined : floorNote(data!.floor)}>
                     {b.destinations ? pct(b.placedRate) : '—'}
                   </td>
                 </tr>

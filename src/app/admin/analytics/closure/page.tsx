@@ -71,9 +71,9 @@ export default function ClosureReportPage() {
   const scores = (s: ClosureScores | null) =>
     s ? (
       <>
-        <td className="px-3 py-2">{s.avgOverall ?? '—'}</td>
-        <td className="px-3 py-2">{s.avgGoalsMet ?? '—'}</td>
-        <td className="px-3 py-2">{s.nps.suppressed ? '—' : s.nps.score}</td>
+        <td className="px-3 py-2" data-label={c.avgOverall}>{s.avgOverall ?? '—'}</td>
+        <td className="px-3 py-2" data-label={c.avgGoals}>{s.avgGoalsMet ?? '—'}</td>
+        <td className="px-3 py-2" data-label={c.nps}>{s.nps.suppressed ? '—' : s.nps.score}</td>
       </>
     ) : (
       <td colSpan={3} className="px-3 py-2 text-xs text-gray-500">{c.hidden}</td>
@@ -138,7 +138,7 @@ export default function ClosureReportPage() {
             <p className="text-sm text-gray-500" data-testid="closure-empty">{c.none}</p>
           ) : (
             <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
-              <table className="min-w-full text-sm" data-testid="closure-table">
+              <table className="stack-table min-w-full text-sm" data-testid="closure-table">
                 <thead className="text-left text-xs text-gray-500 dark:text-gray-400">
                   <tr>
                     <SortTh sort={sort} by="outcome" className="px-3 py-2">{c.outcome}</SortTh>
@@ -160,10 +160,10 @@ export default function ClosureReportPage() {
                           {g.success ? c.success : c.notSuccess}
                         </span>
                       </td>
-                      <td className="px-3 py-2">{g.reasonCode ? (reasons[g.reasonCode] ?? g.reasonCode) : c.noReason}</td>
-                      <td className="px-3 py-2">{g.relations}</td>
-                      <td className="px-3 py-2">{g.invited}</td>
-                      <td className="px-3 py-2">{g.responses ?? '—'}</td>
+                      <td className="px-3 py-2" data-label={c.reason}>{g.reasonCode ? (reasons[g.reasonCode] ?? g.reasonCode) : c.noReason}</td>
+                      <td className="px-3 py-2" data-label={c.relations}>{g.relations}</td>
+                      <td className="px-3 py-2" data-label={c.invited}>{g.invited}</td>
+                      <td className="px-3 py-2" data-label={c.responses}>{g.responses ?? '—'}</td>
                       {scores(g.scores)}
                     </tr>
                   ))}

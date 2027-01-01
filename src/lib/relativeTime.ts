@@ -92,6 +92,18 @@ export function formatDate(date: Date | string, locale: string, options?: Intl.D
   return new Intl.DateTimeFormat(locale, { year: 'numeric', month: '2-digit', day: '2-digit', ...options }).format(d);
 }
 
+/** A calendar day the server names as "2026-08-01": the same day in every zone. */
+export function formatDay(day: string, locale: string): string {
+  return formatDate(`${day.slice(0, 10)}T00:00:00Z`, locale, { timeZone: 'UTC' });
+}
+
+/** A calendar month the server names as "2026-08": "Aug 2026", or "Aug 26" under a chart. */
+export function formatMonth(month: string, locale: string, year: 'numeric' | '2-digit' = 'numeric'): string {
+  const d = new Date(`${month.slice(0, 7)}-01T00:00:00Z`);
+  if (!Number.isFinite(d.getTime())) return month;
+  return new Intl.DateTimeFormat(locale, { month: 'short', year, timeZone: 'UTC' }).format(d);
+}
+
 export function formatDateTime(date: Date | string, locale: string, options?: Intl.DateTimeFormatOptions): string {
   const d = typeof date === 'string' ? new Date(date) : date;
   return new Intl.DateTimeFormat(locale, {

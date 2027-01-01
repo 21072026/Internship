@@ -9,7 +9,8 @@ import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
-import { useT } from '@/i18n/client';
+import { useLocale, useT } from '@/i18n/client';
+import { formatMonth } from '@/lib/relativeTime';
 import { exportXlsxSheets } from '@/lib/excel';
 import { useNumberFormat } from '@/lib/useNumberFormat';
 
@@ -34,6 +35,7 @@ const day = (iso: string) => iso.slice(0, 10);
 
 export function RecruitingReport() {
   const t = useT();
+  const locale = useLocale();
   const nf = useNumberFormat();
   const R = t.companyAnalytics.recruiting;
   const [data, setData] = useState<Recruiting | null>(null);
@@ -174,7 +176,7 @@ export function RecruitingReport() {
             <ul className="space-y-2" data-testid="recruiting-trend">
               {data.trend.map((m) => (
                 <li key={m.month} className="grid grid-cols-[5rem_1fr] items-center gap-3 text-sm" data-testid={`recruiting-month-${m.month}`}>
-                  <span className="text-gray-700 dark:text-gray-300">{m.month}</span>
+                  <span className="text-gray-700 dark:text-gray-300">{formatMonth(m.month, locale)}</span>
                   <div>
                     <div className="h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-700"><div className="h-full bg-blue-600" style={{ width: `${Math.round((m.applications / maxTrend) * 100)}%` }} /></div>
                     <p className="mt-0.5 text-xs text-gray-600 dark:text-gray-400">{R.trendApplications}: {m.applications} · {R.trendAdvances}: {m.advances} · {R.trendHires}: {m.hires}</p>

@@ -16,6 +16,7 @@ test('the audit trail reads a change as before and after, and shows a cut name i
   const detail = JSON.stringify({ eventId: `e-${Date.now()}`, key: 'messageRetentionDays', changes: [{ field: 'messageRetentionDays', from: null, to: '30' }] });
   const { orgId } = await prisma.user.findUniqueOrThrow({ where: { id: admin.id }, select: { orgId: true } });
   await prisma.auditLog.create({ data: { orgId, actorId: admin.id, action: 'setting.changed', targetId: 'messageRetentionDays', detail } });
+  await prisma.auditLog.create({ data: { orgId, actorId: admin.id, action: 'invite.created', targetId: orgId, detail: 'MENTEE — link' } });
   await prisma.activityLog.create({ data: { orgId, level: 'WARNING', action: 'authz.capability_denied', actorId: admin.id, actorEmail: email, detail: 'user.read denied (no_scope) for ADMIN/PROGRAM_ADMIN' } });
 
   try {
@@ -28,11 +29,17 @@ test('the audit trail reads a change as before and after, and shows a cut name i
     await page.goto(`/admin/audit?actor=${encodeURIComponent(email)}&action=setting.changed`);
     const row = page.getByTestId('audit-row');
     await expect(row).toHaveCount(1);
-    await expect(row.locator('summary')).toHaveText('message retention days: empty → 30');
+    await expect(row.locator('summary')).toHaveText('Remove message text after (days): empty → 30');
     await expect(row.getByTestId('log-detail-stored')).toBeHidden();
     await row.locator('summary').click();
     await expect(row.getByTestId('log-detail-stored')).toHaveText(detail);
 
+    await page.goto(`/admin/audit?actor=${encodeURIComponent(email)}&action=invite.created`);
+    await expect(page.getByTestId('audit-row').getByTestId('log-detail').locator('summary')).toHaveText('Mentee — link');
+    const own = await prisma.organization.findUnique({ where: { id: orgId ?? '' }, select: { name: true } });
+    if (own) await expect(page.getByTestId('audit-row').getByTestId('log-target')).toHaveText(own.name);
+
+    await page.goto(`/admin/audit?actor=${encodeURIComponent(email)}&action=setting.changed`);
     const who = row.getByText('Admin With A Very Long Name');
     expect(await who.getAttribute('title')).toBeNull();
     await who.hover();

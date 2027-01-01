@@ -9,7 +9,8 @@ import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { exportXlsx } from '@/lib/excel';
 import { useResolvedStages, useStageLabel } from '@/lib/pipelineStagesClient';
-import { useT } from '@/i18n/client';
+import { useLocale, useT } from '@/i18n/client';
+import { formatDay } from '@/lib/relativeTime';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { useNumberFormat } from '@/lib/useNumberFormat';
 import { rangeQuery, type RangePreset } from '@/lib/rangePreset';
@@ -64,6 +65,7 @@ function StatCard({ icon: Icon, value, label, color }: { icon: React.ElementType
 // stats for the signed-in mentor (EPIC: mentor analytics, roadmap #370).
 export default function MentorAnalyticsPage() {
   const t = useT();
+  const locale = useLocale();
   const nf = useNumberFormat();
   const stages = useResolvedStages();
   const stageLabel = useStageLabel();
@@ -130,7 +132,7 @@ export default function MentorAnalyticsPage() {
           <p className="text-gray-500 dark:text-gray-400 mt-1">{ma.subtitle}</p>
           {data ? (
             <p className="text-xs text-gray-400 mt-1" data-testid="mentor-analytics-window">
-              {data.range.from} – {data.range.to}
+              {formatDay(data.range.from, locale)} – {formatDay(data.range.to, locale)}
             </p>
           ) : null}
         </div>

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { useLocale, useT } from '@/i18n/client';
 import { fillTemplate } from '@/components/ui/fillTemplate';
 import { DEFAULT_ASSUMPTIONS, PROSPECT_WORKING_WEEKS_DEFAULT, computeRoi, formatMinor, prospectRoiInput } from '@/lib/roi';
+import { workingText } from '@/lib/roiWorking';
 import { parseTypedNumber } from '@/lib/money';
 import { smallestProgramPlanFor } from '@/lib/plans';
 
@@ -204,7 +205,7 @@ export function RoiCalculator() {
                     .map((s) => (
                       <tr key={s.key} className="border-b border-gray-100 dark:border-gray-800 last:border-0 align-top">
                         <td className="py-1 pr-3 text-gray-700 dark:text-gray-300">{t.roi.steps[s.key]}</td>
-                        <td className="py-1 font-mono text-gray-500 dark:text-gray-400 break-all">{s.expression}</td>
+                        <td className="py-1 text-gray-500 dark:text-gray-400">{workingText(s, { currency: result.currency, locale, phrases: t.roi.working })}</td>
                       </tr>
                     ))}
                 </tbody>

@@ -94,7 +94,7 @@ export async function logNames(
     if (targetId && Object.hasOwn(BY_TYPE, key)) byType.set(key, [...(byType.get(key) ?? []), targetId]);
   }
   const others = await Promise.all([...byType].map(([key, list]) => BY_TYPE[key]({ in: [...new Set(list)] }, tenant, pages)));
-  const [people, companies, relations, cohorts, projects] = await Promise.all([
+  const [people, companies, relations, cohorts, projects, orgs] = await Promise.all([
     prisma.user.findMany({ where: withinTenant<Prisma.UserWhereInput>({ id }, tenant), select: { id: true, fullName: true, email: true, role: true } }),
     prisma.company.findMany({ where: withinTenant<Prisma.CompanyWhereInput>({ id }, tenant), select: { id: true, name: true } }),
     prisma.mentorshipRelation.findMany({
@@ -103,13 +103,15 @@ export async function logNames(
     }),
     prisma.cohort.findMany({ where: withinTenant<Prisma.CohortWhereInput>({ id }, tenant), select: { id: true, name: true } }),
     prisma.project.findMany({ where: withinTenant<Prisma.ProjectWhereInput>({ id }, tenant), select: { id: true, name: true } }),
+    // The organization itself (an export, its stages): only the reader's own.
+    prisma.organization.findMany({ where: { id, users: { some: withinTenant<Prisma.UserWhereInput>({}, tenant) } }, select: { id: true, name: true } }),
   ]);
   const names: Record<string, LogName> = {};
   for (const list of others) for (const { id: key, ...named } of list) names[key] = named;
   for (const p of people) names[p.id] = { name: p.fullName || p.email, href: personHref('ADMIN', p, pages) };
   for (const c of companies) names[c.id] = { name: c.name, href: `/admin/companies/${c.id}` };
   for (const r of relations) names[r.id] = { name: `${r.mentee.fullName} · ${r.mentor.fullName}`, href: personHref('ADMIN', r.mentee, pages) };
-  for (const r of [...cohorts, ...projects]) names[r.id] = { name: r.name, href: null };
+  for (const r of [...cohorts, ...projects, ...orgs]) names[r.id] = { name: r.name, href: null };
   return names;
 }
 

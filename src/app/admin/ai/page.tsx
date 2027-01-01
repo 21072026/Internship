@@ -9,6 +9,7 @@ import { SkeletonRows } from '@/components/ui/Skeleton';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useLocale, useT } from '@/i18n/client';
+import { formatMonth } from '@/lib/relativeTime';
 import { formatUsd, recentPeriods, successRate, type TaskUsage, type UsageTotals } from '@/lib/ai/consoleRules';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { useNumberFormat } from '@/lib/useNumberFormat';
@@ -94,6 +95,7 @@ function UsageTable({ usage, labels, testId }: { usage: MonthUsage; labels: Reco
 
 export default function AdminAiPage() {
   const t = useT();
+  const locale = useLocale();
   const refusal = useRefusal();
   const a = t.adminAi;
   const num = numIn(useLocale());
@@ -402,12 +404,12 @@ export default function AdminAiPage() {
           )}
 
           <Card className="p-5">
-            <h2 className="mb-3 text-lg font-semibold text-gray-900 dark:text-gray-100">{a.tableTitle} · {usage.current.period}</h2>
+            <h2 className="mb-3 text-lg font-semibold text-gray-900 dark:text-gray-100">{a.tableTitle} · {formatMonth(usage.current.period, locale)}</h2>
             <UsageTable usage={usage.current} labels={labels} testId="ai-usage-current" />
           </Card>
 
           <Card className="p-5">
-            <h2 className="mb-3 text-lg font-semibold text-gray-900 dark:text-gray-100">{a.previousTitle.replace('{month}', usage.previous.period)}</h2>
+            <h2 className="mb-3 text-lg font-semibold text-gray-900 dark:text-gray-100">{a.previousTitle.replace('{month}', formatMonth(usage.previous.period, locale))}</h2>
             <UsageTable usage={usage.previous} labels={labels} testId="ai-usage-previous" />
           </Card>
         </div>

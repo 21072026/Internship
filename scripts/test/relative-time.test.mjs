@@ -15,7 +15,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 register(new URL('./ts-extensionless-resolve.mjs', import.meta.url));
-const { relativeTime, relativeDay, isDayOnly } = await import('../../src/lib/relativeTime.ts');
+const { relativeTime, relativeDay, isDayOnly, formatDay, formatMonth } = await import('../../src/lib/relativeTime.ts');
 const { fillTemplate } = await import('../../src/components/ui/fillTemplate.ts');
 
 const NOW = new Date('2026-10-06T12:00:00Z');
@@ -90,4 +90,11 @@ test('isDayOnly: exactly UTC midnight is a calendar day', () => {
   assert.equal(isDayOnly(new Date('2026-11-15')), true);
   assert.equal(isDayOnly('2026-11-15T14:02:11.000Z'), false);
   assert.equal(isDayOnly('nope'), false);
+});
+
+test('a day and a month the server names stay that day and month', () => {
+  assert.equal(formatDay('2026-08-01', 'de'), '01.08.2026');
+  assert.equal(formatMonth('2026-08', 'en'), 'Aug 2026');
+  assert.equal(formatMonth('2026-08', 'tr', '2-digit'), 'Ağu 26');
+  assert.equal(formatMonth('unknown', 'en'), 'unknown');
 });

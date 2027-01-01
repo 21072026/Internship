@@ -1,3 +1,4 @@
+import { formatMonth } from '../src/lib/relativeTime';
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInAndSettle } from './helpers/auth';
@@ -258,7 +259,7 @@ test('cohorts group by entry month, and a retention window that has not closed r
     await expect(page.getByTestId(`cohort-conversion-${month}`)).toContainText('%');
     // …and the same month is a point on the conversion line (#1890), carrying
     // the rate the table prints.
-    const point = page.getByTestId('conversion-trend-chart').locator(`circle[data-label="${month.slice(2)}"]`);
+    const point = page.getByTestId('conversion-trend-chart').locator(`circle[data-label="${formatMonth(month, 'en', '2-digit')}"]`);
     await expect(point).toHaveCount(1);
     const printed = (await page.getByTestId(`cohort-conversion-${month}`).innerText()).replace('%', '').trim();
     await expect(point).toHaveAttribute('data-value', printed);

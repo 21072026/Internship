@@ -1,6 +1,7 @@
 'use client';
 
 import { useLocale, useT } from '@/i18n/client';
+import { formatMonth } from '@/lib/relativeTime';
 import { formatMinorAmount } from '@/lib/money';
 import { netChangeMinor, type DealValueMonth, type ValueTally } from '@/lib/dealValue';
 
@@ -49,7 +50,7 @@ export function DealValueTable({ months, currency }: { months: DealValueMonth[];
             const net = netChangeMinor(m);
             return (
               <tr role="row" key={m.month} data-testid={`deal-value-${m.month}`}>
-                <td role="cell" className="whitespace-nowrap py-2 pr-3 font-medium text-gray-900 dark:text-gray-100">{m.month}</td>
+                <td role="cell" className="whitespace-nowrap py-2 pr-3 font-medium text-gray-900 dark:text-gray-100">{formatMonth(m.month, locale)}</td>
                 <td role="cell" data-label={c.won} className="py-2 pr-3" data-testid={`deal-value-${m.month}-won`}>{money(m.won)}</td>
                 <td role="cell" data-label={c.lost} className="py-2 pr-3" data-testid={`deal-value-${m.month}-lost`}>{money(m.lost)}</td>
                 <td role="cell" data-label={c.active} className="py-2 pr-3" data-testid={`deal-value-${m.month}-active`}>

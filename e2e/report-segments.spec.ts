@@ -134,7 +134,7 @@ test.describe('report segments', () => {
     // Corrected in place, and a pause keeps the slice.
     await page.getByTestId('report-sub-edit').click();
     const edit = page.getByTestId('report-sub-edit-form');
-    await edit.getByLabel('Hour (UTC)').fill('9');
+    await edit.getByLabel('Time').selectOption('9');
     await edit.getByTestId('segment-picker').selectOption('Sales');
     await edit.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByTestId('report-sub-slice')).toHaveText('Department: Sales');

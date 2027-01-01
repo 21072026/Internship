@@ -71,7 +71,7 @@ const messages = {
     ui: {
       title: 'Scheduled reports',
       subtitle: 'Send a report on a schedule to someone on your team or to an outside stakeholder — a dean, a sponsor, a funder — in their language.',
-      empty: 'No scheduled reports yet. Create the first one below.',
+      empty: 'No scheduled reports yet.',
       newTitle: 'New scheduled report',
       report: 'Report',
       recipientKind: 'Recipient',
@@ -86,7 +86,7 @@ const messages = {
       weekday: 'Day of the week',
       weekdays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
       dayOfMonth: 'Day of the month (1–28)',
-      hour: 'Hour (UTC)',
+      hour: 'Time',
       hourLocal: '{time} your time',
       language: 'Language',
       languages: { en: 'English', tr: 'Türkçe', de: 'Deutsch' },
@@ -758,6 +758,15 @@ const messages = {
       OFFER_COMP: 'From the accepted offer',
       MANUAL: 'Entered by hand',
       ORG_DEFAULT: 'Organisation default',
+    },
+    // How each step was calculated (src/lib/roiWorking.ts).
+    working: {
+      costLines: 'Cost lines added up: {n}',
+      hours: '{n} h',
+      pairs: 'Pairs: {n}',
+      coaching: 'Coaching: {n}',
+      recordedValues: 'Recorded values added up: {n}',
+      reportedOnly: 'Shown for information, not part of the value',
     },
     steps: {
       programCost: 'Recorded costs',

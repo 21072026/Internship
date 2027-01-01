@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import { Target } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
-import { useT } from '@/i18n/client';
+import { useLocale, useT } from '@/i18n/client';
+import { formatMonth } from '@/lib/relativeTime';
 import { useNumberFormat } from '@/lib/useNumberFormat';
 
 interface RankRow {
@@ -47,6 +48,7 @@ function Stat({ label, value }: { label: string; value: string | number }) {
 // stays hidden only while the request is in flight or if it failed.
 export function MatchQuality() {
   const t = useT();
+  const locale = useLocale();
   const nf = useNumberFormat();
   const f = t.matchFeedback;
   const [data, setData] = useState<MatchQualityData | null>(null);
@@ -151,7 +153,7 @@ export function MatchQuality() {
                 <tbody className="divide-y divide-gray-50 dark:divide-gray-800">
                   {data.trend.map((m) => (
                     <tr key={m.month}>
-                      <td className="py-2 pr-3 font-medium text-gray-900 dark:text-gray-100">{m.month}</td>
+                      <td className="py-2 pr-3 font-medium text-gray-900 dark:text-gray-100">{formatMonth(m.month, locale)}</td>
                       <td className="py-2 pr-3">
                         <span className="inline-flex items-center gap-2">
                           <span

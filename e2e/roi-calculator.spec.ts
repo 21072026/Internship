@@ -27,7 +27,7 @@ test('a visitor fills the calculator and gets the total and the price', async ({
   await expect(result.getByTestId('roi-calc-net')).toContainText('97,412');
   await expect(page.getByTestId('roi-calc-plan')).toContainText('Program');
   await expect(page.getByTestId('roi-calc-pricing-link')).toHaveAttribute('href', '/pricing');
-  await expect(page.getByTestId('roi-calc-steps')).toContainText('9000000 + 920000 = 9920000');
+  await expect(page.getByTestId('roi-calc-steps')).toContainText('€0.00 + €90,000.00 + €9,200.00');
 
   // The result leads to the enquiry, with the plan it was computed for.
   await page.getByTestId('roi-calc-talk').click();

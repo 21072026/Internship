@@ -101,7 +101,7 @@ test('"all time" reaches the first record', async ({ page }) => {
 
   await gotoSettled(page, '/mentor/analytics');
   await page.getByTestId('mentor-analytics-range').selectOption('all');
-  await expect(page.getByTestId('mentor-analytics-window')).toContainText('2019-03-01');
+  await expect(page.getByTestId('mentor-analytics-window')).toContainText('03/01/2019');
 });
 
 test('a malformed or inverted range falls back instead of failing', async ({ page }) => {

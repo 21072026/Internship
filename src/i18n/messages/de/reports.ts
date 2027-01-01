@@ -70,7 +70,7 @@ const messages: typeof en = {
     ui: {
       title: 'Geplante Berichte',
       subtitle: 'Sende einen Bericht regelmäßig an jemanden aus deinem Team oder an eine externe Person – Dekanat, Sponsor, Förderer – in deren Sprache.',
-      empty: 'Noch keine geplanten Berichte. Lege unten den ersten an.',
+      empty: 'Noch keine geplanten Berichte.',
       newTitle: 'Neuer geplanter Bericht',
       report: 'Bericht',
       recipientKind: 'Empfänger',
@@ -85,7 +85,7 @@ const messages: typeof en = {
       weekday: 'Wochentag',
       weekdays: ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'],
       dayOfMonth: 'Tag im Monat (1–28)',
-      hour: 'Stunde (UTC)',
+      hour: 'Uhrzeit',
       hourLocal: '{time} deiner Zeit',
       language: 'Sprache',
       languages: { en: 'English', tr: 'Türkçe', de: 'Deutsch' },
@@ -521,7 +521,7 @@ const messages: typeof en = {
     benchmarkAnonNote: 'Es werden nur anonymisierte, aggregierte Durchschnitte angezeigt — keine Daten anderer Programme.',
     benchmarkNoData: 'Noch keine Daten für dein Programm.',
     cohortCompareEmpty: 'Noch keine Cohorts — weise Beziehungen Cohorts zu, um sie zu vergleichen.',
-    cohortName: 'Cohort',
+    cohortName: 'Kohorte',
     cohortTotal: 'Mentees',
     cohortInProgress: 'Laufend',
     cohortHired: 'Eingestellt',
@@ -740,6 +740,15 @@ const messages: typeof en = {
       OFFER_COMP: 'Aus dem angenommenen Angebot',
       MANUAL: 'Manuell erfasst',
       ORG_DEFAULT: 'Standard der Organisation',
+    },
+    // How each step was calculated (src/lib/roiWorking.ts).
+    working: {
+      costLines: 'Addierte Kostenposten: {n}',
+      hours: '{n} Std.',
+      pairs: 'Paarungen: {n}',
+      coaching: 'Coaching: {n}',
+      recordedValues: 'Addierte erfasste Werte: {n}',
+      reportedOnly: 'Nur zur Information, zählt nicht zum Wert',
     },
     steps: {
       programCost: 'Erfasste Kosten',
