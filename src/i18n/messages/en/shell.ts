@@ -225,6 +225,7 @@ const messages = {
   common: {
     removedStage: 'Removed stage',
     notInList: 'No longer in the list',
+    accountOff: 'Account off',
     showAllCount: 'Show all ({n})',
     showLess: 'Show less',
     fieldErrors: { required: 'This field is required.', email: 'This is not a valid e-mail address.', mismatch: 'The two entries are not the same.', number: 'A whole number from 0 is needed here.', tooLong: 'This text is too long.', invalid: 'This entry is not valid.' },

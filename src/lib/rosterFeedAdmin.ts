@@ -185,7 +185,10 @@ export async function prepareFeedWrite(
     else secretEnc = seal(body.secret, ROSTER_FEED_SECRET_PURPOSE);
   }
 
-  if (checked.value.transport === 'HTTPS' && checked.value.url && !(insecure && isLoopbackStubUrl(checked.value.url))) {
+  // A feed whose host is gone is the one to switch off, so its unchanged address
+  // is not looked up again for that; every fetch checks it anyway.
+  const switchedOff = !checked.value.enabled && !!current && checked.value.url === current.url;
+  if (!switchedOff && checked.value.transport === 'HTTPS' && checked.value.url && !(insecure && isLoopbackStubUrl(checked.value.url))) {
     try {
       await assertPublicHttpsUrl(checked.value.url);
     } catch (e) {

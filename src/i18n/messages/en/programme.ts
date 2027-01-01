@@ -164,7 +164,7 @@ const messages = {
     teamGoals: 'The team\u2019s goals',
     noGoals: 'No goals yet.',
     claimGoal: 'Take it',
-    releaseGoal: 'Give it back',
+    takeBackGoal: 'Back to open goals',
     unassigned: 'Unassigned',
     goalTemplates: 'Goal templates',
     goalTemplatesHint: 'The shortlist you hand to a new member: this project\u2019s own goals plus the shared pool. Tick what they should get and send it in one go. Nothing lands here on its own \u2014 add a wording below to keep it.',
@@ -177,7 +177,7 @@ const messages = {
     clearSelection: 'Clear',
     selected: '{n} selected',
     sendGoals: 'Send the goals',
-    assignedGoalsHint: 'A goal you hand to someone shows up on their own to-do list, not here.',
+    assignedGoalsHint: 'A goal you hand to someone shows up on their own to-do list. The team does not see it here, but you do.',
     assignedGoalsCount: '{n} goal(s) assigned to team members',
   },
   goalTemplateAdmin: {

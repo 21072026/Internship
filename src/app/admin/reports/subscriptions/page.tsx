@@ -53,7 +53,7 @@ interface Subscription {
   format: 'EMAIL_SUMMARY' | 'CSV' | 'XLSX';
   recipientEmail: string | null;
   recipientName: string | null;
-  recipientUser: { id: string; fullName: string; email: string } | null;
+  recipientUser: { id: string; fullName: string; email: string; isActive: boolean } | null;
   isActive: boolean;
   lastSentAt: string | null;
   sends: Send[];
@@ -409,6 +409,7 @@ export default function ReportSubscriptionsPage() {
                     </p>
                     <p className="mt-0.5 break-words text-sm text-gray-600 dark:text-gray-300">
                       {s.recipientUser ? s.recipientUser.fullName : s.recipientName ? `${s.recipientName} · ${s.recipientEmail}` : s.recipientEmail}
+                      {s.recipientUser && !s.recipientUser.isActive && <span className="text-amber-700 dark:text-amber-400" data-testid="report-sub-recipient-off"> ({t.common.accountOff})</span>}
                     </p>
                     {sliceText(s.params) && <p className="mt-0.5 break-words text-sm text-gray-600 dark:text-gray-300" data-testid="report-sub-slice">{sliceText(s.params)}</p>}
                     <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">

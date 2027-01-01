@@ -33,7 +33,7 @@ interface Task {
   title: string;
   done: boolean;
   assigneeId: string | null;
-  assignee?: { id: string; fullName: string } | null;
+  assignee?: { id: string; fullName: string; isActive?: boolean } | null;
   // Set when the goal came from the pool: the wording is read from here, in the
   // viewer's language, so a reworded template reaches everyone who has it.
   template?: { id: string; title: string; translations: Partial<Record<Locale, string>> } | null;
@@ -214,7 +214,7 @@ export function ProjectGoals({
     }
   };
 
-  const row = (task: Task, opts: { canTick: boolean; canClaim?: boolean; canRelease?: boolean }) => (
+  const row = (task: Task, opts: { canTick: boolean; canClaim?: boolean; canTakeBack?: boolean }) => (
     <li key={task.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm" data-testid={`goal-${task.id}`}>
       {opts.canTick ? (
         <button type="button" className="-m-1 p-1.5" onClick={() => toggle(task)} disabled={busy === task.id} aria-label={task.done ? t.goals.markOpen : t.goals.markDone}>
@@ -239,6 +239,7 @@ export function ProjectGoals({
       {task.assignee && task.assigneeId !== myId && (
         <span className="text-xs text-gray-400">
           · <PersonHoverCard personId={task.assignee.id} name={task.assignee.fullName} />
+          {task.assignee.isActive === false && ` (${t.common.accountOff})`}
         </span>
       )}
       {opts.canClaim && (
@@ -246,9 +247,9 @@ export function ProjectGoals({
           <Hand className="h-3.5 w-3.5" /> {t.projects.claimGoal}
         </button>
       )}
-      {opts.canRelease && (
-        <button type="button" onClick={() => release(task)} disabled={busy === task.id} className="ml-auto text-xs text-gray-400 hover:text-gray-600">
-          {t.projects.releaseGoal}
+      {opts.canTakeBack && (
+        <button type="button" onClick={() => release(task)} disabled={busy === task.id} className="ml-auto text-xs text-gray-500 underline hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200" data-testid={`take-back-${task.id}`}>
+          {t.projects.takeBackGoal}
         </button>
       )}
       {canLead && (
@@ -263,6 +264,7 @@ export function ProjectGoals({
   // Without the list there is no progress to show and nothing to add to.
   if (failed && tasks.length === 0) return <LoadErrorLine onRetry={() => void load()} testId="project-goals-error" />;
 
+  const assignedCount = t.projects.assignedGoalsCount.replace('{n}', String(assigned.length));
   const doneCount = tasks.filter((tk) => tk.done).length;
   const pct = tasks.length ? Math.round((doneCount / tasks.length) * 100) : 0;
 
@@ -290,13 +292,19 @@ export function ProjectGoals({
       )}
 
       {/* A personal goal belongs to the person, so it is listed on their profile
-          (PersonProjectGoals) instead of here in front of the whole team. Only
-          the count stays, so a lead can see the project is not idle. */}
-      {assigned.length > 0 && (
-        <p className="text-xs text-gray-400" data-testid="assigned-goals-count">
-          {t.projects.assignedGoalsCount.replace('{n}', String(assigned.length))}
-        </p>
-      )}
+          (PersonProjectGoals) instead of here in front of the whole team, which
+          sees the count. A lead opens the list: who has what, and a goal whose
+          person left goes back to the open ones. */}
+      {assigned.length > 0 && (canLead ? (
+        <details data-testid="assigned-goals">
+          <summary className="cursor-pointer text-xs text-gray-500 dark:text-gray-400" data-testid="assigned-goals-count">{assignedCount}</summary>
+          <ul className="mt-2 space-y-1">
+            {assigned.map((tk) => row(tk, { canTick: false, canTakeBack: !tk.done }))}
+          </ul>
+        </details>
+      ) : (
+        <p className="text-xs text-gray-400" data-testid="assigned-goals-count">{assignedCount}</p>
+      ))}
 
       {tasks.length === 0 && <p className="text-sm text-gray-400">{t.projects.noGoals}</p>}
 

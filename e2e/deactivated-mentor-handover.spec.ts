@@ -112,3 +112,41 @@ test('a mentor who still has mentees is neither deleted nor turned into a mentee
     for (const email of emails) await cleanupByEmail(email);
   }
 });
+
+test('everything else that stays with an account is named before it is switched off', async ({ page }) => {
+  const stamp = Date.now();
+  const [adminEmail, staffEmail, idleEmail] = ['lo-admin', 'lo-staff', 'lo-idle'].map((p) => uniqueEmail(p));
+  const org = await prisma.organization.create({ data: { name: `LO ${stamp}`, slug: `lo-${stamp}` } });
+  const orgId = org.id;
+  try {
+    await seedUser(adminEmail, 'AdminPass123!', 'ADMIN', 'Leftover Admin', orgId);
+    const staff = await seedUser(staffEmail, 'x', 'MENTOR', 'Busy Mentor', orgId);
+    const idle = await seedUser(idleEmail, 'x', 'MENTOR', 'Idle Mentor', orgId);
+    const day = 86_400_000;
+    await prisma.project.create({ data: { orgId, name: 'Kept project', ownerType: 'MENTOR', ownerUserId: staff.id } });
+    await prisma.programEvent.createMany({
+      data: [1, 2, -3].map((d) => ({ orgId, title: `Session ${d}`, startsAt: new Date(Date.now() + d * day), durationMinutes: 60, hostId: staff.id, createdById: staff.id, timeZone: 'Europe/Berlin' })),
+    });
+    await signInAsFreshUser(page, adminEmail, 'AdminPass123!', '/admin');
+
+    await page.goto('/admin/mentors?search=Busy');
+    await page.getByRole('button', { name: 'Deactivate', exact: true }).click();
+    const left = page.getByTestId('deactivate-open-work');
+    await expect(left).toContainText('Busy Mentor still has open work');
+    await expect(left).toContainText('Upcoming group sessions: 2');
+    await expect(left).toContainText('Projects: 1');
+    await expect(left).not.toContainText('Open roles');
+    await page.getByTestId('confirm-dialog-confirm').click();
+    await expect.poll(async () => (await prisma.user.findUnique({ where: { id: staff.id } }))!.isActive).toBe(false);
+
+    // Nothing stays behind: still one click.
+    await page.goto('/admin/mentors?search=Idle');
+    await page.getByRole('button', { name: 'Deactivate', exact: true }).click();
+    await expect.poll(async () => (await prisma.user.findUnique({ where: { id: idle.id } }))!.isActive).toBe(false);
+  } finally {
+    await prisma.programEvent.deleteMany({ where: { orgId } });
+    await prisma.project.deleteMany({ where: { orgId } });
+    for (const email of [adminEmail, staffEmail, idleEmail]) await cleanupByEmail(email);
+    await prisma.organization.delete({ where: { id: orgId } }).catch(() => undefined);
+  }
+});

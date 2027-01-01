@@ -166,7 +166,7 @@ const messages: typeof en = {
     teamGoals: 'Ekibin hedefleri',
     noGoals: 'Henüz hedef yok.',
     claimGoal: 'Üstlen',
-    releaseGoal: 'Bırak',
+    takeBackGoal: 'Açık hedeflere al',
     unassigned: 'Atanmamış',
     goalTemplates: 'Hedef şablonları',
     goalTemplatesHint: 'Yeni üyeye vereceğin kısa liste: bu projenin kendi hedefleri artı ortak liste. Verilecekleri işaretle, tek seferde gönder. Buraya kendiliğinden bir şey eklenmez \u2014 saklamak istediğin metni aşağıdan ekle.',
@@ -179,7 +179,7 @@ const messages: typeof en = {
     clearSelection: 'Temizle',
     selected: '{n} seçili',
     sendGoals: 'Hedefleri gönder',
-    assignedGoalsHint: 'Birine verdiğin hedef burada değil, o kişinin kendi yapılacaklar listesinde görünür.',
+    assignedGoalsHint: 'Birine verdiğin hedef o kişinin yapılacaklar listesinde görünür. Ekip onu burada görmez, sen görürsün.',
     assignedGoalsCount: 'Ekip üyelerine atanmış {n} hedef',
   },
   goalTemplateAdmin: {

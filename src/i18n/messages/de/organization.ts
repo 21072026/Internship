@@ -599,6 +599,7 @@ const messages: typeof en = {
     decisionWindowDaysInvalid: 'Gib eine ganze Zahl von Tagen zwischen 1 und 365 ein.',
     defaultLeadOwner: 'Standard-Zuständigkeit für Leads',
     defaultLeadOwnerNone: 'Niemand — neue Anfragen warten in der Liste ohne Zuständige',
+    defaultLeadOwnerGone: 'Das Konto der gewählten Person ist deaktiviert oder ihre Rolle hat sich geändert. Neue Anfragen warten ohne Zuständige, wähle jemand anderen.',
     inquiryCalls: 'Wer über die Website anfragt, wählt eine Gesprächszeit',
     inquiryCallsHint: 'Standardmäßig aus. Nach dem Demo-Formular wählen Besucher aus den freien Zeiten der Person, der neue Leads standardmäßig gehören. Das Gespräch steht dann in deren Kalender, und der Besucher erhält eine Einladung per E-Mail. Ist aus der Anfrage kein Lead dieser Person geworden, steht die gewählte Zeit an der Anfrage und ein Admin vereinbart das Gespräch.',
     inquiryCallsHours: 'Zeiten festlegen',

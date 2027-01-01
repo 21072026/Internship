@@ -37,7 +37,7 @@ export async function GET(_request: Request, { params }: Context) {
   return withTenantScope(scope.session, async () => {
     const requisition = await prisma.requisition.findFirst({
       where: { id, orgId: scope.orgId, ...(scope.session.user.role === 'COMPANY' ? { companyId: scope.session.user.companyId! } : {}) },
-      include: { company: { select: { id: true, name: true } }, owner: { select: { id: true, fullName: true } } },
+      include: { company: { select: { id: true, name: true } }, owner: { select: { id: true, fullName: true, isActive: true } } },
     });
     return requisition ? NextResponse.json({ requisition }) : NextResponse.json({ error: 'Requisition not found', code: 'not_found' }, { status: 404 });
   });
@@ -109,7 +109,7 @@ export async function PATCH(request: Request, { params }: Context) {
         },
       });
       if (changed.count !== 1) return NextResponse.json({ error: 'Requisition changed concurrently; reload and try again', code: 'concurrent_update' }, { status: 409 });
-      const requisition = await tx.requisition.findUnique({ where: { id: current.id }, include: { company: { select: { id: true, name: true } }, owner: { select: { id: true, fullName: true } } } });
+      const requisition = await tx.requisition.findUnique({ where: { id: current.id }, include: { company: { select: { id: true, name: true } }, owner: { select: { id: true, fullName: true, isActive: true } } } });
       if (skills) mirror = { id: current.id, skills };
       await raiseRequisitionStatus(tx, { requisitionId: current.id, orgId: scope.orgId, from: current.status, to: status }, scope.session.user.id);
       saved = `${requisition?.title ?? ''} · ${status}`;

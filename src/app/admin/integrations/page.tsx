@@ -14,7 +14,7 @@ import { AlertTriangle, Trash2 } from 'lucide-react';
 import { LoadErrorCard, LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useT, useLocale } from '@/i18n/client';
 import { groupWebhookEvents, type WebhookEventFamily } from '@/lib/webhookEventFamilies';
-import { formatDate, formatDateTime } from '@/lib/relativeTime';
+import { formatDate, formatDateTime, formatMonth } from '@/lib/relativeTime';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { DEFAULT_API_SCOPES, maxApiKeyExpiry, scopesForCapabilities, type ApiKeyStatus } from '@/lib/apiScopes';
 import { verticalCapabilities } from '@/lib/verticals';
@@ -396,7 +396,7 @@ export default function IntegrationsPage() {
               .replace('{limit}', String(jaas.allowance))}
           </p>
           <p className="text-xs text-gray-400 mt-0.5">
-            {t.integrations.videoAllowancePeriod.replace('{period}', jaas.period)}
+            {t.integrations.videoAllowancePeriod.replace('{period}', formatMonth(jaas.period, locale))}
           </p>
           <div
             className="mt-3 h-2 w-full rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden"

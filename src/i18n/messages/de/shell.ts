@@ -217,6 +217,7 @@ const messages: typeof en = {
   common: {
     removedStage: 'Entfernte Phase',
     notInList: 'Nicht mehr in der Liste',
+    accountOff: 'Konto deaktiviert',
     showAllCount: 'Alle anzeigen ({n})',
     showLess: 'Weniger anzeigen',
     fieldErrors: { required: 'Dieses Feld ist erforderlich.', email: 'Das ist keine gültige E-Mail-Adresse.', mismatch: 'Die beiden Eingaben stimmen nicht überein.', number: 'Hier ist eine ganze Zahl ab 0 nötig.', tooLong: 'Dieser Text ist zu lang.', invalid: 'Diese Eingabe ist nicht gültig.' },
