@@ -37,7 +37,8 @@ export async function GET(request: Request) {
   const reach: Prisma.MentorshipRelationWhereInput = reportRelationScope(grants) ?? {};
   const cohorts = await prisma.cohort.findMany({
     where: withinTenant(grants ? { id: { in: grantCohortIds(grants) } } : {}, tenant),
-    orderBy: { createdAt: 'desc' },
+    // Archived last: a filter offers them too. MySQL sorts null before any date.
+    orderBy: [{ archivedAt: 'asc' }, { createdAt: 'desc' }],
     // A handed-over record is one intern: its newest link counts (#4274).
     include: { _count: { select: { relations: { where: { AND: [CURRENT_LINK_WHERE, reach] } } } } },
   });
@@ -64,7 +65,7 @@ export async function GET(request: Request) {
     return new Map(rows.map((r) => [r.cohortId, r._count._all]));
   };
   const [quiet, late] = await Promise.all([waiting(QUIET_FILTER), waiting(FOLLOW_UP_LATE_FILTER)]);
-  return NextResponse.json({ cohorts: cohorts.map((c) => ({ id: c.id, name: c.name, term: c.term, interns: c._count.relations, distribution: byCohort[c.id] ?? {}, quietMentees: quiet.get(c.id) ?? 0, lateMentees: late.get(c.id) ?? 0 })) });
+  return NextResponse.json({ cohorts: cohorts.map((c) => ({ id: c.id, name: c.name, term: c.term, archivedAt: c.archivedAt, interns: c._count.relations, distribution: byCohort[c.id] ?? {}, quietMentees: quiet.get(c.id) ?? 0, lateMentees: late.get(c.id) ?? 0 })) });
   });
 }
 

@@ -1,4 +1,5 @@
 'use client';
+import { runningCohorts } from '@/lib/runningCohorts';
 import { useLastPage } from '@/lib/useLastPage';
 import { ListPager } from '@/components/ui/ListPager';
 import { NoMatches } from '@/components/ui/NoMatches';
@@ -192,8 +193,9 @@ export default function MentorshipPage() {
   // The org's programmes (#1626): the list filter and the assignment field.
   // Empty when the caller may not list them (a PROGRAM_ADMIN today) — then
   // neither control renders, and the server scope still decides what is seen.
-  const programOptions = useOptions<{ id: string; name: string }>('/api/cohorts', 'cohorts');
+  const programOptions = useOptions<{ id: string; name: string; archivedAt?: string | null }>('/api/cohorts', 'cohorts');
   const programs = programOptions.items;
+  const openPrograms = runningCohorts(programs);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -208,7 +210,7 @@ export default function MentorshipPage() {
   const [formData, setFormData] = useState({ mentorId: '', menteeId: '', companyId: '', cohortId: '', durationMonths: '', cadenceWeeks: '' });
   // An admin of a few programmes may only match inside one of them.
   const programNeeded = !useWholeOrg();
-  const assignProgram = formData.cohortId || (programNeeded && programs.length === 1 ? programs[0].id : '');
+  const assignProgram = formData.cohortId || (programNeeded && openPrograms.length === 1 ? openPrograms[0].id : '');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [formError, setFormError] = useState('');
@@ -674,11 +676,11 @@ export default function MentorshipPage() {
                 onChange={(companyId) => setFormData((p) => ({ ...p, companyId }))}
               />
               <OptionsError of={[programOptions]} testId="assign-program-error" />
-              {programs.length > 0 && (
+              {openPrograms.length > 0 && (
                 <Select
                   label={programNeeded ? t.mentorships.programNeeded : t.mentorships.programOptional}
                   required={programNeeded}
-                  options={[{ value: '', label: programNeeded ? '—' : t.mentorships.noProgram }, ...programs.map((c) => ({ value: c.id, label: c.name }))]}
+                  options={[{ value: '', label: programNeeded ? '—' : t.mentorships.noProgram }, ...openPrograms.map((c) => ({ value: c.id, label: c.name }))]}
                   value={assignProgram}
                   onChange={(e) => setFormData((p) => ({ ...p, cohortId: e.target.value }))}
                   data-testid="assign-program"

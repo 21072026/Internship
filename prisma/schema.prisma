@@ -4461,6 +4461,9 @@ model Cohort {
   // Programme eligibility (#1945): OPEN (default) or RULES. The programme is
   // gated when it OR its organisation is in RULES mode.
   eligibilityMode String        @default("OPEN") @db.VarChar(8)
+  // The intake is over: no picker offers it for new work (src/lib/runningCohorts.ts).
+  // Its people, reports and settings stay as they are; null = running.
+  archivedAt      DateTime?
 
   relations          MentorshipRelation[]
   programCosts       ProgramCost[]

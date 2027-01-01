@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "A cohort whose intake is over can be archived (`Cohort.archivedAt`, `PATCH /api/cohorts/[id]` with `archived`). `/admin/cohorts` shows the running ones and an archive, and pickers for new work (pairing form, a candidate's cohort, group sessions, matching) leave it out (`src/lib/runningCohorts.ts`). Filters, reports, people and settings keep it. Until now the only way to clear the list was to delete the cohort, which took it off its people.",
+  "notes": {
+    "en": [
+      "A finished cohort can be archived: it leaves the cohort list and the pickers, while its people and reports stay as they are."
+    ],
+    "tr": [
+      "Biten bir kohort arşivlenebiliyor: listeden ve seçim kutularından kalkıyor, kişileri ve raporları olduğu gibi kalıyor."
+    ],
+    "de": [
+      "Eine abgeschlossene Kohorte lässt sich archivieren: Sie verschwindet aus Liste und Auswahlfeldern, Personen und Berichte bleiben erhalten."
+    ]
+  }
+}

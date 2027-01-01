@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
+import { signInAsFreshUser } from './helpers/auth';
 
 test.afterAll(async () => {
   await prisma.$disconnect();
@@ -30,5 +31,48 @@ test('admin can rename and delete a cohort', async ({ page }) => {
   } finally {
     await prisma.cohort.deleteMany({ where: { id: cohort.id } });
     await cleanupByEmail(adminEmail);
+  }
+});
+
+test('a finished cohort is archived: off the list and the pickers, still in the filters and on its people', async ({ page }) => {
+  const stamp = `${Date.now()}`;
+  const org = await prisma.organization.create({ data: { name: `Archive ${stamp}`, slug: `archive-${stamp}`, vertical: 'INTERNSHIP' } });
+  const email = uniqueEmail('ca-admin');
+  const admin = await seedUser(email, 'AdminPass123', 'ADMIN', 'CA Admin', org.id);
+  const mentor = await seedUser(uniqueEmail('ca-mentor'), 'AdminPass123', 'MENTOR', 'CA Mentor', org.id);
+  const mentee = await seedUser(uniqueEmail('ca-mentee'), 'AdminPass123', 'MENTEE', 'CA Mentee', org.id);
+  const [old, next] = await Promise.all(['Spring intake', 'Autumn intake'].map((name) => prisma.cohort.create({ data: { orgId: org.id, name } })));
+  const relation = await prisma.mentorshipRelation.create({ data: { orgId: org.id, mentorId: mentor.id, menteeId: mentee.id, cohortId: old.id } });
+  try {
+    await signInAsFreshUser(page, email, 'AdminPass123', '/admin');
+    await page.goto('/admin/cohorts');
+    await page.getByTestId(`cohort-archive-${old.id}`).click();
+    await expect(page.getByTestId(`cohort-row-${old.id}`)).toHaveCount(0);
+    await expect(page.getByTestId(`cohort-row-${next.id}`)).toBeVisible();
+
+    // The list of pairs can still be narrowed to it.
+    await page.goto('/admin/mentorship');
+    const filter = page.getByTestId('program-filter');
+    await expect(filter.locator('option', { hasText: 'Spring intake' })).toHaveCount(1);
+    // Its own person keeps it on the record.
+    await page.goto(`/admin/candidates/${mentee.id}`);
+    await expect(page.locator('select').filter({ has: page.locator('option', { hasText: 'Spring intake' }) })).toHaveValue(old.id);
+    expect((await prisma.mentorshipRelation.findUniqueOrThrow({ where: { id: relation.id } })).cohortId).toBe(old.id);
+    // A matching round is run for a running one only.
+    await page.goto('/admin/matching/rounds');
+    await expect(page.getByTestId('round-cohort').locator('option', { hasText: 'Autumn intake' })).toHaveCount(1);
+    await expect(page.getByTestId('round-cohort').locator('option', { hasText: 'Spring intake' })).toHaveCount(0);
+
+    await page.goto('/admin/cohorts');
+    await page.getByTestId('cohort-show-archived').click();
+    await page.getByTestId(`cohort-archive-${old.id}`).click();
+    await page.getByTestId('cohort-show-all').click();
+    await expect(page.getByTestId(`cohort-row-${old.id}`)).toBeVisible();
+    await expect(page.getByTestId('cohort-show-archived')).toHaveCount(0);
+  } finally {
+    await prisma.mentorshipRelation.deleteMany({ where: { orgId: org.id } });
+    await prisma.cohort.deleteMany({ where: { orgId: org.id } });
+    await prisma.user.deleteMany({ where: { id: { in: [admin.id, mentor.id, mentee.id] } } });
+    await prisma.organization.delete({ where: { id: org.id } });
   }
 });

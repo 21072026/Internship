@@ -1,5 +1,6 @@
 'use client';
 
+import { runningCohorts } from '@/lib/runningCohorts';
 import { fieldKeys } from '@/components/ui/fieldKeys';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -43,8 +44,8 @@ export default function MatchRoundsPage() {
   const L = t.matchRounds;
   const [rounds, setRounds] = useState<RoundRow[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const cohortOptions = useOptions<{ id: string; name: string }>('/api/cohorts', 'cohorts');
-  const cohorts = cohortOptions.items;
+  const cohortOptions = useOptions<{ id: string; name: string; archivedAt?: string | null }>('/api/cohorts', 'cohorts');
+  const cohorts = runningCohorts(cohortOptions.items);
   const [name, setName] = useState('');
   const [cohortId, setCohortId] = useState('');
   const [busy, setBusy] = useState(false);
