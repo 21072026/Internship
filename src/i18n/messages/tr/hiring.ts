@@ -106,8 +106,9 @@ const messages: typeof en = {
     requested: 'Talep: {when}', proposedSlots: 'Önerilen saatler', decidedBy: 'Karar veren: {name} · {when}',
   },
   interviewPanel: {
+    statusAll: 'Tümü', statusToScore: 'Puanın eksik', statusToDecide: 'Karar bekliyor',
     outcomeTitle: 'Sonuç',
-    outcomeHint: 'Panel kapandı. Adayın başvurusu için sıradaki adımı kaydet; şirkete yalnızca sonuç bildirilir — puanlar asla.',
+    outcomeHint: 'Bütün puanlar geldi ya da panel kapatıldı. Adayın başvurusu için sıradaki adımı kaydet; şirkete yalnızca sonuç bildirilir — puanlar asla.',
     outcomeApplication: 'Başvuru',
     outcomeDecision: 'Karar',
     outcomeAdvance: 'Sonraki aşamaya ilerlet',
@@ -343,6 +344,9 @@ const messages: typeof en = {
     header: { openRoles: 'Açık pozisyonlar', hiresThisMonth: 'Bu ay işe alınanlar', offersOutstanding: 'Yanıt bekleyen teklifler', acceptanceRate: 'Teklif kabul oranı (90 gün)', noData: 'Henüz veri yok' },
     queues: {
       awaitingDecision: { title: 'Karar bekleyen mülakat talepleri', empty: 'Bekleyen yok — her mülakat talebine karar verildi.' },
+      toSchedule: { title: 'Saati verilmemiş onaylı mülakatlar', empty: 'Onaylanan her mülakatın saati var.' },
+      panelsToDecide: { title: 'Kararını bekleyen mülakatlar', empty: 'Biten her mülakat panelinin kararı var.' },
+      contactRequests: { title: 'Adayla iletişim izni isteyen şirketler', empty: 'Her iletişim isteğinin cevabı var.' },
       stalledApplications: { title: 'Takılan başvurular', hint: '{days} gün veya daha uzun süredir aşama değişmedi.', empty: 'Takılan yok — her açık başvuru yakın zamanda ilerledi.' },
       offersExpiring: { title: '7 gün içinde süresi dolan teklifler', empty: 'Önümüzdeki 7 günde süresi dolan teklif yok.' },
       emptyRoles: { title: 'Adayı olmayan açık pozisyonlar', empty: 'Her açık pozisyonun hunisinde biri var.' },

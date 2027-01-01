@@ -77,10 +77,6 @@
       "count": 3,
       "reason": "Snapshot reads key on relationIds from `scored`/`pageIds`, which come from mentorshipRelation.findMany({ where: activeWhere }) built with withinTenant(..., tenant); Cohort.findMany keys on cohortIds taken from those same tenant-scoped relations."
     },
-    "src/app/api/admin/hiring/queues/route.ts": {
-      "count": 5,
-      "reason": "Every where (`stalledWhere`, `expiringWhere`, `emptyWhere`, inline) carries `orgId` = resolveOrgId(session), and an org-less caller is refused before them. They are flagged only because they were built more than 40 lines above."
-    },
     "src/app/api/admin/holiday-calendars/[id]/route.ts": {
       "count": 1,
       "reason": "The update keys on `owned.id` from holidayCalendar.findFirst({ where: { id, orgId } }) with orgId = settingsOrgOf(session)."

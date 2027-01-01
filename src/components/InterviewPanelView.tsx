@@ -466,7 +466,7 @@ export function InterviewPanelView({ panelId }: { panelId: string }) {
         )}
       </Card>
 
-      {panel.closedAt && (panel.outcome || panel.canDecide) && (
+      {(panel.outcome || panel.canDecide) && (
         <OutcomeCard panelId={panelId} panel={panel} applications={data.applications ?? []} text={t.interviewPanel} dispositionText={t.dispositionCodes} onDone={load} />
       )}
       <ConfirmDialog

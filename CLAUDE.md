@@ -757,7 +757,7 @@ marketing names redirect there, and their apex now serves **mail only**.
   confirmed time a person reads is rendered in their zone and language through
   `formatInTimeZone(when, tz, undefined, intlLocaleFor(lang))`, never a bare `toLocaleString()`.
 - **A closed panel's outcome is recorded once, through the stage writer** (#1846): `POST
-  /api/interview-panels/[id]/outcome` refuses while `closedAt` is null (the scorecards decide first),
+  /api/interview-panels/[id]/outcome` refuses until every score is in or an admin closed the panel (`isPanelComplete()`),
   seals `InterviewPanel.outcome` with a guarded `updateMany` (`outcome: null`), moves the application
   through `moveApplicationStage()` to the stage `outcomeTargetStage()` (`src/lib/interviewOutcome.ts`,
   pure) names — ADVANCE = the next open stage, OFFER needs INTERVIEW, REJECT needs a disposition code —

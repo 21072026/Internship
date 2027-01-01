@@ -16,6 +16,11 @@ import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 import { loadJson, type LoadState } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { ListCapNote } from '@/components/ui/ListCapNote';
+import { FilterChips } from '@/components/ui/FilterChips';
+import { NoMatches } from '@/components/ui/NoMatches';
+import { useListState } from '@/lib/useListState';
+import { useLatestRequest } from '@/lib/useLatestRequest';
+import { knownValue } from '@/lib/listUrlState';
 
 interface PanelRow {
   id: string;
@@ -25,6 +30,8 @@ interface PanelRow {
   blindLabel: string | null;
   scheduledAt: string | null;
   closedAt: string | null;
+  outcome: string | null;
+  toDecide: boolean;
   createdAt: string;
   memberCount: number;
   submittedCount: number;
@@ -33,11 +40,18 @@ interface PanelRow {
   iSubmitted: boolean;
 }
 
+type PanelCounts = { TO_SCORE: number; TO_DECIDE?: number };
+
 const PANEL_STEP = 100;
+const STATUSES = ['', 'TO_SCORE', 'TO_DECIDE'] as const;
 
 export default function InterviewsPage() {
   const t = useT();
   const [panels, setPanels] = useState<PanelRow[]>([]);
+  const { values, set } = useListState({ status: '' });
+  const status = knownValue(values.status, STATUSES, '');
+  const [counts, setCounts] = useState<PanelCounts>({ TO_SCORE: 0 });
+  const beginRequest = useLatestRequest();
   const [limit, setLimit] = useState(PANEL_STEP);
   const [hasMore, setHasMore] = useState(false);
   const [loadState, setLoadState] = useState<LoadState>('loading');
@@ -52,13 +66,16 @@ export default function InterviewsPage() {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const got = await loadJson<{ panels?: PanelRow[]; hasMore?: boolean }>(`/api/interview-panels?limit=${limit}`);
+    const isLatest = beginRequest();
+    const got = await loadJson<{ panels?: PanelRow[]; hasMore?: boolean; counts?: PanelCounts }>(`/api/interview-panels?limit=${limit}${status ? `&status=${status}` : ''}`);
+    if (!isLatest()) return;
     if (got.state === 'ok') {
       setPanels(got.data.panels ?? []);
       setHasMore(!!got.data.hasMore);
+      if (got.data.counts) setCounts(got.data.counts);
     }
     setLoadState(got.state === 'failed' ? 'failed' : 'ready');
-  }, [limit]);
+  }, [limit, status, beginRequest]);
   useEffect(() => {
     load();
   }, [load]);
@@ -102,6 +119,7 @@ export default function InterviewsPage() {
     }
   };
 
+  const outcomeText: Record<string, string> = { ADVANCE: t.interviewPanel.outcomeAdvance, OFFER: t.interviewPanel.outcomeOffer, REJECT: t.interviewPanel.outcomeReject };
   const canCreate = !!subjectId && Object.values(chosen).some(Boolean);
 
   return (
@@ -170,7 +188,24 @@ export default function InterviewsPage() {
             <CardTitle>{t.interviewPanel.title}</CardTitle>
           </CardHeader>
           {loadState === 'failed' && <LoadErrorLine onRetry={() => void load()} testId="interview-panels-load-error" />}
-          {panels.length === 0 ? (
+          {/* Chips only while something waits: a list nobody owes anything needs no filter. */}
+          {(status !== '' || counts.TO_SCORE > 0 || !!counts.TO_DECIDE) && (
+            <div className="mb-4 flex flex-wrap items-center gap-2" data-testid="panel-filters">
+              <FilterChips
+                testId="panel-status"
+                value={status}
+                onChange={(next) => set({ status: next })}
+                options={[
+                  { value: '' as const, label: t.interviewPanel.statusAll },
+                  { value: 'TO_SCORE' as const, label: t.interviewPanel.statusToScore, count: counts.TO_SCORE },
+                  ...(counts.TO_DECIDE === undefined ? [] : [{ value: 'TO_DECIDE' as const, label: t.interviewPanel.statusToDecide, count: counts.TO_DECIDE }]),
+                ]}
+              />
+            </div>
+          )}
+          {panels.length === 0 && status !== '' ? (
+            loadState === 'ready' && <NoMatches onClear={() => set({ status: '' })} />
+          ) : panels.length === 0 ? (
             loadState === 'ready' && <p className="text-sm text-gray-400 text-center py-8">{t.interviewPanel.none}</p>
           ) : (
             <div className="space-y-3" data-testid="panel-list">
@@ -189,8 +224,8 @@ export default function InterviewsPage() {
                           .replace('{total}', String(p.memberCount))}
                       </p>
                     </div>
-                    <Badge variant={p.complete ? 'success' : 'default'}>
-                      {p.closedAt ? t.interviewPanel.closed : p.complete ? t.interviewPanel.complete : t.interviewPanel.waiting}
+                    <Badge variant={p.toDecide ? 'warning' : p.complete ? 'success' : 'default'}>
+                      {p.toDecide ? t.interviewPanel.statusToDecide : p.outcome ? outcomeText[p.outcome] ?? p.outcome : p.closedAt ? t.interviewPanel.closed : p.complete ? t.interviewPanel.complete : p.mine && !p.iSubmitted ? t.interviewPanel.statusToScore : t.interviewPanel.waiting}
                     </Badge>
                   </div>
                 </div>

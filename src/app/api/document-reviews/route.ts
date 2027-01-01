@@ -5,7 +5,7 @@ import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
 import { capRows, readListLimit } from '@/lib/listLimit';
 import { resolveOrgId } from '@/lib/orgScope';
-import { nextStep } from '@/lib/documentReview';
+import { ADMIN_REVIEW_SCOPE, dueReviewIds } from '@/lib/documentReviewStore';
 import { requirementLabel } from '@/lib/documentRequirements';
 import { isLocale } from '@/i18n/config';
 
@@ -26,26 +26,18 @@ export async function GET(request: Request) {
   const orgId = resolveOrgId(session);
   if (!orgId) return NextResponse.json({ error: 'Organization is required', code: 'organization_required' }, { status: 403 });
   let scope: Prisma.DocumentReviewWhereInput;
-  if (admin) scope = { reviewerRole: { in: ['ADMIN', 'EXTERNAL'] } };
+  if (admin) scope = ADMIN_REVIEW_SCOPE;
   else if (role === 'MENTOR') scope = { reviewerRole: { in: ['MENTOR', 'EXTERNAL'] }, document: { owner: { menteeRelations: { some: { mentorId: session.user.id, status: 'ACTIVE' } } } } };
   else if (role === 'COMPANY' && session.user.companyId) scope = { reviewerRole: 'COMPANY', document: { owner: { menteeRelations: { some: { companyId: session.user.companyId, status: 'ACTIVE' } } } } };
   else return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   const locale = new URL(request.url).searchParams.get('locale');
 
   return withTenantScope(session, async () => {
-    const where: Prisma.DocumentReviewWhereInput = { AND: [{ orgId, decision: null, document: { reviewStatus: 'PENDING' } }, scope] };
-    // Which step a document stands at is not a column, so the open steps are read
-    // slim and judged first, and the list is cut after that: cut before, a
-    // hundred later steps hid the ones that were waiting.
-    const open = await prisma.documentReview.findMany({
-      where,
-      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-      select: { id: true, document: { select: { reviews: { select: { id: true, step: true, decision: true } } } } },
-    });
+    // Judged before the cut: cut first, a hundred later steps hid the ones that were waiting.
     const limit = readListLimit(request, LIST);
-    const { rows: due, hasMore } = capRows(open.filter((r) => nextStep(r.document.reviews)?.id === r.id), limit);
+    const { rows: due, hasMore } = capRows(await dueReviewIds(orgId, scope), limit);
     const rows = await prisma.documentReview.findMany({
-      where: { orgId, id: { in: due.map((r) => r.id) } },
+      where: { orgId, id: { in: due } },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       select: {
         id: true, step: true, reviewerRole: true, reviewerEmail: true, createdAt: true,

@@ -20,6 +20,7 @@ type Row = {
   id: string;
   candidate?: string;
   requisition?: string;
+  panel?: string | null;
   company?: string | null;
   position?: string;
   stage?: string;
@@ -39,9 +40,13 @@ type Payload = {
 // Only the queues that have a list of their own; the others open here.
 const SEE_ALL: Partial<Record<HiringQueue, string>> = {
   awaitingDecision: '/admin/interview-requests?status=PENDING',
+  toSchedule: '/admin/interview-requests?status=APPROVED',
+  panelsToDecide: '/interviews?status=TO_DECIDE',
   offersExpiring: '/admin/offers?status=SENT&expiringWithinDays=7',
   unstatedHires: '/admin/placements?attribution=UNSTATED',
 };
+
+const ONLY_WHEN_WAITING = new Set<HiringQueue>(['toSchedule', 'panelsToDecide', 'contactRequests', 'unstatedHires']);
 
 export default function AdminHiringPage() {
   const t = useT();
@@ -70,7 +75,12 @@ export default function AdminHiringPage() {
   const describe = (queue: HiringQueue, row: Row): { title: string; detail: string } => {
     switch (queue) {
       case 'awaitingDecision':
+      case 'toSchedule':
         return { title: `${row.candidate} · ${row.requisition}`, detail: [row.company, waiting(row.daysWaiting ?? 0)].filter(Boolean).join(' · ') };
+      case 'contactRequests':
+        return { title: [row.candidate, row.company].filter(Boolean).join(' · '), detail: waiting(row.daysWaiting ?? 0) };
+      case 'panelsToDecide':
+        return { title: [row.candidate, row.panel].filter(Boolean).join(' · '), detail: waiting(row.daysWaiting ?? 0) };
       case 'stalledApplications':
         return {
           title: `${row.candidate} · ${row.requisition}`,
@@ -125,8 +135,8 @@ export default function AdminHiringPage() {
             {HIRING_QUEUES.map((queue) => {
               const q = data.queues[queue];
               const labels = text.queues[queue];
-              // A question left open, not daily work: no card when there is none.
-              if (queue === 'unstatedHires' && q.total === 0) return null;
+              // Work in between two steps, not a list somebody checks: no card when there is none.
+              if (ONLY_WHEN_WAITING.has(queue) && q.total === 0) return null;
               return (
                 <Card key={queue} data-testid={`hiring-queue-${queue}`}>
                   <CardHeader>

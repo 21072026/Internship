@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "**The hiring desk shows the work between two steps.** Three more queues on `/admin/hiring`, drawn only when something waits: approved interviews without a time, finished interview panels without an outcome (`src/lib/panelsToDecide.ts`) and companies asking to contact a candidate. An interview panel takes its outcome as soon as every score is in; until now somebody had to close it by hand first. `/interviews` filters by `?status=TO_SCORE|TO_DECIDE` and names the recorded outcome.",
+  "notes": {
+    "en": ["The hiring desk now shows approved interviews without a time, interviews awaiting your decision and companies asking to contact a candidate.", "You can record the outcome of an interview as soon as everyone has scored it, without closing it first."],
+    "tr": ["İşe alım masası artık saati verilmemiş onaylı mülakatları, kararını bekleyen mülakatları ve adayla iletişim izni isteyen şirketleri gösteriyor.", "Herkes puanını verdiğinde mülakatın kararını hemen kaydedebilirsin, önce paneli kapatman gerekmiyor."],
+    "de": ["Der Recruiting-Schreibtisch zeigt jetzt genehmigte Gespräche ohne Termin, Gespräche, die auf deine Entscheidung warten, und Unternehmen, die Kontakt aufnehmen möchten.", "Das Ergebnis eines Gesprächs kannst du festhalten, sobald alle bewertet haben, ohne das Panel vorher zu schließen."]
+  }
+}

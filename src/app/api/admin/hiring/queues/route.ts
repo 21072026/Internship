@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { Prisma } from '@prisma/client';
+import { panelsToDecide } from '@/lib/panelsToDecide';
+import { blindLabel, isBlindFor } from '@/lib/blindReview';
 import { requirePermission } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
 import { ATTRIBUTION_UNSTATED, UNSTATED_PLACEMENT_WHERE } from '@/lib/placementQuery';
@@ -7,7 +9,7 @@ import { withTenantScope } from '@/lib/orgContext';
 import { withRequestScope } from '@/lib/requestContext';
 import { requireCapability } from '@/lib/capabilityGate';
 import { resolveOrgId } from '@/lib/orgScope';
-import { resolveSettingRaw } from '@/lib/settingsResolver';
+import { resolveSetting, resolveSettingRaw } from '@/lib/settingsResolver';
 import { settingsOrgOf } from '@/lib/settingsOrg';
 import {
   ACCEPTANCE_WINDOW_DAYS,
@@ -31,6 +33,9 @@ import {
 // Nothing is cached in a stored field; every number is computed here.
 //
 //   awaitingDecision     InterviewRequest PENDING, oldest first
+//   toSchedule           InterviewRequest APPROVED with no time yet, oldest decision first
+//   panelsToDecide       a finished interview panel without an outcome (src/lib/panelsToDecide.ts)
+//   contactRequests      a company asked to write to a candidate (#1394), nobody answered
 //   stalledApplications  an open Application whose latest ApplicationEvent is
 //                        older than `hiringStallDays` (the clock is derived
 //                        from the events, #1828 — terminal stages never appear,
@@ -61,6 +66,8 @@ export async function GET(request: Request) {
       const stallCutoff = daysAgo(now, stall);
 
       const pendingWhere: Prisma.InterviewRequestWhereInput = { orgId, status: 'PENDING' };
+      const toScheduleWhere: Prisma.InterviewRequestWhereInput = { orgId, status: 'APPROVED' };
+      const contactWhere: Prisma.CandidateOutreachWhereInput = { orgId, status: 'PENDING' };
       const stalledWhere: Prisma.ApplicationWhereInput = {
         orgId,
         status: 'ACTIVE',
@@ -80,21 +87,27 @@ export async function GET(request: Request) {
 
       const unstatedWhere: Prisma.PlacementWhereInput = { orgId, reversedAt: null, ...UNSTATED_PLACEMENT_WHERE };
 
-      // The sidebar badge (#1874) wants only the actionable sum — two counts, not the desk.
+      // The sidebar badge (#1874) wants only the actionable sum, not the desk.
       if (new URL(request.url).searchParams.get('summary') === '1') {
-        const [pendingCount, expiringCount] = await Promise.all([
+        const [pendingCount, toScheduleCount, contactCount, expiringCount, undecided] = await Promise.all([
           prisma.interviewRequest.count({ where: pendingWhere }),
+          prisma.interviewRequest.count({ where: toScheduleWhere }),
+          prisma.candidateOutreach.count({ where: contactWhere }),
           prisma.offer.count({ where: expiringWhere }),
+          panelsToDecide(orgId),
         ]);
-        return NextResponse.json({ actionable: pendingCount + expiringCount });
+        return NextResponse.json({ actionable: pendingCount + toScheduleCount + contactCount + expiringCount + undecided.length });
       }
 
-      // One queue on request in full: these two have no list of their own to link to.
+      // One queue on request in full: these have no list of their own to link to.
       const all = new URL(request.url).searchParams.get('all');
       const takeOf = (queue: HiringQueue) => (all === queue ? HIRING_QUEUE_ALL : HIRING_QUEUE_TAKE);
 
+      const undecided = await panelsToDecide(orgId);
+      const undecidedShown = undecided.slice(0, HIRING_QUEUE_TAKE);
+
       const [
-        pending, pendingTotal, stalled, stalledTotal, expiring, expiringTotal, empty, emptyTotal,
+        pending, pendingTotal, toSchedule, toScheduleTotal, panels, contacts, contactsTotal, stalled, stalledTotal, expiring, expiringTotal, empty, emptyTotal,
         openRoles, hiresThisMonth, offersOutstanding, decided, unstated, unstatedTotal,
       ] = await Promise.all([
         prisma.interviewRequest.findMany({
@@ -109,6 +122,33 @@ export async function GET(request: Request) {
           },
         }),
         prisma.interviewRequest.count({ where: pendingWhere }),
+        prisma.interviewRequest.findMany({
+          where: toScheduleWhere,
+          orderBy: [{ decidedAt: 'asc' }, { id: 'asc' }],
+          take: HIRING_QUEUE_TAKE,
+          select: {
+            id: true, createdAt: true, decidedAt: true,
+            mentee: { select: { fullName: true } },
+            requisition: { select: { title: true } },
+            company: { select: { name: true } },
+          },
+        }),
+        prisma.interviewRequest.count({ where: toScheduleWhere }),
+        prisma.interviewPanel.findMany({
+          where: { orgId, id: { in: undecidedShown.map((p) => p.id) } },
+          select: {
+            id: true, title: true, subjectId: true,
+            members: { where: { userId: session.user.id }, select: { id: true } },
+            scorecards: { where: { authorId: session.user.id, submittedAt: { not: null } }, select: { id: true } },
+          },
+        }),
+        prisma.candidateOutreach.findMany({
+          where: contactWhere,
+          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+          take: takeOf('contactRequests'),
+          select: { id: true, createdAt: true, mentee: { select: { id: true, fullName: true } }, company: { select: { name: true } } },
+        }),
+        prisma.candidateOutreach.count({ where: contactWhere }),
         prisma.application.findMany({
           where: stalledWhere,
           orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
@@ -157,6 +197,19 @@ export async function GET(request: Request) {
         prisma.placement.count({ where: unstatedWhere }),
       ]);
 
+      // A panel keeps its candidate as a bare id.
+      const subjects = await prisma.user.findMany({
+        where: { orgId, id: { in: panels.map((p) => p.subjectId) } },
+        select: { id: true, fullName: true },
+      });
+      const subjectOf = new Map(subjects.map((s) => [s.id, s.fullName]));
+      // Blind review (#819): an interviewer who never scored a closed panel sees its label, as on the panel.
+      const blindEnabled = await resolveSetting('blindReview', { orgId: await settingsOrgOf(session) });
+      const panelOf = new Map(panels.map((p) => {
+        const blind = isBlindFor({ enabled: blindEnabled, viewerIsMember: p.members.length > 0, viewerSubmitted: p.scorecards.length > 0 });
+        return [p.id, { title: p.title, candidate: blind ? `#${blindLabel(p.subjectId)}` : subjectOf.get(p.subjectId) ?? '' }];
+      }));
+
       const decidedBy = (status: string) => decided.find((g) => g.status === status)?._count._all ?? 0;
 
       return NextResponse.json({
@@ -177,6 +230,37 @@ export async function GET(request: Request) {
               company: r.company.name,
               daysWaiting: wholeDaysBetween(r.createdAt, now),
               href: '/admin/interview-requests?status=PENDING',
+            })),
+          },
+          toSchedule: {
+            total: toScheduleTotal,
+            items: toSchedule.map((r) => ({
+              id: r.id,
+              candidate: r.mentee.fullName,
+              requisition: r.requisition.title,
+              company: r.company.name,
+              daysWaiting: wholeDaysBetween(r.decidedAt ?? r.createdAt, now),
+              href: '/admin/interview-requests?status=APPROVED',
+            })),
+          },
+          panelsToDecide: {
+            total: undecided.length,
+            items: undecidedShown.map(({ id, readyAt }) => ({
+              id,
+              candidate: panelOf.get(id)?.candidate ?? '',
+              panel: panelOf.get(id)?.title ?? null,
+              daysWaiting: wholeDaysBetween(readyAt, now),
+              href: `/interviews/${id}`,
+            })),
+          },
+          contactRequests: {
+            total: contactsTotal,
+            items: contacts.map((c) => ({
+              id: c.id,
+              candidate: c.mentee.fullName,
+              company: c.company.name,
+              daysWaiting: wholeDaysBetween(c.createdAt, now),
+              href: `/admin/candidates/${c.mentee.id}`,
             })),
           },
           stalledApplications: {

@@ -58,6 +58,7 @@ const messages: typeof en = {
     saveFailed: 'Speichern fehlgeschlagen.',
   },
   projects: {
+    waitingToJoin: 'Projekte mit Beitrittsanfragen',
     filterAll: 'Alle', searchPlaceholder: 'Projekt, Inhaber, Mitglied oder Technologie suchen…',
     joinHint: 'Möchten Sie an diesem Projekt mitarbeiten? Melden Sie sich an und fragen Sie den Beitritt an. Das Team entscheidet über Ihre Anfrage.',
     capacityReached: 'Derzeit können keine neuen Projekte angelegt werden. Deine bestehenden Projekte sind nicht betroffen — bitte versuche es später erneut.',
