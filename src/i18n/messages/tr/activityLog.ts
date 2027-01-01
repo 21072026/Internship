@@ -328,6 +328,7 @@ const messages: typeof en = {
     'offer.decline': 'Teklif reddedildi',
     'offer.expire': 'Teklifin süresi doldu',
     'offer.send': 'Teklif gönderildi',
+    'offer.discard': 'Teklif taslağı silindi',
     'offer.withdraw': 'Teklif geri çekildi',
     'offer_template.reset': 'Teklif mektubu şablonu varsayılana döndü',
     'offer_template.save': 'Teklif mektubu şablonu değişti',

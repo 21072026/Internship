@@ -158,6 +158,32 @@ export async function advanceApplicationOnInterview(
 }
 
 /**
+ * Write-through from a sent offer: the application for the offer's role moves
+ * INTERVIEW → OFFER in the send's own transaction. Anywhere earlier the offer
+ * proves no interview, so the application stays, exactly as it does for an
+ * accepted offer below; the send is never refused for it.
+ */
+export async function advanceApplicationOnSentOffer(
+  db: StageDb,
+  params: { requisitionId: string; menteeId: string; actorId: string | null; now?: Date },
+): Promise<{ applicationId: string; fromStage: string; toStage: string } | null> {
+  const app = await db.application.findUnique({
+    where: { requisitionId_menteeId: { requisitionId: params.requisitionId, menteeId: params.menteeId } },
+    select: { id: true, stage: true },
+  });
+  if (!app || !canTransition(app.stage, 'OFFER')) return null;
+  const moved = await moveApplicationStage(db, {
+    applicationId: app.id,
+    expectedStage: app.stage,
+    toStage: 'OFFER',
+    actorId: params.actorId,
+    note: 'offer sent',
+    now: params.now,
+  });
+  return moved.ok ? { applicationId: app.id, fromStage: app.stage, toStage: 'OFFER' } : null;
+}
+
+/**
  * Write-through from an accepted offer (#1854): the matching application — the
  * offer's requisition, the offer's candidate — reaches HIRED inside the
  * acceptance's own transaction. From OFFER that is one legal step. From

@@ -628,3 +628,59 @@ test('an accepted offer hires the candidate\'s application for its requisition; 
     await s.cleanup();
   }
 });
+
+test('sending an offer moves the interviewed candidate\'s application to the offer stage, and no other', async ({ page }) => {
+  const s = await seedScenario('appoffer');
+  const draftFor = async (stage: string) => {
+    const requisition = await prisma.requisition.create({ data: { orgId: s.org.id, companyId: s.company.id, title: `Role ${stage}`, status: 'OPEN', openings: 1, requiredSkills: [] } });
+    const application = await prisma.application.create({ data: { orgId: s.org.id, requisitionId: requisition.id, menteeId: s.mentee.id, companyId: s.company.id, stage } });
+    const offer = await prisma.offer.create({ data: { orgId: s.org.id, relationId: s.relation.id, companyId: s.company.id, requisitionId: requisition.id, position: `Role ${stage}`, status: 'DRAFT', createdById: s.admin.id } });
+    return { application, offer };
+  };
+  try {
+    const interviewed = await draftFor('INTERVIEW');
+    const shortlisted = await draftFor('SHORTLISTED');
+    await signInAndSettle(page, s.adminEmail, s.pw, '/admin');
+    for (const { offer } of [interviewed, shortlisted]) {
+      expect((await page.request.patch(`/api/offers/${offer.id}`, { data: { action: 'send' } })).status()).toBe(200);
+      expect((await prisma.offer.findUniqueOrThrow({ where: { id: offer.id } })).status).toBe('SENT');
+    }
+    expect((await prisma.application.findUniqueOrThrow({ where: { id: interviewed.application.id } })).stage).toBe('OFFER');
+    const events = await prisma.applicationEvent.findMany({ where: { applicationId: interviewed.application.id } });
+    expect(events.map((e) => [e.fromStage, e.toStage, e.actorId, e.note])).toEqual([['INTERVIEW', 'OFFER', s.admin.id, 'offer sent']]);
+    // A shortlist is not an interview: the offer goes out, the application stays.
+    expect((await prisma.application.findUniqueOrThrow({ where: { id: shortlisted.application.id } })).stage).toBe('SHORTLISTED');
+  } finally {
+    await s.cleanup();
+  }
+});
+
+test('a draft left alone for a day waits on the hiring desk, and can be deleted; a sent offer cannot', async ({ page }) => {
+  const s = await seedScenario('draftdesk');
+  const make = (status: string, updatedAt: Date) =>
+    prisma.offer.create({ data: { orgId: s.org.id, relationId: s.relation.id, companyId: s.company.id, position: `Desk ${status}`, status, sentAt: status === 'SENT' ? new Date() : null, createdById: s.admin.id, updatedAt } });
+  try {
+    const draft = await make('DRAFT', new Date(Date.now() - 3 * 86_400_000));
+    await make('DRAFT', new Date());
+    const sent = await make('SENT', new Date());
+    await signInAndSettle(page, s.adminEmail, s.pw, '/admin');
+    const waiting = async () => (await (await page.request.get('/api/admin/hiring/queues')).json()).queues.offerDrafts;
+    const href = `/admin/candidates/${s.mentee.id}#offers`;
+    expect(await waiting()).toMatchObject({ total: 1, items: [{ id: draft.id, daysWaiting: 3, href }] });
+
+    await page.goto(href);
+    // The record loads after the page: the address still ends at its section.
+    await expect(page.getByTestId('offer-create-button')).toBeInViewport();
+    await page.getByTestId(`offer-discard-${draft.id}`).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Delete draft' }).click();
+    await expect(page.getByTestId(`offer-row-${draft.id}`)).toHaveCount(0);
+    await expect(page.getByTestId(`offer-row-${sent.id}`)).toBeVisible();
+    await expect(page.getByTestId(`offer-discard-${sent.id}`)).toHaveCount(0);
+    expect(await prisma.offer.count({ where: { id: draft.id } })).toBe(0);
+    expect(await prisma.auditLog.count({ where: { targetId: draft.id, action: 'offer.discard' } })).toBe(1);
+    expect((await waiting()).total).toBe(0);
+    expect((await page.request.delete(`/api/offers/${sent.id}`)).status()).toBe(400);
+  } finally {
+    await s.cleanup();
+  }
+});

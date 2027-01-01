@@ -298,7 +298,7 @@ test('an offer that came to nothing waits for a new offer or a decision', async 
   });
   const queue = async () => (await (await adminCtx.get('/api/admin/hiring/queues')).json()).queues.offersEnded;
   const badge = async () => (await (await adminCtx.get('/api/admin/hiring/queues?summary=1')).json()).actionable as number;
-  expect((await queue()).items).toMatchObject([{ id: ids.fresh, offerStatus: 'DECLINED', position: 'Engineer', daysWaiting: 1, href: `/admin/candidates/${u.m2.id}` }]);
+  expect((await queue()).items).toMatchObject([{ id: ids.fresh, offerStatus: 'DECLINED', position: 'Engineer', daysWaiting: 1, href: `/admin/candidates/${u.m2.id}#offers` }]);
   const waiting = await badge();
 
   await signInAsFreshUser(page, emails.admin, PW, '/admin');

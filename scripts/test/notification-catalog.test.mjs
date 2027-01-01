@@ -257,6 +257,7 @@ test('a mentee never receives an internal hiring card (#1944)', () => {
       e.key.startsWith('job_application.') ||
       /^offer_(accepted|declined|expired|withdrawn)\.(admin|company)$/.test(e.key) ||
       e.key === 'offer_sent.mentor' ||
+      e.key === 'offer_expired.mentor' ||
       e.key === 'offer_withdrawn.mentor'
   );
   assert.ok(internal.length >= 14, `expected the internal hiring events, found ${internal.length}`);

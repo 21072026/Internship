@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "**Offers keep the application and the candidate in step.** Sending an offer moves the candidate's application for that role from interview to offer (`advanceApplicationOnSentOffer()`). An unanswered offer brings one reminder, at most two days before its last day (`reminders.offerDeadline`, internship organizations only), and when it lapses the candidate and their mentor are told as well. Calendar days in notifications are written in the reader's date format.",
+  "notes": {
+    "en": [
+      "Sending an offer now moves the candidate's application to the offer stage by itself, and candidates are reminded once before an offer runs out. When it does, they and their mentor hear about it."
+    ],
+    "tr": [
+      "Teklif gönderilince adayın başvurusu kendiliğinden teklif aşamasına geçiyor; aday, teklifin süresi dolmadan önce bir kez hatırlatma alıyor. Süre dolarsa aday da mentoru da haber alıyor."
+    ],
+    "de": [
+      "Wird ein Angebot verschickt, rückt die Bewerbung von selbst in die Angebotsphase, und Kandidaten werden einmal erinnert, bevor das Angebot abläuft. Läuft es ab, erfahren sie und ihr Mentor davon."
+    ]
+  }
+}

@@ -328,6 +328,7 @@ const messages: typeof en = {
     'offer.decline': 'Angebot abgelehnt',
     'offer.expire': 'Angebot abgelaufen',
     'offer.send': 'Angebot gesendet',
+    'offer.discard': 'Angebotsentwurf gelöscht',
     'offer.withdraw': 'Angebot zurückgezogen',
     'offer_template.reset': 'Vorlage für Angebotsschreiben zurückgesetzt',
     'offer_template.save': 'Vorlage für Angebotsschreiben geändert',

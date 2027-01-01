@@ -21,14 +21,14 @@ import {
   isOfferAction,
   transitionForAction,
 } from '@/lib/offers';
-import { requireRoleOrPermission } from '@/lib/authz';
+import { requirePermission, requireRoleOrPermission } from '@/lib/authz';
 import { validateCompensation, type CompensationFields } from '@/lib/compensation';
 import { compensationInputShape, mergeCompensation, pickCompensationInput } from '@/lib/compensationInput';
 import { notifyOfferSent, notifyOfferDecided, notifyOfferWithdrawn } from '@/lib/offerNotify';
 import { validateOfferRequisition } from '@/lib/requisitions';
 import { applyAcceptedOffer, requisitionCountDetail, type RequisitionCount } from '@/lib/hiringOutcome';
 import { advanceOnAcceptedOffer } from '@/lib/offerAutoAdvance';
-import { advanceApplicationOnAcceptedOffer } from '@/lib/applicationStage';
+import { advanceApplicationOnAcceptedOffer, advanceApplicationOnSentOffer } from '@/lib/applicationStage';
 import { stageTransaction } from '@/lib/applicationStageEvents';
 import { raiseOfferEvent } from '@/lib/offerEvents';
 import { emit } from '@/lib/events/emit';
@@ -253,11 +253,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
           if (flip.count === 0) return null;
           const count: RequisitionCount =
             actionStr === 'accept' ? await applyAcceptedOffer(tx, offer, now) : { outcome: 'none' };
-          const hired =
-            actionStr === 'accept' && offer.requisitionId
-              ? await advanceApplicationOnAcceptedOffer(tx, { requisitionId: offer.requisitionId, menteeId: offer.relation.menteeId, now })
-              : null;
-          return { count, hired };
+          const at = offer.requisitionId ? { requisitionId: offer.requisitionId, menteeId: offer.relation.menteeId, now } : null;
+          const hired = actionStr === 'accept' && at ? await advanceApplicationOnAcceptedOffer(tx, at) : null;
+          const offered = actionStr === 'send' && at ? await advanceApplicationOnSentOffer(tx, { ...at, actorId: session.user.id }) : null;
+          return { count, hired, offered };
         });
         if (!outcome) {
           return NextResponse.json({ error: 'Offer changed meanwhile', code: 'offer_changed' }, { status: 409 });
@@ -273,7 +272,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
             detail:
               actionStr === 'decline'
                 ? `reason ${declineReasonCode}`
-                : [requisitionCountDetail(outcome.count), outcome.hired && `application ${outcome.hired.applicationId} ${outcome.hired.fromStage} → HIRED`]
+                : [requisitionCountDetail(outcome.count), outcome.hired && `application ${outcome.hired.applicationId} ${outcome.hired.fromStage} → HIRED`,
+                    outcome.offered && `application ${outcome.offered.applicationId} ${outcome.offered.fromStage} → OFFER`]
                     .filter(Boolean)
                     .join('; ') || undefined,
           },
@@ -379,6 +379,36 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       if (count === 0) return NextResponse.json({ error: 'Offer changed meanwhile', code: 'offer_changed' }, { status: 409 });
       const updated = await prisma.offer.findUniqueOrThrow({ where: { id }, select: { ...baseSelect, ...compensationSelect() } });
       return NextResponse.json({ offer: updated });
+    });
+  });
+}
+
+// DELETE — discard a DRAFT (ADMIN only). Nobody outside the admin team has seen
+// it. Once sent an offer is history: it is withdrawn, never removed.
+export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  return withRequestScope(request, async () => {
+    const { id } = await params;
+    const session = await getServerSession(authOptions);
+    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const capGate = await requireCapability(session.user.orgId, 'placements');
+    if (capGate) return capGate;
+    const gate = await requirePermission('company.write', { request });
+    if ('error' in gate) return gate.error;
+
+    return await withTenantScope(session, async () => {
+      const { offer } = await loadAuthorized(id, session, true);
+      if (!offer) return NextResponse.json({ error: 'Offer not found' }, { status: 404 });
+      if (offer.status !== 'DRAFT') return NextResponse.json({ error: 'Only a draft offer can be deleted', code: 'offer_not_draft' }, { status: 400 });
+      const { count } = await prisma.offer.deleteMany({ where: withinTenant({ id, status: 'DRAFT' }, await tenantWhere(session)) });
+      if (count === 0) return NextResponse.json({ error: 'Offer changed meanwhile', code: 'offer_changed' }, { status: 409 });
+      await prisma.auditLog.create({
+        data: { actorId: session.user.id, action: 'offer.discard', targetId: id, orgId: resolveOrgId(session), detail: `draft for relation ${offer.relationId}` },
+      });
+      await logActivity({
+        action: 'offer.discard', actorId: session.user.id, actorEmail: session.user.email ?? null,
+        targetType: 'user', targetId: offer.relation.menteeId,
+      });
+      return NextResponse.json({ ok: true });
     });
   });
 }

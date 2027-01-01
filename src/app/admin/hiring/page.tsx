@@ -51,7 +51,7 @@ const SEE_ALL: Partial<Record<HiringQueue, string>> = {
   unstatedHires: '/admin/placements?attribution=UNSTATED',
 };
 
-const ONLY_WHEN_WAITING = new Set<HiringQueue>(['toSchedule', 'scoresMissing', 'panelsToDecide', 'interviewsHeld', 'contactRequests', 'offersEnded', 'hiredElsewhere', 'closedRoles', 'startPassed', 'unstatedHires']);
+const ONLY_WHEN_WAITING = new Set<HiringQueue>(['toSchedule', 'scoresMissing', 'panelsToDecide', 'interviewsHeld', 'contactRequests', 'offerDrafts', 'offersEnded', 'hiredElsewhere', 'closedRoles', 'startPassed', 'unstatedHires']);
 
 export default function AdminHiringPage() {
   const t = useT();
@@ -89,6 +89,8 @@ export default function AdminHiringPage() {
         return { title: [row.candidate, row.panel].filter(Boolean).join(' · '), detail: [text.missingScores.replace('{n}', String(row.missing ?? 0)), waiting(row.daysWaiting ?? 0)].join(' · ') };
       case 'panelsToDecide':
         return { title: [row.candidate, row.panel].filter(Boolean).join(' · '), detail: waiting(row.daysWaiting ?? 0) };
+      case 'offerDrafts':
+        return { title: `${row.candidate} · ${row.position}`, detail: [row.company, waiting(row.daysWaiting ?? 0)].filter(Boolean).join(' · ') };
       case 'offersEnded':
         return {
           title: `${row.candidate} · ${row.position}`,
@@ -170,7 +172,7 @@ export default function AdminHiringPage() {
                     {queue === 'stalledApplications' && (
                       <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">{text.queues.stalledApplications.hint.replace('{days}', String(data.stallDays))}</p>
                     )}
-                    {(queue === 'offersEnded' || queue === 'hiredElsewhere' || queue === 'interviewsHeld' || queue === 'startPassed') && (
+                    {(queue === 'offerDrafts' || queue === 'offersEnded' || queue === 'hiredElsewhere' || queue === 'interviewsHeld' || queue === 'startPassed') && (
                       <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">{text.queues[queue].hint}</p>
                     )}
                     {queue === 'unstatedHires' && (

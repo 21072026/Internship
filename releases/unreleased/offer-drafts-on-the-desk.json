@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "**Forgotten offer drafts.** The hiring desk lists drafts nobody has touched for a day, and a draft can be deleted (`DELETE /api/offers/[id]`, drafts only; a sent offer is still withdrawn, never removed). Offers whose last day is today count under \"expiring\" on the desk, as they do in the list.",
+  "notes": {
+    "en": [
+      "The hiring desk shows offer drafts that were never sent, and you can now delete a draft you no longer need."
+    ],
+    "tr": [
+      "İşe alım masası hiç gönderilmemiş teklif taslaklarını gösteriyor; artık gerekmeyen taslağı silebilirsin."
+    ],
+    "de": [
+      "Der Recruiting-Schreibtisch zeigt Angebotsentwürfe, die nie verschickt wurden, und einen nicht mehr benötigten Entwurf kannst du jetzt löschen."
+    ]
+  }
+}

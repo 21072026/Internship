@@ -130,6 +130,7 @@ export interface JobPayloadMap {
   'documents.expire': Record<string, never>;
   'reminders.reEngagement': Record<string, never>;
   'reminders.relationEnding': Record<string, never>;
+  'reminders.offerDeadline': Record<string, never>;
   'meetings.reminders': Record<string, never>;
   'meetings.seriesReminders': Record<string, never>;
   'meetings.groupSessionReminders': Record<string, never>;
@@ -263,6 +264,7 @@ export const JOB_NAMES: readonly JobName[] = [
   'documents.expire',
   'reminders.reEngagement',
   'reminders.relationEnding',
+  'reminders.offerDeadline',
   'meetings.reminders',
   'meetings.seriesReminders',
   'meetings.groupSessionReminders',

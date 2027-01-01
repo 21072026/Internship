@@ -29,6 +29,8 @@ The hiring loop, as declared there:
 | `interview_panel.outcome.*` | COMPANY | the company: the decision only, never a score |
 | `offer_sent.new` / `offer_sent.mentor` | MENTEE / MENTOR | the candidate (with the offer mail) / their active mentor |
 | `offer_<outcome>.admin` | ADMIN | the admin who made the offer (with the decision mail) |
+| `offer_sent.reminder` | MENTEE | the candidate, once, at most two days before the offer's last day (`remindOfferDeadlines()`) |
+| `offer_expired.mentee` / `offer_expired.mentor` | MENTEE / MENTOR | the candidate / their active mentor |
 | `offer_withdrawn.*` | MENTEE, MENTOR, ADMIN, COMPANY | everybody the offer concerned, except whoever withdrew it |
 | `offer_<outcome>.company` | COMPANY | the offering company's seats that may see the candidate: an INTERVIEWER only when it sits on a panel about them (`companyUsersWhoMaySee()`, `seatMaySeeCandidate()`) |
 
