@@ -423,6 +423,13 @@ export type TemplateProduct = 'internship' | 'marketing';
 
 export const templatesFor = (product: TemplateProduct) => TEMPLATES.filter((t) => (t.product ?? 'internship') === product);
 
+// The papers a university asks its companies and students for; their own pages are internship ones.
+const UNIVERSITY_TEMPLATES = ['internship-agreement-checklist', 'weekly-internship-report', 'internship-evaluation', 'internship-confirmation'];
+
+/** Every free template on a solution page's subject. */
+export const templatesForSolution = (solution: string) =>
+  TEMPLATES.filter((t) => t.solution === solution || (solution === 'universities' && UNIVERSITY_TEMPLATES.includes(t.slug)));
+
 /** A slug of the other product is unknown here. */
 export function findTemplate(slug: string, product: TemplateProduct): Template | null {
   return templatesFor(product).find((t) => t.slug === slug) ?? null;

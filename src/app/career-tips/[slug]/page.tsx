@@ -6,9 +6,13 @@ import { PublicLink } from '@/components/landing/PublicLink';
 import { PublicShell } from '@/components/landing/PublicShell';
 import { TIP_LABELS, TIP_TITLES, findTip, tipPath, tipsAfter } from '@/lib/careerTips';
 import { pageMetadata } from '@/lib/pageMetadata';
+import { TEMPLATE_LABELS, findTemplate, templatePath } from '@/lib/publicTemplates';
 import { snippet } from '@/lib/snippet';
 
 export const dynamic = 'force-dynamic';
+
+// What an intern fills in, beside the tips about the internship itself.
+const INTERN_TEMPLATES = ['internship-agreement-checklist', 'weekly-internship-report'].map((slug) => findTemplate(slug, 'internship')!);
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -73,6 +77,16 @@ export default async function CareerTipPage({ params }: Params) {
             <li><PublicLink href="/career-tips" className={link}>{labels.all}</PublicLink></li>
           </ul>
         </nav>
+        {tip.topic === 'internship' && (
+          <nav aria-label={TEMPLATE_LABELS[locale].column} className="mt-8" data-testid="career-tip-templates">
+            <h2 className="font-semibold text-gray-900">{TEMPLATE_LABELS[locale].column}</h2>
+            <ul className="mt-2">
+              {INTERN_TEMPLATES.map((template) => (
+                <li key={template.slug}><PublicLink href={templatePath(template.slug)} className={link}>{template.copy[locale].nav}</PublicLink></li>
+              ))}
+            </ul>
+          </nav>
+        )}
         <CareerTipsNext locale={locale} createAccount={t.auth.createAccount} />
       </article>
     </PublicShell>

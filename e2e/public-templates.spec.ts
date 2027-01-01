@@ -18,6 +18,18 @@ test('the templates are listed, open in the reader\'s language and lead to the p
   expect(await (await request.get('/sitemap.xml')).text()).toContain('/tr/templates/internship-evaluation</loc>');
 });
 
+test('every template is one link away from the page on its subject', async ({ page }) => {
+  await page.goto('/de/solutions/internship-management');
+  const links = page.getByTestId('solution-templates').getByRole('link');
+  await expect(links.filter({ hasText: 'Praktikumszeugnis' })).toHaveAttribute('href', '/de/templates/internship-reference-letter');
+  await expect(links.filter({ hasText: 'Einarbeitungsplan' })).toBeVisible();
+  await page.goto('/tr/solutions/universities');
+  await page.getByTestId('solution-templates').getByRole('link', { name: 'Staj belgesi' }).click();
+  await expect(page).toHaveURL(/\/tr\/templates\/internship-confirmation$/);
+  await page.goto('/career-tips/first-week-internship');
+  await expect(page.getByTestId('career-tip-templates').getByRole('link')).toHaveCount(2);
+});
+
 test('a template prints as the sheet alone, on one page, and copies with its tables', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   for (const slug of ['weekly-internship-report', 'internship-evaluation', 'mentoring-agreement', 'mentoring-session-guide', 'internship-agreement-checklist', 'internship-onboarding-plan', 'internship-confirmation', 'internship-reference-letter']) {
