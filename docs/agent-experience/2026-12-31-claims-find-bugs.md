@@ -168,3 +168,6 @@
 - **A free template is one list entry (round 223).** `internshipFormTemplates.ts` plus one line in `publicRoutes.ts` gives the
   page, its share card, the sitemap, the llms line and the print view; the unit test checks lengths and language parity. A letter
   is `text` blocks with `[placeholders]`, not lines to write on: it is pasted into a word processor.
+- **Compare the product with its own free sample (round 224).** Writing the public reference letter showed that the product's
+  draft was one empty paragraph, and that a written letter was lost by changing a date or clicking beside the window. Text a
+  person typed is state of its own; only the untouched draft may follow the fields.

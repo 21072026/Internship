@@ -83,41 +83,56 @@ Duration: **${v.duration}**${skillsBlock}
 This certificate is issued to confirm the completion of the internship described above.`;
 }
 
-const NOTES = ['[Bu paragrafı kendi gözlemlerinizle güncelleyin.]', '[Diesen Absatz mit eigenen Beobachtungen aktualisieren.]', '[Update this paragraph with your own observations.]'];
+// What only the author knows. A letter still holding one of these must not be signed.
+const GAPS = {
+  en: ['[two or three tasks]', '[a project and what came of it]', '[how: e.g. carefully, independently and on time]', '[how: e.g. friendly, reliable and open to feedback]'],
+  tr: ['[iki üç iş]', '[bir proje ve sonucu]', '[nasıl: örneğin özenle, bağımsız ve zamanında]', '[nasıl: örneğin güler yüzlü, güvenilir ve geri bildirime açık]'],
+  de: ['[zwei, drei Aufgaben]', '[ein Projekt und sein Ergebnis]', '[wie: z. B. sorgfältig, selbstständig und termingerecht]', '[wie: z. B. freundlich, zuverlässig und offen für Rückmeldungen]'],
+} satisfies Record<CertLocale, string[]>;
 
-/** The draft still holds our note to its author; it must not reach the signed letter. */
+/** The draft still holds a gap its author has to fill; it must not reach the signed letter. */
 export function hasAuthorNote(body: string): boolean {
-  return NOTES.some((note) => body.includes(note));
+  return Object.values(GAPS).flat().some((gap) => body.includes(gap));
 }
 
-// A free-text starter the mentor is expected to rewrite in their own words
-// (issue #813: "reference-letter varyantında mentor serbest metin
-// düzenleyebilsin") — placeholders are already filled in so editing starts
-// from a complete draft rather than blank tokens.
+// The five parts of a reference letter (who and when, tasks, performance,
+// conduct, closing), as on the public sample /templates/internship-reference-letter.
+// What we know is filled in; the judgement is a gap, never a compliment of ours.
+// The signature comes from the PDF, so the body does not repeat the name.
 export function buildReferenceLetterBody(v: CertificateVars, locale: CertLocale): string {
+  const [tasks, project, work, conduct] = GAPS[locale];
+  const from = fmt(v.startDate, locale);
+  const to = fmt(v.endDate, locale);
+  const skills = v.skills.join(', ');
   if (locale === 'tr') {
-    return `**${v.menteeName}** ile ${fmt(v.startDate, locale)} – ${fmt(v.endDate, locale)} tarihleri arasında${v.companyName ? ` ${v.companyName} bünyesinde` : ''} birlikte çalışma fırsatım oldu.
+    return `**${v.menteeName}** ile ${from} – ${to} tarihleri arasında${v.companyName ? ` ${v.companyName} bünyesinde` : ''} birlikte çalıştım.
 
-Bu süre boyunca gösterdiği performansı ve katkılarını burada anlatabilirsiniz. [Bu paragrafı kendi gözlemlerinizle güncelleyin.]
+Bu sürede başlıca şu işlerde görev aldı: ${tasks}. Özellikle öne çıkan çalışması: ${project}.${skills ? ` Kullandığı beceriler: ${skills}.` : ''}
 
-Kendisini önümüzdeki adımlarında tereddütsüz tavsiye ederim.
+Çalışma biçimi: ${work}.
 
-${v.mentorName}`;
+Ekip ve iş ortaklarıyla ilişkisi: ${conduct}.
+
+Kendisini sonraki adımları için tavsiye eder, emeği için teşekkür eder ve başarılar dilerim.`;
   }
   if (locale === 'de') {
-    return `Ich hatte die Gelegenheit, vom ${fmt(v.startDate, locale)} bis zum ${fmt(v.endDate, locale)} mit **${v.menteeName}**${v.companyName ? ` bei ${v.companyName}` : ''} zusammenzuarbeiten.
+    return `**${v.menteeName}** hat vom ${from} bis zum ${to}${v.companyName ? ` bei ${v.companyName}` : ''} mit mir zusammengearbeitet.
 
-Beschreiben Sie hier die Leistungen und den Beitrag während dieser Zeit. [Diesen Absatz mit eigenen Beobachtungen aktualisieren.]
+Zu den Aufgaben gehörten vor allem ${tasks}. Besonders hervorzuheben ist ${project}.${skills ? ` Eingesetzte Fähigkeiten: ${skills}.` : ''}
 
-Ich kann ${v.menteeName} für die nächsten Schritte uneingeschränkt empfehlen.
+Die Arbeitsweise war ${work}.
 
-${v.mentorName}`;
+Im Umgang mit dem Team und mit Kundinnen und Kunden war ${v.menteeName} ${conduct}.
+
+Ich danke ${v.menteeName} für die gute Zusammenarbeit, empfehle ${v.menteeName} für die nächsten Schritte und wünsche weiterhin viel Erfolg.`;
   }
-  return `I had the opportunity to work with **${v.menteeName}** from ${fmt(v.startDate, locale)} to ${fmt(v.endDate, locale)}${v.companyName ? ` at ${v.companyName}` : ''}.
+  return `**${v.menteeName}** worked with me from ${from} to ${to}${v.companyName ? ` at ${v.companyName}` : ''}.
 
-Describe their performance and contributions during this time here. [Update this paragraph with your own observations.]
+The main tasks were ${tasks}. One piece of work stands out: ${project}.${skills ? ` Skills used: ${skills}.` : ''}
 
-I recommend ${v.menteeName} without reservation for their next steps.
+${v.menteeName} worked ${work}.
 
-${v.mentorName}`;
+With the team and with clients, ${v.menteeName} was ${conduct}.
+
+I thank ${v.menteeName} for the good work, recommend them for their next steps and wish them every success.`;
 }

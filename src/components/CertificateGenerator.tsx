@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Award, X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -52,7 +52,8 @@ export function CertificateGenerator({
   const [start, setStart] = useState(startDate.slice(0, 10));
   const [end, setEnd] = useState((completedAt ?? new Date().toISOString()).slice(0, 10));
   const [skills, setSkills] = useState<string[]>(mentee.skills);
-  const [body, setBody] = useState('');
+  // What the author wrote, per variant and language; without it the draft follows the fields.
+  const [written, setWritten] = useState<Record<string, string>>({});
   const [signatureName, setSignatureName] = useState(mentor.fullName);
   const [signatureTitle, setSignatureTitle] = useState('');
   const [generating, setGenerating] = useState(false);
@@ -60,24 +61,18 @@ export function CertificateGenerator({
   const [success, setSuccess] = useState(false);
   const dialogRef = useModalFocus<HTMLDivElement>(open, () => setOpen(false));
 
-  // Regenerates the draft body from the current fields. Re-runs whenever the
-  // structured inputs change — changing a field after hand-editing the body
-  // will overwrite that edit, mirroring how switching a template resets its
-  // preview elsewhere in the app (TemplatesLibrary).
-  useEffect(() => {
-    if (!open) return;
-    const vars = {
-      menteeName: mentee.fullName,
-      mentorName: mentor.fullName,
-      companyName,
-      startDate: start,
-      endDate: end,
-      duration: formatDuration(start, end, locale),
-      skills,
-    };
-    setBody(variant === 'CERTIFICATE' ? buildCertificateBody(vars, locale) : buildReferenceLetterBody(vars, locale));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, variant, locale, start, end, skills]);
+  const key = `${variant}:${locale}`;
+  const vars = {
+    menteeName: mentee.fullName,
+    mentorName: mentor.fullName,
+    companyName,
+    startDate: start,
+    endDate: end,
+    duration: formatDuration(start, end, locale),
+    skills,
+  };
+  const body = written[key] ?? (variant === 'CERTIFICATE' ? buildCertificateBody(vars, locale) : buildReferenceLetterBody(vars, locale));
+  const backToDraft = () => setWritten(({ [key]: _, ...rest }) => rest);
 
   const toggleSkill = (skill: string) => {
     setSkills((prev) => (prev.includes(skill) ? prev.filter((s) => s !== skill) : [...prev, skill]));
@@ -190,7 +185,13 @@ export function CertificateGenerator({
 
               <div>
                 <label htmlFor="certificate-generator-body" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{c.body}</label>
-                <Textarea id="certificate-generator-body" rows={10} value={body} onChange={(e) => setBody(e.target.value)} data-testid="certificate-body" />
+                <Textarea id="certificate-generator-body" rows={10} value={body} onChange={(e) => setWritten((w) => ({ ...w, [key]: e.target.value }))} data-testid="certificate-body" />
+                {written[key] !== undefined && (
+                  <p className="mt-1.5 text-xs text-gray-600">
+                    {c.ownText}{' '}
+                    <button type="button" onClick={backToDraft} className="min-h-[24px] font-medium text-blue-600 hover:underline" data-testid="certificate-back-to-draft">{c.backToDraft}</button>
+                  </p>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-3">

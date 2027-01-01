@@ -49,10 +49,12 @@ test('an offer letter keeps its letters, and a sign the font lacks is never a qu
   for (const said of ['Sayın Şule Yıldız,', '45.000 TL', '2.500 €', 'Tıklayarak kabul kaydı']) expect(text).toContain(said);
 });
 
-test('the draft of a reference letter is recognised until its note is replaced', () => {
+test('the draft of a reference letter is recognised until its last gap is filled', () => {
   for (const locale of ['en', 'tr', 'de'] as const) {
     const draft = buildReferenceLetterBody({ ...VARS, skills: [] }, locale);
     expect(hasAuthorNote(draft)).toBe(true);
-    expect(hasAuthorNote(draft.replace(/\[[^\]]+\]/, ''))).toBe(false);
+    const oneLeft = draft.replace(/\[[^\]]+\]/, 'x').replace(/\[[^\]]+\]/, 'x').replace(/\[[^\]]+\]/, 'x');
+    expect(hasAuthorNote(oneLeft)).toBe(true);
+    expect(hasAuthorNote(oneLeft.replace(/\[[^\]]+\]/, 'x'))).toBe(false);
   }
 });

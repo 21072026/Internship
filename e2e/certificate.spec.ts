@@ -64,6 +64,21 @@ test('certificate: mentor generates a PDF for a completed internship; mentee dow
     await mentorPage.getByTestId('variant-reference').click();
     await mentorPage.getByTestId('generate-certificate-submit').click();
     await expect(mentorPage.getByTestId('certificate-modal').getByRole('alert')).toContainText('square brackets');
+    // A written letter outlives a changed date, the other variant and a click beside the window.
+    const body = mentorPage.getByTestId('certificate-body');
+    await expect(body).toHaveValue(/React, SQL/);
+    await body.fill('My own letter.');
+    await mentorPage.getByTestId('certificate-modal').locator('input[type="date"]').first().fill('2026-01-05');
+    await expect(body).toHaveValue('My own letter.');
+    await mentorPage.getByTestId('variant-certificate').click();
+    await expect(body).toHaveValue(/5 January 2026/);
+    await mentorPage.mouse.click(5, 5);
+    await expect(mentorPage.getByTestId('certificate-modal')).toBeHidden();
+    await genButton.click();
+    await mentorPage.getByTestId('variant-reference').click();
+    await expect(body).toHaveValue('My own letter.');
+    await mentorPage.getByTestId('certificate-back-to-draft').click();
+    await expect(body).toHaveValue(/5 January 2026/);
     await mentorPage.getByTestId('variant-certificate').click();
     await mentorPage.getByTestId('certificate-body').fill('Certificate body edited by the mentor for this e2e test.');
     await mentorPage.getByTestId('generate-certificate-submit').click();

@@ -670,7 +670,9 @@ const messages = {
     signatureTitlePlaceholder: 'e.g. Mentor',
     preview: 'Preview',
     generate: 'Generate PDF',
-    noteLeft: 'The draft still holds our note in square brackets. Replace that paragraph with your own words first.',
+    noteLeft: 'The draft still holds gaps in square brackets. Fill them in your own words first.',
+    ownText: 'Your own text: dates and skills above no longer change it.',
+    backToDraft: 'Start again from the draft',
     success: 'Certificate generated and saved to the mentee’s documents.',
   },
   dynamicFields: {
