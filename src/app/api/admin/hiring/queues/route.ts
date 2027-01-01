@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { Prisma } from '@prisma/client';
+import { applicationsWithEndedOffer } from '@/lib/endedOffers';
 import { panelsMissingScores, panelsToDecide } from '@/lib/panelsToDecide';
 import { blindLabel, isBlindFor } from '@/lib/blindReview';
 import { requirePermission } from '@/lib/authz';
@@ -38,12 +39,13 @@ import {
 //   scoresMissing        an interview more than a day ago, and an interviewer has not scored it
 //   panelsToDecide       a finished interview panel without an outcome (src/lib/panelsToDecide.ts)
 //   contactRequests      a company asked to write to a candidate (#1394), nobody answered
+//   offersEnded          an open application whose last offer was declined, lapsed or withdrawn (src/lib/endedOffers.ts)
 //   closedRoles          a role filled or cancelled with applicants still unanswered
 //   stalledApplications  an open Application whose latest ApplicationEvent is
 //                        older than `hiringStallDays` (the clock is derived
 //                        from the events, #1828 — terminal stages never appear,
 //                        because only status ACTIVE is open); one left on a
-//                        closed role is counted with its role instead
+//                        closed role, or after an ended offer, is counted there instead
 //   offersExpiring       Offer SENT with expiresAt in the next 7 days, soonest first
 //   emptyRoles           Requisition OPEN with a seat left and no open application
 //   unstatedHires        ledger rows nobody answered "how was the job found?" for
@@ -96,28 +98,31 @@ export async function GET(request: Request) {
 
       // The sidebar badge (#1874) wants only the actionable sum, not the desk.
       if (new URL(request.url).searchParams.get('summary') === '1') {
-        const [pendingCount, toScheduleCount, contactCount, expiringCount, undecided, unscored] = await Promise.all([
+        const [pendingCount, toScheduleCount, contactCount, expiringCount, undecided, unscored, ended] = await Promise.all([
           prisma.interviewRequest.count({ where: pendingWhere }),
           prisma.interviewRequest.count({ where: toScheduleWhere }),
           prisma.candidateOutreach.count({ where: contactWhere }),
           prisma.offer.count({ where: expiringWhere }),
           panelsToDecide(orgId),
           panelsMissingScores(orgId, now),
+          applicationsWithEndedOffer(orgId),
         ]);
-        return NextResponse.json({ actionable: pendingCount + toScheduleCount + contactCount + expiringCount + undecided.length + unscored.length });
+        return NextResponse.json({ actionable: pendingCount + toScheduleCount + contactCount + expiringCount + undecided.length + unscored.length + ended.length });
       }
 
       // One queue on request in full: these have no list of their own to link to.
       const all = new URL(request.url).searchParams.get('all');
       const takeOf = (queue: HiringQueue) => (all === queue ? HIRING_QUEUE_ALL : HIRING_QUEUE_TAKE);
 
-      const [undecided, unscored] = await Promise.all([panelsToDecide(orgId), panelsMissingScores(orgId, now)]);
+      const [undecided, unscored, ended] = await Promise.all([panelsToDecide(orgId), panelsMissingScores(orgId, now), applicationsWithEndedOffer(orgId)]);
+      if (ended.length > 0) stalledWhere.id = { notIn: ended.map((a) => a.id) };
+      const endedShown = ended.slice(0, takeOf('offersEnded'));
       const unscoredShown = unscored.slice(0, HIRING_QUEUE_TAKE);
       const undecidedShown = undecided.slice(0, HIRING_QUEUE_TAKE);
 
       const [
         pending, pendingTotal, toSchedule, toScheduleTotal, panels, contacts, contactsTotal, stalled, stalledTotal, expiring, expiringTotal, empty, emptyTotal,
-        openRoles, hiresThisMonth, offersOutstanding, decided, unstated, unstatedTotal, closed, closedTotal,
+        openRoles, hiresThisMonth, offersOutstanding, decided, unstated, unstatedTotal, closed, closedTotal, endedApplications,
       ] = await Promise.all([
         prisma.interviewRequest.findMany({
           where: pendingWhere,
@@ -211,6 +216,10 @@ export async function GET(request: Request) {
           select: { id: true, title: true, closedAt: true, updatedAt: true, company: { select: { name: true } }, _count: { select: { applications: { where: leftOpen } } } },
         }),
         prisma.requisition.count({ where: closedWhere }),
+        prisma.application.findMany({
+          where: { orgId, id: { in: endedShown.map((a) => a.id) } },
+          select: { id: true, mentee: { select: { id: true, fullName: true } } },
+        }),
       ]);
 
       // A panel keeps its candidate as a bare id.
@@ -289,6 +298,20 @@ export async function GET(request: Request) {
               daysWaiting: wholeDaysBetween(c.createdAt, now),
               href: `/admin/candidates/${c.mentee.id}`,
             })),
+          },
+          offersEnded: {
+            total: ended.length,
+            items: endedShown.flatMap(({ id, offerStatus, position, endedAt }) => {
+              const mentee = endedApplications.find((a) => a.id === id)?.mentee;
+              return mentee ? [{
+                id,
+                candidate: mentee.fullName,
+                position,
+                offerStatus,
+                daysWaiting: wholeDaysBetween(endedAt, now),
+                href: `/admin/candidates/${mentee.id}`,
+              }] : [];
+            }),
           },
           closedRoles: {
             total: closedTotal,
