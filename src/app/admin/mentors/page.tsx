@@ -95,13 +95,8 @@ export default function MentorsPage() {
   const showLabels = { ...t.mentors.status, no_expertise: t.mentors.noExpertise };
   const q = search.trim();
   const archivedCount = mentors.filter((m) => !m.isActive).length;
-  const shown = sortMentors(mentors.filter(
-    (m) =>
-      mentorShown(m, show) &&
-      (statusView === 'ACTIVE' ? m.isActive : !m.isActive) &&
-      (!q ||
-        matchesSearch(q, [m.fullName, m.email, ...(m.skills ?? [])]))
-  ), sort, locale);
+  const found = mentors.filter((m) => !q || matchesSearch(q, [m.fullName, m.email, ...(m.skills ?? [])]));
+  const shown = sortMentors(found.filter((m) => mentorShown(m, show) && m.isActive === (statusView === 'ACTIVE')), sort, locale);
 
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
   // so the new result count is spoken (debounced) while a filter is active.
@@ -184,7 +179,15 @@ export default function MentorsPage() {
           mentors.length === 0 ? (
             <p className="text-center py-12 text-gray-400">{t.mentors.none}</p>
           ) : (
-            <NoMatches onClear={search || show ? () => set({ search: '', show: '' }) : undefined} />
+            <NoMatches
+              onClear={search || show ? () => set({ search: '', show: '' }) : undefined}
+              elsewhere={q ? (['ACTIVE', 'ARCHIVED'] as const).map((view) => ({
+                key: view,
+                label: view === 'ACTIVE' ? t.usersAdmin.viewActive : t.usersAdmin.viewArchived,
+                count: found.filter((m) => m.isActive === (view === 'ACTIVE')).length,
+                onOpen: () => set({ view, show: '' }),
+              })) : []}
+            />
           )
         ) : (
           <div className="divide-y divide-gray-50 dark:divide-gray-800">

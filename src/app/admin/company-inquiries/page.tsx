@@ -122,13 +122,14 @@ export default function CompanyInquiriesPage() {
   const [canOpenOrganization, setCanOpenOrganization] = useState(false);
   const [limit, setLimit] = useState(100);
   const [hasMore, setHasMore] = useState(false);
+  const [elsewhere, setElsewhere] = useState<Record<string, number>>({});
   const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
     const isLatest = beginRequest();
     // More rows are added under the ones on screen, which stay where they are.
     if (limit === 100) setLoading(true);
     const qs = `?limit=${limit}${statusFilter === 'ALL' ? '' : `&status=${statusFilter}`}${search ? `&search=${encodeURIComponent(search)}` : ''}`;
-    const got = await loadJson<{ items?: InquiryRow[]; hasMore?: boolean; replyTexts?: Record<string, InquiryReplyTexts>; defaultOwnerId?: string | null; hasPublicForm?: boolean; canOpenOrganization?: boolean; entryPages?: { path: string; count: number }[]; origins?: { name: string; count: number }[] }>(`/api/admin/company-inquiries${qs}`);
+    const got = await loadJson<{ items?: InquiryRow[]; hasMore?: boolean; elsewhere?: Record<string, number>; replyTexts?: Record<string, InquiryReplyTexts>; defaultOwnerId?: string | null; hasPublicForm?: boolean; canOpenOrganization?: boolean; entryPages?: { path: string; count: number }[]; origins?: { name: string; count: number }[] }>(`/api/admin/company-inquiries${qs}`);
     if (!isLatest()) return;
     setFailed(got.state !== 'ok');
     if (got.state === 'ok') {
@@ -137,6 +138,7 @@ export default function CompanyInquiriesPage() {
       setEntryPages(got.data.entryPages ?? []);
       setOrigins(got.data.origins ?? []);
       setHasMore(Boolean(got.data.hasMore));
+      setElsewhere(got.data.elsewhere ?? {});
       setDefaultOwnerId(got.data.defaultOwnerId ?? null);
       setHasPublicForm(got.data.hasPublicForm !== false);
       setCanOpenOrganization(got.data.canOpenOrganization === true);
@@ -292,7 +294,12 @@ export default function CompanyInquiriesPage() {
       ) : failed ? (
         <LoadErrorCard onRetry={() => void load()} />
       ) : rows.length === 0 && search ? (
-        <NoMatches onClear={() => set({ search: '', status: 'ALL' })} />
+        <NoMatches
+          onClear={() => set({ search: '', status: 'ALL' })}
+          elsewhere={(['NEW', 'CONTACTED', 'CLOSED'] as const).map((s) => ({
+            key: s, label: a.status[s.toLowerCase() as 'new' | 'contacted' | 'closed'], count: elsewhere[s] ?? 0, onOpen: () => set({ status: s }),
+          }))}
+        />
       ) : rows.length === 0 ? (
         <EmptyState testId="company-inquiries" icon={Building2} title={statusFilter === 'NEW' ? a.emptyTitle : a.emptyOther} body={hasPublicForm ? a.emptyBody : a.emptyNoForm} />
       ) : (

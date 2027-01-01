@@ -7,6 +7,7 @@
 // Every transition is a guarded `updateMany` whose WHERE carries the state the
 // caller saw — an undecided step, a PENDING or APPROVED document — so a double
 // submit or a race loses with a 409 instead of writing twice.
+import { documentOwnerHref } from '@/lib/adminNoticeLinks';
 import { randomBytes } from 'node:crypto';
 import { tenantAdminIds } from '@/lib/tenantAdmins';
 import { lateNoticeSince } from '@/lib/calendarDay';
@@ -164,7 +165,7 @@ export async function expireDocuments(now: Date = new Date()): Promise<{ checked
       if (orgId) {
         // An org-level notice: no PROGRAM_ADMIN (#3485).
         for (const adminId of await tenantAdminIds(orgId)) {
-          await notify(adminId, 'document.expired.admin', { requirement, owner: doc.owner?.fullName ?? '' }, '/admin/documents');
+          await notify(adminId, 'document.expired.admin', { requirement, owner: doc.owner?.fullName ?? '' }, documentOwnerHref(doc.owner));
         }
       }
     } catch (e) {

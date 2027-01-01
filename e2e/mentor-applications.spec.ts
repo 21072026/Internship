@@ -52,7 +52,7 @@ test('public application is accepted, creates no User, sets consentAt, and notif
       })
       .toBeGreaterThan(0);
     const notification = await prisma.notification.findFirst({ where: { userId: admin.id, type: 'mentor_application.new' } });
-    expect(notification?.link).toBe('/admin/mentor-applications');
+    expect(notification?.link).toBe(`/admin/mentor-applications/${application!.id}`);
   } finally {
     await prisma.notification.deleteMany({ where: { userId: admin.id } });
     await prisma.mentorApplication.deleteMany({ where: { email } });
@@ -98,7 +98,7 @@ test('an email already tied to an account gets the same neutral response and no 
   }
 });
 
-test('GET is admin-only; an admin can filter by status and gets a paginated shape', async ({ page }) => {
+test('GET is admin-only; an admin can filter by status and hears how many there are', async ({ page }) => {
   const menteeEmail = uniqueEmail('mentor-app-mentee');
   const adminEmail = uniqueEmail('mentor-app-list-admin');
   const pw = 'ListPass123';
@@ -125,8 +125,7 @@ test('GET is admin-only; an admin can filter by status and gets a paginated shap
     const pendingEmails = (pending.items as { email: string }[]).map((i) => i.email);
     expect(pendingEmails).toContain(pendingEmail);
     expect(pendingEmails).not.toContain(rejectedEmail);
-    expect(pending.page).toBe(1);
-    expect(pending.pageSize).toBeGreaterThan(0);
+    expect(typeof pending.hasMore).toBe('boolean');
     expect(pending.total).toBeGreaterThanOrEqual(1);
 
     const rejected = await (await page.request.get('/api/mentor-applications?status=REJECTED')).json();

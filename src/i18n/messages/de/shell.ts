@@ -252,6 +252,7 @@ const messages: typeof en = {
     clearFilter: 'Filter zurücksetzen',
     clearFilters: 'Filter zurücksetzen',
     noMatches: 'Keine Einträge zu diesen Filtern.',
+    matchesElsewhere: 'Hier gefunden:',
     edit: 'Bearbeiten',
     save: 'Speichern',
     prev: 'Zurück',

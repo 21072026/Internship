@@ -1,3 +1,4 @@
+import { inquiryHref } from '@/lib/adminNoticeLinks';
 import { randomBytes } from 'crypto';
 import { NextResponse, after } from 'next/server';
 import { z } from 'zod';
@@ -253,7 +254,7 @@ export async function POST(request: Request) {
   });
   await Promise.all(
     admins.map((a) =>
-      notify(a.id, 'signup.companyInquiry', { companyName, contactName }, '/admin/company-inquiries')
+      notify(a.id, 'signup.companyInquiry', { companyName, contactName }, inquiryHref(companyName))
     )
   );
   after(async () => {

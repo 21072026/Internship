@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **A search that misses says where it matches** (#5018). Users, mentors, enquiries and mentor applications open on one tab; a search without a hit there now names the tabs that have one. The mentor application list showed the newest 50 only and searched within them: it searches all and loads more.",
+  "notes": {
+    "en": [
+      "For administrators: when a search finds nothing in the open tab, the list says in which tab it does, for example among archived people. Mentor applications beyond the newest 50 can be reached."
+    ],
+    "tr": [
+      "Yöneticiler için: arama açık sekmede sonuç vermezse liste, kaydın hangi sekmede bulunduğunu söylüyor (örneğin arşivdekiler). En yeni 50 başvurudan eski mentor başvurularına da ulaşılıyor."
+    ],
+    "de": [
+      "Für die Verwaltung: Findet eine Suche im offenen Tab nichts, nennt die Liste den Tab mit Treffern, zum Beispiel das Archiv. Mentor-Bewerbungen jenseits der neuesten 50 sind erreichbar."
+    ]
+  }
+}

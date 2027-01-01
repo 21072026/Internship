@@ -16,7 +16,7 @@ import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnno
 import { MentorLinkCard } from '@/components/admin/MentorLinkCard';
 import { MentorScreeningPolicyCard } from '@/components/admin/MentorScreeningPolicyCard';
 import { parseChecklist, screeningProgress, type ScreeningItem } from '@/lib/mentorScreeningRule';
-import { matchesSearch } from '@/lib/searchText';
+import { ListCapNote } from '@/components/ui/ListCapNote';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 
@@ -55,39 +55,45 @@ export default function MentorApplicationsPage() {
   const [rows, setRows] = useState<ApplicationRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
-  const { search } = values;
+  const search = values.search.trim();
+  const [total, setTotal] = useState(0);
+  const [limit, setLimit] = useState(50);
+  const [hasMore, setHasMore] = useState(false);
+  const [elsewhere, setElsewhere] = useState<Record<string, number>>({});
   const [screeningRequired, setScreeningRequired] = useState<ScreeningItem[]>([]);
 
   const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
     const isLatest = beginRequest();
-    setLoading(true);
-    const qs = statusFilter === 'ALL' ? '' : `?status=${statusFilter}`;
-    const got = await loadJson<{ items?: ApplicationRow[]; screeningRequired?: ScreeningItem[] }>(`/api/mentor-applications${qs}`);
+    // More rows are added under the ones on screen, which stay where they are.
+    if (limit === 50) setLoading(true);
+    const qs = `?limit=${limit}${statusFilter === 'ALL' ? '' : `&status=${statusFilter}`}${search ? `&search=${encodeURIComponent(search)}` : ''}`;
+    const got = await loadJson<{ items?: ApplicationRow[]; total?: number; hasMore?: boolean; elsewhere?: Record<string, number>; screeningRequired?: ScreeningItem[] }>(`/api/mentor-applications${qs}`);
     if (!isLatest()) return;
     setFailed(got.state !== 'ok');
     if (got.state === 'ok') {
       setRows(got.data.items ?? []);
+      setTotal(got.data.total ?? 0);
+      setHasMore(Boolean(got.data.hasMore));
+      setElsewhere(got.data.elsewhere ?? {});
       setScreeningRequired(got.data.screeningRequired ?? []);
     }
     setLoading(false);
-  }, [statusFilter, beginRequest]);
+  }, [statusFilter, search, limit, beginRequest]);
 
-  useEffect(() => { load(); }, [load]);
+  // A typed search waits for a pause, everything else loads at once.
+  useEffect(() => {
+    if (!search) { void load(); return; }
+    const timer = setTimeout(() => void load(), 250);
+    return () => clearTimeout(timer);
+  }, [load, search]);
 
   const statusLabel = (s: string) =>
     ({ PENDING: a.statusPending, UNDER_REVIEW: a.statusUnderReview, APPROVED: a.statusApproved, REJECTED: a.statusRejected, ALL: a.statusAll } as Record<string, string>)[s] ?? s;
 
-  const q = search.trim();
-  const shown = rows.filter(
-    (r) =>
-      !q ||
-      matchesSearch(q, [r.fullName, r.email, ...(r.expertise ?? [])])
-  );
-
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
   // so the new result count is spoken (debounced) while a filter is active.
-  useFilterAnnouncement(!loading && q !== '' ? resultCountMessage(t.a11y, shown.length) : null);
+  useFilterAnnouncement(!loading && search !== '' ? resultCountMessage(t.a11y, total) : null);
 
   return (
     <div>
@@ -101,7 +107,7 @@ export default function MentorApplicationsPage() {
       <input
         type="search"
         data-testid="mentor-applications-search"
-        value={search}
+        value={values.search}
         onChange={(e) => set({ search: e.target.value })}
         aria-label={a.searchPlaceholder}
         placeholder={a.searchPlaceholder}
@@ -130,18 +136,23 @@ export default function MentorApplicationsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>{a.title} ({shown.length})</CardTitle>
+          <CardTitle>{a.title} ({total})</CardTitle>
         </CardHeader>
 
         {loading ? (
           <SkeletonRows rows={6} />
         ) : failed ? (
           <LoadErrorLine onRetry={() => void load()} />
-        ) : shown.length === 0 ? (
-          q ? <NoMatches onClear={() => set({ search: '' })} /> : <p className="text-center py-12 text-gray-400">{a.none}</p>
+        ) : rows.length === 0 ? (
+          search ? (
+            <NoMatches
+              onClear={() => set({ search: '' })}
+              elsewhere={STATUS_TABS.filter((s) => s !== 'ALL').map((s) => ({ key: s, label: statusLabel(s), count: elsewhere[s] ?? 0, onOpen: () => set({ status: s }) }))}
+            />
+          ) : <p className="text-center py-12 text-gray-400">{a.none}</p>
         ) : (
           <div className="divide-y divide-gray-50 dark:divide-gray-800">
-            {shown.map((r) => (
+            {rows.map((r) => (
               <div key={r.id} data-testid={`mentor-application-${r.id}`} className="flex items-start justify-between gap-3 py-3">
                 <div className="flex items-start gap-3 min-w-0">
                   <div className="w-9 h-9 bg-blue-100 dark:bg-blue-900/40 rounded-full flex items-center justify-center flex-shrink-0">
@@ -212,6 +223,7 @@ export default function MentorApplicationsPage() {
           </div>
         )}
       </Card>
+      <ListCapNote hasMore={hasMore} limit={limit} step={50} onLimit={setLimit} />
     </div>
   );
 }

@@ -55,6 +55,64 @@ test.describe('Admin lists when the filters match nothing', () => {
     }
   });
 
+  test('a search that misses in the open tab names the tab where it matches', async ({ page }) => {
+    test.setTimeout(90_000);
+    const org = await prisma.organization.findUniqueOrThrow({ where: { slug: 'default' } });
+    const name = `Elsewhere ${Date.now()}`;
+    const gone = uniqueEmail('elsewhere-gone');
+    const asked = uniqueEmail('elsewhere-asked');
+    try {
+      const person = await seedUser(gone, PASSWORD, 'MENTOR', name, org.id);
+      await prisma.user.update({ where: { id: person.id }, data: { isActive: false } });
+      await prisma.companyInquiry.create({ data: { orgId: org.id, companyName: name, contactName: 'Mira Markt', email: asked, status: 'CONTACTED' } });
+      await prisma.mentorApplication.create({ data: { orgId: org.id, fullName: name, email: asked, expertise: ['Zitherspiel'], status: 'REJECTED', consentAt: new Date() } });
+
+      await signInAndSettle(page, admin, PASSWORD, '/admin');
+      for (const [path, tab, search] of [
+        ['users', 'archived', name],
+        ['mentors', 'archived', name],
+        ['company-inquiries', 'contacted', name],
+        // By a skill, which the name search of the other lists does not know.
+        ['mentor-applications', 'rejected', 'zitherspiel'],
+      ]) {
+        await test.step(path, async () => {
+          await page.goto(`/admin/${path}?search=${encodeURIComponent(search)}`);
+          await expect(page.locator('main').getByTestId('empty-no-matches')).toBeVisible();
+          const elsewhere = page.getByTestId('matches-elsewhere');
+          await expect(elsewhere.getByRole('button')).toHaveCount(1);
+          await elsewhere.getByTestId(`matches-elsewhere-${tab}`).click();
+          await expect(page.locator('main').getByText(name).first()).toBeVisible();
+          await expect(elsewhere).toHaveCount(0);
+        });
+      }
+    } finally {
+      await prisma.companyInquiry.deleteMany({ where: { email: asked } });
+      await prisma.mentorApplication.deleteMany({ where: { email: asked } });
+      await cleanupByEmail(gone);
+    }
+  });
+
+  test('mentor applications past the first fifty are reachable', async ({ page }) => {
+    const org = await prisma.organization.findUniqueOrThrow({ where: { slug: 'default' } });
+    const tag = `cap${Date.now()}`;
+    try {
+      await prisma.mentorApplication.createMany({
+        data: Array.from({ length: 51 }, (_, i) => ({
+          orgId: org.id, fullName: `Cap ${tag} ${i}`, email: `${tag}-${i}@example.test`, expertise: [], consentAt: new Date(), createdAt: new Date(Date.now() - i * 60_000),
+        })),
+      });
+      await signInAndSettle(page, admin, PASSWORD, '/admin');
+      await page.goto(`/admin/mentor-applications?search=${tag}`);
+      const rows = page.getByRole('link', { name: `Cap ${tag}` });
+      await expect(rows).toHaveCount(50);
+      await page.getByTestId('list-cap-more').click();
+      await expect(rows).toHaveCount(51);
+      await expect(page.getByTestId('list-cap-note')).toHaveCount(0);
+    } finally {
+      await prisma.mentorApplication.deleteMany({ where: { email: { startsWith: `${tag}-` } } });
+    }
+  });
+
   test('clearing brings the rows back; a list that cannot load offers a retry', async ({ page }) => {
     await signInAndSettle(page, admin, PASSWORD, '/admin');
     await page.goto('/admin/companies?search=zzqqxx');

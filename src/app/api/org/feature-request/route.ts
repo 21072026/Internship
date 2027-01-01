@@ -96,7 +96,7 @@ export async function POST(request: Request) {
       where: { AND: [{ role: 'ADMIN', isActive: true }, await orgWhere(operatorId), ORG_LEVEL_ADMIN_WHERE as Prisma.UserWhereInput] },
       select: { id: true },
     });
-    await notifyEvent(admins.map((a) => a.id), 'signup.companyInquiry', { companyName: org.name, contactName: user.fullName }, { orgId: operatorId, dedupeKey: `feature-request:${row.id}` });
+    await notifyEvent(admins.map((a) => a.id), 'signup.companyInquiry', { companyName: org.name, contactName: user.fullName, inquiryOf: org.name }, { orgId: operatorId, dedupeKey: `feature-request:${row.id}` });
     return true;
   });
   // The asking organization's own record; the operator's is the enquiry.

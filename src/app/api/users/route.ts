@@ -331,7 +331,15 @@ export async function GET(request: Request) {
         }),
       ]);
 
-      return NextResponse.json({ users: view === 'picker' ? users : await withActiveMentees(await shownInDirectory(view, withAccountState(users)), tenant, resolveOrgId(session), grants), total, page, perPage, archivedCount, waitingCount });
+      // A search that misses in this view says where it does match, whatever the role.
+      const matching = (state: Prisma.UserWhereInput) =>
+        prisma.user.count({ where: withinTenant<Prisma.UserWhereInput>({ AND: [state, searchFilter, ...programScope] }, tenant) });
+      const elsewhere = view === 'directory' && search && total === 0
+        ? await Promise.all([matching({ isActive: true }), matching(WAITING_FOR_REVIEW), matching({ isActive: false })])
+            .then(([active, waiting, archived]) => ({ active, waiting, archived: archived > waiting ? archived : 0 }))
+        : undefined;
+
+      return NextResponse.json({ users: view === 'picker' ? users : await withActiveMentees(await shownInDirectory(view, withAccountState(users)), tenant, resolveOrgId(session), grants), total, page, perPage, archivedCount, waitingCount, elsewhere });
     });
   } catch (error) {
     logger.error('Get users error', { error });

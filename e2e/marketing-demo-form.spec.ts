@@ -195,6 +195,9 @@ test('a request on the marketing host lands in the mapped MARKETING org, unowned
   // Only the target org's admins were told.
   expect(await notificationsFor(mktAdminId, companyName)).toBe(1);
   expect(await notificationsFor(intAdminId, companyName)).toBe(0);
+  // The notice opens this request, also once a colleague has answered it.
+  const notice = await prisma.notification.findFirstOrThrow({ where: { userId: mktAdminId, type: 'signup.companyInquiry', params: { path: '$.companyName', equals: companyName } }, select: { link: true } });
+  expect(notice.link).toBe(`/admin/company-inquiries?status=ALL&search=${encodeURIComponent(companyName.slice(0, 30))}`);
 
   // The internship admin cannot see it, and cannot convert it.
   const intContext = await browser.newContext();

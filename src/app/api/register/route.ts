@@ -8,7 +8,7 @@ import { raiseRelationCreated } from '@/lib/relationCreatedEvent';
 import { prisma } from '@/lib/prisma';
 import { createUser } from '@/lib/userCreate';
 import { defaultOrgId } from '@/lib/defaultOrg';
-import { DEFAULT_VERTICAL } from '@/lib/verticals';
+import { DEFAULT_VERTICAL, verticalCapabilities } from '@/lib/verticals';
 import { emailTakenInOrgWorld, worldOfOrg } from '@/lib/userWorld';
 import { z } from 'zod';
 import { createEmailVerificationToken } from '@/lib/emailVerification';
@@ -16,6 +16,7 @@ import { sendVerificationEmail } from '@/services/emailService';
 import { isLocale, locales } from '@/i18n/config';
 import { checkPassword, passwordRefusal, passwordSchema } from '@/lib/password';
 import { notify } from '@/lib/notify';
+import { accountHref } from '@/lib/adminNoticeLinks';
 import { tenantAdminIds } from '@/lib/tenantAdmins';
 import { PRIVACY_POLICY_VERSION } from '@/lib/privacy';
 import { hostVertical } from '@/lib/hostVertical';
@@ -569,9 +570,12 @@ export async function POST(request: Request) {
       // query used to have no org filter, so every tenant's admins were told
       // about every other tenant's sign-ups.
       const adminIds = await tenantAdminIds(user.orgId);
+      const accountLink = pending
+        ? '/admin/users?view=WAITING'
+        : accountHref(user, { mentorship: verticalCapabilities(await worldOfOrg(user.orgId)).includes('mentorship') });
       await Promise.all(
         adminIds.map((id) =>
-          notify(id, pending ? 'signup.pendingApproval' : 'signup.new', { name: user.fullName }, pending ? '/admin/users?view=WAITING' : '/admin/users')
+          notify(id, pending ? 'signup.pendingApproval' : 'signup.new', { name: user.fullName }, accountLink)
         )
       );
     }

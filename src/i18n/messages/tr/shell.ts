@@ -252,6 +252,7 @@ const messages: typeof en = {
     clearFilter: 'Filtreyi temizle',
     clearFilters: 'Filtreleri temizle',
     noMatches: 'Bu filtrelere uyan kayıt yok.',
+    matchesElsewhere: 'Şurada bulundu:',
     edit: 'Düzenle',
     save: 'Kaydet',
     prev: 'Önceki',

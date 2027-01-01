@@ -83,6 +83,9 @@ const STATE_BADGE: Record<AccountState, 'success' | 'warning' | 'danger' | 'defa
 type RoleLabel = 'admin' | 'mentor' | 'mentee' | 'company' | 'source';
 
 const ROLE_FILTERS = ['ALL', 'ADMIN', 'MENTOR', 'MENTEE', 'COMPANY', 'SOURCE'] as const;
+/** Where a search that missed in the open view does match. */
+type Elsewhere = { active: number; waiting: number; archived: number };
+
 const STATUS_VIEWS = ['ACTIVE', 'WAITING', 'BENCHED', 'ARCHIVED'] as const;
 
 export default function AdminUsersPage() {
@@ -112,6 +115,7 @@ export default function AdminUsersPage() {
   const [debouncedSearch, setDebouncedSearch] = useState(search.trim());
   const [total, setTotal] = useState(0);
   const [archivedCount, setArchivedCount] = useState(0);
+  const [elsewhere, setElsewhere] = useState<Elsewhere | null>(null);
   const [waitingCount, setWaitingCount] = useState(0);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [resendResult, setResendResult] = useState<{ userId: string; ok: boolean; message?: string } | null>(null);
@@ -174,7 +178,7 @@ export default function AdminUsersPage() {
     if (filter !== 'ALL') params.set('role', filter);
     if (debouncedSearch) params.set('search', debouncedSearch);
 
-    const got = await loadJson<{ users?: AdminUser[]; total?: number; archivedCount?: number; waitingCount?: number }>(`/api/users?${params}`);
+    const got = await loadJson<{ users?: AdminUser[]; total?: number; archivedCount?: number; waitingCount?: number; elsewhere?: Elsewhere }>(`/api/users?${params}`);
     if (!isLatest()) return;
     setFailed(got.state !== 'ok');
     if (got.state !== 'ok') { setLoading(false); return; }
@@ -183,6 +187,7 @@ export default function AdminUsersPage() {
     setTotal(data.total ?? 0);
     setArchivedCount(data.archivedCount ?? 0);
     setWaitingCount(data.waitingCount ?? 0);
+    setElsewhere(data.elsewhere ?? null);
     // Best effort: a lockout list that fails to load must not blank the user
     // directory, it only means the "Locked" badges are missing this render.
     if (wholeOrg) try {
@@ -529,7 +534,14 @@ export default function AdminUsersPage() {
         ) : failed ? (
           <LoadErrorLine onRetry={() => void load()} />
         ) : shown.length === 0 ? (
-          <NoMatches onClear={values.search || values.role !== 'ALL' ? () => set({ search: '', role: 'ALL' }) : undefined} />
+          <NoMatches
+            onClear={values.search || values.role !== 'ALL' ? () => set({ search: '', role: 'ALL' }) : undefined}
+            elsewhere={elsewhere ? ([
+              ['ACTIVE', t.usersAdmin.viewActive, elsewhere.active],
+              ['WAITING', t.usersAdmin.viewWaiting, elsewhere.waiting],
+              ['ARCHIVED', t.usersAdmin.viewArchived, elsewhere.archived],
+            ] as const).map(([view, label, count]) => ({ key: view, label, count, onOpen: () => set({ view, role: 'ALL' }) })) : []}
+          />
         ) : (
           <div className="divide-y divide-gray-50">
             {/* One sentence for the page: a lead list repeats this state on every row. */}
