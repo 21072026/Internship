@@ -484,7 +484,7 @@ export default function CandidatesPage() {
               { value: '', label: t.candidates.allStages },
               { value: UNASSIGNED_FILTER, label: t.candidates.unassigned },
               { value: OVERDUE_FILTER, label: t.candidates.stageOverdue },
-              { value: QUIET_FILTER, label: t.candidates.noRecentContact },
+              { value: QUIET_FILTER, label: t.listView.noRecentContact },
               ...stages.map((s) => ({ value: s.key, label: s.label })),
             ]}
             value={statusFilter}

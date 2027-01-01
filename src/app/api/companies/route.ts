@@ -27,6 +27,10 @@ import {
   rankByDerivedKey,
   type CompanySortRelation,
 } from '@/lib/companySort';
+import { contactSinceWhere, getLastContacts, quietRelationWhere } from '@/lib/lastContact';
+import { resolvePipelineStages } from '@/lib/pipelineStages';
+import { reminderDaysReader } from '@/lib/relationHealthLive';
+import { DAY_MS } from '@/lib/stageClock';
 import { REAL_STAGE_MOVE } from '@/lib/stageChange';
 import type { Prisma } from '@prisma/client';
 import { searchWhere } from '@/lib/searchText';
@@ -118,6 +122,9 @@ export async function GET(request: Request) {
     // fail-closed guard, not a path.
     const relationScope = (await scopeForRole(session.user, 'relation')) ?? { id: NO_MATCH };
     const mentorshipCount = Object.keys(relationScope).length > 0 ? { where: relationScope } : true;
+    // Staff are told when a company was last in contact, over the relations they
+    // may read; the company itself is not told when its candidates were spoken to.
+    const staff = session.user.role !== 'COMPANY';
 
     const { searchParams } = new URL(request.url);
     // Server-side ordering (#2436) and server-side search + pagination (#2437),
@@ -161,6 +168,16 @@ export async function GET(request: Request) {
       : undefined;
 
     return await withTenantScope(session, async () => {
+      // Went quiet: an open record, and nobody at the company in contact for the
+      // organisation's reminder period. Any other value is no filter.
+      let quietFilter: Prisma.CompanyWhereInput | undefined;
+      if (staff && searchParams.get('contact') === 'quiet') {
+        const orgId = resolveOrgId(session);
+        const [stages, days] = await Promise.all([resolvePipelineStages(orgId), reminderDaysReader()(orgId)]);
+        const since = new Date(Date.now() - days * DAY_MS);
+        const [quiet, contacted] = await Promise.all([quietRelationWhere(stages, since), contactSinceWhere(since)]);
+        quietFilter = { mentorships: { some: andScope(relationScope, quiet), none: andScope(relationScope, contacted) } };
+      }
       // `andScope` copies the builder's object; for ADMIN with no search it is
       // `{}`, which Prisma treats exactly like no `where` at all.
       //
@@ -181,6 +198,7 @@ export async function GET(request: Request) {
         ownerFilter,
         sourceFilter,
         verificationFilter,
+        quietFilter,
       );
       const include = {
         // Open positions come from Requisition only (#1875).
@@ -327,13 +345,28 @@ export async function GET(request: Request) {
         : [];
       const ownerById = new Map(owners.map((o) => [o.id, o]));
 
+      // When each company on the page was last in contact, over all its records.
+      const contactAt = new Map<string, Date>();
+      if (staff && !all && companies.length > 0) {
+        const records = await prisma.mentorshipRelation.findMany({
+          where: withinTenant(andScope(relationScope, { companyId: { in: companies.map((c) => c.id) } }), await tenantWhere(session)),
+          select: { id: true, menteeId: true, companyId: true },
+        });
+        const lastContacts = await getLastContacts(records);
+        for (const r of records) {
+          const at = lastContacts.get(r.id)?.at;
+          const latest = contactAt.get(r.companyId!);
+          if (at && (!latest || at > latest)) contactAt.set(r.companyId!, at);
+        }
+      }
+
       // Which ROWS came back is the scope above (#2431); which COLUMNS of
       // them a non-admin may read is src/lib/companyVisibility.ts — the tax id
       // and the named contact's direct line are ADMIN-only even for a MENTOR
       // who legitimately reads this company.
       return NextResponse.json({
         companies: companies.map((c) =>
-          redactCompanyForReader({ ...c, accountOwner: ownerById.get(c.accountOwnerId ?? '') ?? null }, session.user.role)
+          redactCompanyForReader({ ...c, lastContactAt: contactAt.get(c.id) ?? null, accountOwner: ownerById.get(c.accountOwnerId ?? '') ?? null }, session.user.role)
         ),
         total,
         page,

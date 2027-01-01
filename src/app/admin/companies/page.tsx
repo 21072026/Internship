@@ -33,6 +33,7 @@ import { marketingEmailAllowed, type PermissionRow } from '@/lib/contactPermissi
 import { Building2, Plus, KeyRound, Pencil, Trash2, Search, Sparkles, UserPlus, Download, GitMerge } from 'lucide-react';
 import { useAnalyticsEntitlements } from '@/lib/analyticsEntitlementsClient';
 import { PhoneFilters } from '@/components/ui/PhoneFilters';
+import { RelativeTime } from '@/components/ui/RelativeTime';
 import { ListTable, ListViewSwitch, useListView } from '@/components/ui/ListView';
 import { SavedViews } from '@/components/SavedViews';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
@@ -61,6 +62,8 @@ interface Company {
   // Open positions — Requisition only (#1875).
   requisitions: OpenPosition[];
   _count: { mentorships: number };
+  /** The newest contact over all its records (src/lib/lastContact.ts). */
+  lastContactAt?: string | null;
   // The EMAIL row only (#2577), for the permission badge.
   contactPermissions?: PermissionRow[];
   // Employer verification (#1865).
@@ -105,7 +108,7 @@ export default function CompaniesPage() {
   // Filters, order and page live in the address (docs/lists.md); `verification`
   // and `source` are also linked to from elsewhere.
   const { values, set, page, setPage } = useListState({
-    search: '', sort: DEFAULT_COMPANY_SORT as string, permission: 'all', owner: 'all', source: 'all', verification: 'all', page: '1',
+    search: '', sort: DEFAULT_COMPANY_SORT as string, permission: 'all', owner: 'all', source: 'all', verification: 'all', contact: 'all', page: '1',
   });
   const { search } = values;
   const sort = knownValue(values.sort, COMPANY_SORT_KEYS, DEFAULT_COMPANY_SORT);
@@ -124,7 +127,8 @@ export default function CompaniesPage() {
   // The verification queue filter (#1865), seeded from `?verification=` so the
   // review list can be linked to.
   const verification = isCompanyVerificationStatus(values.verification) ? values.verification : 'all';
-  const filtered = Boolean(search.trim()) || permission !== 'all' || owner !== 'all' || source !== 'all' || verification !== 'all';
+  const contact = values.contact === 'quiet' ? 'quiet' : 'all';
+  const filtered = Boolean(search.trim()) || permission !== 'all' || owner !== 'all' || source !== 'all' || verification !== 'all' || contact !== 'all';
   const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -231,8 +235,9 @@ export default function CompaniesPage() {
     if (owner !== 'all') params.set('owner', owner);
     if (source === 'klaviyo') params.set('source', 'klaviyo');
     if (verification !== 'all') params.set('verification', verification);
+    if (contact === 'quiet') params.set('contact', 'quiet');
     return params;
-  }, [search, sort, permission, owner, source, verification]);
+  }, [search, sort, permission, owner, source, verification, contact]);
 
   const beginRequest = useLatestRequest();
   const fetchCompanies = useCallback(async () => {
@@ -404,6 +409,9 @@ export default function CompaniesPage() {
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
   // so the new result count is spoken (debounced) while a filter is active.
   useFilterAnnouncement(!loading && (search.trim() !== '' || permission !== 'all' || owner !== 'all' || source !== 'all') ? resultCountMessage(t.a11y, total) : null);
+
+  const lastContact = (company: Company) =>
+    company.lastContactAt ? <RelativeTime date={company.lastContactAt} /> : company._count.mentorships > 0 ? t.listView.neverContacted : t.common.none;
 
   // One row's checkbox and actions, the same on a card and in the table.
   const rowCheckbox = (company: Company) => isMarketing && team.length > 0 && (
@@ -692,8 +700,8 @@ export default function CompaniesPage() {
         </select>
         <PhoneFilters
           label={t.candidates.filters}
-          active={[permission, isMarketing ? owner : verification, isMarketing ? source : 'all'].filter((v) => v !== 'all').length}
-          onClear={() => set({ search: '', permission: 'all', owner: 'all', source: 'all', verification: 'all' })}
+          active={[permission, contact, isMarketing ? owner : verification, isMarketing ? source : 'all'].filter((v) => v !== 'all').length}
+          onClear={() => set({ search: '', permission: 'all', owner: 'all', source: 'all', verification: 'all', contact: 'all' })}
         >
         {/* "Has provable e-mail permission" (#2577) — a server-side filter
             like search and sort, never a filter of the page on screen. */}
@@ -706,6 +714,16 @@ export default function CompaniesPage() {
         >
           <option value="all">{t.companiesPage.permissionFilter.all}</option>
           <option value="email">{t.companiesPage.permissionFilter.email}</option>
+        </select>
+        <select
+          data-testid="companies-contact-filter"
+          aria-label={t.listView.lastContact}
+          value={contact}
+          onChange={(e) => set({ contact: e.target.value })}
+          className="px-3 py-2.5 border border-gray-300 rounded-lg text-sm"
+        >
+          <option value="all">{t.listView.lastContact}: {t.common.all}</option>
+          <option value="quiet">{t.listView.noRecentContact}</option>
         </select>
         {/* The employer verification queue (#1865): ?verification=PENDING is
             the admin's review list, linkable. Internship only — a MARKETING
@@ -767,7 +785,7 @@ export default function CompaniesPage() {
         <SavedViews
           storageKey="companies-views"
           surface="companies"
-          current={{ search, sort, permission, owner, source, verification }}
+          current={{ search, sort, permission, owner, source, verification, contact }}
           // A key the view was saved without applies as "no filter".
           onApply={(f) =>
             set({
@@ -777,6 +795,7 @@ export default function CompaniesPage() {
               owner: f.owner || 'all',
               source: f.source || 'all',
               verification: f.verification || 'all',
+              contact: f.contact || 'all',
             })
           }
         />
@@ -803,7 +822,7 @@ export default function CompaniesPage() {
         <LoadErrorCard onRetry={() => void fetchCompanies()} />
       ) : companies.length === 0 && filtered ? (
         <Card>
-          <NoMatches onClear={() => set({ search: '', permission: 'all', owner: 'all', source: 'all', verification: 'all' })} />
+          <NoMatches onClear={() => set({ search: '', permission: 'all', owner: 'all', source: 'all', verification: 'all', contact: 'all' })} />
         </Card>
       ) : companies.length === 0 ? (
         <Card>
@@ -833,6 +852,7 @@ export default function CompaniesPage() {
               <th>{t.listView.industry}</th>
               <th className="hidden lg:table-cell print:table-cell">{t.listView.email}</th>
               {isMarketing ? <th>{t.listView.owner}</th> : <th>{t.listView.verification}</th>}
+              <th>{t.listView.lastContact}</th>
               <th className="text-right capitalize">{t.companiesPage.mentorships}</th>
               {!isMarketing && <th className="hidden text-right xl:table-cell print:table-cell">{t.companiesPage.openPositions}</th>}
               <th className="relative print:hidden"><span className="sr-only">{t.listView.actions}</span></th>
@@ -867,6 +887,7 @@ export default function CompaniesPage() {
                   )}
                 </td>
               )}
+              <td className="whitespace-nowrap" data-testid={`company-last-contact-${company.id}`}>{lastContact(company)}</td>
               <td className="text-right tabular-nums">{company._count.mentorships}</td>
               {!isMarketing && <td className="hidden text-right tabular-nums xl:table-cell print:table-cell">{company.requisitions.length}</td>}
               <td className="print:hidden"><div className="flex justify-end">{rowActions(company)}</div></td>
@@ -920,6 +941,9 @@ export default function CompaniesPage() {
 
               {company.contactEmail && (
                 <p className="text-xs text-gray-500 mb-3">📧 {company.contactEmail}</p>
+              )}
+              {company._count.mentorships > 0 && (
+                <p className="text-xs text-gray-500 mb-3" data-testid={`company-last-contact-${company.id}`}>🕓 {t.listView.lastContact}: {lastContact(company)}</p>
               )}
 
               <div className="flex items-center gap-2 mb-4">
