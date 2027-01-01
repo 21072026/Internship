@@ -15,6 +15,10 @@ test.describe('mailDocument', () => {
     expect(html).toContain('<div><p>Hallo</p></div>');
   });
 
+  test('lets a long link wrap, so a phone does not shrink the mail to fit it', () => {
+    expect(mailDocument('<div>x</div>', { subject: 's' })).toMatch(/<body style="[^"]*overflow-wrap:break-word/);
+  });
+
   test('claims no language it was not told', () => {
     expect(mailDocument('<div>x</div>', { subject: 's' })).toContain('<html><head>');
   });
@@ -87,4 +91,11 @@ test('no mail draws a button Outlook would show without its padding', () => {
       .map((line) => `${file}: ${line.trim().slice(0, 80)}`),
   );
   expect(bare, 'use ctaBlock() from emailService').toEqual([]);
+});
+
+// formatInTimeZone() already ends in the zone: a guest read "05:54 (GMT+3) (GMT+3)".
+test('no mail writes the time zone twice', () => {
+  const dir = join(process.cwd(), 'src/services/email');
+  const twice = readdirSync(dir).filter((f) => /formatInTimeZone\([^`\n]*\)\} \(\$\{zoneLabel/.test(readFileSync(join(dir, f), 'utf8')));
+  expect(twice).toEqual([]);
 });

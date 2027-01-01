@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **Mails fit a phone, and a guest reads the time zone once.** The sign-in, invitation, password and verification mails carry their link in full; on a phone that one line was wider than the screen, so the whole mail was shrunk to fit. Long links wrap now (`mailDocument()`). Mails to meeting guests said \"05:54 (GMT+3) (GMT+3)\".",
+  "notes": {
+    "en": [
+      "Invitation, sign-in and password mails are readable on a phone without zooming."
+    ],
+    "tr": [
+      "Davet, giriş ve parola mailleri telefonda yakınlaştırmadan okunuyor."
+    ],
+    "de": [
+      "Einladungs-, Anmelde- und Passwort-Mails sind am Handy ohne Zoomen lesbar."
+    ]
+  }
+}

@@ -12,6 +12,9 @@ function escapeAttr(s: string): string {
  * wrong voice (no language). A body that is already a document — the newsletter —
  * is returned as it is.
  *
+ * Long links wrap: one sign-in link wider than the phone makes the phone shrink the
+ * whole mail to fit. Not `anywhere`, which would let a table's columns break words.
+ *
  * No `color-scheme` on purpose: the templates set no background, so a client's
  * own dark mode keeps doing what it does today.
  */
@@ -25,7 +28,7 @@ export function mailDocument(body: string, opts: { subject: string; locale?: str
 <meta name="x-apple-disable-message-reformatting">
 <title>${escapeAttr(opts.subject)}</title>
 </head>
-<body style="margin:0;padding:16px;">
+<body style="margin:0;padding:16px;word-wrap:break-word;overflow-wrap:break-word;">
 ${body}
 </body></html>`;
 }

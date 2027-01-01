@@ -146,3 +146,5 @@
 - **Measure a control against its card, not its text against itself (round 207).** The earlier scan asked whether a label
   leaves its button and passed; asking whether a button, select or input leaves the nearest bordered, rounded box found
   four faults in a minute, because a card does not clip and the page itself does not scroll.
+- **Look at the mails too (round 209).** A throw-away unit spec that imports the senders, a fake SMTP on a fixed port and
+  a 360 px page showed two faults in nine mails: an unbroken link (scroll width 480) and a time zone printed twice.
