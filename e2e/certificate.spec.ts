@@ -64,7 +64,7 @@ test('certificate: mentor generates a PDF for a completed internship; mentee dow
     await mentorPage.getByTestId('variant-reference').click();
     await mentorPage.getByTestId('generate-certificate-submit').click();
     await expect(mentorPage.getByTestId('certificate-modal').getByRole('alert')).toContainText('square brackets');
-    // A written letter outlives a changed date, the other variant and a click beside the window.
+    // A written letter outlives a changed date, the other variant, a click beside the window and Escape.
     const body = mentorPage.getByTestId('certificate-body');
     await expect(body).toHaveValue(/React, SQL/);
     await body.fill('My own letter.');
@@ -73,6 +73,8 @@ test('certificate: mentor generates a PDF for a completed internship; mentee dow
     await mentorPage.getByTestId('variant-certificate').click();
     await expect(body).toHaveValue(/5 January 2026/);
     await mentorPage.mouse.click(5, 5);
+    await expect(mentorPage.getByTestId('certificate-modal')).toBeVisible();
+    await mentorPage.keyboard.press('Escape');
     await expect(mentorPage.getByTestId('certificate-modal')).toBeHidden();
     await genButton.click();
     await mentorPage.getByTestId('variant-reference').click();

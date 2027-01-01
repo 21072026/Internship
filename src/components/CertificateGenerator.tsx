@@ -112,15 +112,15 @@ export function CertificateGenerator({
 
       {open && (
         <div
-          ref={dialogRef}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label={c.title}
-          tabIndex={-1}
           onClick={() => setOpen(false)}
         >
           <div
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label={c.title}
+            tabIndex={-1}
             className="bg-white dark:bg-gray-900 rounded-2xl shadow-xl w-full max-w-3xl max-h-[90vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
             data-testid="certificate-modal"
