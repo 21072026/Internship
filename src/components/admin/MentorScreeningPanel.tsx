@@ -1,5 +1,6 @@
 'use client';
 
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -50,6 +51,8 @@ export function MentorScreeningPanel({ applicationId, initial, required }: { app
   const [referenceOutcome, setReferenceOutcome] = useState(initial.referenceOutcome ?? '');
   const [busy, setBusy] = useState<string>('');
 
+  const markSaved = useUnsavedChanges({ interviewAt, interviewNotes, referenceName, referenceContact, referenceOutcome });
+
   const send = async (body: Record<string, unknown>, key: string) => {
     setBusy(key);
     try {
@@ -83,7 +86,10 @@ export function MentorScreeningPanel({ applicationId, initial, required }: { app
       },
       'record'
     );
-    if (ok) toast(S.saved);
+    if (ok) {
+      markSaved();
+      toast(S.saved);
+    }
   };
 
   return (

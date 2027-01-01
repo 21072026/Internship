@@ -403,7 +403,7 @@ const messages: typeof en = {
     ai: {
       title: 'Yapay zekâ ile taslak',
       purpose: 'E-posta ne söylesin?',
-      purposePlaceholder: 'ör. herkese haftalık raporu cumaya kadar göndermesini hatırlat',
+      purposePlaceholder: 'ör. haftalık raporu hatırlat',
       cost: '{n} alıcı için 1 yapay zekâ kredisi — tek taslak, {name} ile kişiselleştirilir.',
       tooMany: 'Tek bir yapay zekâ taslağı için en fazla {max} alıcı seç.',
       draft: 'Taslağı yaz',

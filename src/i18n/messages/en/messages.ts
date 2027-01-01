@@ -210,11 +210,11 @@ const messages = {
     replayTooLarge: 'This recording is too large to send ({size}, at most {max}). Record a shorter one.',
   },
   adminSupport: {
-    title: 'Support queue',
+    title: 'Support',
     subtitle: 'Every support ticket in your organization — reply, triage, close.',
     filterAll: 'All',
     filterMine: 'Assigned to me',
-    searchPlaceholder: 'Search person, subject or message…',
+    searchPlaceholder: 'Person, subject, message…',
     empty: 'No support tickets yet.',
     replyPlaceholder: 'Write a reply…',
     markInProgress: 'Mark in progress',

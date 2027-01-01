@@ -100,7 +100,7 @@ test('pages of one row are tabs above the page, and the row stays marked', async
     await search.fill('tags');
     await expect(nav.getByRole('link', { name: 'Tags', exact: true })).toBeVisible();
     await search.fill('compliance');
-    await expect(nav.getByRole('link', { name: 'Retention', exact: true })).toBeVisible();
+    await expect(nav.getByRole('link', { name: 'Data retention', exact: true })).toBeVisible();
 
     // An old hub bookmark does not end on a 404.
     await page.goto('/admin/hub/settings');
@@ -154,6 +154,34 @@ test('imports are one row with tabs, meetings and calendar another; settings poi
     await expect(tabs.getByRole('link', { name: 'Roster feeds', exact: true })).toBeVisible();
     await expect(tabs.getByRole('link', { name: 'Migrate a programme', exact: true })).toBeVisible();
     await expect(page.getByTestId('import-bulk-invite-link')).toHaveAttribute('href', '/admin/invite/bulk');
+  } finally {
+    await cleanup(org, email);
+  }
+});
+
+test('a page is pinned to the top of the menu, stays there, and comes off again', async ({ page }) => {
+  const { org, email } = await makeAdmin('INTERNSHIP');
+  try {
+    await signInAndSettle(page, email, PW, '/admin');
+    const nav = page.locator('aside nav').first();
+    await expect(nav.getByTestId('nav-pinned')).toHaveCount(0);
+
+    // Skills sits behind a tab: the pin is for the page on screen, not for its section.
+    await gotoSettled(page, '/admin/skills');
+    await nav.getByTestId('nav-pin-skills').click();
+    await expect(nav.getByTestId('nav-pinned-skills')).toBeVisible();
+    await expect(nav.getByTestId('nav-pin-skills')).toHaveCount(0);
+
+    await gotoSettled(page, '/admin/board');
+    await expect(nav.locator('[data-testid^="nav-pin-"]')).toHaveCount(0);
+    await nav.getByTestId('nav-pinned-skills').click();
+    await page.waitForURL('**/admin/skills');
+
+    await nav.getByTestId('nav-unpin-skills').click();
+    await expect(nav.getByTestId('nav-pinned')).toHaveCount(0);
+    await page.reload();
+    await expect(nav.getByTestId('nav-pin-skills')).toBeVisible();
+    await expect(nav.getByTestId('nav-pinned')).toHaveCount(0);
   } finally {
     await cleanup(org, email);
   }

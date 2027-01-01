@@ -3223,7 +3223,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         bulkAssignOwner: 'Vertriebsmitarbeiter zuweisen',
         selectOne: 'Lead auswählen',
         viewCv: 'Profildatei ansehen',
-        searchPlaceholder: 'Nach Name oder E-Mail suchen...',
+        searchPlaceholder: 'Name oder E-Mail…',
       },
       publicNav: {
         tagline: 'Leads, Accounts und Deals in einer Pipeline — vom ersten Kontakt bis zum Abschluss.',

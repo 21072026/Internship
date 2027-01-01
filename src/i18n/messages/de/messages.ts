@@ -210,11 +210,11 @@ const messages: typeof en = {
     replayTooLarge: 'Diese Aufzeichnung ist zu groß zum Senden ({size}, höchstens {max}). Nimm eine kürzere auf.',
   },
   adminSupport: {
-    title: 'Support-Warteschlange',
+    title: 'Support',
     subtitle: 'Alle Support-Tickets deiner Organisation — antworten, priorisieren, schließen.',
     filterAll: 'Alle',
     filterMine: 'Mir zugewiesen',
-    searchPlaceholder: 'Person, Betreff oder Nachricht suchen…',
+    searchPlaceholder: 'Person, Betreff, Nachricht…',
     empty: 'Noch keine Support-Tickets.',
     replyPlaceholder: 'Antwort schreiben…',
     markInProgress: 'In Bearbeitung nehmen',

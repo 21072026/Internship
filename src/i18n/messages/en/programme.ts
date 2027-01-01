@@ -33,7 +33,7 @@ const messages = {
     kindAll: 'All kinds',
     kindContact: 'Contact detail',
     kindKeyword: 'Watch keyword',
-    searchPlaceholder: 'Search by sender or matched term',
+    searchPlaceholder: 'Sender or matched term…',
     empty: 'Nothing to review.',
     from: 'From {name}',
     pair: 'Pair: {a} · {b}',
@@ -58,7 +58,7 @@ const messages = {
   projects: {
     waitingToJoin: 'Projects with join requests',
     pastEnd: 'Past the end date', pastEndRunning: 'Running projects past their end date',
-    filterAll: 'All', searchPlaceholder: 'Search project, owner, member or technology…',
+    filterAll: 'All', searchPlaceholder: 'Project, person, technology…',
     joinHint: 'Want to work on this project? Sign in and ask to join. The team decides on your request.',
     capacityReached: 'No new projects can be created right now. Your existing projects are unaffected — please try again later.',
     planLimitReached:

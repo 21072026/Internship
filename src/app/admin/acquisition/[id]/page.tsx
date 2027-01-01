@@ -4,10 +4,11 @@ import { useLatestRequest } from '@/lib/useLatestRequest';
 import { use, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Printer } from 'lucide-react';
+import { ArrowLeft, CopyPlus, Printer } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { ButtonLink } from '@/components/ui/ButtonLink';
 import { Input } from '@/components/ui/Input';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { RelativeTime } from '@/components/ui/RelativeTime';
@@ -21,7 +22,7 @@ import { LoadErrorCard, LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { RecordMissing } from '@/components/ui/RecordMissing';
 import { loadJson } from '@/lib/loadJson';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
-import { useMay } from '@/lib/adminTierClient';
+import { May, useMay } from '@/lib/adminTierClient';
 import { useRefusal } from '@/hooks/useRefusal';
 import { sendRequest } from '@/lib/sendRequest';
 
@@ -222,6 +223,11 @@ export default function PostCampaignPage({ params }: { params: Promise<{ id: str
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <May permission="content.write">
+            <ButtonLink variant="outline" href={`/admin/acquisition?copy=${encodeURIComponent(campaign.id)}`} data-testid="post-campaign-copy">
+              <CopyPlus className="h-4 w-4" aria-hidden="true" /> {t.common.makeCopy}
+            </ButtonLink>
+          </May>
           {recipients.length > 0 && (
             <a
               href={`/print/post-campaign/${campaign.id}`}

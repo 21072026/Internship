@@ -428,7 +428,7 @@ const messages = {
     ai: {
       title: 'Draft with AI',
       purpose: 'What should the e-mail say?',
-      purposePlaceholder: 'e.g. remind everyone to submit their weekly report by Friday',
+      purposePlaceholder: 'e.g. remind about the weekly report',
       cost: '1 AI credit for {n} recipient(s) — one draft, personalised with {name}.',
       tooMany: 'Choose at most {max} recipients for one AI draft.',
       draft: 'Write the draft',

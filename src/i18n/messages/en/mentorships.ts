@@ -102,7 +102,7 @@ const messages = {
     skillsHint: 'One per line or comma-separated, e.g. React, Node, AWS',
     capacityLabel: 'Max active mentees',
     capacityHint: 'Leave empty for no limit',
-    searchPlaceholder: 'Search by name, email or skill…',
+    searchPlaceholder: 'Name, email or skill…',
   },
   mentorDetail: {
     earlierMentees: 'Earlier mentees',
@@ -124,7 +124,7 @@ const messages = {
     interactions: 'interactions',
     changeCompany: 'Change company',
     noCompany: 'No company',
-    searchPlaceholder: 'Search by mentor, mentee or company...',
+    searchPlaceholder: 'Mentor, mentee, company…',
     none: 'No mentorships yet. Assign a mentor to a mentee to start the first one.',
     active: 'Active',
     completed: 'Completed',

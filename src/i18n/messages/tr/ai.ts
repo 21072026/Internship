@@ -93,7 +93,7 @@ const messages: typeof en = {
   },
   authoringAssist: {
     aiOff: 'Bu kurumda yapay zekâ kapalı. Yine de kendin yazabilirsin.',
-    briefPlaceholder: 'Kısa not, ör. "Perşembe 18:00 CV atölyesi, 2 no.lu oda"',
+    briefPlaceholder: 'Kısa not, ör. "CV atölyesi, Perş. 18:00"',
     draft: '3 dilde taslak oluştur',
     drafting: 'Taslak hazırlanıyor…',
     unavailable: 'Taslak şu an oluşturulamıyor. Yine de kendin yazabilirsin.',

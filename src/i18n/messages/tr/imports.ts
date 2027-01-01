@@ -126,7 +126,7 @@ const messages: typeof en = {
       revoked: 'Geri çekilmiş {count} davet sayılmadı',
       failed: 'Huni yüklenemedi.',
     },
-    title: 'Davet panosu',
+    title: 'Davetler',
     subtitle: 'Kim davet edildi, kim bağlantıyı açtı, kim gerçekten katıldı.',
     sendInvitation: 'Davet gönder',
     searchLabel: 'Ara',

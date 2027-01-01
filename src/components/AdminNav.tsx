@@ -4,13 +4,14 @@ import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnno
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ChevronDown, ChevronRight, Search } from 'lucide-react';
+import { ChevronDown, ChevronRight, Pin, PinOff, Search } from 'lucide-react';
 import { InstallAppButton } from '@/components/InstallAppButton';
 import { useT } from '@/i18n/client';
 import { groupNavLinks, isNavGroup, menuPathOf, navFamilyOf, type NavGroup, type NavLink, type NavRow } from '@/lib/navLinks';
 import { useAdminNav } from '@/components/AdminNavProvider';
 import { AdminNavBadge } from '@/components/AdminNavBadge';
 import { matchesSearch } from '@/lib/searchText';
+import { interpolate } from '@/lib/interpolate';
 
 // The route list itself lives in lib/navLinks — shared with the command
 // palette's "Go to" group (#2079), so the two can never drift apart.
@@ -22,21 +23,26 @@ import { matchesSearch } from '@/lib/searchText';
 // closed group is remembered per browser, and the group holding the current
 // page is always open.
 
+// Pages a person keeps at the top of the menu, by nav key and per browser like the
+// closed groups. A key the viewer may not (or no longer) see simply draws no row.
+const PINNED_KEY = 'adminNav.pinned';
+const MAX_PINNED = 8;
+
 const COLLAPSED_KEY = 'adminNav.collapsedGroups';
 
-function readCollapsed(): NavGroup[] {
+function readList(key: string): string[] {
   try {
-    const raw = window.localStorage.getItem(COLLAPSED_KEY);
+    const raw = window.localStorage.getItem(key);
     const parsed: unknown = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed.filter(isNavGroup) : [];
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
   } catch {
     return [];
   }
 }
 
-function writeCollapsed(groups: NavGroup[]) {
+function writeList(key: string, list: string[]) {
   try {
-    window.localStorage.setItem(COLLAPSED_KEY, JSON.stringify(groups));
+    window.localStorage.setItem(key, JSON.stringify(list));
   } catch {
     /* storage unavailable (private mode, blocked): the state just isn't remembered */
   }
@@ -68,9 +74,13 @@ export function AdminNav() {
   const { top, sections } = useMemo(() => groupNavLinks(LINKS), [LINKS]);
   const groups = t.navGroups as Record<string, string>;
   const [collapsed, setCollapsed] = useState<NavGroup[]>([]);
+  const [pinned, setPinned] = useState<string[]>([]);
   // Read after mount: the server render has no storage, and reading it during
   // render would make the first client render disagree with the server's.
-  useEffect(() => { setCollapsed(readCollapsed()); }, []);
+  useEffect(() => {
+    setCollapsed(readList(COLLAPSED_KEY).filter(isNavGroup));
+    setPinned(readList(PINNED_KEY));
+  }, []);
   const activeGroup = useMemo(
     () => sections.find((s) => s.rows.some((r) => r.members.some(isActive)))?.group ?? null,
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -82,30 +92,54 @@ export function AdminNav() {
     if (g === activeGroup) return;
     const next = collapsed.includes(g) ? collapsed.filter((x) => x !== g) : [...collapsed, g];
     setCollapsed(next);
-    writeCollapsed(next);
+    writeList(COLLAPSED_KEY, next);
   };
 
-  const navRow = (row: NavRow) => {
+  const pinnedLinks = pinned.flatMap((key) => LINKS.filter((l) => l.key === key));
+  const togglePin = (key: string) => {
+    const next = pinned.includes(key) ? pinned.filter((x) => x !== key) : [...pinned, key].slice(-MAX_PINNED);
+    setPinned(next);
+    writeList(PINNED_KEY, next);
+  };
+  // The daily rows are at the top already; anything else can join them.
+  const atTop = new Set(top.map((row) => row.link.key));
+
+  const navRow = (row: NavRow, inPinned = false) => {
     const { link: l, members, family } = row;
     const Icon = l.icon;
-    const active = members.some(isActive);
+    // The page on screen: on a sibling page the row is the current section, the tab is the page.
+    const here = members.find(isActive);
+    const pinKey = here && !atTop.has(here.key) && (inPinned || !pinned.includes(here.key)) ? here.key : null;
+    const PinIcon = inPinned ? PinOff : Pin;
     return (
-      <Link
-        key={l.href}
-        href={l.href}
-        data-tour-id={`nav-${l.key}`}
-        data-testid={family ? `nav-family-${family}` : undefined}
-        // On a sibling page the row is the current section; the tab is the page.
-        aria-current={active ? (isActive(l) ? 'page' : 'true') : undefined}
-        className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors group ${
-          active ? 'bg-blue-50 text-blue-700' : 'text-gray-700 hover:bg-blue-50 hover:text-blue-700'
-        }`}
-      >
-        <Icon className={`h-5 w-5 ${active ? 'text-blue-600' : 'text-gray-400 group-hover:text-blue-600'}`} />
-        <span className="flex-1">{(family && familyLabels[family]) || (nav[l.key] ?? l.key)}</span>
-        {/* A page behind a tab keeps its badge here, or its queue would be out of sight. */}
-        {members.map((m) => <AdminNavBadge key={m.key} navKey={m.key} count={counts[m.key] ?? 0} />)}
-      </Link>
+      <div key={l.href} className="relative">
+        <Link
+          href={l.href}
+          data-tour-id={inPinned ? undefined : `nav-${l.key}`}
+          data-testid={inPinned ? `nav-pinned-${l.key}` : family ? `nav-family-${family}` : undefined}
+          aria-current={here ? (isActive(l) ? 'page' : 'true') : undefined}
+          className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors group ${pinKey ? 'pr-10' : ''} ${
+            here ? 'bg-blue-50 text-blue-700' : 'text-gray-700 hover:bg-blue-50 hover:text-blue-700'
+          }`}
+        >
+          <Icon className={`h-5 w-5 ${here ? 'text-blue-600' : 'text-gray-400 group-hover:text-blue-600'}`} />
+          <span className="flex-1">{(family && familyLabels[family]) || (nav[l.key] ?? l.key)}</span>
+          {/* A page behind a tab keeps its badge here, or its queue would be out of sight. */}
+          {members.map((m) => <AdminNavBadge key={m.key} navKey={m.key} count={counts[m.key] ?? 0} />)}
+        </Link>
+        {pinKey && (
+          <button
+            type="button"
+            onClick={() => togglePin(pinKey)}
+            aria-label={interpolate(inPinned ? t.nav.unpinPage : t.nav.pinPage, { page: nav[pinKey] ?? pinKey })}
+            title={interpolate(inPinned ? t.nav.unpinPage : t.nav.pinPage, { page: nav[pinKey] ?? pinKey })}
+            data-testid={inPinned ? `nav-unpin-${pinKey}` : `nav-pin-${pinKey}`}
+            className="absolute right-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-blue-600 hover:bg-blue-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-blue-300 dark:hover:bg-blue-900/40"
+          >
+            <PinIcon className="h-4 w-4" aria-hidden />
+          </button>
+        )}
+      </div>
     );
   };
 
@@ -129,7 +163,13 @@ export function AdminNav() {
         items.map((link) => navRow({ link, members: [link] }))
       ) : (
         <>
-          {top.map(navRow)}
+          {pinnedLinks.length > 0 && (
+            <div role="group" aria-label={t.nav.pinnedPages} className="mb-2 space-y-1 border-b border-gray-200 pb-2 dark:border-gray-800" data-testid="nav-pinned">
+              <p className="px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{t.nav.pinnedPages}</p>
+              {pinnedLinks.map((link) => navRow({ link, members: [link] }, true))}
+            </div>
+          )}
+          {top.map((row) => navRow(row))}
           {sections.map((section) => {
             const open = isOpen(section.group);
             const label = groups[section.group] ?? section.group;
@@ -148,7 +188,7 @@ export function AdminNav() {
                 </button>
                 {open && (
                   <div id={`nav-group-items-${section.group}`} className="mt-1 space-y-1">
-                    {section.rows.map(navRow)}
+                    {section.rows.map((row) => navRow(row))}
                   </div>
                 )}
               </div>

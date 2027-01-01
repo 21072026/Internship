@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "A postal campaign has \"Make a copy\": a new draft opens with the same letter, data source and balancing note; the companies are chosen and checked anew.",
+  "notes": {
+    "en": ["A postal campaign can be copied: the new one starts with the same letter and source."],
+    "tr": ["Posta kampanyası kopyalanabiliyor: yenisi aynı mektup ve kaynakla başlar."],
+    "de": ["Eine Briefkampagne lässt sich kopieren: Die neue beginnt mit demselben Brief und derselben Quelle."]
+  }
+}

@@ -146,3 +146,26 @@ test('the profile and the notification templates ask too, and a page nobody touc
     await cleanupByEmail(email);
   }
 });
+
+test('a half-written note asks before the page is left, a saved one does not', async ({ page }) => {
+  const email = uniqueEmail('unsaved-note');
+  try {
+    await seedUser(email, PASSWORD, 'MENTEE', 'Unsaved Note');
+    await signInAndSettle(page, email, PASSWORD, '/portal');
+    await page.goto('/portal/notes');
+    const dialog = page.getByRole('dialog');
+    const form = page.locator('main form').filter({ has: page.getByTestId('note-category-picker') });
+    const elsewhere = page.locator('aside a[href="/portal"]').first();
+    await form.locator('textarea').fill('Typed and not saved');
+    await elsewhere.click();
+    await expect(dialog).toContainText('unsaved changes');
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(form.locator('textarea')).toHaveValue('Typed and not saved');
+    await form.locator('button[type="submit"]').click();
+    await expect(form.locator('textarea')).toHaveValue('');
+    await elsewhere.click();
+    await page.waitForURL((url) => url.pathname === '/portal');
+  } finally {
+    await cleanupByEmail(email);
+  }
+});

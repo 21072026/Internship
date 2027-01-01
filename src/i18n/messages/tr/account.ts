@@ -91,7 +91,7 @@ const messages: typeof en = {
     mentorTitle: 'Mentee davet et',
     mentorSubtitle: 'Davet gönder ya da elden verebileceğin bir bağlantı oluştur',
     mentorAutoAssign: 'Bağlantınla kaydolan kişi otomatik olarak senin mentee’n olur — ayrıca atama yapman gerekmez. Bağlantı tek kullanımlıktır ve 7 gün sonra geçersiz olur.',
-    openBoard: 'Davet panosu →',
+    openBoard: 'Tüm davetler →',
     boardHint: 'Tüm davetler, durumları ve toplu işlemler panoda:',
     languageField: 'Davet dili',
     languageHint: 'Davet e-postasının yazılacağı dil. Varsayılan olarak seninki gelir; tekrar gönderimlerde burada seçtiğin dil kullanılır.',

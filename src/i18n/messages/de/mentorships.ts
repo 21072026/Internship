@@ -101,7 +101,7 @@ const messages: typeof en = {
     skillsHint: 'Eine pro Zeile oder kommagetrennt, z. B. React, Node, AWS',
     capacityLabel: 'Max. aktive Mentees',
     capacityHint: 'Für unbegrenzt leer lassen',
-    searchPlaceholder: 'Nach Name, E-Mail oder Fähigkeit suchen…',
+    searchPlaceholder: 'Name, E-Mail, Fähigkeit…',
   },
   mentorDetail: {
     earlierMentees: 'Frühere Mentees',
@@ -123,7 +123,7 @@ const messages: typeof en = {
     interactions: 'Interaktionen',
     changeCompany: 'Unternehmen ändern',
     noCompany: 'Kein Unternehmen',
-    searchPlaceholder: 'Nach Mentor, Mentee oder Unternehmen suchen...',
+    searchPlaceholder: 'Mentor, Mentee, Firma…',
     none: 'Noch keine Mentorings. Weise einem Mentee eine Mentorin oder einen Mentor zu.',
     active: 'Aktiv',
     completed: 'Abgeschlossen',

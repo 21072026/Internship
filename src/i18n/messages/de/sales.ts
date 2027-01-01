@@ -403,7 +403,7 @@ const messages: typeof en = {
     ai: {
       title: 'Mit KI entwerfen',
       purpose: 'Was soll die E-Mail sagen?',
-      purposePlaceholder: 'z. B. alle erinnern, den Wochenbericht bis Freitag einzureichen',
+      purposePlaceholder: 'z. B. an den Wochenbericht erinnern',
       cost: '1 KI-Credit für {n} Empfänger — ein Entwurf, mit {name} personalisiert.',
       tooMany: 'Für einen KI-Entwurf höchstens {max} Empfänger auswählen.',
       draft: 'Entwurf schreiben',

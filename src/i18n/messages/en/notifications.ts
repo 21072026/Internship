@@ -337,7 +337,7 @@ const messages = {
     searchHint: 'Only notifications that carry their own text — announcements — can be searched. Use the type filter for everything else.',
     types: {
       deadline: 'Deadline',
-      retention: 'Retention',
+      retention: 'Data retention',
       need_match: 'Need match',
       message: 'Message',
       application: 'Application',

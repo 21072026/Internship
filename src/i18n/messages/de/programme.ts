@@ -35,7 +35,7 @@ const messages: typeof en = {
     kindAll: 'Alle Arten',
     kindContact: 'Kontaktdaten',
     kindKeyword: 'Beobachtungswort',
-    searchPlaceholder: 'Nach Absender oder Treffer suchen',
+    searchPlaceholder: 'Absender oder Treffer…',
     empty: 'Nichts zu prüfen.',
     from: 'Von {name}',
     pair: 'Paar: {a} · {b}',
@@ -60,7 +60,7 @@ const messages: typeof en = {
   projects: {
     waitingToJoin: 'Projekte mit Beitrittsanfragen',
     pastEnd: 'Enddatum überschritten', pastEndRunning: 'Laufende Projekte nach ihrem Enddatum',
-    filterAll: 'Alle', searchPlaceholder: 'Projekt, Inhaber, Mitglied oder Technologie suchen…',
+    filterAll: 'Alle', searchPlaceholder: 'Projekt, Person, Technologie…',
     joinHint: 'Möchten Sie an diesem Projekt mitarbeiten? Melden Sie sich an und fragen Sie den Beitritt an. Das Team entscheidet über Ihre Anfrage.',
     capacityReached: 'Derzeit können keine neuen Projekte angelegt werden. Deine bestehenden Projekte sind nicht betroffen — bitte versuche es später erneut.',
     planLimitReached:

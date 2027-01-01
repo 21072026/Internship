@@ -469,7 +469,7 @@ export default function CandidatesPage() {
         </div>
         <div id="candidate-filters" className={`${filtersOpen ? 'block mt-3' : 'hidden'} md:block md:mt-0`}>
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-          <div className="relative">
+          <div className="relative sm:col-span-2">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
             <input
               type="text"

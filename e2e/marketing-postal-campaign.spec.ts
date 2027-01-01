@@ -141,6 +141,7 @@ test('a postal campaign: eligibility, objection + block list, print, lock, short
     await print.close();
 
     // Posted: locked for good.
+    const sentLetter = (await prisma.postCampaign.findUniqueOrThrow({ where: { id: campaign.id } })).letterBody;
     await page.getByTestId('post-campaign-mark-sent').click();
     await page.getByTestId('confirm-dialog-confirm').click();
     await expect(page.getByTestId('post-campaign-locked')).toBeVisible({ timeout: 20_000 });
@@ -149,6 +150,15 @@ test('a postal campaign: eligibility, objection + block list, print, lock, short
     expect((await page.request.patch(`/api/admin/post-campaigns/${campaign.id}`, { data: { name: 'changed' } })).status()).toBe(409);
     expect((await page.request.delete(`/api/admin/post-campaigns/${campaign.id}`)).status()).toBe(409);
     expect((await page.request.post(`/api/admin/post-campaigns/${campaign.id}/send`)).status()).toBe(409);
+
+    // A new mailing starts from this one: same letter and source, no companies, nothing saved yet.
+    await page.getByTestId('post-campaign-copy').click();
+    await expect(page.getByTestId('post-campaign-name')).toHaveValue(new RegExp(`Herbst ${stamp}`));
+    await expect(page.getByTestId('post-campaign-name')).not.toHaveValue(`Herbst ${stamp}`);
+    await expect(page.getByTestId('post-campaign-data-source')).toHaveValue(dataSource);
+    await expect(page.getByTestId('post-campaign-letter')).toHaveValue(sentLetter);
+    await expect(page.getByTestId('post-campaign-code')).toHaveValue('');
+    expect(await prisma.postCampaign.count({ where: { orgId: org.id } })).toBe(1);
 
     // The objection outlives the account: delete it, type it in again (same VAT).
     await prisma.contactPermission.deleteMany({ where: { companyId: objecting.id } });

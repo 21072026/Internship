@@ -21,7 +21,7 @@ test('admin assigns an unassigned candidate to themselves from the Candidates sc
 
     await page.goto('/admin/candidates');
     // Narrow to just this candidate.
-    await page.getByPlaceholder('Search by name, email, university...').fill(menteeEmail);
+    await page.getByPlaceholder('Name, email, university…').fill(menteeEmail);
 
     const card = page.getByTestId(`candidate-card-${mentee.id}`);
     await expect(card).toBeVisible({ timeout: 10_000 });

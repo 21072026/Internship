@@ -144,7 +144,7 @@ export function DraftFromBrief({
         onChange={(e) => setBrief(e.target.value)}
         placeholder={a.briefPlaceholder}
         maxLength={2000}
-        className="w-56 rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs dark:border-gray-600 dark:bg-gray-800"
+        className="w-72 max-w-full rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs dark:border-gray-600 dark:bg-gray-800"
         data-testid={`${testId}-brief`}
         aria-label={a.briefPlaceholder}
       />

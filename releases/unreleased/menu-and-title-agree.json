@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "Settings, Invitations, Support, Integrations, Data retention and (TR) Safeguarding carry the same name in the menu and at the top of the page; the page used a second name for each.",
+  "notes": {
+    "en": ["Admin pages carry the same name in the menu and at the top of the page."],
+    "tr": ["Yönetim sayfalarının menüdeki adı ile sayfa başlığı artık aynı."],
+    "de": ["Admin-Seiten heißen im Menü und in der Überschrift jetzt gleich."]
+  }
+}

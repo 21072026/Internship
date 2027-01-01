@@ -349,7 +349,7 @@ const messages = {
     overrodeOffList: 'Overrode the ranking — this pick was not on the suggested list.',
     notFromList: 'No suggestion list was shown for this decision.',
     noteLabel: 'Decision note (optional)',
-    notePlaceholder: 'Why this match? Kept on the audit record only.',
+    notePlaceholder: 'Reason (audit record only)',
   },
   // The admin's view of a mentor's hours (#2005), /admin/availability only —
   // gatePage closes it without the `mentorship` capability (LEAK_EXEMPT).
