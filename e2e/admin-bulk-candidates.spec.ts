@@ -359,3 +359,45 @@ test('the "my candidates" filter composes with search, rides in the URL, and fol
     await cleanupByEmail(adminEmail);
   }
 });
+
+// One follow-up day for everybody ticked, written as the follow-up panel writes
+// it: whoever has words for the next step keeps them, whoever has no live record
+// is counted as left out, and the card shows the day.
+test('admin plans one follow-up day for several candidates', async ({ page }) => {
+  const stamp = `${Date.now()}-${Math.round(performance.now())}`;
+  const org = await prisma.organization.create({ data: { name: `Plan ${stamp}`, slug: `plan-${stamp}` } });
+  const emails = ['admin', 'mentor', 'a', 'b', 'free'].map((n) => uniqueEmail(`plan-${n}`));
+  try {
+    await seedUser(emails[0], 'AdminPass123', 'ADMIN', 'Plan Admin', org.id);
+    const mentor = await seedUser(emails[1], 'AdminPass123', 'MENTOR', 'Plan Mentor', org.id);
+    const [a, b, free] = await Promise.all([2, 3, 4].map((i) => seedUser(emails[i], 'x', 'MENTEE', `Plan Person ${i}`, org.id)));
+    const relA = await prisma.mentorshipRelation.create({ data: { orgId: org.id, mentorId: mentor.id, menteeId: a.id, nextActionNote: 'Ask for the CV' } });
+    const relB = await prisma.mentorshipRelation.create({ data: { orgId: org.id, mentorId: mentor.id, menteeId: b.id } });
+
+    await signInAndSettle(page, emails[0], 'AdminPass123', '/admin');
+    await page.goto('/admin/candidates');
+    for (const p of [a, b, free]) await page.getByTestId(`candidate-card-${p.id}`).getByRole('checkbox').check();
+    await page.getByTestId('bulk-follow-up').click();
+    const dialog = page.getByTestId('bulk-follow-up-dialog');
+    await expect(dialog).toContainText('Follow-up for 3 people');
+    await page.getByTestId('bulk-follow-up-date').fill('2031-05-12');
+    await page.getByTestId('bulk-follow-up-confirm').click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByTestId('bulk-tag-note')).toContainText('Follow-ups planned: 2. Left out because nobody looks after them yet: 1.');
+    await expect(page.getByTestId(`candidate-card-${a.id}`).getByTestId('follow-up-chip')).toBeVisible();
+    await expect(page.getByTestId(`candidate-card-${free.id}`).getByTestId('follow-up-chip')).toHaveCount(0);
+
+    const rows = await prisma.mentorshipRelation.findMany({ where: { orgId: org.id }, select: { id: true, nextActionAt: true, nextActionNote: true } });
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    expect(byId.get(relA.id)).toMatchObject({ nextActionAt: new Date('2031-05-12T00:00:00Z'), nextActionNote: 'Ask for the CV' });
+    expect(byId.get(relB.id)!.nextActionAt).toEqual(new Date('2031-05-12T00:00:00Z'));
+    expect(await prisma.followUpEvent.count({ where: { relation: { orgId: org.id } } })).toBe(2);
+
+    const bad = await page.request.post('/api/admin/candidates/bulk', { data: { candidateIds: [a.id], action: 'followUp', dueOn: '2031-02-30' } });
+    expect(bad.status()).toBe(400);
+  } finally {
+    await prisma.mentorshipRelation.deleteMany({ where: { orgId: org.id } }).catch(() => {});
+    for (const e of emails) await cleanupByEmail(e);
+    await prisma.organization.deleteMany({ where: { id: org.id } }).catch(() => {});
+  }
+});

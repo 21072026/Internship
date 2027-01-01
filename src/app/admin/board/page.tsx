@@ -26,7 +26,7 @@ import { useBoardWipLimits } from '@/components/board/useBoardWipLimits';
 import { DropoffReasonDialog } from '@/components/DropoffReasonDialog';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { isStageOverdue } from '@/lib/stageClock';
-import { FollowUpChip } from '@/components/FollowUpPanel';
+import { FollowUpChip } from '@/components/FollowUpChip';
 import { TrialEndChip } from '@/components/TrialEndPanel';
 import { SavedViews } from '@/components/SavedViews';
 import { isWipSaturated, type WipColumn } from '@/lib/boardWip';

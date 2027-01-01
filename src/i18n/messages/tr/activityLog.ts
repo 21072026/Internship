@@ -130,6 +130,7 @@ const messages: typeof en = {
     'candidates.bulk.addTag': 'Birden çok kişiye etiket eklendi',
     'candidates.bulk.advanceStage': 'Birden çok kişi yeni aşamaya geçirildi',
     'candidates.bulk.assignOwner': 'Birden çok kişi birine atandı',
+    'candidates.bulk.followUp': 'Birden çok takip planlandı',
     'candidates.bulk.deactivate': 'Birden çok hesap kapatıldı',
     'candidates.bulk.removeTag': 'Birden çok kişiden etiket kaldırıldı',
     'chat.disable': 'Sohbet bağlantısı kapatıldı',

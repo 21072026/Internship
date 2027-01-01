@@ -130,6 +130,7 @@ const messages: typeof en = {
     'candidates.bulk.addTag': 'Mehreren Personen ein Tag hinzugefügt',
     'candidates.bulk.advanceStage': 'Mehrere Personen in eine Phase verschoben',
     'candidates.bulk.assignOwner': 'Mehrere Personen zugewiesen',
+    'candidates.bulk.followUp': 'Mehrere Wiedervorlagen geplant',
     'candidates.bulk.deactivate': 'Mehrere Konten deaktiviert',
     'candidates.bulk.removeTag': 'Tag bei mehreren Personen entfernt',
     'chat.disable': 'Chat-Anbindung ausgeschaltet',

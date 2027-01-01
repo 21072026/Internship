@@ -15,6 +15,8 @@ import { resolveOrgId } from '@/lib/orgScope';
 import { defaultOrgId } from '@/lib/defaultOrg';
 import { MAX_TAGS_PER_USER } from '@/lib/tags';
 import { transferMentorship } from '@/lib/mentorTransfer';
+import { planFollowUp } from '@/lib/followUpPlan';
+import { parseNextActionDate, parseNextActionNote, parseNextActionTime } from '@/lib/nextActionRule';
 import { notify } from '@/lib/notify';
 import { emailAllowed } from '@/lib/notificationPrefs';
 import { emailGroupAllowedForCategory } from '@/lib/emailGroups';
@@ -30,12 +32,16 @@ import { logger } from '@/lib/logger';
 
 const bodySchema = z.object({
   candidateIds: z.array(z.string().min(1)).min(1).max(200),
-  action: z.enum(['activate', 'deactivate', 'advanceStage', 'addTag', 'removeTag', 'assignOwner', 'sendAccess']),
+  action: z.enum(['activate', 'deactivate', 'advanceStage', 'addTag', 'removeTag', 'assignOwner', 'sendAccess', 'followUp']),
   // Required by addTag/removeTag (#887) and ignored by everything else.
   tagId: z.string().min(1).optional(),
   // Required by assignOwner (#2439) and ignored by everything else. The new
   // owner is a mentor: this repo's owner column IS `MentorshipRelation.mentorId`.
   ownerId: z.string().min(1).optional(),
+  // followUp: the day (required), and optionally a time and the words.
+  dueOn: z.string().max(10).nullable().optional(),
+  dueAt: z.string().max(12).nullable().optional(),
+  note: z.string().max(2000).nullable().optional(),
 });
 
 /**
@@ -283,6 +289,44 @@ export async function POST(request: Request) {
       skipped: candidateIds.length - reassigned,
       partial,
     });
+  }
+
+  // One follow-up day for everybody ticked: the live record of each person, with
+  // the same columns and history line as the follow-up panel on their page.
+  // Whoever has no live record has nobody to follow up, and is counted.
+  if (action === 'followUp') {
+    const refuse = (code: string) => NextResponse.json({ error: 'Invalid request', code }, { status: 400 });
+    const at = parseNextActionDate(parsed.data.dueOn);
+    if (!at.ok || !at.value) return refuse('invalid_date');
+    const time = parseNextActionTime(parsed.data.dueAt);
+    if (!time.ok) return refuse(time.error);
+    const note = parseNextActionNote(parsed.data.note);
+    if (!note.ok) return refuse(note.error);
+    const relations = await prisma.mentorshipRelation.findMany({
+      where: withinTenant({ menteeId: { in: candidateIds }, status: 'ACTIVE' as const, mentee: { role: 'MENTEE' as const } }, tenant),
+      select: { id: true, menteeId: true, nextActionAt: true, nextActionNote: true, updatedAt: true },
+    });
+    const planned = new Set<string>();
+    let partial = false;
+    for (const relation of relations) {
+      try {
+        await planFollowUp(relation, { at: at.value, time: time.value, note: note.value }, session.user.id);
+        planned.add(relation.menteeId);
+      } catch (e) {
+        logger.error('Bulk follow-up stopped early', { error: e });
+        partial = true;
+        break;
+      }
+    }
+    await logActivity({
+      action: 'candidates.bulk.followUp',
+      actorId: session.user.id,
+      actorEmail: session.user.email ?? null,
+      targetType: 'user',
+      detail: `${planned.size} of ${candidateIds.length} planned for ${parsed.data.dueOn}` + (partial ? ' · stopped early after an error' : ''),
+      request,
+    });
+    return NextResponse.json({ ok: true, updated: planned.size, skipped: new Set(candidateIds).size - planned.size, partial });
   }
 
   // The link for a first password, for records that never had one (an import, a

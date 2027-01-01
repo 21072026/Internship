@@ -32,7 +32,7 @@ import {
 } from '@/lib/menteeFilter';
 import { useListState, useListScroll } from '@/lib/useListState';
 import { knownValue } from '@/lib/listUrlState';
-import { FollowUpChip } from '@/components/FollowUpPanel';
+import { FollowUpChip } from '@/components/FollowUpChip';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { fillTemplate } from '@/components/ui/fillTemplate';
 
