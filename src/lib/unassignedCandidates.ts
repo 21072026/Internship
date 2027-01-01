@@ -12,6 +12,7 @@
 // and never can be one: keys are upper-case (`APPLICATION_100`, a tenant's own
 // `[A-Za-z0-9_]+`), and this value is reserved lower-case.
 
+import { nextActionOverdueBefore } from './nextActionRule';
 import { parseListSort, type ListSort } from './listSort';
 import { openOrStandingLossWhere } from './winBackRule';
 
@@ -33,6 +34,18 @@ export const QUIET_FILTER = 'quiet';
 
 export function isQuietFilter(value: string | null | undefined): boolean {
   return value === QUIET_FILTER;
+}
+
+/** An open relation whose follow-up day has passed, and one that has none planned (`followUpFilterWhere()`). */
+export const FOLLOW_UP_LATE_FILTER = 'follow-up-late';
+export const NO_FOLLOW_UP_FILTER = 'no-follow-up';
+
+/** The relation `where` of those two; null for any other value. `stopped`: the stages nobody is followed up at (`stoppedStageKeys()`). */
+export function followUpFilterWhere(value: string | null | undefined, stopped: string[], now: number = Date.now()) {
+  const open = { status: 'ACTIVE' as const, pipelineStatus: { notIn: stopped } };
+  if (value === FOLLOW_UP_LATE_FILTER) return { ...open, nextActionAt: { lt: nextActionOverdueBefore(now) } };
+  if (value === NO_FOLLOW_UP_FILTER) return { ...open, nextActionAt: null };
+  return null;
 }
 
 /** The User `where` fragment: no open relation and no lost deal. */

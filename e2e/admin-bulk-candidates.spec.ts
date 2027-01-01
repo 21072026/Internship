@@ -393,6 +393,18 @@ test('admin plans one follow-up day for several candidates', async ({ page }) =>
     expect(byId.get(relB.id)!.nextActionAt).toEqual(new Date('2031-05-12T00:00:00Z'));
     expect(await prisma.followUpEvent.count({ where: { relation: { orgId: org.id } } })).toBe(2);
 
+    // The filter's follow-up queues: who has none, and whose day has passed.
+    const listed = async (status: string) =>
+      ((await (await page.request.get(`/api/candidates?status=${status}`)).json()).candidates as { id: string }[]).map((c) => c.id);
+    await prisma.mentorshipRelation.update({ where: { id: relA.id }, data: { nextActionAt: new Date(Date.now() - 3 * 86_400_000) } });
+    await prisma.mentorshipRelation.update({ where: { id: relB.id }, data: { nextActionAt: null } });
+    expect(await listed('follow-up-late')).toEqual([a.id]);
+    expect(await listed('no-follow-up')).toEqual([b.id]);
+    await page.getByTestId('candidates-stage-filter').selectOption('follow-up-late');
+    await expect(page.getByTestId('candidates-status-filter-chip')).toContainText('Follow-up overdue');
+    await expect(page.getByTestId(`candidate-card-${b.id}`)).toHaveCount(0);
+    await expect(page.getByTestId(`candidate-card-${a.id}`)).toBeVisible();
+
     const bad = await page.request.post('/api/admin/candidates/bulk', { data: { candidateIds: [a.id], action: 'followUp', dueOn: '2031-02-30' } });
     expect(bad.status()).toBe(400);
   } finally {
