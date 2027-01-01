@@ -30,7 +30,8 @@ import { parseWallClockInZone, timeZoneOptions, viewerTimeZone, wallClockAt } fr
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { EVENT_ATTENDANCE_STATES, EVENT_AUDIENCES, attendanceOpen, eventPhase } from '@/lib/groupEventRule';
 import { sendRequest } from '@/lib/sendRequest';
-import { useOptions } from '@/lib/useOptions';
+import { useOptions, useStaffOptions } from '@/lib/useOptions';
+import { SearchSelect } from '@/components/ui/SearchSelect';
 import { OptionsError } from '@/components/ui/OptionsError';
 import { interpolate } from '@/lib/interpolate';
 import { May } from '@/lib/adminTierClient';
@@ -428,7 +429,7 @@ function ParticipantsPanel({ event, attendanceOpen }: { event: EventItem; attend
   );
 }
 
-/** Create, or — with `event` — change a session that has not started. Audience and programme are fixed once it exists. */
+/** Create, or — with `event` — change a session that has not started. Audience and programme are fixed once it exists; an admin also names the host. */
 function EventForm({ event, isAdmin, onClose, onSaved }: { event?: EventItem; isAdmin: boolean; onClose: () => void; onSaved: () => void }) {
   const t = useT();
   const g = t.groupEvents;
@@ -443,6 +444,8 @@ function EventForm({ event, isAdmin, onClose, onSaved }: { event?: EventItem; is
   const [audience, setAudience] = useState<string>('MENTEES');
   const [programId, setProgramId] = useState('');
   const programs = useOptions<{ id: string; name: string }>(isAdmin && !event ? '/api/cohorts' : null, 'cohorts');
+  const staff = useStaffOptions(isAdmin);
+  const [hostId, setHostId] = useState(event?.host.id ?? '');
   const [location, setLocation] = useState(event?.location ?? '');
   const [joinUrl, setJoinUrl] = useState(event?.joinUrl ?? '');
   const [publishNow, setPublishNow] = useState(true);
@@ -472,6 +475,7 @@ function EventForm({ event, isAdmin, onClose, onSaved }: { event?: EventItem; is
       durationMinutes: Number(duration) || 60,
       capacity: capacity ? Number(capacity) : null,
       location: location.trim() || null,
+      ...(hostId && hostId !== event?.host.id ? { hostId } : {}),
     };
     const link = joinUrl.trim() || null;
     setSaving(true);
@@ -528,13 +532,28 @@ function EventForm({ event, isAdmin, onClose, onSaved }: { event?: EventItem; is
               options={[{ value: '', label: f.wholeOrg }, ...programs.items.map((p) => ({ value: p.id, label: p.name }))]}
             />
           )}
+          {isAdmin && (
+            <div>
+              <SearchSelect
+                testId="event-host"
+                label={f.host}
+                value={hostId}
+                onChange={setHostId}
+                options={[
+                  ...(event ? (staff.items.some((p) => p.id === event.host.id) ? [] : [{ value: event.host.id, label: event.host.fullName }]) : [{ value: '', label: f.hostMe }]),
+                  ...staff.items.map((p) => ({ value: p.id, label: p.fullName })),
+                ]}
+              />
+              {event?.joinUrl && hostId !== event.host.id && joinUrl === event.joinUrl && <p className="mt-1 text-xs text-gray-500">{f.hostLink}</p>}
+            </div>
+          )}
           <Input label={f.location} value={location} onChange={(e) => setLocation(e.target.value)} maxLength={191} data-testid="event-location" />
           <div>
             <Input label={f.joinUrl} type="url" value={joinUrl} onChange={(e) => setJoinUrl(e.target.value)} hint={f.joinUrlHint} data-testid="event-join-url" />
             <MeetLinkHint link={joinUrl} className="mt-1" />
           </div>
         </div>
-        <OptionsError of={[programs]} testId="event-programs-load-error" />
+        <OptionsError of={[programs, staff]} testId="event-programs-load-error" />
         <p className="text-xs text-gray-500">{g.videoNote}</p>
         {event ? (
           event.publishedAt && <p className="text-xs text-gray-500">{f.editTells}</p>

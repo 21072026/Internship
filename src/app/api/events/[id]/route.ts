@@ -10,6 +10,7 @@ import { logActivity } from '@/lib/activity';
 import { isValidTimeZone } from '@/lib/timezone';
 import { resolveMeetingLink, meetingLinkRefusal } from '@/lib/meetingRoom';
 import { canManageEvent } from '@/lib/groupEventRule';
+import { namedHost } from '@/lib/groupEventHost';
 import { updateEventSchema } from '@/lib/groupEventInput';
 import { eventActor, audienceUserIds, eventSelect, eventView, noticeEvent, setEventCapacity, visibleEventsWhere } from '@/lib/groupEvents';
 import { z } from 'zod';
@@ -89,6 +90,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       if (publishing && (startsAt ?? event.startsAt).getTime() <= Date.now()) {
         return NextResponse.json({ error: 'The session must start in the future', code: 'starts_in_past' }, { status: 400 });
       }
+      const hostId = await namedHost(session, orgId, input.hostId, event.host.id);
+      if (hostId === null) return NextResponse.json({ error: 'Unknown host', code: 'invalid_host' }, { status: 400 });
       // The room follows creation's rule: a pasted link, or none for a session
       // with a place, or a room of ours. Untouched fields leave it alone.
       let joinUrl: string | null | undefined;
@@ -97,7 +100,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       if (wanted !== event.joinUrl || (!wanted && !location && input.location !== undefined)) {
         if (!wanted && location) joinUrl = null;
         else {
-          const link = await resolveMeetingLink({ inviteeCount: event.capacity, orgId, organizerId: event.hostId, pastedLink: wanted });
+          const link = await resolveMeetingLink({ inviteeCount: event.capacity, orgId, organizerId: hostId ?? event.hostId, pastedLink: wanted });
           if (!link.ok) return meetingLinkRefusal(link);
           joinUrl = link.link;
         }
@@ -118,11 +121,13 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
           durationMinutes: input.durationMinutes,
           location: input.location === undefined ? undefined : input.location || null,
           joinUrl,
+          hostId,
           publishedAt: publishing ? new Date() : undefined,
         },
         select: eventSelect,
       });
       await logActivity({ action: publishing ? 'event.published' : 'event.updated', actorId: actor.userId, targetType: 'ProgramEvent', targetId: id, orgId });
+      if (hostId) await noticeEvent(id, [hostId], 'event.hosting');
       const moved = updated.startsAt.getTime() !== event.startsAt.getTime();
       const placeChanged = updated.location !== event.location || updated.joinUrl !== event.joinUrl;
       if (publishing) {

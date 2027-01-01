@@ -1,6 +1,7 @@
 import { test, expect, type APIRequestContext } from '@playwright/test';
 import { prisma, seedUser, uniqueEmail, cleanupByEmail } from './helpers/db';
 import { signInViaApi, signInAndSettle, gotoSettled } from './helpers/auth';
+import { chooseOption } from './helpers/searchSelect';
 import { acceptConfirmDialog, cancelConfirmDialog } from './helpers/confirm';
 import { sendGroupEventReminders } from '../src/lib/groupEventReminders';
 import { emailGroupPrefKey } from '../src/lib/emailGroups';
@@ -204,6 +205,37 @@ test.describe('group sessions', () => {
     await expect.poll(() => told('event.updated')).toBe(1);
     expect(await told('event.placeChanged')).toBe(1);
     expect((await mentee.patch(`/api/events/${eventId}`, { data: { title: 'Mine' } })).status()).toBe(404);
+  });
+
+  test('an admin names the host at creation and hands the session over later', async ({ page, playwright }) => {
+    test.setTimeout(120_000);
+    const admin = await as(playwright, 'admin');
+    const host = await as(playwright, 'host');
+    const res = await admin.post('/api/events', {
+      data: { title: 'Handed over', startsAt: new Date(Date.now() + 2 * 24 * 3600_000).toISOString(), timeZone: 'Europe/Berlin', durationMinutes: 30, audience: 'MENTEES', location: 'Room 3', hostId: ids.host, publish: false },
+    });
+    expect(res.status()).toBe(201);
+    const eventId = (await res.json()).event.id as string;
+    const hosts = (key: string) => prisma.notification.count({ where: { userId: ids[key], type: 'event.hosting' } });
+    await expect.poll(() => hosts('host')).toBe(1);
+
+    await signInAndSettle(page, emails.admin, PASSWORD, '/admin');
+    await gotoSettled(page, '/admin/events');
+    await page.getByTestId(`event-edit-${eventId}`).click();
+    const form = page.getByTestId('event-edit-form');
+    await expect(form.getByTestId('event-host')).toHaveValue(ids.host);
+    await chooseOption(form, 'event-host', { value: ids.otherMentor, label: 'Events otherMentor' });
+    await form.getByTestId('event-edit-submit').click();
+    await expect(form).toHaveCount(0);
+    expect((await prisma.programEvent.findUniqueOrThrow({ where: { id: eventId } })).hostId).toBe(ids.otherMentor);
+    await expect.poll(() => hosts('otherMentor')).toBe(1);
+
+    // It is the new host's now, a mentor hands over nothing, and a mentee cannot host.
+    expect((await host.patch(`/api/events/${eventId}`, { data: { title: 'Mine' } })).status()).toBe(404);
+    const other = await as(playwright, 'otherMentor');
+    expect((await other.patch(`/api/events/${eventId}`, { data: { hostId: ids.host } })).status()).toBe(200);
+    expect((await prisma.programEvent.findUniqueOrThrow({ where: { id: eventId } })).hostId).toBe(ids.otherMentor);
+    expect((await admin.patch(`/api/events/${eventId}`, { data: { hostId: ids.a } })).status()).toBe(400);
   });
 
   test('an ended session is past and only past, its link still opens, and it is never announced', async ({ page, playwright }) => {

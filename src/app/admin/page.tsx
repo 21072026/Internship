@@ -37,7 +37,7 @@ import { EVALUATION_DUE_FILTER } from '@/lib/evaluationDueRule';
 import { CLOSE_LATE_FILTER, NOTICE_GIVEN_FILTER, TRIAL_ENDING_FILTER, closeLateWhere, customerDateWhere } from '@/lib/customerDates';
 import { TRIAL_EXPIRED_STAGE_KEY } from '@/lib/trialReminderRule';
 import { resolveOrgId } from '@/lib/orgScope';
-import { OVERDUE_FILTER, FOLLOW_UP_LATE_FILTER, QUIET_FILTER, UNASSIGNED_FILTER, unassignedMenteeWhere } from '@/lib/unassignedCandidates';
+import { OVERDUE_FILTER, FOLLOW_UP_LATE_FILTER, OWNER_OFF_FILTER, QUIET_FILTER, UNASSIGNED_FILTER, ownerOffWhere, unassignedMenteeWhere } from '@/lib/unassignedCandidates';
 import { I18nScope } from '@/i18n/scope';
 
 // Bound to the caller's org (#2356): this is a server component, so its Prisma
@@ -72,7 +72,7 @@ async function getStats(session: Session | null, stages: Awaited<ReturnType<type
       tenant,
     ),
   });
-  const [menteeCount, mentorCount, companyCount, activeRelations, recentRelations, recentCandidates, pipelineGroups, overdueCount, totalRelations, unassignedCount, quietCount, lateCount, trialEndingCount, noticeGivenCount, closeLateCount, endingCount, evaluationDueCount, sampleCount] =
+  const [menteeCount, mentorCount, companyCount, activeRelations, recentRelations, recentCandidates, pipelineGroups, overdueCount, totalRelations, unassignedCount, quietCount, lateCount, ownerOffCount, trialEndingCount, noticeGivenCount, closeLateCount, endingCount, evaluationDueCount, sampleCount] =
     await Promise.all([
       prisma.user.count({ where: withinTenant<Prisma.UserWhereInput>({ AND: [{ role: 'MENTEE', isActive: true }, mentees] }, tenant) }),
       prisma.user.count({ where: withinTenant<Prisma.UserWhereInput>({ AND: [{ role: 'MENTOR', isActive: true }, mentors] }, tenant) }),
@@ -132,6 +132,7 @@ async function getStats(session: Session | null, stages: Awaited<ReturnType<type
       waitingCount(quiet),
       // The planned follow-up day has passed: ?status=follow-up-late.
       waitingCount(late),
+      waitingCount(ownerOffWhere()),
       // MARKETING: ?status=trial-ending and ?status=notice-given. No other funnel has these stages.
       waitingCount(customerDateWhere(TRIAL_ENDING_FILTER)),
       waitingCount(customerDateWhere(NOTICE_GIVEN_FILTER)),
@@ -160,6 +161,7 @@ async function getStats(session: Session | null, stages: Awaited<ReturnType<type
     unassignedCount,
     quietCount,
     lateCount,
+    ownerOffCount,
     endingCount,
     evaluationDueCount,
     trialEndingCount,
@@ -197,6 +199,7 @@ async function AdminDashboard() {
   // An expired trial stays where it is until somebody decides it.
   const expired = stages.find((s) => s.key === TRIAL_EXPIRED_STAGE_KEY);
   const waitingWork = [
+    { id: 'owner-off', count: stats.ownerOffCount, label: t.candidates.ownerOff, href: people(OWNER_OFF_FILTER) },
     { id: 'overdue', count: stats.overdueCount, label: t.candidates.stageOverdue, href: people(OVERDUE_FILTER) },
     { id: 'follow-up-late', count: stats.lateCount, label: t.listView.followUpLate, href: people(FOLLOW_UP_LATE_FILTER) },
     { id: 'trial-ending', count: stats.trialEndingCount, label: t.trialEnd.endingFilter, href: people(TRIAL_ENDING_FILTER) },

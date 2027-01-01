@@ -356,6 +356,7 @@ const messages = {
     actionError: 'That did not work. Please try again.',
     draftStarted: 'The start has passed. Edit the session to give it a new time before you publish it.',
     codes: {
+      invalid_host: 'This person cannot host: the account is off or has another role.',
       starts_in_past: 'The start is in the past. Pick a later time.',
       capacity_below_registered: 'More people are already registered than that. Choose more seats.',
       event_cancelled: 'This session was cancelled.',
@@ -368,6 +369,9 @@ const messages = {
     form: {
       heading: 'New group session',
       editHeading: 'Edit group session',
+      host: 'Host',
+      hostMe: 'Me',
+      hostLink: 'The link stays as it is. Change it if it is the previous host\'s own room.',
       editTells: 'Registered people are told when the time, place or link changes.',
       title: 'Title',
       description: 'Description',

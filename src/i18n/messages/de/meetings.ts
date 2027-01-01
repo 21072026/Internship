@@ -356,6 +356,7 @@ const messages: typeof en = {
     actionError: 'Das hat nicht geklappt. Bitte versuche es erneut.',
     draftStarted: 'Der Beginn liegt in der Vergangenheit. Gib der Sitzung eine neue Zeit, bevor du sie veröffentlichst.',
     codes: {
+      invalid_host: 'Diese Person kann nicht Gastgeber sein: Das Konto ist deaktiviert oder hat eine andere Rolle.',
       starts_in_past: 'Der Beginn liegt in der Vergangenheit. Wähle eine spätere Zeit.',
       capacity_below_registered: 'Es sind bereits mehr Personen angemeldet. Wähle mehr Plätze.',
       event_cancelled: 'Diese Sitzung wurde abgesagt.',
@@ -368,6 +369,9 @@ const messages: typeof en = {
     form: {
       heading: 'Neue Gruppensitzung',
       editHeading: 'Gruppensitzung bearbeiten',
+      host: 'Gastgeber',
+      hostMe: 'Ich',
+      hostLink: 'Der Link bleibt, wie er ist. Ändere ihn, wenn es der eigene Raum des bisherigen Gastgebers ist.',
       editTells: 'Angemeldete werden informiert, wenn sich Zeit, Ort oder Link ändern.',
       title: 'Titel',
       description: 'Beschreibung',

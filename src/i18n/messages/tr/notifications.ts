@@ -118,6 +118,7 @@ const messages: typeof en = {
       'event.cancelled': '"{title}" grup oturumu ({when}) iptal edildi.',
       'event.updated': '"{title}" grup oturumu {when} tarihine taşındı.',
       'event.placeChanged': '"{title}" grup oturumunun ({when}) yeri veya bağlantısı değişti.',
+      'event.hosting': '"{title}" grup oturumunun ({when}) ev sahibi sensin.',
       'event.reminder': 'Hatırlatma: "{title}" grup oturumu {when} tarihinde başlıyor.',
       'meeting.noShow': 'Son görüşmede seni göremedik. Bir şey çıktıysa buradan yeni bir zaman bulabilirsin.',
       'certificate.issued': 'Katılım belgen hazır — "Sürecim" sayfasından indirebilirsin.',

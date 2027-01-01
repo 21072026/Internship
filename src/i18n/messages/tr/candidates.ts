@@ -17,6 +17,7 @@ const messages: typeof en = {
     inactive: 'Devre dışı',
     title: 'Adaylar',
     subtitle: 'Mentee’leri görüntüle ve ara',
+    ownerOff: 'Mentorunun hesabı kapalı',
     unassigned: 'Atanmadı',
     stageOverdue: 'Aşama süresi geçmiş',
     classOf: 'Mezuniyet',

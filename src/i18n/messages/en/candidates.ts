@@ -15,6 +15,7 @@ const messages = {
     inactive: 'Inactive',
     title: 'Candidates',
     subtitle: 'Browse and search mentees',
+    ownerOff: "Mentor's account is off",
     unassigned: 'Unassigned',
     stageOverdue: 'Past the stage deadline',
     classOf: 'Class of',

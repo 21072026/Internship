@@ -47,7 +47,7 @@ import { CADENCE_PRESETS_WEEKS, DURATION_PRESETS_MONTHS, cadenceLabel, monthsLab
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { FollowUpChip } from '@/components/FollowUpChip';
 import { RelativeTime } from '@/components/ui/RelativeTime';
-import { FOLLOW_UP_LATE_FILTER, NO_FOLLOW_UP_FILTER, QUIET_FILTER } from '@/lib/unassignedCandidates';
+import { FOLLOW_UP_LATE_FILTER, NO_FOLLOW_UP_FILTER, OWNER_OFF_FILTER, QUIET_FILTER } from '@/lib/unassignedCandidates';
 import { ENDING_FILTER, daysUntilEnd, originalDurationMonths } from '@/lib/relationEnding';
 import { useSave } from '@/lib/useSave';
 import { ExportCsvLink } from '@/components/admin/ExportCsvLink';
@@ -140,7 +140,7 @@ interface TransferLink {
   mentor?: { id: string; fullName: string } | null;
 }
 
-const ATTENTION_FILTERS = ['', FOLLOW_UP_LATE_FILTER, NO_FOLLOW_UP_FILTER, QUIET_FILTER, ENDING_FILTER, EVALUATION_DUE_FILTER] as const;
+const ATTENTION_FILTERS = ['', FOLLOW_UP_LATE_FILTER, NO_FOLLOW_UP_FILTER, QUIET_FILTER, OWNER_OFF_FILTER, ENDING_FILTER, EVALUATION_DUE_FILTER] as const;
 
 /** The agreed end of a live pair and, once it is due, the extension by its original length. */
 function PairEnd({ id, start, end, ask, onExtended }: { id: string; start: string; end: string; ask: boolean; onExtended: () => void }) {
@@ -838,6 +838,7 @@ export default function MentorshipPage() {
           <option value={FOLLOW_UP_LATE_FILTER}>{t.listView.followUpLate}</option>
           <option value={NO_FOLLOW_UP_FILTER}>{t.listView.noFollowUp}</option>
           <option value={QUIET_FILTER}>{t.listView.noRecentContact}</option>
+          <option value={OWNER_OFF_FILTER}>{t.candidates.ownerOff}</option>
           <option value={ENDING_FILTER}>{t.relationSchedule.endingFilter}</option>
           {hasEvaluations && <option value={EVALUATION_DUE_FILTER}>{t.relationSchedule.evaluationFilter}</option>}
         </select>

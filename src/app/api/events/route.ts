@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-import { sessionCan } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
 import { withRequestScope } from '@/lib/requestContext';
@@ -11,6 +10,7 @@ import { logActivity } from '@/lib/activity';
 import { isValidTimeZone } from '@/lib/timezone';
 import { resolveMeetingLink, meetingLinkRefusal } from '@/lib/meetingRoom';
 import { canCreateEvent, canManageEvent, EVENT_LIMITS, eventEndsAt } from '@/lib/groupEventRule';
+import { namedHost } from '@/lib/groupEventHost';
 import { createEventSchema } from '@/lib/groupEventInput';
 import { eventActor, audienceUserIds, eventSelect, eventView, noticeEvent, programIdsOf, visibleEventsWhere } from '@/lib/groupEvents';
 import { z } from 'zod';
@@ -80,19 +80,9 @@ export async function POST(request: Request) {
     return withTenantScope(session, async () => {
       // Host: a mentor always hosts their own session; an admin may name a
       // mentor or admin of the org (read through the scoped client).
-      let hostId = session.user.id;
-      // "Admin" is the permission layer's answer (#1571), asked only when a host is named.
-      if (
-        input.hostId &&
-        input.hostId !== session.user.id &&
-        (await (async () => {
-          return await sessionCan(session, 'program.write');
-        })())
-      ) {
-        const host = await prisma.user.findFirst({ where: { id: input.hostId, orgId, role: { in: ['ADMIN', 'MENTOR'] }, isActive: true }, select: { id: true } });
-        if (!host) return NextResponse.json({ error: 'Unknown host', code: 'invalid_host' }, { status: 400 });
-        hostId = host.id;
-      }
+      const named = await namedHost(session, orgId, input.hostId, session.user.id);
+      if (named === null) return NextResponse.json({ error: 'Unknown host', code: 'invalid_host' }, { status: 400 });
+      const hostId = named ?? session.user.id;
       // A PROGRAM_ADMIN publishes to a programme its grants name, never to everybody (#1577).
       const { programIds } = await eventActor(session.user, orgId);
       if (programIds && !(input.programId && programIds.includes(input.programId))) {
@@ -136,6 +126,7 @@ export async function POST(request: Request) {
         select: eventSelect,
       });
       await logActivity({ action: 'event.created', actorId: session.user.id, targetType: 'ProgramEvent', targetId: event.id, detail: input.publish ? 'published' : 'draft', orgId });
+      if (named) await noticeEvent(event.id, [named], 'event.hosting');
       if (event.publishedAt) await noticeEvent(event.id, await audienceUserIds(event), 'event.published');
       return NextResponse.json({ event: eventView(event, { manage: true, mine: null, waitlisted: 0 }) }, { status: 201 });
     });
