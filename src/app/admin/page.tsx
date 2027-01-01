@@ -34,6 +34,7 @@ import { CLOCK_RUNS_FOR, overdueStageWhere } from '@/lib/stageClock';
 import { endingPairWhere, evaluationDueWhere, pairAttentionWhere } from '@/lib/quietNow';
 import { ENDING_FILTER } from '@/lib/relationEnding';
 import { EVALUATION_DUE_FILTER } from '@/lib/evaluationDueRule';
+import { pendingDraftCount } from '@/lib/outboundDrafts';
 import { CLOSE_LATE_FILTER, NOTICE_GIVEN_FILTER, TRIAL_ENDING_FILTER, closeLateWhere, customerDateWhere } from '@/lib/customerDates';
 import { TRIAL_EXPIRED_STAGE_KEY } from '@/lib/trialReminderRule';
 import { ADMIN_REVIEW_SCOPE, dueReviewIds } from '@/lib/documentReviewStore';
@@ -75,7 +76,7 @@ async function getStats(session: Session | null, stages: Awaited<ReturnType<type
       tenant,
     ),
   });
-  const [menteeCount, mentorCount, companyCount, activeRelations, recentRelations, recentCandidates, pipelineGroups, overdueCount, totalRelations, unassignedCount, quietCount, lateCount, ownerOffCount, trialEndingCount, noticeGivenCount, closeLateCount, endingCount, evaluationDueCount, joinRequestCount, mentorRequestCount, dueReviews, sampleCount] =
+  const [menteeCount, mentorCount, companyCount, activeRelations, recentRelations, recentCandidates, pipelineGroups, overdueCount, totalRelations, unassignedCount, quietCount, lateCount, ownerOffCount, trialEndingCount, noticeGivenCount, closeLateCount, endingCount, evaluationDueCount, joinRequestCount, mentorRequestCount, dueReviews, heldMailCount, sampleCount] =
     await Promise.all([
       prisma.user.count({ where: withinTenant<Prisma.UserWhereInput>({ AND: [{ role: 'MENTEE', isActive: true }, mentees] }, tenant) }),
       prisma.user.count({ where: withinTenant<Prisma.UserWhereInput>({ AND: [{ role: 'MENTOR', isActive: true }, mentors] }, tenant) }),
@@ -150,6 +151,8 @@ async function getStats(session: Session | null, stages: Awaited<ReturnType<type
       // the requests above /admin/mentorship and the documents above /admin/documents.
       grants ? 0 : prisma.mentorshipRequest.count({ where: { status: 'PENDING', mentee: { is: withinTenant<Prisma.UserWhereInput>({}, tenant) } } }),
       !grants && orgId ? dueReviewIds(orgId, ADMIN_REVIEW_SCOPE) : [],
+      // MARKETING: mail to leads and customers somebody has to release, /admin/outbox.
+      grants || !session ? 0 : pendingDraftCount({ id: session.user.id, role: session.user.role, orgId }),
       prisma.user.count({ where: withinTenant<Prisma.UserWhereInput>({ sampleData: true }, tenant) }),
     ]);
 
@@ -176,6 +179,7 @@ async function getStats(session: Session | null, stages: Awaited<ReturnType<type
     joinRequestCount,
     mentorRequestCount,
     dueReviewCount: dueReviews.length,
+    heldMailCount,
     trialEndingCount,
     noticeGivenCount,
     closeLateCount,
@@ -211,6 +215,7 @@ async function AdminDashboard() {
   // An expired trial stays where it is until somebody decides it.
   const expired = stages.find((s) => s.key === TRIAL_EXPIRED_STAGE_KEY);
   const waitingWork = [
+    { id: 'held-mail', count: hasMentorship ? 0 : stats.heldMailCount, label: t.outbox.waiting, href: '/admin/outbox' },
     { id: 'owner-off', count: stats.ownerOffCount, label: t.candidates.ownerOff, href: people(OWNER_OFF_FILTER) },
     { id: 'overdue', count: stats.overdueCount, label: t.candidates.stageOverdue, href: people(OVERDUE_FILTER) },
     { id: 'follow-up-late', count: stats.lateCount, label: t.listView.followUpLate, href: people(FOLLOW_UP_LATE_FILTER) },

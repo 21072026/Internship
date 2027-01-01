@@ -656,6 +656,7 @@ const messages: typeof en = {
     "featureBody": "Ana çağrının altında sade kayıt, e-posta onayı ve tek tıkla abonelikten çıkma."
 },
   outbox: {
+    waiting: 'Onay bekleyen e-postalar',
     title: 'Giden kutusu',
     intro: 'Müşteri adaylarına ve müşterilere giden otomatik e-postalar, biri gönderene, zamanlayana ya da silene kadar burada bekler.',
     approvalOn: 'Müşteri adaylarına ve müşterilere giden e-postalar, biri onaylayana kadar burada bekler.',

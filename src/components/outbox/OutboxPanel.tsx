@@ -60,6 +60,9 @@ function suggestedLocalValue(now = new Date()): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+/** Gone by this time tomorrow unless somebody decides. */
+const lapsesSoon = (notAfter: string) => new Date(notAfter).getTime() - Date.now() < 86_400_000;
+
 export function OutboxPanel() {
   const t = useT();
   const o = t.outbox as Record<string, string>;
@@ -364,7 +367,7 @@ export function OutboxPanel() {
                       {o.held}: <RelativeTime date={r.createdAt} />
                     </span>
                     {r.status === 'DRAFT' && (
-                      <span>
+                      <span className={lapsesSoon(r.notAfter) ? 'font-medium text-amber-700 dark:text-amber-400' : undefined} data-testid="outbox-expires">
                         {o.expires}: {formatDateTimeWithZone(r.notAfter, locale, tz || undefined)}
                       </span>
                     )}

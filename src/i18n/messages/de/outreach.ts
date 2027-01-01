@@ -656,6 +656,7 @@ const messages: typeof en = {
     "featureBody": "Unaufdringliche Anmeldung unter dem Hauptaufruf, mit E-Mail-Bestätigung und Ein-Klick-Abmeldung."
 },
   outbox: {
+    waiting: 'E-Mails, die auf Freigabe warten',
     title: 'Postausgang',
     intro: 'Automatische E-Mails an Leads und Kunden warten hier, bis jemand sie sendet, plant oder verwirft.',
     approvalOn: 'E-Mails an Leads und Kunden warten hier, bis jemand sie freigibt.',

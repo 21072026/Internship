@@ -22,7 +22,22 @@ export function SectionNav({
 }) {
   useEffect(() => {
     const here = sections.find((s) => window.location.hash === `#${s.id}`);
-    if (here && window.scrollY === 0) document.getElementById(here.id)?.scrollIntoView({ block: 'start' });
+    const target = here && window.scrollY === 0 ? document.getElementById(here.id) : null;
+    if (!target) return;
+    const go = () => target.scrollIntoView({ block: 'start', behavior: 'instant' });
+    go();
+    // The cards above still load and push it down: follow it until the reader takes over.
+    const grown = new ResizeObserver(go);
+    grown.observe(document.body);
+    const stop = () => grown.disconnect();
+    const events = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
+    for (const e of events) window.addEventListener(e, stop, { once: true, passive: true });
+    const timer = setTimeout(stop, 5000);
+    return () => {
+      stop();
+      clearTimeout(timer);
+      for (const e of events) window.removeEventListener(e, stop);
+    };
     // Once, when the row appears: afterwards the page is the reader's.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

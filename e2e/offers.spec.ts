@@ -684,3 +684,18 @@ test('a draft left alone for a day waits on the hiring desk, and can be deleted;
     await s.cleanup();
   }
 });
+
+test('a link to the offers of a candidate ends there on a phone, below the cards that load later', async ({ page }) => {
+  const s = await seedScenario('phonelink');
+  try {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await signInAndSettle(page, s.adminEmail, s.pw, '/admin');
+    // The timeline sits above the offers on a phone and answers last.
+    await page.route('**/timeline**', async (route) => { await new Promise((r) => setTimeout(r, 1200)); await route.continue(); });
+    await page.goto(`/admin/candidates/${s.mentee.id}#offers`);
+    await page.waitForResponse((r) => r.url().includes('/timeline'));
+    await expect(page.getByTestId('offer-create-button')).toBeInViewport();
+  } finally {
+    await s.cleanup();
+  }
+});

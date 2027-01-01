@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "The admin dashboard counts the mails waiting for approval under \"Needs attention\" (sales vertical), and the outbox lists what waits in the order it lapses, with the ones that lapse within a day marked. Newest first had hidden them at the end, past row 100 entirely. A link to a section of a candidate's page also ends there on a phone, where the cards above load later and push it down.",
+  "notes": {
+    "en": [
+      "Marketing: the dashboard now shows how many e-mails wait for your approval, and the outbox puts the ones about to expire first."
+    ],
+    "tr": [
+      "Marketing: panel, onayını bekleyen e-posta sayısını gösteriyor; giden kutusu süresi dolmak üzere olanları en başa koyuyor."
+    ],
+    "de": [
+      "Marketing: Das Dashboard zeigt, wie viele E-Mails auf deine Freigabe warten, und der Postausgang stellt die bald ablaufenden nach oben."
+    ]
+  }
+}
