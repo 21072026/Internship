@@ -1,0 +1,4 @@
+{
+  "bump": "patch",
+  "changelog": "- **Solution pages lead to all their free templates.** Each showed one template at most, and the page for universities none, so the reference letter, the onboarding plan and others could only be found through the template list. Every template on the subject is now linked, and the tips about the internship itself link to the two sheets an intern fills in."
+}
