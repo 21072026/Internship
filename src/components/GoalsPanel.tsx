@@ -434,7 +434,7 @@ export function GoalsPanel({ relationId, readOnly: closed = false, starterGoals:
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <CardTitle>{t.goals.title}</CardTitle>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <div className="w-44">
               <Select
                 aria-label={t.goals.sortBy}

@@ -858,14 +858,14 @@ export default function AdminAnalyticsPage() {
                       ("100 · Erstkontakt" → "100 …", #1305). */}
                   {aging.stageAging.map((s) => (
                     <div key={s.pipelineStatus} className="flex flex-col items-start gap-0.5 py-2 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-2" data-testid={`stage-aging-row-${s.pipelineStatus}`}>
-                      <span className="max-w-full truncate">{label(s.pipelineStatus)}</span>
+                      <span className="max-w-full truncate sm:min-w-40">{label(s.pipelineStatus)}</span>
                       {/* The trailing number used to be printed as "candidates",
                           which flatly contradicted the funnel above: it is the
                           count of completed stage VISITS (a re-entry counts
                           twice), so it read as "6 candidates" where the funnel
                           said 1. Both numbers are now named for what they are
                           (#1427). */}
-                      <span className="text-gray-500 sm:flex-shrink-0">
+                      <span className="text-gray-500 sm:text-right">
                         {t.analytics.aging.avg} {s.avgDays}{t.analytics.aging.days} · {t.analytics.aging.median} {s.medianDays}{t.analytics.aging.days} · {s.visits} {t.analytics.aging.visits} · {s.candidates} {t.analytics.aging.distinctCandidates}
                       </span>
                     </div>

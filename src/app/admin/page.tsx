@@ -186,7 +186,7 @@ async function AdminDashboard() {
       <div className="mb-8 grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
         <Link href="/admin/candidates" className="block">
           <Card className="h-full p-4 sm:p-6 hover:border-blue-200 hover:shadow-md transition-all cursor-pointer">
-            <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-4">
+            <div className="flex flex-col items-start gap-2 sm:max-lg:flex-row sm:max-lg:items-center sm:max-lg:gap-4 xl:flex-row xl:items-center xl:gap-4">
               <div className="w-10 h-10 sm:w-12 sm:h-12 shrink-0 bg-blue-100 rounded-xl flex items-center justify-center">
                 <Users className="h-6 w-6 text-blue-600" />
               </div>
@@ -200,7 +200,7 @@ async function AdminDashboard() {
 
         <Link href={mentorsHref} className="block">
           <Card className="h-full p-4 sm:p-6 hover:border-blue-200 hover:shadow-md transition-all cursor-pointer">
-            <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-4">
+            <div className="flex flex-col items-start gap-2 sm:max-lg:flex-row sm:max-lg:items-center sm:max-lg:gap-4 xl:flex-row xl:items-center xl:gap-4">
               <div className="w-10 h-10 sm:w-12 sm:h-12 shrink-0 bg-green-100 rounded-xl flex items-center justify-center">
                 <Users className="h-6 w-6 text-green-600" />
               </div>
@@ -214,7 +214,7 @@ async function AdminDashboard() {
 
         <Link href="/admin/companies" className="block">
           <Card className="h-full p-4 sm:p-6 hover:border-blue-200 hover:shadow-md transition-all cursor-pointer">
-            <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-4">
+            <div className="flex flex-col items-start gap-2 sm:max-lg:flex-row sm:max-lg:items-center sm:max-lg:gap-4 xl:flex-row xl:items-center xl:gap-4">
               <div className="w-10 h-10 sm:w-12 sm:h-12 shrink-0 bg-purple-100 rounded-xl flex items-center justify-center">
                 <Building2 className="h-6 w-6 text-purple-600" />
               </div>
@@ -228,7 +228,7 @@ async function AdminDashboard() {
 
         <Link href={relationsHref} className="block">
           <Card className="h-full p-4 sm:p-6 hover:border-blue-200 hover:shadow-md transition-all cursor-pointer">
-            <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-4">
+            <div className="flex flex-col items-start gap-2 sm:max-lg:flex-row sm:max-lg:items-center sm:max-lg:gap-4 xl:flex-row xl:items-center xl:gap-4">
               <div className="w-10 h-10 sm:w-12 sm:h-12 shrink-0 bg-orange-100 rounded-xl flex items-center justify-center">
                 <BookOpen className="h-6 w-6 text-orange-600" />
               </div>

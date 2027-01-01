@@ -92,7 +92,7 @@ export function AdminRolesPanel() {
               <tr key={a.id} data-testid={`admin-roles-row-${a.id}`} className="border-t border-gray-100 align-top dark:border-gray-800">
                 <td className="py-2 pr-3">
                   <div className="font-medium text-gray-900 dark:text-gray-100">{a.fullName}</div>
-                  <div className="text-xs text-gray-500 break-all">{a.email}</div>
+                  <div className="min-w-40 break-words text-xs text-gray-500">{a.email}</div>
                   {!a.isActive && <Badge variant="warning">{r.inactive}</Badge>}
                 </td>
                 <td className="py-2 pr-3">
