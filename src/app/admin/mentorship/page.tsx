@@ -61,6 +61,8 @@ import { loadJson } from '@/lib/loadJson';
 import { useOptions } from '@/lib/useOptions';
 import { OptionsError } from '@/components/ui/OptionsError';
 import { May, useWholeOrg } from '@/lib/adminTierClient';
+import { useHasCapability } from '@/lib/capabilitiesClient';
+import { EVALUATION_DUE_FILTER } from '@/lib/evaluationDueRule';
 
 // The assign dropdowns show a name plus capacity/availability (#942), so this
 // asks the API for the `mentorAvailability` field set — still no email/phone/
@@ -100,6 +102,8 @@ interface MentorshipRelation {
   // Absent for a reader the follow-up is not shown to.
   nextActionAt?: string | null;
   lastContactAt?: string | null;
+  // Only under `attention=evaluation-due`.
+  openEvaluations?: { type: string; dueAt: string }[];
   // The mentoring agreement against the version in force (#1792) — a report
   // column; absent for a vertical without pairs.
   agreementStatus?: AgreementStatus | null;
@@ -136,7 +140,7 @@ interface TransferLink {
   mentor?: { id: string; fullName: string } | null;
 }
 
-const ATTENTION_FILTERS = ['', FOLLOW_UP_LATE_FILTER, NO_FOLLOW_UP_FILTER, QUIET_FILTER, ENDING_FILTER] as const;
+const ATTENTION_FILTERS = ['', FOLLOW_UP_LATE_FILTER, NO_FOLLOW_UP_FILTER, QUIET_FILTER, ENDING_FILTER, EVALUATION_DUE_FILTER] as const;
 
 /** The agreed end of a live pair and, once it is due, the extension by its original length. */
 function PairEnd({ id, start, end, ask, onExtended }: { id: string; start: string; end: string; ask: boolean; onExtended: () => void }) {
@@ -175,6 +179,7 @@ function PairEnd({ id, start, end, ask, onExtended }: { id: string; start: strin
 export default function MentorshipPage() {
   const t = useT();
   const toast = useToast();
+  const hasEvaluations = useHasCapability('evaluations');
   const write = useAdminWrite();
   const locale = useLocale();
   const [relations, setRelations] = useState<MentorshipRelation[]>([]);
@@ -834,6 +839,7 @@ export default function MentorshipPage() {
           <option value={NO_FOLLOW_UP_FILTER}>{t.listView.noFollowUp}</option>
           <option value={QUIET_FILTER}>{t.listView.noRecentContact}</option>
           <option value={ENDING_FILTER}>{t.relationSchedule.endingFilter}</option>
+          {hasEvaluations && <option value={EVALUATION_DUE_FILTER}>{t.relationSchedule.evaluationFilter}</option>}
         </select>
         {/* Filter by agreement status (#1792). A report, not a gate. */}
         <select
@@ -963,6 +969,16 @@ export default function MentorshipPage() {
                       </span>
                     )}
                     {rel.status === 'ACTIVE' && rel.nextActionAt && <FollowUpChip at={rel.nextActionAt} />}
+                    {rel.openEvaluations?.map((e) => (
+                      <Link
+                        key={e.type}
+                        href={`/admin/candidates/${rel.mentee.id}#evaluations`}
+                        className="text-blue-600 hover:underline dark:text-blue-400"
+                        data-testid={`mentorship-evaluation-${rel.id}`}
+                      >
+                        {(e.type === 'FINAL' ? t.relationSchedule.finalDue : t.relationSchedule.interimDue).replace('{date}', formatDate(e.dueAt, locale))}
+                      </Link>
+                    ))}
                     {rel.agreementStatus && (
                       <Badge variant={rel.agreementStatus === 'SIGNED' ? 'success' : rel.agreementStatus === 'UNSIGNED' ? 'default' : 'warning'} data-testid={`mentorship-agreement-${rel.id}`} data-status={rel.agreementStatus}>
                         {t.agreementCard.column}: {t.agreementCard.status[rel.agreementStatus]}

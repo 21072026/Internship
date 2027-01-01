@@ -2,6 +2,8 @@ import { quietRelationWhere } from '@/lib/lastContact';
 import { resolvePipelineStages } from '@/lib/pipelineStages';
 import { reminderDaysReader } from '@/lib/relationHealthLive';
 import { customerDateWhere } from '@/lib/customerDates';
+import { notBenched } from '@/lib/participantState';
+import { EVALUATION_DUE_FILTER } from '@/lib/evaluationDueRule';
 import { ENDING_FILTER, endingLeadDays } from '@/lib/relationEnding';
 import { activeRelationWhere } from '@/lib/relationLifecycle';
 import { resolveSetting } from '@/lib/settingsResolver';
@@ -30,14 +32,24 @@ export async function endingPairWhere(orgId: string | null) {
   return { ...activeRelationWhere(), expectedEndDate: { lte: new Date(Date.now() + lead * DAY_MS) } };
 }
 
+/** An evaluation whose day has come and that nobody wrote: the rows the reminders read. */
+export const openEvaluationWhere = () => ({ completedAt: null, dueAt: { lte: new Date() } });
+
+/** The live pairs with one, as the mentor's own queue counts them. The mentor is reminded twice and never again. */
+export function evaluationDueWhere() {
+  return { ...activeRelationWhere(), mentee: notBenched(), evaluationDues: { some: openEvaluationWhere() } };
+}
+
 /**
  * The pairings waiting for somebody: `quiet`, `follow-up-late` or `no-follow-up`,
- * the same sets the candidates list names so, `ending`, and the two customer dates (src/lib/customerDates.ts). Null for any other value.
+ * the same sets the candidates list names so, `ending`, `evaluation-due`, and the two customer dates
+ * (src/lib/customerDates.ts). Null for any other value.
  */
 export async function pairAttentionWhere(value: string | null, orgId: string | null) {
   // Somebody put aside until a date is not waiting, as on the candidates list.
   if (isQuietFilter(value)) return { ...(await quietNowWhere(orgId)), mentee: CLOCK_RUNS_FOR };
   if (value === ENDING_FILTER) return endingPairWhere(orgId);
+  if (value === EVALUATION_DUE_FILTER) return evaluationDueWhere();
   const dated = customerDateWhere(value);
   if (dated) return dated;
   if (!followUpFilterWhere(value, [])) return null;

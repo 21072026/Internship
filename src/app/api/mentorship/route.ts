@@ -44,7 +44,8 @@ import { isEligible } from '@/lib/eligibility';
 import { boardPageParams, listIsPaged, recipientPageParams } from '@/lib/boardPage';
 import { searchWhere } from '@/lib/searchText';
 import { getLastContacts } from '@/lib/lastContact';
-import { pairAttentionWhere } from '@/lib/quietNow';
+import { openEvaluationWhere, pairAttentionWhere } from '@/lib/quietNow';
+import { EVALUATION_DUE_FILTER } from '@/lib/evaluationDueRule';
 import { logger } from '@/lib/logger';
 
 const createRelationSchema = z.object({
@@ -313,6 +314,17 @@ export async function GET(request: Request) {
       return rows.map((r) => ({ ...r, lastContactAt: last.get(r.id)?.at ?? null }));
     };
 
+    // The evaluations waiting to be written, for the list's own question only.
+    const withOpenEvaluations = async <T extends { id: string }>(rows: T[]) => {
+      if (attentionParam !== EVALUATION_DUE_FILTER) return rows;
+      const open = await prisma.evaluationDue.findMany({
+        where: withinTenant<Prisma.EvaluationDueWhereInput>({ relationId: { in: rows.map((r) => r.id) }, ...openEvaluationWhere() }, await tenantWhere(session)),
+        orderBy: { dueAt: 'asc' },
+        select: { relationId: true, type: true, dueAt: true },
+      });
+      return rows.map((r) => ({ ...r, openEvaluations: open.filter((e) => e.relationId === r.id).map(({ type, dueAt }) => ({ type, dueAt })) }));
+    };
+
     // The pipeline board (#1438): each column's TRUE count, plus only that
     // column's first page of cards — or, with `stage`, one further page of one
     // column. Same `where` (scope, search, filters) as every other read here,
@@ -364,7 +376,7 @@ export async function GET(request: Request) {
 
     if (!paged) {
       const relations = await prisma.mentorshipRelation.findMany({ where, include, orderBy: { startDate: 'desc' } });
-      return NextResponse.json({ relations: await withLastContact(await withAgreement(withAffiliate(withStageClock(relations), relations, await affiliateNamesFor(relations)))) });
+      return NextResponse.json({ relations: await withOpenEvaluations(await withLastContact(await withAgreement(withAffiliate(withStageClock(relations), relations, await affiliateNamesFor(relations))))) });
     }
 
     const [total, relations] = await Promise.all([
@@ -378,7 +390,7 @@ export async function GET(request: Request) {
       }),
     ]);
 
-    return NextResponse.json({ relations: await withLastContact(await withAgreement(withAffiliate(withStageClock(relations), relations, await affiliateNamesFor(relations)))), total, page, pageSize });
+    return NextResponse.json({ relations: await withOpenEvaluations(await withLastContact(await withAgreement(withAffiliate(withStageClock(relations), relations, await affiliateNamesFor(relations))))), total, page, pageSize });
     });
   } catch (error) {
     logger.error('Get mentorships error', { error });

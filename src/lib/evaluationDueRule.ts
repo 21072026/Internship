@@ -75,3 +75,6 @@ export function evaluationReminderDue(
     (!row.lastRemindedAt || t >= row.lastRemindedAt.getTime() + SECOND_REMINDER_AFTER_DAYS * DAY)
   );
 }
+
+/** `?attention=` on /admin/mentorship: the pairs with an evaluation past its day and not written. */
+export const EVALUATION_DUE_FILTER = 'evaluation-due';

@@ -55,13 +55,13 @@ test('last contact is shown, and the quiet filter keeps only open records withou
 
     // The dashboard names the same number and opens this list.
     await page.goto('/admin');
-    await expect(page.getByTestId('dashboard-quiet')).toContainText('No recent contact: 1');
+    await expect(page.getByTestId('dashboard-quiet')).toHaveText('No recent contact1');
     await page.getByTestId('dashboard-quiet').click();
     await page.waitForURL(/status=quiet/);
     await expect(page.getByTestId(`candidate-card-${ids.Quiet}`)).toBeVisible();
 
     await page.goto('/admin');
-    await expect(page.getByTestId('dashboard-follow-up-late')).toContainText('Follow-up overdue: 1');
+    await expect(page.getByTestId('dashboard-follow-up-late')).toHaveText('Follow-up overdue1');
     await page.getByTestId('dashboard-follow-up-late').click();
     await page.waitForURL(/status=follow-up-late/);
     await expect(page.getByTestId(`candidate-card-${ids.Spoken}`)).toBeVisible();

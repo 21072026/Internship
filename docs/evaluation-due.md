@@ -57,6 +57,9 @@ written by any other path.
 
 - **The mentor's attention queue** — `evaluation_due` while a row is past due
   and unwritten; it leaves the moment the evaluation is written.
+- **The admin's mentorship list** — `/admin/mentorship?attention=evaluation-due`
+  names the pairs and the day, and the dashboard counts them (#5012). The mentor
+  gets two reminders and no third, so from there on this is where it shows.
 - **Coverage** — `evaluationCoverage(tenant)`: of the evaluations that fell due
   in the last 90 days and are at least a week past due, how many were written.
   The input the programme scorecard's `evaluationCoverage` row (#1908) needs.

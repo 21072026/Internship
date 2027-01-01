@@ -505,7 +505,6 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         noCandidates: 'No leads yet',
         companies: 'Companies',
         quickActions: { browseCandidates: 'Browse Leads', manageCompanies: 'Manage Companies' },
-        unassignedLink: '{n} leads are not assigned yet →',
       },
       checklist: {
         steps: {
@@ -1930,7 +1929,6 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         noCandidates: 'Henüz müşteri adayı yok',
         companies: 'Şirketler',
         quickActions: { browseCandidates: 'Müşteri adaylarını görüntüle', manageCompanies: 'Şirketleri yönet' },
-        unassignedLink: '{n} müşteri adayı henüz atanmadı →',
       },
       checklist: {
         steps: {
@@ -3319,7 +3317,6 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         noCandidates: 'Noch keine Leads',
         companies: 'Unternehmen',
         quickActions: { browseCandidates: 'Leads durchsuchen', manageCompanies: 'Unternehmen verwalten' },
-        unassignedLink: '{n} Leads sind noch nicht zugeordnet →',
       },
       checklist: {
         steps: {

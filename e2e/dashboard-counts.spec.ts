@@ -48,7 +48,7 @@ test('the overdue number and the people cards count exactly what they open', asy
     await gotoSettled(page, '/admin');
     await expect(page.locator('main a[href="/admin/candidates"]').first()).toContainText('4');
     await expect(page.locator('main a[href="/admin/mentors"]').first()).toContainText('1');
-    await expect(page.getByTestId('dashboard-overdue')).toContainText('1 overdue');
+    await expect(page.getByTestId('dashboard-overdue')).toHaveText('Past the stage deadline1');
     await page.getByTestId('dashboard-overdue').click();
     await page.waitForURL(/status=overdue/);
     await expect(page.getByTestId('candidates-status-filter-chip')).toContainText('Past the stage deadline');

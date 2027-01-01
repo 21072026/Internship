@@ -67,6 +67,24 @@ test('the mentorship list shows last contact and follow-up, and finds the pairs 
     const extended = await prisma.mentorshipRelation.findUniqueOrThrow({ where: { id: ids.Late } });
     expect(extended.durationExtendedCount).toBe(1);
     expect(extended.expectedEndDate!.getTime()).toBeGreaterThan(Date.now() + 14 * DAY);
+    // Evaluations past their day and unwritten; one to come and one written are not.
+    await prisma.evaluationDue.createMany({
+      data: [
+        { orgId: org.id, relationId: ids.Fresh, type: 'INTERIM', dueAt: new Date(Date.now() - 20 * DAY), remindersSent: 2 },
+        { orgId: org.id, relationId: ids.Fresh, type: 'FINAL', dueAt: new Date(Date.now() + 20 * DAY) },
+        { orgId: org.id, relationId: ids.Planned, type: 'INTERIM', dueAt: new Date(Date.now() - 20 * DAY), completedAt: new Date() },
+      ],
+    });
+    await page.goto('/admin');
+    await expect(page.getByTestId('dashboard-evaluation-due')).toContainText('1');
+    await page.getByTestId('dashboard-evaluation-due').click();
+    await page.waitForURL(/attention=evaluation-due/);
+    await expect(rows).toHaveCount(1);
+    await expect(page.getByTestId(`mentorship-evaluation-${ids.Fresh}`)).toHaveCount(1);
+    await expect(page.getByTestId(`mentorship-evaluation-${ids.Fresh}`)).toContainText('Interim evaluation');
+    await page.getByTestId(`mentorship-evaluation-${ids.Fresh}`).click();
+    await page.waitForURL(/#evaluations$/);
+
     expect((await page.request.get('/api/mentorship?attention=nonsense')).status()).toBe(400);
 
     // The owner's own list takes no such question: the answer is not narrowed.
