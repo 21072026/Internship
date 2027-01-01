@@ -48,6 +48,7 @@ const messages: typeof en = {
   },
   // A row of the activity log and the audit trail in words (src/lib/logDetailRule.ts).
   logDetail: {
+    salesHandoff: 'von der zuständigen Person übergeben',
     yes: 'ja', no: 'nein', empty: 'leer', hidden: 'verborgen', more: 'Details',
     denied: '{permission} abgelehnt: {reason}',
     denials: {

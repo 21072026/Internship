@@ -46,6 +46,7 @@ const messages = {
   },
   // A row of the activity log and the audit trail in words (src/lib/logDetailRule.ts).
   logDetail: {
+    salesHandoff: 'handed over by the lead’s owner',
     yes: 'yes', no: 'no', empty: 'empty', hidden: 'hidden', more: 'Details',
     denied: '{permission} was refused: {reason}',
     denials: {

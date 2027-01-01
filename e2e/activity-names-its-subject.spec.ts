@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { cleanupByEmail, prisma, seedUser, uniqueEmail } from './helpers/db';
 import { signInAsFreshUser } from './helpers/auth';
+import { defaultPipelineStages, stageLabel } from '../src/lib/pipeline';
 
 // #4917: the log said "an admin did X" and left out to whom; and opening a
 // pairing, the most common admin action, was not in it at all.
@@ -43,6 +44,11 @@ test('the log names the pairing, links to it, is filtered by it, and knows who o
     // The record's own page tells the same, for the person, their mentor and the company.
     await prisma.activityLog.create({ data: { orgId, action: 'company.view', targetType: 'company', targetId: company.id } });
     await prisma.activityLog.create({ data: { orgId, action: 'company.update', actorEmail: admin, targetType: 'company', targetId: company.id, detail: 'renamed by hand' } });
+    // Written in codes, read in words: the stage's name and the reason.
+    const stages = defaultPipelineStages('en');
+    const stage = (key: string) => stageLabel(stages, key, 'en');
+    await prisma.activityLog.create({ data: { orgId, action: 'pipeline.stage_change', targetType: 'relation', targetId: relation.id, detail: 'APPLICATION_100 → APPROVAL_PENDING_220' } });
+    await prisma.activityLog.create({ data: { orgId, action: 'mentorship.mentor_corrected', targetType: 'relation', targetId: relation.id, detail: `mentee ${e.id} · ${m.id} → ${m.id} · reason no_fit · in place · by hand` } });
     const history = page.getByTestId('record-history');
     for (const path of [`/admin/candidates/${e.id}`, `/admin/mentors/${m.id}`]) {
       await page.goto(path);
@@ -50,6 +56,8 @@ test('the log names the pairing, links to it, is filtered by it, and knows who o
       await expect(history.getByText('Pairing opened')).toBeVisible();
       await expect(history.getByText('Subject Admin').first()).toBeVisible();
       await expect(history.getByText(`Company: empty → Acme ${stamp}`)).toBeVisible();
+      await expect(history.getByText(`${stage('APPLICATION_100')} → ${stage('APPROVAL_PENDING_220')}`)).toBeVisible();
+      await expect(history.getByText('Mona Mentor → Mona Mentor · Not a good fit · by hand')).toBeVisible();
     }
     await page.goto(`/admin/companies/${company.id}`);
     await history.locator('summary').first().click();

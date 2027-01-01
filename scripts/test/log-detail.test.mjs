@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { DENIAL_CODES, LOG_DETAIL_KEYS, readLogDetail, readableName } from '../../src/lib/logDetailRule.ts';
+import { DENIAL_CODES, LOG_DETAIL_KEYS, codesInLog, nameIdsIn, readLogDetail, readableName } from '../../src/lib/logDetailRule.ts';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 const text = (t) => ({ kind: 'text', text: t });
@@ -50,6 +50,21 @@ test('anything else is the stored line, a cut JSON line too', () => {
   assert.equal(readLogDetail('  '), null);
   assert.equal(readLogDetail(null), null);
   assert.equal(readableName('brandTileColor'), 'brand tile color');
+});
+
+test('a move says from where, to where and why; its codes are swapped for words', () => {
+  const [a, b, c] = ['a', 'b', 'c'].map((x) => `c${x.repeat(24)}`);
+  const handed = `mentee ${c} · ${a} → ${b} · reason no_fit · replaced relation ${c} · by hand · twice`;
+  assert.deepEqual(readLogDetail(handed), { kind: 'move', from: a, to: b, reason: 'no_fit', note: 'by hand · twice' });
+  assert.deepEqual(readLogDetail(`mentee ${c} · ${a} → ${b} · reason other · in place`), { kind: 'move', from: a, to: b, reason: 'other', note: null });
+  // The line this parses is the one the transfer writes.
+  assert.match(read('src/lib/mentorTransfer.ts'), /`mentee \$\{relation\.menteeId\} · \$\{relation\.mentorId\} → \$\{toMentorId\} · reason \$\{reasonCode\}`/);
+  assert.deepEqual(readLogDetail('OFFER -> REJECTED; reason=SKILLS; via=interview_panel.outcome'), { kind: 'move', from: 'OFFER', to: 'REJECTED', reason: 'SKILLS', note: null });
+  assert.deepEqual(readLogDetail('new -> SHORTLISTED; requisition=x; mentee=y; via=admin'), { kind: 'move', from: '', to: 'SHORTLISTED', reason: null, note: null });
+  assert.deepEqual(codesInLog(handed), ['no_fit']);
+  assert.deepEqual(codesInLog('HIRED_660 → EMPLOYED_700 (crm: sold)'), ['HIRED_660', 'EMPLOYED_700']);
+  const names = { HIRED_660: { name: 'Hired', href: null }, [a]: { name: 'NEW HIRED_660', href: null } };
+  assert.equal(nameIdsIn(`HIRED_660 → EMPLOYED_700 ${a}`, names), 'Hired → EMPLOYED_700 NEW HIRED_660');
 });
 
 test('every name and reason has a word in every language', () => {

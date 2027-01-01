@@ -8,6 +8,7 @@ import { searchWhere } from '@/lib/searchText';
 import type { Prisma } from '@prisma/client';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { accountIdsMatching, logNames, recordTargetIds, targetIdsMatching } from '@/lib/logNames';
+import { logWords } from '@/lib/logWords';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 
 const PAGE_SIZE = 50;
@@ -38,7 +39,8 @@ export async function GET(request: Request) {
   const where: Prisma.ActivityLogWhereInput = {};
   const terms: Prisma.ActivityLogWhereInput[] = [];
   if (level && (LEVELS as readonly string[]).includes(level)) where.level = level as (typeof LEVELS)[number];
-  const { activityActions } = (await getServerDictionary()).t;
+  const { t, locale } = await getServerDictionary();
+  const { activityActions } = t;
   if (action) terms.push(actionFilter(activityActions, action));
   // The row keeps the address it was written with (a refused sign-in has nothing
   // else); a name, or an address changed since, is found through the account.
@@ -67,11 +69,12 @@ export async function GET(request: Request) {
   ]);
 
   const actorIds = [...new Set(rows.map((r) => r.actorId).filter((id): id is string => Boolean(id)))];
-  const [people, records] = await Promise.all([
+  const [people, records, words] = await Promise.all([
     actorIds.length
     ? prisma.user.findMany({ where: withinTenant<Prisma.UserWhereInput>({ id: { in: actorIds } }, tenant), select: { id: true, fullName: true } })
     : [],
     logNames(rows, tenant, await shellCapabilities(session.user.orgId)),
+    logWords(rows, { orgId: session.user.orgId, locale, t }),
   ]);
   const names = new Map(people.map((p) => [p.id, p.fullName]));
   const items = rows.map((r) => ({
@@ -79,5 +82,5 @@ export async function GET(request: Request) {
     label: actionLabel(activityActions, r.action),
     actorName: (r.actorId && names.get(r.actorId)) || null,
   }));
-  return NextResponse.json({ items, names: records, total, page, pageSize: PAGE_SIZE });
+  return NextResponse.json({ items, names: { ...words, ...records }, total, page, pageSize: PAGE_SIZE });
 }
