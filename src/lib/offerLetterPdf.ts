@@ -1,17 +1,17 @@
 // The offer letter as a branded A4 PDF (#1857), on certificatePdf.ts's
 // branding helpers (accent colour, SSRF-guarded logo, word wrap). Unlike a
 // certificate a letter can run past one page, so this renderer paginates.
-// Every string goes through pdfSafeText(): the standard fonts are WinAnsi and
-// a Turkish name must never turn a download into a 500.
+// Every string goes through safe() (pdfFonts.ts): a character the font lacks
+// must never turn a download into a 500.
 //
 // The PDF is rendered on request from the frozen snapshot, never stored: the
 // snapshot IS the record, and the bytes are reproducible from it. (A stored
 // copy would be one more DB blob per offer — see Document.data.)
 
-import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf-lib';
+import { PDFDocument, rgb, type PDFFont, type PDFPage } from 'pdf-lib';
 import type { ResolvedBranding } from './branding';
 import { hexToRgb, tryEmbedImage, wrapText } from './certificatePdf';
-import { pdfSafeText } from './pdfText';
+import { embedPdfFonts } from './pdfFonts';
 
 const PAGE_WIDTH = 595.28; // A4 portrait
 const PAGE_HEIGHT = 841.89;
@@ -28,8 +28,7 @@ export interface OfferLetterPdfInput {
 
 export async function generateOfferLetterPdf(input: OfferLetterPdfInput): Promise<Buffer> {
   const doc = await PDFDocument.create();
-  const font = await doc.embedFont(StandardFonts.Helvetica);
-  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  const { font, bold, safe } = await embedPdfFonts(doc);
   const accent = hexToRgb(input.branding.color) ?? rgb(0.15, 0.23, 0.42);
   const maxWidth = PAGE_WIDTH - MARGIN_X * 2;
   const logo = input.branding.logoUrl ? await tryEmbedImage(doc, input.branding.logoUrl) : null;
@@ -38,7 +37,7 @@ export async function generateOfferLetterPdf(input: OfferLetterPdfInput): Promis
   let y = TOP;
   const startPage = (first: boolean) => {
     page.drawRectangle({ x: 0, y: PAGE_HEIGHT - 8, width: PAGE_WIDTH, height: 8, color: accent });
-    const footer = pdfSafeText(input.footer);
+    const footer = safe(input.footer);
     page.drawText(footer, { x: MARGIN_X, y: 40, size: 8, font, color: rgb(0.45, 0.45, 0.45) });
     y = TOP;
     if (!first) return;
@@ -48,7 +47,7 @@ export async function generateOfferLetterPdf(input: OfferLetterPdfInput): Promis
       page.drawImage(logo, { x: MARGIN_X, y: y - h + 12, width: w, height: h });
       y -= h + 4;
     }
-    page.drawText(pdfSafeText(input.branding.name), { x: MARGIN_X, y, size: 11, font: bold, color: accent });
+    page.drawText(safe(input.branding.name), { x: MARGIN_X, y, size: 11, font: bold, color: accent });
     y -= 36;
   };
   startPage(true);
@@ -62,7 +61,7 @@ export async function generateOfferLetterPdf(input: OfferLetterPdfInput): Promis
     y -= lineHeight;
   };
 
-  for (const raw of pdfSafeText(input.bodyMarkdown).replace(/\r\n/g, '\n').split('\n')) {
+  for (const raw of safe(input.bodyMarkdown).replace(/\r\n/g, '\n').split('\n')) {
     const text = raw.trim();
     if (!text) {
       y -= 7;

@@ -19,10 +19,11 @@
 // final PDF strips ** markers rather than mixing fonts mid-line, which was
 // judged not worth the added text-wrapping complexity for a short document.
 
-import { PDFDocument, PDFFont, PDFPage, StandardFonts, rgb, type RGB } from 'pdf-lib';
+import { PDFDocument, PDFFont, PDFPage, rgb, type RGB } from 'pdf-lib';
 import { isHexColor, type ResolvedBranding } from './branding';
 import { fetchPublicBytes } from './ssoFetch';
-import { pdfSafeText } from './pdfText';
+import { intlLocaleFor } from './intlLocale';
+import { embedPdfFonts } from './pdfFonts';
 
 export interface CertificatePdfInput {
   title: string;
@@ -31,6 +32,8 @@ export interface CertificatePdfInput {
   signatureName: string;
   signatureTitle: string;
   generatedAt: Date;
+  /** The language the text is written in; the date follows it. */
+  locale?: string;
 }
 
 const PAGE_WIDTH = 841.89; // A4 landscape
@@ -98,75 +101,70 @@ export function wrapText(text: string, font: PDFFont, size: number, maxWidth: nu
   return lines;
 }
 
-function drawMarkdownBody(
-  page: PDFPage,
-  markdown: string,
-  opts: { x: number; y: number; maxWidth: number; font: PDFFont; bold: PDFFont; size: number; lineHeight: number },
-): number {
-  let y = opts.y;
-  const lines = markdown.replace(/\r\n/g, '\n').split('\n');
-  for (const raw of lines) {
+interface BodyLine { text: string; x: number; size: number; bold: boolean; advance: number }
+
+/** The body as placed lines, so its height is known before anything is drawn. */
+function layOutBody(markdown: string, fonts: { font: PDFFont; bold: PDFFont }, size: number, maxWidth: number): BodyLine[] {
+  const lineHeight = size * 1.42;
+  const out: BodyLine[] = [];
+  const place = (text: string, x: number, lineSize: number, bold: boolean, advance: number) => out.push({ text, x, size: lineSize, bold, advance });
+  for (const raw of markdown.replace(/\r\n/g, '\n').split('\n')) {
     const line = raw.trim();
     if (!line) {
-      y -= opts.lineHeight * 0.5;
+      place('', 0, size, false, lineHeight * 0.5);
       continue;
     }
     const heading = /^(#{1,3})\s+(.*)$/.exec(line);
     if (heading) {
-      const text = heading[2].replace(/\*\*/g, '');
-      const size = heading[1].length === 1 ? opts.size + 3 : opts.size + 1;
-      for (const wrapped of wrapText(text, opts.bold, size, opts.maxWidth)) {
-        page.drawText(wrapped, { x: opts.x, y, size, font: opts.bold });
-        y -= opts.lineHeight + 2;
-      }
+      const headingSize = heading[1].length === 1 ? size + 3 : size + 1;
+      for (const w of wrapText(heading[2].replace(/\*\*/g, ''), fonts.bold, headingSize, maxWidth)) place(w, 0, headingSize, true, lineHeight + 2);
       continue;
     }
     const bullet = /^-\s+(.*)$/.exec(line);
     if (bullet) {
-      const text = bullet[1].replace(/\*\*/g, '');
-      const wrapped = wrapText(text, opts.font, opts.size, opts.maxWidth - 14);
-      wrapped.forEach((wl, i) => {
-        page.drawText(i === 0 ? `•  ${wl}` : wl, { x: opts.x + 14, y, size: opts.size, font: opts.font });
-        y -= opts.lineHeight;
-      });
+      wrapText(bullet[1].replace(/\*\*/g, ''), fonts.font, size, maxWidth - 28).forEach((w, i) => place(i === 0 ? `•  ${w}` : w, i === 0 ? 14 : 24, size, false, lineHeight));
       continue;
     }
-    const text = line.replace(/\*\*/g, '');
-    for (const wrapped of wrapText(text, opts.font, opts.size, opts.maxWidth)) {
-      page.drawText(wrapped, { x: opts.x, y, size: opts.size, font: opts.font });
-      y -= opts.lineHeight;
-    }
+    for (const w of wrapText(line.replace(/\*\*/g, ''), fonts.font, size, maxWidth)) place(w, 0, size, false, lineHeight);
   }
-  return y;
+  return out;
 }
 
+const heightOf = (lines: BodyLine[]) => lines.reduce((sum, l) => sum + l.advance, 0);
+
+/** Where the signature line sits; the body ends above it. */
+const SIGNATURE_Y = 100;
+const BODY_FLOOR = SIGNATURE_Y + 34;
+const BODY_SIZES = [12, 11, 10, 9];
+
 export async function generateCertificatePdf(raw: CertificatePdfInput): Promise<Buffer> {
-  // Every drawn string through the WinAnsi fold (src/lib/pdfText.ts): the
-  // standard fonts throw on ş/ğ/ı/İ, and a mentee's own name must never turn
-  // their certificate into a 500.
+  const doc = await PDFDocument.create();
+  // Every drawn string through safe(): a font throws on a character it lacks,
+  // and a mentee's own name must never turn their certificate into a 500.
+  const { font, bold, safe } = await embedPdfFonts(doc);
   const input: CertificatePdfInput = {
     ...raw,
-    title: pdfSafeText(raw.title),
-    bodyMarkdown: pdfSafeText(raw.bodyMarkdown),
-    branding: { ...raw.branding, name: pdfSafeText(raw.branding.name) },
-    signatureName: pdfSafeText(raw.signatureName),
-    signatureTitle: pdfSafeText(raw.signatureTitle),
+    title: safe(raw.title),
+    bodyMarkdown: safe(raw.bodyMarkdown),
+    branding: { ...raw.branding, name: safe(raw.branding.name) },
+    signatureName: safe(raw.signatureName),
+    signatureTitle: safe(raw.signatureTitle),
   };
-  const doc = await PDFDocument.create();
-  const page = doc.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
-  const font = await doc.embedFont(StandardFonts.Helvetica);
-  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
-
   const accent = hexToRgb(input.branding.color) ?? rgb(0.15, 0.23, 0.42);
 
-  page.drawRectangle({
-    x: 24, y: 24, width: PAGE_WIDTH - 48, height: PAGE_HEIGHT - 48,
-    borderColor: accent, borderWidth: 3,
-  });
-  page.drawRectangle({
-    x: 34, y: 34, width: PAGE_WIDTH - 68, height: PAGE_HEIGHT - 68,
-    borderColor: accent, borderWidth: 0.75,
-  });
+  const framedPage = (): PDFPage => {
+    const p = doc.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
+    p.drawRectangle({
+      x: 24, y: 24, width: PAGE_WIDTH - 48, height: PAGE_HEIGHT - 48,
+      borderColor: accent, borderWidth: 3,
+    });
+    p.drawRectangle({
+      x: 34, y: 34, width: PAGE_WIDTH - 68, height: PAGE_HEIGHT - 68,
+      borderColor: accent, borderWidth: 0.75,
+    });
+    return p;
+  };
+  let page = framedPage();
 
   let y = PAGE_HEIGHT - 80;
   const maxWidth = PAGE_WIDTH - MARGIN_X * 2;
@@ -174,8 +172,10 @@ export async function generateCertificatePdf(raw: CertificatePdfInput): Promise<
   if (input.branding.logoUrl) {
     const img = await tryEmbedImage(doc, input.branding.logoUrl);
     if (img) {
-      const w = 90;
-      const h = (img.height / img.width) * w;
+      // A tall logo is bounded by its height, so it cannot push the text off the page.
+      const scale = Math.min(90 / img.width, 90 / img.height);
+      const w = img.width * scale;
+      const h = img.height * scale;
       page.drawImage(img, { x: (PAGE_WIDTH - w) / 2, y: y - h + 20, width: w, height: h });
       y -= h + 10;
     }
@@ -195,18 +195,28 @@ export async function generateCertificatePdf(raw: CertificatePdfInput): Promise<
   });
   y -= 44;
 
-  y = drawMarkdownBody(page, input.bodyMarkdown, {
-    x: MARGIN_X, y, maxWidth, font, bold, size: 12, lineHeight: 17,
-  });
+  // A long text is set smaller until it ends above the signature; one that is
+  // too long even then goes on to a further page, and the signature to the last.
+  const room = y - BODY_FLOOR;
+  const layouts = BODY_SIZES.map((size) => layOutBody(input.bodyMarkdown, { font, bold }, size, maxWidth));
+  const body = layouts.find((lines) => heightOf(lines) <= room) ?? layouts[BODY_SIZES.indexOf(10)];
+  for (const line of body) {
+    if (line.text && y < BODY_FLOOR) {
+      page = framedPage();
+      y = PAGE_HEIGHT - 80;
+    }
+    if (line.text) page.drawText(line.text, { x: MARGIN_X + line.x, y, size: line.size, font: line.bold ? bold : font });
+    y -= line.advance;
+  }
 
-  const sigY = Math.min(y - 30, 100);
+  const sigY = SIGNATURE_Y;
   page.drawLine({ start: { x: MARGIN_X, y: sigY }, end: { x: MARGIN_X + 220, y: sigY }, thickness: 1, color: rgb(0.3, 0.3, 0.3) });
   page.drawText(input.signatureName, { x: MARGIN_X, y: sigY - 16, size: 11, font: bold });
   if (input.signatureTitle) {
     page.drawText(input.signatureTitle, { x: MARGIN_X, y: sigY - 30, size: 10, font, color: rgb(0.4, 0.4, 0.4) });
   }
 
-  const dateStr = input.generatedAt.toISOString().slice(0, 10);
+  const dateStr = new Intl.DateTimeFormat(intlLocaleFor(input.locale), { dateStyle: 'long', timeZone: 'UTC' }).format(input.generatedAt);
   page.drawText(dateStr, {
     x: PAGE_WIDTH - MARGIN_X - font.widthOfTextAtSize(dateStr, 10),
     y: sigY - 16, size: 10, font, color: rgb(0.4, 0.4, 0.4),

@@ -4,6 +4,7 @@ import { getCardDictionary, resolveRequestVertical } from '@/i18n/server';
 import { toVerticalKey, type VerticalKey } from '@/lib/verticals';
 import { THEME_COLOR } from '@/lib/accent';
 import { hostBrand } from '@/lib/hostBrand';
+import { cardFonts } from '@/lib/ogFonts';
 
 // OpenGraph card for public profiles (#966, extracted from PR #1221): when a
 // /p/<userId> link is shared on LinkedIn/WhatsApp/Slack/X, the scraper gets a
@@ -84,7 +85,7 @@ export default async function OpengraphImage({
           <div style={{ color: BRAND_ACCENT, fontSize: 48, fontWeight: 700 }}>{brandName}</div>
         </div>
       ),
-      { width: 1200, height: 630 }
+      { width: 1200, height: 630, ...(await cardFonts()) }
     );
   }
 
@@ -227,6 +228,6 @@ export default async function OpengraphImage({
         </div>
       </div>
     ),
-    { width: 1200, height: 630 }
+    { width: 1200, height: 630, ...(await cardFonts()) }
   );
 }

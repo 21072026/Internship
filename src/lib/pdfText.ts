@@ -1,4 +1,5 @@
-// Text the standard 14 PDF fonts can draw (#1857; certificates #3319).
+// Text a PDF's fonts can draw (#1857; certificates #3319). Documents embed their own
+// font (pdfFonts.ts), which has the Turkish letters; the WinAnsi half below is its fallback.
 // pdf-lib's StandardFonts are WinAnsi (cp1252) encoded and THROW on
 // anything else — "WinAnsi cannot encode ı" — so a single Turkish name used
 // to turn a certificate or offer-letter download into a 500.
@@ -10,7 +11,7 @@
 // the only place this applies — on screen the text keeps every character.
 // Dependency-free: scripts/test/*.test.mjs imports it directly.
 
-const NO_DECOMPOSITION: Record<string, string> = { 'ı': 'i', 'ł': 'l', 'Ł': 'L', 'đ': 'd', 'Đ': 'D', 'ħ': 'h', 'Ħ': 'H' };
+const NO_DECOMPOSITION: Record<string, string> = { 'ı': 'i', 'ł': 'l', 'Ł': 'L', 'đ': 'd', 'Đ': 'D', 'ħ': 'h', 'Ħ': 'H', '₺': 'TL' };
 // WinAnsi (cp1252) beyond Latin-1: the printable characters in 0x80–0x9F.
 const CP1252_EXTRA = new Set('€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ');
 
@@ -19,10 +20,12 @@ function winAnsi(ch: string): boolean {
   return code === 0x09 || code === 0x0a || (code >= 0x20 && code <= 0x7e) || (code >= 0xa0 && code <= 0xff) || CP1252_EXTRA.has(ch);
 }
 
-export function pdfSafeText(text: string): string {
+/** `text` with every character `drawable` refuses folded as described above. */
+export function foldTo(text: string, drawable: (ch: string) => boolean): string {
   let out = '';
-  for (const ch of text) {
-    if (winAnsi(ch)) {
+  // Composed first: a font has ş, rarely the s and the cedilla apart (names from macOS files).
+  for (const ch of text.normalize('NFC')) {
+    if (drawable(ch)) {
       out += ch;
       continue;
     }
@@ -31,7 +34,11 @@ export function pdfSafeText(text: string): string {
       continue;
     }
     const base = ch.normalize('NFD').replace(/\p{M}/gu, '');
-    out += base && [...base].every(winAnsi) ? base : '?';
+    out += base && [...base].every(drawable) ? base : '?';
   }
   return out;
+}
+
+export function pdfSafeText(text: string): string {
+  return foldTo(text, winAnsi);
 }

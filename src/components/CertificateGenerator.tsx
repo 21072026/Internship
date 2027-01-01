@@ -5,13 +5,14 @@ import { Award, X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
-import { useT } from '@/i18n/client';
+import { useLocale, useT } from '@/i18n/client';
 import { templateToHtml } from '@/lib/renderTemplate';
 import { useModalFocus } from '@/components/ui/useModalFocus';
 import {
   buildCertificateBody,
   buildReferenceLetterBody,
   formatDuration,
+  hasAuthorNote,
   type CertificateVariant,
   type CertLocale,
 } from '@/lib/certificateTemplates';
@@ -44,9 +45,10 @@ export function CertificateGenerator({
 }) {
   const t = useT();
   const c = t.certificate;
+  const uiLocale = useLocale();
   const [open, setOpen] = useState(false);
   const [variant, setVariant] = useState<CertificateVariant>('CERTIFICATE');
-  const [locale, setLocale] = useState<CertLocale>('en');
+  const [locale, setLocale] = useState<CertLocale>(LOCALES.find((l) => l === uiLocale) ?? 'en');
   const [start, setStart] = useState(startDate.slice(0, 10));
   const [end, setEnd] = useState((completedAt ?? new Date().toISOString()).slice(0, 10));
   const [skills, setSkills] = useState<string[]>(mentee.skills);
@@ -82,9 +84,13 @@ export function CertificateGenerator({
   };
 
   const generate = async () => {
-    setGenerating(true);
     setError('');
     setSuccess(false);
+    if (variant === 'REFERENCE_LETTER' && hasAuthorNote(body)) {
+      setError(c.noteLeft);
+      return;
+    }
+    setGenerating(true);
     try {
       const res = await fetch(`/api/mentorship/${relationId}/certificate`, {
         method: 'POST',

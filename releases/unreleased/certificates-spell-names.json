@@ -1,0 +1,18 @@
+{
+  "bump": "patch",
+  "changelog": "- **Certificates, reference letters and offer letters spell names as they are written.** The PDFs were set in the standard fonts, which lack ş ğ ı İ, so \"Şule Yıldız\" was certified as \"Sule Yildiz\" and a price in ₺ ended in \"?\". They embed Liberation Sans now (`src/lib/pdfFonts.ts`, `@pdf-lib/fontkit`). A certificate with many skills lost its signature off the page and a long reference letter was cut off: the text is set smaller until it fits, then goes on to a second page. Skills are one paragraph, the date is written in the document's language, and a reference letter that still holds our note to its author is not generated. The share cards use the same font (`src/lib/ogFonts.ts`): titles are bold, and their Turkish letters, a public profile's name among them, are no longer requested from Google Fonts while the card is drawn.",
+  "notes": {
+    "en": [
+      "Certificates, reference letters and offer letters now print Turkish letters correctly.",
+      "A certificate with many skills keeps its signature, and a long reference letter continues on a second page."
+    ],
+    "tr": [
+      "Sertifika, referans mektubu ve teklif mektubunda Türkçe harfler artık doğru basılıyor.",
+      "Çok becerili sertifikada imza yerinde kalıyor, uzun referans mektubu ikinci sayfada devam ediyor."
+    ],
+    "de": [
+      "Zertifikate, Referenzschreiben und Angebotsschreiben drucken türkische Buchstaben jetzt richtig.",
+      "Ein Zertifikat mit vielen Fähigkeiten behält seine Unterschrift, ein langes Referenzschreiben geht auf einer zweiten Seite weiter."
+    ]
+  }
+}

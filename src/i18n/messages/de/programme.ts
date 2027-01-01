@@ -665,6 +665,7 @@ const messages: typeof en = {
     signatureTitlePlaceholder: 'z. B. Mentor',
     preview: 'Vorschau',
     generate: 'PDF erstellen',
+    noteLeft: 'Im Entwurf steht noch unser Hinweis in eckigen Klammern. Ersetze den Absatz zuerst durch deine eigenen Worte.',
     success: 'Zertifikat erstellt und in den Dokumenten des Mentees gespeichert.',
   },
   dynamicFields: {

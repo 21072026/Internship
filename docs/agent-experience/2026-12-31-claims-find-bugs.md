@@ -155,3 +155,7 @@
   of them.
 - **A proxy rule can be tried here (round 213).** The Caddy release binary runs in the container; a ten-line Node upstream
   that is stopped for four seconds shows what a visitor gets. `lb_try_duration` saves page requests, not posts with a body.
+- **Open the files we hand out (round 215).** The certificate had a test that it "renders" with Turkish letters; it
+  did, as "Sule Yildiz". Assert the text read back from the PDF, and look at it once with forty skills.
+- **next/og fetches fonts (round 216).** For every letter its built-in font lacks it asks Google Fonts, with that letter in
+  the address. Pass `fonts` (`cardFonts()`), and prove it by replacing `fetch` in a unit spec.
