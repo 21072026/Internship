@@ -28,6 +28,7 @@ const emails = {
   m3: uniqueEmail('hiring-m3'),
   m4: uniqueEmail('hiring-m4'),
   m5: uniqueEmail('hiring-m5'),
+  held: uniqueEmail('hiring-held'),
 };
 let org: { id: string };
 let emptyOrg: { id: string };
@@ -317,4 +318,25 @@ test('an offer that came to nothing waits for a new offer or a decision', async 
   await prisma.applicationEvent.create({ data: { applicationId: ids.fresh, fromStage: 'SCREENING', toStage: 'SHORTLISTED' } });
   expect((await queue()).total).toBe(0);
   await prisma.offer.delete({ where: { id: ended.id } });
+});
+
+test('an interview held without a result, and an open role whose start day is over, wait on the desk', async () => {
+  const queues = async () => (await (await adminCtx.get('/api/admin/hiring/queues')).json()).queues;
+  const mentee = await prisma.user.create({ data: { email: emails.held, password: 'x', role: 'MENTEE', orgId: org.id, fullName: 'Held Candidate', skills: [] }, select: { id: true } });
+  const pair = { orgId: org.id, companyId: company.id, requisitionId: ids.reqBusy, menteeId: mentee.id };
+  const application = await prisma.application.create({ data: { ...pair, stage: 'INTERVIEW', status: 'ACTIVE', createdAt: ago(9), events: { create: { fromStage: 'SHORTLISTED', toStage: 'INTERVIEW', createdAt: ago(6) } } }, select: { id: true } });
+  const interview = await prisma.interviewRequest.create({ data: { ...pair, status: 'SCHEDULED', scheduledAt: new Date(), createdAt: ago(7) }, select: { id: true } });
+  // Today's interview still has a day; a later one means the talks go on.
+  expect((await queues()).interviewsHeld.total).toBe(0);
+  await prisma.interviewRequest.update({ where: { id: interview.id }, data: { scheduledAt: ago(3) } });
+  expect((await queues()).interviewsHeld.items).toMatchObject([{ id: application.id, candidate: 'Held Candidate', daysWaiting: 3, href: `/admin/requisitions/${ids.reqBusy}` }]);
+  await prisma.applicationEvent.create({ data: { applicationId: application.id, fromStage: 'INTERVIEW', toStage: 'OFFER' } });
+  expect((await queues()).interviewsHeld.total).toBe(0);
+
+  // A start day is a day: today's is not over.
+  await prisma.requisition.update({ where: { id: ids.reqBusy }, data: { startDate: new Date(new Date().toISOString().slice(0, 10)) } });
+  await prisma.requisition.update({ where: { id: ids.reqFull }, data: { startDate: ago(30) } });
+  expect((await queues()).startPassed.total).toBe(0);
+  await prisma.requisition.update({ where: { id: ids.reqBusy }, data: { startDate: ago(5) } });
+  expect((await queues()).startPassed.items).toMatchObject([{ id: ids.reqBusy, href: `/admin/requisitions?search=${encodeURIComponent(`Busy role ${stamp}`)}` }]);
 });
