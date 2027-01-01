@@ -389,7 +389,13 @@ test('admin can withdraw a sent offer', async ({ page }) => {
 
     await signInAndSettle(page, s.adminEmail, s.pw, '/admin');
     await page.goto(`/admin/candidates/${s.mentee.id}`);
-    await expect(page.getByTestId(`offer-row-${offer.id}`)).toBeVisible({ timeout: 10_000 });
+    const row = page.getByTestId(`offer-row-${offer.id}`);
+    await expect(row).toBeVisible({ timeout: 10_000 });
+    // The card is a third of a laptop's width: the letter and the history went
+    // under the card beside it, where nobody could press them.
+    const right = (box: typeof row) => box.evaluate((el) => el.getBoundingClientRect().right);
+    const edge = await right(row);
+    for (const control of await row.locator('a, button').all()) expect(await right(control)).toBeLessThanOrEqual(edge);
     await page.getByRole('button', { name: 'Withdraw' }).first().click();
     await expect(page.getByTestId('confirm-dialog')).toBeVisible();
     const withdrawn = page.waitForResponse((r) => r.url().includes(`/api/offers/${offer.id}`) && r.request().method() === 'PATCH');

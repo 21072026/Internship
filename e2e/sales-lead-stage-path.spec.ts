@@ -110,6 +110,25 @@ test("a colleague's lead shows its stage and offers no move", async ({ page }) =
   await expect(page.getByTestId('lead-stage-path').getByRole('button')).toHaveCount(0);
 });
 
+// "Testphase läuft" and "Testphase abgelaufen" both read "Testphas…" on a small laptop.
+test('every stage is readable in full at 1024 px in German', async ({ page, baseURL }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await signIn(page);
+  await prisma.user.updateMany({ where: { email: repEmail }, data: { preferredLanguage: 'de' } });
+  await page.context().addCookies([{ name: 'locale', value: 'de', url: baseURL! }]);
+  try {
+    await gotoSettled(page, `/sales/leads/${ids.open}`);
+    const labels = page.getByTestId('lead-stage-path').locator('[data-testid^="lead-stage-"] > span');
+    await expect(labels.filter({ hasText: 'Testphase abgelaufen' })).toBeVisible();
+    // A wide font, as on a machine without the usual ones.
+    await page.addStyleTag({ content: '[data-testid^="lead-stage-"] { letter-spacing: 1px }' });
+    const cut = await labels.evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1).map((e) => e.textContent));
+    expect(cut).toEqual([]);
+  } finally {
+    await prisma.user.updateMany({ where: { email: repEmail }, data: { preferredLanguage: null } });
+  }
+});
+
 test('on a phone the select moves it, and a lost lead is no longer moved from here', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await signIn(page);

@@ -190,7 +190,7 @@ export function OfferManagementPanel({
 
   return (
     <Card data-testid="offer-management-panel">
-      <CardHeader className="flex items-center justify-between">
+      <CardHeader className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <CardTitle>{t.offers.title}</CardTitle>
         <May permission="company.write"><Button
           size="sm"
@@ -210,7 +210,7 @@ export function OfferManagementPanel({
           <p className="text-sm text-green-800 dark:text-green-200">
             {t.offers.suggestStage.replace('{stage}', hiredStage.label)}
           </p>
-          <div className="flex gap-2 flex-shrink-0">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <Button size="sm" loading={movingStage} onClick={moveStage} data-testid="offer-move-stage-button">
               <ArrowRight className="h-4 w-4 mr-1" />
               {t.offers.suggestStageMove}
@@ -258,7 +258,7 @@ export function OfferManagementPanel({
                     </p>
                   )}
                 </div>
-                <div className="flex gap-2 flex-shrink-0">
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
                   {o.status === 'DRAFT' && (
                     <>
                       <May permission="company.write"><Button size="sm" variant="outline" onClick={() => openWizard(o)}>
