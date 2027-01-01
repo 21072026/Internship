@@ -261,7 +261,7 @@ export const MARKETING_DEMO_ACCOUNTS = [
   { key: 'westfalen-leuchten', name: 'Westfalen Leuchtenhandel GmbH (Demo)', vatId: 'DE900000022', city: 'Dortmund', industry: 'E-Commerce · Beleuchtung', size: '50-100', contactName: 'Britta Schulte', stage: 'TRIAL_EXPIRED', openedAt: 94, inStage: 10, owner: 0, trialDays: 30 },
   { key: 'allgaeu-milchhof', name: 'Allgäuer Milchhof Direkt GmbH (Demo)', vatId: 'DE900000023', city: 'Kempten', industry: 'E-Commerce · Lebensmittel', size: '50-100', contactName: 'Josef Wiedemann', stage: 'TRIAL_EXPIRED', openedAt: 99, inStage: 15, owner: 1, trialDays: 30 },
   { key: 'pfalz-pflanzen', name: 'Pfalz Pflanzenversand GmbH (Demo)', vatId: 'DE900000024', city: 'Landau', industry: 'E-Commerce · Garten', size: '50-100', contactName: 'Miriam Zeller', stage: 'DEAL_WON', openedAt: 106, inStage: 7, owner: 2 },
-  { key: 'weser-sanitaer', name: 'Weser Sanitärhandel GmbH (Demo)', vatId: 'DE900000025', city: 'Bremen', industry: 'B2B · Sanitär', size: '100-250', contactName: 'Holger Ahrens', stage: 'DEAL_WON', openedAt: 113, inStage: 13, owner: 0 },
+  { key: 'weser-sanitaer', name: 'Weser Sanitärhandel GmbH (Demo)', vatId: 'DE900000025', city: 'Bremen', industry: 'B2B · Sanitär', size: '100-250', contactName: 'Holger Ahrens', stage: 'DEAL_WON', openedAt: 113, inStage: 1, owner: 0 },
 
   // ── Won ────────────────────────────────────────────────────────────────────
   { key: 'bodensee-buecher', name: 'Bodensee Büchergilde GmbH (Demo)', vatId: 'DE900000026', city: 'Konstanz', industry: 'E-Commerce · Bücher', size: '10-50', contactName: 'Clara Bühler', stage: 'DEAL_WON', openedAt: 121, inStage: 9, owner: 1 },
@@ -475,6 +475,8 @@ export async function seedMarketingDemo({ prisma, passwordHash, domain, log = co
         // Only for the accounts that really sign in. A record with a sentinel
         // password has no mailbox to verify and is not pretending to have one.
         emailVerified: password === passwordHash,
+        // Without one a German visitor reads "13:00 (GMT+0)" on the sales page.
+        timezone: 'Europe/Berlin',
         ...extra,
       },
       select: { id: true, orgId: true },

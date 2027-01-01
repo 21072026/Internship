@@ -67,6 +67,8 @@ test.describe('mentoring agreement at kickoff', () => {
     const card = asMentee.page.getByTestId('agreement-card');
     await expect(card).toHaveAttribute('data-state', 'pending', { timeout: 60_000 });
     await expect(card.getByTestId('agreement-text')).toContainText('Mentoring agreement');
+    // The starter text's first line is for the operator, not for the pair.
+    await expect(card.getByTestId('agreement-text')).not.toContainText('adapt this agreement');
     await expect(card.getByTestId('agreement-accept')).toBeDisabled();
     await card.getByTestId('agreement-checkbox').check();
     await card.getByTestId('agreement-accept').click();

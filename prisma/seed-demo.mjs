@@ -346,13 +346,15 @@ async function main() {
         cohortId: cohort.id,
         projectId: i === 3 ? project.id : null,
         pipelineStatus: m.stage,
-        startDate: new Date(Date.now() - (60 - i * 5) * 24 * 60 * 60 * 1000),
+        // The first one is the mentee a visitor signs in as, still at first contact:
+        // "you have been in this stage for 60 days" reads like a programme nobody runs.
+        startDate: new Date(Date.now() - (i === 0 ? 12 : 60 - i * 5) * 24 * 60 * 60 * 1000),
       },
     });
 
     // Interaction history (varied recency so the attention queue has content)
     await prisma.interactionLog.create({
-      data: { relationId: rel.id, type: 'Meeting', notes: 'Kick-off meeting (demo)', date: new Date(Date.now() - (30 - i * 3) * 24 * 60 * 60 * 1000) },
+      data: { relationId: rel.id, type: 'Meeting', notes: 'Kick-off meeting (demo)', date: new Date(Date.now() - (i === 0 ? 11 : 30 - i * 3) * 24 * 60 * 60 * 1000) },
     });
     if (i % 2 === 0) {
       await prisma.interactionLog.create({

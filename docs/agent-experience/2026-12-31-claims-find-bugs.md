@@ -131,3 +131,5 @@
   redirect for a guessed address belongs behind every language too.
 - **The first screen of a demo must not ask for what the demo switches off (round 202).** The mentee a visitor signs in as
   opened on "missing documents", and its button, an upload, is refused there.
+- **Open each role's first screen full length on a phone (round 203).** The mentee read a note written for the operator
+  above "I agree", and the mentor was told how to run the first week of somebody seven weeks in.

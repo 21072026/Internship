@@ -7,7 +7,7 @@ import { clientIp, type HeaderSource } from '@/lib/clientIp';
 import { agreementEffectiveFrom, agreementStatusOf, type AgreementStatus } from '@/lib/mentoringAgreementRule';
 import { defaultOrgId } from '@/lib/defaultOrg';
 import { orgWhere } from '@/lib/tenantFilter';
-import { DEFAULT_AGREEMENT_AUTHORITATIVE, DEFAULT_AGREEMENT_BODY, DEFAULT_AGREEMENT_VERSION } from '@/lib/mentoringAgreementDefault';
+import { agreementForPair, DEFAULT_AGREEMENT_AUTHORITATIVE, DEFAULT_AGREEMENT_BODY, DEFAULT_AGREEMENT_VERSION } from '@/lib/mentoringAgreementDefault';
 import { isUniqueViolation } from '@/lib/prismaErrors';
 
 /**
@@ -299,7 +299,8 @@ export async function agreementBlockFor(relationId: string, viewerId: string, lo
     version: active.version,
     locale: active.locale,
     authoritativeLocale: active.authoritativeLocale,
-    body: active.body,
+    // An admin who only looks keeps the note: it is addressed to them.
+    body: seat ? agreementForPair(active.body) : active.body,
     mentorAcceptedAt: mentorAcceptedAt?.toISOString() ?? null,
     menteeAcceptedAt: menteeAcceptedAt?.toISOString() ?? null,
     status: agreementStatusOf(mentorAcceptedAt, menteeAcceptedAt),

@@ -59,3 +59,16 @@ export const DEFAULT_AGREEMENT_BODY: Record<'en' | 'tr' | 'de', string> = {
 
 **Bedenken melden.** Wenn sich etwas nicht richtig anfühlt, können wir uns jederzeit an das Programmteam wenden, ohne vorher mit der anderen Person sprechen zu müssen.`,
 };
+
+const OPERATOR_NOTES = Object.values(DEFAULT_AGREEMENT_BODY).map((body) => body.split('\n\n', 1)[0]);
+
+/**
+ * The agreement as the pair reads it. The first line of the starter text is for
+ * whoever runs the programme; in front of a mentee it read "adapt this before
+ * you rely on it" right above "I agree". Only that exact line goes: the stored
+ * text, the admin's editor and a text somebody wrote are untouched.
+ */
+export function agreementForPair(body: string): string {
+  const note = OPERATOR_NOTES.find((line) => body.startsWith(line));
+  return note ? body.slice(note.length).trimStart() : body;
+}
