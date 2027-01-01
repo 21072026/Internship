@@ -17,7 +17,7 @@ export const STALL_DAYS_DEFAULT = 14;
 const STALL_DAYS_MIN = 1;
 const STALL_DAYS_MAX = 365;
 
-export const HIRING_QUEUES = ['awaitingDecision', 'toSchedule', 'scoresMissing', 'panelsToDecide', 'contactRequests', 'offersEnded', 'closedRoles', 'stalledApplications', 'offersExpiring', 'emptyRoles', 'unstatedHires'] as const;
+export const HIRING_QUEUES = ['awaitingDecision', 'toSchedule', 'scoresMissing', 'panelsToDecide', 'contactRequests', 'offersEnded', 'hiredElsewhere', 'closedRoles', 'stalledApplications', 'offersExpiring', 'emptyRoles', 'unstatedHires'] as const;
 export type HiringQueue = (typeof HIRING_QUEUES)[number];
 
 const DAY_MS = 86_400_000;

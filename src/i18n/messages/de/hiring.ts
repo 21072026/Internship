@@ -116,6 +116,14 @@ const messages: typeof en = {
     errors: { noConsent: 'Diese Person hat der Anzeige für Unternehmen nicht zugestimmt.', closed: 'Diese Stellenanforderung ist geschlossen.', conflict: 'Jemand anderes hat diese Bewerbung zuerst geändert. Die Liste wurde aktualisiert.', failed: 'Die Shortlist konnte nicht geändert werden.' },
   },
   candidateHiring: {
+    hiredElsewhere: {
+      title: 'Dieser Kandidat wurde für eine andere Stelle eingestellt. Noch offene Bewerbungen: {n}',
+      close: 'Übrige schließen',
+      confirm: 'Bewerbungen, die als zurückgezogen geschlossen werden: {n}. Ein noch anstehendes Interview und ein offenes Angebot entfallen ebenfalls, die Beteiligten werden benachrichtigt. Das lässt sich nicht rückgängig machen.',
+      done: 'Geschlossene Bewerbungen: {n}',
+      partial: 'Geschlossene Bewerbungen: {n}. Nicht geschlossen: {left}.',
+      failed: 'Die Bewerbungen konnten nicht geschlossen werden.',
+    },
     history: 'Verlauf',
     title: 'Recruiting', queueLink: 'Warteschlange der Interviewanfragen', empty: 'Noch kein Unternehmen hat Interesse an dieser Person gezeigt.', loadFailed: 'Die Recruiting-Informationen konnten nicht geladen werden.',
     applications: 'Bewerbungen', interests: 'Unternehmensinteresse', interviews: 'Interviewanfragen', noRequisition: 'Keine bestimmte Stelle',
@@ -360,6 +368,7 @@ const messages: typeof en = {
     },
   },
   hiringDesk: {
+    stillOpen: 'Offene Bewerbungen: {n}',
     offerEnd: { DECLINED: 'Vom Kandidaten abgelehnt', EXPIRED: 'Abgelaufen', WITHDRAWN: 'Zurückgezogen' },
     leftOpen: 'Unbeantwortete Bewerbungen: {n}',
     missingScores: 'Fehlende Bewertungen: {n}',
@@ -372,6 +381,7 @@ const messages: typeof en = {
       panelsToDecide: { title: 'Gespräche, die auf deine Entscheidung warten', empty: 'Jedes abgeschlossene Gesprächspanel hat ein Ergebnis.' },
       contactRequests: { title: 'Unternehmen, die Kontakt aufnehmen möchten', empty: 'Jede Kontaktanfrage ist beantwortet.' },
       offersEnded: { title: 'Kandidaten, deren Angebot nicht zustande kam', hint: 'Mach ein neues Angebot oder schließe die Bewerbung ab.', empty: 'Nach jedem erfolglosen Angebot wurde entschieden.' },
+      hiredElsewhere: { title: 'Eingestellt, aber woanders noch im Rennen', hint: 'Unternehmen warten vielleicht noch auf diese Person.', empty: 'Niemand, der eingestellt wurde, hat noch eine offene Bewerbung.' },
       closedRoles: { title: 'Geschlossene Stellen mit wartenden Bewerbungen', empty: 'Bei jeder geschlossenen Stelle sind alle Bewerbungen beantwortet.' },
       stalledApplications: { title: 'Festgefahrene Bewerbungen', hint: 'Seit {days} Tagen oder länger kein Phasenwechsel.', empty: 'Nichts festgefahren – jede offene Bewerbung hat sich kürzlich bewegt.' },
       offersExpiring: { title: 'Angebote, die in 7 Tagen ablaufen', empty: 'In den nächsten 7 Tagen läuft kein Angebot ab.' },

@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import bcrypt from 'bcryptjs';
 import { prisma, uniqueEmail } from './helpers/db';
+import { acceptConfirmDialog } from './helpers/confirm';
 import { gotoSettled, signInViaApi, submitSignInForm } from './helpers/auth';
 
 // #1398 — the candidate page's Hiring card and the read behind it:
@@ -138,5 +139,33 @@ test.describe.serial('#1398 candidate hiring card', () => {
     await gotoSettled(page, `/admin/candidates/${ids.quiet}`);
     await expect(page.getByTestId('candidate-hiring-empty')).toBeVisible({ timeout: 60_000 });
     await expect(page.getByTestId('candidate-hiring-loading')).toHaveCount(0);
+  });
+
+  test('somebody hired for one role is still open for another: the card says so and closes it', async ({ page }) => {
+    const day = 86_400_000;
+    const reqHired = await prisma.requisition.create({ data: { orgId: ids.orgA, companyId: (await prisma.requisition.findUniqueOrThrow({ where: { id: ids.reqAcme } })).companyId, title: `CH Hired ${stamp}`, status: 'FILLED', openings: 1, requiredSkills: [] } });
+    const reqLater = await prisma.requisition.create({ data: { orgId: ids.orgA, companyId: reqHired.companyId, title: `CH Later ${stamp}`, status: 'OPEN', openings: 1, requiredSkills: [] } });
+    const row = { orgId: ids.orgA, menteeId: ids.mentee, companyId: reqHired.companyId };
+    // The open application and its history are older than the hire.
+    const before = new Date(Date.now() - 10 * day);
+    await prisma.application.update({ where: { id: ids.app }, data: { createdAt: before } });
+    await prisma.applicationEvent.updateMany({ where: { applicationId: ids.app }, data: { createdAt: before } });
+    await prisma.application.create({ data: { ...row, requisitionId: reqHired.id, stage: 'HIRED', status: 'HIRED', decidedAt: new Date(Date.now() - 4 * day) } });
+    // Sent after the hire: a new search, left alone.
+    const later = await prisma.application.create({ data: { ...row, requisitionId: reqLater.id, stage: 'APPLIED', status: 'ACTIVE' } });
+
+    await apiLogin(page, emails.mentor);
+    expect((await (await page.request.get(`/api/candidates/${ids.mentee}/hiring`)).json()).openAfterHire).toBeUndefined();
+    await apiLogin(page, emails.admin);
+    const desk = async () => (await (await page.request.get('/api/admin/hiring/queues')).json()).queues.hiredElsewhere;
+    expect((await desk()).items).toMatchObject([{ id: ids.mentee, leftOpen: 1, daysWaiting: 4, href: `/admin/candidates/${ids.mentee}` }]);
+
+    await gotoSettled(page, `/admin/candidates/${ids.mentee}`);
+    await page.getByTestId('hired-elsewhere-close').click();
+    await acceptConfirmDialog(page);
+    await expect(page.getByTestId('hired-elsewhere-notice')).toHaveCount(0);
+    expect((await prisma.application.findUniqueOrThrow({ where: { id: ids.app } })).stage).toBe('WITHDRAWN');
+    expect((await prisma.application.findUniqueOrThrow({ where: { id: later.id } })).stage).toBe('APPLIED');
+    expect((await desk()).total).toBe(0);
   });
 });

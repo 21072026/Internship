@@ -6,6 +6,8 @@ import { Briefcase } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { RelativeTime } from '@/components/ui/RelativeTime';
+import { HiredElsewhereNotice } from '@/components/admin/HiredElsewhereNotice';
+import { recordChanged } from '@/lib/recordChange';
 import { fillTemplate } from '@/components/ui/fillTemplate';
 import { useT, useLocale } from '@/i18n/client';
 import { formatDateTimeWithZone } from '@/lib/relativeTime';
@@ -30,7 +32,7 @@ type InterviewRow = {
   declineReasonCode: string | null; cancelReason: string | null; proposedSlots: unknown;
   company: Company; requisition: Ref; decidedBy: { id: string; fullName: string } | null;
 };
-type Data = { applications: ApplicationRow[]; interests: InterestRow[]; interviewRequests: InterviewRow[] };
+type Data = { openAfterHire?: string[]; applications: ApplicationRow[]; interests: InterestRow[]; interviewRequests: InterviewRow[] };
 
 const INTEREST_VARIANT: Record<string, 'default' | 'success' | 'warning' | 'danger' | 'info'> = { INTERESTED: 'info', SHORTLISTED: 'success', PASS: 'default' };
 
@@ -43,9 +45,11 @@ export function CandidateHiringPanel({ candidateId }: { candidateId: string }) {
   const [state, setState] = useState<'loading' | 'failed' | 'ready' | 'hidden'>('loading');
   const [data, setData] = useState<Data>({ applications: [], interests: [], interviewRequests: [] });
 
+  const [version, setVersion] = useState(0);
+
+  useEffect(() => { setState('loading'); }, [candidateId]);
   useEffect(() => {
     let live = true;
-    setState('loading');
     fetch(`/api/candidates/${candidateId}/hiring`)
       .then(async (r) => {
         const body = await r.json().catch(() => null);
@@ -55,7 +59,7 @@ export function CandidateHiringPanel({ candidateId }: { candidateId: string }) {
       })
       .catch(() => { if (live) setState('failed'); });
     return () => { live = false; };
-  }, [candidateId]);
+  }, [candidateId, version]);
 
   const stageLabel = (s: string) => (t.requisitionPipeline.stages as Record<string, string>)[s] ?? s;
   const irLabel = (s: string) => (t.interviewRequests.statuses as Record<string, string>)[s] ?? s;
@@ -81,6 +85,7 @@ export function CandidateHiringPanel({ candidateId }: { candidateId: string }) {
         </div>
       ) : (
         <div className="space-y-5 text-sm">
+          <HiredElsewhereNotice applicationIds={data.openAfterHire ?? []} onDone={() => { setVersion((v) => v + 1); recordChanged(); }} />
           {data.applications.length > 0 && (
             <section aria-labelledby="hiring-applications">
               <h3 id="hiring-applications" className="mb-2 font-semibold text-gray-900 dark:text-gray-100">{text.applications}</h3>

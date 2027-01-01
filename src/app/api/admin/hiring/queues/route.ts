@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { Prisma } from '@prisma/client';
 import { applicationsWithEndedOffer } from '@/lib/endedOffers';
+import { openApplicationsOfHired } from '@/lib/hiredElsewhere';
 import { panelsMissingScores, panelsToDecide } from '@/lib/panelsToDecide';
 import { blindLabel, isBlindFor } from '@/lib/blindReview';
 import { requirePermission } from '@/lib/authz';
@@ -40,12 +41,14 @@ import {
 //   panelsToDecide       a finished interview panel without an outcome (src/lib/panelsToDecide.ts)
 //   contactRequests      a company asked to write to a candidate (#1394), nobody answered
 //   offersEnded          an open application whose last offer was declined, lapsed or withdrawn (src/lib/endedOffers.ts)
+//   hiredElsewhere       somebody hired for one role, with older applications still open (src/lib/hiredElsewhere.ts)
 //   closedRoles          a role filled or cancelled with applicants still unanswered
 //   stalledApplications  an open Application whose latest ApplicationEvent is
 //                        older than `hiringStallDays` (the clock is derived
 //                        from the events, #1828 — terminal stages never appear,
 //                        because only status ACTIVE is open); one left on a
-//                        closed role, or after an ended offer, is counted there instead
+//                        closed role, after an ended offer or of somebody
+//                        hired elsewhere is counted there instead
 //   offersExpiring       Offer SENT with expiresAt in the next 7 days, soonest first
 //   emptyRoles           Requisition OPEN with a seat left and no open application
 //   unstatedHires        ledger rows nobody answered "how was the job found?" for
@@ -114,8 +117,15 @@ export async function GET(request: Request) {
       const all = new URL(request.url).searchParams.get('all');
       const takeOf = (queue: HiringQueue) => (all === queue ? HIRING_QUEUE_ALL : HIRING_QUEUE_TAKE);
 
-      const [undecided, unscored, ended] = await Promise.all([panelsToDecide(orgId), panelsMissingScores(orgId, now), applicationsWithEndedOffer(orgId)]);
-      if (ended.length > 0) stalledWhere.id = { notIn: ended.map((a) => a.id) };
+      const [undecided, unscored, endedOffers, afterHire] = await Promise.all([
+        panelsToDecide(orgId), panelsMissingScores(orgId, now), applicationsWithEndedOffer(orgId), openApplicationsOfHired(orgId),
+      ]);
+      const hiredIds = new Set(afterHire.map((a) => a.id));
+      const ended = endedOffers.filter((a) => !hiredIds.has(a.id));
+      const hired = [...Map.groupBy(afterHire, (a) => a.menteeId)].map(([menteeId, open]) => ({ menteeId, hiredAt: open[0].hiredAt, open: open.length }));
+      const hiredShown = hired.slice(0, takeOf('hiredElsewhere'));
+      const elsewhere = [...hiredIds, ...ended.map((a) => a.id)];
+      if (elsewhere.length > 0) stalledWhere.id = { notIn: elsewhere };
       const endedShown = ended.slice(0, takeOf('offersEnded'));
       const unscoredShown = unscored.slice(0, HIRING_QUEUE_TAKE);
       const undecidedShown = undecided.slice(0, HIRING_QUEUE_TAKE);
@@ -224,7 +234,7 @@ export async function GET(request: Request) {
 
       // A panel keeps its candidate as a bare id.
       const subjects = await prisma.user.findMany({
-        where: { orgId, id: { in: panels.map((p) => p.subjectId) } },
+        where: { orgId, id: { in: [...panels.map((p) => p.subjectId), ...hiredShown.map((h) => h.menteeId)] } },
         select: { id: true, fullName: true },
       });
       const subjectOf = new Map(subjects.map((s) => [s.id, s.fullName]));
@@ -312,6 +322,16 @@ export async function GET(request: Request) {
                 href: `/admin/candidates/${mentee.id}`,
               }] : [];
             }),
+          },
+          hiredElsewhere: {
+            total: hired.length,
+            items: hiredShown.map((h) => ({
+              id: h.menteeId,
+              candidate: subjectOf.get(h.menteeId) ?? '',
+              leftOpen: h.open,
+              daysWaiting: wholeDaysBetween(h.hiredAt, now),
+              href: `/admin/candidates/${h.menteeId}`,
+            })),
           },
           closedRoles: {
             total: closedTotal,
