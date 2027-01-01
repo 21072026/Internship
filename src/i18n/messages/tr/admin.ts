@@ -207,6 +207,7 @@ const messages: typeof en = {
     },
   },
   usersAdmin: {
+    closedBy: 'Kapatan',
     title: 'Kullanıcılar',
     subtitle: 'Tüm hesapları yönet — erişimi aç veya kapat',
     active: 'Aktif',

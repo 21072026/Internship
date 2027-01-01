@@ -1,3 +1,4 @@
+import { rosterActor } from '@/lib/rosterDeprovisionRule';
 import { pageNumber } from '@/lib/listUrlState';
 import { WAITING_FOR_REVIEW } from '@/lib/accountOpened';
 import { NextResponse } from 'next/server';
@@ -11,7 +12,7 @@ import { pairAttentionWhere } from '@/lib/quietNow';
 import { FOLLOW_UP_LATE_FILTER, QUIET_FILTER } from '@/lib/unassignedCandidates';
 import { resolveOrgId } from '@/lib/orgScope';
 import { withTenantScope } from '@/lib/orgContext';
-import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
+import { tenantWhere, withinTenant, requiredOrgTenant } from '@/lib/tenantFilter';
 import { accountState } from '@/lib/accountState';
 import { getMentorAvailability } from '@/lib/mentorAvailability';
 import type { Prisma } from '@prisma/client';
@@ -57,6 +58,8 @@ const SELECTS = {
     // On the bench (#1778): the directory badges it and offers "return".
     participantState: true,
     benchedReason: true,
+    // Who switched the account off: resolved to a name below, never sent raw.
+    deactivatedBy: true,
   },
   // Admin mentor pickers (#942): a name plus what's needed to derive
   // availability. `activeMenteeCount` and `availability` are computed below,
@@ -128,9 +131,28 @@ function withAccountState<T extends object>(users: T[]) {
 }
 
 // The directory prints the address; the state above was derived from the stored one.
-async function shownInDirectory<T extends object>(view: string | null, users: T[]): Promise<T[]> {
+async function shownInDirectory<T extends object>(view: string | null, users: T[], tenant: Awaited<ReturnType<typeof tenantWhere>>): Promise<T[]> {
   if (view !== 'directory') return users;
-  return (await withRealEmails(users as (T & { id: string; email: string })[])) as T[];
+  const [shown, closed] = await Promise.all([
+    withRealEmails(users as (T & { id: string; email: string })[]),
+    closedByNames(users as { deactivatedBy?: string | null }[], tenant),
+  ]);
+  return shown.map((u) => {
+    const { deactivatedBy, ...rest } = u as typeof u & { deactivatedBy?: string | null };
+    return { ...rest, closedBy: (deactivatedBy && closed.get(deactivatedBy)) || null };
+  }) as unknown as T[];
+}
+
+/** `User.deactivatedBy` (a colleague's id, or "roster:<feedId>") to the name an admin knows. */
+async function closedByNames(users: { deactivatedBy?: string | null }[], tenant: Awaited<ReturnType<typeof tenantWhere>>) {
+  const actors = [...new Set(users.map((u) => u.deactivatedBy).filter((v): v is string => !!v))];
+  const feedIds = actors.filter((a) => a.startsWith(rosterActor(''))).map((a) => a.slice(rosterActor('').length));
+  const people = actors.filter((a) => !a.startsWith(rosterActor('')));
+  const [named, feeds] = await Promise.all([
+    people.length ? prisma.user.findMany({ where: withinTenant({ id: { in: people } }, tenant), select: { id: true, fullName: true } }) : [],
+    feedIds.length ? prisma.rosterFeed.findMany({ where: withinTenant({ id: { in: feedIds } }, requiredOrgTenant(tenant)), select: { id: true, name: true } }) : [],
+  ]);
+  return new Map([...named.map((p) => [p.id, p.fullName] as const), ...feeds.map((f) => [rosterActor(f.id), f.name] as const)]);
 }
 
 /**
@@ -315,7 +337,7 @@ export async function GET(request: Request) {
       const pageParam = searchParams.get('page');
       if (!pageParam) {
         const users = await prisma.user.findMany({ where, select, orderBy: { createdAt: 'desc' } });
-        return NextResponse.json({ users: view === 'picker' ? users : await withActiveMentees(await shownInDirectory(view, withAccountState(users)), tenant, resolveOrgId(session), grants) });
+        return NextResponse.json({ users: view === 'picker' ? users : await withActiveMentees(await shownInDirectory(view, withAccountState(users), tenant), tenant, resolveOrgId(session), grants) });
       }
 
       const page = pageNumber(pageParam);
@@ -344,7 +366,7 @@ export async function GET(request: Request) {
             .then(([active, waiting, archived]) => ({ active, waiting, archived: archived > waiting ? archived : 0 }))
         : undefined;
 
-      return NextResponse.json({ users: view === 'picker' ? users : await withActiveMentees(await shownInDirectory(view, withAccountState(users)), tenant, resolveOrgId(session), grants), total, page, perPage, archivedCount, waitingCount, elsewhere });
+      return NextResponse.json({ users: view === 'picker' ? users : await withActiveMentees(await shownInDirectory(view, withAccountState(users), tenant), tenant, resolveOrgId(session), grants), total, page, perPage, archivedCount, waitingCount, elsewhere });
     });
   } catch (error) {
     logger.error('Get users error', { error });

@@ -20,7 +20,10 @@ import { viewerTimeZone } from '@/lib/timezone';
 
 type Ref = { id: string; title: string } | null;
 type Company = { id: string; name: string };
-type ApplicationRow = { id: string; stage: string; source: string; dispositionCode: string | null; updatedAt: string; requisition: Ref & { status?: string }; company: Company };
+type StageEvent = { id: string; toStage: string; note: string | null; createdAt: string; actor: { fullName: string } | null };
+type ApplicationRow = {
+  events?: StageEvent[];
+  id: string; stage: string; source: string; dispositionCode: string | null; updatedAt: string; requisition: Ref & { status?: string }; company: Company };
 type InterestRow = { id: string; status: string; note?: string | null; updatedAt: string; company: Company; requisition: Ref };
 type InterviewRow = {
   id: string; status: string; scheduledAt: string | null; decidedAt: string | null; createdAt: string;
@@ -91,6 +94,20 @@ export function CandidateHiringPanel({ candidateId }: { candidateId: string }) {
                       {a.source === 'ADMIN' && <Badge>{t.requisitionDetail.sourceAdmin}</Badge>}
                       <span className="text-xs text-gray-600 dark:text-gray-400"><RelativeTime date={a.updatedAt} locale={locale} /></span>
                     </div>
+                    {!!a.events?.length && (
+                      <details className="w-full" data-testid={`candidate-hiring-history-${a.id}`}>
+                        <summary className="cursor-pointer text-xs font-medium text-blue-700 dark:text-blue-300">{text.history}: {a.events.length}</summary>
+                        <ul className="mt-1 space-y-1 border-l border-gray-200 pl-3 text-xs text-gray-600 dark:border-gray-700 dark:text-gray-400">
+                          {a.events.map((e) => (
+                            <li key={e.id}>
+                              <span className="font-medium text-gray-900 dark:text-gray-100">{stageLabel(e.toStage)}</span>
+                              {e.actor && <> · {e.actor.fullName}</>} · <RelativeTime date={e.createdAt} locale={locale} />
+                              {e.note && <p className="whitespace-pre-line break-words text-gray-700 dark:text-gray-300">{e.note}</p>}
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    )}
                   </li>
                 ))}
               </ul>

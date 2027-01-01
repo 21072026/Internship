@@ -101,6 +101,7 @@ const messages: typeof en = {
     errors: { noConsent: 'Diese Person hat der Anzeige für Unternehmen nicht zugestimmt.', closed: 'Diese Stellenanforderung ist geschlossen.', conflict: 'Jemand anderes hat diese Bewerbung zuerst geändert. Die Liste wurde aktualisiert.', failed: 'Die Shortlist konnte nicht geändert werden.' },
   },
   candidateHiring: {
+    history: 'Verlauf',
     title: 'Recruiting', queueLink: 'Warteschlange der Interviewanfragen', empty: 'Noch kein Unternehmen hat Interesse an dieser Person gezeigt.', loadFailed: 'Die Recruiting-Informationen konnten nicht geladen werden.',
     applications: 'Bewerbungen', interests: 'Unternehmensinteresse', interviews: 'Interviewanfragen', noRequisition: 'Keine bestimmte Stelle',
     interestStatuses: { INTERESTED: 'Interessiert', SHORTLISTED: 'Auf der Shortlist', PASS: 'Abgelehnt' },

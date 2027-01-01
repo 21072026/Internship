@@ -729,7 +729,6 @@ export default function AdminRosterFeedsPage() {
                     )}
                   </p>
                   {f.pausedReason && <p className="text-sm text-amber-700">{interpolate(L.pausedReason, { reason: importReasonText(f.pausedReason, t.importReasons) })}</p>}
-                  {f.pausedReason && <p className="text-sm text-amber-700">{interpolate(L.pausedReason, { reason: f.pausedReason })}</p>}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <May permission="org.integrations.write"><Button type="button" size="sm" variant="outline" loading={busy === `dry-${f.id}`} onClick={() => run(f, true)} data-testid={`roster-dry-run-${f.id}`}>
