@@ -11,6 +11,8 @@ const messages: typeof en = {
     endsOn: 'Bitiş: {date}',
     meets: 'görüşme: {rhythm}',
     endDate: 'Planlanan bitiş:',
+    endingFilter: 'Bitişi yaklaşan ya da geçen',
+    endPassed: 'Bitiş günü geçti',
     noEndDate: 'Bitiş tarihi belirlenmedi',
     extendedTimes: '{n} kez uzatıldı',
     extendBy: '{n} ay uzat',

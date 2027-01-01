@@ -581,6 +581,7 @@ const messages = {
     daysLeft: '{d} days left',
   },
   trialEnd: {
+    endingFilter: 'Trial ending within 7 days',
     title: 'Trial end',
     date: 'Trial ends on',
     save: 'Save trial end',

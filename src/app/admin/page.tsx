@@ -31,7 +31,9 @@ import { FirstRunPanel } from '@/components/FirstRunPanel';
 import { invitationProgress } from '@/lib/invitationProgress';
 import { RelationLifecycleBadge } from '@/components/ui/RelationLifecycleBadge';
 import { CLOCK_RUNS_FOR, overdueStageWhere } from '@/lib/stageClock';
-import { pairAttentionWhere } from '@/lib/quietNow';
+import { endingPairWhere, pairAttentionWhere } from '@/lib/quietNow';
+import { ENDING_FILTER } from '@/lib/relationEnding';
+import { NOTICE_GIVEN_FILTER, TRIAL_ENDING_FILTER, customerDateWhere } from '@/lib/customerDates';
 import { resolveOrgId } from '@/lib/orgScope';
 import { OVERDUE_FILTER, FOLLOW_UP_LATE_FILTER, QUIET_FILTER, UNASSIGNED_FILTER, unassignedMenteeWhere } from '@/lib/unassignedCandidates';
 import { I18nScope } from '@/i18n/scope';
@@ -59,6 +61,7 @@ async function getStats(session: Session | null, stages: Awaited<ReturnType<type
     ? (grantRelationTerms(grants).length ? { mentorships: { some: rel } } : NOBODY)
     : {}) as Prisma.CompanyWhereInput;
   return withTenantScope(session, async () => {
+  const ending = await endingPairWhere(resolveOrgId(session));
   const [quiet, late] = await Promise.all([QUIET_FILTER, FOLLOW_UP_LATE_FILTER].map((f) => pairAttentionWhere(f, resolveOrgId(session))));
   // People, by the where of the list the number opens.
   const waitingCount = (waiting: Prisma.MentorshipRelationWhereInput | null) => prisma.user.count({
@@ -67,7 +70,7 @@ async function getStats(session: Session | null, stages: Awaited<ReturnType<type
       tenant,
     ),
   });
-  const [menteeCount, mentorCount, companyCount, activeRelations, recentRelations, recentCandidates, pipelineGroups, overdueCount, totalRelations, unassignedCount, quietCount, lateCount, sampleCount] =
+  const [menteeCount, mentorCount, companyCount, activeRelations, recentRelations, recentCandidates, pipelineGroups, overdueCount, totalRelations, unassignedCount, quietCount, lateCount, trialEndingCount, noticeGivenCount, endingCount, sampleCount] =
     await Promise.all([
       prisma.user.count({ where: withinTenant<Prisma.UserWhereInput>({ AND: [{ role: 'MENTEE', isActive: true }, mentees] }, tenant) }),
       prisma.user.count({ where: withinTenant<Prisma.UserWhereInput>({ AND: [{ role: 'MENTOR', isActive: true }, mentors] }, tenant) }),
@@ -127,6 +130,11 @@ async function getStats(session: Session | null, stages: Awaited<ReturnType<type
       waitingCount(quiet),
       // The planned follow-up day has passed: ?status=follow-up-late.
       waitingCount(late),
+      // MARKETING: ?status=trial-ending and ?status=notice-given. No other funnel has these stages.
+      waitingCount(customerDateWhere(TRIAL_ENDING_FILTER)),
+      waitingCount(customerDateWhere(NOTICE_GIVEN_FILTER)),
+      // Pairs, by the where of /admin/mentorship?attention=ending.
+      prisma.mentorshipRelation.count({ where: withinTenant<Prisma.MentorshipRelationWhereInput>({ AND: [ending, rel] }, tenant) }),
       prisma.user.count({ where: withinTenant<Prisma.UserWhereInput>({ sampleData: true }, tenant) }),
     ]);
 
@@ -147,6 +155,9 @@ async function getStats(session: Session | null, stages: Awaited<ReturnType<type
     unassignedCount,
     quietCount,
     lateCount,
+    endingCount,
+    trialEndingCount,
+    noticeGivenCount,
     sampleCount,
     programScoped: grants !== null,
   };
@@ -332,6 +343,28 @@ async function AdminDashboard() {
                       className="font-medium text-blue-600 hover:underline"
                     >
                       {t.dashboard.followUpLateLink.replace('{n}', String(stats.lateCount))}
+                    </Link>
+                  )}
+                  {([
+                    [TRIAL_ENDING_FILTER, stats.trialEndingCount, t.dashboard.trialEndingLink],
+                    [NOTICE_GIVEN_FILTER, stats.noticeGivenCount, t.dashboard.noticeGivenLink],
+                  ] as const).map(([filter, n, text]) => n > 0 && (
+                    <Link
+                      key={filter}
+                      href={`/admin/candidates?status=${filter}`}
+                      data-testid={`dashboard-${filter}`}
+                      className="font-medium text-blue-600 hover:underline"
+                    >
+                      {text.replace('{n}', String(n))}
+                    </Link>
+                  ))}
+                  {hasMentorship && stats.endingCount > 0 && (
+                    <Link
+                      href={`/admin/mentorship?attention=${ENDING_FILTER}`}
+                      data-testid="dashboard-ending"
+                      className="font-medium text-blue-600 hover:underline"
+                    >
+                      {t.dashboard.endingLink.replace('{n}', String(stats.endingCount))}
                     </Link>
                   )}
                   {stats.quietCount > 0 && (

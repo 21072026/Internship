@@ -11,6 +11,8 @@ const messages: typeof en = {
     endsOn: 'Endet am {date}',
     meets: 'Treffen {rhythm}',
     endDate: 'Geplantes Ende:',
+    endingFilter: 'Ende naht oder ist vorbei',
+    endPassed: 'Enddatum vorbei',
     noEndDate: 'Kein Enddatum vereinbart',
     extendedTimes: '{n}× verlängert',
     extendBy: 'Um {n} Monate verlängern',

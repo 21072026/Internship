@@ -11,6 +11,9 @@ import { ListSortSelect } from '@/components/ListSortSelect';
 import { SavedViews } from '@/components/SavedViews';
 import { AssignMentorInline } from '@/components/admin/AssignMentorInline';
 import { FollowUpChip } from '@/components/FollowUpChip';
+import { TrialEndChip } from '@/components/TrialEndPanel';
+import { ContractEndChip } from '@/components/ContractEndPanel';
+import { NOTICE_GIVEN_FILTER, TRIAL_ENDING_FILTER } from '@/lib/customerDates';
 import { BulkFollowUp, type PlanFollowUp } from '@/components/admin/BulkFollowUp';
 import type { MentorAvailability } from '@/lib/mentorAvailability';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
@@ -81,12 +84,24 @@ interface Candidate {
     /** src/lib/lastContact.ts; null = no contact yet. */
     lastContactAt?: string | null;
     nextActionAt?: string | null;
+    trialEndsAt?: string | null;
+    contractEndsAt?: string | null;
     /** COACHING pairs are badged (#1507); absent reads as PLACEMENT. */
     kind?: string | null;
     mentor: { id: string; fullName: string };
     company: { id: string; name: string } | null;
     contact?: { email: string | null } | null;
   }[];
+}
+
+/** When a running trial, or the contract of a customer who gave notice, ends. */
+function CustomerDates({ relation }: { relation: Candidate['menteeRelations'][number] }) {
+  return (
+    <div className="empty:hidden">
+      {relation.trialEndsAt && <TrialEndChip pipelineStatus={relation.pipelineStatus} trialEndsAt={relation.trialEndsAt} />}
+      <ContractEndChip pipelineStatus={relation.pipelineStatus} contractEndsAt={relation.contractEndsAt} />
+    </div>
+  );
 }
 
 const MIN_GRAD_YEAR = 2010;
@@ -368,6 +383,7 @@ export default function CandidatesPage() {
     { value: FOLLOW_UP_LATE_FILTER, label: t.listView.followUpLate },
     { value: NO_FOLLOW_UP_FILTER, label: t.listView.noFollowUp },
     { value: QUIET_FILTER, label: t.listView.noRecentContact },
+    ...(isMarketing ? [{ value: TRIAL_ENDING_FILTER, label: t.trialEnd.endingFilter }, { value: NOTICE_GIVEN_FILTER, label: t.contractEnd.title }] : []),
   ];
 
   useListScroll(!loading);
@@ -864,6 +880,7 @@ export default function CandidatesPage() {
                       <p className="text-xs text-gray-600 dark:text-gray-300">{t.listView.lastContact}: {lastContact(activeRelation.lastContactAt)}</p>
                     )}
                     {activeRelation?.nextActionAt && <p><FollowUpChip at={activeRelation.nextActionAt} /></p>}
+                    {activeRelation && isMarketing && <CustomerDates relation={activeRelation} />}
                   </div>
                   <div className="flex max-w-[9rem] flex-shrink-0 flex-col items-end gap-1">
                     <Badge data-testid="candidate-mobile-stage" variant={activeRelation?.pipelineStatus ? 'info' : 'warning'} className="max-w-full text-center whitespace-normal break-words">
@@ -964,6 +981,7 @@ export default function CandidatesPage() {
                 <td className="whitespace-nowrap" data-testid={`candidate-last-contact-${candidate.id}`}>
                   {activeRelation ? lastContact(activeRelation.lastContactAt) : t.common.none}
                   {activeRelation?.nextActionAt && <div><FollowUpChip at={activeRelation.nextActionAt} /></div>}
+                  {activeRelation && isMarketing && <CustomerDates relation={activeRelation} />}
                 </td>
                 <td className="hidden whitespace-nowrap 2xl:table-cell print:table-cell">{candidate.phone || t.common.none}</td>
                 <td className="hidden 2xl:table-cell print:table-cell"><TagChips tags={(candidate.tags ?? []).map((ut) => ut.tag)} /></td>
@@ -1049,6 +1067,7 @@ export default function CandidatesPage() {
                     </p>
                   )}
                   {activeRelation?.nextActionAt && <p><FollowUpChip at={activeRelation.nextActionAt} /></p>}
+                    {activeRelation && isMarketing && <CustomerDates relation={activeRelation} />}
                 </div>
 
                 {candidate.skills.length > 0 && (

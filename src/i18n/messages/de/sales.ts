@@ -546,6 +546,7 @@ const messages: typeof en = {
     daysLeft: 'noch {d} Tage',
   },
   trialEnd: {
+    endingFilter: 'Testphase endet in den nächsten 7 Tagen',
     title: 'Ende der Testphase',
     date: 'Testphase endet am',
     save: 'Enddatum speichern',

@@ -21,6 +21,9 @@
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** `?attention=ending`: live pairs whose agreed end is near or has passed (src/lib/quietNow.ts). */
+export const ENDING_FILTER = 'ending';
+
 export const DEFAULT_ENDING_LEAD_DAYS = 14;
 export const MAX_ENDING_LEAD_DAYS = 90;
 /** "Behind" = the gap since the last meeting is more than 1.5 × the agreed interval. */
