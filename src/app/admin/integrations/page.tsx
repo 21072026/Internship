@@ -24,6 +24,7 @@ import { KlaviyoCard } from '@/components/admin/KlaviyoCard';
 import { ChatAppsCard } from '@/components/admin/ChatAppsCard';
 import { WebhookDeliveries } from '@/components/admin/WebhookDeliveries';
 import { useVertical } from '@/lib/verticalClient';
+import { isKeyEnding } from '@/lib/integrationsWaiting';
 import { TabStrip, useUrlTab } from '@/components/ui/UrlTabs';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
@@ -624,6 +625,12 @@ export default function IntegrationsPage() {
                     <p className="text-xs text-gray-500 dark:text-gray-400" data-testid={`api-key-expiry-${k.id}`}>
                       {k.expiresAt ? `${t.integrations.keyExpires}: ${formatDate(k.expiresAt, locale)}` : t.integrations.keyNoExpiry}
                     </p>
+                    {isKeyEnding(k) && (
+                      <p className="flex items-center gap-1 text-xs text-amber-700 dark:text-amber-300" data-testid={`api-key-ending-${k.id}`}>
+                        <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        {t.integrations.keyEndingSoon}
+                      </p>
+                    )}
                     {!k.expiresAt && !k.revokedAt && (
                       <p
                         className="flex items-center gap-1 text-xs text-amber-700 dark:text-amber-300"

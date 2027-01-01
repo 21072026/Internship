@@ -59,6 +59,7 @@ const messages: typeof en = {
   },
   projects: {
     waitingToJoin: 'Katılma talebi bekleyen projeler',
+    pastEnd: 'Bitiş tarihi geçti', pastEndRunning: 'Bitiş tarihi geçen, hâlâ süren projeler',
     filterAll: 'Tümü', searchPlaceholder: 'Proje, sahip, üye veya teknoloji ara…',
     joinHint: 'Bu projede çalışmak ister misiniz? Giriş yapıp katılma talebi gönderin. Talebinize ekip karar verir.',
     capacityReached: 'Şu anda yeni proje oluşturulamıyor. Mevcut projelerin etkilenmez — lütfen daha sonra tekrar dene.',
