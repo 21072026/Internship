@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "**Last contact in the companies list** (#4967): `GET /api/companies` answers `lastContactAt` per company on the page (newest over the records the reader may see, never for the company's own account), shown on the card and in the table. `?contact=quiet` keeps companies with an open record and no contact for the organisation's reminder period.",
+  "notes": {
+    "en": ["The companies list shows when a company was last in contact, and a new filter lists the ones that have gone quiet."],
+    "tr": ["Şirket listesi bir şirketle son temasın ne zaman olduğunu gösteriyor; yeni süzgeç de sessiz kalanları listeler."],
+    "de": ["Die Unternehmensliste zeigt, wann zuletzt Kontakt mit einem Unternehmen bestand, und ein neuer Filter listet die, bei denen es still geworden ist."]
+  }
+}
