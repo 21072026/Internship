@@ -56,6 +56,7 @@ const SELECTS = {
     twoFactorEnabled: true,
     // On the bench (#1778): the directory badges it and offers "return".
     participantState: true,
+    benchedReason: true,
   },
   // Admin mentor pickers (#942): a name plus what's needed to derive
   // availability. `activeMenteeCount` and `availability` are computed below,

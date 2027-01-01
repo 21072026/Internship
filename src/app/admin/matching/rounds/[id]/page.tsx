@@ -15,6 +15,7 @@ import { useT } from '@/i18n/client';
 import { resultCountMessage, useFilterAnnouncement } from '@/hooks/useFilterAnnouncement';
 import type { MatchScore } from '@/lib/matching/types';
 import type { RoundDiagnostics } from '@/lib/matching/roundDiagnostics';
+import { DEFAULT_MIN_SCORE } from '@/lib/matching/round';
 import { matchesSearch } from '@/lib/searchText';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
@@ -57,7 +58,7 @@ interface Round {
   name: string;
   status: RoundStatus;
   cohort: { id: string; name: string } | null;
-  stats: { proposed?: number; unmatched?: Record<string, number>; mentorsUsed?: number; mentorsAtCapacity?: number; durationMs?: number };
+  stats: { proposed?: number; unmatched?: Record<string, number>; mentorsUsed?: number; mentorsAtCapacity?: number; durationMs?: number; minScore?: number };
   proposals: Proposal[];
 }
 
@@ -92,6 +93,8 @@ export default function MatchRoundBoardPage() {
   const [swapFor, setSwapFor] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [busy, setBusy] = useState(false);
+  // Empty = the last run's floor, or the default on a first run.
+  const [minScore, setMinScore] = useState<string | null>(null);
   const [msg, setMsg] = useState('');
   const [confirm, setConfirm] = useState<'publish' | 'discard' | null>(null);
 
@@ -167,6 +170,7 @@ export default function MatchRoundBoardPage() {
   if (missing) return <RecordMissing list="/admin/matching/rounds" />;
   if (!round) return <SkeletonRows rows={5} />;
   const stats = round.stats ?? {};
+  const floor = minScore ?? String(stats.minScore ?? DEFAULT_MIN_SCORE);
   const unmatchedTotal = Object.values(stats.unmatched ?? {}).reduce((a, n) => a + (n ?? 0), 0);
 
   return (
@@ -185,19 +189,28 @@ export default function MatchRoundBoardPage() {
           </div>
         </div>
         {editable && (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-end gap-2">
             {round.status === 'DRAFT' && (
-              <>
-                <Button data-testid="round-run" onClick={() => call(`/api/admin/match-rounds/${id}/run`, { method: 'POST' })} loading={busy}>
+              <form
+                className="flex flex-wrap items-end gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void call(`/api/admin/match-rounds/${id}/run`, { method: 'POST', body: JSON.stringify({ minScore: Number(floor) }) });
+                }}
+              >
+                <div className="w-52">
+                  <Input id="round-min-score" type="number" required min={0} max={100} step={1} label={L.minScore} value={floor} onChange={(e) => setMinScore(e.target.value)} data-testid="round-min-score" />
+                </div>
+                <Button type="submit" data-testid="round-run" loading={busy}>
                   <Play className="mr-1 h-4 w-4" aria-hidden />
                   {round.proposals.length ? L.rerun : L.run}
                 </Button>
                 {round.proposals.length > 0 && (
-                  <Button variant="secondary" data-testid="round-to-review" disabled={busy} onClick={() => call(`/api/admin/match-rounds/${id}`, { method: 'PATCH', body: JSON.stringify({ status: 'REVIEW' }) })}>
+                  <Button type="button" variant="secondary" data-testid="round-to-review" disabled={busy} onClick={() => call(`/api/admin/match-rounds/${id}`, { method: 'PATCH', body: JSON.stringify({ status: 'REVIEW' }) })}>
                     {L.toReview}
                   </Button>
                 )}
-              </>
+              </form>
             )}
             {round.status === 'REVIEW' && (
               <>
@@ -215,6 +228,7 @@ export default function MatchRoundBoardPage() {
         )}
       </div>
 
+      {editable && round.status === 'DRAFT' && <p className="text-sm text-gray-500">{L.minScoreHint}</p>}
       {msg && <p role="alert" data-testid="round-message" className="rounded-md bg-amber-50 px-4 py-2 text-sm text-amber-800">{msg}</p>}
 
       <Card>

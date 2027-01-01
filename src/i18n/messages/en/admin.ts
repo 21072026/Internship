@@ -2,6 +2,7 @@ const messages = {
   // Refusals only an administration screen can meet, kept apart from `apiErrors`
   // so the daily screens do not carry them (read through `adminFailure()`).
   adminErrors: {
+    survey_window_order: 'The last day for answers must be after the first one.',
     slug_invalid: 'This short name cannot be used. Letters, digits and hyphens are allowed.',
     slug_taken: 'Another organization already uses this short name.',
     invalid_brand_color: 'Give the colour as a hex value, for example #2563eb.',

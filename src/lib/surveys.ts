@@ -18,12 +18,12 @@ import { Prisma, type SurveyAnonymity, type SurveyAudience, type SurveyStatus } 
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { SURVEY_MIN_RESPONSES } from '@/lib/surveyPrivacy';
-import { isSurveyQuestionType, QUESTION_KEY_RE, validateSurveyAnswer, type SurveyQuestionType } from '@/lib/surveySchema';
+import { isSurveyQuestionType, QUESTION_KEY_RE, surveyWindow, validateSurveyAnswer, type SurveyQuestionType } from '@/lib/surveySchema';
 import type { ValidationErrorKey } from '@/lib/forms/schema';
 
 /** A write the current state refuses — the route answers 409 with `code`. */
 export class SurveyConflict extends Error {
-  constructor(public code: 'questions_locked' | 'reopen_draft' | 'not_open' | 'already_responded') {
+  constructor(public code: 'questions_locked' | 'reopen_draft' | 'survey_window_order' | 'not_open' | 'already_responded') {
     super(code);
   }
 }
@@ -129,8 +129,13 @@ export async function createSurvey(orgId: string | null, input: z.infer<typeof c
  * changing who sees an answer after people answered would break the promise
  * they answered under, so this schema does not accept them at all.
  */
-export async function updateSurvey(survey: { id: string; status: SurveyStatus }, patch: z.infer<typeof updateSurveySchema>) {
+export async function updateSurvey(survey: { id: string; status: SurveyStatus; opensAt: Date | null; closesAt: Date | null }, patch: z.infer<typeof updateSurveySchema>) {
   if (patch.status === 'DRAFT' && survey.status !== 'DRAFT') throw new SurveyConflict('reopen_draft');
+  const opensAt = patch.opensAt === undefined ? survey.opensAt : patch.opensAt ? new Date(patch.opensAt) : null;
+  let closesAt = patch.closesAt === undefined ? survey.closesAt : patch.closesAt ? new Date(patch.closesAt) : null;
+  // Opened (again) after its last day: that day is over, or nobody could answer.
+  if (patch.status === 'OPEN' && patch.closesAt === undefined && closesAt && closesAt <= new Date()) closesAt = null;
+  if (opensAt && closesAt && closesAt <= opensAt) throw new SurveyConflict('survey_window_order');
   return prisma.$transaction(async (tx) => {
     if (patch.questions) {
       if (survey.status === 'DRAFT') {
@@ -157,8 +162,8 @@ export async function updateSurvey(survey: { id: string; status: SurveyStatus },
         ...(patch.title ? { title: patch.title } : {}),
         ...(patch.intro !== undefined ? { intro: patch.intro ?? Prisma.DbNull } : {}),
         ...(patch.status ? { status: patch.status as SurveyStatus } : {}),
-        ...(patch.opensAt !== undefined ? { opensAt: patch.opensAt ? new Date(patch.opensAt) : null } : {}),
-        ...(patch.closesAt !== undefined ? { closesAt: patch.closesAt ? new Date(patch.closesAt) : null } : {}),
+        opensAt,
+        closesAt,
         ...(patch.minResponses !== undefined ? { minResponses: patch.minResponses } : {}),
       },
       include: SURVEY_INCLUDE,
@@ -188,9 +193,7 @@ export function surveyAcceptsAnswers(
   survey: { status: SurveyStatus; opensAt: Date | null; closesAt: Date | null },
   now: Date = new Date(),
 ): boolean {
-  if (survey.status !== 'OPEN') return false;
-  if (survey.opensAt && survey.opensAt > now) return false;
-  return !(survey.closesAt && survey.closesAt <= now);
+  return survey.status === 'OPEN' && surveyWindow(survey, now) === 'inside';
 }
 
 export interface SubmitInput {

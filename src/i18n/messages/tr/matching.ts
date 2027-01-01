@@ -242,6 +242,8 @@ const messages: typeof en = {
     fileTooLarge: 'Dosya tek bir içe aktarma için çok büyük.',
   },
   matchRounds: {
+    minScore: 'En düşük puan (0–100)',
+    minScoreHint: 'Daha düşük puanlı eşleşme önerilmez; kişi eşleşmeyenlerde kalır.',
     title: 'Eşleştirme turları',
     intro: 'Mentor bekleyen herkesi tek geçişte eşleştir, her öneriyi incele, kilitlediklerini yayınla. Yayınlayana kadar kimse atanmaz.',
     rulesLink: 'Eşleştirme kuralları',

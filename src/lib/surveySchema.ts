@@ -34,6 +34,15 @@ export function validateSurveyAnswer(q: SurveyQuestionDef, value: unknown): Vali
   return validateResponse(toFieldDef(q), value);
 }
 
+/**
+ * Where `now` lies in a survey's answering window: before its first day, after
+ * its last, or inside. The one rule the answering side and the admin list read.
+ */
+export function surveyWindow(survey: { opensAt: Date | string | null; closesAt: Date | string | null }, now: Date = new Date()): 'before' | 'inside' | 'after' {
+  if (survey.opensAt && new Date(survey.opensAt) > now) return 'before';
+  return survey.closesAt && new Date(survey.closesAt) <= now ? 'after' : 'inside';
+}
+
 /** A `{ en?, tr?, de? }` JSON value in `locale`, falling back to EN, then any language. */
 export function pickLocalized(text: unknown, locale: string): string {
   const t = (text && typeof text === 'object' ? text : {}) as Record<string, string | undefined>;

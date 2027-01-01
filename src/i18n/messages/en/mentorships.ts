@@ -607,6 +607,12 @@ const messages = {
   // Answering a survey from the mailed link, no login (#1881). The thank-you
   // reuses programSurvey.thankYou.
   bench: {
+    explain: 'They can still sign in, but are not matched and get no nudges.',
+    reason: 'Reason (optional)',
+    reasonHint: 'Shown in the user list to everyone who can open it.',
+    writeAgain: 'Write to them again on (optional)',
+    writeAgainHint: 'Only for people who agreed to hear from you again.',
+    noConsent: 'No date was kept for {n}: they have not agreed to hear from you again.',
     view: 'On the bench',
     badge: 'On the bench',
     benchOne: 'Bench',

@@ -2,6 +2,7 @@ import type en from '../en/admin.ts';
 
 const messages: typeof en = {
   adminErrors: {
+    survey_window_order: 'Son gün, ilk günden sonra olmalı.',
     slug_invalid: 'Bu kısa ad kullanılamaz. Harf, rakam ve tire kullanılabilir.',
     slug_taken: 'Bu kısa adı başka bir kurum kullanıyor.',
     invalid_brand_color: 'Rengi hex değeri olarak gir, örneğin #2563eb.',

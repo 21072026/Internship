@@ -32,6 +32,17 @@ test('round board: run, swap, lock two, publish through the dialog', async ({ pa
 
     await page.getByTestId('round-run').click();
     await expect(page.getByTestId('round-stats')).toBeVisible();
+    // Floor 0 proposes a pair with nothing in common too; the next run starts from the last floor.
+    const floor = page.getByTestId('round-min-score');
+    await expect(floor).toHaveValue('1');
+    await floor.fill('0');
+    await page.getByTestId('round-run').click();
+    await expect(page.getByTestId(`proposal-lock-${m3.id}`)).toBeVisible();
+    await gotoSettled(page, page.url());
+    await expect(floor).toHaveValue('0');
+    await floor.fill('1');
+    await page.getByTestId('round-run').click();
+    await expect(page.getByTestId(`proposal-lock-${m3.id}`)).toHaveCount(0);
     // Why the Cobol mentee has nobody.
     const unmatched = page.getByTestId('round-unmatched');
     await expect(unmatched).toContainText('No mentor scores high enough');

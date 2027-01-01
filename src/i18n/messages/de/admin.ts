@@ -2,6 +2,7 @@ import type en from '../en/admin.ts';
 
 const messages: typeof en = {
   adminErrors: {
+    survey_window_order: 'Der letzte Tag muss nach dem ersten liegen.',
     slug_invalid: 'Dieser Kurzname ist nicht möglich. Erlaubt sind Buchstaben, Ziffern und Bindestriche.',
     slug_taken: 'Diesen Kurznamen verwendet schon eine andere Organisation.',
     invalid_brand_color: 'Gib die Farbe als Hex-Wert an, zum Beispiel #2563eb.',

@@ -7,7 +7,9 @@ import { Smile, ArrowRight } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { useLocale, useT } from '@/i18n/client';
-import { pickLocalized } from '@/lib/surveySchema';
+import { pickLocalized, surveyWindow } from '@/lib/surveySchema';
+import { formatDate } from '@/lib/relativeTime';
+import { SurveyEditDialog, type EditedSurvey } from '@/components/admin/SurveyEditDialog';
 import { SurveyCampaigns } from '@/components/admin/SurveyCampaigns';
 import { SurveyFromInstrument, type Instrument } from '@/components/admin/SurveyFromInstrument';
 import { Button } from '@/components/ui/Button';
@@ -21,9 +23,7 @@ import { May } from '@/lib/adminTierClient';
 // here from a built-in instrument (#1877); a free-form question builder is not
 // part of this screen.
 
-interface SurveyRow {
-  id: string;
-  title: unknown;
+interface SurveyRow extends EditedSurvey {
   status: 'DRAFT' | 'OPEN' | 'CLOSED';
   anonymity: 'IDENTIFIED' | 'CONFIDENTIAL' | 'ANONYMOUS';
   _count: { invitations: number; responses: number };
@@ -40,6 +40,7 @@ export default function AdminSurveysPage() {
   const [failed, setFailed] = useState(false);
   const [reload, setReload] = useState(0);
   const [busy, setBusy] = useState('');
+  const [editing, setEditing] = useState<SurveyRow | null>(null);
   const confirm = useConfirm();
   const write = useAdminWrite();
 
@@ -91,12 +92,19 @@ export default function AdminSurveysPage() {
                 <div className="min-w-0 flex-1 basis-full sm:basis-0">
                   <p className="font-medium text-gray-900 dark:text-gray-100 break-words">{pickLocalized(row.title, locale)}</p>
                   <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-gray-500">
-                    <Badge variant={STATUS_VARIANT[row.status]}>{s[`status_${row.status}`]}</Badge>
+                    {row.status === 'OPEN' && surveyWindow(row) !== 'inside' ? (
+                      <Badge variant="warning" data-testid={`survey-window-${row.id}`}>{surveyWindow(row) === 'before' ? s.window_before : s.window_after}</Badge>
+                    ) : (
+                      <Badge variant={STATUS_VARIANT[row.status]}>{s[`status_${row.status}`]}</Badge>
+                    )}
                     <Badge variant="purple">{s[`anonymity_${row.anonymity}`]}</Badge>
                     <span>{s.responses.replace('{n}', String(row._count.responses))}</span>
+                    {row.opensAt && surveyWindow(row) === 'before' && <span>{s.editOpens}: {formatDate(row.opensAt, locale)}</span>}
+                    {row.closesAt && <span data-testid={`survey-closes-${row.id}`}>{s.editCloses}: {formatDate(row.closesAt, locale)}</span>}
                   </div>
                 </div>
                 <May permission="content.write">
+                  <Button type="button" size="sm" variant="outline" onClick={() => setEditing(row)} aria-label={`${t.common.edit}: ${pickLocalized(row.title, locale)}`} data-testid={`survey-edit-${row.id}`}>{t.common.edit}</Button>
                   <Button type="button" size="sm" variant="outline" loading={busy === row.id} onClick={() => void setStatus(row, row.status === 'OPEN' ? 'CLOSED' : 'OPEN')} data-testid={`survey-status-${row.id}`}>
                     {row.status === 'OPEN' ? s.closeSurvey : row.status === 'DRAFT' ? s.openSurvey : s.reopenSurvey}
                   </Button>
@@ -120,6 +128,7 @@ export default function AdminSurveysPage() {
           ))}
         </ul>
       )}
+      {editing && <SurveyEditDialog survey={editing} onClose={() => setEditing(null)} onSaved={() => setReload((n) => n + 1)} />}
     </div>
   );
 }

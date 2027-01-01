@@ -76,3 +76,10 @@ export type ProposalAction = keyof typeof PROPOSAL_ACTIONS;
 
 /** Proposals hold a mentor's seat while they can still be published. */
 export const SEAT_HOLDING_STATES = ['DRAFT', 'LOCKED'] as const satisfies readonly ProposalState[];
+
+/**
+ * The minimum when the round names none: a pair with nothing in common (score
+ * 0) is not a proposal. Without it an admin with no capacity set and no skills
+ * — in the pool, unlimited headroom — would absorb every mentee nobody else fits.
+ */
+export const DEFAULT_MIN_SCORE = 1;
