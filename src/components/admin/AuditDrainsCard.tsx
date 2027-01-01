@@ -38,6 +38,8 @@ interface Drain {
   lastOkAt: string | null;
   lastError: string | null;
   failures: number;
+  /** Stopped after repeated failures, not by a person. */
+  selfPaused?: boolean;
   nextAttemptAt: string | null;
   createdAt: string;
 }
@@ -163,7 +165,7 @@ export function AuditDrainsCard({ onLocked }: { onLocked?: () => void }) {
       ) : (
         <div className="divide-y divide-gray-50 dark:divide-gray-800" data-testid="audit-drain-list">
           {drains.map((d) => {
-            const pausedAuto = !d.active && d.failures > 0;
+            const pausedAuto = d.selfPaused === true;
             return (
               <div key={d.id} className="py-2 text-sm" data-testid={`audit-drain-${d.id}`}>
                 <div className="flex items-start justify-between gap-2">

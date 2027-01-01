@@ -1,5 +1,6 @@
 'use client';
 
+import { notArchived } from '@/lib/notArchived';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
@@ -123,7 +124,7 @@ export function CompanyContactsEditor({
     if (companies) return;
     const res = await fetch('/api/companies?all=1&view=names').catch(() => null);
     const data = res && res.ok ? await res.json().catch(() => null) : null;
-    setCompanies(((data?.companies ?? []) as { id: string; name: string }[]).filter((c) => c.id !== companyId));
+    setCompanies(notArchived((data?.companies ?? []) as { id: string; name: string; archivedAt?: string | null }[]).filter((c) => c.id !== companyId));
   };
 
   return (

@@ -161,6 +161,13 @@ export async function GET(request: Request) {
       ? { verificationStatus: verification }
       : undefined;
 
+    // The admin list opens on the companies we work with (`0`) and keeps the
+    // others in an archive (`1`). Any other value is no filter: a picker gets
+    // `archivedAt` with each row and decides itself.
+    const archived = searchParams.get('archived');
+    const archiveFilter: Prisma.CompanyWhereInput | undefined =
+      archived === '1' ? { archivedAt: { not: null } } : archived === '0' ? { archivedAt: null } : undefined;
+
     // The same two columns the client-side `filter()` used to match on, so the
     // move to the server is not also a change of what "search" means.
     const searchFilter = search
@@ -190,7 +197,7 @@ export async function GET(request: Request) {
       // middleware reads). Every query below
       // (count, the derived-sort head and tail, the `company: { is: where }`
       // relation filter) is built from this one `where`.
-      const where = andScope<Prisma.CompanyWhereInput>(
+      const matching = andScope<Prisma.CompanyWhereInput>(
         scope,
         (await tenantWhere(session)) as Prisma.CompanyWhereInput,
         searchFilter,
@@ -200,9 +207,10 @@ export async function GET(request: Request) {
         verificationFilter,
         quietFilter,
       );
+      const where = andScope<Prisma.CompanyWhereInput>(matching, archiveFilter);
       // A company picker shows names: every row of them, without the accounts behind.
       if (searchParams.get('view') === 'names') {
-        const companies = await prisma.company.findMany({ where, select: { id: true, name: true }, orderBy: COMPANY_NAME_ORDER });
+        const companies = await prisma.company.findMany({ where, select: { id: true, name: true, archivedAt: true }, orderBy: COMPANY_NAME_ORDER });
         return NextResponse.json({ companies, total: companies.length });
       }
       const include = {
@@ -217,6 +225,10 @@ export async function GET(request: Request) {
       };
 
       const total = await prisma.company.count({ where });
+      // What the same search and filters find on the other side of the archive.
+      const elsewhere = archiveFilter
+        ? await prisma.company.count({ where: withinTenant<Prisma.CompanyWhereInput>({ AND: [matching, { archivedAt: archived === '1' ? null : { not: null } }] }, await tenantWhere(session)) })
+        : undefined;
       const skip = (page - 1) * pageSize;
 
       let companies;
@@ -367,6 +379,7 @@ export async function GET(request: Request) {
           redactCompanyForReader({ ...c, lastContactAt: contactAt.get(c.id) ?? null, accountOwner: ownerById.get(c.accountOwnerId ?? '') ?? null }, session.user.role)
         ),
         total,
+        elsewhere,
         page,
         pageSize,
         sort,

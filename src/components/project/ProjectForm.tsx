@@ -1,5 +1,6 @@
 'use client';
 
+import { notArchived } from '@/lib/notArchived';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -113,7 +114,7 @@ export function ProjectForm({
   const [error, setError] = useState('');
   const [mentors, setMentors] = useState<{ id: string; fullName: string }[]>([]);
   const [mentees, setMentees] = useState<{ id: string; fullName: string }[]>([]);
-  const [companies, setCompanies] = useState<{ id: string; name: string }[]>([]);
+  const [companies, setCompanies] = useState<{ id: string; name: string; archivedAt?: string | null }[]>([]);
   const [ownersFailed, setOwnersFailed] = useState(false);
   const [ownerType, setOwnerType] = useState(project?.ownerType ?? 'ADMIN');
   const [ownerUserId, setOwnerUserId] = useState(project?.ownerUser?.id ?? '');
@@ -127,7 +128,7 @@ export function ProjectForm({
     const [people, all] = await Promise.all([
       loadJson<{ users?: { id: string; fullName: string; role: string }[] }>('/api/users?view=picker'),
       // `all=1`: the company picker offers every company, not one page (#2437).
-      loadJson<{ companies?: { id: string; name: string }[] }>('/api/companies?all=1&view=names'),
+      loadJson<{ companies?: { id: string; name: string; archivedAt?: string | null }[] }>('/api/companies?all=1&view=names'),
     ]);
     if (people.state === 'ok') {
       const users = people.data.users ?? [];
@@ -307,7 +308,7 @@ export function ProjectForm({
             )}
             {ownerType === 'COMPANY' && (
               <SearchSelect label={t.projects.ownerCompany} testId="project-owner-company" value={ownerCompanyId} onChange={setOwnerCompanyId}
-                options={[{ value: '', label: '—' }, ...companies.map((c) => ({ value: c.id, label: c.name }))]} />
+                options={[{ value: '', label: '—' }, ...notArchived(companies, ownerCompanyId).map((c) => ({ value: c.id, label: c.name }))]} />
             )}
           </div>
         )}

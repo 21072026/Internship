@@ -76,6 +76,9 @@ export async function attachInquiryToCompany(input: {
   });
   if (claimed.count !== 1) return { kind: 'already_converted' };
 
+  // They wrote again, so the account is not over after all.
+  await prisma.company.updateMany({ where: withinTenant({ id: company.id, archivedAt: { not: null } }, tenant), data: { archivedAt: null } });
+
   // The permission is the account's, for one address: another person of the
   // same company proves nothing about the contact on file.
   if (company.contactEmail && normalizeAddress(company.contactEmail) === normalizeAddress(inquiry.email)) {

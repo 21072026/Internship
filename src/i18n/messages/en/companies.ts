@@ -343,6 +343,15 @@ const messages = {
   },
   similarCompanies: { hint: 'This company may already be on file. Check these first:', addAnyway: 'Add anyway' },
   companiesPage: {
+    archiving: {
+      current: 'Current',
+      archive: 'Archive',
+      archiveIt: 'Archive',
+      restoreIt: 'Take out of the archive',
+      archivedDone: '"{name}" is archived. Its records and reports stay as they are.',
+      restoredDone: '"{name}" is back on the list.',
+      notice: 'This company is in the archive: it is off the list and the pickers, and its records stay.',
+    },
     exportExcel: 'Export (Excel)',
     exportSheet: 'Companies',
     exportColumns: { name: 'Company', size: 'Size', address: 'Address' },

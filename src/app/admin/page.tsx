@@ -85,7 +85,7 @@ async function getStats(session: Session | null, stages: Awaited<ReturnType<type
     await Promise.all([
       prisma.user.count({ where: withinTenant<Prisma.UserWhereInput>({ AND: [{ role: 'MENTEE', isActive: true }, mentees] }, tenant) }),
       prisma.user.count({ where: withinTenant<Prisma.UserWhereInput>({ AND: [{ role: 'MENTOR', isActive: true }, mentors] }, tenant) }),
-      prisma.company.count({ where: withinTenant<Prisma.CompanyWhereInput>(companies, tenant) }),
+      prisma.company.count({ where: withinTenant<Prisma.CompanyWhereInput>({ AND: [{ archivedAt: null }, companies] }, tenant) }),
       prisma.mentorshipRelation.count({ where: withinTenant<Prisma.MentorshipRelationWhereInput>({ AND: [{ status: 'ACTIVE' }, rel] }, tenant) }),
       prisma.mentorshipRelation.findMany({
         where: withinTenant<Prisma.MentorshipRelationWhereInput>(rel, tenant),

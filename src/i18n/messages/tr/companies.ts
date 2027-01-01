@@ -341,6 +341,15 @@ const messages: typeof en = {
   },
   similarCompanies: { hint: 'Bu şirket zaten kayıtlı olabilir. Önce şunlara bak:', addAnyway: 'Yine de ekle' },
   companiesPage: {
+    archiving: {
+      current: 'Çalıştıklarımız',
+      archive: 'Arşiv',
+      archiveIt: 'Arşivle',
+      restoreIt: 'Arşivden çıkar',
+      archivedDone: '"{name}" arşivlendi. Kayıtları ve raporları olduğu gibi kalır.',
+      restoredDone: '"{name}" yeniden listede.',
+      notice: 'Bu şirket arşivde: listede ve seçim kutularında görünmez, kayıtları durur.',
+    },
     exportExcel: 'Dışa aktar (Excel)',
     exportSheet: 'Şirketler',
     exportColumns: { name: 'Şirket', size: 'Büyüklük', address: 'Adres' },

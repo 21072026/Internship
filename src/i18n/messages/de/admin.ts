@@ -34,6 +34,7 @@ const messages: typeof en = {
     mail_failed: 'Die E-Mail konnte nicht gesendet werden. Prüfe die E-Mail-Einstellungen und versuche es erneut.',
     no_own_email: 'Dein Konto hat keine E-Mail-Adresse.',
     not_a_rep: 'Das kann nur eine aktive Vertriebsperson übernehmen.',
+    company_open_roles: 'Dieses Unternehmen hat noch eine offene Stelle. Schließe oder pausiere sie zuerst.',
     external_id_taken: 'Diese externe ID wird schon von einem anderen Unternehmen verwendet.',
     protected_fields: 'Einige dieser Felder lassen sich hier nicht ändern.',
     newsletter_empty: 'Schreibe in mindestens einer Sprache einen Betreff, eine Einleitung und einen Tipp.',

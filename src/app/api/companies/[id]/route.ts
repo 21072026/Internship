@@ -6,10 +6,10 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
-import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
+import { requiredOrgTenant, tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { z } from 'zod';
 import { TEXT_LIMITS } from '@/lib/textLimits';
-import { openPositionsInclude } from '@/lib/openPositions';
+import { OPEN_POSITION_STATUS, openPositionsInclude } from '@/lib/openPositions';
 import { redactCompanyForReader } from '@/lib/companyVisibility';
 import { NO_MATCH, scopeForRole, logScopeDenial, andScope } from '@/lib/authzScope';
 import { logViewActivity } from '@/lib/activity';
@@ -48,6 +48,8 @@ const updateCompanySchema = z.object({
   websiteUrl: z.string().max(TEXT_LIMITS.companyWebsiteUrl).refine((v) => v === '' || isSafeWebsiteUrl(v), 'https URL').optional(),
   isPublicProfile: z.boolean().optional(),
   publicRoles: z.boolean().optional(),
+  // Into the archive and back; refused while a role of theirs is still open.
+  archived: z.boolean().optional(),
   // No `needs` any more (#1875). This PUT used to delete every CompanyNeed of
   // the company and recreate them — new ids on every save, so each edit handed
   // the deploy's converter a fresh set of rows to turn into requisitions. Open
@@ -184,17 +186,21 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       );
     }
 
-    const { contactEmail, country, externalId: rawExternalId, about, websiteUrl, ...companyData } = parsed.data;
+    const { contactEmail, country, externalId: rawExternalId, about, websiteUrl, archived, ...companyData } = parsed.data;
     // Blank means "no external id", never an empty-string id that every other
     // blank would then collide with.
     const externalId = rawExternalId === undefined ? undefined : rawExternalId || null;
 
     const inTenant = await prisma.company.findFirst({
       where: withinTenant({ id }, await tenantWhere(session)),
-      select: { id: true },
+      select: { id: true, archivedAt: true },
     });
     if (!inTenant) {
       return NextResponse.json({ error: 'Company not found' }, { status: 404 });
+    }
+    // Candidates would go on applying to a company nobody here looks at.
+    if (archived && (await prisma.requisition.count({ where: withinTenant({ companyId: id, status: OPEN_POSITION_STATUS }, requiredOrgTenant(await tenantWhere(session))) })) > 0) {
+      return NextResponse.json({ error: 'This company still has open roles', code: 'company_open_roles' }, { status: 409 });
     }
 
     // One external id, one account — within THIS tenant (#2560). There is no
@@ -234,6 +240,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
           ...(country !== undefined && { country: country || null }),
           ...(externalId !== undefined && { externalId }),
           ...(about !== undefined && { about: about.trim() || null }),
+          ...(archived !== undefined && { archivedAt: archived ? (inTenant.archivedAt ?? new Date()) : null }),
           ...(websiteUrl !== undefined && { websiteUrl: websiteUrl || null }),
         },
         include: { requisitions: openPositionsInclude },

@@ -194,6 +194,7 @@ export async function campaignCandidates(input: {
       ...searchWhere<Prisma.CompanyWhereInput>(input.q ?? '', (text) => [{ name: text }]),
       ...(input.stage ? { mentorships: { some: { pipelineStatus: input.stage } } } : {}),
       ...(input.channel ? { channels: { some: { channel: input.channel, status: 'USING' } } } : {}),
+      archivedAt: null,
       postRecipients: { none: { campaignId: input.campaignId } },
     },
     input.tenant,

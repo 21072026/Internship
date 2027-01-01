@@ -82,7 +82,7 @@ export async function GET(request: Request) {
       prisma.requisition.count({ where }),
       prisma.company.findMany({
         where: andScope(companyScope, { orgId: scope.orgId }),
-        select: { id: true, name: true }, orderBy: { name: 'asc' },
+        select: { id: true, name: true, archivedAt: true }, orderBy: { name: 'asc' },
       }),
       prisma.user.findMany({
         where: { orgId: scope.orgId, role: 'COMPANY', isActive: true, ...(scope.session.user.role === 'COMPANY' ? { companyId: scope.session.user.companyId! } : {}) },

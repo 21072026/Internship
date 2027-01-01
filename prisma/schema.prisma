@@ -2341,6 +2341,9 @@ model Company {
   // is also set by an event that merely moved an existing account. Nullable
   // and unbackfilled: only events ingested after it exists carry it.
   createdBySource    String?       @db.VarChar(40)
+  // We no longer work with them: off the company list and the pickers for new
+  // work, while every record, report and login stays (src/lib/notArchived.ts).
+  archivedAt         DateTime?
   // Who looks after this account (#4162): an active ADMIN/MENTOR of the same
   // org, set by an admin or the sales dispatcher. NULL = nobody named; the
   // owners of its records are then the only answer, as before. It is separate

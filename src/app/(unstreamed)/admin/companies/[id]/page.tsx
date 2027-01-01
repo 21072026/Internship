@@ -1,3 +1,4 @@
+import { ArchivedCompanyNotice } from '@/components/admin/ArchivedCompanyNotice';
 import { RecordHistoryPanel } from '@/components/admin/RecordHistoryPanel';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
@@ -71,8 +72,10 @@ export default async function AdminCompanyDetailPage({ params }: { params: Promi
     select: { id: true, contactName: true, message: true, openRoles: true, marketplaces: true, referrer: true, utmSource: true, utmMedium: true, utmCampaign: true, entryPath: true, locale: true, createdAt: true, handledAt: true },
   });
   const stages = await resolvePipelineStages(session.user.orgId, locale);
+  const archived = await prisma.company.count({ where: withinTenant({ id, archivedAt: { not: null } }, tenant) });
   return (
     <div className="space-y-6">
+    {archived > 0 && <ArchivedCompanyNotice companyId={id} />}
     <CompanyDetailView
       data={data}
       role={session.user.role}
