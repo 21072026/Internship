@@ -151,7 +151,7 @@ const messages: typeof en = {
     view: 'Lebenslauf ansehen',
     delete: 'Löschen',
     none: 'Kein Lebenslauf hochgeladen',
-    hint: 'PDF oder Word, bis zu 5 MB.',
+    hint: 'PDF oder Word, bis zu 10 MB.',
   },
   duplicates: {
     title: 'Doppelte Datensätze',

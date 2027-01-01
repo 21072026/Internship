@@ -552,7 +552,7 @@ const messages = {
   },
   companyLogo: {
     label: 'Logo',
-    hint: 'PNG, JPEG or WebP, up to 2 MB.',
+    hint: 'PNG, JPEG or WebP.',
     upload: 'Upload logo',
     replace: 'Replace',
     remove: 'Remove',

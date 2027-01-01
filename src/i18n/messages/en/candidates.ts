@@ -156,7 +156,7 @@ const messages = {
     view: 'View CV',
     delete: 'Delete',
     none: 'No CV uploaded',
-    hint: 'PDF or Word, up to 5 MB.',
+    hint: 'PDF or Word, up to 10 MB.',
   },
   duplicates: {
     title: 'Duplicate records',

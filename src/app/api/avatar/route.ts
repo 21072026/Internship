@@ -5,6 +5,7 @@ import { sessionCan } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
 import { contentMatchesType, CONTENT_MISMATCH_ERROR } from '@/lib/fileType';
+import { withoutLocation } from '@/lib/photoLocation';
 import { resolveOrgId } from '@/lib/orgScope';
 import { userInCallerOrg } from '@/lib/ownerOrg';
 
@@ -46,10 +47,12 @@ export async function POST(request: Request) {
   if (!contentMatchesType(data, file.type)) {
     return NextResponse.json({ error: CONTENT_MISMATCH_ERROR }, { status: 400 });
   }
+  // The browser already sends a copy without it (fitImage.ts); another client may not.
+  const stored = Buffer.from(withoutLocation(data));
   await prisma.avatarFile.upsert({
     where: { userId: targetUserId },
-    create: { userId: targetUserId, contentType: file.type, size: file.size, data },
-    update: { contentType: file.type, size: file.size, data },
+    create: { userId: targetUserId, contentType: file.type, size: stored.length, data: stored },
+    update: { contentType: file.type, size: stored.length, data: stored },
   });
   // An upload is the user's own photo: clearing the hash tells the SSO
   // directory sync (#1943) not to replace it unless the IdP is authoritative.

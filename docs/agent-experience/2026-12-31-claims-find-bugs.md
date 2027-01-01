@@ -159,3 +159,5 @@
   did, as "Sule Yildiz". Assert the text read back from the PDF, and look at it once with forty skills.
 - **next/og fetches fonts (round 216).** For every letter its built-in font lacks it asks Google Fonts, with that letter in
   the address. Pass `fonts` (`cardFonts()`), and prove it by replacing `fetch` in a unit spec.
+- **Upload what people have (round 217).** Every upload test used a one-pixel PNG; a real phone photo (3 MB and up, turned
+  by an EXIF note) was refused as a profile picture. Build one in the page's canvas and put the EXIF block in by hand.

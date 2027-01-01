@@ -6,9 +6,9 @@ import { withTenantScope } from '@/lib/orgContext';
 import { canAccessCv } from '@/lib/cvAccess';
 import { resolveOrgId } from '@/lib/orgScope';
 import { userInCallerOrg } from '@/lib/ownerOrg';
+import { MAX_DOC_BYTES } from '@/lib/documentFileRule';
 import { contentMatchesType, CONTENT_MISMATCH_ERROR } from '@/lib/fileType';
 
-const MAX_BYTES = 5 * 1024 * 1024; // 5 MB
 const ALLOWED = new Set([
   'application/pdf',
   'application/msword',
@@ -38,8 +38,8 @@ export async function POST(request: Request) {
   if (!ALLOWED.has(file.type)) {
     return NextResponse.json({ error: 'Only PDF or Word documents are allowed', code: 'file_type' }, { status: 400 });
   }
-  if (file.size > MAX_BYTES) {
-    return NextResponse.json({ error: 'File too large (max 5 MB)', code: 'file_too_large', maxMb: 5 }, { status: 400 });
+  if (file.size > MAX_DOC_BYTES) {
+    return NextResponse.json({ error: 'File too large (max 10 MB)', code: 'file_too_large', maxMb: 10 }, { status: 400 });
   }
 
   const data = Buffer.from(await file.arrayBuffer());

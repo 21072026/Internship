@@ -151,7 +151,7 @@ const messages: typeof en = {
     view: 'CV’yi gör',
     delete: 'Sil',
     none: 'CV yüklenmemiş',
-    hint: 'PDF veya Word, en fazla 5 MB.',
+    hint: 'PDF veya Word, en fazla 10 MB.',
   },
   duplicates: {
     title: 'Yinelenen kayıtlar',
