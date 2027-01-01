@@ -597,6 +597,12 @@ const messages: typeof en = {
   // E-postadaki bağlantıdan, giriş yapmadan anket cevaplama (#1881). Teşekkür
   // ekranı programSurvey.thankYou'yu kullanır.
   bench: {
+    explain: 'Giriş yapabilir, ama eşleştirilmez ve hatırlatma almaz.',
+    reason: 'Neden (isteğe bağlı)',
+    reasonHint: 'Kullanıcı listesini açabilen herkes görür.',
+    writeAgain: 'Yeniden yazılacak gün (isteğe bağlı)',
+    writeAgainHint: 'Yalnızca yeniden yazılmasını kabul etmiş kişiler için.',
+    noConsent: 'Tarih kaydedilmeyen: {n}. Yeniden yazılmasını kabul etmemişler.',
     view: 'Beklemede',
     badge: 'Beklemede',
     benchOne: 'Beklemeye al',

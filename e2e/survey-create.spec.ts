@@ -77,6 +77,50 @@ test.describe('survey from an instrument', () => {
     await prisma.survey.delete({ where: { id: survey.id } });
   });
 
+  test('a survey is renamed, gets its days and its floor; opening it again clears a day that is over', async ({ page }) => {
+    const survey = await createSurvey(orgId, {
+      key: `window_${stamp}`,
+      title: { en: 'Window pulse', tr: 'Pencere' },
+      audience: 'MENTEE',
+      anonymity: 'CONFIDENTIAL',
+      questions: [{ key: 'nps', type: 'NPS', labels: { en: 'Would you recommend us?' }, required: true }],
+    });
+    const stored = () => prisma.survey.findUniqueOrThrow({ where: { id: survey.id } });
+    await signInAndSettle(page, admin, PW, '/admin');
+    await page.goto('/admin/surveys');
+    await page.getByTestId(`survey-edit-${survey.id}`).click();
+    const dialog = page.getByTestId('survey-edit');
+    await dialog.getByTestId('survey-title-en').fill('Spring pulse');
+    await dialog.getByTestId('survey-opens').fill('2099-03-01');
+    await dialog.getByTestId('survey-closes').fill('2099-03-31');
+    await dialog.getByTestId('survey-floor').fill('8');
+    await dialog.getByTestId('survey-edit-save').click();
+    await expect(dialog).toHaveCount(0);
+    const row = page.getByTestId(`survey-row-${survey.id}`);
+    await expect(row).toContainText('Spring pulse');
+    expect(await stored()).toMatchObject({ title: { en: 'Spring pulse', tr: 'Pencere' }, minResponses: 8 });
+
+    await page.getByTestId(`survey-status-${survey.id}`).click();
+    await expect(page.getByTestId(`survey-window-${survey.id}`)).toHaveText('Not started yet');
+    const url = `/api/admin/surveys/${survey.id}`;
+    const wrong = await page.request.patch(url, { data: { closesAt: '2099-02-01T00:00:00.000Z' } });
+    expect(wrong.status()).toBe(409);
+    expect((await wrong.json()).code).toBe('survey_window_order');
+
+    // Its last day is over: open, but nobody can answer, and the list says so.
+    await prisma.survey.update({ where: { id: survey.id }, data: { opensAt: null, closesAt: new Date('2026-01-01T00:00:00Z') } });
+    await page.reload();
+    await expect(page.getByTestId(`survey-window-${survey.id}`)).toHaveText('Ended');
+    await page.getByTestId(`survey-status-${survey.id}`).click();
+    await acceptConfirmDialog(page);
+    await expect(page.getByTestId(`survey-status-${survey.id}`)).toHaveText('Open again');
+    expect((await stored()).closesAt).not.toBeNull();
+    await page.getByTestId(`survey-status-${survey.id}`).click();
+    await expect(page.getByTestId(`survey-status-${survey.id}`)).toHaveText('Close');
+    expect(await stored()).toMatchObject({ status: 'OPEN', closesAt: null });
+    await prisma.survey.delete({ where: { id: survey.id } });
+  });
+
   test('an admin creates, opens and sends an instrument; the link answers it signed out', async ({ page }) => {
     await signInAndSettle(page, admin, PW, '/admin');
     await page.goto('/admin/surveys');

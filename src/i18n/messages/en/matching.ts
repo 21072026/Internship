@@ -255,6 +255,8 @@ const messages = {
   },
   // The pairing audit record (#1789): panel on the relation view + the note field.
   matchRounds: {
+    minScore: 'Lowest score (0–100)',
+    minScoreHint: 'Pairs that score lower are not proposed; the person stays unmatched.',
     title: 'Matching rounds',
     intro: 'Match everyone waiting for a mentor in one pass, review every proposal, then publish the ones you lock. Nothing is assigned until you publish.',
     rulesLink: 'Matching rules',

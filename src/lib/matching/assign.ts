@@ -43,17 +43,11 @@
 import type { MatchScore } from './types';
 import type { MatchMentee, MatchMentor, ScoreContext } from './dimensions';
 import { scoreMatch, type MatchRuleSetInput } from './score';
-import type { UnmatchedReason } from './round';
+import { DEFAULT_MIN_SCORE, type UnmatchedReason } from './round';
 
 /** Hard ceilings of one pass in a request handler; above them the route answers 413. */
 export const COHORT_PASS_MAX_MENTEES = 500;
 export const COHORT_PASS_MAX_MENTORS = 1000;
-/**
- * The minimum when the round names none: a pair with nothing in common (score
- * 0) is not a proposal. Without it an admin with no capacity set and no skills
- * — in the pool, unlimited headroom — would absorb every mentee nobody else fits.
- */
-export const DEFAULT_MIN_SCORE = 1;
 /** Candidates kept on each proposal so a swap on the board needs no re-run. */
 export const PROPOSAL_ALTERNATIVES = 3;
 

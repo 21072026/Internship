@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "**Fields the server already took now have a place on the screen.** A survey on `/admin/surveys` can be renamed and given a first day, a last day and its own response floor (`SurveyEditDialog`); the list says when an open survey has not started or has ended (`surveyWindow()`), and opening a survey again clears a last day that is over. Putting somebody on the bench asks for an optional reason (shown in the user list) and, for mentees, the day to write to them again. A matching round takes its lowest score.",
+  "notes": {
+    "en": ["Surveys can be renamed and given a first and a last day.", "When you put somebody on the bench you can note why and when to write to them again.", "A matching round lets you set the lowest score for a proposal."],
+    "tr": ["Anketlerin adı değiştirilebiliyor, ilk ve son günü belirlenebiliyor.", "Birini beklemeye alırken nedenini ve yeniden yazılacak günü not edebilirsin.", "Eşleştirme turunda öneri için en düşük puanı sen belirlersin."],
+    "de": ["Umfragen lassen sich umbenennen und bekommen einen ersten und letzten Tag.", "Beim Pausieren einer Person kannst du den Grund und den Tag für die nächste Nachricht notieren.", "In einer Matching-Runde legst du die Mindestpunktzahl für Vorschläge fest."]
+  }
+}

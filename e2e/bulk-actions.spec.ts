@@ -52,6 +52,7 @@ test.describe('Bulk actions in the admin area', () => {
     await page.goto('/admin/users');
     for (const id of ids) await page.getByTestId(`bench-select-${id}`).check();
     await page.getByTestId('bench-bulk').click();
+    await page.getByTestId('bench-confirm').click();
     await expect(page.getByTestId('bench-bar')).toContainText('2 of 2');
   });
 

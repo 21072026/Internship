@@ -1,7 +1,7 @@
 import { test, expect, request as playwrightRequest } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
-import { signInViaApi } from './helpers/auth';
+import { signInAndSettle, signInViaApi } from './helpers/auth';
 import { loadMentorPool } from '../src/lib/matching/pool';
 
 // The bench (#1778), in its own org: an admin benches a mentor; the mentor can
@@ -104,6 +104,36 @@ test('bench a mentor: still signs in, not assignable anywhere, back again on ret
     await prisma.mentorshipRequest.deleteMany({ where: { mentee: { orgId: org.id } } });
     for (const e of emails) await cleanupByEmail(e);
     if (cohortId) await prisma.cohort.deleteMany({ where: { id: cohortId } });
+    await prisma.organization.deleteMany({ where: { id: org.id } }).catch(() => {});
+  }
+});
+
+test('the dialog takes a reason and a date; the date is kept only for somebody who agreed to hear again', async ({ page }) => {
+  const s = `${Date.now()}-${randomBytes(3).toString('hex')}`;
+  const org = await prisma.organization.create({ data: { name: `Bench UI ${s}`, slug: `bench-ui-${s}` } });
+  const emails = ['bu-admin', 'bu-yes', 'bu-no'].map((p) => uniqueEmail(p));
+  try {
+    await seedUser(emails[0], PW, 'ADMIN', 'Bench UI Admin', org.id);
+    const yes = await seedUser(emails[1], PW, 'MENTEE', 'Agreed Mentee', org.id);
+    const no = await seedUser(emails[2], PW, 'MENTEE', 'Silent Mentee', org.id);
+    await prisma.userConsent.create({ data: { userId: yes.id, type: 'RE_ENGAGEMENT_POOL', grantedAt: new Date() } });
+    await signInAndSettle(page, emails[0], PW, '/admin');
+    await page.goto('/admin/users');
+    for (const person of [yes, no]) {
+      await page.getByTestId(`user-actions-${person.id}`).click();
+      await page.getByTestId(`bench-toggle-${person.id}`).click();
+      await page.getByTestId('bench-reason').fill('Exam term');
+      await page.getByTestId('bench-date').fill('2099-09-01');
+      await page.getByTestId('bench-confirm').click();
+      await expect(page.getByTestId('bench-dialog')).toHaveCount(0);
+      await expect(page.getByTestId(`benched-reason-${person.id}`)).toHaveText('Exam term');
+    }
+    await expect(page.getByTestId('bench-bar')).toContainText('No date was kept for 1');
+    const row = (id: string) => prisma.user.findUniqueOrThrow({ where: { id }, select: { participantState: true, reEngageAt: true } });
+    expect((await row(yes.id)).reEngageAt?.getUTCFullYear()).toBe(2099);
+    expect(await row(no.id)).toMatchObject({ participantState: 'BENCHED', reEngageAt: null });
+  } finally {
+    for (const e of emails) await cleanupByEmail(e);
     await prisma.organization.deleteMany({ where: { id: org.id } }).catch(() => {});
   }
 });

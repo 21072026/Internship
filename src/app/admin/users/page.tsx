@@ -39,6 +39,7 @@ import { useToast } from '@/components/ui/Toast';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { sendRequest } from '@/lib/sendRequest';
 import { May, useWholeOrg } from '@/lib/adminTierClient';
+import { BenchDialog, type BenchDetails } from '@/components/admin/BenchDialog';
 import { HandoverLink, LeftoversList, WaitingLinks, useDeactivateQuestion } from '@/components/admin/MentorHandover';
 
 interface AdminUser {
@@ -60,6 +61,7 @@ interface AdminUser {
   twoFactorEnabled?: boolean;
   // On the bench (#1778): ACTIVE | BENCHED.
   participantState?: string;
+  benchedReason?: string | null;
   // Active mentees (leads) this person still looks after.
   activeMentees?: number;
   quietMentees?: number;
@@ -112,6 +114,7 @@ export default function AdminUsersPage() {
   // The bulk bench (#1778): the rows ticked on this page.
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [benchNote, setBenchNote] = useState('');
+  const [benching, setBenching] = useState<{ ids: string[]; who: string; mentee: boolean } | null>(null);
   const [debouncedSearch, setDebouncedSearch] = useState(search.trim());
   const [total, setTotal] = useState(0);
   const [archivedCount, setArchivedCount] = useState(0);
@@ -220,21 +223,28 @@ export default function AdminUsersPage() {
 
   // Bench or return people (#1778) — one person or the ticked rows. Never a
   // deactivation: the server keeps isActive, sessions and consent as they are.
-  const bench = async (ids: string[], benched: boolean) => {
-    if (ids.length === 0) return;
+  const bench = async (ids: string[], benched: boolean, details: BenchDetails = {}) => {
+    if (ids.length === 0) return false;
     setBusyId(ids.length === 1 ? ids[0] : 'bulk');
     try {
       const res =
         ids.length === 1
-          ? await write(`/api/admin/users/${ids[0]}/bench`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ benched }) })
-          : await write('/api/admin/users/bench', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userIds: ids, benched }) });
+          ? await write(`/api/admin/users/${ids[0]}/bench`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ benched, ...details }) })
+          : await write('/api/admin/users/bench', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userIds: ids, benched, ...details }) });
       if (res.ok) {
         // Somebody already in that state, or no longer there, is left out: say how many changed.
         const data = await res.json().catch(() => ({}));
-        setBenchNote(ids.length > 1 ? interpolate(t.bench.changed, { done: String(data.changed ?? 0), total: String(ids.length) }) : '');
+        setBenchNote(
+          [
+            ids.length > 1 ? interpolate(t.bench.changed, { done: String(data.changed ?? 0), total: String(ids.length) }) : '',
+            // A date needs the person's own yes to being written to again.
+            data.noConsent ? interpolate(t.bench.noConsent, { n: String(data.noConsent) }) : '',
+          ].filter(Boolean).join(' '),
+        );
         setSelected(new Set());
         await load();
       }
+      return res.ok;
     } finally {
       setBusyId(null);
     }
@@ -511,7 +521,7 @@ export default function AdminUsersPage() {
           {selected.size > 0 && (
             <>
               <span className="text-sm text-gray-600 dark:text-gray-300">{t.bench.selected.replace('{n}', String(selected.size))}</span>
-              <May permission="user.write"><Button size="sm" variant="outline" loading={busyId === 'bulk'} onClick={() => bench([...selected], statusView !== 'BENCHED')} data-testid="bench-bulk">
+              <May permission="user.write"><Button size="sm" variant="outline" loading={busyId === 'bulk'} onClick={() => (statusView === 'BENCHED' ? void bench([...selected], false) : setBenching({ ids: [...selected], who: t.bench.selected.replace('{n}', String(selected.size)), mentee: true }))} data-testid="bench-bulk">
                 {statusView === 'BENCHED' ? t.bench.returnSelected : t.bench.benchSelected}
               </Button></May>
             </>
@@ -627,6 +637,9 @@ export default function AdminUsersPage() {
                   {u.participantState === 'BENCHED' && (
                     <Badge variant="warning" data-testid={`benched-badge-${u.id}`}>{t.bench.badge}</Badge>
                   )}
+                  {u.participantState === 'BENCHED' && u.benchedReason && (
+                    <span className="min-w-0 break-words text-sm text-gray-500" data-testid={`benched-reason-${u.id}`}>{u.benchedReason}</span>
+                  )}
                   {/* Enforced SSO's break-glass holder (#1950). Badged in the
                       directory on purpose: an exemption nobody can see is how a
                       temporary back door becomes a permanent one. */}
@@ -686,7 +699,7 @@ export default function AdminUsersPage() {
                         loading={busyId === u.id}
                         disabled={!!busyId}
                         data-testid={`bench-toggle-${u.id}`}
-                        onClick={() => bench([u.id], u.participantState !== 'BENCHED')}
+                        onClick={() => (u.participantState === 'BENCHED' ? void bench([u.id], false) : setBenching({ ids: [u.id], who: u.fullName, mentee: u.role === 'MENTEE' }))}
                       >
                         {u.participantState === 'BENCHED' ? t.bench.returnOne : t.bench.benchOne}
                       </Button>
@@ -803,6 +816,9 @@ export default function AdminUsersPage() {
 
       {/* Below the list: tiers change rarely, the list is what people come for. */}
       <div className="mt-6"><May permission="admin.grant"><AdminRolesPanel /></May></div>
+      {benching && (
+        <BenchDialog who={benching.who} dated={!salesBoard && benching.mentee} onClose={() => setBenching(null)} onBench={(details) => bench(benching.ids, true, details)} />
+      )}
     </div>
   );
 }

@@ -242,6 +242,8 @@ const messages: typeof en = {
     fileTooLarge: 'Die Datei ist für einen Import zu groß.',
   },
   matchRounds: {
+    minScore: 'Mindestpunktzahl (0–100)',
+    minScoreHint: 'Paare mit weniger Punkten werden nicht vorgeschlagen; die Person bleibt ohne Zuordnung.',
     title: 'Matching-Runden',
     intro: 'Alle, die auf einen Mentor warten, in einem Durchgang zuordnen, jeden Vorschlag prüfen und die gesperrten veröffentlichen. Bis zur Veröffentlichung wird niemand zugewiesen.',
     rulesLink: 'Matching-Regeln',

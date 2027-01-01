@@ -597,6 +597,12 @@ const messages: typeof en = {
   // Eine Umfrage über den Link aus der E-Mail beantworten, ohne Anmeldung
   // (#1881). Der Dank nutzt programSurvey.thankYou.
   bench: {
+    explain: 'Die Anmeldung bleibt möglich, aber es gibt keine Zuordnung und keine Erinnerungen.',
+    reason: 'Grund (optional)',
+    reasonHint: 'Sichtbar für alle, die die Nutzerliste öffnen können.',
+    writeAgain: 'Wieder anschreiben am (optional)',
+    writeAgainHint: 'Nur für Personen, die einer erneuten Nachricht zugestimmt haben.',
+    noConsent: 'Kein Termin gespeichert für: {n}. Sie haben einer erneuten Nachricht nicht zugestimmt.',
     view: 'Pausiert',
     badge: 'Pausiert',
     benchOne: 'Pausieren',
