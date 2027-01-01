@@ -90,6 +90,23 @@ test.beforeAll(async ({ playwright }, info) => {
   await offer('ACCEPTED', { decidedAt: ago(200) }); // outside the 90-day window
   await offer('WITHDRAWN', { decidedAt: ago(5) }); // the programme's own decision: counts on neither side
 
+  // Four hires: unanswered, answered, billed and undone.
+  const hire = async (menteeKey: string, attribution: string | null, extra: Record<string, unknown> = {}) => {
+    const pair = await prisma.mentorshipRelation.create({
+      data: { orgId: org.id, companyId: company.id, mentorId: u.mentor.id, menteeId: u[menteeKey].id, status: 'COMPLETED', pipelineStatus: 'HIRED_660', employmentAttribution: attribution },
+      select: { id: true },
+    });
+    const row = await prisma.placement.create({
+      data: { orgId: org.id, relationId: pair.id, menteeId: u[menteeKey].id, companyId: company.id, placedAt: ago(3), attribution: 'THROUGH_US', invoiceState: 'INVOICEABLE', ...extra },
+      select: { id: true },
+    });
+    return row.id;
+  };
+  ids.unstated = await hire('m2', null);
+  await hire('m3', 'THROUGH_US');
+  await hire('m3', null, { invoiceState: 'INVOICED' });
+  await hire('m3', null, { reversedAt: ago(1) });
+
   const baseURL = info.project.use.baseURL;
   [adminCtx, companyCtx, mentorCtx] = await Promise.all([1, 2, 3].map(() => playwright.request.newContext({ baseURL })));
   expect((await signInViaApi(adminCtx, emails.admin, PW)).ok).toBe(true);
@@ -146,6 +163,10 @@ test('the four queues hold exactly what is waiting, and the header counts the te
 
   expect(body.header).toEqual({ openRoles: 3, hiresThisMonth: 1, offersOutstanding: 2, acceptanceRate: 50 });
 
+  // Nobody said how the job was found, and nobody billed it.
+  expect(body.queues.unstatedHires.total).toBe(1);
+  expect(body.queues.unstatedHires.items[0]).toMatchObject({ id: ids.unstated, href: '/admin/placements?attribution=UNSTATED' });
+
   // The sidebar badge: the two actionable queues.
   expect(await (await adminCtx.get('/api/admin/hiring/queues?summary=1')).json()).toEqual({ actionable: 2 });
 });
@@ -168,6 +189,7 @@ test('the page shows each queue with its rows and links, and an empty tenant get
   await expect(page.getByTestId('hiring-header-acceptanceRate')).toHaveText('50%');
   for (const [queue, id] of [
     ['awaitingDecision', ids.irPending], ['stalledApplications', ids.stalled], ['offersExpiring', ids.offerSoon], ['emptyRoles', ids.reqEmpty],
+    ['unstatedHires', ids.unstated],
   ] as const) {
     await expect(page.getByTestId(`hiring-queue-${queue}-count`)).toHaveText('1');
     await expect(page.getByTestId(`hiring-queue-${queue}-row-${id}`)).toBeVisible();
@@ -183,6 +205,7 @@ test('the page shows each queue with its rows and links, and an empty tenant get
     await expect(page.getByTestId(`hiring-queue-${queue}-empty`)).toBeVisible();
     await expect(page.getByTestId(`hiring-queue-${queue}-count`)).toHaveText('0');
   }
+  await expect(page.getByTestId('hiring-queue-unstatedHires')).toHaveCount(0);
   await expect(page.getByTestId('hiring-header-acceptanceRate')).toHaveText('No data yet');
   await expect(page.getByTestId('page-loading')).toHaveCount(0);
 });

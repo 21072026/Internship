@@ -170,6 +170,15 @@ const messages = {
     notStated: 'not stated',
     reversed: 'reversed',
     refPrompt: 'Invoice number or reference',
+    bulk: {
+      selectAll: 'Select all to bill ({n})',
+      select: 'Select {name}',
+      invoice: 'Mark invoiced ({n})',
+      waive: 'Waive ({n})',
+      waiveConfirm: 'Waive the fee for the selected hires ({n})?',
+      done: 'Updated: {n}.',
+      skipped: 'Skipped, because they changed meanwhile: {n}.',
+    },
     filters: {
       from: 'From',
       to: 'To',
@@ -335,6 +344,7 @@ const messages = {
       stalledApplications: { title: 'Stalled applications', hint: 'No stage change for {days} days or more.', empty: 'Nothing stalled — every open application moved recently.' },
       offersExpiring: { title: 'Offers expiring within 7 days', empty: 'No offer expires in the next 7 days.' },
       emptyRoles: { title: 'Open roles with no applicants', empty: 'Every open role has someone in its funnel.' },
+      unstatedHires: { title: 'Hires with no stated attribution', hint: 'They count as through us until somebody says otherwise.', empty: 'Every hire has an answer.' },
     },
     seeAll: 'See all', countOf: '{shown} of {total}', daysWaitingOne: '1 day waiting', daysWaiting: '{n} days waiting', today: 'since today',
     expires: 'Expires {when}', seats: '{filled} of {openings} filled',

@@ -15,6 +15,12 @@ import { isInvoiceState } from '@/lib/placementRule';
 /** The attribution filter's extra value: hires nobody said anything about, which count as through us. */
 export const ATTRIBUTION_UNSTATED = 'UNSTATED';
 
+/**
+ * The rows still waiting for that answer. A billed row is not one of them: billing it settled the
+ * question, and its ledger row no longer follows a correction.
+ */
+export const UNSTATED_PLACEMENT_WHERE = { relation: { employmentAttribution: null }, invoiceState: { not: 'INVOICED' } } satisfies Prisma.PlacementWhereInput;
+
 /** What the screen draws. The CSV has every row: it is what gets invoiced from. */
 export const PLACEMENTS_SHOWN = 1000;
 
@@ -45,7 +51,7 @@ export interface PlacementRow {
   placedAt: string;
   reversedAt: string | null;
   attribution: string | null;
-  /** False: nobody said how the job was found, so the ledger assumed it was through us. */
+  /** False: nobody said how the job was found (and nobody billed it), so the ledger assumed it was through us. */
   attributionStated: boolean;
   feeModel: string | null;
   feeMinor: number | null;
@@ -73,7 +79,7 @@ export async function loadPlacements(orgId: string, filters: PlacementFilters, l
       ...(Object.keys(placedAt).length ? { placedAt } : {}),
       ...(filters.companyId ? { companyId: filters.companyId } : {}),
       ...(isInvoiceState(filters.invoiceState) ? { invoiceState: filters.invoiceState } : {}),
-      ...(filters.attribution === ATTRIBUTION_UNSTATED ? { relation: { employmentAttribution: null } } : {}),
+      ...(filters.attribution === ATTRIBUTION_UNSTATED ? { AND: [UNSTATED_PLACEMENT_WHERE] } : {}),
       // NULL attribution on a pre-#1765 row reads as THROUGH_US.
       ...(isEmploymentAttribution(filters.attribution)
         ? filters.attribution === 'THROUGH_US'
@@ -125,7 +131,7 @@ export async function loadPlacements(orgId: string, filters: PlacementFilters, l
     placedAt: r.placedAt.toISOString(),
     reversedAt: r.reversedAt?.toISOString() ?? null,
     attribution: r.attribution,
-    attributionStated: r.relation.employmentAttribution !== null,
+    attributionStated: r.relation.employmentAttribution !== null || r.invoiceState === 'INVOICED',
     feeModel: r.feeModel,
     feeMinor: r.feeMinor,
     feeCurrency: r.feeCurrency,
