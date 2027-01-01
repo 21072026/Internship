@@ -127,3 +127,7 @@
 - **A demo is judged by its totals (round 201).** Every list of the sales demo was full, and the three figures a buyer
   looks for (pipeline value, forecast, time to first contact) read 0, 0 and 22 days. After seeding, read the report pages,
   not the lists.
+- **People type the language they see (round 202).** Only public pages have a language URL, so `/de/login` was a 404. A
+  redirect for a guessed address belongs behind every language too.
+- **The first screen of a demo must not ask for what the demo switches off (round 202).** The mentee a visitor signs in as
+  opened on "missing documents", and its button, an upload, is refused there.

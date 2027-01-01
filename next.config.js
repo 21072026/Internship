@@ -60,12 +60,28 @@ const GUESSED_ADDRESSES = [
   ['/security', '/trust'],
   ['/docs', '/developers'],
   ['/changelog', '/release-notes'],
+  ...['/privacy-policy', '/data-protection'].map((s) => [s, '/privacy']),
+  ...['/terms-of-service', '/terms-and-conditions', '/tos'].map((s) => [s, '/terms']),
+  ...['/home', '/about', '/about-us'].map((s) => [s, '/']),
   ...['/contact', '/support', '/contact-us'].map((s) => [s, '/imprint']),
   ...[
     ['de', 'impressum', 'imprint'], ['de', 'kontakt', 'imprint'], ['de', 'datenschutz', 'privacy'], ['de', 'agb', 'terms'],
     ['de', 'preise', 'pricing'], ['de', 'barrierefreiheit', 'accessibility'], ['de', 'loesungen', 'solutions'],
     ['tr', 'iletisim', 'imprint'], ['tr', 'gizlilik', 'privacy'], ['tr', 'fiyatlar', 'pricing'], ['tr', 'cozumler', 'solutions'],
   ].flatMap(([lang, word, page]) => [[`/${word}`, `/${lang}/${page}`], [`/${lang}/${word}`, `/${lang}/${page}`]]),
+  ['/ueber-uns', '/de'], ['/de/ueber-uns', '/de'], ['/hakkimizda', '/tr'], ['/tr/hakkimizda', '/tr'],
+];
+
+// The same words typed behind a language, by somebody who reads `/de` and edits the
+// address. The pages for an account have no language URL (src/lib/localePath.ts):
+// they open without it, in the language of the visit.
+const NO_LANGUAGE_URL = /^\/(auth|account|\.well-known)(\/|#|$)/;
+const GUESSED_BEHIND_A_LANGUAGE = [
+  ...GUESSED_ADDRESSES
+    .filter(([source, to]) => !/^\/(tr|de)(\/|$)/.test(to) && !source.includes('.'))
+    .map(([source, to]) => [`/:lang(tr|de)${source}`, NO_LANGUAGE_URL.test(to) ? to : `/:lang${to === '/' ? '' : to}`]),
+  ['/:lang(tr|de)/auth/:page+', '/auth/:page+'],
+  ['/:lang(tr|de)/account', '/account'],
 ];
 
 const pkg = require('./package.json');
@@ -160,7 +176,7 @@ const nextConfig = {
       { source: '/admin/account', destination: '/account', permanent: false },
       // The three-file takeover screen was removed in #4554: the workbook import covers it.
       { source: '/admin/affiliates/migration', destination: '/admin/affiliates/import', permanent: false },
-      ...GUESSED_ADDRESSES.map(([source, destination]) => ({ source, destination, permanent: false })),
+      ...[...GUESSED_ADDRESSES, ...GUESSED_BEHIND_A_LANGUAGE].map(([source, destination]) => ({ source, destination, permanent: false })),
     ];
   },
   async headers() {
