@@ -35,7 +35,7 @@ export function MoreMenu({ label, testId, inline = false, showLabel = false, chi
   }, [open]);
 
   return (
-    <div ref={ref} className={inline ? 'relative' : 'sm:relative'}>
+    <div ref={ref} className={inline ? 'relative print:hidden' : 'sm:relative print:hidden'}>
       <button
         ref={trigger}
         type="button"

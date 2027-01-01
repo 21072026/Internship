@@ -717,6 +717,46 @@ html.dark option { background-color: #111827; color: #f3f4f6; }
   }
 }
 
+/* A signed-in page on paper (Ctrl+P, or its own print button): what can only be
+   clicked is left out (`<Button>` carries `print:hidden`), a name cut on screen
+   is written out, a wide table keeps its last column, and white text does not
+   vanish with the coloured background the printer drops. */
+@media print {
+  #main-content input:placeholder-shown,
+  #main-content .relative:has(> svg):has(> input:placeholder-shown, > div > input:placeholder-shown) {
+    display: none;
+  }
+  #main-content .text-white {
+    color: #111 !important;
+  }
+  #main-content .truncate {
+    overflow: visible;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #main-content :is(li, tr) {
+    break-inside: avoid;
+  }
+  #main-content .overflow-x-auto {
+    overflow: visible !important;
+  }
+  #main-content .overflow-x-auto > table {
+    min-width: 0 !important;
+    font-size: 10px;
+    line-height: 1.35;
+  }
+  #main-content .overflow-x-auto > table :is(th, td) {
+    padding: 4px 5px;
+    overflow-wrap: anywhere;
+  }
+  #main-content thead {
+    display: table-header-group;
+  }
+  #main-content :is(h1, h2, h3) {
+    break-after: avoid;
+  }
+}
+
 /* Mentor analytics prints as a one-page report (#1913): the four stat cards and
    the two-column grid are laid out for a screen, and at print scale the default
    gaps push the goals card onto a second sheet. Tightened here rather than in

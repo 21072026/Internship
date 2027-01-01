@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "- **Signed-in pages print as a document** (#4958): buttons, menus, saved views and empty search fields stay off the paper, a wide table fits the sheet with its last column, names and addresses cut on screen are written out, and a row is not split between two sheets (`#main-content` print rules in `globals.css`, `print:hidden` in `buttonClasses()`).",
+  "notes": {
+    "en": ["Printing a list or a record (Ctrl+P) now gives a clean sheet: no buttons, every table column, and names written out in full."],
+    "tr": ["Bir listeyi ya da kaydı yazdırınca (Ctrl+P) artık temiz bir sayfa çıkıyor: düğmeler yok, tablonun bütün sütunları var, adlar kesilmiyor."],
+    "de": ["Eine Liste oder einen Eintrag zu drucken (Strg+P) ergibt jetzt ein sauberes Blatt: keine Schaltflächen, alle Tabellenspalten und ausgeschriebene Namen."]
+  }
+}

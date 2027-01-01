@@ -31,6 +31,8 @@ export function buttonClasses({ variant = 'primary', size = 'md', className }: B
     'focus:outline-none focus:ring-2 focus:ring-offset-2',
     'disabled:opacity-50 disabled:cursor-not-allowed',
     'transition-colors duration-150',
+    // On paper a button does nothing, and a filled one loses its white label.
+    'print:hidden',
     variants[variant],
     sizes[size],
     className
