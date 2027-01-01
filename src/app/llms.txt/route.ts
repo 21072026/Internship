@@ -11,9 +11,8 @@ import { brandProductName, hostBrand } from '@/lib/hostBrand';
 // pages instead of guessing from the landing's HTML.
 //
 // Per host, like the sitemap (#2495): the marketing host describes the
-// marketing product and lists only the pages that host serves. English only —
-// the format is read by machines and every page answers in the visitor's
-// language at the same URL anyway.
+// marketing product and lists only the pages that host serves. English only:
+// the format is read by machines, and the text says how to reach the other two.
 //
 // Dynamic for the same reasons as sitemap.ts: absolute links need the request
 // origin, and the vertical follows the Host header.
@@ -43,8 +42,8 @@ export async function GET(): Promise<Response> {
     '',
     `> ${t.seo.homeDescription}`,
     '',
-    `${product} is open source (AGPL-3.0). Every page below answers in English, Turkish or German at the same URL, ` +
-      'chosen by the visitor’s language setting. Everything behind sign-in is private and not described here.',
+    `${product} is open source (AGPL-3.0). Every page below exists in English, Turkish and German: ` +
+      'put /tr or /de in front of its path. Everything behind sign-in is private and not described here.',
     '',
     '## Pages',
     '',

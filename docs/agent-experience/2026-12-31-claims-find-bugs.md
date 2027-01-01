@@ -163,3 +163,5 @@
   by an EXIF note) was refused as a profile picture. Build one in the page's canvas and put the EXIF block in by hand.
 - **Press "reply" on every mail (round 219).** Nothing tested where an answer goes. Everything without its own Reply-To
   went to the sending mailbox; `prepareEmail()` is the one place to set it.
+- **Search for the product itself (round 221).** The site never came up, its GitHub page did. What a stranger finds first
+  is part of the product: the README had no link to the demo.
