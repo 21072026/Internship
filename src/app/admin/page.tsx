@@ -14,7 +14,7 @@ import { grantRelationTerms, NOBODY, programMenteeWhere, programRelationWhere } 
 import type { Prisma } from '@prisma/client';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 import { Badge, StatusBadge } from '@/components/ui/Badge';
-import { Users, Building2, BookOpen, Bell, AlertTriangle } from 'lucide-react';
+import { Users, Building2, BookOpen, Bell } from 'lucide-react';
 import Link from 'next/link';
 import { resolvePipelineStages } from '@/lib/pipelineStages';
 import { getServerDictionary } from '@/i18n/server';
@@ -31,8 +31,9 @@ import { FirstRunPanel } from '@/components/FirstRunPanel';
 import { invitationProgress } from '@/lib/invitationProgress';
 import { RelationLifecycleBadge } from '@/components/ui/RelationLifecycleBadge';
 import { CLOCK_RUNS_FOR, overdueStageWhere } from '@/lib/stageClock';
-import { endingPairWhere, pairAttentionWhere } from '@/lib/quietNow';
+import { endingPairWhere, evaluationDueWhere, pairAttentionWhere } from '@/lib/quietNow';
 import { ENDING_FILTER } from '@/lib/relationEnding';
+import { EVALUATION_DUE_FILTER } from '@/lib/evaluationDueRule';
 import { NOTICE_GIVEN_FILTER, TRIAL_ENDING_FILTER, customerDateWhere } from '@/lib/customerDates';
 import { resolveOrgId } from '@/lib/orgScope';
 import { OVERDUE_FILTER, FOLLOW_UP_LATE_FILTER, QUIET_FILTER, UNASSIGNED_FILTER, unassignedMenteeWhere } from '@/lib/unassignedCandidates';
@@ -70,7 +71,7 @@ async function getStats(session: Session | null, stages: Awaited<ReturnType<type
       tenant,
     ),
   });
-  const [menteeCount, mentorCount, companyCount, activeRelations, recentRelations, recentCandidates, pipelineGroups, overdueCount, totalRelations, unassignedCount, quietCount, lateCount, trialEndingCount, noticeGivenCount, endingCount, sampleCount] =
+  const [menteeCount, mentorCount, companyCount, activeRelations, recentRelations, recentCandidates, pipelineGroups, overdueCount, totalRelations, unassignedCount, quietCount, lateCount, trialEndingCount, noticeGivenCount, endingCount, evaluationDueCount, sampleCount] =
     await Promise.all([
       prisma.user.count({ where: withinTenant<Prisma.UserWhereInput>({ AND: [{ role: 'MENTEE', isActive: true }, mentees] }, tenant) }),
       prisma.user.count({ where: withinTenant<Prisma.UserWhereInput>({ AND: [{ role: 'MENTOR', isActive: true }, mentors] }, tenant) }),
@@ -135,6 +136,8 @@ async function getStats(session: Session | null, stages: Awaited<ReturnType<type
       waitingCount(customerDateWhere(NOTICE_GIVEN_FILTER)),
       // Pairs, by the where of /admin/mentorship?attention=ending.
       prisma.mentorshipRelation.count({ where: withinTenant<Prisma.MentorshipRelationWhereInput>({ AND: [ending, rel] }, tenant) }),
+      // ?attention=evaluation-due.
+      prisma.mentorshipRelation.count({ where: withinTenant<Prisma.MentorshipRelationWhereInput>({ AND: [evaluationDueWhere(), rel] }, tenant) }),
       prisma.user.count({ where: withinTenant<Prisma.UserWhereInput>({ sampleData: true }, tenant) }),
     ]);
 
@@ -156,6 +159,7 @@ async function getStats(session: Session | null, stages: Awaited<ReturnType<type
     quietCount,
     lateCount,
     endingCount,
+    evaluationDueCount,
     trialEndingCount,
     noticeGivenCount,
     sampleCount,
@@ -185,6 +189,18 @@ async function AdminDashboard() {
   // reps are users and the relations are deals on the board.
   const mentorsHref = hasMentorship ? '/admin/mentors' : '/admin/users?role=MENTOR';
   const relationsHref = hasMentorship ? '/admin/mentorship' : '/admin/board';
+  const people = (status: string) => `/admin/candidates?status=${status}`;
+  const pairs = (attention: string) => `/admin/mentorship?attention=${attention}`;
+  const waitingWork = [
+    { id: 'overdue', count: stats.overdueCount, label: t.candidates.stageOverdue, href: people(OVERDUE_FILTER) },
+    { id: 'follow-up-late', count: stats.lateCount, label: t.listView.followUpLate, href: people(FOLLOW_UP_LATE_FILTER) },
+    { id: 'trial-ending', count: stats.trialEndingCount, label: t.trialEnd.endingFilter, href: people(TRIAL_ENDING_FILTER) },
+    { id: 'notice-given', count: stats.noticeGivenCount, label: t.contractEnd.title, href: people(NOTICE_GIVEN_FILTER) },
+    { id: 'ending', count: hasMentorship ? stats.endingCount : 0, label: t.relationSchedule.endingFilter, href: pairs(ENDING_FILTER) },
+    { id: 'evaluation-due', count: capabilities.includes('evaluations') ? stats.evaluationDueCount : 0, label: t.relationSchedule.evaluationFilter, href: pairs(EVALUATION_DUE_FILTER) },
+    { id: 'quiet', count: stats.quietCount, label: t.listView.noRecentContact, href: people(QUIET_FILTER) },
+    { id: 'unassigned', count: stats.unassignedCount, label: t.candidates.unassigned, href: people(UNASSIGNED_FILTER) },
+  ].filter((w) => w.count > 0);
   const waiting = stats.programScoped ? null : await waitingInquiries(session);
   // Loading and removing the sample programme is the org admin's own action
   // (org.settings.write, the routes ask again); any other tier sees neither control.
@@ -278,26 +294,33 @@ async function AdminDashboard() {
           tenant, where the first-run panel above stands in for them. An org
           that already has people but no pairing yet keeps its lists. */}
       {!(firstRun && stats.menteeCount === 0) && (<>
+      {/* Only what there is to act on: a permanent row of zeros trains people to
+          stop reading it. Each number opens the list it counts, by that list's name for it. */}
+      {waitingWork.length > 0 && (
+        <Card className="mb-8" data-testid="dashboard-waiting">
+          <CardHeader>
+            <CardTitle>{t.listView.needsAttention}</CardTitle>
+          </CardHeader>
+          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+            {waitingWork.map(({ id, count, label, href }) => (
+              <li key={id}>
+                <Link
+                  href={href}
+                  data-testid={`dashboard-${id}`}
+                  className="flex h-full min-h-11 items-center justify-between gap-3 rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-700 transition-colors hover:border-blue-200 hover:bg-blue-50"
+                >
+                  <span className="min-w-0 break-words">{label}</span>
+                  <span className="shrink-0 text-base font-semibold text-gray-900">{count}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
       <Card className="mb-8">
         <CardHeader>
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <CardTitle>{t.dashboard.pipeline}</CardTitle>
-              <CardDescription>{t.dashboard.perStage}</CardDescription>
-            </div>
-            {/* Only when there is something to act on — a permanent "0 overdue"
-                badge trains people to stop reading it. */}
-            {stats.overdueCount > 0 && (
-              <Link
-                href={`/admin/candidates?status=${OVERDUE_FILTER}`}
-                data-testid="dashboard-overdue"
-                className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 px-3 py-1 text-xs font-medium text-amber-800 dark:text-amber-200 hover:bg-amber-100"
-              >
-                <AlertTriangle className="h-3.5 w-3.5" />
-                {stats.overdueCount} {t.analytics.aging.overdue}
-              </Link>
-            )}
-          </div>
+          <CardTitle>{t.dashboard.pipeline}</CardTitle>
+          <CardDescription>{t.dashboard.perStage}</CardDescription>
         </CardHeader>
         {(() => {
           const max = Math.max(1, ...stages.map((s) => stats.pipelineCounts[s.key] ?? 0));
@@ -333,57 +356,6 @@ async function AdminDashboard() {
                   {t.dashboard.pipelineCountsNote.replace(
                     '{n}',
                     String(Object.values(stats.pipelineCounts).reduce((a, b) => a + b, 0)),
-                  )}
-                </span>
-                <span className="flex flex-wrap gap-x-4 gap-y-1">
-                  {stats.lateCount > 0 && (
-                    <Link
-                      href={`/admin/candidates?status=${FOLLOW_UP_LATE_FILTER}`}
-                      data-testid="dashboard-follow-up-late"
-                      className="font-medium text-blue-600 hover:underline"
-                    >
-                      {t.dashboard.followUpLateLink.replace('{n}', String(stats.lateCount))}
-                    </Link>
-                  )}
-                  {([
-                    [TRIAL_ENDING_FILTER, stats.trialEndingCount, t.dashboard.trialEndingLink],
-                    [NOTICE_GIVEN_FILTER, stats.noticeGivenCount, t.dashboard.noticeGivenLink],
-                  ] as const).map(([filter, n, text]) => n > 0 && (
-                    <Link
-                      key={filter}
-                      href={`/admin/candidates?status=${filter}`}
-                      data-testid={`dashboard-${filter}`}
-                      className="font-medium text-blue-600 hover:underline"
-                    >
-                      {text.replace('{n}', String(n))}
-                    </Link>
-                  ))}
-                  {hasMentorship && stats.endingCount > 0 && (
-                    <Link
-                      href={`/admin/mentorship?attention=${ENDING_FILTER}`}
-                      data-testid="dashboard-ending"
-                      className="font-medium text-blue-600 hover:underline"
-                    >
-                      {t.dashboard.endingLink.replace('{n}', String(stats.endingCount))}
-                    </Link>
-                  )}
-                  {stats.quietCount > 0 && (
-                    <Link
-                      href={`/admin/candidates?status=${QUIET_FILTER}`}
-                      data-testid="dashboard-quiet"
-                      className="font-medium text-blue-600 hover:underline"
-                    >
-                      {t.dashboard.quietLink.replace('{n}', String(stats.quietCount))}
-                    </Link>
-                  )}
-                  {stats.unassignedCount > 0 && (
-                    <Link
-                      href={`/admin/candidates?status=${UNASSIGNED_FILTER}`}
-                      data-testid="dashboard-unassigned"
-                      className="font-medium text-blue-600 hover:underline"
-                    >
-                      {t.dashboard.unassignedLink.replace('{n}', String(stats.unassignedCount))}
-                    </Link>
                   )}
                 </span>
               </div>

@@ -55,7 +55,7 @@ test('the unassigned queue lists exactly the candidates with no active relation,
     await gotoSettled(page, '/admin');
     await expect(page.getByTestId('dashboard-pipeline-note')).toHaveText('Stage counts are pairings (2 in total), not people.');
     const link = page.getByTestId('dashboard-unassigned');
-    await expect(link).toHaveText('2 candidates are not assigned yet →');
+    await expect(link).toHaveText('Unassigned2');
     await link.click();
     await page.waitForURL(/\/admin\/candidates\?status=unassigned/);
     await expect(page.getByTestId('candidates-status-filter-chip')).toContainText('Unassigned');

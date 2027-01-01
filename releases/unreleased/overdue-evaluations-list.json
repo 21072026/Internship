@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "**Overdue evaluations have an admin list** (#5012): `/admin/mentorship?attention=evaluation-due` names the pairs whose interim or final evaluation is past its day and unwritten, links to where it is written, and the dashboard counts them.",
+  "notes": {
+    "en": [
+      "Find the mentorships whose interim or final evaluation is overdue, from the dashboard or the mentorship list."
+    ],
+    "tr": [
+      "Ara ya da final değerlendirmesi geciken mentorlukları panodan veya mentorluk listesinden bul."
+    ],
+    "de": [
+      "Finde die Mentorings, deren Zwischen- oder Abschlussbewertung überfällig ist, über das Dashboard oder die Mentoring-Liste."
+    ]
+  }
+}
