@@ -7,8 +7,7 @@ import { defaultOrgId } from '@/lib/defaultOrg';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { requirePermission } from '@/lib/authz';
 import { topOrigins } from '@/lib/inquiryAttribution';
-import { searchWhere } from '@/lib/searchText';
-import type { Prisma } from '@prisma/client';
+import { inquiryListWhere } from '@/lib/inquiryList';
 import { readCallNote } from '@/lib/inquiryCallRule';
 import { resolveDefaultLeadOwner } from '@/lib/leadOwner';
 import { verticalFor } from '@/lib/verticalContext';
@@ -42,18 +41,8 @@ export async function GET(request: Request) {
 
   return await withTenantScope(session, async () => {
     const params = new URL(request.url).searchParams;
-    const status = params.get('status');
-    const matching = searchWhere<Prisma.CompanyInquiryWhereInput>(params.get('search')?.slice(0, 200) ?? '', (text) => [
-      { companyName: text }, { contactName: text }, { email: text }, { phone: text }, { message: text },
-    ]);
     const tenant = await tenantWhere(session);
-    const where = withinTenant(
-      {
-        ...(status && (STATUSES as readonly string[]).includes(status) ? { status: status as (typeof STATUSES)[number] } : {}),
-        AND: [matching],
-      },
-      tenant,
-    );
+    const where = withinTenant(inquiryListWhere(params), tenant);
 
     const limit = readListLimit(request, 100);
     const found = await prisma.companyInquiry.findMany({

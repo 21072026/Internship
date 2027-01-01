@@ -45,6 +45,7 @@ const STATUS_FILTERS = ['ALL', 'ACTIVE', 'PAUSED', 'COMPLETED', 'ENDED'] as cons
 type StatusFilter = (typeof STATUS_FILTERS)[number];
 import { CADENCE_PRESETS_WEEKS, DURATION_PRESETS_MONTHS, cadenceLabel, monthsLabel } from '@/lib/relationSchedule';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
+import { ExportCsvLink } from '@/components/admin/ExportCsvLink';
 import { useListState, useListScroll } from '@/lib/useListState';
 import { knownValue } from '@/lib/listUrlState';
 import { useLatestRequest } from '@/lib/useLatestRequest';
@@ -198,18 +199,21 @@ export default function MentorshipPage() {
   // Health of the active pairs on this page (#1904) — one batched read.
   const health = useRelationHealth(relations.filter((r) => r.status === 'ACTIVE').map((r) => r.id));
 
+  // What the list asks for, page aside; the CSV file asks for the same.
+  const listQuery = new URLSearchParams({
+    ...(statusFilter === 'ACTIVE' ? { status: 'ACTIVE' } : statusFilter !== 'ALL' ? { lifecycle: statusFilter } : {}),
+    ...(search ? { search } : {}),
+    ...(agreementFilter ? { agreement: agreementFilter } : {}),
+    ...(programFilter ? { program: programFilter } : {}),
+    sort,
+  }).toString();
+
   const beginRequest = useLatestRequest();
   const fetchRelations = useCallback(async () => {
     const isLatest = beginRequest();
     setLoading(true);
     try {
-      const params = new URLSearchParams();
-      if (statusFilter === 'ACTIVE') params.set('status', 'ACTIVE');
-      else if (statusFilter !== 'ALL') params.set('lifecycle', statusFilter);
-      if (search) params.set('search', search);
-      if (agreementFilter) params.set('agreement', agreementFilter);
-      if (programFilter) params.set('program', programFilter);
-      params.set('sort', sort);
+      const params = new URLSearchParams(listQuery);
       params.set('page', String(page));
       params.set('pageSize', String(PAGE_SIZE));
       const res = await fetch(`/api/mentorship?${params}`);
@@ -227,7 +231,7 @@ export default function MentorshipPage() {
     } finally {
       if (isLatest()) setLoading(false);
     }
-  }, [beginRequest, statusFilter, search, agreementFilter, programFilter, sort, page, set]);
+  }, [beginRequest, listQuery, programFilter, page, set]);
 
   const fetchPickers = async () => {
     try {
@@ -490,12 +494,13 @@ export default function MentorshipPage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-8">
-        <div>
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0 flex-1 basis-64">
           <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{t.mentorships.title}</h1>
           <p className="text-gray-500 mt-1">{t.mentorships.subtitle}</p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+        <ExportCsvLink dataset="mentorships" qs={listQuery} />
         <GroupRelationDialog mentors={mentors} onCreated={fetchRelations} />
         <May permission="relation.write" wholeOrg={programs.length === 0}><Button
           onClick={openAssign}
