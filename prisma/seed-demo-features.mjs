@@ -397,17 +397,201 @@ export async function seedDailyLife({ prisma, orgId, adminId, relations, relatio
 
   const people = new Set(relations.flatMap((r) => [r.mentorId, r.menteeId]));
   const announcements = [
-    { id: 'demo-announcement-reports', days: 6, text: 'Weekly reports are due every Friday. Your mentor replies early the next week. (demo)' },
-    { id: 'demo-announcement-employers', days: 1, text: 'Two partner companies have opened new internship roles. Have a look and apply before the end of the month. (demo)' },
+    {
+      id: 'demo-announcement-reports', days: 6,
+      en: 'Weekly reports are due every Friday. Your mentor replies early the next week. (demo)',
+      tr: 'Haftalık raporlar her cuma teslim edilir. Mentorun bir sonraki haftanın başında yanıtlar. (demo)',
+      de: 'Wochenberichte sind jeden Freitag fällig. Dein Mentor antwortet Anfang der nächsten Woche. (Demo)',
+    },
+    {
+      id: 'demo-announcement-employers', days: 1,
+      en: 'Two partner companies have opened new internship roles. Have a look and apply before the end of the month. (demo)',
+      tr: 'İki partner şirket yeni staj ilanları açtı. Göz at ve ay sonundan önce başvur. (demo)',
+      de: 'Zwei Partnerunternehmen haben neue Praktikumsstellen ausgeschrieben. Schau sie dir an und bewirb dich bis Monatsende. (Demo)',
+    },
   ];
   for (const spec of announcements) {
     if (await prisma.announcement.findUnique({ where: { id: spec.id }, select: { id: true } })) continue;
     await prisma.announcement.create({
-      data: { id: spec.id, orgId, text: spec.text, sentById: adminId, recipientCount: people.size, createdAt: daysFromNow(-spec.days) },
+      data: { id: spec.id, orgId, text: spec.en, translations: { en: spec.en, tr: spec.tr, de: spec.de }, sentById: adminId, recipientCount: people.size, createdAt: daysFromNow(-spec.days) },
     });
     counts.announcements++;
   }
   return counts;
+}
+
+/**
+ * The pages a visitor opens next from the menu, which stayed empty when the demo
+ * was walked page by page: the mentor directory, a mentor's bookable hours, the
+ * demo mentee's own goals and questions, the newsletter archive, tags, support.
+ *
+ * Inert like the rest: the newsletter is an issue that already went out (nothing
+ * dispatches a SENT one), and its counters stay 0 because no mail ever left.
+ */
+export async function seedOwnPages({ prisma, orgId, adminId, mentorIds, relationOf }) {
+  const counts = { directory: 0, slots: 0, goals: 0, questions: 0, newsletters: 0, tags: 0, tickets: 0 };
+
+  // Listed only with BOTH switches on: the public profile and the consent
+  // (GET /api/mentors). A mentor who has a consent row already is left alone, so
+  // a visitor who withdrew it stays withdrawn.
+  const hours = [
+    [{ weekday: 2, startTime: '16:00', endTime: '18:00', note: 'Office hours (demo)' }, { weekday: 4, startTime: '09:00', endTime: '11:00' }],
+    [{ weekday: 1, startTime: '17:00', endTime: '19:00', note: 'Code review (demo)' }],
+    [{ weekday: 3, startTime: '12:00', endTime: '14:00', note: 'Interview practice (demo)' }],
+  ];
+  for (const [i, mentorId] of mentorIds.entries()) {
+    const type = 'MENTOR_DIRECTORY_VISIBILITY';
+    if (!(await prisma.userConsent.findUnique({ where: { userId_type: { userId: mentorId, type } }, select: { id: true } }))) {
+      await prisma.user.update({
+        where: { id: mentorId },
+        data: {
+          publicProfile: true, city: ['Berlin', 'Istanbul', 'Hamburg'][i % 3], languages: [['English', 'Turkish'], ['Turkish', 'German'], ['English', 'German']][i % 3],
+          consents: { create: { type, grantedAt: daysFromNow(-60) } },
+        },
+      });
+      counts.directory++;
+    }
+    for (const [index, slot] of (hours[i] ?? []).entries()) {
+      const id = `demo-slot-${i + 1}-${index + 1}`;
+      if (await prisma.availabilitySlot.findUnique({ where: { id }, select: { id: true } })) continue;
+      await prisma.availabilitySlot.create({ data: { id, mentorId, ...slot } });
+      counts.slots++;
+    }
+  }
+
+  // The mentee a visitor signs in as (DEMO_ACCOUNTS, src/lib/demoMode.ts).
+  const deniz = relationOf('mentee.deniz');
+  if (deniz) {
+    const goals = [
+      { id: 'demo-goal-cv', title: 'Finish the CV and have it reviewed (demo)', due: 9, progress: 60, role: 'MENTEE', by: deniz.menteeId, successCriteria: 'One page, every line says what was built and what came of it.' },
+      { id: 'demo-goal-portfolio', title: 'Put one project on GitHub with a readme (demo)', due: 24, progress: 20, role: 'MENTOR', by: deniz.mentorId, successCriteria: 'Someone else can start it by following the readme.' },
+    ];
+    for (const goal of goals) {
+      if (await prisma.goal.findUnique({ where: { id: goal.id }, select: { id: true } })) continue;
+      await prisma.goal.create({
+        data: {
+          id: goal.id, relationId: deniz.id, title: goal.title, status: 'OPEN', dueDate: utcMidnight(goal.due), progress: goal.progress,
+          successCriteria: goal.successCriteria, createdByRole: goal.role, createdById: goal.by, createdAt: daysFromNow(-12),
+        },
+      });
+      counts.goals++;
+    }
+    const questionId = 'demo-question-deniz-1';
+    if (!(await prisma.mentorQuestion.findUnique({ where: { id: questionId }, select: { id: true } }))) {
+      await prisma.mentorQuestion.create({
+        data: {
+          id: questionId, relationId: deniz.id, askedById: deniz.menteeId, createdAt: daysFromNow(-9), answeredAt: daysFromNow(-8),
+          question: 'Should I apply before my portfolio is finished? (demo)',
+          answer: 'Yes. Apply with the one project that works and say what you are building next. (demo)',
+        },
+      });
+      counts.questions++;
+    }
+  }
+
+  const newsletterId = 'demo-newsletter-interview';
+  if (!(await prisma.newsletter.findUnique({ where: { id: newsletterId }, select: { id: true } }))) {
+    const content = demoNewsletterContent();
+    await prisma.newsletter.create({
+      data: {
+        id: newsletterId, orgId, audience: 'BOTH', status: 'SENT', subject: content.en.subject, content,
+        scheduledAt: daysFromNow(-10), sentAt: daysFromNow(-10), createdAt: daysFromNow(-12), createdById: adminId,
+      },
+    });
+    counts.newsletters++;
+  }
+
+  const tags = [
+    { name: 'Frontend (demo)', color: '#2563eb', on: ['mentee.deniz', 'mentee.gizem', 'mentee.kaan'] },
+    { name: 'Relocation possible (demo)', color: '#16a34a', on: ['mentee.efe', 'mentee.irem'] },
+  ];
+  for (const spec of tags) {
+    if (await prisma.tag.findUnique({ where: { orgId_name: { orgId, name: spec.name } }, select: { id: true } })) continue;
+    const userIds = spec.on.map((name) => relationOf(name)?.menteeId).filter(Boolean);
+    await prisma.tag.create({
+      data: { orgId, name: spec.name, color: spec.color, createdById: adminId, users: { create: userIds.map((userId) => ({ userId, addedById: adminId })) } },
+    });
+    counts.tags++;
+  }
+
+  const requester = relationOf('mentee.gizem');
+  const ticketId = 'demo-ticket-certificate';
+  if (requester && !(await prisma.supportTicket.findUnique({ where: { id: ticketId }, select: { id: true } }))) {
+    await prisma.supportTicket.create({
+      data: {
+        id: ticketId, requesterId: requester.menteeId, status: 'IN_PROGRESS', subject: 'Certificate for my university (demo)', assignedAdminId: adminId, createdAt: daysFromNow(-2),
+        messages: { create: [
+          { senderId: requester.menteeId, body: 'My university asks for a confirmation of the internship. Where do I find it?', createdAt: daysFromNow(-2), readAt: daysFromNow(-1) },
+          { senderId: adminId, body: 'We are preparing it and will put it into your documents this week.', createdAt: daysFromNow(-1), readAt: daysFromNow(-1) },
+        ] },
+      },
+    });
+    counts.tickets++;
+  }
+  return counts;
+}
+
+/**
+ * What came in through the public form: one new, one being talked to, one
+ * closed. The new one is a day old, so the "still waiting" notice (two days,
+ * src/lib/jobs/inquiryWaiting.ts) has nothing to say about it.
+ */
+export async function seedInquiries({ prisma, orgId, adminId, domain, key, rows }) {
+  let created = 0;
+  for (const [i, row] of rows.entries()) {
+    const id = `demo-inquiry-${key}-${i + 1}`;
+    if (await prisma.companyInquiry.findUnique({ where: { id }, select: { id: true } })) continue;
+    const at = daysFromNow(-[1, 5, 19][i]);
+    const status = ['NEW', 'CONTACTED', 'CLOSED'][i];
+    await prisma.companyInquiry.create({
+      data: {
+        id, orgId, status, companyName: row.company, contactName: row.contact, email: `inquiry.${key}.${i + 1}@${domain}`,
+        openRoles: row.openRoles ?? null, message: row.message, locale: 'en', consentAt: at, createdAt: at,
+        ...(status === 'NEW' ? {} : { handledAt: new Date(at.getTime() + DAY_MS), handledById: adminId, note: row.note }),
+      },
+    });
+    created++;
+  }
+  return created;
+}
+
+/** One issue in the shape of NewsletterVariants (src/lib/newsletter.ts), in every language. */
+function demoNewsletterContent() {
+  return {
+    en: {
+      subject: 'Three things to do the evening before an interview (demo)',
+      intro: 'An interview is rarely lost over a hard question. It is lost over the ones you could have prepared.',
+      tips: [
+        { emoji: '🔎', title: 'Read the job ad once more', body: 'Mark three requirements and find one example of your own for each.' },
+        { emoji: '🗣️', title: 'Say your introduction out loud', body: 'One minute is enough: who you are, what you built, why this role.' },
+        { emoji: '❓', title: 'Write down two questions', body: 'Ask what the first month looks like. It shows that you picture yourself there.' },
+      ],
+      action: 'Pick one example from your last project and tell it in four sentences.',
+      mentorNote: 'Ask your mentee for the one-minute introduction at the start of your next meeting.',
+    },
+    tr: {
+      subject: 'Mülakattan önceki akşam yapılacak üç şey (demo)',
+      intro: 'Mülakat çoğu zaman zor bir soruda değil, hazırlanabilecek sorularda kaybedilir.',
+      tips: [
+        { emoji: '🔎', title: 'İlanı bir kez daha oku', body: 'Üç beklentiyi işaretle ve her biri için kendinden bir örnek bul.' },
+        { emoji: '🗣️', title: 'Kendini sesli tanıt', body: 'Bir dakika yeter: kimsin, ne yaptın, neden bu iş.' },
+        { emoji: '❓', title: 'İki soru yaz', body: 'İlk ayın nasıl geçtiğini sor. Kendini orada düşündüğünü gösterir.' },
+      ],
+      action: 'Son projenden bir örnek seç ve dört cümleyle anlat.',
+      mentorNote: 'Bir sonraki görüşmenin başında mentee\'nden bir dakikalık tanıtımını iste.',
+    },
+    de: {
+      subject: 'Drei Dinge für den Abend vor dem Vorstellungsgespräch (Demo)',
+      intro: 'Ein Gespräch scheitert selten an einer schweren Frage, sondern an denen, die du hättest vorbereiten können.',
+      tips: [
+        { emoji: '🔎', title: 'Lies die Anzeige noch einmal', body: 'Markiere drei Anforderungen und finde zu jeder ein eigenes Beispiel.' },
+        { emoji: '🗣️', title: 'Stell dich laut vor', body: 'Eine Minute reicht: wer du bist, was du gebaut hast, warum diese Stelle.' },
+        { emoji: '❓', title: 'Schreib zwei Fragen auf', body: 'Frag, wie der erste Monat aussieht. Das zeigt, dass du dich dort siehst.' },
+      ],
+      action: 'Nimm ein Beispiel aus deinem letzten Projekt und erzähl es in vier Sätzen.',
+      mentorNote: 'Lass dir zu Beginn eures nächsten Treffens die Vorstellung in einer Minute geben.',
+    },
+  };
 }
 
 /**
