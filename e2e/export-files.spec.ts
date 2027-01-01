@@ -46,7 +46,7 @@ test('the lead file has the real address, the order of the list and no study col
   };
   const oldest = await file('oldest');
   expect(oldest.name).toBe('Leads');
-  expect(oldest.columns).toEqual(['Name', 'Email', 'Phone', 'WhatsApp', 'City', 'Stage', 'Account', 'Rep']);
+  expect(oldest.columns).toEqual(['Name', 'Email', 'Phone', 'WhatsApp', 'City', 'Stage', 'Account', 'Rep', 'Last contact (UTC)']);
   const addresses = (rows: string[][]) => rows.map((r) => r[1]).filter((a) => a.startsWith('buyer-') || a.endsWith('@import.local'));
   expect(addresses(oldest.rows)).toEqual([real(1), real(2)]);
   expect(addresses((await file('newest')).rows)).toEqual([real(2), real(1)]);

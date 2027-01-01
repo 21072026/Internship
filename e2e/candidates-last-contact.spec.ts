@@ -1,0 +1,58 @@
+import { test, expect } from '@playwright/test';
+import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
+import { signInAndSettle } from './helpers/auth';
+
+// The candidates list says when somebody was last in contact, and its "no recent
+// contact" filter keeps the open records nobody wrote to (#4964).
+
+const DAY = 24 * 60 * 60 * 1000;
+
+test.afterAll(async () => {
+  await prisma.$disconnect();
+});
+
+test('last contact is shown, and the quiet filter keeps only open records without one', async ({ page }) => {
+  const stamp = `${Date.now()}-${Math.round(performance.now())}`;
+  const org = await prisma.organization.create({ data: { name: `Quiet ${stamp}`, slug: `quiet-${stamp}` } });
+  const names = ['Quiet', 'Spoken', 'Fresh', 'Hired'] as const;
+  const emails = Object.fromEntries(names.map((n) => [n, uniqueEmail(`lc-${n.toLowerCase()}`)]));
+  const staff = [uniqueEmail('lc-admin'), uniqueEmail('lc-mentor')];
+  await seedUser(staff[0], 'LastContact123', 'ADMIN', 'Contact Admin', org.id);
+  const mentor = await seedUser(staff[1], 'LastContact123', 'MENTOR', 'Contact Mentor', org.id);
+  const ids: Record<string, string> = {};
+  const old = new Date(Date.now() - 60 * DAY);
+  for (const n of names) {
+    const person = await seedUser(emails[n], 'LastContact123', 'MENTEE', `${n} Person`, org.id);
+    ids[n] = person.id;
+    const relation = await prisma.mentorshipRelation.create({
+      data: {
+        orgId: org.id, mentorId: mentor.id, menteeId: person.id,
+        startDate: n === 'Fresh' ? new Date() : old,
+        pipelineStatus: n === 'Hired' ? 'EMPLOYED_700' : 'INTERNSHIP_IN_PROGRESS_450',
+      },
+    });
+    if (n === 'Spoken') {
+      await prisma.interactionLog.create({ data: { relationId: relation.id, type: 'Meeting', notes: 'Spoke', date: new Date(Date.now() - 2 * DAY) } });
+    }
+  }
+
+  try {
+    await signInAndSettle(page, staff[0], 'LastContact123', '/admin');
+    await page.goto('/admin/candidates');
+    await expect(page.getByTestId(`candidate-last-contact-${ids.Quiet}`)).toBeVisible();
+    await expect(page.getByTestId(`candidate-last-contact-${ids.Spoken}`).locator('time')).toBeVisible();
+    await expect(page.getByTestId(`candidate-last-contact-${ids.Quiet}`).locator('time')).toHaveCount(0);
+
+    await page.getByTestId('candidates-stage-filter').selectOption('quiet');
+    await expect(page.getByTestId(`candidate-card-${ids.Spoken}`)).toHaveCount(0);
+    await expect(page.getByTestId(`candidate-card-${ids.Quiet}`)).toBeVisible();
+    const res = await (await page.request.get('/api/candidates?status=quiet')).json();
+    expect(res.candidates.map((c: { id: string }) => c.id)).toEqual([ids.Quiet]);
+  } finally {
+    await prisma.interactionLog.deleteMany({ where: { relation: { orgId: org.id } } }).catch(() => {});
+    await prisma.mentorshipRelation.deleteMany({ where: { orgId: org.id } }).catch(() => {});
+    for (const e of [...Object.values(emails), ...staff]) await cleanupByEmail(e);
+    await prisma.setting.deleteMany({ where: { orgId: org.id } }).catch(() => {});
+    await prisma.organization.deleteMany({ where: { id: org.id } }).catch(() => {});
+  }
+});

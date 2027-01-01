@@ -3,6 +3,7 @@
 import type { Dictionary } from '@/i18n/dictionaries';
 import { leadAddress } from '@/lib/leadContact';
 import { realEmail } from '@/lib/leadEmail';
+import { csvTime } from '@/lib/csvCell';
 import type { Cell, Sheet } from './render';
 
 type StageLabel = (key: string) => string;
@@ -20,6 +21,7 @@ interface CandidateRow {
   company?: { contactEmail: string | null } | null;
   menteeRelations?: {
     pipelineStatus?: string;
+    lastContactAt?: Date | string | null;
     mentor?: { fullName: string } | null;
     company?: { name: string } | null;
     project?: { name: string } | null;
@@ -50,6 +52,7 @@ export function candidatesSheet(candidates: CandidateRow[], stageLabel: StageLab
     [p.company, always, ({ rel }) => rel?.company?.name ?? ''],
     [p.project, programme, ({ rel }) => rel?.project?.name ?? ''],
     [p.mentor, always, ({ rel }) => rel?.mentor?.fullName ?? ''],
+    [p.lastContact, always, ({ rel }) => csvTime(rel?.lastContactAt ? new Date(rel.lastContactAt) : null)],
   ];
   const shown = cells.filter(([, on]) => on);
   return {

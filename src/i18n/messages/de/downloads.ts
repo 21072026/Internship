@@ -20,6 +20,7 @@ const messages: typeof en = {
       sources: 'Quellen',
     },
     person: {
+      lastContact: 'Letzter Kontakt (UTC)',
       name: 'Name',
       email: 'E-Mail',
       phone: 'Telefon',

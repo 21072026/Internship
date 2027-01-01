@@ -6,6 +6,8 @@
 import { latestLogDate } from '@/lib/futureLogRule';
 import { CONTACT_INTERACTION_WHERE } from '@/lib/interactionOutcome';
 import { prisma } from '@/lib/prisma';
+import type { ResolvedStage } from '@/lib/pipeline';
+import { stoppedStageKeys } from '@/lib/stageClock';
 import { resolveLastContacts, type LastContact, type LastContactRelation } from '@/lib/lastContactRule';
 
 export * from '@/lib/lastContactRule';
@@ -120,5 +122,18 @@ export async function contactSinceWhere(since: Date) {
       { messages: { some: { createdAt: { gte: since }, OR: [{ conversationId: null }, { conversation: { type: 'DIRECT' as const } }] } } },
       { menteeId: { in: posts.map((m) => m.senderId) } },
     ],
+  };
+}
+
+/**
+ * An open relation that began before `since` and had no contact after it: the
+ * "no recent contact" list of the candidates page. Finished stages are out.
+ */
+export async function quietRelationWhere(stages: ResolvedStage[], since: Date) {
+  return {
+    status: 'ACTIVE' as const,
+    startDate: { lt: since },
+    pipelineStatus: { notIn: stoppedStageKeys(stages) },
+    NOT: await contactSinceWhere(since),
   };
 }

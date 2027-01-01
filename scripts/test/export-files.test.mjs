@@ -25,7 +25,7 @@ test('every sheet name is one Excel accepts, and no two in a workbook are the sa
 const person = {
   fullName: 'Ada Örnek', email: 'mentee.ada.1f@import.local', university: 'Uni', skills: ['SQL'],
   company: { contactEmail: 'ada@acme.example' },
-  menteeRelations: [{ pipelineStatus: 'X', mentor: { fullName: 'Rep' }, company: { name: 'Acme' }, project: { name: 'Site' } }],
+  menteeRelations: [{ pipelineStatus: 'X', lastContactAt: '2026-12-30T21:05:44.123Z', mentor: { fullName: 'Rep' }, company: { name: 'Acme' }, project: { name: 'Site' } }],
 };
 
 test('a lead leaves with its real address and without study columns', () => {
@@ -34,6 +34,7 @@ test('a lead leaves with its real address and without study columns', () => {
     const cell = (key) => sheet.rows[0][sheet.columns.indexOf(t.fileText.person[key])];
     assert.equal(cell('email'), 'ada@acme.example', name);
     assert.equal(cell('company'), 'Acme', name);
+    assert.equal(cell('lastContact'), '2026-12-30 21:05', name);
     assert.equal(cell('university'), vertical === 'INTERNSHIP' ? 'Uni' : undefined, name);
     assert.equal(cell('project'), vertical === 'INTERNSHIP' ? 'Site' : undefined, name);
     assert.equal(new Set(sheet.columns).size, sheet.columns.length, name);
