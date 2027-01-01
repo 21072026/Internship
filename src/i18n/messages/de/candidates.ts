@@ -65,6 +65,23 @@ const messages: typeof en = {
       stage_gate_blocked: '{n} fehlt etwas, das die nächste Phase verlangt',
     },
   },
+  // The table form of a list page and its column heads.
+  listView: {
+    label: 'Ansicht',
+    cards: 'Karten',
+    table: 'Tabelle',
+    select: 'Auswählen',
+    name: 'Name',
+    email: 'E-Mail',
+    phone: 'Telefon',
+    stage: 'Phase',
+    company: 'Unternehmen',
+    tags: 'Tags',
+    industry: 'Branche',
+    owner: 'Zuständig',
+    verification: 'Prüfung',
+    actions: 'Aktionen',
+  },
   candidateDetail: {
     deleteEntryConfirm: 'Eintrag „{from} → {to}“ aus dem Phasenverlauf löschen? Berichte, die Phasenwechsel zählen, enthalten ihn dann nicht mehr. Die aktuelle Phase bleibt unverändert.',
     mergeWith: 'Mit einem anderen Eintrag zusammenführen',

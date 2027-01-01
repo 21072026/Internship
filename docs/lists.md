@@ -26,6 +26,10 @@ timestamp, and without a last tiebreaker a row can show on two pages and another
 `<SortTh sort={sort} by="key">` (`src/components/ui/SortTh.tsx`, order in `src/lib/tableSort.ts`). A list page passes
 `[sort, set]` from `useListState()`; a report card keeps its own. A list the server pages or cuts sorts there.
 
+**Cards or table.** A card list offers a table with `useListView('<list>')`, `<ListViewSwitch>` and `<ListTable>`
+(`src/components/ui/ListView.tsx`). Cards stay the default and the phone's only form; the choice is kept in the
+browser, not in the address, so a shared link never changes how somebody else reads the list. Same rows, same order.
+
 **Scroll.** `useListScroll(!loading)` puts the reader back where they were when they
 return with Back. It does nothing on a normal visit.
 

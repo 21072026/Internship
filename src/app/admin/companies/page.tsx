@@ -26,13 +26,14 @@ import { interpolate } from '@/lib/interpolate';
 import { CompanyForm } from '@/components/forms/CompanyForm';
 import { CompanyEntitlements } from '@/components/admin/CompanyEntitlements';
 import { NewMarketingLeadDialog } from '@/components/admin/NewMarketingLeadDialog';
-import { CompanyVerificationControl } from '@/components/admin/CompanyVerificationControl';
+import { CompanyVerificationControl, verificationVariant } from '@/components/admin/CompanyVerificationControl';
 import { COMPANY_VERIFICATION_STATUSES, isCompanyVerificationStatus } from '@/lib/companyVerification';
 import { useVertical } from '@/lib/verticalClient';
 import { marketingEmailAllowed, type PermissionRow } from '@/lib/contactPermissionRule';
 import { Building2, Plus, KeyRound, Pencil, Trash2, Search, Sparkles, UserPlus, Download, GitMerge } from 'lucide-react';
 import { useAnalyticsEntitlements } from '@/lib/analyticsEntitlementsClient';
 import { PhoneFilters } from '@/components/ui/PhoneFilters';
+import { ListTable, ListViewSwitch, useListView } from '@/components/ui/ListView';
 import { SavedViews } from '@/components/SavedViews';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import type { OpenPosition } from '@/lib/openPositions';
@@ -108,6 +109,7 @@ export default function CompaniesPage() {
   });
   const { search } = values;
   const sort = knownValue(values.sort, COMPANY_SORT_KEYS, DEFAULT_COMPANY_SORT);
+  const [view, setView] = useListView('companies');
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const permission: PermissionFilter = values.permission === 'email' ? 'email' : 'all';
@@ -402,6 +404,67 @@ export default function CompaniesPage() {
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
   // so the new result count is spoken (debounced) while a filter is active.
   useFilterAnnouncement(!loading && (search.trim() !== '' || permission !== 'all' || owner !== 'all' || source !== 'all') ? resultCountMessage(t.a11y, total) : null);
+
+  // One row's checkbox and actions, the same on a card and in the table.
+  const rowCheckbox = (company: Company) => isMarketing && team.length > 0 && (
+    <input
+      type="checkbox"
+      className={view === 'table' ? '' : 'mt-1.5 shrink-0'}
+      aria-label={interpolate(t.companiesPage.ownerBulk.select, { name: company.name })}
+      data-testid={`company-select-${company.id}`}
+      checked={selected.includes(company.id)}
+      onChange={() => setSelected((s) => (s.includes(company.id) ? s.filter((x) => x !== company.id) : [...s, company.id]))}
+    />
+  );
+  const rowActions = (company: Company) => (
+    <div className="flex shrink-0 items-center">
+      <May permission="company.write"><button
+        onClick={() => void openEdit(company)}
+        data-testid={`edit-company-${company.id}`}
+        title={t.companiesPage.editCompany}
+        aria-label={`${t.companiesPage.editCompany}: ${company.name}`}
+        className="inline-flex h-9 w-9 max-lg:h-11 max-lg:w-11 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-800"
+      >
+        <Pencil className="h-4 w-4" aria-hidden />
+      </button>
+      <MoreMenu inline label={`${t.companiesPage.moreActions}: ${company.name}`} testId={`company-actions-${company.id}`}>
+        <Button variant="ghost" size="sm" onClick={() => setEntitlingCompany(company)}>
+          <Sparkles className="h-4 w-4" aria-hidden />
+          {t.entitlements.title}
+        </Button>
+        {canProvisionLogins && (
+          <Button variant="ghost" size="sm" onClick={() => openLogin(company.id)} data-testid={`add-company-login-${company.id}`}>
+            <KeyRound className="h-4 w-4" aria-hidden />
+            {t.companiesPage.addLogin}
+          </Button>
+        )}
+        {/* One company, one JSON file (#2435). A plain link, like the
+            account export on /admin/settings: the route answers with
+            Content-Disposition, so the browser saves it. */}
+        <a
+          href={`/api/companies/${company.id}/export`}
+          download
+          data-testid={`export-company-${company.id}`}
+          className="flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-100 max-lg:min-h-11 dark:text-gray-300 dark:hover:bg-gray-800"
+        >
+          <Download className="h-4 w-4" aria-hidden />
+          {t.companiesPage.exportJson}
+        </a>
+        <Link
+          href={`/admin/duplicates?tab=companies&with=${company.id}`}
+          data-testid={`merge-company-${company.id}`}
+          className="flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-100 max-lg:min-h-11 dark:text-gray-300 dark:hover:bg-gray-800"
+        >
+          <GitMerge className="h-4 w-4" aria-hidden />
+          {t.companiesPage.mergeWith}
+        </Link>
+        <Button variant="ghost" size="sm" className="text-red-600 dark:text-red-400" onClick={() => askDelete(company)} data-testid={`delete-company-${company.id}`}>
+          <Trash2 className="h-4 w-4" aria-hidden />
+          {dd.title}
+        </Button>
+      </MoreMenu></May>
+    </div>
+  );
 
   return (
     <div>
@@ -698,6 +761,7 @@ export default function CompaniesPage() {
         <span className="text-sm text-gray-500" data-testid="companies-total">
           {t.companiesPage.resultCount.replace('{count}', String(total))}
         </span>
+        <ListViewSwitch value={view} onChange={setView} />
       </div>
       <div className="mb-6 -mt-3">
         <SavedViews
@@ -759,22 +823,63 @@ export default function CompaniesPage() {
             }}
           />
         </Card>
+      ) : view === 'table' ? (
+        <ListTable
+          testId="companies-table"
+          head={
+            <>
+              {isMarketing && team.length > 0 && <th className="relative w-10"><span className="sr-only">{t.listView.select}</span></th>}
+              <th>{t.listView.name}</th>
+              <th>{t.listView.industry}</th>
+              <th className="hidden lg:table-cell print:table-cell">{t.listView.email}</th>
+              {isMarketing ? <th>{t.listView.owner}</th> : <th>{t.listView.verification}</th>}
+              <th className="text-right capitalize">{t.companiesPage.mentorships}</th>
+              {!isMarketing && <th className="hidden text-right xl:table-cell print:table-cell">{t.companiesPage.openPositions}</th>}
+              <th className="relative print:hidden"><span className="sr-only">{t.listView.actions}</span></th>
+            </>
+          }
+        >
+          {companies.map((company) => (
+            <tr key={company.id} data-testid={`company-row-${company.id}`} className="hover:bg-gray-50 dark:hover:bg-gray-800">
+              {isMarketing && team.length > 0 && <td>{rowCheckbox(company)}</td>}
+              <td className="max-w-[18rem]">
+                <Link href={`/admin/companies/${company.id}`} data-testid={`company-detail-link-${company.id}`} className="break-words font-medium text-gray-900 hover:text-blue-700 hover:underline dark:text-gray-100 dark:hover:text-blue-300">
+                  {company.name}
+                </Link>
+              </td>
+              <td className="break-words">{company.industry || t.common.none}</td>
+              <td className="hidden max-w-[16rem] break-words lg:table-cell print:table-cell">
+                {company.contactEmail || t.common.none}
+                {company.contactEmail && marketingEmailAllowed(company.contactPermissions?.[0], company.contactEmail) && (
+                  <Badge variant="success" className="ml-2">{t.companiesPage.permissionBadge}</Badge>
+                )}
+              </td>
+              {isMarketing ? (
+                <td className="break-words">
+                  {!company.accountOwner ? t.common.none : company.accountOwner.isActive ? company.accountOwner.fullName : interpolate(t.companiesPage.ownerBulk.ownerGone, { name: company.accountOwner.fullName })}
+                </td>
+              ) : (
+                <td>
+                  {company.verificationStatus && (
+                    <Badge variant={verificationVariant(company.verificationStatus)}>
+                      {isCompanyVerificationStatus(company.verificationStatus) ? t.companiesPage.verification.statuses[company.verificationStatus] : company.verificationStatus}
+                    </Badge>
+                  )}
+                </td>
+              )}
+              <td className="text-right tabular-nums">{company._count.mentorships}</td>
+              {!isMarketing && <td className="hidden text-right tabular-nums xl:table-cell print:table-cell">{company.requisitions.length}</td>}
+              <td className="print:hidden"><div className="flex justify-end">{rowActions(company)}</div></td>
+            </tr>
+          ))}
+        </ListTable>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6" data-testid="companies-list">
           {companies.map((company) => (
             <Card key={company.id}>
               <CardHeader>
                 <div className="flex items-start justify-between gap-2">
-                  {isMarketing && team.length > 0 && (
-                    <input
-                      type="checkbox"
-                      className="mt-1.5 shrink-0"
-                      aria-label={interpolate(t.companiesPage.ownerBulk.select, { name: company.name })}
-                      data-testid={`company-select-${company.id}`}
-                      checked={selected.includes(company.id)}
-                      onChange={() => setSelected((s) => (s.includes(company.id) ? s.filter((x) => x !== company.id) : [...s, company.id]))}
-                    />
-                  )}
+                  {rowCheckbox(company)}
                   <div className="min-w-0 flex-1">
                     {/* The account detail page (#2560). The name is the link: the
                         icon buttons beside it keep their own jobs. */}
@@ -796,53 +901,7 @@ export default function CompaniesPage() {
                       </p>
                     )}
                   </div>
-                  <div className="flex shrink-0 items-center">
-                    <May permission="company.write"><button
-                      onClick={() => void openEdit(company)}
-                      data-testid={`edit-company-${company.id}`}
-                      title={t.companiesPage.editCompany}
-                      aria-label={`${t.companiesPage.editCompany}: ${company.name}`}
-                      className="inline-flex h-9 w-9 max-lg:h-11 max-lg:w-11 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-800"
-                    >
-                      <Pencil className="h-4 w-4" aria-hidden />
-                    </button>
-                    <MoreMenu inline label={`${t.companiesPage.moreActions}: ${company.name}`} testId={`company-actions-${company.id}`}>
-                      <Button variant="ghost" size="sm" onClick={() => setEntitlingCompany(company)}>
-                        <Sparkles className="h-4 w-4" aria-hidden />
-                        {t.entitlements.title}
-                      </Button>
-                      {canProvisionLogins && (
-                        <Button variant="ghost" size="sm" onClick={() => openLogin(company.id)} data-testid={`add-company-login-${company.id}`}>
-                          <KeyRound className="h-4 w-4" aria-hidden />
-                          {t.companiesPage.addLogin}
-                        </Button>
-                      )}
-                      {/* One company, one JSON file (#2435). A plain link, like the
-                          account export on /admin/settings: the route answers with
-                          Content-Disposition, so the browser saves it. */}
-                      <a
-                        href={`/api/companies/${company.id}/export`}
-                        download
-                        data-testid={`export-company-${company.id}`}
-                        className="flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-100 max-lg:min-h-11 dark:text-gray-300 dark:hover:bg-gray-800"
-                      >
-                        <Download className="h-4 w-4" aria-hidden />
-                        {t.companiesPage.exportJson}
-                      </a>
-                      <Link
-                        href={`/admin/duplicates?tab=companies&with=${company.id}`}
-                        data-testid={`merge-company-${company.id}`}
-                        className="flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-100 max-lg:min-h-11 dark:text-gray-300 dark:hover:bg-gray-800"
-                      >
-                        <GitMerge className="h-4 w-4" aria-hidden />
-                        {t.companiesPage.mergeWith}
-                      </Link>
-                      <Button variant="ghost" size="sm" className="text-red-600 dark:text-red-400" onClick={() => askDelete(company)} data-testid={`delete-company-${company.id}`}>
-                        <Trash2 className="h-4 w-4" aria-hidden />
-                        {dd.title}
-                      </Button>
-                    </MoreMenu></May>
-                  </div>
+                  {rowActions(company)}
                 </div>
               </CardHeader>
 

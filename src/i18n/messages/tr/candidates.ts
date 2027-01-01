@@ -65,6 +65,23 @@ const messages: typeof en = {
       stage_gate_blocked: '{n} için sonraki aşamanın istediği bir şey eksik',
     },
   },
+  // The table form of a list page and its column heads.
+  listView: {
+    label: 'Görünüm',
+    cards: 'Kartlar',
+    table: 'Tablo',
+    select: 'Seç',
+    name: 'Ad',
+    email: 'E-posta',
+    phone: 'Telefon',
+    stage: 'Aşama',
+    company: 'Şirket',
+    tags: 'Etiketler',
+    industry: 'Sektör',
+    owner: 'Sorumlu',
+    verification: 'Doğrulama',
+    actions: 'İşlemler',
+  },
   candidateDetail: {
     deleteEntryConfirm: '“{from} → {to}” kaydı aşama geçmişinden silinsin mi? Aşama geçişlerini sayan raporlarda artık yer almaz. Şu anki aşama değişmez.',
     mergeWith: 'Başka bir kayıtla birleştir',
