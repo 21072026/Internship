@@ -280,7 +280,7 @@ export function NotesPanel() {
                       autoFocus
                       aria-label={t.portal.notes.placeholder}
                       showCounter
-                      className="mb-2"
+                      wrapperClassName="mb-2"
                     />
                     <div className="flex gap-2">
                       <Button type="button" size="sm" loading={editSaving} disabled={!editBody.trim() || editSaving} onClick={() => saveEdit(n.id)}>{t.common.save}</Button>
