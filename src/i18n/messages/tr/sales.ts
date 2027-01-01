@@ -607,6 +607,7 @@ const messages: typeof en = {
     too_large: 'Bu tutar aylık bir değer için çok büyük',
     invalid_currency: 'Listeden bir para birimi seç',
     closeDate: 'Beklenen kapanış',
+    closeLate: 'Beklenen kapanışı geçen',
     probability: 'Kazanma olasılığı (%)',
     closesOn: 'Kapanış: {date}',
     chance: '%{n} olasılık',

@@ -645,6 +645,7 @@ const messages = {
     too_large: 'That amount is too large for a monthly value',
     invalid_currency: 'Pick a currency from the list',
     closeDate: 'Expected close',
+    closeLate: 'Past the expected close',
     probability: 'Chance of winning (%)',
     closesOn: 'Closes {date}',
     chance: '{n}% chance',

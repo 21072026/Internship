@@ -607,6 +607,7 @@ const messages: typeof en = {
     too_large: 'Dieser Betrag ist für einen Monatswert zu hoch',
     invalid_currency: 'Wähle eine Währung aus der Liste',
     closeDate: 'Erwarteter Abschluss',
+    closeLate: 'Erwarteter Abschluss überschritten',
     probability: 'Abschlusschance (%)',
     closesOn: 'Abschluss: {date}',
     chance: '{n} % Chance',

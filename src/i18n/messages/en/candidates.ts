@@ -34,7 +34,6 @@ const messages = {
     allYears: 'All Years',
     graduationYearFilterLabel: 'Filter by graduation year',
     sourceFilterLabel: 'Filter by source',
-    found: 'candidates found',
     viewLabel: 'View',
     activeTab: 'Active',
     archivedTab: 'Archived',

@@ -11,6 +11,15 @@ let tenants: TwoTenants;
 
 test.beforeAll(async () => {
   tenants = await seedTwoTenants({ verticalA: 'MARKETING', verticalB: 'INTERNSHIP' });
+  // The marketing stages this reads; cleanup() takes them with the tenant.
+  await prisma.pipelineStage.createMany({
+    data: [
+      { orgId: tenants.orgA.org.id, key: 'LEAD_QUALIFIED', label: 'Qualified', order: 90 },
+      { orgId: tenants.orgA.org.id, key: 'TRIAL_ACTIVE', label: 'Trial running', order: 91 },
+      { orgId: tenants.orgA.org.id, key: 'TRIAL_EXPIRED', label: 'Trial over', order: 92 },
+      { orgId: tenants.orgA.org.id, key: 'DEAL_WON', label: 'Won', order: 93, isTerminal: true },
+    ],
+  });
 });
 test.afterAll(async () => {
   await tenants?.cleanup();
@@ -33,6 +42,24 @@ test('the lead list finds trials about to end and customers who gave notice', as
   await page.waitForURL(/status=trial-ending/);
   await expect(card.getByTestId('trial-end-chip')).toBeVisible();
 
+  // Run out and not decided yet: nothing moves it but a person.
+  await put({ pipelineStatus: 'TRIAL_EXPIRED', trialEndsAt: new Date(Date.now() - 3 * DAY) });
+  await gotoSettled(page, '/admin');
+  await expect(page.getByTestId('dashboard-trial-ending')).toHaveCount(0);
+  await page.getByTestId('dashboard-trial-expired').click();
+  await page.waitForURL(/status=TRIAL_EXPIRED/);
+  await expect(card).toBeVisible();
+
+  // An open deal past the day it was expected to close; a won one is not late.
+  await prisma.relationValue.create({
+    data: { orgId: tenants.orgA.org.id, relationId: relation.id, valueMinor: 10000, currency: 'EUR', source: 'MANUAL', expectedCloseOn: new Date(Date.now() - 5 * DAY) },
+  });
+  await put({ pipelineStatus: 'LEAD_QUALIFIED', trialEndsAt: null });
+  await gotoSettled(page, '/admin');
+  await page.getByTestId('dashboard-close-late').click();
+  await page.waitForURL(/status=close-late/);
+  await expect(card.getByTestId('expected-close')).toContainText('Expected close');
+
   await put({ pipelineStatus: 'DEAL_WON', contractEndsAt: new Date(Date.now() + 40 * DAY) });
   await gotoSettled(page, '/admin/candidates');
   await page.getByTestId('candidates-stage-filter').selectOption('notice-given');
@@ -40,5 +67,6 @@ test('the lead list finds trials about to end and customers who gave notice', as
   await expect(card.getByTestId('trial-end-chip')).toHaveCount(0);
   await gotoSettled(page, '/admin');
   await expect(page.getByTestId('dashboard-notice-given')).toContainText('1');
+  await expect(page.getByTestId('dashboard-close-late')).toHaveCount(0);
   await expect(page.getByTestId('dashboard-trial-ending')).toHaveCount(0);
 });

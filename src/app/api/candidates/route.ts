@@ -181,6 +181,7 @@ export async function GET(request: Request) {
           mentor: { select: { id: true, fullName: true } },
           company: { select: { id: true, name: true } },
           contact: { select: { email: true } },
+          value: { select: { expectedCloseOn: true } },
           project: { select: { id: true, name: true } },
         },
       },
