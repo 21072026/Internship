@@ -53,6 +53,10 @@ test('offer letter: template → send freezes the snapshot → mentee reads, dow
   try {
     // The org's own Turkish template, with an unknown tag that must stay literal.
     await signInAndSettle(page, emails.admin, pw, '/admin');
+    // Before that: our own letter, and no deadline was given, so none is mentioned.
+    const ours = (await (await page.request.get(`/api/offers/${offer.id}/letter?format=json`)).json()) as { markdown: string };
+    expect(ours.markdown).toContain('Başlangıç tarihi: 1 Mart 2027');
+    expect(ours.markdown).not.toContain('—');
     const put = await page.request.put('/api/admin/offer-templates', {
       data: { locale: 'tr', bodyMarkdown: `# Özel teklif ${stamp}\n\nSayın {{candidateName}}, {{position}} · {{compensation}} · {{salary}}` },
     });
@@ -97,6 +101,7 @@ test('offer letter: template → send freezes the snapshot → mentee reads, dow
     const pdf = await page.request.get(`/api/offers/${offer.id}/letter`);
     expect(pdf.status()).toBe(200);
     expect(pdf.headers()['content-type']).toContain('application/pdf');
+    expect(decodeURIComponent(pdf.headers()['content-disposition'])).toContain('Teklif mektubu — Backend Stajyeri.pdf');
     expect((await pdf.body()).subarray(0, 5).toString()).toBe('%PDF-');
 
     await page.goto('/portal');

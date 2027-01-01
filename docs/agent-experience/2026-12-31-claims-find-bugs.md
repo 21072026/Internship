@@ -176,3 +176,5 @@
   a build and an e2e run: it overwrites `.next`.
 - **Read the figures in a document before a signature goes under it (round 228).** The certificate said "2 months" for 1 March to
   31 May and "0 months" for four weeks. Try a duration with a period that ends on the last of a month and one under a month.
+- **Render a letter with every optional field empty (round 229).** The offer letter went out with "by —" and named the
+  programme twice. Sample values are always complete; the real offer is not.

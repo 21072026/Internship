@@ -1,4 +1,5 @@
 import type { CompensationFields } from './compensation';
+import { BUILT_IN_OFFER_LETTERS } from './offerLetterTemplates.ts';
 
 // The offer letter rule (#1857) — dependency-free, so the admin editor's live
 // preview, the server render and the unit test run the exact same code.
@@ -28,6 +29,28 @@ export const MERGE_TAGS = [
 export type MergeTag = (typeof MERGE_TAGS)[number];
 export type MergeValues = Record<MergeTag, string>;
 
+const DETAILS: readonly MergeTag[] = ['startDate', 'compensation', 'expiresAt', 'programName'];
+const TWO_SENDERS = /\{\{companyName\}\} \S+ \{\{programName\}\}/g;
+const OUR_LINES: ReadonlySet<string> = new Set(Object.values(BUILT_IN_OFFER_LETTERS).flatMap((letter) => letter.split('\n')));
+const missing = (value: string) => value === '' || value === '—';
+
+/**
+ * One sender is named once, and a line of our own letter whose detail is not
+ * known is left out: "by —" reads as a mistake in a letter somebody accepts.
+ * A line the org wrote itself always stays, whatever it holds.
+ */
+function fitToValues(bodyMarkdown: string, values: MergeValues): string {
+  const { companyName: company, programName: program } = values;
+  const sender = missing(program) || program === company ? '{{companyName}}' : missing(company) ? '{{programName}}' : null;
+  return bodyMarkdown
+    .replace(TWO_SENDERS, (both) => sender ?? both)
+    .split('\n')
+    .filter((line) => !(OUR_LINES.has(line.trimEnd()) && DETAILS.some((tag) => line.includes(`{{${tag}}}`) && missing(values[tag]))))
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trimEnd();
+}
+
 const TAG_RE = /\{\{([A-Za-z]+)\}\}/g;
 const ALLOWED: ReadonlySet<string> = new Set(MERGE_TAGS);
 
@@ -35,7 +58,7 @@ const ALLOWED: ReadonlySet<string> = new Set(MERGE_TAGS);
 export const OFFER_TEMPLATE_MAX = 20_000;
 
 export function renderOfferLetter(bodyMarkdown: string, values: MergeValues): string {
-  return bodyMarkdown.replace(TAG_RE, (whole, name: string) =>
+  return fitToValues(bodyMarkdown, values).replace(TAG_RE, (whole, name: string) =>
     ALLOWED.has(name) ? values[name as MergeTag] : whole,
   );
 }

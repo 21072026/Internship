@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "- **An offer letter without a start date, a pay figure or a deadline no longer shows a dash in its place.** \"Please let us know your decision by —\" went out like that and was frozen on the offer. The built-in letter now leaves such a line out, a programme that hires for itself is named once instead of \"X and X\", and the preview before sending names the sender. A letter an organization wrote itself keeps every line.",
+  "notes": {
+    "en": ["Offer letters leave out what has not been decided yet, instead of showing a dash for the start date, the pay or the deadline."],
+    "tr": ["Teklif mektubunda henüz belli olmayan başlangıç tarihi, ücret ya da son yanıt tarihi artık çizgiyle gösterilmiyor; o satır hiç yazılmıyor."],
+    "de": ["Angebotsschreiben lassen weg, was noch offen ist, statt bei Startdatum, Vergütung oder Frist einen Strich zu zeigen."]
+  }
+}
