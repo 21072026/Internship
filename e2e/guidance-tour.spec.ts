@@ -196,3 +196,19 @@ test('a HelpTip opens its explanation and Escape closes it', async ({ page }) =>
   await expect(text).toBeHidden();
   await expect.poll(() => activeTestId(page)).toBe('helptip-board');
 });
+
+test('the public demo does not open with the tour', async ({ page }) => {
+  const { email } = await freshUser('tour-demo', 'ADMIN');
+  // The server marks the page when DEMO_MODE is on (src/app/layout.tsx).
+  await page.route('**/admin', async (route) => {
+    if (route.request().resourceType() !== 'document') return route.continue();
+    const response = await route.fetch();
+    await route.fulfill({ response, body: (await response.text()).replace('<html ', '<html data-demo="" ') });
+  });
+  await signInAndSettle(page, email, PASSWORD, '/admin');
+  await gotoSettled(page, '/admin');
+  await expect(page.locator('html')).toHaveAttribute('data-demo', '');
+  // Longer than the offer waits for the page to settle.
+  await page.waitForTimeout(2_500);
+  await expect(page.getByTestId('tour-coachmark')).toHaveCount(0);
+});

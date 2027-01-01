@@ -24,6 +24,7 @@ import { register } from 'node:module';
 import {
   MARKETING_DEMO_STAGES,
   MARKETING_DEMO_ACCOUNTS,
+  dealValueFor,
   MARKETING_DEMO_NEXT_STEPS,
   MARKETING_DEMO_OWNERS,
   MARKETING_ORG_SLUG,
@@ -165,5 +166,16 @@ test('every rep starts the demo with something due today and a meeting ahead', (
     assert.ok(own.some((s) => s.followUp === 0), `${owner.local}: nothing due today`);
     assert.ok(own.some((s) => s.meeting?.day === 0), `${owner.local}: no meeting today`);
     assert.ok(own.some((s) => s.meeting?.day > 0), `${owner.local}: no meeting ahead`);
+  });
+});
+
+test('every deal somebody has spoken to is worth something, and only an open one has an outlook', () => {
+  MARKETING_DEMO_ACCOUNTS.forEach((account, index) => {
+    const value = dealValueFor(account, index);
+    if (account.stage === 'LEAD_NEW') return assert.equal(value, null);
+    assert.ok(Number.isInteger(value.valueMinor) && value.valueMinor > 0, `${account.key}: no value`);
+    const open = !['DEAL_WON', 'DEAL_LOST'].includes(account.stage);
+    assert.equal(value.probability !== null, open, account.key);
+    assert.equal(value.expectedCloseOn !== null && value.expectedCloseOn > new Date(), open, account.key);
   });
 });

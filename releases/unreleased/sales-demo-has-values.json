@@ -1,0 +1,4 @@
+{
+  "bump": "patch",
+  "changelog": "- **The sales demo shows a pipeline with money in it.** Its thirty deals carried no value, so the pipeline value, the forecast and the won revenue read 0; the first contact came 22 days after the enquiry, no lead had a source and the team inbox was empty. The seed now writes `RelationValue` (value, chance, close date), three sources, an outreach within two days and a team conversation, and every account is as old as its deal. The first-run tour no longer opens by itself where `DEMO_MODE` is on: the accounts there are shared, so one visitor met it after each reset."
+}

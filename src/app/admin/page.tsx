@@ -190,7 +190,7 @@ async function AdminDashboard() {
               <div className="w-10 h-10 sm:w-12 sm:h-12 shrink-0 bg-blue-100 rounded-xl flex items-center justify-center">
                 <Users className="h-6 w-6 text-blue-600" />
               </div>
-              <div className="w-full min-w-0 break-words hyphens-auto sm:hyphens-manual">
+              <div className="w-full min-w-0 break-words hyphens-auto sm:[hyphenate-limit-chars:14_5_4]">
                 <p className="text-2xl font-bold text-gray-900">{stats.menteeCount}</p>
                 <p className="text-sm text-gray-500">{t.dashboard.mentees}</p>
               </div>
@@ -204,7 +204,7 @@ async function AdminDashboard() {
               <div className="w-10 h-10 sm:w-12 sm:h-12 shrink-0 bg-green-100 rounded-xl flex items-center justify-center">
                 <Users className="h-6 w-6 text-green-600" />
               </div>
-              <div className="w-full min-w-0 break-words hyphens-auto sm:hyphens-manual">
+              <div className="w-full min-w-0 break-words hyphens-auto sm:[hyphenate-limit-chars:14_5_4]">
                 <p className="text-2xl font-bold text-gray-900">{stats.mentorCount}</p>
                 <p className="text-sm text-gray-500">{t.dashboard.mentors}</p>
               </div>
@@ -218,7 +218,7 @@ async function AdminDashboard() {
               <div className="w-10 h-10 sm:w-12 sm:h-12 shrink-0 bg-purple-100 rounded-xl flex items-center justify-center">
                 <Building2 className="h-6 w-6 text-purple-600" />
               </div>
-              <div className="w-full min-w-0 break-words hyphens-auto sm:hyphens-manual">
+              <div className="w-full min-w-0 break-words hyphens-auto sm:[hyphenate-limit-chars:14_5_4]">
                 <p className="text-2xl font-bold text-gray-900">{stats.companyCount}</p>
                 <p className="text-sm text-gray-500">{t.dashboard.companies}</p>
               </div>
@@ -232,7 +232,7 @@ async function AdminDashboard() {
               <div className="w-10 h-10 sm:w-12 sm:h-12 shrink-0 bg-orange-100 rounded-xl flex items-center justify-center">
                 <BookOpen className="h-6 w-6 text-orange-600" />
               </div>
-              <div className="w-full min-w-0 break-words hyphens-auto sm:hyphens-manual">
+              <div className="w-full min-w-0 break-words hyphens-auto sm:[hyphenate-limit-chars:14_5_4]">
                 <p className="text-2xl font-bold text-gray-900">{stats.activeRelations}</p>
                 <p className="text-sm text-gray-500">{t.dashboard.activeMentorships}</p>
               </div>

@@ -184,8 +184,8 @@
       "model": "InteractionLog",
       "where": { "relation": { "org": { "vertical": "MARKETING" } } },
       "label": "InteractionLog(MARKETING)",
-      "minRows": 59,
-      "target": 59,
+      "minRows": 79,
+      "target": 79,
       "screen": "the marketing attention queue and the 'no recent contact' badge (docs/last-contact.md)",
       "issue": "#2443"
     },
@@ -349,6 +349,15 @@
       "target": 6,
       "screen": "/admin/company-inquiries, three in each product",
       "issue": "#966"
+    },
+    {
+      "model": "RelationValue",
+      "where": { "org": { "vertical": "MARKETING" } },
+      "label": "RelationValue(MARKETING)",
+      "minRows": 25,
+      "target": 25,
+      "screen": "pipeline value and forecast on /sales/team, the value column on /sales/leads, won revenue on /admin/analytics",
+      "issue": "#4162"
     }
   ]
 }

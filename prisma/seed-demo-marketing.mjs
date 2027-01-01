@@ -297,6 +297,35 @@ export const MARKETING_DEMO_NEXT_STEPS = {
   'main-medizintechnik': { followUp: 6, note: 'Clarify the data protection questions (demo)', meeting: { day: 0, hour: 12, minutes: 30, title: 'Questions from the IT team (demo)' } },
 };
 
+/** Where the leads came from; handed out in turn, so every source has some of every stage. */
+export const MARKETING_DEMO_SOURCES = ['Website', 'Trade fair', 'Recommendation'];
+
+/**
+ * What a deal is worth a month, by the size of the merchant, and how likely it
+ * is and when it should close, by stage. A new lead has no figure yet: nobody
+ * has spoken to them. Without these the pipeline value, the forecast and the won
+ * revenue all read 0.
+ */
+const MONTHLY_EUR_BY_SIZE = { '1-10': 79, '10-50': 249, '50-100': 590, '100-250': 1290 };
+const OUTLOOK_BY_STAGE = {
+  LEAD_CONTACTED: { probability: 20, closesIn: 60 },
+  LEAD_QUALIFIED: { probability: 40, closesIn: 40 },
+  TRIAL_ACTIVE: { probability: 60, closesIn: 21 },
+  TRIAL_EXPIRED: { probability: 50, closesIn: 7 },
+};
+
+/** The `RelationValue` columns of an account, or null while it is a new lead. */
+export function dealValueFor(account, index) {
+  if (account.stage === 'LEAD_NEW') return null;
+  const outlook = OUTLOOK_BY_STAGE[account.stage];
+  return {
+    valueMinor: (MONTHLY_EUR_BY_SIZE[account.size] + (index % 4) * 20) * 100,
+    currency: 'EUR',
+    probability: outlook?.probability ?? null,
+    expectedCloseOn: outlook ? daysAgo(-(outlook.closesIn + (index % 5) * 3)) : null,
+  };
+}
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Days-ago → Date, anchored to UTC midnight so a second run writes the same instants. */
@@ -452,10 +481,12 @@ export async function seedMarketingDemo({ prisma, passwordHash, domain, log = co
     });
   };
 
-  await upsertUser({ ...MARKETING_ADMIN, role: 'ADMIN' });
+  // The team is older than its oldest deal, a lead as old as its own record.
+  const teamSince = { createdAt: daysAgo(200) };
+  const admin = await upsertUser({ ...MARKETING_ADMIN, role: 'ADMIN', extra: teamSince });
   const owners = [];
   for (const owner of MARKETING_DEMO_OWNERS) {
-    owners.push(await upsertUser({ ...owner, role: 'MENTOR' }));
+    owners.push(await upsertUser({ ...owner, role: 'MENTOR', extra: teamSince }));
   }
 
   // The affiliate programme: settings (plan + contract v1) and one partner with
@@ -498,6 +529,14 @@ export async function seedMarketingDemo({ prisma, passwordHash, domain, log = co
     await prisma.integrationSource.create({ data: { orgId: org.id, ...MARKETING_DEMO_SOURCE } });
   }
 
+  const sources = [];
+  for (const name of MARKETING_DEMO_SOURCES) {
+    sources.push(await prisma.source.upsert({
+      where: { orgId_name: { orgId: org.id, name } }, update: {}, create: { orgId: org.id, name }, select: { id: true },
+    }));
+  }
+  await seedTeamRoom({ prisma, orgId: org.id, admin, owners });
+
   let accountsCreated = 0;
   let recordsCreated = 0;
   let historyRows = 0;
@@ -533,6 +572,7 @@ export async function seedMarketingDemo({ prisma, passwordHash, domain, log = co
           contactName: account.contactName,
           contactEmail: `kontakt.${account.key}@${domain}`,
           contactPhone: `+49 30 5550 ${String(1000 + index).slice(-4)}`,
+          createdAt: daysAgo(account.openedAt),
         },
         select: { id: true },
       });
@@ -547,7 +587,7 @@ export async function seedMarketingDemo({ prisma, passwordHash, domain, log = co
       fullName: `${account.contactName} (Demo)`,
       role: 'MENTEE',
       password: LEAD_NO_LOGIN_PASSWORD,
-      extra: { companyId: company.id, city: account.city },
+      extra: { companyId: company.id, city: account.city, sourceId: sources[index % sources.length].id, createdAt: daysAgo(account.openedAt) },
     });
 
     // One mentee, at most one ACTIVE mentor (#419) — no status filter, exactly
@@ -589,6 +629,8 @@ export async function seedMarketingDemo({ prisma, passwordHash, domain, log = co
       },
       select: { id: true },
     });
+    const value = dealValueFor(account, index);
+    if (value) await prisma.relationValue.create({ data: { orgId: org.id, relationId: relation.id, ...value, updatedById: owner.id } });
     if (step?.meeting) {
       await prisma.meeting.create({
         data: {
@@ -632,7 +674,14 @@ export async function seedMarketingDemo({ prisma, passwordHash, domain, log = co
     // its current stage and today. The "last contact" rule (docs/last-contact.md)
     // reads these, so the spread is what gives the attention queue a mix of
     // fresh and neglected accounts.
-    const logs = INTERACTIONS_BY_STAGE[account.stage] ?? [];
+    // The first outreach goes out within two days of the enquiry, for every
+    // deal: it is what "time to first contact" on the analytics page measures.
+    const outreach = INTERACTIONS_BY_STAGE.LEAD_NEW[0];
+    await prisma.interactionLog.create({
+      data: { relationId: relation.id, ...outreach, date: daysAgo(account.openedAt - (index % 3)) },
+    });
+    interactionRows++;
+    const logs = (INTERACTIONS_BY_STAGE[account.stage] ?? []).filter((log) => log.subject !== outreach.subject);
     const spread = Math.max(1, Math.round((account.openedAt - account.inStage) / (logs.length + 1)));
     for (let i = 0; i < logs.length; i++) {
       await prisma.interactionLog.create({
@@ -655,4 +704,28 @@ export async function seedMarketingDemo({ prisma, passwordHash, domain, log = co
   );
 
   return { orgId: org.id, accountsCreated, recordsCreated, historyRows, interactionRows };
+}
+
+/**
+ * The sales team's own room (salesTeamKey, src/lib/salesTeamMessagingRule.ts), so
+ * the inbox is not empty. Read by everybody and already digested: no mail, no badge.
+ */
+async function seedTeamRoom({ prisma, orgId, admin, owners }) {
+  const teamKey = `sales-team:${orgId}`;
+  if (await prisma.conversation.findUnique({ where: { teamKey }, select: { id: true } })) return;
+  const now = new Date();
+  const hoursAgo = (hours) => new Date(now.getTime() - hours * 60 * 60 * 1000);
+  const lines = [
+    [admin, 30, 'Two trials have ended without an answer. Who calls them today? (demo)'],
+    [owners[0], 29, 'I have the first one, the offer goes out this afternoon.'],
+    [owners[1], 28, 'I take the other and write down what they say on the lead.'],
+    [admin, 27, 'Thank you. Let us look at the open value together on Monday.'],
+  ];
+  await prisma.conversation.create({
+    data: {
+      type: 'GROUP', teamKey, createdAt: hoursAgo(31), updatedAt: hoursAgo(27),
+      participants: { create: [admin, ...owners].map((user) => ({ userId: user.id, lastReadAt: now })) },
+      messages: { create: lines.map(([sender, hours, body]) => ({ senderId: sender.id, body, createdAt: hoursAgo(hours), readAt: hoursAgo(hours), digestedAt: now })) },
+    },
+  });
 }
