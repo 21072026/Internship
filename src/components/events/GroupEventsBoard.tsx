@@ -7,7 +7,7 @@
 // by the API (`canManage`, the join link it returns or withholds); this
 // component only renders what it was given.
 
-import { runningCohorts } from '@/lib/runningCohorts';
+import { notArchived } from '@/lib/notArchived';
 import { tabKeys } from '@/components/ui/rovingKeys';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -530,7 +530,7 @@ function EventForm({ event, isAdmin, onClose, onSaved }: { event?: EventItem; is
               label={f.program}
               value={programId}
               onChange={(e) => setProgramId(e.target.value)}
-              options={[{ value: '', label: f.wholeOrg }, ...runningCohorts(programs.items).map((p) => ({ value: p.id, label: p.name }))]}
+              options={[{ value: '', label: f.wholeOrg }, ...notArchived(programs.items).map((p) => ({ value: p.id, label: p.name }))]}
             />
           )}
           {isAdmin && (

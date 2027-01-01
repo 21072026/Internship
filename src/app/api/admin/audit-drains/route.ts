@@ -7,7 +7,7 @@ import { logActivity } from '@/lib/activity';
 import { settingsOrgOf } from '@/lib/settingsOrg';
 import { integrationsLocked } from '@/lib/integrationsGate';
 import { assertDrainUrl, DrainUrlError } from '@/lib/auditDrain';
-import { AUDIT_DRAIN_FORMATS, AUDIT_DRAIN_URL_MAX } from '@/lib/auditDrainRule';
+import { AUDIT_DRAIN_FORMATS, AUDIT_DRAIN_PAUSE_AFTER_FAILURES, AUDIT_DRAIN_URL_MAX } from '@/lib/auditDrainRule';
 import { SsrfBlockedError } from '@/lib/ssrfGuard';
 
 // The audit stream's receivers (#2012): where a tenant's AuditLog rows are
@@ -55,7 +55,7 @@ export async function GET(request: Request) {
     // count query on a table that grows forever.
     prisma.auditLog.count({ where: { orgId } }),
   ]);
-  return NextResponse.json({ drains, formats: AUDIT_DRAIN_FORMATS, auditRows: pending });
+  return NextResponse.json({ drains: drains.map((d) => ({ ...d, selfPaused: !d.active && d.failures >= AUDIT_DRAIN_PAUSE_AFTER_FAILURES })), formats: AUDIT_DRAIN_FORMATS, auditRows: pending });
 }
 
 const createSchema = z.object({

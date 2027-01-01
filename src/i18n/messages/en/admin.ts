@@ -34,6 +34,7 @@ const messages = {
     mail_failed: 'The email could not be sent. Check the email settings and try again.',
     no_own_email: 'Your account has no email address.',
     not_a_rep: 'Only an active sales rep can take this on.',
+    company_open_roles: 'This company still has an open role. Close it or put it on hold first.',
     external_id_taken: 'Another company already uses this external ID.',
     protected_fields: 'Some of these fields cannot be changed here.',
     newsletter_empty: 'Write a subject, an intro and one tip in at least one language.',

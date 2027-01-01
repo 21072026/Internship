@@ -30,7 +30,7 @@ import { useListState } from '@/lib/useListState';
 import { WaitingLinks } from '@/components/admin/MentorHandover';
 import { FilterChips } from '@/components/ui/FilterChips';
 import { knownValue } from '@/lib/listUrlState';
-import { runningCohorts } from '@/lib/runningCohorts';
+import { notArchived } from '@/lib/notArchived';
 import { useToast } from '@/components/ui/Toast';
 import { May } from '@/lib/adminTierClient';
 
@@ -188,7 +188,7 @@ export default function AdminCohortsPage() {
   const hiredOf = (d: Record<string, number>) => finished.reduce((n, s) => n + (d[s] || 0), 0);
 
   const q = search.trim();
-  const running = runningCohorts(cohorts);
+  const running = notArchived(cohorts);
   const archivedCount = cohorts.length - running.length;
   const show = knownValue(shown, SHOW, '');
   const filtered = cohorts.filter((c) => Boolean(c.archivedAt) === (show === 'archived') && matchesSearch(q, [c.name]));

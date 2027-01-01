@@ -1,5 +1,6 @@
 'use client';
 
+import { notArchived } from '@/lib/notArchived';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ListPager } from '@/components/ui/ListPager';
 import { PageLoading } from '@/components/ui/Skeleton';
@@ -32,7 +33,7 @@ import { useLastPage } from '@/lib/useLastPage';
 import { NoMatches } from '@/components/ui/NoMatches';
 import { May } from '@/lib/adminTierClient';
 
-type Company = { id: string; name: string; verificationStatus?: string };
+type Company = { id: string; name: string; verificationStatus?: string; archivedAt?: string | null };
 type Owner = { id: string; fullName: string; companyId: string | null };
 type Requisition = {
   id: string; companyId: string; title: string; description: string | null; status: string;
@@ -245,7 +246,7 @@ export function RequisitionsManager({ admin }: { admin: boolean }) {
     <ListPager page={page} pageSize={PAGE_SIZE} total={total} onPage={setPage} />
     {showForm && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"><form ref={formDialogRef} role="dialog" aria-modal="true" aria-labelledby="requisition-form-title" tabIndex={-1} onSubmit={save} className="max-h-[90vh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-2xl bg-white p-6 dark:bg-gray-900">
       <div className="flex items-center justify-between"><h2 id="requisition-form-title" className="text-xl font-bold text-gray-900 dark:text-gray-100">{editing ? r.edit : r.create}</h2><button type="button" aria-label={r.cancel} onClick={() => setShowForm(false)}><XCircle className="h-5 w-5" /></button></div>
-      {admin && !editing && <SearchSelect required label={r.company} testId="requisition-company" value={form.companyId} onChange={(companyId) => setForm({ ...form, companyId, ownerId: '' })} options={companies.map((c) => ({ value: c.id, label: c.name }))} placeholder={r.validation.companyRequired} />}
+      {admin && !editing && <SearchSelect required label={r.company} testId="requisition-company" value={form.companyId} onChange={(companyId) => setForm({ ...form, companyId, ownerId: '' })} options={notArchived(companies).map((c) => ({ value: c.id, label: c.name }))} placeholder={r.validation.companyRequired} />}
       <Input required label={r.requisitionTitle} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
       <div><label htmlFor="requisitions-manager-description" className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">{r.description}</label><Textarea id="requisitions-manager-description" maxLength={2000} showCounter value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></div>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3"><Select label={r.status} value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} options={STATUSES.map((s) => ({ value: s, label: statusLabel(s) }))} /><Input required type="number" min={1} label={r.openings} value={form.openings} onChange={(e) => setForm({ ...form, openings: e.target.value })} /><Input required type="number" min={0} label={r.filled} value={form.filled} onChange={(e) => setForm({ ...form, filled: e.target.value })} /></div>

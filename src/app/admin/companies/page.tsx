@@ -30,7 +30,7 @@ import { CompanyVerificationControl, verificationVariant } from '@/components/ad
 import { COMPANY_VERIFICATION_STATUSES, isCompanyVerificationStatus } from '@/lib/companyVerification';
 import { useVertical } from '@/lib/verticalClient';
 import { marketingEmailAllowed, type PermissionRow } from '@/lib/contactPermissionRule';
-import { Building2, Plus, KeyRound, Pencil, Trash2, Search, Sparkles, UserPlus, Download, GitMerge } from 'lucide-react';
+import { Archive, ArchiveRestore, Building2, Plus, KeyRound, Pencil, Trash2, Search, Sparkles, UserPlus, Download, GitMerge } from 'lucide-react';
 import { useAnalyticsEntitlements } from '@/lib/analyticsEntitlementsClient';
 import { PhoneFilters } from '@/components/ui/PhoneFilters';
 import { RelativeTime } from '@/components/ui/RelativeTime';
@@ -51,10 +51,15 @@ import { TEXT_LIMITS } from '@/lib/textLimits';
 import { OptionsError } from '@/components/ui/OptionsError';
 import { useOptions } from '@/lib/useOptions';
 import { May } from '@/lib/adminTierClient';
+import { FilterChips } from '@/components/ui/FilterChips';
+import { useToast } from '@/components/ui/Toast';
+import { notArchived } from '@/lib/notArchived';
 
 interface Company {
   id: string;
   name: string;
+  /** In the archive: we no longer work with them. */
+  archivedAt?: string | null;
   description?: string;
   contactEmail?: string;
   industry?: string;
@@ -102,13 +107,15 @@ export default function CompaniesPage() {
   // been paid by every admin who opened this page and never touched the login
   // form. It now fires the first time the picker is actually used (focus covers
   // both mouse and keyboard), and refreshes afterwards only if it was loaded.
-  const [allCompanies, setAllCompanies] = useState<{ id: string; name: string }[]>([]);
+  const [allCompanies, setAllCompanies] = useState<{ id: string; name: string; archivedAt?: string | null }[]>([]);
   const allLoadedRef = useRef(false);
   const [total, setTotal] = useState(0);
+  // What the same filters find on the other side of the archive.
+  const [elsewhere, setElsewhere] = useState(0);
   // Filters, order and page live in the address (docs/lists.md); `verification`
   // and `source` are also linked to from elsewhere.
   const { values, set, page, setPage } = useListState({
-    search: '', sort: DEFAULT_COMPANY_SORT as string, permission: 'all', owner: 'all', source: 'all', verification: 'all', contact: 'all', page: '1',
+    search: '', sort: DEFAULT_COMPANY_SORT as string, permission: 'all', owner: 'all', source: 'all', verification: 'all', contact: 'all', show: '', page: '1',
   });
   const { search } = values;
   const sort = knownValue(values.sort, COMPANY_SORT_KEYS, DEFAULT_COMPANY_SORT);
@@ -128,6 +135,7 @@ export default function CompaniesPage() {
   // review list can be linked to.
   const verification = isCompanyVerificationStatus(values.verification) ? values.verification : 'all';
   const contact = values.contact === 'quiet' ? 'quiet' : 'all';
+  const show = knownValue(values.show, ['', 'archived'] as const, '');
   const filtered = Boolean(search.trim()) || permission !== 'all' || owner !== 'all' || source !== 'all' || verification !== 'all' || contact !== 'all';
   const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -236,8 +244,9 @@ export default function CompaniesPage() {
     if (source === 'klaviyo') params.set('source', 'klaviyo');
     if (verification !== 'all') params.set('verification', verification);
     if (contact === 'quiet') params.set('contact', 'quiet');
+    params.set('archived', show === 'archived' ? '1' : '0');
     return params;
-  }, [search, sort, permission, owner, source, verification, contact]);
+  }, [search, sort, permission, owner, source, verification, contact, show]);
 
   const beginRequest = useLatestRequest();
   const fetchCompanies = useCallback(async () => {
@@ -255,6 +264,7 @@ export default function CompaniesPage() {
       // Only what is on screen can be acted on.
       setSelected([]);
       setCompanies(data.companies || []);
+      setElsewhere(data.elsewhere ?? 0);
       setTotal(typeof data.total === 'number' ? data.total : (data.companies?.length ?? 0));
     } catch {
       if (isLatest()) setFailed(true);
@@ -374,6 +384,23 @@ export default function CompaniesPage() {
     closeCompanyForm();
   };
 
+  const toast = useToast();
+  const archive = async (company: Company, archived: boolean) => {
+    setError('');
+    const res = await sendRequest(`/api/companies/${company.id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ archived }),
+    });
+    if (!res.ok) {
+      setError(adminFailure(res, await res.json(), t, { fallback: t.companiesPage.updateFailed }));
+      window.scrollTo({ top: 0 });
+      return;
+    }
+    toast((archived ? t.companiesPage.archiving.archivedDone : t.companiesPage.archiving.restoredDone).replace('{name}', company.name));
+    await Promise.all([fetchCompanies(), refreshPickerIfLoaded()]);
+  };
+
   // Deleting an account is the one action on this page that cannot be undone,
   // and the native `confirm()` it used to go through could only repeat the
   // company's name back (#2441). The dialog now states the consequences the
@@ -466,6 +493,10 @@ export default function CompaniesPage() {
           <GitMerge className="h-4 w-4" aria-hidden />
           {t.companiesPage.mergeWith}
         </Link>
+        <Button variant="ghost" size="sm" onClick={() => void archive(company, !company.archivedAt)} data-testid={`archive-company-${company.id}`}>
+          {company.archivedAt ? <ArchiveRestore className="h-4 w-4" aria-hidden /> : <Archive className="h-4 w-4" aria-hidden />}
+          {company.archivedAt ? t.companiesPage.archiving.restoreIt : t.companiesPage.archiving.archiveIt}
+        </Button>
         <Button variant="ghost" size="sm" className="text-red-600 dark:text-red-400" onClick={() => askDelete(company)} data-testid={`delete-company-${company.id}`}>
           <Trash2 className="h-4 w-4" aria-hidden />
           {dd.title}
@@ -559,7 +590,7 @@ export default function CompaniesPage() {
             className="px-3 py-2 border border-gray-300 rounded-lg text-sm"
           >
             <option value="">{t.companiesPage.selectCompany}</option>
-            {allCompanies.map((c) => (
+            {notArchived(allCompanies).map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
               </option>
@@ -785,7 +816,7 @@ export default function CompaniesPage() {
         <SavedViews
           storageKey="companies-views"
           surface="companies"
-          current={{ search, sort, permission, owner, source, verification, contact }}
+          current={{ search, sort, permission, owner, source, verification, contact, show }}
           // A key the view was saved without applies as "no filter".
           onApply={(f) =>
             set({
@@ -796,10 +827,20 @@ export default function CompaniesPage() {
               source: f.source || 'all',
               verification: f.verification || 'all',
               contact: f.contact || 'all',
+              show: f.show || '',
             })
           }
         />
       </div>
+
+      {!loading && !failed && (elsewhere > 0 || show !== '') && (
+        <div className="mb-6 -mt-3 flex flex-wrap gap-2">
+          <FilterChips testId="companies-show" value={show} onChange={(next) => set({ show: next })} options={[
+            { value: '', label: t.companiesPage.archiving.current, count: show === '' ? total : elsewhere },
+            { value: 'archived', label: t.companiesPage.archiving.archive, count: show === '' ? elsewhere : total },
+          ]} />
+        </div>
+      )}
 
       <OptionsError of={[teamOptions]} />
       {isMarketing && !loading && companies.length > 0 && team.length > 0 && (
@@ -820,9 +861,9 @@ export default function CompaniesPage() {
         <div className="text-center py-12 text-gray-400" data-testid="page-loading">{t.common.loading}</div>
       ) : failed ? (
         <LoadErrorCard onRetry={() => void fetchCompanies()} />
-      ) : companies.length === 0 && filtered ? (
+      ) : companies.length === 0 && (filtered || show !== '' || elsewhere > 0) ? (
         <Card>
-          <NoMatches onClear={() => set({ search: '', permission: 'all', owner: 'all', source: 'all', verification: 'all', contact: 'all' })} />
+          <NoMatches onClear={!filtered && show === '' ? undefined : () => set({ show: '', search: '', permission: 'all', owner: 'all', source: 'all', verification: 'all', contact: 'all' })} />
         </Card>
       ) : companies.length === 0 ? (
         <Card>

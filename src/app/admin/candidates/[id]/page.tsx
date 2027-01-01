@@ -1,6 +1,6 @@
 'use client';
 
-import { runningCohorts } from '@/lib/runningCohorts';
+import { notArchived } from '@/lib/notArchived';
 import { realEmail } from '@/lib/leadEmail';
 import { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
@@ -672,7 +672,7 @@ export default function AdminMenteeDetailPage() {
                 />}
                 {hasMentorship && <Select
                   label={t.candidateDetail.cohort}
-                  options={[{ value: '', label: t.candidateDetail.noCohort }, ...runningCohorts(cohorts, rel.cohort?.id).map((c) => ({ value: c.id, label: c.name }))]}
+                  options={[{ value: '', label: t.candidateDetail.noCohort }, ...notArchived(cohorts, rel.cohort?.id).map((c) => ({ value: c.id, label: c.name }))]}
                   value={rel.cohort?.id ?? ''}
                   disabled={saving}
                   onChange={(e) => changeRelField(rel.id, { cohortId: e.target.value || null })}

@@ -34,6 +34,7 @@ const messages: typeof en = {
     mail_failed: 'E-posta gönderilemedi. E-posta ayarlarını kontrol edip tekrar dene.',
     no_own_email: 'Hesabında e-posta adresi yok.',
     not_a_rep: 'Bunu yalnızca aktif bir satış temsilcisi üstlenebilir.',
+    company_open_roles: 'Bu şirketin açık pozisyonu var. Önce onu kapat ya da beklemeye al.',
     external_id_taken: 'Bu harici kimliği başka bir şirket kullanıyor.',
     protected_fields: 'Bu alanların bir kısmı buradan değiştirilemez.',
     newsletter_empty: 'En az bir dilde konu, giriş ve bir ipucu yaz.',

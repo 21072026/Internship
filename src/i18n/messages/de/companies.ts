@@ -341,6 +341,15 @@ const messages: typeof en = {
   },
   similarCompanies: { hint: 'Dieses Unternehmen ist vielleicht schon erfasst. Sieh zuerst hier nach:', addAnyway: 'Trotzdem anlegen' },
   companiesPage: {
+    archiving: {
+      current: 'Aktuelle',
+      archive: 'Archiv',
+      archiveIt: 'Archivieren',
+      restoreIt: 'Aus dem Archiv holen',
+      archivedDone: '„{name}“ ist archiviert. Einträge und Berichte bleiben erhalten.',
+      restoredDone: '„{name}“ steht wieder in der Liste.',
+      notice: 'Dieses Unternehmen ist im Archiv: Es fehlt in Liste und Auswahlfeldern, seine Einträge bleiben.',
+    },
     exportExcel: 'Exportieren (Excel)',
     exportSheet: 'Unternehmen',
     exportColumns: { name: 'Unternehmen', size: 'Größe', address: 'Adresse' },

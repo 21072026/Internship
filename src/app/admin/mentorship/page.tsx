@@ -1,5 +1,5 @@
 'use client';
-import { runningCohorts } from '@/lib/runningCohorts';
+import { notArchived } from '@/lib/notArchived';
 import { useLastPage } from '@/lib/useLastPage';
 import { ListPager } from '@/components/ui/ListPager';
 import { NoMatches } from '@/components/ui/NoMatches';
@@ -81,6 +81,7 @@ interface User {
 interface Company {
   id: string;
   name: string;
+  archivedAt?: string | null;
 }
 
 interface MentorshipRelation {
@@ -195,7 +196,7 @@ export default function MentorshipPage() {
   // neither control renders, and the server scope still decides what is seen.
   const programOptions = useOptions<{ id: string; name: string; archivedAt?: string | null }>('/api/cohorts', 'cohorts');
   const programs = programOptions.items;
-  const openPrograms = runningCohorts(programs);
+  const openPrograms = notArchived(programs);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -516,9 +517,9 @@ export default function MentorshipPage() {
       value: m.id,
       label: `${m.fullName}${roleSuffix(m.role, 'MENTOR')} · ${formatMentorAvailability(m, t.mentorAvailability)}`,
     }));
-  const companyOptions = [
+  const companyOptions = (current?: string) => [
     { value: '', label: t.mentorships.noCompany },
-    ...companies.map((c) => ({ value: c.id, label: c.name })),
+    ...notArchived(companies, current).map((c) => ({ value: c.id, label: c.name })),
   ];
   // The change-mentor picker drops the two people it cannot be: the mentee, and
   // the mentor they already have. Full or paused mentors stay selectable here
@@ -671,7 +672,7 @@ export default function MentorshipPage() {
               <SearchSelect
                 label={t.mentorships.companyOptional}
                 testId="assign-company"
-                options={companyOptions}
+                options={companyOptions()}
                 value={formData.companyId}
                 onChange={(companyId) => setFormData((p) => ({ ...p, companyId }))}
               />
@@ -1007,7 +1008,7 @@ export default function MentorshipPage() {
                       label={t.mentorships.changeCompany}
                       hideLabel
                       testId={`relation-company-${rel.id}`}
-                      options={companyOptions}
+                      options={companyOptions(rel.company?.id)}
                       value={rel.company?.id ?? ''}
                       onChange={(companyId) => handleChangeCompany(rel.id, companyId)}
                       className="w-full sm:w-44"
