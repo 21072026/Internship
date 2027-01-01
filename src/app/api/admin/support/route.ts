@@ -11,6 +11,8 @@ import { sendSupportPush } from '@/lib/messagePush';
 import { supportPushRecipients } from '@/lib/supportPushRule';
 import { notificationLink } from '@/lib/notificationLink';
 import { tenantWhere } from '@/lib/tenantFilter';
+import type { Prisma } from '@prisma/client';
+import { searchWhere } from '@/lib/searchText';
 import { describeRecords } from '@/lib/affiliateRecordRef';
 import {
   SUPPORT_ATTACHMENT_MAX_COUNT,
@@ -20,6 +22,27 @@ import { capRows, readListLimit } from '@/lib/listLimit';
 import { demoFileRefusal } from '@/lib/demoUploads';
 
 const ATTACHMENT_SELECT = { id: true, filename: true, contentType: true, size: true, altText: true } as const;
+
+const TICKET_SELECT = {
+  id: true,
+  status: true,
+  subject: true,
+  createdAt: true,
+  updatedAt: true,
+  closedAt: true,
+  requester: { select: { id: true, fullName: true, email: true, role: true } },
+  assignedAdmin: { select: { id: true, fullName: true } },
+  messages: {
+    // The newest 100, put back in reading order below.
+    orderBy: { createdAt: 'desc' },
+    take: 100,
+    select: {
+      id: true, body: true, createdAt: true, senderId: true, readAt: true, recordRef: true,
+      sender: { select: { fullName: true, role: true } },
+      attachments: { select: ATTACHMENT_SELECT },
+    },
+  },
+} satisfies Prisma.SupportTicketSelect;
 
 // Admin side of the support channel (#594): the queue at /admin/support.
 // Admins see every ticket OF THEIR OWN TENANT, reply into the thread, move
@@ -43,45 +66,48 @@ const updateSchema = z.object({
   expectedAssigneeId: z.string().nullable().optional(),
 });
 
-// GET — the full queue, optionally filtered: ?status=OPEN|IN_PROGRESS|CLOSED.
+// GET — the full queue, optionally filtered: ?status=OPEN|IN_PROGRESS|CLOSED,
+// ?owner=me|none (the reader's own tickets, or the ones nobody took) and
+// ?search= over the requester, the subject and what was written. ?ticket=<id>
+// names the one a notice leads to: it is in the answer however old it is.
 export async function GET(request: Request) {
   const gate = await requirePermission('support.read', { request });
   if ('error' in gate) return gate.error;
   const { session } = gate;
 
-  const statusParam = new URL(request.url).searchParams.get('status');
+  const params = new URL(request.url).searchParams;
+  const statusParam = params.get('status');
   const status = ['OPEN', 'IN_PROGRESS', 'CLOSED'].includes(statusParam ?? '')
     ? (statusParam as 'OPEN' | 'IN_PROGRESS' | 'CLOSED')
     : undefined;
+  const owner = params.get('owner');
+  const search = (params.get('search') ?? '').trim().slice(0, 200);
 
   const limit = readListLimit(request, 100);
+  const requester = { is: await tenantWhere(session) };
   const found = await prisma.supportTicket.findMany({
-    where: { ...(status ? { status } : {}), requester: { is: await tenantWhere(session) } },
+    where: {
+      ...(status ? { status } : {}),
+      ...(owner === 'me' ? { assignedAdminId: session.user.id } : owner === 'none' ? { assignedAdminId: null } : {}),
+      requester,
+      ...searchWhere<Prisma.SupportTicketWhereInput>(search, (text) => [
+        { requester: { is: { fullName: text } } },
+        { requester: { is: { email: text } } },
+        { subject: text },
+        { messages: { some: { body: text } } },
+      ]),
+    },
     orderBy: { updatedAt: 'desc' },
     take: limit + 1,
-    select: {
-      id: true,
-      status: true,
-      subject: true,
-      createdAt: true,
-      updatedAt: true,
-      closedAt: true,
-      requester: { select: { id: true, fullName: true, email: true, role: true } },
-      assignedAdmin: { select: { id: true, fullName: true } },
-      messages: {
-        // The newest 100, put back in reading order below.
-        orderBy: { createdAt: 'desc' },
-        take: 100,
-        select: {
-          id: true, body: true, createdAt: true, senderId: true, readAt: true, recordRef: true,
-          sender: { select: { fullName: true, role: true } },
-          attachments: { select: ATTACHMENT_SELECT },
-        },
-      },
-    },
+    select: TICKET_SELECT,
   });
 
   const { rows: tickets, hasMore } = capRows(found, limit);
+  const ticketId = params.get('ticket');
+  if (ticketId && !status && !owner && !search && !tickets.some((t) => t.id === ticketId)) {
+    const asked = await prisma.supportTicket.findFirst({ where: { id: ticketId, requester }, select: TICKET_SELECT });
+    if (asked) tickets.unshift(asked);
+  }
   // A partner's question names the affiliate row it is about (#3353): described
   // inside the admin's own org only.
   const records = session.user.orgId

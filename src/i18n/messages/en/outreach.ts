@@ -32,7 +32,7 @@ const messages = {
     channelEmail: 'E-mail templates',
     emailHint: 'A rep picks one next to a lead\'s e-mail address and their own mail program opens with the subject and text filled in. Placeholders: {name} (the contact), {company} (the account), {sender} (the rep).',
     subjectLabel: 'Subject ({lang})',
-    subtitle: 'The replies your mentors send over and over. Write one once, in the languages you need — a mentor inserts it in their own.',
+    subtitle: 'The replies your mentors send over and over. Write one once, in the languages you need — a mentor inserts it in their own. They are offered in support replies too.',
     newTemplate: 'New canned response',
     newTemplateHint: 'Fill in at least one language. A mentor gets the reply in their own language and falls back to English.',
     langLabel: 'Reply ({lang})',

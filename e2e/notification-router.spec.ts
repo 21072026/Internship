@@ -426,7 +426,7 @@ test.describe('notification router', () => {
     try {
       await prisma.user.update({ where: { id: admin.id }, data: { notificationPrefs: { quietHours: quietAroundNow() } } });
       const [a, b] = [await write(), await write()];
-      expect(a).toMatchObject({ link: '/admin/support', pushTag: `support:${ticket.id}` });
+      expect(a).toMatchObject({ link: `/admin/support?ticket=${ticket.id}`, pushTag: `support:${ticket.id}` });
       expect(await release(a)).toBe('superseded');
       expect(await release(b)).toBe('no_device');
       const c = await write();

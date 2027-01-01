@@ -1,13 +1,13 @@
 'use client';
 
-import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
+import { useCannedReplies, withCannedText } from '@/components/CannedReplies';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useSession } from 'next-auth/react';
-import { ArrowDown, FileText, Download, MoreVertical, Check, CheckCheck, SmilePlus, Users2, FolderOpen, MessageSquareQuote, X } from 'lucide-react';
+import { ArrowDown, FileText, Download, MoreVertical, Check, CheckCheck, SmilePlus, Users2, FolderOpen } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { PageLoading } from '@/components/ui/Skeleton';
 import { Button } from '@/components/ui/Button';
-import { useT, useLocale } from '@/i18n/client';
+import { useT } from '@/i18n/client';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { Textarea } from '@/components/ui/Textarea';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -28,20 +28,13 @@ import type { MeetingTarget } from '@/components/meeting/MeetingLauncher';
 import { scrollBehavior } from '@/lib/motion';
 import { MentorDraft, SuggestReply, ThreadCatchUp } from '@/components/ThreadAiTools';
 import { encodePageCursor, mergeNewestPage, prependOlderPage } from '@/lib/messagePage';
-import {
-  resolveMessageTemplateText,
-  templatePreview,
-  type MessageTemplateDto,
-} from '@/lib/messageTemplates';
 import { contentLang } from '@/lib/contentLanguage';
 import { apiFailure } from '@/lib/apiFailure';
 import { docFileRefusal } from '@/lib/documentFileRule';
 import { sendRequest } from '@/lib/sendRequest';
-import { loadJson, type LoadState } from '@/lib/loadJson';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { MissingRecord } from '@/components/MissingRecord';
-import { LoadErrorCard, LoadErrorLine } from '@/components/ui/LoadErrorCard';
-import { matchesSearch } from '@/lib/searchText';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 interface Attachment {
   id: string;
@@ -94,7 +87,6 @@ export type ThreadTarget =
 export function MessageThreadView({ target }: { target: ThreadTarget }) {
 
   const t = useT();
-  const locale = useLocale();
   const narrow = useIsNarrow();
   const { data: session } = useSession();
   const myId = session?.user?.id;
@@ -281,62 +273,11 @@ export function MessageThreadView({ target }: { target: ThreadTarget }) {
     return () => clearInterval(timer);
   }, [someoneTyping]);
 
-  // Canned responses (#1871). The pool is fetched once, the first time somebody
-  // opens the picker — it is a convenience most people never touch, and loading
-  // it with the thread would put a query on every thread open for nothing.
-  // `null` means "not fetched yet"; `[]` means "fetched, and empty".
-  const [canned, setCanned] = useState<MessageTemplateDto[] | null>(null);
-  const [cannedOpen, setCannedOpen] = useState(false);
-  const [cannedQuery, setCannedQuery] = useState('');
-
-  const [cannedState, setCannedState] = useState<LoadState>('loading');
-  const cannedAskedRef = useRef(false);
-  const loadCanned = useCallback(async () => {
-    // Marked as asked before the answer, so a double-click cannot fire two loads.
-    cannedAskedRef.current = true;
-    setCannedState('loading');
-    const res = await loadJson<{ templates?: MessageTemplateDto[] }>('/api/message-templates');
-    if (res.state === 'failed') { cannedAskedRef.current = false; setCannedState('failed'); return; }
-    setCanned(res.state === 'ok' ? (res.data.templates ?? []) : []);
-    setCannedState('ready');
-  }, []);
-  const toggleCanned = () => {
-    if (!cannedOpen && !cannedAskedRef.current) void loadCanned();
-    setCannedOpen(!cannedOpen);
-  };
-
-  const insertCanned = (tpl: MessageTemplateDto) => {
-    // Resolved in the *writer's* locale: they are about to send this under their
-    // own name, so they have to be able to read it (src/lib/messageTemplates.ts).
-    const text = resolveMessageTemplateText(tpl, locale);
-    // Appended, never replacing. "Half a sentence of my own plus the standard
-    // paragraph" is the normal case, and throwing away typed text to make room
-    // for a template would be the one unforgivable outcome here.
-    changeBody(body ? `${body}\n\n${text}` : text);
-    setCannedOpen(false);
-    setCannedQuery('');
+  // Canned responses (#1871): collapsed, a shortcut for whoever needs it.
+  const canned = useCannedReplies((text) => {
+    changeBody(withCannedText(body, text));
     bodyRef.current?.focus();
-    // Ranking only, and best-effort: a counter that missed a tick must never
-    // cost anyone their reply, so the failure is swallowed.
-    void fetch(`/api/message-templates/${tpl.id}/use`, { method: 'POST' }).catch(() => {});
-    // Reflect the bump locally so the list keeps its most-used-first order
-    // without a refetch.
-    setCanned((prev) =>
-      prev
-        ? [...prev.map((c) => (c.id === tpl.id ? { ...c, useCount: c.useCount + 1 } : c))].sort(
-            (a, b) => b.useCount - a.useCount
-          )
-        : prev
-    );
-  };
-
-  const cannedQ = cannedQuery.trim();
-  const cannedList = (canned ?? []).filter(
-    (tpl) => matchesSearch(cannedQ, [resolveMessageTemplateText(tpl, locale)])
-  );
-  // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
-  // so the new result count is spoken (debounced) while a filter is active.
-  useFilterAnnouncement(cannedQ !== '' ? resultCountMessage(t.a11y, cannedList.length) : null);
+  });
 
   // Enter/Shift+Enter behaviour depends on the preference above; ArrowUp on an
   // empty box edits your last message (WhatsApp/Slack/Telegram style).
@@ -1104,67 +1045,7 @@ export function MessageThreadView({ target }: { target: ThreadTarget }) {
             ? t.messages.typing.replace('{name}', typingNames[0])
             : t.messages.typingMany}
       </p>
-      {/* Canned responses (#1871): the reply a mentor writes forty times a
-          cohort, one click, in their own language. Collapsed by default — this
-          is a shortcut for the person who needs it, not furniture above
-          everyone's composer. */}
-      {cannedOpen && (
-        <div
-          className="mb-2 rounded-lg border border-gray-200 bg-white p-2 dark:border-gray-700 dark:bg-gray-900"
-          data-testid="canned-panel"
-        >
-          <div className="mb-2 flex items-center gap-2">
-            <input
-              type="search"
-              value={cannedQuery}
-              onChange={(e) => setCannedQuery(e.target.value)}
-              aria-label={t.messages.cannedSearch}
-              placeholder={t.messages.cannedSearch}
-              className="min-w-0 flex-1 rounded-md border border-gray-200 bg-white px-2 py-1 text-xs text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
-              data-testid="canned-search"
-            />
-            <button
-              type="button"
-              onClick={() => setCannedOpen(false)}
-              aria-label={t.messages.cannedClose}
-              className="shrink-0 text-gray-400 hover:text-gray-600"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-          {cannedState === 'failed' ? (
-            <LoadErrorLine onRetry={() => void loadCanned()} testId="canned-error" />
-          ) : cannedState === 'loading' ? (
-            <p className="px-1 py-2 text-xs text-gray-400">{t.common.loading}</p>
-          ) : cannedList.length === 0 ? (
-            <p className="px-1 py-2 text-xs text-gray-400" data-testid="canned-none">
-              {t.messages.cannedNone}
-            </p>
-          ) : (
-            <>
-              <p className="mb-1.5 px-1 text-xs text-gray-400">{t.messages.cannedHint}</p>
-              <ul className="max-h-52 overflow-y-auto">
-                {cannedList.map((tpl) => (
-                  <li key={tpl.id}>
-                    <button
-                      type="button"
-                      onClick={() => insertCanned(tpl)}
-                      title={resolveMessageTemplateText(tpl, locale)}
-                      className="w-full rounded-md px-2 py-1.5 text-left text-xs text-gray-700 hover:bg-blue-50 dark:text-gray-200 dark:hover:bg-gray-800"
-                      data-testid={`canned-template-${tpl.id}`}
-                    >
-                      {templatePreview(resolveMessageTemplateText(tpl, locale))}
-                      {tpl.personal && (
-                        <span className="ml-1.5 text-gray-400">· {t.messages.cannedPersonal}</span>
-                      )}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </div>
-      )}
+      {canned.panel}
       <PendingAttachmentList
         attachments={attachments}
         onRemove={removeAttachment}
@@ -1196,16 +1077,7 @@ export function MessageThreadView({ target }: { target: ThreadTarget }) {
         sendTestId="message-send"
       />
       <div className="mt-1.5 flex items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={toggleCanned}
-          aria-expanded={cannedOpen}
-          className="inline-flex shrink-0 items-center gap-1.5 text-xs text-gray-500 hover:text-gray-700"
-          data-testid="canned-toggle"
-        >
-          <MessageSquareQuote className="h-3.5 w-3.5" />
-          {t.messages.canned}
-        </button>
+        {canned.toggle}
         {/* A suggested reply only ever lands in the box as editable text —
             sending it stays the author's own press of Send (#2048). */}
         {target.kind === 'conversation' && messages.length > 0 && (

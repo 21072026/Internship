@@ -92,6 +92,7 @@ test('the user side pushes to the admins, with the bell’s link', () => {
   assert.match(src, /sendSupportPush\(adminId, \{/);
   // The bell and the tray open the same page.
   assert.ok(!src.includes("'/admin/support'"), 'the bell uses ADMIN_SUPPORT_PATH too');
+  assert.match(src, /adminTicketHref\(result\.ticketId\)/);
 });
 
 test('an admin reply pushes to the requester; a closure does not', () => {

@@ -84,9 +84,10 @@ export interface NotificationLinkIds {
   eventId: string;
   /** An `inquiry` link: the company that asked, which the enquiry list is searched for. */
   inquiryOf: string;
+  ticketId: string;
 }
 
-export const LINK_ID_KEYS = ['relationId', 'menteeId', 'projectId', 'conversationId', 'requisitionId', 'reportId', 'eventId', 'inquiryOf'] as const;
+export const LINK_ID_KEYS = ['relationId', 'menteeId', 'projectId', 'conversationId', 'requisitionId', 'reportId', 'eventId', 'inquiryOf', 'ticketId'] as const;
 
 export interface NotificationEventDef {
   /** Matches a key of `notifications.events` in src/i18n/dictionaries.ts. */

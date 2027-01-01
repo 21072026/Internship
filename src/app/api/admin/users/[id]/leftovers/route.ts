@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { adminTicketHref } from '@/lib/supportPushRule';
 import type { Prisma } from '@prisma/client';
 import { requirePermission } from '@/lib/authz';
 import { withTenantScope } from '@/lib/orgContext';
@@ -57,7 +58,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       projects: p.map((x) => ({ id: x.id, name: x.name, href: `/projects/${x.id}` })),
       roles: r.map((x) => ({ id: x.id, name: x.title, href: `/admin/requisitions/${x.id}` })),
       accounts: c.map((x) => ({ id: x.id, name: x.name, href: `/admin/companies/${x.id}` })),
-      tickets: s.map((x) => ({ id: x.id, name: x.subject || x.requester.fullName, href: '/admin/support' })),
+      tickets: s.map((x) => ({ id: x.id, name: x.subject || x.requester.fullName, href: adminTicketHref(x.id) })),
     };
     return NextResponse.json({ work, items });
   });

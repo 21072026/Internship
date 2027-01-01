@@ -213,6 +213,8 @@ const messages: typeof en = {
     title: 'Destek kuyruğu',
     subtitle: 'Kurumundaki tüm destek talepleri — yanıtla, önceliklendir, kapat.',
     filterAll: 'Tümü',
+    filterMine: 'Bana atananlar',
+    searchPlaceholder: 'Kişi, konu veya mesajda ara…',
     empty: 'Henüz destek talebi yok.',
     replyPlaceholder: 'Bir yanıt yaz…',
     markInProgress: 'İşleme al',

@@ -11,7 +11,7 @@ import { settingsOrgOf } from '@/lib/settingsOrg';
 import { orgSupportEmail } from '@/lib/orgSupportEmail';
 import { sendSupportPush } from '@/lib/messagePush';
 import { notifyEvent } from '@/lib/notifications/router';
-import { ADMIN_SUPPORT_PATH, supportPushRecipients } from '@/lib/supportPushRule';
+import { adminTicketHref, supportPushRecipients } from '@/lib/supportPushRule';
 import {
   buildSupportAttachments,
   readSupportMessageRequest,
@@ -246,7 +246,7 @@ export async function POST(request: Request) {
           admin.id,
           eventKey,
           from ? { from } : {},
-          ADMIN_SUPPORT_PATH,
+          adminTicketHref(result.ticketId),
         ),
       ),
       ...supportPushRecipients(admins.map((admin) => admin.id), session.user.id).map((adminId) =>
@@ -266,8 +266,8 @@ export async function POST(request: Request) {
       const others = supportPushRecipients(admins.map((admin) => admin.id), session.user.id);
       after(() =>
         (from
-          ? notifyEvent(others, 'support.new', { from }, { channels: ['email'], orgId: ticketOrgId, dedupeKey: `support-mail:${result.messageId}` })
-          : notifyEvent(others, 'support.newGeneric', {}, { channels: ['email'], orgId: ticketOrgId, dedupeKey: `support-mail:${result.messageId}` }))
+          ? notifyEvent(others, 'support.new', { from, ticketId: result.ticketId }, { channels: ['email'], orgId: ticketOrgId, dedupeKey: `support-mail:${result.messageId}` })
+          : notifyEvent(others, 'support.newGeneric', { ticketId: result.ticketId }, { channels: ['email'], orgId: ticketOrgId, dedupeKey: `support-mail:${result.messageId}` }))
           .catch((error) => logger.error('Support ticket mail failed', { error })));
     }
 

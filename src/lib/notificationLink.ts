@@ -2,7 +2,7 @@ import type { VerticalCapability } from '@/lib/verticals';
 import { salesRecordLink } from '@/lib/salesSurface';
 import { inquiryHref } from '@/lib/adminNoticeLinks';
 import { PORTAL_LINKS } from '@/lib/portalLinks';
-import { ADMIN_SUPPORT_PATH } from '@/lib/supportPushRule';
+import { ADMIN_SUPPORT_PATH, adminTicketHref } from '@/lib/supportPushRule';
 
 export type NotificationRole = 'ADMIN' | 'MENTOR' | 'MENTEE' | 'COMPANY' | 'SOURCE' | 'AFFILIATE';
 
@@ -52,6 +52,7 @@ type LinkIds = {
   eventId?: string;
   /** The company that asked: an enquiry has no page of its own, the list finds it by name. */
   inquiryOf?: string;
+  ticketId?: string;
 };
 
 const ROOTS: Record<NotificationRole, string> = {
@@ -106,7 +107,10 @@ export function notificationLink(
     return root;
   }
   if (kind === 'support') return '/messages/support';
-  if (kind === 'supportQueue') return role === 'ADMIN' ? ADMIN_SUPPORT_PATH : '/messages/support';
+  if (kind === 'supportQueue') {
+    const ticketId = validId(ids.ticketId);
+    return role !== 'ADMIN' ? '/messages/support' : ticketId ? adminTicketHref(ticketId) : ADMIN_SUPPORT_PATH;
+  }
   if (kind === 'inquiryQueue') return role === 'ADMIN' ? '/admin/company-inquiries' : root;
   if (kind === 'inquiry') return role !== 'ADMIN' ? root : ids.inquiryOf ? inquiryHref(ids.inquiryOf) : '/admin/company-inquiries';
   if (kind === 'messages') return '/messages';
