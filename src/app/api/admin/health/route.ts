@@ -1,3 +1,4 @@
+import { pageNumber } from '@/lib/listUrlState';
 import { NextResponse } from 'next/server';
 import type { Prisma } from '@prisma/client';
 import { requirePermission } from '@/lib/authz';
@@ -48,7 +49,7 @@ export async function GET(request: Request) {
   const cohortId = url.searchParams.get('cohortId') || null;
   const stage = url.searchParams.get('stage') || null;
   const pageSize = Math.min(Math.max(parseInt(url.searchParams.get('pageSize') || '25', 10) || 25, 1), 100);
-  const page = Math.max(parseInt(url.searchParams.get('page') || '1', 10) || 1, 1);
+  const page = pageNumber(url.searchParams.get('page'));
   const locale = await getLocale();
   const settingsOrg = await settingsOrgOf(session);
 

@@ -13,6 +13,7 @@
 // `MT_ENFORCE_ISOLATION` is on, and several callers (backfill, cron alerts)
 // run with no tenant context bound at all.
 
+import { withWriteConflictRetry } from '@/lib/writeConflictRetry';
 import { prisma } from '@/lib/prisma';
 import { logger } from '@/lib/logger';
 import { skillKey } from '@/lib/skills';
@@ -284,7 +285,8 @@ const seededOrgs = new Set<string>();
 export async function ensureSkillTaxonomy(orgId: string): Promise<void> {
   if (seededOrgs.has(orgId)) return;
   const count = await prisma.skill.count({ where: { orgId } });
-  if (count === 0) await seedSkillTaxonomy(orgId);
+  // Two first visitors at once both seed: InnoDB rolls one of them back.
+  if (count === 0) await withWriteConflictRetry(() => seedSkillTaxonomy(orgId));
   seededOrgs.add(orgId);
 }
 

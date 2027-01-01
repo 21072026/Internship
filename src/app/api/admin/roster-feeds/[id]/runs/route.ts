@@ -1,3 +1,4 @@
+import { pageNumber } from '@/lib/listUrlState';
 import { NextResponse } from 'next/server';
 import { requirePermission } from '@/lib/authz';
 import { requireCapability } from '@/lib/capabilityGate';
@@ -20,7 +21,7 @@ export async function GET(request: Request, { params }: Ctx) {
   if (refusal) return refusal;
   const { session } = gate;
   const { id } = await params;
-  const page = Math.max(1, Math.floor(Number(new URL(request.url).searchParams.get('page')) || 1));
+  const page = pageNumber(new URL(request.url).searchParams.get('page'));
   return withTenantScope(session, async () => {
     const orgId = await settingsOrgOf(session);
     const feed = await prisma.rosterFeed.findFirst({ where: { id, orgId }, select: { id: true } });

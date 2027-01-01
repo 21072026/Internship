@@ -1,3 +1,4 @@
+import { pageNumber } from '@/lib/listUrlState';
 import { WAITING_FOR_REVIEW } from '@/lib/accountOpened';
 import { NextResponse } from 'next/server';
 import { lookedAfterWhere } from '@/lib/mentorHandover';
@@ -301,7 +302,7 @@ export async function GET(request: Request) {
         return NextResponse.json({ users: view === 'picker' ? users : await withActiveMentees(await shownInDirectory(view, withAccountState(users)), tenant, grants) });
       }
 
-      const page = Math.max(1, parseInt(pageParam, 10) || 1);
+      const page = pageNumber(pageParam);
       const perPage = Math.min(100, Math.max(1, parseInt(searchParams.get('perPage') || '25', 10) || 25));
 
       const [total, archivedCount, waitingCount, users] = await Promise.all([

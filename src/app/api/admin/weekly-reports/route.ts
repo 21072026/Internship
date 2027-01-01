@@ -1,3 +1,4 @@
+import { pageNumber } from '@/lib/listUrlState';
 import { NextResponse } from 'next/server';
 import type { Prisma } from '@prisma/client';
 import { requirePermission } from '@/lib/authz';
@@ -79,7 +80,7 @@ export async function GET(request: Request) {
   const from = parseDate(query.get('from'));
   const to = parseDate(query.get('to'));
   if (from === 'invalid' || to === 'invalid') return NextResponse.json({ error: 'from/to must be ISO dates' }, { status: 400 });
-  const page = Math.max(1, Math.floor(Number(query.get('page'))) || 1);
+  const page = pageNumber(query.get('page'));
   const pageSize = Math.min(MAX_PAGE_SIZE, Math.max(1, Math.floor(Number(query.get('pageSize'))) || 25));
 
   const filters: Prisma.MentorshipRelationWhereInput = {

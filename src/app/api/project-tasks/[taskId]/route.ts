@@ -1,3 +1,4 @@
+import { dayText, isPlausibleDate } from '@/lib/dateInput';
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
@@ -86,7 +87,7 @@ const schema = z.object({
   // src/lib/taskDue.ts § rule 2. null clears the date. (The same five lines sit
   // in /api/todos' create schema: a route file may not export them.)
   dueDate: z
-    .union([z.string().regex(/^\d{4}-\d{2}-\d{2}$/), z.iso.datetime()])
+    .union([dayText, z.iso.datetime().refine(isPlausibleDate, 'invalid date')])
     .nullable()
     .optional(),
 });

@@ -1,3 +1,4 @@
+import { dateText } from '@/lib/dateInput';
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { requireCapability } from '@/lib/capabilityGate';
@@ -95,10 +96,10 @@ const schema = z.object({
   // Optional only when `templateId` names the wording (#1860).
   title: z.string().trim().min(1).max(TEXT_LIMITS.goalTitle).optional(),
   description: z.string().max(TEXT_LIMITS.goalDescription).optional(),
-  dueDate: z.string().optional(),
+  dueDate: dateText.optional(),
   // #1858 — all optional: the one-line "title + due date" form still works.
   successCriteria: z.string().max(TEXT_LIMITS.goalSuccessCriteria).optional(),
-  targetDate: z.string().optional(),
+  targetDate: dateText.optional(),
   progress: z.number().int().min(GOAL_PROGRESS_MIN).max(GOAL_PROGRESS_MAX).optional(),
   visibility: z.enum(GOAL_VISIBILITIES).optional(),
   // Hand out a goal from the shared pool (#1860): its wording is the template's.

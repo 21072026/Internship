@@ -1,3 +1,4 @@
+import { pageNumber } from '@/lib/listUrlState';
 import { NextResponse } from 'next/server';
 import { requireCapability } from '@/lib/capabilityGate';
 import { z } from 'zod';
@@ -27,7 +28,7 @@ export async function GET(request: Request) {
       await listSkills(orgId, {
         q: url.searchParams.get('q') ?? '',
         status: (STATUSES.has(status) ? status : 'ACTIVE') as 'ACTIVE' | 'RETIRED' | 'MERGED' | 'ALL',
-        page: Number(url.searchParams.get('page') ?? 1) || 1,
+        page: pageNumber(url.searchParams.get('page')),
       }),
     );
   });

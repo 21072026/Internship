@@ -1,3 +1,4 @@
+import { pageNumber } from '@/lib/listUrlState';
 import { NextResponse } from 'next/server';
 import { requirePermission } from '@/lib/authz';
 import type { Prisma } from '@prisma/client';
@@ -41,7 +42,7 @@ export async function GET(request: Request) {
   const kind = KINDS.find((k) => k === kindParam) ?? null;
   const q = (url.searchParams.get('q') ?? '').trim().slice(0, 100);
   const pageSize = Math.min(Math.max(parseInt(url.searchParams.get('pageSize') || '25', 10) || 25, 1), 100);
-  const page = Math.max(parseInt(url.searchParams.get('page') || '1', 10) || 1, 1);
+  const page = pageNumber(url.searchParams.get('page'));
   const orgId = await settingsOrgOf(session);
 
   return withTenantScope(session, async () => {

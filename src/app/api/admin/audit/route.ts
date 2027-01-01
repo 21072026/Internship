@@ -1,3 +1,4 @@
+import { pageNumber } from '@/lib/listUrlState';
 import { NextResponse } from 'next/server';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
@@ -29,7 +30,7 @@ export async function GET(request: Request) {
   if ('error' in gate) return gate.error;
 
   const sp = new URL(request.url).searchParams;
-  const page = Math.max(1, Number(sp.get('page')) || 1);
+  const page = pageNumber(sp.get('page'));
   const built = await auditWhereFor(sp, gate);
   if (built === 'invalid_date') return NextResponse.json({ error: 'invalid_date' }, { status: 400 });
   const { where, tenant } = built;

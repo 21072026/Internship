@@ -1,3 +1,4 @@
+import { pageNumber } from '@/lib/listUrlState';
 import { NextResponse } from 'next/server';
 import { settingsOrgOf } from '@/lib/settingsOrg';
 import { resolveSettingRaw } from '@/lib/settingsResolver';
@@ -200,7 +201,7 @@ export async function GET(request: Request) {
   return await withTenantScope(session, async () => {
     const sp = new URL(request.url).searchParams;
     const statusParam = sp.get('status');
-    const page = Math.max(1, Number(sp.get('page')) || 1);
+    const page = pageNumber(sp.get('page'));
 
     const filter: Prisma.MentorApplicationWhereInput = {};
     if (statusParam && (STATUSES as readonly string[]).includes(statusParam)) {

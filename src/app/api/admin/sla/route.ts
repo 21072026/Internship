@@ -1,3 +1,4 @@
+import { pageNumber } from '@/lib/listUrlState';
 import { NextResponse } from 'next/server';
 import { requirePermission } from '@/lib/authz';
 import { withTenantScope } from '@/lib/orgContext';
@@ -21,11 +22,11 @@ export async function GET(request: Request) {
     const [queue, owners] = await Promise.all([
       listOpenBreaches(tenant, {
         stage: sp.get('stage')?.slice(0, 64) || null,
-        level: Number.isInteger(level) && level > 0 ? level : null,
+        level: Number.isInteger(level) && level > 0 && level < 100 ? level : null,
         ownerId: sp.get('owner')?.slice(0, 64) || null,
         acknowledged: ack === 'yes' || ack === 'no' ? ack : null,
         q: sp.get('q')?.trim().slice(0, 100) || null,
-        page: Number(sp.get('page')) || 1,
+        page: pageNumber(sp.get('page')),
       }),
       breachOwners(tenant),
     ]);

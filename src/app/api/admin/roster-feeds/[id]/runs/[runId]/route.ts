@@ -1,3 +1,4 @@
+import { pageNumber } from '@/lib/listUrlState';
 import { NextResponse } from 'next/server';
 import { requirePermission } from '@/lib/authz';
 import { requireCapability } from '@/lib/capabilityGate';
@@ -37,7 +38,7 @@ export async function GET(request: Request, { params }: Ctx) {
   const url = new URL(request.url);
   const statusParam = url.searchParams.get('status');
   const status = STATUSES.includes(statusParam as Status) ? (statusParam as Status) : undefined;
-  const page = Math.max(1, Math.floor(Number(url.searchParams.get('page')) || 1));
+  const page = pageNumber(url.searchParams.get('page'));
   const csv = url.searchParams.get('format') === 'csv';
 
   return withTenantScope(session, async () => {

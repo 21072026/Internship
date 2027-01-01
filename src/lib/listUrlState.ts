@@ -47,7 +47,7 @@ export function isDay(value: string): boolean {
 }
 
 /** The page number an address names: a whole number from 1, bounded so no offset overflows. */
-export function pageNumber(value: string): number {
-  const n = Number.parseInt(value, 10);
+export function pageNumber(value: string | null | undefined): number {
+  const n = Number.parseInt(value ?? '', 10);
   return Number.isFinite(n) && n > 0 ? Math.min(n, 100_000) : 1;
 }

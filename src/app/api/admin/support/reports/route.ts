@@ -1,3 +1,4 @@
+import { isDay } from '@/lib/listUrlState';
 import { NextResponse } from 'next/server';
 import { requirePermission } from '@/lib/authz';
 import { Prisma } from '@prisma/client';
@@ -12,7 +13,6 @@ import { capRows, readListLimit } from '@/lib/listLimit';
 // ?type=BUG|FEEDBACK ?status=NEW|… ?from=YYYY-MM-DD ?to=YYYY-MM-DD (inclusive) ?pr=with|without
 // ?q=<reporter name or e-mail> ?sort=oldest. No blob is read here.
 
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 export async function GET(request: Request) {
   const gate = await requirePermission('support.read', { request });
@@ -32,8 +32,8 @@ export async function GET(request: Request) {
     where.status = status as Prisma.SupportReportWhereInput['status'];
   }
   const createdAt: Prisma.DateTimeFilter = {};
-  if (from && DAY.test(from)) createdAt.gte = new Date(`${from}T00:00:00.000Z`);
-  if (to && DAY.test(to)) createdAt.lt = new Date(new Date(`${to}T00:00:00.000Z`).getTime() + 86_400_000);
+  if (from && isDay(from)) createdAt.gte = new Date(`${from}T00:00:00.000Z`);
+  if (to && isDay(to)) createdAt.lt = new Date(new Date(`${to}T00:00:00.000Z`).getTime() + 86_400_000);
   if (createdAt.gte || createdAt.lt) where.createdAt = createdAt;
   // ?pr=with|without (#3928): reports that have, or still lack, the PR that did the work.
   const pr = p.get('pr');

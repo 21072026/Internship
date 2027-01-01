@@ -1,3 +1,4 @@
+import { pageNumber } from '@/lib/listUrlState';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
@@ -31,7 +32,7 @@ export async function GET(request: Request) {
   if (!parsedRole.success) return NextResponse.json({ error: 'Invalid role' }, { status: 400 });
   const stage = query.get('stage') || undefined;
   if (stage && !(await resolvePipelineStages(orgId)).some((candidate) => candidate.key === stage)) return NextResponse.json({ error: 'Invalid pipeline stage' }, { status: 400 });
-  const page = Math.max(1, Number(query.get('page')) || 1);
+  const page = pageNumber(query.get('page'));
   const pageSize = Math.min(100, Math.max(1, Number(query.get('pageSize')) || 50));
   const { locale } = await getServerDictionary();
   const result = await bulkMissingRequirements({ orgId, role: parsedRole.data, stage, search: query.get('search') || undefined, page, pageSize, locale });

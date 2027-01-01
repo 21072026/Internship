@@ -23,7 +23,8 @@ export interface BoardPage {
 
 function positiveInt(raw: string | null): number | null {
   if (raw === null || !/^\d+$/.test(raw.trim())) return null;
-  const n = Number(raw.trim());
+  // Bounded: a longer run of digits becomes an offset the database refuses.
+  const n = Math.min(Number(raw.trim()), 100_000);
   return n >= 1 ? n : null;
 }
 

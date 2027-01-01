@@ -1,3 +1,4 @@
+import { isDay } from '@/lib/listUrlState';
 import { NextResponse } from 'next/server';
 import { requireCapability } from '@/lib/capabilityGate';
 import { requirePermission } from '@/lib/authz';
@@ -12,7 +13,6 @@ import { closureSetup, defaultClosurePeriod, loadClosureReport, setupClosureSurv
 // answers (above the response floor only). ADMIN only, tenant-scoped. Only a
 // COMPLETED ending counts as a success — src/lib/closureReport.ts.
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 // GET ?from=YYYY-MM-DD&to=YYYY-MM-DD (default: the last twelve months).
 export async function GET(request: Request) {
@@ -26,7 +26,7 @@ export async function GET(request: Request) {
   const period = defaultClosurePeriod();
   const from = params.get('from');
   const to = params.get('to');
-  if ((from && !DATE.test(from)) || (to && !DATE.test(to))) return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
+  if ((from && !isDay(from)) || (to && !isDay(to))) return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
   if (from) period.from = new Date(`${from}T00:00:00Z`);
   if (to) period.to = new Date(`${to}T23:59:59.999Z`);
   if (period.to < period.from) return NextResponse.json({ error: 'Validation failed' }, { status: 400 });

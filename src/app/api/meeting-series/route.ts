@@ -1,3 +1,4 @@
+import { dayText } from '@/lib/dateInput';
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { z } from 'zod';
@@ -45,7 +46,6 @@ import { outsideProgram } from '@/lib/programReach';
 
 const timePattern = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
-const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 
 const recurrenceSchema = z.object({
   // Exactly ONE of the two contexts (#2013): a project's recurring call, or a
@@ -56,7 +56,7 @@ const recurrenceSchema = z.object({
   // Cadence (#2013): every n weeks, and an optional end — a last date
   // (inclusive, YYYY-MM-DD) and/or a number of meetings. Null clears an end.
   intervalWeeks: z.number().int().min(1).max(MAX_INTERVAL_WEEKS).optional(),
-  untilDate: z.string().regex(datePattern).nullable().optional(),
+  untilDate: dayText.nullable().optional(),
   maxOccurrences: z.number().int().min(1).max(MAX_OCCURRENCES_LIMIT).nullable().optional(),
   title: z.string().trim().min(1).max(TEXT_LIMITS.meetingTopic),
   daysOfWeek: z.array(z.number().int().min(0).max(6)).min(1),

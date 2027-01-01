@@ -1,3 +1,4 @@
+import { pageNumber } from '@/lib/listUrlState';
 import { NextResponse } from 'next/server';
 import { requireCapability } from '@/lib/capabilityGate';
 import { requireCompanySeat } from '@/lib/companySeatGate';
@@ -47,7 +48,7 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const q = (searchParams.get('q') || '').trim().slice(0, 100);
   const skill = (searchParams.get('skill') || '').trim().slice(0, 60);
-  const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
+  const page = pageNumber(searchParams.get('page'));
   const pageSize = Math.min(60, Math.max(1, parseInt(searchParams.get('pageSize') || '24', 10) || 24));
 
   // Who is in the pool is ONE rule (src/lib/talentPool.ts), shared with the

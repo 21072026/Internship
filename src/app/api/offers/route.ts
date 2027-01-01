@@ -1,3 +1,5 @@
+import { dateText } from '@/lib/dateInput';
+import { pageNumber } from '@/lib/listUrlState';
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { requireCapability } from '@/lib/capabilityGate';
@@ -183,7 +185,7 @@ export async function GET(request: Request) {
     // One relation's offer history is a short list the candidate panel renders
     // whole (src/components/OfferManagementPanel.tsx), so ?relationId= keeps a
     // full page instead of being cut at the index default.
-    const page = Math.max(1, Math.trunc(Number(sp.get('page'))) || 1);
+    const page = pageNumber(sp.get('page'));
     const requested = Math.trunc(Number(sp.get('pageSize'))) || (relationId ? MAX_PAGE_SIZE : DEFAULT_PAGE_SIZE);
     const pageSize = Math.min(Math.max(1, requested), MAX_PAGE_SIZE);
 
@@ -201,10 +203,10 @@ const createSchema = z.object({
   requisitionId: z.string().max(100).nullable().optional(),
   companyId: z.string().nullable().optional(),
   position: z.string().min(1).max(TEXT_LIMITS.offerPosition),
-  startDate: z.string().nullable().optional(),
+  startDate: dateText.nullable().optional(),
   compensationNote: z.string().max(2000).nullable().optional(),
   ...compensationInputShape,
-  expiresAt: z.string().nullable().optional(),
+  expiresAt: dateText.nullable().optional(),
 });
 
 // POST — create a DRAFT offer (ADMIN only). The 3-step admin wizard collects

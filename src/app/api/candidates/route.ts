@@ -1,3 +1,4 @@
+import { pageNumber } from '@/lib/listUrlState';
 import { NextResponse } from 'next/server';
 import { requirePermission } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
@@ -67,7 +68,7 @@ export async function GET(request: Request) {
     // Pagination. `all=1` returns everything (used by CSV/Excel export so the
     // download isn't limited to the current page).
     const all = searchParams.get('all') === '1';
-    const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
+    const page = pageNumber(searchParams.get('page'));
     const pageSize = Math.min(100, Math.max(1, parseInt(searchParams.get('pageSize') || '24', 10) || 24));
 
     const where: Record<string, unknown> = {
@@ -124,7 +125,8 @@ export async function GET(request: Request) {
 
     if (graduationYear) {
       const year = parseInt(graduationYear, 10);
-      if (!isNaN(year)) {
+      // Past four digits it is no year, and it does not fit the column either.
+      if (year > 0 && year <= 9999) {
         where.graduationYear = year;
       }
     }

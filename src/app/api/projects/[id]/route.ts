@@ -1,3 +1,4 @@
+import { dateText } from '@/lib/dateInput';
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
@@ -75,8 +76,8 @@ const schema = z.object({
   status: z.enum(['DRAFT', 'ACTIVE', 'COMPLETED', 'ARCHIVED', 'CANCELLED']).optional(),
   isPublic: z.boolean().optional(),
   goals: z.string().max(TEXT_LIMITS.projectGoals).nullable().optional(),
-  startDate: z.string().nullable().optional(),
-  endDate: z.string().nullable().optional(),
+  startDate: dateText.nullable().optional(),
+  endDate: dateText.nullable().optional(),
   // Which contributor terms this project's members accept (#1026). Empty
   // string = the platform default; owner-only, like the other policy fields.
   contributorTermsKey: z.string().max(60).nullable().optional().or(z.literal('')),

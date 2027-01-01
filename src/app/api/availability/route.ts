@@ -1,3 +1,4 @@
+import { dayText } from '@/lib/dateInput';
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
@@ -178,14 +179,13 @@ export async function GET(request: Request) {
   });
 }
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 const schema = z.object({
   weekday: z.number().int().min(0).max(6),
   startTime: z.string().regex(TIME),
   endTime: z.string().regex(TIME),
   // A one-off on this date (#2001); `weekday` is then derived from it.
-  date: z.string().regex(DATE).nullish(),
+  date: dayText.nullish(),
   note: z.string().trim().max(120).nullish(),
   // This window's own session length (#2003); null → the mentor's default.
   slotMinutes: z.number().int().min(15).max(240).nullish(),
@@ -239,7 +239,7 @@ const patchSchema = z.strictObject({
   id: z.string().min(1),
   weekday: z.number().int().min(0).max(6).optional(),
   // null turns a one-off back into a weekly slot.
-  date: z.string().regex(DATE).nullable().optional(),
+  date: dayText.nullable().optional(),
   startTime: z.string().regex(TIME).optional(),
   endTime: z.string().regex(TIME).optional(),
   note: z.string().trim().max(120).nullable().optional(),

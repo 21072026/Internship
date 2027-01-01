@@ -1,3 +1,4 @@
+import { pageNumber } from '@/lib/listUrlState';
 import { NextResponse } from 'next/server';
 import { requireRoleOrPermission } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
@@ -49,7 +50,7 @@ export async function GET(request: Request) {
     // the mentor it needs may be on any of them. Asking for the one id instead
     // is both cheaper and honest about what a miss means.
     const mentorId = (searchParams.get('mentorId') || '').trim().slice(0, 64);
-    const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
+    const page = pageNumber(searchParams.get('page'));
     const pageSize = Math.min(50, Math.max(1, parseInt(searchParams.get('pageSize') || '12', 10) || 12));
     // A mentee browsing here is choosing for themselves (#1808), so a mentor at
     // their self-match limit reads `self_match_full` and drops out of

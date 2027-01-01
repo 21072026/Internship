@@ -1,3 +1,4 @@
+import { dateText } from '@/lib/dateInput';
 import { NextResponse } from 'next/server';
 import { isParticipant } from '@/lib/relationParticipants';
 import { getServerSession } from 'next-auth';
@@ -46,7 +47,7 @@ const updateRelationSchema = z.object({
   companyId: z.string().nullable().optional(),
   projectId: z.string().nullable().optional(),
   cohortId: z.string().nullable().optional(),
-  stageDeadline: z.string().nullable().optional(),
+  stageDeadline: dateText.nullable().optional(),
   // Drop-off reason (#810) — required by validateDropoffReason() below when
   // pipelineStatus moves into a negative/off-path stage. z.string() + a
   // central whitelist (src/lib/dropoffReasons.ts), never z.enum.
