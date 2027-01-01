@@ -675,6 +675,7 @@ const messages = {
     preview: 'Preview',
     generate: 'Generate PDF',
     noteLeft: 'The draft still holds gaps in square brackets. Fill them in your own words first.',
+    datesWrong: 'Check the dates: both are needed, and the end cannot be before the start.',
     ownText: 'Your own text: dates and skills above no longer change it.',
     backToDraft: 'Start again from the draft',
     success: 'Certificate generated and saved to the mentee’s documents.',

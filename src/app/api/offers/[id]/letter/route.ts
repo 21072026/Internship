@@ -9,6 +9,7 @@ import { canSeeCompensation } from '@/lib/offers';
 import { sessionCan } from '@/lib/authz';
 import { renderLetterForOffer } from '@/lib/offerLetterServer';
 import { generateOfferLetterPdf } from '@/lib/offerLetterPdf';
+import { contentDisposition, pdfFilename } from '@/lib/download';
 import { getOrgBranding } from '@/lib/orgBranding';
 import { getDictionary } from '@/i18n/dictionaries';
 import { isLocale, type Locale } from '@/i18n/config';
@@ -62,16 +63,16 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       return NextResponse.json({ markdown, locale, frozen });
     }
 
+    const letter = getDictionary(locale).offers.letter;
     const pdf = await generateOfferLetterPdf({
       bodyMarkdown: markdown,
       branding: await getOrgBranding(offer.orgId ?? session.user.orgId),
-      footer: getDictionary(locale).offers.letter.pdfFooter,
+      footer: letter.pdfFooter,
     });
-    const safeName = offer.position.replace(/[^A-Za-z0-9._-]+/g, '-').slice(0, 60) || 'offer';
     return new NextResponse(new Uint8Array(pdf), {
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="offer-letter-${safeName}.pdf"`,
+        'Content-Disposition': contentDisposition(pdfFilename(`${letter.title} — ${offer.position}`)),
         'Cache-Control': 'private, no-store',
       },
     });

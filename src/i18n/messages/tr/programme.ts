@@ -677,6 +677,7 @@ const messages: typeof en = {
     preview: 'Önizleme',
     generate: 'PDF oluştur',
     noteLeft: 'Taslakta köşeli parantez içinde boşluklar duruyor. Önce onları kendi sözlerinle doldur.',
+    datesWrong: 'Tarihleri kontrol et: ikisi de gerekli ve bitiş, başlangıçtan önce olamaz.',
     ownText: 'Kendi metnin: yukarıdaki tarih ve beceriler onu artık değiştirmez.',
     backToDraft: 'Taslağa geri dön',
     success: 'Sertifika oluşturuldu ve mentee’nin belgelerine kaydedildi.',

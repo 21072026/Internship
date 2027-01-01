@@ -57,4 +57,6 @@ test('a pair that never met is measured from its start', () => {
 test('original duration is whole months, at least one', () => {
   assert.equal(originalDurationMonths(new Date('2026-01-15T00:00:00Z'), new Date('2026-07-15T00:00:00Z')), 6);
   assert.equal(originalDurationMonths(new Date('2026-01-15T00:00:00Z'), new Date('2026-01-30T00:00:00Z')), 1);
+  // The last day counts: three full months, not the two between March and May.
+  assert.equal(originalDurationMonths(new Date('2026-03-01T00:00:00Z'), new Date('2026-05-31T00:00:00Z')), 3);
 });

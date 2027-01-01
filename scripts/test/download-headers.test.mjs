@@ -9,7 +9,7 @@ import { register } from 'node:module';
 // download.ts imports its sibling extensionless ('./transliterate'), like the
 // app does; this hook resolves that to the .ts file under plain node.
 register(new URL('./ts-extensionless-resolve.mjs', import.meta.url));
-const { contentDisposition, downloadHeaders } = await import('../../src/lib/download.ts');
+const { contentDisposition, downloadHeaders, pdfFilename } = await import('../../src/lib/download.ts');
 
 const NAMES = [
   'özgeçmiş.pdf',
@@ -71,4 +71,12 @@ test('a name longer than the cap is cut by code point, never mid-emoji', () => {
   const ext = decodeURIComponent(/filename\*=UTF-8''(.*)$/.exec(cd)[1]);
   assert.equal(Array.from(ext).length, 100);
   assert.ok(ext.endsWith('\u{1F600}'));
+});
+
+test('a PDF of ours keeps the letters of the name it is called after', () => {
+  assert.equal(pdfFilename('Staj Tamamlama Belgesi — Işıl Çağ'), 'Staj Tamamlama Belgesi — Işıl Çağ.pdf');
+  assert.equal(pdfFilename('Entwickler/in: "Web"'), 'Entwickler in Web.pdf');
+  // The ending survives the header's own cut.
+  const cd = contentDisposition(pdfFilename('ğ'.repeat(200)));
+  assert.ok(decodeURIComponent(/filename\*=UTF-8''(.*)$/.exec(cd)[1]).endsWith('ğ.pdf'));
 });

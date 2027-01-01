@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **The length of an internship on its certificate is right.** The draft dropped the last day and every started month: 1 March to 31 May was \"2 months\", four weeks were \"0 months\". It now counts the last day and names the days left over (\"1 month and 14 days\", \"26 days\"). The dates are printed as entered west of UTC too, and a draft with a missing date or an end before its start is not turned into a PDF. Certificates and offer letters also download under the name as it is written (\"Staj Tamamlama Belgesi — Işıl Çağ.pdf\" instead of \"staj-tamamlama-belgesi-is-l-cag.pdf\").",
+  "notes": {
+    "en": [
+      "The internship certificate now states the right length: 1 March to 31 May is three months, and a short internship is given in days."
+    ],
+    "tr": [
+      "Staj belgesindeki süre artık doğru: 1 Mart – 31 Mayıs üç aydır, bir aydan kısa stajlar gün olarak yazılır."
+    ],
+    "de": [
+      "Die Praktikumsbescheinigung nennt jetzt die richtige Dauer: 1. März bis 31. Mai sind drei Monate, kurze Praktika stehen in Tagen."
+    ]
+  }
+}

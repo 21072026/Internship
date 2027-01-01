@@ -11,6 +11,7 @@ import { inCallerTenant } from '@/lib/tenantFilter';
 import { resolvePipelineStages } from '@/lib/pipelineStages';
 import { getOrgBranding } from '@/lib/orgBranding';
 import { canIssueCertificate } from '@/lib/certificateEligibility';
+import { pdfFilename } from '@/lib/download';
 import { certificateTitle } from '@/lib/certificateTemplates';
 import { generateCertificatePdf } from '@/lib/certificatePdf';
 import { logActivity } from '@/lib/activity';
@@ -28,18 +29,6 @@ const genSchema = z.object({
   signatureName: z.string().trim().max(120).optional(),
   signatureTitle: z.string().trim().max(120).optional(),
 });
-
-const COMBINING_DIACRITICS = new RegExp('[̀-ͯ]', 'g');
-
-function slugify(s: string): string {
-  const slug = s
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(COMBINING_DIACRITICS, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/(^-|-$)/g, '');
-  return slug || 'certificate';
-}
 
 const META_SELECT = {
   id: true, ownerId: true, uploaderId: true, type: true, title: true,
@@ -119,7 +108,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         uploaderId: session.user.id,
         type: 'CERTIFICATE',
         title: docTitle,
-        filename: `${slugify(docTitle)}.pdf`,
+        filename: pdfFilename(docTitle),
         contentType: 'application/pdf',
         size: pdfBytes.length,
         version: (prior?.version ?? 0) + 1,

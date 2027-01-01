@@ -2,13 +2,13 @@ import { test, expect } from '@playwright/test';
 import { PDFParse } from 'pdf-parse';
 import { generateCertificatePdf } from '../src/lib/certificatePdf';
 import { generateOfferLetterPdf } from '../src/lib/offerLetterPdf';
-import { buildCertificateBody, buildReferenceLetterBody, hasAuthorNote } from '../src/lib/certificateTemplates';
+import { buildCertificateBody, buildReferenceLetterBody, formatDuration, hasAuthorNote } from '../src/lib/certificateTemplates';
 import type { ResolvedBranding } from '../src/lib/branding';
 
 // The standard PDF fonts have no ş/ğ/ı/İ: first a Turkish name was a 500, then it was
 // printed as "Sule Yildiz". Documents now embed their own font (src/lib/pdfFonts.ts).
 const branding = { name: 'Örnek İş Programı', color: null, logoUrl: null } as unknown as ResolvedBranding;
-const VARS = { menteeName: 'Şule Yıldız', mentorName: 'Şükrü Işık', companyName: 'Çağ A.Ş.', startDate: '2026-07-01', endDate: '2026-12-31', duration: '5 ay' };
+const VARS = { menteeName: 'Şule Yıldız', mentorName: 'Şükrü Işık', companyName: 'Çağ A.Ş.', startDate: '2026-07-01', endDate: '2026-12-31', duration: '6 ay' };
 
 async function read(pdf: Buffer) {
   const parser = new PDFParse({ data: new Uint8Array(pdf) });
@@ -56,5 +56,21 @@ test('the draft of a reference letter is recognised until its last gap is filled
     const oneLeft = draft.replace(/\[[^\]]+\]/, 'x').replace(/\[[^\]]+\]/, 'x').replace(/\[[^\]]+\]/, 'x');
     expect(hasAuthorNote(oneLeft)).toBe(true);
     expect(hasAuthorNote(oneLeft.replace(/\[[^\]]+\]/, 'x'))).toBe(false);
+  }
+});
+
+// 1 March to 31 May was "2 months" and a 26-day internship "0 months", above a signature.
+test('the duration counts the last day and never says zero months', { tag: '@smoke' }, () => {
+  for (const [start, end, en, tr, de] of [
+    ['2026-03-01', '2026-05-31', '3 months', '3 ay', '3 Monate'],
+    ['2026-03-15', '2026-04-14', '1 month', '1 ay', '1 Monat'],
+    ['2026-07-06', '2026-07-31', '26 days', '26 gün', '26 Tage'],
+    ['2026-07-01', '2026-08-14', '1 month and 14 days', '1 ay 14 gün', '1 Monat und 14 Tage'],
+    ['2026-01-31', '2026-02-27', '1 month', '1 ay', '1 Monat'],
+    ['2026-07-06', '2026-07-06', '1 day', '1 gün', '1 Tag'],
+    ['2026-07-06', '2026-07-05', '', '', ''],
+    ['', '2026-07-05', '', '', ''],
+  ] as const) {
+    expect([formatDuration(start, end, 'en'), formatDuration(start, end, 'tr'), formatDuration(start, end, 'de')]).toEqual([en, tr, de]);
   }
 });

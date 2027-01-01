@@ -50,6 +50,16 @@ function encodeExtValue(safe: string): string {
 }
 
 /**
+ * The name of a PDF we write ourselves, after a person or a position, in its own
+ * letters: a file called "sule-y-ld-z.pdf" is no document to send on. The cut
+ * leaves room for the ending within sanitizeFilename()'s 100 characters.
+ */
+export function pdfFilename(title: string): string {
+  const name = title.replace(/[/\\:*?"<>|\s]+/g, ' ').trim();
+  return `${Array.from(name || 'document').slice(0, 90).join('').trim()}.pdf`;
+}
+
+/**
  * A `Content-Disposition` value for a user-supplied filename: header-safe
  * whatever the name holds (CR/LF, quotes, any script), with the original name
  * preserved through `filename*`. Every route that puts a stored upload's own
