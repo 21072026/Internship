@@ -207,14 +207,14 @@ export function EvaluationPanel({
 
       {!readOnly && (
         <May permission="relation.write"><form onSubmit={submit} className="space-y-3 mb-5">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-3">
             {formCriteria.map((c) => (
               <label key={c.key} className="flex items-center justify-between gap-2 text-sm">
-                <span className="text-gray-700">{criterionLabel(c)}</span>
+                <span className="min-w-0 break-words text-gray-700">{criterionLabel(c)}</span>
                 <select
                   value={scores[c.key] ?? ''}
                   onChange={(e) => setScores({ ...scores, [c.key]: Number(e.target.value) })}
-                  className="min-h-11 min-w-11 rounded-lg border border-gray-300 px-2 py-1 text-sm"
+                  className="min-h-11 min-w-11 flex-shrink-0 rounded-lg border border-gray-300 px-2 py-1 text-sm"
                 >
                   <option value="">–</option>
                   {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}
@@ -222,12 +222,12 @@ export function EvaluationPanel({
               </label>
             ))}
           </div>
-          <label className="flex items-center gap-2">
+          <label className="flex flex-wrap items-center gap-2">
             <span className="text-sm text-gray-700">{t.evaluation.type}:</span>
             <select
               value={type}
               onChange={(e) => setType(e.target.value as 'INTERIM' | 'FINAL')}
-              className="min-h-11 min-w-11 rounded-lg border border-gray-300 px-2 py-1 text-sm"
+              className="min-h-11 min-w-11 max-w-full rounded-lg border border-gray-300 px-2 py-1 text-sm"
             >
               <option value="INTERIM">{t.evaluation.interim}</option>
               <option value="FINAL">{t.evaluation.final}</option>
@@ -288,7 +288,7 @@ export function EvaluationPanel({
             const crit = criteriaForScores(rubricFor(ev), ev.scores);
             return (
               <div key={ev.id} className="rounded-lg border border-gray-100 p-3">
-                <div className="flex items-center gap-2 mb-1.5">
+                <div className="flex flex-wrap items-center gap-2 mb-1.5">
                   <Badge variant={ev.type === 'FINAL' ? 'success' : 'info'}>{typeLabel(ev.type)}</Badge>
                   {ev.direction === 'MENTEE_ON_MENTOR' && <Badge variant="purple">{t.evaluation.onMentor}</Badge>}
                   {ev.canEdit && editId !== ev.id && (
@@ -320,15 +320,15 @@ export function EvaluationPanel({
                   <div className="space-y-3">
                     {/* The record's own rubric, so a retired criterion stays
                         correctable instead of vanishing on save (#822). */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-3">
                       {editableCriteria(ev).map((c) => (
                         <label key={c.key} className="flex items-center justify-between gap-2 text-sm">
-                          <span className="text-gray-700">{criterionLabel(c)}</span>
+                          <span className="min-w-0 break-words text-gray-700">{criterionLabel(c)}</span>
                           <select
                             value={editScores[c.key] ?? ''}
                             data-testid={`evaluation-edit-score-${c.key}`}
                             onChange={(e) => setEditScores(withScore(editScores, c.key, e.target.value))}
-                            className="min-h-11 min-w-11 rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-800 px-2 py-1 text-sm"
+                            className="min-h-11 min-w-11 flex-shrink-0 rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-800 px-2 py-1 text-sm"
                           >
                             <option value="">–</option>
                             {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}

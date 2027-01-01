@@ -143,3 +143,6 @@
   fits here by two pixels is cut there. Widen the letters in the test instead of trusting the local font.
 - `release-notes-relative-date.spec.ts` cannot pass in the PR gate: its build clones two commits, so no pending release
   has a date. A change to `/release-notes` selects it (`affected-specs`).
+- **Measure a control against its card, not its text against itself (round 207).** The earlier scan asked whether a label
+  leaves its button and passed; asking whether a button, select or input leaves the nearest bordered, rounded box found
+  four faults in a minute, because a card does not clip and the page itself does not scroll.

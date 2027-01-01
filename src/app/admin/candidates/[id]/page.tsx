@@ -536,8 +536,9 @@ export default function AdminMenteeDetailPage() {
         ]}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card>
+      {/* Three columns only where each is wider than a phone: next to the side menu that is from xl. */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+        <Card className="lg:col-span-2 xl:col-span-1">
           <CardHeader>
             <CardTitle>{t.candidateDetail.profile}</CardTitle>
           </CardHeader>

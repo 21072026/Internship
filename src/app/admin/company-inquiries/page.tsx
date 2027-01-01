@@ -303,7 +303,7 @@ export default function CompanyInquiriesPage() {
                     {r.handledBy ? ` · ${a.handledBy.replace('{name}', r.handledBy.fullName)}` : ''}
                   </p>
                 </div>
-                <div className="flex items-center gap-3 flex-shrink-0 flex-wrap">
+                <div className="flex items-center gap-3 flex-wrap sm:justify-end">
                   {/* The first thing a new request needs is an answer. Opens the
                       admin's own mail program; nothing is sent from here. */}
                   {r.status === 'NEW' && !r.email.endsWith('@erased.local') && (

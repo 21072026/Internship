@@ -97,8 +97,8 @@ export function GoalSubtasks({ goalId, subtasks, readOnly, onChanged }: { goalId
         </ul>
       )}
       {!readOnly && (
-        <form onSubmit={add} className="flex items-end gap-2">
-          <div className="flex-1">
+        <form onSubmit={add} className="flex flex-wrap items-end gap-2">
+          <div className="min-w-32 flex-1">
             <Input
               aria-label={t.goals.newStep}
               placeholder={t.goals.newStep}

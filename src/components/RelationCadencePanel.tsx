@@ -100,14 +100,14 @@ export function RelationCadencePanel({ relationId }: { relationId: string }) {
         <CalendarCheck className="h-5 w-5 text-green-600" />
         <p className="font-medium text-gray-900 dark:text-gray-100">{c.title}</p>
         <span className={`text-sm font-medium ${tone}`} data-testid="relation-cadence-status">{status}</span>
-        {mayWrite && <label className="ml-auto flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
+        {mayWrite && <label className="ml-auto flex min-w-0 flex-wrap items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
           {c.promise}
           <select
             value={data.expectedIntervalWeeks ?? ''}
             disabled={saving}
             onChange={(e) => setInterval(e.target.value)}
             data-testid="relation-cadence-interval"
-            className="min-h-[36px] rounded-lg border border-gray-300 px-2 text-sm dark:border-gray-700 dark:bg-gray-800"
+            className="min-h-[36px] max-w-full rounded-lg border border-gray-300 px-2 text-sm dark:border-gray-700 dark:bg-gray-800"
           >
             <option value="">{c.none}</option>
             {INTERVALS.map((w) => (
@@ -138,7 +138,7 @@ export function RelationCadencePanel({ relationId }: { relationId: string }) {
               {s.extendBy.replace('{n}', String(schedule.extendMonths))}
             </button>
           )}
-          {mayWrite && <label className="ml-auto flex items-center gap-2">
+          {mayWrite && <label className="ml-auto flex min-w-0 flex-wrap items-center gap-2">
             {s.endDate}
             <input
               type="date"
@@ -150,7 +150,7 @@ export function RelationCadencePanel({ relationId }: { relationId: string }) {
                 if (value !== (schedule.expectedEndDate ?? '')) save({ expectedEndDate: value || null });
               }}
               data-testid="relation-end-date-input"
-              className="min-h-[36px] rounded-lg border border-gray-300 px-2 text-sm dark:border-gray-700 dark:bg-gray-800"
+              className="min-h-[36px] max-w-full rounded-lg border border-gray-300 px-2 text-sm dark:border-gray-700 dark:bg-gray-800"
             />
           </label>}
           {extendError && <p role="alert" className="w-full text-sm text-red-600">{extendError}</p>}

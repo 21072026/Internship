@@ -334,16 +334,16 @@ export function InterviewPanelView({ panelId }: { panelId: string }) {
             {submitted ? t.interviewPanel.submittedHint : t.interviewPanel.blindHint}
           </p>
           {error && <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-3">
             {criteria.map((c) => (
               <label key={c.key} className="flex items-center justify-between gap-2 text-sm">
-                <span className="text-gray-700 dark:text-gray-300">{criterionLabel(c)}</span>
+                <span className="min-w-0 break-words text-gray-700 dark:text-gray-300">{criterionLabel(c)}</span>
                 <select
                   value={scores[c.key] ?? ''}
                   disabled={submitted || busy}
                   data-testid={`score-${c.key}`}
                   onChange={(e) => setScores({ ...scores, [c.key]: Number(e.target.value) })}
-                  className="rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-800 px-2 py-1 text-sm disabled:opacity-60"
+                  className="flex-shrink-0 rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-800 px-2 py-1 text-sm disabled:opacity-60"
                 >
                   <option value="">–</option>
                   {[1, 2, 3, 4, 5].map((n) => (
