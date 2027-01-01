@@ -254,7 +254,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
 
-      const body = await request.json();
+      const body = await request.json().catch(() => null);
       if (body && typeof body === 'object' && 'status' in body) {
         return NextResponse.json(
           { error: 'Use POST /api/mentorship/[id]/lifecycle to change the state', code: 'use_lifecycle_endpoint' },

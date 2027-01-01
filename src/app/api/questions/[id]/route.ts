@@ -36,7 +36,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     })());
   if (!allowed) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
-  const parsed = schema.safeParse(await request.json());
+  const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
 
   const updated = await prisma.mentorQuestion.update({

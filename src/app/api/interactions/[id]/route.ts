@@ -66,7 +66,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     if ('refusal' in access) return access.refusal;
     const { interaction } = access;
 
-    const body = await request.json();
+    const body = await request.json().catch(() => null);
     const parsed = updateInteractionSchema.safeParse(body);
 
     if (!parsed.success) {

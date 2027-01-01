@@ -19,6 +19,7 @@ import { useLocale, useT } from '@/i18n/client';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { useNumberFormat } from '@/lib/useNumberFormat';
+import { knownValue } from '@/lib/listUrlState';
 import { useListState } from '@/lib/useListState';
 import { matchesSearch } from '@/lib/searchText';
 import { May } from '@/lib/adminTierClient';
@@ -91,7 +92,8 @@ export default function AdminWeeklyReportsPage() {
   const [failed, setFailed] = useState(false);
   // In the address: a booklet opened from here leads back to the same rows.
   const { values, set } = useListState({ cohortId: '', mentorId: '', companyId: '', status: '', search: '', sort: '' });
-  const { search, cohortId, mentorId, companyId, status } = values;
+  const { search, cohortId, mentorId, companyId } = values;
+  const status = knownValue(values.status, ['ACTIVE', 'COMPLETED'], '');
   const filters = useMemo(() => ({ cohortId, mentorId, companyId, status }), [cohortId, mentorId, companyId, status]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [sending, setSending] = useState(false);

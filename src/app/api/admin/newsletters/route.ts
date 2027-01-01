@@ -69,7 +69,7 @@ async function readBody(request: Request): Promise<{ fields: unknown; image: Fil
     if (!(request.headers.get('content-type') || '').includes('multipart/form-data')) {
       return { fields: await request.json(), image: null, imageAlt: null };
     }
-    const form = await request.formData();
+    const form = await request.formData().catch(() => new FormData());
     const image = form.get('image');
     return {
       fields: {

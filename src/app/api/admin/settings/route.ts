@@ -239,7 +239,7 @@ export async function PUT(request: Request) {
   if ('error' in gate) return gate.error;
   const { session } = gate;
 
-  const parsed = schema.safeParse(await request.json());
+  const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return refusedFields([...new Set(parsed.error.issues.map((issue) => String(issue.path[0] ?? '')).filter(Boolean))]);
 
   const entries = Object.entries(parsed.data).filter(

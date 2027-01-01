@@ -66,7 +66,7 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
   }
   await prisma.$transaction([
     prisma.avatarFile.deleteMany({ where: { userId } }),
-    prisma.user.update({ where: { id: userId }, data: { avatarUrl: null } }),
+    prisma.user.updateMany({ where: { id: userId }, data: { avatarUrl: null } }),
   ]);
   return NextResponse.json({ ok: true });
   });

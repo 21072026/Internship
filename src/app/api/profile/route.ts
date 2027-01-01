@@ -307,7 +307,7 @@ export async function PUT(request: Request) {
     }
 
     return await withTenantScope(session, async () => {
-      const body = await request.json();
+      const body = await request.json().catch(() => null);
       const protectedFields = forbiddenProfileFields(body, session.user.role);
       if (protectedFields.length > 0) {
         return NextResponse.json(

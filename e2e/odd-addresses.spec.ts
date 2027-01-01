@@ -35,6 +35,13 @@ test('a list answers an impossible page, date and filter, and a form refuses a m
     const project = await page.request.post('/api/projects', { data: { name: 'Odd year', startDate: '20266-05-01' } });
     expect(project.status()).toBe(400);
 
+    // A request the phone broke off half-way is refused, not a server error.
+    for (const path of ['projects', 'companies', 'cohorts', 'invite', 'meetings', 'questions']) {
+      const cut = await page.request.post(`/api/${path}`, { headers: { 'content-type': 'application/json' }, data: Buffer.from('{"name":"Ha') });
+      expect(cut.status(), path).toBe(400);
+    }
+    expect((await page.request.post('/api/avatar', { headers: { 'content-type': 'application/json' }, data: Buffer.from('{') })).status()).toBe(400);
+
     // The field itself stops at four digits.
     await page.goto('/admin/audit');
     const from = page.getByTestId('audit-filter-from');

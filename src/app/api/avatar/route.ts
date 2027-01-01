@@ -17,7 +17,7 @@ export async function POST(request: Request) {
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   return await withTenantScope(session, async () => {
-  const form = await request.formData();
+  const form = await request.formData().catch(() => new FormData());
   const file = form.get('file');
   const targetUserId = (form.get('targetUserId') as string) || session.user.id;
 

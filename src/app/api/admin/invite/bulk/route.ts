@@ -79,7 +79,7 @@ export async function POST(request: Request) {
     if (limited) return limited;
 
     return await withTenantScope(session, async () => {
-      const parsedBody = schema.safeParse(await request.json());
+      const parsedBody = schema.safeParse(await request.json().catch(() => null));
       if (!parsedBody.success) {
         return NextResponse.json(
           { error: 'Validation failed', details: z.flattenError(parsedBody.error) },

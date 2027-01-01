@@ -113,7 +113,7 @@ export async function POST(request: Request) {
   const gate = await requirePermission('org.integrations.write', { request });
   if ('error' in gate) return gate.error;
   const { session } = gate;
-  const parsed = schema.safeParse(await request.json());
+  const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
 
   const scopes = parsed.data.scopes.filter(isApiScope);

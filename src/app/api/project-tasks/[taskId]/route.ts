@@ -115,7 +115,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ ta
     if (capGate) return capGate;
   }
 
-  const parsed = schema.safeParse(await request.json());
+  const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
 
   // "Lead" is whoever the to-do is answerable to: the project's owner, or — with

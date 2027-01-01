@@ -210,7 +210,7 @@ export async function POST(request: Request) {
   const gate = await requireRoleOrPermission(['MENTOR'], 'program.write', { request });
   if ('error' in gate) return gate.error;
   const { session } = gate;
-  const parsed = schema.safeParse(await request.json());
+  const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
   if (parsed.data.endTime <= parsed.data.startTime) {
     return NextResponse.json({ error: 'End time must be after start time', code: 'end_before_start' }, { status: 400 });

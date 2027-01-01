@@ -46,7 +46,7 @@ export async function POST(request: Request) {
   if ('error' in gate) return gate.error;
   const { session } = gate;
   return await withTenantScope(session, async () => {
-    const parsed = schema.safeParse(await request.json());
+    const parsed = schema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
     const { name } = parsed.data;
 

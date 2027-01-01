@@ -158,7 +158,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     const { session } = gate;
 
     return await withTenantScope(session, async () => {
-    const body = await request.json();
+    const body = await request.json().catch(() => null);
     if (!gate.admin) {
       // Another company's id answers like a missing one: 404, never a 403
       // that would confirm it exists.

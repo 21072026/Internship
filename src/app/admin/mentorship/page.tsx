@@ -213,6 +213,9 @@ export default function MentorshipPage() {
       params.set('page', String(page));
       params.set('pageSize', String(PAGE_SIZE));
       const res = await fetch(`/api/mentorship?${params}`);
+      if (!isLatest()) return;
+      // A programme from an old link (deleted since): every programme, not an error.
+      if (res.status === 404 && programFilter) { set({ program: '' }); return; }
       if (!res.ok) throw new Error('load');
       const data = await res.json();
       if (!isLatest()) return;
@@ -224,7 +227,7 @@ export default function MentorshipPage() {
     } finally {
       if (isLatest()) setLoading(false);
     }
-  }, [beginRequest, statusFilter, search, agreementFilter, programFilter, sort, page]);
+  }, [beginRequest, statusFilter, search, agreementFilter, programFilter, sort, page, set]);
 
   const fetchPickers = async () => {
     try {

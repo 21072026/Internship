@@ -13,8 +13,8 @@ export async function POST(request: Request) {
   if ('error' in gate) return gate.error;
   const { session } = gate;
   const id = new URL(request.url).searchParams.get('id') || '';
-  const body = (await request.json().catch(() => ({}))) as { count?: unknown };
-  const count = clampReplayCount(body.count);
+  const body = (await request.json().catch(() => null)) as { count?: unknown } | null;
+  const count = clampReplayCount(body?.count);
   if (!id || count === null) {
     return NextResponse.json({ error: `count must be a whole number from 1 to ${WEBHOOK_REPLAY_MAX}` }, { status: 400 });
   }

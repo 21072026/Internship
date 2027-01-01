@@ -114,7 +114,7 @@ export async function POST(request: Request) {
   if (capGate) return capGate;
 
   return await withTenantScope(session, async () => {
-  const parsed = schema.safeParse(await request.json());
+  const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
 
   const rel = await relationIfAllowed(session.user.id, session.user.role, parsed.data.relationId, resolveOrgId(session));

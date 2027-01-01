@@ -410,7 +410,7 @@ export async function PATCH(request: Request) {
   const gate = await requirePermission('org.settings.write', { request });
   if ('error' in gate) return gate.error;
   const { session } = gate;
-  const parsed = patchSchema.safeParse(await request.json());
+  const parsed = patchSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
 
   const {

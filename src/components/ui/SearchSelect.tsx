@@ -26,7 +26,7 @@ export function SearchSelect({
   id,
   value,
   onChange,
-  options,
+  options: offered,
   placeholder,
   required,
   disabled,
@@ -54,6 +54,10 @@ export function SearchSelect({
   const t = useT();
   const smallClass = small ? 'min-h-0 px-2.5 py-1.5' : undefined;
   const [term, setTerm] = useState('');
+  // A filter from an old link or a saved view, or a field whose record was deleted:
+  // without an entry of its own the browser shows the first option ("All").
+  const gone = value !== '' && offered.some((o) => o.value !== '') && !offered.some((o) => o.value === value);
+  const options = gone ? [...offered, { value, label: t.common.notInList }] : offered;
   const none = options.find((o) => o.value === '');
   const choices = options.filter((o) => o.value !== '');
 
