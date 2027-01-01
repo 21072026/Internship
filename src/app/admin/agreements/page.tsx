@@ -13,6 +13,8 @@ import { intlLocaleFor } from '@/lib/intlLocale';
 import { useShortList } from '@/components/ui/ShortList';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
+import { useAdminWrite } from '@/hooks/useAdminWrite';
+import { useToast } from '@/components/ui/Toast';
 import { sendRequest } from '@/lib/sendRequest';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { EditableFields, May } from '@/lib/adminTierClient';
@@ -37,6 +39,9 @@ export default function AdminAgreementsPage() {
   const A = t.agreementsAdmin;
   const locale = useLocale();
   const confirm = useConfirm();
+  const write = useAdminWrite();
+  const toast = useToast();
+  const [reminding, setReminding] = useState(false);
   const [versions, setVersions] = useState<Version[]>([]);
   const [report, setReport] = useState<{ version: string | null; relations: PairRow[] } | null>(null);
   const [failed, setFailed] = useState(false);
@@ -103,6 +108,21 @@ export default function AdminAgreementsPage() {
     }
   };
 
+  // Everybody whose own acceptance is missing, once, whatever the number of their pairings.
+  const unsigned = new Set(report?.relations.flatMap((r) => [...(r.mentorAcceptedAt ? [] : [r.mentorId]), ...(r.menteeAcceptedAt ? [] : [r.menteeId])])).size;
+  const remind = async () => {
+    if (!(await confirm({ message: A.remindConfirm.replace('{n}', String(unsigned)), confirmLabel: A.remind }))) return;
+    setReminding(true);
+    try {
+      const res = await write('/api/admin/agreements/remind', { method: 'POST' });
+      if (!res.ok) return;
+      const { reminded } = await res.json();
+      toast(reminded ? A.reminded.replace('{n}', String(reminded)) : A.remindedNobody);
+    } finally {
+      setReminding(false);
+    }
+  };
+
   const versionList = useShortList(versions, 5, 'agreement-versions-all');
 
   const signed = report?.relations.filter((r) => r.mentorAcceptedAt && r.menteeAcceptedAt).length ?? 0;
@@ -122,8 +142,11 @@ export default function AdminAgreementsPage() {
           <>
           <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
             <p className="text-sm text-gray-600 dark:text-gray-300" data-testid="agreement-summary">{A.signedCount.replace('{n}', String(signed)).replace('{total}', String(report.relations.length))}</p>
+            <div className="flex flex-wrap items-end gap-2">
+            {report.version && unsigned > 0 && <May permission="content.write"><Button type="button" variant="outline" loading={reminding} onClick={() => void remind()} data-testid="agreement-remind">{A.remind}</Button></May>}
             <div className="w-56">
               <Select id="agreement-show" aria-label={A.show} value={show} onChange={(e) => setShow(e.target.value as typeof show)} options={[{ value: 'all', label: A.showAll }, { value: 'incomplete', label: A.showIncomplete }]} data-testid="agreement-show" />
+            </div>
             </div>
           </div>
           {pairs.length === 0 ? <p className="text-sm text-gray-500">{A.allSigned}</p> : (

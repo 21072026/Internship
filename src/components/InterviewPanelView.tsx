@@ -30,6 +30,7 @@ import { useSave } from '@/lib/useSave';
 import { loadJson } from '@/lib/loadJson';
 import { InterviewPanelEdit } from '@/components/InterviewPanelEdit';
 import { MissingRecord } from '@/components/MissingRecord';
+import { useToast } from '@/components/ui/Toast';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 interface PanelData {
@@ -45,6 +46,7 @@ interface PanelData {
     closedAt: string | null;
     complete: boolean;
     canClose: boolean;
+    canRemind: boolean;
     // #1893 — the owner or an admin can put a panel closed too early back to
     // collecting. The route re-checks both, and the blind gate is recomputed on
     // every read, so reopening cannot reveal anything.
@@ -185,6 +187,7 @@ function OutcomeCard({ panelId, panel, applications, text, dispositionText, onDo
 export function InterviewPanelView({ panelId }: { panelId: string }) {
   const t = useT();
   const sendSave = useSave();
+  const toast = useToast();
   const locale = useLocale();
   const criterionLabel = useCriterionLabel();
   const [data, setData] = useState<PanelData | null>(null);
@@ -229,6 +232,18 @@ export function InterviewPanelView({ panelId }: { panelId: string }) {
     } finally {
       setBusy(false);
       setConfirmSubmit(false);
+    }
+  };
+
+  const remind = async () => {
+    setBusy(true);
+    try {
+      const res = await sendRequest(`/api/interview-panels/${panelId}/remind`, { method: 'POST' });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) return toast(apiFailure(res, body, t), 'error');
+      toast(body.reminded ? t.interviewPanel.reminded.replace('{n}', String(body.reminded)) : t.interviewPanel.remindedNobody);
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -307,6 +322,14 @@ export function InterviewPanelView({ panelId }: { panelId: string }) {
           ))}
         </ul>
         {panel.canEdit && <InterviewPanelEdit panelId={panelId} panel={panel} roster={roster} onDone={load} />}
+        {panel.canRemind && (
+          <div className="mt-4 border-t border-gray-100 dark:border-gray-800 pt-3">
+            <Button size="sm" variant="outline" loading={busy} onClick={remind} data-testid="panel-remind">
+              {t.interviewPanel.remind}
+            </Button>
+            <p className="mt-2 text-xs text-gray-500">{t.interviewPanel.remindHint}</p>
+          </div>
+        )}
         {panel.canClose && (
           <div className="mt-4 border-t border-gray-100 dark:border-gray-800 pt-3">
             <Button size="sm" variant="secondary" loading={busy} onClick={closePanel} data-testid="panel-close">

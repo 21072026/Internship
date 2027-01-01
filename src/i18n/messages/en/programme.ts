@@ -378,6 +378,10 @@ const messages = {
     status: { SIGNED: 'Signed', MENTOR_ONLY: 'Mentor only', MENTEE_ONLY: 'Mentee only', UNSIGNED: 'Unsigned' },
   },
   agreementsAdmin: {
+    remind: 'Remind those who have not accepted',
+    remindConfirm: 'People with a missing acceptance: {n}. Each gets one notification and one e-mail, at most once a day. Send now?',
+    reminded: 'Reminded: {n}.',
+    remindedNobody: 'Nobody was reminded: they already were today, or have switched these messages off.',
     signedCount: '{n} of {total} pairings accepted by both sides',
     show: 'Show',
     showAll: 'All pairings',

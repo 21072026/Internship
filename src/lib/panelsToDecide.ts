@@ -50,3 +50,39 @@ export async function panelsToDecide(orgId: string): Promise<{ id: string; ready
     ORDER BY ready.readyAt ASC, ready.id ASC
   `);
 }
+
+/** An interviewer has this long after the interview before the desk calls the score late. */
+const SCORE_GRACE_MS = 86_400_000;
+
+/**
+ * The interview panels of one organization whose interview is more than a day
+ * ago and that still miss somebody's scorecard, longest waiting first. Same two
+ * limits as above: the newest panel of the candidate, and a candidate who still
+ * has an open application. Without a date the panel counts from the day it was
+ * convened.
+ */
+export async function panelsMissingScores(orgId: string, now = new Date()): Promise<{ id: string; since: Date; missing: number }[]> {
+  const rows = await prisma.$queryRaw<{ id: string; since: Date; missing: bigint }[]>(Prisma.sql`
+    SELECT p.id, COALESCE(p.scheduledAt, p.createdAt) AS since, COUNT(*) AS missing
+    FROM \`InterviewPanel\` p
+    JOIN \`InterviewPanelMember\` m ON m.panelId = p.id
+    WHERE p.orgId = ${orgId}
+      AND p.closedAt IS NULL
+      AND COALESCE(p.scheduledAt, p.createdAt) < ${new Date(now.getTime() - SCORE_GRACE_MS)}
+      AND NOT EXISTS (
+        SELECT 1 FROM \`Evaluation\` e
+        WHERE e.panelId = p.id AND e.authorId = m.userId AND e.submittedAt IS NOT NULL
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM \`InterviewPanel\` newer
+        WHERE newer.orgId = p.orgId AND newer.subjectId = p.subjectId AND newer.createdAt > p.createdAt
+      )
+      AND EXISTS (
+        SELECT 1 FROM \`Application\` a
+        WHERE a.orgId = ${orgId} AND a.menteeId = p.subjectId AND a.status = 'ACTIVE'
+      )
+    GROUP BY p.id, since
+    ORDER BY since ASC, p.id ASC
+  `);
+  return rows.map((r) => ({ ...r, missing: Number(r.missing) }));
+}

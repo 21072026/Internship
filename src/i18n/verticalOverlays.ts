@@ -272,6 +272,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           body: 'The stage deadline for {mentee} passed {days} days ago and the stage has not moved since. The rep, {mentor}, was reminded when it passed. Acknowledge it on the SLA queue if it is in hand.',
         },
         events: {
+          'agreement.remind': 'Your engagement agreement is waiting for your acceptance. Open: {count}.',
           'interaction.logged': 'A new interaction note was added.',
           'deadline.slaEscalated': '{menteeName} has been past the stage deadline for {days} days and the stage has not moved (rep: {mentorName}).',
           'company_interest.mentee': 'A company showed interest in your profile. Your contact person will get in touch with you.',
@@ -1716,6 +1717,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           body: '{mentee} için aşama son tarihi {days} gün önce geçti ve aşama o günden beri ilerlemedi. Temsilci {mentor}, süre dolduğunda hatırlatıldı. Konu ele alındıysa SLA kuyruğunda onayla.',
         },
         events: {
+          'agreement.remind': 'Çalışma sözleşmesi onayını bekliyor. Açık: {count}.',
           'interaction.logged': 'Yeni bir etkileşim kaydı eklendi.',
           'deadline.slaEscalated': '{menteeName} {days} gündür aşama son tarihini geçmiş durumda ve aşama ilerlemedi (temsilci: {mentorName}).',
           'company_interest.mentee': 'Bir firma profilinle ilgilendi. Muhatabın seninle iletişime geçecek.',
@@ -3043,6 +3045,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           body: 'Die Phasenfrist für {mentee} ist vor {days} Tagen abgelaufen, und die Phase hat sich seitdem nicht bewegt. Die zuständige Vertriebsperson, {mentor}, wurde beim Ablauf erinnert. Bestätige sie in der SLA-Warteschlange, wenn sich jemand darum kümmert.',
         },
         events: {
+          'agreement.remind': 'Deine Zusammenarbeitsvereinbarung wartet auf deine Zustimmung. Offen: {count}.',
           'interaction.logged': 'Ein neuer Interaktionseintrag wurde hinzugefügt.',
           'deadline.slaEscalated': 'Die Phasen-Frist für {menteeName} ist seit {days} Tagen überschritten, und die Phase hat sich nicht bewegt (Vertrieb: {mentorName}).',
           'company_interest.mentee': 'Ein Unternehmen hat Interesse an deinem Profil gezeigt. Deine Ansprechperson meldet sich bei dir.',

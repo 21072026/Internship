@@ -40,7 +40,9 @@ export type LinkKind =
   // scrolled to the report — the same page for every role.
   | 'feedbackReport'
   // A group session (#4222): its card on the reader's own sessions page.
-  | 'groupSession';
+  | 'groupSession'
+  // One interview panel: the same page for every interviewer.
+  | 'interviewPanel';
 
 type LinkIds = {
   relationId?: string;
@@ -50,6 +52,7 @@ type LinkIds = {
   requisitionId?: string;
   reportId?: string;
   eventId?: string;
+  panelId?: string;
   /** The company that asked: an enquiry has no page of its own, the list finds it by name. */
   inquiryOf?: string;
   ticketId?: string;
@@ -100,6 +103,10 @@ export function notificationLink(
   if (kind === 'groupSession') {
     const eventId = validId(ids.eventId);
     return eventId && (role === 'MENTEE' || role === 'MENTOR' || role === 'ADMIN') ? `${root}/events?event=${eventId}` : root;
+  }
+  if (kind === 'interviewPanel') {
+    const panelId = validId(ids.panelId);
+    return panelId ? `/interviews/${panelId}` : '/interviews';
   }
   if (kind === 'weeklyReports') {
     if (role === 'MENTEE') return PORTAL_LINKS.weeklyReports;

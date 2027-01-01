@@ -8,7 +8,7 @@ import { INTERVIEWER_WHERE } from '@/lib/interviewerWhere';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { withTenantScope } from '@/lib/orgContext';
 import { criteriaByTemplate, resolveCriteria } from '@/lib/evaluationTemplates';
-import { canSeeOtherScorecards, divergence, isPanelComplete, panelAverage } from '@/lib/interviewPanel';
+import { canRemindPanel, canSeeOtherScorecards, divergence, isPanelComplete, panelAverage } from '@/lib/interviewPanel';
 import { blindLabel, isBlindFor } from '@/lib/blindReview';
 import { resolveSetting } from '@/lib/settingsResolver';
 import { settingsOrgOf } from '@/lib/settingsOrg';
@@ -29,6 +29,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const isAdmin = await sessionCan(session, 'company.read');
+  // Reading a panel is not running it: an OBSERVER sees everything and may change nothing.
+  const mayRun = await sessionCan(session, 'company.write');
 
   return await withTenantScope(session, async () => {
     const { id } = await params;
@@ -52,7 +54,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       submittedAt: panel.scorecards.find((s) => s.authorId === m.userId)?.submittedAt ?? null,
     }));
     const complete = isPanelComplete(state, panel.closedAt);
-    const canDecide = complete && !panel.outcome && (isAdmin || isSubjectsMentor);
+    const canDecide = complete && !panel.outcome && (mayRun || isSubjectsMentor);
     const reveal = canSeeOtherScorecards({
       members: state,
       closedAt: panel.closedAt,
@@ -108,11 +110,12 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
         closedAt: panel.closedAt,
         complete,
         // Closing ends a collection that waits for somebody; with every score in there is nothing to end.
-        canClose: isAdmin && !complete,
+        canClose: mayRun && !complete,
+        canRemind: (mayRun || panel.createdById === session.user.id) && canRemindPanel({ closedAt: panel.closedAt, scheduledAt: panel.scheduledAt, missing: state.filter((s) => !s.submittedAt && s.userId !== session.user.id).length }, new Date()),
         // #1893 — the two correction affordances. Both are re-checked by their
         // own routes; these flags only decide whether a button is offered.
-        canEdit: (isAdmin || panel.createdById === session.user.id) && !panel.closedAt,
-        canReopen: (isAdmin || panel.createdById === session.user.id) && !!panel.closedAt,
+        canEdit: (mayRun || panel.createdById === session.user.id) && !panel.closedAt,
+        canReopen: (mayRun || panel.createdById === session.user.id) && !!panel.closedAt,
         // The decision a finished panel produced (#1846), and whether this viewer may record it.
         outcome: panel.outcome,
         outcomeAt: panel.outcomeAt,

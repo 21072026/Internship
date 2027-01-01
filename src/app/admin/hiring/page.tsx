@@ -29,6 +29,7 @@ type Row = {
   placedAt?: string;
   openings?: number;
   filled?: number;
+  missing?: number;
   href: string;
 };
 type Payload = {
@@ -41,12 +42,13 @@ type Payload = {
 const SEE_ALL: Partial<Record<HiringQueue, string>> = {
   awaitingDecision: '/admin/interview-requests?status=PENDING',
   toSchedule: '/admin/interview-requests?status=APPROVED',
+  scoresMissing: '/interviews?status=SCORES_MISSING',
   panelsToDecide: '/interviews?status=TO_DECIDE',
   offersExpiring: '/admin/offers?status=SENT&expiringWithinDays=7',
   unstatedHires: '/admin/placements?attribution=UNSTATED',
 };
 
-const ONLY_WHEN_WAITING = new Set<HiringQueue>(['toSchedule', 'panelsToDecide', 'contactRequests', 'unstatedHires']);
+const ONLY_WHEN_WAITING = new Set<HiringQueue>(['toSchedule', 'scoresMissing', 'panelsToDecide', 'contactRequests', 'unstatedHires']);
 
 export default function AdminHiringPage() {
   const t = useT();
@@ -79,6 +81,8 @@ export default function AdminHiringPage() {
         return { title: `${row.candidate} · ${row.requisition}`, detail: [row.company, waiting(row.daysWaiting ?? 0)].filter(Boolean).join(' · ') };
       case 'contactRequests':
         return { title: [row.candidate, row.company].filter(Boolean).join(' · '), detail: waiting(row.daysWaiting ?? 0) };
+      case 'scoresMissing':
+        return { title: [row.candidate, row.panel].filter(Boolean).join(' · '), detail: [text.missingScores.replace('{n}', String(row.missing ?? 0)), waiting(row.daysWaiting ?? 0)].join(' · ') };
       case 'panelsToDecide':
         return { title: [row.candidate, row.panel].filter(Boolean).join(' · '), detail: waiting(row.daysWaiting ?? 0) };
       case 'stalledApplications':

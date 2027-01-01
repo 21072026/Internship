@@ -17,7 +17,7 @@ import { resolveTemplateId } from '@/lib/evaluationTemplates';
 import { resolveSetting } from '@/lib/settingsResolver';
 import { settingsOrgOf } from '@/lib/settingsOrg';
 import { isPanelComplete } from '@/lib/interviewPanel';
-import { panelsToDecide } from '@/lib/panelsToDecide';
+import { panelsMissingScores, panelsToDecide } from '@/lib/panelsToDecide';
 import { blindLabel, isBlindFor } from '@/lib/blindReview';
 
 // Interview panels (#824). An admin (or a mentor running the round) assigns a
@@ -130,11 +130,12 @@ export async function GET(request: Request) {
       scorecards: { none: { authorId: me, submittedAt: { not: null } } },
     };
     const undecided = isAdmin && orgId ? new Set((await panelsToDecide(orgId)).map((p) => p.id)) : null;
+    const unscored = isAdmin && orgId ? new Set((await panelsMissingScores(orgId)).map((p) => p.id)) : null;
     const mine: Prisma.InterviewPanelWhereInput = {
       ...(subjectId ? { subjectId } : {}),
       ...(isAdmin ? {} : { members: { some: { userId: me } } }),
     };
-    const narrowed = status === 'TO_SCORE' ? toScore : status === 'TO_DECIDE' ? { id: { in: [...(undecided ?? [])] } } : {};
+    const narrowed = status === 'TO_SCORE' ? toScore : status === 'TO_DECIDE' ? { id: { in: [...(undecided ?? [])] } } : status === 'SCORES_MISSING' ? { id: { in: [...(unscored ?? [])] } } : {};
     const toScoreCount = await prisma.interviewPanel.count({ where: withinTenant({ AND: [mine, toScore] }, tenant) });
     const found = await prisma.interviewPanel.findMany({
       // The caller's tenant by hand (#3588): an admin's "the org's panels" was
@@ -160,7 +161,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json({
       hasMore,
-      counts: { TO_SCORE: toScoreCount, ...(undecided ? { TO_DECIDE: undecided.size } : {}) },
+      counts: { TO_SCORE: toScoreCount, ...(undecided ? { TO_DECIDE: undecided.size } : {}), ...(unscored ? { SCORES_MISSING: unscored.size } : {}) },
       panels: panels.map((p) => {
         const state = p.members.map((m) => ({
           userId: m.userId,
@@ -183,6 +184,7 @@ export async function GET(request: Request) {
           closedAt: p.closedAt,
           outcome: p.outcome,
           toDecide: !!undecided?.has(p.id),
+          scoresMissing: !!unscored?.has(p.id),
           createdAt: p.createdAt,
           memberCount: state.length,
           submittedCount: state.filter((s) => s.submittedAt).length,

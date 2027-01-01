@@ -36,6 +36,7 @@ interface PanelRow {
   closedAt: string | null;
   outcome: string | null;
   toDecide: boolean;
+  scoresMissing: boolean;
   createdAt: string;
   memberCount: number;
   submittedCount: number;
@@ -44,10 +45,10 @@ interface PanelRow {
   iSubmitted: boolean;
 }
 
-type PanelCounts = { TO_SCORE: number; TO_DECIDE?: number };
+type PanelCounts = { TO_SCORE: number; TO_DECIDE?: number; SCORES_MISSING?: number };
 
 const PANEL_STEP = 100;
-const STATUSES = ['', 'TO_SCORE', 'TO_DECIDE'] as const;
+const STATUSES = ['', 'TO_SCORE', 'SCORES_MISSING', 'TO_DECIDE'] as const;
 
 export default function InterviewsPage() {
   const t = useT();
@@ -162,7 +163,7 @@ export default function InterviewsPage() {
       <Card>
         {loadState === 'failed' && <LoadErrorLine onRetry={() => void load()} testId="interview-panels-load-error" />}
         {/* Chips only while something waits: a list nobody owes anything needs no filter. */}
-        {(status !== '' || counts.TO_SCORE > 0 || !!counts.TO_DECIDE) && (
+        {(status !== '' || counts.TO_SCORE > 0 || !!counts.TO_DECIDE || !!counts.SCORES_MISSING) && (
           <div className="mb-4 flex flex-wrap items-center gap-2" data-testid="panel-filters">
             <FilterChips
               testId="panel-status"
@@ -171,6 +172,7 @@ export default function InterviewsPage() {
               options={[
                 { value: '' as const, label: t.interviewPanel.statusAll },
                 { value: 'TO_SCORE' as const, label: t.interviewPanel.statusToScore, count: counts.TO_SCORE },
+                ...(counts.SCORES_MISSING === undefined ? [] : [{ value: 'SCORES_MISSING' as const, label: t.interviewPanel.statusScoresMissing, count: counts.SCORES_MISSING }]),
                 ...(counts.TO_DECIDE === undefined ? [] : [{ value: 'TO_DECIDE' as const, label: t.interviewPanel.statusToDecide, count: counts.TO_DECIDE }]),
               ]}
             />
@@ -197,8 +199,8 @@ export default function InterviewsPage() {
                         .replace('{total}', String(p.memberCount))}
                     </p>
                   </div>
-                  <Badge variant={p.toDecide ? 'warning' : p.complete ? 'success' : 'default'}>
-                    {p.toDecide ? t.interviewPanel.statusToDecide : p.outcome ? outcomeText[p.outcome] ?? p.outcome : p.closedAt ? t.interviewPanel.closed : p.complete ? t.interviewPanel.complete : p.mine && !p.iSubmitted ? t.interviewPanel.statusToScore : t.interviewPanel.waiting}
+                  <Badge variant={p.toDecide || p.scoresMissing ? 'warning' : p.complete ? 'success' : 'default'}>
+                    {p.toDecide ? t.interviewPanel.statusToDecide : p.outcome ? outcomeText[p.outcome] ?? p.outcome : p.closedAt ? t.interviewPanel.closed : p.complete ? t.interviewPanel.complete : p.mine && !p.iSubmitted ? t.interviewPanel.statusToScore : p.scoresMissing ? t.interviewPanel.statusScoresMissing : t.interviewPanel.waiting}
                   </Badge>
                 </div>
               </div>
