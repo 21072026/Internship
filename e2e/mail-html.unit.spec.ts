@@ -107,5 +107,6 @@ test('a report with more columns than a phone holds becomes one named block per 
   const wide = mailReportTable(cols(5), [['<b>x</b>', 1, 2, 3, 4]]);
   expect(wide).not.toContain('<table');
   expect(wide).not.toContain('<b>x</b>');
-  expect(wide.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()).toBe('C0: &lt;b&gt;x&lt;/b&gt; C1: 1 · C2: 2 · C3: 3 · C4: 4');
+  expect(wide).toContain('C0: <strong>&lt;b&gt;x&lt;/b&gt;</strong>');
+  for (const pair of ['C1: <strong>1</strong> ·', 'C2: <strong>2</strong> ·', 'C3: <strong>3</strong> ·', 'C4: <strong>4</strong></span>']) expect(wide).toContain(pair);
 });

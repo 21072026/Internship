@@ -254,8 +254,7 @@ test.describe('the fragments every meeting mail shares follow the body', () => {
       const C = getDictionary(locale).notifications.activityDigestEmail.columns;
       const html = activityDigestTable([row], locale);
       for (const tr of html.split('</tr>')) expect((tr.match(/<t[dh][ >]/g) ?? []).length).toBeLessThanOrEqual(2);
-      const text = html.replace(/<[^>]+>/g, '');
-      for (const said of [`${C.goals}: 11`, `${C.interactions}: 12`, `${C.meetings}: 13`, `${C.stage}: 14`, `${C.messages}: 15/16`]) expect(text).toContain(said);
+      for (const [label, value] of [[C.goals, '11'], [C.interactions, '12'], [C.meetings, '13'], [C.stage, '14'], [C.messages, '15/16']]) expect(html).toContain(`${label}: <strong>${value}</strong>`);
     }
   });
 
