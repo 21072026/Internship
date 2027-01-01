@@ -27,6 +27,7 @@ import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { useAskText } from '@/components/ui/ConfirmProvider';
 import { sendRequest } from '@/lib/sendRequest';
 import { useListState } from '@/lib/useListState';
+import { WaitingLinks } from '@/components/admin/MentorHandover';
 import { May } from '@/lib/adminTierClient';
 
 interface Cohort {
@@ -35,6 +36,9 @@ interface Cohort {
   term: string | null;
   interns: number;
   distribution: Record<string, number>;
+  /** Nobody was in contact lately, and the follow-up day has passed: the lists WaitingLinks opens. */
+  quietMentees?: number;
+  lateMentees?: number;
 }
 
 export default function AdminCohortsPage() {
@@ -240,7 +244,12 @@ export default function AdminCohortsPage() {
                   const rate = c.interns ? Math.round((hired / c.interns) * 100) : 0;
                   return (
                     <tr role="row" key={c.id} data-testid={`cohort-row-${c.id}`} className="border-b border-gray-50">
-                      <td role="cell" className="py-2 pr-4 font-medium text-gray-900">{c.name}</td>
+                      <td role="cell" className="py-2 pr-4 font-medium text-gray-900">
+                        <span className="flex flex-col items-start gap-1">
+                          <Link href={`/admin/candidates?cohort=${encodeURIComponent(c.id)}`} data-testid={`cohort-people-${c.id}`} className="hover:text-blue-600 hover:underline">{c.name}</Link>
+                          <WaitingLinks person={{ ...c, isActive: true }} by="cohort" />
+                        </span>
+                      </td>
                       <td role="cell" data-label={t.cohorts.term} data-empty={!c.term || undefined} className="py-2 pr-4 text-gray-500">{c.term || '—'}</td>
                       <td role="cell" data-label={t.cohorts.interns} className="py-2 pr-4">{c.interns}</td>
                       <td role="cell" data-label={t.cohorts.hired} className="py-2 pr-4">{hired}</td>

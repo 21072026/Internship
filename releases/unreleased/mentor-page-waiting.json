@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "**The mentor page answers who waits** (#4988): last contact and follow-up day on each active mentee, earlier mentees with how the pairing ended, the \"takes no mentees\" mark, and expertise and capacity edited in place (`MentorEditDialog`, shared with the list).",
+  "notes": {
+    "en": [
+      "A mentor's page shows the last contact and next follow-up of each mentee and the earlier mentees, and lets you edit expertise and capacity there."
+    ],
+    "tr": [
+      "Mentor sayfası her mentee için son teması ve sıradaki takibi, önceki mentee’leri gösterir; uzmanlık ve kapasite orada düzenlenir."
+    ],
+    "de": [
+      "Die Mentorenseite zeigt letzten Kontakt und nächste Wiedervorlage je Mentee sowie frühere Mentees; Fachgebiete und Kapazität sind dort änderbar."
+    ]
+  }
+}

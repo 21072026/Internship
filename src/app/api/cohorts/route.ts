@@ -13,6 +13,8 @@ import { resolveOrgId } from '@/lib/orgScope';
 import { defaultOrgId } from '@/lib/defaultOrg';
 import { enforceQuota } from '@/lib/quota';
 import { quotaError } from '@/lib/quotaRule';
+import { pairAttentionWhere } from '@/lib/quietNow';
+import { FOLLOW_UP_LATE_FILTER, QUIET_FILTER } from '@/lib/unassignedCandidates';
 
 // GET — all cohorts with intern counts + per-stage distribution (admin). A
 // PROGRAM_ADMIN gets the programmes its grants name, counted over its own
@@ -49,7 +51,20 @@ export async function GET(request: Request) {
     if (!d.cohortId) continue;
     (byCohort[d.cohortId] ||= {})[d.pipelineStatus] = d._count._all;
   }
-  return NextResponse.json({ cohorts: cohorts.map((c) => ({ id: c.id, name: c.name, term: c.term, interns: c._count.relations, distribution: byCohort[c.id] ?? {} })) });
+  // Who is waiting in each cohort, by the rules of the list the numbers open.
+  const waiting = async (filter: string) => {
+    const attention = await pairAttentionWhere(filter, resolveOrgId(session));
+    const rows = await prisma.mentorshipRelation.groupBy({
+      by: ['cohortId'],
+      where: withinTenant<Prisma.MentorshipRelationWhereInput>({
+        AND: [{ cohortId: { not: null }, mentee: { isActive: true, role: 'MENTEE' } }, attention ?? {}, reach],
+      }, tenant),
+      _count: { _all: true },
+    });
+    return new Map(rows.map((r) => [r.cohortId, r._count._all]));
+  };
+  const [quiet, late] = await Promise.all([waiting(QUIET_FILTER), waiting(FOLLOW_UP_LATE_FILTER)]);
+  return NextResponse.json({ cohorts: cohorts.map((c) => ({ id: c.id, name: c.name, term: c.term, interns: c._count.relations, distribution: byCohort[c.id] ?? {}, quietMentees: quiet.get(c.id) ?? 0, lateMentees: late.get(c.id) ?? 0 })) });
   });
 }
 

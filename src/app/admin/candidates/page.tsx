@@ -122,17 +122,19 @@ export default function CandidatesPage() {
   // Every filter and the page live in the address (docs/lists.md): `status` and
   // `mine` are linked to from the dashboard, the rest is what Back restores.
   const { values: f, set: setFilter, page, setPage } = useListState({
-    search: '', skills: '', graduationYear: '', status: '', city: '', project: '', source: '',
+    search: '', skills: '', graduationYear: '', status: '', city: '', project: '', source: '', cohort: '',
     tags: '', tagMode: 'or', archived: '', orphan: '', noAccess: '', mine: '', owner: '', sort: '', page: '1',
   });
   const PAGE_SIZE = 24;
   const [view, setView] = useListView('candidates');
   const [loading, setLoading] = useState(true);
-  const { search, skills: skillFilter, graduationYear: yearFilter, status: statusFilter, city: cityFilter, project: projectFilter, source: sourceFilter } = f;
+  const { search, skills: skillFilter, graduationYear: yearFilter, status: statusFilter, city: cityFilter, project: projectFilter, source: sourceFilter, cohort: cohortFilter } = f;
   // Both lists answer for the whole organization only.
   const wholeOrg = useWholeOrg();
   const sourceOptions = useOptions<{ id: string; name: string }>(wholeOrg ? '/api/admin/sources' : null, 'sources');
   const sources = sourceOptions.items;
+  // A scoped admin gets the cohorts of its own programmes; a lead has none.
+  const cohortOptions = useOptions<{ id: string; name: string }>(isMarketing ? null : '/api/cohorts', 'cohorts');
   // The org's tag vocabulary and the current selection (#887). `tagMode`
   // decides whether the selection means "any of these" or "all of these".
   const tagOptions = useOptions<TagOption>(wholeOrg ? '/api/tags' : null, 'tags');
@@ -211,6 +213,7 @@ export default function CandidatesPage() {
     if (cityFilter) params.set('city', cityFilter);
     if (projectFilter) params.set('project', projectFilter);
     if (sourceFilter) params.set('source', sourceFilter);
+    if (cohortFilter) params.set('cohort', cohortFilter);
     if (archived) params.set('archived', '1');
     if (orphanOnly) params.set('orphan', '1');
     if (noAccessOnly) params.set('noAccess', '1');
@@ -221,10 +224,10 @@ export default function CandidatesPage() {
       params.set('tagMode', tagMode);
     }
     return params;
-  }, [skillFilter, yearFilter, search, statusFilter, cityFilter, projectFilter, sourceFilter, archived, orphanOnly, noAccessOnly, mine, ownerFilter, tagFilter, tagMode]);
+  }, [skillFilter, yearFilter, search, statusFilter, cityFilter, projectFilter, sourceFilter, cohortFilter, archived, orphanOnly, noAccessOnly, mine, ownerFilter, tagFilter, tagMode]);
 
-  const filtered = Boolean(search || skillFilter || yearFilter || cityFilter || projectFilter || sourceFilter || statusFilter || ownerFilter || tagFilter.length > 0);
-  const clearFilters = () => setFilter({ search: '', skills: '', graduationYear: '', city: '', project: '', source: '', status: '', owner: '', tags: '' });
+  const filtered = Boolean(search || skillFilter || yearFilter || cityFilter || projectFilter || sourceFilter || cohortFilter || statusFilter || ownerFilter || tagFilter.length > 0);
+  const clearFilters = () => setFilter({ search: '', skills: '', graduationYear: '', city: '', project: '', source: '', cohort: '', status: '', owner: '', tags: '' });
 
   const beginRequest = useLatestRequest();
   const fetchCandidates = useCallback(async () => {
@@ -493,6 +496,16 @@ export default function CandidatesPage() {
             value={sourceFilter}
             onChange={(e) => setFilter({ source: e.target.value })}
           />
+          {!isMarketing && (
+            <SearchSelect
+              testId="candidates-cohort-filter"
+              label={t.candidates.cohortFilterLabel}
+              hideLabel
+              options={[{ value: '', label: t.candidates.allCohorts }, ...cohortOptions.items.map((c) => ({ value: c.id, label: c.name }))]}
+              value={cohortFilter}
+              onChange={(cohort) => setFilter({ cohort })}
+            />
+          )}
           <Select
             data-testid="candidates-stage-filter"
             aria-label={t.candidates.allStages}
@@ -515,7 +528,7 @@ export default function CandidatesPage() {
             onChange={(owner) => setFilter({ owner })}
           />
         </div>
-        <OptionsError of={[sourceOptions, tagOptions, mentorOptions]} />
+        <OptionsError of={[sourceOptions, cohortOptions, tagOptions, mentorOptions]} />
         {filtered && (
           <Button
             variant="ghost"
@@ -539,7 +552,7 @@ export default function CandidatesPage() {
           <SavedViews
             storageKey="candidate-views"
             surface="candidates"
-            current={{ search, skillFilter, yearFilter, statusFilter, cityFilter, projectFilter, sourceFilter, tagFilter: tagFilter.join(','), tagMode, mine: f.mine, ownerFilter, sort: f.sort }}
+            current={{ search, skillFilter, yearFilter, statusFilter, cityFilter, projectFilter, sourceFilter, cohortFilter, tagFilter: tagFilter.join(','), tagMode, mine: f.mine, ownerFilter, sort: f.sort }}
             // A key the view was saved without applies as "no filter".
             onApply={(v) =>
               setFilter({
@@ -550,6 +563,7 @@ export default function CandidatesPage() {
                 city: v.cityFilter || '',
                 project: v.projectFilter || '',
                 source: v.sourceFilter || '',
+                cohort: v.cohortFilter || '',
                 tags: v.tagFilter || '',
                 tagMode: v.tagMode === 'and' ? 'and' : 'or',
                 mine: v.mine === '1' ? '1' : '',

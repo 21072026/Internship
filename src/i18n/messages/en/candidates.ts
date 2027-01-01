@@ -25,6 +25,8 @@ const messages = {
     cityPlaceholder: 'Filter by city',
     projectPlaceholder: 'Filter by project',
     allSources: 'All sources',
+    allCohorts: 'All cohorts',
+    cohortFilterLabel: 'Filter by cohort',
     allStages: 'All stages',
     filters: 'Filters',
     searchPlaceholder: 'Search by name, email, university...',

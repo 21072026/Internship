@@ -105,6 +105,7 @@ const messages = {
     searchPlaceholder: 'Search by name, email or skill…',
   },
   mentorDetail: {
+    earlierMentees: 'Earlier mentees',
     back: 'Back to mentors',
     profile: 'Profile',
     activeMentees: 'Active mentees',

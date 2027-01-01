@@ -5,13 +5,10 @@ import { useState, useEffect, useCallback } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
-import { SkillsField } from '@/components/ui/SkillsField';
 import { Users, Pencil } from 'lucide-react';
 import Link from 'next/link';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { useLocale, useT } from '@/i18n/client';
-import { useModalFocus } from '@/components/ui/useModalFocus';
 import { SavedViews } from '@/components/SavedViews';
 import { MentorLimitsImport } from '@/components/MentorLimitsImport';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
@@ -24,6 +21,7 @@ import { loadJson } from '@/lib/loadJson';
 import { useToast } from '@/components/ui/Toast';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { May } from '@/lib/adminTierClient';
+import { MentorEditDialog } from '@/components/admin/MentorEditDialog';
 import { HandoverLink, WaitingLinks, useDeactivateQuestion } from '@/components/admin/MentorHandover';
 
 interface MentorUser {
@@ -56,16 +54,11 @@ export default function MentorsPage() {
   const show = knownValue(values.show, MENTOR_SHOW, '');
   const sort = knownValue(values.sort, MENTOR_SORTS, 'newest');
   const [editing, setEditing] = useState<MentorUser | null>(null);
-  // A list, not a comma-joined string (@/lib/skills, #2314).
-  const [skillsText, setSkillsText] = useState<string[]>([]);
-  const [capacityText, setCapacityText] = useState('');
-  const [saving, setSaving] = useState(false);
   // Archived = deactivated (isActive=false). Default view hides them, mirroring
   // the Users admin page (#570).
   const statusView = values.view === 'ARCHIVED' ? 'ARCHIVED' : 'ACTIVE';
   useListScroll(!loading);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const editDialogRef = useModalFocus<HTMLDivElement>(editing !== null, () => setEditing(null));
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -76,12 +69,6 @@ export default function MentorsPage() {
   }, []);
 
   useEffect(() => { load(); }, [load]);
-
-  const openEdit = (m: MentorUser) => {
-    setEditing(m);
-    setSkillsText(m.skills ?? []);
-    setCapacityText(m.mentorCapacity != null ? String(m.mentorCapacity) : '');
-  };
 
   // Archive (deactivate) or restore a mentor. Reuses the same endpoint + guard
   // as the Users admin page; an archived mentor cannot sign in and drops out of
@@ -102,26 +89,6 @@ export default function MentorsPage() {
       }
     } finally {
       setBusyId(null);
-    }
-  };
-
-  const save = async () => {
-    if (!editing) return;
-    setSaving(true);
-    try {
-      const skills = skillsText;
-      const mentorCapacity = capacityText.trim() === '' ? null : Number(capacityText);
-      const res = await write(`/api/users/${editing.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ skills, mentorCapacity }),
-      });
-      // Refused: the dialog stays open with what was typed.
-      if (!res.ok) return;
-      setEditing(null);
-      load();
-    } finally {
-      setSaving(false);
     }
   };
 
@@ -182,7 +149,8 @@ export default function MentorsPage() {
         <SavedViews
           storageKey="mentors-views"
           surface="mentors"
-          current={{ search, statusView, show, sort }}
+          // The default order is no filter: a view saved before there was one still reads as open.
+          current={{ search, statusView, show, sort: sort === 'newest' ? '' : sort }}
           onApply={(f) => set({ search: f.search || '', view: f.statusView === 'ARCHIVED' ? 'ARCHIVED' : 'ACTIVE', show: f.show || '', sort: f.sort || 'newest' })}
         />
       </div>
@@ -265,7 +233,7 @@ export default function MentorsPage() {
                     <HandoverLink person={m} />
                     <WaitingLinks person={m} />
                     <div className="flex flex-wrap items-center gap-2">
-                      <May permission="user.write"><Button variant="outline" size="sm" onClick={() => openEdit(m)}>
+                      <May permission="user.write"><Button variant="outline" size="sm" onClick={() => setEditing(m)}>
                         <Pencil className="h-3.5 w-3.5" />
                         {t.mentors.editExpertise}
                       </Button>
@@ -288,43 +256,7 @@ export default function MentorsPage() {
 
       <May permission="user.write"><MentorLimitsImport onApplied={load} /></May>
 
-      {editing && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div
-            ref={editDialogRef}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="mentor-edit-title"
-            tabIndex={-1}
-            className="bg-white dark:bg-gray-900 rounded-2xl p-6 w-full max-w-md"
-          >
-            <h2 id="mentor-edit-title" className="text-lg font-bold text-gray-900 dark:text-gray-100 mb-1">{t.mentors.editExpertise}</h2>
-            <p className="text-sm text-gray-500 mb-4">{editing.fullName}</p>
-            <div className="space-y-4">
-              <SkillsField
-                label={t.mentors.skillsLabel}
-                hint={t.mentors.skillsHint}
-                value={skillsText}
-                onChange={setSkillsText}
-                placeholder="React, Node, AWS"
-                testId="mentor-skills"
-              />
-              <Input
-                label={t.mentors.capacityLabel}
-                hint={t.mentors.capacityHint}
-                type="number"
-                min={0}
-                value={capacityText}
-                onChange={(e) => setCapacityText(e.target.value)}
-              />
-            </div>
-            <div className="flex justify-end gap-3 mt-6">
-              <Button variant="outline" onClick={() => setEditing(null)}>{t.common.cancel}</Button>
-              <Button onClick={save} loading={saving}>{t.common.save}</Button>
-            </div>
-          </div>
-        </div>
-      )}
+      {editing && <MentorEditDialog mentor={editing} onClose={() => setEditing(null)} onSaved={load} />}
     </div>
   );
 }

@@ -104,6 +104,7 @@ const messages: typeof en = {
     searchPlaceholder: 'Nach Name, E-Mail oder Fähigkeit suchen…',
   },
   mentorDetail: {
+    earlierMentees: 'Frühere Mentees',
     back: 'Zurück zu den Mentoren',
     profile: 'Profil',
     activeMentees: 'Aktive Mentees',
