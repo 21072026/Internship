@@ -134,8 +134,12 @@ export async function loadOnboardingState(
   };
 }
 
-/** How recently a mentee has to have joined for the wizard to volunteer itself. */
-export const ONBOARDING_PROMPT_DAYS = 60;
+/**
+ * How recently a mentee has to have joined for the wizard to volunteer itself.
+ * It says "new here, this is the first week": at 60 days it still stood above
+ * everything else for an intern seven weeks into the internship.
+ */
+export const ONBOARDING_PROMPT_DAYS = 30;
 
 /**
  * The mentees this mentor still has onboarding work for: joined recently, the

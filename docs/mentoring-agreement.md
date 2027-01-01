@@ -16,7 +16,8 @@ The text both sides of a pairing accept at kickoff. It copies the contributor-te
 - **A fresh org is never empty.** `ensureDefaultAgreement()` installs the starter template
   (`src/lib/mentoringAgreementDefault.ts`, EN binding, TR/DE translations) as version 1 the first
   time an org's agreement is read. It is a template and says so in its first line — the operator
-  should review and adapt it; editing that file never changes what anyone accepted.
+  should review and adapt it; editing that file never changes what anyone accepted. That first line is
+  for the operator: `agreementForPair()` leaves it out on the mentor's and mentee's screens.
 - **Admin.** `/admin/agreements` (nav, `mentorship` capability): edit the text in EN/TR/DE,
   choose the binding language and the effective date, save as a new version; list of versions
   with acceptance counts; active pairings with each side's acceptance of the version in force.

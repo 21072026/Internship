@@ -223,9 +223,9 @@ async function MentorDashboard() {
                       </Badge>
                     ))}
                   </div>
-                  <div className="flex items-center justify-between text-xs text-gray-500">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-gray-500">
                     <span className="flex items-center gap-1">
-                      <Calendar className="h-3 w-3" />
+                      <Calendar className="h-3 w-3 flex-shrink-0" aria-hidden="true" />
                       {daysSince !== null
                         ? daysSince === 0
                           ? t.mentor.interactedToday
