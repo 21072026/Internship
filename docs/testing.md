@@ -360,11 +360,20 @@ on a schedule — **02:30 UTC every Monday** — and can also be triggered manua
 the Actions tab (with an optional target-URL override). It targets the URL in the
 `STRESS_TARGET_URL` secret, falling back to production.
 
-Before it measures, the job waits for running deploys
-([`scripts/wait-for-deploys.mjs`](../scripts/wait-for-deploys.mjs), #4265): prod, preview and
-the topic environments share one server, and a run during an image pull measures the pull. The
-wait ends after 45 minutes at most; then the test runs anyway and the job summary says that it
-may overlap a deploy.
+Load tests and deploys keep out of each other's way, because prod, preview, the demo and the
+topic environments share one server (#4265, #4991). This holds for `stress.yml`, `k6-load.yml`
+and `k6-auth-load.yml`:
+
+- The load test waits for a running container swap
+  ([`scripts/wait-for-deploys.mjs`](../scripts/wait-for-deploys.mjs)), 15 minutes at most. Then
+  it runs anyway and the job summary says that it may overlap a deploy.
+- A deploy job waits while a load test waits or measures
+  ([`infra/server/wait-for-load-test.sh`](../infra/server/wait-for-load-test.sh)), 10 minutes at
+  most. Image builds go on. A manual dispatch of a prod or preview deploy does not wait.
+
+Both sides recognise each other by step name (`Wait for running deploys`, `Run k6…`,
+`Run stress test`, `Wait for a running load test`); `scripts/test/wait-for-deploys.test.mjs`
+pins the names.
 
 If any threshold is breached, the job fails and the **"Email alert on failure"** step
 sends a notification via [`scripts/send-alert-email.mjs`](../scripts/send-alert-email.mjs),

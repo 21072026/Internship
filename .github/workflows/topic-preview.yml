@@ -123,6 +123,8 @@ jobs:
       queue: max
     runs-on: ${{ vars.DEPLOY_RUNNER || 'self-hosted' }}
     permissions:
+      # For the load-test check.
+      actions: read
       contents: read
       packages: read
       pull-requests: write
@@ -227,6 +229,14 @@ jobs:
           fi
           git checkout -q --force --detach FETCH_HEAD
           git clean -qfdx
+
+      # A swap during a load test makes its numbers worthless (#4991). At most 10
+      # minutes, and never red. A branch from before the script existed has no file.
+      - name: Wait for a running load test
+        if: ${{ steps.mergeable.outputs.conflicted != 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: '[ ! -f infra/server/wait-for-load-test.sh ] || bash infra/server/wait-for-load-test.sh'
 
       - name: Deploy topic environment
         if: ${{ steps.mergeable.outputs.conflicted != 'true' }}

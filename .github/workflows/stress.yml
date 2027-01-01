@@ -48,7 +48,8 @@ jobs:
           node-version: 22
 
       # Prod, preview and topic envs share one server; a run during a deploy
-      # measures the deploy (#4265). Bounded, and never red by itself.
+      # measures the deploy (#4265). Bounded, and never red by itself. The deploy
+      # jobs hold meanwhile (#4991); they know this step by its name.
       - name: Wait for running deploys
         env:
           GH_TOKEN: ${{ github.token }}
