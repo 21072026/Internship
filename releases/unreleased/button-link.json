@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "**A link that looks like a button is one control** (#4946): eight places put a button inside a link (send an invitation, add mentee, message and details in the mentor's list, the meeting side panel), which is two stops for the keyboard and invalid HTML. They use the new `<ButtonLink>`; `scripts/test/button-in-link.test.mjs` keeps the pattern out.",
+  "notes": {
+    "en": [
+      "With the keyboard, buttons that open another page now take one Tab instead of two."
+    ],
+    "tr": [
+      "Klavyeyle gezerken başka sayfa açan düğmeler artık iki değil, tek Tab ile geçiliyor."
+    ],
+    "de": [
+      "Mit der Tastatur brauchen Schaltflächen, die eine andere Seite öffnen, nur noch einmal Tab statt zweimal."
+    ]
+  }
+}

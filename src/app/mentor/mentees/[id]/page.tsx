@@ -9,6 +9,7 @@ import { InteractionTypeBadge } from '@/components/InteractionTypeBadge';
 import { realEmail } from '@/lib/leadEmail';
 import { INTERACTION_TYPES } from '@/lib/interactionTypes';
 import { InteractionSummary } from '@/components/InteractionSummary';
+import { ButtonLink } from '@/components/ui/ButtonLink';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
@@ -441,12 +442,10 @@ export default function MenteeDetailPage() {
             {/* The in-app thread with this mentee (#1130). It used to be reachable
                 only from the messages inbox, so the page you read about a mentee on
                 had no way to write to them. */}
-            <Link href={`/messages/${id}`} className="mt-3 inline-block" data-testid="mentee-message-link">
-              <Button size="sm">
-                <MessageSquare className="h-4 w-4" />
-                {t.messages.sendMessage}
-              </Button>
-            </Link>
+            <ButtonLink href={`/messages/${id}`} size="sm" className="mt-3" data-testid="mentee-message-link">
+              <MessageSquare className="h-4 w-4" />
+              {t.messages.sendMessage}
+            </ButtonLink>
           </div>
           <div className="flex w-full flex-col items-start gap-2 sm:w-auto sm:min-w-[240px] sm:items-end">
             <div className="flex items-center gap-2">

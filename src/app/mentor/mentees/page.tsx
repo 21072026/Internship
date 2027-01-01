@@ -4,9 +4,9 @@ import { useLocale, useT } from "@/i18n/client";
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Card } from '@/components/ui/Card';
 import { Badge, StatusBadge } from '@/components/ui/Badge';
+import { ButtonLink } from '@/components/ui/ButtonLink';
 import { Button } from '@/components/ui/Button';
 import { Building2, CalendarDays, GraduationCap, MessageSquare, Phone, Search, Users } from 'lucide-react';
-import Link from 'next/link';
 import { ApplyLinkBox } from '@/components/ApplyLinkBox';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { SkeletonRows } from '@/components/ui/Skeleton';
@@ -184,12 +184,10 @@ export default function MenteesPage() {
           <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{t.mentor.myMentees}</h1>
           <p className="text-gray-500 mt-1">{t.mentor.menteesSubtitle}</p>
         </div>
-        <Link href="/mentor/mentees/new">
-          <Button>
-            <Users className="h-4 w-4" />
-            {t.mentor.addMentee}
-          </Button>
-        </Link>
+        <ButtonLink href="/mentor/mentees/new">
+          <Users className="h-4 w-4" />
+          {t.mentor.addMentee}
+        </ButtonLink>
       </div>
 
       <ApplyLinkBox />
@@ -433,14 +431,10 @@ export default function MenteesPage() {
                   />
                   {/* Icon-only: the row already carries two buttons, and writing to
                       a mentee should not cost a detour through the detail page. */}
-                  <Link href={`/messages/${rel.id}`} data-testid={`message-mentee-${rel.id}`}>
-                    <Button size="sm" variant="outline" aria-label={t.messages.sendMessage} title={t.messages.sendMessage}>
-                      <MessageSquare className="h-4 w-4" />
-                    </Button>
-                  </Link>
-                  <Link href={`/mentor/mentees/${rel.id}`}>
-                    <Button size="sm" variant="outline">{t.mentor.viewDetails}</Button>
-                  </Link>
+                  <ButtonLink href={`/messages/${rel.id}`} size="sm" variant="outline" aria-label={t.messages.sendMessage} title={t.messages.sendMessage} data-testid={`message-mentee-${rel.id}`}>
+                    <MessageSquare className="h-4 w-4" />
+                  </ButtonLink>
+                  <ButtonLink href={`/mentor/mentees/${rel.id}`} size="sm" variant="outline">{t.mentor.viewDetails}</ButtonLink>
                 </div>
               </div>
             </Card>
