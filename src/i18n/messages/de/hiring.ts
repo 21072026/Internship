@@ -168,6 +168,7 @@ const messages: typeof en = {
     title: 'Vermittlungen',
     subtitle: 'Eine Zeile pro Einstellung: wer wohin vermittelt wurde, welcher Mentorin bzw. welchem Mentor und welcher Quelle sie zugerechnet wird und ob sie abgerechnet ist. Die Zeile entsteht automatisch, wenn eine Beziehung deine Einstellungsphase erreicht, und wird als storniert markiert — nie gelöscht —, wenn sie diese wieder verlässt.',
     empty: 'Noch keine Vermittlungen.',
+    notStated: 'nicht angegeben',
     reversed: 'storniert',
     refPrompt: 'Rechnungsnummer oder Referenz',
     filters: {
@@ -178,6 +179,7 @@ const messages: typeof en = {
       invoiceState: 'Abrechnungsstatus',
       allStates: 'Alle Status',
       attribution: 'Zurechnung',
+      unstated: 'Nicht angegeben',
       allAttributions: 'Alle Zurechnungen',
       includeReversed: 'Stornierte anzeigen',
     },

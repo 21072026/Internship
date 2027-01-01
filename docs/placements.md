@@ -110,7 +110,8 @@ the stage gate (#1589) still decides and its dialog (#1590) still shows. The ser
 `EMPLOYMENT_ATTRIBUTION_REQUIRED` stays off: the boards ask the same question since #5000, but a
 bulk move, the offer auto-advance and API clients have nobody to ask. The admin corrects the
 answer on the candidate page ("How the job was found", shown at a hire stage); the ledger row
-follows through `correctPlacements()` unless it is already invoiced.
+follows through `correctPlacements()` unless it is already invoiced. The ledger marks the rows nobody
+answered for, filters them (`attribution=UNSTATED`) and takes the answer in the row (#5006).
 
 **A promotion to MENTOR asks about the person's own open relations (#1506).** Both promotion
 paths — the mentor application approval (`PATCH /api/mentor-applications/[id]`, `action:

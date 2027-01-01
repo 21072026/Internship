@@ -223,3 +223,26 @@ test('the ledger screen lists a placement and marks it invoiced', async ({ page 
     await s.cleanup();
   }
 });
+
+test('the ledger names the hires nobody answered for and takes the answer in the row', async ({ page }) => {
+  const s = await seed('unstated');
+  try {
+    await prisma.mentorshipRelation.update({ where: { id: s.relation.id }, data: { pipelineStatus: 'HIRED_660' } });
+    await prisma.placement.create({
+      data: { orgId: s.org.id, relationId: s.relation.id, menteeId: s.mentee.id, companyId: s.company.id, placedAt: new Date(), attribution: 'THROUGH_US', invoiceState: 'INVOICEABLE' },
+    });
+    await signInAndSettle(page, s.adminEmail, PW, '/admin');
+    await gotoSettled(page, '/admin/placements');
+    await page.getByTestId('placements-filter-attribution').selectOption('UNSTATED');
+    const row = page.getByTestId(`placement-row-${s.relation.id}`);
+    await row.getByTestId('placement-state-attribution').selectOption('SELF_FOUND');
+    // Answered, so it leaves this filter; its row is no longer invoiceable.
+    await expect(row).toHaveCount(0);
+    expect(await placementOf(s.relation.id)).toMatchObject({ attribution: 'SELF_FOUND', invoiceState: 'NOT_INVOICEABLE' });
+    await page.getByTestId('placements-filter-attribution').selectOption('');
+    await expect(row).toContainText('Found it themselves');
+    await expect(row.getByTestId('placement-state-attribution')).toHaveCount(0);
+  } finally {
+    await s.cleanup();
+  }
+});

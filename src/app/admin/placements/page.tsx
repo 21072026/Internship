@@ -20,6 +20,8 @@ import { formatDate } from '@/lib/relativeTime';
 import { EMPLOYMENT_ATTRIBUTIONS } from '@/lib/placementKind';
 import { INVOICE_STATES, effectiveAttribution, formatMinor, nextInvoiceStates, type InvoiceState, type ManualInvoiceState } from '@/lib/placementRule';
 import type { PlacementRow } from '@/lib/placementQuery';
+import { useMay } from '@/lib/adminTierClient';
+import { useSave } from '@/lib/useSave';
 import { useAskText } from '@/components/ui/ConfirmProvider';
 import { sendRequest } from '@/lib/sendRequest';
 import { OptionsError } from '@/components/ui/OptionsError';
@@ -42,6 +44,8 @@ type FilterKey = (typeof FILTER_KEYS)[number];
 export default function PlacementsPage() {
   const t = useT();
   const askText = useAskText();
+  const mayCorrect = useMay('relation.write');
+  const sendSave = useSave();
   const locale = useLocale();
   const p = t.placements;
 
@@ -113,6 +117,21 @@ export default function PlacementsPage() {
     }
   }
 
+  // Written on the pair, which is where the answer lives; its ledger row follows.
+  async function stateAttribution(row: PlacementRow, employmentAttribution: string) {
+    setBusyId(row.id);
+    try {
+      await sendSave(`/api/mentorship/${row.relationId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ employmentAttribution }),
+      });
+      load();
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   const set = (key: FilterKey) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setFilters({ [key]: e.target.value });
 
@@ -160,8 +179,9 @@ export default function PlacementsPage() {
         </label>
         <label className="flex flex-col gap-1 text-xs font-medium">
           {p.filters.attribution}
-          <select value={filters.attribution} onChange={set('attribution')} className={inputClass}>
+          <select value={filters.attribution} onChange={set('attribution')} className={inputClass} data-testid="placements-filter-attribution">
             <option value="">{p.filters.allAttributions}</option>
+            <option value="UNSTATED">{p.filters.unstated}</option>
             {EMPLOYMENT_ATTRIBUTIONS.map((a) => <option key={a} value={a}>{p.attributions[a]}</option>)}
           </select>
         </label>
@@ -213,7 +233,25 @@ export default function PlacementsPage() {
                   <td role="cell" data-label={p.columns.requisition} data-empty={!row.requisition?.title || undefined} className="px-3 py-2">{row.requisition ? <Link href={`/admin/requisitions/${row.requisition.id}`} className="text-blue-600 hover:underline dark:text-blue-400">{row.requisition.title}</Link> : '—'}</td>
                   <td role="cell" data-label={p.columns.mentor} data-empty={!row.mentor?.fullName || undefined} className="px-3 py-2">{row.mentor?.fullName ? <PersonHoverCard personId={row.mentor.id} name={row.mentor.fullName} role="MENTOR" /> : '—'}</td>
                   <td role="cell" data-label={p.columns.source} data-empty={!row.source?.name || undefined} className="px-3 py-2">{row.source?.name ?? '—'}</td>
-                  <td role="cell" data-label={p.columns.attribution} className="px-3 py-2">{p.attributions[effectiveAttribution(row.attribution)]}</td>
+                  <td role="cell" data-label={p.columns.attribution} className="px-3 py-2">
+                    {p.attributions[effectiveAttribution(row.attribution)]}
+                    {/* Assumed, not said: asked here, except once the row is billed. */}
+                    {!row.attributionStated && (mayCorrect && row.invoiceState !== 'INVOICED' ? (
+                      <select
+                        value=""
+                        disabled={busyId === row.id}
+                        onChange={(e) => void stateAttribution(row, e.target.value)}
+                        aria-label={`${t.employmentAttribution.label}: ${row.mentee.fullName ?? ''}`}
+                        className={`${inputClass} mt-1 block md:w-[7.75rem] md:!px-1.5 md:!text-xs`}
+                        data-testid="placement-state-attribution"
+                      >
+                        <option value="">{t.employmentAttribution.notStated}</option>
+                        {EMPLOYMENT_ATTRIBUTIONS.map((a) => <option key={a} value={a}>{p.attributions[a]}</option>)}
+                      </select>
+                    ) : (
+                      <span className="block text-xs text-gray-500 dark:text-gray-400">{t.employmentAttribution.notStated}</span>
+                    ))}
+                  </td>
                   <td role="cell" data-label={p.columns.fee} className="whitespace-nowrap px-3 py-2">{formatMinor(row.feeMinor, row.feeCurrency) || '—'}</td>
                   <td role="cell" data-label={p.columns.invoiceState} className="px-3 py-2">
                     <div className="flex flex-wrap items-center gap-1">
