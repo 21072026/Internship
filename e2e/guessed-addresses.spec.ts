@@ -27,6 +27,17 @@ test('a guessed address opens the page it means', async ({ request }) => {
     '/sifremi-unuttum': '/auth/forgot',
     '/security.txt': '/.well-known/security.txt',
     '/.well-known/change-password': '/account#password',
+    '/privacy-policy': '/privacy',
+    '/about': '/',
+    '/ueber-uns': '/de',
+    // Behind a language: pages for an account have no language URL, the others keep it.
+    '/de/login': '/auth/signin',
+    '/tr/giris': '/auth/signin',
+    '/de/auth/signin': '/auth/signin',
+    '/de/auth/forgot': '/auth/forgot',
+    '/de/contact': '/de/imprint',
+    '/tr/terms-of-service': '/tr/terms',
+    '/de/about': '/de',
   };
   for (const [from, to] of Object.entries(expected)) {
     expect(await target(from), from).toBe(to);
@@ -48,6 +59,8 @@ test('a guessed address opens the page it means', async ({ request }) => {
   }
   // Where the reader was going is kept.
   expect(await target('/login?callbackUrl=%2Fportal')).toBe('/auth/signin?callbackUrl=%2Fportal');
+  expect(await target('/de/auth/signin?callbackUrl=%2Fportal')).toBe('/auth/signin?callbackUrl=%2Fportal');
   // A word nobody listed stays a 404.
+  expect((await request.get('/de/nothing-here')).status()).toBe(404);
   expect((await request.get('/nothing-here')).status()).toBe(404);
 });

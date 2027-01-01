@@ -122,18 +122,20 @@ const SHARED_TASK_TEMPLATES = [
 // What the demo organisation asks every intern for. `labels` carries all three
 // languages because that JSON shape is how the app renders a requirement per
 // reader (src/lib/documentRequirements.ts). `appliesToStage` must be a real
-// pipeline-stage key (src/lib/pipeline.ts).
+// pipeline-stage key (src/lib/pipeline.ts). Nobody owes a contract at first contact:
+// the mentee a visitor signs in as would open on a warning whose button, an upload,
+// is switched off on the demo.
 const DOCUMENT_REQUIREMENTS = [
   {
     key: 'demo-internship-agreement',
     order: 0,
-    appliesToStage: null,
+    appliesToStage: 'INTERNSHIP_STARTING_300',
     labels: { en: 'Internship agreement (demo)', tr: 'Staj sözleşmesi (demo)', de: 'Praktikumsvertrag (Demo)' },
   },
   {
     key: 'demo-insurance-form',
     order: 1,
-    appliesToStage: null,
+    appliesToStage: 'INTERNSHIP_IN_PROGRESS_450',
     labels: { en: 'Accident insurance form (demo)', tr: 'Kaza sigortası formu (demo)', de: 'Unfallversicherungsformular (Demo)' },
   },
   {
