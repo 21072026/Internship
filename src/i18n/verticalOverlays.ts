@@ -1255,7 +1255,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         },
       },
       messageTemplateAdmin: {
-        subtitle: 'The replies your sales reps send over and over. Write one once, in the languages you need — a rep inserts it in their own.',
+        subtitle: 'The replies your sales reps send over and over. Write one once, in the languages you need — a rep inserts it in their own. They are offered in support replies too.',
         newTemplateHint: 'Fill in at least one language. A rep gets the reply in their own language and falls back to English.',
       },
       orphanApplicants: {
@@ -2575,7 +2575,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         },
       },
       messageTemplateAdmin: {
-        subtitle: 'Satış temsilcilerinin tekrar tekrar yazdığı yanıtlar. Bir kez yaz, ihtiyacın olan dillerde — temsilci kendi dilinde ekler.',
+        subtitle: 'Satış temsilcilerinin tekrar tekrar yazdığı yanıtlar. Bir kez yaz, ihtiyacın olan dillerde — temsilci kendi dilinde ekler. Destek yanıtlarında da çıkar.',
         newTemplateHint: 'En az bir dili doldur. Temsilci yanıtı kendi dilinde alır, o dil yoksa İngilizcesine düşer.',
       },
       orphanApplicants: {
@@ -3963,7 +3963,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         },
       },
       messageTemplateAdmin: {
-        subtitle: 'Die Antworten, die deine Vertriebsmitarbeiter immer wieder schreiben. Einmal verfassen, in den Sprachen, die du brauchst — eingefügt wird sie in der eigenen.',
+        subtitle: 'Die Antworten, die deine Vertriebsmitarbeiter immer wieder schreiben. Einmal verfassen, in den Sprachen, die du brauchst — eingefügt wird sie in der eigenen. Auch bei Support-Antworten stehen sie zur Auswahl.',
       },
       orphanApplicants: {
         subtitle: 'Konten, die der öffentliche Bewerbungslink angelegt hat, deren Vertriebsmitarbeiter abgelehnt hat und die kein weiteres Lebenszeichen zeigen. Sie können sich nie anmelden und gehören niemandem, deshalb werden sie {grace} Tage nach der Entscheidung automatisch anonymisiert. Was der Lauf erfassen würde, steht zuerst hier.',

@@ -19,6 +19,7 @@ import {
   type SupportAttachmentMeta,
   validateSupportFile,
 } from '@/lib/supportAttachments';
+import { useCannedReplies, withCannedText } from '@/components/CannedReplies';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { SupportTabs } from '@/components/SupportTabs';
 import { RecordChip } from '@/components/affiliate/RecordChip';
@@ -29,6 +30,8 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { NoMatches } from '@/components/ui/NoMatches';
 import { useListState } from '@/lib/useListState';
 import { knownValue } from '@/lib/listUrlState';
+import { useLatestRequest } from '@/lib/useLatestRequest';
+import { resultCountMessage, useFilterAnnouncement } from '@/hooks/useFilterAnnouncement';
 import { ListCapNote } from '@/components/ui/ListCapNote';
 import { recordChanged } from '@/lib/recordChange';
 
@@ -60,9 +63,13 @@ export default function AdminSupportPage() {
   const [failed, setFailed] = useState(false);
   const [me, setMe] = useState('');
   // In the address (docs/lists.md), so a reload and Back keep the queue.
-  const { values, set } = useListState({ status: '' });
+  const { values, set } = useListState({ status: '', owner: '', search: '', ticket: '' });
   const filter = knownValue(values.status, ['', 'OPEN', 'IN_PROGRESS', 'CLOSED'] as const, '');
-  const [openId, setOpenId] = useState<string | null>(null);
+  const owner = knownValue(values.owner, ['', 'me', 'none'] as const, '');
+  const search = values.search.trim();
+  const filtered = filter !== '' || owner !== '' || search !== '';
+  // The open ticket: a notice about one leads here with it opened.
+  const openId = values.ticket;
   const [reply, setReply] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -72,16 +79,42 @@ export default function AdminSupportPage() {
   const [limit, setLimit] = useState(100);
   const [hasMore, setHasMore] = useState(false);
 
-  const load = useCallback(
-    (status: Status | '' = filter) =>
-      fetch(`/api/admin/support?limit=${limit}${status ? `&status=${status}` : ''}`)
-        .then((r) => { if (!r.ok) throw new Error('load'); return r.json(); })
-        .then((d) => { setTickets(d.tickets ?? []); setHasMore(Boolean(d.hasMore)); setMe(d.me ?? ''); setFailed(false); })
-        .catch(() => setFailed(true)),
-    [filter, limit]
-  );
+  const replyRef = useRef<HTMLTextAreaElement>(null);
+  // The pool of /admin/message-templates, as beside every message thread.
+  const canned = useCannedReplies((text) => {
+    setReply(withCannedText(reply, text));
+    replyRef.current?.focus();
+  });
 
-  useEffect(() => { load(); }, [load]);
+  // Read by the load, not a reason for one: opening a row fetches nothing.
+  const openRef = useRef(openId);
+  useEffect(() => { openRef.current = openId; }, [openId]);
+  const beginRequest = useLatestRequest();
+  const load = useCallback(() => {
+    const isLatest = beginRequest();
+    const qs = new URLSearchParams({ limit: String(limit) });
+    if (filter) qs.set('status', filter);
+    if (owner) qs.set('owner', owner);
+    if (search) qs.set('search', search);
+    if (openRef.current) qs.set('ticket', openRef.current);
+    return fetch(`/api/admin/support?${qs}`)
+      .then((r) => { if (!r.ok) throw new Error('load'); return r.json(); })
+      .then((d) => {
+        if (!isLatest()) return;
+        setTickets(d.tickets ?? []); setHasMore(Boolean(d.hasMore)); setMe(d.me ?? ''); setFailed(false);
+      })
+      .catch(() => { if (isLatest()) setFailed(true); });
+  }, [filter, owner, search, limit, beginRequest]);
+
+  // A typed search waits for a pause, everything else loads at once.
+  useEffect(() => {
+    if (!search) { void load(); return; }
+    const timer = setTimeout(() => void load(), 250);
+    return () => clearTimeout(timer);
+  }, [load, search]);
+
+  // WCAG 4.1.3 (#2864): the new result count is spoken while a filter is active.
+  useFilterAnnouncement(tickets && filtered ? resultCountMessage(t.a11y, tickets.length) : null);
 
   const statusLabel: Record<Status, string> = {
     OPEN: s.statusOpen, IN_PROGRESS: s.statusInProgress, CLOSED: s.statusClosed,
@@ -152,14 +185,34 @@ export default function AdminSupportPage() {
     if (fileRef.current) fileRef.current.value = '';
   };
 
-  const clearDraft = () => {
+  const clearDraft = useCallback(() => {
     setReply('');
     setAttachments((current) => {
       current.forEach(({ url }) => URL.revokeObjectURL(url));
       return [];
     });
     if (fileRef.current) fileRef.current.value = '';
-  };
+  }, []);
+
+  // A draft belongs to the ticket it was written in, however that one is left.
+  useEffect(() => clearDraft, [openId, clearDraft]);
+
+  // A notice followed while the queue is on screen can name a ticket it does
+  // not hold yet; the first time a ticket is on screen it is scrolled to.
+  const arrived = useRef(openId);
+  const asked = useRef('');
+  useEffect(() => {
+    if (!openId || !tickets) return;
+    if (!tickets.some((tk) => tk.id === openId)) {
+      if (asked.current !== openId) { asked.current = openId; void load(); }
+      return;
+    }
+    if (arrived.current === openId || asked.current === openId) {
+      document.querySelector(`[data-testid="admin-ticket-${CSS.escape(openId)}"]`)?.scrollIntoView({ block: 'start' });
+    }
+    arrived.current = '';
+    asked.current = '';
+  }, [openId, tickets, load]);
 
   const update = async (ticketId: string, data: { status?: Status; assignToMe?: boolean; expectedAssigneeId?: string | null }) => {
     setBusy(true);
@@ -191,6 +244,16 @@ export default function AdminSupportPage() {
     { value: 'IN_PROGRESS', label: s.statusInProgress },
     { value: 'CLOSED', label: s.statusClosed },
   ];
+  const OWNERS = [
+    { value: 'me', label: a.filterMine },
+    { value: 'none', label: a.unassigned },
+  ];
+  const chipClass = (on: boolean) =>
+    `px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+      on
+        ? 'bg-blue-600 text-white'
+        : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-gray-700'
+    }`;
 
   return (
     <div>
@@ -203,21 +266,42 @@ export default function AdminSupportPage() {
 
       {/* Filter chips wrap: in German the four labels ran 14px past the screen
           and put the whole page into horizontal scroll (#1305). */}
-      <div className="flex flex-wrap gap-2 mb-4" data-testid="support-filters">
+      <div className="flex flex-wrap items-center gap-2 mb-4">
+        <div className="contents" data-testid="support-filters">
         {FILTERS.map((f) => (
           <button
             key={f.value || 'all'}
             type="button"
-            onClick={() => { set({ status: f.value }); setOpenId(null); }}
-            className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-              filter === f.value
-                ? 'bg-blue-600 text-white'
-                : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-gray-700'
-            }`}
+            aria-pressed={filter === f.value}
+            onClick={() => { set({ status: f.value, ticket: '' }); }}
+            className={chipClass(filter === f.value)}
           >
             {f.label}
           </button>
         ))}
+        </div>
+        <span aria-hidden="true" className="hidden sm:block h-6 border-l border-gray-200 dark:border-gray-700" />
+        {OWNERS.map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            aria-pressed={owner === o.value}
+            data-testid={`support-owner-${o.value}`}
+            onClick={() => { set({ owner: owner === o.value ? '' : o.value, ticket: '' }); }}
+            className={chipClass(owner === o.value)}
+          >
+            {o.label}
+          </button>
+        ))}
+        <input
+          type="search"
+          data-testid="support-search"
+          value={values.search}
+          onChange={(e) => set({ search: e.target.value })}
+          aria-label={a.searchPlaceholder}
+          placeholder={a.searchPlaceholder}
+          className="w-full sm:w-72 sm:ml-auto rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-900 px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+        />
       </div>
 
       {err && <p role="alert" className="text-sm text-red-600 mb-3">{err}</p>}
@@ -228,7 +312,7 @@ export default function AdminSupportPage() {
         <p className="text-center py-10 text-gray-400" data-testid="page-loading">{t.common.loading}</p>
       ) : tickets.length === 0 ? (
         <Card>
-          {filter ? <NoMatches onClear={() => set({ status: '' })} /> : <EmptyState testId="support-empty" size="sm" icon={LifeBuoy} title={a.empty} />}
+          {filtered ? <NoMatches onClear={() => set({ status: '', owner: '', search: '', ticket: '' })} /> : <EmptyState testId="support-empty" size="sm" icon={LifeBuoy} title={a.empty} />}
         </Card>
       ) : (
         <div className="space-y-3">
@@ -240,7 +324,7 @@ export default function AdminSupportPage() {
                 <button
                   type="button"
                   className="w-full text-left"
-                  onClick={() => { setOpenId(expanded ? null : tk.id); clearDraft(); }}
+                  onClick={() => set({ ticket: expanded ? '' : tk.id })}
                 >
                   <div className="flex items-center justify-between gap-3 flex-wrap">
                     <div className="min-w-0">
@@ -249,6 +333,11 @@ export default function AdminSupportPage() {
                         <span className="ml-2 text-xs text-gray-400 font-normal">{tk.requester.email}</span>
                       </p>
                       <p className="text-sm text-gray-500 truncate">{tk.subject ?? '—'}</p>
+                      {!expanded && tk.status !== 'CLOSED' && (
+                        <p className="text-xs text-gray-500 truncate" data-testid="ticket-owner">
+                          {tk.assignedAdmin ? `${a.assignedTo} ${tk.assignedAdmin.fullName}` : a.unassigned}
+                        </p>
+                      )}
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       {unread > 0 && (
@@ -306,7 +395,9 @@ export default function AdminSupportPage() {
                           return next;
                         })}
                       />
+                      {canned.panel}
                       <MessageComposer
+                        textareaRef={replyRef}
                         body={reply}
                         onBodyChange={setReply}
                         onSubmit={() => sendReply(tk.id)}
@@ -323,6 +414,7 @@ export default function AdminSupportPage() {
                         attachTestId="admin-reply-attach"
                         sendTestId="admin-reply-send"
                       />
+                      <div className="mt-1.5">{canned.toggle}</div>
                     </div>
 
                     <div className="flex gap-2 flex-wrap">

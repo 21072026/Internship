@@ -11,6 +11,9 @@
  */
 export const ADMIN_SUPPORT_PATH = '/admin/support';
 
+/** The queue with one ticket opened: where a notice about that ticket leads. */
+export const adminTicketHref = (ticketId: string) => `${ADMIN_SUPPORT_PATH}?ticket=${encodeURIComponent(ticketId)}`;
+
 /**
  * The support events that reach a phone: somebody wrote into a ticket and
  * somebody else is waiting for it. `support.closed` is deliberately absent. A

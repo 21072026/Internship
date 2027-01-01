@@ -42,6 +42,12 @@ test('admin queue: reply takes assignment and IN_PROGRESS, close notifies the re
     await adminPage.click('button[type="submit"]');
     await adminPage.waitForURL((u) => u.pathname.startsWith('/admin'), { timeout: 20_000 });
 
+    // The notice leads to the ticket itself, opened.
+    const notice = await prisma.notification.findFirst({ where: { userId: admin.id, type: { startsWith: 'support.new' }, link: { contains: ticketId } } });
+    expect(notice?.link).toBe(`/admin/support?ticket=${ticketId}`);
+    await adminPage.goto(notice!.link!);
+    await expect(adminPage.getByTestId(`admin-ticket-${ticketId}`).getByTestId('admin-reply-input')).toBeVisible({ timeout: 10_000 });
+
     await adminPage.goto('/admin/support');
     await expect(adminPage.getByTestId('support-filters')).toBeVisible({ timeout: 10_000 });
     const row = adminPage.getByTestId(`admin-ticket-${ticketId}`);
@@ -144,5 +150,59 @@ test('a queue entry a colleague already took is not taken over by accident', asy
     await prisma.companyInquiry.deleteMany({ where: { orgId: org.id } });
     for (const email of emails) await cleanupByEmail(email);
     await prisma.organization.deleteMany({ where: { id: org.id } });
+  }
+});
+
+test('the queue is searched, and narrowed to my tickets or the ones nobody took', async ({ page }) => {
+  const stamp = `${Date.now()}`;
+  const org = await prisma.organization.create({ data: { name: `Mine ${stamp}`, slug: `mine-${stamp}`, vertical: 'INTERNSHIP' } });
+  const emails = ['me', 'colleague', 'asker'].map((k) => uniqueEmail(`mine-${k}`));
+  const [me, colleague, asker] = await Promise.all([
+    seedUser(emails[0], 'QueuePass123!', 'ADMIN', 'Mine Me', org.id),
+    seedUser(emails[1], 'QueuePass123!', 'ADMIN', 'Mine Colleague', org.id),
+    seedUser(emails[2], 'QueuePass123!', 'MENTEE', 'Mine Asker', org.id),
+  ]);
+  const ticket = (subject: string, body: string, assignedAdminId: string | null) =>
+    prisma.supportTicket.create({ data: { requesterId: asker.id, subject, assignedAdminId, messages: { create: { senderId: asker.id, body } } } });
+  const mine = await ticket('First question', 'The certificate is missing', me.id);
+  const theirs = await ticket('Second question', 'Calendar is empty', colleague.id);
+  const open = await ticket('Third question', 'Password mail never came', null);
+  const saved = await prisma.messageTemplate.create({ data: { orgId: org.id, title: 'Please look in your spam folder first.' } });
+  const row = (id: string) => page.getByTestId(`admin-ticket-${id}`);
+  try {
+    await signInAsFreshUser(page, emails[0], 'QueuePass123!', '/admin');
+    await page.goto('/admin/support');
+    await expect(row(theirs.id).getByTestId('ticket-owner')).toHaveText('Assigned to Mine Colleague');
+    await expect(row(open.id).getByTestId('ticket-owner')).toHaveText('Unassigned');
+
+    await page.getByTestId('support-owner-me').click();
+    await expect(row(theirs.id)).toHaveCount(0);
+    await expect(row(mine.id)).toBeVisible();
+    await expect(page).toHaveURL(/owner=me/);
+
+    await page.getByTestId('support-owner-none').click();
+    await expect(row(mine.id)).toHaveCount(0);
+    await expect(row(open.id)).toBeVisible();
+
+    // A second click lifts it; the search reads what was written too.
+    await page.getByTestId('support-owner-none').click();
+    await page.getByTestId('support-search').fill('calendar');
+    await expect(row(open.id)).toHaveCount(0);
+    await expect(row(theirs.id)).toBeVisible();
+    await page.getByTestId('support-search').fill('nothing like this');
+    await expect(page.getByTestId('empty-no-matches')).toBeVisible();
+
+    // The saved replies of the message threads are at hand here too.
+    await page.getByTestId('support-search').fill('');
+    await row(open.id).getByRole('button', { name: /Third question/ }).click();
+    await page.getByTestId('admin-reply-input').fill('Hello,');
+    await page.getByTestId('canned-toggle').click();
+    await page.getByTestId(`canned-template-${saved.id}`).click();
+    await expect(page.getByTestId('admin-reply-input')).toHaveValue(`Hello,\n\n${saved.title}`);
+    await expect.poll(async () => (await prisma.messageTemplate.findUniqueOrThrow({ where: { id: saved.id } })).useCount).toBe(1);
+  } finally {
+    await prisma.supportTicket.deleteMany({ where: { requesterId: asker.id } });
+    for (const email of emails) await cleanupByEmail(email);
+    await prisma.organization.delete({ where: { id: org.id } });
   }
 });

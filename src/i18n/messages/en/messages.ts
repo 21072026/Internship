@@ -213,6 +213,8 @@ const messages = {
     title: 'Support queue',
     subtitle: 'Every support ticket in your organization — reply, triage, close.',
     filterAll: 'All',
+    filterMine: 'Assigned to me',
+    searchPlaceholder: 'Search person, subject or message…',
     empty: 'No support tickets yet.',
     replyPlaceholder: 'Write a reply…',
     markInProgress: 'Mark in progress',

@@ -13,7 +13,7 @@ export async function sendSupportPush(
   recipientId: string,
   options: { type: SupportPushEvent; params: { from?: string }; preview?: string | null; ticketId: string; messageId: string },
 ): Promise<void> {
-  await notifyEvent(recipientId, options.type, { from: options.params.from ?? '' }, {
+  await notifyEvent(recipientId, options.type, { from: options.params.from ?? '', ticketId: options.ticketId }, {
     channels: ['push'],
     preview: options.preview,
     pushTag: supportPushTag(options.ticketId),

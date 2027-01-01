@@ -34,7 +34,7 @@ const messages: typeof en = {
     channelEmail: 'E-posta şablonları',
     emailHint: 'Temsilci bir lead\'in e-posta adresinin yanında bunu seçer; kendi posta programı konu ve metin dolu açılır. Yer tutucular: {name} (kişi), {company} (firma), {sender} (temsilci).',
     subjectLabel: 'Konu ({lang})',
-    subtitle: 'Mentorlarının tekrar tekrar yazdığı yanıtlar. Bir kez yaz, ihtiyacın olan dillerde — mentor kendi dilinde ekler.',
+    subtitle: 'Mentorlarının tekrar tekrar yazdığı yanıtlar. Bir kez yaz, ihtiyacın olan dillerde — mentor kendi dilinde ekler. Destek yanıtlarında da çıkar.',
     newTemplate: 'Yeni hazır yanıt',
     newTemplateHint: 'En az bir dili doldur. Mentor yanıtı kendi dilinde alır, o dil yoksa İngilizcesine düşer.',
     langLabel: 'Yanıt ({lang})',

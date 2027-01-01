@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "**The support queue can be searched and narrowed by who took the ticket.** `/admin/support` keeps `owner=me|none` and `search` in its address (requester, subject and message text through `searchWhere()`), each open ticket names who is on it without being opened, and the reply box offers the saved replies of `/admin/message-templates`. The picker moved out of `MessageThreadView` into `useCannedReplies()` (`src/components/CannedReplies.tsx`), one for both screens. A notice, mail or push about a ticket opens that ticket (`?ticket=<id>`, `adminTicketHref()`), and a reply draft stays with the ticket it was written in.",
+  "notes": {
+    "en": ["Support queue: search tickets, show only yours or the ones nobody took yet, and answer with your saved replies. A notification about a ticket now opens that ticket"],
+    "tr": ["Destek kuyruğu: talepler aranıyor, yalnız sana atananlar ya da henüz kimsenin almadıkları gösterilebiliyor, hazır yanıtlar yanıt kutusunda da çıkıyor. Bir taleple ilgili bildirim artık o talebi açıyor"],
+    "de": ["Support-Warteschlange: Tickets durchsuchen, nur deine oder die noch freien anzeigen und mit gespeicherten Antworten reagieren. Eine Benachrichtigung zu einem Ticket öffnet jetzt genau dieses Ticket"]
+  }
+}

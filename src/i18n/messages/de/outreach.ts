@@ -34,7 +34,7 @@ const messages: typeof en = {
     channelEmail: 'E-Mail-Vorlagen',
     emailHint: 'Vertriebler wählen sie neben der E-Mail-Adresse eines Leads aus; ihr eigenes Mailprogramm öffnet sich mit Betreff und Text. Platzhalter: {name} (Kontakt), {company} (Firma), {sender} (Vertriebler).',
     subjectLabel: 'Betreff ({lang})',
-    subtitle: 'Die Antworten, die deine Mentorinnen und Mentoren immer wieder schreiben. Einmal verfassen, in den Sprachen, die du brauchst — eingefügt wird sie in der eigenen.',
+    subtitle: 'Die Antworten, die deine Mentorinnen und Mentoren immer wieder schreiben. Einmal verfassen, in den Sprachen, die du brauchst — eingefügt wird sie in der eigenen. Auch bei Support-Antworten stehen sie zur Auswahl.',
     newTemplate: 'Neue vorgefertigte Antwort',
     newTemplateHint: 'Mindestens eine Sprache ausfüllen. Die Antwort kommt in der eigenen Sprache, sonst auf Englisch.',
     langLabel: 'Antwort ({lang})',
