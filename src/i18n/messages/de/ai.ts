@@ -93,7 +93,7 @@ const messages: typeof en = {
   },
   authoringAssist: {
     aiOff: 'KI ist für diese Organisation abgeschaltet. Du kannst es weiterhin selbst schreiben.',
-    briefPlaceholder: 'Kurzinfo, z. B. „Lebenslauf-Workshop Do. 18 Uhr, Raum 2“',
+    briefPlaceholder: 'Stichworte, z. B. „CV-Workshop, Do. 18 Uhr“',
     draft: 'Entwurf in 3 Sprachen',
     drafting: 'Entwurf wird erstellt…',
     unavailable: 'Entwürfe sind gerade nicht verfügbar. Du kannst den Text trotzdem selbst schreiben.',

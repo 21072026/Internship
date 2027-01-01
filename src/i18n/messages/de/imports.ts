@@ -126,7 +126,7 @@ const messages: typeof en = {
       revoked: '{count} zurückgezogene Einladung(en) nicht gezählt',
       failed: 'Der Trichter konnte nicht geladen werden.',
     },
-    title: 'Einladungsübersicht',
+    title: 'Einladungen',
     subtitle: 'Wer eingeladen wurde, wer den Link geöffnet hat und wer wirklich beigetreten ist.',
     sendInvitation: 'Einladung senden',
     searchLabel: 'Suchen',

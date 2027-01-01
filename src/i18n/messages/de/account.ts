@@ -91,7 +91,7 @@ const messages: typeof en = {
     mentorTitle: 'Mentee einladen',
     mentorSubtitle: 'Eine Einladung senden oder einen Link erzeugen, den du persönlich übergeben kannst',
     mentorAutoAssign: 'Wer sich über deinen Link registriert, wird automatisch dein Mentee — kein Zuweisungsschritt. Der Link gilt einmalig und verfällt nach 7 Tagen.',
-    openBoard: 'Einladungsübersicht →',
+    openBoard: 'Alle Einladungen →',
     boardHint: 'Alle Einladungen, ihr Status und die Sammelaktionen finden sich in der Übersicht:',
     languageField: 'Sprache der Einladung',
     languageHint: 'Die Sprache, in der die Einladungs-E-Mail geschrieben wird. Voreingestellt ist deine; beim erneuten Senden wird die hier gewählte Sprache wiederholt.',

@@ -101,7 +101,7 @@ const messages: typeof en = {
     skillsHint: 'Her satıra bir tane ya da virgülle ayır, örn. React, Node, AWS',
     capacityLabel: 'Maks. aktif mentee',
     capacityHint: 'Sınırsız için boş bırak',
-    searchPlaceholder: 'İsim, e-posta veya yeteneğe göre ara…',
+    searchPlaceholder: 'İsim, e-posta, yetenek…',
   },
   mentorDetail: {
     earlierMentees: 'Önceki mentee’ler',
@@ -123,7 +123,7 @@ const messages: typeof en = {
     interactions: 'etkileşim',
     changeCompany: 'Şirketi değiştir',
     noCompany: 'Şirket yok',
-    searchPlaceholder: 'Mentor, mentee veya şirkete göre ara...',
+    searchPlaceholder: 'Mentor, mentee, şirket…',
     none: 'Henüz mentorluk yok. İlkini başlatmak için bir mentee\'ye mentor ata.',
     active: 'Aktif',
     completed: 'Tamamlandı',

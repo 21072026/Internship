@@ -1,5 +1,6 @@
 'use client';
 
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -13,6 +14,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT } from '@/i18n/client';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { interpolate } from '@/lib/interpolate';
 import { loadJson } from '@/lib/loadJson';
 import { ListCapNote } from '@/components/ui/ListCapNote';
 import { May } from '@/lib/adminTierClient';
@@ -87,6 +89,27 @@ export default function PostCampaignsPage() {
     setBalancingNote((v) => v || defaults.balancingNote);
     setLetterBody((v) => v || defaults.letterBody);
   }, [defaults]);
+
+  // `?copy=<id>`, from a campaign's own page: the same letter and source for a new
+  // mailing. The companies are chosen anew, each mailing checks them again.
+  const copyOf = t.common.copyOf;
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('copy');
+    if (!id) return;
+    window.history.replaceState(window.history.state, '', window.location.pathname);
+    void (async () => {
+      const got = await loadJson<{ campaign: { name: string; dataSource: string; balancingNote: string; letterBody: string } }>(`/api/admin/post-campaigns/${encodeURIComponent(id)}`);
+      if (got.state !== 'ok') { setFailed(true); return; }
+      const from = got.data.campaign;
+      setName(interpolate(copyOf, { name: from.name }).slice(0, 120));
+      setDataSource(from.dataSource);
+      setBalancingNote(from.balancingNote);
+      setLetterBody(from.letterBody);
+      setShowForm(true);
+    })();
+  }, [copyOf]);
+
+  useUnsavedChanges(showForm && (dataSource.trim() !== '' || name.trim() !== ''));
 
   // Save the letter in the form as the organization's default, or ('') go back
   // to the built-in letter (#2927).

@@ -336,7 +336,7 @@ const messages: typeof en = {
     overrodeOffList: 'Sıralamanın dışına çıkıldı — bu seçim öneri listesinde yoktu.',
     notFromList: 'Bu karar için öneri listesi gösterilmedi.',
     noteLabel: 'Karar notu (isteğe bağlı)',
-    notePlaceholder: 'Neden bu eşleştirme? Yalnızca denetim kaydında tutulur.',
+    notePlaceholder: 'Neden (yalnız denetim kaydı)',
   },
   // The admin's view of a mentor's hours (#2005), /admin/availability only —
   // gatePage closes it without the `mentorship` capability (LEAK_EXEMPT).

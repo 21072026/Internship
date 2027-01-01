@@ -9,6 +9,7 @@
 // not what protects them; the API is (#740 is the reason that sentence is in
 // this file).
 
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -215,6 +216,8 @@ export function InterviewPanelView({ panelId }: { panelId: string }) {
   useEffect(() => {
     load();
   }, [load]);
+  // A half-filled scorecard is asked about before the page is left.
+  const markSaved = useUnsavedChanges(data ? { scores, comment } : null);
 
   const save = async (submit: boolean) => {
     setBusy(true);
@@ -228,6 +231,7 @@ export function InterviewPanelView({ panelId }: { panelId: string }) {
       const body = await res.json();
       if (!res.ok) throw new ShownError(apiFailure(res, body, t));
       await load();
+      markSaved();
     } catch (e) {
       setError(shownMessage(e, t.common.error));
     } finally {

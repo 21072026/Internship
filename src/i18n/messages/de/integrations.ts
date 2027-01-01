@@ -259,7 +259,7 @@ const messages: typeof en = {
         pending: 'Noch nicht synchronisiert',
       },
     },
-    title: 'Integrationen & API',
+    title: 'Integrationen',
     subtitle: 'Ausgehende Webhooks und API-Schlüssel mit Lesezugriff',
     auditStreamUrl: 'Empfänger-URL',
     webhooks: 'Webhooks',

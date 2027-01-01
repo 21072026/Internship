@@ -259,7 +259,7 @@ const messages: typeof en = {
         pending: 'Henüz eşitlenmedi',
       },
     },
-    title: 'Entegrasyonlar & API',
+    title: 'Entegrasyonlar',
     subtitle: 'Giden webhook’lar ve salt-okunur API anahtarları',
     auditStreamUrl: 'Alıcı adresi',
     webhooks: 'Webhooks',

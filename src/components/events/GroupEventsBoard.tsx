@@ -7,6 +7,7 @@
 // by the API (`canManage`, the join link it returns or withholds); this
 // component only renders what it was given.
 
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { notArchived } from '@/lib/notArchived';
 import { tabKeys } from '@/components/ui/rovingKeys';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -453,6 +454,7 @@ function EventForm({ event, isAdmin, onClose, onSaved }: { event?: EventItem; is
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refusal, setRefusal] = useState<MeetingLinkRefusal | null>(null);
+  useUnsavedChanges({ title, description, startsAt, location, joinUrl });
 
   async function submit(ev: React.FormEvent) {
     ev.preventDefault();

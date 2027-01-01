@@ -336,7 +336,7 @@ const messages: typeof en = {
     overrodeOffList: 'Vom Ranking abgewichen — diese Wahl stand nicht auf der Vorschlagsliste.',
     notFromList: 'Für diese Entscheidung wurde keine Vorschlagsliste angezeigt.',
     noteLabel: 'Entscheidungsnotiz (optional)',
-    notePlaceholder: 'Warum diese Paarung? Wird nur im Prüfprotokoll gespeichert.',
+    notePlaceholder: 'Grund (nur im Prüfprotokoll)',
   },
   // The admin's view of a mentor's hours (#2005), /admin/availability only —
   // gatePage closes it without the `mentorship` capability (LEAK_EXEMPT).

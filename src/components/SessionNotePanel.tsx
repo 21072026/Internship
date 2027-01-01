@@ -1,5 +1,6 @@
 'use client';
 
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { useCallback, useEffect, useState } from 'react';
 import { Check, Circle, History, ListTodo, NotebookPen, Pencil, Plus, X } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -180,6 +181,8 @@ export function SessionNotePanel({ relationId, readOnly = false }: { relationId:
 
   const meetingLabel = (m: { title: string; scheduledAt: string | null }) =>
     m.scheduledAt ? `${m.title} · ${formatDate(m.scheduledAt, locale)}` : m.title;
+
+  useUnsavedChanges((composing && draft.trim() !== '') || notes.some((n) => n.id === editingId && n.body !== editBody));
 
   const startEdit = (note: Note) => {
     setEditingId(note.id);

@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "Hints inside admin search and form fields fit their field in EN, TR and DE (candidates, mentorships, projects, requests, activity, skills, support and others); they were cut off mid-word, in German by up to half. The candidate search field spans two filter columns.",
+  "notes": {
+    "en": ["Search fields on the admin lists show their whole hint, and the candidate search is wider."],
+    "tr": ["Yönetim listelerindeki arama kutularının ipucu yazısı artık kesilmiyor, aday arama kutusu da daha geniş."],
+    "de": ["Die Hinweise in den Suchfeldern der Admin-Listen werden nicht mehr abgeschnitten, und die Kandidatensuche ist breiter."]
+  }
+}

@@ -90,7 +90,7 @@ const messages = {
     mentorTitle: 'Invite a mentee',
     mentorSubtitle: 'Send an invitation, or create a link you can hand over in person',
     mentorAutoAssign: 'Whoever registers through your link becomes your mentee automatically — no assignment step. The link works once and expires after 7 days.',
-    openBoard: 'Invitation board →',
+    openBoard: 'All invitations →',
     boardHint: 'Every invitation, its status and the bulk actions live on the board:',
     // #1720: the invitee has no account, so nothing can look their language up.
     languageField: 'Invitation language',

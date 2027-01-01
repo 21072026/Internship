@@ -519,7 +519,7 @@ const messages = {
       capNote: 'Never more than two reminders per evaluation, and none once it is written.',
       saved: 'Saved.',
     },
-    title: 'System settings',
+    title: 'Settings',
     subtitle: 'Reminders, security, pipeline rules and the support contact',
     reminderDays: 'Interaction reminder (days)',
     tabs: {

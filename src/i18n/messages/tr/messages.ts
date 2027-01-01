@@ -210,11 +210,11 @@ const messages: typeof en = {
     replayTooLarge: 'Bu kayıt gönderilemeyecek kadar büyük ({size}, en fazla {max}). Daha kısa bir kayıt al.',
   },
   adminSupport: {
-    title: 'Destek kuyruğu',
+    title: 'Destek',
     subtitle: 'Kurumundaki tüm destek talepleri — yanıtla, önceliklendir, kapat.',
     filterAll: 'Tümü',
     filterMine: 'Bana atananlar',
-    searchPlaceholder: 'Kişi, konu veya mesajda ara…',
+    searchPlaceholder: 'Kişi, konu, mesaj…',
     empty: 'Henüz destek talebi yok.',
     replyPlaceholder: 'Bir yanıt yaz…',
     markInProgress: 'İşleme al',

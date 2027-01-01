@@ -258,7 +258,7 @@ const messages = {
         pending: 'Not synced yet',
       },
     },
-    title: 'Integrations & API',
+    title: 'Integrations',
     subtitle: 'Outgoing webhooks and read-only API keys',
     auditStreamUrl: 'Receiver URL',
     webhooks: 'Webhooks',

@@ -1,5 +1,6 @@
 'use client';
 
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Trash2, Lock, Pencil, PictureInPicture2, ListChecks } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -114,6 +115,7 @@ export function NotesPanel() {
     setEditingId(note.id);
     setEditBody(note.body);
   };
+  useUnsavedChanges(body.trim() !== '' || notes.some((n) => n.id === editingId && n.body !== editBody));
   const cancelEdit = () => { setEditingId(null); setEditBody(''); };
 
   // One line of a note becomes a goal or a project task (#1059). The server

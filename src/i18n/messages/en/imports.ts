@@ -129,7 +129,7 @@ const messages = {
       revoked: '{count} withdrawn invitation(s) not counted',
       failed: 'The funnel could not be loaded.',
     },
-    title: 'Invitation board',
+    title: 'Invitations',
     subtitle: 'Who was invited, who opened the link, and who actually joined.',
     sendInvitation: 'Send an invitation',
     searchLabel: 'Search',

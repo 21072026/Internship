@@ -515,7 +515,7 @@ const messages: typeof en = {
       capNote: 'Nie mehr als zwei Erinnerungen pro Bewertung, und keine mehr, sobald sie geschrieben ist.',
       saved: 'Gespeichert.',
     },
-    title: 'Systemeinstellungen',
+    title: 'Einstellungen',
     subtitle: 'Erinnerungen, Sicherheit, Pipeline-Regeln und Support-Kontakt',
     reminderDays: 'Interaktionserinnerung (Tage)',
     tabs: {

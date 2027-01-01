@@ -11,7 +11,7 @@ const messages: typeof en = {
     skip: 'Geç',
   },
   safeguarding: {
-    title: 'Koruma (safeguarding)',
+    title: 'Koruma',
     subtitle: 'Telefon numarası ya da e-posta adresi paylaşılan veya izleme listendeki bir kelimeyi içeren mesajlar. Hiçbir şey engellenmez: burada listelenen her mesaj alıcısına ulaştı.',
     docs: 'Neyin tespit edilip neyin edilmediği',
     howFlag: 'İşaretlenenler',
@@ -35,7 +35,7 @@ const messages: typeof en = {
     kindAll: 'Tüm türler',
     kindContact: 'İletişim bilgisi',
     kindKeyword: 'İzleme kelimesi',
-    searchPlaceholder: 'Gönderene veya eşleşen ifadeye göre ara',
+    searchPlaceholder: 'Gönderen veya ifade…',
     empty: 'İncelenecek bir şey yok.',
     from: 'Gönderen: {name}',
     pair: 'Eşleşme: {a} · {b}',
@@ -60,7 +60,7 @@ const messages: typeof en = {
   projects: {
     waitingToJoin: 'Katılma talebi bekleyen projeler',
     pastEnd: 'Bitiş tarihi geçti', pastEndRunning: 'Bitiş tarihi geçen, hâlâ süren projeler',
-    filterAll: 'Tümü', searchPlaceholder: 'Proje, sahip, üye veya teknoloji ara…',
+    filterAll: 'Tümü', searchPlaceholder: 'Proje, kişi, teknoloji…',
     joinHint: 'Bu projede çalışmak ister misiniz? Giriş yapıp katılma talebi gönderin. Talebinize ekip karar verir.',
     capacityReached: 'Şu anda yeni proje oluşturulamıyor. Mevcut projelerin etkilenmez — lütfen daha sonra tekrar dene.',
     planLimitReached:
@@ -632,7 +632,7 @@ const messages: typeof en = {
     upload: 'Yükle',
     rename: '“{title}” adını değiştir',
     download: 'İndir',
-    titlePlaceholder: 'Başlık (opsiyonel)',
+    titlePlaceholder: 'Başlık',
     types: { CV: 'CV', CONTRACT: 'Sözleşme', CERTIFICATE: 'Sertifika', OTHER: 'Diğer' },
     confirmDelete: '"{title}" belgesini silmek istiyor musun?',
     requirement: 'Belge gereksinimi',

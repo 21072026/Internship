@@ -515,7 +515,7 @@ const messages: typeof en = {
       capNote: 'Değerlendirme başına asla ikiden fazla hatırlatma gitmez; yazıldığında hiç gitmez.',
       saved: 'Kaydedildi.',
     },
-    title: 'Sistem ayarları',
+    title: 'Ayarlar',
     subtitle: 'Hatırlatmalar, güvenlik, süreç kuralları ve destek iletişimi',
     reminderDays: 'Etkileşim hatırlatması (gün)',
     tabs: {

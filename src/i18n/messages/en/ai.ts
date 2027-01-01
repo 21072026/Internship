@@ -91,7 +91,7 @@ const messages = {
   },
   authoringAssist: {
     aiOff: 'AI is switched off for this organisation. You can still write it yourself.',
-    briefPlaceholder: 'Brief, e.g. "CV workshop Thursday 6pm, room 2"',
+    briefPlaceholder: 'Keywords, e.g. "CV workshop, Thu 6pm"',
     draft: 'Draft in 3 languages',
     drafting: 'Drafting…',
     unavailable: 'Drafting is not available right now. You can still write it yourself.',
