@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "**The admin menu numbers new company inquiries and open support requests** (#5004), next to the numbers it already had. One request (`GET /api/admin/nav-counts`) now answers four of them; it replaces two list reads per navigation.",
+  "notes": {
+    "en": ["The menu now shows how many company inquiries are new and how many support requests are open."],
+    "tr": ["Menü artık kaç yeni şirket talebi ve kaç açık destek talebi olduğunu gösteriyor."],
+    "de": ["Das Menü zeigt jetzt, wie viele Firmenanfragen neu und wie viele Supportanfragen offen sind."]
+  }
+}

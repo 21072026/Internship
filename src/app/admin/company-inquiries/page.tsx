@@ -32,6 +32,7 @@ import { IN_APP_REQUEST_REFERRER, isSelfSignupRecord } from '@/lib/inquiryPlan';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { NoMatches } from '@/components/ui/NoMatches';
 import { ListCapNote } from '@/components/ui/ListCapNote';
+import { recordChanged } from '@/lib/recordChange';
 
 interface InquiryRow {
   id: string;
@@ -157,7 +158,10 @@ export default function CompanyInquiriesPage() {
       body: JSON.stringify({ id, status, expectedStatus }),
     });
     // 409: a colleague took it in the meantime, so the list shows that.
-    if (res.ok || res.status === 409) load();
+    if (res.ok || res.status === 409) {
+      void load();
+      recordChanged();
+    }
   };
 
   const addToPipeline = async (r: InquiryRow) => {
@@ -182,6 +186,7 @@ export default function CompanyInquiriesPage() {
           : d.code === 'invalid_owner' ? c.leadOwnerInvalid
           : d.code === 'invalid' ? c.leadInvalid
           : c.failed;
+      if (res.ok) recordChanged();
       setPlaceResult((prev) => ({ ...prev, [r.id]: { ok: res.ok, text, companyId: !res.ok && typeof d.companyId === 'string' ? d.companyId : undefined } }));
       // Updated in place rather than reloaded: a converted request is CLOSED,
       // so a reload of the NEW tab would make the row vanish at the very
@@ -500,7 +505,7 @@ export default function CompanyInquiriesPage() {
         <ConvertInquiryModal
           inquiry={converting}
           onClose={() => setConverting(null)}
-          onConverted={load}
+          onConverted={() => { void load(); recordChanged(); }}
         />
       )}
       {isMarketing && <OptionsError of={[staff]} />}

@@ -105,6 +105,8 @@ const messages: typeof en = {
     source: 'Quelle',
   },
   navBadges: {
+    companyInquiries: 'Neue Anfragen: {count}',
+    support: 'Offene Supportanfragen: {count}',
     mentorApplications: '{count} Bewerbungen warten auf Prüfung',
     hiring: '{count} Recruiting-Vorgänge brauchen eine Entscheidung',
     offers: '{count} offene Angebote',

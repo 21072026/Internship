@@ -74,7 +74,7 @@ async function snap(page: Page, path: string, name: string, theme: string) {
       // since #3393 it counts this org's rows only, which this spec owns.
       page.locator([
         'notifications-unread-badge', 'messages-unread-badge', 'mentor-applications-badge',
-        'admin-hiring-badge', 'admin-offers-badge', 'outbox-badge',
+        'admin-hiring-badge', 'admin-offers-badge', 'admin-inquiries-badge', 'admin-support-badge', 'outbox-badge',
         // The referral code is minted per account, so a fresh run is a fresh code.
         'referral-url',
       ].map((id) => `[data-testid="${id}"]`).join(', ')),

@@ -27,24 +27,27 @@ export function useAdminNav(): AdminNavState {
   return value;
 }
 
+/** The menu keys `/api/admin/nav-counts` answers, in one request. */
+const COUNTED = ['companyInquiries', 'support', 'mentorApplications', 'offers'];
+
 /**
- * The size of a queue, refetched on navigation and after a decision on the page
- * (recordChanged()) rather than on a timer. Asked only where the link survived the vertical and
- * tier filters — anywhere else the API answers 403.
+ * What a count endpoint answers, asked on navigation and after a decision on
+ * the page (recordChanged()) rather than on a timer. Asked only where a link
+ * that wears the number survived the vertical and tier filters.
  */
-function useQueueCount(enabled: boolean, url: string, field: string, pathname: string): number {
-  const [count, setCount] = useState(0);
+function useCounts<T>(enabled: boolean, url: string, pathname: string): T | null {
+  const [data, setData] = useState<T | null>(null);
   const version = useRecordVersion();
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
     fetch(url)
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => { if (!cancelled) setCount(typeof d?.[field] === 'number' ? d[field] : 0); })
+      .then((d) => { if (!cancelled) setData(d); })
       .catch(() => {});
     return () => { cancelled = true; };
-  }, [enabled, url, field, pathname, version]);
-  return count;
+  }, [enabled, url, pathname, version]);
+  return data;
 }
 
 export function AdminNavProvider({
@@ -73,17 +76,15 @@ export function AdminNavProvider({
   }, [capabilities, superAdmin, operator, adminTier]);
 
   const has = (key: string) => links.some((l) => l.key === key);
-  const mentorApplications = useQueueCount(has('mentorApplications'), '/api/mentor-applications?status=PENDING', 'total', pathname);
-  // Sent-but-undecided offers (#1873). pageSize=1 because only the total is wanted.
-  const offers = useQueueCount(has('offers'), '/api/offers?status=SENT&pageSize=1', 'total', pathname);
+  const queues = useCounts<{ counts?: Record<string, number> }>(COUNTED.some(has), '/api/admin/nav-counts', pathname);
   // Interview requests awaiting a decision plus offers expiring this week (#1874).
-  const hiring = useQueueCount(has('hiring'), '/api/admin/hiring/queues?summary=1', 'actionable', pathname);
+  const hiring = useCounts<{ actionable?: number }>(has('hiring'), '/api/admin/hiring/queues?summary=1', pathname)?.actionable ?? 0;
   // Mail held for approval (#2960).
   const outbox = useOutboxPending(has('outbox'), pathname);
 
   const value = useMemo(
-    () => ({ links, counts: { mentorApplications, offers, hiring, outbox } }),
-    [links, mentorApplications, offers, hiring, outbox],
+    () => ({ links, counts: { ...queues?.counts, hiring, outbox } }),
+    [links, queues, hiring, outbox],
   );
   return (
     <AdminTierProvider value={adminTier}>

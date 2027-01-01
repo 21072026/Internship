@@ -105,6 +105,8 @@ const messages: typeof en = {
     source: 'Kaynak',
   },
   navBadges: {
+    companyInquiries: 'Yeni talep: {count}',
+    support: 'Açık destek talebi: {count}',
     mentorApplications: 'İnceleme bekleyen {count} başvuru',
     hiring: 'Karar bekleyen {count} işe alım kaydı',
     offers: '{count} bekleyen teklif',

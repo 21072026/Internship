@@ -6,21 +6,24 @@ import { OutboxBadge } from '@/components/outbox/OutboxBadge';
 const RED = 'bg-red-600 dark:!bg-red-600';
 const AMBER = 'bg-amber-700 dark:!bg-amber-700';
 
+type BadgeText = 'mentorApplications' | 'hiring' | 'offers' | 'companyInquiries' | 'support';
+
+const BADGES: Record<string, { testId: string; text: BadgeText; tone: string } | undefined> = {
+  mentorApplications: { testId: 'mentor-applications-badge', text: 'mentorApplications', tone: RED },
+  hiring: { testId: 'admin-hiring-badge', text: 'hiring', tone: RED },
+  companyInquiries: { testId: 'admin-inquiries-badge', text: 'companyInquiries', tone: RED },
+  support: { testId: 'admin-support-badge', text: 'support', tone: RED },
+  offers: { testId: 'admin-offers-badge', text: 'offers', tone: AMBER },
+};
+
 /** The open-work badge of one admin nav key, on its sidebar row and on its tab. */
 export function AdminNavBadge({ navKey, count, inTab = false }: { navKey: string; count: number; inTab?: boolean }) {
   const t = useT();
   if (!(count > 0)) return null;
   if (navKey === 'outbox') return <OutboxBadge count={count} />;
-  const badge =
-    navKey === 'mentorApplications'
-      ? { testId: 'mentor-applications-badge', text: t.navBadges.mentorApplications, tone: RED }
-      : navKey === 'hiring'
-        ? { testId: 'admin-hiring-badge', text: t.navBadges.hiring, tone: RED }
-        : navKey === 'offers'
-          ? { testId: 'admin-offers-badge', text: t.navBadges.offers, tone: AMBER }
-          : null;
+  const badge = BADGES[navKey];
   if (!badge) return null;
-  const label = badge.text.replace('{count}', String(count));
+  const label = t.navBadges[badge.text].replace('{count}', String(count));
   return (
     <span
       data-testid={inTab ? `${badge.testId}-tab` : badge.testId}
