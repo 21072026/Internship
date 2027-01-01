@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "**The project list is narrowed by status and searched.** `/admin/projects` and `/mentor/projects` keep both in the address; a chip shows the projects somebody asked to join. The chips are one component, `FilterChips` (`src/components/ui/FilterChips.tsx`), shared with the support and interview request queues.",
+  "notes": {
+    "en": ["Projects: filter by status, see which ones have open join requests, and search by name, owner, member or technology"],
+    "tr": ["Projeler: duruma göre süz, katılma isteği bekleyenleri gör; ada, sahibe, üyeye veya teknolojiye göre ara"],
+    "de": ["Projekte: nach Status filtern, offene Beitrittsanfragen sehen und nach Name, Inhaber, Mitglied oder Technologie suchen"]
+  }
+}

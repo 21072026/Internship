@@ -143,7 +143,7 @@ test('the four queues hold exactly what is waiting, and the header counts the te
 
   expect(body.queues.awaitingDecision.total).toBe(1);
   expect(idsOf('awaitingDecision')).toEqual([ids.irPending]);
-  expect(body.queues.awaitingDecision.items[0]).toMatchObject({ daysWaiting: 5, href: '/admin/interview-requests' });
+  expect(body.queues.awaitingDecision.items[0]).toMatchObject({ daysWaiting: 5, href: '/admin/interview-requests?status=PENDING' });
 
   // The clock is the latest event: 20 days since the last move is stalled, 2 days is not; a terminal stage never is.
   expect(body.stallDays).toBe(14);

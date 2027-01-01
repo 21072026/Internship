@@ -138,6 +138,17 @@ test.describe.serial('Story #807 shortlist and interview requests', () => {
     await dialog.getByTestId('interview-decline-note').fill('Not now');
     await dialog.getByTestId('interview-decline-confirm').click();
     await expect(card.getByText('Declined', { exact: true })).toBeVisible();
+    await expect(card.getByTestId('interview-declined')).toHaveText('Candidate is not ready for an interview yet · Not now');
+    // The queue by status and by name, kept in the address.
+    await page.getByTestId('interview-requests-status-pending').click();
+    await expect(page).toHaveURL(/status=PENDING/);
+    await expect(card).toHaveCount(0);
+    await page.getByTestId('interview-requests-status-declined').click();
+    await expect(card).toBeVisible();
+    await page.getByTestId('interview-requests-search').fill('nobody by this name');
+    await expect(page.getByTestId('empty-no-matches')).toBeVisible();
+    await page.getByTestId('interview-requests-search').fill(`req a ${stamp}`);
+    await expect(card).toBeVisible();
 
     const stored = await prisma.interviewRequest.findUniqueOrThrow({ where: { id: pending.id } });
     expect(stored.note).toBe('Company request note');

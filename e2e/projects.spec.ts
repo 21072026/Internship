@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
+import { signInAsFreshUser } from './helpers/auth';
 
 test.afterAll(async () => {
   await prisma.$disconnect();
@@ -59,5 +60,48 @@ test('a project requires a valid owner (no orphans)', async ({ page }) => {
     await prisma.project.deleteMany({ where: { ownerCompanyId: company.id } });
     await prisma.company.deleteMany({ where: { id: company.id } });
     await cleanupByEmail(adminEmail);
+  }
+});
+
+test('the project list is narrowed by status and searched', async ({ page }) => {
+  const stamp = `${Date.now()}`;
+  const org = await prisma.organization.create({ data: { name: `Projects ${stamp}`, slug: `projects-${stamp}`, vertical: 'INTERNSHIP' } });
+  const email = uniqueEmail('proj-filter');
+  const admin = await seedUser(email, 'AdminPass123', 'ADMIN', 'Filter Admin', org.id);
+  const asker = await seedUser(uniqueEmail('proj-asker'), 'AdminPass123', 'MENTEE', 'Filter Asker', org.id);
+  const project = (name: string, status: 'ACTIVE' | 'COMPLETED', technologies: string[]) =>
+    prisma.project.create({ data: { orgId: org.id, name, status, technologies, ownerType: 'ADMIN', ownerUserId: admin.id } });
+  await project('Shop front', 'ACTIVE', ['React']);
+  const bot = await project('Chat helper', 'ACTIVE', ['Python']);
+  await project('Old site', 'COMPLETED', ['PHP']);
+  await prisma.projectJoinRequest.create({ data: { projectId: bot.id, userId: asker.id } });
+  const cards = page.getByTestId('project-card');
+  try {
+    await signInAsFreshUser(page, email, 'AdminPass123', '/admin');
+    await page.goto('/admin/projects');
+    await expect(cards).toHaveCount(3);
+    await expect(page.getByTestId('projects-status-active')).toHaveText('Active: 2');
+    await expect(page.getByTestId('projects-status-draft')).toHaveCount(0);
+
+    await page.getByTestId('projects-status-completed').click();
+    await expect(cards).toHaveCount(1);
+    await expect(cards).toContainText('Old site');
+    await expect(page).toHaveURL(/status=COMPLETED/);
+
+    await page.getByTestId('projects-status-requests').click();
+    await expect(cards).toHaveCount(1);
+    await expect(cards).toContainText('Chat helper');
+
+    await page.getByTestId('projects-status-all').click();
+    await page.getByTestId('projects-search').fill('react');
+    await expect(cards).toHaveCount(1);
+    await expect(cards).toContainText('Shop front');
+    await page.getByTestId('projects-search').fill('cobol');
+    await expect(page.getByTestId('empty-no-matches')).toBeVisible();
+  } finally {
+    await prisma.project.deleteMany({ where: { orgId: org.id } });
+    await cleanupByEmail(email);
+    await cleanupByEmail(asker.email);
+    await prisma.organization.delete({ where: { id: org.id } });
   }
 });

@@ -27,6 +27,7 @@ import type { RecordSummary } from '@/lib/affiliateRecordRefRule';
 import { adminFailure } from '@/lib/adminFailure';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { FilterChips } from '@/components/ui/FilterChips';
 import { NoMatches } from '@/components/ui/NoMatches';
 import { useListState } from '@/lib/useListState';
 import { knownValue } from '@/lib/listUrlState';
@@ -244,16 +245,10 @@ export default function AdminSupportPage() {
     { value: 'IN_PROGRESS', label: s.statusInProgress },
     { value: 'CLOSED', label: s.statusClosed },
   ];
-  const OWNERS = [
+  const OWNERS: { value: 'me' | 'none' | ''; label: string }[] = [
     { value: 'me', label: a.filterMine },
     { value: 'none', label: a.unassigned },
   ];
-  const chipClass = (on: boolean) =>
-    `px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-      on
-        ? 'bg-blue-600 text-white'
-        : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-gray-700'
-    }`;
 
   return (
     <div>
@@ -268,31 +263,10 @@ export default function AdminSupportPage() {
           and put the whole page into horizontal scroll (#1305). */}
       <div className="flex flex-wrap items-center gap-2 mb-4">
         <div className="contents" data-testid="support-filters">
-        {FILTERS.map((f) => (
-          <button
-            key={f.value || 'all'}
-            type="button"
-            aria-pressed={filter === f.value}
-            onClick={() => { set({ status: f.value, ticket: '' }); }}
-            className={chipClass(filter === f.value)}
-          >
-            {f.label}
-          </button>
-        ))}
+          <FilterChips testId="support-status" value={filter} options={FILTERS} onChange={(status) => set({ status, ticket: '' })} />
         </div>
         <span aria-hidden="true" className="hidden sm:block h-6 border-l border-gray-200 dark:border-gray-700" />
-        {OWNERS.map((o) => (
-          <button
-            key={o.value}
-            type="button"
-            aria-pressed={owner === o.value}
-            data-testid={`support-owner-${o.value}`}
-            onClick={() => { set({ owner: owner === o.value ? '' : o.value, ticket: '' }); }}
-            className={chipClass(owner === o.value)}
-          >
-            {o.label}
-          </button>
-        ))}
+        <FilterChips testId="support-owner" value={owner} options={OWNERS} onChange={(next) => set({ owner: owner === next ? '' : next, ticket: '' })} />
         <input
           type="search"
           data-testid="support-search"

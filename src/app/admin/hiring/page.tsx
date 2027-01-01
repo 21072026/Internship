@@ -38,7 +38,7 @@ type Payload = {
 
 // Only the queues that have a list of their own; the others open here.
 const SEE_ALL: Partial<Record<HiringQueue, string>> = {
-  awaitingDecision: '/admin/interview-requests',
+  awaitingDecision: '/admin/interview-requests?status=PENDING',
   offersExpiring: '/admin/offers?status=SENT&expiringWithinDays=7',
   unstatedHires: '/admin/placements?attribution=UNSTATED',
 };
