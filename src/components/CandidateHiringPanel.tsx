@@ -74,7 +74,7 @@ export function CandidateHiringPanel({ candidateId }: { candidateId: string }) {
         <p className="text-sm text-red-600 dark:text-red-400" role="alert" data-testid="candidate-hiring-failed">{text.loadFailed}</p>
       ) : empty ? (
         <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400" data-testid="candidate-hiring-empty">
-          <Briefcase className="h-4 w-4" aria-hidden="true" />{text.empty}
+          <Briefcase className="h-4 w-4 flex-shrink-0" aria-hidden="true" />{text.empty}
         </div>
       ) : (
         <div className="space-y-5 text-sm">

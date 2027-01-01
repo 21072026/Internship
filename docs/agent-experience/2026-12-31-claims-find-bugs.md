@@ -137,3 +137,5 @@
   (`scrollWidth > innerWidth`) is green then. Compare the range of a button's contents with its box, in German.
 - **React #418 on every page of a local demo server is the build, not the code:** `NEXT_PUBLIC_APP_ENV` was given to
   `next start` only. Check the live page before looking for a cause.
+- **1024 px is the width nobody looks at (round 206).** Phone and 1366 px were clean; with the sidebar open a card in a
+  three-column grid is narrower than a phone. Buttons in a `flex-shrink-0` row end up under the next card.
