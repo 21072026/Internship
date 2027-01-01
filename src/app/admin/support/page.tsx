@@ -30,6 +30,7 @@ import { NoMatches } from '@/components/ui/NoMatches';
 import { useListState } from '@/lib/useListState';
 import { knownValue } from '@/lib/listUrlState';
 import { ListCapNote } from '@/components/ui/ListCapNote';
+import { recordChanged } from '@/lib/recordChange';
 
 type Status = 'OPEN' | 'IN_PROGRESS' | 'CLOSED';
 
@@ -107,6 +108,7 @@ export default function AdminSupportPage() {
         setAttachments([]);
         if (fileRef.current) fileRef.current.value = '';
         await load();
+        recordChanged();
       } else {
         setErr(adminFailure(res, await res.json().catch(() => null), t));
       }
@@ -168,10 +170,10 @@ export default function AdminSupportPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ticketId, ...data }),
       });
-      if (res.ok) await load();
+      if (res.ok) { await load(); recordChanged(); }
       else {
         const said = adminFailure(res, await res.json().catch(() => null), t);
-        if (res.status === 409) await load();
+        if (res.status === 409) { await load(); recordChanged(); }
         setErr(said);
       }
     } catch {

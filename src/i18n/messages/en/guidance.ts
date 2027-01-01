@@ -117,6 +117,8 @@ const messages = {
   // The count badges beside a navigation entry. On every page of a signed-in shell,
   // so they do not live in the (large) blocks of the pages they point at.
   navBadges: {
+    companyInquiries: 'New inquiries: {count}',
+    support: 'Open support requests: {count}',
     mentorApplications: '{count} applications waiting for review',
     hiring: '{count} hiring items need a decision',
     offers: '{count} outstanding offers',
