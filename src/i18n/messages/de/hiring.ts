@@ -196,7 +196,7 @@ const messages: typeof en = {
   },
   placements: {
     title: 'Vermittlungen',
-    subtitle: 'Eine Zeile pro Einstellung: wer wohin vermittelt wurde, welcher Mentorin bzw. welchem Mentor und welcher Quelle sie zugerechnet wird und ob sie abgerechnet ist. Die Zeile entsteht automatisch, wenn eine Beziehung deine Einstellungsphase erreicht, und wird als storniert markiert — nie gelöscht —, wenn sie diese wieder verlässt.',
+    subtitle: 'Eine Zeile pro Einstellung: wer wohin vermittelt wurde, wem und welcher Quelle sie zugerechnet wird und ob sie abgerechnet ist. Die Einstellungsphase legt Zeilen an und storniert sie, gelöscht wird keine.',
     empty: 'Noch keine Vermittlungen.',
     notStated: 'nicht angegeben',
     reversed: 'storniert',

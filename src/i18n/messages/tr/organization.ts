@@ -455,7 +455,6 @@ const messages: typeof en = {
     none: 'Henüz kurum yok',
     searchPlaceholder: 'Kurum ara...',
     tenantScopeNote: 'Kendi kurumunu yönetiyorsun. Yeni kurum oluşturmak ve başka kurumları düzenlemek süper yönetici yetkisi gerektirir.',
-    admins: 'Yöneticiler',
     inviteAdmin: 'Yönetici davet et',
     inviteAdminTitle: '{org} için yönetici davet et',
     inviteAdminHint: 'Kişi bu kurumun yöneticisi olarak, kurumun kendi ürün sitesinde kaydolur. Yalnızca bağlantı oluşturup kendin paylaşmak için e-postayı boş bırak. Bağlantı bir kez kullanılabilir ve 7 gün sonra geçersiz olur.',

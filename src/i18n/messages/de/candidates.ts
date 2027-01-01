@@ -355,7 +355,7 @@ const messages: typeof en = {
   skillAdmin: {
     showMore: 'Mehr anzeigen ({shown} von {total})',
     title: 'Skills',
-    subtitle: 'Das Skill-Vokabular, nach dem deine Organisation abgleicht. Bezeichnungen in allen drei Sprachen korrigieren, die Schreibweisen ergänzen, die Leute tippen, zwei gleiche Skills zusammenführen, einen nicht mehr wählbaren stilllegen und festhalten, welche Skills enge Nachbarn sind.',
+    subtitle: 'Die Skills, nach denen deine Organisation abgleicht. Korrigiere Bezeichnungen, ergänze Schreibweisen, führe Dubletten zusammen und lege still, was niemand mehr wählen soll.',
     tabVocabulary: 'Vokabular',
     tabQueue: 'Prüfliste',
     search: 'Skills suchen…',

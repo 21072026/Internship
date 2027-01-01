@@ -262,8 +262,8 @@ export default function PlacementsPage() {
             )}
           </div>
         )}
-        <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700">
-          <table role="table" className="stack-table min-w-full text-sm" data-testid="placements-table">
+        <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white dark:border-gray-700">
+          <table role="table" className="stack-table sticky-actions min-w-full text-sm" data-testid="placements-table">
             <thead role="rowgroup" className="text-left text-xs uppercase text-gray-500 dark:text-gray-400">
               <tr role="row">
                 <SortTh sort={sort} by="placedAt" role="columnheader" scope="col" className="px-3 py-2">{p.columns.placedAt}</SortTh>

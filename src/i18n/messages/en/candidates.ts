@@ -364,7 +364,7 @@ const messages = {
   skillAdmin: {
     showMore: 'Show more ({shown} of {total})',
     title: 'Skills',
-    subtitle: 'The skill vocabulary your organisation matches on. Fix a label in all three languages, add the spellings people type, merge two skills that are one, retire one nobody should pick any more, and record which skills are close neighbours.',
+    subtitle: 'The skills your organization matches on. Correct the labels, add the spellings people type, merge duplicates and retire what nobody should pick any more.',
     tabVocabulary: 'Vocabulary',
     tabQueue: 'Review queue',
     search: 'Search skills…',

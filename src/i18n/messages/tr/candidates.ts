@@ -355,7 +355,7 @@ const messages: typeof en = {
   skillAdmin: {
     showMore: 'Daha fazla göster ({shown} / {total})',
     title: 'Beceriler',
-    subtitle: 'Kurumunun eşleştirmede kullandığı beceri sözlüğü. Etiketi üç dilde düzelt, insanların yazdığı yazımları ekle, aynı olan iki beceriyi birleştir, artık seçilmemesi gerekeni emekliye ayır ve hangi becerilerin yakın komşu olduğunu kaydet.',
+    subtitle: 'Kurumunun eşleştirmede kullandığı beceriler. Etiketleri düzelt, insanların yazdığı yazımları ekle, aynı olanları birleştir, artık seçilmemesi gerekeni emekliye ayır.',
     tabVocabulary: 'Sözlük',
     tabQueue: 'İnceleme kuyruğu',
     search: 'Beceri ara…',

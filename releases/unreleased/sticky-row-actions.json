@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "On a small laptop or a tablet the buttons at the end of a wide row (placements, organizations, skills, sources) stay at the right edge while the rest scrolls sideways (`.sticky-actions`); they were cut off next to the sidebar. An organization's links share one column. The introductions of placements and skills are two sentences instead of four.",
+  "notes": {
+    "en": [
+      "On a small laptop the buttons at the end of wide tables stay in sight."
+    ],
+    "tr": [
+      "Küçük dizüstü ekranda geniş tabloların sonundaki düğmeler artık görünür kalıyor."
+    ],
+    "de": [
+      "Auf einem kleinen Laptop bleiben die Schaltflächen am Ende breiter Tabellen sichtbar."
+    ]
+  }
+}

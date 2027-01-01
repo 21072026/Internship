@@ -437,28 +437,6 @@ export default function AdminOrganizationsPage() {
     }
   };
 
-  // Which product a tenant is (#2350). Super-admin only on the server; the
-  // select is disabled for everyone else to match, but that check is cosmetic —
-  // the API is the control.
-  const changeVertical = async (id: string, next: string) => {
-    setSaving(true);
-    setError(null);
-    try {
-      const res = await sendRequest('/api/admin/organizations', {
-        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id, vertical: next }),
-      });
-      if (res.ok) await load();
-      // A move can now be REFUSED (409 `vertical_move_email_conflict`, #2590: it
-      // would give one e-mail two accounts in the same product). Say so — the
-      // select just snaps back to the stored value, and a silent snap-back reads
-      // as "the click did not register". `adminErrors` words it.
-      else setError(adminFailure(res, await res.json().catch(() => ({})), t));
-    } finally {
-      setSaving(false);
-    }
-  };
-
   // Branding editor (#546).
   const [brandOrgId, setBrandOrgId] = useState('');
   const [brandName, setBrandName] = useState('');
@@ -776,10 +754,7 @@ export default function AdminOrganizationsPage() {
   const q = search.trim();
   const filtered = orgs.filter((o) => matchesSearch(q, [o.name, o.slug]));
   const { rows: ordered, sort } = useTableSort(filtered, { name: (o) => o.name, plan: (o) => o.plan, users: (o) => o.counts.users, relations: (o) => o.counts.relations, companies: (o) => o.counts.companies });
-  // A super admin's world has one product today, and a cross-world move is refused
-  // by the API (per-world super admins): with one choice there is nothing to show.
   const newOrg = useNewItem(false);
-  const pickVertical = superAdmin && verticals.length > 1;
   // A column no listed organization can fill (a sales tenant has no cohorts) is not drawn.
   const listHas = (cap: VerticalCapability) => orgs.some((o) => verticalCapabilities(o.vertical).includes(cap));
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
@@ -880,21 +855,19 @@ export default function AdminOrganizationsPage() {
           <NoMatches onClear={() => setList({ q: '' })} />
         ) : (
           <div className="overflow-x-auto">
-            <table role="table" className="stack-table w-full text-sm">
+            <table role="table" className="stack-table sticky-actions w-full text-sm">
               <thead role="rowgroup">
                 <tr role="row" className="text-left text-gray-500 border-b border-gray-100">
                   <SortTh sort={sort} by="name" role="columnheader" className="py-2 pr-4">{t.organizations.name}</SortTh>
                   <th role="columnheader" className="py-2 pr-4">{t.organizations.slug}</th>
                   <SortTh sort={sort} by="plan" role="columnheader" className="py-2 pr-4">{t.organizations.plan}</SortTh>
-                  {pickVertical && <th role="columnheader" className="py-2 pr-4">{t.organizations.vertical}</th>}
                   <SortTh sort={sort} by="users" role="columnheader" className="py-2 pr-4">{t.organizations.users}</SortTh>
                   <SortTh sort={sort} by="relations" role="columnheader" className="py-2 pr-4">{t.organizations.relations}</SortTh>
                   {listHas('projects') && <th role="columnheader" className="py-2 pr-4">{t.organizations.projects}</th>}
                   <SortTh sort={sort} by="companies" role="columnheader" className="py-2 pr-4">{t.organizations.companies}</SortTh>
                   {listHas('mentorship') && <th role="columnheader" className="py-2 pr-4">{t.organizations.cohorts}</th>}
                   {listHas('sourcing') && <th role="columnheader" className="py-2 pr-4">{t.organizations.sources}</th>}
-                  <th role="columnheader" className="py-2 pr-4">{t.organizations.orgSettingsOpen}</th>
-                  {superAdmin && <th role="columnheader" className="py-2 pr-4">{t.organizations.admins}</th>}
+                  <th role="columnheader" className="py-2 pl-3">{t.listView.actions}</th>
                 </tr>
               </thead>
               <tbody role="rowgroup">
@@ -927,25 +900,14 @@ export default function AdminOrganizationsPage() {
                         <span data-testid={`org-plan-${o.id}`}>{o.plan}</span>
                       )}
                     </td>
-                    {pickVertical && <td role="cell" data-label={t.organizations.vertical} className="py-2 pr-4">
-                      <select
-                        aria-label={t.organizations.vertical}
-                        data-testid={`org-vertical-${o.id}`}
-                        value={o.vertical}
-                        disabled={saving}
-                        onChange={(e) => changeVertical(o.id, e.target.value)}
-                        className="rounded-lg border border-gray-300 px-2 py-1 text-xs disabled:opacity-60"
-                      >
-                        {verticals.map((v) => <option key={v} value={v}>{v}</option>)}
-                      </select>
-                    </td>}
                     <td role="cell" data-label={t.organizations.users} className="py-2 pr-4"><Usage used={o.counts.users} limit={o.limits.maxUsers} /></td>
                     <td role="cell" data-label={t.organizations.relations} className="py-2 pr-4"><Usage used={o.counts.relations} limit={o.limits.maxActiveRelations} /></td>
                     {listHas('projects') && <td role="cell" data-label={t.organizations.projects} className="py-2 pr-4"><Usage used={o.counts.projects} limit={o.limits.maxProjects} /></td>}
                     <td role="cell" data-label={t.organizations.companies} className="py-2 pr-4">{o.counts.companies}</td>
                     {listHas('mentorship') && <td role="cell" data-label={t.organizations.cohorts} className="py-2 pr-4">{o.counts.cohorts}</td>}
                     {listHas('sourcing') && <td role="cell" data-label={t.organizations.sources} className="py-2 pr-4">{o.counts.sources}</td>}
-                    <td role="cell" data-label={t.organizations.orgSettingsOpen} className="py-2 pr-4">
+                    <td role="cell" className="py-2 pl-3">
+                      <div className="flex flex-col items-start gap-1 max-md:flex-row max-md:flex-wrap max-md:gap-x-3">
                       <button
                         type="button"
                         data-testid={`org-settings-open-${o.id}`}
@@ -953,16 +915,14 @@ export default function AdminOrganizationsPage() {
                           selectSettingsOrg(o.id);
                           document.getElementById('org-settings')?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
                         }}
-                        className="mr-3 text-xs text-blue-600 hover:underline"
+                        className="text-xs text-blue-600 hover:underline"
                       >
                         {t.organizations.orgSettingsOpen}
                       </button>
-                      <Link href={`/admin/organizations/${o.id}/pipeline`} className="text-blue-600 hover:underline text-xs">
+                      <Link href={`/admin/organizations/${o.id}/pipeline`} className="whitespace-nowrap text-xs text-blue-600 hover:underline">
                         {t.organizations.editPipeline}
                       </Link>
-                    </td>
-                    {superAdmin && (
-                      <td role="cell" data-label={t.organizations.admins} className="py-2 pr-4">
+                      {superAdmin && (
                         <button
                           type="button"
                           data-testid={`org-invite-admin-${o.id}`}
@@ -979,8 +939,9 @@ export default function AdminOrganizationsPage() {
                           <UserPlus className="h-3.5 w-3.5" />
                           {t.organizations.inviteAdmin}
                         </button>
-                      </td>
-                    )}
+                      )}
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>

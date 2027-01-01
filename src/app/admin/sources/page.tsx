@@ -180,7 +180,7 @@ export default function AdminSourcesPage() {
           <NoMatches onClear={() => set({ search: '' })} />
         ) : (
           <div className="overflow-x-auto">
-            <table role="table" className="stack-table w-full text-sm">
+            <table role="table" className="stack-table sticky-actions w-full text-sm">
               <thead role="rowgroup">
                 <tr role="row" className="text-left text-gray-500 border-b border-gray-100">
                   <SortTh sort={sort} by="name" role="columnheader" className="py-2 pr-4">{t.sources.name}</SortTh>

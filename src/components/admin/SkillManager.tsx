@@ -327,7 +327,7 @@ function Vocabulary() {
         </p>
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900">
-          <table role="table" className="stack-table w-full text-sm" data-testid="skill-admin-table">
+          <table role="table" className="stack-table sticky-actions w-full text-sm" data-testid="skill-admin-table">
             <thead role="rowgroup">
               <tr role="row" className="border-b border-gray-200 dark:border-gray-800 text-left text-gray-500 dark:text-gray-400">
                 <th role="columnheader" className="px-4 py-3 font-medium">{m.colSkill}</th>
