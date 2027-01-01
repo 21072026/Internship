@@ -6,6 +6,7 @@ import { programPeopleWhere, programRelationWhere } from '@/lib/programScopeRule
 import { requireRoleOrPermission } from '@/lib/authz';
 import { parseListSort, userOrderBy } from '@/lib/listSort';
 import { prisma } from '@/lib/prisma';
+import { INTERVIEWER_WHERE } from '@/lib/interviewerWhere';
 import { pairAttentionWhere } from '@/lib/quietNow';
 import { FOLLOW_UP_LATE_FILTER, QUIET_FILTER } from '@/lib/unassignedCandidates';
 import { resolveOrgId } from '@/lib/orgScope';
@@ -180,6 +181,8 @@ export async function GET(request: Request) {
     return await withTenantScope(session, async () => {
       // Mentors get a minimal, PII-free directory of active mentors/admins —
       // just enough for the project owner/member picker (#618).
+      // `for=interview`: only who can be given a scorecard.
+      const interviewers = new URL(request.url).searchParams.get('for') === 'interview' ? INTERVIEWER_WHERE : {};
       if (session.user.role === 'MENTOR') {
         const users = await prisma.user.findMany({
           where: withinTenant<Prisma.UserWhereInput>(
@@ -189,6 +192,7 @@ export async function GET(request: Request) {
                 { role: { in: ['MENTOR', 'ADMIN'] } },
                 { role: 'MENTEE', menteeRelations: { some: { mentorId: session.user.id } } },
               ],
+              AND: [interviewers],
             },
             tenant,
           ),
@@ -250,7 +254,7 @@ export async function GET(request: Request) {
       // an `AND`, so the search's `OR` and the tag filter's `AND` above can
       // neither widen nor replace it.
       const programScope: Prisma.UserWhereInput[] = grants ? [programPeopleWhere(grants) as Prisma.UserWhereInput] : [];
-      const where = withinTenant<Prisma.UserWhereInput>({ AND: [filters, searchFilter, rolesFilter, ...programScope] }, tenant);
+      const where = withinTenant<Prisma.UserWhereInput>({ AND: [filters, searchFilter, rolesFilter, interviewers, ...programScope] }, tenant);
 
       // Mentor picker with capacity/availability (#942): same `where` filters
       // as everything else here, but the response needs two computed fields no

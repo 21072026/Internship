@@ -28,6 +28,7 @@ const messages = {
     cancel: 'Cancel',
   },
   interviewRequests: {
+    scoreIt: 'Score this interview', scoreItHint: 'Each of them fills in a scorecard; afterwards you record the decision.', scorersMissing: 'Choose who scores the interview.', openPanel: 'Open the scorecards',
     filterAll: 'All', searchPlaceholder: 'Search candidate, role or company…',
     title: 'Interview requests', subtitle: 'Review company interview requests for shortlisted candidates.', shortlistAction: 'Shortlist candidate', selectCandidate: 'Select a candidate', interviewRequest: 'Interview request', requestInterview: 'Request interview', proposedSlots: 'Proposed slots', note: 'Optional note', approve: 'Approve', decline: 'Decline', meetingContext: 'Scheduling interview request {requestId} for requisition {requisition}.', pipelineRecommendation: 'Recommended next step: move the candidate to Interview pending.', addSlot: 'Add slot', removeSlot: 'Remove', slotsCount: '{count} / {max} slots', declineDialogTitle: 'Decline interview request', declineDialogHint: 'Choose the main reason. The company will see it with the decision.', declineReasonLabel: 'Reason', declineReasonPlaceholder: 'Select a reason', declineNoteLabel: 'Additional note (optional)', declineNotePlaceholder: 'Add context for the company, if useful.', declineCancel: 'Cancel', declineConfirm: 'Decline request', declineReasonDisplay: 'Reason',
     slotPassed: 'Passed', schedulePick: 'Pick the interview time', scheduleOther: 'Another time', scheduleOtherHint: 'Not one of the proposed slots — the company will be told the time you set.', scheduleTimeZone: 'Time zone', scheduleGuests: 'Interviewers from the company (e-mail, comma-separated)', scheduleGuestsHint: 'Each address gets its own invitation and can reply without an account.', scheduleConfirm: 'Schedule interview', scheduledAt: 'Scheduled: {when}', openMeeting: 'Open meeting', cancelRequest: 'Cancel interview', cancelReason: 'Reason (optional)', cancelConfirm: 'Confirm cancellation', cancelledWithReason: 'Cancelled: {reason}', cancelledNoReason: 'Cancelled.', meetingLinked: 'The interview meeting has been created — see it below.', rejectedGuests: 'Already in the programme and reached as participants: {emails}',
@@ -105,6 +106,7 @@ const messages = {
     requested: 'Requested {when}', proposedSlots: 'Proposed times', decidedBy: 'Decided by {name} {when}',
   },
   interviewPanel: {
+    findColleague: 'Find a colleague…', created: 'Panel created.',
     statusAll: 'All', statusToScore: 'Your score is missing', statusToDecide: 'Awaiting a decision',
     outcomeTitle: 'Outcome',
     outcomeHint: 'All scores are in, or the panel was closed. Record what happens next for the candidate\'s application; the company is told the outcome only — never the scores.',

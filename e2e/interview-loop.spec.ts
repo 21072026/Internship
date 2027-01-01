@@ -81,8 +81,8 @@ test.afterAll(async () => {
   await prisma.application.deleteMany({ where: { menteeId: menteeUser?.id } }).catch(() => {});
   await prisma.companyInterest.deleteMany({ where: { menteeId: menteeUser?.id } }).catch(() => {});
   await prisma.mentorshipRelation.deleteMany({ where: { id: relation?.id } }).catch(() => {});
-  await prisma.requisition.deleteMany({ where: { id: { in: [req?.id, req2?.id, req3?.id].filter((id): id is string => Boolean(id)) } } }).catch(() => {});
-  await prisma.user.deleteMany({ where: { email: { in: Object.values(emails) } } }).catch(() => {});
+  await prisma.requisition.deleteMany({ where: { orgId: org?.id ?? 'none' } }).catch(() => {});
+  await prisma.user.deleteMany({ where: { OR: [{ email: { in: Object.values(emails) } }, { orgId: org?.id ?? 'none' }] } }).catch(() => {});
   await prisma.company.deleteMany({ where: { id: company?.id } }).catch(() => {});
   await prisma.organization.deleteMany({ where: { id: org?.id } }).catch(() => {});
 });
@@ -324,6 +324,61 @@ test('a panel everyone has scored waits for a decision, and takes it without bei
   expect(sealed.outcome).toBe('OFFER');
   expect(sealed.closedAt).not.toBeNull();
   expect(await queued()).toEqual([]);
+});
+
+test('the queue schedules an interview with its length, its room and the people who score it', async ({ page }) => {
+  const role = await prisma.requisition.create({ data: { orgId: org.id, companyId: company.id, title: `Loop Scored ${stamp}`, openings: 1, requiredSkills: [] }, select: { id: true } });
+  const request = await prisma.interviewRequest.create({
+    data: { orgId: org.id, companyId: company.id, requisitionId: role.id, menteeId: menteeUser.id, status: 'APPROVED', proposedSlots: [SLOT_B] },
+    select: { id: true },
+  });
+  await signInAsFreshUser(page, emails.admin, PW, '/admin');
+  await gotoSettled(page, '/admin/interview-requests?status=APPROVED');
+  const card = page.getByTestId(`interview-request-${request.id}`);
+  await card.getByTestId('meeting-duration-select').selectOption('60');
+  await card.getByTestId('interview-meet-link').fill('http://not-secure.example/room');
+  await card.getByTestId('interview-scored').check();
+  await card.getByTestId('interview-schedule').click();
+  // Asked for a score, and nobody named to give one.
+  await expect(card.getByRole('alert')).toContainText('Choose who scores');
+  await card.getByTestId(`interview-scorers-${mentorUser.id}`).check();
+  await card.getByTestId('interview-schedule').click();
+  // The refusal says it is the link.
+  await expect(card.getByTestId('meet-link-refusal')).toBeVisible();
+  await card.getByTestId('interview-meet-link').fill('https://meet.google.com/abc-defg-hij');
+  await card.getByTestId('interview-schedule').click();
+  await expect.poll(async () => (await prisma.interviewRequest.findUniqueOrThrow({ where: { id: request.id } })).status).toBe('SCHEDULED');
+  const row = await prisma.interviewRequest.findUniqueOrThrow({ where: { id: request.id }, include: { meeting: true, panel: { include: { members: true } } } });
+  expect(row.meeting).toMatchObject({ durationMinutes: 60, meetLink: 'https://meet.google.com/abc-defg-hij' });
+  expect(row.panel?.members.map((m) => m.userId)).toEqual([mentorUser.id]);
+
+  await gotoSettled(page, '/admin/interview-requests?status=SCHEDULED');
+  await card.getByTestId('interview-open-panel').click();
+  await expect(page).toHaveURL(new RegExp(`/interviews/${row.panelId}`));
+});
+
+test('a panel is made from the form behind its button', async ({ page }) => {
+  const observer = await prisma.user.create({ data: { email: uniqueEmail('loop-observer'), password: 'x', fullName: 'Loop Observer', role: 'ADMIN', adminLevel: 'OBSERVER', orgId: org.id }, select: { id: true } });
+  await signInAsFreshUser(page, emails.admin, PW, '/admin');
+  await gotoSettled(page, '/interviews');
+  await expect(page.getByTestId('panel-form')).toHaveCount(0);
+  await page.getByTestId('panel-open').click();
+  // A read-only administrator can never fill in a scorecard, and a mentor is not offered their mentees.
+  await expect(page.getByTestId(`panel-interviewers-${adminUser.id}`)).toBeVisible();
+  await expect(page.getByTestId(`panel-interviewers-${observer.id}`)).toHaveCount(0);
+  const offered = (await (await mentorCtx.get('/api/users?view=picker&for=interview')).json()).users.map((p: { id: string }) => p.id);
+  expect(offered).toContain(adminUser.id);
+  expect(offered).not.toContain(observer.id);
+  expect(offered).not.toContain(menteeUser.id);
+  const ghost = await admin.post('/api/interview-panels', { data: { subjectId: menteeUser.id, interviewerIds: [observer.id] } });
+  expect((await ghost.json()).code).toBe('no_valid_interviewers');
+  await page.getByTestId('panel-subject').selectOption(menteeUser.id);
+  await page.getByTestId(`panel-interviewers-${mentorUser.id}`).check();
+  await page.getByTestId('panel-create').click();
+  await expect(page.getByTestId('panel-form')).toHaveCount(0);
+  const made = await prisma.interviewPanel.findFirstOrThrow({ where: { orgId: org.id }, orderBy: { createdAt: 'desc' }, include: { members: true } });
+  expect(made.members.map((m) => m.userId)).toEqual([mentorUser.id]);
+  await expect(page.getByTestId(`panel-${made.id}`)).toBeVisible();
 });
 
 test('a cancellation writes CANCELLED and takes the meeting off the calendars without deleting it', async () => {

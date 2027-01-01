@@ -4,6 +4,7 @@ import { requireCapability } from '@/lib/capabilityGate';
 import { authOptions } from '@/lib/auth';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { INTERVIEWER_WHERE } from '@/lib/interviewerWhere';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
@@ -57,7 +58,7 @@ export async function POST(request: Request) {
     // Everyone on the panel has to be a real, active account that can actually
     // sign in and score — a ghost member would block completion for ever.
     const interviewers = await prisma.user.findMany({
-      where: withinTenant<Prisma.UserWhereInput>({ id: { in: [...new Set(interviewerIds)] }, isActive: true, role: { in: ['ADMIN', 'MENTOR'] } }, tenant),
+      where: withinTenant<Prisma.UserWhereInput>({ id: { in: [...new Set(interviewerIds)] }, ...INTERVIEWER_WHERE }, tenant),
       select: { id: true, fullName: true },
     });
     if (interviewers.length === 0) {

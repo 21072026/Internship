@@ -12,6 +12,10 @@ import { formatDateTimeWithZone } from '@/lib/relativeTime';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { parseWallClockInZone, timeZoneOptions, viewerTimeZone } from '@/lib/timezone';
 import { Select } from '@/components/ui/Select';
+import { ColleagueChecklist } from '@/components/ColleagueChecklist';
+import { LinkRefusalNotice, MeetLinkHint, readLinkRefusal, type MeetingLinkRefusal } from '@/components/meeting/MeetLinkField';
+import { MeetingDurationSelect } from '@/components/meeting/MeetingDurationSelect';
+import { DEFAULT_MEETING_MINUTES } from '@/lib/meetingDuration';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
@@ -38,6 +42,7 @@ type Item = {
   proposedSlots: unknown;
   createdAt: string;
   meetingId: string | null;
+  panelId: string | null;
   scheduledAt: string | null;
   cancelReason: string | null;
   declineReasonCode: string | null;
@@ -66,23 +71,39 @@ function ScheduleForm({ item, slots, zone, locale, text, onDone }: {
   const [other, setOther] = useState('');
   const [timeZone, setTimeZone] = useState(zone);
   const [guests, setGuests] = useState('');
+  const [minutes, setMinutes] = useState(DEFAULT_MEETING_MINUTES);
+  const [link, setLink] = useState('');
+  const [linkRefusal, setLinkRefusal] = useState<MeetingLinkRefusal | null>(null);
+  // Who scores it (#1846): a panel is convened with the meeting. Nobody is a fine answer too.
+  const [scored, setScored] = useState(false);
+  const [interviewers, setInterviewers] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const submit = async () => {
     setError('');
     setNotice('');
+    setLinkRefusal(null);
     const slot = choice === 'other' ? parseWallClockInZone(other, timeZone)?.toISOString() : choice;
     if (!slot) { setError(text.errors.saveFailed); return; }
     const guestEmails = guests.split(/[,;\s]+/).map((v) => v.trim()).filter(Boolean);
+    if (scored && interviewers.size === 0) { setError(text.scorersMissing); return; }
     setBusy(true);
     try {
       const res = await sendRequest(`/api/interview-requests/${item.id}/schedule`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ slot, timeZone, ...(guestEmails.length ? { guestEmails } : {}), ...(choice === 'other' ? { override: true } : {}) }),
+        body: JSON.stringify({
+          slot, timeZone, durationMinutes: minutes,
+          ...(link.trim() ? { meetLink: link.trim() } : {}),
+          ...(guestEmails.length ? { guestEmails } : {}),
+          ...(choice === 'other' ? { override: true } : {}),
+          ...(scored ? { createPanel: true, interviewerIds: [...interviewers] } : {}),
+        }),
       });
       const data = await res.json().catch(() => ({}));
+      const refusal = res.ok ? null : readLinkRefusal(data);
+      if (refusal) { setLinkRefusal(refusal); return; }
       if (!res.ok) { setError(data.code === 'slot_in_past' ? text.errors.slotInPast : apiFailure(res, data, t, { fallback: text.errors.saveFailed })); return; }
       if (Array.isArray(data.rejectedGuests) && data.rejectedGuests.length > 0) {
         setNotice(text.rejectedGuests.replace('{emails}', data.rejectedGuests.join(', ')));
@@ -117,11 +138,22 @@ function ScheduleForm({ item, slots, zone, locale, text, onDone }: {
       </div>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <Select label={text.scheduleTimeZone} value={timeZone} onChange={(e) => setTimeZone(e.target.value)} options={timeZoneOptions(timeZone)} data-testid="interview-timezone" />
+        <MeetingDurationSelect value={minutes} onChange={setMinutes} disabled={busy} />
         <div>
           <Input label={text.scheduleGuests} value={guests} onChange={(e) => setGuests(e.target.value)} placeholder="name@company.example" data-testid="interview-guests" />
           <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{text.scheduleGuestsHint}</p>
         </div>
+        <div>
+          <Input label={t.meetings.meetLink} hint={t.meetings.meetLinkHint} value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://meet.google.com/abc-defg-hij" data-testid="interview-meet-link" />
+          <MeetLinkHint link={link} className="mt-1" />
+        </div>
       </div>
+      <label className="flex min-h-9 cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+        <input type="checkbox" className="h-5 w-5 shrink-0" checked={scored} onChange={(e) => setScored(e.target.checked)} data-testid="interview-scored" />
+        <span>{text.scoreIt}</span>
+      </label>
+      {scored && <ColleagueChecklist legend={t.interviewPanel.interviewers} hint={text.scoreItHint} chosen={interviewers} onChange={setInterviewers} testId="interview-scorers" />}
+      {linkRefusal && <LinkRefusalNotice refusal={linkRefusal} />}
       {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
       {notice && <p role="status" className="text-sm text-amber-700 dark:text-amber-300">{notice}</p>}
       <May permission="company.write"><Button size="sm" loading={busy} onClick={() => void submit()} data-testid="interview-schedule">{text.scheduleConfirm}</Button></May>
@@ -353,6 +385,11 @@ export function InterviewRequestsQueue({ mentor = false }: { mentor?: boolean })
                     {meetingHref && (
                       <Link href={meetingHref} className="text-sm font-medium text-blue-600 dark:text-blue-400" data-testid="interview-open-meeting">
                         {text.openMeeting}
+                      </Link>
+                    )}
+                    {item.panelId && (
+                      <Link href={`/interviews/${item.panelId}`} className="text-sm font-medium text-blue-600 dark:text-blue-400" data-testid="interview-open-panel">
+                        {text.openPanel}
                       </Link>
                     )}
                     <CancelForm item={item} text={text} onDone={load} />
