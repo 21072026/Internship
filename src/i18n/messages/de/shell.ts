@@ -236,6 +236,7 @@ const messages: typeof en = {
     chooseFile: 'Datei auswählen',
     noFileChosen: 'Keine Datei ausgewählt',
     onThisPage: 'Auf dieser Seite',
+    exportCsv: 'CSV exportieren',
     exportLocked: 'Exporte (CSV / Excel) sind im Program-Plan enthalten.',
     // A stage move made by an unattended job, not a person (#2527).
     systemActor: 'System',

@@ -57,7 +57,7 @@ const messages: typeof en = {
     publishHint: 'Ihre offenen Stellen sehen nur angemeldete Kandidat:innen. Sie können jeder Stelle auch eine öffentliche Seite zum Teilen geben.',
     publishHintLink: 'Zur Einstellung',
     title: 'Stellenanforderungen', subtitle: 'Strukturierten Personalbedarf und offene Stellen verwalten.', create: 'Anforderung erstellen', edit: 'Bearbeiten', save: 'Speichern', cancel: 'Abbrechen', close: 'Anforderung stornieren', closeConfirm: '„{title}“ stornieren? Danach kann sich niemand mehr bewerben. Bewerbungen und Verlauf bleiben erhalten, über Bearbeiten lässt sich die Stelle wieder öffnen.', closeKeep: 'Behalten', details: 'Details',
-    requisitionTitle: 'Titel', description: 'Beschreibung', openings: 'Stellen', filled: 'Besetzt', requiredSkills: 'Erforderliche Kenntnisse', skillsHint: 'Eine eingefügte Liste wird automatisch getrennt.', city: 'Stadt', workMode: 'Arbeitsmodell', startDate: 'Startdatum', owner: 'Verantwortlich', noOwner: 'Nicht zugewiesen', company: 'Unternehmen', status: 'Status',
+    createdOn: 'Angelegt am', requisitionTitle: 'Titel', description: 'Beschreibung', openings: 'Stellen', filled: 'Besetzt', requiredSkills: 'Erforderliche Kenntnisse', skillsHint: 'Eine eingefügte Liste wird automatisch getrennt.', city: 'Stadt', workMode: 'Arbeitsmodell', startDate: 'Startdatum', owner: 'Verantwortlich', noOwner: 'Nicht zugewiesen', company: 'Unternehmen', status: 'Status',
     applications: 'Bewerbungen', newApplications: '{n} neu',
     statuses: { DRAFT: 'Entwurf', OPEN: 'Offen', ON_HOLD: 'Pausiert', FILLED: 'Besetzt', CANCELLED: 'Storniert' },
     filters: { searchPlaceholder: 'Stellenanforderungen suchen...', allCompanies: 'Alle Unternehmen', allStatuses: 'Alle Status' },
@@ -165,7 +165,6 @@ const messages: typeof en = {
     title: 'Vermittlungen',
     subtitle: 'Eine Zeile pro Einstellung: wer wohin vermittelt wurde, welcher Mentorin bzw. welchem Mentor und welcher Quelle sie zugerechnet wird und ob sie abgerechnet ist. Die Zeile entsteht automatisch, wenn eine Beziehung deine Einstellungsphase erreicht, und wird als storniert markiert — nie gelöscht —, wenn sie diese wieder verlässt.',
     empty: 'Noch keine Vermittlungen.',
-    exportCsv: 'CSV exportieren',
     reversed: 'storniert',
     refPrompt: 'Rechnungsnummer oder Referenz',
     filters: {

@@ -1,6 +1,7 @@
 'use client';
 
 import { PeriodSelect } from '@/components/ui/PeriodSelect';
+import { ExportCsvLink } from '@/components/admin/ExportCsvLink';
 import { SearchSelect } from '@/components/ui/SearchSelect';
 import { SortTh, useTableSort } from '@/components/ui/SortTh';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
@@ -10,7 +11,7 @@ import { NoMatches } from '@/components/ui/NoMatches';
 import { ListCapNote } from '@/components/ui/ListCapNote';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Download, Receipt } from 'lucide-react';
+import { Receipt } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -124,14 +125,7 @@ export default function PlacementsPage() {
           <h1 className="text-2xl font-bold">{p.title}</h1>
           <p className="mt-1 max-w-3xl text-sm text-gray-600 dark:text-gray-300">{p.subtitle}</p>
         </div>
-        <a
-          href={`/api/admin/export/placements?${query}`}
-          className="inline-flex items-center gap-2 rounded-md border border-gray-300 px-3 py-2 text-sm font-medium hover:bg-gray-50 dark:border-gray-600 dark:hover:bg-gray-800"
-          data-testid="placements-export"
-        >
-          <Download className="h-4 w-4" aria-hidden />
-          {p.exportCsv}
-        </a>
+        <ExportCsvLink dataset="placements" qs={query} />
       </div>
 
       <OptionsError of={[companyOptions]} />
