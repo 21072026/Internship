@@ -161,3 +161,5 @@
   the address. Pass `fonts` (`cardFonts()`), and prove it by replacing `fetch` in a unit spec.
 - **Upload what people have (round 217).** Every upload test used a one-pixel PNG; a real phone photo (3 MB and up, turned
   by an EXIF note) was refused as a profile picture. Build one in the page's canvas and put the EXIF block in by hand.
+- **Press "reply" on every mail (round 219).** Nothing tested where an answer goes. Everything without its own Reply-To
+  went to the sending mailbox; `prepareEmail()` is the one place to set it.

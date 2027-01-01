@@ -586,6 +586,11 @@ The full round trip is in place:
   who wrote the mail, then stores a `Message` (`channel: EMAIL`) and notifies the
   other party — so it appears under **/messages/<relationId>**.
 
+Every other mail names the organization's support address (`orgSupportEmail()`) as
+`Reply-To`, set once in `prepareEmail()`, so an answer to an invitation or a reminder
+reaches the organization. `message` and `mentor-direct` are left out: a private answer
+must not end up at the support desk when no inbound domain is configured.
+
 ### How the writer is identified
 
 Two signals, in order:

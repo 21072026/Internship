@@ -544,7 +544,7 @@ const messages = {
     notificationBlackoutDatesHint: 'Days the programme is closed, as YYYY-MM-DD separated by commas (for example 2026-12-24, 2026-12-31). E-mails, push notifications and chat messages raised on such a day wait for the next open day — nothing is dropped. In-app notifications and security notices are never held.',
     notificationBlackoutWeekends: 'Hold e-mails and push notifications at weekends until Monday',
     supportEmail: 'Support email',
-    supportEmailHint: 'Your people see it on the support page and can write to it. Technical warnings (SSO certificate, roster import) go there too. If your branding has its own support e-mail, that one is used.',
+    supportEmailHint: 'Your people see it on the support page and can write to it, and an answer to one of our mails arrives there. Technical warnings (SSO certificate, roster import) go there too. If your branding has its own support e-mail, that one is used.',
     weeklyDigest: 'Send the weekly mentor digest',
     require2fa: 'Require two-factor authentication',
     require2faOff: 'Optional (recommended off only for testing)',
