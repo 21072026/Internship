@@ -131,7 +131,7 @@ export function CompanyActions({ company, onPage = false, onEdit, onChanged, onD
         method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ archived }),
       });
       if (!res.ok) return;
-      toast((archived ? c.archiving.archivedDone : c.archiving.restoredDone).replace('{name}', company.name));
+      toast((archived ? c.archiving.archivedDone : c.archiving.restoredDone).replace('{name}', company.name), 'success', archived ? { label: t.common.undo, onClick: () => void archive(false) } : undefined);
       await changed();
     } finally {
       archivingRef.current = false;

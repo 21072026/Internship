@@ -499,14 +499,15 @@ export default function AdminMenteeDetailPage() {
             {activeRelationId && hasMentorship && <RelationHealthBadge health={health[activeRelationId]} testId="relation-health" />}
             {/* Message / view-as shortcuts, right where the profile is read (#51). */}
             {/* A marketing lead is a record without a login: no inbox to message, no account to view as or to make a rep. */}
-            {!user.leadRecord && <UserQuickActions userId={user.id} role={user.role} account={{ email: user.email, isActive: user.isActive }} />}
-            {/* Convert right where the person is looked at (#1252). */}
-            {user.role && !user.leadRecord && <May permission="user.role_convert"><RoleConvertButton userId={user.id} fullName={user.fullName} role={user.role} onDone={load} /></May>}
             {!user.leadRecord && (
-              <May permission="user.reset_password"><Button variant="outline" size="sm" loading={resetting} onClick={resetPassword}>
-                <KeyRound className="h-4 w-4 mr-1" />
-                {t.candidateDetail.resetPassword}
-              </Button></May>
+              <UserQuickActions userId={user.id} role={user.role} account={{ email: user.email, isActive: user.isActive }}>
+                <May permission="user.reset_password"><Button variant="ghost" size="sm" loading={resetting} onClick={resetPassword}>
+                  <KeyRound className="h-4 w-4" aria-hidden />
+                  {t.candidateDetail.resetPassword}
+                </Button></May>
+                {/* Convert right where the person is looked at (#1252). */}
+                {user.role && <May permission="user.role_convert"><div data-keep-open><RoleConvertButton userId={user.id} fullName={user.fullName} role={user.role} onDone={load} /></div></May>}
+              </UserQuickActions>
             )}
           </div>
         </div>

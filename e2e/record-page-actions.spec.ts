@@ -69,11 +69,19 @@ test('a role is edited, and a company edited, archived and deleted, on its own p
     await dialog.getByLabel('Title').fill('New role');
     await dialog.locator('button[type="submit"]').click();
     await expect(dialog).toHaveCount(0);
-    expect((await prisma.requisition.findFirstOrThrow({ where: { orgId: org.id, title: 'New role' } })).companyId).toBe(second.id);
+    const added = await prisma.requisition.findFirstOrThrow({ where: { orgId: org.id, title: 'New role' } });
+    expect(added.companyId).toBe(second.id);
+    // And the company's page leads to its roles.
+    await prisma.requisition.update({ where: { id: added.id }, data: { status: 'OPEN' } });
+    await page.goto(`/admin/companies/${second.id}`);
+    await expect(page.getByTestId('company-detail-all-roles')).toHaveAttribute('href', `/admin/requisitions?companyId=${second.id}`);
+    await page.locator('#main-content').getByRole('link', { name: 'New role' }).click();
+    await expect(page).toHaveURL(new RegExp(`/admin/requisitions/${added.id}$`));
 
     // A switched-off person's page leads to their row, which is in the archive.
     await prisma.user.update({ where: { id: mentee.id }, data: { isActive: false } });
     await page.goto(`/admin/candidates/${mentee.id}`);
+    await page.getByTestId('user-more-actions').click();
     await page.getByTestId('quick-account').click();
     await expect(page.getByTestId(`user-row-${mentee.id}`)).toBeVisible();
   } finally {

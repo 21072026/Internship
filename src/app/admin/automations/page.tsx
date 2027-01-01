@@ -5,6 +5,7 @@ import { tabKeys } from '@/components/ui/rovingKeys';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, CopyPlus, FlaskConical, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
+import { MoreMenu } from '@/components/ui/MoreMenu';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Badge } from '@/components/ui/Badge';
@@ -456,7 +457,7 @@ export default function AdminAutomationsPage() {
                             <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-400" data-testid={`automation-warning-${r.id}`}>{A.enableWarning}</p>
                           )}
                         </div>
-                        <div className="flex flex-wrap items-center gap-1">
+                        <div className="relative flex flex-wrap items-center gap-1 max-sm:w-full">
                           <Button size="sm" variant="outline" onClick={() => simulate(r)} loading={busy === `sim-${r.id}`} data-testid={`automation-simulate-${r.id}`}>
                             <FlaskConical className="mr-1 h-4 w-4" />
                             {A.dryRun}
@@ -472,11 +473,20 @@ export default function AdminAutomationsPage() {
                           >
                             {r.enabled ? A.switchOff : A.switchOn}
                           </Button>
-                          <Button size="sm" variant="ghost" onClick={() => { setDraft(editDraft(r)); markSaved(); }} aria-label={A.edit} title={A.edit}><Pencil className="h-4 w-4" /></Button>
-                          <Button size="sm" variant="ghost" onClick={() => { setDraft({ ...editDraft(r), id: null, name: interpolate(t.common.copyOf, { name: r.name }).slice(0, 120) }); markSaved(); window.scrollTo({ top: 0 }); }} aria-label={t.common.makeCopy} title={t.common.makeCopy} data-testid={`automation-copy-${r.id}`}><CopyPlus className="h-4 w-4" /></Button>
-                          <Button size="sm" variant="ghost" onClick={() => move(i, -1)} disabled={i === 0 || busy === 'reorder'} aria-label={A.moveUp} title={A.moveUp}><ArrowUp className="h-4 w-4" /></Button>
-                          <Button size="sm" variant="ghost" onClick={() => move(i, 1)} disabled={i === rules.length - 1 || busy === 'reorder'} aria-label={A.moveDown} title={A.moveDown}><ArrowDown className="h-4 w-4" /></Button>
-                          <Button size="sm" variant="ghost" onClick={() => setPendingDelete(r)} aria-label={A.delete} title={A.delete}><Trash2 className="h-4 w-4" /></Button>
+                          <Button size="sm" variant="ghost" onClick={() => { setDraft(editDraft(r)); markSaved(); }} data-testid={`automation-edit-${r.id}`}><Pencil className="h-4 w-4" aria-hidden />{A.edit}</Button>
+                          <MoreMenu showLabel label={t.common.moreActions} testId={`automation-more-${r.id}`}>
+                            <Button size="sm" variant="ghost" onClick={() => { setDraft({ ...editDraft(r), id: null, name: interpolate(t.common.copyOf, { name: r.name }).slice(0, 120) }); markSaved(); window.scrollTo({ top: 0 }); }} data-testid={`automation-copy-${r.id}`}>
+                              <CopyPlus className="h-4 w-4" aria-hidden />{t.common.makeCopy}
+                            </Button>
+                            {/* Stays open: a rule often moves more than one place. */}
+                            <div data-keep-open>
+                              <Button size="sm" variant="ghost" onClick={() => move(i, -1)} disabled={i === 0 || busy === 'reorder'} data-testid={`automation-up-${r.id}`}><ArrowUp className="h-4 w-4" aria-hidden />{A.moveUp}</Button>
+                              <Button size="sm" variant="ghost" onClick={() => move(i, 1)} disabled={i === rules.length - 1 || busy === 'reorder'} data-testid={`automation-down-${r.id}`}><ArrowDown className="h-4 w-4" aria-hidden />{A.moveDown}</Button>
+                            </div>
+                            <Button size="sm" variant="ghost" className="text-red-600 dark:text-red-400" onClick={() => setPendingDelete(r)} data-testid={`automation-delete-${r.id}`}>
+                              <Trash2 className="h-4 w-4" aria-hidden />{A.delete}
+                            </Button>
+                          </MoreMenu>
                         </div>
                       </div>
                       {simulations[r.id] && <SimulationPanel result={simulations[r.id]} stageLabel={stageLabel} actionLabel={actionLabel} />}

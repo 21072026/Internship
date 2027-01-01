@@ -791,7 +791,11 @@ export default function CompaniesPage() {
                         key={req.id}
                         className="flex items-center justify-between gap-2 text-xs bg-gray-50 rounded-lg px-3 py-2"
                       >
-                        <span className="min-w-0 font-medium text-gray-700">{req.title}</span>
+                        {canProvisionLogins ? (
+                          <Link href={`/admin/requisitions/${req.id}`} className="min-w-0 font-medium text-gray-700 hover:text-blue-700 hover:underline">{req.title}</Link>
+                        ) : (
+                          <span className="min-w-0 font-medium text-gray-700">{req.title}</span>
+                        )}
                         <span className="text-gray-500">
                           {req.filled}/{req.openings}
                         </span>

@@ -39,6 +39,7 @@ test('a lead without a login has no message, view-as or make-a-rep button', asyn
   await gotoSettled(page, `/admin/candidates/${account.id}`);
   await expect(page.getByRole('heading', { level: 1, name: 'Ada Account' })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId('quick-message')).toBeVisible();
+  await page.getByTestId('user-more-actions').click();
   await expect(page.getByTestId('quick-login-as')).toBeVisible();
 
   await gotoSettled(page, `/admin/candidates/${lead.id}`);

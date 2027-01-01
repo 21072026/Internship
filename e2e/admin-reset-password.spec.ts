@@ -22,6 +22,7 @@ test('admin can trigger a password reset for a user; the link never reaches the 
     const done = page.waitForResponse(
       (r) => r.url().includes(`/api/admin/users/${mentee.id}/reset-password`) && r.request().method() === 'POST'
     );
+    await page.getByTestId('user-more-actions').click();
     await page.getByRole('button', { name: /Reset password/ }).click();
     const res = await done;
 

@@ -332,6 +332,7 @@ const messages = {
     interactionsEmpty: 'No interactions logged yet.',
     interactionWith: 'with {name}',
     needsEmpty: 'No open positions.',
+    allRoles: 'All roles',
     externalId: {
       label: 'External id',
       hint: 'The id this company has in your other systems. It must be unique within your organization.',
