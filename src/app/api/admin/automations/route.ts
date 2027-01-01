@@ -7,7 +7,7 @@ import { logActivity } from '@/lib/activity';
 import { getLocale } from '@/i18n/server';
 import {
   MAX_RULES_PER_ORG,
-  brokenRuleIds,
+  listRules,
   referenceOptions,
   ruleCount,
   ruleSelect,
@@ -31,14 +31,8 @@ export async function GET(request: Request) {
   const orgId = await settingsOrgOf(gate.session);
   const locale = await getLocale();
   return withTenantScope(gate.session, async () => {
-    const [rules, stages, references] = await Promise.all([
-      prisma.automationRule.findMany({ where: { orgId }, select: ruleSelect, orderBy: [{ position: 'asc' }, { createdAt: 'asc' }] }),
-      stageOptions(orgId, locale),
-      referenceOptions(orgId, locale),
-    ]);
-    const out = rules.map(serializeRule);
-    const broken = await brokenRuleIds(orgId, out, stages);
-    return NextResponse.json({ rules: out.map((r) => ({ ...r, missing: broken.has(r.id) })), stages, references, limit: MAX_RULES_PER_ORG });
+    const [stages, references] = await Promise.all([stageOptions(orgId, locale), referenceOptions(orgId, locale)]);
+    return NextResponse.json({ rules: await listRules(orgId, stages), stages, references, limit: MAX_RULES_PER_ORG });
   });
 }
 

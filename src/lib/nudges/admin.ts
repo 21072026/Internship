@@ -43,6 +43,11 @@ async function brokenIds(orgId: string, rows: readonly { id: string; trigger: un
   return new Set(stored.filter((r) => segmentBroken(r.segment, gone)).map((r) => r.id));
 }
 
+/** Nudges that are switched on and cannot run. The dashboard's number. */
+export async function nudgesInTrouble(orgId: string): Promise<number> {
+  return (await brokenIds(orgId, await prisma.nudgeRule.findMany({ where: { orgId, enabled: true }, select: { id: true, trigger: true, segment: true } }))).size;
+}
+
 export function ruleData(rule: Extract<NudgeRuleInputResult, { ok: true }>['rule']) {
   return {
     name: rule.name,

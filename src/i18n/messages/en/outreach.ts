@@ -512,6 +512,7 @@ const messages = {
     noToken: 'This page is opened from the link in our e-mail.',
   },
   nudges: {
+    inTrouble: "Nudges that cannot run",
     title: "Nudges",
     subtitle: "Reminders you write yourself: who gets them, when, and how often. Preview the audience before you switch a rule on.",
     newRule: "New nudge",

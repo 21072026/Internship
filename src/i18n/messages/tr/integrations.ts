@@ -378,6 +378,7 @@ const messages: typeof en = {
       'Video hesabı kurulu ama görüşmeleri henüz bize bildirmiyor. Yukarıdaki sıfır “ölçülmedi” demek, “hiç kullanılmadı” değil. Saymayı bu kurulumu işleten kişi açar (JAAS_WEBHOOK_SECRET).',
     videoAllowancePrivacy: 'Hiçbir isim saklanmıyor: katılımcı başına ayda tek bir anahtarlı özet ve hesaba geri bağlanan hiçbir şey yok.',
     auditStream: 'Denetim akışı (SIEM)',
+    auditStreamsPaused: 'Hatalar nedeniyle duran denetim akışları',
     auditStreamDesc:
       'Denetim izini — taklit oturumlar, parola sıfırlamaları, hesap birleştirmeleri, iptaller — imzalı satır-satır JSON olarak SIEM\'inize akıtın. Her paket HMAC-SHA256 imzası taşır; alıcı kesintisinde akış son teslim edilen satırdan devam eder, hiçbir kayıt kaybolmaz.',
     auditStreamRows: 'Denetim izinde {n} kayıt',

@@ -3,10 +3,11 @@ import { requirePermission } from '@/lib/authz';
 import { withTenantScope } from '@/lib/orgContext';
 import { settingsOrgOf } from '@/lib/settingsOrg';
 import { prisma } from '@/lib/prisma';
+import { FAILED_RUN } from '@/lib/automation/admin';
 import { decodePageCursor, encodePageCursor, olderThan } from '@/lib/messagePage';
 
 // The run log (#1704): the org's AutomationRun rows, newest first, optionally
-// for one rule — status, per-action results and the error text. Keyset paged by
+// for one rule or only those that did not work (`outcome=failed`) — status, per-action results and the error text. Keyset paged by
 // `before`, the message pages' cursor: a bulk move writes many runs in one
 // instant, so the instant alone would skip some. docs/automation-rules.md.
 
@@ -18,10 +19,11 @@ export async function GET(request: Request) {
   const orgId = await settingsOrgOf(gate.session);
   const url = new URL(request.url);
   const ruleId = url.searchParams.get('ruleId');
+  const failedOnly = url.searchParams.get('outcome') === 'failed';
   const before = decodePageCursor(url.searchParams.get('before'));
   return withTenantScope(gate.session, async () => {
     const runs = await prisma.automationRun.findMany({
-      where: { orgId, ...(ruleId ? { ruleId } : {}), ...(before ? olderThan(before) : {}) },
+      where: { orgId, ...(ruleId ? { ruleId } : {}), ...(failedOnly ? { status: { in: [...FAILED_RUN] } } : {}), ...(before ? olderThan(before) : {}) },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: PAGE + 1,
       select: {

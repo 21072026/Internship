@@ -417,6 +417,11 @@ const messages: typeof en = {
     enableWarning: "Erst einen Probelauf machen: Eine Regel wird erst eingeschaltet, wenn du gesehen hast, was sie getan hätte.",
     runsEmpty: "Bisher ist nichts gelaufen.",
     allRules: "Alle Regeln",
+    allRuns: "Alle Läufe",
+    onlyFailed: "Nur fehlerhafte",
+    lastRunFailed: "Der letzte Lauf ist fehlgeschlagen",
+    showFailedRuns: "Fehlerhafte Läufe zeigen",
+    inTrouble: "Automatisierungen, die nicht funktionieren",
     colRule: "Regel",
     loadMore: "Mehr laden",
     runStatus: {

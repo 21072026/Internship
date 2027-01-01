@@ -39,6 +39,9 @@ import { CLOSE_LATE_FILTER, NOTICE_GIVEN_FILTER, TRIAL_ENDING_FILTER, closeLateW
 import { TRIAL_EXPIRED_STAGE_KEY } from '@/lib/trialReminderRule';
 import { ADMIN_REVIEW_SCOPE, dueReviewIds } from '@/lib/documentReviewStore';
 import { resolveOrgId } from '@/lib/orgScope';
+import { SELF_PAUSED_DRAIN_WHERE } from '@/lib/auditDrainRule';
+import { rulesInTrouble } from '@/lib/automation/admin';
+import { nudgesInTrouble } from '@/lib/nudges/admin';
 import { PAST_END_FILTER, pastEndWhere } from '@/lib/runningProject';
 import { SWITCHED_OFF_WEBHOOK_WHERE, keyEndingWhere } from '@/lib/integrationsWaiting';
 import { OVERDUE_FILTER, FOLLOW_UP_LATE_FILTER, OWNER_OFF_FILTER, QUIET_FILTER, UNASSIGNED_FILTER, ownerOffWhere, unassignedMenteeWhere } from '@/lib/unassignedCandidates';
@@ -78,7 +81,7 @@ async function getStats(session: Session | null, stages: Awaited<ReturnType<type
       tenant,
     ),
   });
-  const [menteeCount, mentorCount, companyCount, activeRelations, recentRelations, recentCandidates, pipelineGroups, overdueCount, totalRelations, unassignedCount, quietCount, lateCount, ownerOffCount, trialEndingCount, noticeGivenCount, closeLateCount, endingCount, evaluationDueCount, joinRequestCount, mentorRequestCount, dueReviews, heldMailCount, pastEndCount, webhooksOffCount, keysEndingCount, sampleCount] =
+  const [menteeCount, mentorCount, companyCount, activeRelations, recentRelations, recentCandidates, pipelineGroups, overdueCount, totalRelations, unassignedCount, quietCount, lateCount, ownerOffCount, trialEndingCount, noticeGivenCount, closeLateCount, endingCount, evaluationDueCount, joinRequestCount, mentorRequestCount, dueReviews, heldMailCount, pastEndCount, webhooksOffCount, keysEndingCount, drainsPausedCount, rulesTroubledCount, nudgesTroubledCount, sampleCount] =
     await Promise.all([
       prisma.user.count({ where: withinTenant<Prisma.UserWhereInput>({ AND: [{ role: 'MENTEE', isActive: true }, mentees] }, tenant) }),
       prisma.user.count({ where: withinTenant<Prisma.UserWhereInput>({ AND: [{ role: 'MENTOR', isActive: true }, mentors] }, tenant) }),
@@ -160,6 +163,10 @@ async function getStats(session: Session | null, stages: Awaited<ReturnType<type
       // /admin/integrations, which a PROGRAM_ADMIN cannot open.
       grants ? 0 : prisma.webhook.count({ where: { ...SWITCHED_OFF_WEBHOOK_WHERE, orgId } }),
       grants ? 0 : prisma.apiKey.count({ where: withinTenant<Prisma.ApiKeyWhereInput>(keyEndingWhere(), tenant) }),
+      !grants && orgId ? prisma.auditDrain.count({ where: { ...SELF_PAUSED_DRAIN_WHERE, orgId } }) : 0,
+      // Rules that are on and do not do their job: /admin/automations and /admin/nudges mark the same ones.
+      !grants && orgId ? rulesInTrouble(orgId) : 0,
+      !grants && orgId ? nudgesInTrouble(orgId) : 0,
       prisma.user.count({ where: withinTenant<Prisma.UserWhereInput>({ sampleData: true }, tenant) }),
     ]);
 
@@ -190,6 +197,9 @@ async function getStats(session: Session | null, stages: Awaited<ReturnType<type
     pastEndCount,
     webhooksOffCount,
     keysEndingCount,
+    drainsPausedCount,
+    rulesTroubledCount,
+    nudgesTroubledCount,
     trialEndingCount,
     noticeGivenCount,
     closeLateCount,
@@ -239,6 +249,9 @@ async function AdminDashboard() {
     { id: 'document-reviews', count: capabilities.includes('documents') ? stats.dueReviewCount : 0, label: t.documentReview.queueTitle, href: '/admin/documents' },
     { id: 'join-requests', count: capabilities.includes('projects') ? stats.joinRequestCount : 0, label: t.projects.waitingToJoin, href: '/admin/projects?status=REQUESTS' },
     { id: 'projects-past-end', count: capabilities.includes('projects') ? stats.pastEndCount : 0, label: t.projects.pastEndRunning, href: `/admin/projects?status=${PAST_END_FILTER}` },
+    { id: 'rules-troubled', count: capabilities.includes('pipeline') ? stats.rulesTroubledCount : 0, label: t.automations.inTrouble, href: '/admin/automations' },
+    { id: 'nudges-troubled', count: hasMentorship ? stats.nudgesTroubledCount : 0, label: t.nudges.inTrouble, href: '/admin/nudges' },
+    { id: 'drains-paused', count: stats.drainsPausedCount, label: t.integrations.auditStreamsPaused, href: '/admin/integrations?tab=api' },
     { id: 'webhooks-off', count: stats.webhooksOffCount, label: t.integrations.webhooksOff, href: '/admin/integrations?tab=api' },
     { id: 'keys-ending', count: stats.keysEndingCount, label: t.integrations.keysEnding, href: '/admin/integrations?tab=api' },
     { id: 'quiet', count: stats.quietCount, label: t.listView.noRecentContact, href: people(QUIET_FILTER) },

@@ -144,7 +144,7 @@ All of `/api/admin/automations*` is on the demo write blocklist.
 | `DELETE /api/admin/automations/[id]` | the rule and its runs |
 | `POST /api/admin/automations/reorder` | `{ ids }` — display order only; the engine runs every matching rule |
 | `POST /api/admin/automations/[id]/simulate` | the dry run (below); `{ draft }` judges unsaved edits without stamping |
-| `GET /api/admin/automations/runs` | the run log, newest first, `?ruleId=`, keyset `?before=` |
+| `GET /api/admin/automations/runs` | the run log, newest first, `?ruleId=`, `?outcome=failed` (`FAILED` and `PARTIAL`), keyset `?before=` |
 
 ### The dry run: `src/lib/automation/simulate.ts`
 
@@ -170,7 +170,13 @@ has it; a native-app icon in `apps/mobile/src/lib/menu.ts`). Two tabs:
 - **Dry run** (`automation-simulate-output`): the summary and, per matched move, fire
   or skip with the failed conditions, and each step as *would run* / *skipped —
   outcome stage*.
-- **Run log** (`automation-run-log`): status, per-step result and code, error text.
+- **Run log** (`automation-run-log`): status, per-step result and code, error text;
+  the rule and "only failed" are kept in the address.
+
+A rule whose last run was `FAILED` or `PARTIAL` says so on its card and links to those
+runs (`failingRules()`). A later good run clears the mark, and so does the dry run a
+corrected rule needs. The dashboard counts the rules that are on and do not do their job
+(`rulesInTrouble()`), and the nudges that are on and name something deleted.
 
 **`src/components/automation/ConditionRow.tsx`** is the shared *field → operator →
 value* row. It knows neither engine: the audience-nudge builder (#1686) imports it
