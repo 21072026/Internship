@@ -346,6 +346,10 @@ test.describe('outbound approval', () => {
     expect(after.status).toBe('SENT');
     expect(after.box).toBeNull();
     expect(after.decidedById).toBe(ids.admin);
+    // The menu's number follows the decision, without a page change.
+    const left = await prisma.outboundDraft.count({ where: { orgId: ids.org, status: 'DRAFT' } });
+    if (left === 0) await expect(page.getByTestId('outbox-badge')).toHaveCount(0);
+    else await expect(page.getByTestId('outbox-badge').first()).toHaveText(left > 9 ? '9+' : String(left));
     const jobs = await prisma.job.findMany({ where: { idempotencyKey: `draft:${draft.id}` } });
     expect(jobs).toHaveLength(1);
     expect(jobs[0].id).toBe(after.jobId);

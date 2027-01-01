@@ -25,6 +25,8 @@ import { useT, useLocale } from '@/i18n/client';
 import { useStageLabel } from '@/lib/pipelineStagesClient';
 import { formatDate, formatDateTime, isDayOnly } from '@/lib/relativeTime';
 import type { TimelineEntry, TimelineKind } from '@/lib/relationTimeline';
+import { loadJson } from '@/lib/loadJson';
+import { useRecordChanged } from '@/lib/recordChange';
 
 // The merged history of one pairing (#1702). Presentational only: the ordering,
 // the merge across six tables and the per-role redaction all happen once on the
@@ -141,6 +143,29 @@ export function RelationTimeline({ relationId }: { relationId: string }) {
     setCursor(null);
     load(null);
   }, [load]);
+
+  // After a save elsewhere on the page: the newest page again, without a spinner
+  // and without folding up the older pages that were opened.
+  const refresh = async () => {
+    if (loading || loadingMore) {
+      await load(null);
+      return;
+    }
+    const requestId = ++requestRef.current;
+    const got = await loadJson<TimelineResponse>(
+      `/api/mentorship/${relationId}/timeline${filter === 'all' ? '' : `?kinds=${filter}`}`,
+    );
+    if (requestId !== requestRef.current || got.state !== 'ok') return;
+    const newest = got.data.entries ?? [];
+    const known = new Set(newest.map((e) => e.id));
+    const last = newest[newest.length - 1];
+    const older = got.data.nextCursor && last ? entries.filter((e) => !known.has(e.id) && e.at <= last.at) : [];
+    setEntries([...newest, ...older]);
+    if (older.length === 0) setCursor(got.data.nextCursor ?? null);
+    if (got.data.kinds?.length) setKinds(got.data.kinds);
+    setError(null);
+  };
+  useRecordChanged(() => void refresh());
 
   const chips = useMemo<(TimelineKind | 'all')[]>(() => ['all', ...kinds], [kinds]);
 

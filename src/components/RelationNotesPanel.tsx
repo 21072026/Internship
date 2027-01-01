@@ -11,6 +11,7 @@ import { useT } from '@/i18n/client';
 import { useSave } from '@/lib/useSave';
 import { loadJson, type LoadState } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { recordChanged } from '@/lib/recordChange';
 
 interface Note {
   id: string;
@@ -52,7 +53,7 @@ export function RelationNotesPanel({ relationId }: { relationId: string }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ relationId, body }),
       });
-      if (res.ok) { setBody(''); await load(); }
+      if (res.ok) { setBody(''); await load(); recordChanged(); }
     } finally {
       setSaving(false);
     }
@@ -66,6 +67,7 @@ export function RelationNotesPanel({ relationId }: { relationId: string }) {
     try {
       await sendSave(`/api/relation-notes/${deleteId}`, { method: 'DELETE' });
       await load();
+      recordChanged();
     } finally {
       setDeleting(false);
       setDeleteId(null);
@@ -83,7 +85,7 @@ export function RelationNotesPanel({ relationId }: { relationId: string }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ body: editBody }),
       });
-      if (res.ok) { cancelEdit(); await load(); }
+      if (res.ok) { cancelEdit(); await load(); recordChanged(); }
     } finally {
       setSaving(false);
     }

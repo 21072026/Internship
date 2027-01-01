@@ -21,6 +21,7 @@ import { expandSlots, matchesSlot, type AvailabilityExceptionRange, type SlotOcc
 import { apiFailure } from '@/lib/apiFailure';
 import { useToast } from '@/components/ui/Toast';
 import { sendRequest } from '@/lib/sendRequest';
+import { recordChanged } from '@/lib/recordChange';
 
 interface MReq {
   id: string;
@@ -144,7 +145,7 @@ export function MeetingRequestsPanel({
       // say which instead of a silent no-op.
       const body = await res.json().catch(() => null);
       sayWhy(res, body);
-      if (res.ok) { setTopic(''); setWhen(''); setPicked(null); await load(); }
+      if (res.ok) { setTopic(''); setWhen(''); setPicked(null); await load(); recordChanged(); }
     } finally {
       setBusy(false);
     }
@@ -174,6 +175,7 @@ export function MeetingRequestsPanel({
       // pending, the reason shows.
       sayWhy(res, await res.json().catch(() => null));
       await load();
+      recordChanged();
     } finally {
       setBusy(false);
     }

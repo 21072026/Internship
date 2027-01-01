@@ -7,6 +7,7 @@ import { AdminTierProvider } from '@/lib/adminTierClient';
 import type { AdminTier } from '@/lib/authzRule';
 import type { VerticalCapability } from '@/lib/verticals';
 import { useOutboxPending } from '@/components/outbox/OutboxBadge';
+import { useRecordVersion } from '@/lib/recordChange';
 
 // What the admin sidebar and the section tabs (#4138) both need: the links this
 // admin may see, and the queue counts worn as badges. One provider around the
@@ -27,13 +28,13 @@ export function useAdminNav(): AdminNavState {
 }
 
 /**
- * The size of a queue, refetched on navigation rather than on a timer: every
- * decision happens on a page of its own, so a route change covers the moments
- * the number can change. Asked only where the link survived the vertical and
+ * The size of a queue, refetched on navigation and after a decision on the page
+ * (recordChanged()) rather than on a timer. Asked only where the link survived the vertical and
  * tier filters — anywhere else the API answers 403.
  */
 function useQueueCount(enabled: boolean, url: string, field: string, pathname: string): number {
   const [count, setCount] = useState(0);
+  const version = useRecordVersion();
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
@@ -42,7 +43,7 @@ function useQueueCount(enabled: boolean, url: string, field: string, pathname: s
       .then((d) => { if (!cancelled) setCount(typeof d?.[field] === 'number' ? d[field] : 0); })
       .catch(() => {});
     return () => { cancelled = true; };
-  }, [enabled, url, field, pathname]);
+  }, [enabled, url, field, pathname, version]);
   return count;
 }
 

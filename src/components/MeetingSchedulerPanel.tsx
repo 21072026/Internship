@@ -30,6 +30,7 @@ import { loadJson } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { useMay } from '@/lib/adminTierClient';
+import { recordChanged } from '@/lib/recordChange';
 
 interface Meeting {
   id: string;
@@ -142,6 +143,7 @@ export function MeetingSchedulerPanel({
         setMeetLink('');
         setGuests([]);
         await load();
+        recordChanged();
       }
     } finally {
       setBusy(false);

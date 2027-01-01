@@ -74,6 +74,7 @@ import { RecordMissing } from '@/components/ui/RecordMissing';
 import { useOptions } from '@/lib/useOptions';
 import { useRefusal } from '@/hooks/useRefusal';
 import { ShownError, shownMessage } from '@/lib/apiFailure';
+import { recordChanged } from '@/lib/recordChange';
 
 interface Interaction { id: string; date: string; notes: string; type: string; autoLogged?: boolean; callDirection?: string | null; callMinutes?: number | null }
 interface StatusChange { id: string; fromStatus: string; toStatus: string; createdAt: string; changedBy: { fullName: string } | null }
@@ -222,6 +223,7 @@ export default function AdminMenteeDetailPage() {
           const movedTo = await stageMovedMeanwhile(res);
           if (movedTo) {
             await load();
+            recordChanged();
             throw new ShownError(interpolate(t.board.stageMovedMeanwhile, { stage: label(movedTo) }));
           }
           // A gated stage (#1590): say what is missing instead of "save failed".
@@ -229,11 +231,13 @@ export default function AdminMenteeDetailPage() {
           if (gate) {
             showGate({ gate, stageLabel: label(pipelineStatus), documentsHref: `/admin/candidates/${id}#documents` });
             await load();
+            recordChanged();
             return;
           }
           throw new Error();
         }
         await load();
+        recordChanged();
         toast(t.candidateDetail.saved);
       } catch (err) {
         toast(shownMessage(err, t.candidateDetail.saveError), 'error');
@@ -255,6 +259,7 @@ export default function AdminMenteeDetailPage() {
         });
         if (!res.ok) throw new ShownError(await refusal(res, t.candidateDetail.saveError));
         await load();
+        recordChanged();
         toast(t.candidateDetail.saved);
       } catch (err) {
         toast(shownMessage(err, t.candidateDetail.saveError), 'error');
@@ -304,6 +309,7 @@ export default function AdminMenteeDetailPage() {
         setHistDate('');
         setHistOpen(false);
         await load();
+        recordChanged();
       } finally {
         setHistBusy(false);
       }
@@ -357,6 +363,7 @@ export default function AdminMenteeDetailPage() {
         });
         if (!res.ok) throw new ShownError(await refusal(res, t.candidateDetail.saveError));
         await load();
+        recordChanged();
         toast(t.relationKind.movedToPlacement);
       } catch (err) {
         toast(shownMessage(err, t.candidateDetail.saveError), 'error');
@@ -392,6 +399,7 @@ export default function AdminMenteeDetailPage() {
           return;
         }
         await load();
+        recordChanged();
       } catch {
         toast(t.common.error, 'error');
       }
@@ -424,6 +432,7 @@ export default function AdminMenteeDetailPage() {
         });
         if (!res.ok) throw new ShownError(await refusal(res, t.candidateDetail.saveError));
         await load();
+        recordChanged();
         toast(t.candidateDetail.saved);
       } catch (err) {
         toast(shownMessage(err, t.candidateDetail.saveError), 'error');
@@ -443,6 +452,7 @@ export default function AdminMenteeDetailPage() {
         });
         if (!res.ok) throw new ShownError(await refusal(res, t.candidateDetail.saveError));
         await load();
+        recordChanged();
         toast(t.candidateDetail.saved);
       } catch (err) {
         toast(shownMessage(err, t.candidateDetail.saveError), 'error');

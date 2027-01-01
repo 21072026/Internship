@@ -69,6 +69,7 @@ import { PageLoading } from '@/components/ui/Skeleton';
 import { SectionNav } from '@/components/ui/SectionNav';
 import { interpolate } from '@/lib/interpolate';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { recordChanged } from '@/lib/recordChange';
 
 interface InteractionLog {
   id: string;
@@ -260,6 +261,7 @@ export default function MenteeDetailPage() {
       });
       if (!res.ok) throw new ShownError(apiFailure(res, await res.json().catch(() => null), t));
       await fetchRelation().catch(() => {});
+      recordChanged();
       closeForm();
       toast(t.mentor.interactionUpdated);
     } catch (err) {
@@ -303,6 +305,7 @@ export default function MenteeDetailPage() {
       }
       setFollowUpDate('');
       await fetchRelation();
+      recordChanged();
       closeForm();
       toast(t.mentor.interactionLogged);
     } catch (err) {
@@ -339,6 +342,7 @@ export default function MenteeDetailPage() {
     // It runs on the failure path too, so the list converges on what the server
     // actually kept — a 404 means the row went away, whoever removed it.
     await fetchRelation().catch(() => {});
+    recordChanged();
     if (deleted) toast(t.mentor.interactionDeleted);
     else toast(failure, 'error');
   };
@@ -361,6 +365,7 @@ export default function MenteeDetailPage() {
         const movedTo = await stageMovedMeanwhile(res);
         if (movedTo) {
           await fetchRelation();
+          recordChanged();
           throw new ShownError(interpolate(t.board.stageMovedMeanwhile, { stage: label(movedTo) }));
         }
         // A gated stage (#1590): name what is missing, with the way to fix it.
@@ -368,12 +373,14 @@ export default function MenteeDetailPage() {
         if (gate && patch.pipelineStatus) {
           showGate({ gate, stageLabel: label(patch.pipelineStatus), documentsHref: '#documents' });
           await fetchRelation();
+          recordChanged();
           return;
         }
         const body = await res.json();
         throw new ShownError(apiFailure(res, body, t));
       }
       await fetchRelation();
+      recordChanged();
       toast(done);
     } catch (err) {
       setStageError(shownMessage(err, t.common.error));

@@ -8,6 +8,7 @@ import { loadJson } from '@/lib/loadJson';
 import { useSave } from '@/lib/useSave';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useMay } from '@/lib/adminTierClient';
+import { recordChanged, useRecordChanged } from '@/lib/recordChange';
 
 // A pair's meeting rhythm (#2014): the promised interval, when they last met,
 // and whether that is inside it — on the relation record, for the mentor and
@@ -54,6 +55,7 @@ export function RelationCadencePanel({ relationId }: { relationId: string }) {
   useEffect(() => {
     load();
   }, [load]);
+  useRecordChanged(() => void load());
 
   if (!data) return failed ? <LoadErrorLine onRetry={() => void load()} testId="relation-cadence-error" /> : null;
 
@@ -68,6 +70,7 @@ export function RelationCadencePanel({ relationId }: { relationId: string }) {
     // Refused: the date field goes back to the stored day instead of keeping the typed one.
     if (!res.ok) setRefused((n) => n + 1);
     await load();
+    recordChanged();
   };
   // Extend by the original length (#1786) — the same writer as the mail link.
   const extend = async () => {
@@ -81,6 +84,7 @@ export function RelationCadencePanel({ relationId }: { relationId: string }) {
     if (!res?.ok) setExtendError(s.extendFailed);
     setSaving(false);
     await load();
+    recordChanged();
   };
   const setInterval = (value: string) => save({ expectedMeetingIntervalWeeks: value ? Number(value) : null });
 
