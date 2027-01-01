@@ -266,7 +266,7 @@ export default function CompaniesPage() {
   const fetchAllCompanies = useCallback(async () => {
     try {
       allLoadedRef.current = true;
-      const res = await fetch('/api/companies?all=1');
+      const res = await fetch('/api/companies?all=1&view=names');
       const data = await res.json();
       setAllCompanies(data.companies || []);
     } catch {

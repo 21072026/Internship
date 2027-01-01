@@ -121,7 +121,7 @@ export function CompanyContactsEditor({
     setMoving(id);
     setMoveTarget('');
     if (companies) return;
-    const res = await fetch('/api/companies?all=1').catch(() => null);
+    const res = await fetch('/api/companies?all=1&view=names').catch(() => null);
     const data = res && res.ok ? await res.json().catch(() => null) : null;
     setCompanies(((data?.companies ?? []) as { id: string; name: string }[]).filter((c) => c.id !== companyId));
   };

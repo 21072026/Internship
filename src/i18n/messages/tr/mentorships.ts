@@ -85,6 +85,9 @@ const messages: typeof en = {
     failed: 'Aktivasyon bağlantısı gönderilemedi',
   },
   mentors: {
+    show: 'Göster',
+    status: { available: 'Yeri var', at_capacity: 'Dolu', not_accepting: 'Yeni mentee almıyor', waiting: 'İlgi bekleyen mentee’si var' },
+    sort: { most: 'En çok mentee önce', fewest: 'En az mentee önce' },
     title: 'Mentorlar',
     subtitle: 'Platformdaki tüm mentorlar',
     none: 'Henüz mentor yok. İlkini Davet sayfasından davet et.',

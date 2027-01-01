@@ -85,6 +85,9 @@ const messages: typeof en = {
     failed: 'Aktivierungslink konnte nicht gesendet werden',
   },
   mentors: {
+    show: 'Anzeigen',
+    status: { available: 'Hat Platz', at_capacity: 'Voll', not_accepting: 'Nimmt keine Mentees an', waiting: 'Mit wartenden Mentees' },
+    sort: { most: 'Meiste Mentees zuerst', fewest: 'Wenigste Mentees zuerst' },
     title: 'Mentoren',
     subtitle: 'Alle Mentoren auf der Plattform',
     none: 'Noch keine Mentoren. Lade über die Seite „Einladen“ die erste Person ein.',

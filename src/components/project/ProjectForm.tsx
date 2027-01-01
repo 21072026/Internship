@@ -127,7 +127,7 @@ export function ProjectForm({
     const [people, all] = await Promise.all([
       loadJson<{ users?: { id: string; fullName: string; role: string }[] }>('/api/users?view=picker'),
       // `all=1`: the company picker offers every company, not one page (#2437).
-      loadJson<{ companies?: { id: string; name: string }[] }>('/api/companies?all=1'),
+      loadJson<{ companies?: { id: string; name: string }[] }>('/api/companies?all=1&view=names'),
     ]);
     if (people.state === 'ok') {
       const users = people.data.users ?? [];

@@ -64,7 +64,7 @@ export default function InterviewsPage() {
   }, [load]);
 
   const loadPeople = useCallback(async () => {
-    const got = await loadJson<{ users?: { id: string; fullName: string; role: string }[] }>('/api/users');
+    const got = await loadJson<{ users?: { id: string; fullName: string; role: string }[] }>('/api/users?view=picker&roles=ADMIN,MENTOR,MENTEE');
     setPeopleFailed(got.state === 'failed');
     if (got.state !== 'ok') return;
     const users = got.data.users ?? [];

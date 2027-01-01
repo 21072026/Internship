@@ -90,7 +90,7 @@ function OffersIndex() {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   // `all=1`: this is a <select> of every company, not a paged list (#2437).
-  const companyOptions = useOptions<{ id: string; name: string }>('/api/companies?all=1', 'companies');
+  const companyOptions = useOptions<{ id: string; name: string }>('/api/companies?all=1&view=names', 'companies');
   const companies = companyOptions.items;
   // The search box is UNCONTROLLED, keyed by the URL's own `q` (#2161). It used
   // to be React state that other handlers reset imperatively — `applyPreset`
