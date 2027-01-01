@@ -1,5 +1,6 @@
 'use client';
 
+import { runningCohorts } from '@/lib/runningCohorts';
 import { realEmail } from '@/lib/leadEmail';
 import { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
@@ -189,7 +190,7 @@ export default function AdminMenteeDetailPage() {
   const [resetSent, setResetSent] = useState<boolean | null>(null);
   const projectOptions = useOptions<{ id: string; name: string }>(hasProjects ? '/api/projects' : null, 'projects');
   const projects = projectOptions.items;
-  const cohortOptions = useOptions<{ id: string; name: string }>(hasMentorship ? '/api/cohorts' : null, 'cohorts');
+  const cohortOptions = useOptions<{ id: string; name: string; archivedAt?: string | null }>(hasMentorship ? '/api/cohorts' : null, 'cohorts');
   const cohorts = cohortOptions.items;
 
   const load = useCallback(async () => {
@@ -671,7 +672,7 @@ export default function AdminMenteeDetailPage() {
                 />}
                 {hasMentorship && <Select
                   label={t.candidateDetail.cohort}
-                  options={[{ value: '', label: t.candidateDetail.noCohort }, ...cohorts.map((c) => ({ value: c.id, label: c.name }))]}
+                  options={[{ value: '', label: t.candidateDetail.noCohort }, ...runningCohorts(cohorts, rel.cohort?.id).map((c) => ({ value: c.id, label: c.name }))]}
                   value={rel.cohort?.id ?? ''}
                   disabled={saving}
                   onChange={(e) => changeRelField(rel.id, { cohortId: e.target.value || null })}

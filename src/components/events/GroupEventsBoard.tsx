@@ -7,6 +7,7 @@
 // by the API (`canManage`, the join link it returns or withholds); this
 // component only renders what it was given.
 
+import { runningCohorts } from '@/lib/runningCohorts';
 import { tabKeys } from '@/components/ui/rovingKeys';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -443,7 +444,7 @@ function EventForm({ event, isAdmin, onClose, onSaved }: { event?: EventItem; is
   const [capacity, setCapacity] = useState(event?.capacity != null ? String(event.capacity) : '');
   const [audience, setAudience] = useState<string>('MENTEES');
   const [programId, setProgramId] = useState('');
-  const programs = useOptions<{ id: string; name: string }>(isAdmin && !event ? '/api/cohorts' : null, 'cohorts');
+  const programs = useOptions<{ id: string; name: string; archivedAt?: string | null }>(isAdmin && !event ? '/api/cohorts' : null, 'cohorts');
   const staff = useStaffOptions(isAdmin);
   const [hostId, setHostId] = useState(event?.host.id ?? '');
   const [location, setLocation] = useState(event?.location ?? '');
@@ -529,7 +530,7 @@ function EventForm({ event, isAdmin, onClose, onSaved }: { event?: EventItem; is
               label={f.program}
               value={programId}
               onChange={(e) => setProgramId(e.target.value)}
-              options={[{ value: '', label: f.wholeOrg }, ...programs.items.map((p) => ({ value: p.id, label: p.name }))]}
+              options={[{ value: '', label: f.wholeOrg }, ...runningCohorts(programs.items).map((p) => ({ value: p.id, label: p.name }))]}
             />
           )}
           {isAdmin && (

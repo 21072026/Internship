@@ -15,9 +15,10 @@ import { requireCapability } from '@/lib/capabilityGate';
 const schema = z.object({
   name: z.string().trim().min(1).max(120).optional(),
   term: z.string().max(60).nullable().optional(),
+  archived: z.boolean().optional(),
 });
 
-// PATCH — rename / re-term a cohort (admin).
+// PATCH — rename / re-term / archive a cohort (admin).
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const viewer = await getServerSession(authOptions);
@@ -38,6 +39,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       data: {
         ...(parsed.data.name !== undefined ? { name: parsed.data.name } : {}),
         ...(parsed.data.term !== undefined ? { term: parsed.data.term || null } : {}),
+        ...(parsed.data.archived !== undefined ? { archivedAt: parsed.data.archived ? new Date() : null } : {}),
       },
     });
     await logAdminChange(g.session, request, 'program.update', { type: 'Program', id: cohort.id }, cohort.name);

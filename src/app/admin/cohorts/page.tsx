@@ -8,7 +8,7 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import Link from 'next/link';
-import { Copy, Pencil, Route, ShieldCheck, Trash2 } from 'lucide-react';
+import { Archive, ArchiveRestore, Copy, Pencil, Route, ShieldCheck, Trash2 } from 'lucide-react';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { DeleteImpactLines, useDeleteImpact } from '@/components/DeleteImpact';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -28,12 +28,19 @@ import { useAskText } from '@/components/ui/ConfirmProvider';
 import { sendRequest } from '@/lib/sendRequest';
 import { useListState } from '@/lib/useListState';
 import { WaitingLinks } from '@/components/admin/MentorHandover';
+import { FilterChips } from '@/components/ui/FilterChips';
+import { knownValue } from '@/lib/listUrlState';
+import { runningCohorts } from '@/lib/runningCohorts';
+import { useToast } from '@/components/ui/Toast';
 import { May } from '@/lib/adminTierClient';
+
+const SHOW = ['', 'archived'] as const;
 
 interface Cohort {
   id: string;
   name: string;
   term: string | null;
+  archivedAt?: string | null;
   interns: number;
   distribution: Record<string, number>;
   /** Nobody was in contact lately, and the follow-up day has passed: the lists WaitingLinks opens. */
@@ -52,7 +59,7 @@ export default function AdminCohortsPage() {
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
-  const { values: { search, sort: order }, set } = useListState({ search: '', sort: '' });
+  const { values: { search, sort: order, show: shown }, set } = useListState({ search: '', sort: '', show: '' });
   const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(null);
   // The clone dialog (#1643): the source, and the name/term the new programme gets.
   const [cloning, setCloning] = useState<{ id: string; name: string } | null>(null);
@@ -103,6 +110,22 @@ export default function AdminCohortsPage() {
         body: JSON.stringify({ name: next }),
       });
       if (res.ok) await load();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const toast = useToast();
+  const archive = async (c: Cohort, archived: boolean) => {
+    setSaving(true);
+    try {
+      const res = await write(`/api/cohorts/${c.id}`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ archived }),
+      });
+      if (!res.ok) return;
+      toast((archived ? t.cohorts.archivedDone : t.cohorts.restoredDone).replace('{name}', c.name));
+      await load();
     } finally {
       setSaving(false);
     }
@@ -165,7 +188,10 @@ export default function AdminCohortsPage() {
   const hiredOf = (d: Record<string, number>) => finished.reduce((n, s) => n + (d[s] || 0), 0);
 
   const q = search.trim();
-  const filtered = cohorts.filter((c) => matchesSearch(q, [c.name]));
+  const running = runningCohorts(cohorts);
+  const archivedCount = cohorts.length - running.length;
+  const show = knownValue(shown, SHOW, '');
+  const filtered = cohorts.filter((c) => Boolean(c.archivedAt) === (show === 'archived') && matchesSearch(q, [c.name]));
   const { rows: ordered, sort } = useTableSort(filtered, {
     name: (c) => c.name, term: (c) => c.term, interns: (c) => c.interns,
     hired: (c) => hiredOf(c.distribution), rate: (c) => (c.interns ? hiredOf(c.distribution) / c.interns : 0),
@@ -202,7 +228,13 @@ export default function AdminCohortsPage() {
       </Card></May>
 
       {!loading && cohorts.length > 0 && (
-        <div className="flex items-center mb-4">
+        <div className="flex flex-wrap items-center gap-2 mb-4">
+          {(archivedCount > 0 || show !== '') && (
+            <FilterChips testId="cohort-show" value={show} onChange={(next) => set({ show: next })} options={[
+              { value: '', label: t.cohorts.running, count: running.length },
+              { value: 'archived', label: t.cohorts.archive, count: archivedCount },
+            ]} />
+          )}
           <input
             type="search"
             data-testid="cohort-search"
@@ -224,7 +256,7 @@ export default function AdminCohortsPage() {
         ) : cohorts.length === 0 ? (
           <p className="text-center py-10 text-gray-400">{t.cohorts.none}</p>
         ) : filtered.length === 0 ? (
-          <NoMatches onClear={() => set({ search: '' })} />
+          <NoMatches onClear={() => set({ search: '', show: '' })} />
         ) : (
           <div className="overflow-x-auto">
             <table role="table" className="stack-table w-full text-sm">
@@ -260,6 +292,7 @@ export default function AdminCohortsPage() {
                         <May permission="program.write" wholeOrg><button onClick={() => startClone(c)} disabled={saving} aria-label={t.cohorts.clone} title={t.cohorts.clone} data-testid={`cohort-clone-${c.id}`} className="text-gray-400 hover:text-blue-600 mr-3"><Copy className="h-4 w-4 inline" /></button></May>
                         <May permission="program.write">
                         <button onClick={() => rename(c)} disabled={saving} aria-label={t.common.edit} className="text-gray-400 hover:text-blue-600 mr-3"><Pencil className="h-4 w-4 inline" /></button>
+                        <button onClick={() => void archive(c, !c.archivedAt)} disabled={saving} aria-label={c.archivedAt ? t.cohorts.restoreIt : t.cohorts.archiveIt} title={c.archivedAt ? t.cohorts.restoreIt : t.cohorts.archiveIt} data-testid={`cohort-archive-${c.id}`} className="text-gray-400 hover:text-blue-600 mr-3">{c.archivedAt ? <ArchiveRestore className="h-4 w-4 inline" /> : <Archive className="h-4 w-4 inline" />}</button>
                         <button onClick={() => remove(c)} disabled={saving} data-testid={`cohort-delete-${c.id}`} aria-label={t.common.delete} className="text-gray-400 hover:text-red-600"><Trash2 className="h-4 w-4 inline" /></button></May>
                       </td>
                     </tr>

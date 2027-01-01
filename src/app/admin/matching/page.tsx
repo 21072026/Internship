@@ -1,5 +1,6 @@
 'use client';
 
+import { runningCohorts } from '@/lib/runningCohorts';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -85,8 +86,8 @@ export default function MatchingRulesPage() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [archiving, setArchiving] = useState(false);
-  const cohortOptions = useOptions<{ id: string; name: string }>('/api/cohorts', 'cohorts');
-  const cohorts = cohortOptions.items;
+  const cohortOptions = useOptions<{ id: string; name: string; archivedAt?: string | null }>('/api/cohorts', 'cohorts');
+  const cohorts = runningCohorts(cohortOptions.items);
   const [scope, setScope] = useState('unmatched');
   const [sim, setSim] = useState<{ results: SimulatedMentee[]; summary: SimulationSummary; truncated: boolean } | null>(null);
   const [simBusy, setSimBusy] = useState(false);
