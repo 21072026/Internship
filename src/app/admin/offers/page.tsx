@@ -19,6 +19,7 @@ import { OfferBenchmarkCard } from '@/components/OfferBenchmarkCard';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { OptionsError } from '@/components/ui/OptionsError';
 import { ExportCsvLink } from '@/components/admin/ExportCsvLink';
+import { PhoneFilters } from '@/components/ui/PhoneFilters';
 import { SearchSelect } from '@/components/ui/SearchSelect';
 import { useOptions } from '@/lib/useOptions';
 
@@ -221,6 +222,35 @@ function OffersIndex() {
       </div>
 
       <div className="flex flex-wrap items-end gap-3">
+        {/* data-testid, not input[type="search"]: AdminNav renders its own
+            sidebar filter box with that selector on every admin page. */}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const typed = new FormData(e.currentTarget).get('q');
+            setParams({ q: typeof typed === 'string' ? typed.trim() : '' });
+          }}
+          className="text-sm max-sm:w-full"
+        >
+          <span className="block text-gray-500 mb-1">{a.filters.search}</span>
+          <div className="relative">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+            <input
+              type="search"
+              name="q"
+              // `key` re-mounts the field when the URL's query changes — which
+              // is how a preset click or "clear" empties it — and never while
+              // the user is typing.
+              key={urlQuery}
+              defaultValue={urlQuery}
+              placeholder={a.filters.searchPlaceholder}
+              aria-label={a.filters.searchPlaceholder}
+              data-testid="admin-offers-search"
+              className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 pl-8 pr-2 py-1.5 text-sm max-sm:w-full"
+            />
+          </div>
+        </form>
+        <PhoneFilters label={t.common.filters} active={['status', 'companyId', 'declineReasonCode'].filter((key) => searchParams.get(key)).length}>
         <label className="text-sm">
           <span className="block text-gray-500 mb-1">{a.filters.status}</span>
           <select
@@ -265,34 +295,7 @@ function OffersIndex() {
           </select>
         </label>
 
-        {/* data-testid, not input[type="search"]: AdminNav renders its own
-            sidebar filter box with that selector on every admin page. */}
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            const typed = new FormData(e.currentTarget).get('q');
-            setParams({ q: typeof typed === 'string' ? typed.trim() : '' });
-          }}
-          className="text-sm"
-        >
-          <span className="block text-gray-500 mb-1">{a.filters.search}</span>
-          <div className="relative">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-            <input
-              type="search"
-              name="q"
-              // `key` re-mounts the field when the URL's query changes — which
-              // is how a preset click or "clear" empties it — and never while
-              // the user is typing.
-              key={urlQuery}
-              defaultValue={urlQuery}
-              placeholder={a.filters.searchPlaceholder}
-              aria-label={a.filters.searchPlaceholder}
-              data-testid="admin-offers-search"
-              className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 pl-8 pr-2 py-1.5 text-sm"
-            />
-          </div>
-        </form>
+        </PhoneFilters>
 
         {FILTER_KEYS.some((key) => searchParams.get(key)) && (
           <button

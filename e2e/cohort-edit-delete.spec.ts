@@ -46,6 +46,7 @@ test('a finished cohort is archived: off the list and the pickers, still in the 
   try {
     await signInAsFreshUser(page, email, 'AdminPass123', '/admin');
     await page.goto('/admin/cohorts');
+    await page.getByTestId(`cohort-actions-${old.id}`).click();
     await page.getByTestId(`cohort-archive-${old.id}`).click();
     await expect(page.getByTestId(`cohort-row-${old.id}`)).toHaveCount(0);
     await expect(page.getByTestId(`cohort-row-${next.id}`)).toBeVisible();
@@ -65,6 +66,7 @@ test('a finished cohort is archived: off the list and the pickers, still in the 
 
     await page.goto('/admin/cohorts');
     await page.getByTestId('cohort-show-archived').click();
+    await page.getByTestId(`cohort-actions-${old.id}`).click();
     await page.getByTestId(`cohort-archive-${old.id}`).click();
     await page.getByTestId('cohort-show-all').click();
     await expect(page.getByTestId(`cohort-row-${old.id}`)).toBeVisible();

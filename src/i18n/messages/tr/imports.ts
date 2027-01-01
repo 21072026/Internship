@@ -137,7 +137,7 @@ const messages: typeof en = {
     toLabel: 'Bitiş tarihi',
     all: 'Tümü',
     clearFilters: 'Filtreleri temizle',
-    exportCsv: 'CSV dışa aktar',
+    exportCsv: 'CSV indir',
     empty: 'Henüz davet gönderilmedi.',
     loading: 'Davetler yükleniyor...',
     truncated: 'En son {count} davet gösteriliyor — geri kalanı için filtreleri daralt.',

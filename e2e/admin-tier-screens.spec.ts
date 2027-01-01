@@ -100,6 +100,7 @@ test('an observer and a scoped admin see only what their account can do', async 
     await expect(prg.getByTestId('assign-program')).toHaveValue(cohort.id);
     // A copy of a programme would belong to nobody who made it.
     await prg.goto('/admin/cohorts');
+    await prg.getByTestId(`cohort-actions-${cohort.id}`).click();
     await expect(prg.getByTestId(`cohort-delete-${cohort.id}`)).toBeVisible();
     await expect(prg.getByTestId(`cohort-clone-${cohort.id}`)).toHaveCount(0);
     // The eligibility rules are the organization's: that page is closed to them (#4943).

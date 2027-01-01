@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Badge } from '@/components/ui/Badge';
 import { useT } from '@/i18n/client';
 import { availableVerificationActions, type VerificationAction } from '@/lib/companyVerification';
@@ -20,11 +21,44 @@ export const verificationVariant = (status: string) => STATUS_VARIANT[status] ??
 
 const NEEDS_REASON: ReadonlySet<VerificationAction> = new Set(['reject', 'suspend']);
 
-// The employer-verification badge and the admin's decision buttons on a company
-// card (#1865). A VERIFIED company shows no badge — that is every company that
-// existed before verification did — only the suspend action. Whether a move is
-// allowed is decided by POST /api/admin/companies/[id]/verification; the
-// buttons only offer the same list (`availableVerificationActions()`).
+/** One decision on a company, asked for its reason where the company is told one. */
+export function useVerificationAct(companyId: string, onChanged: () => void | Promise<void>) {
+  const v = useT().companiesPage.verification;
+  const askText = useAskText();
+  const [busy, setBusy] = useState(false);
+  /** What went wrong, or null: done, or not answered. */
+  const act = async (action: VerificationAction): Promise<string | null> => {
+    let body: { action: VerificationAction; reason?: string } = { action };
+    if (NEEDS_REASON.has(action)) {
+      const typed = await askText({ label: v.reasonPrompt, confirmLabel: v.actions[action] });
+      if (!typed) return null;
+      body = { action, reason: typed };
+    }
+    setBusy(true);
+    try {
+      const res = await sendRequest(`/api/admin/companies/${companyId}/verification`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        return data?.code === 'state_conflict' ? v.conflict : v.refused;
+      }
+      await onChanged();
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  };
+  return { act, busy };
+}
+
+// The employer-verification badge and the admin's decision buttons, on a company's
+// card and its page (#1865). A VERIFIED company, the normal case, draws nothing:
+// suspending it is in its menu (<CompanyActions>). Whether a move is allowed is
+// decided by POST /api/admin/companies/[id]/verification; the buttons only offer
+// the same list (`availableVerificationActions()`).
 export function CompanyVerificationControl({
   companyId,
   status,
@@ -34,54 +68,28 @@ export function CompanyVerificationControl({
   companyId: string;
   status: string;
   reason?: string | null;
-  onChanged: () => void;
+  /** Left out, the page is read again. */
+  onChanged?: () => void;
 }) {
   const t = useT();
-  const askText = useAskText();
+  const router = useRouter();
   const v = t.companiesPage.verification;
-  const [busy, setBusy] = useState(false);
+  const { act, busy } = useVerificationAct(companyId, onChanged ?? (() => router.refresh()));
   const [message, setMessage] = useState<string | null>(null);
 
-  async function act(action: VerificationAction) {
-    let body: { action: VerificationAction; reason?: string } = { action };
-    if (NEEDS_REASON.has(action)) {
-      const typed = await askText({ label: v.reasonPrompt, confirmLabel: v.actions[action] });
-      if (!typed) return;
-      body = { action, reason: typed };
-    }
-    setBusy(true);
-    setMessage(null);
-    try {
-      const res = await sendRequest(`/api/admin/companies/${companyId}/verification`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => null);
-        setMessage(data?.code === 'state_conflict' ? v.conflict : v.refused);
-        return;
-      }
-      onChanged();
-    } finally {
-      setBusy(false);
-    }
-  }
-
+  if (status === 'VERIFIED') return null;
   const actions = availableVerificationActions(status);
   return (
     <div className="mb-3 space-y-2" data-testid={`company-verification-${companyId}`}>
       <div className="flex flex-wrap items-center gap-2">
-        {status !== 'VERIFIED' && (
-          <Badge variant={verificationVariant(status)} data-testid={`company-verification-status-${companyId}`}>
-            {v.statuses[status as keyof typeof v.statuses] ?? status}
-          </Badge>
-        )}
+        <Badge variant={verificationVariant(status)} data-testid={`company-verification-status-${companyId}`}>
+          {v.statuses[status as keyof typeof v.statuses] ?? status}
+        </Badge>
         {actions.map((action) => (
           <May key={action} permission="company.write"><button
             type="button"
             disabled={busy}
-            onClick={() => void act(action)}
+            onClick={() => { setMessage(null); void act(action).then(setMessage); }}
             data-testid={`company-verification-${action}-${companyId}`}
             className="rounded border border-gray-300 px-2 py-1 text-xs hover:bg-gray-100 disabled:opacity-50"
           >
@@ -89,7 +97,7 @@ export function CompanyVerificationControl({
           </button></May>
         ))}
       </div>
-      {reason && status !== 'VERIFIED' && <p className="text-xs text-gray-500">{v.reasonLabel}: {reason}</p>}
+      {reason && <p className="text-xs text-gray-500">{v.reasonLabel}: {reason}</p>}
       {message && <p role="alert" className="text-xs text-red-600">{message}</p>}
     </div>
   );

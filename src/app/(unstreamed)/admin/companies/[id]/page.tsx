@@ -1,4 +1,5 @@
 import { CompanyActions } from '@/components/admin/CompanyActions';
+import { CompanyVerificationControl } from '@/components/admin/CompanyVerificationControl';
 import { ArchivedCompanyNotice } from '@/components/admin/ArchivedCompanyNotice';
 import { RecordHistoryPanel } from '@/components/admin/RecordHistoryPanel';
 import { headers } from 'next/headers';
@@ -73,9 +74,12 @@ export default async function AdminCompanyDetailPage({ params }: { params: Promi
     select: { id: true, contactName: true, message: true, openRoles: true, marketplaces: true, referrer: true, utmSource: true, utmMedium: true, utmCampaign: true, entryPath: true, locale: true, createdAt: true, handledAt: true },
   });
   const stages = await resolvePipelineStages(session.user.orgId, locale);
-  const record = await prisma.company.findFirst({ where: withinTenant({ id }, tenant), select: { id: true, name: true, archivedAt: true } });
+  const record = await prisma.company.findFirst({ where: withinTenant({ id }, tenant), select: { id: true, name: true, archivedAt: true, verificationStatus: true, rejectionReason: true } });
   return (
     <div className="space-y-6">
+    {record && capabilities.includes('placements') && (
+      <CompanyVerificationControl companyId={id} status={record.verificationStatus} reason={record.rejectionReason} />
+    )}
     {record?.archivedAt && <ArchivedCompanyNotice companyId={id} />}
     <CompanyDetailView
       data={data}

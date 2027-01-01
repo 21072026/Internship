@@ -8,7 +8,7 @@ const messages: typeof en = {
     rangeFrom: 'Başlangıç',
     rangeTo: 'Bitiş',
     rangeApply: 'Göster',
-    exportXlsx: 'Dışa aktar (Excel)',
+    exportXlsx: 'Excel indir',
     print: 'Yazdır',
     exportMetric: 'Ölçüt',
     exportValue: 'Değer',

@@ -46,7 +46,7 @@ const messages: typeof en = {
     noData: 'Henüz bağlı aday yok',
     viewCandidates: 'Tüm adayları gör →',
     recruiting: {
-      title: 'İşe alım raporu', from: 'Başlangıç', to: 'Bitiş', requisition: 'Pozisyon', allRequisitions: 'Tüm pozisyonlar', apply: 'Uygula', exportXlsx: 'Dışa aktar (Excel)', print: 'Yazdır',
+      title: 'İşe alım raporu', from: 'Başlangıç', to: 'Bitiş', requisition: 'Pozisyon', allRequisitions: 'Tüm pozisyonlar', apply: 'Uygula', exportXlsx: 'Excel indir', print: 'Yazdır',
       applications: 'Dönemde {n} başvuru',
       funnelTitle: 'Başvuru hunisi', colStage: 'Aşama', colEntered: 'Ulaşan', colAdvanced: 'İlerleyen', colRate: 'Dönüşüm', noApplications: 'Bu dönemde başvuru yok.',
       defConversion: 'Bir aşamaya ulaşan başvurulardan daha ileri gidenlerin payı. Son aşamanın oranı yoktur — oraya ulaşmak bitirmektir.',
@@ -354,12 +354,13 @@ const messages: typeof en = {
       bulkRestored: 'Yeniden listede: {n}.',
       bulkOpenRoles: 'Açık iş talebi olduğu için arşivlenmedi: {n}.',
     },
-    exportExcel: 'Dışa aktar (Excel)',
+    exportExcel: 'Excel indir',
     exportSheet: 'Şirketler',
     exportColumns: { name: 'Şirket', size: 'Büyüklük', address: 'Adres' },
     mergeWith: 'Başka bir kayıtla birleştir',
     moreActions: 'Diğer işlemler',
     verification: {
+      suspendIt: 'Askıya al (adaylar görmez)',
       filterLabel: 'Doğrulama',
       all: 'Tüm doğrulama durumları',
       reasonLabel: 'Gerekçe',

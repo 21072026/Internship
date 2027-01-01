@@ -44,7 +44,7 @@ const messages = {
     noData: 'No candidates linked yet',
     viewCandidates: 'View all candidates →',
     recruiting: {
-      title: 'Recruiting report', from: 'From', to: 'To', requisition: 'Role', allRequisitions: 'All roles', apply: 'Apply', exportXlsx: 'Export (Excel)', print: 'Print',
+      title: 'Recruiting report', from: 'From', to: 'To', requisition: 'Role', allRequisitions: 'All roles', apply: 'Apply', exportXlsx: 'Export Excel', print: 'Print',
       applications: '{n} applications in the period',
       funnelTitle: 'Application funnel', colStage: 'Stage', colEntered: 'Reached', colAdvanced: 'Moved on', colRate: 'Conversion', noApplications: 'No applications in this period.',
       defConversion: 'Of the applications that reached a stage, the share that got further. The last stage has no rate — reaching it is finishing.',
@@ -356,12 +356,13 @@ const messages = {
       bulkRestored: 'Back on the list: {n}.',
       bulkOpenRoles: 'Not archived, a role there is still open: {n}.',
     },
-    exportExcel: 'Export (Excel)',
+    exportExcel: 'Export Excel',
     exportSheet: 'Companies',
     exportColumns: { name: 'Company', size: 'Size', address: 'Address' },
     mergeWith: 'Merge with another record',
     moreActions: 'More actions',
     verification: {
+      suspendIt: 'Suspend (hide from candidates)',
       filterLabel: 'Verification',
       all: 'All verification states',
       reasonLabel: 'Reason',

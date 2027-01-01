@@ -559,7 +559,7 @@ const messages: typeof en = {
     twoFactorCoverageNone: 'Jedes aktive Konto hat Zwei-Faktor eingeschaltet.',
     twoFactorCoverageLastSignIn: 'letzte Anmeldung',
     twoFactorCoverageNever: 'nie',
-    twoFactorCoverageExport: 'CSV herunterladen',
+    twoFactorCoverageExport: 'CSV exportieren',
     twoFactorCoverageLoadFailed: 'Die Abdeckung konnte nicht geladen werden.',
     twoFactorCoveragePage: 'Seite {page} von {pages} · {total} Konten',
     twoFactorCoveragePrev: 'Zurück',

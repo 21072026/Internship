@@ -7,6 +7,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
+import { MoreMenu } from '@/components/ui/MoreMenu';
+import { NewItemCard, useNewItem } from '@/components/admin/NewItemCard';
 import Link from 'next/link';
 import { Archive, ArchiveRestore, Copy, Pencil, Route, ShieldCheck, Trash2 } from 'lucide-react';
 import { SkeletonRows } from '@/components/ui/Skeleton';
@@ -48,6 +50,9 @@ interface Cohort {
   lateMentees?: number;
 }
 
+/** A link among the buttons of a row's menu. */
+const MENU_LINK = 'flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-100 max-lg:min-h-11 dark:text-gray-300 dark:hover:bg-gray-800';
+
 export default function AdminCohortsPage() {
   const t = useT();
   const askText = useAskText();
@@ -74,6 +79,8 @@ export default function AdminCohortsPage() {
     setLoading(false);
   }, []);
   useEffect(() => { load(); }, [load]);
+
+  const newItem = useNewItem(!loading && !failed && cohorts.length === 0);
 
   const [gate, setGate] = useState<GateInfo | null>(null);
 
@@ -218,14 +225,13 @@ export default function AdminCohortsPage() {
         </p>
       )}
 
-      <May permission="program.write" wholeOrg><Card className="mb-6 max-w-xl">
-        <CardHeader><CardTitle>{t.cohorts.newCohort}</CardTitle></CardHeader>
+      <May permission="program.write" wholeOrg><NewItemCard item={newItem} title={t.cohorts.newCohort} className="mb-6 max-w-xl">
         <form onSubmit={create} className="flex flex-wrap items-end gap-3">
           <div className="flex-1 min-w-[160px]"><Input label={t.cohorts.name} value={name} onChange={(e) => setName(e.target.value)} required /></div>
           <div className="flex-1 min-w-[140px]"><Input label={t.cohorts.term} placeholder={t.cohorts.termPlaceholder} value={term} onChange={(e) => setTerm(e.target.value)} /></div>
           <Button type="submit" loading={saving}>{t.cohorts.create}</Button>
         </form>
-      </Card></May>
+      </NewItemCard></May>
 
       {!loading && cohorts.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 mb-4">
@@ -258,7 +264,7 @@ export default function AdminCohortsPage() {
         ) : filtered.length === 0 ? (
           <NoMatches onClear={() => set({ search: '', show: '' })} />
         ) : (
-          <div className="overflow-x-auto">
+          <div>
             <table role="table" className="stack-table w-full text-sm">
               <thead role="rowgroup">
                 <tr role="row" className="text-left text-gray-500 border-b border-gray-100">
@@ -286,14 +292,19 @@ export default function AdminCohortsPage() {
                       <td role="cell" data-label={t.cohorts.interns} className="py-2 pr-4">{c.interns}</td>
                       <td role="cell" data-label={t.cohorts.hired} className="py-2 pr-4">{hired}</td>
                       <td role="cell" data-label={t.cohorts.hireRate} className="py-2 pr-4">{nf.rate(rate)}</td>
-                      <td role="cell" className="py-2 text-right whitespace-nowrap">
-                        <May permission="program.read" wholeOrg><Link href={`/admin/cohorts/eligibility?programId=${encodeURIComponent(c.id)}`} aria-label={t.eligibility.link} title={t.eligibility.link} data-testid={`cohort-eligibility-${c.id}`} className="text-gray-400 hover:text-blue-600 mr-3"><ShieldCheck className="h-4 w-4 inline" /></Link></May>
-                        <Link href={`/admin/programs/${c.id}/journey`} aria-label={t.programJourney.journeyLink} title={t.programJourney.journeyLink} data-testid={`cohort-journey-${c.id}`} className="text-gray-400 hover:text-blue-600 mr-3"><Route className="h-4 w-4 inline" /></Link>
-                        <May permission="program.write" wholeOrg><button onClick={() => startClone(c)} disabled={saving} aria-label={t.cohorts.clone} title={t.cohorts.clone} data-testid={`cohort-clone-${c.id}`} className="text-gray-400 hover:text-blue-600 mr-3"><Copy className="h-4 w-4 inline" /></button></May>
-                        <May permission="program.write">
-                        <button onClick={() => rename(c)} disabled={saving} aria-label={t.common.edit} className="text-gray-400 hover:text-blue-600 mr-3"><Pencil className="h-4 w-4 inline" /></button>
-                        <button onClick={() => void archive(c, !c.archivedAt)} disabled={saving} aria-label={c.archivedAt ? t.cohorts.restoreIt : t.cohorts.archiveIt} title={c.archivedAt ? t.cohorts.restoreIt : t.cohorts.archiveIt} data-testid={`cohort-archive-${c.id}`} className="text-gray-400 hover:text-blue-600 mr-3">{c.archivedAt ? <ArchiveRestore className="h-4 w-4 inline" /> : <Archive className="h-4 w-4 inline" />}</button>
-                        <button onClick={() => remove(c)} disabled={saving} data-testid={`cohort-delete-${c.id}`} aria-label={t.common.delete} className="text-gray-400 hover:text-red-600"><Trash2 className="h-4 w-4 inline" /></button></May>
+                      <td role="cell" className="py-2">
+                        <div className="relative flex items-center justify-end gap-1">
+                          <May permission="program.write"><button type="button" onClick={() => rename(c)} disabled={saving} aria-label={`${t.common.edit}: ${c.name}`} title={t.common.edit} data-testid={`cohort-rename-${c.id}`} className="inline-flex h-9 w-9 max-lg:h-11 max-lg:w-11 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-800"><Pencil className="h-4 w-4" aria-hidden /></button></May>
+                          <MoreMenu inline label={`${t.common.moreActions}: ${c.name}`} testId={`cohort-actions-${c.id}`}>
+                            <Link href={`/admin/programs/${c.id}/journey`} data-testid={`cohort-journey-${c.id}`} className={MENU_LINK}><Route className="h-4 w-4" aria-hidden />{t.programJourney.journeyLink}</Link>
+                            <May permission="program.read" wholeOrg><Link href={`/admin/cohorts/eligibility?programId=${encodeURIComponent(c.id)}`} data-testid={`cohort-eligibility-${c.id}`} className={MENU_LINK}><ShieldCheck className="h-4 w-4" aria-hidden />{t.eligibility.link}</Link></May>
+                            <May permission="program.write" wholeOrg><Button variant="ghost" size="sm" onClick={() => startClone(c)} disabled={saving} data-testid={`cohort-clone-${c.id}`}><Copy className="h-4 w-4" aria-hidden />{t.cohorts.clone}</Button></May>
+                            <May permission="program.write">
+                              <Button variant="ghost" size="sm" onClick={() => void archive(c, !c.archivedAt)} disabled={saving} data-testid={`cohort-archive-${c.id}`}>{c.archivedAt ? <ArchiveRestore className="h-4 w-4" aria-hidden /> : <Archive className="h-4 w-4" aria-hidden />}{c.archivedAt ? t.cohorts.restoreIt : t.cohorts.archiveIt}</Button>
+                              <Button variant="ghost" size="sm" className="text-red-600 dark:text-red-400" onClick={() => remove(c)} disabled={saving} data-testid={`cohort-delete-${c.id}`}><Trash2 className="h-4 w-4" aria-hidden />{t.common.delete}</Button>
+                            </May>
+                          </MoreMenu>
+                        </div>
                       </td>
                     </tr>
                   );

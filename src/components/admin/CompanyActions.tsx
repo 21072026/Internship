@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Archive, ArchiveRestore, Briefcase, Download, GitMerge, KeyRound, Pencil, Sparkles, Trash2 } from 'lucide-react';
+import { Archive, ArchiveRestore, Ban, Briefcase, Download, GitMerge, KeyRound, Pencil, Sparkles, Trash2 } from 'lucide-react';
+import { useVerificationAct } from '@/components/admin/CompanyVerificationControl';
 import { CompanyEntitlements } from '@/components/admin/CompanyEntitlements';
 import { DeleteImpactLines, useDeleteImpact } from '@/components/DeleteImpact';
 import { CompanyForm } from '@/components/forms/CompanyForm';
@@ -98,7 +99,7 @@ const MENU_LINK = 'flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-sm
 
 /** What can be done with a company: the same on its row in the list and on its own page (`onPage`). */
 export function CompanyActions({ company, onPage = false, onEdit, onChanged, onDeleted, onAddLogin }: {
-  company: { id: string; name: string; archivedAt?: string | Date | null };
+  company: { id: string; name: string; archivedAt?: string | Date | null; verificationStatus?: string };
   onPage?: boolean;
   /** The list opens the form itself: a row goes away while the list is read again. */
   onEdit?: () => void;
@@ -122,6 +123,7 @@ export function CompanyActions({ company, onPage = false, onEdit, onChanged, onD
   const impact = useDeleteImpact();
   const edit = onEdit ?? (() => setEditing(true));
   const changed = onChanged ?? (() => router.refresh());
+  const verification = useVerificationAct(company.id, changed);
 
   const archive = async (archived: boolean) => {
     if (archivingRef.current) return;
@@ -211,6 +213,18 @@ export function CompanyActions({ company, onPage = false, onEdit, onChanged, onD
             {company.archivedAt ? <ArchiveRestore className="h-4 w-4" aria-hidden /> : <Archive className="h-4 w-4" aria-hidden />}
             {company.archivedAt ? c.archiving.restoreIt : c.archiving.archiveIt}
           </Button>
+          {canProvisionLogins && company.verificationStatus === 'VERIFIED' && (
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={verification.busy}
+              onClick={() => void verification.act('suspend').then((failed) => { if (failed) toast(failed, 'error'); })}
+              data-testid={`company-verification-suspend-${company.id}`}
+            >
+              <Ban className="h-4 w-4" aria-hidden />
+              {c.verification.suspendIt}
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="sm"

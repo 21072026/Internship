@@ -46,7 +46,7 @@ const messages: typeof en = {
     noData: 'Noch keine Kandidaten verknüpft',
     viewCandidates: 'Alle Kandidaten anzeigen →',
     recruiting: {
-      title: 'Recruiting-Bericht', from: 'Von', to: 'Bis', requisition: 'Stelle', allRequisitions: 'Alle Stellen', apply: 'Anwenden', exportXlsx: 'Exportieren (Excel)', print: 'Drucken',
+      title: 'Recruiting-Bericht', from: 'Von', to: 'Bis', requisition: 'Stelle', allRequisitions: 'Alle Stellen', apply: 'Anwenden', exportXlsx: 'Excel exportieren', print: 'Drucken',
       applications: '{n} Bewerbungen im Zeitraum',
       funnelTitle: 'Bewerbungstrichter', colStage: 'Phase', colEntered: 'Erreicht', colAdvanced: 'Weiter', colRate: 'Konversion', noApplications: 'Keine Bewerbungen in diesem Zeitraum.',
       defConversion: 'Von den Bewerbungen, die eine Phase erreicht haben, der Anteil, der weiterkam. Die letzte Phase hat keine Quote – sie zu erreichen ist der Abschluss.',
@@ -354,12 +354,13 @@ const messages: typeof en = {
       bulkRestored: 'Wieder in der Liste: {n}.',
       bulkOpenRoles: 'Nicht archiviert, weil dort noch eine Stelle offen ist: {n}.',
     },
-    exportExcel: 'Exportieren (Excel)',
+    exportExcel: 'Excel exportieren',
     exportSheet: 'Unternehmen',
     exportColumns: { name: 'Unternehmen', size: 'Größe', address: 'Adresse' },
     mergeWith: 'Mit einem anderen Eintrag zusammenführen',
     moreActions: 'Weitere Aktionen',
     verification: {
+      suspendIt: 'Sperren (für Kandidat:innen unsichtbar)',
       filterLabel: 'Verifizierung',
       all: 'Alle Verifizierungsstatus',
       reasonLabel: 'Begründung',

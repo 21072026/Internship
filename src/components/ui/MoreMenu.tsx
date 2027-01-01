@@ -57,7 +57,7 @@ export function MoreMenu({ label, testId, inline = false, showLabel = false, chi
         <div
           id={id}
           onClick={(e) => { if (!(e.target as HTMLElement).closest('[data-keep-open]')) setOpen(false); }}
-          className={`absolute ${inline ? 'right-0 w-64' : 'inset-x-0 sm:left-auto sm:right-0 sm:w-72'} z-20 mt-1 rounded-lg border border-gray-200 bg-white p-1 shadow-lg dark:border-gray-700 dark:bg-gray-900 [&_[data-keep-open]>button]:w-full [&_[data-keep-open]>button]:justify-start [&>button]:w-full [&>button]:justify-start`}
+          className={`absolute ${inline ? 'right-0 w-64' : 'inset-x-0 sm:left-auto sm:right-0 sm:w-72'} z-20 mt-1 rounded-lg border border-gray-200 bg-white p-1 shadow-lg dark:border-gray-700 dark:bg-gray-900 [&_[data-keep-open]>button]:w-full [&_[data-keep-open]>button]:justify-start [&>button]:w-full [&>button]:justify-start [&>button]:text-left [&_svg]:shrink-0`}
         >
           {children}
         </div>
