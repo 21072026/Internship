@@ -35,6 +35,8 @@ const LOGGED_IN = {
   'outbox/bulk': 'lib/outboundDrafts',
   'post-campaigns/[id]/recipients': 'lib/postCampaign',
   'post-campaigns/[id]/send': 'lib/postCampaign',
+  'placements/[id]': 'lib/placementInvoice',
+  'placements/bulk-invoice': 'lib/placementInvoice',
   'retention/prospects/[id]/erase': 'lib/prospectRetention',
   roles: 'lib/adminTiers',
   'sla/[id]/snooze': 'lib/slaBreach',
