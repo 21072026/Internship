@@ -1,7 +1,7 @@
 import { quietRelationWhere } from '@/lib/lastContact';
 import { resolvePipelineStages } from '@/lib/pipelineStages';
 import { reminderDaysReader } from '@/lib/relationHealthLive';
-import { customerDateWhere } from '@/lib/customerDates';
+import { CLOSE_LATE_FILTER, closeLateWhere, customerDateWhere } from '@/lib/customerDates';
 import { notBenched } from '@/lib/participantState';
 import { EVALUATION_DUE_FILTER } from '@/lib/evaluationDueRule';
 import { ENDING_FILTER, endingLeadDays } from '@/lib/relationEnding';
@@ -42,7 +42,7 @@ export function evaluationDueWhere() {
 
 /**
  * The pairings waiting for somebody: `quiet`, `follow-up-late` or `no-follow-up`,
- * the same sets the candidates list names so, `ending`, `evaluation-due`, and the two customer dates
+ * the same sets the candidates list names so, `ending`, `evaluation-due`, and the customer dates
  * (src/lib/customerDates.ts). Null for any other value.
  */
 export async function pairAttentionWhere(value: string | null, orgId: string | null) {
@@ -50,6 +50,7 @@ export async function pairAttentionWhere(value: string | null, orgId: string | n
   if (isQuietFilter(value)) return { ...(await quietNowWhere(orgId)), mentee: CLOCK_RUNS_FOR };
   if (value === ENDING_FILTER) return endingPairWhere(orgId);
   if (value === EVALUATION_DUE_FILTER) return evaluationDueWhere();
+  if (value === CLOSE_LATE_FILTER) return closeLateWhere(await resolvePipelineStages(orgId));
   const dated = customerDateWhere(value);
   if (dated) return dated;
   if (!followUpFilterWhere(value, [])) return null;

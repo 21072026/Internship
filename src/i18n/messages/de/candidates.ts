@@ -36,7 +36,6 @@ const messages: typeof en = {
     allYears: 'Alle Jahre',
     graduationYearFilterLabel: 'Nach Abschlussjahr filtern',
     sourceFilterLabel: 'Nach Quelle filtern',
-    found: 'Kandidaten gefunden',
     viewLabel: 'Ansicht',
     activeTab: 'Aktiv',
     archivedTab: 'Archiviert',

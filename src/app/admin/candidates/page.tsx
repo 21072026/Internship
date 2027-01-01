@@ -13,7 +13,7 @@ import { AssignMentorInline } from '@/components/admin/AssignMentorInline';
 import { FollowUpChip } from '@/components/FollowUpChip';
 import { TrialEndChip } from '@/components/TrialEndPanel';
 import { ContractEndChip } from '@/components/ContractEndPanel';
-import { NOTICE_GIVEN_FILTER, TRIAL_ENDING_FILTER } from '@/lib/customerDates';
+import { CLOSE_LATE_FILTER, NOTICE_GIVEN_FILTER, TRIAL_ENDING_FILTER } from '@/lib/customerDates';
 import { BulkFollowUp, type PlanFollowUp } from '@/components/admin/BulkFollowUp';
 import type { MentorAvailability } from '@/lib/mentorAvailability';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
@@ -25,7 +25,8 @@ import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { interpolate } from '@/lib/interpolate';
 import { accessResult } from '@/lib/accessResult';
 import { useVertical } from '@/lib/verticalClient';
-import { useT } from "@/i18n/client";
+import { useLocale, useT } from "@/i18n/client";
+import { formatDate } from "@/lib/relativeTime";
 import { useResolvedStages, useStageLabel } from '@/lib/pipelineStagesClient';
 import { cvViewHref } from '@/lib/cvLink';
 import { Card } from '@/components/ui/Card';
@@ -86,6 +87,7 @@ interface Candidate {
     nextActionAt?: string | null;
     trialEndsAt?: string | null;
     contractEndsAt?: string | null;
+    value?: { expectedCloseOn: string | null } | null;
     /** COACHING pairs are badged (#1507); absent reads as PLACEMENT. */
     kind?: string | null;
     mentor: { id: string; fullName: string };
@@ -94,12 +96,20 @@ interface Candidate {
   }[];
 }
 
-/** When a running trial, or the contract of a customer who gave notice, ends. */
-function CustomerDates({ relation }: { relation: Candidate['menteeRelations'][number] }) {
+/** When a running trial, or the contract of a customer who gave notice, ends; the expected close in the list that asks for it. */
+function CustomerDates({ relation, showClose }: { relation: Candidate['menteeRelations'][number]; showClose: boolean }) {
+  const t = useT();
+  const locale = useLocale();
+  const closeOn = showClose ? relation.value?.expectedCloseOn : null;
   return (
     <div className="empty:hidden">
       {relation.trialEndsAt && <TrialEndChip pipelineStatus={relation.pipelineStatus} trialEndsAt={relation.trialEndsAt} />}
       <ContractEndChip pipelineStatus={relation.pipelineStatus} contractEndsAt={relation.contractEndsAt} />
+      {closeOn && (
+        <span className="text-xs text-gray-500 dark:text-gray-400" data-testid="expected-close">
+          {t.dealValue.closeDate}: {formatDate(closeOn, locale, { timeZone: 'UTC' })}
+        </span>
+      )}
     </div>
   );
 }
@@ -383,7 +393,7 @@ export default function CandidatesPage() {
     { value: FOLLOW_UP_LATE_FILTER, label: t.listView.followUpLate },
     { value: NO_FOLLOW_UP_FILTER, label: t.listView.noFollowUp },
     { value: QUIET_FILTER, label: t.listView.noRecentContact },
-    ...(isMarketing ? [{ value: TRIAL_ENDING_FILTER, label: t.trialEnd.endingFilter }, { value: NOTICE_GIVEN_FILTER, label: t.contractEnd.title }] : []),
+    ...(isMarketing ? [{ value: TRIAL_ENDING_FILTER, label: t.trialEnd.endingFilter }, { value: NOTICE_GIVEN_FILTER, label: t.contractEnd.title }, { value: CLOSE_LATE_FILTER, label: t.dealValue.closeLate }] : []),
   ];
 
   useListScroll(!loading);
@@ -698,7 +708,7 @@ export default function CandidatesPage() {
             </label>
           )}
           <p className="text-sm text-gray-500">
-            {loading ? t.common.loading : `${total} ${t.candidates.found}`}
+            {loading ? t.common.loading : `${t.candidates.title}: ${total}`}
           </p>
           <ListViewSwitch value={view} onChange={setView} />
         </div>
@@ -880,7 +890,7 @@ export default function CandidatesPage() {
                       <p className="text-xs text-gray-600 dark:text-gray-300">{t.listView.lastContact}: {lastContact(activeRelation.lastContactAt)}</p>
                     )}
                     {activeRelation?.nextActionAt && <p><FollowUpChip at={activeRelation.nextActionAt} /></p>}
-                    {activeRelation && isMarketing && <CustomerDates relation={activeRelation} />}
+                    {activeRelation && isMarketing && <CustomerDates relation={activeRelation} showClose={statusFilter === CLOSE_LATE_FILTER} />}
                   </div>
                   <div className="flex max-w-[9rem] flex-shrink-0 flex-col items-end gap-1">
                     <Badge data-testid="candidate-mobile-stage" variant={activeRelation?.pipelineStatus ? 'info' : 'warning'} className="max-w-full text-center whitespace-normal break-words">
@@ -981,7 +991,7 @@ export default function CandidatesPage() {
                 <td className="whitespace-nowrap" data-testid={`candidate-last-contact-${candidate.id}`}>
                   {activeRelation ? lastContact(activeRelation.lastContactAt) : t.common.none}
                   {activeRelation?.nextActionAt && <div><FollowUpChip at={activeRelation.nextActionAt} /></div>}
-                  {activeRelation && isMarketing && <CustomerDates relation={activeRelation} />}
+                  {activeRelation && isMarketing && <CustomerDates relation={activeRelation} showClose={statusFilter === CLOSE_LATE_FILTER} />}
                 </td>
                 <td className="hidden whitespace-nowrap 2xl:table-cell print:table-cell">{candidate.phone || t.common.none}</td>
                 <td className="hidden 2xl:table-cell print:table-cell"><TagChips tags={(candidate.tags ?? []).map((ut) => ut.tag)} /></td>
@@ -1067,7 +1077,7 @@ export default function CandidatesPage() {
                     </p>
                   )}
                   {activeRelation?.nextActionAt && <p><FollowUpChip at={activeRelation.nextActionAt} /></p>}
-                    {activeRelation && isMarketing && <CustomerDates relation={activeRelation} />}
+                    {activeRelation && isMarketing && <CustomerDates relation={activeRelation} showClose={statusFilter === CLOSE_LATE_FILTER} />}
                 </div>
 
                 {candidate.skills.length > 0 && (

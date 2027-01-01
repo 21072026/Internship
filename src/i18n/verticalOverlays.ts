@@ -450,7 +450,6 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           no_active_relation: '{n} with no active deal',
         },
         title: 'Leads',
-        found: 'leads found',
         subtitle: 'Browse and search leads',
         // `mentor` is the "Mentor: {name}" line on a candidate row AND inside the
         // person hover card, which the board renders on every card's owner chip.
@@ -1884,7 +1883,6 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           no_active_relation: '{n} için aktif fırsat yok',
         },
         title: 'Müşteri Adayları',
-        found: 'müşteri adayı bulundu',
         subtitle: 'Müşteri adaylarını görüntüle ve ara',
         mentor: 'Temsilci',
         mineFilter: 'Benim müşterilerim',
@@ -3209,7 +3207,6 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           no_active_relation: '{n} ohne aktiven Deal',
         },
         title: 'Leads',
-        found: 'Leads gefunden',
         subtitle: 'Leads durchsuchen',
         mentor: 'Vertriebsmitarbeiter',
         mineFilter: 'Meine Kunden',

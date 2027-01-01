@@ -34,7 +34,8 @@ import { CLOCK_RUNS_FOR, overdueStageWhere } from '@/lib/stageClock';
 import { endingPairWhere, evaluationDueWhere, pairAttentionWhere } from '@/lib/quietNow';
 import { ENDING_FILTER } from '@/lib/relationEnding';
 import { EVALUATION_DUE_FILTER } from '@/lib/evaluationDueRule';
-import { NOTICE_GIVEN_FILTER, TRIAL_ENDING_FILTER, customerDateWhere } from '@/lib/customerDates';
+import { CLOSE_LATE_FILTER, NOTICE_GIVEN_FILTER, TRIAL_ENDING_FILTER, closeLateWhere, customerDateWhere } from '@/lib/customerDates';
+import { TRIAL_EXPIRED_STAGE_KEY } from '@/lib/trialReminderRule';
 import { resolveOrgId } from '@/lib/orgScope';
 import { OVERDUE_FILTER, FOLLOW_UP_LATE_FILTER, QUIET_FILTER, UNASSIGNED_FILTER, unassignedMenteeWhere } from '@/lib/unassignedCandidates';
 import { I18nScope } from '@/i18n/scope';
@@ -71,7 +72,7 @@ async function getStats(session: Session | null, stages: Awaited<ReturnType<type
       tenant,
     ),
   });
-  const [menteeCount, mentorCount, companyCount, activeRelations, recentRelations, recentCandidates, pipelineGroups, overdueCount, totalRelations, unassignedCount, quietCount, lateCount, trialEndingCount, noticeGivenCount, endingCount, evaluationDueCount, sampleCount] =
+  const [menteeCount, mentorCount, companyCount, activeRelations, recentRelations, recentCandidates, pipelineGroups, overdueCount, totalRelations, unassignedCount, quietCount, lateCount, trialEndingCount, noticeGivenCount, closeLateCount, endingCount, evaluationDueCount, sampleCount] =
     await Promise.all([
       prisma.user.count({ where: withinTenant<Prisma.UserWhereInput>({ AND: [{ role: 'MENTEE', isActive: true }, mentees] }, tenant) }),
       prisma.user.count({ where: withinTenant<Prisma.UserWhereInput>({ AND: [{ role: 'MENTOR', isActive: true }, mentors] }, tenant) }),
@@ -134,6 +135,7 @@ async function getStats(session: Session | null, stages: Awaited<ReturnType<type
       // MARKETING: ?status=trial-ending and ?status=notice-given. No other funnel has these stages.
       waitingCount(customerDateWhere(TRIAL_ENDING_FILTER)),
       waitingCount(customerDateWhere(NOTICE_GIVEN_FILTER)),
+      waitingCount(closeLateWhere(stages)),
       // Pairs, by the where of /admin/mentorship?attention=ending.
       prisma.mentorshipRelation.count({ where: withinTenant<Prisma.MentorshipRelationWhereInput>({ AND: [ending, rel] }, tenant) }),
       // ?attention=evaluation-due.
@@ -162,6 +164,7 @@ async function getStats(session: Session | null, stages: Awaited<ReturnType<type
     evaluationDueCount,
     trialEndingCount,
     noticeGivenCount,
+    closeLateCount,
     sampleCount,
     programScoped: grants !== null,
   };
@@ -191,10 +194,14 @@ async function AdminDashboard() {
   const relationsHref = hasMentorship ? '/admin/mentorship' : '/admin/board';
   const people = (status: string) => `/admin/candidates?status=${status}`;
   const pairs = (attention: string) => `/admin/mentorship?attention=${attention}`;
+  // An expired trial stays where it is until somebody decides it.
+  const expired = stages.find((s) => s.key === TRIAL_EXPIRED_STAGE_KEY);
   const waitingWork = [
     { id: 'overdue', count: stats.overdueCount, label: t.candidates.stageOverdue, href: people(OVERDUE_FILTER) },
     { id: 'follow-up-late', count: stats.lateCount, label: t.listView.followUpLate, href: people(FOLLOW_UP_LATE_FILTER) },
     { id: 'trial-ending', count: stats.trialEndingCount, label: t.trialEnd.endingFilter, href: people(TRIAL_ENDING_FILTER) },
+    { id: 'trial-expired', count: expired ? stats.pipelineCounts[expired.key] ?? 0 : 0, label: expired?.label ?? '', href: people(TRIAL_EXPIRED_STAGE_KEY) },
+    { id: 'close-late', count: hasMentorship ? 0 : stats.closeLateCount, label: t.dealValue.closeLate, href: people(CLOSE_LATE_FILTER) },
     { id: 'notice-given', count: stats.noticeGivenCount, label: t.contractEnd.title, href: people(NOTICE_GIVEN_FILTER) },
     { id: 'ending', count: hasMentorship ? stats.endingCount : 0, label: t.relationSchedule.endingFilter, href: pairs(ENDING_FILTER) },
     { id: 'evaluation-due', count: capabilities.includes('evaluations') ? stats.evaluationDueCount : 0, label: t.relationSchedule.evaluationFilter, href: pairs(EVALUATION_DUE_FILTER) },
