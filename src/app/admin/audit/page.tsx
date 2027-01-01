@@ -1,6 +1,7 @@
 'use client';
 
 import { useListState } from '@/lib/useListState';
+import { isDay } from '@/lib/listUrlState';
 import { useLastPage } from '@/lib/useLastPage';
 import { PeriodSelect } from '@/components/ui/PeriodSelect';
 import { ListPager } from '@/components/ui/ListPager';
@@ -56,7 +57,10 @@ export default function AdminAuditPage() {
   const [total, setTotal] = useState(0);
   // In the address (docs/lists.md), so a filtered trail can be sent to a colleague.
   const { values, set, page, setPage } = useListState({ action: '', actor: '', targetId: '', from: '', to: '', page: '1' });
-  const { action, actor, targetId, from, to } = values;
+  const { action, actor, targetId } = values;
+  // The address can name a day that does not exist; the field shows none then, and neither does the list.
+  const from = isDay(values.from) ? values.from : '';
+  const to = isDay(values.to) ? values.to : '';
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 

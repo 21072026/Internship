@@ -285,7 +285,7 @@ async function handlePost(request: Request) {
     let altTexts: (string | null)[] = [];
 
     if (contentType.includes('multipart/form-data')) {
-      const form = await request.formData();
+      const form = await request.formData().catch(() => new FormData());
       relationId = String(form.get('relationId') || '');
       conversationId = String(form.get('conversationId') || '');
       body = String(form.get('body') || '');

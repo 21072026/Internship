@@ -105,7 +105,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     const member = owner || (session.user.role === 'MENTOR' && (await isProjectMember(session.user, id)));
     if (!member) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
-    const parsed = schema.safeParse(await request.json());
+    const parsed = schema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ error: 'Validation failed', details: z.flattenError(parsed.error) }, { status: 400 });
     const d = parsed.data;
 

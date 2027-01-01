@@ -18,7 +18,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
   let SAMLResponse: string | null = null;
   let RelayState = '';
   try {
-    const form = await req.formData();
+    const form = await req.formData().catch(() => new FormData());
     const r = form.get('SAMLResponse');
     SAMLResponse = typeof r === 'string' ? r : null;
     const rs = form.get('RelayState');

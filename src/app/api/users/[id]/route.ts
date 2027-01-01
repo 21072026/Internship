@@ -192,7 +192,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         return NextResponse.json({ error: 'User not found' }, { status: 404 });
       }
 
-      const body = await request.json();
+      const body = await request.json().catch(() => null);
+      if (!body || typeof body !== 'object') return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
       const data: {
         isActive?: boolean;
         pendingApproval?: boolean;

@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "- **A list link that names a deleted programme, stage or an impossible day opens the list instead of \"could not be loaded\"** (#4956): mentorships, document requirements, weekly reports and the audit trail drop the filter, and `SearchSelect` shows a value it no longer offers as \"No longer in the list\" rather than as \"All\". A request that breaks off half-way is answered with 400 instead of a server error in 48 routes, and removing the CV or photo of an account that is gone no longer fails.",
+  "notes": {
+    "en": ["Old links and saved views keep working after a programme or stage is deleted, and a filter on a deleted record now says so instead of showing \"All\"."],
+    "tr": ["Bir program ya da aşama silindikten sonra da eski bağlantılar ve kayıtlı görünümler açılıyor; silinmiş bir kayda göre süzen alan artık \"Tümü\" yerine bunu söylüyor."],
+    "de": ["Alte Links und gespeicherte Ansichten funktionieren auch nach dem Löschen eines Programms oder einer Phase, und ein Filter auf einen gelöschten Eintrag sagt das jetzt, statt \"Alle\" zu zeigen."]
+  }
+}

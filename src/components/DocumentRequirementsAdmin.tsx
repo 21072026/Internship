@@ -83,6 +83,8 @@ export function DocumentRequirementsAdmin() {
         fetch(`/api/admin/organizations/${orgId}/pipeline-stages`),
       ]);
       if (!isLatest()) return;
+      // A stage from an old link that the pipeline no longer has: every stage, not an error.
+      if (missingRes.status === 400 && stageFilter) { set({ stage: '' }); return; }
       if (!requirementsRes.ok || !missingRes.ok || !stagesRes.ok) throw new Error();
       setRequirements((await requirementsRes.json()).requirements ?? []);
       const missingBody = await missingRes.json();
@@ -94,7 +96,7 @@ export function DocumentRequirementsAdmin() {
       if (!isLatest()) return;
       setError(d.loadFailed);
     }
-  }, [orgId, stageFilter, roleFilter, search, page, d.loadFailed, beginRequest]);
+  }, [orgId, stageFilter, roleFilter, search, page, d.loadFailed, beginRequest, set]);
   useEffect(() => { load(); }, [load]);
 
   const save = async (event: React.FormEvent) => {

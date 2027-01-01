@@ -23,7 +23,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const { id } = await params;
   if (!(await ownNote(session.user.id, id))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-  const parsed = schema.safeParse(await request.json());
+  const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
   const { meetingId } = parsed.data;
   // Same rule as POST: re-pointing a note at a meeting you weren't in is not an

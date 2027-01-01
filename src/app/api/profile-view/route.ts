@@ -10,7 +10,7 @@ const schema = z.object({ userId: z.string().min(1) });
 // POST — count a public-profile view. De-duplicated per viewer for an hour via
 // a cookie, and never counts the owner viewing their own profile.
 export async function POST(request: Request) {
-  const parsed = schema.safeParse(await request.json());
+  const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Invalid' }, { status: 400 });
   const { userId } = parsed.data;
 

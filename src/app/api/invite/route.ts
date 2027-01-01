@@ -87,7 +87,7 @@ export async function POST(request: Request) {
     }
 
     return await withTenantScope(session, async () => {
-      const body = await request.json();
+      const body = await request.json().catch(() => null);
       const parsed = inviteSchema.safeParse(body);
 
       if (!parsed.success) {

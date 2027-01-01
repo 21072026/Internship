@@ -37,7 +37,7 @@ export async function POST(request: Request) {
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const capGate = await requireCapability(session.user.orgId, 'mentorship');
   if (capGate) return capGate;
-  const parsed = schema.safeParse(await request.json());
+  const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
 
   return await withTenantScope(session, async () => {

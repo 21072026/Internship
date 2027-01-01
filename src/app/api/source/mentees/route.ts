@@ -78,7 +78,7 @@ export async function POST(request: Request) {
     const sourceId = await ownSourceId(session.user.id);
     if (!sourceId) return NextResponse.json({ error: 'No source' }, { status: 403 });
 
-    const parsed = schema.safeParse(await request.json());
+    const parsed = schema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ error: 'Validation failed', details: z.flattenError(parsed.error) }, { status: 400 });
     const { fullName, email, university, department, skills } = parsed.data;
 

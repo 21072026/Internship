@@ -36,7 +36,7 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: 'Cannot change account credentials while impersonating', code: 'impersonating' }, { status: 400 });
     }
     return await withTenantScope(session, async () => {
-    const parsed = schema.safeParse(await request.json());
+    const parsed = schema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) {
       return NextResponse.json({ error: 'Validation failed', details: z.flattenError(parsed.error) }, { status: 400 });
     }

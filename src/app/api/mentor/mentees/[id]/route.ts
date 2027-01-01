@@ -44,7 +44,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (limited) return limited;
 
     return await withTenantScope(session, async () => {
-      const parsed = schema.safeParse(await request.json());
+      const parsed = schema.safeParse(await request.json().catch(() => null));
       if (!parsed.success) {
         return NextResponse.json({ error: 'Validation failed', details: z.flattenError(parsed.error) }, { status: 400 });
       }

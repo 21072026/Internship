@@ -51,7 +51,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     return NextResponse.json(INACTIVE_RELATION_ERROR, { status: 409 });
   }
 
-  const parsed = patchSchema.safeParse(await request.json());
+  const parsed = patchSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
   const { status, title, description, dueDate, successCriteria, targetDate, progress, visibility } = parsed.data;
 

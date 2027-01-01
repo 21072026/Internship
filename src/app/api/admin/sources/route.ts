@@ -99,7 +99,7 @@ export async function POST(request: Request) {
   if ('error' in gate) return gate.error;
   const { session } = gate;
   return await withTenantScope(session, async () => {
-  const parsed = schema.safeParse(await request.json());
+  const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Validation failed', details: z.flattenError(parsed.error) }, { status: 400 });
   const { name, contactName, contactEmail } = parsed.data;
   // Unique PER TENANT (#2570): `(orgId, name)`. Created through the one

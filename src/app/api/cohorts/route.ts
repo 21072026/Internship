@@ -63,7 +63,7 @@ export async function POST(request: Request) {
   const gated = await requireCapability(resolveOrgId(session), 'mentorship');
   if (gated) return gated;
   return await withTenantScope(session, async () => {
-  const parsed = schema.safeParse(await request.json());
+  const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
   // Stamped by hand: the middleware that would fill `orgId` in is dormant, and
   // a NULL row is the DEFAULT org's — so a cohort created by any other tenant

@@ -158,7 +158,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
   const { slug } = await params;
   let msg: Message = {};
   try {
-    const form = await request.formData();
+    const form = await request.formData().catch(() => new FormData());
     const pick = (k: string) => {
       const v = form.get(k);
       return typeof v === 'string' ? v : undefined;

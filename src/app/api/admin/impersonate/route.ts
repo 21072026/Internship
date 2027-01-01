@@ -23,7 +23,7 @@ export async function POST(request: Request) {
   const { session } = gate;
 
   return await withTenantScope(session, async () => {
-  const parsed = schema.safeParse(await request.json());
+  const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json({ error: 'targetUserId is required' }, { status: 400 });
   }
