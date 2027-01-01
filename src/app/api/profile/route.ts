@@ -427,7 +427,7 @@ export async function PUT(request: Request) {
         (field) => field !== 'notificationPrefs' && field !== 'emailNotifications'
       );
       if (changedOtherFields || !detail) {
-        await logActivity({ action: 'profile.update', actorId: session.user.id, actorEmail: session.user.email ?? null });
+        await logActivity({ action: 'profile.update', actorId: session.user.id, actorEmail: session.user.email ?? null, targetType: 'user', targetId: session.user.id });
       }
       return NextResponse.json({ user });
     });

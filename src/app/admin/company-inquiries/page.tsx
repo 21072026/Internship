@@ -4,7 +4,7 @@ import { useLatestRequest } from '@/lib/useLatestRequest';
 import { ExportCsvLink } from '@/components/admin/ExportCsvLink';
 import { useListState } from '@/lib/useListState';
 import { knownValue } from '@/lib/listUrlState';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -33,6 +33,8 @@ import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnno
 import { NoMatches } from '@/components/ui/NoMatches';
 import { ListCapNote } from '@/components/ui/ListCapNote';
 import { recordChanged } from '@/lib/recordChange';
+import { interpolate } from '@/lib/interpolate';
+import { useToast } from '@/components/ui/Toast';
 
 interface InquiryRow {
   id: string;
@@ -87,6 +89,7 @@ const STATUS_VARIANT: Record<string, 'warning' | 'info' | 'success'> = {
 export default function CompanyInquiriesPage() {
   const t = useT();
   const write = useAdminWrite();
+  const toast = useToast();
   const a = t.companyInquiriesAdmin;
   const uiLocale = useLocale();
   const router = useRouter();
@@ -153,7 +156,8 @@ export default function CompanyInquiriesPage() {
     return () => clearTimeout(timer);
   }, [load, search]);
 
-  const setStatus = async ({ id, status: expectedStatus }: InquiryRow, status: InquiryRow['status']) => {
+  const setStatus = async (row: InquiryRow, status: InquiryRow['status'], undoing = false) => {
+    const { id, status: expectedStatus } = row;
     const res = await write('/api/admin/company-inquiries', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -161,10 +165,19 @@ export default function CompanyInquiriesPage() {
     });
     // 409: a colleague took it in the meantime, so the list shows that.
     if (res.ok || res.status === 409) {
-      void load();
+      await load();
       recordChanged();
     }
+    // The row has usually left the tab: say where it went, and offer the way back.
+    if (res.ok) {
+      const label = a.status[status.toLowerCase() as 'new' | 'contacted' | 'closed'];
+      toast(interpolate(a.movedNote, { name: row.companyName, status: label }), 'success',
+        undoing ? undefined : { label: a.undo, onClick: () => void latestSetStatus.current({ ...row, status }, expectedStatus, true) });
+    }
   };
+  // "Undo" is pressed later, maybe on another tab of the list: it must reload that one.
+  const latestSetStatus = useRef(setStatus);
+  useEffect(() => { latestSetStatus.current = setStatus; });
 
   const addToPipeline = async (r: InquiryRow) => {
     setPlacing(r.id);

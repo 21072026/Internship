@@ -164,7 +164,7 @@ export async function PATCH(request: Request) {
     const tenant = await tenantWhere(session);
     const existing = await prisma.companyInquiry.findFirst({
       where: withinTenant({ id: parsed.data.id }, tenant),
-      select: { id: true },
+      select: { id: true, status: true },
     });
     if (!existing) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
@@ -185,6 +185,9 @@ export async function PATCH(request: Request) {
       action: 'company_inquiry.status',
       actorId: session.user.id,
       actorEmail: session.user.email ?? null,
+      targetType: 'company_inquiry',
+      targetId: existing.id,
+      detail: `${parsed.data.expectedStatus ?? existing.status} -> ${parsed.data.status}`,
     });
     return NextResponse.json({ inquiry: { id: parsed.data.id, status: parsed.data.status } });
   });

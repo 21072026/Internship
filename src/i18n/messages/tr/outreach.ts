@@ -335,6 +335,8 @@ const messages: typeof en = {
     title: 'Firma talepleri',
     subtitle: 'İşverenlerin ve program sahiplerinin herkese açık sayfalardan bıraktığı talepler. E-postayla dön — bildirim e-postasının yanıt adresi zaten firmanın adresi.',
     status: { new: 'Yeni', contacted: 'İletişime geçildi', closed: 'Kapatıldı', all: 'Hepsi' },
+    movedNote: '{name} artık “{status}” altında.',
+    undo: 'Geri al',
     searchPlaceholder: 'Firma, kişi, e-posta, telefon ya da metin ara',
     earlier: 'Bu adresten gelen önceki talepler: {n}',
     reply: 'Yanıtla',
