@@ -19,6 +19,12 @@ import { loadJson } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useNumberFormat } from '@/lib/useNumberFormat';
 import { May } from '@/lib/adminTierClient';
+import { FilterChips } from '@/components/ui/FilterChips';
+import { NoMatches } from '@/components/ui/NoMatches';
+import { resultCountMessage, useFilterAnnouncement } from '@/hooks/useFilterAnnouncement';
+import { useListState } from '@/lib/useListState';
+import { knownValue } from '@/lib/listUrlState';
+import { matchesSearch } from '@/lib/searchText';
 
 interface Task {
   id: string;
@@ -57,6 +63,9 @@ const STATUS_VARIANT: Record<ProjectStatus, 'success' | 'info' | 'default' | 'wa
   DRAFT: 'warning', ACTIVE: 'success', COMPLETED: 'info', ARCHIVED: 'default', CANCELLED: 'default',
 };
 
+const PROJECT_STATUSES: ProjectStatus[] = ['DRAFT', 'ACTIVE', 'COMPLETED', 'ARCHIVED', 'CANCELLED'];
+const FILTERS = ['', 'REQUESTS', ...PROJECT_STATUSES] as const;
+
 export function ProjectsManager({ isAdmin }: { isAdmin: boolean }) {
   const t = useT();
   const nf = useNumberFormat();
@@ -81,6 +90,26 @@ export function ProjectsManager({ isAdmin }: { isAdmin: boolean }) {
   }, []);
 
   useEffect(() => { load(); }, [load]);
+
+  // Kept in the address (docs/lists.md). Every project is loaded, so both are
+  // applied here. `REQUESTS`: somebody asked to join and nobody answered.
+  const { values, set } = useListState({ status: '', search: '' });
+  const status = knownValue(values.status, FILTERS, '');
+  const query = values.search.trim();
+  const filtered = status !== '' || query !== '';
+  const found = projects.filter((p) => matchesSearch(query, [
+    p.name, p.description, p.ownerType === 'COMPANY' ? p.ownerCompany?.name : p.ownerUser?.fullName,
+    ...(p.team ?? []).map((m) => m.fullName), ...p.technologies,
+  ]));
+  const within = (f: (typeof FILTERS)[number]) => found.filter((p) => (f === 'REQUESTS' ? (p._count?.joinRequests ?? 0) > 0 : !f || p.status === f));
+  const shown = within(status);
+  const chips = FILTERS.map((f) => ({
+    value: f,
+    label: f === '' ? t.projects.filterAll : f === 'REQUESTS' ? t.projects.joinRequests : t.projects[f.toLowerCase() as Lowercase<ProjectStatus>],
+    count: within(f).length,
+  })).filter((c) => c.value === '' || c.value === status || c.count > 0);
+  // WCAG 4.1.3 (#2864): the new result count is spoken while a filter is active.
+  useFilterAnnouncement(!loading && filtered ? resultCountMessage(t.a11y, shown.length) : null);
 
   const reset = () => { setEditing(null); setShowForm(false); };
 
@@ -173,14 +202,30 @@ export function ProjectsManager({ isAdmin }: { isAdmin: boolean }) {
       )}
 
       <h2 className="text-sm font-medium text-gray-500 mb-3">{t.projects.allProjects} {loading || (failed && projects.length === 0) ? '' : `(${projects.length})`}</h2>
+      {(projects.length > 1 || filtered) && (
+        <div className="mb-4 flex flex-wrap items-center gap-2" data-testid="projects-filters">
+          <FilterChips testId="projects-status" value={status} options={chips} onChange={(next) => set({ status: next })} />
+          <input
+            type="search"
+            data-testid="projects-search"
+            value={values.search}
+            onChange={(e) => set({ search: e.target.value })}
+            aria-label={t.projects.searchPlaceholder}
+            placeholder={t.projects.searchPlaceholder}
+            className="w-full rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-900 sm:ml-auto sm:w-72"
+          />
+        </div>
+      )}
       {failed && <LoadErrorLine onRetry={() => void load()} testId="projects-load-error" />}
       {loading ? (
         <PageLoading label={t.common.loading} />
       ) : projects.length === 0 ? (
         !failed && <Card><p className="text-center py-10 text-gray-400">{t.projects.none}</p></Card>
+      ) : shown.length === 0 ? (
+        <Card><NoMatches onClear={() => set({ status: '', search: '' })} /></Card>
       ) : (
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-            {projects.map((p) => (
+            {shown.map((p) => (
               <Card key={p.id} data-testid="project-card">
                 <div className="min-w-0">
                   <div className="flex items-start justify-between gap-3">

@@ -176,7 +176,7 @@ export async function GET(request: Request) {
               requisition: r.requisition.title,
               company: r.company.name,
               daysWaiting: wholeDaysBetween(r.createdAt, now),
-              href: '/admin/interview-requests',
+              href: '/admin/interview-requests?status=PENDING',
             })),
           },
           stalledApplications: {

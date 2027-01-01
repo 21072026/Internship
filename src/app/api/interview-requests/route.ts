@@ -12,8 +12,14 @@ import { capRows, readListLimit } from '@/lib/listLimit';
 import { resolveOrgId } from '@/lib/orgScope';
 import { requireRoleOrPermission } from '@/lib/authz';
 import { createInterviewRequestSchema, interviewActiveKey } from '@/lib/interviewRequests';
+import { searchWhere } from '@/lib/searchText';
 import { isUniqueViolation } from '@/lib/prismaErrors';
 
+const STATUSES = ['PENDING', 'APPROVED', 'SCHEDULED', 'DECLINED', 'CANCELLED'];
+
+// GET — the requests this reader may see, newest first: `?requisitionId=`,
+// `?status=`, and `?search=` over the candidate, the role and the company.
+// `counts` says how many each status holds for that search.
 export async function GET(request: Request) {
   const gate = await requireRoleOrPermission(['COMPANY', 'MENTOR'], 'company.read', { request });
   if ('error' in gate) return gate.error;
@@ -23,13 +29,21 @@ export async function GET(request: Request) {
   if (!orgId) return NextResponse.json({ error: 'Organization is required', code: 'organization_required' }, { status: 403 });
 
   return withTenantScope(session, async () => {
-    const requisitionId = new URL(request.url).searchParams.get('requisitionId') || undefined;
-    const where: Prisma.InterviewRequestWhereInput = {
+    const params = new URL(request.url).searchParams;
+    const requisitionId = params.get('requisitionId') || undefined;
+    const status = STATUSES.find((s) => s === params.get('status'));
+    const anyStatus: Prisma.InterviewRequestWhereInput = {
       orgId,
       ...(requisitionId ? { requisitionId } : {}),
       ...(session.user.role === 'COMPANY' ? { companyId: session.user.companyId! } : {}),
       ...(session.user.role === 'MENTOR' ? { mentee: { menteeRelations: { some: { mentorId: session.user.id, status: 'ACTIVE', orgId } } } } : {}),
+      ...searchWhere<Prisma.InterviewRequestWhereInput>((params.get('search') ?? '').trim().slice(0, 200), (text) => [
+        { mentee: { fullName: text } },
+        { requisition: { title: text } },
+        { company: { name: text } },
+      ]),
     };
+    const where: Prisma.InterviewRequestWhereInput = { ...anyStatus, ...(status ? { status } : {}) };
     if (session.user.role === 'COMPANY' && requisitionId) {
       const own = await prisma.requisition.findFirst({ where: { id: requisitionId, orgId, companyId: session.user.companyId! }, select: { id: true } });
       if (!own) return NextResponse.json({ error: 'Not found' }, { status: 404 });
@@ -60,6 +74,8 @@ export async function GET(request: Request) {
       },
     });
     const { rows: requests, hasMore } = capRows(found, limit);
+    const groups = await prisma.interviewRequest.groupBy({ by: ['status'], where: anyStatus, _count: { _all: true } });
+    const counts = Object.fromEntries(groups.map((g) => [g.status, g._count._all]));
     // The queue prints proposed interview slots with an explicit zone label
     // (#1422). The browser can guess a zone, but a zone the person actually
     // *saved* is the one their reminder emails already use, so hand it over and
@@ -68,7 +84,7 @@ export async function GET(request: Request) {
       where: { id: session.user.id },
       select: { timezone: true },
     });
-    return NextResponse.json({ requests, hasMore, viewerTimezone: viewer?.timezone ?? null });
+    return NextResponse.json({ requests, counts, hasMore, viewerTimezone: viewer?.timezone ?? null });
   });
 }
 

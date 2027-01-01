@@ -24,6 +24,12 @@ import { ListCapNote } from '@/components/ui/ListCapNote';
 import { PageLoading } from '@/components/ui/Skeleton';
 import { May } from '@/lib/adminTierClient';
 import { recordChanged } from '@/lib/recordChange';
+import { FilterChips } from '@/components/ui/FilterChips';
+import { NoMatches } from '@/components/ui/NoMatches';
+import { resultCountMessage, useFilterAnnouncement } from '@/hooks/useFilterAnnouncement';
+import { useListState } from '@/lib/useListState';
+import { useLatestRequest } from '@/lib/useLatestRequest';
+import { knownValue } from '@/lib/listUrlState';
 
 type Item = {
   id: string;
@@ -34,6 +40,8 @@ type Item = {
   meetingId: string | null;
   scheduledAt: string | null;
   cancelReason: string | null;
+  declineReasonCode: string | null;
+  declineNote: string | null;
   company: { name: string };
   requisition: { id: string; title: string };
   mentee: { id: string; fullName: string; menteeRelations: { id: string }[] };
@@ -160,11 +168,19 @@ function CancelForm({ item, text, onDone }: { item: Item; text: Text; onDone: ()
 }
 
 const QUEUE_STEP = 100;
+// In the order the work goes: to decide, to give a time, done.
+const STATUS_CHIPS = ['', 'PENDING', 'APPROVED', 'SCHEDULED', 'DECLINED', 'CANCELLED'] as const;
 
 export function InterviewRequestsQueue({ mentor = false }: { mentor?: boolean }) {
   const t = useT();
   const locale = useLocale();
   const text = t.interviewRequests;
+  // In the address (docs/lists.md).
+  const { values, set } = useListState({ status: '', search: '' });
+  const status = knownValue(values.status, STATUS_CHIPS, '');
+  const search = values.search.trim();
+  const filtered = status !== '' || search !== '';
+  const [counts, setCounts] = useState<Record<string, number>>({});
   const [items, setItems] = useState<Item[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [limit, setLimit] = useState(QUEUE_STEP);
@@ -179,16 +195,31 @@ export function InterviewRequestsQueue({ mentor = false }: { mentor?: boolean })
   const [error, setError] = useState('');
   const [decliningId, setDecliningId] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
+  const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
-    const got = await loadJson<{ requests?: Item[]; viewerTimezone?: string | null; hasMore?: boolean }>(`/api/interview-requests?limit=${limit}`);
+    const isLatest = beginRequest();
+    const qs = new URLSearchParams({ limit: String(limit) });
+    if (status) qs.set('status', status);
+    if (search) qs.set('search', search);
+    const got = await loadJson<{ requests?: Item[]; counts?: Record<string, number>; viewerTimezone?: string | null; hasMore?: boolean }>(`/api/interview-requests?${qs}`);
+    if (!isLatest()) return;
     setLoadFailed(got.state !== 'ok');
     if (got.state !== 'ok') return;
     setItems(got.data.requests ?? []);
+    setCounts(got.data.counts ?? {});
     setHasMore(!!got.data.hasMore);
     setTimezone(got.data.viewerTimezone ?? null);
-  }, [limit]);
+  }, [limit, status, search, beginRequest]);
 
-  useEffect(() => { void load(); }, [load]);
+  // A typed search waits for a pause, everything else loads at once.
+  useEffect(() => {
+    if (!search) { void load(); return; }
+    const timer = setTimeout(() => void load(), 250);
+    return () => clearTimeout(timer);
+  }, [load, search]);
+  // WCAG 4.1.3 (#2864): the new result count is spoken while a filter is active.
+  useFilterAnnouncement(items && filtered ? resultCountMessage(t.a11y, items.length) : null);
+  const total = Object.values(counts).reduce((n, c) => n + c, 0);
   const decide = async (id: string, action: 'approve' | 'decline', declineReasonCode?: string, declineNote?: string) => {
     setSavingId(id);
     setError('');
@@ -217,10 +248,31 @@ export function InterviewRequestsQueue({ mentor = false }: { mentor?: boolean })
     <div data-testid={mentor ? 'mentor-interview-requests' : 'admin-interview-requests'}>
       <h1 className="mb-1 text-2xl font-bold text-gray-900 dark:text-gray-100">{text.title}</h1>
       <p className="mb-6 text-gray-500 dark:text-gray-400">{text.subtitle}</p>
+      {(filtered || total > 0) && (
+        <div className="mb-4 flex flex-wrap items-center gap-2" data-testid="interview-requests-filters">
+          <FilterChips
+            testId="interview-requests-status"
+            value={status}
+            onChange={(next) => set({ status: next })}
+            options={STATUS_CHIPS.map((s) => ({ value: s, label: s ? text.statuses[s] : text.filterAll, count: s ? counts[s] ?? 0 : total }))}
+          />
+          <input
+            type="search"
+            data-testid="interview-requests-search"
+            value={values.search}
+            onChange={(e) => set({ search: e.target.value })}
+            aria-label={text.searchPlaceholder}
+            placeholder={text.searchPlaceholder}
+            className="w-full rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-900 sm:ml-auto sm:w-72"
+          />
+        </div>
+      )}
       {error && <p role="alert" className="mb-3 text-sm text-red-600 dark:text-red-400">{error}</p>}
       {loadFailed && <LoadErrorCard onRetry={() => void load()} title={text.errors.loadFailed} testId="interview-requests-error" />}
       {items === null ? (
         !loadFailed && <PageLoading label={t.common.loading} />
+      ) : items.length === 0 && filtered ? (
+        <Card><NoMatches onClear={() => set({ status: '', search: '' })} /></Card>
       ) : items.length === 0 ? (
         <Card>
           <EmptyState
@@ -305,6 +357,14 @@ export function InterviewRequestsQueue({ mentor = false }: { mentor?: boolean })
                     )}
                     <CancelForm item={item} text={text} onDone={load} />
                   </div>
+                )}
+                {item.status === 'DECLINED' && (item.declineReasonCode || item.declineNote) && (
+                  <p className="mt-3 break-words text-sm text-gray-600 dark:text-gray-300" data-testid="interview-declined">
+                    {[
+                      t.interviewDeclineReasons[item.declineReasonCode as keyof typeof t.interviewDeclineReasons],
+                      item.declineNote,
+                    ].filter(Boolean).join(' · ')}
+                  </p>
                 )}
                 {item.status === 'CANCELLED' && (
                   <p className="mt-3 text-sm text-gray-600 dark:text-gray-300" data-testid="interview-cancelled">

@@ -58,6 +58,7 @@ const messages: typeof en = {
     saveFailed: 'Kaydedilemedi.',
   },
   projects: {
+    filterAll: 'Tümü', searchPlaceholder: 'Proje, sahip, üye veya teknoloji ara…',
     joinHint: 'Bu projede çalışmak ister misiniz? Giriş yapıp katılma talebi gönderin. Talebinize ekip karar verir.',
     capacityReached: 'Şu anda yeni proje oluşturulamıyor. Mevcut projelerin etkilenmez — lütfen daha sonra tekrar dene.',
     planLimitReached:
