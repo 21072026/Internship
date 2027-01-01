@@ -195,3 +195,10 @@ export function applicationFromInterest(interest: InterestLike): ApplicationSeed
     dispositionNote: rejected ? note : null,
   };
 }
+
+/** What the system writes as the note of a stage move; everything else a person typed. */
+const MACHINE_STAGE_NOTES = ['applied', 'company interest', 'company shortlist', 'admin shortlist', 'interview request approved', 'offer accepted'];
+/** The note a person left on a stage move, or null. */
+export function typedStageNote(note: string | null): string | null {
+  return note && !MACHINE_STAGE_NOTES.includes(note) && !note.startsWith('backfilled from ') ? note : null;
+}

@@ -62,6 +62,8 @@ interface AdminUser {
   // On the bench (#1778): ACTIVE | BENCHED.
   participantState?: string;
   benchedReason?: string | null;
+  // Who switched the account off, a colleague or a people-list feed, by name.
+  closedBy?: string | null;
   // Active mentees (leads) this person still looks after.
   activeMentees?: number;
   quietMentees?: number;
@@ -623,6 +625,7 @@ export default function AdminUsersPage() {
                         : t.usersAdmin.inactive}
                   </Badge>
                   <HandoverLink person={u} />
+                  {!u.isActive && u.closedBy && <span className="min-w-0 break-words text-sm text-gray-500" data-testid={`closed-by-${u.id}`}>{t.usersAdmin.closedBy}: {u.closedBy}</span>}
                   {!u.isActive && <LeftoversList userId={u.id} />}
                   <WaitingLinks person={u} />
                   {lockedIds.has(u.id) && (

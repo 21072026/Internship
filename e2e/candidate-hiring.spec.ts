@@ -41,7 +41,7 @@ test.describe.serial('#1398 candidate hiring card', () => {
     const globex = await prisma.company.create({ data: { name: `CH Globex ${stamp}`, orgId: orgA.id } });
     const user = (email: string, role: 'ADMIN' | 'COMPANY' | 'MENTOR' | 'MENTEE', orgId: string, extra: Record<string, unknown> = {}) =>
       prisma.user.create({ data: { email, password: hash, fullName: email.split('@')[0], role, orgId, skills: [], ...extra } });
-    await user(emails.admin, 'ADMIN', orgA.id);
+    const adminUser = await user(emails.admin, 'ADMIN', orgA.id);
     await user(emails.adminB, 'ADMIN', orgB.id);
     const mentor = await user(emails.mentor, 'MENTOR', orgA.id);
     await user(emails.otherMentor, 'MENTOR', orgA.id);
@@ -58,6 +58,10 @@ test.describe.serial('#1398 candidate hiring card', () => {
       data: { orgId: orgA.id, requisitionId: reqAcme.id, menteeId: ids.mentee, companyId: acme.id, stage: 'SHORTLISTED', status: 'ACTIVE', source: 'SHORTLIST', events: { create: { fromStage: null, toStage: 'SHORTLISTED' } } },
     });
     ids.app = app.id;
+    await prisma.applicationEvent.createMany({ data: [
+      { applicationId: app.id, fromStage: 'SHORTLISTED', toStage: 'INTERVIEW', actorId: adminUser.id, note: `first talk ${stamp}` },
+      { applicationId: app.id, fromStage: 'INTERVIEW', toStage: 'SHORTLISTED', actorId: null, note: 'company interest' },
+    ] });
     ids.interestAcme = (await prisma.companyInterest.create({ data: { companyId: acme.id, menteeId: ids.mentee, requisitionId: reqAcme.id, status: 'SHORTLISTED', note: `acme note ${stamp}` } })).id;
     ids.interestGlobex = (await prisma.companyInterest.create({ data: { companyId: globex.id, menteeId: ids.mentee, requisitionId: reqGlobex.id, status: 'PASS', note: `globex note ${stamp}` } })).id;
     ids.ir = (await prisma.interviewRequest.create({
@@ -93,11 +97,14 @@ test.describe.serial('#1398 candidate hiring card', () => {
     // Only Acme's rows; Globex's PASS is not Acme's business.
     expect(company.interests.map((i: { id: string }) => i.id)).toEqual([ids.interestAcme]);
     expect(company.applications).toHaveLength(1);
+    // Who moved it and why stays with the programme.
+    expect(company.applications[0].events).toBeUndefined();
     expect(company.interviewRequests).toHaveLength(1);
 
     await apiLogin(page, emails.mentor);
     const mentor = await (await page.request.get(url())).json();
     expect(mentor.interests).toHaveLength(2);
+    expect(mentor.applications[0].events).toBeUndefined();
     // A company's private note does not go to the mentor.
     expect(mentor.interests.every((i: Record<string, unknown>) => !('note' in i))).toBe(true);
 
@@ -119,6 +126,12 @@ test.describe.serial('#1398 candidate hiring card', () => {
     const card = page.getByTestId('candidate-hiring');
     await expect(card.getByTestId(`candidate-hiring-application-${ids.app}`)).toContainText(`CH Frontend ${stamp}`, { timeout: 60_000 });
     await expect(card.getByTestId(`candidate-hiring-interest-${ids.interestGlobex}`)).toContainText(`CH Globex ${stamp}`);
+    const history = card.getByTestId(`candidate-hiring-history-${ids.app}`);
+    await history.getByText('History: 3').click();
+    await expect(history.getByText(`first talk ${stamp}`)).toBeVisible();
+    await expect(history).toContainText(emails.admin.split('@')[0]);
+    // What the system wrote as a note is not shown as somebody's words.
+    await expect(history).not.toContainText('company interest');
     await expect(card.getByTestId(`candidate-hiring-interview-${ids.ir}`)).toBeVisible();
     await expect(card.getByRole('link', { name: `CH Frontend ${stamp}` }).first()).toHaveAttribute('href', `/admin/requisitions/${ids.reqAcme}`);
 

@@ -328,7 +328,9 @@ export default function PlacementsPage() {
                       </Badge>
                       {row.reversedAt && <Badge variant="danger" data-testid="placement-reversed">{p.reversed}</Badge>}
                     </div>
-                    {row.invoiceRef && <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">{row.invoiceRef}</div>}
+                    {(row.invoiceRef || row.invoicedAt) && (
+                      <div className="mt-1 text-xs text-gray-500 dark:text-gray-400" data-testid="placement-invoiced">{[row.invoiceRef, row.invoicedAt && formatDate(row.invoicedAt, locale)].filter(Boolean).join(' · ')}</div>
+                    )}
                   </td>
                   <td role="cell" data-label={p.columns.actions} className="px-3 py-2">
                     <div className="flex flex-wrap gap-1">

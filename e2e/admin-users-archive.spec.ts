@@ -13,7 +13,8 @@ test('deactivated users are hidden by default and shown under the Archived tab',
   const pw = 'ArchivePass123';
   await seedUser(adminEmail, pw, 'ADMIN', 'Archive Admin');
   const inactive = await seedUser(inactiveEmail, 'x', 'MENTOR', 'Archived Mentor');
-  await prisma.user.update({ where: { id: inactive.id }, data: { isActive: false } });
+  const closer = await prisma.user.findFirstOrThrow({ where: { email: adminEmail } });
+  await prisma.user.update({ where: { id: inactive.id }, data: { isActive: false, deactivatedBy: closer.id } });
 
   try {
     await page.goto('/auth/signin');
@@ -33,6 +34,7 @@ test('deactivated users are hidden by default and shown under the Archived tab',
     await page.getByTestId('status-view-archived').click();
     const row = page.getByTestId(`user-row-${inactive.id}`);
     await expect(row).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId(`closed-by-${inactive.id}`)).toHaveText('Deactivated by: Archive Admin');
 
     const patched = page.waitForResponse(
       (r) => r.url().includes(`/api/users/${inactive.id}`) && r.request().method() === 'PATCH'

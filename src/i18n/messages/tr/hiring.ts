@@ -101,6 +101,7 @@ const messages: typeof en = {
     errors: { noConsent: 'Bu aday şirketlere gösterilmeyi kabul etmedi.', closed: 'Bu iş talebi kapalı.', conflict: 'Bu başvuruyu önce başka biri değiştirdi. Liste yenilendi.', failed: 'Kısa liste değiştirilemedi.' },
   },
   candidateHiring: {
+    history: 'Geçmiş',
     title: 'İşe alım', queueLink: 'Mülakat talepleri kuyruğu', empty: 'Henüz hiçbir şirket bu adayla ilgilenmedi.', loadFailed: 'İşe alım bilgileri yüklenemedi.',
     applications: 'Başvurular', interests: 'Şirket ilgisi', interviews: 'Mülakat talepleri', noRequisition: 'Belirli bir pozisyon yok',
     interestStatuses: { INTERESTED: 'İlgileniyor', SHORTLISTED: 'Kısa listede', PASS: 'Geçildi' },

@@ -7,6 +7,7 @@ import { withTenantScope } from '@/lib/orgContext';
 import { withRequestScope } from '@/lib/requestContext';
 import { requireCapability } from '@/lib/capabilityGate';
 import { resolveOrgId } from '@/lib/orgScope';
+import { typedStageNote } from '@/lib/applications';
 import { visibleApplicationsWhere } from '@/lib/applicationStage';
 import { interviewRequestActorWhere } from '@/lib/interviewRequests';
 
@@ -65,6 +66,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
             id: true, stage: true, status: true, source: true, dispositionCode: true, createdAt: true, updatedAt: true,
             requisition: { select: { id: true, title: true, status: true } },
             company: { select: { id: true, name: true } },
+            // Who moved it and why: the programme's own record, never a mentor's or a company's.
+            ...(admin ? { events: { orderBy: [{ createdAt: 'desc' as const }, { id: 'desc' as const }], take: 50, select: { id: true, toStage: true, note: true, createdAt: true, actor: { select: { fullName: true } } } } } : {}),
           },
         }),
         prisma.companyInterest.findMany({
@@ -96,7 +99,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         if (related === 0) return NextResponse.json({ error: 'Not found' }, { status: 404 });
       }
 
-      return NextResponse.json({ applications, interests, interviewRequests });
+      return NextResponse.json({
+        applications: applications.map((a) => ('events' in a ? { ...a, events: a.events.map((e) => ({ ...e, note: typedStageNote(e.note) })) } : a)),
+        interests,
+        interviewRequests,
+      });
     });
   });
 }

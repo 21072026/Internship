@@ -207,6 +207,7 @@ const messages: typeof en = {
     },
   },
   usersAdmin: {
+    closedBy: 'Deaktiviert von',
     title: 'Benutzer',
     subtitle: 'Alle Konten verwalten — Zugriff aktivieren oder deaktivieren',
     active: 'Aktiv',

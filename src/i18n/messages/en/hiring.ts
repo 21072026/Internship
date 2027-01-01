@@ -100,6 +100,7 @@ const messages = {
     errors: { noConsent: 'This candidate has not agreed to be shown to companies.', closed: 'This requisition is closed.', conflict: 'Someone else changed this application first. The list has been refreshed.', failed: 'The shortlist could not be changed.' },
   },
   candidateHiring: {
+    history: 'History',
     title: 'Hiring', queueLink: 'Interview requests queue', empty: 'No company has shown interest in this candidate yet.', loadFailed: 'Hiring information could not be loaded.',
     applications: 'Applications', interests: 'Company interest', interviews: 'Interview requests', noRequisition: 'No specific role',
     interestStatuses: { INTERESTED: 'Interested', SHORTLISTED: 'Shortlisted', PASS: 'Passed' },
