@@ -165,3 +165,6 @@
   went to the sending mailbox; `prepareEmail()` is the one place to set it.
 - **Search for the product itself (round 221).** The site never came up, its GitHub page did. What a stranger finds first
   is part of the product: the README had no link to the demo.
+- **A free template is one list entry (round 223).** `internshipFormTemplates.ts` plus one line in `publicRoutes.ts` gives the
+  page, its share card, the sitemap, the llms line and the print view; the unit test checks lengths and language parity. A letter
+  is `text` blocks with `[placeholders]`, not lines to write on: it is pasted into a word processor.

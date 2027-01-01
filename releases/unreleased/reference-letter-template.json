@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "- **Free sample: reference letter for an intern** (`/templates/internship-reference-letter`). \"Praktikumszeugnis\", \"staj referans mektubu\" and \"reference letter for an intern\" are what a company looks for when an internship ends, and the templates stopped at the plain confirmation. The page holds a complete letter with placeholders; the German one says how its satisfaction sentence is usually read as a grade.",
+  "notes": {
+    "en": ["New free template: a complete sample reference letter for an intern, to copy and adapt."],
+    "tr": ["Yeni ücretsiz şablon: kopyalayıp uyarlayabileceğiniz eksiksiz bir stajyer referans mektubu örneği."],
+    "de": ["Neue kostenlose Vorlage: ein vollständiges Praktikumszeugnis zum Kopieren und Anpassen."]
+  }
+}
