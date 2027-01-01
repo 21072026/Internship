@@ -161,7 +161,7 @@ test('an exported account comes back through the import as the same row', () => 
   };
   const label = (key) => ({ LEAD_QUALIFIED: 'Nitelikli' })[key] ?? key;
   for (const t of Object.values(dictionaries)) {
-    const sheet = accountsSheet([account], 'x', t.importFile.accountFields, label);
+    const sheet = accountsSheet([{ ...account, lastContactAt: day('2026-05-06') }], 'x', { ...t.importFile.accountFields, lastContactAt: t.fileText.person.lastContact }, label);
     const text = toCsv([sheet.columns, ...sheet.rows]);
     const table = parseDelimited(applyMapping(text, MARKETING_IMPORT_COLUMNS, matchColumns(sheet.columns, MARKETING_IMPORT_COLUMNS)));
     const row = validate(table.rows[0], table.header);

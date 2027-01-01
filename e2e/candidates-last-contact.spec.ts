@@ -46,6 +46,7 @@ test('last contact is shown, and the quiet filter keeps only open records withou
     await page.getByTestId('candidates-stage-filter').selectOption('quiet');
     await expect(page.getByTestId(`candidate-card-${ids.Spoken}`)).toHaveCount(0);
     await expect(page.getByTestId(`candidate-card-${ids.Quiet}`)).toBeVisible();
+    await expect(page.getByTestId('candidates-status-filter-chip')).toContainText('No recent contact');
     const res = await (await page.request.get('/api/candidates?status=quiet')).json();
     expect(res.candidates.map((c: { id: string }) => c.id)).toEqual([ids.Quiet]);
   } finally {

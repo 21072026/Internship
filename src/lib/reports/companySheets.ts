@@ -1,5 +1,6 @@
 // The company list as a file (#4376). Free of the database, so a test can feed
 // the sheet back to the import that reads it.
+import { csvTime } from '@/lib/csvCell';
 import type { Sheet } from './render';
 
 type StageLabel = (key: string) => string;
@@ -16,6 +17,8 @@ export interface AccountExportRow {
   contactPhone: string | null;
   externalId: string | null;
   channels: { channel: string }[];
+  /** src/lib/lastContact.ts, over all the company's records. */
+  lastContactAt?: Date | null;
   mentorships: {
     pipelineStatus: string;
     value: { valueMinor: number; currency: string } | null;
@@ -62,6 +65,8 @@ const ACCOUNT_CELLS: [string, (c: AccountExportRow, stage: StageLabel) => string
   ['contractEndsAt', (c) => isoDay(c.mentorships[0]?.contractEndsAt ?? null)],
   ['nextActionAt', (c) => isoDay(c.mentorships[0]?.nextActionAt ?? null)],
   ['nextActionNote', (c) => c.mentorships[0]?.nextActionNote ?? ''],
+  // For the reader only: the import has no such field and leaves it out.
+  ['lastContactAt', (c) => csvTime(c.lastContactAt)],
 ];
 
 /**
@@ -81,8 +86,8 @@ export function accountsSheet(rows: AccountExportRow[], sheetName: string, field
 export function companiesSheet(
   rows: AccountExportRow[],
   sheetName: string,
-  l: Record<'name' | 'industry' | 'size' | 'country' | 'address' | 'vatId' | 'contactName' | 'contactEmail' | 'contactPhone', string>,
+  l: Record<'name' | 'industry' | 'size' | 'country' | 'address' | 'vatId' | 'contactName' | 'contactEmail' | 'contactPhone' | 'lastContactAt', string>,
 ): Sheet {
   const keys = ['name', 'industry', 'size', 'country', 'address', 'vatId', 'contactName', 'contactEmail', 'contactPhone'] as const;
-  return { name: sheetName.slice(0, 31), columns: keys.map((k) => l[k]), rows: rows.map((c) => keys.map((k) => c[k] ?? '')) };
+  return { name: sheetName.slice(0, 31), columns: [...keys.map((k) => l[k]), l.lastContactAt], rows: rows.map((c) => [...keys.map((k) => c[k] ?? ''), csvTime(c.lastContactAt)]) };
 }

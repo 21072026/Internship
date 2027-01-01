@@ -39,7 +39,7 @@ import { clipSkillLabel } from '@/lib/skills';
 import { useAnalyticsEntitlements } from '@/lib/analyticsEntitlementsClient';
 import { realEmail } from '@/lib/leadEmail';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
-import { OVERDUE_FILTER, QUIET_FILTER, UNASSIGNED_FILTER, candidateSort, isOverdueFilter, isUnassignedFilter } from '@/lib/unassignedCandidates';
+import { OVERDUE_FILTER, QUIET_FILTER, UNASSIGNED_FILTER, candidateSort, isOverdueFilter, isQuietFilter, isUnassignedFilter } from '@/lib/unassignedCandidates';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { useListState, useListScroll, useListWalk } from '@/lib/useListState';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
@@ -364,7 +364,7 @@ export default function CandidatesPage() {
         <p className="text-gray-500 mt-1">{t.candidates.subtitle}</p>
         {statusFilter && (
           <div data-testid="candidates-status-filter-chip" className="mt-3 inline-flex items-center gap-2 bg-blue-50 border border-blue-200 rounded-full px-3 py-1 text-sm text-blue-700">
-            {isUnassignedFilter(statusFilter) ? t.candidates.unassigned : isOverdueFilter(statusFilter) ? t.candidates.stageOverdue : label(statusFilter)}
+            {isUnassignedFilter(statusFilter) ? t.candidates.unassigned : isOverdueFilter(statusFilter) ? t.candidates.stageOverdue : isQuietFilter(statusFilter) ? t.listView.noRecentContact : label(statusFilter)}
             <button
               type="button"
               onClick={() => setFilter({ status: '' })}

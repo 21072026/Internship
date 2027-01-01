@@ -92,6 +92,7 @@ test('the company list exports what the filters match', async ({ page }) => {
     ]);
     const { sheets } = await response.json();
     expect(sheets[0].columns.slice(0, 3)).toEqual(['Company', 'Industry', 'Size']);
+    expect(sheets[0].columns.at(-1)).toBe('Last contact (UTC)');
     expect(sheets[0].rows.map((r: string[]) => r.slice(0, 2)).sort()).toEqual([[`${tag} A`, 'IT'], [`${tag} B`, 'Handel']]);
   } finally {
     await prisma.company.deleteMany({ where: { id: { in: ids } } });

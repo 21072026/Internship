@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "The companies export carries the last contact (`lastContactByCompany()`), and the candidates list names its \"no recent contact\" filter above the list instead of showing the raw key (#4970).",
+  "notes": {
+    "en": ["The exported companies file has a column with the last contact."],
+    "tr": ["Dışa aktarılan şirket dosyasında son temas sütunu var."],
+    "de": ["Die exportierte Unternehmensdatei enthält eine Spalte mit dem letzten Kontakt."]
+  }
+}
