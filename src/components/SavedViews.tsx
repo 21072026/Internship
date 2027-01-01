@@ -163,7 +163,7 @@ export function SavedViews({
   if (closed) return null;
   const editedDiffers = !!editing && !isViewOpen(editing.filters, current);
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2 print:hidden">
       <May permission="content.write"><button
         type="button"
         onClick={() => (dialog && !editing ? setDialog(false) : openDialog(null))}
