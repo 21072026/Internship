@@ -29,6 +29,9 @@ function visibleSteps(tour: TourDef): TourStep[] {
 }
 
 function autostartSuppressed(): boolean {
+  // The public demo's accounts are shared, so the tour met one visitor after each
+  // reset and nobody else.
+  if (document.documentElement.hasAttribute('data-demo')) return true;
   try {
     return window.localStorage.getItem(GUIDANCE_AUTOSTART_KEY) === 'off';
   } catch {

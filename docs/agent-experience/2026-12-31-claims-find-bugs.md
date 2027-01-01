@@ -124,3 +124,6 @@
   prints the text length and the "nothing yet" sentences took a minute and named nine empty pages the fidelity gate
   (rows per model) could not: rows existed for announcements, but the demo accounts were younger than them, so no
   reader was shown one. A seeded account needs a `createdAt` older than its own story.
+- **A demo is judged by its totals (round 201).** Every list of the sales demo was full, and the three figures a buyer
+  looks for (pipeline value, forecast, time to first contact) read 0, 0 and 22 days. After seeding, read the report pages,
+  not the lists.
