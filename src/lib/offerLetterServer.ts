@@ -63,7 +63,7 @@ export async function renderLetterForOffer(offerId: string, db: Db = prisma): Pr
   const locale: Locale = isLocale(mentee.preferredLanguage) ? mentee.preferredLanguage : 'en';
   const dateLocale = intlLocaleFor(locale);
   // Calendar dates, not instants: read in UTC so the day never shifts.
-  const day = (d: Date | null) => (d ? formatDate(d, dateLocale, { month: 'long', timeZone: 'UTC' }) : '—');
+  const day = (d: Date | null) => (d ? formatDate(d, dateLocale, { day: 'numeric', month: 'long', timeZone: 'UTC' }) : '—');
   const programName = offer.org?.name ?? '';
   const values: MergeValues = {
     candidateName: mentee.fullName,

@@ -82,6 +82,14 @@ test('certificate: mentor generates a PDF for a completed internship; mentee dow
     await mentorPage.getByTestId('certificate-back-to-draft').click();
     await expect(body).toHaveValue(/5 January 2026/);
     await mentorPage.getByTestId('variant-certificate').click();
+    // The last day counts, and an end before the start never reaches the PDF.
+    const dates = mentorPage.getByTestId('certificate-modal').locator('input[type="date"]');
+    await dates.nth(0).fill('2026-03-01');
+    await dates.nth(1).fill('2026-05-31');
+    await expect(body).toHaveValue(/Duration: \*\*3 months\*\*/);
+    await dates.nth(1).fill('2026-02-01');
+    await mentorPage.getByTestId('generate-certificate-submit').click();
+    await expect(mentorPage.getByTestId('certificate-modal').getByRole('alert')).toContainText('Check the dates');
     await mentorPage.getByTestId('certificate-body').fill('Certificate body edited by the mentor for this e2e test.');
     await mentorPage.getByTestId('generate-certificate-submit').click();
     await expect(mentorPage.getByTestId('certificate-generated')).toBeVisible({ timeout: 15_000 });

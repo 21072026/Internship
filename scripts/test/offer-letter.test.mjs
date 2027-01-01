@@ -49,3 +49,20 @@ test('the compensation line reads the structured figures, then the note', () => 
   assert.match(line, /per month · 20 h\/week · plus lunch$/);
   assert.equal(compensationLine({}, labels, money), '—');
 });
+
+test('a detail nobody gave leaves its line out of our letter, and one sender is named once', () => {
+  for (const locale of ['en', 'tr', 'de']) {
+    const full = sampleMergeValues(locale);
+    const bare = { ...full, companyName: full.programName, startDate: '—', compensation: '—', expiresAt: '—' };
+    const letter = renderOfferLetter(BUILT_IN_OFFER_LETTERS[locale], bare);
+    assert.ok(!letter.includes('—'), letter);
+    assert.ok(!letter.includes('\n\n\n'), letter);
+    assert.equal(letter.split(full.programName).length - 1, 2, letter); // the opening and the signature
+    assert.ok(letter.includes(`- Po`), letter);
+    // With everything known the letter is whole.
+    const whole = renderOfferLetter(BUILT_IN_OFFER_LETTERS[locale], full);
+    for (const v of Object.values(full)) assert.ok(whole.includes(v), v);
+  }
+  // An org's own sentence is never dropped.
+  assert.equal(renderOfferLetter('Reply by {{expiresAt}}. Bring your passport.', { ...values, expiresAt: '—' }), 'Reply by —. Bring your passport.');
+});

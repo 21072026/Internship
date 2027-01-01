@@ -55,7 +55,9 @@ export async function GET(request: Request) {
         builtIn: BUILT_IN_OFFER_LETTERS[locale],
       };
     });
-    return NextResponse.json({ templates });
+    // The sender the letter names, for the wizard's preview.
+    const org = await prisma.organization.findUnique({ where: { id: g.orgId }, select: { name: true } });
+    return NextResponse.json({ templates, programName: org?.name ?? '' });
   });
 }
 

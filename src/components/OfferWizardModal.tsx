@@ -100,6 +100,7 @@ export function OfferWizardModal({ open, relationId, menteeName, companyName, co
   // The letter preview (#1857): the org's template for the admin's language,
   // else the built-in. A reader without settings access sees the built-in.
   const [letterTemplate, setLetterTemplate] = useState<string>(BUILT_IN_OFFER_LETTERS[locale]);
+  const [programName, setProgramName] = useState('');
   const [fields, setFields] = useState<OfferDraftFields>(existing ?? EMPTY);
   const [busy, setBusy] = useState<'draft' | 'send' | null>(null);
   const [requisitions, setRequisitions] = useState<{ id: string; title: string }[]>([]);
@@ -147,9 +148,10 @@ export function OfferWizardModal({ open, relationId, menteeName, companyName, co
     const controller = new AbortController();
     fetch('/api/admin/offer-templates', { signal: controller.signal })
       .then((res) => (res.ok ? res.json() : null))
-      .then((data: { templates?: { locale: string; bodyMarkdown: string }[] } | null) => {
+      .then((data: { templates?: { locale: string; bodyMarkdown: string }[]; programName?: string } | null) => {
         const mine = data?.templates?.find((x) => x.locale === locale);
         if (mine) setLetterTemplate(mine.bodyMarkdown);
+        setProgramName(data?.programName ?? '');
       })
       .catch(() => {});
     return () => controller.abort();
@@ -410,15 +412,15 @@ export function OfferWizardModal({ open, relationId, menteeName, companyName, co
                   markdown={renderOfferLetter(letterTemplate, {
                     candidateName: menteeName,
                     position: fields.position,
-                    companyName: companyName ?? '—',
-                    startDate: fields.startDate ? formatDate(`${fields.startDate}T00:00:00Z`, locale, { month: 'long', timeZone: 'UTC' }) : '—',
+                    companyName: companyName ?? (programName || '—'),
+                    startDate: fields.startDate ? formatDate(`${fields.startDate}T00:00:00Z`, locale, { day: 'numeric', month: 'long', timeZone: 'UTC' }) : '—',
                     compensation: compensationLine(
                       { ...(figures === 'invalid' ? {} : figures), compensationNote: fields.compensationNote },
                       t.offers.compensation,
                       (m, cur) => formatMinorAmount(m, cur, locale),
                     ),
-                    expiresAt: fields.expiresAt ? formatDate(`${fields.expiresAt}T00:00:00Z`, locale, { month: 'long', timeZone: 'UTC' }) : '—',
-                    programName: '',
+                    expiresAt: fields.expiresAt ? formatDate(`${fields.expiresAt}T00:00:00Z`, locale, { day: 'numeric', month: 'long', timeZone: 'UTC' }) : '—',
+                    programName,
                   })}
                 />
               </div>

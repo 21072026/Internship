@@ -90,7 +90,8 @@ export function cadenceStatus(
  * "extend by the original duration" of the one-click button. At least 1.
  */
 export function originalDurationMonths(startDate: Date, expectedEndDate: Date): number {
-  const months =
-    (expectedEndDate.getUTCFullYear() - startDate.getUTCFullYear()) * 12 + (expectedEndDate.getUTCMonth() - startDate.getUTCMonth());
+  // The last day counts: 1 March to 31 May is three months, not two.
+  const after = new Date(expectedEndDate.getTime() + DAY_MS);
+  const months = (after.getUTCFullYear() - startDate.getUTCFullYear()) * 12 + (after.getUTCMonth() - startDate.getUTCMonth());
   return Math.min(MAX_EXTEND_MONTHS, Math.max(1, months));
 }

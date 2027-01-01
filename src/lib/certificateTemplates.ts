@@ -34,25 +34,45 @@ export function certificateTitle(variant: CertificateVariant, locale: CertLocale
   return variant === 'CERTIFICATE' ? CERT_TITLE[locale] : REF_TITLE[locale];
 }
 
+// A date field holds a calendar day, so it is read and printed in UTC: west of it
+// the local reading would put the day before into a signed document.
 function fmt(iso: string, locale: CertLocale): string {
   if (!iso) return '—';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString(locale === 'en' ? 'en-GB' : locale, { year: 'numeric', month: 'long', day: 'numeric' });
+  return d.toLocaleDateString(locale === 'en' ? 'en-GB' : locale, { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
 }
 
-// "3 months" / "3 ay" / "3 Monate" — whole-month duration between two dates,
-// rounded down (matches how the internship period is described in prose).
+const DAY_MS = 86_400_000;
+
+/** `months` after the day, held to the last day of a shorter month. */
+function monthsAfter(day: Date, months: number): number {
+  const first = Date.UTC(day.getUTCFullYear(), day.getUTCMonth() + months, 1);
+  const last = new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth() + months + 1, 0)).getUTCDate();
+  return first + (Math.min(day.getUTCDate(), last) - 1) * DAY_MS;
+}
+
+const UNITS: Record<CertLocale, { month: [string, string]; day: [string, string]; and: string }> = {
+  en: { month: ['month', 'months'], day: ['day', 'days'], and: ' and ' },
+  tr: { month: ['ay', 'ay'], day: ['gün', 'gün'], and: ' ' },
+  de: { month: ['Monat', 'Monate'], day: ['Tag', 'Tage'], and: ' und ' },
+};
+
+// "3 months", "1 ay 14 gün", "26 Tage": the last day counts, so 1 March to 31 May
+// is three months, and an internship shorter than a month is given in days.
+// Empty when a date is missing or the end lies before the start.
 export function formatDuration(startIso: string, endIso: string, locale: CertLocale): string {
   const start = new Date(startIso);
   const end = new Date(endIso);
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return '';
-  let months = (end.getFullYear() - start.getFullYear()) * 12 + (end.getMonth() - start.getMonth());
-  if (end.getDate() < start.getDate()) months -= 1;
-  months = Math.max(0, months);
-  if (locale === 'tr') return `${months} ay`;
-  if (locale === 'de') return `${months} ${months === 1 ? 'Monat' : 'Monate'}`;
-  return `${months} ${months === 1 ? 'month' : 'months'}`;
+  const after = Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate() + 1);
+  if (after <= monthsAfter(start, 0)) return '';
+  let months = 0;
+  while (monthsAfter(start, months + 1) <= after) months += 1;
+  const days = Math.round((after - monthsAfter(start, months)) / DAY_MS);
+  const u = UNITS[locale];
+  const say = (n: number, [one, many]: [string, string]) => `${n} ${n === 1 ? one : many}`;
+  return [months ? say(months, u.month) : '', days ? say(days, u.day) : ''].filter(Boolean).join(u.and);
 }
 
 export function buildCertificateBody(v: CertificateVars, locale: CertLocale): string {

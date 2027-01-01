@@ -85,6 +85,11 @@ export function CertificateGenerator({
       setError(c.noteLeft);
       return;
     }
+    // The draft prints these dates; a text of the author's own no longer follows them.
+    if (written[key] === undefined && !vars.duration) {
+      setError(c.datesWrong);
+      return;
+    }
     setGenerating(true);
     try {
       const res = await fetch(`/api/mentorship/${relationId}/certificate`, {
