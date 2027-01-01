@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { notificationLink, type NotificationRole } from '@/lib/notificationLink';
-import { formatInTimeZone, resolveTimeZone, zoneLabel } from '@/lib/timezone';
+import { formatInTimeZone, resolveTimeZone } from '@/lib/timezone';
 import { buildMeetingIcs } from '@/lib/ics';
 import { meetingEnd } from '@/lib/meetingDuration';
 import { getDictionary } from '@/i18n/dictionaries';
@@ -222,7 +222,7 @@ export async function sendMeetingGuestInviteEmail({
   const T = getDictionary(resolved).notifications.emailTimes;
   const zone = resolveTimeZone(organizerTimeZone);
   const when = scheduledAt
-    ? `${formatInTimeZone(scheduledAt, zone, { dateStyle: 'full', timeStyle: 'short' }, dateLocale(resolved))} (${zoneLabel(scheduledAt, zone)})`
+    ? formatInTimeZone(scheduledAt, zone, { dateStyle: 'full', timeStyle: 'short' }, dateLocale(resolved))
     : null;
   const invitedBy = organizerName ? esc(organizerName) : null;
   const ics =
@@ -591,7 +591,7 @@ export async function sendMeetingGuestRescheduledEmail({
   const C = D.notifications.meetingChangeEmail;
   const M = D.notifications.meetingInviteEmail;
   const zone = resolveTimeZone(organizerTimeZone);
-  const fmt = (at: Date) => `${formatInTimeZone(at, zone, { dateStyle: 'full', timeStyle: 'short' }, dateLocale(resolved))} (${zoneLabel(at, zone)})`;
+  const fmt = (at: Date) => formatInTimeZone(at, zone, { dateStyle: 'full', timeStyle: 'short' }, dateLocale(resolved));
   const ics = calendar
     ? meetingIcsAttachment({
         ...calendar,
@@ -686,7 +686,7 @@ export async function sendMeetingGuestCancelledEmail({
         ${brandHeader(brand, esc(title))}
         ${name ? `<p>${esc(M.greeting.replace('{name}', name))}</p>` : ''}
         <p>${organizerName ? esc(C.guestCancelledBody).replace('{organizer}', esc(organizerName)) : esc(C.cancelledBody)}</p>
-        ${scheduledAt ? `<p><strong>${esc(C.plannedFor)}</strong> <s>${esc(`${formatInTimeZone(scheduledAt, zone, { dateStyle: 'full', timeStyle: 'short' }, dateLocale(resolved))} (${zoneLabel(scheduledAt, zone)})`)}</s></p>` : ''}
+        ${scheduledAt ? `<p><strong>${esc(C.plannedFor)}</strong> <s>${esc(formatInTimeZone(scheduledAt, zone, { dateStyle: 'full', timeStyle: 'short' }, dateLocale(resolved)))}</s></p>` : ''}
         ${reason ? `<p><strong>${esc(C.reason)}</strong> ${esc(reason)}</p>` : ''}
         ${scheduledAt ? guestZoneLine(zone, organizerName, resolved) : ''}
       </div>

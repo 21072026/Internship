@@ -17,7 +17,7 @@ import {
   isDayAheadLead,
   legacyLeadEnum,
 } from '@/lib/meetingReminderLeads';
-import { formatInTimeZone, resolveTimeZone, zoneLabel } from '@/lib/timezone';
+import { formatInTimeZone, resolveTimeZone } from '@/lib/timezone';
 import { type SeriesRule, ruleOccurrences, SERIES_RULE_SELECT } from '@/lib/meetingSeriesOccurrences';
 import { loadProjectTeam } from '@/lib/projectTeam';
 import { emailDictionaryMemo, emailDictionary } from '@/i18n/emailDictionary';
@@ -313,7 +313,7 @@ async function sendMeetingGuestReminderEmail({
 }) {
   const zone = resolveTimeZone(organizerTimeZone);
   const resolved = resolveLocale(locale);
-  const when = `${formatInTimeZone(scheduledAt, zone, undefined, dateLocale(resolved))} (${zoneLabel(scheduledAt, zone)})`;
+  const when = formatInTimeZone(scheduledAt, zone, undefined, dateLocale(resolved));
   const R = (await emailDictionary(resolved, orgId)).notifications.meetingReminderEmail;
   const [bodyBefore, bodyAfter = ''] = R.body.split('{title}');
   const brand = await emailBrand(orgId);
