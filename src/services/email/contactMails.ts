@@ -2,6 +2,7 @@ import { getDictionary } from '@/i18n/dictionaries';
 import { emailDictionary } from '@/i18n/emailDictionary';
 import { mailHtml } from '@/lib/mailText';
 import { interpolate } from '@/lib/interpolate';
+import { inquiryHref } from '@/lib/adminNoticeLinks';
 import { notifyEvent } from '@/lib/notifications/router';
 import { escapeHtml as esc } from '@/lib/escapeHtml';
 import { emailBrand, assignedEmailLocale, brandHeader, resolveLocale, ctaBlock } from './layout';
@@ -208,7 +209,7 @@ export async function sendCompanyInquiryEmail({
         ${openRoles ? `<p>${esc(M.openRoles)}: ${esc(openRoles)}</p>` : ''}
         ${marketplaces ? `<p>${esc(M.marketplaces)}: ${esc(marketplaces)}</p>` : ''}
         ${message ? `<blockquote style="border-left:3px solid #ccc;padding-left:12px;color:#444;">${esc(message).replace(/\n/g, '<br>')}</blockquote>` : ''}
-        ${ctaBlock(brand, `${base}/admin/company-inquiries`, esc(M.cta))}
+        ${ctaBlock(brand, `${base}${inquiryHref(companyName)}`, esc(M.cta))}
         <p style="color:#6b7280;font-size:14px;">${esc(M.replyHint)}</p>
       </div>
     `,

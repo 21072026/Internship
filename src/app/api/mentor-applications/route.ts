@@ -1,4 +1,5 @@
-import { pageNumber } from '@/lib/listUrlState';
+import { capRows, readListLimit } from '@/lib/listLimit';
+import { matchesSearch } from '@/lib/searchText';
 import { NextResponse } from 'next/server';
 import { settingsOrgOf } from '@/lib/settingsOrg';
 import { resolveSettingRaw } from '@/lib/settingsResolver';
@@ -146,7 +147,7 @@ export async function POST(request: Request) {
   if (!answers.ok) {
     return NextResponse.json({ error: 'invalid_answers', code: 'invalid_answers', errors: answers.errors }, { status: 400 });
   }
-  await prisma.mentorApplication.create({
+  const application = await prisma.mentorApplication.create({
     data: {
       orgId,
       fullName,
@@ -171,7 +172,7 @@ export async function POST(request: Request) {
   const adminIds = await tenantAdminIds(orgId);
   await Promise.all(
     adminIds.map((id) =>
-      notify(id, 'mentor_application.new', { name: fullName }, '/admin/mentor-applications')
+      notify(id, 'mentor_application.new', { name: fullName }, `/admin/mentor-applications/${application.id}`)
     )
   );
 
@@ -188,7 +189,7 @@ export async function POST(request: Request) {
   return NextResponse.json({ ok: true });
 }
 
-// GET — admin-only list of applications, filterable by status, paginated.
+// GET — admin-only list of applications: one status, a search, the newest `limit`.
 export async function GET(request: Request) {
   const gate = await requirePermission('user.read', { request });
   if ('error' in gate) return gate.error;
@@ -201,7 +202,7 @@ export async function GET(request: Request) {
   return await withTenantScope(session, async () => {
     const sp = new URL(request.url).searchParams;
     const statusParam = sp.get('status');
-    const page = pageNumber(sp.get('page'));
+    const limit = readListLimit(request, PAGE_SIZE);
 
     const filter: Prisma.MentorApplicationWhereInput = {};
     if (statusParam && (STATUSES as readonly string[]).includes(statusParam)) {
@@ -210,23 +211,37 @@ export async function GET(request: Request) {
     // The caller's own tenant, by hand (#2542): withTenantScope alone does
     // nothing while MT_ENFORCE_ISOLATION is off, and this list carries the
     // private `adminNote`. NULL-org rows are the default org's.
-    const where = withinTenant(filter, await tenantWhere(session));
+    const tenant = await tenantWhere(session);
+    // The skills are a JSON list no column search reads, so the names are
+    // matched here; what the search finds under the other statuses comes along.
+    const search = sp.get('search')?.trim().slice(0, 200) ?? '';
+    const found = search
+      ? (await prisma.mentorApplication.findMany({
+          where: withinTenant({}, tenant),
+          select: { id: true, status: true, fullName: true, email: true, expertise: true },
+        })).filter((a) => matchesSearch(search, [a.fullName, a.email, ...(Array.isArray(a.expertise) ? a.expertise.map(String) : [])]))
+      : null;
+    if (found) filter.id = { in: found.map((a) => a.id) };
+    const elsewhere: Record<string, number> = {};
+    for (const a of found ?? []) elsewhere[a.status] = (elsewhere[a.status] ?? 0) + 1;
+    const where = withinTenant(filter, tenant);
 
     // Admin-only list: like the detail route, this returns every column, so
     // both `rejectReason` and the private `adminNote` (#1806) reach the review
     // UI and can be shown side by side without a second round trip.
-    const [items, total] = await Promise.all([
+    const [rows, total] = await Promise.all([
       prisma.mentorApplication.findMany({
         where,
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-        skip: (page - 1) * PAGE_SIZE,
-        take: PAGE_SIZE,
+        take: limit + 1,
       }),
       prisma.mentorApplication.count({ where }),
     ]);
 
+    const { rows: items, hasMore } = capRows(rows, limit);
+
     // The screening policy (#1807) for the queue's "ready to decide" badge.
     const screeningRequired = parseRequired(await resolveSettingRaw('mentorScreeningRequired', { orgId: await settingsOrgOf(session) }));
-    return NextResponse.json({ items, total, page, pageSize: PAGE_SIZE, screeningRequired });
+    return NextResponse.json({ items, total, hasMore, elsewhere, screeningRequired });
   });
 }

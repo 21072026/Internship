@@ -176,7 +176,8 @@ test('an approved document past its window expires exactly once and is asked for
   expect(await missingKeys()).toContain(`chain-${stamp}`);
   expect(await prisma.notification.count({ where: { userId: u.mentee.id, type: 'document.expired' } })).toBe(1);
   expect(await prisma.notificationDelivery.count({ where: { userId: u.mentee.id, eventKey: 'document.expired', channel: 'email' } })).toBe(1);
-  expect(await prisma.notification.count({ where: { userId: u.admin.id, type: 'document.expired.admin' } })).toBe(1);
+  const told = await prisma.notification.findMany({ where: { userId: u.admin.id, type: 'document.expired.admin' }, select: { link: true } });
+  expect(told).toEqual([{ link: `/admin/candidates/${u.mentee.id}#documents` }]);
 });
 
 test('a document that ended more than a week ago is closed without a message', async () => {

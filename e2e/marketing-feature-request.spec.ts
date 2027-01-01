@@ -66,7 +66,8 @@ test('a locked report is asked for with one click and reaches the operator once'
   expect(rows).toHaveLength(1);
   expect(rows[0]).toMatchObject({ orgId: operatorOrg, companyName: `Acme Sales ${stamp}`, contactName: 'Bea Buyer', status: 'NEW' });
   expect(rows[0].message).toContain('Advanced analytics');
-  expect(await prisma.notification.count({ where: { userId: operatorId, type: 'signup.companyInquiry' } })).toBe(1);
+  const told = await prisma.notification.findMany({ where: { userId: operatorId, type: 'signup.companyInquiry' }, select: { link: true } });
+  expect(told).toEqual([{ link: `/admin/company-inquiries?status=ALL&search=${encodeURIComponent(`Acme Sales ${stamp}`.slice(0, 30).trim())}` }]);
   expect(await prisma.notificationDelivery.count({ where: { userId: operatorId, eventKey: 'signup.companyInquiry', channel: 'email' } })).toBe(1);
 
   const unknown = await page.request.post('/api/org/feature-request', { headers: asHost(MARKETING_HOST), data: { feature: 'EVERYTHING' } });

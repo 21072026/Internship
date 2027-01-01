@@ -260,6 +260,7 @@ const messages = {
     clearFilter: 'Clear filter',
     clearFilters: 'Clear filters',
     noMatches: 'Nothing matches these filters.',
+    matchesElsewhere: 'Found here instead:',
     edit: 'Edit',
     save: 'Save',
     prev: 'Previous',

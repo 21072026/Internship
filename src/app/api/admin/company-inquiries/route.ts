@@ -67,6 +67,15 @@ export async function GET(request: Request) {
       },
     });
     const { rows: items, hasMore } = capRows(found, limit);
+    // A search that misses in this tab says where it does match.
+    const searched = params.get('search')?.trim() && found.length === 0;
+    const elsewhere = searched
+      ? Object.fromEntries((await prisma.companyInquiry.groupBy({
+          by: ['status'],
+          where: withinTenant(inquiryListWhere(new URLSearchParams({ search: params.get('search')! })), tenant),
+          _count: { _all: true },
+        })).map((g) => [g.status, g._count._all]))
+      : undefined;
     // Somebody who asked before: the answer differs, and the earlier text helps.
     const senders = items.length > 0
       ? await prisma.companyInquiry.findMany({
@@ -129,7 +138,7 @@ export async function GET(request: Request) {
       // Somebody who asks for a programme of their own gets an organization, which a super admin opens.
       canOpenOrganization: !marketing && (await superAdminWorld(session)) !== null,
       items: items.map(({ note, ...i }) => ({ ...i, call: readCallNote(note), earlier: earlierOf(i), program: !marketing && isProgramRequest(i.message), lead: (i.convertedCompany && leads[i.convertedCompany.id]) ?? null })),
-      hasMore, newCount, unownedCount, entryPages, origins, replyTexts, hasPublicForm,
+      hasMore, elsewhere, newCount, unownedCount, entryPages, origins, replyTexts, hasPublicForm,
       defaultOwnerId: marketing ? ((await resolveDefaultLeadOwner(orgId))?.id ?? null) : null,
     });
   });

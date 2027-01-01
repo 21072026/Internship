@@ -109,7 +109,7 @@ export async function POST(request: Request) {
       where: withinTenant<Prisma.UserWhereInput>({ AND: [{ role: 'ADMIN', isActive: true }, ORG_LEVEL_ADMIN_WHERE as Prisma.UserWhereInput] }, tenant),
       select: { id: true },
     });
-    await notifyEvent(admins.map((a) => a.id), 'signup.companyInquiry', { companyName: company.name, contactName: user.fullName }, { orgId: company.orgId, dedupeKey: `company-plan-request:${row.id}` });
+    await notifyEvent(admins.map((a) => a.id), 'signup.companyInquiry', { companyName: company.name, contactName: user.fullName, inquiryOf: company.name }, { orgId: company.orgId, dedupeKey: `company-plan-request:${row.id}` });
     return NextResponse.json({ open: true }, { status: 201 });
   });
 }

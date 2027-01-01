@@ -82,9 +82,11 @@ export interface NotificationLinkIds {
   reportId: string;
   /** A `groupSession` link: the session's card (#4222). */
   eventId: string;
+  /** An `inquiry` link: the company that asked, which the enquiry list is searched for. */
+  inquiryOf: string;
 }
 
-export const LINK_ID_KEYS = ['relationId', 'menteeId', 'projectId', 'conversationId', 'requisitionId', 'reportId', 'eventId'] as const;
+export const LINK_ID_KEYS = ['relationId', 'menteeId', 'projectId', 'conversationId', 'requisitionId', 'reportId', 'eventId', 'inquiryOf'] as const;
 
 export interface NotificationEventDef {
   /** Matches a key of `notifications.events` in src/i18n/dictionaries.ts. */
@@ -244,7 +246,7 @@ export const NOTIFICATION_EVENTS = [
   // bell never says who wrote what; the queue behind its own route check does.
   { key: 'safeguarding.flagged', category: 'messages', emailGroup: 'inbound_requests', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: [] },
   { key: 'public_contact.message', category: 'messages', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'dashboard', params: ['name', 'email', 'preview'] },
-  { key: 'signup.companyInquiry', category: 'messages', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'inquiryQueue', params: ['companyName', 'contactName'] },
+  { key: 'signup.companyInquiry', category: 'messages', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'inquiry', params: ['companyName', 'contactName'] },
   // Nobody answered for two days (src/lib/jobs/inquiryWaiting.ts): to the org's admins, once per enquiry.
   { key: 'inquiry.waiting', category: 'messages', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'inquiryQueue', params: ['companyName', 'count'] },
   // The same for a company that signed itself up and nobody verified (same job).

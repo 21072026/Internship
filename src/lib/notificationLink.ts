@@ -1,5 +1,6 @@
 import type { VerticalCapability } from '@/lib/verticals';
 import { salesRecordLink } from '@/lib/salesSurface';
+import { inquiryHref } from '@/lib/adminNoticeLinks';
 import { PORTAL_LINKS } from '@/lib/portalLinks';
 import { ADMIN_SUPPORT_PATH } from '@/lib/supportPushRule';
 
@@ -15,6 +16,8 @@ export type LinkKind =
   // Employers that registered themselves and wait for a check (#1865).
   | 'employerQueue'
   | 'inquiryQueue'
+  // One enquiry, answered already or not.
+  | 'inquiry'
   | 'mentorApplicationQueue'
   | 'signupQueue'
   // Mentorship requests waiting for a decision: the named mentor's, or the admins'.
@@ -47,6 +50,8 @@ type LinkIds = {
   requisitionId?: string;
   reportId?: string;
   eventId?: string;
+  /** The company that asked: an enquiry has no page of its own, the list finds it by name. */
+  inquiryOf?: string;
 };
 
 const ROOTS: Record<NotificationRole, string> = {
@@ -103,6 +108,7 @@ export function notificationLink(
   if (kind === 'support') return '/messages/support';
   if (kind === 'supportQueue') return role === 'ADMIN' ? ADMIN_SUPPORT_PATH : '/messages/support';
   if (kind === 'inquiryQueue') return role === 'ADMIN' ? '/admin/company-inquiries' : root;
+  if (kind === 'inquiry') return role !== 'ADMIN' ? root : ids.inquiryOf ? inquiryHref(ids.inquiryOf) : '/admin/company-inquiries';
   if (kind === 'messages') return '/messages';
   if (kind === 'planQueue') return role === 'ADMIN' ? '/admin/plan-requests' : root;
   if (kind === 'billing') return role === 'ADMIN' ? '/admin/billing' : root;

@@ -50,8 +50,12 @@ function address(prefix: string, index: number): string {
   return `${prefix}.${Math.floor(index / 254) % 254}.${(index % 254) + 1}`;
 }
 
+// A failed test restarts the worker and this module with it, while the server
+// keeps its counters: start each worker in a block of its own, or the next test
+// gets an address a former one has already spent and fails for that alone.
+const FIRST = Number(process.env.TEST_WORKER_INDEX ?? 0) * 4 * 254;
 const floods = new Map<string, string>();
-let freshCount = 0;
+let freshCount = FIRST;
 
 /**
  * Headers pinning a caller to one address, so repeated requests share a bucket.
@@ -65,7 +69,7 @@ let freshCount = 0;
 export function floodIp(label: string, clientWritten?: string): Record<string, string> {
   let ip = floods.get(label);
   if (!ip) {
-    ip = address(FLOOD_PREFIX, floods.size);
+    ip = address(FLOOD_PREFIX, FIRST + floods.size);
     floods.set(label, ip);
   }
   return { 'X-Forwarded-For': clientWritten ? `${clientWritten}, ${ip}` : ip, 'X-E2E-Caller': label };
