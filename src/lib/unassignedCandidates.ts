@@ -40,6 +40,18 @@ export function isQuietFilter(value: string | null | undefined): boolean {
 export const FOLLOW_UP_LATE_FILTER = 'follow-up-late';
 export const NO_FOLLOW_UP_FILTER = 'no-follow-up';
 
+/**
+ * Open records whose mentor / owner can no longer sign in. Switching an account
+ * off asks about them once, a directory sync or a skipped question does not, and
+ * every staff list hides an archived account from then on.
+ */
+export const OWNER_OFF_FILTER = 'owner-off';
+export const ownerOffWhere = () => ({
+  status: 'ACTIVE' as const,
+  mentor: { is: { isActive: false } },
+  mentee: { is: { isActive: true } },
+});
+
 /** The relation `where` of those two; null for any other value. `stopped`: the stages nobody is followed up at (`stoppedStageKeys()`). */
 export function followUpFilterWhere(value: string | null | undefined, stopped: string[], now: number = Date.now()) {
   const open = { status: 'ACTIVE' as const, pipelineStatus: { notIn: stopped } };

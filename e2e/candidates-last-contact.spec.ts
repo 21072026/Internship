@@ -76,6 +76,16 @@ test('last contact is shown, and the quiet filter keeps only open records withou
     await page.waitForURL((u) => u.searchParams.get('status') === 'quiet' && u.searchParams.get('owner') === mentor.id);
     await expect(page.getByTestId(`candidate-card-${ids.Quiet}`)).toBeVisible();
     await expect(page.getByTestId(`candidate-card-${ids.Spoken}`)).toHaveCount(0);
+
+    // The mentor's account goes off without the question: their people are still found.
+    await prisma.user.update({ where: { id: mentor.id }, data: { isActive: false } });
+    await page.goto('/admin');
+    await page.getByTestId('dashboard-owner-off').click();
+    await page.waitForURL(/status=owner-off/);
+    await expect(page.getByTestId('candidates-status-filter-chip')).toContainText("Mentor's account is off");
+    await expect(page.getByTestId('candidates-desktop-list').locator('[data-testid^="candidate-card-"]')).toHaveCount(names.length);
+    await page.goto('/admin/mentorship?attention=owner-off');
+    await expect(page.locator('[data-testid^="mentorship-row-"]')).toHaveCount(names.length);
   } finally {
     await prisma.interactionLog.deleteMany({ where: { relation: { orgId: org.id } } }).catch(() => {});
     await prisma.mentorshipRelation.deleteMany({ where: { orgId: org.id } }).catch(() => {});

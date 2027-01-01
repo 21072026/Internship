@@ -9,7 +9,7 @@ import { activeRelationWhere } from '@/lib/relationLifecycle';
 import { resolveSetting } from '@/lib/settingsResolver';
 import { settingsOrgOfRow } from '@/lib/settingsOrg';
 import { CLOCK_RUNS_FOR, DAY_MS, stoppedStageKeys } from '@/lib/stageClock';
-import { followUpFilterWhere, isQuietFilter } from '@/lib/unassignedCandidates';
+import { OWNER_OFF_FILTER, followUpFilterWhere, isQuietFilter, ownerOffWhere } from '@/lib/unassignedCandidates';
 
 /**
  * The open records nobody was in contact with for as long as the organisation's
@@ -42,12 +42,13 @@ export function evaluationDueWhere() {
 
 /**
  * The pairings waiting for somebody: `quiet`, `follow-up-late` or `no-follow-up`,
- * the same sets the candidates list names so, `ending`, `evaluation-due`, and the customer dates
+ * the same sets the candidates list names so, `owner-off`, `ending`, `evaluation-due`, and the customer dates
  * (src/lib/customerDates.ts). Null for any other value.
  */
 export async function pairAttentionWhere(value: string | null, orgId: string | null) {
   // Somebody put aside until a date is not waiting, as on the candidates list.
   if (isQuietFilter(value)) return { ...(await quietNowWhere(orgId)), mentee: CLOCK_RUNS_FOR };
+  if (value === OWNER_OFF_FILTER) return ownerOffWhere();
   if (value === ENDING_FILTER) return endingPairWhere(orgId);
   if (value === EVALUATION_DUE_FILTER) return evaluationDueWhere();
   if (value === CLOSE_LATE_FILTER) return closeLateWhere(await resolvePipelineStages(orgId));

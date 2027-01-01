@@ -17,6 +17,7 @@ const messages: typeof en = {
     inactive: 'Inaktiv',
     title: 'Kandidaten',
     subtitle: 'Mentees durchsuchen und finden',
+    ownerOff: 'Konto des Mentors ist deaktiviert',
     unassigned: 'Nicht zugewiesen',
     stageOverdue: 'Phasenfrist überschritten',
     classOf: 'Jahrgang',

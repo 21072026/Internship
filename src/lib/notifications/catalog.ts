@@ -189,6 +189,7 @@ export const NOTIFICATION_EVENTS = [
   { key: 'event.cancelled', category: 'meetingReminders', emailGroup: 'meeting_invites', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['title', 'when'] },
   { key: 'event.updated', category: 'meetingReminders', emailGroup: 'meeting_invites', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['title', 'when'] },
   { key: 'event.placeChanged', category: 'meetingReminders', emailGroup: 'meeting_invites', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['title', 'when'] },
+  { key: 'event.hosting', category: 'meetingReminders', emailGroup: 'meeting_invites', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['title', 'when'] },
   { key: 'event.reminder', category: 'meetingReminders', emailGroup: 'meeting_reminders', defaultChannels: ['inApp', 'push'], delivery: 'immediate', link: 'groupSession', params: ['title', 'when'] },
   // Meeting invite, reminder, move and call-off reach chat too (#1942): the
   // card carries the join link as a button and a move/cancel REWRITES the

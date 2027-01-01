@@ -446,6 +446,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         emptyBody: 'Demo requests from your website land here, and every admin is notified by email as they arrive.',
       },
       candidates: {
+        ownerOff: "Owner's account is off",
         advanceSkip: {
           no_active_relation: '{n} with no active deal',
         },
@@ -1879,6 +1880,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         emptyBody: 'Web sitenden gelen demo talepleri buraya düşer ve geldikçe tüm yöneticilere e-postayla bildirilir.',
       },
       candidates: {
+        ownerOff: 'Temsilcisinin hesabı kapalı',
         advanceSkip: {
           no_active_relation: '{n} için aktif fırsat yok',
         },
@@ -3203,6 +3205,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         emptyBody: 'Demo-Anfragen von deiner Website landen hier, und alle Admins werden bei Eingang per E-Mail benachrichtigt.',
       },
       candidates: {
+        ownerOff: 'Konto des Vertriebsmitarbeiters ist deaktiviert',
         advanceSkip: {
           no_active_relation: '{n} ohne aktiven Deal',
         },

@@ -356,6 +356,7 @@ const messages: typeof en = {
     actionError: 'İşlem başarısız oldu. Lütfen tekrar dene.',
     draftStarted: 'Başlangıç saati geçti. Yayımlamadan önce oturumu düzenleyip yeni bir saat ver.',
     codes: {
+      invalid_host: 'Bu kişi ev sahibi olamaz: hesabı kapalı ya da rolü farklı.',
       starts_in_past: 'Başlangıç geçmişte. Daha ileri bir saat seç.',
       capacity_below_registered: 'Kayıtlı kişi sayısı bundan fazla. Daha yüksek bir kontenjan seç.',
       event_cancelled: 'Bu oturum iptal edildi.',
@@ -368,6 +369,9 @@ const messages: typeof en = {
     form: {
       heading: 'Yeni grup oturumu',
       editHeading: 'Grup oturumunu düzenle',
+      host: 'Ev sahibi',
+      hostMe: 'Ben',
+      hostLink: 'Bağlantı olduğu gibi kalır. Önceki ev sahibinin kendi odasıysa değiştir.',
       editTells: 'Saat, yer veya bağlantı değişirse kayıtlı kişilere haber verilir.',
       title: 'Başlık',
       description: 'Açıklama',

@@ -118,6 +118,7 @@ const messages: typeof en = {
       'event.cancelled': 'Die Gruppensitzung „{title}“ ({when}) wurde abgesagt.',
       'event.updated': 'Die Gruppensitzung „{title}“ wurde auf {when} verschoben.',
       'event.placeChanged': 'Ort oder Link der Gruppensitzung „{title}“ ({when}) wurde geändert.',
+      'event.hosting': 'Du leitest die Gruppensitzung „{title}“ ({when}).',
       'event.reminder': 'Erinnerung: Die Gruppensitzung „{title}“ beginnt am {when}.',
       'meeting.noShow': 'Wir haben dich beim letzten Treffen vermisst. Falls etwas dazwischenkam, findest du hier einen neuen Termin.',
       'certificate.issued': 'Dein Zertifikat ist fertig — du kannst es unter „Mein Weg“ herunterladen.',

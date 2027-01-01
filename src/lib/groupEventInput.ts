@@ -32,6 +32,8 @@ export const updateEventSchema = z.object({
   capacity: capacity.optional(),
   location: z.string().trim().max(EVENT_LIMITS.locationMax).optional().nullable(),
   joinUrl: z.string().trim().max(500).optional().nullable(),
+  // An admin hands the session to another host.
+  hostId: z.string().min(1).max(64).optional(),
   publish: z.literal(true).optional(),
 });
 

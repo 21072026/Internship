@@ -45,7 +45,7 @@ import { clipSkillLabel } from '@/lib/skills';
 import { useAnalyticsEntitlements } from '@/lib/analyticsEntitlementsClient';
 import { realEmail } from '@/lib/leadEmail';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
-import { FOLLOW_UP_LATE_FILTER, NO_FOLLOW_UP_FILTER, OVERDUE_FILTER, QUIET_FILTER, UNASSIGNED_FILTER, candidateSort } from '@/lib/unassignedCandidates';
+import { FOLLOW_UP_LATE_FILTER, NO_FOLLOW_UP_FILTER, OVERDUE_FILTER, OWNER_OFF_FILTER, QUIET_FILTER, UNASSIGNED_FILTER, candidateSort } from '@/lib/unassignedCandidates';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { useListState, useListScroll, useListWalk } from '@/lib/useListState';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
@@ -389,6 +389,7 @@ export default function CandidatesPage() {
   // What the status filter offers besides the stages: the people waiting for somebody.
   const queues = [
     { value: UNASSIGNED_FILTER, label: t.candidates.unassigned },
+    { value: OWNER_OFF_FILTER, label: t.candidates.ownerOff },
     { value: OVERDUE_FILTER, label: t.candidates.stageOverdue },
     { value: FOLLOW_UP_LATE_FILTER, label: t.listView.followUpLate },
     { value: NO_FOLLOW_UP_FILTER, label: t.listView.noFollowUp },

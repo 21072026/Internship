@@ -42,7 +42,8 @@ The join link is returned only to the host, admins and REGISTERED people.
 
 The host (or an admin) edits a session until it starts: title, text, time, place, link, length
 and seats — `PATCH /api/events/[id]`, the same form as creation. Audience and programme are fixed
-once it exists. A draft whose start has passed cannot be published (`starts_in_past`); move it
+once it exists. An admin also names the host, at creation and later (`hostId`, #5016): an active
+admin or mentor of the organization, who is told (`event.hosting`). The link stays as it is. A draft whose start has passed cannot be published (`starts_in_past`); move it
 first. `GET /api/events` lists a session as upcoming until it **ends**, then under `?when=past`.
 
 ## Notices

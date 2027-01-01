@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "**People whose mentor's or owner's account is off are found** (#5016): `status=owner-off` on the candidates / leads list, `attention=owner-off` on the mentorship list, and a number on the dashboard's “Needs attention” card.",
+  "notes": {
+    "en": [
+      "The dashboard shows the people whose mentor or owner can no longer sign in, and opens the list to hand them over."
+    ],
+    "tr": [
+      "Panel, mentorunun ya da temsilcisinin hesabı kapalı olan kişileri gösterir ve devretmek için listesini açar."
+    ],
+    "de": [
+      "Das Dashboard zeigt die Personen, deren Mentor oder Vertriebsmitarbeiter sich nicht mehr anmelden kann, und öffnet die Liste zum Übergeben."
+    ]
+  }
+}

@@ -131,6 +131,7 @@ const messages = {
       'event.cancelled': 'The group session "{title}" ({when}) was cancelled.',
       'event.updated': 'The group session "{title}" moved to {when}.',
       'event.placeChanged': 'The place or link of the group session "{title}" ({when}) changed.',
+      'event.hosting': 'You are the host of the group session "{title}" ({when}).',
       'event.reminder': 'Reminder: the group session "{title}" starts on {when}.',
       'meeting.noShow': 'We missed you at your last meeting. If something came up, you can find a new time here.',
       'certificate.issued': 'Your certificate is ready — download it from "My journey".',
