@@ -43,9 +43,9 @@ export function InterviewPanelEdit({ panelId, panel, roster, onDone }: {
   const members = new Set(roster.map((r) => r.userId));
 
   const loadPeople = async () => {
-    const got = await loadJson<{ users?: Person[] }>('/api/users');
+    const got = await loadJson<{ users?: Person[] }>('/api/users?view=picker&roles=ADMIN,MENTOR');
     setFailed(got.state !== 'ok');
-    if (got.state === 'ok') setPeople((got.data.users ?? []).filter((u) => u.role === 'MENTOR' || u.role === 'ADMIN'));
+    if (got.state === 'ok') setPeople(got.data.users ?? []);
   };
 
   const start = () => {

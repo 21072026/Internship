@@ -252,7 +252,7 @@ export default function MentorshipPage() {
         // every user in the tenant, COMPANY/SOURCE included, to fill both lists.
         fetch('/api/users?view=mentorAvailability&roles=ADMIN,MENTOR'),
         // `all=1`: the company picker offers every company, not one page (#2437).
-        fetch('/api/companies?all=1'),
+        fetch('/api/companies?all=1&view=names'),
       ]);
       if (!usersRes.ok || !companiesRes.ok) throw new Error('pickers');
       const [usersData, companiesData] = await Promise.all([usersRes.json(), companiesRes.json()]);

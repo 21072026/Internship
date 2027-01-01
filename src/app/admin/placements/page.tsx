@@ -55,7 +55,7 @@ export default function PlacementsPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   // `all=1`: this is a <select> of every company, not a paged list (#2437).
-  const companyOptions = useOptions<{ id: string; name: string }>('/api/companies?all=1', 'companies');
+  const companyOptions = useOptions<{ id: string; name: string }>('/api/companies?all=1&view=names', 'companies');
   const companies = companyOptions.items;
 
   const query = (() => {

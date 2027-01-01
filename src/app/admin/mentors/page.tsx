@@ -10,13 +10,15 @@ import { SkillsField } from '@/components/ui/SkillsField';
 import { Users, Pencil } from 'lucide-react';
 import Link from 'next/link';
 import { SkeletonRows } from '@/components/ui/Skeleton';
-import { useT } from '@/i18n/client';
+import { useLocale, useT } from '@/i18n/client';
 import { useModalFocus } from '@/components/ui/useModalFocus';
 import { SavedViews } from '@/components/SavedViews';
 import { MentorLimitsImport } from '@/components/MentorLimitsImport';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { matchesSearch } from '@/lib/searchText';
 import { useListState, useListScroll, useListWalk } from '@/lib/useListState';
+import { knownValue } from '@/lib/listUrlState';
+import { MENTOR_SHOW, MENTOR_SORTS, mentorShown, mentorStatus, sortMentors } from '@/lib/mentorListRule';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { useToast } from '@/components/ui/Toast';
@@ -31,6 +33,7 @@ interface MentorUser {
   department?: string;
   skills?: string[];
   mentorCapacity?: number | null;
+  acceptingMentees?: boolean | null;
   isActive: boolean;
   _count: { mentorRelations: number };
   activeMentees?: number;
@@ -40,6 +43,7 @@ interface MentorUser {
 
 export default function MentorsPage() {
   const t = useT();
+  const locale = useLocale();
   const toast = useToast();
   const write = useAdminWrite();
   const mayDeactivate = useDeactivateQuestion();
@@ -47,8 +51,10 @@ export default function MentorsPage() {
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   // In the address (docs/lists.md), so Back returns to the same rows.
-  const { values, set } = useListState({ search: '', view: 'ACTIVE' });
+  const { values, set } = useListState({ search: '', view: 'ACTIVE', show: '', sort: 'newest' });
   const { search } = values;
+  const show = knownValue(values.show, MENTOR_SHOW, '');
+  const sort = knownValue(values.sort, MENTOR_SORTS, 'newest');
   const [editing, setEditing] = useState<MentorUser | null>(null);
   // A list, not a comma-joined string (@/lib/skills, #2314).
   const [skillsText, setSkillsText] = useState<string[]>([]);
@@ -63,9 +69,9 @@ export default function MentorsPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const got = await loadJson<{ users?: (MentorUser & { role: string })[] }>('/api/users');
+    const got = await loadJson<{ users?: MentorUser[] }>('/api/users?role=MENTOR');
     setFailed(got.state !== 'ok');
-    if (got.state === 'ok') setMentors((got.data.users ?? []).filter((u) => u.role === 'MENTOR'));
+    if (got.state === 'ok') setMentors(got.data.users ?? []);
     setLoading(false);
   }, []);
 
@@ -119,19 +125,21 @@ export default function MentorsPage() {
     }
   };
 
+  const showLabels = { ...t.mentors.status, no_expertise: t.mentors.noExpertise };
   const q = search.trim();
   const archivedCount = mentors.filter((m) => !m.isActive).length;
-  const shown = mentors.filter(
+  const shown = sortMentors(mentors.filter(
     (m) =>
+      mentorShown(m, show) &&
       (statusView === 'ACTIVE' ? m.isActive : !m.isActive) &&
       (!q ||
         matchesSearch(q, [m.fullName, m.email, ...(m.skills ?? [])]))
-  );
+  ), sort, locale);
 
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
   // so the new result count is spoken (debounced) while a filter is active.
   useListWalk(loading ? null : shown);
-  useFilterAnnouncement(!loading && q !== '' ? resultCountMessage(t.a11y, shown.length) : null);
+  useFilterAnnouncement(!loading && (q !== '' || show !== '') ? resultCountMessage(t.a11y, shown.length) : null);
 
   return (
     <div>
@@ -140,6 +148,7 @@ export default function MentorsPage() {
         <p className="text-gray-500 mt-1">{t.mentors.subtitle}</p>
       </div>
 
+      <div className="mb-4 flex flex-wrap items-center gap-2">
       <input
         type="search"
         data-testid="mentors-search"
@@ -147,14 +156,34 @@ export default function MentorsPage() {
         onChange={(e) => set({ search: e.target.value })}
         aria-label={t.mentors.searchPlaceholder}
         placeholder={t.mentors.searchPlaceholder}
-        className="mb-4 w-full sm:w-80 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+        className="min-h-11 w-full sm:w-80 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
       />
+      <select
+        aria-label={t.mentors.show}
+        data-testid="mentors-show"
+        value={show}
+        onChange={(e) => set({ show: e.target.value })}
+        className="min-h-11 min-w-0 flex-1 rounded-lg border border-gray-300 bg-white sm:flex-none px-3 py-1.5 text-sm"
+      >
+        <option value="">{t.mentors.show}: {t.common.all}</option>
+        {MENTOR_SHOW.filter((s) => s !== '').map((s) => <option key={s} value={s}>{showLabels[s]}</option>)}
+      </select>
+      <select
+        aria-label={t.common.listSort.label}
+        data-testid="mentors-sort"
+        value={sort}
+        onChange={(e) => set({ sort: e.target.value })}
+        className="min-h-11 min-w-0 flex-1 rounded-lg border border-gray-300 bg-white sm:flex-none px-3 py-1.5 text-sm"
+      >
+        {MENTOR_SORTS.map((s) => <option key={s} value={s}>{s === 'most' || s === 'fewest' ? t.mentors.sort[s] : t.common.listSort[s]}</option>)}
+      </select>
+      </div>
       <div className="mb-4">
         <SavedViews
           storageKey="mentors-views"
           surface="mentors"
-          current={{ search, statusView }}
-          onApply={(f) => set({ search: f.search || '', view: f.statusView === 'ARCHIVED' ? 'ARCHIVED' : 'ACTIVE' })}
+          current={{ search, statusView, show, sort }}
+          onApply={(f) => set({ search: f.search || '', view: f.statusView === 'ARCHIVED' ? 'ARCHIVED' : 'ACTIVE', show: f.show || '', sort: f.sort || 'newest' })}
         />
       </div>
 
@@ -187,13 +216,13 @@ export default function MentorsPage() {
           mentors.length === 0 ? (
             <p className="text-center py-12 text-gray-400">{t.mentors.none}</p>
           ) : (
-            <NoMatches onClear={values.search ? () => set({ search: '' }) : undefined} />
+            <NoMatches onClear={search || show ? () => set({ search: '', show: '' }) : undefined} />
           )
         ) : (
           <div className="divide-y divide-gray-50 dark:divide-gray-800">
             {shown.map((m) => {
               const cap = m.mentorCapacity;
-              const atCapacity = cap != null && cap > 0 && m._count.mentorRelations >= cap;
+              const status = mentorStatus(m);
               return (
                 // Phone: the identity block gets the full width and the actions wrap
                 // below it. Side by side, the Turkish action labels ("Uzmanlığı
@@ -226,10 +255,13 @@ export default function MentorsPage() {
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 sm:flex-col sm:flex-nowrap sm:items-end sm:flex-shrink-0">
-                    <Badge variant={atCapacity ? 'warning' : 'info'} className="flex items-center gap-1">
+                    <Badge variant={cap != null && m._count.mentorRelations >= cap ? 'warning' : 'info'} className="flex items-center gap-1">
                       <Users className="h-3 w-3" />
                       {m._count.mentorRelations}{cap != null ? `/${cap}` : ''} {t.mentors.mentee}
                     </Badge>
+                    {status === 'not_accepting' && m.isActive && (
+                      <Badge variant="default" data-testid={`not-accepting-${m.id}`}>{t.mentors.status.not_accepting}</Badge>
+                    )}
                     <HandoverLink person={m} />
                     <WaitingLinks person={m} />
                     <div className="flex flex-wrap items-center gap-2">

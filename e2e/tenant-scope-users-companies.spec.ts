@@ -79,6 +79,10 @@ for (const [label, pick] of DIRECTIONS) {
     const companies = await ids(page, '/api/companies?all=1', 'companies');
     expect(companies, '/api/companies leaked another tenant\'s company').not.toContain(other.company.id);
     expect(companies).toContain(own.company.id);
+    // The pickers' names-only view (#4986): the same scope, and nothing but the name.
+    const names = ((await (await page.request.get('/api/companies?all=1&view=names')).json()).companies) as Record<string, unknown>[];
+    expect(names.map((c) => c.id)).not.toContain(other.company.id);
+    expect(Object.keys(names.find((c) => c.id === own.company.id) ?? {}).sort()).toEqual(['id', 'name']);
     // The derived sort builds its own queries (#2528); it must scope too.
     const byMovement = await ids(page, '/api/companies?all=1&sort=movement', 'companies');
     expect(byMovement).not.toContain(other.company.id);

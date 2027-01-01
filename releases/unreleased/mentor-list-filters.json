@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "**The mentor list filters and sorts** (#4986): who has room, is full, takes no mentees, has people waiting or no expertise, and by name or number of mentees (`src/lib/mentorListRule.ts`, on `getMentorAvailability()`). A mentor who takes no mentees is marked. The page, and the two interview panel forms, no longer download every account of the organization; six company pickers ask for names only (`GET /api/companies?view=names`).",
+  "notes": {
+    "en": [
+      "Mentors: filter by who has room, is full, takes no mentees or has mentees waiting, and sort by number of mentees."
+    ],
+    "tr": [
+      "Mentorlar: yeri olan, dolu, yeni mentee almayan ya da ilgi bekleyen mentee’si olanlara göre süz, mentee sayısına göre sırala."
+    ],
+    "de": [
+      "Mentoren: Filtern nach freiem Platz, voll, nimmt keine Mentees an oder mit wartenden Mentees, und nach Anzahl der Mentees sortieren."
+    ]
+  }
+}

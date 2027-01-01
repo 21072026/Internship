@@ -200,6 +200,11 @@ export async function GET(request: Request) {
         verificationFilter,
         quietFilter,
       );
+      // A company picker shows names: every row of them, without the accounts behind.
+      if (searchParams.get('view') === 'names') {
+        const companies = await prisma.company.findMany({ where, select: { id: true, name: true }, orderBy: COMPANY_NAME_ORDER });
+        return NextResponse.json({ companies, total: companies.length });
+      }
       const include = {
         // Open positions come from Requisition only (#1875).
         requisitions: openPositionsInclude,

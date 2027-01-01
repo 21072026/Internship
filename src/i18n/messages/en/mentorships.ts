@@ -86,6 +86,9 @@ const messages = {
     failed: 'Could not send the activation link',
   },
   mentors: {
+    show: 'Show',
+    status: { available: 'Has room', at_capacity: 'Full', not_accepting: 'Not taking mentees', waiting: 'With mentees waiting' },
+    sort: { most: 'Most mentees first', fewest: 'Fewest mentees first' },
     title: 'Mentors',
     subtitle: 'All mentors on the platform',
     none: 'No mentors yet. Invite the first one from the Invite page.',

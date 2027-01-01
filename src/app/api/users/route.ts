@@ -80,6 +80,7 @@ const FULL_SELECT = {
   graduationYear: true,
   skills: true,
   mentorCapacity: true,
+  acceptingMentees: true,
   phone: true,
   isActive: true,
   emailVerified: true,
