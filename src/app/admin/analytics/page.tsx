@@ -338,7 +338,7 @@ export default function AdminAnalyticsPage() {
             />
             </div>
           )}
-          <Button variant="outline" size="sm" onClick={exportExcel} disabled={!data || !canExport} title={entitlements && !canExport ? t.common.exportLocked : undefined}>{t.analytics.exportExcel}</Button>
+          <May permission="audit.export"><Button variant="outline" size="sm" onClick={exportExcel} disabled={!data || !canExport} title={entitlements && !canExport ? t.common.exportLocked : undefined}>{t.analytics.exportExcel}</Button></May>
           <Button variant="outline" size="sm" onClick={() => window.print()}>{t.analytics.print}</Button>
           {/* The separate reports, in one menu (#4181). The destination, closure and
               ROI reports are the internship product's (#2348): hidden — and their
@@ -356,7 +356,7 @@ export default function AdminAnalyticsPage() {
                 {showMentorship && (
                   <Link href="/admin/analytics/roi" className={menuItem} data-testid="roi-link">{t.roi.screen.openFromAnalytics}</Link>
                 )}
-                <button type="button" onClick={exportFullExcel} disabled={!data || !canExport} title={entitlements && !canExport ? t.common.exportLocked : undefined} className={`${menuItem} w-full text-left disabled:cursor-not-allowed disabled:opacity-50`} data-testid="full-report-excel">{t.analytics.fullReportExcel}</button>
+                <May permission="audit.export"><button type="button" onClick={exportFullExcel} disabled={!data || !canExport} title={entitlements && !canExport ? t.common.exportLocked : undefined} className={`${menuItem} w-full text-left disabled:cursor-not-allowed disabled:opacity-50`} data-testid="full-report-excel">{t.analytics.fullReportExcel}</button></May>
               </>)}
             </MoreMenu>
           )}

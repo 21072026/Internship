@@ -49,12 +49,23 @@ test('an observer and a scoped admin see only what their account can do', async 
     await admin.goto('/admin/companies');
     await expect(admin.getByRole('button', { name: 'Add company' })).toBeVisible();
     await expect(admin.getByTestId('admin-tier-strip')).toHaveCount(0);
+    await expect(admin.getByTestId('companies-export')).toBeVisible();
 
     const obs = await open(emails[1]);
     await obs.goto('/admin/companies');
     await expect(obs.getByTestId('admin-tier-strip')).toContainText('Read-only account');
-    await expect(obs.getByTestId('companies-export')).toBeVisible();
+    // An export is not a read (#4943): the route refuses it, so the page does not offer it.
+    await expect(obs.getByTestId('companies-export')).toHaveCount(0);
     await expect(obs.getByRole('button', { name: 'Add company' })).toHaveCount(0);
+    await expect(obs.locator('main a[href^="/api/admin/export"]')).toHaveCount(0);
+    await admin.goto('/admin/audit');
+    await expect(admin.getByTestId('audit-export')).toBeVisible();
+    await obs.goto('/admin/audit');
+    await expect(obs.getByTestId('audit-filter-from')).toBeVisible();
+    await expect(obs.getByTestId('audit-export')).toHaveCount(0);
+    await obs.goto('/admin/invitations');
+    await expect(obs.locator('main h1')).toBeVisible();
+    await expect(obs.locator('main a[href="/admin/invite"]')).toHaveCount(0);
     await obs.goto('/admin/invite');
     await expect(obs.getByTestId('admin-tier-closed')).toBeVisible();
     await expect(obs.locator('form')).toHaveCount(0);
@@ -91,6 +102,8 @@ test('an observer and a scoped admin see only what their account can do', async 
     await prg.goto('/admin/cohorts');
     await expect(prg.getByTestId(`cohort-delete-${cohort.id}`)).toBeVisible();
     await expect(prg.getByTestId(`cohort-clone-${cohort.id}`)).toHaveCount(0);
+    // The eligibility rules are the organization's: that page is closed to them (#4943).
+    await expect(prg.locator('main a[href^="/admin/cohorts/eligibility"]')).toHaveCount(0);
 
     // Panels about the whole organization are left out, not shown as failed (#4919).
     for (const path of ['mentorship', 'analytics', 'analytics/report']) {

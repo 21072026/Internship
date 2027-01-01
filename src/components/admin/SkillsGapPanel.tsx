@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { SortTh, useTableSort } from '@/components/ui/SortTh';
 import { useT } from '@/i18n/client';
+import { useMay } from '@/lib/adminTierClient';
 import { sendRequest } from '@/lib/sendRequest';
 import { useOptions } from '@/lib/useOptions';
 import { OptionsError } from '@/components/ui/OptionsError';
@@ -47,6 +48,7 @@ export function SkillsGapPanel({ canExport }: { canExport: boolean }) {
   const cohortOptions = useOptions<{ id: string; name: string }>('/api/cohorts', 'cohorts');
   const cohorts = cohortOptions.items;
   const [cohortId, setCohortId] = useState('');
+  const mayExport = useMay('audit.export');
   const [exportFailed, setExportFailed] = useState(false);
 
   const { data: report, failed, reload } = usePanelData<GapReport>(
@@ -90,7 +92,7 @@ export function SkillsGapPanel({ canExport }: { canExport: boolean }) {
               options={[{ value: '', label: g.cohortAll }, ...cohorts.map((c) => ({ value: c.id, label: c.name }))]}
             />
           )}
-          {canExport && (
+          {canExport && mayExport && (
             <Button size="sm" variant="outline" onClick={exportFile} data-testid="skills-gap-export">
               {g.export}
             </Button>

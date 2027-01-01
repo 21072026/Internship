@@ -43,7 +43,7 @@ import { useListState, useListScroll, useListWalk } from '@/lib/useListState';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { sendRequest } from '@/lib/sendRequest';
 import { OptionsError } from '@/components/ui/OptionsError';
-import { useWholeOrg } from '@/lib/adminTierClient';
+import { May, useWholeOrg } from '@/lib/adminTierClient';
 import { useOptions } from '@/lib/useOptions';
 import { leadAddress } from '@/lib/leadContact';
 import { saveFile } from '@/lib/saveFile';
@@ -371,6 +371,7 @@ export default function CandidatesPage() {
         )}
         </div>
         <div className="flex max-w-full flex-wrap gap-2">
+          <May permission="audit.export">
           <Button variant="outline" onClick={exportCsv} disabled={candidates.length === 0 || !canExport} title={entitlements && !canExport ? t.common.exportLocked : undefined}>
             <Download className="h-4 w-4" />
             {t.candidates.exportCsv}
@@ -382,6 +383,7 @@ export default function CandidatesPage() {
           {entitlements && !canExport && (
             <ExportLockedNote />
           )}
+          </May>
         </div>
       </div>
 

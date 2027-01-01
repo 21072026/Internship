@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useT } from '@/i18n/client';
+import { useAdminTier } from '@/lib/adminTierClient';
+import { pageClosedForTier } from '@/lib/navLinks';
 import { interpolate } from '@/lib/interpolate';
 import { placeInWalk, readWalk, type ListWalk } from '@/lib/listWalk';
 
@@ -14,10 +16,13 @@ import { placeInWalk, readWalk, type ListWalk } from '@/lib/listWalk';
  */
 export function RecordPager({ list, id, label }: { list: string; id?: string; label: string }) {
   const t = useT();
+  const tier = useAdminTier();
   const [walk, setWalk] = useState<ListWalk | null>(null);
   useEffect(() => setWalk(readWalk(list)), [list]);
 
   const place = id ? placeInWalk(walk, id) : null;
+  // A narrower admin tier may open the record while its list is closed to it.
+  if (pageClosedForTier(list, tier)) return null;
   return (
     <div className="mb-4 flex items-center justify-between gap-3">
       <Link

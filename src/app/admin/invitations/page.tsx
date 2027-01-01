@@ -230,12 +230,12 @@ export default function AdminInvitationsPage() {
             <Download className="h-4 w-4" />
             {v.exportCsv}
           </Button>
-          <Link href="/admin/invite">
-            <May permission="org.invite"><Button size="sm" data-testid="invitations-send">
+          <May permission="org.invite"><Link href="/admin/invite">
+            <Button size="sm" data-testid="invitations-send">
               <Mail className="h-4 w-4" />
               {v.sendInvitation}
-            </Button></May>
-          </Link>
+            </Button>
+          </Link></May>
         </div>
       </div>
 

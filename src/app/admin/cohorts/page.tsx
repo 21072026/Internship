@@ -177,9 +177,9 @@ export default function AdminCohortsPage() {
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{t.cohorts.title}</h1>
         <p className="text-gray-500 mt-1">{t.cohorts.subtitle}</p>
-        <Link href="/admin/cohorts/eligibility" data-testid="cohort-eligibility-org" className="mt-2 inline-flex items-center gap-1 text-sm text-blue-600 hover:underline">
-          <ShieldCheck className="h-4 w-4" /> {t.eligibility.orgLink}
-        </Link>
+        {/* The rules are the organization's: the page is closed to a scoped admin. */}
+        <May permission="program.read" wholeOrg><Link href="/admin/cohorts/eligibility" data-testid="cohort-eligibility-org" className="mt-2 inline-flex items-center gap-1 text-sm text-blue-600 hover:underline">
+          <ShieldCheck className="h-4 w-4" /> {t.eligibility.orgLink}</Link></May>
       </div>
       {gate && <UpgradePrompt gate={gate} viewer="admin" className="mb-6" />}
       {notice && (
@@ -246,7 +246,7 @@ export default function AdminCohortsPage() {
                       <td role="cell" data-label={t.cohorts.hired} className="py-2 pr-4">{hired}</td>
                       <td role="cell" data-label={t.cohorts.hireRate} className="py-2 pr-4">{nf.rate(rate)}</td>
                       <td role="cell" className="py-2 text-right whitespace-nowrap">
-                        <Link href={`/admin/cohorts/eligibility?programId=${encodeURIComponent(c.id)}`} aria-label={t.eligibility.link} title={t.eligibility.link} data-testid={`cohort-eligibility-${c.id}`} className="text-gray-400 hover:text-blue-600 mr-3"><ShieldCheck className="h-4 w-4 inline" /></Link>
+                        <May permission="program.read" wholeOrg><Link href={`/admin/cohorts/eligibility?programId=${encodeURIComponent(c.id)}`} aria-label={t.eligibility.link} title={t.eligibility.link} data-testid={`cohort-eligibility-${c.id}`} className="text-gray-400 hover:text-blue-600 mr-3"><ShieldCheck className="h-4 w-4 inline" /></Link></May>
                         <Link href={`/admin/programs/${c.id}/journey`} aria-label={t.programJourney.journeyLink} title={t.programJourney.journeyLink} data-testid={`cohort-journey-${c.id}`} className="text-gray-400 hover:text-blue-600 mr-3"><Route className="h-4 w-4 inline" /></Link>
                         <May permission="program.write" wholeOrg><button onClick={() => startClone(c)} disabled={saving} aria-label={t.cohorts.clone} title={t.cohorts.clone} data-testid={`cohort-clone-${c.id}`} className="text-gray-400 hover:text-blue-600 mr-3"><Copy className="h-4 w-4 inline" /></button></May>
                         <May permission="program.write">
