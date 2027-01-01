@@ -120,6 +120,8 @@ test('every stage is readable in full at 1024 px in German', async ({ page, base
     await gotoSettled(page, `/sales/leads/${ids.open}`);
     const labels = page.getByTestId('lead-stage-path').locator('[data-testid^="lead-stage-"] > span');
     await expect(labels.filter({ hasText: 'Testphase abgelaufen' })).toBeVisible();
+    // A wide font, as on a machine without the usual ones.
+    await page.addStyleTag({ content: '[data-testid^="lead-stage-"] { letter-spacing: 1px }' });
     const cut = await labels.evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1).map((e) => e.textContent));
     expect(cut).toEqual([]);
   } finally {

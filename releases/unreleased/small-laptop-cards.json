@@ -1,9 +1,18 @@
 {
   "bump": "patch",
-  "changelog": "- **Offers and deal stages are usable on a small laptop.** In the three-column candidate page the offer's letter and history buttons slid under the card beside them; they wrap now (`OfferManagementPanel`). The stage bar of a sales lead shows a long stage on two lines instead of cutting two different stages to the same \"Testphas…\" (`LeadStageControl`). The release notes heading keeps its distance from the version on a narrow phone.",
+  "changelog": "- **Offers and deal stages are usable on a small laptop.** In the three-column candidate page the offer's letter and history buttons slid under the card beside them; they wrap now (`OfferManagementPanel`). The stage bar of a sales lead shows a long stage on several lines instead of cutting two different stages to the same \"Testphas…\" (`LeadStageControl`).",
   "notes": {
-    "en": ["On small laptops the buttons of an offer stay inside their card.", "The stages of a sales lead are no longer cut off."],
-    "tr": ["Küçük dizüstü ekranlarda teklifin düğmeleri artık kendi kartının içinde kalıyor.", "Satış lead'inin aşama adları artık kesilmiyor."],
-    "de": ["Auf kleinen Laptops bleiben die Knöpfe eines Angebots in ihrer Karte.", "Die Phasen eines Vertriebs-Leads werden nicht mehr abgeschnitten."]
+    "en": [
+      "On small laptops the buttons of an offer stay inside their card.",
+      "The stages of a sales lead are no longer cut off."
+    ],
+    "tr": [
+      "Küçük dizüstü ekranlarda teklifin düğmeleri artık kendi kartının içinde kalıyor.",
+      "Satış lead'inin aşama adları artık kesilmiyor."
+    ],
+    "de": [
+      "Auf kleinen Laptops bleiben die Knöpfe eines Angebots in ihrer Karte.",
+      "Die Phasen eines Vertriebs-Leads werden nicht mehr abgeschnitten."
+    ]
   }
 }

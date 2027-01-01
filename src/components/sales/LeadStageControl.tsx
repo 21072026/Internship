@@ -105,7 +105,7 @@ export function LeadStageControl({
     };
   };
 
-  const segment = 'flex min-h-11 w-full min-w-0 items-center justify-center gap-1.5 rounded-lg border px-2 py-1.5 text-center text-xs font-medium';
+  const segment = 'flex min-h-11 w-full min-w-0 items-center justify-center gap-1.5 rounded-lg border px-1 py-1.5 text-center text-xs font-medium xl:px-2';
 
   return (
     <section className="mb-6" aria-label={t.sales.lead.stagePath} data-testid="lead-stage-path">
@@ -146,7 +146,7 @@ export function LeadStageControl({
             const inner = (
               <>
                 {done && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
-                <span className="min-w-0 line-clamp-2 leading-tight">{label(key)}</span>
+                <span className="min-w-0 line-clamp-3 break-words leading-tight">{label(key)}</span>
               </>
             );
             return (
@@ -184,7 +184,7 @@ export function LeadStageControl({
               className={`${segment} max-w-40 ${p!.className} border-2 text-gray-900 dark:text-gray-100`}
               style={p!.style}
             >
-              <span className="min-w-0 line-clamp-2 leading-tight">{s.label}</span>
+              <span className="min-w-0 line-clamp-3 break-words leading-tight">{s.label}</span>
             </span>
           ) : (
             <button
@@ -197,7 +197,7 @@ export function LeadStageControl({
               data-testid={`lead-stage-${s.key}`}
               className={`${segment} max-w-40 border-gray-200 bg-white text-gray-500 transition-colors hover:border-red-400 hover:text-red-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60`}
             >
-              <span className="min-w-0 line-clamp-2 leading-tight">{s.label}</span>
+              <span className="min-w-0 line-clamp-3 break-words leading-tight">{s.label}</span>
             </button>
           );
         })}

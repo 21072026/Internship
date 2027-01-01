@@ -139,3 +139,7 @@
   `next start` only. Check the live page before looking for a cause.
 - **1024 px is the width nobody looks at (round 206).** Phone and 1366 px were clean; with the sidebar open a card in a
   three-column grid is narrower than a phone. Buttons in a `flex-shrink-0` row end up under the next card.
+- **A "fits" assertion needs a wide font (round 206).** CI's Chromium has other fonts than this container; a label that
+  fits here by two pixels is cut there. Widen the letters in the test instead of trusting the local font.
+- `release-notes-relative-date.spec.ts` cannot pass in the PR gate: its build clones two commits, so no pending release
+  has a date. A change to `/release-notes` selects it (`affected-specs`).
