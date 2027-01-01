@@ -1,4 +1,5 @@
 // The document and the plain-text part every mail is sent with (src/lib/mailHtml.ts).
+import { mailReportTable } from '../src/lib/mailTable';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect } from '@playwright/test';
@@ -98,4 +99,13 @@ test('no mail writes the time zone twice', () => {
   const dir = join(process.cwd(), 'src/services/email');
   const twice = readdirSync(dir).filter((f) => /formatInTimeZone\([^`\n]*\)\} \(\$\{zoneLabel/.test(readFileSync(join(dir, f), 'utf8')));
   expect(twice).toEqual([]);
+});
+
+test('a report with more columns than a phone holds becomes one named block per row', () => {
+  const cols = (n: number) => Array.from({ length: n }, (_, i) => ({ label: `C${i}` }));
+  expect(mailReportTable(cols(3), [['a', 1, 2]])).toContain('<table');
+  const wide = mailReportTable(cols(5), [['<b>x</b>', 1, 2, 3, 4]]);
+  expect(wide).not.toContain('<table');
+  expect(wide).not.toContain('<b>x</b>');
+  expect(wide.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()).toBe('C0: &lt;b&gt;x&lt;/b&gt; C1: 1 · C2: 2 · C3: 3 · C4: 4');
 });

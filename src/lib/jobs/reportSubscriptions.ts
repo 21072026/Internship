@@ -39,6 +39,7 @@ import { reportUnsubscribeUrl } from '@/lib/reportSubscriptionTokens';
 import { suppressionHash } from '@/lib/postCampaign';
 import { emailBrand, recordOptOut, sendEmail } from '@/services/emailService';
 import { escapeHtml as esc } from '@/lib/escapeHtml';
+import { mailReportTable } from '@/lib/mailTable';
 
 export type SendOutcome = 'SENT' | 'SKIPPED' | 'FAILED' | 'DUPLICATE';
 
@@ -156,13 +157,7 @@ export async function sendReportSubscription(
       });
     }
 
-    const cell = 'padding:4px 12px 4px 0;border-bottom:1px solid #eee;';
-    const table = view.body.length === 0
-      ? `<p>${esc(S.empty)}</p>`
-      : `<table style="font-size:14px;border-collapse:collapse;">
-          <tr>${view.columns.map((c) => `<th style="${cell}text-align:left;">${esc(c.label)}</th>`).join('')}</tr>
-          ${view.body.map((r) => `<tr>${r.map((v) => `<td style="${cell}">${esc(String(v))}</td>`).join('')}</tr>`).join('')}
-        </table>`;
+    const table = view.body.length === 0 ? `<p>${esc(S.empty)}</p>` : mailReportTable(view.columns, view.body);
     const floor = view.floorNote && loaded.suppressedGroups > 0 ? `<p style="font-size:12px;color:#6b7280;">${esc(view.floorNote)}</p>` : '';
     const html = `<div style="font-family: Arial, sans-serif; max-width: 640px; margin: 0 auto;">
         <h2 style="color:${esc(brand.accent)};">${esc(view.title)}</h2>
