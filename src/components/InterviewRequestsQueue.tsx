@@ -23,6 +23,7 @@ import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { ListCapNote } from '@/components/ui/ListCapNote';
 import { PageLoading } from '@/components/ui/Skeleton';
 import { May } from '@/lib/adminTierClient';
+import { recordChanged } from '@/lib/recordChange';
 
 type Item = {
   id: string;
@@ -79,6 +80,7 @@ function ScheduleForm({ item, slots, zone, locale, text, onDone }: {
         setNotice(text.rejectedGuests.replace('{emails}', data.rejectedGuests.join(', ')));
       }
       await onDone();
+      recordChanged();
     } finally {
       setBusy(false);
     }
@@ -137,6 +139,7 @@ function CancelForm({ item, text, onDone }: { item: Item; text: Text; onDone: ()
       if (!res.ok) { setError(apiFailure(res, await res.json().catch(() => ({})), t, { fallback: text.errors.saveFailed })); return; }
       setOpen(false);
       await onDone();
+      recordChanged();
     } finally {
       setBusy(false);
     }
@@ -204,6 +207,7 @@ export function InterviewRequestsQueue({ mentor = false }: { mentor?: boolean })
       }
       setDecliningId(null);
       await load();
+      recordChanged();
     } finally {
       setSavingId(null);
     }

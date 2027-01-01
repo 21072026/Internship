@@ -219,3 +219,25 @@ test('the load-more button pages the panel forward instead of re-fetching page o
     await fixture.cleanup();
   }
 });
+
+test('a goal added further down the page shows up in the timeline without a reload', async ({ page }) => {
+  const fixture = await seedPairing('tlfresh');
+  try {
+    for (const [email, password, home, url, title] of [
+      [fixture.emails.adminEmail, 'AdminPass123!', '/admin', `/admin/candidates/${fixture.mentee.id}`, 'Read two code reviews'],
+      [fixture.emails.mentorEmail, 'MentorPass123!', '/mentor', `/mentor/mentees/${fixture.relation.id}`, 'Write a cover letter'],
+    ] as const) {
+      await signInAsFreshUser(page, email, password, home);
+      await gotoSettled(page, url);
+      const entries = page.getByTestId('relation-timeline').getByTestId('timeline-entry');
+      await expect(entries.filter({ hasText: 'Kickoff call' })).toHaveCount(1);
+      const goals = page.locator('#goals');
+      await goals.getByLabel('New goal').fill(title);
+      await goals.getByLabel('New goal').press('Enter');
+      await expect(entries.filter({ hasText: title })).toHaveCount(1, { timeout: 15_000 });
+      await expect(entries.filter({ hasText: 'Kickoff call' })).toHaveCount(1);
+    }
+  } finally {
+    await fixture.cleanup();
+  }
+});

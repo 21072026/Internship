@@ -23,6 +23,7 @@ import { fillTemplate } from '@/components/ui/fillTemplate';
 import { sendRequest } from '@/lib/sendRequest';
 import { useNumberFormat } from '@/lib/useNumberFormat';
 import { May } from '@/lib/adminTierClient';
+import { recordChanged } from '@/lib/recordChange';
 
 interface EvaluationsAnswer {
   evaluations?: Evaluation[];
@@ -109,7 +110,7 @@ export function EvaluationPanel({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ relationId, scores, comment, type }),
       });
-      if (res.ok) { setScores({}); setComment(''); setType('INTERIM'); await load(); }
+      if (res.ok) { setScores({}); setComment(''); setType('INTERIM'); await load(); recordChanged(); }
       else setError(t.common.error);
     } catch (err) {
       console.error('[evaluations] submit failed', err);
@@ -148,7 +149,7 @@ export function EvaluationPanel({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ scores: editScores, comment: editComment }),
       });
-      if (res.ok) { setEditId(null); await load(); }
+      if (res.ok) { setEditId(null); await load(); recordChanged(); }
       else {
         const body = await res.json().catch(() => ({}));
         setError(
@@ -175,7 +176,7 @@ export function EvaluationPanel({
     setError(null);
     try {
       const res = await sendRequest(`/api/evaluations/${deleteId}`, { method: 'DELETE' });
-      if (res.ok) await load();
+      if (res.ok) { await load(); recordChanged(); }
       else setError(t.common.error);
     } finally {
       setDeleting(false);

@@ -14,6 +14,7 @@ import { formatDateTimeWithZone } from '@/lib/relativeTime';
 import { viewerTimeZone } from '@/lib/timezone';
 import { OUTBOUND_BULK_MAX, OUTBOUND_TRIGGERS } from '@/lib/outboundApprovalRule';
 import { useLatestRequest } from '@/lib/useLatestRequest';
+import { recordChanged } from '@/lib/recordChange';
 
 // The outbox (#2960): automated mail to leads and customers that the org holds
 // for approval. One component for both doors — /admin/outbox (every draft of
@@ -170,6 +171,7 @@ export function OutboxPanel() {
       setScheduleFor(null);
       setDiscardFor(null);
       await load();
+      recordChanged();
     }
   }
 

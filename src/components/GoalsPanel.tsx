@@ -25,6 +25,7 @@ import {
 } from '@/lib/goalVisibilityRule';
 import { useSave } from '@/lib/useSave';
 import { useMay, useWholeOrg } from '@/lib/adminTierClient';
+import { recordChanged } from '@/lib/recordChange';
 
 const ARCHIVE_PAGE_SIZE = 10;
 
@@ -134,7 +135,7 @@ export function GoalsPanel({ relationId, readOnly: closed = false, starterGoals:
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ relationId, templateId: poolPick }),
       });
-      if (res.ok) { setPoolPick(''); activeList.open(); await load(); }
+      if (res.ok) { setPoolPick(''); activeList.open(); await load(); recordChanged(); }
     } finally {
       setSaving(false);
     }
@@ -173,7 +174,7 @@ export function GoalsPanel({ relationId, readOnly: closed = false, starterGoals:
           visibility: details.visibility,
         }),
       });
-      if (res.ok) { setTitle(''); setDueDate(''); setDetails(EMPTY_DETAILS); activeList.open(); await load(); }
+      if (res.ok) { setTitle(''); setDueDate(''); setDetails(EMPTY_DETAILS); activeList.open(); await load(); recordChanged(); }
     } finally {
       setSaving(false);
     }
@@ -185,6 +186,7 @@ export function GoalsPanel({ relationId, readOnly: closed = false, starterGoals:
       body: JSON.stringify({ status: g.status === 'DONE' ? 'OPEN' : 'DONE' }),
     });
     await load();
+    recordChanged();
   };
 
   const remove = (g: Goal) => setPendingDelete({ id: g.id, title: g.title });
@@ -195,6 +197,7 @@ export function GoalsPanel({ relationId, readOnly: closed = false, starterGoals:
     try {
       await sendSave(`/api/goals/${pendingDelete.id}`, { method: 'DELETE' });
       await load();
+      recordChanged();
     } finally {
       setDeleting(false);
       setPendingDelete(null);
@@ -237,6 +240,7 @@ export function GoalsPanel({ relationId, readOnly: closed = false, starterGoals:
       if (res.ok) {
         cancelEdit();
         await load();
+        recordChanged();
       }
     } finally {
       setEditSaving(false);
@@ -407,7 +411,7 @@ export function GoalsPanel({ relationId, readOnly: closed = false, starterGoals:
                 </span>
               </div>
             )}
-            <GoalSubtasks goalId={g.id} subtasks={g.subtasks ?? []} readOnly={readOnly || g.status === 'DONE'} onChanged={load} />
+            <GoalSubtasks goalId={g.id} subtasks={g.subtasks ?? []} readOnly={readOnly || g.status === 'DONE'} onChanged={() => void load().then(recordChanged)} />
           </>
         )}
       </span>

@@ -2,16 +2,17 @@
 
 import { useEffect, useState } from 'react';
 import { useT } from '@/i18n/client';
+import { useRecordVersion } from '@/lib/recordChange';
 
 /**
  * How many held mails this person may decide (#2960), for the nav badge.
- * Refetched on navigation, like the admin nav's other queue counts: every
- * decision happens on the outbox page, so a route change covers the moments
- * the number can change. `enabled` is false wherever the outbox link is not in
+ * Refetched on navigation and after a decision on the page, like the admin nav's
+ * other queue counts. `enabled` is false wherever the outbox link is not in
  * the sidebar, so no other shell pays the request.
  */
 export function useOutboxPending(enabled: boolean, pathname: string): number {
   const [pending, setPending] = useState(0);
+  const version = useRecordVersion();
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
@@ -24,7 +25,7 @@ export function useOutboxPending(enabled: boolean, pathname: string): number {
     return () => {
       cancelled = true;
     };
-  }, [enabled, pathname]);
+  }, [enabled, pathname, version]);
   return pending;
 }
 

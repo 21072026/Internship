@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/Badge';
 import { useT } from '@/i18n/client';
 import type { HealthBand, HealthReason } from '@/lib/relationHealth';
+import { useRecordVersion } from '@/lib/recordChange';
 
 // The relationship health badge (#1904): band chip, score, a 30-day sparkline
 // and the reasons on hover/focus. PURELY PRESENTATIONAL — it takes what
@@ -91,6 +92,8 @@ export function HealthBadge({ score, band, reasons, trend, testId = 'health-badg
 export function useRelationHealth(ids: string[]): Record<string, RelationHealth> {
   const key = [...new Set(ids)].sort().join(',');
   const [health, setHealth] = useState<Record<string, RelationHealth>>({});
+  // Read again after a save on the record; the old score stays until the new one is here.
+  const version = useRecordVersion();
   useEffect(() => {
     if (!key) return;
     let live = true;
@@ -109,7 +112,7 @@ export function useRelationHealth(ids: string[]): Record<string, RelationHealth>
     return () => {
       live = false;
     };
-  }, [key]);
+  }, [key, version]);
   return health;
 }
 

@@ -1,0 +1,18 @@
+{
+  "bump": "patch",
+  "changelog": "**A record page keeps itself up to date** (#5002): a goal, offer, meeting, evaluation, note or stage saved on the candidate or mentee page refreshes the timeline, the health score and the meeting rhythm on the same page (`src/lib/recordChange.ts`); they used to show the old state until a reload. The open-work numbers in the menu (held mails, mentor applications, interview requests, offers) drop as soon as an item is handled.",
+  "notes": {
+    "en": [
+      "On a candidate's or mentee's page, the timeline, the health score and the meeting rhythm now update as soon as you save something further down.",
+      "The numbers in the menu drop as soon as you handle a held mail, a mentor application or an interview request."
+    ],
+    "tr": [
+      "Aday ve mentee sayfasında bir şey kaydedince zaman çizelgesi, sağlık puanı ve görüşme sıklığı artık sayfayı yenilemeden güncellenir.",
+      "Menüdeki sayılar, bekleyen bir maili, mentor başvurusunu ya da mülakat talebini sonuçlandırınca hemen düşer."
+    ],
+    "de": [
+      "Auf der Seite eines Kandidaten oder Mentees aktualisieren sich Zeitachse, Gesundheitswert und Treffen-Rhythmus jetzt sofort, wenn du weiter unten etwas speicherst.",
+      "Die Zahlen im Menü sinken sofort, wenn du eine wartende Mail, eine Mentorenbewerbung oder eine Interviewanfrage bearbeitest."
+    ]
+  }
+}

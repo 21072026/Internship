@@ -23,6 +23,7 @@ import { loadJson } from '@/lib/loadJson';
 import { EditableFields, May } from '@/lib/adminTierClient';
 import { useRefusal } from '@/hooks/useRefusal';
 import { sendRequest } from '@/lib/sendRequest';
+import { recordChanged } from '@/lib/recordChange';
 
 type Status = 'PENDING' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED';
 
@@ -118,9 +119,11 @@ export default function MentorApplicationDetailPage() {
           toast(a.screening.incomplete.replace('{items}', (d.missing as ScreeningItem[]).map((i) => a.screening.items[i]).join(', ')), 'error');
         else toast(adminFailure(res, d, t, { fallback: a.actionError }), 'error');
         await load();
+        recordChanged();
         return;
       }
       await load();
+      recordChanged();
       if (body.action === 'review') toast(a.reviewStarted);
       else if (body.action === 'approve') {
         toast(a.approvedToast);

@@ -20,6 +20,7 @@ import { loadJson } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { apiFailure } from '@/lib/apiFailure';
 import { May, useMay } from '@/lib/adminTierClient';
+import { recordChanged } from '@/lib/recordChange';
 
 interface Offer extends Partial<CompensationFields> {
   id: string;
@@ -136,6 +137,7 @@ export function OfferManagementPanel({
         return;
       }
       await load();
+      recordChanged();
       toast(t.offers.saved);
     } catch {
       toast(t.offers.saveError, 'error');
@@ -329,7 +331,7 @@ export function OfferManagementPanel({
         companyId={companyId}
         existing={editing}
         onClose={() => setWizardOpen(false)}
-        onSaved={load}
+        onSaved={() => void load().then(recordChanged)}
       />
 
       <ConfirmDialog

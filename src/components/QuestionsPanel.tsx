@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Textarea } from '@/components/ui/Textarea';
 import { useT } from '@/i18n/client';
 import { useSave } from '@/lib/useSave';
+import { recordChanged } from '@/lib/recordChange';
 
 interface Q {
   id: string;
@@ -55,7 +56,7 @@ export function QuestionsPanel({
       const res = await sendSave('/api/questions', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ relationId, question }),
       });
-      if (res.ok) { setQuestion(''); await load(); }
+      if (res.ok) { setQuestion(''); await load(); recordChanged(); }
     } finally {
       setBusy(false);
     }
@@ -69,7 +70,7 @@ export function QuestionsPanel({
       const res = await sendSave(`/api/questions/${id}`, {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ answer: a }),
       });
-      if (res.ok) { setDrafts((p) => ({ ...p, [id]: '' })); await load(); }
+      if (res.ok) { setDrafts((p) => ({ ...p, [id]: '' })); await load(); recordChanged(); }
     } finally {
       setBusy(false);
     }
