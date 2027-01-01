@@ -4,6 +4,13 @@ import { signInAndSettle } from './helpers/auth';
 
 // #1055 — the same one-click call, but for a whole project team or a group chat.
 
+// Starting a call is limited to 10 a minute per client address, and a fast run
+// of the two instant-meeting specs reaches that: each test is its own client.
+test.beforeEach(async ({ page }) => {
+  const part = () => 1 + Math.floor(Math.random() * 250);
+  await page.context().setExtraHTTPHeaders({ 'x-forwarded-for': `10.${part()}.${part()}.${part()}` });
+});
+
 test.afterAll(async () => {
   await prisma.$disconnect();
 });
