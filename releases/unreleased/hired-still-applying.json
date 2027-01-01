@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "**Somebody who was hired no longer stays in the running elsewhere unnoticed.** Their older applications stayed open, and companies kept waiting for a person who had taken another job. The hiring desk has a new queue `hiredElsewhere` (`openApplicationsOfHired()`, `src/lib/hiredElsewhere.ts`), and the candidate page closes what is left as withdrawn in one step, with its interview and unanswered offer. An application sent or moved after the hire is left alone, and nothing is closed by itself.",
+  "notes": {
+    "en": ["The hiring desk shows people who were hired but still have open applications elsewhere. You can close them in one step on the candidate's page."],
+    "tr": ["İşe alım masası, işe giren ama başka başvurusu açık kalan adayları gösterir; aday sayfasında hepsini tek adımda kapatabilirsin."],
+    "de": ["Der Recruiting-Schreibtisch zeigt Personen, die eingestellt wurden, aber woanders noch offene Bewerbungen haben. Auf der Seite des Kandidaten schließt du sie in einem Schritt."]
+  }
+}

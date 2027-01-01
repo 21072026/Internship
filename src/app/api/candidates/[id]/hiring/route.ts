@@ -9,6 +9,7 @@ import { requireCapability } from '@/lib/capabilityGate';
 import { resolveOrgId } from '@/lib/orgScope';
 import { typedStageNote } from '@/lib/applications';
 import { visibleApplicationsWhere } from '@/lib/applicationStage';
+import { openApplicationsOfHired } from '@/lib/hiredElsewhere';
 import { interviewRequestActorWhere } from '@/lib/interviewRequests';
 
 // GET — the hiring side of one candidate (#1398): which company wants them for
@@ -99,7 +100,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         if (related === 0) return NextResponse.json({ error: 'Not found' }, { status: 404 });
       }
 
+      // Hired for one role and still open for others: the programme tidies that up.
+      const visible = new Set(applications.map((a) => a.id));
+      const openAfterHire = admin ? (await openApplicationsOfHired(orgId, id)).map((a) => a.id).filter((a) => visible.has(a)) : undefined;
+
       return NextResponse.json({
+        ...(openAfterHire ? { openAfterHire } : {}),
         applications: applications.map((a) => ('events' in a ? { ...a, events: a.events.map((e) => ({ ...e, note: typedStageNote(e.note) })) } : a)),
         interests,
         interviewRequests,

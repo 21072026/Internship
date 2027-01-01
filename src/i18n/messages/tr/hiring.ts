@@ -116,6 +116,14 @@ const messages: typeof en = {
     errors: { noConsent: 'Bu aday şirketlere gösterilmeyi kabul etmedi.', closed: 'Bu iş talebi kapalı.', conflict: 'Bu başvuruyu önce başka biri değiştirdi. Liste yenilendi.', failed: 'Kısa liste değiştirilemedi.' },
   },
   candidateHiring: {
+    hiredElsewhere: {
+      title: 'Bu aday başka bir pozisyonda işe girdi. Açık kalan başvuru: {n}',
+      close: 'Açık kalanları kapat',
+      confirm: 'Geri çekildi olarak kapanacak başvuru: {n}. Bu başvuruların önündeki mülakat ve cevaplanmamış teklif de iptal olur, bekleyenlere haber gider. Bu geri alınamaz.',
+      done: 'Kapatılan başvuru: {n}',
+      partial: 'Kapatılan başvuru: {n}. Kapatılamayan: {left}.',
+      failed: 'Başvurular kapatılamadı.',
+    },
     history: 'Geçmiş',
     title: 'İşe alım', queueLink: 'Mülakat talepleri kuyruğu', empty: 'Henüz hiçbir şirket bu adayla ilgilenmedi.', loadFailed: 'İşe alım bilgileri yüklenemedi.',
     applications: 'Başvurular', interests: 'Şirket ilgisi', interviews: 'Mülakat talepleri', noRequisition: 'Belirli bir pozisyon yok',
@@ -360,6 +368,7 @@ const messages: typeof en = {
     },
   },
   hiringDesk: {
+    stillOpen: 'Açık başvuru: {n}',
     offerEnd: { DECLINED: 'Aday reddetti', EXPIRED: 'Süresi doldu', WITHDRAWN: 'Geri çekildi' },
     leftOpen: 'Cevapsız başvuru: {n}',
     missingScores: 'Eksik puan: {n}',
@@ -372,6 +381,7 @@ const messages: typeof en = {
       panelsToDecide: { title: 'Kararını bekleyen mülakatlar', empty: 'Biten her mülakat panelinin kararı var.' },
       contactRequests: { title: 'Adayla iletişim izni isteyen şirketler', empty: 'Her iletişim isteğinin cevabı var.' },
       offersEnded: { title: 'Teklifi sonuçsuz kalan adaylar', hint: 'Yeni bir teklif yap ya da başvuruyu kapat.', empty: 'Sonuçsuz kalan her teklifin ardından bir karar verildi.' },
+      hiredElsewhere: { title: 'İşe giren ama başka başvurusu açık kalanlar', hint: 'Şirketler bu adayı hâlâ bekliyor olabilir.', empty: 'İşe giren kimsenin açık başvurusu kalmadı.' },
       closedRoles: { title: 'Kapanan pozisyonlarda bekleyen adaylar', empty: 'Kapanan her pozisyonun adaylarına cevap verildi.' },
       stalledApplications: { title: 'Takılan başvurular', hint: '{days} gün veya daha uzun süredir aşama değişmedi.', empty: 'Takılan yok — her açık başvuru yakın zamanda ilerledi.' },
       offersExpiring: { title: '7 gün içinde süresi dolan teklifler', empty: 'Önümüzdeki 7 günde süresi dolan teklif yok.' },

@@ -115,6 +115,14 @@ const messages = {
     errors: { noConsent: 'This candidate has not agreed to be shown to companies.', closed: 'This requisition is closed.', conflict: 'Someone else changed this application first. The list has been refreshed.', failed: 'The shortlist could not be changed.' },
   },
   candidateHiring: {
+    hiredElsewhere: {
+      title: 'This candidate was hired for another role. Applications still open: {n}',
+      close: 'Close the rest',
+      confirm: 'Applications that will be closed as withdrawn: {n}. An interview still ahead and an unanswered offer are called off too, and the people expecting them are told. This cannot be undone.',
+      done: 'Applications closed: {n}',
+      partial: 'Applications closed: {n}. Not closed: {left}.',
+      failed: 'The applications could not be closed.',
+    },
     history: 'History',
     title: 'Hiring', queueLink: 'Interview requests queue', empty: 'No company has shown interest in this candidate yet.', loadFailed: 'Hiring information could not be loaded.',
     applications: 'Applications', interests: 'Company interest', interviews: 'Interview requests', noRequisition: 'No specific role',
@@ -359,6 +367,7 @@ const messages = {
     },
   },
   hiringDesk: {
+    stillOpen: 'Open applications: {n}',
     offerEnd: { DECLINED: 'Declined by the candidate', EXPIRED: 'Expired', WITHDRAWN: 'Withdrawn' },
     leftOpen: 'Unanswered applicants: {n}',
     missingScores: 'Scores missing: {n}',
@@ -371,6 +380,7 @@ const messages = {
       panelsToDecide: { title: 'Interviews awaiting your decision', empty: 'Every finished interview panel has an outcome.' },
       contactRequests: { title: 'Companies asking to contact a candidate', empty: 'Every contact request has an answer.' },
       offersEnded: { title: 'Candidates whose offer came to nothing', hint: 'Make a new offer or close the application.', empty: 'Every offer that came to nothing has been followed up.' },
+      hiredElsewhere: { title: 'Hired, but still applying elsewhere', hint: 'Companies may still be waiting for this person.', empty: 'Nobody who was hired has an application left open.' },
       closedRoles: { title: 'Closed roles with applicants still waiting', empty: 'Every closed role has answered its applicants.' },
       stalledApplications: { title: 'Stalled applications', hint: 'No stage change for {days} days or more.', empty: 'Nothing stalled — every open application moved recently.' },
       offersExpiring: { title: 'Offers expiring within 7 days', empty: 'No offer expires in the next 7 days.' },

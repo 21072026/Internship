@@ -50,7 +50,7 @@ const SEE_ALL: Partial<Record<HiringQueue, string>> = {
   unstatedHires: '/admin/placements?attribution=UNSTATED',
 };
 
-const ONLY_WHEN_WAITING = new Set<HiringQueue>(['toSchedule', 'scoresMissing', 'panelsToDecide', 'contactRequests', 'offersEnded', 'closedRoles', 'unstatedHires']);
+const ONLY_WHEN_WAITING = new Set<HiringQueue>(['toSchedule', 'scoresMissing', 'panelsToDecide', 'contactRequests', 'offersEnded', 'hiredElsewhere', 'closedRoles', 'unstatedHires']);
 
 export default function AdminHiringPage() {
   const t = useT();
@@ -92,6 +92,8 @@ export default function AdminHiringPage() {
           title: `${row.candidate} · ${row.position}`,
           detail: [(text.offerEnd as Record<string, string>)[row.offerStatus ?? ''], waiting(row.daysWaiting ?? 0)].filter(Boolean).join(' · '),
         };
+      case 'hiredElsewhere':
+        return { title: `${row.candidate}`, detail: [text.stillOpen.replace('{n}', String(row.leftOpen ?? 0)), waiting(row.daysWaiting ?? 0)].join(' · ') };
       case 'closedRoles':
         return { title: `${row.requisition}`, detail: [row.company, text.leftOpen.replace('{n}', String(row.leftOpen ?? 0)), waiting(row.daysWaiting ?? 0)].filter(Boolean).join(' · ') };
       case 'stalledApplications':
@@ -163,8 +165,8 @@ export default function AdminHiringPage() {
                     {queue === 'stalledApplications' && (
                       <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">{text.queues.stalledApplications.hint.replace('{days}', String(data.stallDays))}</p>
                     )}
-                    {queue === 'offersEnded' && (
-                      <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">{text.queues.offersEnded.hint}</p>
+                    {(queue === 'offersEnded' || queue === 'hiredElsewhere') && (
+                      <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">{text.queues[queue].hint}</p>
                     )}
                     {queue === 'unstatedHires' && (
                       <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">{text.queues.unstatedHires.hint}</p>
