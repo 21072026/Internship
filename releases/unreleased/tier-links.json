@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "**A narrower admin account is not offered what it may not do** (#4943): an observer and a programme admin no longer see the export buttons (candidates, companies, analytics, skills gap, contributor terms, audit log), which the server refuses, nor links to pages that are closed to them (send an invitation, eligibility rules, back to the requisition list). Found by opening every link of every admin page with both tiers in both products.",
+  "notes": {
+    "en": [
+      "A read-only or programme admin account no longer sees export buttons and links it is not allowed to use."
+    ],
+    "tr": [
+      "Salt okunur yönetici ve program yöneticisi hesapları, kullanma yetkisi olmayan dışa aktarma düğmelerini ve bağlantıları artık görmüyor."
+    ],
+    "de": [
+      "Ein Admin-Konto mit Lesezugriff oder nur für ein Programm sieht keine Export-Schaltflächen und Links mehr, die es nicht nutzen darf."
+    ]
+  }
+}

@@ -431,6 +431,7 @@ export default function CompaniesPage() {
               {t.companiesPage.addLogin}
             </Button></May>
           )}
+          <May permission="audit.export">
           <Button
             variant="outline"
             onClick={exportExcel}
@@ -443,6 +444,7 @@ export default function CompaniesPage() {
             {t.companiesPage.exportExcel}
           </Button>
           {entitlements && !canExport && <ExportLockedNote />}
+          </May>
         </div>
       </div>
 

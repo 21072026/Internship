@@ -15,6 +15,7 @@ import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT } from '@/i18n/client';
 import { AUDIT_EXPORT_MAX_ROWS } from '@/lib/auditRetentionRule';
 import { useLatestRequest } from '@/lib/useLatestRequest';
+import { May } from '@/lib/adminTierClient';
 import { sendRequest } from '@/lib/sendRequest';
 import { LogDetail, LogRecord } from '@/components/admin/LogDetail';
 import type { LogName } from '@/lib/logDetailRule';
@@ -122,6 +123,7 @@ export default function AdminAuditPage() {
           <input data-testid="audit-filter-to" type="date" value={to} onChange={(e) => { set({ to: e.target.value }); }} className={input} />
         </label>
         </PhoneFilters>
+        <May permission="audit.export">
         <a
           data-testid="audit-export"
           href={`/api/admin/audit/export${filters ? `?${filters}` : ''}`}
@@ -131,6 +133,7 @@ export default function AdminAuditPage() {
         >
           {t.audit.exportCsv}
         </a>
+        </May>
       </div>
 
       <Card>

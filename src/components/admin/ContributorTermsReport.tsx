@@ -7,6 +7,7 @@ import { Select } from '@/components/ui/Select';
 import { formatDate } from '@/lib/relativeTime';
 import type { AcceptanceStatus } from '@/lib/contributorTermsReport';
 import { useAnalyticsEntitlements } from '@/lib/analyticsEntitlementsClient';
+import { useMay } from '@/lib/adminTierClient';
 import { sendRequest } from '@/lib/sendRequest';
 import { NoMatches } from '@/components/ui/NoMatches';
 
@@ -66,6 +67,7 @@ export function ContributorTermsReport({
   );
   // REPORT_EXPORT (#1740): the button reflects it, the export route enforces it.
   const entitlements = useAnalyticsEntitlements();
+  const mayExport = useMay('audit.export');
   const canExport = entitlements?.reportExport === true;
   const [exportError, setExportError] = useState<string | null>(null);
 
@@ -137,6 +139,7 @@ export function ContributorTermsReport({
             { value: 'platform', label: labels.scopePlatform },
             ...projects.map((p) => ({ value: p.id, label: p.name })),
           ]} /></div>
+        {mayExport && (
         <button
           type="button"
           onClick={download}
@@ -148,8 +151,9 @@ export function ContributorTermsReport({
           <Download className="h-4 w-4" />
           {labels.export}
         </button>
+        )}
       </div>
-      {(exportError || (entitlements && !canExport)) && (
+      {mayExport && (exportError || (entitlements && !canExport)) && (
         <p className="mb-4 text-xs text-gray-500" data-testid="terms-report-export-note">{exportError ?? labels.exportLocked}</p>
       )}
 
