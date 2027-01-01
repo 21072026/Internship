@@ -12,6 +12,9 @@ import { prisma } from '@/lib/prisma';
 import { isEmploymentAttribution } from '@/lib/placementKind';
 import { isInvoiceState } from '@/lib/placementRule';
 
+/** The attribution filter's extra value: hires nobody said anything about, which count as through us. */
+export const ATTRIBUTION_UNSTATED = 'UNSTATED';
+
 /** What the screen draws. The CSV has every row: it is what gets invoiced from. */
 export const PLACEMENTS_SHOWN = 1000;
 
@@ -42,6 +45,8 @@ export interface PlacementRow {
   placedAt: string;
   reversedAt: string | null;
   attribution: string | null;
+  /** False: nobody said how the job was found, so the ledger assumed it was through us. */
+  attributionStated: boolean;
   feeModel: string | null;
   feeMinor: number | null;
   feeCurrency: string | null;
@@ -68,6 +73,7 @@ export async function loadPlacements(orgId: string, filters: PlacementFilters, l
       ...(Object.keys(placedAt).length ? { placedAt } : {}),
       ...(filters.companyId ? { companyId: filters.companyId } : {}),
       ...(isInvoiceState(filters.invoiceState) ? { invoiceState: filters.invoiceState } : {}),
+      ...(filters.attribution === ATTRIBUTION_UNSTATED ? { relation: { employmentAttribution: null } } : {}),
       // NULL attribution on a pre-#1765 row reads as THROUGH_US.
       ...(isEmploymentAttribution(filters.attribution)
         ? filters.attribution === 'THROUGH_US'
@@ -95,6 +101,7 @@ export async function loadPlacements(orgId: string, filters: PlacementFilters, l
       requisitionId: true,
       mentee: { select: { id: true, fullName: true } },
       company: { select: { id: true, name: true } },
+      relation: { select: { employmentAttribution: true } },
     },
   });
 
@@ -118,6 +125,7 @@ export async function loadPlacements(orgId: string, filters: PlacementFilters, l
     placedAt: r.placedAt.toISOString(),
     reversedAt: r.reversedAt?.toISOString() ?? null,
     attribution: r.attribution,
+    attributionStated: r.relation.employmentAttribution !== null,
     feeModel: r.feeModel,
     feeMinor: r.feeMinor,
     feeCurrency: r.feeCurrency,

@@ -168,6 +168,7 @@ const messages: typeof en = {
     title: 'Yerleştirmeler',
     subtitle: 'Her işe alım için bir satır: kim, nereye yerleşti, hangi mentora ve kaynağa yazıldı, faturalandı mı. Bir ilişki işe alım aşamanıza ulaştığında satır kendiliğinden oluşur; aşamadan geri çıkarsa silinmez, geri alındı olarak işaretlenir.',
     empty: 'Henüz yerleştirme yok.',
+    notStated: 'belirtilmemiş',
     reversed: 'geri alındı',
     refPrompt: 'Fatura numarası veya referansı',
     filters: {
@@ -178,6 +179,7 @@ const messages: typeof en = {
       invoiceState: 'Fatura durumu',
       allStates: 'Tüm durumlar',
       attribution: 'Atıf',
+      unstated: 'Belirtilmemiş',
       allAttributions: 'Tüm atıflar',
       includeReversed: 'Geri alınanları göster',
     },

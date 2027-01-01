@@ -9,6 +9,7 @@ import { effectiveAttribution, formatMinor } from '@/lib/placementRule';
 export interface PlacementSheetDict {
   title: string;
   reversed: string;
+  notStated?: string;
   columns: Record<
     'placedAt' | 'mentee' | 'company' | 'requisition' | 'mentor' | 'source' | 'attribution' | 'fee' | 'invoiceState' | 'invoiceRef',
     string
@@ -29,7 +30,7 @@ export function placementsSheet(rows: PlacementRow[], d: PlacementSheetDict): Sh
       r.requisition?.title ?? '',
       r.mentor?.fullName ?? '',
       r.source?.name ?? '',
-      d.attributions[effectiveAttribution(r.attribution)] ?? '',
+      `${d.attributions[effectiveAttribution(r.attribution)] ?? ''}${!r.attributionStated && d.notStated ? ` (${d.notStated})` : ''}`,
       formatMinor(r.feeMinor, r.feeCurrency),
       `${d.invoiceStates[r.invoiceState] ?? r.invoiceState}${r.reversedAt ? ` (${d.reversed})` : ''}`,
       r.invoiceRef ?? '',

@@ -167,6 +167,7 @@ const messages = {
     title: 'Placements',
     subtitle: 'One row per hire: who was placed, where, credited to which mentor and source, and whether it has been invoiced. A row is stamped automatically when a relation reaches your hire stage and marked reversed — never deleted — if it leaves it again.',
     empty: 'No placements yet.',
+    notStated: 'not stated',
     reversed: 'reversed',
     refPrompt: 'Invoice number or reference',
     filters: {
@@ -177,6 +178,7 @@ const messages = {
       invoiceState: 'Invoice state',
       allStates: 'All states',
       attribution: 'Attribution',
+      unstated: 'Not stated',
       allAttributions: 'All attributions',
       includeReversed: 'Include reversed',
     },
