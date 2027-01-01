@@ -1,3 +1,4 @@
+import { TEXT_LIMITS } from '@/lib/textLimits';
 import { NextResponse } from 'next/server';
 import { requirePermission } from '@/lib/authz';
 import type { Prisma } from '@prisma/client';
@@ -58,7 +59,7 @@ async function unavailableEvents(orgId: string | null, events: readonly string[]
 }
 
 const schema = z.object({
-  url: z.url(),
+  url: z.url().max(TEXT_LIMITS.webhookUrl),
   events: z.array(z.enum(WEBHOOK_EVENTS)).min(1),
 });
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { TEXT_LIMITS } from '@/lib/textLimits';
 import { focusFirstInvalid } from '@/lib/focusInvalid';
 import { useCallback, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -324,6 +325,7 @@ export function OnboardingForm() {
             type="url"
             placeholder="https://drive.google.com/..."
             hint={t.onboarding.cvUrlHint}
+            maxLength={TEXT_LIMITS.cvUrl}
             {...step3Form.register('cvUrl')}
             error={fieldError(step3Form.formState.errors.cvUrl?.message)}
           />

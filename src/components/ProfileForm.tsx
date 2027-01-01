@@ -512,6 +512,7 @@ export function ProfileForm({ role }: { role: 'MENTOR' | 'MENTEE' }) {
                   inputMode="url"
                   placeholder="https://drive.google.com/..."
                   hint={t.profileForm.cvUrlHint}
+                  maxLength={TEXT_LIMITS.cvUrl}
                   {...register('cvUrl')}
                   error={fieldError(errors.cvUrl?.message)}
                 />

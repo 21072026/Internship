@@ -237,6 +237,7 @@ const messages: typeof en = {
     noFileChosen: 'Dosya seçilmedi',
     onThisPage: 'Bu sayfada',
     exportCsv: 'CSV indir',
+    addressTooLong: 'Adres en fazla {max} karakter olabilir; bu adres {n} karakter.',
     exportLocked: 'Dışa aktarma (CSV / Excel) Program planına dahildir.',
     // A stage move made by an unattended job, not a person (#2527).
     systemActor: 'Sistem',

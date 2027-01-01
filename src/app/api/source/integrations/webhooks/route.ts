@@ -1,3 +1,4 @@
+import { TEXT_LIMITS } from '@/lib/textLimits';
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { randomBytes } from 'crypto';
@@ -47,7 +48,7 @@ export async function GET() {
 }
 
 const schema = z.object({
-  url: z.url().max(500),
+  url: z.url().max(TEXT_LIMITS.webhookUrl),
   events: z.array(z.string()).min(1).max(SOURCE_WEBHOOK_EVENTS.length),
 });
 

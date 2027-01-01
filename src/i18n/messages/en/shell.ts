@@ -245,6 +245,7 @@ const messages = {
     noFileChosen: 'No file chosen',
     onThisPage: 'On this page',
     exportCsv: 'Export CSV',
+    addressTooLong: 'The address may have at most {max} characters; this one has {n}.',
     exportLocked: 'Exports (CSV / Excel) are part of the Program plan.',
     // A stage move made by an unattended job, not a person (#2527).
     systemActor: 'System',

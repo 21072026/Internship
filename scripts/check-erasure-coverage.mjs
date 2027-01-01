@@ -60,6 +60,7 @@ const BUSINESS = "the organisation's commercial record, not text about a person"
 
 export const DECISIONS = new Map([
   // ── Reached by the sweep ────────────────────────────────────────────────────
+  ['User.cvUrl', ERASED],
   ['User.bio', ERASED],
   ['User.interests', ERASED],
   ['User.reEngageNote', ERASED],

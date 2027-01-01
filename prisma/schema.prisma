@@ -866,7 +866,8 @@ model User {
   languages               Json          @default("[]")
   // Mentee self-assessment: { "<skill>": 1..5 }
   skillLevels             Json          @default("{}")
-  cvUrl                   String?
+  // TEXT: a shared-drive link somebody pastes runs past 191 characters.
+  cvUrl                   String?       @db.Text
   avatarUrl               String?
   whatsapp                String?
   city                    String?

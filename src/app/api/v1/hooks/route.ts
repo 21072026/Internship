@@ -1,3 +1,4 @@
+import { TEXT_LIMITS } from '@/lib/textLimits';
 import { randomBytes } from 'crypto';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
@@ -18,7 +19,7 @@ import { shellCapabilities } from '@/lib/shellCapabilities';
 // path (src/lib/webhooks.ts): signed, SSRF-checked again at delivery, and cut
 // off once the owner key is revoked or expired.
 const subscribeSchema = z.strictObject({
-  targetUrl: z.url().max(2048),
+  targetUrl: z.url().max(TEXT_LIMITS.webhookUrl),
   event: z.enum(WEBHOOK_EVENTS),
 });
 

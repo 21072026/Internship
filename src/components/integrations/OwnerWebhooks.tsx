@@ -1,5 +1,8 @@
 'use client';
 
+import { useT } from '@/i18n/client';
+import { interpolate } from '@/lib/interpolate';
+import { TEXT_LIMITS } from '@/lib/textLimits';
 import { useCallback, useEffect, useState } from 'react';
 import { Webhook as WebhookIcon } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
@@ -37,6 +40,7 @@ export function OwnerWebhooks({ endpoint, labels: c, onLocked }: { endpoint: str
   const [picked, setPicked] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [secret, setSecret] = useState<string | null>(null);
+  const t = useT();
   const [error, setError] = useState<string | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
 
@@ -52,8 +56,12 @@ export function OwnerWebhooks({ endpoint, labels: c, onLocked }: { endpoint: str
     void load();
   }, [load]);
 
+  // Said, not cut off: a shortened address would be saved and never reached.
+  const urlTooLong = url.trim().length > TEXT_LIMITS.webhookUrl ? interpolate(t.common.addressTooLong, { max: TEXT_LIMITS.webhookUrl, n: url.trim().length }) : undefined;
+
   async function create(e: React.FormEvent) {
     e.preventDefault();
+    if (urlTooLong) return;
     setSaving(true);
     setError(null);
     try {
@@ -107,7 +115,7 @@ export function OwnerWebhooks({ endpoint, labels: c, onLocked }: { endpoint: str
       </div>
       {loadFailed && <LoadErrorLine onRetry={() => void load()} testId="company-hooks-load-error" />}
       <form onSubmit={create} className="space-y-3" data-testid="company-hook-form">
-        <Input label={c.hookUrl} type="url" placeholder="https://" value={url} onChange={(e) => setUrl(e.target.value)} maxLength={500} required data-testid="company-hook-url" />
+        <Input label={c.hookUrl} type="url" placeholder="https://" value={url} onChange={(e) => setUrl(e.target.value)} error={urlTooLong} required data-testid="company-hook-url" />
         <fieldset>
           <legend className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{c.hookEvents}</legend>
           <div className="grid gap-1 sm:grid-cols-2">

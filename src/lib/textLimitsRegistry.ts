@@ -240,6 +240,21 @@ export const COLUMN_GUARDS: Record<string, Record<string, Guard>> = {
     title: { limit: 'documentTitle', files: ['src/app/api/documents/route.ts'] },
     reviewStatus: SERVER_SET,
   },
+  Webhook: {
+    id: ID,
+    orgId: ID,
+    apiKeyId: ID,
+    companyId: ID,
+    sourceId: ID,
+    url: {
+      limit: 'webhookUrl',
+      files: ['src/app/api/admin/webhooks/route.ts', 'src/app/api/v1/hooks/route.ts', 'src/app/api/company/integrations/webhooks/route.ts', 'src/app/api/source/integrations/webhooks/route.ts', 'src/app/admin/integrations/page.tsx', 'src/components/integrations/OwnerWebhooks.tsx'],
+    },
+    secret: SERVER_SET,
+    previousSecret: SERVER_SET,
+    source: SERVER_SET,
+    disabledReason: SERVER_SET,
+  },
   User: {
     // SSO directory sync (#1943): a short refusal code and a sha256 hex digest,
     // both computed by src/lib/ssoDirectorySync.ts; the code is sliced to 191.
@@ -262,7 +277,7 @@ export const COLUMN_GUARDS: Record<string, Record<string, Guard>> = {
     icsFeedToken: SERVER_SET,
     twoFactorSecret: SERVER_SET,
     avatarUrl: SERVER_SET,
-    cvUrl: SERVER_SET,
+    cvUrl: { limit: 'cvUrl', files: ['src/app/api/profile/route.ts', 'src/components/ProfileForm.tsx', 'src/components/forms/OnboardingForm.tsx'] },
     email: { exempt: 'bounded by the address itself; every write path parses it as an e-mail first' },
     fullName: {
       limit: 'userFullName',
