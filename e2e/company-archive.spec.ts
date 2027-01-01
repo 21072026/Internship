@@ -34,6 +34,12 @@ test('a company is archived: off the list and the pickers, its records stay, and
     await page.getByTestId(`archive-company-${old.id}`).click();
     await expect(page.getByTestId(`company-detail-link-${old.id}`)).toHaveCount(0);
     await expect(page.getByTestId(`company-detail-link-${next.id}`)).toBeVisible();
+    // One click sent it there, one click brings it back.
+    await page.getByTestId('toast-stack').getByRole('button', { name: 'Undo' }).click();
+    await expect(page.getByTestId(`company-detail-link-${old.id}`)).toBeVisible();
+    await page.getByTestId(`company-actions-${old.id}`).click();
+    await page.getByTestId(`archive-company-${old.id}`).click();
+    await expect(page.getByTestId(`company-detail-link-${old.id}`)).toHaveCount(0);
     // A search that only the archive answers says so.
     await page.getByTestId('companies-search').fill('Former');
     await expect(page.getByTestId('empty-no-matches')).toBeVisible();

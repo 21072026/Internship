@@ -224,6 +224,8 @@ const messages = {
     },
   },
   common: {
+    undo: 'Undo',
+    moreActions: 'More actions',
     makeCopy: 'Copy',
     copyOf: '{name} (copy)',
     removedStage: 'Removed stage',

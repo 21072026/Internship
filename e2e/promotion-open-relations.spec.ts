@@ -134,6 +134,7 @@ test('the role convert asks in the panel; END closes through the lifecycle and d
     await signInAndSettle(page, f.adminEmail, PW, '/admin');
     await page.context().addCookies([{ name: 'locale', value: 'en', url: baseURL! }]);
     await gotoSettled(page, `/admin/candidates/${f.mentee.id}`);
+    await page.getByTestId('user-more-actions').click();
     await page.getByTestId(`convert-role-${f.mentee.id}`).click();
     await page.getByTestId(`convert-role-confirm-${f.mentee.id}`).click();
 

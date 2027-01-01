@@ -1,0 +1,21 @@
+{
+  "bump": "patch",
+  "changelog": "On a candidate's and a mentor's page, view-as, account settings, password reset and the role change are in one `More actions` menu (`UserQuickActions`). Archiving a company or a cohort offers `Undo` in its toast. An automation rule's row shows try, switch and edit; copy, order and delete are in its `More actions` menu with their names instead of five icons. On a company's page and card each open role links to the role, and the page links to all of the company's roles; without the hiring module the empty roles card is not drawn.",
+  "notes": {
+    "en": [
+      "The page of a candidate or mentor is tidier: the actions needed less often are in “More actions”. Archiving a company or cohort can be undone with one click.",
+      "Automation rules show their rarely used actions in a menu, with names instead of icons.",
+      "A company's open roles can be opened from its page and its card in the list."
+    ],
+    "tr": [
+      "Aday ve mentor sayfası sadeleşti: seyrek kullanılan işlemler “Diğer işlemler” menüsünde. Şirket ya da kohort arşivlemek tek tıkla geri alınabiliyor.",
+      "Otomasyon kurallarında seyrek kullanılan işlemler simge yerine adıyla bir menüde.",
+      "Şirketin açık pozisyonları, şirket sayfasından ve listedeki kartından açılabiliyor."
+    ],
+    "de": [
+      "Die Seite von Kandidat:innen und Mentor:innen ist aufgeräumter: Seltener gebrauchte Aktionen stehen unter „Weitere Aktionen“. Das Archivieren von Unternehmen und Kohorten lässt sich mit einem Klick rückgängig machen.",
+      "Bei Automatisierungen stehen selten gebrauchte Aktionen mit Namen statt Symbolen in einem Menü.",
+      "Die offenen Stellen eines Unternehmens lassen sich von seiner Seite und seiner Karte aus öffnen."
+    ]
+  }
+}

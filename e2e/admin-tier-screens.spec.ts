@@ -159,6 +159,7 @@ test('a record page shows an observer the values, not the controls', async ({ br
     const admin = await open(emails[0]);
     await admin.goto(`/admin/candidates/${mentee.id}`);
     await expect(admin.getByTestId(`goal-${goal.id}`)).toContainText('Read the handbook');
+    await admin.getByTestId('user-more-actions').click();
     for (const id of controls) await expect(admin.getByTestId(id), id).toBeVisible();
 
     const obs = await open(emails[1]);
@@ -167,6 +168,7 @@ test('a record page shows an observer the values, not the controls', async ({ br
     await expect(obs.getByTestId('relation-facts')).toBeVisible();
     await expect(obs.getByTestId(`goal-${goal.id}`)).toContainText('Read the handbook');
     await expect(obs.getByTestId('relation-cadence')).toBeVisible();
+    await obs.getByTestId('user-more-actions').click();
     for (const id of controls) await expect(obs.getByTestId(id), id).toHaveCount(0);
 
     // An editor page keeps its values readable and takes no input.

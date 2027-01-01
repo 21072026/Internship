@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { signIn, useSession } from 'next-auth/react';
 import { MessageSquare, LogIn, UserCog } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { MoreMenu } from '@/components/ui/MoreMenu';
 import { ButtonLink } from '@/components/ui/ButtonLink';
 import { useAskText } from '@/components/ui/ConfirmProvider';
 import { useT } from '@/i18n/client';
@@ -20,12 +21,15 @@ export function UserQuickActions({
   role,
   account,
   className = '',
+  children,
 }: {
   userId: string;
   role?: string | null;
   /** Given on an administrator's page of a person: the way to their row under Users, where access is managed. */
   account?: { email: string; isActive: boolean };
   className?: string;
+  /** What else an administrator does with this person, for the "More actions" menu. */
+  children?: React.ReactNode;
 }) {
   const t = useT();
   const mayImpersonate = useMay('user.impersonate');
@@ -85,19 +89,24 @@ export function UserQuickActions({
   if (isSelf) return null;
 
   return (
-    <div className={`flex flex-wrap items-center gap-2 ${className}`} data-testid="user-quick-actions">
+    <div className={`relative flex flex-wrap items-center gap-2 ${className}`} data-testid="user-quick-actions">
       <Button type="button" size="sm" variant="outline" loading={busy === 'message'} onClick={message} data-testid="quick-message">
         <MessageSquare className="mr-1 h-4 w-4" /> {t.messages.sendMessage}
       </Button>
-      {isAdmin && mayImpersonate && (
-        <Button type="button" size="sm" variant="outline" loading={busy === 'impersonate'} onClick={loginAs} data-testid="quick-login-as">
-          <LogIn className="mr-1 h-4 w-4" /> {t.usersAdmin.loginAs}
-        </Button>
-      )}
-      {account && (
-        <ButtonLink size="sm" variant="outline" href={`/admin/users?search=${encodeURIComponent(account.email)}${account.isActive ? '' : '&view=ARCHIVED'}`} data-testid="quick-account">
-          <UserCog className="mr-1 h-4 w-4" aria-hidden /> {t.usersAdmin.accountSettings}
-        </ButtonLink>
+      {(account || (isAdmin && mayImpersonate)) && (
+        <MoreMenu showLabel label={t.common.moreActions} testId="user-more-actions">
+          {isAdmin && mayImpersonate && (
+            <Button type="button" size="sm" variant="ghost" loading={busy === 'impersonate'} onClick={loginAs} data-testid="quick-login-as">
+              <LogIn className="h-4 w-4" aria-hidden /> {t.usersAdmin.loginAs}
+            </Button>
+          )}
+          {account && (
+            <ButtonLink size="sm" variant="ghost" className="w-full !justify-start" href={`/admin/users?search=${encodeURIComponent(account.email)}${account.isActive ? '' : '&view=ARCHIVED'}`} data-testid="quick-account">
+              <UserCog className="h-4 w-4" aria-hidden /> {t.usersAdmin.accountSettings}
+            </ButtonLink>
+          )}
+          {children}
+        </MoreMenu>
       )}
       {error && <span role="alert" className="text-xs text-red-600">{error}</span>}
     </div>

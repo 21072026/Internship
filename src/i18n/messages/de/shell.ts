@@ -216,6 +216,8 @@ const messages: typeof en = {
     },
   },
   common: {
+    undo: 'Rückgängig',
+    moreActions: 'Weitere Aktionen',
     makeCopy: 'Kopieren',
     copyOf: '{name} (Kopie)',
     removedStage: 'Entfernte Phase',

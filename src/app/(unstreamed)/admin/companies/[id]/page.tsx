@@ -87,6 +87,7 @@ export default async function AdminCompanyDetailPage({ params }: { params: Promi
       backHref="/admin/companies"
       backLabel={t.companyDetail.back}
       personHref={(r) => `/admin/candidates/${r.mentee.id}`}
+      rolesHref={capabilities.includes('placements') ? (roleId) => (roleId ? `/admin/requisitions/${roleId}` : `/admin/requisitions?companyId=${id}`) : undefined}
       // The same question PUT /api/companies/[id] asks, so a read-only tier gets the values.
       showAdminEditors={await sessionCan(session, 'company.write')}
       accountOwner={await accountOwnerView(session, id)}

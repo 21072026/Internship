@@ -91,6 +91,7 @@ export function CompanyDetailView({
   backHref,
   backLabel,
   personHref,
+  rolesHref,
   showAdminEditors,
   accountOwner,
   accountNotes,
@@ -107,6 +108,8 @@ export function CompanyDetailView({
   backHref: string;
   backLabel: string;
   personHref: (relation: RecordRef) => string;
+  /** Where the reader works with open roles; with no id, all of this company's. */
+  rolesHref?: (roleId?: string) => string;
   /** The external-id editor writes through an ADMIN-only route. */
   showAdminEditors: boolean;
   /**
@@ -141,7 +144,7 @@ export function CompanyDetailView({
   // The list behind the contact card, and the open positions: an editor always
   // needs them; a reader only when they say something the page has not (#4183).
   const showContacts = showAdminEditors || contactsEditable || data.company.contacts.length > 0;
-  const showNeeds = showAdminEditors || company.requisitions.length > 0;
+  const showNeeds = (showAdminEditors && !!rolesHref) || company.requisitions.length > 0;
   // Only a sales product estimates deals (#4273): without an estimate, no column.
   const showValues = company.mentorships.some((r) => r.value);
   const openValue = openValueText([...company.mentorships, ...data.olderDeals], stages, locale);
@@ -383,7 +386,10 @@ export function CompanyDetailView({
         {showNeeds && (
           <Card>
             <CardHeader>
-              <CardTitle>{d.sections.needs}</CardTitle>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <CardTitle>{d.sections.needs}</CardTitle>
+                {rolesHref && <Link href={rolesHref()} className={`text-sm ${linkClass}`} data-testid="company-detail-all-roles">{d.allRoles}</Link>}
+              </div>
             </CardHeader>
             {/* Open positions are Requisitions only (#1875). */}
             {company.requisitions.length === 0 ? (
@@ -395,7 +401,11 @@ export function CompanyDetailView({
                     key={req.id}
                     className="flex items-center justify-between gap-2 rounded-lg bg-gray-50 px-3 py-2 text-xs"
                   >
-                    <span className="min-w-0 font-medium text-gray-700">{req.title}</span>
+                    {rolesHref ? (
+                      <Link href={rolesHref(req.id)} className="min-w-0 font-medium text-blue-600 hover:underline">{req.title}</Link>
+                    ) : (
+                      <span className="min-w-0 font-medium text-gray-700">{req.title}</span>
+                    )}
                     <span className="text-gray-500">
                       {req.filled}/{req.openings}
                     </span>

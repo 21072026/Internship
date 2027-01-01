@@ -330,6 +330,7 @@ const messages: typeof en = {
     interactionsEmpty: 'Henüz kayıtlı etkileşim yok.',
     interactionWith: '{name} ile',
     needsEmpty: 'Açık pozisyon yok.',
+    allRoles: 'Tüm iş talepleri',
     externalId: {
       label: 'Harici kimlik',
       hint: 'Bu şirketin diğer sistemlerindeki kimliği. Kurumun içinde benzersiz olmalı.',

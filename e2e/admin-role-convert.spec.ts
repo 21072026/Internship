@@ -128,6 +128,7 @@ test('role conversion is offered on the admin profile page too', async ({ page }
     await signInAsFreshUser(page, adminEmail, 'AdminPass123!', '/admin');
     await gotoSettled(page, `/admin/mentors/${mentor.id}`);
 
+    await page.getByTestId('user-more-actions').click();
     await page.getByTestId(`convert-role-${mentor.id}`).click();
     const patched = page.waitForResponse(
       (r) => r.url().includes(`/api/users/${mentor.id}`) && r.request().method() === 'PATCH'

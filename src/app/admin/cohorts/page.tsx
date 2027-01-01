@@ -124,7 +124,7 @@ export default function AdminCohortsPage() {
         body: JSON.stringify({ archived }),
       });
       if (!res.ok) return;
-      toast((archived ? t.cohorts.archivedDone : t.cohorts.restoredDone).replace('{name}', c.name));
+      toast((archived ? t.cohorts.archivedDone : t.cohorts.restoredDone).replace('{name}', c.name), 'success', archived ? { label: t.common.undo, onClick: () => void archive(c, false) } : undefined);
       await load();
     } finally {
       setSaving(false);

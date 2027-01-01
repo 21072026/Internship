@@ -41,6 +41,7 @@ test('a role, an automation, a nudge and an announcement start from an earlier o
     expect((await prisma.requisition.findUniqueOrThrow({ where: { id: role.id } })).status).toBe('FILLED');
 
     await page.goto('/admin/automations');
+    await page.getByTestId(`automation-more-${rule.id}`).click();
     await page.getByTestId(`automation-copy-${rule.id}`).click();
     await expect(page.getByTestId('automation-name')).toHaveValue('Tell mentor (copy)');
     await page.getByTestId('automation-save').click();

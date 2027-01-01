@@ -330,6 +330,7 @@ const messages: typeof en = {
     interactionsEmpty: 'Noch keine Interaktionen erfasst.',
     interactionWith: 'mit {name}',
     needsEmpty: 'Keine offenen Stellen.',
+    allRoles: 'Alle Stellen',
     externalId: {
       label: 'Externe ID',
       hint: 'Die ID dieses Unternehmens in deinen anderen Systemen. Sie muss in deiner Organisation eindeutig sein.',
