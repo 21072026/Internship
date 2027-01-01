@@ -8,7 +8,7 @@
  * the Prisma singleton. Server-only by use, not by import.
  */
 
-import { withinTenant, type TenantWhere } from '@/lib/tenantFilter';
+import { requiredOrgTenant, withinTenant, type TenantWhere } from '@/lib/tenantFilter';
 import { attributeLabel } from '@/lib/orgAttributesRule';
 
 interface ValueRow { userId: string; value: string; attribute: { key: string } }
@@ -18,17 +18,6 @@ interface AttributeRow { key: string; type: string; labelEn: string; labelTr: st
 export interface AttributeValueDb {
   userAttributeValue: { findMany(args: object): Promise<ValueRow[]> };
   orgAttribute: { findMany(args: object): Promise<AttributeRow[]> };
-}
-
-/**
- * The tenant for a model whose `orgId` is REQUIRED. The default org's tenant
- * also admits `orgId: null` (legacy users), which a non-nullable column cannot
- * be compared with — Prisma refuses the query outright. An attribute row
- * always names its org, so the concrete org alone is the same filter.
- */
-function requiredOrgTenant(tenant: TenantWhere): TenantWhere {
-  if ('OR' in tenant && Array.isArray(tenant.OR)) return { orgId: tenant.OR[0].orgId };
-  return tenant;
 }
 
 /** Every attribute value of `userIds` in ONE query, as userId → key → value. */

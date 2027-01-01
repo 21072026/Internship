@@ -70,7 +70,7 @@ const ALIASES: Record<string, LogDetailKey> = {
 
 const DENIED = /^(\S+) denied \((\w+)\) for \w+\/(.+)$/;
 /** `src/lib/mentorTransfer.ts` */
-const HANDED_OVER = /^mentee \S+ · (\S+) → (\S+) · reason (\w+) · (?:replaced relation \S+|in place)(?: · ([\s\S]+))?$/;
+const HANDED_OVER = /^mentee \S+ · (\S+) → (\S+) · reason (\w+)(?: · (?:replaced relation \S+|in place))?(?: · ([\s\S]+))?$/;
 /** An application's move: the ids and the way it came about are for the stored line. */
 const STAGE_MOVE = /^(?:\w+; application=\w+; )?(new|[A-Z][A-Z0-9_]+) -> ([A-Z][A-Z0-9_]+);(?:.*?\breason=(\w+))?.*$/;
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;

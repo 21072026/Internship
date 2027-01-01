@@ -17,7 +17,7 @@ import { outcomeStageKeysFrom, resolvePipelineStages, stageLabel } from '@/lib/p
 import { interactionInTenant } from '@/lib/analyticsScope';
 import { getDictionary } from '@/i18n/dictionaries';
 import { emailDictionary } from '@/i18n/emailDictionary';
-import { orgWhere, withinTenant } from '@/lib/tenantFilter';
+import { orgWhere, requiredOrgTenant, withinTenant } from '@/lib/tenantFilter';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import { COMPLIANCE_RELATION_SELECT, INTERNED_WHERE, complianceRows } from '@/lib/weeklyReportComplianceQuery';
 import { cohortComparison, mentorWorkload, sourceConversion, type AnalyticsScope } from '@/lib/analyticsReports';
@@ -203,7 +203,7 @@ const LOADERS: Record<string, (ctx: LoaderContext) => Promise<Row[]>> = {
     const groups = await prisma.placement.groupBy({
       by: ['companyId'],
       // A reversed placement (#1765) is a hire that was undone.
-      where: withinTenant({ reversedAt: null, ...(placed ? { placedAt: placed } : {}), ...(ctx.person ? { mentee: { is: ctx.person } } : {}) }, tenant),
+      where: withinTenant({ reversedAt: null, ...(placed ? { placedAt: placed } : {}), ...(ctx.person ? { mentee: { is: ctx.person } } : {}) }, requiredOrgTenant(tenant)),
       _count: { _all: true, valueMinor: true },
     });
     const ids = groups.map((g) => g.companyId).filter((id): id is string => !!id);

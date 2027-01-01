@@ -83,6 +83,17 @@ export function withinTenant<W extends object>(where: W, tenant: TenantWhere): W
 }
 
 /**
+ * The same tenant for a model whose `orgId` is REQUIRED (Application, Placement,
+ * WeeklyReport, …). The default org's tenant also admits `orgId: null` (legacy
+ * rows), which a non-nullable column cannot be compared with: Prisma refuses the
+ * whole query, and only for the default org. Such a row always names its org, so
+ * the concrete org alone is the same filter.
+ */
+export function requiredOrgTenant(tenant: TenantWhere): TenantWhere {
+  return 'OR' in tenant && Array.isArray(tenant.OR) ? { orgId: tenant.OR[0].orgId } : tenant;
+}
+
+/**
  * Is a row of `rowOrgId` inside the caller's tenant? The one-row form of
  * `tenantWhere()`, for a child row reached through its parent (a relation's
  * notes, a user's files) where the org cannot be a `where` term. NULL on either

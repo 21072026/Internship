@@ -12,7 +12,7 @@
 import type { Prisma } from '@prisma/client';
 import type { Session } from 'next-auth';
 import { prisma } from '@/lib/prisma';
-import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
+import { requiredOrgTenant, tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { complianceRows, COMPLIANCE_RELATION_SELECT, INTERNED_WHERE } from '@/lib/weeklyReportComplianceQuery';
 import { INTERNSHIP_STAGE_KEY } from '@/lib/weeklyReportCompliance';
 import { utcWeekStart } from '@/lib/week';
@@ -93,7 +93,7 @@ export async function loadInsightSources(session: Session, kind: InsightKind, fi
     const rows = await prisma.weeklyReport.findMany({
       where: withinTenant(
         { relation: relationFilter(filters), status: { not: 'DRAFT' }, blockers: { not: null }, weekStart: { gte: utcWeekStart(filters.from), lte: filters.to } } as Prisma.WeeklyReportWhereInput,
-        tenant,
+        requiredOrgTenant(tenant),
       ),
       select: { id: true, blockers: true, weekStart: true, relation: { select: relSelect } },
       orderBy: { weekStart: 'desc' },
@@ -131,7 +131,7 @@ export async function weeklyDigestFigures(session: Session, filters: InsightFilt
   const reports = await prisma.weeklyReport.findMany({
     where: withinTenant(
       { relation: relationFilter(filters), status: { not: 'DRAFT' }, weekStart: { gte: utcWeekStart(filters.from), lte: filters.to } } as Prisma.WeeklyReportWhereInput,
-      tenant,
+      requiredOrgTenant(tenant),
     ),
     select: { weekStart: true, blockers: true },
   });

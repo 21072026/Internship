@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { accountHref, documentOwnerHref, inquiryHref } from '@/lib/adminNoticeLinks';
 import { personHref } from '@/lib/personHref';
 import { searchWhere } from '@/lib/searchText';
-import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
+import { requiredOrgTenant, tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { idsInLog, type LogName } from '@/lib/logDetailRule';
 
 type Tenant = Awaited<ReturnType<typeof tenantWhere>>;
@@ -28,17 +28,17 @@ const BY_TYPE: Record<string, (id: { in: string[] }, tenant: Tenant, pages: Page
     (await prisma.mentorApplication.findMany({ where: withinTenant<Prisma.MentorApplicationWhereInput>({ id }, tenant), select: { id: true, fullName: true } }))
       .map((r) => ({ id: r.id, name: r.fullName, href: `/admin/mentor-applications/${r.id}` })),
   application: async (id, tenant) =>
-    (await prisma.application.findMany({ where: withinTenant<Prisma.ApplicationWhereInput>({ id }, tenant), select: { id: true, mentee: PERSON, requisition: { select: { id: true, title: true } } } })).map(hiring),
+    (await prisma.application.findMany({ where: withinTenant<Prisma.ApplicationWhereInput>({ id }, requiredOrgTenant(tenant)), select: { id: true, mentee: PERSON, requisition: { select: { id: true, title: true } } } })).map(hiring),
   interviewrequest: async (id, tenant) =>
-    (await prisma.interviewRequest.findMany({ where: withinTenant<Prisma.InterviewRequestWhereInput>({ id }, tenant), select: { id: true, mentee: PERSON, requisition: { select: { id: true, title: true } } } })).map(hiring),
+    (await prisma.interviewRequest.findMany({ where: withinTenant<Prisma.InterviewRequestWhereInput>({ id }, requiredOrgTenant(tenant)), select: { id: true, mentee: PERSON, requisition: { select: { id: true, title: true } } } })).map(hiring),
   offer: async (id, tenant, pages) =>
     (await prisma.offer.findMany({ where: withinTenant<Prisma.OfferWhereInput>({ id }, tenant), select: { id: true, relation: { select: { mentee: PERSON } } } }))
       .map((r) => ({ id: r.id, name: r.relation.mentee.fullName, href: accountHref(r.relation.mentee, pages) })),
   placement: async (id, tenant, pages) =>
-    (await prisma.placement.findMany({ where: withinTenant<Prisma.PlacementWhereInput>({ id }, tenant), select: { id: true, mentee: PERSON } }))
+    (await prisma.placement.findMany({ where: withinTenant<Prisma.PlacementWhereInput>({ id }, requiredOrgTenant(tenant)), select: { id: true, mentee: PERSON } }))
       .map((r) => ({ id: r.id, name: r.mentee.fullName, href: accountHref(r.mentee, pages) })),
   candidateoutreach: async (id, tenant, pages) =>
-    (await prisma.candidateOutreach.findMany({ where: withinTenant<Prisma.CandidateOutreachWhereInput>({ id }, tenant), select: { id: true, mentee: PERSON } }))
+    (await prisma.candidateOutreach.findMany({ where: withinTenant<Prisma.CandidateOutreachWhereInput>({ id }, requiredOrgTenant(tenant)), select: { id: true, mentee: PERSON } }))
       .map((r) => ({ id: r.id, name: r.mentee.fullName, href: accountHref(r.mentee, pages) })),
   mentorshiprequest: async (id, tenant, pages) =>
     (await prisma.mentorshipRequest.findMany({ where: { id, mentee: withinTenant<Prisma.UserWhereInput>({}, tenant) }, select: { id: true, mentee: PERSON } }))
@@ -68,7 +68,7 @@ const BY_TYPE: Record<string, (id: { in: string[] }, tenant: Tenant, pages: Page
     (await prisma.source.findMany({ where: withinTenant<Prisma.SourceWhereInput>({ id }, tenant), select: { id: true, name: true } }))
       .map((r) => ({ ...r, href: null })),
   rosterfeed: async (id, tenant) =>
-    (await prisma.rosterFeed.findMany({ where: withinTenant<Prisma.RosterFeedWhereInput>({ id }, tenant), select: { id: true, name: true } }))
+    (await prisma.rosterFeed.findMany({ where: withinTenant<Prisma.RosterFeedWhereInput>({ id }, requiredOrgTenant(tenant)), select: { id: true, name: true } }))
       .map((r) => ({ ...r, href: null })),
 };
 const typeKey = (type: string) => type.replace(/_/g, '').toLowerCase();
@@ -132,10 +132,10 @@ export async function recordTargetIds(id: string, tenant: Tenant): Promise<strin
   const page = { select: { id: true }, take: 500 } as const;
   const [relations, ...rest] = await Promise.all([
     prisma.mentorshipRelation.findMany({ where: withinTenant<Prisma.MentorshipRelationWhereInput>({ OR: [{ menteeId: id }, { mentorId: id }] }, tenant), ...page }),
-    prisma.application.findMany({ where: withinTenant<Prisma.ApplicationWhereInput>({ OR: [{ menteeId: id }, { companyId: id }] }, tenant), ...page }),
-    prisma.interviewRequest.findMany({ where: withinTenant<Prisma.InterviewRequestWhereInput>({ OR: [{ menteeId: id }, { companyId: id }] }, tenant), ...page }),
+    prisma.application.findMany({ where: withinTenant<Prisma.ApplicationWhereInput>({ OR: [{ menteeId: id }, { companyId: id }] }, requiredOrgTenant(tenant)), ...page }),
+    prisma.interviewRequest.findMany({ where: withinTenant<Prisma.InterviewRequestWhereInput>({ OR: [{ menteeId: id }, { companyId: id }] }, requiredOrgTenant(tenant)), ...page }),
     prisma.offer.findMany({ where: withinTenant<Prisma.OfferWhereInput>({ OR: [{ relation: { menteeId: id } }, { companyId: id }] }, tenant), ...page }),
-    prisma.placement.findMany({ where: withinTenant<Prisma.PlacementWhereInput>({ OR: [{ menteeId: id }, { companyId: id }] }, tenant), ...page }),
+    prisma.placement.findMany({ where: withinTenant<Prisma.PlacementWhereInput>({ OR: [{ menteeId: id }, { companyId: id }] }, requiredOrgTenant(tenant)), ...page }),
     prisma.companyInquiry.findMany({ where: withinTenant<Prisma.CompanyInquiryWhereInput>({ convertedCompanyId: id }, tenant), ...page }),
     prisma.document.findMany({ where: { ownerId: id, owner: withinTenant<Prisma.UserWhereInput>({}, tenant) }, ...page }),
   ]);

@@ -24,7 +24,7 @@
 
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
-import { withinTenant, type TenantWhere } from '@/lib/tenantFilter';
+import { requiredOrgTenant, withinTenant, type TenantWhere } from '@/lib/tenantFilter';
 import { outcomeStageKeys } from '@/lib/pipelineStages';
 import type { Locale } from '@/i18n/config';
 import { isOurHire, OUR_HIRE_WHERE, PLACEMENT_RELATION_WHERE } from '@/lib/placement';
@@ -87,7 +87,7 @@ export async function loadRoiReport(tenant: TenantWhere, settingsOrgId: string, 
   const ourHireScope: Prisma.MentorshipRelationWhereInput = { AND: [relationScope, PLACEMENT_RELATION_WHERE, OUR_HIRE_WHERE] };
 
   const allCosts = await prisma.programCost.findMany({
-    where: withinTenant({ periodStart: { lte: toDay }, periodEnd: { gte: from }, ...(q.cohortId ? { cohortId: q.cohortId } : {}), ...(scope ? { AND: [{ cohortId: { in: scope.costCohortIds } }] } : {}) }, tenant),
+    where: withinTenant({ periodStart: { lte: toDay }, periodEnd: { gte: from }, ...(q.cohortId ? { cohortId: q.cohortId } : {}), ...(scope ? { AND: [{ cohortId: { in: scope.costCohortIds } }] } : {}) }, requiredOrgTenant(tenant)),
     select: { category: true, amountMinor: true, currency: true },
   });
   const costCurrencies = [...new Set(allCosts.map((c) => normaliseCurrency(c.currency)))].sort();
@@ -96,7 +96,7 @@ export async function loadRoiReport(tenant: TenantWhere, settingsOrgId: string, 
   const outcome = await outcomeStageKeys(settingsOrgId, locale);
   const [ledgerRows, entries] = await Promise.all([
     prisma.placement.findMany({
-      where: withinTenant({ placedAt: { gte: from, lt: toExclusive }, relation: placementScope }, tenant),
+      where: withinTenant({ placedAt: { gte: from, lt: toExclusive }, relation: placementScope }, requiredOrgTenant(tenant)),
       select: { relationId: true, valueMinor: true, valueCurrency: true, feeMinor: true, feeCurrency: true, reversedAt: true, attribution: true },
     }),
     outcome.finished.length === 0
