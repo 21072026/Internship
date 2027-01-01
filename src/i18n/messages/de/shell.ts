@@ -247,7 +247,7 @@ const messages: typeof en = {
     none: '—',
     cancel: 'Abbrechen',
     closeDialog: 'Schließen',
-    error: 'Etwas ist schiefgelaufen',
+    error: 'Etwas ist schiefgelaufen. Bitte gleich noch einmal versuchen.',
     delete: 'Löschen',
     clearFilter: 'Filter zurücksetzen',
     clearFilters: 'Filter zurücksetzen',

@@ -84,6 +84,33 @@ self-contained nginx server block for `pr<N>.interncrm.com` into `$NGINX_CONF_DI
 from step 2 and `proxy_pass`es to the topic's port; teardown removes it. Both
 reload nginx afterwards.
 
+### No 502 during a deploy
+
+At one replica every deploy has about four seconds (measured 2026-12-31) in which
+nothing listens on the port. Caddy answers those requests with 502 unless it is
+told to wait, so each site block that proxies to an app container carries
+
+```
+    reverse_proxy 127.0.0.1:3200 {
+        lb_try_duration 10s
+        lb_try_interval 250ms
+    }
+```
+
+Tried against a stopped upstream: 20 of 40 page requests were 502 without it, none
+with it (the longest waited 4 s). A form post with a body can still fail; the forms
+keep what was typed and say to try again. `bootstrap.sh` and `replica-route.sh`
+write the block. Site files that were already on the box, the hand-written
+marketing ones included, need it once, and no deploy touches them:
+
+```bash
+sudo cp -a /etc/caddy /etc/caddy.bak
+sudo sed -i -E 's/^([[:space:]]*)reverse_proxy (127\.0\.0\.1:320[01])[[:space:]]*$/\1reverse_proxy \2 {\n\1    lb_try_duration 10s\n\1    lb_try_interval 250ms\n\1}/' /etc/caddy/Caddyfile /etc/caddy/sites/*.caddy
+sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
+```
+
+If `validate` refuses, nothing was reloaded: `sudo cp -a /etc/caddy.bak/. /etc/caddy/`.
+
 ### The marketing hosts (`MARKETING_HOSTS`, #2540, epic #2348)
 
 The MARKETING vertical's public landing is served **from the same containers** as

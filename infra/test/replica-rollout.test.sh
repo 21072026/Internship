@@ -99,11 +99,12 @@ route() { ROUTER=caddy CADDY_SITES_DIR="$SITES" CADDY_RELOAD_CMD=true bash "$ROU
 
 if route --host interncrm.com --ports "3200"; then
   file="$SITES/interncrm.com.caddy"
-  # One replica: the same single `reverse_proxy` line bootstrap.sh writes, and
-  # NOTHING else. No lb_policy, no health checks — a one-container environment
-  # must not inherit any of the two-replica machinery.
-  eq 'one replica is one plain upstream' 'reverse_proxy 127.0.0.1:3200' "$(sed -n 's/^ *//; /^reverse_proxy/p' "$file")"
+  # One replica: the single upstream bootstrap.sh writes, with the wait that
+  # carries a visitor over the swap and NOTHING else. No lb_policy, no health
+  # checks — a one-container environment gets none of the two-replica machinery.
+  eq 'one replica is one plain upstream' 'reverse_proxy 127.0.0.1:3200 {' "$(sed -n 's/^ *//; /^reverse_proxy/p' "$file")"
   if grep -q 'lb_policy' "$file"; then bad 'one replica must not get a load-balancer stanza'; else ok 'one replica gets no load-balancer stanza'; fi
+  if grep -q 'lb_try_duration' "$file" && grep -q 'lb_try_duration' "$(dirname "$ROUTE_SH")/bootstrap.sh"; then ok 'a request waits out the swap of a single container'; else bad 'a swap of a single container answers visitors with 502'; fi
 else
   bad 'routing a single replica failed'
 fi
@@ -129,7 +130,7 @@ fi
 # Draining is just a shorter port list, and going back to one replica restores
 # the single-upstream file — the reversibility claim, executed.
 if route --host interncrm.com --ports "3210"; then
-  eq 'a drained pool routes only to the survivor' 'reverse_proxy 127.0.0.1:3210' "$(sed -n 's/^ *//; /^reverse_proxy/p' "$SITES/interncrm.com.caddy")"
+  eq 'a drained pool routes only to the survivor' 'reverse_proxy 127.0.0.1:3210 {' "$(sed -n 's/^ *//; /^reverse_proxy/p' "$SITES/interncrm.com.caddy")"
 else
   bad 'draining to a single replica failed'
 fi

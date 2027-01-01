@@ -134,9 +134,12 @@ route_caddy() {
     echo "${HOST} {"
     if [ -n "$tls_line" ]; then echo "$tls_line"; fi
     if [ "$COUNT" = 1 ]; then
-      # Byte-identical to what bootstrap.sh writes for a single-container
-      # environment: one replica must not carry any of the machinery below.
-      echo "    reverse_proxy ${UPSTREAMS}"
+      # What bootstrap.sh writes for a single-container environment: hold a
+      # request through the seconds of a swap, and none of the machinery below.
+      echo "    reverse_proxy ${UPSTREAMS} {"
+      echo "        lb_try_duration 10s"
+      echo "        lb_try_interval 250ms"
+      echo "    }"
     else
       echo "    reverse_proxy ${UPSTREAMS} {"
       echo "        lb_policy round_robin"

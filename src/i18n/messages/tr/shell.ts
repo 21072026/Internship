@@ -247,7 +247,7 @@ const messages: typeof en = {
     none: '—',
     cancel: 'İptal',
     closeDialog: 'Kapat',
-    error: 'Bir şeyler ters gitti',
+    error: 'Bir şeyler ters gitti. Lütfen birazdan tekrar dene.',
     delete: 'Sil',
     clearFilter: 'Filtreyi temizle',
     clearFilters: 'Filtreleri temizle',

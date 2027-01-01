@@ -439,7 +439,12 @@ EOF
       cat > "/etc/caddy/sites/${host}.caddy" <<EOF
 # Managed by infra/server/bootstrap.sh — do not edit by hand.
 ${host} {
-    reverse_proxy 127.0.0.1:${APP_PORT}
+    # A deploy stops the container and starts the next one. Hold a visitor's
+    # request for those seconds instead of answering 502 (infra/README.md).
+    reverse_proxy 127.0.0.1:${APP_PORT} {
+        lb_try_duration 10s
+        lb_try_interval 250ms
+    }
 }
 EOF
     fi

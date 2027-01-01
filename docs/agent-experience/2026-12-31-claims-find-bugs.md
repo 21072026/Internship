@@ -153,3 +153,5 @@
 - **Start the built app against a closed port (round 211).** `DATABASE_URL` on a port nobody listens on, then `curl` every
   path of the sitemap: 44 of 56 public pages did not need the database, and the front page of both products was not one
   of them.
+- **A proxy rule can be tried here (round 213).** The Caddy release binary runs in the container; a ten-line Node upstream
+  that is stopped for four seconds shows what a visitor gets. `lb_try_duration` saves page requests, not posts with a body.
