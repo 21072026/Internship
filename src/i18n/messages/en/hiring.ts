@@ -105,8 +105,9 @@ const messages = {
     requested: 'Requested {when}', proposedSlots: 'Proposed times', decidedBy: 'Decided by {name} {when}',
   },
   interviewPanel: {
+    statusAll: 'All', statusToScore: 'Your score is missing', statusToDecide: 'Awaiting a decision',
     outcomeTitle: 'Outcome',
-    outcomeHint: 'The panel is closed. Record what happens next for the candidate\'s application; the company is told the outcome only — never the scores.',
+    outcomeHint: 'All scores are in, or the panel was closed. Record what happens next for the candidate\'s application; the company is told the outcome only — never the scores.',
     outcomeApplication: 'Application',
     outcomeDecision: 'Decision',
     outcomeAdvance: 'Advance to the next stage',
@@ -342,6 +343,9 @@ const messages = {
     header: { openRoles: 'Open roles', hiresThisMonth: 'Hires this month', offersOutstanding: 'Offers outstanding', acceptanceRate: 'Offer acceptance (90 days)', noData: 'No data yet' },
     queues: {
       awaitingDecision: { title: 'Interview requests awaiting a decision', empty: 'Nothing waiting — every interview request has been decided.' },
+      toSchedule: { title: 'Approved interviews without a time', empty: 'Every approved interview has a time.' },
+      panelsToDecide: { title: 'Interviews awaiting your decision', empty: 'Every finished interview panel has an outcome.' },
+      contactRequests: { title: 'Companies asking to contact a candidate', empty: 'Every contact request has an answer.' },
       stalledApplications: { title: 'Stalled applications', hint: 'No stage change for {days} days or more.', empty: 'Nothing stalled — every open application moved recently.' },
       offersExpiring: { title: 'Offers expiring within 7 days', empty: 'No offer expires in the next 7 days.' },
       emptyRoles: { title: 'Open roles with no applicants', empty: 'Every open role has someone in its funnel.' },

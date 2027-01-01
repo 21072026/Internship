@@ -16,6 +16,7 @@ import { resolveTemplateId } from '@/lib/evaluationTemplates';
 import { resolveSetting } from '@/lib/settingsResolver';
 import { settingsOrgOf } from '@/lib/settingsOrg';
 import { isPanelComplete } from '@/lib/interviewPanel';
+import { panelsToDecide } from '@/lib/panelsToDecide';
 import { blindLabel, isBlindFor } from '@/lib/blindReview';
 
 // Interview panels (#824). An admin (or a mentor running the round) assigns a
@@ -113,18 +114,31 @@ export async function GET(request: Request) {
   const isAdmin = await sessionCan(session, 'company.read');
 
   return await withTenantScope(session, async () => {
-    const subjectId = new URL(request.url).searchParams.get('subjectId');
+    const params = new URL(request.url).searchParams;
+    const subjectId = params.get('subjectId');
+    const status = params.get('status');
     const limit = readListLimit(request, 100);
+    const tenant = await tenantWhere(session);
+    const me = session.user.id;
+    const orgId = resolveOrgId(session);
+    // The two things a panel can wait for: the reader's own scorecard, and — for
+    // whoever runs the organization's interviews — a decision.
+    const toScore: Prisma.InterviewPanelWhereInput = {
+      closedAt: null,
+      members: { some: { userId: me } },
+      scorecards: { none: { authorId: me, submittedAt: { not: null } } },
+    };
+    const undecided = isAdmin && orgId ? new Set((await panelsToDecide(orgId)).map((p) => p.id)) : null;
+    const mine: Prisma.InterviewPanelWhereInput = {
+      ...(subjectId ? { subjectId } : {}),
+      ...(isAdmin ? {} : { members: { some: { userId: me } } }),
+    };
+    const narrowed = status === 'TO_SCORE' ? toScore : status === 'TO_DECIDE' ? { id: { in: [...(undecided ?? [])] } } : {};
+    const toScoreCount = await prisma.interviewPanel.count({ where: withinTenant({ AND: [mine, toScore] }, tenant) });
     const found = await prisma.interviewPanel.findMany({
       // The caller's tenant by hand (#3588): an admin's "the org's panels" was
       // every org's while the middleware is off.
-      where: withinTenant(
-        {
-          ...(subjectId ? { subjectId } : {}),
-          ...(isAdmin ? {} : { members: { some: { userId: session.user.id } } }),
-        },
-        await tenantWhere(session),
-      ),
+      where: withinTenant({ AND: [mine, narrowed] }, tenant),
       orderBy: { createdAt: 'desc' },
       take: limit + 1,
       include: {
@@ -145,16 +159,17 @@ export async function GET(request: Request) {
 
     return NextResponse.json({
       hasMore,
+      counts: { TO_SCORE: toScoreCount, ...(undecided ? { TO_DECIDE: undecided.size } : {}) },
       panels: panels.map((p) => {
         const state = p.members.map((m) => ({
           userId: m.userId,
           submittedAt: p.scorecards.find((s) => s.authorId === m.userId)?.submittedAt ?? null,
         }));
-        const me = state.find((s) => s.userId === session.user.id);
+        const own = state.find((s) => s.userId === me);
         const blind = isBlindFor({
           enabled: blindEnabled,
-          viewerIsMember: !!me,
-          viewerSubmitted: !!me?.submittedAt,
+          viewerIsMember: !!own,
+          viewerSubmitted: !!own?.submittedAt,
         });
         return {
           id: p.id,
@@ -165,12 +180,14 @@ export async function GET(request: Request) {
           blindLabel: blind ? blindLabel(p.subjectId) : null,
           scheduledAt: p.scheduledAt,
           closedAt: p.closedAt,
+          outcome: p.outcome,
+          toDecide: !!undecided?.has(p.id),
           createdAt: p.createdAt,
           memberCount: state.length,
           submittedCount: state.filter((s) => s.submittedAt).length,
           complete: isPanelComplete(state, p.closedAt),
-          mine: state.some((s) => s.userId === session.user.id),
-          iSubmitted: !!state.find((s) => s.userId === session.user.id)?.submittedAt,
+          mine: !!own,
+          iSubmitted: !!own?.submittedAt,
         };
       }),
     });

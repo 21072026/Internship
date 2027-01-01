@@ -16,6 +16,7 @@ import { findActiveMentorship } from '@/lib/activeMentorship';
 import { isDispositionCode, requiresDispositionCode } from '@/lib/applications';
 import { moveApplicationStage } from '@/lib/applicationStage';
 import { stageTransaction } from '@/lib/applicationStageEvents';
+import { isPanelComplete } from '@/lib/interviewPanel';
 import { isInterviewOutcome, outcomeMayAdvancePipeline, outcomeNotificationKey, outcomeTargetStage } from '@/lib/interviewOutcome';
 import { resolvePipelineStages } from '@/lib/pipelineStages';
 import { onPathKeys, stageLabel } from '@/lib/pipeline';
@@ -61,7 +62,7 @@ async function advanceRelationStage(relationId: string, actor: { id: string; ema
   return { moved: true, from: relation.pipelineStatus, to, toLabel: stageLabel(stages, to, await getLocale()) };
 }
 
-// POST — the decision a CLOSED panel produced (#1846): ADVANCE, REJECT or
+// POST — the decision a finished panel produced (#1846): ADVANCE, REJECT or
 // OFFER moves the candidate's application through the one stage writer
 // (moveApplicationStage), is sealed on the panel exactly once, and is told to
 // the company as a decision — never a score, never a divergence flag. The
@@ -88,13 +89,19 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     return withTenantScope(session, async () => {
       const panel = await prisma.interviewPanel.findUnique({
         where: { id },
-        select: { id: true, orgId: true, subjectId: true, closedAt: true, outcome: true },
+        select: {
+          id: true, orgId: true, subjectId: true, closedAt: true, outcome: true,
+          members: { select: { userId: true } },
+          scorecards: { select: { authorId: true, submittedAt: true } },
+        },
       });
       if (!panel || !(await inCallerTenant(panel.orgId, orgId))) return NextResponse.json({ error: 'Not found', code: 'not_found' }, { status: 404 });
       const relation = await findActiveMentorship(prisma, panel.subjectId);
       if (role === 'MENTOR' && relation?.mentorId !== session.user.id) return NextResponse.json({ error: 'Not found', code: 'not_found' }, { status: 404 });
       // The scorecards decide first: no outcome pre-empts an open collection.
-      if (!panel.closedAt) return NextResponse.json({ error: 'The panel is still collecting scorecards', code: 'panel_open' }, { status: 409 });
+      // It ends with the last score, or when an admin closes the panel.
+      const state = panel.members.map((m) => ({ userId: m.userId, submittedAt: panel.scorecards.find((s) => s.authorId === m.userId)?.submittedAt ?? null }));
+      if (!isPanelComplete(state, panel.closedAt)) return NextResponse.json({ error: 'The panel is still collecting scorecards', code: 'panel_open' }, { status: 409 });
       if (panel.outcome) return NextResponse.json({ error: 'An outcome is already recorded', code: 'outcome_recorded', outcome: panel.outcome }, { status: 409 });
 
       const application = await prisma.application.findFirst({
@@ -125,11 +132,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
             now,
           });
           if (!result.ok) throw new Refused(result.reason);
-          // Sealed once: the WHERE carries "no outcome yet, closed", so two
-          // decisions racing each other produce one outcome and one 409.
+          // Sealed once: the WHERE carries "no outcome yet", so two decisions
+          // racing each other produce one outcome and one 409. A panel that is
+          // decided is closed: nobody joins it or scores it afterwards.
           const sealed = await tx.interviewPanel.updateMany({
-            where: { id: panel.id, outcome: null, closedAt: { not: null } },
-            data: { outcome: decision, outcomeAt: now, outcomeById: session.user.id, outcomeApplicationId: application.id },
+            where: { id: panel.id, outcome: null, closedAt: panel.closedAt },
+            data: { closedAt: panel.closedAt ?? now, outcome: decision, outcomeAt: now, outcomeById: session.user.id, outcomeApplicationId: application.id },
           });
           if (sealed.count !== 1) throw new Refused('outcome_recorded');
           await tx.auditLog.create({

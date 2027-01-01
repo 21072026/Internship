@@ -46,13 +46,12 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     const activeMentorship = session.user.role === 'MENTOR' || isAdmin ? await findActiveMentorship(prisma, panel.subjectId) : null;
     const isSubjectsMentor = session.user.role === 'MENTOR' && activeMentorship?.mentorId === session.user.id;
     if (!isAdmin && !isMember && !isSubjectsMentor) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    const canDecide = !!panel.closedAt && !panel.outcome && (isAdmin || isSubjectsMentor);
-
     const state = panel.members.map((m) => ({
       userId: m.userId,
       submittedAt: panel.scorecards.find((s) => s.authorId === m.userId)?.submittedAt ?? null,
     }));
     const complete = isPanelComplete(state, panel.closedAt);
+    const canDecide = complete && !panel.outcome && (isAdmin || isSubjectsMentor);
     const reveal = canSeeOtherScorecards({
       members: state,
       closedAt: panel.closedAt,
@@ -107,12 +106,13 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
         scheduledAt: panel.scheduledAt,
         closedAt: panel.closedAt,
         complete,
-        canClose: isAdmin && !panel.closedAt,
+        // Closing ends a collection that waits for somebody; with every score in there is nothing to end.
+        canClose: isAdmin && !complete,
         // #1893 — the two correction affordances. Both are re-checked by their
         // own routes; these flags only decide whether a button is offered.
         canEdit: (isAdmin || panel.createdById === session.user.id) && !panel.closedAt,
         canReopen: (isAdmin || panel.createdById === session.user.id) && !!panel.closedAt,
-        // The decision a closed panel produced (#1846), and whether this viewer may record it.
+        // The decision a finished panel produced (#1846), and whether this viewer may record it.
         outcome: panel.outcome,
         outcomeAt: panel.outcomeAt,
         meetingId: panel.meetingId,

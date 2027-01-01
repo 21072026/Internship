@@ -81,6 +81,16 @@ test.beforeAll(async ({ playwright }, info) => {
   ids.irPending = (await prisma.interviewRequest.create({ data: { orgId: org.id, companyId: company.id, requisitionId: ids.reqBusy, menteeId: u.m1.id, status: 'PENDING', createdAt: ago(5) }, select: { id: true } })).id;
   ids.irApproved = (await prisma.interviewRequest.create({ data: { orgId: org.id, companyId: company.id, requisitionId: ids.reqBusy, menteeId: u.m2.id, status: 'APPROVED' }, select: { id: true } })).id;
 
+  const panel = async (menteeKey: string, createdAt: Date, closedAt: Date | null) =>
+    (await prisma.interviewPanel.create({ data: { orgId: org.id, subjectId: u[menteeKey].id, title: 'Round', createdAt, closedAt, members: { create: [{ userId: u.mentor.id }] } }, select: { id: true } })).id;
+  ids.panelUndecided = await panel('m1', ago(6), ago(4));
+  await panel('m1', ago(12), ago(10));
+  await panel('m2', ago(9), ago(3));
+  await panel('m3', ago(38), ago(36));
+
+  ids.contact = (await prisma.candidateOutreach.create({ data: { orgId: org.id, companyId: company.id, menteeId: u.m1.id, requestedById: u.company.id, createdAt: ago(2) }, select: { id: true } })).id;
+  await prisma.candidateOutreach.create({ data: { orgId: org.id, companyId: company.id, menteeId: u.m2.id, requestedById: u.company.id, status: 'DECLINED' } });
+
   const offer = (status: string, extra: Record<string, unknown>) =>
     prisma.offer.create({ data: { orgId: org.id, relationId: relation.id, companyId: company.id, createdById: u.admin.id, position: `Engineer ${status}`, status, ...extra }, select: { id: true } });
   ids.offerSoon = (await offer('SENT', { sentAt: ago(1), expiresAt: ahead(3) })).id;
@@ -117,6 +127,7 @@ test.beforeAll(async ({ playwright }, info) => {
 test.afterAll(async () => {
   await Promise.all([adminCtx, companyCtx, mentorCtx].map((c) => c?.dispose()));
   await prisma.offer.deleteMany({ where: { orgId: org?.id } }).catch(() => {});
+  await prisma.interviewPanel.deleteMany({ where: { orgId: org?.id } }).catch(() => {});
   await prisma.interviewRequest.deleteMany({ where: { orgId: org?.id } }).catch(() => {});
   await prisma.application.deleteMany({ where: { orgId: org?.id } }).catch(() => {});
   await prisma.requisition.deleteMany({ where: { orgId: org?.id } }).catch(() => {});
@@ -145,6 +156,17 @@ test('the four queues hold exactly what is waiting, and the header counts the te
   expect(idsOf('awaitingDecision')).toEqual([ids.irPending]);
   expect(body.queues.awaitingDecision.items[0]).toMatchObject({ daysWaiting: 5, href: '/admin/interview-requests?status=PENDING' });
 
+  // Approved, and nobody gave it a time.
+  expect(body.queues.toSchedule.total).toBe(1);
+  expect(body.queues.toSchedule.items[0]).toMatchObject({ id: ids.irApproved, href: '/admin/interview-requests?status=APPROVED' });
+  // Not the older panel of the same candidate, not the one whose application was moved since, not the candidate with nothing open.
+  expect(body.queues.panelsToDecide.items.map((p: { id: string }) => p.id)).toEqual([ids.panelUndecided]);
+  expect(body.queues.panelsToDecide.items[0]).toMatchObject({ daysWaiting: 4, href: `/interviews/${ids.panelUndecided}` });
+
+  // A company asked to write to somebody, and nobody answered yet; the declined one is answered.
+  expect(body.queues.contactRequests.total).toBe(1);
+  expect(body.queues.contactRequests.items[0]).toMatchObject({ id: ids.contact, daysWaiting: 2, href: `/admin/candidates/${u.m1.id}` });
+
   // The clock is the latest event: 20 days since the last move is stalled, 2 days is not; a terminal stage never is.
   expect(body.stallDays).toBe(14);
   expect(body.queues.stalledApplications.total).toBe(1);
@@ -167,8 +189,8 @@ test('the four queues hold exactly what is waiting, and the header counts the te
   expect(body.queues.unstatedHires.total).toBe(1);
   expect(body.queues.unstatedHires.items[0]).toMatchObject({ id: ids.unstated, href: '/admin/placements?attribution=UNSTATED' });
 
-  // The sidebar badge: the two actionable queues.
-  expect(await (await adminCtx.get('/api/admin/hiring/queues?summary=1')).json()).toEqual({ actionable: 2 });
+  // The sidebar badge: the actionable queues.
+  expect(await (await adminCtx.get('/api/admin/hiring/queues?summary=1')).json()).toEqual({ actionable: 5 });
 });
 
 test('the stall threshold is a setting', async () => {
@@ -189,13 +211,13 @@ test('the page shows each queue with its rows and links, and an empty tenant get
   await expect(page.getByTestId('hiring-header-acceptanceRate')).toHaveText('50%');
   for (const [queue, id] of [
     ['awaitingDecision', ids.irPending], ['stalledApplications', ids.stalled], ['offersExpiring', ids.offerSoon], ['emptyRoles', ids.reqEmpty],
-    ['unstatedHires', ids.unstated],
+    ['unstatedHires', ids.unstated], ['toSchedule', ids.irApproved], ['panelsToDecide', ids.panelUndecided], ['contactRequests', ids.contact],
   ] as const) {
     await expect(page.getByTestId(`hiring-queue-${queue}-count`)).toHaveText('1');
     await expect(page.getByTestId(`hiring-queue-${queue}-row-${id}`)).toBeVisible();
   }
   await expect(page.getByTestId(`hiring-queue-stalledApplications-row-${ids.stalled}`).locator('a')).toHaveAttribute('href', `/admin/candidates/${u.m1.id}`);
-  await expect(page.getByTestId('admin-hiring-badge')).toHaveText('2');
+  await expect(page.getByTestId('admin-hiring-badge')).toHaveText('5');
   const axe = await new AxeBuilder({ page }).include('[data-testid="admin-hiring"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
 
@@ -205,7 +227,7 @@ test('the page shows each queue with its rows and links, and an empty tenant get
     await expect(page.getByTestId(`hiring-queue-${queue}-empty`)).toBeVisible();
     await expect(page.getByTestId(`hiring-queue-${queue}-count`)).toHaveText('0');
   }
-  await expect(page.getByTestId('hiring-queue-unstatedHires')).toHaveCount(0);
+  for (const queue of ['unstatedHires', 'toSchedule', 'panelsToDecide', 'contactRequests']) await expect(page.getByTestId(`hiring-queue-${queue}`)).toHaveCount(0);
   await expect(page.getByTestId('hiring-header-acceptanceRate')).toHaveText('No data yet');
   await expect(page.getByTestId('page-loading')).toHaveCount(0);
 });

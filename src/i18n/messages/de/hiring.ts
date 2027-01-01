@@ -106,8 +106,9 @@ const messages: typeof en = {
     requested: 'Angefragt {when}', proposedSlots: 'Vorgeschlagene Zeiten', decidedBy: 'Entschieden von {name} {when}',
   },
   interviewPanel: {
+    statusAll: 'Alle', statusToScore: 'Deine Bewertung fehlt', statusToDecide: 'Entscheidung offen',
     outcomeTitle: 'Ergebnis',
-    outcomeHint: 'Das Panel ist geschlossen. Halte fest, wie es mit der Bewerbung weitergeht; das Unternehmen erfährt nur das Ergebnis — nie die Bewertungen.',
+    outcomeHint: 'Alle Bewertungen sind da oder das Panel wurde geschlossen. Halte fest, wie es mit der Bewerbung weitergeht; das Unternehmen erfährt nur das Ergebnis — nie die Bewertungen.',
     outcomeApplication: 'Bewerbung',
     outcomeDecision: 'Entscheidung',
     outcomeAdvance: 'In die nächste Phase',
@@ -343,6 +344,9 @@ const messages: typeof en = {
     header: { openRoles: 'Offene Stellen', hiresThisMonth: 'Einstellungen diesen Monat', offersOutstanding: 'Offene Angebote', acceptanceRate: 'Angebotsannahme (90 Tage)', noData: 'Noch keine Daten' },
     queues: {
       awaitingDecision: { title: 'Gesprächsanfragen ohne Entscheidung', empty: 'Nichts wartet – jede Gesprächsanfrage ist entschieden.' },
+      toSchedule: { title: 'Genehmigte Gespräche ohne Termin', empty: 'Jedes genehmigte Gespräch hat einen Termin.' },
+      panelsToDecide: { title: 'Gespräche, die auf deine Entscheidung warten', empty: 'Jedes abgeschlossene Gesprächspanel hat ein Ergebnis.' },
+      contactRequests: { title: 'Unternehmen, die Kontakt aufnehmen möchten', empty: 'Jede Kontaktanfrage ist beantwortet.' },
       stalledApplications: { title: 'Festgefahrene Bewerbungen', hint: 'Seit {days} Tagen oder länger kein Phasenwechsel.', empty: 'Nichts festgefahren – jede offene Bewerbung hat sich kürzlich bewegt.' },
       offersExpiring: { title: 'Angebote, die in 7 Tagen ablaufen', empty: 'In den nächsten 7 Tagen läuft kein Angebot ab.' },
       emptyRoles: { title: 'Offene Stellen ohne Bewerbungen', empty: 'Jede offene Stelle hat jemanden im Prozess.' },

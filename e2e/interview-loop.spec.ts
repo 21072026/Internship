@@ -279,6 +279,53 @@ test('the active mentor may record the outcome, and the pipeline stage moves onl
   expect((await prisma.interviewPanel.findUniqueOrThrow({ where: { id: panel.id } })).outcome).toBe('ADVANCE');
 });
 
+test('a panel everyone has scored waits for a decision, and takes it without being closed by hand', async ({ page }) => {
+  const role = await prisma.requisition.create({ data: { orgId: org.id, companyId: company.id, title: `Loop Final ${stamp}`, openings: 1, requiredSkills: [] }, select: { id: true } });
+  const application = await prisma.application.create({
+    data: { orgId: org.id, requisitionId: role.id, menteeId: menteeUser.id, companyId: company.id, stage: 'INTERVIEW', status: 'ACTIVE', source: 'SHORTLIST' },
+    select: { id: true },
+  });
+  const panel = await prisma.interviewPanel.create({
+    data: { orgId: org.id, subjectId: menteeUser.id, title: 'Final round', createdById: adminUser.id, members: { create: [{ userId: adminUser.id }, { userId: mentorUser.id }] } },
+    select: { id: true },
+  });
+  const listed = async (status: string) => (await (await admin.get(`/api/interview-panels?status=${status}`)).json()) as { counts: Record<string, number>; panels: { id: string; toDecide: boolean }[] };
+  const queued = async () => ((await (await admin.get('/api/admin/hiring/queues')).json()).queues.panelsToDecide.items as { id: string; candidate: string }[]).filter((p) => p.id === panel.id);
+  const score = (authorId: string) => prisma.evaluation.create({ data: { type: 'INTERVIEW', panelId: panel.id, subjectId: menteeUser.id, authorId, scores: {}, submittedAt: new Date() } });
+
+  await score(mentorUser.id);
+  // One scorecard is missing: it waits for the admin's score, not for a decision.
+  expect((await listed('TO_SCORE')).panels.map((p) => p.id)).toContain(panel.id);
+  expect((await listed('TO_DECIDE')).panels.map((p) => p.id)).not.toContain(panel.id);
+  expect(await queued()).toEqual([]);
+  const early = await admin.post(`/api/interview-panels/${panel.id}/outcome`, { data: { decision: 'OFFER', applicationId: application.id } });
+  expect((await early.json()).code).toBe('panel_open');
+
+  await score(adminUser.id);
+  expect((await listed('TO_SCORE')).panels.map((p) => p.id)).not.toContain(panel.id);
+  const waiting = await listed('TO_DECIDE');
+  expect(waiting.panels).toEqual([expect.objectContaining({ id: panel.id, toDecide: true })]);
+  expect(waiting.counts.TO_DECIDE).toBe(1);
+  expect(await queued()).toHaveLength(1);
+  // Who only interviews is not told what the organization owes.
+  expect((await (await mentorCtx.get('/api/interview-panels')).json()).counts.TO_DECIDE).toBeUndefined();
+
+  // The desk leads to the panel, and the panel takes the decision as it is.
+  await signInAsFreshUser(page, emails.admin, PW, '/admin');
+  await gotoSettled(page, '/interviews?status=TO_DECIDE');
+  await expect(page.getByTestId('panel-status-to_decide')).toHaveAttribute('aria-pressed', 'true');
+  await page.getByTestId(`panel-${panel.id}`).getByRole('link').click();
+  await expect(page.getByTestId('panel-close')).toHaveCount(0);
+  await page.getByTestId('panel-outcome-offer').check();
+  await page.getByTestId('panel-outcome-application').selectOption(application.id);
+  await page.getByTestId('panel-outcome-record').click();
+  await expect(page.getByTestId('panel-outcome-recorded')).toBeVisible();
+  const sealed = await prisma.interviewPanel.findUniqueOrThrow({ where: { id: panel.id } });
+  expect(sealed.outcome).toBe('OFFER');
+  expect(sealed.closedAt).not.toBeNull();
+  expect(await queued()).toEqual([]);
+});
+
 test('a cancellation writes CANCELLED and takes the meeting off the calendars without deleting it', async () => {
   const url = `/api/interview-requests/${requestId}/cancel`;
   // The mentee is not an actor here.

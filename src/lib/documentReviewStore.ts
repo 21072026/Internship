@@ -12,6 +12,7 @@ import { randomBytes } from 'node:crypto';
 import { tenantAdminIds } from '@/lib/tenantAdmins';
 import { lateNoticeSince } from '@/lib/calendarDay';
 import { worldUserWhere } from '@/lib/userWorld';
+import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { notify } from '@/lib/notify';
 import { notifyEvent } from '@/lib/notifications/router';
@@ -34,6 +35,23 @@ export async function loadReviewDocument(documentId: string) {
   return prisma.document.findUnique({ where: { id: documentId }, select: reviewDocumentSelect });
 }
 export type ReviewDocument = NonNullable<Awaited<ReturnType<typeof loadReviewDocument>>>;
+
+/**
+ * The open review steps of one organization that somebody has to act on now,
+ * oldest first. Which step a document stands at is not a column, so the open
+ * steps are read slim and judged here.
+ */
+export async function dueReviewIds(orgId: string, scope: Prisma.DocumentReviewWhereInput): Promise<string[]> {
+  const open = await prisma.documentReview.findMany({
+    where: { AND: [{ orgId, decision: null, document: { reviewStatus: 'PENDING' } }, scope] },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    select: { id: true, document: { select: { reviews: { select: { id: true, step: true, decision: true } } } } },
+  });
+  return open.filter((r) => nextStep(r.document.reviews)?.id === r.id).map((r) => r.id);
+}
+
+/** The steps an admin answers: the programme's own, and those whose link it sends to an outsider. */
+export const ADMIN_REVIEW_SCOPE: Prisma.DocumentReviewWhereInput = { reviewerRole: { in: ['ADMIN', 'EXTERNAL'] } };
 
 /** The facts canDecideStep() takes, read from the database for this actor and this owner. */
 export async function actorFacts(actor: { id: string; role: string; companyId?: string | null }, ownerId: string | null) {

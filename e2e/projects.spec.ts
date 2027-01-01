@@ -78,6 +78,14 @@ test('the project list is narrowed by status and searched', async ({ page }) => 
   const cards = page.getByTestId('project-card');
   try {
     await signInAsFreshUser(page, email, 'AdminPass123', '/admin');
+    // The dashboard names what waits, and opens the list narrowed to it.
+    await page.goto('/admin');
+    await expect(page.getByTestId('dashboard-join-requests')).toContainText('1');
+    await page.getByTestId('dashboard-join-requests').click();
+    await expect(page).toHaveURL(/status=REQUESTS/);
+    await expect(cards).toHaveCount(1);
+    await expect(cards).toContainText('Chat helper');
+
     await page.goto('/admin/projects');
     await expect(cards).toHaveCount(3);
     await expect(page.getByTestId('projects-status-active')).toHaveText('Active: 2');

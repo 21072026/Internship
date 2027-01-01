@@ -9,7 +9,7 @@ import { LEAD_ADDRESS_SELECT, leadAddress } from '@/lib/leadContact';
 import { realEmail } from '@/lib/leadEmail';
 import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
-import { programGrantsFor } from '@/lib/authzScope';
+import { programGrantsFor, scopeForRole } from '@/lib/authzScope';
 import { grantRelationTerms, NOBODY, programMenteeWhere, programRelationWhere } from '@/lib/programScopeRule';
 import type { Prisma } from '@prisma/client';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
@@ -36,6 +36,7 @@ import { ENDING_FILTER } from '@/lib/relationEnding';
 import { EVALUATION_DUE_FILTER } from '@/lib/evaluationDueRule';
 import { CLOSE_LATE_FILTER, NOTICE_GIVEN_FILTER, TRIAL_ENDING_FILTER, closeLateWhere, customerDateWhere } from '@/lib/customerDates';
 import { TRIAL_EXPIRED_STAGE_KEY } from '@/lib/trialReminderRule';
+import { ADMIN_REVIEW_SCOPE, dueReviewIds } from '@/lib/documentReviewStore';
 import { resolveOrgId } from '@/lib/orgScope';
 import { OVERDUE_FILTER, FOLLOW_UP_LATE_FILTER, OWNER_OFF_FILTER, QUIET_FILTER, UNASSIGNED_FILTER, ownerOffWhere, unassignedMenteeWhere } from '@/lib/unassignedCandidates';
 import { I18nScope } from '@/i18n/scope';
@@ -63,6 +64,8 @@ async function getStats(session: Session | null, stages: Awaited<ReturnType<type
     ? (grantRelationTerms(grants).length ? { mentorships: { some: rel } } : NOBODY)
     : {}) as Prisma.CompanyWhereInput;
   return withTenantScope(session, async () => {
+  const orgId = resolveOrgId(session);
+  const projects = session ? await scopeForRole(session.user, 'project') : null;
   const ending = await endingPairWhere(resolveOrgId(session));
   const [quiet, late] = await Promise.all([QUIET_FILTER, FOLLOW_UP_LATE_FILTER].map((f) => pairAttentionWhere(f, resolveOrgId(session))));
   // People, by the where of the list the number opens.
@@ -72,7 +75,7 @@ async function getStats(session: Session | null, stages: Awaited<ReturnType<type
       tenant,
     ),
   });
-  const [menteeCount, mentorCount, companyCount, activeRelations, recentRelations, recentCandidates, pipelineGroups, overdueCount, totalRelations, unassignedCount, quietCount, lateCount, ownerOffCount, trialEndingCount, noticeGivenCount, closeLateCount, endingCount, evaluationDueCount, sampleCount] =
+  const [menteeCount, mentorCount, companyCount, activeRelations, recentRelations, recentCandidates, pipelineGroups, overdueCount, totalRelations, unassignedCount, quietCount, lateCount, ownerOffCount, trialEndingCount, noticeGivenCount, closeLateCount, endingCount, evaluationDueCount, joinRequestCount, mentorRequestCount, dueReviews, sampleCount] =
     await Promise.all([
       prisma.user.count({ where: withinTenant<Prisma.UserWhereInput>({ AND: [{ role: 'MENTEE', isActive: true }, mentees] }, tenant) }),
       prisma.user.count({ where: withinTenant<Prisma.UserWhereInput>({ AND: [{ role: 'MENTOR', isActive: true }, mentors] }, tenant) }),
@@ -141,6 +144,12 @@ async function getStats(session: Session | null, stages: Awaited<ReturnType<type
       prisma.mentorshipRelation.count({ where: withinTenant<Prisma.MentorshipRelationWhereInput>({ AND: [ending, rel] }, tenant) }),
       // ?attention=evaluation-due.
       prisma.mentorshipRelation.count({ where: withinTenant<Prisma.MentorshipRelationWhereInput>({ AND: [evaluationDueWhere(), rel] }, tenant) }),
+      // Projects somebody asked to join and nobody answered: /admin/projects?status=REQUESTS, by that list's scope.
+      projects ? prisma.project.count({ where: withinTenant<Prisma.ProjectWhereInput>({ AND: [projects, { joinRequests: { some: { status: 'PENDING' } } }] }, tenant) }) : 0,
+      // Two queues of the whole organization, which a PROGRAM_ADMIN is not shown:
+      // the requests above /admin/mentorship and the documents above /admin/documents.
+      grants ? 0 : prisma.mentorshipRequest.count({ where: { status: 'PENDING', mentee: { is: withinTenant<Prisma.UserWhereInput>({}, tenant) } } }),
+      !grants && orgId ? dueReviewIds(orgId, ADMIN_REVIEW_SCOPE) : [],
       prisma.user.count({ where: withinTenant<Prisma.UserWhereInput>({ sampleData: true }, tenant) }),
     ]);
 
@@ -164,6 +173,9 @@ async function getStats(session: Session | null, stages: Awaited<ReturnType<type
     ownerOffCount,
     endingCount,
     evaluationDueCount,
+    joinRequestCount,
+    mentorRequestCount,
+    dueReviewCount: dueReviews.length,
     trialEndingCount,
     noticeGivenCount,
     closeLateCount,
@@ -208,6 +220,9 @@ async function AdminDashboard() {
     { id: 'notice-given', count: stats.noticeGivenCount, label: t.contractEnd.title, href: people(NOTICE_GIVEN_FILTER) },
     { id: 'ending', count: hasMentorship ? stats.endingCount : 0, label: t.relationSchedule.endingFilter, href: pairs(ENDING_FILTER) },
     { id: 'evaluation-due', count: capabilities.includes('evaluations') ? stats.evaluationDueCount : 0, label: t.relationSchedule.evaluationFilter, href: pairs(EVALUATION_DUE_FILTER) },
+    { id: 'mentor-requests', count: hasMentorship ? stats.mentorRequestCount : 0, label: t.mentorshipRequests.queueTitle, href: '/admin/mentorship' },
+    { id: 'document-reviews', count: capabilities.includes('documents') ? stats.dueReviewCount : 0, label: t.documentReview.queueTitle, href: '/admin/documents' },
+    { id: 'join-requests', count: capabilities.includes('projects') ? stats.joinRequestCount : 0, label: t.projects.waitingToJoin, href: '/admin/projects?status=REQUESTS' },
     { id: 'quiet', count: stats.quietCount, label: t.listView.noRecentContact, href: people(QUIET_FILTER) },
     { id: 'unassigned', count: stats.unassignedCount, label: t.candidates.unassigned, href: people(UNASSIGNED_FILTER) },
   ].filter((w) => w.count > 0);
