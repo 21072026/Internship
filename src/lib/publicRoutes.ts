@@ -83,6 +83,7 @@ export const PUBLIC_ROUTES: readonly {
   { path: '/templates/internship-confirmation', llms: 'Internship confirmation: one-page proof of dates, hours and tasks', priority: 0.8, changeFrequency: 'monthly', needs: 'default-vertical' },
   { path: '/templates/internship-reference-letter', llms: 'Reference letter for an intern (Praktikumszeugnis): a complete sample to copy and adapt', priority: 0.8, changeFrequency: 'monthly', needs: 'default-vertical' },
   { path: '/templates/intern-tracker', llms: 'Intern tracker for Excel: twelve columns, a free download whose people import as they are', priority: 0.8, changeFrequency: 'monthly', needs: 'default-vertical' },
+  { path: '/templates/first-sales-call-guide', llms: 'First sales call guide: six questions, the answers and a dated next step on one page', priority: 0.8, changeFrequency: 'monthly', needs: 'marketing-vertical' },
   { path: '/templates/sales-lead-list', llms: 'Lead list for Excel: twelve columns, a free download that imports as it is', priority: 0.8, changeFrequency: 'monthly', needs: 'marketing-vertical' },
   // The career issues of the newsletter library (src/lib/careerTips.ts); scripts/test/career-tips.test.mjs compares the lists.
   { path: '/career-tips', llms: 'Career tips for internships and first jobs, no account needed', priority: 0.7, changeFrequency: 'monthly', needs: 'default-vertical' },

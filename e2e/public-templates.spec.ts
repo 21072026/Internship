@@ -88,6 +88,10 @@ test('the marketing product gives its lead list away as an Excel file', async ({
   await page.goto('/de/templates/sales-lead-list');
   await expect(page.getByTestId('template-sheet').getByRole('rowheader', { name: 'Wiedervorlage am' })).toBeVisible();
   await expect(page.getByTestId('template-online').getByRole('link', { name: 'So funktioniert es online' })).toHaveAttribute('href', '/de/solutions/spreadsheet-to-crm');
+  // Every link below the sheet opens on this host.
+  const hrefs = await page.getByTestId('template-online').getByRole('link').evaluateAll((links) => links.map((a) => a.getAttribute('href')!));
+  expect(hrefs).toContain('/de/templates/first-sales-call-guide');
+  for (const href of hrefs) expect((await context.request.get(href)).status(), href).toBe(200);
   const [file] = await Promise.all([page.waitForEvent('download'), page.getByTestId('template-download').click()]);
   expect(file.suggestedFilename()).toBe('leadliste.xlsx');
   const book = XLSX.read(readFileSync(await file.path()));

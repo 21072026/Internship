@@ -93,7 +93,8 @@ export default async function TemplatePage({ params }: Params) {
                   {others.map((other) => (
                     <PublicLink key={other.slug} href={templatePath(other.slug)} className={link}>{other.copy[locale].nav}</PublicLink>
                   ))}
-                  <PublicLink href="/templates" className={link}>{labels.all}</PublicLink>
+                  {/* The index belongs to the internship product. */}
+                  {!template.product && <PublicLink href="/templates" className={link}>{labels.all}</PublicLink>}
                 </p>
               </nav>
             )}
