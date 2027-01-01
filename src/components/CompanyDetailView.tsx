@@ -83,6 +83,7 @@ function ContactList({ contacts, labels }: { contacts: ListedContact[]; labels: 
 
 export function CompanyDetailView({
   data,
+  actions,
   role,
   t,
   locale,
@@ -97,6 +98,8 @@ export function CompanyDetailView({
   contactsEditable = false,
 }: {
   data: CompanyDetailData;
+  /** What the reader can do with the company, beside its name. */
+  actions?: React.ReactNode;
   role: string;
   t: Dictionary;
   locale: Locale;
@@ -156,11 +159,14 @@ export function CompanyDetailView({
           </h1>
           {company.industry && <p className="mt-1 text-gray-500">{company.industry}</p>}
         </div>
-        {company.externalId && (
-          <Badge variant="default" data-testid="company-detail-external-id">
-            <span className="font-mono">{company.externalId}</span>
-          </Badge>
-        )}
+        <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
+          {company.externalId && (
+            <Badge variant="default" data-testid="company-detail-external-id">
+              <span className="font-mono">{company.externalId}</span>
+            </Badge>
+          )}
+          {actions}
+        </div>
       </div>
 
       <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-2">

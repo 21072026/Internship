@@ -216,6 +216,8 @@ const messages: typeof en = {
     },
   },
   common: {
+    makeCopy: 'Kopyala',
+    copyOf: '{name} (kopya)',
     removedStage: 'Kaldırılmış aşama',
     notInList: 'Artık listede yok',
     accountOff: 'Hesabı kapalı',
@@ -426,7 +428,7 @@ const messages: typeof en = {
     noResults: 'Sonuç yok',
     searching: 'Aranıyor…',
     resultCount: '{count} sonuç',
-    kinds: { requisition: 'Açık pozisyon', cohort: 'Kohort', campaign: 'Kampanya' },
+    kinds: { requisition: 'Açık pozisyon', cohort: 'Kohort', project: 'Proje', campaign: 'Kampanya' },
     roles: { ADMIN: 'Yönetici', MENTOR: 'Mentor', MENTEE: 'Mentee', COMPANY: 'Şirket', SOURCE: 'Kaynak', AFFILIATE: 'Partner' },
   },
   commandPalette: {
@@ -438,6 +440,7 @@ const messages: typeof en = {
       findSetting: 'Ayarlarda “{q}” ara',
       invite: 'Birini davet et',
       addCompany: 'Şirket ekle',
+      addRole: 'İş talebi ekle',
       messages: 'Mesajları aç',
       toggleTheme: 'Temayı değiştir',
       shortcuts: 'Klavye kısayolları',

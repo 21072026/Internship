@@ -3,7 +3,7 @@
 import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { tabKeys } from '@/components/ui/rovingKeys';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, FlaskConical, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, CopyPlus, FlaskConical, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -473,6 +473,7 @@ export default function AdminAutomationsPage() {
                             {r.enabled ? A.switchOff : A.switchOn}
                           </Button>
                           <Button size="sm" variant="ghost" onClick={() => { setDraft(editDraft(r)); markSaved(); }} aria-label={A.edit} title={A.edit}><Pencil className="h-4 w-4" /></Button>
+                          <Button size="sm" variant="ghost" onClick={() => { setDraft({ ...editDraft(r), id: null, name: interpolate(t.common.copyOf, { name: r.name }).slice(0, 120) }); markSaved(); window.scrollTo({ top: 0 }); }} aria-label={t.common.makeCopy} title={t.common.makeCopy} data-testid={`automation-copy-${r.id}`}><CopyPlus className="h-4 w-4" /></Button>
                           <Button size="sm" variant="ghost" onClick={() => move(i, -1)} disabled={i === 0 || busy === 'reorder'} aria-label={A.moveUp} title={A.moveUp}><ArrowUp className="h-4 w-4" /></Button>
                           <Button size="sm" variant="ghost" onClick={() => move(i, 1)} disabled={i === rules.length - 1 || busy === 'reorder'} aria-label={A.moveDown} title={A.moveDown}><ArrowDown className="h-4 w-4" /></Button>
                           <Button size="sm" variant="ghost" onClick={() => setPendingDelete(r)} aria-label={A.delete} title={A.delete}><Trash2 className="h-4 w-4" /></Button>

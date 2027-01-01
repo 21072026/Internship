@@ -208,6 +208,7 @@ const messages: typeof en = {
     },
   },
   usersAdmin: {
+    accountSettings: 'Hesap ayarları',
     closedBy: 'Kapatan',
     title: 'Kullanıcılar',
     subtitle: 'Tüm hesapları yönet — erişimi aç veya kapat',

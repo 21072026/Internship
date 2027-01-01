@@ -224,6 +224,8 @@ const messages = {
     },
   },
   common: {
+    makeCopy: 'Copy',
+    copyOf: '{name} (copy)',
     removedStage: 'Removed stage',
     notInList: 'No longer in the list',
     accountOff: 'Account off',
@@ -437,7 +439,7 @@ const messages = {
     noResults: 'No results',
     searching: 'Searching…',
     resultCount: '{count} results',
-    kinds: { requisition: 'Open role', cohort: 'Cohort', campaign: 'Campaign' },
+    kinds: { requisition: 'Open role', cohort: 'Cohort', project: 'Project', campaign: 'Campaign' },
     roles: { ADMIN: 'Admin', MENTOR: 'Mentor', MENTEE: 'Mentee', COMPANY: 'Company', SOURCE: 'Source', AFFILIATE: 'Partner' },
   },
   commandPalette: {
@@ -449,6 +451,7 @@ const messages = {
       findSetting: 'Find “{q}” in the settings',
       invite: 'Invite someone',
       addCompany: 'Add a company',
+      addRole: 'Add a role',
       messages: 'Open messages',
       toggleTheme: 'Switch theme',
       shortcuts: 'Keyboard shortcuts',

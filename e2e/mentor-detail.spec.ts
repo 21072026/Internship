@@ -58,6 +58,7 @@ test('mentor detail page offers the message and view-as shortcuts', async ({ pag
 
     await page.goto(`/admin/mentors/${mentor.id}`);
     await expect(page.getByTestId('user-quick-actions')).toBeVisible();
+    await expect(page.getByTestId('quick-account')).toHaveAttribute('href', `/admin/users?search=${encodeURIComponent(mentorEmail)}`);
     // Present, but NOT clicked — e2e/impersonation.spec.ts owns that flow, and
     // starting one here would notify the mentor and write an audit row.
     await expect(page.getByTestId('quick-login-as')).toBeVisible();

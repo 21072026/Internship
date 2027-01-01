@@ -134,6 +134,7 @@ interface MenteeDetail {
   graduationYear?: number;
   skills: string[];
   cvUrl?: string;
+  isActive: boolean;
   // No password set yet → the candidate cannot sign in (#1123).
   pendingActivation?: boolean;
   // A marketing lead record (never a login) and its real address (#lead-pool).
@@ -498,7 +499,7 @@ export default function AdminMenteeDetailPage() {
             {activeRelationId && hasMentorship && <RelationHealthBadge health={health[activeRelationId]} testId="relation-health" />}
             {/* Message / view-as shortcuts, right where the profile is read (#51). */}
             {/* A marketing lead is a record without a login: no inbox to message, no account to view as or to make a rep. */}
-            {!user.leadRecord && <UserQuickActions userId={user.id} role={user.role} />}
+            {!user.leadRecord && <UserQuickActions userId={user.id} role={user.role} account={{ email: user.email, isActive: user.isActive }} />}
             {/* Convert right where the person is looked at (#1252). */}
             {user.role && !user.leadRecord && <May permission="user.role_convert"><RoleConvertButton userId={user.id} fullName={user.fullName} role={user.role} onDone={load} /></May>}
             {!user.leadRecord && (

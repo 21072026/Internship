@@ -116,7 +116,7 @@ export default function AdminMentorDetailPage() {
               {t.mentors.editExpertise}
             </Button></May>
             {/* Message / view-as shortcuts, right where the profile is read (#51). */}
-            <UserQuickActions userId={user.id} role={user.role} />
+            <UserQuickActions userId={user.id} role={user.role} account={{ email: user.email, isActive: user.isActive }} />
             {/* Convert right where the person is looked at (#1252). */}
             <May permission="user.role_convert"><RoleConvertButton userId={user.id} fullName={user.fullName} role={user.role} onDone={load} /></May>
           </div>

@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT } from '@/i18n/client';
-import { NudgeEditor, NudgeGuardrails, useEventLabel, type NudgeDraft, type NudgeOptions } from '@/components/admin/NudgeEditor';
+import { NudgeEditor, NudgeGuardrails, nudgeDraftOf, useEventLabel, type NudgeDraft, type NudgeOptions } from '@/components/admin/NudgeEditor';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { sendRequest } from '@/lib/sendRequest';
@@ -35,22 +35,6 @@ const DROP_LABEL = {
   outcome: 'dropOutcome',
   already_sent: 'dropAlreadySent',
 } as const;
-
-function toDraft(r: Record<string, unknown>): NudgeDraft {
-  const s = (k: string) => (typeof r[k] === 'string' ? (r[k] as string) : '');
-  return {
-    name: s('name'),
-    enabled: r.enabled === true,
-    trigger: (r.trigger as NudgeDraft['trigger']) ?? { kind: 'scan' },
-    segment: (r.segment as NudgeDraft['segment']) ?? { conditions: [] },
-    delayMinutes: Number(r.delayMinutes) || 0,
-    channel: (r.channel as NudgeDraft['channel']) ?? 'EMAIL',
-    subjectEn: s('subjectEn'), subjectTr: s('subjectTr'), subjectDe: s('subjectDe'),
-    bodyEn: s('bodyEn'), bodyTr: s('bodyTr'), bodyDe: s('bodyDe'),
-    maxPerUserPer30Days: Number(r.maxPerUserPer30Days) || 2,
-    cooldownDays: Number(r.cooldownDays ?? 7),
-  };
-}
 
 export default function NudgeRulePage() {
   const t = useT();
@@ -79,7 +63,7 @@ export default function NudgeRulePage() {
     setFailed((!r.ok && r.status !== 404) || !list.ok);
     if (!r.ok) { setNotFound(r.status === 404); return; }
     const { rule } = await r.json();
-    setDraft(toDraft(rule));
+    setDraft(nudgeDraftOf(rule));
     setMissing(rule.missing === true);
     if (list.ok) setOptions((await list.json()).options ?? null);
     setSendsFailed(!s.ok);
@@ -126,6 +110,7 @@ export default function NudgeRulePage() {
           <Button size="sm" variant={draft.enabled ? 'secondary' : 'primary'} onClick={() => void toggle()} data-testid="nudge-toggle">
             {draft.enabled ? t.nudges.disable : t.nudges.enable}
           </Button>
+          <Link href={`/admin/nudges?copy=${encodeURIComponent(id)}`} className="inline-flex items-center rounded-lg px-3 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800" data-testid="nudge-copy">{t.common.makeCopy}</Link>
           <Button size="sm" variant="ghost" onClick={() => void remove()} data-testid="nudge-delete">{t.nudges.delete}</Button>
         </div>
       </div>

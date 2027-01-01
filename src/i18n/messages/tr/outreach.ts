@@ -273,6 +273,9 @@ const messages: typeof en = {
     hours: '{n} sa',
   },
   announcements: {
+    reuse: 'Yeniden kullan',
+    reuseReplace: 'Yazdığın duyuru silinsin, yerine bu gelsin mi?',
+    reused: 'Duyuru yukarıya alındı. Düzenleyip gönder; eskisi olduğu gibi kalır.',
     title: 'Duyurular',
     emailSubject: 'Duyuru',
     emailOpenLink: 'Duyuru bağlantısını aç',

@@ -11,9 +11,10 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT } from '@/i18n/client';
-import { EMPTY_NUDGE, NudgeEditor, NudgeGuardrails, useEventLabel, type NudgeOptions } from '@/components/admin/NudgeEditor';
+import { EMPTY_NUDGE, NudgeEditor, NudgeGuardrails, nudgeDraftOf, useEventLabel, type NudgeDraft, type NudgeOptions } from '@/components/admin/NudgeEditor';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
+import { interpolate } from '@/lib/interpolate';
 
 interface RuleRow {
   id: string;
@@ -33,7 +34,7 @@ export default function NudgesPage() {
   const [rules, setRules] = useState<RuleRow[] | null>(null);
   const [options, setOptions] = useState<NudgeOptions | null>(null);
   const [failed, setFailed] = useState(false);
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState<NudgeDraft | null>(null);
 
   const load = useCallback(async () => {
     setFailed(false);
@@ -44,6 +45,18 @@ export default function NudgesPage() {
     setOptions(d.options ?? null);
   }, []);
   useEffect(() => { void load(); }, [load]);
+  // `?copy=<id>`, from a rule's own page: a new one, off, with what that one says.
+  const copyOf = t.common.copyOf;
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('copy');
+    if (!id) return;
+    void (async () => {
+      const got = await loadJson<{ rule: Record<string, unknown> }>(`/api/admin/nudges/${encodeURIComponent(id)}`);
+      if (got.state !== 'ok') { setFailed(true); return; }
+      const draft = nudgeDraftOf(got.data.rule);
+      setCreating({ ...draft, enabled: false, name: interpolate(copyOf, { name: draft.name }).slice(0, 120) });
+    })();
+  }, [copyOf]);
 
   return (
     <div className="space-y-6">
@@ -56,11 +69,11 @@ export default function NudgesPage() {
       <Card>
         <div className="flex items-start justify-between gap-3">
           <CardHeader><CardTitle>{t.nudges.title}</CardTitle></CardHeader>
-          {!creating && <Button size="sm" onClick={() => setCreating(true)} data-testid="nudge-new">{t.nudges.newRule}</Button>}
+          {!creating && <Button size="sm" onClick={() => setCreating(EMPTY_NUDGE)} data-testid="nudge-new">{t.nudges.newRule}</Button>}
         </div>
         {creating && options && (
           <div className="mb-6 border-b border-gray-100 pb-6 dark:border-gray-800">
-            <NudgeEditor initial={EMPTY_NUDGE} options={options} onSaved={(id) => router.push(`/admin/nudges/${id}`)} />
+            <NudgeEditor initial={creating} options={options} onSaved={(id) => router.push(`/admin/nudges/${id}`)} />
           </div>
         )}
         {failed ? <LoadErrorLine onRetry={() => void load()} /> : rules === null ? null : rules.length === 0 ? (

@@ -216,6 +216,8 @@ const messages: typeof en = {
     },
   },
   common: {
+    makeCopy: 'Kopieren',
+    copyOf: '{name} (Kopie)',
     removedStage: 'Entfernte Phase',
     notInList: 'Nicht mehr in der Liste',
     accountOff: 'Konto deaktiviert',
@@ -426,7 +428,7 @@ const messages: typeof en = {
     noResults: 'Keine Ergebnisse',
     searching: 'Suche läuft…',
     resultCount: '{count} Ergebnisse',
-    kinds: { requisition: 'Offene Stelle', cohort: 'Kohorte', campaign: 'Kampagne' },
+    kinds: { requisition: 'Offene Stelle', cohort: 'Kohorte', project: 'Projekt', campaign: 'Kampagne' },
     roles: { ADMIN: 'Admin', MENTOR: 'Mentor', MENTEE: 'Mentee', COMPANY: 'Unternehmen', SOURCE: 'Quelle', AFFILIATE: 'Partner' },
   },
   commandPalette: {
@@ -438,6 +440,7 @@ const messages: typeof en = {
       findSetting: '„{q}“ in den Einstellungen suchen',
       invite: 'Jemanden einladen',
       addCompany: 'Unternehmen anlegen',
+      addRole: 'Stelle hinzufügen',
       messages: 'Nachrichten öffnen',
       toggleTheme: 'Design wechseln',
       shortcuts: 'Tastenkürzel',

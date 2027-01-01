@@ -208,6 +208,7 @@ const messages = {
     },
   },
   usersAdmin: {
+    accountSettings: 'Account settings',
     closedBy: 'Deactivated by',
     title: 'Users',
     subtitle: 'Manage all accounts — activate or deactivate access',

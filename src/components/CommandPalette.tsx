@@ -16,8 +16,8 @@ import { matchesSearch } from '@/lib/searchText';
 import { helpHrefFrom } from '@/lib/helpHref';
 
 interface UserHit { id: string; fullName: string; email: string; role: string; href: string }
-interface CompanyHit { id: string; name: string; href: string }
-interface RecordHit extends CompanyHit { kind: 'requisition' | 'cohort' | 'campaign' }
+interface CompanyHit { id: string; name: string; href: string; contact?: string | null }
+interface RecordHit extends CompanyHit { kind: 'requisition' | 'cohort' | 'project' | 'campaign' }
 
 type GroupId = 'goTo' | 'search' | 'actions';
 
@@ -196,7 +196,8 @@ export function CommandPalette({
     const list: PaletteOption[] = [];
     if (role === 'ADMIN' && !pageClosedForTier('/admin/invite', adminTier)) {
       list.push({ key: 'action-invite', group: 'actions', label: t.commandPalette.actions.invite, icon: Mail, href: '/admin/invite' });
-      list.push({ key: 'action-add-company', group: 'actions', label: t.commandPalette.actions.addCompany, icon: Building2, href: '/admin/companies' });
+      list.push({ key: 'action-add-company', group: 'actions', label: t.commandPalette.actions.addCompany, icon: Building2, href: '/admin/companies?new=company' });
+      if (capabilities?.includes('placements')) list.push({ key: 'action-add-role', group: 'actions', label: t.commandPalette.actions.addRole, icon: FileText, href: '/admin/requisitions?new=role' });
     } else if (role === 'MENTOR') {
       list.push({ key: 'action-invite', group: 'actions', label: t.commandPalette.actions.invite, icon: Mail, href: '/mentor/invite' });
     }
@@ -211,7 +212,7 @@ export function CommandPalette({
       run: () => { setOpen(false); setSheetOpen(true); },
     });
     return list;
-  }, [role, t, cycleTheme, pathname, adminTier]);
+  }, [role, t, cycleTheme, pathname, adminTier, capabilities]);
 
   const options = useMemo<PaletteOption[]>(() => {
     const needle = q.trim();
@@ -238,7 +239,7 @@ export function CommandPalette({
         key: `user-${u.id}`, group: 'search' as const, label: u.fullName, hint: u.email, icon: UserIcon, href: u.href,
       })),
       ...companies.map((c) => ({
-        key: `company-${c.id}`, group: 'search' as const, label: c.name, hint: t.search.company, icon: Building2, href: c.href,
+        key: `company-${c.id}`, group: 'search' as const, label: c.name, hint: c.contact ?? t.search.company, icon: Building2, href: c.href,
       })),
       ...records.map((r) => ({
         key: `${r.kind}-${r.id}`, group: 'search' as const, label: r.name, hint: t.search.kinds[r.kind], icon: FileText, href: r.href,

@@ -11,14 +11,14 @@ import type { VerticalCapability } from '@/lib/verticals';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import { hasSalesSurface, salesLeadHref } from '@/lib/salesSurface';
 import { salesBookScope, salesTeamReadAllowed } from '@/lib/salesBook';
-import { likeLiteral, searchRank, searchSpellings, searchWhere, searchWords } from '@/lib/searchText';
+import { likeLiteral, searchRank, searchSpellings, searchWhere, searchWords, matchesSearch } from '@/lib/searchText';
 import { realEmail } from '@/lib/leadEmail';
 import type { Prisma } from '@prisma/client';
 import { LEAD_ADDRESS_SELECT, leadAddress, leadAddressWhere, leadContactWhere } from '@/lib/leadContact';
 
 const USER_LIMIT = 8;
 const COMPANY_LIMIT = 5;
-/** Per kind: open roles, cohorts, postal campaigns. */
+/** Per kind: open roles, cohorts, projects, postal campaigns. */
 const RECORD_LIMIT = 3;
 /** Rows read before ranking, per limit shown. */
 const POOL = 3;
@@ -53,18 +53,19 @@ interface UserHit {
   href: string;
 }
 
-/** A record an admin opens by its name: an open role, a cohort, a postal campaign. */
+/** A record an admin opens by its name: an open role, a cohort, a project, a postal campaign. */
 interface RecordHit {
   id: string;
   name: string;
-  kind: 'requisition' | 'cohort' | 'campaign';
+  kind: 'requisition' | 'cohort' | 'project' | 'campaign';
   href: string;
 }
 
 // GET ?q= — global search over people and companies, by the one search rule
 // (src/lib/searchText.ts), the best title first. An admin also finds a person by
-// phone number, account or the account's contact address, and the organization's
-// roles, cohorts and postal campaigns by name — only of the modules its vertical has.
+// phone number or account, an account by the people to call there (`contact` then
+// says who matched), and the organization's roles, cohorts, projects and postal
+// campaigns by name — only of the modules its vertical has.
 // Admins search everyone; mentors search their own mentees; a sales rep searches
 // the leads and accounts they may open (#4143). `?surface=sales` asks for that
 // last form as an ADMIN who also sells: it only ever narrows, and it is honoured
@@ -113,7 +114,11 @@ export async function GET(request: Request) {
       ...LEAD_ADDRESS_SELECT,
       menteeRelations: { ...LEAD_ADDRESS_SELECT.menteeRelations, where: isMentor ? { mentorId: session.user.id } : { contactId: { not: null } }, select: { id: true, contact: { select: { email: true } } } },
     } satisfies Prisma.UserSelect;
-    const companyWhere = searchWhere<Prisma.CompanyWhereInput>(q, (text) => [{ name: text }, { contactEmail: text }]);
+    const companyWhere = searchWhere<Prisma.CompanyWhereInput>(q, (text) => [
+      { name: text }, { contactEmail: text }, { contactName: text }, { contactPhone: text },
+      { contacts: { some: { OR: [{ name: text }, { email: text }, { phone: text }] } } },
+    ]);
+    const companySelect = { id: true, name: true, contactName: true, contactEmail: true, contactPhone: true, contacts: { select: { name: true, email: true, phone: true } } } satisfies Prisma.CompanySelect;
     const [userRows, companyRows, records] = await Promise.all([
       Promise.all([
         prisma.user.findMany({
@@ -128,11 +133,11 @@ export async function GET(request: Request) {
         ? Promise.all([
             prisma.company.findMany({
               where: withinTenant<Prisma.CompanyWhereInput>({ AND: [companyWhere, { OR: starts.map((name) => ({ name })) }] }, tenant),
-              select: { id: true, name: true },
+              select: companySelect,
               take: COMPANY_LIMIT * POOL,
               orderBy: { name: 'asc' },
             }),
-            prisma.company.findMany({ where: withinTenant(companyWhere, tenant), select: { id: true, name: true }, take: COMPANY_LIMIT * POOL, orderBy: { name: 'asc' } }),
+            prisma.company.findMany({ where: withinTenant(companyWhere, tenant), select: companySelect, take: COMPANY_LIMIT * POOL, orderBy: { name: 'asc' } }),
           ])
         : Promise.resolve([]),
       admin ? searchRecords(q, tenant, resolveOrgId(session) ?? (await defaultOrgId()), capabilities) : Promise.resolve([]),
@@ -158,14 +163,22 @@ export async function GET(request: Request) {
 
     return NextResponse.json({
       users: usersOut,
-      companies: companies.map((c) => ({ ...c, href: `/admin/companies/${c.id}` })),
+      companies: companies.map((c) => ({ id: c.id, name: c.name, contact: matchedContact(q, c), href: `/admin/companies/${c.id}` })),
       records,
     });
   });
 }
 
+/** The person at the account the search found it by; null when its own name says it. */
+function matchedContact(q: string, c: { name: string; contactName: string | null; contactEmail: string | null; contactPhone: string | null; contacts: { name: string; email: string | null; phone: string | null }[] }): string | null {
+  if (matchesSearch(q, [c.name])) return null;
+  const people = [{ name: c.contactName, email: c.contactEmail, phone: c.contactPhone }, ...c.contacts];
+  const found = people.find((p) => matchesSearch(q, [p.name, p.email, p.phone]));
+  return found ? found.name || found.email : null;
+}
+
 async function searchRecords(q: string, tenant: TenantWhere, orgId: string, capabilities: readonly VerticalCapability[]): Promise<RecordHit[]> {
-  const [requisitions, cohorts, campaigns] = await Promise.all([
+  const [requisitions, cohorts, projects, campaigns] = await Promise.all([
     capabilities.includes('placements')
       ? prisma.requisition.findMany({
           // `Requisition.orgId` is required: the default org's `orgId IS NULL` branch is refused by Prisma.
@@ -178,6 +191,14 @@ async function searchRecords(q: string, tenant: TenantWhere, orgId: string, capa
     capabilities.includes('mentorship')
       ? prisma.cohort.findMany({
           where: withinTenant(searchWhere<Prisma.CohortWhereInput>(q, (text) => [{ name: text }]), tenant),
+          select: { id: true, name: true, archivedAt: true },
+          orderBy: { createdAt: 'desc' },
+          take: RECORD_LIMIT * POOL,
+        })
+      : [],
+    capabilities.includes('projects')
+      ? prisma.project.findMany({
+          where: withinTenant(searchWhere<Prisma.ProjectWhereInput>(q, (text) => [{ name: text }]), tenant),
           select: { id: true, name: true },
           orderBy: { createdAt: 'desc' },
           take: RECORD_LIMIT * POOL,
@@ -194,8 +215,9 @@ async function searchRecords(q: string, tenant: TenantWhere, orgId: string, capa
   ]);
   return [
     ...ranked(q, requisitions, (r) => r.title, RECORD_LIMIT).map((r) => ({ id: r.id, name: r.title, kind: 'requisition' as const, href: `/admin/requisitions/${r.id}` })),
-    // A cohort has no page of its own; its list opens on it.
-    ...ranked(q, cohorts, (c) => c.name, RECORD_LIMIT).map((c) => ({ id: c.id, name: c.name, kind: 'cohort' as const, href: `/admin/cohorts?search=${encodeURIComponent(c.name)}` })),
+    // A cohort and a project have no page of their own; their list opens on them.
+    ...ranked(q, cohorts, (c) => c.name, RECORD_LIMIT).map((c) => ({ id: c.id, name: c.name, kind: 'cohort' as const, href: `/admin/cohorts?search=${encodeURIComponent(c.name)}${c.archivedAt ? '&show=archived' : ''}` })),
+    ...ranked(q, projects, (p) => p.name, RECORD_LIMIT).map((p) => ({ id: p.id, name: p.name, kind: 'project' as const, href: `/admin/projects?search=${encodeURIComponent(p.name)}` })),
     ...ranked(q, campaigns, (c) => c.name, RECORD_LIMIT).map((c) => ({ id: c.id, name: c.name, kind: 'campaign' as const, href: `/admin/acquisition/${c.id}` })),
   ];
 }
