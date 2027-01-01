@@ -2,17 +2,14 @@
 
 import { useState } from 'react';
 import { Pencil } from 'lucide-react';
+import { ColleagueChecklist } from '@/components/ColleagueChecklist';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useT } from '@/i18n/client';
 import { apiFailure } from '@/lib/apiFailure';
 import { changedFields } from '@/lib/changedFields';
-import { loadJson } from '@/lib/loadJson';
 import { sendRequest } from '@/lib/sendRequest';
 import { viewerWallClock } from '@/lib/timezone';
-
-interface Person { id: string; fullName: string; role: string }
 
 /**
  * Correct an open panel (#1893): its title, its time, who scores. The route has
@@ -28,8 +25,6 @@ export function InterviewPanelEdit({ panelId, panel, roster, onDone }: {
   const t = useT();
   const P = t.interviewPanel;
   const [open, setOpen] = useState(false);
-  const [people, setPeople] = useState<Person[] | null>(null);
-  const [failed, setFailed] = useState(false);
   const [title, setTitle] = useState('');
   const [when, setWhen] = useState('');
   const [chosen, setChosen] = useState<Set<string>>(new Set());
@@ -42,19 +37,12 @@ export function InterviewPanelEdit({ panelId, panel, roster, onDone }: {
   };
   const members = new Set(roster.map((r) => r.userId));
 
-  const loadPeople = async () => {
-    const got = await loadJson<{ users?: Person[] }>('/api/users?view=picker&roles=ADMIN,MENTOR');
-    setFailed(got.state !== 'ok');
-    if (got.state === 'ok') setPeople(got.data.users ?? []);
-  };
-
   const start = () => {
     setTitle(opened.title);
     setWhen(opened.when);
     setChosen(new Set(members));
     setError(null);
     setOpen(true);
-    void loadPeople();
   };
 
   const save = async (e: React.FormEvent) => {
@@ -94,12 +82,6 @@ export function InterviewPanelEdit({ panelId, panel, roster, onDone }: {
     );
   }
 
-  // Somebody on the panel may no longer be in the list of active colleagues.
-  const rows = [
-    ...roster.map((r) => ({ id: r.userId, name: r.name ?? '–', scored: !!r.submittedAt })),
-    ...(people ?? []).filter((u) => !members.has(u.id)).map((u) => ({ id: u.id, name: u.fullName, scored: false })),
-  ];
-
   return (
     <form onSubmit={save} className="mt-4 space-y-4 border-t border-gray-100 pt-4 dark:border-gray-800" data-testid="panel-edit-form">
       <p className="text-sm text-gray-500">{P.editHint}</p>
@@ -109,30 +91,16 @@ export function InterviewPanelEdit({ panelId, panel, roster, onDone }: {
       ) : (
         <Input id="panel-edit-when" label={P.scheduledAt} type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} data-testid="panel-edit-when" />
       )}
-      <fieldset>
-        <legend className="mb-1.5 text-sm font-medium text-gray-700 dark:text-gray-300">{P.interviewers}</legend>
-        {failed && <LoadErrorLine onRetry={() => void loadPeople()} testId="panel-edit-people-error" />}
-        <div className="max-h-56 overflow-y-auto">
-          {rows.map((r) => (
-            <label key={r.id} className="flex min-h-9 cursor-pointer items-center gap-3 rounded-md px-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-800">
-              <input
-                type="checkbox"
-                className="h-6 w-6 shrink-0"
-                checked={chosen.has(r.id)}
-                disabled={r.scored}
-                data-testid={`panel-edit-member-${r.id}`}
-                onChange={(e) => setChosen((prev) => {
-                  const next = new Set(prev);
-                  if (e.target.checked) next.add(r.id);
-                  else next.delete(r.id);
-                  return next;
-                })}
-              />
-              <span>{r.name}{r.scored && <span className="text-gray-500"> · {P.editScored}</span>}</span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <ColleagueChecklist
+        legend={P.interviewers}
+        chosen={chosen}
+        onChange={setChosen}
+        first={roster.map((r) => ({
+          id: r.userId, name: r.name ?? '–', locked: !!r.submittedAt,
+          note: r.submittedAt ? <span className="text-gray-500"> · {P.editScored}</span> : undefined,
+        }))}
+        testId="panel-edit-member"
+      />
       {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
       <div className="flex gap-2">
         <Button type="submit" size="sm" loading={busy} disabled={chosen.size === 0} data-testid="panel-edit-save">{t.common.save}</Button>

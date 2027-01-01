@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { randomBytes } from 'crypto';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { INTERVIEWER_WHERE } from '@/lib/interviewerWhere';
 import { withTenantScope } from '@/lib/orgContext';
 import { withRequestScope } from '@/lib/requestContext';
 import { requireCapability } from '@/lib/capabilityGate';
@@ -127,7 +128,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       // POST /api/interview-panels); a ghost member would block completion.
       const interviewers = createPanel
         ? await prisma.user.findMany({
-            where: { id: { in: [...new Set(interviewerIds ?? [])] }, orgId, isActive: true, role: { in: ['ADMIN', 'MENTOR'] } },
+            where: { id: { in: [...new Set(interviewerIds ?? [])] }, orgId, ...INTERVIEWER_WHERE },
             select: { id: true },
           })
         : [];

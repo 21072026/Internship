@@ -4,6 +4,7 @@ import { requireCapability } from '@/lib/capabilityGate';
 import { authOptions } from '@/lib/auth';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { INTERVIEWER_WHERE } from '@/lib/interviewerWhere';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { withTenantScope } from '@/lib/orgContext';
 import { criteriaByTemplate, resolveCriteria } from '@/lib/evaluationTemplates';
@@ -221,7 +222,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     );
     const addable = add.length
       ? await prisma.user.findMany({
-          where: withinTenant<Prisma.UserWhereInput>({ id: { in: add }, isActive: true, role: { in: ['ADMIN', 'MENTOR'] } }, await tenantWhere(session)),
+          where: withinTenant<Prisma.UserWhereInput>({ id: { in: add }, ...INTERVIEWER_WHERE }, await tenantWhere(session)),
           select: { id: true },
         })
       : [];
