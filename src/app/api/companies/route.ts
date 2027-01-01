@@ -27,7 +27,7 @@ import {
   rankByDerivedKey,
   type CompanySortRelation,
 } from '@/lib/companySort';
-import { contactSinceWhere, getLastContacts, quietRelationWhere } from '@/lib/lastContact';
+import { contactSinceWhere, lastContactByCompany, quietRelationWhere } from '@/lib/lastContact';
 import { resolvePipelineStages } from '@/lib/pipelineStages';
 import { reminderDaysReader } from '@/lib/relationHealthLive';
 import { DAY_MS } from '@/lib/stageClock';
@@ -346,19 +346,12 @@ export async function GET(request: Request) {
       const ownerById = new Map(owners.map((o) => [o.id, o]));
 
       // When each company on the page was last in contact, over all its records.
-      const contactAt = new Map<string, Date>();
-      if (staff && !all && companies.length > 0) {
-        const records = await prisma.mentorshipRelation.findMany({
-          where: withinTenant(andScope(relationScope, { companyId: { in: companies.map((c) => c.id) } }), await tenantWhere(session)),
-          select: { id: true, menteeId: true, companyId: true },
-        });
-        const lastContacts = await getLastContacts(records);
-        for (const r of records) {
-          const at = lastContacts.get(r.id)?.at;
-          const latest = contactAt.get(r.companyId!);
-          if (at && (!latest || at > latest)) contactAt.set(r.companyId!, at);
-        }
-      }
+      const contactAt = staff && !all && companies.length > 0
+        ? await lastContactByCompany(await prisma.mentorshipRelation.findMany({
+            where: withinTenant(andScope(relationScope, { companyId: { in: companies.map((c) => c.id) } }), await tenantWhere(session)),
+            select: { id: true, menteeId: true, companyId: true },
+          }))
+        : new Map<string, Date>();
 
       // Which ROWS came back is the scope above (#2431); which COLUMNS of
       // them a non-admin may read is src/lib/companyVisibility.ts — the tax id

@@ -125,6 +125,18 @@ export async function contactSinceWhere(since: Date) {
   };
 }
 
+/** The newest contact of each company, over the given records of it. */
+export async function lastContactByCompany(records: (LastContactRelation & { companyId: string | null })[]): Promise<Map<string, Date>> {
+  const contacts = await getLastContacts(records);
+  const latest = new Map<string, Date>();
+  for (const r of records) {
+    const at = contacts.get(r.id)?.at;
+    const known = r.companyId && latest.get(r.companyId);
+    if (r.companyId && at && (!known || at > known)) latest.set(r.companyId, at);
+  }
+  return latest;
+}
+
 /**
  * An open relation that began before `since` and had no contact after it: the
  * "no recent contact" list of the candidates page. Finished stages are out.

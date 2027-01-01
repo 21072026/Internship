@@ -4,6 +4,7 @@ import { settingsOrgOf } from '@/lib/settingsOrg';
 import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { buildAcceptanceReport } from '@/lib/contributorTermsReport';
+import { lastContactByCompany } from '@/lib/lastContact';
 import { GET as candidatesGET } from '@/app/api/candidates/route';
 import { GET as offersGET } from '@/app/api/offers/route';
 import { GET as requisitionsGET } from '@/app/api/requisitions/route';
@@ -150,14 +151,18 @@ export async function GET(request: Request, { params }: { params: Promise<{ data
             },
           },
         });
-        const byId = new Map(rows.map((r) => [r.id, r]));
+        const contactAt = await lastContactByCompany(await prisma.mentorshipRelation.findMany({
+          where: withinTenant({ companyId: { in: ids } }, tenant),
+          select: { id: true, menteeId: true, companyId: true },
+        }));
+        const byId = new Map(rows.map((r) => [r.id, { ...r, lastContactAt: contactAt.get(r.id) ?? null }]));
         const ordered = ids.flatMap((id) => byId.get(id) ?? []);
         const marketing = !!orgId && (await verticalFor(orgId)) === 'MARKETING';
         return NextResponse.json({
           sheets: [
             marketing
-              ? accountsSheet(ordered, t.companiesPage.exportSheet, t.importFile.accountFields, label)
-              : companiesSheet(ordered, t.companiesPage.exportSheet, { ...t.importFile.accountFields, ...t.companiesPage.exportColumns }),
+              ? accountsSheet(ordered, t.companiesPage.exportSheet, { ...t.importFile.accountFields, lastContactAt: t.fileText.person.lastContact }, label)
+              : companiesSheet(ordered, t.companiesPage.exportSheet, { ...t.importFile.accountFields, ...t.companiesPage.exportColumns, lastContactAt: t.fileText.person.lastContact }),
           ],
         });
       }
