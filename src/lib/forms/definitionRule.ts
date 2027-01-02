@@ -26,7 +26,7 @@ export const FORM_KEY_RE = /^[a-z][a-z0-9_]{0,79}$/;
 
 export const MAX_FORM_FIELDS = 40;
 
-export type FormEditCode = 'field_type_locked' | 'field_key_locked' | 'not_matchable' | 'duplicate_key' | 'invalid_type';
+export type FormEditCode = 'field_type_locked' | 'field_key_locked' | 'not_matchable' | 'duplicate_key' | 'invalid_type' | 'attribute_unfit';
 
 export interface IncomingField {
   /** The id of the field in the version being edited, when it is that field. */

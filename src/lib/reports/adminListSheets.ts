@@ -126,6 +126,7 @@ export function mentorsSheet(rows: MentorExportRow[], t: Dictionary): Sheet {
     [p.phone, (r) => r.phone ?? ''],
     [p.department, (r) => r.department ?? ''],
     [t.mentors.skillsLabel, (r) => (r.skills ?? []).join(', ')],
+    [p.tags, (r) => (r.tags ?? []).map((x) => x.tag.name).join(', ')],
     [t.mentorDetail.activeMentees, (r) => r._count.mentorRelations],
     [t.mentors.capacityLabel, (r) => r.mentorCapacity ?? ''],
     [t.fileText.enquiry.status, (r) => (r.isActive ? mentorStatusWord(r, t) : t.usersAdmin.stateDeactivated)],

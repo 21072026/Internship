@@ -12,6 +12,7 @@ import { shellCapabilities } from '@/lib/shellCapabilities';
 import { hasSalesSurface, salesLeadHref } from '@/lib/salesSurface';
 import { salesBookScope, salesTeamReadAllowed } from '@/lib/salesBook';
 import { likeLiteral, searchRank, searchSpellings, searchWhere, searchWords, matchesSearch } from '@/lib/searchText';
+import { attributeTextWhere } from '@/lib/orgAttributesRule';
 import { realEmail } from '@/lib/leadEmail';
 import type { Prisma } from '@prisma/client';
 import { LEAD_ADDRESS_SELECT, leadAddress, leadAddressWhere, leadContactWhere } from '@/lib/leadContact';
@@ -91,7 +92,7 @@ export async function GET(request: Request) {
     const userWhere: Prisma.UserWhereInput = searchWhere<Prisma.UserWhereInput>(q, (text) => [
       { fullName: text },
       { email: text },
-      ...(admin ? [{ phone: text }, { company: { name: text } }, ...leadAddressWhere(text)] : []),
+      ...(admin ? [{ phone: text }, { company: { name: text } }, ...leadAddressWhere(text), attributeTextWhere(text)] : []),
     ]);
     if (isMentor) {
       userWhere.role = 'MENTEE';
@@ -117,8 +118,9 @@ export async function GET(request: Request) {
     const companyWhere = searchWhere<Prisma.CompanyWhereInput>(q, (text) => [
       { name: text }, { contactEmail: text }, { contactName: text }, { contactPhone: text },
       { contacts: { some: { OR: [{ name: text }, { email: text }, { phone: text }] } } },
+      attributeTextWhere(text),
     ]);
-    const companySelect = { id: true, name: true, contactName: true, contactEmail: true, contactPhone: true, contacts: { select: { name: true, email: true, phone: true } } } satisfies Prisma.CompanySelect;
+    const companySelect = { id: true, name: true, contactName: true, contactEmail: true, contactPhone: true, contacts: { select: { name: true, email: true, phone: true } }, attributeValues: { where: { attribute: { type: 'TEXT' } }, select: { value: true } } } satisfies Prisma.CompanySelect;
     const [userRows, companyRows, records] = await Promise.all([
       Promise.all([
         prisma.user.findMany({
@@ -169,12 +171,12 @@ export async function GET(request: Request) {
   });
 }
 
-/** The person at the account the search found it by; null when its own name says it. */
-function matchedContact(q: string, c: { name: string; contactName: string | null; contactEmail: string | null; contactPhone: string | null; contacts: { name: string; email: string | null; phone: string | null }[] }): string | null {
+/** The person at the account, or the value of its own field, the search found it by; null when its own name says it. */
+function matchedContact(q: string, c: { name: string; contactName: string | null; contactEmail: string | null; contactPhone: string | null; contacts: { name: string; email: string | null; phone: string | null }[]; attributeValues: { value: string }[] }): string | null {
   if (matchesSearch(q, [c.name])) return null;
   const people = [{ name: c.contactName, email: c.contactEmail, phone: c.contactPhone }, ...c.contacts];
   const found = people.find((p) => matchesSearch(q, [p.name, p.email, p.phone]));
-  return found ? found.name || found.email : null;
+  return found ? found.name || found.email : c.attributeValues.find((v) => matchesSearch(q, [v.value]))?.value ?? null;
 }
 
 async function searchRecords(q: string, tenant: TenantWhere, orgId: string, capabilities: readonly VerticalCapability[]): Promise<RecordHit[]> {

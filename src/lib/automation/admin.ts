@@ -9,8 +9,8 @@ import { outcomeForStage } from '@/lib/outcomeComms';
 import { readTranslations } from '@/lib/goalTemplates';
 import { parseRequirementLabels } from '@/lib/documentRequirements';
 import type { Locale } from '@/i18n/config';
-import { MAX_RULES_PER_ORG, parseRuleInput, readStoredRule, type AutomationAction, type RuleInputResult } from './rule';
-import { automationRefs, goneRefs, refKey } from '@/lib/ruleReferences';
+import { MAX_RULES_PER_ORG, parseRuleInput, readStoredRule, type RuleInputResult } from './rule';
+import { automationRefs, goneRefs, refKey, type AutomationParts } from '@/lib/ruleReferences';
 import { SIMULATE_DEFAULT_LIMIT, SIMULATE_MAX_LIMIT, simulateRule, type HistoryMove, type SimulationResult } from './simulate';
 
 export interface StageOption {
@@ -44,16 +44,16 @@ export async function referenceOptions(orgId: string, locale: Locale) {
   };
 }
 
-/** The ids `actions` name that are not this org's (or no longer exist). */
-export async function foreignReferences(orgId: string, actions: readonly AutomationAction[]): Promise<string[]> {
-  return [...(await goneRefs(orgId, automationRefs(actions)))];
+/** The ids a rule's conditions and steps name that are not this org's (or no longer exist). */
+export async function foreignReferences(orgId: string, rule: AutomationParts): Promise<string[]> {
+  return [...(await goneRefs(orgId, automationRefs(rule)))];
 }
 
 /** The rules that name a deleted tag, document, template or stage: that step fails, or the rule never matches (#4842). */
-export async function brokenRuleIds(orgId: string, rules: readonly { id: string; stageKey: string; actions: readonly AutomationAction[] }[], stages: readonly StageOption[]): Promise<Set<string>> {
-  const gone = await goneRefs(orgId, rules.flatMap((r) => automationRefs(r.actions)));
+export async function brokenRuleIds(orgId: string, rules: readonly (AutomationParts & { id: string; stageKey: string })[], stages: readonly StageOption[]): Promise<Set<string>> {
+  const gone = await goneRefs(orgId, rules.flatMap(automationRefs));
   const keys = new Set(stages.map((s) => s.key));
-  return new Set(rules.filter((r) => !keys.has(r.stageKey) || automationRefs(r.actions).some((x) => gone.has(refKey(x)))).map((r) => r.id));
+  return new Set(rules.filter((r) => !keys.has(r.stageKey) || automationRefs(r).some((x) => gone.has(refKey(x)))).map((r) => r.id));
 }
 
 /** What a run ends as when a step of it did not work. */
@@ -108,7 +108,7 @@ export async function validateRuleForOrg(orgId: string, input: unknown): Promise
       return { ok: false, code: 'unknown_stage', issues: [`conditions.${c.field}`] };
     }
   }
-  const foreign = await foreignReferences(orgId, parsed.rule.actions);
+  const foreign = await foreignReferences(orgId, parsed.rule);
   if (foreign.length > 0) return { ok: false, code: 'foreign_reference', issues: foreign };
   return parsed;
 }
@@ -178,7 +178,7 @@ export async function simulateOrgRule(
       fromStatus: true,
       toStatus: true,
       createdAt: true,
-      relation: { select: { kind: true, companyId: true, startDate: true, menteeId: true, mentee: { select: { fullName: true } } } },
+      relation: { select: { kind: true, companyId: true, startDate: true, menteeId: true, mentee: { select: { fullName: true, tags: { select: { tagId: true } } } } } },
     },
   });
   const relationIds = [...new Set(rows.map((r) => r.relationId))];
@@ -203,6 +203,7 @@ export async function simulateOrgRule(
     kind: r.relation.kind,
     hasCompany: Boolean(r.relation.companyId),
     relationStart: r.relation.startDate,
+    tagIds: r.relation.mentee?.tags.map((x) => x.tagId) ?? [],
     menteeId: r.relation.menteeId,
     menteeName: r.relation.mentee?.fullName ?? '',
   }));

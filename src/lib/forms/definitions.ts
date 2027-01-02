@@ -21,7 +21,9 @@ import {
   type FormEditCode,
 } from '@/lib/forms/definitionRule';
 import { missingLocales, type BuilderField } from '@/lib/forms/builderRule';
+import { attributeValueOf, canFill } from '@/lib/forms/attributeLink';
 import { isUniqueViolation } from '@/lib/prismaErrors';
+import { recordAttributes, saveRecordAttributes } from '@/lib/recordAttributes';
 
 /** A write the rules refuse — `status` is what the route answers. */
 export class FormWriteError extends Error {
@@ -49,6 +51,7 @@ export const fieldInputSchema = z.strictObject({
   options: z.array(optionSchema).max(50).nullable().optional(),
   required: z.boolean().optional(),
   matchable: z.boolean().optional(),
+  attributeKey: z.string().max(64).nullable().optional(),
   archived: z.boolean().optional(),
 })
   .refine((f) => (f.type === 'SELECT' || f.type === 'MULTI_SELECT' ? (f.options?.length ?? 0) > 0 : true), 'choice fields need options');
@@ -79,6 +82,7 @@ const fieldRow = (f: FieldInput, i: number) => ({
   options: (f.type === 'SELECT' || f.type === 'MULTI_SELECT' ? f.options ?? undefined : undefined) as Prisma.InputJsonValue | undefined,
   required: f.required ?? false,
   matchable: f.matchable ?? false,
+  attributeKey: f.attributeKey || null,
   sortOrder: i,
   archivedAt: f.archived ? new Date() : null,
 });
@@ -99,9 +103,19 @@ function refuseEdit(fields: readonly FieldInput[], locked: Map<string, string>, 
   if (refusal) throw new FormWriteError(refusal.code, refusal.code === 'not_matchable' || refusal.code === 'duplicate_key' || refusal.code === 'invalid_type' ? 400 : 409, { key: refusal.key });
 }
 
+/** A question may only name a field of this org that takes its kind of answer. One carried over from before is not judged again. */
+async function refuseAttributes(orgId: string | null, fields: readonly FieldInput[], before: ReadonlySet<string> = new Set()) {
+  const named = fields.filter((f) => f.attributeKey && !f.archived && !before.has(`${f.key} ${f.type} ${f.attributeKey}`));
+  if (named.length === 0) return;
+  const attributes = await prisma.orgAttribute.findMany({ where: { orgId: orgId ?? '', appliesTo: 'USER', key: { in: named.map((f) => f.attributeKey!) } }, select: { key: true, type: true } });
+  const unfit = named.find((f) => !attributes.some((a) => a.key === f.attributeKey && canFill(f.type, a.type)));
+  if (unfit) throw new FormWriteError('attribute_unfit', 400, { key: unfit.key });
+}
+
 /** Create version 1 of a form, as a draft. A key already in use is a 409. */
 export async function createFormDefinition(orgId: string | null, input: z.infer<typeof createFormSchema>): Promise<FormWithFields> {
   refuseEdit(input.fields, new Map(), new Map());
+  await refuseAttributes(orgId, input.fields);
   try {
     return await prisma.formDefinition.create({
       data: {
@@ -139,6 +153,7 @@ export async function saveFormDefinition(definitionId: string, input: z.infer<ty
     }
     const current = new Map(source.fields.map((f) => [f.id, { key: f.key, type: f.type }]));
     refuseEdit(input.fields, await lockedTypes(tx, source.orgId, source.key), current);
+    await refuseAttributes(source.orgId, input.fields, new Set(source.fields.map((f) => `${f.key} ${f.type} ${f.attributeKey}`)));
 
     const kept = new Set(input.fields.map((f) => f.key));
     const carried: FieldInput[] = source.fields
@@ -151,6 +166,7 @@ export async function saveFormDefinition(definitionId: string, input: z.infer<ty
         options: (f.options ?? null) as FieldInput['options'],
         required: false,
         matchable: f.matchable,
+        attributeKey: f.attributeKey,
         archived: true,
       }));
     const rows = [...input.fields, ...carried].map(fieldRow).map((r, i) => {
@@ -250,6 +266,8 @@ export async function saveFormResponses(
   // empty: validateResponse() refused it above.
   const empty = (v: unknown) => v === null || (typeof v === 'string' && v.trim() === '') || (Array.isArray(v) && v.length === 0);
   const cleared = active.filter((f) => f.key in answers && empty(answers[f.key])).map((f) => f.key);
+  const linked = active.filter((f) => f.attributeKey && f.key in answers);
+  const before = linked.length > 0 ? await latestFormAnswers(userId, definition.orgId, definition.key) : new Map<string, unknown>();
   await prisma.$transaction([
     ...active
       .filter((f) => answers[f.key] !== undefined && !empty(answers[f.key]))
@@ -264,6 +282,25 @@ export async function saveFormResponses(
       ? [prisma.formResponse.deleteMany({ where: { userId, fieldKey: { in: cleared }, definition: { orgId: definition.orgId, key: definition.key } } })]
       : []),
   ]);
+  // Only what the person changed: saving the form again must not undo a value the office corrected.
+  await fillAttributes(userId, definition.orgId, linked.filter((f) => JSON.stringify(before.get(f.key) ?? null) !== JSON.stringify(empty(answers[f.key]) ? null : answers[f.key])), answers);
+}
+
+/** Put the answers into the organisation's own fields their questions name. An answer the field cannot take stays an answer only. */
+async function fillAttributes(userId: string, orgId: string | null, fields: FormWithFields['fields'], answers: Record<string, unknown>): Promise<void> {
+  if (!orgId || fields.length === 0) return;
+  const of = { target: 'USER', id: userId } as const;
+  const own = await recordAttributes(orgId, of);
+  const sent: Record<string, string> = {};
+  for (const f of fields) {
+    const attribute = own.find((a) => a.key === f.attributeKey);
+    if (!attribute) continue;
+    const answer = answers[f.key];
+    const cleared = answer === null || (typeof answer === 'string' && answer.trim() === '');
+    const value = cleared ? '' : attributeValueOf(f, attribute, answer);
+    if (value !== null) sent[attribute.id] = value;
+  }
+  await saveRecordAttributes(orgId, of, sent);
 }
 
 /**

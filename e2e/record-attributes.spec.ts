@@ -60,6 +60,27 @@ test('an attribute is filled in on a person and on a company', async ({ page, br
     const mentorFile = async (attr: string) => (await (await page.request.get(`/api/admin/export/mentors?attr=${attr}`)).text());
     expect(await mentorFile('level:Junior')).toMatch(/Level[^]*Junior/);
     expect(await mentorFile('level:Senior')).not.toContain('Junior');
+    // The board narrows by it and by a tag, and only an administrator can ask.
+    await prisma.mentorshipRelation.create({ data: { orgId: org.id, mentorId: mentor.id, menteeId: mentee.id } });
+    const tag = await prisma.tag.create({ data: { orgId: org.id, name: 'Night shift', users: { create: { userId: mentee.id } } } });
+    await page.goto('/admin/board');
+    const onBoard = page.getByText('Attr Mentee');
+    await expect(onBoard.first()).toBeVisible();
+    await page.getByTestId('attribute-filter').selectOption('level:Junior');
+    await expect(onBoard).toHaveCount(0);
+    await page.getByTestId('attribute-filter').selectOption('level:Senior');
+    await page.getByTestId('board-tag-filter').selectOption(tag.id);
+    await expect(onBoard.first()).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`tag=${tag.id}`));
+    // A mentor carries tags too: put on at the mentor's page, and the list narrows by them.
+    await page.goto(`/admin/mentors/${mentor.id}`);
+    await page.getByTestId('tag-editor').getByRole('combobox').selectOption({ label: 'Night shift' });
+    await expect.poll(() => prisma.userTag.count({ where: { userId: mentor.id } })).toBe(1);
+    await page.goto('/admin/mentors');
+    await page.getByTestId('mentors-tag').selectOption(tag.id);
+    await expect(page.getByTestId(`mentor-tags-${mentor.id}`)).toContainText('Night shift');
+    await expect(page).toHaveURL(new RegExp(`tag=${tag.id}`));
+    await page.goto('/admin/candidates?attr=level%3ASenior');
     // And it is a column of the table for whoever wants it.
     await page.getByTestId('list-view-table').click();
     await page.getByTestId('list-columns').click();
@@ -109,6 +130,31 @@ test('an attribute is filled in on a person and on a company', async ({ page, br
     await page.getByTestId('company-attribute-import-apply').click();
     await expect(page.getByTestId('company-attribute-import-report')).toContainText('Imported');
     expect((await prisma.companyAttributeValue.findMany({ where: { orgId: org.id }, select: { companyId: true, value: true } }))).toEqual([{ companyId: company.id, value: 'South' }]);
+
+    // The ticked rows of a list, in one step.
+    await page.goto('/admin/companies');
+    await page.getByTestId('companies-select-all').check();
+    await page.getByTestId('bulk-attribute').selectOption({ label: 'Region' });
+    await page.getByTestId('bulk-attribute-value').fill('West');
+    await page.getByTestId('bulk-attribute-set').click();
+    await expect(page.getByText('Set on 1.')).toBeVisible();
+    const many = (data: object, query = '') => page.request.put(`/api/admin/attributes/values${query}`, { data });
+    expect((await prisma.companyAttributeValue.findMany({ where: { orgId: org.id } })).map((v) => v.value)).toEqual(['West']);
+    expect(await (await many({ ids: [mentee.id, mentor.id, stranger.id], attributeId: level.id, value: 'Junior' })).json()).toEqual({ changed: 1 });
+    expect(await prisma.userAttributeValue.count({ where: { userId: stranger.id } })).toBe(0);
+    expect((await many({ ids: [mentee.id], attributeId: level.id, value: 'Other' })).status()).toBe(400);
+    expect((await many({ ids: [mentee.id], attributeId: region.id, value: 'West' })).status()).toBe(400);
+    expect(await (await many({ ids: [company.id], attributeId: region.id, value: '' }, '?target=COMPANY')).json()).toEqual({ changed: 1 });
+    expect(await prisma.companyAttributeValue.count({ where: { orgId: org.id } })).toBe(0);
+
+    // A number kept as free text finds its record, in the search box and in the list.
+    await many({ ids: [company.id], attributeId: region.id, value: 'V-2036/17' }, '?target=COMPANY');
+    await prisma.company.update({ where: { id: company.id }, data: { contactName: 'Kim Beispiel' } });
+    const box = (await (await page.request.get('/api/search?q=V-2036')).json()).companies;
+    expect(box).toMatchObject([{ id: company.id, contact: 'V-2036/17' }]);
+    await prisma.companyTag.create({ data: { companyId: company.id, tagId: tag.id } });
+    expect(await (await page.request.get(`/api/companies/${company.id}/export`)).json()).toMatchObject({ attributes: [{ key: 'region', value: 'V-2036/17' }], tags: [{ name: 'Night shift' }], todos: [] });
+    for (const q of ['2036/17', 'kim beispiel']) expect((await (await page.request.get(`/api/companies?search=${encodeURIComponent(q)}`)).json()).total).toBe(1);
 
     const mentorPage = await ctx.newPage();
     await signInAndSettle(mentorPage, emails[1], 'RecAttr12345', '/mentor');

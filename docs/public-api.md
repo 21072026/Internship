@@ -130,7 +130,7 @@ nor a project (a group-conversation call) has no org anchor and is not exposed.
 `updatedAt` on `MentorshipRelation`, `InteractionLog`, `Meeting` and
 `Requisition` was added for the keyset (#1990) with `@default(now())`, so
 existing rows start at the deploy instant. A delta walk does not see everything: deletions
-are not reported, and a candidate's `stage` or a company's `openRequisitionCount` changes
+are not reported, and a candidate's `stage`, a company's `openRequisitionCount` and the `attributes` and `tags` of both change
 without moving that row (the spec says so per field). It is stamped by Prisma; a raw SQL
 `UPDATE` does not move it.
 
@@ -194,7 +194,7 @@ so no key can exist there and the write API is unreachable — no entry of its o
 | Operation | Scope | Domain path | Domain refusals |
 |---|---|---|---|
 | `POST /candidates` | `candidates:write` | `prisma.user.create` as MENTEE in the key's org, password nobody knows (claimed by reset) — like the CSV import | `409 duplicate_candidate` (`matches[]`): e-mail in use in this world (id only if in the key's org); a look-alike by `findPossibleDuplicates` unless `allowPossibleDuplicate: true` |
-| `PATCH /candidates/{id}` | `candidates:write` | `planFieldUpdates(…, { authoritative: true })` (`src/lib/externalSyncPolicy.ts`) — a blank value is no opinion | `.strict()`: `role`, `orgId`, `email`, credentials → `422 unrecognized_keys` |
+| `PATCH /candidates/{id}` | `candidates:write` | `planFieldUpdates(…, { authoritative: true })` (`src/lib/externalSyncPolicy.ts`) — a blank value is no opinion; `attributes` (the organisation's own fields by key) through `saveRecordAttributes()`, all or none, `""` takes a value off | `.strict()`: `role`, `orgId`, `email`, credentials → `422 unrecognized_keys` |
 | `PATCH /relationships/{id}/stage` | `relationships:write` | `stageMoveData()` + guarded `updateMany` + `recordStageMove()` (actor null, cause `api key <id>`) — history, notification, webhook, SLA | `422 unknown_stage` (keys, not labels), `422` drop-off reason, `409 invalid_transition` (not ACTIVE), `409 stage_gate_blocked` (the stage's entry gate is not met; `gate` names what is missing — #1589), `409 stage_conflict` (moved meanwhile) |
 | `POST /interactions` | `interactions:write` | `createInteraction()` (`src/lib/interactionWrite.ts`), shared with `POST /api/interactions` — one `interaction.logged` | `404` for another org's relationship |
 

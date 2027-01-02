@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "**A form question can fill one of the organisation's own fields** — on `/admin/forms/[id]` a question names an attribute of people (`FormField.attributeKey`); the answer given at registration, onboarding, in the profile or on a public application is also stored there, where lists, reports, announcements and eligibility rules read it. Picking a list field on a new choice question takes over its options.",
+  "notes": {
+    "en": [
+      "A question in your forms can fill one of your own fields: what people answer is then there in lists, filters and reports."
+    ],
+    "tr": [
+      "Formlarındaki bir soru artık kendi alanlarından birini doldurabiliyor: verilen cevap listelerde, süzgeçlerde ve raporlarda hazır."
+    ],
+    "de": [
+      "Eine Frage in euren Formularen kann eines eurer eigenen Felder füllen: Die Antwort steht dann in Listen, Filtern und Berichten bereit."
+    ]
+  }
+}

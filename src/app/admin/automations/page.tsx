@@ -147,6 +147,7 @@ export default function AdminAutomationsPage() {
       case 'hasCompany': return { field, op: 'eq', value: true };
       case 'fromStage': return { field, op: 'in', value: firstStage ? [firstStage] : [] };
       case 'toStage': return { field, op: 'in', value: firstStage ? [firstStage] : [] };
+      case 'tag': return { field, op: 'has', value: refs.tags[0]?.id ?? '' };
       default: return { field: 'daysInFromStage', op: 'gte', value: 7 };
     }
   };
@@ -157,7 +158,7 @@ export default function AdminAutomationsPage() {
       case 'setStageDeadline': return { type, days: 5 };
       case 'assignGoalFromTemplate': return { type, templateId: refs.goalTemplates[0]?.id ?? '' };
       case 'requireDocument': return { type, requirementId: refs.documentRequirements[0]?.id ?? '' };
-      default: return { type: 'addTag', tagId: refs.tags[0]?.id ?? '' };
+      default: return { type, tagId: refs.tags[0]?.id ?? '' };
     }
   };
   const newDraft = (): Draft => ({ id: null, name: '', trigger: 'STAGE_ENTRY', stageKey: firstStage, delayMinutes: 0, conditions: [], actions: [defaultAction('notifyRole')] });
@@ -225,6 +226,14 @@ export default function AdminAutomationsPage() {
     </>
   );
 
+  const optionSelect = (label: string, value: string, options: Option[], onChange: (v: string) => void) => (
+    <select aria-label={label} className={selectCls} value={value} onChange={(e) => onChange(e.target.value)}>
+      {!value && <option value="">{A.choose}</option>}
+      {value && !options.some((o) => o.id === value) && <option value={value}>{A.goneOption}</option>}
+      {options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+    </select>
+  );
+
   const valueEditor = (c: AutomationCondition, set: (c: AutomationCondition) => void) => {
     if (c.field === 'kind') {
       return (
@@ -243,16 +252,9 @@ export default function AdminAutomationsPage() {
       );
     }
     if (c.field === 'fromStage' || c.field === 'toStage') return stageMulti(A.fields[c.field], c.value, (v) => set({ ...c, value: v }));
+    if (c.field === 'tag') return optionSelect(A.fields.tag, c.value, refs.tags, (v) => set({ ...c, value: v }));
     return <Input type="number" aria-label={A.fields[c.field]} min={0} max={3650} value={c.value} onChange={(e) => set({ ...c, value: Math.max(0, Number(e.target.value) || 0) })} />;
   };
-
-  const optionSelect = (label: string, value: string, options: Option[], onChange: (v: string) => void) => (
-    <select aria-label={label} className={selectCls} value={value} onChange={(e) => onChange(e.target.value)}>
-      {!value && <option value="">{A.choose}</option>}
-      {value && !options.some((o) => o.id === value) && <option value={value}>{A.goneOption}</option>}
-      {options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
-    </select>
-  );
 
   const actionParams = (a: AutomationAction, set: (a: AutomationAction) => void) => {
     switch (a.type) {

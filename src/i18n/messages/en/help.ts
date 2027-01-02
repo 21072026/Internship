@@ -803,6 +803,7 @@ const messages = {
           'Filters you need often are kept with “Save view”, and you can share the view with your team. The little house on an open view makes the list start with it every time. Large lists can be shown as a table and downloaded as CSV.',
           'The pin next to the open page in the menu keeps it at the top.',
           'Under “Notes” on the page of a candidate or mentor you can write internal notes, even before a mentor is assigned. The person never sees them; on a paired candidate, “The mentor may read it too” shares a note with the mentor.',
+          'Fields of your own, a department or a region, are made under “Attributes”. Fill them in on the person’s or company’s page, for the ticked rows or from a file; then filter the list by them or show them as a column.',
         ],
       },
       'programme-end': {

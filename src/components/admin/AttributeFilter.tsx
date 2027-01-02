@@ -27,7 +27,7 @@ export const attributeCell = (c: AttributeColumn, values: { value: string; attri
  * Narrows a list to one value of one of the organisation's own list attributes
  * (`?attr=<key>:<value>`). Nothing is drawn where there is none to choose from.
  */
-export function AttributeFilter({ of: got, value, onChange, className }: { of: ReturnType<typeof useListAttributes>; value: string; onChange: (value: string) => void; className?: string }) {
+export function AttributeFilter({ of: got, value, onChange, className, compact }: { of: ReturnType<typeof useListAttributes>; value: string; onChange: (value: string) => void; className?: string; /** Beside the low controls of a toolbar. */ compact?: boolean }) {
   const t = useT();
   const locale = useLocale();
   const options = got.items
@@ -41,6 +41,7 @@ export function AttributeFilter({ of: got, value, onChange, className }: { of: R
     <div className={className}>
       <Select
         data-testid="attribute-filter"
+        className={compact ? 'min-h-0 px-3 py-1.5' : undefined}
         aria-label={t.recordAttributes.title}
         options={[{ value: '', label: `${t.recordAttributes.title}: ${t.common.all}` }, ...options]}
         value={asked ? value : ''}

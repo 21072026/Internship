@@ -1,16 +1,17 @@
 // What a stored rule names by id (#4842). Server-only.
 //
-// An automation step names a tag, a document requirement or a goal template; a
+// An automation step names a tag, a document requirement or a goal template, and
+// a condition of it names a tag; a
 // nudge segment names tags and cohorts. The ids sit in the rule's JSON, so no
 // foreign key guards them: deleting the tag leaves the rule behind. For most
 // rules that only means "matches nobody", but "does not have tag X" matches
 // EVERYBODY once X is gone. So a nudge that names a gone row does not run
-// (./nudges/evaluate.ts), both rule lists say so, the delete dialogs count the
+// (./nudges/evaluate.ts), nor an automation whose condition does (./automation/engine.ts), both rule lists say so, the delete dialogs count the
 // rules, and merging two tags moves the rules and saved views along.
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { resolvePipelineStages } from '@/lib/pipelineStages';
-import { readStoredRule, referencedRow, type AutomationAction } from '@/lib/automation/rule';
+import { conditionTagIds, readStoredRule, referencedRow, type AutomationAction, type AutomationCondition } from '@/lib/automation/rule';
 import { readStoredNudge, type Segment } from '@/lib/nudges/rule';
 
 export interface RuleRef {
@@ -20,7 +21,15 @@ export interface RuleRef {
 
 export const refKey = (ref: RuleRef) => `${ref.kind}:${ref.id}`;
 
-export const automationRefs = (actions: readonly AutomationAction[]): RuleRef[] => actions.map(referencedRow).filter((r) => r !== null);
+export interface AutomationParts {
+  conditions: readonly AutomationCondition[];
+  actions: readonly AutomationAction[];
+}
+
+export const automationRefs = (rule: AutomationParts): RuleRef[] => [
+  ...conditionTagIds(rule.conditions).map((id): RuleRef => ({ kind: 'tag', id })),
+  ...rule.actions.map(referencedRow).filter((r) => r !== null),
+];
 
 export function nudgeRefs(segment: Segment): RuleRef[] {
   return segment.conditions.flatMap((c): RuleRef[] =>
@@ -69,7 +78,7 @@ async function rulesOf(db: Prisma.TransactionClient, orgId: string) {
   ]);
   return {
     nudges: nudges.flatMap((r) => { const s = readStoredNudge(r); return s ? [{ id: r.id, segment: s.segment }] : []; }),
-    automations: automations.flatMap((r) => { const s = readStoredRule(r); return s ? [{ id: r.id, actions: s.actions }] : []; }),
+    automations: automations.flatMap((r) => { const s = readStoredRule(r); return s ? [{ id: r.id, conditions: s.conditions, actions: s.actions }] : []; }),
   };
 }
 
@@ -79,7 +88,7 @@ export async function rulesNaming(orgId: string, ref: RuleRef): Promise<Record<s
   const names = (refs: RuleRef[]) => refs.some((r) => refKey(r) === refKey(ref));
   const counts = {
     nudgeRules: rules.nudges.filter((r) => names(nudgeRefs(r.segment))).length,
-    automationRules: rules.automations.filter((r) => names(automationRefs(r.actions))).length,
+    automationRules: rules.automations.filter((r) => names(automationRefs(r))).length,
   };
   return Object.fromEntries(Object.entries(counts).filter(([, n]) => n > 0));
 }
@@ -91,15 +100,18 @@ export async function moveTagReferences(tx: Prisma.TransactionClient, orgId: str
     const conditions = r.segment.conditions.map((c) => (c.field === 'tag' && c.value === from ? { ...c, value: to } : c));
     await tx.nudgeRule.updateMany({ where: { id: r.id, orgId }, data: { segment: { conditions } } });
   }
-  for (const r of rules.automations.filter((a) => automationRefs(a.actions).some((x) => x.kind === 'tag' && x.id === from))) {
-    const actions = r.actions.map((a) => (a.type === 'addTag' && a.tagId === from ? { ...a, tagId: to } : a));
-    await tx.automationRule.updateMany({ where: { id: r.id, orgId }, data: { actions } });
+  for (const r of rules.automations.filter((a) => automationRefs(a).some((x) => x.kind === 'tag' && x.id === from))) {
+    const conditions = r.conditions.map((c) => (c.field === 'tag' && c.value === from ? { ...c, value: to } : c));
+    const actions = r.actions.map((a) => ((a.type === 'addTag' || a.type === 'removeTag') && a.tagId === from ? { ...a, tagId: to } : a));
+    await tx.automationRule.updateMany({ where: { id: r.id, orgId }, data: { conditions, actions } });
   }
-  for (const v of await tx.savedView.findMany({ where: { orgId, surface: 'candidates' }, select: { id: true, filters: true } })) {
+  // Lists that take several tags keep them in `tags`, the ones with a single choice in `tag`.
+  for (const v of await tx.savedView.findMany({ where: { orgId }, select: { id: true, filters: true } })) {
     const filters = v.filters as Prisma.JsonObject | null;
-    const tags = typeof filters?.tags === 'string' ? filters.tags.split(',') : [];
-    if (!tags.includes(from)) continue;
-    const next = [...new Set(tags.map((t) => (t === from ? to : t)))].join(',');
-    await tx.savedView.updateMany({ where: { id: v.id, orgId }, data: { filters: { ...filters, tags: next } } });
+    const next = Object.fromEntries((['tags', 'tag'] as const).flatMap((k) => {
+      const ids = typeof filters?.[k] === 'string' ? filters[k].split(',') : [];
+      return ids.includes(from) ? [[k, [...new Set(ids.map((t) => (t === from ? to : t)))].join(',')]] : [];
+    }));
+    if (Object.keys(next).length > 0) await tx.savedView.updateMany({ where: { id: v.id, orgId }, data: { filters: { ...filters, ...next } } });
   }
 }

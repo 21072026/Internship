@@ -29,7 +29,12 @@ writer is `src/lib/forms/definitions.ts`.
 3. **A key's type is fixed** once any version of the form was published (`field_type_locked`,
    409); sending an existing field's id with another key is `field_key_locked` (409).
 4. **Free text is never matchable** — `canBeMatchable()`, refused at the write (`not_matchable`, 400).
-5. **One live version.** `publishFormDefinition()` archives the older published versions in the
+5. **A question may fill one of the organisation's own fields** (`FormField.attributeKey`, the key of an
+   `OrgAttribute` of people). Which question fits which field and what an answer becomes there is
+   `src/lib/forms/attributeLink.ts`; `saveFormResponses()` writes it through `saveRecordAttributes()`, only
+   when the answer changed, so a value corrected by hand survives the next save of the form. A question that
+   names a field of another kind is `attribute_unfit` (400); a deleted field is ignored, the answer stays.
+6. **One live version.** `publishFormDefinition()` archives the older published versions in the
    same transaction; publishing twice is a 409.
 
 ## API (ADMIN, own tenant; another tenant's form is 404)

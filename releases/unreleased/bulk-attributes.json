@@ -1,0 +1,24 @@
+{
+  "bump": "minor",
+  "changelog": "One of the organisation's own attributes is set on, or taken off, every ticked row of the candidate and company lists (`PUT /api/admin/attributes/values`, up to 200 at once). The board filters by a tag and by a list attribute (`?tag=`, `?attr=`). The search box and the candidate and company lists find a record by a free-text attribute, and the company list by the people to call there. Mentors carry tags as well: on `/admin/mentors/[id]`, in the list's filter and in its file. `GET /api/companies/[id]/export` carries the company's own fields, tags and to-dos. The administration guide explains own fields.",
+  "notes": {
+    "en": [
+      "Fill in one of your own fields for many people or companies at once: tick them in the list and choose the value.",
+      "The board can be narrowed to one tag or to one value of your own fields.",
+      "A contract or customer number kept in one of your own fields now finds its record in the search.",
+      "Mentors can carry tags too, and the mentor list can be narrowed to one."
+    ],
+    "tr": [
+      "Kendi alanlarından birini birçok kişi ya da şirket için birlikte doldur: listede işaretle, değeri seç.",
+      "Pano tek bir etikete ya da kendi alanlarından bir değere göre süzülebilir.",
+      "Kendi alanlarından birinde tuttuğun sözleşme ya da müşteri numarası artık aramada kaydı bulur.",
+      "Mentorlara da etiket verebilir, mentor listesini etikete göre süzebilirsin."
+    ],
+    "de": [
+      "Füll eines deiner eigenen Felder für viele Personen oder Unternehmen auf einmal aus: in der Liste anhaken und den Wert wählen.",
+      "Das Board lässt sich auf einen Tag oder auf einen Wert deiner eigenen Felder eingrenzen.",
+      "Eine Vertrags- oder Kundennummer in einem deiner eigenen Felder findet jetzt in der Suche ihren Datensatz.",
+      "Auch Mentoren können Tags tragen, und die Mentorenliste lässt sich danach filtern."
+    ]
+  }
+}

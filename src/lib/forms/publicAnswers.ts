@@ -17,7 +17,7 @@ import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { approvedApplicationWhere } from '@/lib/approvedMentorApplication';
-import { activeForms } from '@/lib/forms/active';
+import { activeForms, publicForm, type PublicForm } from '@/lib/forms/active';
 import { fieldDef, FormWriteError, saveFormResponses, type FormWithFields } from '@/lib/forms/definitions';
 import { validateResponse, type ValidationErrorKey } from '@/lib/forms/schema';
 import { logger } from '@/lib/logger';
@@ -29,6 +29,9 @@ export const publicAnswersSchema = z
   .optional();
 
 export type StagedAnswers = { definitionId: string; answers: Record<string, unknown> }[];
+
+/** The stored shape, read back. */
+const stagedSchema = z.array(z.object({ definitionId: z.string(), answers: z.record(z.string(), z.unknown()) }));
 
 export type PublicAnswerCheck =
   | { ok: true; staged: StagedAnswers }
@@ -61,13 +64,30 @@ export async function checkPublicAnswers(orgId: string | null, role: 'MENTEE' | 
 }
 
 /**
+ * Staged answers as an admin reads them before deciding: every question of each form with what was
+ * answered. The form as it was asked, even when it was changed or retired since.
+ */
+export async function stagedFormAnswers(orgId: string | null, staged: unknown): Promise<(PublicForm & { answers: Record<string, unknown> })[]> {
+  const parsed = stagedSchema.safeParse(staged);
+  if (!parsed.success || parsed.data.length === 0) return [];
+  const forms = await prisma.formDefinition.findMany({
+    where: { orgId, id: { in: parsed.data.map((s) => s.definitionId) } },
+    include: { fields: { orderBy: { sortOrder: 'asc' } } },
+  });
+  return parsed.data.flatMap(({ definitionId, answers }) => {
+    const form = forms.find((f) => f.id === definitionId);
+    return form ? [{ ...publicForm(form), answers }] : [];
+  });
+}
+
+/**
  * Write staged answers onto `userId`. Each definition is re-read and the
  * answers re-validated by saveFormResponses(); a definition that is gone, or
  * answers that no longer validate, are skipped and logged — the account
  * creation they ride on must never fail over a questionnaire.
  */
 export async function writeStagedAnswers(userId: string, staged: unknown): Promise<number> {
-  const parsed = z.array(z.object({ definitionId: z.string(), answers: z.record(z.string(), z.unknown()) })).safeParse(staged);
+  const parsed = stagedSchema.safeParse(staged);
   if (!parsed.success) return 0;
   let written = 0;
   for (const { definitionId, answers } of parsed.data) {

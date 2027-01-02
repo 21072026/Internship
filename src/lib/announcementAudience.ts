@@ -17,9 +17,11 @@
 //     programme reaches its active pairs on both sides; a stage reaches the
 //     mentees standing in it; a company reaches its own accounts and the
 //     mentees placed with it.
+//   * Each of the organisation's own fields is a dimension of its own.
 
 import { z } from 'zod';
 import type { Prisma } from '@prisma/client';
+import { MAX_VALUE_LENGTH, parseAttributeFilter } from '@/lib/orgAttributesRule';
 
 export const AUDIENCE_ROLES = ['ADMIN', 'MENTOR', 'MENTEE', 'COMPANY'] as const;
 
@@ -31,6 +33,8 @@ const audienceSchema = z.object({
   stages: z.array(z.string().min(1).max(64)).max(50).optional(),
   companyIds: ids.optional(),
   tagIds: ids.optional(),
+  /** `<key>:<value>` of the organisation's own fields, as the lists write them (`attributeFilterValue()`). */
+  attributes: z.array(z.string().max(65 + MAX_VALUE_LENGTH).refine((s) => parseAttributeFilter(s) !== null)).max(50).optional(),
 });
 
 export type Audience = z.infer<typeof audienceSchema>;
@@ -77,5 +81,11 @@ export function audienceWhere(audience: Audience | null): Prisma.UserWhereInput 
     });
   }
   if (audience.tagIds) and.push({ tags: { some: { tagId: { in: audience.tagIds } } } });
+  const byField = new Map<string, string[]>();
+  for (const raw of audience.attributes ?? []) {
+    const field = parseAttributeFilter(raw);
+    if (field) byField.set(field.key, [...(byField.get(field.key) ?? []), field.value]);
+  }
+  for (const [key, values] of byField) and.push({ attributeValues: { some: { value: { in: values }, attribute: { key } } } });
   return and.length === 1 ? and[0] : { AND: and };
 }

@@ -93,6 +93,33 @@ export async function saveRecordAttributes(orgId: string, of: RecordRef, sent: R
   return { ok: true, changed };
 }
 
+/** One value on several records, which the caller has checked are the organisation's; '' takes it off. Says which of them changed. */
+export async function setAttributeOnMany(orgId: string, target: AttributeTarget, ids: string[], attributeId: string, raw: string): Promise<{ ok: true; key: string; changed: string[] } | { ok: false; code: string }> {
+  const attribute = await prisma.orgAttribute.findFirst({ where: { id: attributeId, orgId, appliesTo: target }, select: { key: true, type: true, options: true } });
+  if (!attribute) return { ok: false, code: 'unknown_attribute' };
+  const got = raw.trim() ? normalizeValue(attribute, raw) : null;
+  if (got && !got.ok) return { ok: false, code: got.code };
+  const value = got?.value ?? null;
+  const have = target === 'USER'
+    ? (await prisma.userAttributeValue.findMany({ where: { orgId, attributeId, userId: { in: ids } }, select: { userId: true, value: true } })).map((r) => [r.userId, r.value] as const)
+    : (await prisma.companyAttributeValue.findMany({ where: { orgId, attributeId, companyId: { in: ids } }, select: { companyId: true, value: true } })).map((r) => [r.companyId, r.value] as const);
+  const held = new Map<string, string>(have);
+  const changed = ids.filter((id) => (held.get(id) ?? null) !== value);
+  if (changed.length > 0) {
+    const writes: Prisma.PrismaPromise<unknown>[] = target === 'USER'
+      ? [
+          prisma.userAttributeValue.deleteMany({ where: { orgId, attributeId, userId: { in: changed } } }),
+          ...(value === null ? [] : [prisma.userAttributeValue.createMany({ data: changed.map((userId) => ({ orgId, attributeId, userId, value })), skipDuplicates: true })]),
+        ]
+      : [
+          prisma.companyAttributeValue.deleteMany({ where: { orgId, attributeId, companyId: { in: changed } } }),
+          ...(value === null ? [] : [prisma.companyAttributeValue.createMany({ data: changed.map((companyId) => ({ orgId, attributeId, companyId, value })), skipDuplicates: true })]),
+        ];
+    await prisma.$transaction(writes);
+  }
+  return { ok: true, key: attribute.key, changed };
+}
+
 /** A list file with one more column per attribute; `ids` are the records behind its rows, in order. */
 export async function withAttributeColumns(sheet: Sheet, orgId: string, target: AttributeTarget, ids: string[], locale: string): Promise<Sheet> {
   const attributes = await prisma.orgAttribute.findMany({

@@ -348,6 +348,7 @@ const messages: typeof en = {
       fromStage: "Geldiği aşama",
       toStage: "Geçtiği aşama",
       daysInFromStage: "Önceki aşamadaki gün",
+      tag: "Etiket",
     },
     ops: {
       eq: "şu:",
@@ -356,6 +357,8 @@ const messages: typeof en = {
       notIn: "şunların hiçbiri:",
       gte: "en az",
       lte: "en çok",
+      has: "taşıyor",
+      notHas: "taşımıyor",
     },
     kinds: {
       PLACEMENT: "Yerleştirme",
@@ -388,6 +391,10 @@ const messages: typeof en = {
       addTag: {
         label: "Etiket ekle",
         help: "Etiketlerinden birini adaya ekler.",
+      },
+      removeTag: {
+        label: "Etiket kaldır",
+        help: "Etiketlerinden birini adaydan kaldırır.",
       },
     },
     roles: {
@@ -447,9 +454,11 @@ const messages: typeof en = {
       left_stage: "başka aşamaya geçmiş",
       already_satisfied: "belge zaten var",
       already_tagged: "etiket zaten var",
+      not_tagged: "etiket zaten yok",
       user_limit: "etiket sınırına ulaşmış",
       outcome_stage: "sonuç aşaması",
       invalid_rule: "Kural eksikti.",
+      tag_gone: "Koşullarındaki bir etiket artık yok.",
     },
     stepStatus: {
       ok: "yapıldı",
@@ -469,6 +478,10 @@ const messages: typeof en = {
   // The organisation's own attributes on one person's or company's page.
   recordAttributes: {
     title: 'Öznitelikler',
+    bulkSet: 'Seçilenlere yaz',
+    bulkClear: 'Seçilenlerden kaldır',
+    bulkDone: '{n} kayda yazıldı.',
+    bulkCleared: '{n} kayıttan kaldırıldı.',
     refused: {
       too_long: 'Bu çok uzun.',
       not_an_option: 'Listedeki seçeneklerden birini seç.',
@@ -507,9 +520,10 @@ const messages: typeof en = {
     remove: 'Sil',
     removeTitle: 'Öznitelik silinsin mi?',
     removeConfirm: '“{name}” ve {n} kişinin değerleri silinsin mi? Bu geri alınamaz.',
-    removeReferenced: 'Bu öznitelik {views} kayıtlı görünüm ve {subscriptions} zamanlanmış rapor tarafından kullanılıyor. Silinirse bunlar kırılımsız rapora döner.',
+    removeReferenced: 'Bu öznitelik {views} kayıtlı görünüm ve {subscriptions} zamanlanmış rapor tarafından kullanılıyor. Silinirse onlardan da çıkar: rapor artık buna göre kırılmaz, liste buna göre süzülmez.',
     removeAnyway: 'Yine de silinsin mi?',
     removeRuleSets: '{n} eşleştirme kural seti bu özniteliği kullanıyor. Silinirse o satır artık kimse için sayılmaz.',
+    removeAnnouncements: '{n} zamanlanmış duyuru, kime gideceğini bu özniteliğe göre seçiyor. Silinirse kimseye ulaşmaz.',
     removeMapping: 'Girişte bu özniteliği dizininden dolduran eşleme de silinir.',
     removeAdmission: '{n} uygunluk kuralı bu özniteliği kullanıyor. Öznitelik silinirse kurallar yanlış kişileri kabul eder ya da reddeder. Önce bu kuralları sil ya da değiştir.',
     removeAdmissionOrgWide: 'Kurum geneli kurallar',

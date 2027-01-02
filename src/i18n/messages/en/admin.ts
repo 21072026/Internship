@@ -348,6 +348,7 @@ const messages = {
       fromStage: "Came from",
       toStage: "Moved to",
       daysInFromStage: "Days in the previous stage",
+      tag: "Tag",
     },
     ops: {
       eq: "is",
@@ -356,6 +357,8 @@ const messages = {
       notIn: "is none of",
       gte: "at least",
       lte: "at most",
+      has: "has",
+      notHas: "does not have",
     },
     kinds: {
       PLACEMENT: "Placement",
@@ -388,6 +391,10 @@ const messages = {
       addTag: {
         label: "Add a tag",
         help: "Puts one of your tags on the candidate.",
+      },
+      removeTag: {
+        label: "Remove a tag",
+        help: "Takes one of your tags off the candidate.",
       },
     },
     roles: {
@@ -447,9 +454,11 @@ const messages = {
       left_stage: "already on another stage",
       already_satisfied: "the document is already there",
       already_tagged: "already has the tag",
+      not_tagged: "does not have the tag",
       user_limit: "has the maximum number of tags",
       outcome_stage: "outcome stage",
       invalid_rule: "The rule was not complete.",
+      tag_gone: "A tag in its conditions no longer exists.",
     },
     stepStatus: {
       ok: "done",
@@ -469,6 +478,10 @@ const messages = {
   // The organisation's own attributes on one person's or company's page.
   recordAttributes: {
     title: 'Attributes',
+    bulkSet: 'Set for the selection',
+    bulkClear: 'Take off the selection',
+    bulkDone: 'Set on {n}.',
+    bulkCleared: 'Taken off {n}.',
     refused: {
       too_long: 'This is too long.',
       not_an_option: 'Choose one of the options on the list.',
@@ -507,9 +520,10 @@ const messages = {
     remove: 'Delete',
     removeTitle: 'Delete attribute?',
     removeConfirm: 'Delete “{name}” and the values of {n} people? This cannot be undone.',
-    removeReferenced: 'This attribute is used by {views} saved view(s) and {subscriptions} scheduled report(s). Deleting it turns them into the unsliced report.',
+    removeReferenced: 'This attribute is used by {views} saved view(s) and {subscriptions} scheduled report(s). Deleting it takes it out of them: a report is no longer sliced by it, a list no longer filtered.',
     removeAnyway: 'Delete anyway?',
     removeRuleSets: '{n} matching rule set(s) use this attribute. Without it, that line no longer counts for anyone.',
+    removeAnnouncements: '{n} scheduled announcement(s) choose their readers by this attribute. Deleted, they reach nobody.',
     removeMapping: 'The mapping that fills it from your directory at sign-in is deleted with it.',
     removeAdmission: '{n} eligibility rule(s) use this attribute. Without it they would admit or refuse the wrong people. Delete or replace those rules first.',
     removeAdmissionOrgWide: 'Organisation-wide rules',

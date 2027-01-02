@@ -20,6 +20,19 @@ import { Prisma } from '@prisma/client';
 const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
 
 // ── Candidates ───────────────────────────────────────────────────────────────
+/** What the organisation itself keeps on a person or a company: its own fields by key, and its tags by name. */
+const ownDataSelect = {
+  attributeValues: { select: { value: true, attribute: { select: { key: true } } } },
+  tags: { select: { tag: { select: { name: true } } } },
+} as const;
+
+function ownData(r: { attributeValues: { value: string; attribute: { key: string } }[]; tags: { tag: { name: string } }[] }) {
+  return {
+    attributes: Object.fromEntries(r.attributeValues.map((v) => [v.attribute.key, v.value])),
+    tags: r.tags.map((x) => x.tag.name).sort(),
+  };
+}
+
 export const candidateSelect = {
   id: true,
   fullName: true,
@@ -30,6 +43,7 @@ export const candidateSelect = {
   createdAt: true,
   updatedAt: true,
   menteeRelations: { where: { status: 'ACTIVE' }, take: 1, select: { pipelineStatus: true } },
+  ...ownDataSelect,
 } satisfies Prisma.UserSelect;
 
 export function serializeCandidate(m: Prisma.UserGetPayload<{ select: typeof candidateSelect }>) {
@@ -41,9 +55,15 @@ export function serializeCandidate(m: Prisma.UserGetPayload<{ select: typeof can
     graduationYear: m.graduationYear,
     skills: m.skills,
     stage: m.menteeRelations[0]?.pipelineStatus ?? null,
+    ...ownData(m),
     createdAt: iso(m.createdAt),
     updatedAt: iso(m.updatedAt),
   };
+}
+
+/** The same candidate for the partner who referred them (a SOURCE owner's key): without what the organisation notes for itself. */
+export function candidateForSource({ attributes: _attributes, tags: _tags, ...rest }: ReturnType<typeof serializeCandidate>) {
+  return rest;
 }
 
 // ── Relationships ────────────────────────────────────────────────────────────
@@ -156,6 +176,7 @@ export const companySelect = {
   createdAt: true,
   updatedAt: true,
   _count: { select: { requisitions: { where: { status: 'OPEN' } } } },
+  ...ownDataSelect,
 } satisfies Prisma.CompanySelect;
 
 export function serializeCompany(c: Prisma.CompanyGetPayload<{ select: typeof companySelect }>) {
@@ -166,6 +187,7 @@ export function serializeCompany(c: Prisma.CompanyGetPayload<{ select: typeof co
     industry: c.industry,
     size: c.size,
     openRequisitionCount: c._count.requisitions,
+    ...ownData(c),
     createdAt: iso(c.createdAt),
     updatedAt: iso(c.updatedAt),
   };

@@ -25,6 +25,7 @@ test.describe('form builder', () => {
 
   test.afterAll(async () => {
     await prisma.formDefinition.deleteMany({ where: { orgId } });
+    await prisma.orgAttribute.deleteMany({ where: { orgId } });
     for (const email of [admin, mentor]) await cleanupByEmail(email);
     await prisma.organization.deleteMany({ where: { id: orgId } });
     await prisma.$disconnect();
@@ -95,6 +96,55 @@ test.describe('form builder', () => {
     // The API refuses matchable free text too, not only the toggle.
     const refused = await page.request.put(`/api/admin/forms/${formId}`, { data: { fields: [{ key: 'bio', type: 'TEXT', labels: { en: 'x', tr: 'x', de: 'x' }, matchable: true }] } });
     expect([refused.status(), (await refused.json()).code]).toEqual([400, 'not_matchable']);
+  });
+
+  test('a question fills one of the organisation’s own fields', async ({ page, browser }) => {
+    test.slow();
+    const region = await prisma.orgAttribute.create({ data: { orgId, key: 'region', labelEn: 'Region', labelTr: '', labelDe: '', type: 'SELECT', options: ['North', 'South'] } });
+    await signInAndSettle(page, admin, PW, '/admin');
+    const made = await page.request.post('/api/admin/forms', { data: { key: `profile_${stamp}`, audience: 'MENTOR', surface: 'PROFILE', fields: [] } });
+    const formId = (await made.json()).form.id as string;
+    await gotoSettled(page, `/admin/forms/${formId}`);
+
+    // Naming the field on a new choice brings its options along; a question of another kind is not offered it.
+    await page.getByTestId('builder-add-NUMBER').click();
+    await expect(page.getByTestId('builder-fills-0')).toHaveCount(0);
+    await page.getByTestId('builder-field-0').getByRole('button', { name: 'Remove' }).click();
+    await page.getByTestId('builder-add-SELECT').click();
+    await page.getByTestId('builder-fills-0').selectOption('region');
+    await expect(page.getByTestId('builder-option-0-1-value')).toHaveValue('South');
+    await page.getByTestId('builder-key-0').fill('where');
+    for (const l of ['en', 'tr', 'de'] as const) await page.getByTestId(`builder-label-0-${l}`).fill(`Where ${l}`);
+    await page.getByTestId('builder-option-0-1-value').fill('elsewhere');
+    await expect(page.getByTestId('builder-fills-lost-0')).toHaveCount(0);
+    await page.getByTestId('builder-add-option-0').click();
+    await page.getByTestId('builder-option-0-2-value').fill('abroad');
+    await expect(page.getByTestId('builder-fills-lost-0')).toContainText('abroad');
+    for (const l of ['en', 'tr', 'de'] as const) await page.getByTestId(`builder-option-0-2-${l}`).fill('Abroad');
+    await page.getByTestId('builder-publish').click();
+    await page.getByRole('button', { name: /^Publish$/ }).last().click();
+    await expect(page.getByTestId('form-version-badge')).toContainText('Live', { timeout: 30_000 });
+    const refused = await page.request.put(`/api/admin/forms/${formId}`, { data: { fields: [{ key: 'years', type: 'NUMBER', labels: { en: 'x' }, attributeKey: 'region' }] } });
+    expect([refused.status(), (await refused.json()).code]).toEqual([400, 'attribute_unfit']);
+
+    const own = await browser.newPage();
+    await signInAndSettle(own, mentor, PW, '/mentor');
+    const { id: userId } = await prisma.user.findFirstOrThrow({ where: { email: mentor, orgId }, select: { id: true } });
+    const stored = async () => (await prisma.userAttributeValue.findFirst({ where: { userId, attributeId: region.id } }))?.value ?? null;
+    const answer = async (where: string | null) => expect((await own.request.put('/api/forms/responses', { data: { definitionId: formId, answers: { where } } })).status()).toBe(200);
+    await answer('North');
+    expect(await stored()).toBe('North');
+    // The option goes by another value there, and is found by its name.
+    await answer('elsewhere');
+    expect(await stored()).toBe('South');
+    // Corrected by hand: the same answer again does not undo it, and neither does one without a counterpart.
+    await prisma.userAttributeValue.updateMany({ where: { userId, attributeId: region.id }, data: { value: 'North' } });
+    await answer('elsewhere');
+    await answer('abroad');
+    expect(await stored()).toBe('North');
+    await answer(null);
+    expect(await stored()).toBeNull();
+    await own.close();
   });
 
   test('a non-admin gets 403 from every forms route', async ({ page }) => {

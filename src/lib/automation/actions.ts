@@ -169,6 +169,13 @@ async function addTag(action: Extract<AutomationAction, { type: 'addTag' }>, ctx
   return { status: 'ok' };
 }
 
+async function removeTag(action: Extract<AutomationAction, { type: 'removeTag' }>, ctx: ActionContext): Promise<Outcome> {
+  const tag = await prisma.tag.findFirst({ where: { id: action.tagId, orgId: ctx.orgId }, select: { id: true } });
+  if (!tag) throw new Error('not_found: tag');
+  const { count } = await prisma.userTag.deleteMany({ where: { userId: ctx.relation.menteeId, tagId: tag.id } });
+  return count > 0 ? { status: 'ok' } : { status: 'skipped', detail: 'not_tagged' };
+}
+
 /** Dispatch one allowlisted action. The switch is exhaustive over the allowlist. */
 export async function executeAutomationAction(action: AutomationAction, ctx: ActionContext): Promise<Outcome> {
   switch (action.type) {
@@ -184,6 +191,8 @@ export async function executeAutomationAction(action: AutomationAction, ctx: Act
       return requireDocument(action, ctx);
     case 'addTag':
       return addTag(action, ctx);
+    case 'removeTag':
+      return removeTag(action, ctx);
     default: {
       const never: never = action;
       throw new Error(`unknown action ${(never as { type?: string }).type}`);

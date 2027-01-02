@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { useLocale, useT } from '@/i18n/client';
 import { AttributeFilter, useListAttributes } from '@/components/admin/AttributeFilter';
+import { TagChips, type TagOption } from '@/components/TagFilter';
 import { SavedViews } from '@/components/SavedViews';
 import { ExportCsvLink } from '@/components/admin/ExportCsvLink';
 import { MentorLimitsImport } from '@/components/MentorLimitsImport';
@@ -39,6 +40,7 @@ interface MentorUser {
   activeMentees?: number;
   quietMentees?: number;
   lateMentees?: number;
+  tags?: { tag: TagOption }[];
   attributeValues?: { value: string; attribute: { key: string } }[];
 }
 
@@ -52,8 +54,8 @@ export default function MentorsPage() {
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   // In the address (docs/lists.md), so Back returns to the same rows.
-  const { values, set } = useListState({ search: '', view: 'ACTIVE', show: '', attr: '', sort: 'newest' });
-  const { search, attr } = values;
+  const { values, set } = useListState({ search: '', view: 'ACTIVE', show: '', attr: '', tag: '', sort: 'newest' });
+  const { search, attr, tag } = values;
   const attributes = useListAttributes('USER');
   const show = knownValue(values.show, MENTOR_SHOW, '');
   const sort = knownValue(values.sort, MENTOR_SORTS, 'newest');
@@ -100,19 +102,21 @@ export default function MentorsPage() {
 
   const showLabels = { ...t.mentors.status, no_expertise: t.mentors.noExpertise };
   const q = search.trim();
+  // The labels some mentor carries; no second request for them.
+  const tags = [...new Map(mentors.flatMap((m) => (m.tags ?? []).map((x) => [x.tag.id, x.tag] as const))).values()].sort((a, b) => a.name.localeCompare(b.name, locale));
   const archivedCount = mentors.filter((m) => !m.isActive).length;
-  const shown = mentorsListed(mentors, { q, show, sort, active: statusView === 'ACTIVE', attr }, locale);
+  const shown = mentorsListed(mentors, { q, show, sort, active: statusView === 'ACTIVE', attr, tag }, locale);
   // Only what is on screen counts as ticked; one call takes a hundred.
   const listed = shown.slice(0, 100).map((m) => m.id);
   const selected = ticked.filter((id) => shown.some((m) => m.id === id));
   const exportQuery = new URLSearchParams({
-    ...(q ? { q } : {}), ...(show ? { show } : {}), ...(attr ? { attr } : {}), ...(sort === 'newest' ? {} : { order: sort }), ...(statusView === 'ARCHIVED' ? { archived: '1' } : {}),
+    ...(q ? { q } : {}), ...(show ? { show } : {}), ...(attr ? { attr } : {}), ...(tag ? { tag } : {}), ...(sort === 'newest' ? {} : { order: sort }), ...(statusView === 'ARCHIVED' ? { archived: '1' } : {}),
   }).toString();
 
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
   // so the new result count is spoken (debounced) while a filter is active.
   useListWalk(loading ? null : shown);
-  useFilterAnnouncement(!loading && (q !== '' || show !== '' || attr !== '') ? resultCountMessage(t.a11y, shown.length) : null);
+  useFilterAnnouncement(!loading && (q !== '' || show !== '' || attr !== '' || tag !== '') ? resultCountMessage(t.a11y, shown.length) : null);
 
   return (
     <div>
@@ -153,6 +157,18 @@ export default function MentorsPage() {
       >
         {MENTOR_SORTS.map((s) => <option key={s} value={s}>{s === 'most' || s === 'fewest' ? t.mentors.sort[s] : t.common.listSort[s]}</option>)}
       </select>
+      {(tags.length > 0 || tag) && (
+        <select
+          aria-label={t.tags.filter}
+          data-testid="mentors-tag"
+          value={tags.some((x) => x.id === tag) ? tag : ''}
+          onChange={(e) => set({ tag: e.target.value })}
+          className="min-h-11 min-w-0 flex-1 rounded-lg border border-gray-300 bg-white sm:flex-none px-3 py-1.5 text-sm"
+        >
+          <option value="">{t.tags.label}: {t.common.all}</option>
+          {tags.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+        </select>
+      )}
       <AttributeFilter of={attributes} value={attr} onChange={(next) => set({ attr: next })} className="w-full sm:w-56" />
       </div>
       <div className="mb-4">
@@ -160,8 +176,8 @@ export default function MentorsPage() {
           storageKey="mentors-views"
           surface="mentors"
           // The default order is no filter: a view saved before there was one still reads as open.
-          current={{ search, statusView, show, attr, sort: sort === 'newest' ? '' : sort }}
-          onApply={(f) => set({ search: f.search || '', view: f.statusView === 'ARCHIVED' ? 'ARCHIVED' : 'ACTIVE', show: f.show || '', attr: f.attr || '', sort: f.sort || 'newest' })}
+          current={{ search, statusView, show, attr, tag, sort: sort === 'newest' ? '' : sort }}
+          onApply={(f) => set({ search: f.search || '', view: f.statusView === 'ARCHIVED' ? 'ARCHIVED' : 'ACTIVE', show: f.show || '', attr: f.attr || '', tag: f.tag || '', sort: f.sort || 'newest' })}
         />
       </div>
 
@@ -195,12 +211,12 @@ export default function MentorsPage() {
             <p className="text-center py-12 text-gray-400">{t.mentors.none}</p>
           ) : (
             <NoMatches
-              onClear={search || show || attr ? () => set({ search: '', show: '', attr: '' }) : undefined}
+              onClear={search || show || attr || tag ? () => set({ search: '', show: '', attr: '', tag: '' }) : undefined}
               elsewhere={q ? (['ACTIVE', 'ARCHIVED'] as const).map((view) => ({
                 key: view,
                 label: view === 'ACTIVE' ? t.usersAdmin.viewActive : t.usersAdmin.viewArchived,
                 count: mentorsListed(mentors, { q, show: '', sort, active: view === 'ACTIVE' }, locale).length,
-                onOpen: () => set({ view, show: '', attr: '' }),
+                onOpen: () => set({ view, show: '', attr: '', tag: '' }),
               })) : []}
             />
           )
@@ -251,6 +267,7 @@ export default function MentorsPage() {
                       ) : (
                         <p className="mt-1.5 text-[11px] text-amber-600">{t.mentors.noExpertise}</p>
                       )}
+                      {!!m.tags?.length && <div className="mt-1.5"><TagChips tags={m.tags.map((x) => x.tag)} testId={`mentor-tags-${m.id}`} /></div>}
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 sm:flex-col sm:flex-nowrap sm:items-end sm:flex-shrink-0">

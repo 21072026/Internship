@@ -94,6 +94,11 @@ test('a source owner mints a key for its own referred candidates only; the ceili
   expect(list.status()).toBe(200);
   expect(((await list.json()).data as { id: string }[]).map((r) => r.id)).toEqual([menteeA]);
   expect((await request.get(`/api/v1/candidates/${menteeA}`, { headers: auth })).status()).toBe(200);
+  // What the organisation notes for itself is not the partner's to read.
+  for (const body of [(await list.json()).data[0], (await (await request.get(`/api/v1/candidates/${menteeA}`, { headers: auth })).json()).data]) {
+    expect(body).not.toHaveProperty('tags');
+    expect(body).not.toHaveProperty('attributes');
+  }
   expect((await request.get(`/api/v1/candidates/${menteeB}`, { headers: auth })).status()).toBe(404);
   expect((await request.get('/api/v1/me', { headers: auth })).status()).toBe(200);
   // A route that does not filter by source refuses it, even one its scope

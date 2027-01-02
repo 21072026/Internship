@@ -5,7 +5,7 @@ import { prisma } from '@/lib/prisma';
 import { CURRENT_LINK_WHERE } from '@/lib/dealChainWhere';
 import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
-import { parseAttributeFilter } from '@/lib/orgAttributesRule';
+import { attributeTextWhere, parseAttributeFilter } from '@/lib/orgAttributesRule';
 import { isTagMode, parseTagIds } from '@/lib/tags';
 import { WITHOUT_ACCESS_WHERE } from '@/lib/menteeAccount';
 import { markOrphanApplicants, orphanApplicantWhere } from '@/lib/orphanApplicant';
@@ -155,6 +155,7 @@ export async function GET(request: Request) {
       ...leadAddressWhere(text),
       { university: text },
       { department: text },
+      attributeTextWhere(text),
     ]);
 
     const select = {

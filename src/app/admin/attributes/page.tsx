@@ -42,7 +42,7 @@ interface Attribute {
   valueCount: number;
 }
 
-interface Refs { views: number; subscriptions: number; ruleSets: number; mappings: number }
+interface Refs { views: number; subscriptions: number; ruleSets: number; mappings: number; announcements: number }
 
 interface Draft {
   key: string;
@@ -138,7 +138,7 @@ export default function AdminAttributesPage() {
     if (!pendingDelete) return;
     const result = await call('DELETE', { id: pendingDelete.attr.id, confirm: confirmed }, pendingDelete.attr.id);
     if (!result.ok && result.status === 409 && result.json.code === 'referenced') {
-      setPendingDelete({ attr: pendingDelete.attr, refs: { views: result.json.views ?? 0, subscriptions: result.json.subscriptions ?? 0, ruleSets: result.json.ruleSets ?? 0, mappings: result.json.mappings ?? 0 } });
+      setPendingDelete({ attr: pendingDelete.attr, refs: { views: result.json.views ?? 0, subscriptions: result.json.subscriptions ?? 0, ruleSets: result.json.ruleSets ?? 0, mappings: result.json.mappings ?? 0, announcements: result.json.announcements ?? 0 } });
       return;
     }
     if (!result.ok && result.json.code === 'eligibility_rules') {
@@ -357,6 +357,7 @@ export default function AdminAttributesPage() {
               )}
               {pendingDelete.refs.ruleSets > 0 && <span className="block">{L.removeRuleSets.replace('{n}', String(pendingDelete.refs.ruleSets))}</span>}
               {pendingDelete.refs.mappings > 0 && <span className="block">{L.removeMapping}</span>}
+              {pendingDelete.refs.announcements > 0 && <span className="block">{L.removeAnnouncements.replace('{n}', String(pendingDelete.refs.announcements))}</span>}
               <span className="mt-2 block">{L.removeAnyway}</span>
             </span>
           )

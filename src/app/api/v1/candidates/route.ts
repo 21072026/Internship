@@ -5,7 +5,7 @@ import { createUser } from '@/lib/userCreate';
 import { sourceOnly, withApiKey } from '@/lib/apiKey';
 import { KEYSET_ORDER, apiError, apiOk, keysetWhere, paginate, parseFilters, parseListQuery } from '@/lib/api/v1';
 import { apiWrite, writeOk } from '@/lib/api/v1Write';
-import { candidateSelect, serializeCandidate } from '@/lib/api/v1Resources';
+import { candidateForSource, candidateSelect, serializeCandidate } from '@/lib/api/v1Resources';
 import { checkSkills, createCandidateSchema } from '@/lib/api/v1Candidates';
 import { findPossibleDuplicates } from '@/lib/duplicateDetection';
 import { findUsersInWorld, worldOfOrg } from '@/lib/userWorld';
@@ -50,7 +50,8 @@ export async function GET(request: Request) {
       select: candidateSelect,
     });
     const { rows, page } = paginate(RESOURCE, mentees, query.limit);
-    const data = rows.map(serializeCandidate);
+    const all = rows.map(serializeCandidate);
+    const data = key.sourceId ? all.map(candidateForSource) : all;
     return apiOk(data, page, { candidates: data });
   }, { sourceScoped: true });
 }

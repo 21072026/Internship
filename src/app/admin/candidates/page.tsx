@@ -42,6 +42,7 @@ import { Select } from '@/components/ui/Select';
 import { SearchSelect } from '@/components/ui/SearchSelect';
 import { Users, ExternalLink, Search, Filter, Download, Ghost, KeyRound, ChevronDown } from 'lucide-react';
 import { LanguageBadge } from '@/components/LanguageBadge';
+import { BulkAttribute } from '@/components/admin/BulkAttribute';
 import { AttributeFilter, attributeCell, attributeColumn, isAttributeColumn, useListAttributes, type AttributeColumn } from '@/components/admin/AttributeFilter';
 import { TagFilter, TagChips, type TagOption } from '@/components/TagFilter';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
@@ -944,6 +945,7 @@ export default function CandidatesPage() {
                 </Button>
               </>
             )}
+            {selected.size <= BULK_MAX && <BulkAttribute target="USER" attributes={attributes.items} ids={[...selected]} onDone={() => { setSelected(new Set()); void fetchCandidates(); }} />}
             {openCohorts.length > 0 && (
               <>
                 <div className="w-52 max-w-full">

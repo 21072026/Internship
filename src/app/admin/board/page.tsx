@@ -34,6 +34,9 @@ import { SavedViews } from '@/components/SavedViews';
 import { isWipSaturated, type WipColumn } from '@/lib/boardWip';
 import { HelpTip } from '@/components/guidance/HelpTip';
 import { HandoffCardButton, useLeadHandoff } from '@/components/board/LeadHandoff';
+import { AttributeFilter, useListAttributes } from '@/components/admin/AttributeFilter';
+import type { TagOption } from '@/components/TagFilter';
+import { useWholeOrg } from '@/lib/adminTierClient';
 import { BoardOwnerFilter } from '@/components/board/BoardOwnerFilter';
 import { matchesSearch } from '@/lib/searchText';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
@@ -100,8 +103,12 @@ export default function AdminBoardPage() {
   const [failed, setFailed] = useState(false);
   const [dragOver, setDragOver] = useState<string | null>(null);
   // All of it in the address (docs/lists.md): Back from a record, a reload and a shared link keep the board's filters.
-  const { values, set } = useListState({ search: '', hideEmpty: '', owners: '', program: '' });
-  const { search } = values;
+  const { values, set } = useListState({ search: '', hideEmpty: '', owners: '', program: '', tag: '', attr: '' });
+  const { search, tag, attr } = values;
+  const wholeOrg = useWholeOrg();
+  const tagOptions = useOptions<TagOption>(wholeOrg ? '/api/tags' : null, 'tags');
+  const tags = tagOptions.items.filter((x) => x.usageCount || x.id === tag);
+  const attributes = useListAttributes('USER');
   const hideEmpty = values.hideEmpty === '1';
   // The owner filter (#3658): which owners' records the board shows. Sent to the
   // server so counts and paging match what is on screen.
@@ -133,9 +140,11 @@ export default function AdminBoardPage() {
       if (serverSearch) params.set('search', serverSearch);
       if (owners.length) params.set('owners', owners.join(','));
       if (program) params.set('program', program);
+      if (tag) params.set('tag', tag);
+      if (attr) params.set('attr', attr);
       return `/api/mentorship?${params}`;
     },
-    [serverSearch, owners, program]
+    [serverSearch, owners, program, tag, attr]
   );
 
   const beginRead = useLatestRequest();
@@ -461,8 +470,8 @@ export default function AdminBoardPage() {
         <SavedViews
           storageKey="board-views"
           surface="board"
-          current={{ search, hideEmpty: hideEmpty ? 'true' : 'false', owners: owners.join(','), program }}
-          onApply={(f) => set({ search: f.search || '', hideEmpty: f.hideEmpty === 'true' ? '1' : '', owners: f.owners || '', program: f.program || '' })}
+          current={{ search, hideEmpty: hideEmpty ? 'true' : 'false', owners: owners.join(','), program, tag, attr }}
+          onApply={(f) => set({ search: f.search || '', hideEmpty: f.hideEmpty === 'true' ? '1' : '', owners: f.owners || '', program: f.program || '', tag: f.tag || '', attr: f.attr || '' })}
         />
         <OptionsError of={[ownerOptions]} />
         <BoardOwnerFilter options={ownerOptions.items} selected={owners} onChange={setOwners} />
@@ -480,6 +489,20 @@ export default function AdminBoardPage() {
             <option value={UNASSIGNED_PROGRAM}>{t.adminBoard.noProgram}</option>
           </select>
         )}
+        <OptionsError of={[tagOptions]} />
+        {tags.length > 0 && (
+          <select
+            aria-label={t.tags.filter}
+            data-testid="board-tag-filter"
+            value={tag}
+            onChange={(e) => set({ tag: e.target.value })}
+            className="max-w-56 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm"
+          >
+            <option value="">{t.tags.label}: {t.common.all}</option>
+            {tags.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+          </select>
+        )}
+        <AttributeFilter of={attributes} value={attr} onChange={(next) => set({ attr: next })} className="w-52" compact />
         <label className="flex items-center gap-2 text-sm text-gray-600">
           <input type="checkbox" data-testid="board-hide-empty" checked={hideEmpty} onChange={(e) => set({ hideEmpty: e.target.checked ? '1' : '' })} />
           {t.adminBoard.hideEmpty}

@@ -23,7 +23,7 @@ import { appOriginForOrg } from '@/lib/orgLinkOrigin';
 import { settingsOrgOf } from '@/lib/settingsOrg';
 import { resolveSettingRaw } from '@/lib/settingsResolver';
 import { missingRequired, parseChecklist, parseRequired, type ScreeningItem } from '@/lib/mentorScreeningRule';
-import { carryMentorApplicationAnswers } from '@/lib/forms/publicAnswers';
+import { carryMentorApplicationAnswers, stagedFormAnswers } from '@/lib/forms/publicAnswers';
 import { checkPromotionChoice, type PromotionChoice } from '@/lib/promotionRelationsRule';
 import {
   afterPromotionEnded,
@@ -78,7 +78,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
         })
       : null;
     const openRelations = account ? await openMenteeRelations(prisma, account.id) : [];
-    return NextResponse.json({ application, screeningRequired, openRelations });
+    // What the programme's own questions were answered with, until an approval carries it onto the account (#1803).
+    const answeredForms = await stagedFormAnswers(application.orgId, application.formAnswers);
+    return NextResponse.json({ application, screeningRequired, openRelations, answeredForms });
   });
 }
 

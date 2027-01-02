@@ -5,6 +5,8 @@ import { useSession } from 'next-auth/react';
 import { Archive, ArchiveRestore, ListChecks } from 'lucide-react';
 import { useT } from '@/i18n/client';
 import type { TagOption } from '@/components/TagFilter';
+import { BulkAttribute } from '@/components/admin/BulkAttribute';
+import type { useListAttributes } from '@/components/admin/AttributeFilter';
 import { GiveTodoForm } from '@/components/admin/GiveTodoForm';
 import { OptionsError } from '@/components/ui/OptionsError';
 import { useStaffOptions } from '@/lib/useOptions';
@@ -26,6 +28,7 @@ export function CompanyBulkBar({
   onSelect,
   team,
   tags,
+  attributes,
   archived,
   onDone,
   rest,
@@ -38,6 +41,8 @@ export function CompanyBulkBar({
   team: { id: string; fullName: string }[];
   /** The organisation's labels; empty while there are none. */
   tags: TagOption[];
+  /** The organisation's own attributes of companies. */
+  attributes: ReturnType<typeof useListAttributes>['items'];
   /** The list on screen is the archive. */
   archived: boolean;
   onDone: () => void;
@@ -157,6 +162,7 @@ export function CompanyBulkBar({
               )}
             </May>
           )}
+          <BulkAttribute target="COMPANY" attributes={attributes} ids={selected} onDone={onDone} />
           <May permission="company.write"><Button size="sm" variant="outline" loading={moving} onClick={() => void move(selected, !archived)} data-testid="companies-bulk-archive">
             {archived ? <ArchiveRestore className="h-4 w-4" aria-hidden /> : <Archive className="h-4 w-4" aria-hidden />}
             {archived ? a.restoreIt : a.archiveIt}

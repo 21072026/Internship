@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "**Mentor applications show the answers to the programme's own questions** — `/admin/mentor-applications/[id]` lists what the applicant answered in the admin-defined registration form; until now the answers only appeared on the account after the approval.",
+  "notes": {
+    "en": [
+      "A mentor application now shows the answers to your own form questions before you decide."
+    ],
+    "tr": [
+      "Mentor başvurusu, kendi form sorularına verilen cevapları artık karar vermeden önce gösteriyor."
+    ],
+    "de": [
+      "Eine Mentorenbewerbung zeigt die Antworten auf eure eigenen Formularfragen jetzt schon vor der Entscheidung."
+    ]
+  }
+}
