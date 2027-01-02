@@ -43,6 +43,24 @@ test('a company is quiet only when none of its records had contact', async ({ pa
     await expect(page.getByTestId(`company-detail-link-${quiet.id}`)).toBeVisible();
     await expect(page.getByTestId(`company-detail-link-${empty.id}`)).toHaveCount(0);
 
+    // A plain note on the company is no contact; a call with it is, and ends the quiet.
+    await page.goto(`/admin/companies/${quiet.id}`);
+    for (const [kind, text] of [['NOTE', 'Pays late'], ['CALL', 'Wants two more people']]) {
+      await page.getByTestId('account-note-kind').selectOption(kind);
+      await page.getByTestId('account-note-body').fill(text);
+      await page.getByTestId('account-note-save').click();
+      await expect(page.getByTestId('account-notes-list')).toContainText(text);
+      const { companies: list } = await (await page.request.get('/api/companies?contact=quiet')).json();
+      expect(list.map((c: { id: string }) => c.id)).toEqual(kind === 'NOTE' ? [quiet.id] : []);
+    }
+    await page.goto('/admin/companies');
+    await expect(page.getByTestId(`company-last-contact-${quiet.id}`).locator('time')).toBeVisible();
+    // Outside a sales product the notes are the administrators' own.
+    const mentors = await (await page.context().browser()!.newContext()).newPage();
+    await signInAndSettle(mentors, emails[1], 'CoQuiet123', '/mentor');
+    expect((await mentors.request.post(`/api/companies/${quiet.id}/notes`, { data: { body: 'planted' } })).status()).toBe(403);
+    await mentors.context().close();
+
     // The company's own account is not told when its candidates were spoken to.
     const ctx = await page.context().browser()!.newContext();
     const other = await ctx.newPage();

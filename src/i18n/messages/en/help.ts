@@ -802,6 +802,7 @@ const messages = {
           'Tick several people, companies or mentorships and a bar shows what you can do for all of them: plan a follow-up, set a tag or an owner, archive. You can also select the whole list, with the next pages.',
           'Filters you need often are kept with “Save view”, and you can share the view with your team. The little house on an open view makes the list start with it every time. Large lists can be shown as a table and downloaded as CSV.',
           'The pin next to the open page in the menu keeps it at the top.',
+          'Under “Notes” on the page of a candidate or mentor you can write internal notes, even before a mentor is assigned. The person never sees them; on a paired candidate, “The mentor may read it too” shares a note with the mentor.',
         ],
       },
       'programme-end': {
@@ -824,6 +825,7 @@ const messages = {
           'Create a company, then use “Add a company login”. The contact receives a link to set a password.',
           'Verify it with “Approve”. Until then the company can only save its roles as drafts. A reason for rejecting is shown to the company.',
           'Link candidates by choosing the company when you assign the mentorship. The company sees only the candidates linked to it.',
+          'Write calls, e-mails and meetings with a company under “Notes on this company” on its page. “Last contact” in the list counts them too. What still has to be done about it goes under “To-dos”: give it to a colleague and set a date.',
         ],
       },
       hiring: {

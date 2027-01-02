@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { AlertTriangle, Archive, ArchiveRestore, CalendarClock, Check, CheckCircle2, Circle, Pencil, Trash2, X } from 'lucide-react';
 import { useT, useLocale } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
+import { SearchSelect } from '@/components/ui/SearchSelect';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { resolveTemplateTitle } from '@/lib/goalTemplates';
 import { TEXT_LIMITS } from '@/lib/textLimits';
@@ -46,6 +47,8 @@ export interface Todo {
   project: { id: string; name: string } | null;
   /** The sales lead it is about (#4273), for that lead's owner. */
   lead?: { id: string; name: string } | null;
+  /** The company it is about, for its assignee and the administrators. */
+  company?: { id: string; name: string } | null;
   author: { id: string; fullName: string } | null;
   assignee?: { id: string; fullName: string } | null;
   template: { id: string; title: string; translations: Partial<Record<Locale, string>>; archived: boolean } | null;
@@ -68,19 +71,25 @@ export function TodoRow({
   todo,
   busy,
   showAssignee = false,
+  companyHref,
   onToggle,
   onArchive,
   onSave,
+  people,
   onDelete,
 }: {
   todo: Todo;
   busy: boolean;
   /** Team list: every row belongs to somebody else, so say whose it is. */
   showAssignee?: boolean;
+  /** Where the company's name leads; without it the name is plain text. */
+  companyHref?: (id: string) => string;
   onToggle?: (todo: Todo) => void;
   onArchive?: (todo: Todo, archived: boolean) => void;
   /** Wording and date are edited together, and saved in one request. */
-  onSave?: (todo: Todo, patch: { title: string; dueDate: string | null }) => Promise<boolean>;
+  onSave?: (todo: Todo, patch: { title: string; dueDate: string | null; assigneeId?: string }) => Promise<boolean>;
+  /** Who else may take it over: offered while the line is being edited. */
+  people?: { value: string; label: string }[];
   onDelete?: (todo: Todo) => void;
 }) {
   const t = useT();
@@ -88,6 +97,7 @@ export function TodoRow({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const [dueDraft, setDueDraft] = useState('');
+  const [whoDraft, setWhoDraft] = useState('');
   const text = todoText(todo, locale);
   const due = taskDueState(todo.dueDate);
   // The stored value names a UTC day (src/lib/taskDue.ts § rule 2), so it is
@@ -105,6 +115,7 @@ export function TodoRow({
   const startEdit = () => {
     setDraft(text);
     setDueDraft(dueDateInputValue(todo));
+    setWhoDraft(todo.assignee?.id ?? '');
     setEditing(true);
   };
 
@@ -112,7 +123,8 @@ export function TodoRow({
     const next = draft.trim();
     if (!next || !onSave) return setEditing(false);
     // An emptied date field clears the date — null, not "today".
-    if (await onSave(todo, { title: next, dueDate: dueDraft || null })) setEditing(false);
+    const handed = whoDraft && whoDraft !== todo.assignee?.id ? { assigneeId: whoDraft } : {};
+    if (await onSave(todo, { title: next, dueDate: dueDraft || null, ...handed })) setEditing(false);
   };
 
   if (editing) {
@@ -142,6 +154,11 @@ export function TodoRow({
           data-testid={`todo-edit-due-${todo.id}`}
           className="w-full shrink-0 rounded-lg border border-gray-300 px-2.5 py-1.5 text-sm dark:border-gray-700 dark:bg-gray-900 sm:w-40"
         />
+        {people && people.length > 0 && (
+          <div className="w-full shrink-0 sm:w-48">
+            <SearchSelect label={t.todos.companyAssignee} hideLabel small value={whoDraft} onChange={setWhoDraft} options={people} testId={`todo-edit-who-${todo.id}`} />
+          </div>
+        )}
         <span className="flex shrink-0 items-center gap-3">
           <button type="button" onClick={() => setEditing(false)} className="inline-flex items-center gap-1 text-xs text-gray-400 hover:text-gray-600">
             <X className="h-3.5 w-3.5" /> {t.common.cancel}
@@ -196,6 +213,13 @@ export function TodoRow({
             {todo.lead.name}
           </Link>
         )}
+        {todo.company && (companyHref ? (
+          <Link href={companyHref(todo.company.id)} className="max-w-full text-xs text-blue-600 hover:underline dark:text-blue-400" data-testid={`todo-company-${todo.id}`}>
+            {todo.company.name}
+          </Link>
+        ) : (
+          <span className="max-w-full text-xs text-gray-500">{todo.company.name}</span>
+        ))}
         {todo.author && (
           <span className="max-w-full text-xs text-gray-400">
             {t.todos.fromPerson.replace('{name}', todo.author.fullName)}

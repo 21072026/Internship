@@ -70,6 +70,10 @@ const messages = {
     year: 'year', years: 'years',
   },
   todos: {
+    dueWaiting: 'Your to-dos that are due',
+    companyHint: 'About the company, for whoever should do it. It also stands on that person’s own list.',
+    companyPlaceholder: 'What is to be done about this company?',
+    companyAssignee: 'Who does it?',
     title: 'To-dos',
     subtitle: 'Everything on your list: what your mentor asked for, what your projects need, and what you wrote yourself.',
     mine: 'My to-dos',

@@ -266,6 +266,8 @@ const messages: typeof en = {
       'project.newGoals': '{count} neue Ziele in "{project}".',
       'project.newTodo': 'Neues To-do: {title}',
       'project.newTodos': '{count} neue To-dos auf deiner Liste.',
+      'project.todoDue': 'Heute fällig: {title}',
+      'project.todosDue': 'Heute sind {count} To-dos fällig.',
       'project.joinRequested': '{from} möchte dem Projekt "{project}" beitreten.',
       'project.joinApproved': 'Deine Beitrittsanfrage für "{project}" wurde genehmigt.',
       'project.joinRejected': 'Deine Beitrittsanfrage für "{project}" wurde abgelehnt.',

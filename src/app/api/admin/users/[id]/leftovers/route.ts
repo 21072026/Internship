@@ -28,28 +28,31 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       projects: { ownerUserId: id, status: { in: ['DRAFT', 'ACTIVE'] } } satisfies Prisma.ProjectWhereInput,
       roles: { ownerId: id, status: { in: ['DRAFT', 'OPEN', 'ON_HOLD'] } } satisfies Prisma.RequisitionWhereInput,
       accounts: { accountOwnerId: id } satisfies Prisma.CompanyWhereInput,
+      companyTodos: { assigneeId: id, companyId: { not: null }, done: false, archivedAt: null } satisfies Prisma.ProjectTaskWhereInput,
       tickets: { assignedAdminId: id, status: { not: 'CLOSED' } } satisfies Prisma.SupportTicketWhereInput,
     };
-    const [meetings, sessions, projects, roles, accounts, tickets, reports, leadOwner] = await Promise.all([
+    const [meetings, sessions, projects, roles, accounts, companyTodos, tickets, reports, leadOwner] = await Promise.all([
       prisma.meeting.count({ where: where.meetings }),
       prisma.programEvent.count({ where: withinTenant<Prisma.ProgramEventWhereInput>(where.sessions, tenant) }),
       prisma.project.count({ where: withinTenant<Prisma.ProjectWhereInput>(where.projects, tenant) }),
       prisma.requisition.count({ where: withinTenant<Prisma.RequisitionWhereInput>(where.roles, requiredOrgTenant(tenant)) }),
       prisma.company.count({ where: withinTenant<Prisma.CompanyWhereInput>(where.accounts, tenant) }),
+      prisma.projectTask.count({ where: where.companyTodos }),
       prisma.supportTicket.count({ where: where.tickets }),
       prisma.reportSubscription.count({ where: withinTenant<Prisma.ReportSubscriptionWhereInput>({ recipientUserId: id, isActive: true }, tenant) }),
       user.orgId ? resolveDefaultLeadOwner(user.orgId) : null,
     ]);
-    const work: AccountLeftovers = { meetings, sessions, projects, roles, accounts, tickets, reports, newLeads: leadOwner?.id === id ? 1 : 0 };
+    const work: AccountLeftovers = { meetings, sessions, projects, roles, accounts, companyTodos, tickets, reports, newLeads: leadOwner?.id === id ? 1 : 0 };
     if (new URL(request.url).searchParams.get('items') !== '1') return NextResponse.json({ work });
 
     const take = LEFTOVER_ITEMS;
-    const [m, e, p, r, c, s] = await Promise.all([
+    const [m, e, p, r, c, d, s] = await Promise.all([
       prisma.meeting.findMany({ where: where.meetings, orderBy: [{ scheduledAt: 'asc' }, { id: 'asc' }], take, select: { id: true, title: true, relation: { select: { menteeId: true, mentee: { select: { fullName: true } } } } } }),
       prisma.programEvent.findMany({ where: withinTenant<Prisma.ProgramEventWhereInput>(where.sessions, tenant), orderBy: [{ startsAt: 'asc' }, { id: 'asc' }], take, select: { id: true, title: true } }),
       prisma.project.findMany({ where: withinTenant<Prisma.ProjectWhereInput>(where.projects, tenant), orderBy: [{ name: 'asc' }, { id: 'asc' }], take, select: { id: true, name: true } }),
       prisma.requisition.findMany({ where: withinTenant<Prisma.RequisitionWhereInput>(where.roles, requiredOrgTenant(tenant)), orderBy: [{ title: 'asc' }, { id: 'asc' }], take, select: { id: true, title: true } }),
       prisma.company.findMany({ where: withinTenant<Prisma.CompanyWhereInput>(where.accounts, tenant), orderBy: [{ name: 'asc' }, { id: 'asc' }], take, select: { id: true, name: true } }),
+      prisma.projectTask.findMany({ where: where.companyTodos, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], take, select: { id: true, title: true, companyId: true, company: { select: { name: true } } } }),
       prisma.supportTicket.findMany({ where: where.tickets, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], take, select: { id: true, subject: true, requester: { select: { fullName: true } } } }),
     ]);
     const items: LeftoverItems = {
@@ -58,6 +61,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       projects: p.map((x) => ({ id: x.id, name: x.name, href: `/projects/${x.id}` })),
       roles: r.map((x) => ({ id: x.id, name: x.title, href: `/admin/requisitions/${x.id}` })),
       accounts: c.map((x) => ({ id: x.id, name: x.name, href: `/admin/companies/${x.id}` })),
+      companyTodos: d.map((x) => ({ id: x.id, name: `${x.title} · ${x.company?.name ?? ''}`, href: `/admin/companies/${x.companyId}` })),
       tickets: s.map((x) => ({ id: x.id, name: x.subject || x.requester.fullName, href: adminTicketHref(x.id) })),
     };
     return NextResponse.json({ work, items });

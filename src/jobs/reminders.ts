@@ -20,11 +20,13 @@
 //                                  and the Mentor Offers sweep on PENDING / remindedAt null (#1809).
 //   offers.expire                — guarded updateMany on SENT; only the winner tells anyone (#809).
 //   reminders.offerDeadline      — notifyEvent dedupeKey per offer and last day.
+//   reminders.todosDue           — notifyEvent dedupeKey per person and day.
 //   documents.expire             — guarded updateMany on APPROVED (#1859).
 //   reminders.reEngagement       — `reEngageNotifiedAt`, stamped per person (#834).
 //   reminders.relationEnding     — claims `endingSoonNotifiedAt` before telling anyone (#1786).
 import { registerJob } from '@/lib/jobs/registry';
 import { dormancySweepHandler } from './dormancyChain';
+import { remindTodosDue } from '@/lib/todoReminder';
 import { counters, SWEEP_OPTS } from './summary';
 import { enqueue } from '@/lib/jobs/queue';
 import { sweepDormantFirstContacts } from '@/lib/dormantFirstContact';
@@ -67,6 +69,7 @@ export function registerReminderJobs(): void {
     const offers = await sweepMentorOffers();
     return counters({ ...requests, offersExpired: offers.expired, offersReminded: offers.reminded });
   }, SWEEP_OPTS);
+  registerJob('reminders.todosDue', async () => counters(await remindTodosDue()), SWEEP_OPTS);
   registerJob('reminders.offerDeadline', async () => counters(await remindOfferDeadlines()), SWEEP_OPTS);
   registerJob('offers.expire', async () => counters(await expireOffers()), SWEEP_OPTS);
   registerJob('documents.expire', async () => counters(await expireDocuments()), SWEEP_OPTS);

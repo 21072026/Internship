@@ -1,7 +1,9 @@
 // The Prisma half of an account's notes (#4162): the facts src/lib/accountNoteRule.ts
 // judges, the read for the two account pages, and the only writer.
 // Server-only.
+import type { Prisma } from '@prisma/client';
 import type { Session } from 'next-auth';
+import type { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { LIST_LIMIT_MAX } from '@/lib/listLimit';
 import { actorFromSession, can } from '@/lib/authz';
@@ -11,6 +13,9 @@ import { canNameAccountOwner } from '@/lib/accountOwnerAccess';
 import { salesTeamDetailAllowed } from '@/lib/salesBook';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import { hasSalesSurface } from '@/lib/salesSurface';
+import { salesPoolGate } from '@/lib/salesPoolGate';
+import { requireCapability } from '@/lib/capabilityGate';
+import { ACCOUNT_CONTACT_KINDS } from '@/lib/accountNoteRule';
 import {
   mayDeleteAccountNote,
   mayReadAccountNotes,
@@ -21,6 +26,28 @@ import {
 
 /** All of them, for any real account; the card shows the newest first and opens the rest. */
 const LIST_LIMIT = LIST_LIMIT_MAX;
+
+/**
+ * Who may ask for an account's notes at all: whoever works on /sales in a sales
+ * product, the administrators alone elsewhere (a mentor reads a company there, and
+ * the company's own people do too). What each may do is accountNoteFacts().
+ */
+export async function accountNotesGate(session: Session): Promise<{ ok: true; userId: string } | { ok: false; response: NextResponse }> {
+  if (session.user.role !== 'ADMIN' || hasSalesSurface('ADMIN', await shellCapabilities(session.user.orgId))) return salesPoolGate(session);
+  const denied = await requireCapability(session.user.orgId, 'companies');
+  return denied ? { ok: false, response: denied } : { ok: true, userId: session.user.id };
+}
+
+/** When somebody was last in contact with each company itself: a call, an e-mail or a meeting, not a plain note. */
+export async function accountContactDates(session: Session, companyIds: string[]): Promise<Map<string, Date>> {
+  if (companyIds.length === 0) return new Map();
+  const rows = await prisma.accountNote.groupBy({
+    by: ['companyId'],
+    where: withinTenant<Prisma.AccountNoteWhereInput>({ companyId: { in: companyIds }, kind: { in: [...ACCOUNT_CONTACT_KINDS] } }, await tenantWhere(session)),
+    _max: { happenedAt: true },
+  });
+  return new Map(rows.flatMap((r) => (r._max.happenedAt ? [[r.companyId, r._max.happenedAt] as const] : [])));
+}
 
 /** The account and what this person may do with its notes; null for one that is not in their tenant. */
 export async function accountNoteFacts(
@@ -52,13 +79,12 @@ export interface AccountNoteView {
   deletable: boolean;
 }
 
-/** The notes of one account for this viewer; null outside a sales product and for who may not read them. */
+/** The notes of one account for this viewer; null for who may not read them. */
 export async function accountNotesFor(
   session: Session,
   companyId: string,
 ): Promise<{ canWrite: boolean; notes: AccountNoteView[] } | null> {
-  const orgId = session.user.orgId;
-  if (!orgId || !hasSalesSurface(session.user.role, await shellCapabilities(orgId))) return null;
+  if (!(await accountNotesGate(session)).ok) return null;
   const found = await accountNoteFacts(session, companyId);
   if (!found || !mayReadAccountNotes(found.facts)) return null;
   const rows = await prisma.accountNote.findMany({

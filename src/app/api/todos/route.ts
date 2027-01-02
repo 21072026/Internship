@@ -1,6 +1,6 @@
 import { dayText, isPlausibleDate } from '@/lib/dateInput';
 import { NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
+import { getServerSession, type Session } from 'next-auth';
 import { z } from 'zod';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
@@ -11,10 +11,11 @@ import { tenantWhere, withinTenant, type TenantWhere } from '@/lib/tenantFilter'
 import { notify } from '@/lib/notify';
 import { salesPoolGate } from '@/lib/salesPoolGate';
 import { resolveTemplateTitle, serializeTaskTemplate, taskTemplateSelect } from '@/lib/goalTemplates';
-import { mayReachTodosOf } from '@/lib/todoAccess';
+import { isColleague, mayReachTodosOf } from '@/lib/todoAccess';
 import { visibleToViewer } from '@/lib/todoVisibility';
 import { defaultLocale } from '@/i18n/config';
 import { TEXT_LIMITS } from '@/lib/textLimits';
+import { DAY_MS } from '@/lib/stageClock';
 import type { Prisma } from '@prisma/client';
 import { logger } from '@/lib/logger';
 import { RUNNING_PROJECT_WHERE } from '@/lib/runningProject';
@@ -61,6 +62,7 @@ const listSelect = {
   author: { select: { id: true, fullName: true } },
   // The sales lead it is about (#4273); named to its owner only — see serialize().
   relation: { select: { id: true, mentorId: true, mentee: { select: { fullName: true } } } },
+  company: { select: { id: true, name: true } },
   // Whose to-do it is. Redundant on one person's own list and the whole point
   // of the team list, where every row belongs to somebody else.
   assignee: { select: { id: true, fullName: true } },
@@ -96,6 +98,7 @@ type Row = {
   project: { id: string; name: string } | null;
   author: { id: string; fullName: string } | null;
   relation: { id: string; mentorId: string; mentee: { fullName: string } } | null;
+  company: { id: string; name: string } | null;
   assignee: { id: string; fullName: string } | null;
 };
 
@@ -116,6 +119,7 @@ function serialize(row: Row, viewer: { id: string; role: string }, ownerId: stri
     dueDate: row.dueDate,
     project: row.project,
     lead: row.relation && row.relation.mentorId === viewerId ? { id: row.relation.id, name: row.relation.mentee.fullName } : null,
+    company: viewer.role === 'ADMIN' || row.assigneeId === viewerId ? row.company : null,
     // Who put it on the list — a mentor, an admin, or the person themselves.
     author: row.author && row.author.id !== ownerId ? row.author : null,
     // Who has to do it. Only interesting when the reader is looking at more
@@ -167,6 +171,15 @@ async function teamMemberIds(viewer: { id: string; role: string }, tenant: Tenan
   return [...new Set([viewer.id, ...relations.map((r) => r.menteeId)])];
 }
 
+/** Finished to-dos stay on a company's page this long. */
+const COMPANY_DONE_DAYS = 14;
+
+/** The company, when the caller is an administrator who may read (or write) it; anyone else gets nothing. */
+async function companyForTodos(session: Session, companyId: string, permission: 'company.read' | 'company.write') {
+  if (!(await sessionCan(session, permission, { companyId }))) return null;
+  return prisma.company.findFirst({ where: withinTenant({ id: companyId }, await tenantWhere(session)), select: { id: true } });
+}
+
 // GET — my to-dos, or (for an admin / their mentor) someone else's.
 // ?archived=1 returns the ones that have been put away instead of the active list.
 export async function GET(request: Request) {
@@ -179,6 +192,20 @@ export async function GET(request: Request) {
     const ownerId = url.searchParams.get('userId') || viewerId;
     const archived = url.searchParams.get('archived') === '1';
     const team = url.searchParams.get('scope') === 'team';
+
+    // What is to be done about one company, whoever it is given to: its admin page.
+    const companyId = url.searchParams.get('companyId');
+    if (companyId) {
+      const company = await companyForTodos(session, companyId, 'company.read');
+      if (!company) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+      const rows = (await prisma.projectTask.findMany({
+        where: { companyId: company.id, archivedAt: null, OR: [{ done: false }, { doneAt: { gte: new Date(Date.now() - COMPANY_DONE_DAYS * DAY_MS) } }] },
+        orderBy: LIST_ORDER,
+        take: TEAM_LIMIT,
+        select: listSelect,
+      })) as Row[];
+      return NextResponse.json({ todos: rows.map((row) => serialize(row, session.user, row.assigneeId ?? viewerId)) });
+    }
 
     // The team view (#2440): one list across the people this person answers for,
     // on the existing page rather than a second to-dos page. Nobody else has a
@@ -281,6 +308,8 @@ const createSchema = z
     dueDate: dueDateSchema,
     // One of the caller's own open sales leads (#4273): the to-do is about it.
     relationId: z.string().min(1).max(64).optional(),
+    // A company the to-do is about, from its admin page.
+    companyId: z.string().min(1).max(64).optional(),
   })
   .refine((d) => Boolean(d.title) || (d.templateIds?.length ?? 0) > 0, {
     error: 'title or templateIds is required',
@@ -326,6 +355,15 @@ export async function POST(request: Request) {
         if (!lead || assigneeId !== viewerId) return NextResponse.json({ error: 'Not found' }, { status: 404 });
       }
 
+      const companyId = parsed.data.companyId ?? null;
+      if (companyId && !(await companyForTodos(session, companyId, 'company.write'))) {
+        return NextResponse.json({ error: 'Not found' }, { status: 404 });
+      }
+
+      if (companyId && !(await isColleague(assigneeId))) {
+        return NextResponse.json({ error: 'Not a colleague', code: 'invalid_assignee' }, { status: 400 });
+      }
+
       const rows: { title: string; templateId: string | null }[] = [];
       if (parsed.data.templateIds?.length) {
         // Only the shared pool is reachable here — a project's own templates are
@@ -363,6 +401,7 @@ export async function POST(request: Request) {
               createdById: viewerId,
               projectId: null,
               relationId,
+              companyId,
               dueDate,
             },
             select: listSelect,

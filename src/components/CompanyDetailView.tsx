@@ -96,6 +96,7 @@ export function CompanyDetailView({
   accountOwner,
   accountNotes,
   enquiry,
+  todos,
   contactsEditable = false,
 }: {
   data: CompanyDetailData;
@@ -121,6 +122,8 @@ export function CompanyDetailView({
   accountNotes?: { canWrite: boolean; notes: AccountNoteView[] } | null;
   /** What they wrote on the public form (admin page). */
   enquiry?: ReactNode;
+  /** What is to be done about it, above what was said: the administration's page only. */
+  todos?: ReactNode;
   /** The viewer may add and edit contacts here (contactEditor(), #4273), so they read them in full. */
   contactsEditable?: boolean;
 }) {
@@ -355,6 +358,7 @@ export function CompanyDetailView({
         )}
       </Card>
 
+      {todos}
       {accountNotes && <AccountNotesCard companyId={company.id} {...accountNotes} labels={d.accountNotes} />}
 
       <div className={`mb-6 grid grid-cols-1 gap-6 ${showNeeds ? 'lg:grid-cols-2' : ''}`}>

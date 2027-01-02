@@ -55,6 +55,7 @@ export function MyTodos({ myId, role }: { myId: string; role?: string }) {
   const [loadFailed, setLoadFailed] = useState(false);
   // ADMIN always, MENTOR for their own mentees — the same rule /api/todos
   // enforces; this only decides whether the switch is worth showing.
+  const companyHref = role === 'ADMIN' ? (id: string) => `/admin/companies/${id}` : undefined;
   const canSeeTeam = role === 'ADMIN' || role === 'MENTOR';
 
   const load = useCallback(async () => {
@@ -226,7 +227,7 @@ export function MyTodos({ myId, role }: { myId: string; role?: string }) {
               {/* Read-only on purpose: this is the overview. A to-do is changed
                   where it lives — on the person, or on the list it came from. */}
               {team.map((todo) => (
-                <TodoRow key={todo.id} todo={todo} busy={false} showAssignee />
+                <TodoRow key={todo.id} todo={todo} busy={false} showAssignee companyHref={companyHref} />
               ))}
             </ul>
           )}
@@ -307,6 +308,7 @@ export function MyTodos({ myId, role }: { myId: string; role?: string }) {
                 key={todo.id}
                 todo={todo}
                 busy={busy === todo.id}
+                companyHref={companyHref}
                 onToggle={toggle}
                 onArchive={setArchived}
                 onSave={save}

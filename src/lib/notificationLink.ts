@@ -30,6 +30,8 @@ export type LinkKind =
   | 'messages'
   | 'billing'
   | 'project'
+  // The person's own to-do list, the same page for every role that has one.
+  | 'todos'
   | 'dashboard'
   // The weekly reports of a pair (#4198): the mentee's panel, or the mentor's tab.
   | 'weeklyReports'
@@ -103,6 +105,7 @@ export function notificationLink(
   }
 
   if (kind === 'dashboard') return root;
+  if (kind === 'todos') return '/todos';
   if (kind === 'feedbackReport') {
     const reportId = validId(ids.reportId);
     return reportId ? `/account/feedback#report-${reportId}` : '/account/feedback';

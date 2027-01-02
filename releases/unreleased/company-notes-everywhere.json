@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "**Company notes outside the sales product**: administrators of a mentoring organization write calls, e-mails, meetings and notes on a company (`AccountNote`, `accountNotesGate()`), as sales teams do. The company list's last contact, its \"no recent contact\" filter and its export count a call, e-mail or meeting with the company itself (`accountContactDates()`).",
+  "notes": {
+    "en": ["Write down calls, e-mails and meetings with a company on its page. The company list counts them as the last contact."],
+    "tr": ["Şirketle yapılan arama, e-posta ve görüşmeleri şirketin sayfasına yazabilirsin. Şirket listesi bunları son temas sayar."],
+    "de": ["Halte Anrufe, E-Mails und Termine mit einem Unternehmen auf seiner Seite fest. Die Unternehmensliste zählt sie als letzten Kontakt."]
+  }
+}

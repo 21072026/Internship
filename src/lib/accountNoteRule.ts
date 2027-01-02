@@ -3,10 +3,13 @@
 //
 // A call with the company itself — its switchboard, its bookkeeping — belongs
 // to no lead, and `InteractionLog` hangs off one. This is where it goes. It is
-// deliberately NOT a contact with a lead: last contact, the first-contact stage
-// advance, the interaction counts and the billing meter never read it.
+// deliberately NOT a contact with a lead: a record's last contact, the
+// first-contact stage advance, the interaction counts and the billing meter never
+// read it. The company list does: "last contact" there is the company's.
 
 export const ACCOUNT_NOTE_KINDS = ['NOTE', 'CALL', 'EMAIL', 'MEETING'] as const;
+/** The kinds that were a contact with the company; a plain note is not one. */
+export const ACCOUNT_CONTACT_KINDS = ['CALL', 'EMAIL', 'MEETING'] as const;
 export type AccountNoteKind = (typeof ACCOUNT_NOTE_KINDS)[number];
 
 export type ParsedAccountNote =
@@ -51,4 +54,10 @@ export function mayReadAccountNotes(facts: AccountNoteFacts): boolean {
 /** The author takes back their own while they may still write here; whoever manages the account, any. */
 export function mayDeleteAccountNote(facts: AccountNoteFacts, note: { authorId: string | null }, userId: string): boolean {
   return facts.manages || (facts.mine && note.authorId === userId);
+}
+
+/** A company's last contact: the later of the one with its records and the one with itself. */
+export function laterContact(a: Date | undefined, b: Date | undefined): Date | null {
+  if (!a || !b) return a ?? b ?? null;
+  return a > b ? a : b;
 }

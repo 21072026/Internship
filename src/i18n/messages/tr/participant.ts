@@ -72,6 +72,10 @@ const messages: typeof en = {
     year: 'yıl', years: 'yıl',
   },
   todos: {
+    dueWaiting: 'Günü gelen yapılacakların',
+    companyHint: 'Şirketle ilgili yapılacak iş; kime verirsen onun kendi listesinde de görünür.',
+    companyPlaceholder: 'Bu şirketle ilgili ne yapılacak?',
+    companyAssignee: 'Kim yapacak?',
     title: 'Yapılacaklar',
     subtitle: 'Listendeki her şey: mentorunun istedikleri, projelerinden gelenler ve kendine yazdıkların.',
     mine: 'Yapılacaklarım',

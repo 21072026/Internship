@@ -8,7 +8,7 @@ import { useT } from '@/i18n/client';
 import { isOwnListSurface, isViewOpen, type SavedViewDto, type SavedViewSurface } from '@/lib/savedViews';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { interpolate } from '@/lib/interpolate';
-import { May, useWholeOrg } from '@/lib/adminTierClient';
+import { useMay } from '@/lib/adminTierClient';
 
 type Filters = Record<string, string>;
 interface LocalView { name: string; filters: Filters }
@@ -77,12 +77,10 @@ export function SavedViews({
     }
   }, [storageKey]);
 
-  // The shared list is the whole organization's; a PROGRAM_ADMIN is refused it.
-  const wholeOrg = useWholeOrg();
-  const closed = !!surface && !wholeOrg;
+  // Every tier keeps views of its own; putting one in front of the team is a content write.
+  const mayShare = useMay('content.write');
 
   const load = useCallback(async () => {
-    if (closed) return;
     if (!surface) {
       setViews(readLocal().map((v) => ({ id: v.name, name: v.name, filters: v.filters, visibility: 'PRIVATE', mine: true, author: null })));
       return;
@@ -114,7 +112,7 @@ export function SavedViews({
       if (again?.ok) list = (await again.json()).views ?? [];
     }
     setViews(list);
-  }, [surface, storageKey, readLocal, closed]);
+  }, [surface, storageKey, readLocal]);
 
   useEffect(() => {
     load();
@@ -192,11 +190,10 @@ export function SavedViews({
     await load();
   };
 
-  if (closed) return null;
   const editedDiffers = !!editing && !isViewOpen(editing.filters, current);
   return (
     <div className="flex flex-wrap items-center gap-2 print:hidden">
-      <May permission="content.write"><button
+      <button
         type="button"
         onClick={() => (dialog && !editing ? setDialog(false) : openDialog(null))}
         data-testid="saved-views-save"
@@ -205,7 +202,7 @@ export function SavedViews({
       >
         <Bookmark className="h-4 w-4" />
         {s.save}
-      </button></May>
+      </button>
       {views.map((v) => {
         const open = isViewOpen(v.filters, current);
         return (
@@ -230,8 +227,8 @@ export function SavedViews({
               <House className="h-3 w-3" fill={v.id === startId ? 'currentColor' : 'none'} aria-hidden />
             </button>
           )}
-          {v.mine && (
-            <May permission="content.write">
+          {v.mine && (v.visibility === 'PRIVATE' || mayShare) && (
+            <>
               {surface && (
                 <button type="button" onClick={() => openDialog(v)} aria-label={interpolate(s.edit, { name: v.name })} className={`-my-1 p-1.5 ${icon(open)}`} data-testid={`saved-view-edit-${v.id}`}>
                   <Pencil className="h-3 w-3" />
@@ -240,7 +237,7 @@ export function SavedViews({
               <button type="button" onClick={() => remove(v)} aria-label={s.remove} className={`-my-1 -mr-1.5 p-1.5 ${icon(open)}`} data-testid={`saved-view-remove-${v.id}`}>
                 <X className="h-3 w-3" />
               </button>
-            </May>
+            </>
           )}
         </span>
         );
@@ -259,7 +256,7 @@ export function SavedViews({
             data-testid="saved-views-name"
             className="min-h-[36px] flex-1 rounded-lg border border-gray-300 px-2 py-1 text-sm dark:border-gray-700 dark:bg-gray-800"
           />
-          {surface && !isOwnListSurface(surface) && (
+          {surface && mayShare && !isOwnListSurface(surface) && (
             <label className="flex items-center gap-1 text-sm text-gray-700 dark:text-gray-300">
               <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} data-testid="saved-views-share" />
               {s.share}

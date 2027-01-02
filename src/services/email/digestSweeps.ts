@@ -262,6 +262,7 @@ async function overdueTodoBlock(
       createdById: true,
       assigneeId: true,
       assignee: { select: { fullName: true } },
+      company: { select: { name: true } },
     },
   });
   // A line somebody wrote for themselves on their own list is theirs: /api/todos
@@ -275,7 +276,7 @@ async function overdueTodoBlock(
     .map((row) => {
       const line = A.overdueLine
         .replace('{name}', row.assignee?.fullName ?? '')
-        .replace('{title}', row.title)
+        .replace('{title}', row.company ? `${row.title} (${row.company.name})` : row.title)
         // The stored value names a UTC day (src/lib/taskDue.ts § rule 2).
         .replace('{date}', row.dueDate ? formatDate(row.dueDate, locale, { timeZone: 'UTC' }) : '');
       return `<li style="margin:2px 0;">${esc(line)}</li>`;

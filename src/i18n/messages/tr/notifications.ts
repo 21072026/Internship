@@ -265,6 +265,8 @@ const messages: typeof en = {
       'project.newGoals': '"{project}" projesinde {count} yeni hedef.',
       'project.newTodo': 'Yeni yapılacak: {title}',
       'project.newTodos': 'Listende {count} yeni yapılacak var.',
+      'project.todoDue': 'Bugün yapılacak: {title}',
+      'project.todosDue': 'Bugün yapılacak {count} işin var.',
       'project.joinRequested': '{from}, "{project}" projesine katılmak istiyor.',
       'project.joinApproved': '"{project}" projesine katılma talebin onaylandı.',
       'project.joinRejected': '"{project}" projesine katılma talebin reddedildi.',
