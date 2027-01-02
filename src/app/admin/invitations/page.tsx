@@ -226,10 +226,10 @@ export default function AdminInvitationsPage() {
           <p className="text-gray-500 mt-1 max-w-3xl">{v.subtitle}</p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={exportCsv} data-testid="invitations-export">
+          <May permission="audit.export"><Button variant="outline" size="sm" onClick={exportCsv} data-testid="invitations-export">
             <Download className="h-4 w-4" />
             {v.exportCsv}
-          </Button>
+          </Button></May>
           <May permission="org.invite"><ButtonLink href="/admin/invite" size="sm" data-testid="invitations-send">
             <Mail className="h-4 w-4" />
             {v.sendInvitation}

@@ -378,7 +378,7 @@ export const ADMIN_NAV_LINKS: NavLink[] = [
   // the engine (#1879) is not a mentorship module.
   { href: '/admin/surveys', icon: Smile, key: 'surveys', group: 'communication', orgWide: true },
   // "E-mail your mentees" — addressed through mentorship relations.
-  { href: '/admin/email', icon: Mail, key: 'email', capability: 'mentorship', group: 'communication' },
+  { href: '/admin/email', icon: Mail, key: 'email', capability: 'mentorship', permission: 'mail.write', group: 'communication' },
   { href: '/admin/documents', icon: FileText, key: 'documents', group: 'settings' },
   { href: '/admin/support', icon: LifeBuoy, key: 'support', group: 'communication', orgWide: true },
   // Safeguarding review queue (#2056). Untagged: every vertical has messaging.

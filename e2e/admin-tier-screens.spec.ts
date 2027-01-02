@@ -66,6 +66,18 @@ test('an observer and a scoped admin see only what their account can do', async 
     await obs.goto('/admin/invitations');
     await expect(obs.locator('main h1')).toBeVisible();
     await expect(obs.locator('main a[href="/admin/invite"]')).toHaveCount(0);
+    await expect(obs.getByTestId('invitations-export')).toHaveCount(0);
+    expect((await obs.request.get('/api/admin/invitations')).status()).toBe(200);
+    expect((await obs.request.get('/api/admin/invitations?format=csv')).status()).toBe(403);
+    // A page that only writes is closed to them, and a list they read carries no controls.
+    await obs.goto('/admin/email');
+    await expect(obs.getByTestId('admin-tier-closed')).toBeVisible();
+    await expect(obs.locator('aside a[href="/admin/email"]')).toHaveCount(0);
+    await admin.goto('/admin/meetings');
+    await expect(admin.getByTestId('guest-email-input')).toBeVisible();
+    await obs.goto('/admin/meetings');
+    await expect(obs.getByTestId('meetings-list-card')).toBeVisible();
+    await expect(obs.getByTestId('guest-email-input')).toHaveCount(0);
     await obs.goto('/admin/invite');
     await expect(obs.getByTestId('admin-tier-closed')).toBeVisible();
     await expect(obs.locator('form')).toHaveCount(0);
@@ -94,6 +106,7 @@ test('an observer and a scoped admin see only what their account can do', async 
     await expect(prg.getByTestId('admin-tier-strip')).toContainText(cohort.name);
     await expect(prg.locator('aside a[href="/admin/candidates"]').first()).toBeVisible();
     await expect(prg.locator('aside a[href="/admin/hiring"]')).toHaveCount(0);
+    await expect(prg.locator('aside a[href="/admin/email"]')).toHaveCount(0);
     // A match can only be made inside its own programme, so the form asks for one (#4921).
     await prg.goto('/admin/mentorship');
     await prg.getByRole('button', { name: 'Assign mentorship' }).first().click();

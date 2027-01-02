@@ -9,6 +9,7 @@ import { resultCountMessage, useFilterAnnouncement } from '@/hooks/useFilterAnno
 import { useListState } from '@/lib/useListState';
 import { knownValue } from '@/lib/listUrlState';
 import { Card } from '@/components/ui/Card';
+import { useMay } from '@/lib/adminTierClient';
 import { useToast } from '@/components/ui/Toast';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -76,6 +77,8 @@ const lapsesSoon = (notAfter: string) => new Date(notAfter).getTime() - Date.now
 export function OutboxPanel() {
   const t = useT();
   const o = t.outbox as Record<string, string>;
+  // An OBSERVER admin reads what waits; sending and discarding are not theirs.
+  const mayAct = useMay('mail.write');
   const confirm = useConfirm();
   const locale = useLocale();
   const { values, set } = useListState({ status: 'DRAFT', trigger: '', search: '' });
@@ -308,7 +311,7 @@ export function OutboxPanel() {
         />
       </div>
 
-      {pendingIds.length > 0 && (
+      {mayAct && pendingIds.length > 0 && (
         <div className="flex flex-wrap items-center gap-2" data-testid="outbox-bulk-bar">
           <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
             <input
@@ -355,7 +358,7 @@ export function OutboxPanel() {
           <ul className="divide-y divide-gray-100 dark:divide-gray-800" data-testid="outbox-list" aria-label={o.title}>
             {rows.map((r) => (
               <li key={r.id} className="p-4 flex flex-col gap-3 md:flex-row md:items-start" data-testid={`outbox-row-${r.id}`}>
-                {r.status === 'DRAFT' && (
+                {mayAct && r.status === 'DRAFT' && (
                   <input
                     type="checkbox"
                     className="mt-1 h-4 w-4 shrink-0"
@@ -410,7 +413,7 @@ export function OutboxPanel() {
                       {o.preview}
                     </Button>
                   )}
-                  {r.status === 'DRAFT' && (
+                  {mayAct && r.status === 'DRAFT' && (
                     <>
                       <Button size="sm" disabled={busy || sendingLocked} onClick={() => void act([r.id], 'send')} data-testid={`outbox-send-${r.id}`}>
                         {o.sendNow}
@@ -493,6 +496,7 @@ function PreviewDialog({
   onSchedule: (id: string) => void;
   onDiscard: (id: string) => void;
 }) {
+  const mayAct = useMay('mail.write');
   const ref = useModalFocus<HTMLDivElement>(true, onClose);
   return (
     <div className="fixed inset-0 z-[150] flex items-center justify-center bg-black/50 p-2 sm:p-4" onClick={onClose}>
@@ -545,7 +549,7 @@ function PreviewDialog({
             <p className="text-sm text-gray-500 dark:text-gray-400">{o.previewUnavailable}</p>
           )}
         </div>
-        {draft?.status === 'DRAFT' && (
+        {mayAct && draft?.status === 'DRAFT' && (
           <div className="flex flex-wrap justify-end gap-2 border-t border-gray-200 dark:border-gray-800 p-4">
             <Button variant="danger" disabled={busy} onClick={() => onDiscard(draft.id)} data-testid="outbox-preview-discard">
               {o.discard}

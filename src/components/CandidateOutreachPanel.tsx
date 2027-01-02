@@ -6,6 +6,7 @@ import { Check, X, MessageSquareOff } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
+import { useMay } from '@/lib/adminTierClient';
 import { sendRequest } from '@/lib/sendRequest';
 import { loadJson } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
@@ -29,6 +30,7 @@ interface Row {
 export function CandidateOutreachPanel({ role }: { role: string }) {
   const t = useT();
   const L = t.candidateOutreach;
+  const mayDecide = useMay('company.write');
   const [rows, setRows] = useState<Row[]>([]);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
@@ -83,14 +85,14 @@ export function CandidateOutreachPanel({ role }: { role: string }) {
                     {r.firstMessage}
                   </blockquote>
                 )}
-                <div className="flex justify-end gap-2">
+                {mayDecide && <div className="flex justify-end gap-2">
                   <Button size="sm" variant="outline" loading={busy === `decline-${r.id}`} onClick={() => act(r.id, 'decline')} data-testid={`outreach-decline-${r.id}`}>
                     <X className="mr-1 h-3.5 w-3.5" /> {L.decline}
                   </Button>
                   <Button size="sm" loading={busy === `approve-${r.id}`} onClick={() => act(r.id, 'approve')} data-testid={`outreach-approve-${r.id}`}>
                     <Check className="mr-1 h-3.5 w-3.5" /> {L.approve}
                   </Button>
-                </div>
+                </div>}
               </div>
             ) : role === 'MENTEE' ? (
               <div className="flex flex-wrap items-center justify-between gap-2">

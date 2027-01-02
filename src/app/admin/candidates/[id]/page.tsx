@@ -39,6 +39,8 @@ import { AddInteractionForm } from '@/components/AddInteractionForm';
 import { ContactActions } from '@/components/ContactActions';
 import { SectionNav } from '@/components/ui/SectionNav';
 import { useVertical } from '@/lib/verticalClient';
+import { useCapabilities } from '@/lib/capabilitiesClient';
+import { isDealValueEnabled } from '@/lib/dealValue';
 import { MenteeActivationPanel } from '@/components/MenteeActivationPanel';
 import { DropoffReasonDialog } from '@/components/DropoffReasonDialog';
 import { EmploymentAttributionDialog, useIsHire, useNeedsAttribution } from '@/components/EmploymentAttributionDialog';
@@ -170,6 +172,7 @@ export default function AdminMenteeDetailPage() {
   const confirm = useConfirm();
   const write = useAdminWrite();
   const vertical = useVertical();
+  const dealValues = isDealValueEnabled(useCapabilities());
   const locale = useLocale();
   const label = useStageLabel();
   const stages = useResolvedStages();
@@ -748,10 +751,8 @@ export default function AdminMenteeDetailPage() {
                 onSaved={load}
               />
 
-              {/* The estimated monthly value (#2422). The panel reads its own
-                  route, which answers 404 outside a vertical with deal values
-                  (MARKETING), so an INTERNSHIP record shows nothing here. */}
-              <DealValuePanel relationId={rel.id} />
+              {/* The estimated monthly value (#2422), in a vertical with deal values only. */}
+              {dealValues && <DealValuePanel relationId={rel.id} />}
 
               {(() => {
                 const na = nextAction({ pipelineStatus: rel.pipelineStatus, lastInteractionAt: rel.lastContactAt ?? rel.interactions[0]?.date }, t.nextActions);
