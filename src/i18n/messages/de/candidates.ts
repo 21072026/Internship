@@ -6,6 +6,7 @@ const messages: typeof en = {
     selectOne: 'Kandidat auswählen',
     selected: 'ausgewählt',
     clearSelection: 'Zurücksetzen',
+    bulkEmail: 'E-Mail schreiben',
     bulkSendAccess: 'Anmeldelink senden',
     bulkSendAccessConfirm: 'Ausgewählt: {n}. Wer noch nie ein Passwort hatte, bekommt eine E-Mail mit einem Link, um eines zu wählen. Die anderen werden übersprungen.',
     accessSent: 'Gesendete Links: {n}.',

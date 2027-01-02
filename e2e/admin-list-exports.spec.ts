@@ -51,6 +51,12 @@ test('mentorships and enquiries download as the filters show them', async ({ pag
     expect(all).toContain('2026-03-04');
     expect(all).not.toContain('Foreign Mentee');
 
+    // Who accepted the mentoring agreement: the running pairs only.
+    await page.goto('/admin/agreements');
+    const agreements = await file('agreements-export');
+    expect(agreements.split(/\r?\n/)).toHaveLength(2);
+    expect(agreements).toContain('Open Mentee');
+
     await page.goto('/admin/company-inquiries');
     const enquiries = await file('company-inquiries-export');
     expect(enquiries.split(/\r?\n/)).toHaveLength(503);

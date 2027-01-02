@@ -6,10 +6,12 @@ import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { buildAcceptanceReport } from '@/lib/contributorTermsReport';
 import { getLastContacts, lastContactByCompany } from '@/lib/lastContact';
 import { inquiryListWhere } from '@/lib/inquiryList';
-import { inquiriesSheet, mentorsSheet, mentorshipsSheet, usersSheet, type MentorExportRow, type MentorshipExportRow, type UserExportRow } from '@/lib/reports/adminListSheets';
+import { agreementsSheet, inquiriesSheet, mentorsSheet, mentorshipsSheet, usersSheet, type MentorExportRow, type MentorshipExportRow, type UserExportRow } from '@/lib/reports/adminListSheets';
 import { MENTOR_SHOW, MENTOR_SORTS, mentorsListed } from '@/lib/mentorListRule';
 import { knownValue } from '@/lib/listUrlState';
 import { GET as usersGET } from '@/app/api/users/route';
+import { resolveOrgId } from '@/lib/orgScope';
+import { acceptanceReport } from '@/lib/mentoringAgreement';
 import { GET as mentorshipsGET } from '@/app/api/mentorship/route';
 import { GET as candidatesGET } from '@/app/api/candidates/route';
 import { GET as offersGET } from '@/app/api/offers/route';
@@ -64,7 +66,7 @@ import { AFFILIATE_ADMIN_EXPORTS, affiliateAdminCsv } from '@/lib/affiliateAdmin
 // paged candidate list, stay free to view. REPORT_EXPORT sells the file — the
 // whole filtered set in one workbook — not the right to read one's own data.
 
-const DATASETS = ['candidates', 'analytics', 'analytics-full', 'contributor-terms', 'skills-gap', 'placements', 'requisitions', 'offers', 'companies', 'mentorships', 'company-inquiries', 'mentors', 'users', ...AFFILIATE_ADMIN_EXPORTS] as const;
+const DATASETS = ['candidates', 'analytics', 'analytics-full', 'contributor-terms', 'skills-gap', 'placements', 'requisitions', 'offers', 'companies', 'mentorships', 'company-inquiries', 'mentors', 'users', 'agreements', ...AFFILIATE_ADMIN_EXPORTS] as const;
 type Dataset = (typeof DATASETS)[number];
 
 /** Call another route handler in-process with the caller's query string. */
@@ -227,6 +229,14 @@ export async function GET(request: Request, { params }: { params: Promise<{ data
           stage: label,
         }, t);
         return csvFile(dataset, toCsv(sheet, locale));
+      }
+      case 'agreements': {
+        const blocked = await requireCapability(orgId, 'mentorship');
+        if (blocked) return blocked;
+        // The running pairs and the version in force, as the page shows them.
+        const report = await acceptanceReport(resolveOrgId(session));
+        const incomplete = new URL(request.url).searchParams.get('show') === 'incomplete';
+        return csvFile(dataset, toCsv(agreementsSheet(report.relations.filter((r) => !incomplete || !r.bothAccepted), report.version, t), locale));
       }
       case 'mentors': {
         const blocked = await requireCapability(orgId, 'mentorship');

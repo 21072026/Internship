@@ -370,7 +370,7 @@ export async function GET(request: Request) {
         prisma.mentorshipRelation.count({ where: rWhere }),
         prisma.mentorshipRelation.findMany({
           where: rWhere,
-          select: { id: true, mentee: { select: { id: true, fullName: true, preferredLanguage: true } } },
+          select: { id: true, company: { select: { name: true } }, mentee: { select: { id: true, fullName: true, preferredLanguage: true } } },
           orderBy: [{ startDate: 'desc' }, { id: 'asc' }],
           skip: (rp.page - 1) * rp.take,
           take: rp.take,

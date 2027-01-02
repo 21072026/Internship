@@ -60,6 +60,13 @@ test('pairs about to end are extended or completed in one step, those ending lat
     await expect(page.getByTestId(`extend-pick-${far.id}`)).toBeVisible();
     await expect(page.getByTestId(`extend-pick-${soon.id}`)).toHaveCount(0);
 
+    // Or they are written to: the form opens with the ticked pairs as recipients.
+    await page.getByTestId(`extend-pick-${far.id}`).check();
+    await page.getByTestId('extend-email').click();
+    await page.waitForURL((u) => u.pathname === '/admin/email');
+    await expect(page.getByText('Recipients (1/3)')).toBeVisible();
+    await expect(page.getByLabel('Far Three').first()).toBeChecked();
+
     // A pair that ends later stays, another organization's is not found; both are counted.
     const farEnd = await end(far.id);
     const res = await page.request.post('/api/admin/mentorship/extend', { data: { ids: [soon.id, far.id, foreign.id], until: utcDay(150).toISOString().slice(0, 10) } });

@@ -385,6 +385,7 @@ const messages: typeof en = {
     status: { SIGNED: 'Unterzeichnet', MENTOR_ONLY: 'Nur Mentor:in', MENTEE_ONLY: 'Nur Mentee', UNSIGNED: 'Nicht unterzeichnet' },
   },
   agreementsAdmin: {
+    versionInForce: 'Geltende Version',
     remind: 'Fehlende Zustimmungen anmahnen',
     remindConfirm: 'Personen mit fehlender Zustimmung: {n}. Jede bekommt eine Benachrichtigung und eine E-Mail, höchstens einmal am Tag. Jetzt senden?',
     reminded: 'Erinnert: {n}.',

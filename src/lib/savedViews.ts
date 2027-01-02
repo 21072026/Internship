@@ -10,7 +10,7 @@
 export const OWN_LIST_SURFACES = ['mentees', 'leads'] as const;
 
 /** Every list a view can be saved on. A new list adds its key here. */
-export const SAVED_VIEW_SURFACES = ['candidates', 'mentorship', 'board', 'mentors', 'companies', 'requisitions', 'users', 'analytics', ...OWN_LIST_SURFACES] as const;
+export const SAVED_VIEW_SURFACES = ['candidates', 'mentorship', 'board', 'mentors', 'companies', 'requisitions', 'offers', 'placements', 'users', 'analytics', ...OWN_LIST_SURFACES] as const;
 export type SavedViewSurface = (typeof SAVED_VIEW_SURFACES)[number];
 
 export const SAVED_VIEW_VISIBILITIES = ['PRIVATE', 'ORG'] as const;

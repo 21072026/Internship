@@ -53,6 +53,14 @@ test('the subscriber file holds every subscriber, the screen says it does not', 
 
   await page.goto('/admin/subscribers');
   await expect(page.getByTestId('subscribers-capped')).toContainText('1000');
+
+  // Nobody has confirmed, so that state is empty; the search finds one address.
+  await page.getByTestId('subscribers-state-confirmed').click();
+  await expect(page).toHaveURL(/state=CONFIRMED/);
+  await page.getByTestId('empty-no-matches').getByRole('button').click();
+  await page.getByTestId('subscribers-search').fill(`${stamp.toLowerCase()}-777@`);
+  await expect(page.getByTestId('subscribers-table').getByRole('row')).toHaveCount(2);
+  await expect(page.getByTestId('subscribers-state-pending')).toContainText(': 1');
 });
 
 test('deleting a source asks first, and Cancel keeps it', async ({ page }) => {

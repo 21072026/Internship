@@ -30,7 +30,8 @@ import { May } from '@/lib/adminTierClient';
 // filled in, and says which are missing when they are not.
 //
 // Two pools on one screen (#3908): the composer's canned replies and the
-// e-mail templates a sales rep opens from a lead in their own mail program. An
+// e-mail templates: a sales rep opens one from a lead in their own mail program,
+// and the mentee e-mail form (TargetedEmailComposer) fills itself from one. An
 // e-mail template has a subject per language too, and may say {name},
 // {company} and {sender}.
 

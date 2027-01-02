@@ -28,6 +28,7 @@ const messages = {
       done: 'Extended: {n}',
       skipped: 'Left as they were: {n} (already end later, or have no end date)',
       complete: 'Mark as completed',
+      email: 'Write an e-mail',
       completeConfirm: 'Selected: {n}. They are marked as completed because the programme has ended, and their meetings still to come are called off. Both sides are told.',
       completed: 'Completed: {n}',
       notCompleted: 'Could not be completed: {n}',

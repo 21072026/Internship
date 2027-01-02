@@ -4,6 +4,8 @@ import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { tabKeys } from '@/components/ui/rovingKeys';
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { useSession } from 'next-auth/react';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
@@ -17,7 +19,11 @@ import { BULK_DRAFT_MAX_RECIPIENTS } from '@/lib/outreachRules';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { sendRequest } from '@/lib/sendRequest';
 import { loadJson } from '@/lib/loadJson';
+import { canonicalEmail, resolveEmail } from '@/lib/localizedEmail';
+import { fillEmailPlaceholders, resolveMessageTemplateText, templatePreview, type MessageTemplateDto } from '@/lib/messageTemplates';
 import { useOptions } from '@/lib/useOptions';
+import { interpolate } from '@/lib/interpolate';
+import { PICKED_RECIPIENTS, readKept } from '@/lib/keptInTab';
 import { OptionsError } from '@/components/ui/OptionsError';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
@@ -42,11 +48,15 @@ const blankDrafts = () =>
 const isWritten = (draft: EmailDraft) => !!draft.subject.trim() && !!draft.body.trim();
 
 // The composer's own narrow read (#1438): GET /api/mentorship?view=recipients
-// answers a relation id and its mentee's name and language — nothing else.
+// answers a relation id, its mentee's name and language and the company's name — nothing else.
 interface Relation {
   id: string;
   mentee: { id: string; fullName: string; preferredLanguage?: string | null };
+  company?: { name: string } | null;
 }
+
+/** Recipients per request. */
+const SEND_GROUP = 25;
 
 type PairFilter = 'ACTIVE' | 'COMPLETED' | 'ALL';
 
@@ -62,6 +72,8 @@ type PairFilter = 'ACTIVE' | 'COMPLETED' | 'ALL';
 export function TargetedEmailComposer({ templates, byProgram = false }: { templates: Record<Locale, Record<string, EmailDraft>>; byProgram?: boolean }) {
   const t = useT();
   const locale = useLocale();
+  const { data: session } = useSession();
+  const confirm = useConfirm();
   // One page of the recipient list at a time, searched on the server (#1438):
   // a programme of a thousand mentees used to download and render all of them.
   const [relations, setRelations] = useState<Relation[]>([]);
@@ -93,7 +105,7 @@ export function TargetedEmailComposer({ templates, byProgram = false }: { templa
   const [drafts, setDrafts] = useState<Record<Locale, EmailDraft>>(blankDrafts);
   const [tab, setTab] = useState<Locale>(locale);
   const [sending, setSending] = useState(false);
-  const [result, setResult] = useState<string | null>(null);
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   // Arrived from an outcome notification (#830): ?relation=<id>&template=<key>.
   // The composer is the *preview* step — it fills the draft and ticks the one
   // recipient, then stops. Nothing is sent until the mentor presses send, which
@@ -203,6 +215,23 @@ export function TargetedEmailComposer({ templates, byProgram = false }: { templa
     });
   }, [templates]);
 
+  // The organization's own e-mail templates (/admin/message-templates). A language
+  // one was not written in is emptied, so no half of the last template stays in it.
+  const ownTemplates = useOptions<MessageTemplateDto>('/api/message-templates?channel=email', 'templates');
+  const applyOwnTemplate = (id: string) => {
+    const tpl = ownTemplates.items.find((one) => one.id === id);
+    if (!tpl) return;
+    const body = (l: Locale) => tpl.translations[l] ?? '';
+    setDrafts((prev) => {
+      const next = { ...prev };
+      for (const l of locales) next[l] = { subject: tpl.subjects[l] ?? '', body: body(l) };
+      return next;
+    });
+    if (!body(tab)) setTab(locales.find((l) => body(l)) ?? tab);
+    // Ranking only: a count that missed a tick costs nobody the mail.
+    void fetch(`/api/message-templates/${id}/use`, { method: 'POST' }).catch(() => {});
+  };
+
   // Asked for by id, and only for a relation the caller actually has — the
   // server's scope answers, so a stale or foreign id simply prefills nothing.
   // Not read off the loaded page: the relation may sit on any page (#1438).
@@ -224,6 +253,27 @@ export function TargetedEmailComposer({ templates, byProgram = false }: { templa
       cancelled = true;
     };
   }, [prefillRelation, prefillTemplate, applyTemplate]);
+
+  // The people ticked on the mentee list (`?picked=1`). Only who has a running
+  // pair can be written to here; the others are counted, never dropped unseen.
+  const picked = params.get('picked') === '1';
+  const [notPaired, setNotPaired] = useState(0);
+  useEffect(() => {
+    const ids = picked ? readKept<string[]>(PICKED_RECIPIENTS) : null;
+    if (!ids || ids.length === 0) return;
+    let cancelled = false;
+    void loadJson<{ recipients?: Relation[] }>('/api/mentorship?view=recipients&all=1&status=ACTIVE').then((got) => {
+      if (cancelled) return;
+      if (got.state !== 'ok') { toast(t.common.error, 'error'); return; }
+      // Ticked as people (the mentee list) or as pairs (the mentorship list).
+      const all = got.data.recipients ?? [];
+      const rows = new Map(ids.flatMap((id) => { const r = all.find((one) => one.mentee.id === id || one.id === id); return r ? [[id, r] as const] : []; }));
+      setSelected((prev) => ({ ...prev, ...Object.fromEntries([...rows.values()].map((r) => [r.id, r])) }));
+      setNotPaired(ids.filter((id) => !rows.has(id)).length);
+    });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- read once, on arrival
+  }, [picked]);
 
   const patchDraft = (patch: Partial<EmailDraft>) =>
     setDrafts((prev) => ({ ...prev, [tab]: { ...prev[tab], ...patch } }));
@@ -292,25 +342,48 @@ export function TargetedEmailComposer({ templates, byProgram = false }: { templa
 
   useUnsavedChanges(!sending && JSON.stringify(drafts) !== JSON.stringify(blankDrafts()));
 
+  // One of the recipients, exactly as their mail will read: their language, their name.
+  const first = chosen.length > 0 ? selected[chosen[0]] : undefined;
+  const variants = Object.fromEntries(written.map((l) => [l, drafts[l]]));
+  const canonical = canonicalEmail(variants);
+  const sample = first && canonical ? resolveEmail(variants, canonical, first.mentee.preferredLanguage) : null;
+  const filled = (text: string) => fillEmailPlaceholders(text, { name: first?.mentee.fullName, company: first?.company?.name, sender: session?.user.name });
+
   const send = async () => {
+    if (chosen.length > 1 && !(await confirm({ message: interpolate(t.mentorEmail.confirmMany, { n: String(chosen.length) }), confirmLabel: t.mentorEmail.send, danger: false }))) return;
     setSending(true);
     setResult(null);
     try {
       const translations = Object.fromEntries(written.map((l) => [l, drafts[l]]));
-      const res = await sendRequest('/api/mentor/email', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ relationIds: chosen, translations }),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        setResult(t.mentorEmail.sentCount.replace('{n}', String(data.sent)));
-        setDrafts(blankDrafts());
-        setSelected({});
-        setAllFor(null);
-      } else {
-        setResult(apiFailure(res, data, t));
+      // In groups, so a large programme never rides on one long request. One
+      // person's pairs stay together: the server sends each person one mail.
+      const byPerson = [...chosenRelations].sort((a, b) => a.mentee.id.localeCompare(b.mentee.id));
+      let sent = 0;
+      for (let at = 0; at < byPerson.length; ) {
+        let end = Math.min(at + SEND_GROUP, byPerson.length);
+        while (end < byPerson.length && byPerson[end].mentee.id === byPerson[end - 1].mentee.id) end += 1;
+        const res = await sendRequest('/api/mentor/email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ relationIds: byPerson.slice(at, end).map((r) => r.id), translations }),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+          // Who already has the mail is no longer ticked, so sending again reaches only the rest.
+          const rest = byPerson.slice(at);
+          setSelected(Object.fromEntries(rest.map((r) => [r.id, r])));
+          setAllFor(null);
+          const partly = sent > 0 ? ` ${interpolate(t.mentorEmail.partlySent, { n: String(sent), left: String(rest.length) })}` : '';
+          setResult({ ok: false, text: apiFailure(res, data, t) + partly });
+          return;
+        }
+        sent += data?.sent ?? 0;
+        at = end;
       }
+      setResult({ ok: true, text: t.mentorEmail.sentCount.replace('{n}', String(sent)) });
+      setDrafts(blankDrafts());
+      setSelected({});
+      setAllFor(null);
     } finally {
       setSending(false);
     }
@@ -324,7 +397,7 @@ export function TargetedEmailComposer({ templates, byProgram = false }: { templa
       </div>
 
       {result && (
-        <div role="status" className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">{result}</div>
+        <div role={result.ok ? 'status' : 'alert'} data-testid="email-result" className={`mb-4 p-3 border rounded-lg text-sm ${result.ok ? 'bg-green-50 border-green-200 text-green-700' : 'bg-red-50 border-red-200 text-red-700'}`}>{result.text}</div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -332,6 +405,11 @@ export function TargetedEmailComposer({ templates, byProgram = false }: { templa
           <CardHeader>
             <CardTitle>{t.mentorEmail.recipients} ({chosen.length}/{total})</CardTitle>
           </CardHeader>
+          {notPaired > 0 && (
+            <p role="status" className="mb-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-200" data-testid="email-not-paired">
+              {interpolate(t.mentorEmail.notPaired, { n: String(notPaired) })}
+            </p>
+          )}
           {failedPage !== null && <LoadErrorLine onRetry={() => void load(failedPage)} testId="email-recipients-load-error" />}
             <div className="space-y-1">
               <div className="mb-2 flex flex-wrap gap-2">
@@ -494,16 +572,30 @@ export function TargetedEmailComposer({ templates, byProgram = false }: { templa
                 defaultValue=""
                 data-testid="email-template-select"
                 onChange={(e) => {
-                  if (e.target.value) applyTemplate(e.target.value);
+                  const own = e.target.value.startsWith('own:');
+                  if (own) applyOwnTemplate(e.target.value.slice(4));
+                  else if (e.target.value) applyTemplate(e.target.value);
                   e.target.value = '';
                 }}
                 className="block w-full rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none"
               >
                 <option value="">{t.mentorEmail.templatePlaceholder}</option>
-                {TEMPLATE_KEYS.map((k) => (
-                  <option key={k} value={k}>{(t.emailTemplates as Record<string, { label: string }>)[k]?.label ?? k}</option>
-                ))}
+                {ownTemplates.items.length > 0 && (
+                  <optgroup label={t.mentorEmail.ownTemplates}>
+                    {ownTemplates.items.map((tpl) => (
+                      <option key={tpl.id} value={`own:${tpl.id}`}>
+                        {templatePreview(tpl.subjects[locale] ?? Object.values(tpl.subjects)[0] ?? resolveMessageTemplateText(tpl, locale), 60)}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                <optgroup label={t.mentorEmail.builtInTemplates}>
+                  {TEMPLATE_KEYS.map((k) => (
+                    <option key={k} value={k}>{(t.emailTemplates as Record<string, { label: string }>)[k]?.label ?? k}</option>
+                  ))}
+                </optgroup>
               </select>
+              <OptionsError of={[ownTemplates]} />
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-sm font-medium text-gray-700">{t.mentorEmail.languages}</span>
@@ -567,6 +659,13 @@ export function TargetedEmailComposer({ templates, byProgram = false }: { templa
                 {breakdown.some(({ locale: l }) => !written.includes(l)) &&
                   ` ${t.mentorEmail.fallbackTo.replace('{lang}', (written[0] ?? '').toUpperCase())}`}
               </p>
+            )}
+            {first && sample && (
+              <details className="rounded-lg border border-gray-200 p-3 text-sm dark:border-gray-700" data-testid="email-preview">
+                <summary className="cursor-pointer font-medium text-gray-700 dark:text-gray-200">{interpolate(t.mentorEmail.preview, { name: first.mentee.fullName })}</summary>
+                <p className="mt-2 font-semibold text-gray-900 dark:text-gray-100">{filled(sample.subject)}</p>
+                <p className="mt-1 whitespace-pre-wrap break-words text-gray-700 dark:text-gray-300">{filled(sample.body)}</p>
+              </details>
             )}
             <Button onClick={send} loading={sending} disabled={chosen.length === 0 || written.length === 0}>
               {t.mentorEmail.send}

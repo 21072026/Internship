@@ -385,6 +385,7 @@ const messages: typeof en = {
     status: { SIGNED: 'İmzalandı', MENTOR_ONLY: 'Yalnızca mentor', MENTEE_ONLY: 'Yalnızca mentee', UNSIGNED: 'İmzalanmadı' },
   },
   agreementsAdmin: {
+    versionInForce: 'Yürürlükteki sürüm',
     remind: 'Onaylamayanlara hatırlat',
     remindConfirm: 'Onayı eksik kişi: {n}. Her birine bir bildirim ve bir e-posta gider, günde en fazla bir kez. Şimdi gönderilsin mi?',
     reminded: 'Hatırlatılan: {n}.',

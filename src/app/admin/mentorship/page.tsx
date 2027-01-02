@@ -231,9 +231,9 @@ export default function MentorshipPage() {
   const agreementFilter = knownValue<AgreementStatus | ''>(values.agreement, AGREEMENT_STATUSES, '');
   const attentionFilter = knownValue(values.attention, ATTENTION_FILTERS, '');
   const PAGE_SIZE = 20;
-  // The pairs running out, or those of one programme, can be extended or completed together; a pick that left the page is none.
+  // The pairs waiting for somebody, or those of one programme, can be written to, extended or completed together; a pick that left the page is none.
   const [toExtend, setToExtend] = useState<string[]>([]);
-  const extending = useMay('relation.write') && wholeOrg && (attentionFilter === ENDING_FILTER || programFilter !== '');
+  const extending = useMay('relation.write') && wholeOrg && (attentionFilter !== '' || programFilter !== '');
   const endingIds = relations.filter((r) => r.status === 'ACTIVE').map((r) => r.id);
   useLastPage(loading || failed ? null : relations, total, PAGE_SIZE, page, setPage);
   // Confirmation held for a picked mentor whose server-reported
@@ -276,7 +276,7 @@ export default function MentorshipPage() {
   // What was ticked under one filter is not acted on under another.
   useEffect(() => setToExtend([]), [listQuery]);
   // Only live pairs are extended, so the whole list is offered where it holds no others.
-  const onlyLive = statusFilter === 'ACTIVE' || attentionFilter === ENDING_FILTER;
+  const onlyLive = statusFilter === 'ACTIVE' || attentionFilter !== '';
 
   const beginRequest = useLatestRequest();
   const fetchRelations = useCallback(async () => {

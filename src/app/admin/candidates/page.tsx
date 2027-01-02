@@ -4,6 +4,7 @@ import { useLastPage } from '@/lib/useLastPage';
 import { ListPager } from '@/components/ui/ListPager';
 import { tabKeys } from '@/components/ui/rovingKeys';
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { ListTable, ListViewSwitch, useListView } from '@/components/ui/ListView';
@@ -53,6 +54,7 @@ import { useListState, useListScroll, useListWalk } from '@/lib/useListState';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { sendRequest } from '@/lib/sendRequest';
 import { OptionsError } from '@/components/ui/OptionsError';
+import { keep, PICKED_RECIPIENTS } from '@/lib/keptInTab';
 import { May, useWholeOrg } from '@/lib/adminTierClient';
 import { useOptions } from '@/lib/useOptions';
 import { notArchived } from '@/lib/notArchived';
@@ -129,6 +131,7 @@ const BULK_MAX = 200;
 
 export default function CandidatesPage() {
   const t = useT();
+  const router = useRouter();
   const write = useAdminWrite();
   // A marketing lead never signs in: an empty screen offers the lead form and
   // the list import there, not an invitation (#4350).
@@ -760,6 +763,13 @@ export default function CandidatesPage() {
               >
                 {t.candidates.bulkSendAccess}
               </Button>
+            )}
+            {!isMarketing && (
+              <May permission="mail.write" wholeOrg>
+                <Button size="sm" variant="outline" data-testid="bulk-email" onClick={() => { keep(PICKED_RECIPIENTS, [...selected]); router.push('/admin/email?picked=1'); }}>
+                  {t.candidates.bulkEmail}
+                </Button>
+              </May>
             )}
             <BulkFollowUp count={selected.size} busy={bulkBusy} onPlan={(step) => runBulkAction('followUp', step)} />
             {/* Tagging in bulk is the whole point of a tag: you notice a shared

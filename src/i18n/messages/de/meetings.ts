@@ -30,6 +30,7 @@ const messages: typeof en = {
       done: 'Verlängert: {n}',
       skipped: 'Unverändert: {n} (enden schon später oder haben kein Enddatum)',
       complete: 'Als abgeschlossen markieren',
+      email: 'E-Mail schreiben',
       completeConfirm: 'Ausgewählt: {n}. Sie werden als abgeschlossen markiert, weil das Programm zu Ende ist; ihre noch anstehenden Treffen werden abgesagt. Beide Seiten erfahren davon.',
       completed: 'Abgeschlossen: {n}',
       notCompleted: 'Nicht abgeschlossen: {n}',

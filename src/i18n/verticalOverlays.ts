@@ -1256,6 +1256,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         },
       },
       messageTemplateAdmin: {
+        emailHint: 'A rep picks one next to a lead\'s e-mail address and their own mail program opens with the subject and text filled in. Placeholders: {name} (the contact), {company} (the account), {sender} (the rep).',
         subtitle: 'The replies your sales reps send over and over. Write one once, in the languages you need — a rep inserts it in their own. They are offered in support replies too.',
         newTemplateHint: 'Fill in at least one language. A rep gets the reply in their own language and falls back to English.',
       },
@@ -2577,6 +2578,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         },
       },
       messageTemplateAdmin: {
+        emailHint: 'Temsilci bir lead\'in e-posta adresinin yanında bunu seçer; kendi posta programı konu ve metin dolu açılır. Yer tutucular: {name} (kişi), {company} (firma), {sender} (temsilci).',
         subtitle: 'Satış temsilcilerinin tekrar tekrar yazdığı yanıtlar. Bir kez yaz, ihtiyacın olan dillerde — temsilci kendi dilinde ekler. Destek yanıtlarında da çıkar.',
         newTemplateHint: 'En az bir dili doldur. Temsilci yanıtı kendi dilinde alır, o dil yoksa İngilizcesine düşer.',
       },
@@ -3966,6 +3968,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         },
       },
       messageTemplateAdmin: {
+        emailHint: 'Vertriebler wählen sie neben der E-Mail-Adresse eines Leads aus; ihr eigenes Mailprogramm öffnet sich mit Betreff und Text. Platzhalter: {name} (Kontakt), {company} (Firma), {sender} (Vertriebler).',
         subtitle: 'Die Antworten, die deine Vertriebsmitarbeiter immer wieder schreiben. Einmal verfassen, in den Sprachen, die du brauchst — eingefügt wird sie in der eigenen. Auch bei Support-Antworten stehen sie zur Auswahl.',
       },
       orphanApplicants: {

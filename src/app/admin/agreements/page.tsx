@@ -1,5 +1,6 @@
 'use client';
 
+import { ExportCsvLink } from '@/components/admin/ExportCsvLink';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -130,10 +131,13 @@ export default function AdminAgreementsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{A.title}</h1>
         <p className="mt-1 text-gray-500">{A.subtitle}</p>
         {report?.version && <p className="mt-2 text-sm text-gray-600" data-testid="agreement-current">{A.current.replace('{version}', report.version)}</p>}
+        </div>
+        {report && report.relations.length > 0 && <ExportCsvLink dataset="agreements" qs={show === 'incomplete' ? 'show=incomplete' : ''} />}
       </div>
 
       <Card>

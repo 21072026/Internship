@@ -163,12 +163,12 @@ export function NotesPanel() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ body: trimmedBody }),
       });
-      if (!res.ok) { toast(t.common.error); return; }
+      if (!res.ok) { toast(t.common.error, 'error'); return; }
       cancelEdit();
       await load();
       toast(t.portal.notes.updated);
     } catch {
-      toast(t.common.error);
+      toast(t.common.error, 'error');
     } finally {
       editSavingRef.current = false;
       setEditSaving(false);

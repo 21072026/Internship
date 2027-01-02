@@ -78,6 +78,26 @@ test('a handed-over person is on the board once, with the current mentor', async
   expect(board.counts).toEqual({ APPLICATION_100: 1 });
 });
 
+test('the pair a re-match closed stands nowhere: one card, one count', async ({ page }) => {
+  const running = await prisma.mentorshipRelation.findFirstOrThrow({ where: { orgId, cohortId: null } });
+  const email = uniqueEmail('bp-left');
+  const left = await seedUser(email, PW, 'MENTOR', 'BP Left Mentor', orgId);
+  // As mentorshipDecision.ts leaves it: its own state, no link to the new pair.
+  const closed = await prisma.mentorshipRelation.create({
+    data: { orgId, mentorId: left.id, menteeId: running.menteeId, cohortId: ids.empty, status: 'COMPLETED', lifecycleState: 'ENDED_REMATCHED', pipelineStatus: 'INTERVIEW_PENDING_250' },
+  });
+  try {
+    await signInAndSettle(page, emails.admin, PW, '/admin');
+    const board = await (await page.request.get('/api/mentorship?view=board')).json();
+    expect(board.counts).toEqual({ APPLICATION_100: 2 });
+    const { cohorts } = await (await page.request.get('/api/cohorts')).json();
+    expect(cohorts.find((c: { id: string }) => c.id === ids.empty)).toMatchObject({ interns: 0, distribution: {} });
+  } finally {
+    await prisma.mentorshipRelation.delete({ where: { id: closed.id } });
+    await cleanupByEmail(email);
+  }
+});
+
 test('an announcement opens addressed to the cohort or the tag it was started from', async ({ page }) => {
   const person = await prisma.user.findFirstOrThrow({ where: { orgId, role: 'MENTEE' } });
   const tag = await prisma.tag.create({ data: { orgId, name: `Fair ${STAMP}`, users: { create: { userId: person.id } } } });

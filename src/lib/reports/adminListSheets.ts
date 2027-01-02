@@ -129,6 +129,26 @@ export function mentorsSheet(rows: MentorExportRow[], t: Dictionary): Sheet {
   ]);
 }
 
+export interface AgreementExportRow {
+  menteeName: string;
+  mentorName: string;
+  mentorAcceptedAt: Date | null;
+  menteeAcceptedAt: Date | null;
+}
+
+/** Who accepted the mentoring agreement in force, and when: what an HR or legal reviewer asks for. */
+export function agreementsSheet(rows: AgreementExportRow[], version: string | null, t: Dictionary): Sheet {
+  const a = t.agreementsAdmin;
+  const day = (at: Date | null) => at?.toISOString().slice(0, 10) ?? '';
+  return sheetOf(a.title, rows, [
+    [a.menteeSide, (r) => r.menteeName],
+    [`${a.menteeSide}: ${a.accepted}`, (r) => day(r.menteeAcceptedAt)],
+    [a.mentorSide, (r) => r.mentorName],
+    [`${a.mentorSide}: ${a.accepted}`, (r) => day(r.mentorAcceptedAt)],
+    [a.versionInForce, () => version ?? ''],
+  ]);
+}
+
 export interface UserExportRow {
   id: string;
   fullName: string;

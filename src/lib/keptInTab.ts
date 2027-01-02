@@ -3,6 +3,9 @@
 // looks something up, shorter than somebody else sits down at the open tab.
 const KEEP_MS = 2 * 60 * 60 * 1000;
 
+/** The mentees ticked on the mentee list, or the pairs on the mentorship list, on their way to the e-mail form (`/admin/email?picked=1`). */
+export const PICKED_RECIPIENTS = 'picked-recipients';
+
 const storageKey = (name: string) => ['kept-form', name].join('.');
 
 /** Null when nothing is kept, it is too old, or the browser refuses storage: the form then starts as it always did. */

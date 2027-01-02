@@ -383,6 +383,7 @@ const messages = {
     status: { SIGNED: 'Signed', MENTOR_ONLY: 'Mentor only', MENTEE_ONLY: 'Mentee only', UNSIGNED: 'Unsigned' },
   },
   agreementsAdmin: {
+    versionInForce: 'Version in force',
     remind: 'Remind those who have not accepted',
     remindConfirm: 'People with a missing acceptance: {n}. Each gets one notification and one e-mail, at most once a day. Send now?',
     reminded: 'Reminded: {n}.',

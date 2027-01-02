@@ -84,3 +84,17 @@ test('the page is in the admin menu of a MARKETING org and lists the rows', asyn
   await expect(page.getByTestId('mail-log-row')).toHaveAttribute('data-status', 'FAILED');
   await expect(page.locator('a[href="/admin/mail-log"]').first()).toBeAttached();
 });
+
+test('a person page opens the mails sent to them, and no result offers the whole log', async ({ page }) => {
+  mail.lead = uniqueEmail(`ml-lead-${STAMP}`);
+  const lead = await seedUser(mail.lead, PW, 'MENTEE', `ML Lead ${STAMP}`, orgIds[0]);
+  await page.context().setExtraHTTPHeaders(H);
+  await signInAndSettle(page, mail.admin, PW, '/admin');
+  await gotoSettled(page, `/admin/candidates/${lead.id}`);
+  await page.getByTestId('user-more-actions').click();
+  await page.getByTestId('quick-mail-log').click();
+  await page.waitForURL((u) => u.pathname === '/admin/mail-log');
+  await expect(page.getByTestId('mail-log-filter-to')).toHaveValue(mail.lead);
+  await page.getByTestId('empty-no-matches').getByRole('button').click();
+  await expect(page.getByTestId('mail-log-row').filter({ hasText: `rep-${STAMP}@shop.example` })).toHaveCount(2);
+});

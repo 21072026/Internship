@@ -30,6 +30,7 @@ const messages: typeof en = {
       done: 'Uzatılan: {n}',
       skipped: 'Değişmeyen: {n} (bitişi zaten daha geç ya da belirlenmemiş)',
       complete: 'Tamamlandı olarak işaretle',
+      email: 'E-posta yaz',
       completeConfirm: 'Seçilen: {n}. Program sona erdiği için tamamlandı olarak işaretlenir, önlerindeki toplantılar iptal edilir. İki taraf da haber alır.',
       completed: 'Tamamlanan: {n}',
       notCompleted: 'Tamamlanamayan: {n}',
