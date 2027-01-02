@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { usePanelData } from '@/lib/usePanelData';
 import { RecordMissing } from '@/components/ui/RecordMissing';
+import { PageLoading } from '@/components/ui/Skeleton';
 import { useT } from '@/i18n/client';
 import { useNumberFormat } from '@/lib/useNumberFormat';
 import type { Breakdown, DistributionBin, QuestionResult, SurveyResults } from '@/lib/surveyResults';
@@ -263,7 +264,7 @@ export default function SurveyResultsPage() {
         <ArrowLeft className="h-4 w-4" /> {s.back}
       </Link>
       {failed && <LoadErrorCard onRetry={reload} testId="survey-results-load-error" />}
-      {!data && !failed && <p className="text-gray-500">{t.common.loading}</p>}
+      {!data && !failed && <PageLoading label={t.common.loading} />}
       {data && (
         <>
           <div>

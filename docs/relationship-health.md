@@ -91,7 +91,7 @@ The org-wide sibling of the mentor's attention queue (which is unchanged): every
 the nightly sweep runs (`src/lib/relationHealthLive.ts`, shared by both), so the
 screen and the snapshot never disagree about what a signal means.
 `GET /api/admin/health` (ADMIN only, checked in the handler; closed for a vertical
-without the `mentorship` capability, like the page) takes `band`, `mentorId`,
+without the `mentorship` capability, like the page) takes `band`, `crossed`, `q`, `mentorId`,
 `cohortId`, `stage`, `page`, `pageSize`.
 
 - **Worst first:** band, then score (a pair too new to score last in its band),

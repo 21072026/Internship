@@ -22,6 +22,7 @@ import { CapabilitiesProvider } from '@/lib/capabilitiesClient';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import { ModeSwitcher } from '@/components/ModeSwitcher';
 import { availableModes } from '@/lib/dualRole';
+import { QuickAdd } from '@/components/QuickAdd';
 import { GlobalSearch } from '@/components/GlobalSearch';
 import { prisma } from '@/lib/prisma';
 import { is2faRequiredFor } from '@/lib/twoFactorPolicy';
@@ -85,7 +86,7 @@ async function AdminLayout({ children }: { children: React.ReactNode }) {
     <AdminNavProvider capabilities={capabilities} superAdmin={superAdmin} operator={operator} adminTier={adminTier}>
     <ResponsiveShell
       brand={<BrandWordmark oneLine href={'/admin'} />}
-      headerExtra={<GlobalSearch />}
+      headerExtra={<><QuickAdd tier={adminTier} capabilities={capabilities} labels={t.quickAdd} /><GlobalSearch /></>}
       mobileSearch={<GlobalSearch mobile />}
       sidebar={
         <aside className="w-64 h-full bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 flex flex-col">

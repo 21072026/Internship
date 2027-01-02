@@ -5,6 +5,7 @@ import { use, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
+import { PageLoading } from '@/components/ui/Skeleton';
 import { useT } from '@/i18n/client';
 import { PIPELINE_PHASES, stageKeyFromLabel } from '@/lib/pipeline';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -231,7 +232,7 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
           </div>
         )}
         {loading ? (
-          <p className="text-sm text-gray-400" data-testid="page-loading">{t.common.loading}</p>
+          <PageLoading label={t.common.loading} />
         ) : (
           <EditableFields permission="org.settings.write" className="min-w-0">
             {/* Closed while a save runs: the answer reloads the fields, so a word typed in between would vanish. */}

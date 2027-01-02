@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/Badge';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { NoMatches } from '@/components/ui/NoMatches';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { PageLoading } from '@/components/ui/Skeleton';
 import { useT } from '@/i18n/client';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { useMailText } from '@/hooks/useMailText';
@@ -149,7 +150,7 @@ export default function OrgMailLogPage() {
       {failed ? (
         <LoadErrorCard onRetry={retry} />
       ) : rows === null ? (
-        <p className="py-10 text-center text-gray-400">{t.common.loading}</p>
+        <PageLoading label={t.common.loading} />
       ) : rows.length === 0 ? (
         <Card>
           {status || kind || to

@@ -28,6 +28,7 @@ import { COMPANY_BATCH_MAX } from '@/lib/companyBatch';
 import { CompanyBulkBar } from '@/components/admin/CompanyBulkBar';
 import { interpolate } from '@/lib/interpolate';
 import { useRouter } from 'next/navigation';
+import { PageLoading } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import { CompanyActions, CompanyEditDialog } from '@/components/admin/CompanyActions';
 import { CompanyForm } from '@/components/forms/CompanyForm';
@@ -774,7 +775,7 @@ export default function CompaniesPage() {
 
       {/* Companies Grid */}
       {loading ? (
-        <div className="text-center py-12 text-gray-400" data-testid="page-loading">{t.common.loading}</div>
+        <PageLoading label={t.common.loading} />
       ) : failed ? (
         <LoadErrorCard onRetry={() => void fetchCompanies()} />
       ) : companies.length === 0 && (filtered || show !== '' || elsewhere > 0) ? (

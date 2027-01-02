@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Quote, Check, X } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
+import { PageLoading } from '@/components/ui/Skeleton';
 import { useT } from '@/i18n/client';
 import { useToast } from '@/components/ui/Toast';
 import { apiFailure } from '@/lib/apiFailure';
@@ -68,7 +69,7 @@ export default function TestimonialApprovePage() {
         </CardHeader>
         {loadFailed && <LoadErrorLine onRetry={load} />}
         {pending === null ? (
-          !loadFailed && <p className="py-4 text-sm text-gray-400" data-testid="page-loading">{t.common.loading}</p>
+          !loadFailed && <PageLoading label={t.common.loading} />
         ) : pending.length === 0 ? (
           <p className="py-4 text-sm text-gray-500" data-testid="testimonial-approve-empty">{t.testimonials.approveEmpty}</p>
         ) : (

@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { MatchScoreBreakdown } from '@/components/matching/MatchScoreBreakdown';
+import { useRangePick } from '@/lib/rangePick';
 import { useT } from '@/i18n/client';
 import { resultCountMessage, useFilterAnnouncement } from '@/hooks/useFilterAnnouncement';
 import type { MatchScore } from '@/lib/matching/types';
@@ -169,6 +170,11 @@ export default function MatchRoundBoardPage() {
       setSwapFor(null);
       setSearch('');
     });
+
+  const pick = useRangePick(
+    visible.filter((p) => p.state !== 'PUBLISHED').map((p) => p.id),
+    (ids, on) => setSelected((prev) => new Set(on ? [...prev, ...ids] : [...prev].filter((id) => !ids.includes(id)))),
+  );
 
   if (failed && !round) return <LoadErrorCard onRetry={() => void load()} />;
   if (missing) return <RecordMissing list="/admin/matching/rounds" />;
@@ -333,11 +339,7 @@ export default function MatchRoundBoardPage() {
                         className="h-6 w-6"
                         aria-label={name(p.menteeId)}
                         checked={selected.has(p.id)}
-                        onChange={(e) => {
-                          const next = new Set(selected);
-                          if (e.target.checked) next.add(p.id); else next.delete(p.id);
-                          setSelected(next);
-                        }}
+                        onChange={pick(p.id)}
                       />
                     )}
                     <div className="min-w-[10rem] flex-1">

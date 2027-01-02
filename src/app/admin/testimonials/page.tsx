@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Quote, Send, Upload, Undo2 } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
+import { PageLoading } from '@/components/ui/Skeleton';
 import { useT } from '@/i18n/client';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
@@ -115,7 +116,7 @@ export default function AdminTestimonialsPage() {
         {failed ? (
           <LoadErrorLine onRetry={load} />
         ) : rows === null ? (
-          <p className="py-4 text-sm text-gray-400" data-testid="page-loading">{t.common.loading}</p>
+          <PageLoading label={t.common.loading} />
         ) : buckets[tab].length === 0 ? (
           <p className="py-4 text-sm text-gray-500" data-testid="testimonials-empty">{t.testimonials.admin.empty}</p>
         ) : (

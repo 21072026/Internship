@@ -15,6 +15,7 @@ import { SupportReportGithubCard } from '@/components/SupportReportGithubCard';
 import { SupportReportPrLinksCard } from '@/components/SupportReportPrLinksCard';
 import { SupportReportScreenshotShare } from '@/components/SupportReportScreenshotShare';
 import { Button } from '@/components/ui/Button';
+import { PageLoading } from '@/components/ui/Skeleton';
 import { useT } from '@/i18n/client';
 import type { FeedbackContext } from '@/lib/feedbackContext';
 import {
@@ -127,7 +128,7 @@ export default function AdminSupportReportPage({ params }: { params: Promise<{ i
   );
 
   if (failed) return <div>{header}<LoadErrorCard onRetry={() => void load()} /></div>;
-  if (report === null) return <div>{header}<p className="py-10 text-center text-gray-400" data-testid="page-loading">{t.common.loading}</p></div>;
+  if (report === null) return <div>{header}<PageLoading label={t.common.loading} /></div>;
   if (report === 'missing') return <RecordMissing list="/admin/support/reports" />;
 
   const fileUrl = (f: ReportFile) => `/api/admin/support/reports/${report.id}/files/${f.id}`;

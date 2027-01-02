@@ -71,6 +71,15 @@ test.describe('admin weekly-reports screen', () => {
 
     // Chase-up: select, send, and the row says so.
     await page.getByTestId(`weekly-reports-select-${relationId}`).check();
+
+    // A number narrows the table to its own rows; a chosen row that is not on the screen is not written to.
+    await page.getByTestId('weekly-reports-show-compliant').click();
+    await expect(row).toHaveCount(0);
+    await expect(page.getByTestId('weekly-reports-summary-interns')).toHaveText('1');
+    await expect(page.getByTestId('weekly-reports-remind')).toBeDisabled();
+    await page.getByTestId('weekly-reports-show-compliant').click();
+    await expect(row).toBeVisible();
+    await expect.poll(() => new URL(page.url()).search).toBe('');
     await page.getByTestId('weekly-reports-remind').click();
     await expect(page.getByTestId(`weekly-reports-reminded-${relationId}`)).toBeVisible();
     // Already reminded this week: no checkbox to select it again …

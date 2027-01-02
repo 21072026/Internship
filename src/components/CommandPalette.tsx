@@ -2,18 +2,19 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { Building2, FileText, HelpCircle, Keyboard, ListChecks, Mail, MessageSquare, Search, Settings, Sun, User as UserIcon, type LucideIcon } from 'lucide-react';
+import { Building2, CalendarPlus, FileText, HelpCircle, Keyboard, ListChecks, Mail, MessageSquare, Search, Settings, Sun, User as UserIcon, type LucideIcon } from 'lucide-react';
 import { useT } from '@/i18n/client';
 import { useModalFocus } from '@/components/ui/useModalFocus';
 import { ShortcutsSheet } from '@/components/ShortcutsSheet';
 import type { AdminTier } from '@/lib/authzRule';
-import { navAudienceAllows, navLinksForRole, pageClosedForTier, tierAudience, visibleNavLinks, type NavRole } from '@/lib/navLinks';
+import { navAudienceAllows, navLinksForRole, tierAudience, visibleNavLinks, type NavRole } from '@/lib/navLinks';
 import type { VerticalCapability } from '@/lib/verticals';
 import { isMacPlatform, isTypingTarget, readSingleKeyShortcutsEnabled, writeSingleKeyShortcutsEnabled } from '@/lib/shortcuts';
 import { THEME_CYCLE, applyTheme, readStoredTheme } from '@/lib/theme';
 import { loadJson } from '@/lib/loadJson';
 import { matchesSearch } from '@/lib/searchText';
 import { findNavLinks } from '@/lib/navSearch';
+import { quickAddFor, type QuickAddId } from '@/lib/quickAdd';
 import { helpHrefFrom } from '@/lib/helpHref';
 import { useRecentRecords } from '@/lib/useRecentRecords';
 
@@ -204,14 +205,21 @@ export function CommandPalette({
   // already offers, so none of them can 403.
   const actions = useMemo<PaletteOption[]>(() => {
     const list: PaletteOption[] = [];
-    if (role === 'ADMIN' && !pageClosedForTier('/admin/invite', adminTier)) {
-      list.push({ key: 'action-invite', group: 'actions', label: t.commandPalette.actions.invite, icon: Mail, href: '/admin/invite' });
-      list.push({ key: 'action-add-company', group: 'actions', label: t.commandPalette.actions.addCompany, icon: Building2, href: '/admin/companies?new=company' });
-      if (capabilities?.includes('placements')) list.push({ key: 'action-add-role', group: 'actions', label: t.commandPalette.actions.addRole, icon: FileText, href: '/admin/requisitions?new=role' });
+    if (role === 'ADMIN') {
+      // The header's "New" menu, by the same rule (src/lib/quickAdd.ts).
+      const drawn: Record<QuickAddId, { key: string; label: string; icon: LucideIcon }> = {
+        lead: { key: 'action-add-lead', label: t.commandPalette.actions.addLead, icon: UserIcon },
+        invite: { key: 'action-invite', label: t.commandPalette.actions.invite, icon: Mail },
+        company: { key: 'action-add-company', label: t.commandPalette.actions.addCompany, icon: Building2 },
+        role: { key: 'action-add-role', label: t.commandPalette.actions.addRole, icon: FileText },
+        meeting: { key: 'action-add-meeting', label: t.commandPalette.actions.addMeeting, icon: CalendarPlus },
+        todo: { key: 'action-todo', label: t.commandPalette.actions.addTodo, icon: ListChecks },
+      };
+      for (const { id, href } of quickAddFor(adminTier, capabilities)) list.push({ ...drawn[id], group: 'actions', href });
     } else if (role === 'MENTOR') {
       list.push({ key: 'action-invite', group: 'actions', label: t.commandPalette.actions.invite, icon: Mail, href: '/mentor/invite' });
     }
-    list.push({ key: 'action-todo', group: 'actions', label: t.commandPalette.actions.addTodo, icon: ListChecks, href: '/todos?new=todo' });
+    if (role !== 'ADMIN') list.push({ key: 'action-todo', group: 'actions', label: t.commandPalette.actions.addTodo, icon: ListChecks, href: '/todos?new=todo' });
     list.push({ key: 'action-messages', group: 'actions', label: t.commandPalette.actions.messages, icon: MessageSquare, href: '/messages' });
     list.push({ key: 'action-help', group: 'actions', label: t.accountChrome.help, icon: HelpCircle, href: helpHrefFrom(pathname) });
     list.push({ key: 'action-theme', group: 'actions', label: t.commandPalette.actions.toggleTheme, icon: Sun, run: cycleTheme });
@@ -275,7 +283,7 @@ export function CommandPalette({
       : [];
 
     // More than one word may be a to-do of one's own: it opens the list with them in the box.
-    const asTodo: PaletteOption[] = /\S\s+\S/.test(needle) && !loading
+    const asTodo: PaletteOption[] = /\S\s+\S/.test(needle) && !loading && adminTier !== 'OBSERVER'
       ? [{
         key: 'todo-from-text', group: 'actions', label: t.commandPalette.actions.todoFromText.replace('{q}', () => needle),
         icon: ListChecks, href: `/todos?new=todo&title=${encodeURIComponent(needle)}`,

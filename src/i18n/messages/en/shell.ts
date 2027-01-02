@@ -536,6 +536,15 @@ const messages = {
     kinds: { requisition: 'Open role', cohort: 'Cohort', project: 'Project', campaign: 'Campaign' },
     roles: { ADMIN: 'Admin', MENTOR: 'Mentor', MENTEE: 'Mentee', COMPANY: 'Company', SOURCE: 'Source', AFFILIATE: 'Partner' },
   },
+  quickAdd: {
+    button: 'New',
+    lead: 'Add a lead',
+    invite: 'Invite someone',
+    company: 'Add a company',
+    role: 'Add a role',
+    meeting: 'Plan a meeting',
+    todo: 'Add a to-do',
+  },
   commandPalette: {
     title: 'Command palette',
     placeholder: 'Search or jump to…',
@@ -544,6 +553,8 @@ const messages = {
     actions: {
       findSetting: 'Find “{q}” in the settings',
       invite: 'Invite someone',
+      addLead: 'Add a lead',
+      addMeeting: 'Plan a meeting',
       addTodo: 'Add a to-do',
       searchHelp: 'Search the help for “{q}”',
       todoFromText: 'Add “{q}” to my to-dos',

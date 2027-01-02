@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { Button } from '@/components/ui/Button';
 import { PlannedThatDay } from '@/components/admin/PlannedThatDay';
+import { useRangePick } from '@/lib/rangePick';
 import { useT, useLocale } from '@/i18n/client';
 import { LanguageBadge, languageBreakdown } from '@/components/LanguageBadge';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
@@ -176,6 +177,12 @@ export function TargetedEmailComposer({ templates, byProgram = false }: { templa
 
   const chosenRelations = Object.values(selected);
   const chosen = chosenRelations.map((r) => r.id);
+  const pick = useRangePick(relations.map((r) => r.id), (ids, on) => {
+    setSelected((prev) => on
+      ? { ...prev, ...Object.fromEntries(relations.filter((r) => ids.includes(r.id)).map((r) => [r.id, r])) }
+      : Object.fromEntries(Object.entries(prev).filter(([id]) => !ids.includes(id))));
+    if (!on) setAllFor(null);
+  });
   const allChecked = total > 0 && allFor?.list === listKey;
 
   const toggleAll = async (on: boolean) => {
@@ -517,16 +524,7 @@ export function TargetedEmailComposer({ templates, byProgram = false }: { templa
                   <input
                     type="checkbox"
                     checked={!!selected[r.id]}
-                    onChange={(e) => {
-                      const on = e.target.checked;
-                      setSelected((p) => {
-                        const next = { ...p };
-                        if (on) next[r.id] = r;
-                        else delete next[r.id];
-                        return next;
-                      });
-                      if (!on) setAllFor(null);
-                    }}
+                    onChange={pick(r.id)}
                   />
                   <span className="truncate">{r.mentee.fullName}</span>
                   {/* Clicking the NAME here ticks the box, so the card hangs off

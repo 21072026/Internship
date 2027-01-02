@@ -11,6 +11,7 @@ import { WaitingInvitations } from '@/components/WaitingInvitations';
 import { groupResolvedStages } from '@/lib/pipeline';
 import { useStageLabel } from '@/lib/pipelineStagesClient';
 import { useVertical } from '@/lib/verticalClient';
+import { PageLoading } from '@/components/ui/Skeleton';
 import { useT } from '@/i18n/client';
 import { useToast } from '@/components/ui/Toast';
 import { stageGateFrom, stageMovedMeanwhile, useStageGateDialog } from '@/components/StageGateDialog';
@@ -310,7 +311,7 @@ export default function AdminBoardPage() {
       : null
   );
 
-  if (loading || !leadHandoff.settled) return <div className="text-center py-12 text-gray-400" data-testid="page-loading">{t.common.loading}</div>;
+  if (loading || !leadHandoff.settled) return <PageLoading label={t.common.loading} />;
 
   const now = Date.now();
   const itemsFor = (status: string) =>

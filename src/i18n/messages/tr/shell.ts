@@ -523,6 +523,15 @@ const messages: typeof en = {
     kinds: { requisition: 'Açık pozisyon', cohort: 'Kohort', project: 'Proje', campaign: 'Kampanya' },
     roles: { ADMIN: 'Yönetici', MENTOR: 'Mentor', MENTEE: 'Mentee', COMPANY: 'Şirket', SOURCE: 'Kaynak', AFFILIATE: 'Partner' },
   },
+  quickAdd: {
+    button: 'Yeni',
+    lead: 'Müşteri adayı ekle',
+    invite: 'Birini davet et',
+    company: 'Şirket ekle',
+    role: 'İş talebi ekle',
+    meeting: 'Toplantı planla',
+    todo: 'Yapılacak ekle',
+  },
   commandPalette: {
     title: 'Komut paleti',
     placeholder: 'Ara ya da bir sayfaya git…',
@@ -531,6 +540,8 @@ const messages: typeof en = {
     actions: {
       findSetting: 'Ayarlarda “{q}” ara',
       invite: 'Birini davet et',
+      addLead: 'Müşteri adayı ekle',
+      addMeeting: 'Toplantı planla',
       addTodo: 'Yapılacak ekle',
       searchHelp: 'Yardımda “{q}” ara',
       todoFromText: '“{q}” yapılacaklarıma ekle',

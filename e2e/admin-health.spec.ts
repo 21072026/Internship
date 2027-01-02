@@ -85,6 +85,20 @@ test.describe('admin health monitor', () => {
     await expect(rows).toHaveCount(1);
     await expect(rows.nth(0)).toHaveAttribute('data-testid', `health-row-${rel.amber}`);
 
+    // By name, and the number of a tile opens its own rows.
+    await page.goto('/admin/health');
+    await page.getByTestId('health-search').fill(`AH red ${stamp}`);
+    await expect(rows).toHaveCount(1);
+    await expect(rows.nth(0)).toHaveAttribute('data-testid', `health-row-${rel.red}`);
+    await page.getByTestId('health-search').fill('');
+    await expect(rows).toHaveCount(2);
+    const crossed = (await (await page.request.get('/api/admin/health?crossed=1')).json());
+    expect(crossed.total).toBe(crossed.counts.crossed7);
+    await page.getByTestId('health-count-crossed7').click();
+    await expect(rows).toHaveCount(crossed.total);
+    await page.getByTestId('health-count-crossed7').click();
+    await expect(rows).toHaveCount(2);
+
     // A deep link preselects the band — the scorecard's at-risk action (#1908).
     await page.goto('/admin/health?band=WATCH');
     await expect(page.getByTestId('health-filter-band')).toHaveValue('WATCH');

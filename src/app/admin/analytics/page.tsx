@@ -27,6 +27,7 @@ import { TrialConversionCard, type TrialConversionData } from '@/components/admi
 import { GoLiveMetricsCard, type GoLiveMetricsData } from '@/components/admin/GoLiveMetricsCard';
 import { DealValueCard } from '@/components/admin/DealValueCard';
 import { BarChart, LineChart } from '@/components/charts';
+import { PageLoading } from '@/components/ui/Skeleton';
 import { useLocale, useT } from '@/i18n/client';
 import { formatMonth } from '@/lib/relativeTime';
 import { useAnalyticsEntitlements } from '@/lib/analyticsEntitlementsClient';
@@ -381,7 +382,7 @@ export default function AdminAnalyticsPage() {
       )}
 
       {loading ? (
-        <div className="text-center py-12 text-gray-400" data-testid="page-loading">{t.common.loading}</div>
+        <PageLoading label={t.common.loading} />
       ) : !data ? (
         <div className="text-center py-12 text-gray-400">{t.common.notFound}</div>
       ) : (

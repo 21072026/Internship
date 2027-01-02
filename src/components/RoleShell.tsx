@@ -22,6 +22,7 @@ import { MentorNav } from '@/components/MentorNav';
 import { PortalNav } from '@/components/PortalNav';
 import { ModeSwitcher } from '@/components/ModeSwitcher';
 import { availableModes } from '@/lib/dualRole';
+import { QuickAdd } from '@/components/QuickAdd';
 import { GlobalSearch } from '@/components/GlobalSearch';
 import { InstallAppButton } from '@/components/InstallAppButton';
 import { prisma } from '@/lib/prisma';
@@ -112,7 +113,7 @@ export async function RoleShell({
       <ResponsiveShell
         mobileChrome={mobileChrome}
         brand={<BrandWordmark oneLine href={shellHome} />}
-        headerExtra={isAdmin || isMentor ? <GlobalSearch surface={isSalesRep ? 'sales' : undefined} /> : undefined}
+        headerExtra={isAdmin || isMentor ? <>{isAdmin && <QuickAdd tier={adminTier} capabilities={capabilities} labels={t.quickAdd} />}<GlobalSearch surface={isSalesRep ? 'sales' : undefined} /></> : undefined}
         mobileSearch={isAdmin || isMentor ? <GlobalSearch mobile surface={isSalesRep ? 'sales' : undefined} /> : undefined}
         sidebar={
           <aside className="w-64 h-full bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 flex flex-col">

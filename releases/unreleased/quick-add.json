@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "**\"New\" in the header** (#5147): on every administration page a menu beside the search opens the form for a company, an invitation, a role, a meeting, a to-do or (sales product) a lead. The command palette offers the same list from the same rule (`src/lib/quickAdd.ts`), and a tier sees only what it may write.",
+  "notes": {
+    "en": [
+      "“New” beside the search: add a company, an invitation, a role, a meeting, a to-do or a lead from any administration page."
+    ],
+    "tr": [
+      "Aramanın yanındaki “Yeni” düğmesi: her yönetim sayfasından şirket, davet, iş talebi, toplantı, yapılacak ya da müşteri adayı ekle."
+    ],
+    "de": [
+      "„Neu“ neben der Suche: Leg von jeder Verwaltungsseite aus ein Unternehmen, eine Einladung, eine Stelle, ein Meeting, eine Aufgabe oder einen Lead an."
+    ]
+  }
+}

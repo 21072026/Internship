@@ -73,6 +73,17 @@ test('the queue lists, filters and acknowledges the caller’s breaches only', {
     const notAcked = await (await page.request.get(`/api/admin/sla?q=${stamp}&acknowledged=no`)).json();
     expect(notAcked.items.map((i: { id: string }) => i.id)).toEqual([mine2.breach.id]);
 
+    // Everything on the page is ticked at once, and put off with one reason.
+    await page.getByTestId('sla-filter').fill(`Queue Beta ${stamp}`);
+    await expect(table.getByText(`Queue Beta ${stamp}`, { exact: true })).toBeVisible();
+    await expect(table.getByText(`Queue Alpha ${stamp}`, { exact: true })).toHaveCount(0);
+    await page.getByTestId('sla-select-all').check();
+    await page.getByTestId('sla-snooze-selected').click();
+    await page.getByTestId('sla-snooze-reason-selected').fill('Holiday week');
+    await page.getByTestId('sla-snooze-save-selected').click();
+    await expect(page.getByTestId('sla-snooze-selected')).toHaveCount(0);
+    expect((await prisma.slaBreach.findUniqueOrThrow({ where: { id: mine2.breach.id } })).snoozedUntil).not.toBeNull();
+
     // The compliance card states its definition.
     await expect(page.getByTestId('sla-compliance-definition')).toBeVisible();
   } finally {

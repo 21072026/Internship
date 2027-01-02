@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "**Shift ticks a range on the remaining lists** (#5147): invitations, placements, weekly reports, matching rounds and the recipients of an e-mail use `useRangePick()` like the other lists.",
+  "notes": {
+    "en": [
+      "Invitations, placements, weekly reports, matching rounds and e-mail recipients: hold Shift to tick a whole range at once."
+    ],
+    "tr": [
+      "Davetler, yerleştirmeler, haftalık raporlar, eşleştirme turları ve e-posta alıcıları: Shift’e basılı tutarak bir aralığı birden seç."
+    ],
+    "de": [
+      "Einladungen, Vermittlungen, Wochenberichte, Matching-Runden und E-Mail-Empfänger: Halt Umschalt gedrückt, um einen ganzen Bereich auf einmal auszuwählen."
+    ]
+  }
+}

@@ -8,6 +8,7 @@ import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { PhoneFilters } from '@/components/ui/PhoneFilters';
 import { RelativeTime } from '@/components/ui/RelativeTime';
+import { PageLoading } from '@/components/ui/Skeleton';
 import { useT } from '@/i18n/client';
 import { SupportTabs } from '@/components/SupportTabs';
 import {
@@ -137,7 +138,7 @@ export default function AdminSupportReportsPage() {
       {failed ? (
         <LoadErrorCard onRetry={() => setAttempt((n) => n + 1)} />
       ) : rows === null ? (
-        <p className="py-10 text-center text-gray-400" data-testid="page-loading">{t.common.loading}</p>
+        <PageLoading label={t.common.loading} />
       ) : rows.length === 0 ? (
         <Card>
           {filtering
