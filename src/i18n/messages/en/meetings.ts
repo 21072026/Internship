@@ -441,7 +441,7 @@ const messages = {
   },
   calendar: {
     title: 'Calendar',
-    subtitle: 'Your meetings and stage deadlines at a glance',
+    subtitle: 'Your meetings, stage deadlines and dated to-dos at a glance',
     today: 'Today',
     meeting: 'Meeting',
     logged: 'Logged meeting',
@@ -451,6 +451,7 @@ const messages = {
     allDay: 'All day',
     followUp: 'Follow-up',
     trialEnd: 'Trial ends',
+    todo: 'To-do',
     empty: 'No meetings or deadlines yet. Scheduled meetings and logged "Meeting" interactions will appear here.',
     weekdays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
     views: { month: 'Month', week: 'Week', day: 'Day', agenda: 'Upcoming' },

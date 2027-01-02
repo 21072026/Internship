@@ -13,6 +13,7 @@ import { interviewRequestActorWhere } from '@/lib/interviewRequests';
 import { eventLinkFor } from '@/lib/groupEvents';
 import { getLocale } from '@/i18n/server';
 import { reportRelationScope } from '@/lib/programScopeRule';
+import { todosOnCalendar } from '@/lib/todoCalendar';
 import { RUNNING_PROJECT_WHERE } from '@/lib/runningProject';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -114,7 +115,7 @@ export async function GET(request: Request) {
           take: 500,
         });
 
-  const [meetings, relations, loggedMeetings, series, groupEvents] = await Promise.all([
+  const [meetings, relations, loggedMeetings, series, groupEvents, todos] = await Promise.all([
     prisma.meeting.findMany({
       // `relationId: { not: null }` — since #1051 a meeting may instead hang off
       // a project or a conversation. Those are always time-less (instant rooms),
@@ -211,6 +212,7 @@ export async function GET(request: Request) {
       },
     }),
     groupEventsQuery,
+    isCompany ? Promise.resolve([]) : todosOnCalendar(id, from, to, locale),
   ]);
 
   // The OTHER person: a mentee's calendar full of their own name says nothing (#4282).
@@ -218,6 +220,7 @@ export async function GET(request: Request) {
     role === 'MENTEE' ? rel.mentor.fullName : rel.mentee.fullName;
 
   const events = [
+    ...todos,
     // No-time meetings (nullable scheduledAt) don't belong on a calendar.
     ...meetings.filter((m) => m.scheduledAt && m.relation).map((m) => ({
       id: `meeting-${m.id}`,

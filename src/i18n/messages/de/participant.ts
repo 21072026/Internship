@@ -120,6 +120,10 @@ const messages: typeof en = {
     selectAll: 'Alle auswählen',
     // Fälligkeiten (#2440). "Überfällig" ist eine Aussage über den Kalendertag —
     // heute fällig ist nicht zu spät — und steht immer als Text da, nie nur als Farbe.
+    repeatLabel: 'Wiederholung',
+    repeatHint: 'Sobald du sie abhakst, wird die nächste von selbst angelegt.',
+    repeatNever: 'Einmalig',
+    repeats: { WEEK: 'Jede Woche', MONTH: 'Jeden Monat', QUARTER: 'Alle 3 Monate', YEAR: 'Jedes Jahr' },
     dueDateLabel: 'Fälligkeitsdatum',
     dueOn: 'Fällig am {date}',
     dueToday: 'Heute fällig',

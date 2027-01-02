@@ -28,6 +28,12 @@ test('the calendar switches between month, week, day and upcoming views', async 
     },
   });
 
+  // Their own open to-do with a day stands there too; somebody else's does not.
+  const day = new Date(when.toISOString().slice(0, 10));
+  await prisma.projectTask.create({ data: { title: 'Send the agenda', assigneeId: mentor.id, createdById: mentor.id, dueDate: day } });
+  await prisma.projectTask.create({ data: { title: 'Not the mentor’s', assigneeId: mentee.id, createdById: mentor.id, dueDate: day } });
+  await prisma.projectTask.create({ data: { title: 'Already done', done: true, assigneeId: mentor.id, createdById: mentor.id, dueDate: day } });
+
   try {
     await signInAndSettle(page, mentorEmail, 'MentorPass123', '/mentor');
     await page.goto('/mentor/calendar');
@@ -46,7 +52,11 @@ test('the calendar switches between month, week, day and upcoming views', async 
     const agenda = page.getByTestId('calendar-agenda');
     await expect(agenda).toBeVisible();
     await expect(agenda.getByText('Cal Mentee', { exact: true })).toBeVisible();
+    await expect(agenda.getByRole('link', { name: /Send the agenda/ })).toHaveAttribute('href', '/todos');
+    await expect(agenda.getByText('Already done')).toHaveCount(0);
+    await expect(agenda.getByText('Not the mentor’s')).toHaveCount(0);
   } finally {
+    await prisma.projectTask.deleteMany({ where: { createdById: mentor.id } });
     await prisma.meeting.deleteMany({ where: { relationId: rel.id } });
     await prisma.mentorshipRelation.deleteMany({ where: { id: rel.id } });
     await cleanupByEmail(mentee.email);

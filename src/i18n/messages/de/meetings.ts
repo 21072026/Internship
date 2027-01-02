@@ -441,7 +441,7 @@ const messages: typeof en = {
   },
   calendar: {
     title: 'Kalender',
-    subtitle: 'Deine Meetings und Phasenfristen auf einen Blick',
+    subtitle: 'Deine Meetings, Phasenfristen und Aufgaben mit Datum auf einen Blick',
     today: 'Heute',
     meeting: 'Meeting',
     logged: 'Erfasstes Meeting',
@@ -450,6 +450,7 @@ const messages: typeof en = {
     allDay: 'Ganztägig',
     followUp: 'Wiedervorlage',
     trialEnd: 'Testende',
+    todo: 'Aufgabe',
     empty: 'Noch keine Meetings oder Fristen. Geplante Meetings und als „Meeting" erfasste Interaktionen erscheinen hier.',
     weekdays: ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'],
     views: { month: 'Monat', week: 'Woche', day: 'Tag', agenda: 'Demnächst' },

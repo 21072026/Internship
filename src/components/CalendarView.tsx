@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Video, Flag, CheckCircle2, Repeat, Download, Printer, Users, CalendarClock, Hourglass } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Video, Flag, CheckCircle2, Repeat, Download, Printer, Users, CalendarClock, Hourglass, ListChecks } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { SkeletonRows } from '@/components/ui/Skeleton';
@@ -31,7 +31,7 @@ export type CalendarViewMode = 'month' | 'week' | 'day' | 'agenda';
 // day and a trial's end day. Both are DAYS, sent as `YYYY-MM-DD` with `allDay`,
 // and placed on that day whatever the viewer's zone — never through `new Date()`,
 // which would read the bare date as UTC midnight and move it a day west of it.
-export type CalendarEventType = 'meeting' | 'series' | 'deadline' | 'logged' | 'group' | 'followup' | 'trial';
+export type CalendarEventType = 'meeting' | 'series' | 'deadline' | 'logged' | 'group' | 'followup' | 'trial' | 'todo';
 
 interface Ev {
   id: string;
@@ -59,11 +59,12 @@ const LEGEND_LABEL: Record<CalendarEventType | 'overdue', (t: { calendar: Calend
   deadline: (t) => t.calendar.deadline,
   followup: (t) => t.calendar.followUp,
   trial: (t) => t.calendar.trialEnd,
+  todo: (t) => t.calendar.todo,
   overdue: (t) => t.calendar.overdue,
 };
 
 /** The legend the internship calendars always showed; the sales calendar passes its own. */
-const DEFAULT_LEGEND: Array<CalendarEventType | 'overdue'> = ['meeting', 'series', 'group', 'logged', 'deadline', 'overdue'];
+const DEFAULT_LEGEND: Array<CalendarEventType | 'overdue'> = ['meeting', 'series', 'group', 'logged', 'deadline', 'todo', 'overdue'];
 
 const VIEWS: CalendarViewMode[] = ['month', 'week', 'day', 'agenda'];
 const VIEW_STORAGE_KEY = 'crm.calendar.view';
@@ -96,6 +97,7 @@ const CHIP: Record<Ev['type'], string> = {
   group: 'bg-purple-100 text-purple-700',
   followup: 'bg-orange-100 text-orange-700',
   trial: 'bg-pink-100 text-pink-700',
+  todo: 'bg-gray-100 text-gray-700',
 };
 const DOT: Record<Ev['type'], string> = {
   meeting: 'bg-blue-500',
@@ -105,9 +107,10 @@ const DOT: Record<Ev['type'], string> = {
   group: 'bg-purple-500',
   followup: 'bg-orange-500',
   trial: 'bg-pink-500',
+  todo: 'bg-gray-500',
 };
-/** An overdue deadline or follow-up turns red, everywhere it is drawn. */
-const chipClass = (e: Ev) => ((e.type === 'deadline' || e.type === 'followup') && e.overdue ? 'bg-red-100 text-red-700' : CHIP[e.type]);
+/** An overdue deadline, follow-up or to-do turns red, everywhere it is drawn. */
+const chipClass = (e: Ev) => ((e.type === 'deadline' || e.type === 'followup' || e.type === 'todo') && e.overdue ? 'bg-red-100 text-red-700' : CHIP[e.type]);
 
 function EventIcon({ type }: { type: Ev['type'] }) {
   const cls = 'h-3 w-3 flex-shrink-0';
@@ -117,6 +120,7 @@ function EventIcon({ type }: { type: Ev['type'] }) {
   if (type === 'group') return <Users className={cls} />;
   if (type === 'followup') return <CalendarClock className={cls} />;
   if (type === 'trial') return <Hourglass className={cls} />;
+  if (type === 'todo') return <ListChecks className={cls} />;
   return <Video className={cls} />;
 }
 
@@ -140,11 +144,12 @@ function OwnerBadge({ e }: { e: Ev }) {
  * whole team, so it is named by its own title with the project as context — it
  * used to be rendered once per mentee, under the mentee's name (#1110).
  */
+const titled = (e: Ev) => e.type === 'series' || e.type === 'group' || e.type === 'todo';
 function primaryLabel(e: Ev) {
-  return e.type === 'series' || e.type === 'group' ? e.title : e.who;
+  return titled(e) ? e.title : e.who;
 }
 function secondaryLabel(e: Ev) {
-  return e.type === 'series' || e.type === 'group' ? e.who : e.title;
+  return titled(e) ? e.who : e.title;
 }
 
 /**
@@ -325,7 +330,7 @@ export function CalendarView({
   const time = (e: Ev) => (e.allDay ? e.wallTime || t.calendar.allDay : clock(e.date));
   // The context line of the sales kinds: the follow-up's own step, or what the day is.
   const detail = (e: Ev) =>
-    e.type === 'followup' ? e.title || t.calendar.followUp : e.type === 'trial' ? t.calendar.trialEnd : secondaryLabel(e);
+    e.type === 'followup' ? e.title || t.calendar.followUp : e.type === 'trial' ? t.calendar.trialEnd : secondaryLabel(e) || (e.type === 'todo' ? t.calendar.todo : '');
   const dayLong = (d: Date) =>
     new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(d);
   // What a month-grid cell is called by assistive tech (#2153): the full date,

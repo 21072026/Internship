@@ -13,7 +13,9 @@ import { useAnnounce } from '@/components/ui/LiveRegion';
 import { useCharacterCounter } from '@/hooks/useCharacterCounter';
 import { apiErrorMessage } from '@/lib/apiErrorMessage';
 import { TEXT_LIMITS } from '@/lib/textLimits';
-import { TodoRow, todoText, type Todo } from '@/components/todos/TodoRow';
+import { RepeatSelect } from '@/components/todos/RepeatSelect';
+import type { TodoRepeat } from '@/lib/todoRepeat';
+import { TodoRow, todoText, type Todo, type TodoChange } from '@/components/todos/TodoRow';
 import { countOverdueTasks, isTaskOverdue, TODO_TEAM_LIMIT } from '@/lib/taskDue';
 import { ShownError, shownMessage } from '@/lib/apiFailure';
 import { loadJson } from '@/lib/loadJson';
@@ -57,6 +59,7 @@ export function MyTodos({ myId, role, mentorship }: { myId: string; role?: strin
   const [error, setError] = useState('');
   const [draft, setDraft] = useState('');
   const [dueDraft, setDueDraft] = useState('');
+  const [repeatDraft, setRepeatDraft] = useState<TodoRepeat | ''>('');
   const [pendingDelete, setPendingDelete] = useState<{ id: string; title: string } | null>(null);
   const { values, set } = useListState({ view: 'mine', search: '', show: 'all' });
   const [team, setTeam] = useState<Todo[]>([]);
@@ -132,9 +135,10 @@ export function MyTodos({ myId, role, mentorship }: { myId: string; role?: strin
     const title = draft.trim();
     if (!title) return;
     // An empty date field is no date at all, never "today".
-    if (await call('/api/todos', 'POST', { title, dueDate: dueDraft || null }, 'add')) {
+    if (await call('/api/todos', 'POST', { title, dueDate: dueDraft || null, repeatEvery: repeatDraft || null }, 'add')) {
       setDraft('');
       setDueDraft('');
+      setRepeatDraft('');
     }
   };
 
@@ -142,7 +146,7 @@ export function MyTodos({ myId, role, mentorship }: { myId: string; role?: strin
   const setArchived = (todo: Todo, archived: boolean) =>
     call(`/api/project-tasks/${todo.id}`, 'PATCH', { archived }, todo.id);
   // Wording and date travel together: one row, one edit, one request.
-  const save = (todo: Todo, patch: { title: string; dueDate: string | null }) =>
+  const save = (todo: Todo, patch: TodoChange) =>
     call(`/api/project-tasks/${todo.id}`, 'PATCH', patch, todo.id);
   const remove = (todo: Todo) => setPendingDelete({ id: todo.id, title: todoText(todo, locale) });
 
@@ -329,6 +333,7 @@ export function MyTodos({ myId, role, mentorship }: { myId: string; role?: strin
               data-testid="todo-due-input"
               className="w-full shrink-0 rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-900 sm:w-44"
             />
+            <RepeatSelect value={repeatDraft} onChange={setRepeatDraft} testId="todo-repeat-input" />
             <Button type="button" size="sm" variant="outline" className="w-full sm:w-auto" loading={busy === 'add'} onClick={add} data-testid="todo-add">
               <Plus className="mr-1 h-3.5 w-3.5" /> {t.todos.add}
             </Button>

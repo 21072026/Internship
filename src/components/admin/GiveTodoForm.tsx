@@ -4,8 +4,10 @@ import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { SearchSelect } from '@/components/ui/SearchSelect';
+import { RepeatSelect } from '@/components/todos/RepeatSelect';
 import { useT } from '@/i18n/client';
 import { TEXT_LIMITS } from '@/lib/textLimits';
+import type { TodoRepeat } from '@/lib/todoRepeat';
 import { useSave } from '@/lib/useSave';
 
 /** What is to be done, who does it and by when: about one company, a line each about several, or the same line for several people. */
@@ -24,6 +26,7 @@ export function GiveTodoForm({ body, people = [], me = '', onDone }: {
   const placeholder = named ? t.todos.peoplePlaceholder : t.todos.companyPlaceholder;
   const [title, setTitle] = useState('');
   const [due, setDue] = useState('');
+  const [repeat, setRepeat] = useState<TodoRepeat | ''>('');
   const [who, setWho] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -34,13 +37,14 @@ export function GiveTodoForm({ body, people = [], me = '', onDone }: {
     const res = await save('/api/todos', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...body, title: title.trim(), dueDate: due || null, assigneeId: who || undefined }),
+      body: JSON.stringify({ ...body, title: title.trim(), dueDate: due || null, repeatEvery: repeat || null, assigneeId: who || undefined }),
     });
     setBusy(false);
     if (!res.ok) return;
     const { todos } = (await res.json()) as { todos: unknown[] };
     setTitle('');
     setDue('');
+    setRepeat('');
     onDone(todos.length);
   };
 
@@ -75,6 +79,7 @@ export function GiveTodoForm({ body, people = [], me = '', onDone }: {
         data-testid="company-todo-due"
         className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-900 sm:w-40"
       />
+      <RepeatSelect value={repeat} onChange={setRepeat} testId="company-todo-repeat" />
       <Button type="submit" size="sm" variant="outline" loading={busy} disabled={!title.trim()} data-testid="company-todo-add">
         <Plus className="mr-1 h-3.5 w-3.5" aria-hidden /> {t.todos.add}
       </Button>

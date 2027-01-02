@@ -180,6 +180,7 @@ export const COLUMN_GUARDS: Record<string, Record<string, Guard>> = {
     goalId: ID,
     relationId: ID,
     companyId: ID,
+    repeatedFromId: ID,
     title: { limit: 'todoTitle', files: TASK_WRITERS },
   },
   ProjectTaskTemplate: {

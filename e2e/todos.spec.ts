@@ -359,3 +359,57 @@ test('a due date orders the list, today is not late, and the team list keeps the
     await cleanupByEmail(mentorEmail);
   }
 });
+
+test('a to-do that repeats: ticking it writes the next one, taking the tick back removes it', async ({ page }) => {
+  const email = uniqueEmail('todo-repeat');
+  const mentor = await seedUser(email, password, 'MENTOR', 'Repeat Mentor');
+  const lines = () => prisma.projectTask.findMany({ where: { assigneeId: mentor.id }, orderBy: { dueDate: 'asc' } });
+  const project = await prisma.project.create({ data: { name: `Repeat ${Date.now()}`, ownerType: 'MENTOR', ownerUserId: mentor.id } });
+  try {
+    await signInAndSettle(page, email, password, '/mentor');
+    await gotoSettled(page, '/todos');
+    await page.getByTestId('todo-input').fill('Call the partner');
+    await page.getByTestId('todo-due-input').fill('2036-03-31');
+    await page.getByTestId('todo-repeat-input').selectOption('MONTH');
+    await page.getByTestId('todo-add').click();
+    await expect(page.getByTestId('todo-input')).toHaveValue('');
+    const [first] = await lines();
+    await expect(page.getByTestId(`todo-repeats-${first.id}`)).toHaveText('Every month');
+
+    await page.getByTestId(`todo-check-${first.id}`).click();
+    await expect.poll(async () => (await lines()).length).toBe(2);
+    const next = (await lines())[1];
+    expect(next).toMatchObject({ title: 'Call the partner', done: false, repeatEvery: 'MONTH', repeatedFromId: first.id, createdById: mentor.id });
+    expect(next.dueDate?.toISOString().slice(0, 10)).toBe('2036-04-30');
+    await expect(page.getByTestId(`todo-repeats-${next.id}`)).toBeVisible();
+
+    // Ticked by mistake: the tick and the line it wrote both go.
+    await page.getByTestId(`todo-check-${first.id}`).click();
+    await expect.poll(async () => (await lines()).map((x) => [x.id, x.done])).toEqual([[first.id, false]]);
+
+    // Two ticks at once still write one line.
+    const tick = () => page.request.patch(`/api/project-tasks/${first.id}`, { data: { done: true } });
+    const answers = await Promise.all([tick(), tick()]);
+    expect(answers.map((a) => a.status())).toEqual([200, 200]);
+    expect(await lines()).toHaveLength(2);
+
+    // Edited back to once, it ends there.
+    const last = (await lines())[1];
+    await page.reload();
+    await page.getByTestId(`todo-edit-${last.id}`).click();
+    await page.getByTestId(`todo-edit-repeat-${last.id}`).selectOption('');
+    await page.getByTestId(`todo-save-${last.id}`).click();
+    await expect(page.getByTestId(`todo-repeats-${last.id}`)).toHaveCount(0);
+    await page.getByTestId(`todo-check-${last.id}`).click();
+    await expect.poll(async () => (await lines()).filter((x) => x.done).length).toBe(2);
+    expect(await lines()).toHaveLength(2);
+
+    // A project's goal is done once.
+    const goal = await prisma.projectTask.create({ data: { title: 'Goal', projectId: project.id, assigneeId: mentor.id, createdById: mentor.id } });
+    expect((await page.request.patch(`/api/project-tasks/${goal.id}`, { data: { repeatEvery: 'WEEK' } })).status()).toBe(400);
+  } finally {
+    await prisma.projectTask.deleteMany({ where: { OR: [{ assigneeId: mentor.id }, { projectId: project.id }] } }).catch(() => {});
+    await prisma.project.delete({ where: { id: project.id } }).catch(() => {});
+    await cleanupByEmail(email);
+  }
+});

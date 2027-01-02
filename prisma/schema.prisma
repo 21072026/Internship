@@ -4221,47 +4221,59 @@ model ProjectMember {
 // the template, in every language, and this row only tracks that the person was
 // given it and whether they are done. `title` is a snapshot for search,
 // notifications and the day the template row disappears.
+enum TodoRepeat {
+  WEEK
+  MONTH
+  QUARTER
+  YEAR
+}
+
 model ProjectTask {
-  id          String    @id @default(cuid())
+  id             String      @id @default(cuid())
   // Null = a personal to-do that belongs to no project.
-  projectId   String?
-  title       String
-  done        Boolean   @default(false)
-  order       Int       @default(0)
-  createdAt   DateTime  @default(now())
+  projectId      String?
+  title          String
+  done           Boolean     @default(false)
+  order          Int         @default(0)
+  createdAt      DateTime    @default(now())
   // Optional owner of the task (#51). Null = an unassigned project-wide goal
   // that any member may claim ("üstlen"); set = a personal goal, which is what
   // a mentor sends a fresh member from the template pool.
-  assigneeId  String?
+  assigneeId     String?
   // Who wrote it — so "your mentor gave you this" and "you wrote this yourself"
   // are distinguishable on the to-do list.
-  createdById String?
+  createdById    String?
   // Who ticked it off, and when — so a mentor can see progress per person
   // without reading the activity log.
-  doneAt      DateTime?
+  doneAt         DateTime?
   // Finished and put away by the assignee. The row stays (it is the record that
   // the work was done), it just leaves the active list.
-  archivedAt  DateTime?
+  archivedAt     DateTime?
   // Set when this to-do came from the shared pool: the text is read from the
   // template, in the reader's language, every time it is displayed.
-  templateId  String?
+  templateId     String?
   // When it is meant to be finished (#2440). Nullable and nullable it stays: a
   // to-do without a date is the normal case, so "overdue" is a claim only about
   // the rows that carry one, and undated ones sort to the END of the list.
   // Read as a CALENDAR DAY, never as an instant — src/lib/taskDue.ts is the one
   // place that decides what "late" means.
-  dueDate     DateTime?
+  dueDate        DateTime?
   // The goal this to-do is a step of (#1860). SetNull: deleting a goal must
   // not delete the work done under it — the to-do stays on its list.
-  goalId      String?
+  goalId         String?
   // The sales lead this to-do is about (#4273): one more thing to do there,
   // beside the record's single next step. It belongs to the record's owner and
   // moves with the lead on a hand-off. Cascade: with the record erased, a line
   // naming the lead has no reader left.
-  relationId  String?
+  relationId     String?
   // The company this to-do is about, written on the company's admin page.
   // SetNull: the line stays on its person's list when the company is deleted.
-  companyId   String?
+  companyId      String?
+  // A to-do that comes back: ticking it writes the next one (src/lib/todoRepeat.ts).
+  // Personal ones only, never a project's or a goal's step.
+  repeatEvery    TodoRepeat?
+  // The finished line this one follows. Unique, so two ticks at once write one.
+  repeatedFromId String?     @unique
 
   relation    MentorshipRelation?    @relation(fields: [relationId], references: [id], onDelete: Cascade)
   company     Company?               @relation(fields: [companyId], references: [id], onDelete: SetNull)
