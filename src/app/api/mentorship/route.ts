@@ -1,4 +1,5 @@
 import { dateText } from '@/lib/dateInput';
+import { parseAttributeFilter } from '@/lib/orgAttributesRule';
 import { pageNumber } from '@/lib/listUrlState';
 import { NextResponse } from 'next/server';
 import { CONTACT_INTERACTION_WHERE } from '@/lib/interactionOutcome';
@@ -140,6 +141,11 @@ export async function GET(request: Request) {
     if (attentionParam && !attention) {
       return NextResponse.json({ error: 'Unknown attention filter' }, { status: 400 });
     }
+    // `?tag=` and `?attr=<key>:<value>` — the board's view of one label or one of
+    // the organisation's own attributes. Both are an administrator's notes about
+    // the person, so nobody else can ask by them.
+    const tagId = isAdmin ? searchParams.get('tag') : null;
+    const attribute = isAdmin ? parseAttributeFilter(searchParams.get('attr')) : null;
     // Pagination is opt-in, so the callers that expect the full list
     // (mentee/mentor dashboards, meeting/email composers) keep working. It used
     // to switch on `page` alone, which made `?pageSize=20` silently return the
@@ -198,6 +204,8 @@ export async function GET(request: Request) {
       salesBook && status === 'ACTIVE' ? openOrStandingLossWhere() : status ? { status } : undefined,
       lifecycleWhere,
       attention ?? undefined,
+      tagId ? { mentee: { tags: { some: { tagId } } } } : undefined,
+      attribute ? { mentee: { attributeValues: { some: { value: attribute.value, attribute: { key: attribute.key } } } } } : undefined,
       programWhere,
       // One record, one card on a board (#4274): a handed-over pair keeps its
       // stage for good, so the same person stood on the admin's board under both

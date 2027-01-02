@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "**Public API: the organisation's own fields and tags** — `GET /api/v1/candidates`, `/companies` and their exports carry `attributes` (by key) and `tags` (by name); `PATCH /api/v1/candidates/{id}` writes `attributes`, all or none, an empty string takes a value off. A source partner's key sees neither.",
+  "notes": {
+    "en": [
+      "The API now reads your own fields and tags of candidates and companies, and can fill in the fields of a candidate."
+    ],
+    "tr": [
+      "API artık adayların ve şirketlerin kendi tanımladığın alanlarını ve etiketlerini okuyor, adayların alanlarını doldurabiliyor."
+    ],
+    "de": [
+      "Die API liest jetzt eure eigenen Felder und Tags von Kandidaten und Unternehmen und kann die Felder eines Kandidaten ausfüllen."
+    ]
+  }
+}

@@ -161,8 +161,28 @@ test('POST /candidates refuses duplicates, is idempotent, stays in its org; PATC
   const ok = await request.patch(`/api/v1/candidates/${candidate.id}`, { headers: keyA.headers, data: { department: 'Engines', graduationYear: 2027 } });
   expect(ok.status()).toBe(200);
   expect((await ok.json()).data).toMatchObject({ department: 'Engines', graduationYear: 2027 });
-  // The skills change above and this one.
-  expect(await prisma.activityLog.count({ where: { action: 'api.candidate.update', targetId: candidate.id } })).toBe(2);
+  // The organisation's own fields: by key, all or none; its tags are read only.
+  const field = (key: string, options: string[]) => prisma.orgAttribute.create({ data: { orgId: orgA.org.id, key, labelEn: key, labelTr: '', labelDe: '', type: 'SELECT', options } });
+  const [region, level] = [await field('region', ['North', 'South']), await field('level', ['1', '2'])];
+  const tag = await prisma.tag.create({ data: { orgId: orgA.org.id, name: `Evening ${stamp}` } });
+  try {
+    await prisma.userTag.create({ data: { userId: candidate.id, tagId: tag.id } });
+    const write = (attributes: Record<string, string>) => request.patch(`/api/v1/candidates/${candidate.id}`, { headers: keyA.headers, data: { attributes } });
+    for (const [sent, path, code] of [[{ region: 'North', level: '9' }, 'attributes.level', 'not_an_option'], [{ shoe: '43' }, 'attributes.shoe', 'unknown_attribute']] as const) {
+      const refused = await write(sent);
+      expect(refused.status()).toBe(422);
+      expect((await refused.json()).errors).toEqual([expect.objectContaining({ path, code })]);
+    }
+    expect(await prisma.userAttributeValue.count({ where: { userId: candidate.id } })).toBe(0);
+    expect((await (await write({ region: 'north', level: '2' })).json()).data).toMatchObject({ attributes: { region: 'North', level: '2' }, tags: [tag.name] });
+    expect((await (await write({ level: '' })).json()).data.attributes).toEqual({ region: 'North' });
+    expect((await (await request.get(`/api/v1/candidates/${candidate.id}`, { headers: keyA.headers })).json()).data).toMatchObject({ attributes: { region: 'North' }, tags: [tag.name] });
+  } finally {
+    await prisma.orgAttribute.deleteMany({ where: { id: { in: [region.id, level.id] } } });
+    await prisma.tag.deleteMany({ where: { id: tag.id } });
+  }
+  // The skills change above, the department and the two attribute writes.
+  expect(await prisma.activityLog.count({ where: { action: 'api.candidate.update', targetId: candidate.id } })).toBe(4);
 });
 
 test('POST /interactions logs through the app’s write path, in the key’s org only', async ({ request }) => {

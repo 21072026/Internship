@@ -13,7 +13,7 @@ import { announcementMailRecipients, announcementRecipients } from '@/lib/announ
 // The composer's audience helpers (#1721).
 //
 // GET  — what the audience picker may offer: the tenant's programmes, pipeline
-//        stages, companies and tags, all of them: a choice cut off here could
+//        stages, companies, tags and the values of its own list fields, all of them: a choice cut off here could
 //        not be found on the screen. Choices only; the server still resolves the
 //        criteria itself at send time.
 // POST — { audience } → how many active people it reaches NOW and how many of
@@ -27,13 +27,14 @@ export async function GET(request: Request) {
   return withTenantScope(session, async () => {
     const tenant = await tenantWhere(session);
     const orgId = resolveOrgId(session) ?? (await defaultOrgId());
-    const [cohorts, companies, tags, stages] = await Promise.all([
+    const [cohorts, companies, tags, attributes, stages] = await Promise.all([
       prisma.cohort.findMany({ where: withinTenant({}, tenant), select: { id: true, name: true }, orderBy: { name: 'asc' } }),
       prisma.company.findMany({ where: withinTenant({}, tenant), select: { id: true, name: true }, orderBy: { name: 'asc' } }),
       prisma.tag.findMany({ where: { orgId }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
+      prisma.orgAttribute.findMany({ where: { orgId, appliesTo: 'USER', type: 'SELECT' }, select: { key: true, labelEn: true, labelTr: true, labelDe: true, options: true }, orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }] }),
       resolvePipelineStages(orgId, isLocale(new URL(request.url).searchParams.get('locale')) ? (new URL(request.url).searchParams.get('locale') as Locale) : 'en'),
     ]);
-    return NextResponse.json({ cohorts, companies, tags, stages: stages.map((s) => ({ key: s.key, label: s.label })) });
+    return NextResponse.json({ cohorts, companies, tags, attributes, stages: stages.map((s) => ({ key: s.key, label: s.label })) });
   });
 }
 

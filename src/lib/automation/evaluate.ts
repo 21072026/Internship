@@ -46,6 +46,8 @@ export const prismaAutomationStore: AutomationStore = {
       where: { id: relationId },
       select: { id: true, orgId: true, kind: true, cohortId: true, companyId: true, pipelineStatus: true, mentorId: true, menteeId: true, startDate: true },
     }),
+  tagsOf: async (userId) => (await prisma.userTag.findMany({ where: { userId }, select: { tagId: true } })).map((r) => r.tagId),
+  tagsExist: async (orgId, tagIds) => (await prisma.tag.count({ where: { orgId, id: { in: [...tagIds] } } })) === tagIds.length,
   stageEnteredAt: async (relationId, stage, before) => {
     const row = await prisma.statusChange.findFirst({
       where: { relationId, toStatus: stage, createdAt: { lte: before } },

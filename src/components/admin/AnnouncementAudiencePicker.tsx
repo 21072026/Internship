@@ -9,11 +9,12 @@ import { useLatestRequest } from '@/lib/useLatestRequest';
 import { matchesSearch } from '@/lib/searchText';
 import { interpolate } from '@/lib/interpolate';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { attributeFilterValue, attributeLabel } from '@/lib/orgAttributesRule';
 import { AUDIENCE_ROLES, type Audience } from '@/lib/announcementAudience';
 
 type Option = { id: string; name: string };
-type Options = { cohorts: Option[]; companies: Option[]; tags: Option[]; stages: { key: string; label: string }[] };
-type ListKey = 'cohortIds' | 'stages' | 'companyIds' | 'tagIds';
+type Options = { cohorts: Option[]; companies: Option[]; tags: Option[]; attributes: { key: string; labelEn: string; labelTr: string; labelDe: string; options: string[] }[]; stages: { key: string; label: string }[] };
+type ListKey = 'cohortIds' | 'stages' | 'companyIds' | 'tagIds' | 'attributes';
 
 /** A list longer than this gets a filter box, and draws this many rows at a time. */
 const FILTER_FROM = 10;
@@ -150,6 +151,7 @@ export function AnnouncementAudiencePicker({ value, onChange }: { value: Audienc
           {list('stages', a.audienceStages, options.stages.map((s) => ({ id: s.key, label: s.label })))}
           {list('companyIds', a.audienceCompanies, options.companies.map((o) => ({ id: o.id, label: o.name })))}
           {list('tagIds', a.audienceTags, options.tags.map((o) => ({ id: o.id, label: o.name })))}
+          {list('attributes', t.recordAttributes.title, options.attributes.flatMap((f) => f.options.map((o) => ({ id: attributeFilterValue(f.key, o), label: `${attributeLabel(f, locale)}: ${o}` }))))}
         </div>
       )}
       <p className="text-sm text-gray-700 dark:text-gray-200" role="status" data-testid="audience-estimate">

@@ -14,7 +14,9 @@ Pure and client-safe (zod only). It holds:
   stages, custom ones included).
 - **Conditions** — an allowlisted *field → operator → value* row, AND-ed:
   `kind` (eq/neq `PLACEMENT|COACHING`), `hasCompany` (eq boolean), `fromStage` /
-  `toStage` (in/notIn a list of stage keys), `daysInFromStage` (gte/lte whole days).
+  `toStage` (in/notIn a list of stage keys), `daysInFromStage` (gte/lte whole days),
+  `tag` (has/notHas one of the org's tags, on the person). A rule whose tag was deleted
+  does not run (`tag_gone`): "does not have X" would otherwise hold for everybody.
   The facts are computed by the server from the relation and the event, never read
   from a request. `evaluateConditions()` is the **one** evaluator — the live run and
   the dry run (#1704) call the same function.
@@ -29,6 +31,7 @@ Pure and client-safe (zod only). It holds:
   | `assignGoalFromTemplate` | `templateId` (org's `ProjectTaskTemplate`) | one PAIR `Goal`, worded in the mentee's language |
   | `requireDocument` | `requirementId` (org's active `DocumentRequirement`) | tells the mentee to upload it, unless already satisfied |
   | `addTag` | `tagId` (org's `Tag`) | labels the mentee (max 20 tags, idempotent) |
+  | `removeTag` | `tagId` (org's `Tag`) | takes the label off; nothing to take off is a skip (`not_tagged`) |
 
 - **`parseRuleInput()`** — THE write-time gate. An unknown action, an unknown
   condition field, an extra key (`url`, `to`, `body`, …) is **rejected when the rule is

@@ -271,6 +271,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ data
           sort: knownValue(asked.get('order') ?? '', MENTOR_SORTS, 'newest'),
           active: asked.get('archived') !== '1',
           attr: asked.get('attr') ?? '',
+          tag: asked.get('tag') ?? '',
         }, locale);
         return csvFile(dataset, toCsv(await withAttributeColumns(mentorsSheet(listed, t), orgId, 'USER', listed.map((m) => m.id), locale), locale));
       }

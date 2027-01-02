@@ -19,6 +19,7 @@ export interface MentorListRow {
   _count: { mentorRelations: number };
   quietMentees?: number;
   lateMentees?: number;
+  tags?: { tag: { id: string; name: string } }[];
   attributeValues?: { value: string; attribute: { key: string } }[];
 }
 
@@ -48,12 +49,13 @@ export function sortMentors<T extends MentorListRow>(rows: T[], sort: MentorSort
 /** The list as the filters leave it: one rule for the screen and for its file. */
 export function mentorsListed<T extends MentorListRow & { email: string; isActive: boolean }>(
   rows: T[],
-  by: { q: string; show: MentorShow; sort: MentorSort; active: boolean; attr?: string },
+  by: { q: string; show: MentorShow; sort: MentorSort; active: boolean; attr?: string; tag?: string },
   locale: string,
 ): T[] {
   const q = by.q.trim();
   const attr = parseAttributeFilter(by.attr);
   const found = rows.filter((m) => m.isActive === by.active && mentorShown(m, by.show)
+    && (!by.tag || !!m.tags?.some((x) => x.tag.id === by.tag))
     && (!attr || !!m.attributeValues?.some((v) => v.attribute.key === attr.key && v.value === attr.value)) && (!q || matchesSearch(q, [m.fullName, m.email, ...(m.skills ?? [])])));
   return sortMentors(found, by.sort, locale);
 }

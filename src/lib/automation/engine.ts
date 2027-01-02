@@ -39,6 +39,7 @@
 
 import {
   addressesMentee,
+  conditionTagIds,
   evaluateConditions,
   readStoredRule,
   ruleMatchesMove,
@@ -119,6 +120,10 @@ export interface AutomationStore {
   loadRules(orgId: string, stageKeys: string[]): Promise<RuleRow[]>;
   loadRule(ruleId: string): Promise<RuleRow | null>;
   loadRelation(relationId: string): Promise<RelationRow | null>;
+  /** The ids of the tags a person carries. Asked only when a rule has a tag condition. */
+  tagsOf(userId: string): Promise<string[]>;
+  /** Are all of these tags still the org's? */
+  tagsExist(orgId: string, tagIds: readonly string[]): Promise<boolean>;
   /** When the relation last entered `stage` before `before`; null when unknown. */
   stageEnteredAt(relationId: string, stage: string, before: Date): Promise<Date | null>;
   /** Insert a run; null when (ruleId, eventId) already has one. */
@@ -173,8 +178,8 @@ export async function evaluateStageEvent(event: StageEvent, store: AutomationSto
   const relation = await store.loadRelation(relationId);
   if (!relation || relation.orgId !== orgId) return summary;
 
-  let facts: AutomationFacts | null = null;
-  const factsFor = async (): Promise<AutomationFacts> => {
+  let facts: Omit<AutomationFacts, 'tagIds'> | null = null;
+  const factsFor = async (): Promise<Omit<AutomationFacts, 'tagIds'>> => {
     if (facts) return facts;
     const enteredFrom = await store.stageEnteredAt(relationId, from, now);
     facts = {
@@ -196,7 +201,14 @@ export async function evaluateStageEvent(event: StageEvent, store: AutomationSto
       if (!created) summary.duplicate++;
       continue;
     }
-    const verdict = evaluateConditions(stored.conditions, await factsFor());
+    const tagIds = [...new Set(conditionTagIds(stored.conditions))];
+    if (tagIds.length > 0 && !(await store.tagsExist(orgId, tagIds))) {
+      const created = await store.createRun({ ...base, status: 'FAILED', error: 'tag_gone', runAt: now });
+      if (!created) summary.duplicate++;
+      continue;
+    }
+    // Read per rule, not once per event: the rule before this one may have put the tag on.
+    const verdict = evaluateConditions(stored.conditions, { ...(await factsFor()), tagIds: tagIds.length > 0 ? await store.tagsOf(relation.menteeId) : [] });
     if (!verdict.pass) {
       const created = await store.createRun({ ...base, status: 'SKIPPED', error: `conditions_not_met: ${verdict.failed.join(', ')}`, runAt: now });
       if (created) summary.skipped++;

@@ -96,6 +96,9 @@ test('mentor application: answers are staged, then carried onto the account the 
     // Approved by an admin of the default org: an invitation, no account yet.
     await seedUser(adminEmail, 'CfpAdmin123!', 'ADMIN', 'CFP Admin', defaultOrg.id);
     expect((await signInViaApi(page.request, adminEmail, 'CfpAdmin123!')).ok).toBe(true);
+    // The answers are on the application before anyone decides, by label and not by stored value.
+    await page.goto(`/admin/mentor-applications/${application.id}`);
+    await expect(page.getByTestId('form-answer-sector')).toHaveText('Health');
     const approved = await page.request.patch(`/api/mentor-applications/${application.id}`, { data: { action: 'approve' } });
     expect(approved.status(), await approved.text()).toBe(200);
     const invite = await prisma.invitationToken.findFirstOrThrow({ where: { email } });

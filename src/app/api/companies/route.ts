@@ -35,7 +35,7 @@ import { reminderDaysReader } from '@/lib/relationHealthLive';
 import { DAY_MS } from '@/lib/stageClock';
 import { REAL_STAGE_MOVE } from '@/lib/stageChange';
 import type { Prisma } from '@prisma/client';
-import { parseAttributeFilter } from '@/lib/orgAttributesRule';
+import { attributeTextWhere, parseAttributeFilter } from '@/lib/orgAttributesRule';
 import { parseTagIds } from '@/lib/tags';
 import { searchWhere } from '@/lib/searchText';
 import { logger } from '@/lib/logger';
@@ -190,7 +190,12 @@ export async function GET(request: Request) {
     // The same two columns the client-side `filter()` used to match on, so the
     // move to the server is not also a change of what "search" means.
     const searchFilter = search
-      ? searchWhere<Prisma.CompanyWhereInput>(search, (text) => [{ name: text }, { industry: text }])
+      ? searchWhere<Prisma.CompanyWhereInput>(search, (text) => [
+          { name: text },
+          { industry: text },
+          // Whoever reads the whole record finds it by the people to call there and by its own numbers too, as in the global search.
+          ...(readsNotes ? [{ contactName: text }, { contactEmail: text }, { contactPhone: text }, { contacts: { some: { OR: [{ name: text }, { email: text }, { phone: text }] } } }, attributeTextWhere(text)] : []),
+        ])
       : undefined;
 
     return await withTenantScope(session, async () => {

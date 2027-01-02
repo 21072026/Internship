@@ -6,7 +6,7 @@ import { prisma } from '@/lib/prisma';
 import { logActivity } from '@/lib/activity';
 import { logger } from '@/lib/logger';
 import { withTenantScope } from '@/lib/orgContext';
-import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
+import { requiredOrgTenant, tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { withRequestScope } from '@/lib/requestContext';
 import { scopeForRole, logScopeDenial, andScope } from '@/lib/authzScope';
 import { redactCompanyForReader } from '@/lib/companyVisibility';
@@ -75,6 +75,9 @@ import { transliterate } from '@/lib/transliterate';
  *   interactions   InteractionLog of those relations
  *   statusChanges  StatusChange of those relations
  *   accountNotes   AccountNote (#4162), what happened with the account itself
+ *   attributes     the organisation's own fields with this company's values
+ *   tags           the labels it carries
+ *   todos          ProjectTask about the company, without who does them
  * Child rows are not filtered by their own `orgId`: the account is the tenant
  * boundary here, and a child row with a stale or missing stamp must not drop
  * out of the file silently. With the flag on, the middleware filters them all
@@ -157,7 +160,7 @@ async function handleGet(request: Request, { params }: { params: Promise<{ id: s
       const relationIds = relations.map((r) => r.id);
       const throughRelations = { relationId: { in: relationIds } };
 
-      const [needs, requisitions, offers, interests, inquiries, interactions, statusChanges, contacts, accountNotes] = await Promise.all([
+      const [needs, requisitions, offers, interests, inquiries, interactions, statusChanges, contacts, accountNotes, attributes, tags, todos] = await Promise.all([
         prisma.companyNeed.findMany({ where: { companyId: company.id }, orderBy: { id: 'asc' } }),
         prisma.requisition.findMany({
           where: { companyId: company.id },
@@ -185,6 +188,13 @@ async function handleGet(request: Request, { params }: { params: Promise<{ id: s
           orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
         }),
         prisma.accountNote.findMany({ where: withinTenant({ companyId: company.id }, tenant), orderBy: [{ happenedAt: 'asc' }, { id: 'asc' }] }),
+        prisma.companyAttributeValue.findMany({
+          where: withinTenant({ companyId: company.id }, requiredOrgTenant(tenant)),
+          select: { value: true, updatedAt: true, attribute: { select: { key: true } } },
+          orderBy: { attribute: { key: 'asc' } },
+        }),
+        prisma.companyTag.findMany({ where: { companyId: company.id }, select: { addedAt: true, tag: { select: { name: true } } }, orderBy: { tag: { name: 'asc' } } }),
+        prisma.projectTask.findMany({ where: { companyId: company.id }, select: { title: true, dueDate: true, done: true, createdAt: true }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] }),
       ]);
 
       const body = JSON.stringify(
@@ -198,6 +208,9 @@ async function handleGet(request: Request, { params }: { params: Promise<{ id: s
           inquiries,
           contacts,
           accountNotes,
+          attributes: attributes.map((a) => ({ key: a.attribute.key, value: a.value, updatedAt: a.updatedAt })),
+          tags: tags.map((x) => ({ name: x.tag.name, addedAt: x.addedAt })),
+          todos,
           relations,
           interactions,
           statusChanges,

@@ -32,6 +32,7 @@ test.describe('org attributes', () => {
 
   test.afterAll(async () => {
     await prisma.reportSubscription.deleteMany({ where: { orgId } });
+    await prisma.announcement.deleteMany({ where: { orgId } });
     await prisma.orgAttribute.deleteMany({ where: { orgId: { in: [orgId, otherOrgId] } } });
     for (const email of [admin, otherAdmin, mentor]) await cleanupByEmail(email);
     await prisma.organization.deleteMany({ where: { id: { in: [orgId, otherOrgId] } } });
@@ -96,6 +97,12 @@ test.describe('org attributes', () => {
     const sub = await prisma.reportSubscription.create({
       data: { orgId, reportKey: 'source-conversion', params: { segmentBy: 'department', segment: 'Sales' }, cadence: 'WEEKLY', dayOfWeek: 1, hour: 6, locale: 'en', format: 'EMAIL_SUMMARY', recipientEmail: `oa-dean-${stamp}@example.com` },
     });
+    const view = await prisma.savedView.create({ data: { orgId, surface: 'candidates', name: 'Sales', filters: { attr: 'department:Sales', search: 'x' }, createdById: person.id } });
+    // An announcement waiting to go out chooses its readers by it.
+    const estimate = async (value: string) => (await (await page.request.post('/api/admin/announcements/estimate', { data: { audience: { attributes: [`department:${value}`] } } })).json()).recipients;
+    expect([await estimate('Sales'), await estimate('Engineering')]).toEqual([1, 0]);
+    expect((await (await page.request.get('/api/admin/announcements/estimate')).json()).attributes).toMatchObject([{ key: 'department', options: ['Engineering', 'Sales'] }]);
+    const news = await prisma.announcement.create({ data: { orgId, text: 'Later', sentById: person.id, recipientCount: 0, status: 'SCHEDULED', scheduledAt: new Date('2036-01-01T09:00:00Z'), audience: { attributes: ['department:Sales'] } } });
     // An eligibility rule names it too (#4845): without the attribute the "deny"
     // would match nobody, so the delete is refused until the rule is gone.
     const cohort = await prisma.cohort.create({ data: { orgId, name: `OA Cohort ${stamp}` } });
@@ -115,10 +122,14 @@ test.describe('org attributes', () => {
     await confirmDialog(page).getByTestId('confirm-dialog-confirm').click();
     await expect(confirmDialog(page)).toContainText('1 scheduled report');
     await expect(page.getByTestId('attribute-references')).toContainText('from your directory');
+    await expect(page.getByTestId('attribute-references')).toContainText('1 scheduled announcement');
     await acceptConfirmDialog(page);
     await expect.poll(async () => prisma.orgAttribute.count({ where: { id: dept.id } })).toBe(0);
     expect(await prisma.userAttributeValue.count({ where: { attributeId: dept.id } })).toBe(0);
     expect((await prisma.reportSubscription.findUniqueOrThrow({ where: { id: sub.id } })).params).toEqual({});
+    expect((await prisma.savedView.findUniqueOrThrow({ where: { id: view.id } })).filters).toEqual({ search: 'x' });
+    // Left as it was: it reaches nobody rather than more people than were chosen.
+    expect((await prisma.announcement.findUniqueOrThrow({ where: { id: news.id } })).audience).toEqual({ attributes: ['department:Sales'] });
     expect(await prisma.ssoAttributeMapping.count({ where: { orgId } })).toBe(0);
   });
   test('import values by CSV: preview writes nothing, apply writes, unmatched and invalid rows are reported', async ({ page }) => {

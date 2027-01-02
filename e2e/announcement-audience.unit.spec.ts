@@ -35,4 +35,10 @@ test('within a dimension the values are alternatives; across dimensions they all
   });
   expect(audienceWhere({ stages: ['STAGE_A'] })).toEqual({ menteeRelations: { some: { status: 'ACTIVE', pipelineStatus: { in: ['STAGE_A'] } } } });
   expect(audienceWhere({ tagIds: ['t1'] })).toEqual({ tags: { some: { tagId: { in: ['t1'] } } } });
+  // The organisation's own fields: two values of one field are alternatives, two fields both apply.
+  expect(audienceWhere({ attributes: ['region:North', 'region:South', 'level:1:2'] })).toEqual({ AND: [
+    { attributeValues: { some: { value: { in: ['North', 'South'] }, attribute: { key: 'region' } } } },
+    { attributeValues: { some: { value: { in: ['1:2'] }, attribute: { key: 'level' } } } },
+  ] });
+  expect(isValidAudienceInput({ attributes: ['no value'] })).toBe(false);
 });

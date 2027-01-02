@@ -11,7 +11,11 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { SkeletonRows } from '@/components/ui/Skeleton';
-import { useT } from '@/i18n/client';
+import { OptionsError } from '@/components/ui/OptionsError';
+import { useListAttributes, type ListAttribute } from '@/components/admin/AttributeFilter';
+import { useLocale, useT } from '@/i18n/client';
+import { attributeLabel } from '@/lib/orgAttributesRule';
+import { canFill, optionsWithoutPlace } from '@/lib/forms/attributeLink';
 import { canBeMatchable, FORM_FIELD_TYPES, type FormFieldType } from '@/lib/forms/schema';
 import { FORM_KEY_RE, liveVersion } from '@/lib/forms/definitionRule';
 import { diffFields, missingLocales, proxyWarnings } from '@/lib/forms/builderRule';
@@ -43,6 +47,7 @@ interface Field {
   options: { value: string; labels: Text }[];
   required: boolean;
   matchable: boolean;
+  attributeKey?: string | null;
   archivedAt?: string | null;
 }
 interface FormDef {
@@ -56,6 +61,43 @@ interface FormDef {
 }
 
 const CHOICE = (t: string) => t === 'SELECT' || t === 'MULTI_SELECT';
+/** The choices of a field as the options of a question, written the same in every language until someone translates them. */
+const asOptions = (a: ListAttribute) => a.options.map((o) => ({ value: o.slice(0, 80), labels: Object.fromEntries(FORM_LOCALES.map((l) => [l, o])) as Text }));
+/** Still the one empty option a new choice starts with. */
+const untouched = (f: Field) => f.options.every((o) => Object.keys(clean(o.labels)).length === 0);
+
+/** The organisation's own field the answer also fills. Not drawn where no field takes this kind of answer. */
+function FillsField({ field, index, of, onChange }: { field: Field; index: number; of: ReturnType<typeof useListAttributes>; onChange: (patch: Partial<Field>) => void }) {
+  const F = useT().formsAdmin;
+  const locale = useLocale();
+  const fitting = of.items.filter((a) => canFill(field.type, a.type));
+  const chosen = fitting.find((a) => a.key === field.attributeKey);
+  if (fitting.length === 0 && !field.attributeKey) return null;
+  const lost = chosen ? optionsWithoutPlace(field, chosen) : [];
+  return (
+    <div className="mt-3 max-w-md">
+      <Select
+        label={F.fills}
+        value={field.attributeKey ?? ''}
+        options={[
+          { value: '', label: F.fillsNone },
+          ...fitting.map((a) => ({ value: a.key, label: attributeLabel(a, locale) })),
+          // Until the fields are read, the bare key.
+          ...(field.attributeKey && !chosen ? [{ value: field.attributeKey, label: of.items.length > 0 ? F.fillsGone.replace('{key}', field.attributeKey) : field.attributeKey }] : []),
+        ]}
+        onChange={(e) => {
+          const next = of.items.find((a) => a.key === e.target.value);
+          onChange({ attributeKey: next?.key ?? null, ...(next?.type === 'SELECT' && untouched(field) ? { options: asOptions(next) } : {}) });
+        }}
+        data-testid={`builder-fills-${index}`}
+      />
+      <OptionsError of={[of]} />
+      <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{F.fillsHint}</p>
+      {lost.length > 0 && <p className="mt-1 text-sm text-amber-700 dark:text-amber-400" data-testid={`builder-fills-lost-${index}`}>{F.fillsLost.replace('{options}', lost.join(', '))}</p>}
+    </div>
+  );
+}
+
 const clean = (x: Text): Text => Object.fromEntries(Object.entries(x).filter(([, v]) => typeof v === 'string' && v.trim())) as Text;
 
 export default function FormBuilderPage() {
@@ -76,6 +118,8 @@ export default function FormBuilderPage() {
   const [previewLocale, setPreviewLocale] = useState<Loc>('en');
   const [showErrors, setShowErrors] = useState(false);
   const [answers, setAnswers] = useState<Record<string, unknown>>({});
+
+  const attributes = useListAttributes('USER');
 
   const markSaved = useUnsavedChanges(form ? fields : null);
 
@@ -126,6 +170,7 @@ export default function FormBuilderPage() {
       options: CHOICE(f.type) ? f.options.map((o) => ({ value: o.value, labels: clean(o.labels) })) : null,
       required: f.required,
       matchable: canBeMatchable(f) ? f.matchable : false,
+      attributeKey: f.attributeKey || null,
     })),
   });
 
@@ -198,7 +243,7 @@ export default function FormBuilderPage() {
                   <Input label={F.fieldKey} value={f.key} pattern={FORM_KEY_RE.source} onChange={(e) => set(i, { key: e.target.value.trim() })} id={`builder-key-${i}`} data-testid={`builder-key-${i}`} disabled={!!f.id && isPublished} />
                 </div>
                 <div className="min-w-[10rem] flex-1">
-                  <Select label={F.fieldType} value={f.type} onChange={(e) => set(i, { type: e.target.value as FormFieldType, matchable: false })} options={FORM_FIELD_TYPES.map((x) => ({ value: x, label: F.types[x] }))} disabled={!!f.id && isPublished} data-testid={`builder-type-${i}`} />
+                  <Select label={F.fieldType} value={f.type} onChange={(e) => set(i, { type: e.target.value as FormFieldType, matchable: false, attributeKey: null })} options={FORM_FIELD_TYPES.map((x) => ({ value: x, label: F.types[x] }))} disabled={!!f.id && isPublished} data-testid={`builder-type-${i}`} />
                 </div>
                 <May permission="content.write"><button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={F.moveUp} className="p-2 text-gray-400 hover:text-blue-600 disabled:opacity-30"><ArrowUp className="h-4 w-4" /></button>
                 <button type="button" onClick={() => move(i, 1)} disabled={i === fields.length - 1} aria-label={F.moveDown} className="p-2 text-gray-400 hover:text-blue-600 disabled:opacity-30"><ArrowDown className="h-4 w-4" /></button>
@@ -239,6 +284,7 @@ export default function FormBuilderPage() {
                 </label>
               </div>
               {!canBeMatchable(f) && <p className="mt-1 text-xs text-gray-500">{F.matchableText}</p>}
+              <FillsField field={f} index={i} of={attributes} onChange={(patch) => set(i, patch)} />
             </Card>
           ))}
           <May permission="content.write"><Card>

@@ -796,6 +796,7 @@ const messages: typeof en = {
           'Sık kullandığın filtreleri “Görünümü kaydet” ile saklar, ekibinle paylaşabilirsin. Açık görünümdeki küçük ev simgesine basarsan liste her seferinde onunla açılır. Büyük listeler tablo olarak da gösterilir ve CSV olarak iner.',
           'Menüde açık sayfanın yanındaki iğne onu en üstte tutar.',
           'Aday ve mentor sayfasındaki “Notlar” bölümüne iç not yazabilirsin, henüz mentor atanmamış olsa da. Kişi bunları görmez; eşleşmiş bir adayda mentorun okuyabileceğini “Mentor da okuyabilsin” ile sen seçersin.',
+          'Bölüm ya da bölge gibi kendi alanlarını “Öznitelikler” sayfasında açarsın. Değerleri kişinin ya da şirketin sayfasında, işaretlediğin satırlar için ya da dosyadan girer, sonra listeyi onlara göre süzer veya tabloda sütun olarak gösterirsin.',
         ],
       },
       'programme-end': {

@@ -35,6 +35,8 @@ export interface HistoryMove {
   kind: string;
   hasCompany: boolean;
   relationStart: Date;
+  /** The person's tags TODAY: when one was put on is not recorded per move. */
+  tagIds: readonly string[];
   /** Shown in the result so an admin recognises the case. Never stored. */
   menteeName: string;
   menteeId: string;
@@ -92,6 +94,7 @@ export function simulateRule(
       fromStage: move.from,
       toStage: move.to,
       daysInFromStage: wholeDaysBetween(enteredBefore(entries, move.relationId, move.from, move.at) ?? move.relationStart, move.at),
+      tagIds: move.tagIds,
     });
     const outcome = isOutcomeStage(move.to);
     moves.push({

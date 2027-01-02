@@ -21,6 +21,7 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   await prisma.automationRule.deleteMany({ where: { orgId: seeded.org.id } });
+  await prisma.tag.deleteMany({ where: { orgId: seeded.org.id } });
   await prisma.notification.deleteMany({ where: { user: { orgId: seeded.org.id } } });
   await prisma.domainEvent.deleteMany({ where: { orgId: seeded.org.id } });
   await prisma.activityLog.deleteMany({ where: { orgId: seeded.org.id } });
@@ -69,6 +70,26 @@ test('create → dry run (acts on nobody) → switch on → stage move → run l
   await page.getByTestId(`automation-toggle-${rule.id}`).click();
   await expect(page.getByTestId(`automation-state-${rule.id}`)).toHaveText('On');
 
+  // A second rule looks at a tag and takes it off. Built in the editor: condition and step both offer the org's tags.
+  const tag = await prisma.tag.create({ data: { orgId: seeded.org.id, name: 'Waiting for papers' } });
+  const { menteeId } = await prisma.mentorshipRelation.findUniqueOrThrow({ where: { id: seeded.relationId }, select: { menteeId: true } });
+  await prisma.userTag.create({ data: { userId: menteeId, tagId: tag.id } });
+  await page.reload();
+  await page.getByTestId('automation-new').click();
+  await editor.getByTestId('automation-name').fill('Papers are in');
+  await editor.getByTestId('automation-stage').selectOption('STAGE_B');
+  await editor.getByRole('button', { name: 'Add condition' }).click();
+  const condition = editor.getByTestId('automation-condition-0');
+  await condition.getByRole('combobox').first().selectOption('tag');
+  await expect(condition.getByRole('combobox').last()).toHaveValue(tag.id);
+  await editor.getByTestId('automation-action-0').getByRole('combobox').first().selectOption('removeTag');
+  await editor.getByTestId('automation-save').click();
+  await expect(list.getByText('Papers are in', { exact: true })).toBeVisible();
+  const untag = await prisma.automationRule.findFirstOrThrow({ where: { orgId: seeded.org.id, name: 'Papers are in' } });
+  expect(untag).toMatchObject({ conditions: [{ field: 'tag', op: 'has', value: tag.id }], actions: [{ type: 'removeTag', tagId: tag.id }] });
+  expect((await (await page.request.post(`/api/admin/automations/${untag.id}/simulate`, { data: {} })).json()).result.wouldFire).toBe(1);
+  expect((await page.request.patch(`/api/admin/automations/${untag.id}`, { data: { enabled: true } })).status()).toBe(200);
+
   // The relation (parked in Custom F) moves into Custom B.
   const moved = await page.request.post('/api/status-changes', { data: { relationId: seeded.relationId, fromStatus: 'STAGE_F', toStatus: 'STAGE_B' } });
   expect(moved.status()).toBe(201);
@@ -76,6 +97,8 @@ test('create → dry run (acts on nobody) → switch on → stage move → run l
   // The worker delivers the event (5 s tick) and the rule runs once.
   await expect.poll(async () => (await prisma.automationRun.findFirst({ where: { ruleId: rule.id } }))?.status ?? null, { timeout: 60_000, intervals: [1000] }).toBe('SUCCESS');
   expect(await mentorNotifications()).toBe(1);
+  await expect.poll(async () => (await prisma.automationRun.findFirst({ where: { ruleId: untag.id } }))?.status ?? null, { timeout: 30_000, intervals: [1000] }).toBe('SUCCESS');
+  expect(await prisma.userTag.count({ where: { userId: menteeId, tagId: tag.id } })).toBe(0);
 
   // The run log shows it, per step.
   await page.getByTestId('automation-tab-runs').click();

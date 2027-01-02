@@ -172,15 +172,16 @@ export async function DELETE(request: Request) {
       const scopes = [...new Map(refs.eligibilityRules.map((r) => [r.program?.id ?? null, r.program])).values()];
       return NextResponse.json({ error: 'Eligibility rules name this attribute', code: 'eligibility_rules', count: refs.eligibilityRules.length, scopes }, { status: 409 });
     }
-    if (!parsed.data.confirm && refs.views.length + refs.subscriptions.length + refs.ruleSets + refs.mappings > 0) {
+    if (!parsed.data.confirm && refs.views.length + refs.subscriptions.length + refs.ruleSets + refs.mappings + refs.announcements > 0) {
       return NextResponse.json(
         {
-          error: 'Referenced by saved views, report subscriptions, matching rules or directory mappings',
+          error: 'Referenced by saved views, report subscriptions, matching rules, directory mappings or scheduled announcements',
           code: 'referenced',
           views: refs.views.length,
           subscriptions: refs.subscriptions.length,
           ruleSets: refs.ruleSets,
           mappings: refs.mappings,
+          announcements: refs.announcements,
         },
         { status: 409 }
       );

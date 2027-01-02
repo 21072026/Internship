@@ -6,8 +6,9 @@ import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { orgWhere, withinTenant } from '@/lib/tenantFilter';
 import { parseAudience } from '@/lib/announcementAudience';
+import { parseAttributeFilter } from '@/lib/orgAttributesRule';
 
-export type AudienceList = 'tagIds' | 'cohortIds' | 'companyIds' | 'stages';
+export type AudienceList = 'tagIds' | 'cohortIds' | 'companyIds' | 'stages' | 'attributes';
 
 async function scheduled(db: Prisma.TransactionClient, orgId: string) {
   const rows = await db.announcement.findMany({ where: withinTenant({ status: 'SCHEDULED' as const }, await orgWhere(orgId)), select: { id: true, audience: true } });
@@ -25,6 +26,11 @@ export async function scheduledAudienceCounts(orgId: string, list: AudienceList)
 export async function scheduledAnnouncementsNaming(orgId: string, list: AudienceList, id: string): Promise<{ scheduledAnnouncements?: number }> {
   const n = (await scheduledAudienceCounts(orgId, list))[id];
   return n ? { scheduledAnnouncements: n } : {};
+}
+
+/** How many announcements waiting to go out ask by one of the organisation's own fields. */
+export async function scheduledAnnouncementsByAttribute(orgId: string, key: string): Promise<number> {
+  return (await scheduled(prisma, orgId)).filter(({ audience }) => audience?.attributes?.some((a) => parseAttributeFilter(a)?.key === key)).length;
 }
 
 /** `from` became `to` (a merge): an announcement still waiting follows, in the merge's transaction. */

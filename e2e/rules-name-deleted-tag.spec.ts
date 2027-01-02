@@ -28,8 +28,9 @@ test('deleting a tag stops the nudge that leaves its people out, and both rule l
     });
     const leavesOut = await nudge('leaves out', gone.id);
     const follows = await nudge('follows', merged.id);
-    const automation = await prisma.automationRule.create({ data: { orgId, name: 'tags on entry', trigger: 'STAGE_ENTRY', stageKey: 'HIRED_660', conditions: [], actions: [{ type: 'addTag', tagId: gone.id }], enabled: true } });
+    const automation = await prisma.automationRule.create({ data: { orgId, name: 'tags on entry', trigger: 'STAGE_ENTRY', stageKey: 'HIRED_660', conditions: [{ field: 'tag', op: 'notHas', value: gone.id }, { field: 'tag', op: 'has', value: merged.id }], actions: [{ type: 'notifyRole', role: 'mentor' }], enabled: true } });
     const view = await prisma.savedView.create({ data: { orgId, surface: 'candidates', name: 'v', filters: { tags: `${merged.id},${keep.id}` }, createdById: (await prisma.user.findFirstOrThrow({ where: { email: emails[0] } })).id } });
+    const boardView = await prisma.savedView.create({ data: { orgId, surface: 'board', name: 'b', filters: { tag: merged.id, search: 'x' }, createdById: view.createdById } });
     expect((await evaluateNudgeRule(leavesOut, { writer: DRY_RUN_WRITER })).recipients).toHaveLength(0);
 
     await signInAsFreshUser(page, emails[0], PW, '/admin');
@@ -37,7 +38,9 @@ test('deleting a tag stops the nudge that leaves its people out, and both rule l
     // A merge takes the rules and the saved views along.
     expect((await page.request.post(`/api/tags/${merged.id}/merge`, { data: { into: keep.id } })).ok()).toBe(true);
     expect(JSON.stringify((await prisma.nudgeRule.findUniqueOrThrow({ where: { id: follows.id } })).segment)).toContain(keep.id);
+    expect((await prisma.automationRule.findUniqueOrThrow({ where: { id: automation.id } })).conditions).toEqual([{ field: 'tag', op: 'notHas', value: gone.id }, { field: 'tag', op: 'has', value: keep.id }]);
     expect((await prisma.savedView.findUniqueOrThrow({ where: { id: view.id } })).filters).toEqual({ tags: keep.id });
+    expect((await prisma.savedView.findUniqueOrThrow({ where: { id: boardView.id } })).filters).toEqual({ tag: keep.id, search: 'x' });
 
     // The dialog counts the rules before the delete.
     await page.goto('/admin/tags');

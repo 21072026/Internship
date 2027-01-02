@@ -5,6 +5,8 @@
 // pointing at a dimension that no longer exists. docs/analytics.md.
 
 import { prisma } from '@/lib/prisma';
+import { scheduledAnnouncementsByAttribute } from '@/lib/scheduledAudience';
+import { parseAttributeFilter } from '@/lib/orgAttributesRule';
 
 export interface OrgAttributeDto {
   id: string;
@@ -53,14 +55,24 @@ export async function listOrgAttributes(orgId: string): Promise<OrgAttributeDto[
 export const SEGMENT_PARAM = 'segmentBy';
 const SEGMENT_VALUE_PARAM = 'segment';
 
+/** A report sliced by the attribute, or a list narrowed by one of its values (`?attr=`). */
+const slicedBy = (json: Record<string, unknown>, key: string) => json[SEGMENT_PARAM] === key;
+const narrowedBy = (json: Record<string, unknown>, key: string) => typeof json.attr === 'string' && parseAttributeFilter(json.attr)?.key === key;
+
 function refersTo(json: unknown, key: string): boolean {
-  return !!json && typeof json === 'object' && !Array.isArray(json) && (json as Record<string, unknown>)[SEGMENT_PARAM] === key;
+  if (!json || typeof json !== 'object' || Array.isArray(json)) return false;
+  const filters = json as Record<string, unknown>;
+  return slicedBy(filters, key) || narrowedBy(filters, key);
 }
 
-function withoutSegment(json: unknown): Record<string, unknown> {
+function withoutAttribute(json: unknown, key: string): Record<string, unknown> {
   const out = { ...(json as Record<string, unknown>) };
-  delete out[SEGMENT_PARAM];
-  delete out[SEGMENT_VALUE_PARAM];
+  // Left in place, the list would ask for a value nobody can have and stay empty.
+  if (narrowedBy(out, key)) delete out.attr;
+  if (slicedBy(out, key)) {
+    delete out[SEGMENT_PARAM];
+    delete out[SEGMENT_VALUE_PARAM];
+  }
   return out;
 }
 
@@ -74,12 +86,13 @@ function withoutSegment(json: unknown): Record<string, unknown> {
  * kept out are let in by the next rule.
  */
 export async function attributeReferences(orgId: string, key: string) {
-  const [views, subscriptions, ruleSets, mappings, eligibilityRules] = await Promise.all([
+  const [views, subscriptions, ruleSets, mappings, eligibilityRules, announcements] = await Promise.all([
     prisma.savedView.findMany({ where: { orgId }, select: { id: true, filters: true } }),
     prisma.reportSubscription.findMany({ where: { orgId }, select: { id: true, params: true } }),
     prisma.matchRuleSet.count({ where: { orgId, archivedAt: null, rules: { some: { dimension: `attribute:${key}` } } } }),
     prisma.ssoAttributeMapping.count({ where: { orgId, target: `attr:${key}` } }),
     prisma.programEligibilityRule.findMany({ where: { orgId, attribute: `attr:${key}` }, select: { program: { select: { id: true, name: true } } } }),
+    scheduledAnnouncementsByAttribute(orgId, key),
   ]);
   return {
     views: views.filter((v) => refersTo(v.filters, key)),
@@ -87,13 +100,15 @@ export async function attributeReferences(orgId: string, key: string) {
     ruleSets,
     mappings,
     eligibilityRules,
+    /** Left as they are: without the criterion they would go to more people than were chosen. */
+    announcements,
   };
 }
 
 /**
  * Delete an attribute (its values go with it, by cascade), drop the directory
  * mapping that fills it, and degrade every saved view and subscription that
- * sliced by it to the unsegmented report, in one transaction, so a scheduled
+ * sliced or filtered by it to the one without it, in one transaction, so a scheduled
  * send never reads a half-deleted state. The report loader treats an unknown
  * `segmentBy` as unsegmented as well, so a reference written in between still
  * cannot 500. A matching rule set keeps its line, which then counts for nobody
@@ -102,8 +117,8 @@ export async function attributeReferences(orgId: string, key: string) {
 export async function deleteOrgAttribute(orgId: string, attributeId: string, key: string) {
   const refs = await attributeReferences(orgId, key);
   await prisma.$transaction([
-    ...refs.views.map((v) => prisma.savedView.update({ where: { id: v.id }, data: { filters: withoutSegment(v.filters) as object } })),
-    ...refs.subscriptions.map((s) => prisma.reportSubscription.update({ where: { id: s.id }, data: { params: withoutSegment(s.params) as object } })),
+    ...refs.views.map((v) => prisma.savedView.update({ where: { id: v.id }, data: { filters: withoutAttribute(v.filters, key) as object } })),
+    ...refs.subscriptions.map((s) => prisma.reportSubscription.update({ where: { id: s.id }, data: { params: withoutAttribute(s.params, key) as object } })),
     prisma.ssoAttributeMapping.deleteMany({ where: { orgId, target: `attr:${key}` } }),
     prisma.orgAttribute.deleteMany({ where: { id: attributeId, orgId } }),
   ]);

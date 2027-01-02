@@ -27,6 +27,7 @@ export interface BuilderField {
   options?: { value: string; labels: LocalizedText }[] | null;
   required?: boolean;
   matchable?: boolean;
+  attributeKey?: string | null;
   archived?: boolean;
   archivedAt?: string | Date | null;
 }
@@ -89,7 +90,7 @@ export interface FieldChange {
   key: string;
   change: 'added' | 'removed' | 'changed';
   /** For `changed`: which properties differ. */
-  props?: ('labels' | 'helpText' | 'options' | 'required' | 'matchable' | 'order')[];
+  props?: ('labels' | 'helpText' | 'options' | 'required' | 'matchable' | 'attributeKey' | 'order')[];
 }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
@@ -113,6 +114,7 @@ export function diffFields(live: readonly BuilderField[] | null, draft: readonly
     if (!same(prior.f.options, f.options)) props.push('options');
     if (!!prior.f.required !== !!f.required) props.push('required');
     if (!!prior.f.matchable !== !!f.matchable) props.push('matchable');
+    if (!same(prior.f.attributeKey || null, f.attributeKey || null)) props.push('attributeKey');
     if (prior.i !== i) props.push('order');
     if (props.length > 0) out.push({ key, change: 'changed', props });
   }

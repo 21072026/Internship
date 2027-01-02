@@ -70,12 +70,15 @@ export const CONDITION_FIELDS = {
   toStage: { ops: ['in', 'notIn'], value: 'stages' },
   /** Whole days the relation spent in `fromStage` before this move. */
   daysInFromStage: { ops: ['gte', 'lte'], value: 'days' },
+  /** One of the org's tags on the person. */
+  tag: { ops: ['has', 'notHas'], value: 'tag' },
 } as const;
 export type ConditionField = keyof typeof CONDITION_FIELDS;
 export const CONDITION_FIELD_NAMES = Object.keys(CONDITION_FIELDS) as ConditionField[];
 
 const stageKey = z.string().trim().min(1).max(191);
 const stageList = z.array(stageKey).min(1).max(50);
+const rowId = z.string().trim().min(1).max(191);
 
 export const conditionSchema = z.discriminatedUnion('field', [
   z.strictObject({ field: z.literal('kind'), op: z.enum(['eq', 'neq']), value: z.enum(['PLACEMENT', 'COACHING']) }),
@@ -83,6 +86,7 @@ export const conditionSchema = z.discriminatedUnion('field', [
   z.strictObject({ field: z.literal('fromStage'), op: z.enum(['in', 'notIn']), value: stageList }),
   z.strictObject({ field: z.literal('toStage'), op: z.enum(['in', 'notIn']), value: stageList }),
   z.strictObject({ field: z.literal('daysInFromStage'), op: z.enum(['gte', 'lte']), value: z.number().int().min(0).max(3650) }),
+  z.strictObject({ field: z.literal('tag'), op: z.enum(['has', 'notHas']), value: rowId }),
 ]);
 export type AutomationCondition = z.infer<typeof conditionSchema>;
 
@@ -94,6 +98,8 @@ export interface AutomationFacts {
   toStage: string;
   /** null when the entry into `fromStage` is unknown — a `daysInFromStage` condition then fails. */
   daysInFromStage: number | null;
+  /** The ids of the tags the person carries now. */
+  tagIds: readonly string[];
 }
 
 /** One condition. Pure; an unknown shape (a row stored by older code) is false. */
@@ -111,10 +117,15 @@ export function conditionHolds(condition: AutomationCondition, facts: Automation
     case 'daysInFromStage':
       if (facts.daysInFromStage == null) return false;
       return condition.op === 'gte' ? facts.daysInFromStage >= condition.value : facts.daysInFromStage <= condition.value;
+    case 'tag':
+      return facts.tagIds.includes(condition.value) === (condition.op === 'has');
     default:
       return false;
   }
 }
+
+/** The tags a rule's conditions name. "Does not have tag X" holds for everybody once X is deleted, so such a rule must not run. */
+export const conditionTagIds = (conditions: readonly AutomationCondition[]): string[] => conditions.flatMap((c) => (c.field === 'tag' ? [c.value] : []));
 
 /**
  * All conditions, AND-ed. `failed` names the fields that did not hold, in rule
@@ -144,8 +155,6 @@ export const AUTOMATION_EMAIL_TEMPLATES = {
 export type AutomationEmailTemplate = keyof typeof AUTOMATION_EMAIL_TEMPLATES;
 const TEMPLATE_NAMES = Object.keys(AUTOMATION_EMAIL_TEMPLATES) as [AutomationEmailTemplate, ...AutomationEmailTemplate[]];
 
-const rowId = z.string().trim().min(1).max(191);
-
 export const actionSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('notifyRole'), role: z.enum(NOTIFY_ROLES) }),
   z.strictObject({ type: z.literal('sendTemplateEmail'), template: z.enum(TEMPLATE_NAMES) }),
@@ -153,6 +162,7 @@ export const actionSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('assignGoalFromTemplate'), templateId: rowId }),
   z.strictObject({ type: z.literal('requireDocument'), requirementId: rowId }),
   z.strictObject({ type: z.literal('addTag'), tagId: rowId }),
+  z.strictObject({ type: z.literal('removeTag'), tagId: rowId }),
 ]);
 export type AutomationAction = z.infer<typeof actionSchema>;
 export type AutomationActionType = AutomationAction['type'];
@@ -174,6 +184,7 @@ export const AUTOMATION_ACTIONS: Record<AutomationActionType, { movesStage: fals
   assignGoalFromTemplate: { movesStage: false, references: 'goalTemplate' },
   requireDocument: { movesStage: false, references: 'documentRequirement' },
   addTag: { movesStage: false, references: 'tag' },
+  removeTag: { movesStage: false, references: 'tag' },
 };
 export const AUTOMATION_ACTION_TYPES = Object.keys(AUTOMATION_ACTIONS) as AutomationActionType[];
 
@@ -186,7 +197,7 @@ export function addressesMentee(action: AutomationAction): boolean {
 
 /** The org-owned row an action names, for the write-time and run-time ownership check. */
 export function referencedRow(action: AutomationAction): { kind: 'tag' | 'documentRequirement' | 'goalTemplate'; id: string } | null {
-  if (action.type === 'addTag') return { kind: 'tag', id: action.tagId };
+  if (action.type === 'addTag' || action.type === 'removeTag') return { kind: 'tag', id: action.tagId };
   if (action.type === 'requireDocument') return { kind: 'documentRequirement', id: action.requirementId };
   if (action.type === 'assignGoalFromTemplate') return { kind: 'goalTemplate', id: action.templateId };
   return null;

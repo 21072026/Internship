@@ -9226,6 +9226,8 @@ model FormField {
   // May feed matching (#1803). Only a bounded type — canBeMatchable().
   matchable    Boolean        @default(false)
   sortOrder    Int            @default(0)
+  // The key of one of the org's own fields of people (OrgAttribute) the answer also fills.
+  attributeKey String?        @db.VarChar(64)
   // Removed from the form: no longer asked, its answers still read.
   archivedAt   DateTime?
 

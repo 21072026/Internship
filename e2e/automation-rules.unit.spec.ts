@@ -78,7 +78,7 @@ test.describe('parseRuleInput() — the write-time gate', () => {
 });
 
 test.describe('evaluateConditions()', () => {
-  const facts: AutomationFacts = { kind: 'PLACEMENT', hasCompany: true, fromStage: 'A', toStage: 'B', daysInFromStage: 4 };
+  const facts: AutomationFacts = { kind: 'PLACEMENT', hasCompany: true, fromStage: 'A', toStage: 'B', daysInFromStage: 4, tagIds: ['t1'] };
   test('ANDs every condition and names the ones that failed', () => {
     expect(evaluateConditions([{ field: 'kind', op: 'eq', value: 'PLACEMENT' }, { field: 'daysInFromStage', op: 'gte', value: 3 }], facts)).toEqual({ pass: true, failed: [] });
     expect(evaluateConditions([{ field: 'hasCompany', op: 'eq', value: false }, { field: 'fromStage', op: 'in', value: ['A'] }, { field: 'toStage', op: 'notIn', value: ['B'] }], facts)).toEqual({
@@ -110,6 +110,8 @@ function memoryStore(opts: { rules: RuleRow[]; relations: RelationRow[]; failOn?
     loadRules: async (orgId, keys) => opts.rules.filter((r) => r.orgId === orgId && r.enabled && keys.includes(r.stageKey)),
     loadRule: async (id) => opts.rules.find((r) => r.id === id) ?? null,
     loadRelation: async (id) => opts.relations.find((r) => r.id === id) ?? null,
+    tagsOf: async () => ['t1'],
+    tagsExist: async (_org, ids) => !ids.includes('gone'),
     stageEnteredAt: async () => null,
     createRun: async (run) => {
       if (runs.some((r) => r.ruleId === run.ruleId && r.eventId === run.eventId)) return null;
@@ -240,6 +242,15 @@ test.describe('evaluateStageEvent() / executeRun()', () => {
     expect(m.executed).toHaveLength(2);
     // And a claimed run is not run again.
     expect(await executeRun(m.runs[0].id, m.store)).toBeNull();
+  });
+
+  test('a tag condition reads the person, and a deleted tag stops the rule instead of matching everybody', async () => {
+    const tag = (op: 'has' | 'notHas', value: string) => rule({ conditions: [{ field: 'tag', op, value }] });
+    for (const [r, status] of [[tag('has', 't1'), 'SUCCESS'], [tag('notHas', 't1'), 'SKIPPED'], [tag('notHas', 't2'), 'SUCCESS'], [tag('notHas', 'gone'), 'FAILED']] as const) {
+      const m = memoryStore({ rules: [r], relations: [relation()] });
+      await evaluateStageEvent(move(), m.store);
+      expect(m.runs[0].status).toBe(status);
+    }
   });
 
   test('a delay goes to the queue; the delayed run skips once the relation left the stage', async () => {

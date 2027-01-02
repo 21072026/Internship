@@ -246,6 +246,9 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           addTag: {
             help: 'Puts one of your tags on the lead.',
           },
+          removeTag: {
+            help: 'Takes one of your tags off the lead.',
+          },
         },
         roles: {
           mentor: 'Their rep',
@@ -1693,6 +1696,9 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           addTag: {
             help: 'Etiketlerinden birini müşteri adayına ekler.',
           },
+          removeTag: {
+            help: 'Etiketlerinden birini müşteri adayından kaldırır.',
+          },
         },
         roles: {
           mentor: 'Satış temsilcisi',
@@ -3022,6 +3028,9 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           },
           addTag: {
             help: 'Setzt eines eurer Tags beim Lead.',
+          },
+          removeTag: {
+            help: 'Entfernt eines eurer Tags beim Lead.',
           },
         },
         roles: {

@@ -2,6 +2,8 @@
 
 import { LeftoversList } from '@/components/admin/MentorHandover';
 import { RecordAttributesCard } from '@/components/admin/RecordAttributesCard';
+import { TagEditor } from '@/components/TagEditor';
+import type { TagOption } from '@/components/TagFilter';
 import { PersonNotesPanel } from '@/components/admin/PersonNotesPanel';
 import { RecordHistoryPanel } from '@/components/admin/RecordHistoryPanel';
 import { useEffect, useState, useCallback } from 'react';
@@ -54,6 +56,7 @@ interface MentorDetail {
   mentorCapacity?: number | null;
   acceptingMentees?: boolean | null;
   isActive: boolean;
+  tags?: { tag: TagOption }[];
   mentorRelations: MentorRelation[];
 }
 
@@ -148,6 +151,7 @@ export default function AdminMentorDetailPage() {
               <p className="text-xs text-gray-500 flex items-center gap-1"><Star className="h-3 w-3" /> {t.mentorDetail.avgRating}</p>
               <p className="text-sm text-gray-900 dark:text-gray-100">{avg != null ? `${nf.score(avg)} / 5` : t.mentorDetail.noRatings}</p>
             </div>
+            <TagEditor userId={user.id} initial={(user.tags ?? []).map((x) => x.tag)} />
           </div>
         </Card>
 

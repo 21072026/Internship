@@ -145,6 +145,9 @@ export function tenureBucket(startIso: string, now: Date): TenureBucket | null {
   return 'gte5y';
 }
 
+/** How many records of a list one step may fill in. */
+export const ATTRIBUTE_BATCH_MAX = 200;
+
 // ── A list narrowed to one value ─────────────────────────────────────────────
 // `?attr=<key>:<value>` on a list of people or companies. The key is fixed once
 // created, so a saved view or a shared link keeps its meaning after a rename.
@@ -159,4 +162,12 @@ export function parseAttributeFilter(raw: string | null | undefined): { key: str
   if (!raw || at < 1) return null;
   const [key, value] = [raw.slice(0, at), raw.slice(at + 1)];
   return isAttributeKey(key) && value && value.length <= MAX_VALUE_LENGTH ? { key, value } : null;
+}
+
+/**
+ * A search box's reach into free-text attributes: a contract or customer number
+ * finds its record. List values stay out, they are what the filter is for.
+ */
+export function attributeTextWhere<T>(text: T) {
+  return { attributeValues: { some: { value: text, attribute: { type: 'TEXT' } } } };
 }

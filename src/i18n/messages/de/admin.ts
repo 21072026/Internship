@@ -348,6 +348,7 @@ const messages: typeof en = {
       fromStage: "Kam aus",
       toStage: "Wechselte nach",
       daysInFromStage: "Tage in der vorigen Phase",
+      tag: "Tag",
     },
     ops: {
       eq: "ist",
@@ -356,6 +357,8 @@ const messages: typeof en = {
       notIn: "ist keine von",
       gte: "mindestens",
       lte: "höchstens",
+      has: "hat",
+      notHas: "hat nicht",
     },
     kinds: {
       PLACEMENT: "Vermittlung",
@@ -388,6 +391,10 @@ const messages: typeof en = {
       addTag: {
         label: "Tag setzen",
         help: "Setzt eines eurer Tags bei der Person.",
+      },
+      removeTag: {
+        label: "Tag entfernen",
+        help: "Entfernt eines eurer Tags bei der Person.",
       },
     },
     roles: {
@@ -447,9 +454,11 @@ const messages: typeof en = {
       left_stage: "schon in einer anderen Phase",
       already_satisfied: "das Dokument liegt schon vor",
       already_tagged: "hat das Tag schon",
+      not_tagged: "hat das Tag nicht",
       user_limit: "hat die Höchstzahl an Tags",
       outcome_stage: "Ergebnisphase",
       invalid_rule: "Die Regel war unvollständig.",
+      tag_gone: "Ein Tag in den Bedingungen gibt es nicht mehr.",
     },
     stepStatus: {
       ok: "erledigt",
@@ -469,6 +478,10 @@ const messages: typeof en = {
   // The organisation's own attributes on one person's or company's page.
   recordAttributes: {
     title: 'Attribute',
+    bulkSet: 'Für Auswahl setzen',
+    bulkClear: 'Von Auswahl entfernen',
+    bulkDone: 'Bei {n} gesetzt.',
+    bulkCleared: 'Bei {n} entfernt.',
     refused: {
       too_long: 'Das ist zu lang.',
       not_an_option: 'Wähle eine der Optionen aus der Liste.',
@@ -507,9 +520,10 @@ const messages: typeof en = {
     remove: 'Löschen',
     removeTitle: 'Attribut löschen?',
     removeConfirm: '„{name}“ und die Werte von {n} Personen löschen? Das kann nicht rückgängig gemacht werden.',
-    removeReferenced: 'Dieses Attribut wird von {views} gespeicherten Ansicht(en) und {subscriptions} geplanten Bericht(en) verwendet. Beim Löschen werden sie zum nicht aufgeschlüsselten Bericht.',
+    removeReferenced: 'Dieses Attribut wird von {views} gespeicherten Ansicht(en) und {subscriptions} geplanten Bericht(en) verwendet. Beim Löschen verschwindet es auch dort: Der Bericht wird nicht mehr danach aufgeschlüsselt, die Liste nicht mehr danach gefiltert.',
     removeAnyway: 'Trotzdem löschen?',
     removeRuleSets: '{n} Matching-Regelsatz/-sätze verwenden dieses Attribut. Ohne es zählt diese Zeile für niemanden mehr.',
+    removeAnnouncements: '{n} geplante Ankündigung(en) wählen ihre Empfänger nach diesem Attribut. Nach dem Löschen erreichen sie niemanden.',
     removeMapping: 'Die Zuordnung, die es bei der Anmeldung aus deinem Verzeichnis füllt, wird mitgelöscht.',
     removeAdmission: '{n} Zulassungsregel(n) verwenden dieses Attribut. Ohne es würden sie die falschen Personen zulassen oder ablehnen. Lösche oder ersetze zuerst diese Regeln.',
     removeAdmissionOrgWide: 'Organisationsweite Regeln',

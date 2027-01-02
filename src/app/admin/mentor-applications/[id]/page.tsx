@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Textarea } from '@/components/ui/Textarea';
 import { useT, useLocale } from '@/i18n/client';
+import { FormAnswers, type AnsweredForm } from '@/components/forms/FormAnswersPanel';
 import { useToast } from '@/components/ui/Toast';
 import { formatDate } from '@/lib/relativeTime';
 import { isRejectReasonAmbiguous } from '@/lib/mentorApplicationRejectReason';
@@ -76,6 +77,7 @@ export default function MentorApplicationDetailPage() {
   const [note, setNote] = useState('');
   const [savingNote, setSavingNote] = useState(false);
   const [rejectReasonText, setRejectReasonText] = useState('');
+  const [answeredForms, setAnsweredForms] = useState<AnsweredForm[]>([]);
   const [screeningRequired, setScreeningRequired] = useState<ScreeningItem[]>([]);
   // The applicant's own open mentee relations (#1506): approving promotes the
   // account, so the admin chooses what happens to them first.
@@ -83,12 +85,13 @@ export default function MentorApplicationDetailPage() {
   const [promotionChoice, setPromotionChoice] = useState<PromotionChoice | null>(null);
 
   const load = useCallback(async () => {
-    const got = await loadJson<{ application?: ApplicationDetail; screeningRequired?: ScreeningItem[]; openRelations?: OpenRelationSummary[] }>(`/api/mentor-applications/${id}`);
+    const got = await loadJson<{ application?: ApplicationDetail; screeningRequired?: ScreeningItem[]; openRelations?: OpenRelationSummary[]; answeredForms?: AnsweredForm[] }>(`/api/mentor-applications/${id}`);
     setFailed(got.state === 'failed');
     if (got.state === 'ok') {
       const d = got.data;
       setApp(d.application ?? null);
       setScreeningRequired(d.screeningRequired ?? []);
+      setAnsweredForms(d.answeredForms ?? []);
       setOpenRelations(Array.isArray(d.openRelations) ? d.openRelations : []);
       // The note has its own column: reading it back out of `rejectReason`
       // was the other half of the bug that overwrote the reason (#1806).
@@ -211,6 +214,8 @@ export default function MentorApplicationDetailPage() {
             <CardHeader><CardTitle>{a.motivationSection}</CardTitle></CardHeader>
             <p className="text-sm text-gray-700 dark:text-gray-300 whitespace-pre-line">{app.motivation || '—'}</p>
           </Card>
+
+          <FormAnswers forms={answeredForms} />
 
           <Card>
             <CardHeader><CardTitle>{a.consentSection}</CardTitle></CardHeader>

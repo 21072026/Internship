@@ -749,6 +749,7 @@ export default function CompaniesPage() {
           onSelect={setSelected}
           team={team}
           tags={tagOptions.items}
+          attributes={attributes.items}
           archived={show === 'archived'}
           rest={<SelectMatching path="/api/companies" query={filterParams} rows="companies" ids={companies.map((c) => c.id)} selected={selected} total={total} max={COMPANY_BATCH_MAX} onSelect={setSelected} />}
           onDone={() => {
