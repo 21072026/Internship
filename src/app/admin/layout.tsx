@@ -9,6 +9,7 @@ import { getServerDictionary } from '@/i18n/server';
 import { APP_VERSION } from '@/lib/version';
 import { ResponsiveShell } from '@/components/ResponsiveShell';
 import { CommandPalette } from '@/components/CommandPalette';
+import { quickAddFor } from '@/lib/quickAdd';
 import { BrandWordmark } from '@/components/BrandWordmark';
 import { AdminNav } from '@/components/AdminNav';
 import { AdminNavProvider } from '@/components/AdminNavProvider';
@@ -82,7 +83,7 @@ async function AdminLayout({ children }: { children: React.ReactNode }) {
       {/* The first-run tour (#2067): offered once per person, recorded server-side. Not
           while impersonating — the tour belongs to the person, not to whoever is looking. */}
       {/* Mounted once per authenticated shell: ⌘K / Ctrl+K and `?` (#2079). */}
-      <CommandPalette role="ADMIN" capabilities={capabilities} superAdmin={superAdmin} operator={operator} adminTier={adminTier} words={t.navWords} />
+      <CommandPalette role="ADMIN" capabilities={capabilities} superAdmin={superAdmin} operator={operator} adminTier={adminTier} words={t.navWords} quickAdd={quickAddFor(adminTier, capabilities).map(({ id, href }) => ({ id, href }))} />
     <AdminNavProvider capabilities={capabilities} superAdmin={superAdmin} operator={operator} adminTier={adminTier}>
     <ResponsiveShell
       brand={<BrandWordmark oneLine href={'/admin'} />}

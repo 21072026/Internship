@@ -2,7 +2,8 @@
 // What an administrator adds without looking for its page: one list, drawn by the
 // "New" menu of the header and by the command palette. Every entry is a link that
 // opens a form; nothing is written from here. Pure; unit-tested in
-// scripts/test/quick-add.test.mjs.
+// scripts/test/quick-add.test.mjs. Called on the server (the layouts): it brings the
+// permission table along, which no first load needs.
 import { TIER_PERMISSIONS, type AdminTier, type Permission } from './authzRule';
 import type { VerticalCapability } from './verticals';
 

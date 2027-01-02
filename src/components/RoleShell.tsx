@@ -9,6 +9,7 @@ import { APP_VERSION } from '@/lib/version';
 import { ResponsiveShell } from '@/components/ResponsiveShell';
 import { isPartnerRole, PartnerShell } from '@/components/PartnerShell';
 import { CommandPalette } from '@/components/CommandPalette';
+import { quickAddFor } from '@/lib/quickAdd';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import { CapabilitiesProvider } from '@/lib/capabilitiesClient';
 import { BrandWordmark } from '@/components/BrandWordmark';
@@ -109,7 +110,7 @@ export async function RoleShell({
 
   const shell = (
     <>
-      {!isSalesRep && <CommandPalette role={isAdmin ? 'ADMIN' : isMentor ? 'MENTOR' : 'MENTEE'} capabilities={capabilities} superAdmin={superAdmin} operator={operator} adminTier={isAdmin ? adminTier : undefined} words={isAdmin ? t.navWords : undefined} />}
+      {!isSalesRep && <CommandPalette role={isAdmin ? 'ADMIN' : isMentor ? 'MENTOR' : 'MENTEE'} capabilities={capabilities} superAdmin={superAdmin} operator={operator} adminTier={isAdmin ? adminTier : undefined} words={isAdmin ? t.navWords : undefined} quickAdd={isAdmin ? quickAddFor(adminTier, capabilities).map(({ id, href }) => ({ id, href })) : undefined} />}
       <ResponsiveShell
         mobileChrome={mobileChrome}
         brand={<BrandWordmark oneLine href={shellHome} />}

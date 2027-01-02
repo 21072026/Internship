@@ -1,11 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { usePathname, useRouter } from 'next/navigation';
 import { Building2, CalendarPlus, FileText, HelpCircle, Keyboard, ListChecks, Mail, MessageSquare, Search, Settings, Sun, User as UserIcon, type LucideIcon } from 'lucide-react';
 import { useT } from '@/i18n/client';
 import { useModalFocus } from '@/components/ui/useModalFocus';
-import { ShortcutsSheet } from '@/components/ShortcutsSheet';
 import type { AdminTier } from '@/lib/authzRule';
 import { navAudienceAllows, navLinksForRole, tierAudience, visibleNavLinks, type NavRole } from '@/lib/navLinks';
 import type { VerticalCapability } from '@/lib/verticals';
@@ -14,13 +14,18 @@ import { THEME_CYCLE, applyTheme, readStoredTheme } from '@/lib/theme';
 import { loadJson } from '@/lib/loadJson';
 import { matchesSearch } from '@/lib/searchText';
 import { findNavLinks } from '@/lib/navSearch';
-import { quickAddFor, type QuickAddId } from '@/lib/quickAdd';
+import type { QuickAddId } from '@/lib/quickAdd';
 import { helpHrefFrom } from '@/lib/helpHref';
 import { useRecentRecords } from '@/lib/useRecentRecords';
+
+// Read by who presses `?`, so no first load of a shell carries it.
+const ShortcutsSheet = dynamic(() => import('@/components/ShortcutsSheet').then((m) => m.ShortcutsSheet).catch(() => () => null), { ssr: false });
 
 interface UserHit { id: string; fullName: string; email: string; role: string; href: string }
 interface CompanyHit { id: string; name: string; href: string; contact?: string | null }
 interface RecordHit extends CompanyHit { kind: 'requisition' | 'cohort' | 'project' | 'campaign' }
+
+const NO_QUICK_ADD: readonly { id: QuickAddId; href: string }[] = [];
 
 type GroupId = 'recent' | 'goTo' | 'search' | 'actions';
 
@@ -67,6 +72,7 @@ export function CommandPalette({
   operator = false,
   adminTier,
   words,
+  quickAdd = NO_QUICK_ADD,
 }: {
   role: NavRole;
   capabilities?: readonly VerticalCapability[];
@@ -78,6 +84,8 @@ export function CommandPalette({
   adminTier?: AdminTier | null;
   /** The other words an admin page is found by; from the layout, so that no other shell ships them. */
   words?: Readonly<Record<string, string>>;
+  /** What the header's "New" menu offers (`quickAddFor()`), worked out by the layout: the permission table stays on the server. */
+  quickAdd?: readonly { id: QuickAddId; href: string }[];
 }) {
   const t = useT();
   const router = useRouter();
@@ -215,7 +223,7 @@ export function CommandPalette({
         meeting: { key: 'action-add-meeting', label: t.commandPalette.actions.addMeeting, icon: CalendarPlus },
         todo: { key: 'action-todo', label: t.commandPalette.actions.addTodo, icon: ListChecks },
       };
-      for (const { id, href } of quickAddFor(adminTier, capabilities)) list.push({ ...drawn[id], group: 'actions', href });
+      for (const { id, href } of quickAdd) list.push({ ...drawn[id], group: 'actions', href });
     } else if (role === 'MENTOR') {
       list.push({ key: 'action-invite', group: 'actions', label: t.commandPalette.actions.invite, icon: Mail, href: '/mentor/invite' });
     }
@@ -231,7 +239,7 @@ export function CommandPalette({
       run: () => { setOpen(false); setSheetOpen(true); },
     });
     return list;
-  }, [role, t, cycleTheme, pathname, adminTier, capabilities]);
+  }, [role, t, cycleTheme, pathname, quickAdd]);
 
   const options = useMemo<PaletteOption[]>(() => {
     const needle = q.trim();
@@ -471,13 +479,13 @@ export function CommandPalette({
         </div>
       )}
 
-      <ShortcutsSheet
+      {sheetOpen && <ShortcutsSheet
         open={sheetOpen}
         isMac={isMac}
         singleKeyEnabled={singleKey}
         onSingleKeyChange={changeSingleKey}
         onClose={() => setSheetOpen(false)}
-      />
+      />}
     </>
   );
 }
