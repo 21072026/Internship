@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "**A list can start with a saved view**: the house on an open saved view keeps it as the list's start in this browser; the list applies it whenever its address carries no filter (`<SavedViews>`, `docs/saved-views.md`). The admin board keeps its search and \"hide empty stages\" in the address too.",
+  "notes": {
+    "en": ["Choose one of your saved views as the start of a list: press the little house on it, and the list opens with it every time."],
+    "tr": ["Kayıtlı görünümlerinden birini listenin başlangıcı yapabilirsin: üstündeki küçük ev simgesine bas, liste hep onunla açılır."],
+    "de": ["Mach eine gespeicherte Ansicht zum Start einer Liste: Klick auf das kleine Haus, und die Liste öffnet sich jedes Mal mit ihr."]
+  }
+}

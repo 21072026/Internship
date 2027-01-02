@@ -260,6 +260,9 @@ const TENANT_MODELS: ReadonlySet<Prisma.ModelName> = new Set([
   // An account's own notes and contacts (#4162). The one writer,
   // src/lib/accountNotes.ts, passes the company's own orgId.
   'AccountNote',
+  // The administration's notes about a person. The one writer,
+  // POST /api/admin/people/[id]/notes, passes the person's own orgId.
+  'PersonNote',
   // Machine-source events (#2450): the idempotency claim is per org. The only
   // writer (src/lib/accountEventIngest.ts) runs under an API key's bound org and
   // passes `orgId` itself.

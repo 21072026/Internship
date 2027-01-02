@@ -30,6 +30,7 @@ import { DocumentsManager } from '@/components/DocumentsManager';
 import { CertificateGenerator } from '@/components/CertificateGenerator';
 import { canIssueCertificate } from '@/lib/certificateEligibility';
 import { UserActivityPanel } from '@/components/UserActivityPanel';
+import { PersonNotesPanel } from '@/components/admin/PersonNotesPanel';
 import { RecordHistoryPanel } from '@/components/admin/RecordHistoryPanel';
 import { CandidateEraseDangerZone } from '@/components/CandidateEraseDangerZone';
 import { AddInteractionForm } from '@/components/AddInteractionForm';
@@ -547,6 +548,7 @@ export default function AdminMenteeDetailPage() {
           ...(rel ? [{ id: 'meeting', label: t.meetings.schedule }] : []),
           ...(rel && hasEvaluations ? [{ id: 'evaluations', label: t.evaluation.title }] : []),
           ...(rel && hasMentorship ? [{ id: 'goals', label: t.goals.title }] : []),
+          { id: 'notes', label: t.personNotes.title },
           { id: 'todos', label: t.todos.personTitle },
           { id: 'documents', label: t.documents.title },
         ]}
@@ -873,6 +875,7 @@ export default function AdminMenteeDetailPage() {
         {rel && <div id="meeting" className={`${SECTION} lg:col-span-2`}><MeetingSchedulerPanel relationId={rel.id} menteeName={user.fullName} menteeTimezone={user.timezone ?? null} /></div>}
         {rel && hasEvaluations && <div id="evaluations" className={SECTION}><EvaluationPanel relationId={rel.id} /></div>}
         {rel && hasMentorship && <div id="goals" className={SECTION}><GoalsPanel relationId={rel.id} short /></div>}
+        <div id="notes" className={SECTION}><PersonNotesPanel userId={id} relationId={hasMentorship ? activeRelationId : null} /></div>
         <div id="todos" className={SECTION}><PersonTodos userId={id} fullName={user?.fullName} /></div>
         {rel && hasMentorship && canIssueCertificate(rel, stages) && (
           <Card data-testid="certificate-card">

@@ -15,6 +15,8 @@ const messages: typeof en = {
     'account.push_device_revoked': 'Gerät von Push-Mitteilungen entfernt',
     'account.sign_out_all': 'Auf allen Geräten abgemeldet',
     'account_note.delete': 'Unternehmensnotiz gelöscht',
+    'person_note.create': 'Notiz über eine Person hinzugefügt',
+    'person_note.delete': 'Notiz über eine Person gelöscht',
     'admin.email_test': 'Test-E-Mail gesendet',
     'admin.org_entitlement.grant': 'Funktion für die Organisation freigeschaltet',
     'admin.org_entitlement.revoke': 'Funktion der Organisation entzogen',

@@ -21,6 +21,9 @@ shared with the team.
   (`isViewOpen()`); a key one side lacks reads as empty. Its author's pencil opens the
   same dialog to rename or share it, and offers to take over the filters set now when
   they differ. A name the author already uses answers `409 name_taken`.
+- **The start view** — the house on an open chip makes the list open with that view
+  whenever its address carries no filter (`saved-view-start:<surface>`, in this browser). A
+  link with a filter, Back and "clear filters" win over it.
 - **API** — `GET /api/admin/saved-views?surface=…` (own views + the org's shared
   ones), `POST` (same author + surface + name replaces, as the old presets did),
   `PATCH`/`DELETE …/[id]`. `SavedView` is in `TENANT_MODELS`.

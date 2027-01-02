@@ -28,6 +28,7 @@ export const TEXT_LIMITS = {
   interactionNotes: 5000,
   /** AccountNote.body (#4162) — TEXT; prose about one account. */
   accountNote: 5000,
+  personNote: 5000,
   /** InteractionLog.subject — VARCHAR(191) */
   interactionSubject: 191,
   /** Company.name — VARCHAR(191) */

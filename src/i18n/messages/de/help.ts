@@ -793,7 +793,7 @@ const messages: typeof en = {
         title: 'Mit Listen arbeiten',
         steps: [
           'Hake mehrere Personen, Firmen oder Mentorings an, und eine Leiste zeigt, was du für alle tun kannst: eine Wiedervorlage planen, ein Tag oder Zuständige setzen, archivieren. Du kannst auch die ganze Liste auswählen, mit den nächsten Seiten.',
-          'Filter, die du oft brauchst, behältst du mit „Ansicht speichern“ und kannst sie mit deinem Team teilen. Große Listen gibt es auch als Tabelle und als CSV-Datei.',
+          'Filter, die du oft brauchst, behältst du mit „Ansicht speichern“ und kannst sie mit deinem Team teilen. Mit dem kleinen Haus an einer offenen Ansicht startet die Liste jedes Mal mit ihr. Große Listen gibt es auch als Tabelle und als CSV-Datei.',
           'Die Nadel neben der offenen Seite im Menü hält sie ganz oben.',
         ],
       },

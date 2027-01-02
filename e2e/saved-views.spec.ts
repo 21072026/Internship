@@ -136,6 +136,31 @@ test.describe('saved views', () => {
     }
   });
 
+  test('a list starts with the view chosen for it, unless its address asks for something else', async ({ page }) => {
+    await signInAndSettle(page, adminA, PW, '/admin');
+    for (const [surface, box] of [['users', 'users-search'], ['companies', 'companies-search'], ['mentors', 'mentors-search'], ['mentorship', 'mentorship-search'], ['board', 'board-search']] as const) {
+      const start = page.getByRole('button', { name: 'Open this list with “My start” every time' });
+      await page.goto(`/admin/${surface}?search=morning`);
+      await page.getByTestId('saved-views-save').click();
+      await page.getByTestId('saved-views-name').fill('My start');
+      await page.getByTestId('saved-views-confirm').click();
+      await start.click();
+      await expect(start).toHaveAttribute('aria-pressed', 'true');
+
+      await page.goto(`/admin/${surface}`);
+      await expect(page.getByTestId(box)).toHaveValue('morning');
+      // Cleared stays cleared, and a link's own filter wins.
+      await page.getByTestId(box).fill('');
+      await expect(page).not.toHaveURL(/search=/);
+      await page.waitForTimeout(600);
+      await expect(page.getByTestId(box)).toHaveValue('');
+      await page.goto(`/admin/${surface}?search=other`);
+      await expect(start).toBeVisible();
+      await expect(page.getByTestId(box)).toHaveValue('other');
+    }
+    await prisma.savedView.deleteMany({ where: { orgId, name: 'My start' } });
+  });
+
   test('a preset the server did not take stays in the browser and moves the next time', async ({ page }) => {
     await signInAndSettle(page, adminB, PW, '/admin');
     await page.evaluate(() => localStorage.setItem('users-views', JSON.stringify([{ name: 'Kept one', filters: { search: 'kept' } }])));

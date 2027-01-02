@@ -3,6 +3,19 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { ChevronDown, MoreHorizontal } from 'lucide-react';
 
+/** Where the panel goes over a table that would clip it: under the button, or above it where more room is. */
+function placeFloating(button: HTMLElement | null): React.CSSProperties | null {
+  if (!button?.closest('[data-clips]')) return null;
+  const box = button.getBoundingClientRect();
+  const below = window.innerHeight - box.bottom;
+  return {
+    position: 'fixed',
+    right: document.documentElement.clientWidth - box.right,
+    ...(below >= box.top ? { top: box.bottom, maxHeight: below - 12 } : { bottom: window.innerHeight - box.top, marginBottom: 4, maxHeight: box.top - 12 }),
+    overflowY: 'auto',
+  };
+}
+
 /**
  * The "more actions" control of a list row: the row keeps its one or two
  * everyday buttons, the rest sits in here (#4158). A disclosure rather than a
@@ -15,7 +28,7 @@ import { ChevronDown, MoreHorizontal } from 'lucide-react';
  * the button stays where it is placed at every width and the panel hangs off it;
  * `showLabel` prints the label on it instead of the dots, for a page header.
  * In a table that scrolls sideways (`data-clips`, see ListTable) the panel floats over
- * the page, or the table would cut it off; scrolling closes it then.
+ * the page, or the table would cut it off, and follows its button when something scrolls.
  */
 export function MoreMenu({ label, testId, inline = false, showLabel = false, children }: { label: string; testId?: string; inline?: boolean; showLabel?: boolean; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -32,25 +45,15 @@ export function MoreMenu({ label, testId, inline = false, showLabel = false, chi
       setOpen(false);
       trigger.current?.focus();
     };
-    const onScroll = (e: Event) => { if (floating && !document.getElementById(id)?.contains(e.target as Node)) setOpen(false); };
+    const onScroll = (e: Event) => { if (!document.getElementById(id)?.contains(e.target as Node)) setFloating(placeFloating(trigger.current)); };
     document.addEventListener('scroll', onScroll, true);
     document.addEventListener('mousedown', onDown);
     document.addEventListener('keydown', onKey);
     return () => { document.removeEventListener('scroll', onScroll, true); document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
-  }, [open, floating, id]);
+  }, [open, id]);
 
   const toggle = () => {
-    const button = trigger.current;
-    if (!open) {
-      const box = button?.closest('[data-clips]') ? button.getBoundingClientRect() : null;
-      const below = box ? window.innerHeight - box.bottom : 0;
-      setFloating(box && {
-        position: 'fixed',
-        right: document.documentElement.clientWidth - box.right,
-        ...(below >= box.top ? { top: box.bottom, maxHeight: below - 12 } : { bottom: window.innerHeight - box.top, marginBottom: 4, maxHeight: box.top - 12 }),
-        overflowY: 'auto',
-      });
-    }
+    if (!open) setFloating(placeFloating(trigger.current));
     setOpen(!open);
   };
 

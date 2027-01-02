@@ -1,7 +1,8 @@
 import type en from '../en/mentorships.ts';
 
 const messages: typeof en = {
-  relationNotes: { title: 'Özel notlar', hint: 'Bunları yalnızca sen (ve yöneticiler) görebilir — mentee asla göremez.', placeholder: 'İzlenimler, hazırlık notları, hatırlanacaklar…', add: 'Not ekle', none: 'Henüz not yok' },
+  relationNotes: { title: 'Özel notlar', hint: 'Bunları yalnızca sen (ve yöneticiler) görebilir — mentee asla göremez.', placeholder: 'İzlenimler, hazırlık notları, hatırlanacaklar…', add: 'Not ekle', none: 'Henüz not yok', shared: 'Mentor da görür', share: 'Mentor da okuyabilsin' },
+  personNotes: { title: 'Notlar', hint: 'Ekibin bu kişi hakkında hatırlaması gerekenler. Kendisi hiçbir zaman görmez.', placeholder: 'Not yaz…', add: 'Not ekle', none: 'Henüz not yok.' },
   assignMentor: {
     label: 'Mentor ata',
     assignToMe: 'Bana ata',

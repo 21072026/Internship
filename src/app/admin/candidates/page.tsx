@@ -194,7 +194,7 @@ export default function CandidatesPage() {
     added: t.listView.added,
   };
   // Chosen columns may scroll sideways: who the row is about stays in sight.
-  const nameClass = chosenColumns ? 'sticky left-0 z-[1] bg-white dark:bg-gray-900' : '';
+  const nameClass = chosenColumns ? 'sticky left-0 z-[1] min-w-[9rem] bg-white dark:bg-gray-900 [tr:hover>&]:bg-gray-50 dark:[tr:hover>&]:bg-gray-800' : '';
   const columnClass = (c: Column) => (chosenColumns ? '' : OWN_COLUMNS[c] ?? '');
   const columnCell = (c: Column, candidate: Candidate): React.ReactNode => {
     const relation = candidate.menteeRelations[0];

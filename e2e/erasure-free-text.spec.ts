@@ -275,6 +275,7 @@ async function seedPaperTrail(prefix: string): Promise<Seeded> {
   await prisma.relationNote.create({
     data: { relationId: relation.id, authorId: mentor.id, body: pii.relationNote },
   });
+  await prisma.personNote.create({ data: { userId: relation.menteeId, authorId: mentor.id, body: pii.relationNote } });
   const interactionLog = await prisma.interactionLog.create({
     data: {
       relationId: relation.id,
@@ -513,6 +514,7 @@ async function expectNoFreeTextLeft(s: Seeded) {
   expect(await prisma.personalNote.count({ where: { body: { contains: p.conversationNote } } })).toBe(0);
   expect(await prisma.personalNote.count({ where: { body: { contains: p.ownNote } } })).toBe(0);
   expect(await prisma.relationNote.count({ where: { body: { contains: p.relationNote } } })).toBe(0);
+  expect(await prisma.personNote.count({ where: { body: { contains: p.relationNote } } })).toBe(0);
   expect(await prisma.interactionLog.count({ where: { notes: { contains: p.interactionNotes } } })).toBe(0);
   expect(await prisma.interactionLog.count({ where: { subject: { contains: p.interactionSubject } } })).toBe(0);
   expect(await prisma.mentorshipRequest.count({ where: { message: { contains: p.request } } })).toBe(0);

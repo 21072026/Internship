@@ -800,7 +800,7 @@ const messages = {
         title: 'Working through a list',
         steps: [
           'Tick several people, companies or mentorships and a bar shows what you can do for all of them: plan a follow-up, set a tag or an owner, archive. You can also select the whole list, with the next pages.',
-          'Filters you need often are kept with “Save view”, and you can share the view with your team. Large lists can be shown as a table and downloaded as CSV.',
+          'Filters you need often are kept with “Save view”, and you can share the view with your team. The little house on an open view makes the list start with it every time. Large lists can be shown as a table and downloaded as CSV.',
           'The pin next to the open page in the menu keeps it at the top.',
         ],
       },

@@ -1,5 +1,6 @@
 const messages = {
-  relationNotes: { title: 'Private notes', hint: 'Only you (and admins) can see these — never the mentee.', placeholder: 'Impressions, prep notes, things to remember…', add: 'Add note', none: 'No notes yet' },
+  relationNotes: { title: 'Private notes', hint: 'Only you (and admins) can see these — never the mentee.', placeholder: 'Impressions, prep notes, things to remember…', add: 'Add note', none: 'No notes yet', shared: 'Mentor sees it too', share: 'The mentor may read it too' },
+  personNotes: { title: 'Notes', hint: 'What the team should remember about this person. They never see it.', placeholder: 'Write a note…', add: 'Add note', none: 'No notes yet.' },
   assignMentor: {
     label: 'Assign a mentor',
     assignToMe: 'Assign to me',

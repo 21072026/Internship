@@ -88,7 +88,11 @@ for (const vertical of ['INTERNSHIP', 'MARKETING'] as const) {
       await expect(account).toContainText('Kim Contact');
       await expect(account).toContainText('+49 201 555');
       await expect(account).not.toContainText('Tools');
+      // Every column: the table scrolls, the row's buttons stay, and a scroll leaves the menu open.
+      await page.setViewportSize({ width: 900, height: 720 });
+      await expect(page.getByTestId(`company-actions-${company.id}`)).toBeInViewport({ ratio: 1 });
       await page.getByTestId(`company-actions-${company.id}`).click();
+      await page.getByTestId('companies-table').locator('..').evaluate((el) => el.scrollBy(60, 0));
       await page.getByTestId(`delete-company-${company.id}`).click({ trial: true });
       const table = page.getByTestId('companies-table').locator('..');
       expect(await table.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);

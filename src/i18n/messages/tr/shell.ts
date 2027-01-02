@@ -487,6 +487,7 @@ const messages: typeof en = {
     stayHere: 'Bu sayfada kal',
   },
   savedViews: {
+    start: 'Bu listeyi hep “{name}” ile aç',
     edit: '“{name}” görünümünü düzenle',
     useCurrent: 'Şu anki filtreleri kullan',
     nameTaken: 'Bu adda bir görünümün zaten var.',

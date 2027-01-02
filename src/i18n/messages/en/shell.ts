@@ -498,6 +498,7 @@ const messages = {
     stayHere: 'Stay on this page',
   },
   savedViews: {
+    start: 'Open this list with “{name}” every time',
     edit: 'Edit view “{name}”',
     useCurrent: 'Use the filters set now',
     nameTaken: 'You already have a view with this name.',
