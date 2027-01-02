@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { CalendarClock } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useModalFocus } from '@/components/ui/useModalFocus';
-import { FollowUpFields, localDayFromToday, type FollowUpValue } from '@/components/FollowUpFields';
+import { FollowUpFields, type FollowUpValue } from '@/components/FollowUpFields';
+import { localDayFromToday } from '@/lib/localDay';
 import { useT } from '@/i18n/client';
 
 /** What the dialog asks the caller to write; true once it is written. */

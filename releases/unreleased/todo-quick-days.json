@@ -1,0 +1,18 @@
+{
+  "bump": "minor",
+  "changelog": "**Quick days on to-dos** (#5145): the \"Today · Tomorrow · 3 days · 1 week · 2 weeks\" chips of the follow-up fields are their own part (`<QuickDays>`) and stand under every to-do's due day, while it is written and while it is edited. `/todos` counts what is due today and the team list filters by it.",
+  "notes": {
+    "en": [
+      "To-dos: set or move the due day with one click on Today, Tomorrow, 3 days, 1 week or 2 weeks.",
+      "To-dos: the page says how many are due today, and the team list can show only those."
+    ],
+    "tr": [
+      "Yapılacaklar: son günü tek tıkla bugün, yarın, 3 gün, 1 hafta ya da 2 hafta sonraya koy veya ertele.",
+      "Yapılacaklar: sayfa bugün bitecekleri sayar, ekip listesi yalnız onları gösterebilir."
+    ],
+    "de": [
+      "Aufgaben: Leg den Fälligkeitstag mit einem Klick auf heute, morgen, in 3 Tagen, 1 Woche oder 2 Wochen fest.",
+      "Aufgaben: Die Seite zählt, was heute fällig ist, und die Teamliste kann nur das zeigen."
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "**A marketing account import can be taken back** (#5145): after an apply, `/admin/import` offers \"Undo this import\", which removes the companies it added together with their leads (`POST /api/admin/import/marketing-accounts/undo`, `user.erase`, last 24 hours). A company somebody has worked with since stays and is counted; changes to existing companies are not reverted.",
+  "notes": {
+    "en": [
+      "Imported the wrong customer list? Right after the import you can remove the companies it added, with their leads, in one step."
+    ],
+    "tr": [
+      "Yanlış müşteri listesini mi içe aktardın? Hemen ardından, eklenen şirketleri müşteri adaylarıyla birlikte tek adımda kaldırabilirsin."
+    ],
+    "de": [
+      "Die falsche Kundenliste importiert? Direkt nach dem Import entfernst du die neu angelegten Firmen samt ihren Leads in einem Schritt."
+    ]
+  }
+}

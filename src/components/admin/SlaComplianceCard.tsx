@@ -7,6 +7,7 @@
 
 import { useNumberFormat } from '@/lib/useNumberFormat';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { useT } from '@/i18n/client';
 import { fillTemplate } from '@/components/ui/fillTemplate';
 import { usePanelData } from '@/lib/usePanelData';
@@ -26,15 +27,16 @@ export function SlaComplianceCard({ days = 90 }: { days?: number }) {
   const { data, failed, reload } = usePanelData<Compliance>(`/api/admin/sla/compliance?days=${days}`);
 
   if (failed) return <LoadErrorCard title={t.slaQueue.complianceTitle} onRetry={reload} testId="sla-compliance-error" />;
-  if (!data) return null;
   const S = t.slaQueue;
   return (
     <Card data-testid="sla-compliance">
       <CardHeader>
         <CardTitle>{S.complianceTitle}</CardTitle>
       </CardHeader>
-      <p className="text-xs text-gray-500 mb-2">{fillTemplate(S.period, { n: String(data.days) })}</p>
-      {data.total > 0 ? (
+      <p className="text-xs text-gray-500 mb-2">{fillTemplate(S.period, { n: String(days) })}</p>
+      {!data ? (
+        <Skeleton className="h-14 w-48" />
+      ) : data.total > 0 ? (
         <>
           <p className="text-3xl font-semibold" data-testid="sla-compliance-rate">
             {data.rate === null ? '—' : number.rate(data.rate)}

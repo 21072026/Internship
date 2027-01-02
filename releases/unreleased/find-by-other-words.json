@@ -1,0 +1,21 @@
+{
+  "bump": "minor",
+  "changelog": "**The menu and the command palette know other words** (#5145): the admin menu filter and ⌘K find a page by what people call it (`navWords`, `src/lib/navSearch.ts`): \"GDPR\" opens Data retention, \"invoice\" Billing, \"webhook\" Integrations; a page found by its name still comes first. ⌘K also adds a to-do: what was typed waits in the box on `/todos`, unsaved. `/help` has a search over every guide the reader may open (`src/lib/helpSearch.ts`), and ⌘K hands a word over to it.",
+  "notes": {
+    "en": [
+      "Menu search and ⌘K: pages are found by other words too, such as GDPR for Data retention, invoice for Billing or webhook for Integrations.",
+      "⌘K: type a sentence and choose “Add to my to-dos”; it waits in the box, you only set the day.",
+      "Help: search all your guides at once; each hit shows the lines that answer and a link to the page."
+    ],
+    "tr": [
+      "Menü araması ve ⌘K: sayfalar başka sözcüklerle de bulunur; örneğin KVKK yazınca Veri saklama, fatura yazınca Faturalandırma, webhook yazınca Entegrasyonlar.",
+      "⌘K: bir cümle yaz ve “yapılacaklarıma ekle”yi seç; metin kutuda hazır bekler, sana gün seçmek kalır.",
+      "Yardım: bütün kılavuzlarında birden ara; her sonuç cevabın geçtiği satırları ve sayfanın bağlantısını gösterir."
+    ],
+    "de": [
+      "Menüsuche und ⌘K: Seiten werden auch über andere Wörter gefunden, etwa DSGVO für Datenaufbewahrung, Rechnung für Abrechnung oder Webhook für Integrationen.",
+      "⌘K: Schreib einen Satz und wähle „zu meinen Aufgaben“; er steht dann im Feld bereit, du legst nur noch den Tag fest.",
+      "Hilfe: Durchsuch alle deine Leitfäden auf einmal; jeder Treffer zeigt die passenden Zeilen und den Link zur Seite."
+    ]
+  }
+}

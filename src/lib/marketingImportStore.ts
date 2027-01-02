@@ -595,9 +595,8 @@ async function addImportedNote(tx: TxClient, row: MarketingPlannedRow, companyId
   });
 }
 
-function databaseWriter(context: WriterContext): MarketingAccountWriter {
-  // The accounts this run created, for the later rows that are more of their people.
-  const createdAt = new Map<number, string>();
+/** `createdAt`: row → the account this run created, for the later rows that are more of its people and for the undo. */
+function databaseWriter(context: WriterContext, createdAt: Map<number, string>): MarketingAccountWriter {
   return {
     async createAccount(row) {
       const sourceId = await leadSourceIdFor(row, context);
@@ -692,6 +691,8 @@ export interface MarketingImportRunResult {
   report: ImportReport<MarketingPlanValue>;
   /** The org's stage keys, so the CLI can print what a bad `stage` may be. */
   stageKeys: string[];
+  /** The accounts this run added; empty for a preview. */
+  createdCompanyIds: string[];
 }
 
 /**
@@ -749,7 +750,7 @@ async function runMarketingAccountImportLocked(
   const apply = options.apply === true;
   const { maxRows } = options;
 
-  const { report, stageKeys } = await runMarketingRows({
+  const { report, stageKeys, createdCompanyIds } = await runMarketingRows({
     owner,
     ...(options.actor ? { actorId: options.actor.id } : {}),
     parse: () => {
@@ -787,7 +788,7 @@ async function runMarketingAccountImportLocked(
     );
   }
 
-  return { owner, report, stageKeys };
+  return { owner, report, stageKeys, createdCompanyIds };
 }
 
 /** Which writer a planned run applies with — the ONLY thing that differs between modes. */
@@ -837,6 +838,7 @@ async function runMarketingRows(core: MarketingRunCore) {
     const externalIdAliases = parseHeaderAliases(await resolveSettingRaw('importExternalIdAliases', { orgId }));
     const validate = makeMarketingValidator({ stageKeys, stageNames, externalIdAliases });
     const trialLengthDays = await trialLengthDaysFor(orgId);
+    const created = new Map<number, string>();
     const database = databaseWriter({
       orgId,
       offPathStages,
@@ -846,7 +848,7 @@ async function runMarketingRows(core: MarketingRunCore) {
       leadOnly: core.leadOnly === true,
       ...(core.now ? { now: core.now } : {}),
       ...(core.db ? { db: core.db } : {}),
-    });
+    }, created);
     // Create-only: a CREATE is written through the import's own writer; an
     // UPDATE is what an existing account WOULD receive, so it is reported and
     // not written — "this account already exists" is the answer, not a merge.
@@ -915,7 +917,7 @@ async function runMarketingRows(core: MarketingRunCore) {
       ...(core.chunkSize ? { chunkSize: core.chunkSize } : {}),
     });
 
-    return { report, stages, stageKeys };
+    return { report, stages, stageKeys, createdCompanyIds: [...created.values()] };
   });
 }
 

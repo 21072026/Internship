@@ -59,12 +59,19 @@ test('a to-do about a company reaches the colleague it is given to', async ({ pa
     await expect(card.getByTestId(`todo-${row.id}`)).toHaveCount(0);
 
     // Their own line leads back to the company.
+    await expect(card.getByTestId('company-todo-quick-dates')).toHaveCount(0);
     await card.getByTestId('company-todo-input').fill('Send the contract');
+    await card.getByTestId('company-todo-quick-1').click();
+    await expect(card.getByTestId('company-todo-quick-1')).toHaveAttribute('aria-pressed', 'true');
+    const tomorrow = await card.getByTestId('company-todo-due').inputValue();
     await card.getByTestId('company-todo-add').click();
     await expect(card.getByTestId('company-todo-input')).toHaveValue('');
     // Given to the admin with yesterday's date, the dashboard says so.
     const own = await prisma.projectTask.findFirstOrThrow({ where: { companyId: company.id, title: 'Send the contract' } });
+    expect(own.dueDate?.toISOString().slice(0, 10)).toBe(tomorrow);
     await card.getByTestId(`todo-edit-${own.id}`).click();
+    await card.getByTestId(`todo-edit-${own.id}-quick-7`).click();
+    await expect(card.getByTestId(`todo-edit-due-${own.id}`)).not.toHaveValue(tomorrow);
     await card.getByTestId(`todo-edit-due-${own.id}`).fill(new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10));
     await card.getByTestId(`todo-save-${own.id}`).click();
     await expect(card.getByTestId(`todo-due-${own.id}`)).toHaveAttribute('data-due-tone', 'overdue');

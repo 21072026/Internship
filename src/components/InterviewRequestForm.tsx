@@ -1,6 +1,6 @@
 'use client';
 
-import { localDayFromToday } from '@/components/FollowUpFields';
+import { localDayFromToday } from '@/lib/localDay';
 import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';

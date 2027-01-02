@@ -9,7 +9,6 @@ import { ListPager } from '@/components/ui/ListPager';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ShieldAlert } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -222,10 +221,9 @@ export default function SafeguardingPage() {
   useFilterAnnouncement(data && (query !== '' || kind !== '') ? resultCountMessage(t.a11y, data.total) : null);
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
+    <div className="max-w-5xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 flex items-center gap-2">
-          <ShieldAlert className="w-6 h-6" aria-hidden="true" />
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
           {s.title}
         </h1>
         <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">{s.subtitle}</p>

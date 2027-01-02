@@ -527,6 +527,7 @@ const messages = {
     'user.verification_resent': 'Verification e-mail sent again',
     'users.bulk_import': 'People imported',
     'users.bulk_import_undone': 'People import undone',
+    'marketing.accounts.import_undone': 'Accounts import undone',
     'webhook.auto_disabled': 'Webhook switched off after failures',
     'webhook.created': 'Webhook created',
     'webhook.deleted': 'Webhook deleted',

@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { Input } from '@/components/ui/Input';
+import { QuickDays } from '@/components/ui/QuickDays';
 import { useT } from '@/i18n/client';
 import { NEXT_ACTION_NOTE_MAX } from '@/lib/nextActionRule';
 import { HANDOFF_ACTIONS, type HandoffAction } from '@/lib/leadHandoffRule';
@@ -20,24 +21,6 @@ export interface FollowUpValue {
   time: string;
   note: string;
 }
-
-/** The local calendar day `days` from today, as the `YYYY-MM-DD` a date input reads. */
-export function localDayFromToday(days: number, now: Date = new Date()): string {
-  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
-const QUICK_DAYS = [
-  { days: 0, key: 'quickToday' },
-  { days: 1, key: 'quickTomorrow' },
-  { days: 3, key: 'quick3Days' },
-  { days: 7, key: 'quick1Week' },
-  { days: 14, key: 'quick2Weeks' },
-] as const;
-
-const CHIP_CLASS =
-  'rounded-full border border-gray-300 bg-white px-2.5 py-1 text-xs text-gray-700 hover:border-blue-400 hover:text-blue-700 ' +
-  'dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:border-blue-400 dark:hover:text-blue-300 disabled:opacity-50';
 
 export function FollowUpFields({
   value,
@@ -134,27 +117,7 @@ export function FollowUpFields({
         />
       </div>
 
-      {quickDates && (
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t.followUp.quickLabel} data-testid={`${testIdPrefix}-quick-dates`}>
-          <span className="text-xs text-gray-600 dark:text-gray-400">{t.followUp.quickLabel}</span>
-          {QUICK_DAYS.map(({ days, key }) => {
-            const day = localDayFromToday(days);
-            return (
-              <button
-                key={key}
-                type="button"
-                className={`${CHIP_CLASS} ${value.date === day ? '!border-blue-500 !text-blue-700 dark:!text-blue-300' : ''}`}
-                aria-pressed={value.date === day}
-                disabled={disabled}
-                onClick={() => set({ date: day })}
-                data-testid={`${testIdPrefix}-quick-${days}`}
-              >
-                {t.followUp[key]}
-              </button>
-            );
-          })}
-        </div>
-      )}
+      {quickDates && <QuickDays value={value.date} onPick={(date) => set({ date })} testId={testIdPrefix} disabled={disabled} />}
 
       <Input
         id={`${idPrefix}-note`}

@@ -2,7 +2,7 @@
 
 import { fieldKeys } from '@/components/ui/fieldKeys';
 import { useCallback, useEffect, useState } from 'react';
-import { Download, Power, Sparkles } from 'lucide-react';
+import { Download, Power } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -207,8 +207,8 @@ export default function AdminAiPage() {
     <div className="max-w-6xl">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-gray-100">
-            <Sparkles className="h-6 w-6 text-indigo-600" aria-hidden /> {a.title}
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+            {a.title}
           </h1>
           <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">{a.intro}</p>
           <p className="mt-1 text-xs text-gray-500 dark:text-gray-400" data-testid="ai-console-scope">{a.scopeNote}</p>

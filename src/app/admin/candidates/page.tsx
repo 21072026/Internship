@@ -1159,7 +1159,7 @@ export default function CandidatesPage() {
           })}
         </ListTable>
         ) : (
-        <div data-testid="candidates-desktop-list" className="hidden md:grid md:grid-cols-2 xl:grid-cols-3 gap-6">
+        <div data-testid="candidates-desktop-list" className="hidden md:grid md:grid-cols-2 xl:grid-cols-3 min-[1800px]:grid-cols-4 gap-6">
           {candidates.map((candidate) => {
             const activeRelation = candidate.menteeRelations[0];
 

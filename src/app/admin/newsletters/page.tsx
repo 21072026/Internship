@@ -1,6 +1,6 @@
 'use client';
 
-import { localDayFromToday } from '@/components/FollowUpFields';
+import { localDayFromToday } from '@/lib/localDay';
 import { TabStrip, useUrlTab } from '@/components/ui/UrlTabs';
 import { tabKeys } from '@/components/ui/rovingKeys';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -23,7 +23,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { localDateTimeValue } from '@/components/InteractionFields';
 import { NewsletterRecipients } from '@/components/admin/NewsletterRecipients';
-import { SkeletonRows } from '@/components/ui/Skeleton';
+import { Skeleton, SkeletonRows } from '@/components/ui/Skeleton';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { fillTemplate } from '@/components/ui/fillTemplate';
 import { PlannedThatDay } from '@/components/admin/PlannedThatDay';
@@ -507,7 +507,11 @@ export default function AdminNewslettersPage() {
           <p className="text-sm text-gray-500 mt-1">{n.libraryHint}</p>
         </CardHeader>
         <div className="p-4 pt-0">
-          {templateOptions.failed ? <OptionsError of={[templateOptions]} /> : templates.length === 0 ? (
+          {templateOptions.failed ? <OptionsError of={[templateOptions]} /> : templateOptions.loading ? (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
+              {Array.from({ length: 12 }, (_, i) => <Skeleton key={i} className="h-24 rounded-xl" />)}
+            </div>
+          ) : templates.length === 0 ? (
             <p className="text-sm text-gray-500">{n.libraryEmpty}</p>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="newsletter-library">

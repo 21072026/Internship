@@ -1,7 +1,7 @@
 import { getServerSession } from 'next-auth';
 import { CONTACT_INTERACTION_WHERE } from '@/lib/interactionOutcome';
 import { redirect } from 'next/navigation';
-import { OnboardingChecklist } from '@/components/OnboardingChecklist';
+import { Onboarding } from '@/components/Onboarding';
 import { MentorAttentionQueue } from '@/components/MentorAttentionQueue';
 import { MenteeOnboardingWizard } from '@/components/MenteeOnboardingWizard';
 import { UpcomingMeetingBanner } from '@/components/UpcomingMeetingBanner';
@@ -136,7 +136,7 @@ async function MentorDashboard() {
 
   return (
     <div>
-      <OnboardingChecklist />
+      <Onboarding session={session} />
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
           {relations.length > 0 ? t.mentor.welcomeBack : t.mentor.welcome}, {session.user.name}

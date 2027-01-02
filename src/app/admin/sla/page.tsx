@@ -5,7 +5,6 @@ import { ListPager } from '@/components/ui/ListPager';
 import { NoMatches } from '@/components/ui/NoMatches';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { AlarmClock } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -143,8 +142,7 @@ export default function AdminSlaPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold flex items-center gap-2">
-          <AlarmClock className="h-6 w-6 text-blue-600" />
+        <h1 className="text-2xl font-bold">
           {S.title}
         </h1>
         <p className="text-sm text-gray-500 mt-1">{S.subtitle}</p>

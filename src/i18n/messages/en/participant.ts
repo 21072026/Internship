@@ -128,6 +128,7 @@ const messages = {
     overdueBadge: 'Overdue',
     overdueTitle: 'Overdue \u2014 was due {date}',
     overdueCount: '{n} overdue',
+    todayCount: '{n} due today',
     forPerson: 'for {name}',
     mineTab: 'My list',
     teamTab: 'The team',

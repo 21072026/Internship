@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
+import { QuickDays } from '@/components/ui/QuickDays';
 import { Button } from '@/components/ui/Button';
 import { SearchSelect } from '@/components/ui/SearchSelect';
 import { RepeatSelect } from '@/components/todos/RepeatSelect';
@@ -83,6 +84,7 @@ export function GiveTodoForm({ body, people = [], me = '', onDone }: {
       <Button type="submit" size="sm" variant="outline" loading={busy} disabled={!title.trim()} data-testid="company-todo-add">
         <Plus className="mr-1 h-3.5 w-3.5" aria-hidden /> {t.todos.add}
       </Button>
+      {title.trim() && <QuickDays value={due} onPick={setDue} testId="company-todo" className="w-full" />}
     </form>
   );
 }

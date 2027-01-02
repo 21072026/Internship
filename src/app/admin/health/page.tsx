@@ -8,7 +8,7 @@ import { useLastPage } from '@/lib/useLastPage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { HeartPulse, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { PhoneFilters } from '@/components/ui/PhoneFilters';
 import { Select } from '@/components/ui/Select';
@@ -144,8 +144,8 @@ export default function AdminHealthPage() {
   return (
     <div>
       <div className="mb-6">
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-gray-100">
-          <HeartPulse className="h-6 w-6 text-red-500" /> {h.title}
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+          {h.title}
         </h1>
         <p className="text-gray-500 mt-1 max-w-3xl">{h.subtitle}</p>
       </div>

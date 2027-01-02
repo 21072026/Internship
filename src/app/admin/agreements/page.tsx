@@ -202,9 +202,11 @@ export default function AdminAgreementsPage() {
         )}
       </Card>
 
+      {/* The list above takes its height first; what stands below it would jump. */}
+      {(report || failed) && <>
       <Card>
         <CardHeader><CardTitle>{A.versions} ({versions.length})</CardTitle></CardHeader>
-        {failed ? <LoadErrorLine onRetry={() => void load()} /> : !report ? <SkeletonRows rows={2} /> : (
+        {!report ? <LoadErrorLine onRetry={() => void load()} /> : (
           <>
           <ul className="divide-y divide-gray-100" data-testid="agreement-versions">
             {versionList.shown.map((v) => (
@@ -265,6 +267,7 @@ export default function AdminAgreementsPage() {
           <May permission="content.write"><Button type="submit" loading={saving} disabled={!report} data-testid="agreement-save">{A.newVersion}</Button></May>
         </form>
       </Card>
+      </>}
     </div>
   );
 }

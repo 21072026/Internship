@@ -523,6 +523,7 @@ const messages: typeof en = {
     'user.verification_resent': 'Bestätigungs-E-Mail erneut gesendet',
     'users.bulk_import': 'Personen importiert',
     'users.bulk_import_undone': 'Personen-Import rückgängig gemacht',
+    'marketing.accounts.import_undone': 'Import der Kundenkonten rückgängig gemacht',
     'webhook.auto_disabled': 'Webhook nach Fehlern abgeschaltet',
     'webhook.created': 'Webhook erstellt',
     'webhook.deleted': 'Webhook gelöscht',

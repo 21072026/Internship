@@ -16,7 +16,7 @@ import { register } from 'node:module';
 // ESM resolver does not. The hook closes that gap and must be installed before
 // the module loads, hence the dynamic import.
 register(new URL('./ts-extensionless-resolve.mjs', import.meta.url));
-const { taskDueState, isTaskOverdue, countOverdueTasks, overdueBefore } = await import('../../src/lib/taskDue.ts');
+const { taskDueState, isTaskOverdue, isTaskDueToday, countOverdueTasks, overdueBefore } = await import('../../src/lib/taskDue.ts');
 
 // A fixed "now": 22 September 2026, late afternoon on the local clock.
 const now = new Date(2026, 8, 22, 17, 30, 0);
@@ -72,6 +72,13 @@ test('the counter counts only the open, dated, past ones', () => {
   ];
   assert.equal(countOverdueTasks(list, now), 2);
   assert.equal(countOverdueTasks([], now), 0);
+});
+
+test('due today is the open to-do of this very day', () => {
+  assert.equal(isTaskDueToday({ dueDate: '2026-09-22T00:00:00.000Z', done: false }, now), true);
+  assert.equal(isTaskDueToday({ dueDate: '2026-09-22T00:00:00.000Z', done: true }, now), false);
+  assert.equal(isTaskDueToday({ dueDate: '2026-09-21T00:00:00.000Z', done: false }, now), false);
+  assert.equal(isTaskDueToday({ dueDate: null, done: false }, now), false);
 });
 
 test('the query bound excludes today and includes yesterday', () => {

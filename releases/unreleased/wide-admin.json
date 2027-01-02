@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "**Admin pages on a wide screen** (#5145): candidate and company cards use a fourth column and projects and roles a third from 1800 px, `/admin/safeguarding` starts at the left edge like every other page, `/admin/matching` is not squeezed into a side column while there is no rule set, and page titles carry no icon on seven pages where the others have none.",
+  "notes": {
+    "en": [
+      "On a large screen the lists of people and companies show four cards side by side."
+    ],
+    "tr": [
+      "Büyük ekranda kişi ve şirket listeleri yan yana dört kart gösteriyor."
+    ],
+    "de": [
+      "Auf einem großen Bildschirm zeigen die Listen der Personen und Firmen vier Karten nebeneinander."
+    ]
+  }
+}

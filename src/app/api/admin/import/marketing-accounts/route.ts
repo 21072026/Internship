@@ -187,7 +187,7 @@ async function handlePost(request: Request) {
 
   return withTenantScope(session, async () => {
     try {
-      const { report, stageKeys } = await runMarketingAccountImport({
+      const { report, stageKeys, createdCompanyIds } = await runMarketingAccountImport({
         text,
         ownerEmail: owner.email,
         owner,
@@ -218,6 +218,7 @@ async function handlePost(request: Request) {
         : [];
       return NextResponse.json({
         createdIds: leads.map((l) => l.id),
+        createdCompanyIds,
         dryRun: report.dryRun,
         authoritative: authoritative === true,
         total: report.total,

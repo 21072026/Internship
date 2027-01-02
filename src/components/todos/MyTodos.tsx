@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Hand, ListChecks, Plus } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
+import { QuickDays } from '@/components/ui/QuickDays';
 import { Button } from '@/components/ui/Button';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -16,7 +17,7 @@ import { TEXT_LIMITS } from '@/lib/textLimits';
 import { RepeatSelect } from '@/components/todos/RepeatSelect';
 import type { TodoRepeat } from '@/lib/todoRepeat';
 import { TodoRow, todoText, type Todo, type TodoChange } from '@/components/todos/TodoRow';
-import { countOverdueTasks, isTaskOverdue, TODO_TEAM_LIMIT } from '@/lib/taskDue';
+import { countOverdueTasks, isTaskDueToday, isTaskOverdue, TODO_TEAM_LIMIT } from '@/lib/taskDue';
 import { ShownError, shownMessage } from '@/lib/apiFailure';
 import { loadJson } from '@/lib/loadJson';
 import { FilterChips } from '@/components/ui/FilterChips';
@@ -26,6 +27,7 @@ import { resultCountMessage, useFilterAnnouncement } from '@/hooks/useFilterAnno
 import { knownValue } from '@/lib/listUrlState';
 import { personHref } from '@/lib/personHref';
 import { matchesSearch } from '@/lib/searchText';
+import { useAskedNew } from '@/lib/useAskedNew';
 import { useListState } from '@/lib/useListState';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
@@ -42,7 +44,7 @@ import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 // further: an admin's organisation or a mentor's own mentees, read-only, so
 // "who is late" does not need a second to-dos page to answer.
 type View = 'mine' | 'team';
-const SHOWS = ['all', 'open', 'late'] as const;
+const SHOWS = ['all', 'open', 'late', 'today'] as const;
 type Show = (typeof SHOWS)[number];
 
 export function MyTodos({ myId, role, mentorship }: { myId: string; role?: string; mentorship: boolean }) {
@@ -58,6 +60,13 @@ export function MyTodos({ myId, role, mentorship }: { myId: string; role?: strin
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [draft, setDraft] = useState('');
+  // The command palette hands over what was typed there: it waits in the box, unsaved.
+  const [asked, setAsked] = useState(false);
+  const draftRef = useRef<HTMLInputElement>(null);
+  useAskedNew('todo', (params) => {
+    setDraft((params.get('title') ?? '').slice(0, TEXT_LIMITS.todoTitle));
+    setAsked(true);
+  }, 'title');
   const [dueDraft, setDueDraft] = useState('');
   const [repeatDraft, setRepeatDraft] = useState<TodoRepeat | ''>('');
   const [pendingDelete, setPendingDelete] = useState<{ id: string; title: string } | null>(null);
@@ -157,13 +166,20 @@ export function MyTodos({ myId, role, mentorship }: { myId: string; role?: strin
   };
   const claim = (todo: Todo) => call(`/api/project-tasks/${todo.id}`, 'PATCH', { assigneeId: myId }, todo.id);
 
+  useEffect(() => {
+    if (!asked || loading) return;
+    draftRef.current?.focus();
+    setAsked(false);
+  }, [asked, loading]);
+
   const doneCount = useMemo(() => todos.filter((x) => x.done).length, [todos]);
   // The counter tile. What it counts is decided in one place (src/lib/taskDue.ts):
   // open, dated, and due on a day BEFORE today — a to-do due today is not late.
   const shown = view === 'team' ? team : todos;
   const overdueCount = useMemo(() => countOverdueTasks(showArchive ? [] : shown), [shown, showArchive]);
+  const todayCount = useMemo(() => (showArchive ? 0 : shown.filter((todo) => isTaskDueToday(todo)).length), [shown, showArchive]);
   const found = useMemo(
-    () => team.filter((todo) => (show === 'all' || (show === 'open' ? !todo.done : isTaskOverdue(todo)))
+    () => team.filter((todo) => (show === 'all' || (show === 'open' ? !todo.done : show === 'today' ? isTaskDueToday(todo) : isTaskOverdue(todo)))
       && matchesSearch(values.search, [todoText(todo, locale), todo.assignee?.fullName, todo.company?.name, todo.project?.name, todo.author?.fullName])),
     [team, show, values.search, locale],
   );
@@ -202,7 +218,7 @@ export function MyTodos({ myId, role, mentorship }: { myId: string; role?: strin
   return (
     <>
     <div className="space-y-6" data-testid="my-todos">
-      {(canSeeTeam || overdueCount > 0) && (
+      {(canSeeTeam || overdueCount > 0 || todayCount > 0) && (
         <div className="flex flex-wrap items-center gap-2">
           {canSeeTeam && (
             <div className="flex gap-1 rounded-lg border border-gray-200 p-1 dark:border-gray-800">
@@ -234,6 +250,11 @@ export function MyTodos({ myId, role, mentorship }: { myId: string; role?: strin
             >
               <AlertTriangle className="h-4 w-4" aria-hidden />
               {t.todos.overdueCount.replace('{n}', String(overdueCount))}
+            </span>
+          )}
+          {todayCount > 0 && (
+            <span data-testid="todo-today-count" className="text-sm text-gray-600 dark:text-gray-300">
+              {t.todos.todayCount.replace('{n}', String(todayCount))}
             </span>
           )}
         </div>
@@ -270,6 +291,7 @@ export function MyTodos({ myId, role, mentorship }: { myId: string; role?: strin
                   { value: 'all', label: t.common.all },
                   { value: 'open', label: t.todos.showOpen },
                   { value: 'late', label: t.todos.overdueBadge },
+                  { value: 'today', label: t.todos.dueToday },
                 ]}
               />
             </div>
@@ -297,9 +319,11 @@ export function MyTodos({ myId, role, mentorship }: { myId: string; role?: strin
         </CardHeader>
 
         {!showArchive && (
-          <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="mb-4">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <div className="relative w-full min-w-0 sm:flex-1">
               <input
+                ref={draftRef}
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}
@@ -337,6 +361,8 @@ export function MyTodos({ myId, role, mentorship }: { myId: string; role?: strin
             <Button type="button" size="sm" variant="outline" className="w-full sm:w-auto" loading={busy === 'add'} onClick={add} data-testid="todo-add">
               <Plus className="mr-1 h-3.5 w-3.5" /> {t.todos.add}
             </Button>
+          </div>
+          {draft.trim() && <QuickDays value={dueDraft} onPick={setDueDraft} testId="todo" className="mt-2" />}
           </div>
         )}
 

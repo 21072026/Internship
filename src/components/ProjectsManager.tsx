@@ -233,7 +233,7 @@ export function ProjectsManager({ isAdmin }: { isAdmin: boolean }) {
       ) : shown.length === 0 ? (
         <Card><NoMatches onClear={() => set({ status: '', search: '' })} /></Card>
       ) : (
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 xl:grid-cols-2 min-[1800px]:grid-cols-3 gap-4">
             {shown.map((p) => (
               <Card key={p.id} data-testid="project-card">
                 <div className="min-w-0">

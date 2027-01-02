@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { QuickDays } from '@/components/ui/QuickDays';
 import { AlertTriangle, Archive, ArchiveRestore, CalendarClock, Check, CheckCircle2, Circle, Pencil, Repeat, Trash2, X } from 'lucide-react';
 import { useT, useLocale } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
@@ -149,7 +150,7 @@ export function TodoRow({
 
   if (editing) {
     return (
-      <li className="flex flex-col gap-2 py-1.5 sm:flex-row sm:items-center" data-testid={`todo-${todo.id}`}>
+      <li className="flex flex-col gap-2 py-1.5 sm:flex-row sm:flex-wrap sm:items-center" data-testid={`todo-${todo.id}`}>
         <input aria-label={t.common.edit}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
@@ -188,6 +189,7 @@ export function TodoRow({
             <Check className="h-3.5 w-3.5" /> {t.common.save}
           </button>
         </span>
+        <QuickDays value={dueDraft} onPick={setDueDraft} testId={`todo-edit-${todo.id}`} className="w-full" />
       </li>
     );
   }
