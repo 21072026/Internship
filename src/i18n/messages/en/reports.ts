@@ -8,6 +8,7 @@ const messages = {
     neverLoggedIn: 'Never logged in',
     loggedInToday: 'Logged in today',
     daysSinceLogin: '{n} days since login',
+    everybody: 'Everybody', active: 'Active',
     inactive: 'Inactive',
     topPages: 'Most-visited pages',
     privacyNote: 'Page & time data is only shown for mentees who opted into activity tracking in their privacy settings.',

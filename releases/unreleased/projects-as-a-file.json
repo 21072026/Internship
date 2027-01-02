@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "- **The project list downloads as CSV**: owner, people, dates, technologies, goals and open join requests, narrowed by the chip and the search the list shows. The filter is one rule for the screen and the file (`src/lib/projectListRule.ts`).",
+  "notes": {
+    "en": ["The project list can be downloaded as a CSV file, exactly as your filter shows it."],
+    "tr": ["Proje listesi, süzgecinin gösterdiği haliyle CSV dosyası olarak indirilebiliyor."],
+    "de": ["Die Projektliste lässt sich als CSV-Datei herunterladen, genau so, wie dein Filter sie zeigt."]
+  }
+}

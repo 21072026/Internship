@@ -16,6 +16,8 @@ import { resultCountMessage, useFilterAnnouncement } from '@/hooks/useFilterAnno
 import type { MatchScore } from '@/lib/matching/types';
 import type { RoundDiagnostics } from '@/lib/matching/roundDiagnostics';
 import { DEFAULT_MIN_SCORE } from '@/lib/matching/round';
+import { useListState } from '@/lib/useListState';
+import { knownValue } from '@/lib/listUrlState';
 import { matchesSearch } from '@/lib/searchText';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
@@ -87,7 +89,8 @@ export default function MatchRoundBoardPage() {
   const [people, setPeople] = useState<Record<string, string>>({});
   const [pool, setPool] = useState<{ id: string; fullName: string }[]>([]);
   const [diag, setDiag] = useState<RoundDiagnostics | null>(null);
-  const [filter, setFilter] = useState<Filter>('all');
+  const { values: listed, set: setListed } = useListState({ filter: 'all' });
+  const filter = knownValue<Filter>(listed.filter, FILTERS, 'all');
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [swapFor, setSwapFor] = useState<string | null>(null);
@@ -285,7 +288,7 @@ export default function MatchRoundBoardPage() {
         <Card>
           <div className="flex flex-wrap items-center gap-2 border-b border-gray-100 px-6 py-3" role="group" aria-label={L.colState}>
             {FILTERS.map((f) => (
-              <Button key={f} size="sm" variant={filter === f ? 'primary' : 'outline'} data-testid={`round-filter-${f}`} onClick={() => { setFilter(f); setSelected(new Set()); }}>
+              <Button key={f} size="sm" variant={filter === f ? 'primary' : 'outline'} data-testid={`round-filter-${f}`} onClick={() => { setListed({ filter: f }); setSelected(new Set()); }}>
                 {L.filters[f]}
               </Button>
             ))}

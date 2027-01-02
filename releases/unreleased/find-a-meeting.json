@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "- **Meetings: search the list and the people to invite**: both get a search box once they are longer than eight rows, an administrator sees the mentor of every meeting and pair, and \"Select all\" ticks the people the search found.",
+  "notes": {
+    "en": ["On the meetings page you can search your meetings and the people to invite. Administrators also see whose meeting it is."],
+    "tr": ["Toplantılar sayfasında toplantılarını ve davet edeceğin kişileri arayabilirsin. Yöneticiler toplantının hangi mentora ait olduğunu da görür."],
+    "de": ["Auf der Seite „Meetings“ kannst du deine Meetings und die Personen zum Einladen durchsuchen. Administratoren sehen auch, zu welchem Mentor ein Meeting gehört."]
+  }
+}

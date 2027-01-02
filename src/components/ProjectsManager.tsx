@@ -24,15 +24,15 @@ import { NoMatches } from '@/components/ui/NoMatches';
 import { resultCountMessage, useFilterAnnouncement } from '@/hooks/useFilterAnnouncement';
 import { useListState } from '@/lib/useListState';
 import { knownValue } from '@/lib/listUrlState';
-import { matchesSearch } from '@/lib/searchText';
 import { PAST_END_FILTER, isPastEnd } from '@/lib/runningProject';
+import { PROJECT_FILTERS as FILTERS, projectOwner as ownerLabel, projectsFound, projectsWithin, type ProjectStatus } from '@/lib/projectListRule';
+import { ExportCsvLink } from '@/components/admin/ExportCsvLink';
 
 interface Task {
   id: string;
   title: string;
   done: boolean;
 }
-type ProjectStatus = 'DRAFT' | 'ACTIVE' | 'COMPLETED' | 'ARCHIVED' | 'CANCELLED';
 interface Project {
   id: string;
   name: string;
@@ -64,9 +64,6 @@ const STATUS_VARIANT: Record<ProjectStatus, 'success' | 'info' | 'default' | 'wa
   DRAFT: 'warning', ACTIVE: 'success', COMPLETED: 'info', ARCHIVED: 'default', CANCELLED: 'default',
 };
 
-const PROJECT_STATUSES: ProjectStatus[] = ['DRAFT', 'ACTIVE', 'COMPLETED', 'ARCHIVED', 'CANCELLED'];
-const FILTERS = ['', 'REQUESTS', PAST_END_FILTER, ...PROJECT_STATUSES] as const;
-
 export function ProjectsManager({ isAdmin }: { isAdmin: boolean }) {
   const t = useT();
   const nf = useNumberFormat();
@@ -93,21 +90,17 @@ export function ProjectsManager({ isAdmin }: { isAdmin: boolean }) {
   useEffect(() => { load(); }, [load]);
 
   // Kept in the address (docs/lists.md). Every project is loaded, so both are
-  // applied here. `REQUESTS`: somebody asked to join and nobody answered.
+  // applied here, by the rule the export uses too.
   const { values, set } = useListState({ status: '', search: '' });
   const status = knownValue(values.status, FILTERS, '');
   const query = values.search.trim();
   const filtered = status !== '' || query !== '';
-  const found = projects.filter((p) => matchesSearch(query, [
-    p.name, p.description, p.ownerType === 'COMPANY' ? p.ownerCompany?.name : p.ownerUser?.fullName,
-    ...(p.team ?? []).map((m) => m.fullName), ...p.technologies,
-  ]));
-  const within = (f: (typeof FILTERS)[number]) => found.filter((p) => (f === 'REQUESTS' ? (p._count?.joinRequests ?? 0) > 0 : f === PAST_END_FILTER ? isPastEnd(p) : !f || p.status === f));
-  const shown = within(status);
+  const found = projectsFound(projects, query);
+  const shown = projectsWithin(found, status);
   const chips = FILTERS.map((f) => ({
     value: f,
     label: f === '' ? t.projects.filterAll : f === 'REQUESTS' ? t.projects.joinRequests : f === PAST_END_FILTER ? t.projects.pastEnd : t.projects[f.toLowerCase() as Lowercase<ProjectStatus>],
-    count: within(f).length,
+    count: projectsWithin(found, f).length,
   })).filter((c) => c.value === '' || c.value === status || c.count > 0);
   // WCAG 4.1.3 (#2864): the new result count is spoken while a filter is active.
   useFilterAnnouncement(!loading && filtered ? resultCountMessage(t.a11y, shown.length) : null);
@@ -142,9 +135,6 @@ export function ProjectsManager({ isAdmin }: { isAdmin: boolean }) {
     }
   };
 
-  const ownerLabel = (p: Project) =>
-    p.ownerType === 'COMPANY' ? p.ownerCompany?.name : p.ownerUser?.fullName;
-
   // What to print next to a team member's name: the job they do when we know it
   // (developer/tester/…), otherwise their structural role.
   const roleLabel = (m: TeamMember) =>
@@ -176,11 +166,14 @@ export function ProjectsManager({ isAdmin }: { isAdmin: boolean }) {
           <h1 className="text-2xl font-bold text-gray-900">{t.projects.title}</h1>
           <p className="text-gray-500 mt-1">{t.projects.subtitle}</p>
         </div>
-        {!showForm && (
-          <May permission="program.write"><Button type="button" onClick={() => { reset(); setShowForm(true); }} data-testid="add-project">
-            <Plus className="h-4 w-4 mr-1" /> {t.projects.newProject}
-          </Button></May>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {isAdmin && projects.length > 0 && <ExportCsvLink dataset="projects" qs={new URLSearchParams({ ...(status && { status }), ...(query && { search: query }) }).toString()} />}
+          {!showForm && (
+            <May permission="program.write"><Button type="button" onClick={() => { reset(); setShowForm(true); }} data-testid="add-project">
+              <Plus className="h-4 w-4 mr-1" /> {t.projects.newProject}
+            </Button></May>
+          )}
+        </div>
       </div>
 
       {showForm && (

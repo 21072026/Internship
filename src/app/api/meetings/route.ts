@@ -111,7 +111,8 @@ export async function GET(request: Request) {
         // in-app RSVP + "add to calendar" (UpcomingMeetings) run on it. A mentor
         // or an admin has a session and never needs it, so they never get it.
         ...(role === 'MENTEE' ? { rsvpToken: true } : {}),
-        relation: { select: { mentee: { select: { id: true, fullName: true } } } },
+        // An admin's list holds everybody's meetings, so each says whose it is.
+        relation: { select: { mentee: { select: { id: true, fullName: true } }, ...(admin ? { mentor: { select: { id: true, fullName: true } } } : {}) } },
         // The organizer has to be able to see whether the outsiders they invited
         // said yes — otherwise the invite is send-and-forget (#1446). A MENTEE is
         // not the organizer of their own meeting: the addresses were typed by

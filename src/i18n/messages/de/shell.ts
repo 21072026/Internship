@@ -221,6 +221,7 @@ const messages: typeof en = {
   common: {
     undo: 'Rückgängig',
     filters: 'Filter',
+    searchPerson: 'Person suchen…',
     selectMatching: 'Ganze Liste auswählen: {n}',
     selectFirst: 'Die ersten {n} von {total} auswählen',
     moreActions: 'Weitere Aktionen',

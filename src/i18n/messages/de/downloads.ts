@@ -42,6 +42,7 @@ const messages: typeof en = {
       project: 'Projekt',
       mentor: 'Mentor',
     },
+    project: { goals: 'Ziele', goalsDone: 'Erledigte Ziele' },
     pair: {
       state: 'Status',
       endReason: 'Grund des Endes',

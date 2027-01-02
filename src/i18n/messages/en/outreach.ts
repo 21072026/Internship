@@ -712,7 +712,7 @@ const messages = {
     scheduledFor: 'Scheduled for',
     empty: 'Nothing is waiting for approval.',
     emptyFiltered: 'No mails match this filter.',
-    loadFailed: 'The outbox could not be loaded.',
+    search: 'Recipient or subject…',
     preview: 'Preview',
     previewTitle: 'Mail preview',
     closePreview: 'Close',

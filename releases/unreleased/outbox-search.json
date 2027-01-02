@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **Outbox: search by recipient or subject, open the recipient's file**: the held mails can be searched, the filters live in the address, a failed load offers a retry, and the recipient's name leads to their file. The matching round keeps its filter in the address too.",
+  "notes": {
+    "en": [
+      "In the outbox you can search the waiting mails by recipient or subject and open the recipient's file from the list."
+    ],
+    "tr": [
+      "Giden kutusunda bekleyen e-postaları alıcıya ya da konuya göre arayabilir, alıcının dosyasını listeden açabilirsin."
+    ],
+    "de": [
+      "Im Postausgang kannst du die wartenden E-Mails nach Empfänger oder Betreff durchsuchen und die Akte des Empfängers direkt öffnen."
+    ]
+  }
+}

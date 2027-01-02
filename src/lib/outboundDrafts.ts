@@ -1,6 +1,7 @@
 import { createHash } from 'crypto';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { matchesSearch } from '@/lib/searchText';
 import { logger } from '@/lib/logger';
 import { seal, open } from '@/lib/secretBox';
 import { runUnscoped } from '@/lib/tenantAmbient';
@@ -307,6 +308,9 @@ export interface DraftListItem {
   subject: string | null;
   recipientName: string | null;
   recipientMasked: string | null;
+  /** Whose file the name opens, when the draft is to somebody with one. */
+  recipientUserId: string | null;
+  recipientCompanyId: string | null;
   createdAt: string;
   notAfter: string;
   scheduledFor: string | null;
@@ -338,6 +342,8 @@ const LIST_SELECT = {
   reason: true,
   lane: true,
   summary: true,
+  recipientUserId: true,
+  recipientCompanyId: true,
   createdAt: true,
   notAfter: true,
   scheduledFor: true,
@@ -345,10 +351,12 @@ const LIST_SELECT = {
 } as const;
 
 export const OUTBOX_PAGE_SIZE = 100;
+/** Subject and name are sealed, so a search opens the summaries; no outbox is this long. */
+const OUTBOX_SEARCH_MAX = 5000;
 
 export async function listDrafts(
   actor: OutboxActor,
-  filter: { status?: OutboundDraftStatus | 'ALL'; trigger?: string | null } = {},
+  filter: { status?: OutboundDraftStatus | 'ALL'; trigger?: string | null; q?: string } = {},
 ): Promise<{ drafts: DraftListItem[]; total: number; pending: number }> {
   const scope = await visibleDraftsWhere(actor);
   if (!scope) return { drafts: [], total: 0, pending: 0 };
@@ -356,17 +364,20 @@ export async function listDrafts(
   const where: Prisma.OutboundDraftWhereInput = {
     AND: [scope, ...(status !== 'ALL' ? [{ status }] : []), ...(filter.trigger ? [{ trigger: filter.trigger }] : [])],
   };
-  const [rows, total, pending] = await runUnscoped(() =>
+  const q = (filter.q ?? '').trim();
+  const [found, matching, pending] = await runUnscoped(() =>
     Promise.all([
       // What waits for a decision comes in the order it lapses; the rest is a history, newest first.
-      prisma.outboundDraft.findMany({ where, orderBy: status === 'DRAFT' ? [{ notAfter: 'asc' }, { id: 'asc' }] : [{ createdAt: 'desc' }, { id: 'desc' }], take: OUTBOX_PAGE_SIZE, select: LIST_SELECT }),
+      prisma.outboundDraft.findMany({ where, orderBy: status === 'DRAFT' ? [{ notAfter: 'asc' }, { id: 'asc' }] : [{ createdAt: 'desc' }, { id: 'desc' }], take: q ? OUTBOX_SEARCH_MAX : OUTBOX_PAGE_SIZE, select: LIST_SELECT }),
       prisma.outboundDraft.count({ where }),
       prisma.outboundDraft.count({ where: { AND: [scope, { status: 'DRAFT' }] } }),
     ]),
   );
+  const read = found.map((r) => ({ r, s: readSummary(r.summary) }));
+  const hits = q ? read.filter(({ s }) => matchesSearch(q, [s.subject, s.name, s.masked])) : read;
+  const total = q ? hits.length : matching;
   return {
-    drafts: rows.map((r) => {
-      const s = readSummary(r.summary);
+    drafts: hits.slice(0, OUTBOX_PAGE_SIZE).map(({ r, s }) => {
       return {
         id: r.id,
         status: r.status,
@@ -377,6 +388,8 @@ export async function listDrafts(
         subject: s.subject ?? null,
         recipientName: s.name ?? null,
         recipientMasked: s.masked ?? null,
+        recipientUserId: r.recipientUserId,
+        recipientCompanyId: r.recipientCompanyId,
         createdAt: r.createdAt.toISOString(),
         notAfter: r.notAfter.toISOString(),
         scheduledFor: r.scheduledFor?.toISOString() ?? null,
@@ -421,6 +434,8 @@ export async function draftDetail(actor: OutboxActor, id: string): Promise<Draft
     subject: env?.subject ?? s.subject ?? null,
     recipientName: s.name ?? null,
     recipientMasked: s.masked ?? null,
+    recipientUserId: row.recipientUserId,
+    recipientCompanyId: row.recipientCompanyId,
     createdAt: row.createdAt.toISOString(),
     notAfter: row.notAfter.toISOString(),
     scheduledFor: row.scheduledFor?.toISOString() ?? null,

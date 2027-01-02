@@ -13,6 +13,11 @@ import { useLocale, useT } from '@/i18n/client';
 import { intlLocaleFor } from '@/lib/intlLocale';
 import { useShortList } from '@/components/ui/ShortList';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { useListState } from '@/lib/useListState';
+import { knownValue } from '@/lib/listUrlState';
+import { matchesSearch } from '@/lib/searchText';
+import { NoMatches } from '@/components/ui/NoMatches';
+import { resultCountMessage, useFilterAnnouncement } from '@/hooks/useFilterAnnouncement';
 import { loadJson } from '@/lib/loadJson';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { useToast } from '@/components/ui/Toast';
@@ -46,7 +51,9 @@ export default function AdminAgreementsPage() {
   const [versions, setVersions] = useState<Version[]>([]);
   const [report, setReport] = useState<{ version: string | null; relations: PairRow[] } | null>(null);
   const [failed, setFailed] = useState(false);
-  const [show, setShow] = useState<'all' | 'incomplete'>('all');
+  const { values, set } = useListState({ show: 'all', search: '' });
+  const show = knownValue(values.show, ['all', 'incomplete'] as const, 'all');
+  const query = values.search.trim();
   const [bodies, setBodies] = useState<Record<Loc, string>>({ en: '', tr: '', de: '' });
   const [authoritative, setAuthoritative] = useState<Loc>('en');
   const [effectiveFrom, setEffectiveFrom] = useState('');
@@ -127,7 +134,8 @@ export default function AdminAgreementsPage() {
   const versionList = useShortList(versions, 5, 'agreement-versions-all');
 
   const signed = report?.relations.filter((r) => r.mentorAcceptedAt && r.menteeAcceptedAt).length ?? 0;
-  const pairs = report?.relations.filter((r) => show === 'all' || !r.mentorAcceptedAt || !r.menteeAcceptedAt) ?? [];
+  const pairs = report?.relations.filter((r) => (show === 'all' || !r.mentorAcceptedAt || !r.menteeAcceptedAt) && matchesSearch(query, [r.menteeName, r.mentorName])) ?? [];
+  useFilterAnnouncement(report && (show !== 'all' || query) ? resultCountMessage(t.a11y, pairs.length) : null);
 
   return (
     <div className="space-y-6">
@@ -137,7 +145,7 @@ export default function AdminAgreementsPage() {
         <p className="mt-1 text-gray-500">{A.subtitle}</p>
         {report?.version && <p className="mt-2 text-sm text-gray-600" data-testid="agreement-current">{A.current.replace('{version}', report.version)}</p>}
         </div>
-        {report && report.relations.length > 0 && <ExportCsvLink dataset="agreements" qs={show === 'incomplete' ? 'show=incomplete' : ''} />}
+        {report && report.relations.length > 0 && <ExportCsvLink dataset="agreements" qs={new URLSearchParams({ ...(show === 'incomplete' && { show }), ...(query && { search: query }) }).toString()} />}
       </div>
 
       <Card>
@@ -148,12 +156,15 @@ export default function AdminAgreementsPage() {
             <p className="text-sm text-gray-600 dark:text-gray-300" data-testid="agreement-summary">{A.signedCount.replace('{n}', String(signed)).replace('{total}', String(report.relations.length))}</p>
             <div className="flex flex-wrap items-end gap-2">
             {report.version && unsigned > 0 && <May permission="content.write"><Button type="button" variant="outline" loading={reminding} onClick={() => void remind()} data-testid="agreement-remind">{A.remind}</Button></May>}
-            <div className="w-56">
-              <Select id="agreement-show" aria-label={A.show} value={show} onChange={(e) => setShow(e.target.value as typeof show)} options={[{ value: 'all', label: A.showAll }, { value: 'incomplete', label: A.showIncomplete }]} data-testid="agreement-show" />
+            {(report.relations.length > 8 || query) && (
+              <input type="search" value={values.search} onChange={(e) => set({ search: e.target.value })} aria-label={t.common.searchPerson} placeholder={t.common.searchPerson} data-testid="agreement-search" className="block w-full sm:w-56 rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm dark:border-gray-700 dark:bg-gray-900" />
+            )}
+            <div className="w-full sm:w-56">
+              <Select id="agreement-show" aria-label={A.show} value={show} onChange={(e) => set({ show: e.target.value })} options={[{ value: 'all', label: A.showAll }, { value: 'incomplete', label: A.showIncomplete }]} data-testid="agreement-show" />
             </div>
             </div>
           </div>
-          {pairs.length === 0 ? <p className="text-sm text-gray-500">{A.allSigned}</p> : (
+          {pairs.length === 0 && query ? <NoMatches onClear={() => set({ show: 'all', search: '' })} /> : pairs.length === 0 ? <p className="text-sm text-gray-500">{A.allSigned}</p> : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm" data-testid="agreement-report">
               <thead>

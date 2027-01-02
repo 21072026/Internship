@@ -79,6 +79,7 @@ const messages: typeof en = {
     upcoming: 'Meetings',
     none: 'Noch keine Meetings',
     loadError: 'Meetings konnten nicht geladen werden. Bitte versuche es erneut.',
+    searchList: 'Titel, Person oder Gast…',
     scheduledCount: 'Einladung an {n} Mentee(s) gesendet.',
     conflict: { collides: 'Diese Zeit überschneidet sich mit „{title}“ ({time}).', bookAnyway: 'Trotzdem planen', skipped: 'Für {name} nicht geplant: überschneidet sich mit „{title}“ ({time}).', collidesBusy: 'Diese Zeit ist bereits belegt ({time}).', skippedBusy: 'Für {name} nicht geplant: diese Zeit ist bereits belegt ({time}).' },
     suggest: {

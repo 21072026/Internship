@@ -1,6 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { PersonHoverCard } from '@/components/PersonHoverCard';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { NoMatches } from '@/components/ui/NoMatches';
+import { resultCountMessage, useFilterAnnouncement } from '@/hooks/useFilterAnnouncement';
+import { useListState } from '@/lib/useListState';
+import { knownValue } from '@/lib/listUrlState';
 import { Card } from '@/components/ui/Card';
 import { useToast } from '@/components/ui/Toast';
 import { Badge } from '@/components/ui/Badge';
@@ -40,6 +47,8 @@ interface DraftRow {
   subject: string | null;
   recipientName: string | null;
   recipientMasked: string | null;
+  recipientUserId: string | null;
+  recipientCompanyId: string | null;
   createdAt: string;
   notAfter: string;
   scheduledFor: string | null;
@@ -69,8 +78,14 @@ export function OutboxPanel() {
   const o = t.outbox as Record<string, string>;
   const confirm = useConfirm();
   const locale = useLocale();
-  const [status, setStatus] = useState<(typeof STATUS_TABS)[number]>('DRAFT');
-  const [trigger, setTrigger] = useState('');
+  const { values, set } = useListState({ status: 'DRAFT', trigger: '', search: '' });
+  const status = knownValue(values.status, STATUS_TABS, 'DRAFT');
+  const trigger = knownValue(values.trigger, ['', ...OUTBOUND_TRIGGERS] as const, '');
+  const [q, setQ] = useState(values.search.trim());
+  useEffect(() => {
+    const id = setTimeout(() => setQ(values.search.trim()), 300);
+    return () => clearTimeout(id);
+  }, [values.search]);
   const [rows, setRows] = useState<DraftRow[]>([]);
   const [total, setTotal] = useState(0);
   const [approvalOn, setApprovalOn] = useState<boolean | null>(null);
@@ -102,6 +117,7 @@ export function OutboxPanel() {
     try {
       const params = new URLSearchParams({ status });
       if (trigger) params.set('trigger', trigger);
+      if (q) params.set('q', q);
       const res = await fetch(`/api/admin/outbox?${params}`);
       if (!res.ok) throw new Error(String(res.status));
       const data = await res.json();
@@ -119,12 +135,13 @@ export function OutboxPanel() {
     } finally {
       if (isLatest()) setLoading(false);
     }
-  }, [status, trigger, beginRequest]);
+  }, [status, trigger, q, beginRequest]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
+  useFilterAnnouncement(!loading && (q || trigger) ? resultCountMessage(t.a11y, total) : null);
   const pendingIds = useMemo(() => rows.filter((r) => r.status === 'DRAFT').map((r) => r.id), [rows]);
   const allSelected = pendingIds.length > 0 && pendingIds.every((id) => selected.has(id));
 
@@ -253,7 +270,7 @@ export function OutboxPanel() {
           <span className="block text-gray-700 dark:text-gray-300 mb-1">{o.statusFilter}</span>
           <select
             value={status}
-            onChange={(e) => setStatus(e.target.value as (typeof STATUS_TABS)[number])}
+            onChange={(e) => set({ status: e.target.value })}
             className="rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-800 px-3 py-2 text-sm"
             data-testid="outbox-status-filter"
           >
@@ -268,7 +285,7 @@ export function OutboxPanel() {
           <span className="block text-gray-700 dark:text-gray-300 mb-1">{o.typeFilter}</span>
           <select
             value={trigger}
-            onChange={(e) => setTrigger(e.target.value)}
+            onChange={(e) => set({ trigger: e.target.value })}
             className="rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-800 px-3 py-2 text-sm"
             data-testid="outbox-type-filter"
           >
@@ -280,6 +297,15 @@ export function OutboxPanel() {
             ))}
           </select>
         </label>
+        <input
+          type="search"
+          value={values.search}
+          onChange={(e) => set({ search: e.target.value })}
+          aria-label={o.search}
+          placeholder={o.search}
+          className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-800 sm:ml-auto sm:w-72"
+          data-testid="outbox-search"
+        />
       </div>
 
       {pendingIds.length > 0 && (
@@ -318,12 +344,12 @@ export function OutboxPanel() {
             <SkeletonRows rows={3} />
           </div>
         ) : loadError ? (
-          <p className="p-6 text-sm text-red-700 dark:text-red-300" data-testid="outbox-load-error">
-            {o.loadFailed}
-          </p>
+          <div className="p-4"><LoadErrorLine onRetry={() => void load()} testId="outbox-load-error" /></div>
+        ) : rows.length === 0 && (q || trigger) ? (
+          <NoMatches onClear={() => set({ trigger: '', search: '' })} />
         ) : rows.length === 0 ? (
           <p className="p-6 text-sm text-gray-500 dark:text-gray-400" data-testid="outbox-empty">
-            {status === 'DRAFT' && !trigger ? o.empty : o.emptyFiltered}
+            {status === 'DRAFT' ? o.empty : o.emptyFiltered}
           </p>
         ) : (
           <ul className="divide-y divide-gray-100 dark:divide-gray-800" data-testid="outbox-list" aria-label={o.title}>
@@ -345,7 +371,18 @@ export function OutboxPanel() {
                   </p>
                   <p className="text-sm text-gray-600 dark:text-gray-400 break-words">
                     <span className="sr-only">{o.recipient}: </span>
-                    {r.recipientName ? `${r.recipientName} · ` : ''}
+                    {r.recipientName && (
+                      <>
+                        {r.recipientUserId ? (
+                          <PersonHoverCard personId={r.recipientUserId} name={r.recipientName} />
+                        ) : r.recipientCompanyId && scope === 'org' ? (
+                          <Link href={`/admin/companies/${r.recipientCompanyId}`} className="text-blue-600 hover:underline dark:text-blue-400">{r.recipientName}</Link>
+                        ) : (
+                          r.recipientName
+                        )}
+                        {' · '}
+                      </>
+                    )}
                     <span data-testid="outbox-recipient-masked">{r.recipientMasked ?? '—'}</span>
                   </p>
                   <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400">

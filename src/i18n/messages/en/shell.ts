@@ -229,6 +229,7 @@ const messages = {
   common: {
     undo: 'Undo',
     filters: 'Filters',
+    searchPerson: 'Search for a person…',
     selectMatching: 'Select the whole list: {n}',
     selectFirst: 'Select the first {n} of {total}',
     moreActions: 'More actions',

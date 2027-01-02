@@ -1,6 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { matchesSearch } from '@/lib/searchText';
+import { useListState } from '@/lib/useListState';
+import { NoMatches } from '@/components/ui/NoMatches';
+import { resultCountMessage, useFilterAnnouncement } from '@/hooks/useFilterAnnouncement';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -36,6 +40,7 @@ interface Relation {
   // `timezone` is null for anyone who never saved one; AttendeeTimes falls back
   // to the deployment default for those, same as the emails do.
   mentee: { id: string; fullName: string; timezone?: string | null };
+  mentor?: { id: string; fullName: string } | null;
 }
 interface Meeting {
   id: string;
@@ -44,7 +49,8 @@ interface Meeting {
   durationMinutes?: number | null;
   meetLink?: string | null;
   rsvp: 'PENDING' | 'ACCEPTED' | 'DECLINED';
-  relation: { mentee: { id: string; fullName: string } };
+  /** `mentor`: an admin's list only, which holds everybody's meetings. */
+  relation: { mentee: { id: string; fullName: string }; mentor?: { id: string; fullName: string } };
   // A called-off or held meeting is a record, not a plan: no controls (#1982).
   status?: 'SCHEDULED' | 'CANCELLED';
   cancelReason?: string | null;
@@ -60,12 +66,17 @@ const NO_GUESTS: MeetingGuest[] = [];
 
 const RSVP_VARIANT = { PENDING: 'warning', ACCEPTED: 'success', DECLINED: 'danger' } as const;
 
+/** From this many rows on, a list is searched rather than read. */
+const INVITEE_SEARCH_FROM = 8;
+const LIST_SEARCH_FROM = 8;
+
 // Shared meeting scheduler + list, used by both /mentor/meetings and
 // /admin/meetings. The APIs it calls are role-aware: /api/mentorship and
 // /api/meetings return the caller's own relations/meetings for a MENTOR and
 // everything for an ADMIN, so the same component gives an admin full reach
 // without any role branching here (#661).
-export function MeetingsManager() {
+// `showMentor`: an admin reads everybody's, so each row says whose it is.
+export function MeetingsManager({ showMentor = false }: { showMentor?: boolean }) {
   const t = useT();
   const locale = useLocale();
   const searchParams = useSearchParams();
@@ -80,6 +91,9 @@ export function MeetingsManager() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [selected, setSelected] = useState<Record<string, boolean>>({});
+  const [inviteeQuery, setInviteeQuery] = useState('');
+  const { values, set } = useListState({ search: '' });
+  const query = values.search.trim();
   const [title, setTitle] = useState('');
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
@@ -283,7 +297,13 @@ export function MeetingsManager() {
   };
 
   // Still to come first, what is over or called off apart (#4284).
-  const { open, past } = splitMeetings(meetings);
+  const found = query ? meetings.filter((m) => matchesSearch(query, [m.title, m.relation.mentee.fullName, m.relation.mentor?.fullName, ...(m.guests ?? []).flatMap((g) => [g.name, g.email])])) : meetings;
+  const { open, past } = splitMeetings(found);
+  useFilterAnnouncement(!loading && query ? resultCountMessage(t.a11y, found.length) : null);
+
+  // Whoever is ticked stays in sight, so nobody is invited unseen.
+  const inviteeMatches = relations.filter((r) => matchesSearch(inviteeQuery.trim(), [r.mentee.fullName, showMentor ? r.mentor?.fullName : null]));
+  const invitees = inviteeQuery.trim() ? relations.filter((r) => selected[r.id] || inviteeMatches.includes(r)) : relations;
 
   const renderMeeting = (m: Meeting) => {
     const closed = listedMeetingClosed(m) !== null;
@@ -293,6 +313,7 @@ export function MeetingsManager() {
           <p className={`text-sm font-medium truncate ${closed ? 'text-gray-500 dark:text-gray-400' : 'text-gray-900 dark:text-gray-100'}`}>{m.title}</p>
           <p className="text-xs text-gray-500 truncate">
             <PersonHoverCard personId={m.relation.mentee.id} name={m.relation.mentee.fullName} role="MENTEE" />
+            {m.relation.mentor && <> · <PersonHoverCard personId={m.relation.mentor.id} name={m.relation.mentor.fullName} role="MENTOR" /></>}
             {m.scheduledAt ? ` · ${formatDateTime(m.scheduledAt, locale)}` : ` · ${t.meetings.noTime}`}
           </p>
           {m.status === 'CANCELLED' && m.cancelReason && (
@@ -440,7 +461,18 @@ export function MeetingsManager() {
             </div>
           </CardHeader>
           <div className="space-y-4">
-            <div className="max-h-40 overflow-y-auto border border-gray-100 dark:border-gray-800 rounded-lg p-2">
+            {relations.length > INVITEE_SEARCH_FROM && (
+              <input
+                type="search"
+                value={inviteeQuery}
+                onChange={(e) => setInviteeQuery(e.target.value)}
+                aria-label={t.common.searchPerson}
+                placeholder={t.common.searchPerson}
+                data-testid="meetings-invitee-search"
+                className="block w-full rounded-lg border border-gray-300 px-3.5 py-2 text-sm dark:border-gray-700 dark:bg-gray-900"
+              />
+            )}
+            <div className="max-h-60 overflow-y-auto border border-gray-100 dark:border-gray-800 rounded-lg p-2">
               {/* One request feeds both sections, so the failure is reported once,
                   above them (meetings-load-error) — the sections only make sure
                   that neither says "nobody here" while it loads or after it
@@ -453,7 +485,8 @@ export function MeetingsManager() {
                 emptyText={<p className="text-sm text-gray-400">{t.mentor.noMenteesAssigned}</p>}
                 testIdPrefix="meetings-relations"
               >
-                <label className="flex items-center gap-2 text-sm py-1 mb-1 border-b border-gray-100 dark:border-gray-800 font-medium">
+                {inviteeMatches.length === 0 && <p className="py-1 text-sm text-gray-500">{t.common.noMatches}</p>}
+                {inviteeMatches.length > 0 && <label className="flex items-center gap-2 text-sm py-1 mb-1 border-b border-gray-100 dark:border-gray-800 font-medium">
                   <input
                     type="checkbox"
                     // 24px, not the browser's 13px: WCAG 2.2 SC 2.5.8 wants a
@@ -461,12 +494,12 @@ export function MeetingsManager() {
                     // — they sit within 12px of the full-width date and filter
                     // fields on the same screen (#2403).
                     className="h-6 w-6 shrink-0 cursor-pointer accent-blue-600"
-                    checked={relations.every((r) => selected[r.id])}
-                    onChange={(e) => setSelected(e.target.checked ? Object.fromEntries(relations.map((r) => [r.id, true])) : {})}
+                    checked={inviteeMatches.every((r) => selected[r.id])}
+                    onChange={(e) => setSelected((p) => ({ ...p, ...Object.fromEntries(inviteeMatches.map((r) => [r.id, e.target.checked])) }))}
                   />
-                  <span>{t.meetings.selectAll}</span>
-                </label>
-                {relations.map((r) => (
+                  <span>{t.meetings.selectAll}{inviteeQuery.trim() ? ` (${inviteeMatches.length})` : ''}</span>
+                </label>}
+                {invitees.map((r) => (
                   <label key={r.id} className="flex items-center gap-2 text-sm py-1">
                     <input
                       type="checkbox"
@@ -477,6 +510,7 @@ export function MeetingsManager() {
                     {/* Inside a <label>: the card suppresses the click that
                         would otherwise tick this invitee's checkbox. */}
                     <PersonHoverCard personId={r.mentee.id} name={r.mentee.fullName} role="MENTEE" className="truncate" />
+                    {showMentor && r.mentor && <span className="min-w-0 truncate text-xs text-gray-500">{r.mentor.fullName}</span>}
                   </label>
                 ))}
               </AsyncSection>
@@ -545,11 +579,23 @@ export function MeetingsManager() {
             emptyText={<EmptyState testId="meetings" size="sm" icon={CalendarClock} title={t.meetings.none} />}
             testIdPrefix="meetings-list"
           >
-            {open.length === 0 && <p className="text-sm text-gray-500 dark:text-gray-400" data-testid="meetings-none-upcoming">{t.meetings.noneUpcoming}</p>}
+            {(meetings.length > LIST_SEARCH_FROM || query) && (
+              <input
+                type="search"
+                value={values.search}
+                onChange={(e) => set({ search: e.target.value })}
+                aria-label={t.meetings.searchList}
+                placeholder={t.meetings.searchList}
+                data-testid="meetings-search"
+                className="mb-2 block w-full rounded-lg border border-gray-300 px-3.5 py-2 text-sm dark:border-gray-700 dark:bg-gray-900"
+              />
+            )}
+            {query && found.length === 0 && <NoMatches onClear={() => set({ search: '' })} />}
+            {open.length === 0 && !(query && found.length === 0) && <p className="text-sm text-gray-500 dark:text-gray-400" data-testid="meetings-none-upcoming">{t.meetings.noneUpcoming}</p>}
             <div className="divide-y divide-gray-50 dark:divide-gray-800" data-testid="meetings-open">{open.map(renderMeeting)}</div>
             {past.length > 0 && (
               // The one an interview request links to must be visible when it is over.
-              <details className="mt-3 border-t border-gray-100 pt-3 dark:border-gray-800" data-testid="meetings-past" open={past.some((m) => m.id === linkedMeetingId) || undefined}>
+              <details className="mt-3 border-t border-gray-100 pt-3 dark:border-gray-800" data-testid="meetings-past" open={(query !== '' && open.length === 0) || past.some((m) => m.id === linkedMeetingId) || undefined}>
                 <summary className="cursor-pointer text-sm font-medium text-gray-700 dark:text-gray-300">{`${t.meetings.past} (${past.length})`}</summary>
                 <div className="divide-y divide-gray-50 dark:divide-gray-800">{past.map(renderMeeting)}</div>
               </details>

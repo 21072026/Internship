@@ -706,7 +706,7 @@ const messages: typeof en = {
     scheduledFor: 'Geplant für',
     empty: 'Nichts wartet auf Freigabe.',
     emptyFiltered: 'Keine E-Mails passen zu diesem Filter.',
-    loadFailed: 'Der Postausgang konnte nicht geladen werden.',
+    search: 'Empfänger oder Betreff…',
     preview: 'Vorschau',
     previewTitle: 'E-Mail-Vorschau',
     closePreview: 'Schließen',

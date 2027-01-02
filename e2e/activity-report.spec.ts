@@ -21,6 +21,10 @@ test('a mentor sees a mentee activity report with their mentee and metrics', asy
   const mentee = await seedUser(menteeEmail, pw, 'MENTEE', 'Report Mentee');
   const relation = await prisma.mentorshipRelation.create({ data: { mentorId: mentor.id, menteeId: mentee.id } });
 
+  const quietEmail = uniqueEmail('rptquiet');
+  const quiet = await seedUser(quietEmail, pw, 'MENTEE', 'Quiet Mentee');
+  await prisma.mentorshipRelation.create({ data: { mentorId: mentor.id, menteeId: quiet.id } });
+
   // Seed some recent activity: a completed goal + a page view with dwell time.
   const uniquePath = `/portal/report-e2e-${Date.now()}`;
   await prisma.goal.create({ data: { relationId: relation.id, title: 'Finish CV', status: 'DONE', completedAt: new Date() } });
@@ -37,8 +41,16 @@ test('a mentor sees a mentee activity report with their mentee and metrics', asy
     await expect(page.getByText('Report Mentee')).toBeVisible();
     // The seeded page view surfaces in the "most-visited pages" list.
     await expect(page.getByText(uniquePath)).toBeVisible();
+
+    // Who did nothing is one chip, kept in the address.
+    await expect(page.getByTestId('activity-show-inactive')).toContainText('1');
+    await page.getByTestId('activity-show-inactive').click();
+    await expect(page.getByTestId('activity-card')).toHaveCount(1);
+    await expect(page.getByTestId('activity-card')).toContainText('Quiet Mentee');
+    await expect(page).toHaveURL(/show=inactive/);
   } finally {
     await cleanupByEmail(mentorEmail);
     await cleanupByEmail(menteeEmail);
+    await cleanupByEmail(quietEmail);
   }
 });

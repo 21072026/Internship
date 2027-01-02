@@ -6,6 +6,8 @@ import { csvTime } from '@/lib/csvCell';
 import { accountStateWord, type AccountState } from '@/lib/accountState';
 import { realEmail } from '@/lib/leadEmail';
 import { mentorStatus, type MentorListRow } from '@/lib/mentorListRule';
+import { projectOwner, type ProjectListRow } from '@/lib/projectListRule';
+import type { TeamMember } from '@/lib/projectTeam';
 import { effectiveLifecycleState } from '@/lib/relationLifecycle';
 import type { Cell, Sheet } from './render';
 
@@ -126,6 +128,33 @@ export function mentorsSheet(rows: MentorExportRow[], t: Dictionary): Sheet {
     [t.mentorDetail.activeMentees, (r) => r._count.mentorRelations],
     [t.mentors.capacityLabel, (r) => r.mentorCapacity ?? ''],
     [t.fileText.enquiry.status, (r) => (r.isActive ? mentorStatusWord(r, t) : t.usersAdmin.stateDeactivated)],
+  ]);
+}
+
+export interface ProjectExportRow extends ProjectListRow {
+  startDate: string | null;
+  repoUrl: string | null;
+  team?: TeamMember[];
+  tasks?: { done: boolean }[];
+}
+
+export function projectsSheet(rows: ProjectExportRow[], t: Dictionary): Sheet {
+  const p = t.projects;
+  const c = t.fileText.project;
+  const people = (r: ProjectExportRow, mentees: boolean) => (r.team ?? []).filter((m) => (m.role === 'MENTEE') === mentees).map((m) => m.fullName).join(', ');
+  return sheetOf(p.title, rows, [
+    [p.name, (r) => r.name],
+    [p.status, (r) => p[r.status.toLowerCase() as Lowercase<typeof r.status>]],
+    [p.owner, (r) => projectOwner(r) ?? ''],
+    [`${p.roleOwner}, ${p.roleMentorMember}`, (r) => people(r, false)],
+    [p.roleMentee, (r) => people(r, true)],
+    [p.technologies, (r) => r.technologies.join(', ')],
+    [p.startDate, (r) => day(r.startDate)],
+    [p.endDate, (r) => day(r.endDate)],
+    [c.goals, (r) => (r.tasks ?? []).length],
+    [c.goalsDone, (r) => (r.tasks ?? []).filter((g) => g.done).length],
+    [p.joinRequests, (r) => r._count?.joinRequests ?? 0],
+    [p.repoUrl, (r) => r.repoUrl ?? ''],
   ]);
 }
 

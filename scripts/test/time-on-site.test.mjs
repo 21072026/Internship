@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { register } from 'node:module';
 
 register(new URL('./ts-extensionless-resolve.mjs', import.meta.url));
-const { formatDuration } = await import('../../src/lib/activityReport.ts');
+const { formatDuration } = await import('../../src/lib/durationText.ts');
 const { menuPathOf } = await import('../../src/lib/navLinks.ts');
 
 test('time on site uses the units of the reader', () => {

@@ -6,14 +6,17 @@ import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { buildAcceptanceReport } from '@/lib/contributorTermsReport';
 import { getLastContacts, lastContactByCompany } from '@/lib/lastContact';
 import { inquiryListWhere } from '@/lib/inquiryList';
-import { agreementsSheet, inquiriesSheet, mentorsSheet, mentorshipsSheet, usersSheet, type MentorExportRow, type MentorshipExportRow, type UserExportRow } from '@/lib/reports/adminListSheets';
+import { agreementsSheet, inquiriesSheet, mentorsSheet, mentorshipsSheet, projectsSheet, usersSheet, type MentorExportRow, type MentorshipExportRow, type ProjectExportRow, type UserExportRow } from '@/lib/reports/adminListSheets';
 import { MENTOR_SHOW, MENTOR_SORTS, mentorsListed } from '@/lib/mentorListRule';
+import { PROJECT_FILTERS, projectsFound, projectsWithin } from '@/lib/projectListRule';
 import { knownValue } from '@/lib/listUrlState';
 import { GET as usersGET } from '@/app/api/users/route';
+import { matchesSearch } from '@/lib/searchText';
 import { resolveOrgId } from '@/lib/orgScope';
 import { acceptanceReport } from '@/lib/mentoringAgreement';
 import { GET as mentorshipsGET } from '@/app/api/mentorship/route';
 import { GET as candidatesGET } from '@/app/api/candidates/route';
+import { GET as projectsGET } from '@/app/api/projects/route';
 import { GET as offersGET } from '@/app/api/offers/route';
 import { GET as requisitionsGET } from '@/app/api/requisitions/route';
 import { GET as companiesGET } from '@/app/api/companies/route';
@@ -66,7 +69,7 @@ import { AFFILIATE_ADMIN_EXPORTS, affiliateAdminCsv } from '@/lib/affiliateAdmin
 // paged candidate list, stay free to view. REPORT_EXPORT sells the file — the
 // whole filtered set in one workbook — not the right to read one's own data.
 
-const DATASETS = ['candidates', 'analytics', 'analytics-full', 'contributor-terms', 'skills-gap', 'placements', 'requisitions', 'offers', 'companies', 'mentorships', 'company-inquiries', 'mentors', 'users', 'agreements', ...AFFILIATE_ADMIN_EXPORTS] as const;
+const DATASETS = ['candidates', 'analytics', 'analytics-full', 'contributor-terms', 'skills-gap', 'placements', 'requisitions', 'offers', 'companies', 'mentorships', 'company-inquiries', 'mentors', 'users', 'agreements', 'projects', ...AFFILIATE_ADMIN_EXPORTS] as const;
 type Dataset = (typeof DATASETS)[number];
 
 /** Call another route handler in-process with the caller's query string. */
@@ -235,8 +238,19 @@ export async function GET(request: Request, { params }: { params: Promise<{ data
         if (blocked) return blocked;
         // The running pairs and the version in force, as the page shows them.
         const report = await acceptanceReport(resolveOrgId(session));
-        const incomplete = new URL(request.url).searchParams.get('show') === 'incomplete';
-        return csvFile(dataset, toCsv(agreementsSheet(report.relations.filter((r) => !incomplete || !r.bothAccepted), report.version, t), locale));
+        const asked = new URL(request.url).searchParams;
+        const incomplete = asked.get('show') === 'incomplete';
+        const rows = report.relations.filter((r) => (!incomplete || !r.bothAccepted) && matchesSearch(asked.get('search') ?? '', [r.menteeName, r.mentorName]));
+        return csvFile(dataset, toCsv(agreementsSheet(rows, report.version, t), locale));
+      }
+      case 'projects': {
+        const blocked = await requireCapability(orgId, 'projects');
+        if (blocked) return blocked;
+        const res = await internal(projectsGET, request, '/api/projects');
+        if (!res.ok) return NextResponse.json({ error: 'Export failed' }, { status: res.status });
+        const asked = new URL(request.url).searchParams;
+        const found = projectsFound((res.body.projects ?? []) as ProjectExportRow[], asked.get('search') ?? '');
+        return csvFile(dataset, toCsv(projectsSheet(projectsWithin(found, knownValue(asked.get('status') ?? '', PROJECT_FILTERS, '')), t), locale));
       }
       case 'mentors': {
         const blocked = await requireCapability(orgId, 'mentorship');
