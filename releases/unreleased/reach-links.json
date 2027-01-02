@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "**E-mail addresses and phone numbers can be used where they stand** (#5143): `<ReachLink>` opens mail or phone and has a copy button, on the candidate, mentor and company pages, the company contacts and company requests. A sales lead's stay plain text with the copy button there, the rep's page logs the contact.",
+  "notes": {
+    "en": [
+      "Write, call or copy: the e-mail address and phone number on a person's or company's page are links now, each with a copy button."
+    ],
+    "tr": [
+      "Kişi ve şirket sayfalarında e-posta adresi ve telefon artık tıklanıyor, yanlarında da kopyalama düğmesi var."
+    ],
+    "de": [
+      "E-Mail-Adresse und Telefonnummer auf der Seite einer Person oder Firma sind jetzt anklickbar und haben eine Kopierschaltfläche."
+    ]
+  }
+}

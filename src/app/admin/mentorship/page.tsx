@@ -1,4 +1,5 @@
 'use client';
+import { useRangePick, withRows } from '@/lib/rangePick';
 import { notArchived } from '@/lib/notArchived';
 import { useLastPage } from '@/lib/useLastPage';
 import { ListPager } from '@/components/ui/ListPager';
@@ -238,6 +239,7 @@ export default function MentorshipPage() {
   const extending = useMay('relation.write') && wholeOrg && (attentionFilter !== '' || programFilter !== '');
   const certifying = attentionFilter === CERTIFICATE_MISSING_FILTER;
   const endingIds = relations.filter((r) => certifying || r.status === 'ACTIVE').map((r) => r.id);
+  const pick = useRangePick(endingIds, (rows, on) => setToExtend(withRows(toExtend, rows, on)));
   useLastPage(loading || failed ? null : relations, total, PAGE_SIZE, page, setPage);
   // Confirmation held for a picked mentor whose server-reported
   // availability.status is at_capacity/not_accepting (#942) — read straight
@@ -952,7 +954,7 @@ export default function MentorshipPage() {
                         type="checkbox"
                         aria-label={rel.mentee.fullName}
                         checked={toExtend.includes(rel.id)}
-                        onChange={() => setToExtend(toExtend.includes(rel.id) ? toExtend.filter((id) => id !== rel.id) : [...toExtend, rel.id])}
+                        onChange={pick(rel.id)}
                         data-testid={`extend-pick-${rel.id}`}
                       />
                     )}

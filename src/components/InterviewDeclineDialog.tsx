@@ -79,6 +79,7 @@ export function InterviewDeclineDialog({ open, loading = false, onConfirm, onCan
             {text.declineCancel}
           </Button>
           <Button
+            data-enter
             type="button"
             variant="danger"
             loading={loading}

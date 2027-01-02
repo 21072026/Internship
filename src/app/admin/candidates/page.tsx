@@ -1,5 +1,6 @@
 'use client';
 
+import { useRangePick, withRows } from '@/lib/rangePick';
 import { useLastPage } from '@/lib/useLastPage';
 import { ListPager } from '@/components/ui/ListPager';
 import { tabKeys } from '@/components/ui/rovingKeys';
@@ -390,13 +391,7 @@ export default function CandidatesPage() {
 
   useLastPage(loading || loadFailed ? null : candidates, total, PAGE_SIZE, page, setPage);
 
-  const toggleSelect = (id: string) => {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id); else next.add(id);
-      return next;
-    });
-  };
+  const pick = useRangePick(candidates.map((c) => c.id), (rows, on) => setSelected((prev) => new Set(withRows([...prev], rows, on))));
 
   const lastContact = (at: string | null | undefined) => (at ? <RelativeTime date={at} /> : t.listView.neverContacted);
   const allVisibleSelected = candidates.length > 0 && candidates.every((c) => selected.has(c.id));
@@ -851,140 +846,141 @@ export default function CandidatesPage() {
             <ColumnPicker columns={offered.map((key) => ({ key, label: columnLabels[key] }))} shown={columns} chosen={chosenColumns !== null} onChange={setChosenColumns} />
           )}
         </div>
-        {selected.size > 0 && (
-          <div data-testid="candidates-bulk-bar" className="flex w-full flex-wrap items-center gap-2 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 rounded-lg px-3 py-2">
-            <span className="text-sm text-blue-800 dark:text-blue-200">{selected.size} {t.candidates.selected}</span>
-            {/* Each tab holds accounts of one state only, so the other direction
-                does nothing there; and nobody works on with an archived record. */}
-            <Button size="sm" variant="outline" loading={bulkBusy} data-testid={archived ? 'bulk-activate' : 'bulk-deactivate'} onClick={() => runBulkAction(archived ? 'activate' : 'deactivate')}>
-              {archived ? t.candidates.bulkActivate : t.candidates.bulkDeactivate}
+      </div>
+
+      {selected.size > 0 && (
+        <div data-testid="candidates-bulk-bar" className="sticky-bar mb-4 flex w-full flex-wrap items-center gap-2 bg-blue-50 dark:!bg-gray-900 border border-blue-200 dark:border-blue-800 rounded-lg px-3 py-2 md:sticky md:top-16 md:z-[15] lg:top-3">
+          <span className="text-sm text-blue-800 dark:text-blue-200">{selected.size} {t.candidates.selected}</span>
+          {/* Each tab holds accounts of one state only, so the other direction
+              does nothing there; and nobody works on with an archived record. */}
+          <Button size="sm" variant="outline" loading={bulkBusy} data-testid={archived ? 'bulk-activate' : 'bulk-deactivate'} onClick={() => runBulkAction(archived ? 'activate' : 'deactivate')}>
+            {archived ? t.candidates.bulkActivate : t.candidates.bulkDeactivate}
+          </Button>
+          {!archived && (
+            <Button size="sm" variant="outline" loading={bulkBusy} data-testid="bulk-advance-stage" onClick={() => runBulkAction('advanceStage')}>
+              {t.candidates.bulkAdvanceStage}
             </Button>
-            {!archived && (
-              <Button size="sm" variant="outline" loading={bulkBusy} data-testid="bulk-advance-stage" onClick={() => runBulkAction('advanceStage')}>
-                {t.candidates.bulkAdvanceStage}
+          )}
+          {!isMarketing && !archived && (
+            <Button
+              size="sm"
+              variant="outline"
+              data-testid="bulk-send-access"
+              loading={bulkBusy}
+              onClick={async () => {
+                if (await confirm({ confirmLabel: t.candidates.bulkSendAccess, message: t.candidates.bulkSendAccessConfirm.replace('{n}', String(selected.size)) })) await runBulkAction('sendAccess');
+              }}
+            >
+              {t.candidates.bulkSendAccess}
+            </Button>
+          )}
+          {!isMarketing && !archived && (
+            <May permission="mail.write" wholeOrg>
+              <Button size="sm" variant="outline" data-testid="bulk-email" onClick={() => { keep(PICKED_RECIPIENTS, [...selected]); router.push('/admin/email?picked=1'); }}>
+                {t.candidates.bulkEmail}
               </Button>
-            )}
-            {!isMarketing && !archived && (
+            </May>
+          )}
+          {!isMarketing && !archived && (
+            <May permission="relation.write">
+              <Button size="sm" variant="outline" data-testid="bulk-todo" aria-expanded={givingTodo} onClick={() => setGivingTodo((on) => !on)}>
+                {t.todos.giveMany}
+              </Button>
+            </May>
+          )}
+          {!archived && <BulkFollowUp count={selected.size} busy={bulkBusy} onPlan={(step) => runBulkAction('followUp', step)} />}
+          {/* Tagging in bulk is the whole point of a tag: you notice a shared
+              property across a filtered list and mark all of them at once. */}
+          {tags.length > 0 && (
+            <>
+              <select
+                data-testid="bulk-tag-select"
+                aria-label={t.tags.label}
+                value={bulkTagId}
+                onChange={(e) => setBulkTagId(e.target.value)}
+                className="rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-2 py-1 text-xs text-gray-700 dark:text-gray-200"
+              >
+                <option value="">{t.tags.label}</option>
+                {tags.map((tag) => (
+                  <option key={tag.id} value={tag.id}>{tag.name}</option>
+                ))}
+              </select>
               <Button
                 size="sm"
                 variant="outline"
-                data-testid="bulk-send-access"
+                data-testid="bulk-tag-add"
+                disabled={!bulkTagId}
                 loading={bulkBusy}
-                onClick={async () => {
-                  if (await confirm({ confirmLabel: t.candidates.bulkSendAccess, message: t.candidates.bulkSendAccessConfirm.replace('{n}', String(selected.size)) })) await runBulkAction('sendAccess');
-                }}
+                onClick={() => runBulkAction('addTag')}
               >
-                {t.candidates.bulkSendAccess}
+                {t.tags.bulkAdd}
               </Button>
-            )}
-            {!isMarketing && !archived && (
-              <May permission="mail.write" wholeOrg>
-                <Button size="sm" variant="outline" data-testid="bulk-email" onClick={() => { keep(PICKED_RECIPIENTS, [...selected]); router.push('/admin/email?picked=1'); }}>
-                  {t.candidates.bulkEmail}
-                </Button>
-              </May>
-            )}
-            {!isMarketing && !archived && (
-              <May permission="relation.write">
-                <Button size="sm" variant="outline" data-testid="bulk-todo" aria-expanded={givingTodo} onClick={() => setGivingTodo((on) => !on)}>
-                  {t.todos.giveMany}
-                </Button>
-              </May>
-            )}
-            {!archived && <BulkFollowUp count={selected.size} busy={bulkBusy} onPlan={(step) => runBulkAction('followUp', step)} />}
-            {/* Tagging in bulk is the whole point of a tag: you notice a shared
-                property across a filtered list and mark all of them at once. */}
-            {tags.length > 0 && (
-              <>
-                <select
-                  data-testid="bulk-tag-select"
-                  aria-label={t.tags.label}
-                  value={bulkTagId}
-                  onChange={(e) => setBulkTagId(e.target.value)}
-                  className="rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-2 py-1 text-xs text-gray-700 dark:text-gray-200"
-                >
-                  <option value="">{t.tags.label}</option>
-                  {tags.map((tag) => (
-                    <option key={tag.id} value={tag.id}>{tag.name}</option>
-                  ))}
-                </select>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  data-testid="bulk-tag-add"
-                  disabled={!bulkTagId}
-                  loading={bulkBusy}
-                  onClick={() => runBulkAction('addTag')}
-                >
-                  {t.tags.bulkAdd}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  data-testid="bulk-tag-remove"
-                  disabled={!bulkTagId}
-                  loading={bulkBusy}
-                  onClick={() => runBulkAction('removeTag')}
-                >
-                  {t.tags.bulkRemove}
-                </Button>
-              </>
-            )}
-            {/* Bulk owner assignment (#2439) — the same selection bar, one more
-                action. Reassigning an owner is a mentor change per row, so the
-                server runs each one through transferMentorship(); the button
-                only names the destination. */}
-            {mentors.length > 0 && (
-              <>
-                <div className="w-52 max-w-full">
-                  <SearchSelect
-                    testId="bulk-owner-select"
-                    label={t.candidates.bulkOwnerLabel}
-                    hideLabel
-                    small
-                    value={bulkOwnerId}
-                    onChange={setBulkOwnerId}
-                    options={[{ value: '', label: t.candidates.bulkOwnerLabel }, ...mentors.map((m) => ({ value: m.id, label: m.fullName }))]}
-                  />
-                </div>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  data-testid="bulk-assign-owner"
-                  disabled={!bulkOwnerId}
-                  loading={bulkBusy}
-                  onClick={() => runBulkAction('assignOwner')}
-                >
-                  {t.candidates.bulkAssignOwner}
-                </Button>
-              </>
-            )}
-            {selected.size <= BULK_MAX && <BulkAttribute target="USER" attributes={attributes.items} ids={[...selected]} onDone={() => { setSelected(new Set()); void fetchCandidates(); }} />}
-            {openCohorts.length > 0 && (
-              <>
-                <div className="w-52 max-w-full">
-                  <SearchSelect
-                    testId="bulk-program-select"
-                    label={t.candidates.bulkProgramLabel}
-                    hideLabel
-                    small
-                    value={bulkProgramId}
-                    onChange={setBulkProgramId}
-                    options={[{ value: '', label: t.candidates.bulkProgramLabel }, ...openCohorts.map((c) => ({ value: c.id, label: c.name }))]}
-                  />
-                </div>
-                <Button size="sm" variant="outline" data-testid="bulk-set-program" disabled={!bulkProgramId} loading={bulkBusy} onClick={() => runBulkAction('setProgram')}>
-                  {t.candidates.bulkSetProgram}
-                </Button>
-              </>
-            )}
-            <button onClick={() => setSelected(new Set())} className="text-xs text-blue-500 hover:text-blue-700 dark:hover:text-blue-300">
-              {t.candidates.clearSelection}
-            </button>
-            {givingTodo && !isMarketing && !archived && <PeopleTodoPanel testId="candidates-todo-form" ids={[...selected]} onDone={() => { setGivingTodo(false); setSelected(new Set()); }} />}
-          </div>
-        )}
-      </div>
+              <Button
+                size="sm"
+                variant="outline"
+                data-testid="bulk-tag-remove"
+                disabled={!bulkTagId}
+                loading={bulkBusy}
+                onClick={() => runBulkAction('removeTag')}
+              >
+                {t.tags.bulkRemove}
+              </Button>
+            </>
+          )}
+          {/* Bulk owner assignment (#2439) — the same selection bar, one more
+              action. Reassigning an owner is a mentor change per row, so the
+              server runs each one through transferMentorship(); the button
+              only names the destination. */}
+          {mentors.length > 0 && (
+            <>
+              <div className="w-52 max-w-full">
+                <SearchSelect
+                  testId="bulk-owner-select"
+                  label={t.candidates.bulkOwnerLabel}
+                  hideLabel
+                  small
+                  value={bulkOwnerId}
+                  onChange={setBulkOwnerId}
+                  options={[{ value: '', label: t.candidates.bulkOwnerLabel }, ...mentors.map((m) => ({ value: m.id, label: m.fullName }))]}
+                />
+              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                data-testid="bulk-assign-owner"
+                disabled={!bulkOwnerId}
+                loading={bulkBusy}
+                onClick={() => runBulkAction('assignOwner')}
+              >
+                {t.candidates.bulkAssignOwner}
+              </Button>
+            </>
+          )}
+          {selected.size <= BULK_MAX && <BulkAttribute target="USER" attributes={attributes.items} ids={[...selected]} onDone={() => { setSelected(new Set()); void fetchCandidates(); }} />}
+          {openCohorts.length > 0 && (
+            <>
+              <div className="w-52 max-w-full">
+                <SearchSelect
+                  testId="bulk-program-select"
+                  label={t.candidates.bulkProgramLabel}
+                  hideLabel
+                  small
+                  value={bulkProgramId}
+                  onChange={setBulkProgramId}
+                  options={[{ value: '', label: t.candidates.bulkProgramLabel }, ...openCohorts.map((c) => ({ value: c.id, label: c.name }))]}
+                />
+              </div>
+              <Button size="sm" variant="outline" data-testid="bulk-set-program" disabled={!bulkProgramId} loading={bulkBusy} onClick={() => runBulkAction('setProgram')}>
+                {t.candidates.bulkSetProgram}
+              </Button>
+            </>
+          )}
+          <button onClick={() => setSelected(new Set())} className="text-xs text-blue-500 hover:text-blue-700 dark:hover:text-blue-300">
+            {t.candidates.clearSelection}
+          </button>
+          {givingTodo && !isMarketing && !archived && <PeopleTodoPanel testId="candidates-todo-form" ids={[...selected]} onDone={() => { setGivingTodo(false); setSelected(new Set()); }} />}
+        </div>
+      )}
 
       {bulkNote && (
         <p data-testid="bulk-tag-note" className="-mt-2 mb-4 text-sm text-amber-700 dark:text-amber-300">{bulkNote}</p>
@@ -1039,7 +1035,7 @@ export default function CandidatesPage() {
                     type="checkbox"
                     className="mt-1 flex-shrink-0"
                     checked={selected.has(candidate.id)}
-                    onChange={() => toggleSelect(candidate.id)}
+                    onChange={pick(candidate.id)}
                     aria-label={t.candidates.selectOne}
                   />
                   <div className="min-w-0 flex-1">
@@ -1136,7 +1132,7 @@ export default function CandidatesPage() {
             return (
               <tr key={candidate.id} data-testid={`candidate-row-${candidate.id}`} className={`hover:bg-gray-50 dark:hover:bg-gray-800 ${candidate.isActive ? '' : 'opacity-60'}`}>
                 <td>
-                  <input type="checkbox" checked={selected.has(candidate.id)} onChange={() => toggleSelect(candidate.id)} aria-label={`${t.candidates.selectOne}: ${candidate.fullName}`} />
+                  <input type="checkbox" checked={selected.has(candidate.id)} onChange={pick(candidate.id)} aria-label={`${t.candidates.selectOne}: ${candidate.fullName}`} />
                 </td>
                 <td className={`max-w-[16rem] ${nameClass}`}>
                   <Link href={`/admin/candidates/${candidate.id}`} className="block break-words font-medium text-gray-900 hover:text-blue-700 hover:underline dark:text-gray-100 dark:hover:text-blue-300">
@@ -1175,7 +1171,7 @@ export default function CandidatesPage() {
                       type="checkbox"
                       className="mt-1 flex-shrink-0"
                       checked={selected.has(candidate.id)}
-                      onChange={() => toggleSelect(candidate.id)}
+                      onChange={pick(candidate.id)}
                       aria-label={t.candidates.selectOne}
                     />
                     <div className="min-w-0">

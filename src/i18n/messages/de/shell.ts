@@ -491,6 +491,7 @@ const messages: typeof en = {
       moveSelection: 'Durch die Ergebnisse bewegen',
       firstLast: 'Zum ersten / letzten Ergebnis springen',
       openSelection: 'Hervorgehobenes Ergebnis öffnen',
+      sendForm: 'Formular aus einem Textfeld speichern oder senden',
       dismiss: 'Palette oder diese Liste schließen',
     },
     singleKeyLabel: 'Einzeltasten-Kürzel',

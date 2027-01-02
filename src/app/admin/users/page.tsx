@@ -1,5 +1,7 @@
 'use client';
 
+import { useRangePick, withRows } from '@/lib/rangePick';
+import { STICKY_BAR } from '@/components/ui/stickyBar';
 import { useLastPage } from '@/lib/useLastPage';
 import { ListPager } from '@/components/ui/ListPager';
 import { NoMatches } from '@/components/ui/NoMatches';
@@ -444,6 +446,9 @@ export default function AdminUsersPage() {
   const currentPage = Math.min(page, totalPages);
   useLastPage(loading || failed ? null : users, total, PAGE_SIZE, page, setPage);
   const shown = users;
+  // Who can be set aside; the others have no box.
+  const pickable = (u: AdminUser) => u.isActive && ['ADMIN', 'MENTOR', 'MENTEE'].includes(u.role);
+  const pick = useRangePick(shown.filter(pickable).map((u) => u.id), (rows, on) => setSelected(new Set(withRows([...selected], rows, on))));
 
   useListScroll(!loading);
 
@@ -516,7 +521,7 @@ export default function AdminUsersPage() {
       </div>
 
       {(selected.size > 0 || statusView === 'BENCHED' || benchNote) && (
-        <div className="mb-4 flex flex-wrap items-center gap-2" data-testid="bench-bar">
+        <div className={`mb-4 flex flex-wrap items-center gap-2 ${selected.size > 0 ? STICKY_BAR : ''}`} data-testid="bench-bar">
           {selected.size > 0 && (
             <>
               <span className="text-sm text-gray-600 dark:text-gray-300">{t.bench.selected.replace('{n}', String(selected.size))}</span>
@@ -563,18 +568,13 @@ export default function AdminUsersPage() {
               <div key={u.id} className="relative py-3">
               <div data-testid={`user-row-${u.id}`} className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                 <div className="min-w-0 w-full sm:w-auto max-sm:pr-12 flex items-start gap-2">
-                  {u.isActive && ['ADMIN', 'MENTOR', 'MENTEE'].includes(u.role) ? (
+                  {pickable(u) ? (
                     <May permission="user.write"><input
                       type="checkbox"
                       className="mt-1"
                       aria-label={t.bench.select.replace('{name}', u.fullName)}
                       checked={selected.has(u.id)}
-                      onChange={(e) => {
-                        const next = new Set(selected);
-                        if (e.target.checked) next.add(u.id);
-                        else next.delete(u.id);
-                        setSelected(next);
-                      }}
+                      onChange={pick(u.id)}
                       data-testid={`bench-select-${u.id}`}
                     /></May>
                   ) : statusView === 'ACTIVE' && (

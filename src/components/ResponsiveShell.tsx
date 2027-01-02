@@ -156,7 +156,10 @@ export function ResponsiveShell({
         </div>
       </div>
 
-      <main id="main-content" className="flex-1 overflow-auto min-w-0">
+      {/* A scroll box holds every `sticky` inside it back, and the page itself is
+          what scrolls, so from a tablet up this is none. On a phone it still
+          catches a box that is too wide. */}
+      <main id="main-content" className="flex-1 overflow-auto min-w-0 md:overflow-visible">
         {/* Desktop-only top strip for search + notifications. Its height is held
             (16px + one 44px button): the buttons appear only once the session is
             known in the browser, and the whole page used to jump down by them. */}

@@ -17,6 +17,7 @@ export type ShortcutId =
   | 'moveSelection'
   | 'firstLast'
   | 'openSelection'
+  | 'sendForm'
   | 'dismiss';
 
 export interface ShortcutDefinition {
@@ -34,6 +35,7 @@ export const SHORTCUTS: ShortcutDefinition[] = [
   { id: 'moveSelection', chords: [['↑'], ['↓']] },
   { id: 'firstLast', chords: [['Home'], ['End']] },
   { id: 'openSelection', chords: [['Enter']] },
+  { id: 'sendForm', chords: [[MOD, 'Enter']] },
   { id: 'dismiss', chords: [['Esc']] },
 ];
 

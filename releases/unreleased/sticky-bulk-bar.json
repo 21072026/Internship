@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "**The bulk bar and the table head stay in sight** (#5143): on the admin lists the actions for the ticked rows stick to the top from tablet width up, and so does the head of the candidate and company table. The shell's `<main>` was a scroll box that never scrolled and held every `sticky` inside it back; from a tablet up it is none, which also brings the sales lead bar, the form preview and the thread list back to staying in sight.",
+  "notes": {
+    "en": [
+      "Tick people far down a list and the buttons for them stay in view. The headings of the table stay too."
+    ],
+    "tr": [
+      "Listenin altlarında kişi işaretlerken düğmeler ekranda kalıyor. Tablonun başlıkları da öyle."
+    ],
+    "de": [
+      "Wenn du weit unten in einer Liste ankreuzt, bleiben die Schaltflächen sichtbar. Die Tabellenköpfe auch."
+    ]
+  }
+}

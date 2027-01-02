@@ -379,7 +379,6 @@ const messages = {
     searchPlaceholder: 'Company, person, phone, text…',
     earlier: 'Earlier requests from this address: {n}',
     reply: 'Reply',
-    call: 'Call',
     replySubject: 'Your request — {company}',
     replyBody: 'Hello {name},\n\nthank you for your request.',
     replySent: 'Have you sent your answer?',

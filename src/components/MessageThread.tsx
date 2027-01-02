@@ -133,7 +133,7 @@ export function MessageComposer({
       <Button type="button" variant="outline" disabled={sending} onClick={() => fileInputRef.current?.click()} aria-label={attachLabel} title={attachLabel} data-testid={attachTestId}>
         <Paperclip className="h-4 w-4" />
       </Button>
-      <Textarea ref={textareaRef} value={body} onChange={(event) => onBodyChange(event.target.value)} onPaste={onPaste} onKeyDown={onKeyDown} rows={2} maxLength={TEXT_LIMITS.messageBody} showCounter aria-label={placeholder} placeholder={placeholder} data-testid={textareaTestId} wrapperClassName="flex-1" className="resize-none" />
+      <Textarea ref={textareaRef} value={body} onChange={(event) => onBodyChange(event.target.value)} onPaste={onPaste} onKeyDown={onKeyDown} rows={2} maxLength={TEXT_LIMITS.messageBody} showCounter aria-label={placeholder} placeholder={placeholder} data-testid={textareaTestId} wrapperClassName="flex-1" className="max-h-40 resize-none" />
       <Button type="submit" loading={sending} disabled={empty} data-testid={sendTestId}>{sendLabel}</Button>
     </form>
   );

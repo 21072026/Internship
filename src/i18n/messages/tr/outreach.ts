@@ -374,7 +374,6 @@ const messages: typeof en = {
     searchPlaceholder: 'Firma, kişi, telefon, metin…',
     earlier: 'Bu adresten gelen önceki talepler: {n}',
     reply: 'Yanıtla',
-    call: 'Ara',
     replySubject: 'Talebiniz — {company}',
     replyBody: 'Merhaba {name},\n\ntalebiniz için teşekkür ederiz.',
     replySent: 'Yanıtını gönderdin mi?',

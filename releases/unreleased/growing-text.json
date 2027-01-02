@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "**Text fields grow with the text** (#5143): a `w-full` textarea with `rows` uses `field-sizing: content`, from its rows up to 60 % of the window. Browsers without it keep the fixed height.",
+  "notes": {
+    "en": [
+      "Text boxes grow while you write, so a long note or message is read whole."
+    ],
+    "tr": [
+      "Yazı kutuları yazdıkça büyüyor, uzun bir not ya da mesaj baştan sona görünüyor."
+    ],
+    "de": [
+      "Textfelder wachsen beim Schreiben mit, eine lange Notiz oder Nachricht ist ganz zu lesen."
+    ]
+  }
+}

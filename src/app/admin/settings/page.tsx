@@ -1,5 +1,6 @@
 'use client';
 
+import { STICKY_SAVE } from '@/components/ui/stickyBar';
 import { SettingNumberFields } from '@/components/admin/SettingNumberFields';
 import { SETTING_NUMBERS, isSettingNumber } from '@/lib/settingNumbers';
 import { tabKeys } from '@/components/ui/rovingKeys';
@@ -976,9 +977,11 @@ export default function AdminSettingsPage() {
                 )}
               </div>
             )}
+            <div className={STICKY_SAVE} data-testid="settings-save-bar">
             {flash && <div role="status" className="p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">✓ {flash}</div>}
             {saveError && <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm" data-testid="settings-save-error">{saveError}</div>}
             <May permission="org.settings.write"><Button type="submit" loading={savingSettings}>{t.settings.save}</Button></May>
+            </div>
             </fieldset>
           </form>
         </Card>

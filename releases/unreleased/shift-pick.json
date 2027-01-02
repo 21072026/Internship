@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "**Shift and a click tick a whole stretch of a list** (#5143): candidates, companies, mentors, mentorships, users, company requests and the sales lead list, through `useRangePick()` (`src/lib/rangePick.ts`).",
+  "notes": {
+    "en": [
+      "Tick one row, hold Shift and tick another: everything in between is ticked too."
+    ],
+    "tr": [
+      "Bir satırı işaretle, Shift basılıyken başka bir satırı işaretle: aradakiler de işaretlenir."
+    ],
+    "de": [
+      "Eine Zeile ankreuzen, Umschalt halten und eine andere ankreuzen: Alles dazwischen wird mit angekreuzt."
+    ]
+  }
+}

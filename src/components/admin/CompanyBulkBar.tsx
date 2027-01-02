@@ -1,5 +1,6 @@
 'use client';
 
+import { STICKY_BAR } from '@/components/ui/stickyBar';
 import { useState, type ReactNode } from 'react';
 import { useSession } from 'next-auth/react';
 import { Archive, ArchiveRestore, ListChecks } from 'lucide-react';
@@ -115,7 +116,7 @@ export function CompanyBulkBar({
   };
 
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-3 text-sm">
+    <div className={`mb-4 flex flex-wrap items-center gap-3 text-sm ${selected.length > 0 ? STICKY_BAR : ''}`}>
       <label className="flex min-h-11 items-center gap-2 text-gray-600 dark:text-gray-300">
         <input type="checkbox" checked={allSelected} onChange={() => onSelect(allSelected ? [] : ids)} data-testid="companies-select-all" />
         {c.selectAll}

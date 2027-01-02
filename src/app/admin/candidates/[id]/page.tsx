@@ -1,9 +1,10 @@
 'use client';
 
+import { ReachLink } from '@/components/ui/ReachLink';
 import { RecordTitle } from '@/components/RecordTitle';
 import { notArchived } from '@/lib/notArchived';
 import { realEmail } from '@/lib/leadEmail';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, type ReactNode } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { RecordPager } from '@/components/ui/RecordPager';
@@ -156,12 +157,12 @@ const SECTION = 'grid min-w-0 scroll-mt-20 [&>*]:min-w-0';
 const PAIR = 'grid grid-cols-1 items-start gap-6 empty:hidden lg:grid-cols-2 lg:[&>*:only-child]:col-span-2';
 
 // `personal` (#3938): the value is painted over in a feedback screenshot.
-function Field({ label, value, personal = false }: { label: string; value?: string | number | null; personal?: boolean }) {
+function Field({ label, value, personal = false }: { label: string; value?: ReactNode; personal?: boolean }) {
   if (value === undefined || value === null || value === '') return null;
   return (
     <div>
       <p className="text-xs text-gray-500">{label}</p>
-      <p className="text-sm text-gray-900" data-private={personal || undefined}>{value}</p>
+      <div className="text-sm text-gray-900" data-private={personal || undefined}>{value}</div>
     </div>
   );
 }
@@ -498,7 +499,8 @@ export default function AdminMenteeDetailPage() {
             <RecordTitle name={user.fullName} />
             <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 break-words">{user.fullName}</h1>
             <p className="text-gray-500 break-words" data-testid="candidate-email" data-private>
-              {realEmail(user.email, user.contactEmail)}
+              {/* A lead is written to from the rep's page, which logs it; here the address is only copied. */}
+              {realEmail(user.email, user.contactEmail) && <ReachLink kind="email" value={realEmail(user.email, user.contactEmail)!} link={vertical !== 'MARKETING'} />}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
@@ -574,7 +576,7 @@ export default function AdminMenteeDetailPage() {
             <Field label={t.candidateDetail.university} value={user.university} />
             <Field label={t.candidateDetail.department} value={user.department} />
             <Field label={t.candidateDetail.graduationYear} value={user.graduationYear} />
-            <Field label={t.candidateDetail.phone} value={user.phone} personal />
+            <Field label={t.candidateDetail.phone} value={user.phone && <ReachLink kind="phone" value={user.phone} link={vertical !== 'MARKETING'} />} />
             {/* Click-to-call on a MARKETING lead (#3748): the same buttons as the
                 rep's lead page, for an admin the server says may log. */}
             {vertical === 'MARKETING' && user.phone && activeRelationId && user.canLogInteraction && (
@@ -582,7 +584,7 @@ export default function AdminMenteeDetailPage() {
                 <ContactActions relationId={activeRelationId} phone={user.phone} whatsapp={user.whatsapp} onLogged={load} />
               </div>
             )}
-            <Field label={t.candidateDetail.whatsapp} value={user.whatsapp} personal />
+            <Field label={t.candidateDetail.whatsapp} value={user.whatsapp && <ReachLink kind="phone" value={user.whatsapp} link={false} />} />
             <Field label={t.candidateDetail.city} value={user.city} />
             <Field label={t.candidateDetail.birthDate} value={user.birthDate ? formatDate(user.birthDate, locale) : null} personal />
             {user.skills.length > 0 && (

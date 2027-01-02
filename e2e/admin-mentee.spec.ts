@@ -13,7 +13,7 @@ test('admin can open a mentee detail page with profile + mentorship', async ({ p
   const menteeEmail = uniqueEmail('mentee');
   const mentor = await seedUser(mentorEmail, 'Pass1234!', 'MENTOR', 'Detail Mentor');
   const mentee = await seedUser(menteeEmail, 'Pass1234!', 'MENTEE', 'Detail Mentee');
-  await prisma.user.update({ where: { id: mentee.id }, data: { city: 'Köln', university: 'TU' } });
+  await prisma.user.update({ where: { id: mentee.id }, data: { city: 'Köln', university: 'TU', phone: '+49 30 1234567' } });
   await prisma.mentorshipRelation.create({
     data: { mentorId: mentor.id, menteeId: mentee.id, pipelineStatus: 'INTERNSHIP_IN_PROGRESS_450' },
   });
@@ -28,6 +28,11 @@ test('admin can open a mentee detail page with profile + mentorship', async ({ p
     await page.goto(`/admin/candidates/${mentee.id}`);
     await expect(page.getByRole('heading', { name: 'Detail Mentee' })).toBeVisible();
     await expect(page.getByText('Köln')).toBeVisible();
+    // The address and the number are used where they stand.
+    await expect(page.getByRole('link', { name: menteeEmail })).toHaveAttribute('href', `mailto:${menteeEmail}`);
+    await expect(page.getByRole('link', { name: '+49 30 1234567' })).toHaveAttribute('href', 'tel:+49301234567');
+    await page.getByRole('button', { name: `Copy: ${menteeEmail}` }).click();
+    await expect(page.getByTestId('toast-stack')).toContainText('Copied');
     // Scoped to the mentorship card: the page also carries a "who referred them"
     // picker whose <option> list contains every mentor's name (#51).
     await expect(page.getByTestId('mentorship-mentor')).toHaveText('Detail Mentor');

@@ -1,5 +1,6 @@
 'use client';
 
+import { useRangePick, withRows } from '@/lib/rangePick';
 import { NoMatches } from '@/components/ui/NoMatches';
 import { useState, useEffect, useCallback } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -109,6 +110,7 @@ export default function MentorsPage() {
   // Only what is on screen counts as ticked; one call takes a hundred.
   const listed = shown.slice(0, 100).map((m) => m.id);
   const selected = ticked.filter((id) => shown.some((m) => m.id === id));
+  const pick = useRangePick(shown.map((m) => m.id), (rows, on) => setTicked(withRows(selected, rows, on)));
   const exportQuery = new URLSearchParams({
     ...(q ? { q } : {}), ...(show ? { show } : {}), ...(attr ? { attr } : {}), ...(tag ? { tag } : {}), ...(sort === 'newest' ? {} : { order: sort }), ...(statusView === 'ARCHIVED' ? { archived: '1' } : {}),
   }).toString();
@@ -243,7 +245,7 @@ export default function MentorsPage() {
                         data-testid={`mentor-tick-${m.id}`}
                         checked={selected.includes(m.id)}
                         disabled={!selected.includes(m.id) && selected.length >= 100}
-                        onChange={(e) => setTicked(e.target.checked ? [...selected, m.id] : selected.filter((id) => id !== m.id))}
+                        onChange={pick(m.id)}
                       />
                     )}
                     <div className="w-9 h-9 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0">

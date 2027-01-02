@@ -1,4 +1,5 @@
 'use client';
+import { useRangePick, withRows } from '@/lib/rangePick';
 import { StillMissing } from '@/components/ui/StillMissing';
 import { useLastPage } from '@/lib/useLastPage';
 import { ListPager } from '@/components/ui/ListPager';
@@ -377,6 +378,7 @@ export default function CompaniesPage() {
   const lastContact = (company: Company) =>
     company.lastContactAt ? <RelativeTime date={company.lastContactAt} /> : company._count.mentorships > 0 ? t.listView.neverContacted : t.common.none;
 
+  const pick = useRangePick(companies.map((c) => c.id), (rows, on) => setSelected((s) => withRows(s, rows, on)));
   // One row's checkbox and actions, the same on a card and in the table.
   const rowCheckbox = (company: Company) => canSelect && (
     <input
@@ -385,7 +387,7 @@ export default function CompaniesPage() {
       aria-label={interpolate(t.companiesPage.ownerBulk.select, { name: company.name })}
       data-testid={`company-select-${company.id}`}
       checked={selected.includes(company.id)}
-      onChange={() => setSelected((s) => (s.includes(company.id) ? s.filter((x) => x !== company.id) : [...s, company.id]))}
+      onChange={pick(company.id)}
     />
   );
   const locale = useLocale();

@@ -91,6 +91,16 @@
     scroll-padding-top: var(--top-banner-inset);
     scroll-padding-bottom: calc(var(--fixed-bottom-inset) + 5rem);
   }
+  /* A table head or a bar for the ticked rows that stays in sight covers the top
+     edge as well (`STICKY_BAR`, `ListTable`). */
+  @media (min-width: 1024px) {
+    html:has(.sticky-head) {
+      scroll-padding-top: calc(var(--top-banner-inset) + 3rem);
+    }
+    html:has(.sticky-bar) {
+      scroll-padding-top: calc(var(--top-banner-inset) + 10rem);
+    }
+  }
   @media (max-width: 1023.98px) {
     html:not([data-embedded-app]) {
       scroll-padding-top: calc(var(--top-banner-inset) + 3.5rem);
@@ -100,6 +110,32 @@
     form :is(input, select, textarea) {
       scroll-margin-top: 2.75rem;
     }
+  }
+}
+
+/*
+ * A text field grows with what is written in it, up to most of the window, so a
+ * long note is read whole instead of through a three-line slot. `rows` is only
+ * the least height: a browser without `field-sizing` still goes by it. A height
+ * the writer drags wins.
+ */
+@layer base {
+  @supports (field-sizing: content) {
+    textarea.w-full[rows] {
+      field-sizing: content;
+      min-height: calc(var(--rows) * 1lh + 1.125rem);
+      max-height: 60vh;
+    }
+    textarea[rows='2'] { --rows: 2; }
+    textarea[rows='3'] { --rows: 3; }
+    textarea[rows='4'] { --rows: 4; }
+    textarea[rows='5'] { --rows: 5; }
+    textarea[rows='6'] { --rows: 6; }
+    textarea[rows='8'] { --rows: 8; }
+    textarea[rows='10'] { --rows: 10; }
+    textarea[rows='12'] { --rows: 12; }
+    textarea[rows='14'] { --rows: 14; }
+    textarea[rows='16'] { --rows: 16; }
   }
 }
 
