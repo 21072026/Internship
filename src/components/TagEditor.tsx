@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { useT } from '@/i18n/client';
-import { MAX_TAGS_PER_USER, isValidTagName } from '@/lib/tags';
+import { MAX_TAGS_PER_COMPANY, MAX_TAGS_PER_USER, isValidTagName } from '@/lib/tags';
 import type { TagOption } from '@/components/TagFilter';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
@@ -12,22 +12,24 @@ import { sendRequest } from '@/lib/sendRequest';
 import { useMay } from '@/lib/adminTierClient';
 
 /**
- * The labels on one person, editable in place (#887).
+ * The labels on one person or one company, editable in place (#887).
  *
  * Creating a label lives here rather than behind a settings screen because the
- * moment you want a new one is the moment you are looking at the person who
+ * moment you want a new one is the moment you are looking at the record that
  * needs it. The vocabulary is still shared and still capped — this is a
  * shortcut into it, not a private list.
  */
-export function TagEditor({ userId, initial }: { userId: string; initial: TagOption[] }) {
+export function TagEditor({ initial, ...of }: { initial: TagOption[] } & ({ userId: string } | { companyId: string })) {
   const t = useT();
-  const mayAssign = useMay('user.write');
+  const mayAssign = useMay('userId' in of ? 'user.write' : 'company.write');
   const [mine, setMine] = useState<TagOption[]>(initial);
   const [vocabulary, setVocabulary] = useState<TagOption[]>([]);
   const [vocabularyFailed, setVocabularyFailed] = useState(false);
   const [newName, setNewName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+
+  const limitText = 'userId' in of ? t.tags.limitUser : t.tags.limitCompany;
 
   const loadVocabulary = useCallback(async () => {
     const got = await loadJson<{ tags?: TagOption[] }>('/api/tags');
@@ -41,14 +43,18 @@ export function TagEditor({ userId, initial }: { userId: string; initial: TagOpt
     setBusy(true);
     setError('');
     try {
-      const res = await sendRequest('/api/tags/assign', {
-        method: 'POST',
+      const [url, method, body] = 'userId' in of
+        ? ['/api/tags/assign', 'POST', { userId: of.userId, tagId: tag.id, action }]
+        : ['/api/companies/tags', 'PUT', { companyIds: [of.companyId], tagId: tag.id, action }];
+      const res = await sendRequest(url as string, {
+        method: method as string,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId, tagId: tag.id, action }),
+        body: JSON.stringify(body),
       });
+      const data = await res.json().catch(() => ({}));
+      if (data.atLimit > 0) return setError(limitText);
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        setError(data.code === 'user_limit' ? t.tags.limitUser : data.code === 'not_your_mentee' ? t.tags.notYourMentee : apiFailure(res, data, t));
+        setError(data.code === 'user_limit' ? limitText : data.code === 'not_your_mentee' ? t.tags.notYourMentee : apiFailure(res, data, t));
         return;
       }
       setMine((prev) => (action === 'add' ? [...prev.filter((x) => x.id !== tag.id), tag] : prev.filter((x) => x.id !== tag.id)));
@@ -80,7 +86,7 @@ export function TagEditor({ userId, initial }: { userId: string; initial: TagOpt
     }
   };
 
-  const atLimit = mine.length >= MAX_TAGS_PER_USER;
+  const atLimit = mine.length >= ('userId' in of ? MAX_TAGS_PER_USER : MAX_TAGS_PER_COMPANY);
   const available = vocabulary.filter((tag) => !mine.some((m) => m.id === tag.id));
 
   return (
@@ -153,7 +159,7 @@ export function TagEditor({ userId, initial }: { userId: string; initial: TagOpt
           {t.tags.create}
         </button>
       </div>}
-      {mayAssign && atLimit && <p className="mt-1 text-xs text-amber-600 dark:text-amber-300">{t.tags.limitUser}</p>}
+      {mayAssign && atLimit && <p className="mt-1 text-xs text-amber-600 dark:text-amber-300">{limitText}</p>}
       {error && <p role="alert" data-testid="tag-editor-error" className="mt-1 text-xs text-red-600 dark:text-red-300">{error}</p>}
     </div>
   );

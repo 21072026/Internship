@@ -105,6 +105,7 @@ export function inquiriesSheet(rows: InquiryExportRow[], t: Dictionary, marketin
 }
 
 export interface MentorExportRow extends MentorListRow {
+  id: string;
   email: string;
   phone?: string | null;
   department?: string | null;

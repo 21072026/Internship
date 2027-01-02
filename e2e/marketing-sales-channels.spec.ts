@@ -86,6 +86,12 @@ test('channels on the account page, and the campaign picker filters on them', as
     await expect(page.getByTestId(`post-campaign-candidate-${seller.id}`)).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId(`post-campaign-candidate-${none.id}`)).toHaveCount(0);
     await expect(page.getByTestId(`post-campaign-candidate-${stopped.id}`)).toHaveCount(0);
+    // Or by one of the organisation's labels.
+    const label = await prisma.tag.create({ data: { orgId: none.orgId!, name: `Fair ${stamp}`, companies: { create: { companyId: none.id } } } });
+    await gotoSettled(page, `/admin/acquisition/${campaignId}`);
+    await page.getByTestId('post-campaign-tag').selectOption(label.id);
+    await expect(page.getByTestId(`post-campaign-candidate-${seller.id}`)).toHaveCount(0);
+    await expect(page.getByTestId(`post-campaign-candidate-${none.id}`)).toBeVisible();
 
     // Removing the channel takes it off the account.
     await gotoSettled(page, `/admin/companies/${seller.id}`);

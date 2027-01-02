@@ -8,6 +8,7 @@ import { Check, GitMerge, Loader2, Megaphone, Pencil, Trash2, X } from 'lucide-r
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useT } from '@/i18n/client';
 import { MAX_TAGS_PER_ORG, isValidTagName } from '@/lib/tags';
+import { interpolate } from '@/lib/interpolate';
 import { adminFailure } from '@/lib/adminFailure';
 import { sendRequest } from '@/lib/sendRequest';
 import { DeleteImpactLines, useDeleteImpact } from '@/components/DeleteImpact';
@@ -18,6 +19,7 @@ interface Row {
   name: string;
   color: string | null;
   usageCount: number;
+  companyCount: number;
 }
 
 /**
@@ -124,6 +126,7 @@ export function TagManager() {
             <tr className="border-b border-gray-200 dark:border-gray-800 text-left text-gray-500">
               <th className="px-4 py-3 font-medium">{m.colName}</th>
               <th className="px-4 py-3 font-medium">{m.colUsage}</th>
+              <th className="px-4 py-3 font-medium">{m.colCompanies}</th>
               <td className="px-4 py-3 font-medium text-right" />
             </tr>
           </thead>
@@ -196,7 +199,7 @@ export function TagManager() {
                           label used by 40 people is a different act from
                           deleting one nobody ever applied. */}
                       <span data-testid="tag-delete-warning" className="text-xs text-red-700 dark:text-red-300">
-                        {m.deleteWarning.replace('{n}', String(row.usageCount))}
+                        {interpolate(m.deleteWarning, { n: row.usageCount, companies: row.companyCount })}
                       </span>
                       {/* Rules that name the tag; silent when there are none. */}
                       {(impact.failed || Object.keys(impact.counts?.detach ?? {}).length > 0) && (
@@ -217,6 +220,11 @@ export function TagManager() {
 
                 <td className="px-4 py-3 text-gray-600 dark:text-gray-300" data-testid={`tag-usage-${row.id}`}>
                   {row.usageCount}
+                </td>
+                <td className="px-4 py-3 text-gray-600 dark:text-gray-300" data-testid={`tag-companies-${row.id}`}>
+                  {row.companyCount > 0
+                    ? <Link href={`/admin/companies?tags=${row.id}`} aria-label={`${row.name}: ${m.colCompanies} ${row.companyCount}`} className="hover:text-blue-600 hover:underline">{row.companyCount}</Link>
+                    : row.companyCount}
                 </td>
 
                 <td className="px-4 py-3">

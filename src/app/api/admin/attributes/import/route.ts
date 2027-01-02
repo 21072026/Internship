@@ -5,7 +5,8 @@ import { runCsvImportRoute } from '@/lib/csvImportRoute';
 import { requirePermission } from '@/lib/authz';
 
 // POST /api/admin/attributes/import — attribute values by CSV (#1920, part 2).
-// One row per person, matched on `email` within the admin's org; every other
+// One row per person, matched on `email` within the admin's org, or with
+// `?target=COMPANY` one per company, matched on its name; every other
 // column names an attribute by key or label. `apply` absent/false is the
 // preview: the SAME runImport() call with a writer that does not write
 // (src/lib/attributeImportStore.ts), so the preview cannot diverge from the
@@ -19,12 +20,13 @@ export async function POST(request: Request) {
   return withRequestScope(request, async () => {
     const gate = await requirePermission('content.write', { request });
     if ('error' in gate) return gate.error;
+    const target = new URL(request.url).searchParams.get('target') === 'COMPANY' ? 'COMPANY' as const : 'USER' as const;
     return runCsvImportRoute(request, gate.session, {
       bucket: 'attribute-import',
       name: 'attributes',
       maxChars: ATTRIBUTE_IMPORT_MAX_CHARS,
       maxRows: ATTRIBUTE_IMPORT_MAX_ROWS,
-      run: runAttributeImport,
+      run: (input) => runAttributeImport({ ...input, target }),
     });
   });
 }

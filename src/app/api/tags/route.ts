@@ -24,10 +24,10 @@ export async function GET(request: Request) {
     const tags = await prisma.tag.findMany({
       where: { orgId },
       orderBy: { name: 'asc' },
-      select: { id: true, name: true, color: true, createdAt: true, _count: { select: { users: true } } },
+      select: { id: true, name: true, color: true, createdAt: true, _count: { select: { users: true, companies: true } } },
     });
     return NextResponse.json({
-      tags: tags.map((t) => ({ id: t.id, name: t.name, color: t.color, usageCount: t._count.users })),
+      tags: tags.map((t) => ({ id: t.id, name: t.name, color: t.color, usageCount: t._count.users, companyCount: t._count.companies })),
       limit: MAX_TAGS_PER_ORG,
     });
   });

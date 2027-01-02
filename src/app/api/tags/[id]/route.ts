@@ -88,7 +88,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
 // DELETE — retire a label.
 //
-// This removes the TAG and the UserTag rows that point at it. It does not, and
+// This removes the TAG and the UserTag and CompanyTag rows that point at it. It does not, and
 // must not, touch the people who carried it: a label is an opinion about
 // somebody, and deleting the opinion is not deleting them. The schema enforces
 // the same thing (UserTag cascades from Tag; User does not).
@@ -111,7 +111,10 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
     const tag = await prisma.tag.findFirst({ where: { id, orgId }, select: { id: true, name: true } });
     if (!tag) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
-    const removed = await prisma.userTag.count({ where: { tagId: tag.id } });
+    const [removed, companies] = await Promise.all([
+      prisma.userTag.count({ where: { tagId: tag.id } }),
+      prisma.companyTag.count({ where: { tagId: tag.id } }),
+    ]);
     await prisma.tag.delete({ where: { id: tag.id } });
     await logActivity({
       action: 'tag.deleted',
@@ -119,7 +122,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
       actorEmail: session.user.email ?? null,
       targetType: 'tag',
       targetId: tag.id,
-      detail: `${tag.name} · removed from ${removed} people`,
+      detail: `${tag.name} · removed from ${removed} people, ${companies} companies`,
       request,
     });
     return NextResponse.json({ ok: true, removedFrom: removed });

@@ -19,12 +19,15 @@ sliced by. There are two models, both tenant data (`orgId` + `TENANT_MODELS`):
 - **Where definitions are made:** `/admin/attributes` (`/api/admin/attributes`):
   define, label, set options, reorder, mark segmentable, and see how many people
   carry a value.
-- **Where values come from:** the admin import (an attribute-value mode on the one
+- **Where values come from:** the person's own page in the administration
+  (`<RecordAttributesCard>`, `/api/admin/people/[id]/attributes`), one person at a time, and for many the admin import (an attribute-value mode on the one
   import engine, `runImport()` in `src/lib/importPreview.ts`). An HRIS connector is
   not a dependency; the scheduled roster feed ([`docs/roster-feed.md`](roster-feed.md))
   is the scheduled path.
 - **Vocabularies are VARCHAR + a whitelist in code**, never a Prisma enum (#747).
-  `appliesTo` is `USER` today; `RELATION` is reserved and refused on write.
+  `appliesTo` is `USER` or `COMPANY`. A company's values (`CompanyAttributeValue`) are
+  filled in on the company's page or by the same import with `?target=COMPANY`, one row per
+  company matched on its name; they are never a report dimension or a matching rule, so a reader of `OrgAttribute` for one of those filters `appliesTo: 'USER'`.
 - **Type and key are fixed after creation.** Changing either would silently
   reinterpret every value already stored.
 - **Tenure is derived, never stored.** A `DATE` attribute (a start date) is bucketed

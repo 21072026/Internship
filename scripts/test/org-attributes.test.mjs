@@ -17,6 +17,8 @@ const {
   normalizeValue,
   attributeLabel,
   tenureBucket,
+  attributeFilterValue,
+  parseAttributeFilter,
 } = await import('../../src/lib/orgAttributesRule.ts');
 
 test('keys are lower-case identifiers, max 64', () => {
@@ -92,4 +94,9 @@ test('tenure is derived from a start date against now', () => {
   assert.equal(tenureBucket('2021-10-20', now), 'gte5y');
   assert.equal(tenureBucket('2027-01-01', now), null, 'a future start has no tenure');
   assert.equal(tenureBucket('garbage', now), null);
+});
+
+test('a list filter names a key and one value, whatever the value holds', () => {
+  assert.deepEqual(parseAttributeFilter(attributeFilterValue('level', 'A: B')), { key: 'level', value: 'A: B' });
+  for (const bad of ['', null, 'level', ':x', 'level:', 'Level:x', `level:${'x'.repeat(192)}`]) assert.equal(parseAttributeFilter(bad), null);
 });

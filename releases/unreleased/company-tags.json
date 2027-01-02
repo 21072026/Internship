@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "Tags on companies: a `CompanyTag` table beside `UserTag` on the same vocabulary, set on the company page and for several companies in the list (`PUT /api/companies/tags`), a tag filter and column on `/admin/companies`, a column in the company export, a tag filter in the postal campaign picker, and company counts, merge and delete on `/admin/tags`.",
+  "notes": {
+    "en": ["Tag companies the way you tag people: on their own page or several at once in the list, then filter the list by tag. Tags are in the company export too, and a postal campaign can pick companies by tag."],
+    "tr": ["Kişiler gibi şirketleri de etiketle: kendi sayfasında ya da listede birkaçını birden, sonra listeyi etikete göre süz. Etiketler şirket dosyasında da var; posta kampanyası şirketleri etikete göre seçebilir."],
+    "de": ["Tagge Unternehmen wie Personen: auf ihrer Seite oder mehrere auf einmal in der Liste, und filtere die Liste nach Tags. Auch der Unternehmens-Export enthält die Tags, und eine Postkampagne kann Unternehmen nach Tag auswählen."]
+  }
+}

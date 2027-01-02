@@ -33,6 +33,7 @@ import { GET as skillsGapGET } from '@/app/api/admin/analytics/skills-gap/route'
 import { getServerDictionary } from '@/i18n/server';
 import { resolvePipelineStages, stageLabel } from '@/lib/pipelineStages';
 import { candidatesSheet } from '@/lib/reports/candidatesSheet';
+import { withAttributeColumns } from '@/lib/recordAttributes';
 import { accountsSheet, companiesSheet } from '@/lib/reports/companySheets';
 import { analyticsWorkbook, fullAnalyticsWorkbook, skillsGapSheet } from '@/lib/reports/workbooks';
 import { toCsv } from '@/lib/reports/render';
@@ -137,7 +138,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ data
           where: withinTenant({ relation: { status: 'ACTIVE' as const } }, await tenantWhere(session)),
           select: { relationId: true, valueMinor: true, currency: true },
         });
-        const sheet = candidatesSheet(res.body.candidates ?? [], label, t.fileText, programme, new Map(values.map((v) => [v.relationId, v])));
+        const candidates = res.body.candidates ?? [];
+        const sheet = await withAttributeColumns(
+          candidatesSheet(candidates, label, t.fileText, programme, new Map(values.map((v) => [v.relationId, v]))),
+          orgId, 'USER', candidates.map((c: { id: string }) => c.id), locale,
+        );
         if (new URL(request.url).searchParams.get('format') === 'csv') {
           return csvFile(dataset, toCsv(sheet, locale));
         }
@@ -155,6 +160,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ data
           select: {
             id: true, name: true, vatId: true, country: true, industry: true, size: true, address: true,
             contactName: true, contactEmail: true, contactPhone: true, externalId: true,
+            tags: { select: { tag: { select: { name: true } } }, orderBy: { tag: { name: 'asc' } } },
             channels: { where: { status: 'USING' }, select: { channel: true }, orderBy: { channel: 'asc' } },
             // The live record, else the newest one: ACTIVE sorts before COMPLETED.
             mentorships: {
@@ -178,13 +184,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ data
         const byId = new Map(rows.map((r) => [r.id, { ...r, lastContactAt: laterContact(contactAt.get(r.id), notedAt.get(r.id)) }]));
         const ordered = ids.flatMap((id) => byId.get(id) ?? []);
         const marketing = !!orgId && (await verticalFor(orgId)) === 'MARKETING';
-        return NextResponse.json({
-          sheets: [
-            marketing
-              ? accountsSheet(ordered, t.companiesPage.exportSheet, { ...t.importFile.accountFields, lastContactAt: t.fileText.person.lastContact }, label)
-              : companiesSheet(ordered, t.companiesPage.exportSheet, { ...t.importFile.accountFields, ...t.companiesPage.exportColumns, lastContactAt: t.fileText.person.lastContact }),
-          ],
-        });
+        const sheet = marketing
+          ? accountsSheet(ordered, t.companiesPage.exportSheet, { ...t.importFile.accountFields, lastContactAt: t.fileText.person.lastContact, tags: t.fileText.person.tags }, label)
+          : companiesSheet(ordered, t.companiesPage.exportSheet, { ...t.importFile.accountFields, ...t.companiesPage.exportColumns, lastContactAt: t.fileText.person.lastContact, tags: t.fileText.person.tags });
+        return NextResponse.json({ sheets: [await withAttributeColumns(sheet, orgId, 'COMPANY', ordered.map((c) => c.id), locale)] });
       }
       case 'skills-gap': {
         // The report route itself, every row (#1823): its ADMIN, `mentorship`
@@ -267,8 +270,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ data
           show: knownValue(asked.get('show') ?? '', MENTOR_SHOW, ''),
           sort: knownValue(asked.get('order') ?? '', MENTOR_SORTS, 'newest'),
           active: asked.get('archived') !== '1',
+          attr: asked.get('attr') ?? '',
         }, locale);
-        return csvFile(dataset, toCsv(mentorsSheet(listed, t), locale));
+        return csvFile(dataset, toCsv(await withAttributeColumns(mentorsSheet(listed, t), orgId, 'USER', listed.map((m) => m.id), locale), locale));
       }
       case 'users': {
         const list = await everyPage<UserExportRow>(usersGET, request, '/api/users?view=directory', 'users');

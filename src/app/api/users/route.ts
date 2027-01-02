@@ -94,6 +94,8 @@ const FULL_SELECT = {
   // renders them as chips, and a second round trip per row to fetch them would
   // be worse than the join.
   tags: { select: { tag: { select: { id: true, name: true, color: true } } } },
+  // The organisation's own attributes, which the mentor list is narrowed by.
+  attributeValues: { select: { value: true, attribute: { select: { key: true } } } },
   // Seats taken, for the capacity badge: live relations only, as getMentorAvailability() counts them.
   _count: { select: { mentorRelations: { where: { status: 'ACTIVE' } } } },
 } as const;

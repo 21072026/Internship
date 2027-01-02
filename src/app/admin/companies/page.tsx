@@ -2,7 +2,7 @@
 import { useLastPage } from '@/lib/useLastPage';
 import { ListPager } from '@/components/ui/ListPager';
 import { NoMatches } from '@/components/ui/NoMatches';
-import { useT } from "@/i18n/client";
+import { useLocale, useT } from "@/i18n/client";
 import { UpgradePrompt } from '@/components/UpgradePrompt';
 import { parseGateBody, type GateInfo } from '@/lib/upgradePrompt';
 
@@ -18,6 +18,8 @@ import { useModalFocus } from '@/components/ui/useModalFocus';
 import { COMPANY_SORT_KEYS, DEFAULT_COMPANY_SORT } from '@/lib/companySort';
 
 
+import { AttributeFilter, attributeCell, attributeColumn, isAttributeColumn, useListAttributes, type AttributeColumn } from '@/components/admin/AttributeFilter';
+import { TagChips, TagFilter, type TagOption } from '@/components/TagFilter';
 import { SelectMatching } from '@/components/admin/SelectMatching';
 import { COMPANY_BATCH_MAX } from '@/lib/companyBatch';
 import { CompanyBulkBar } from '@/components/admin/CompanyBulkBar';
@@ -49,8 +51,9 @@ import { useConfirmSimilarCompanies } from '@/components/admin/SimilarCompanies'
 import { sendRequest } from '@/lib/sendRequest';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { OptionsError } from '@/components/ui/OptionsError';
+import { attributeLabel } from '@/lib/orgAttributesRule';
 import { useOptions } from '@/lib/useOptions';
-import { May, useMay } from '@/lib/adminTierClient';
+import { May, useMay, useWholeOrg } from '@/lib/adminTierClient';
 import { FilterChips } from '@/components/ui/FilterChips';
 import { notArchived } from '@/lib/notArchived';
 
@@ -78,6 +81,8 @@ interface Company {
   // Who looks after the account (#4162), MARKETING only.
   accountOwner?: { id: string; fullName: string; isActive: boolean } | null;
   rejectionReason?: string | null;
+  tags?: { tag: TagOption }[];
+  attributeValues?: { value: string; attribute: { key: string } }[];
 }
 
 type PermissionFilter = 'all' | 'email';
@@ -86,8 +91,10 @@ const PAGE_SIZE = 24;
 
 // The table's optional columns, in its order; the name is always there. Without a
 // choice those in OWN_COLUMNS show, some of them from a wider screen on.
-const COLUMNS = ['industry', 'person', 'email', 'phone', 'owner', 'verification', 'contact', 'mentorships', 'positions', 'added'] as const;
-type Column = (typeof COLUMNS)[number];
+const COLUMNS = ['industry', 'person', 'email', 'phone', 'owner', 'verification', 'contact', 'mentorships', 'positions', 'tags', 'added'] as const;
+type OwnColumn = (typeof COLUMNS)[number];
+/** The organisation's own attributes follow the list's columns. */
+type Column = OwnColumn | AttributeColumn;
 const OWN_COLUMNS: Partial<Record<Column, string>> = {
   industry: '',
   email: 'hidden lg:table-cell print:table-cell',
@@ -96,6 +103,7 @@ const OWN_COLUMNS: Partial<Record<Column, string>> = {
   contact: '',
   mentorships: '',
   positions: 'hidden xl:table-cell print:table-cell',
+  tags: 'hidden 2xl:table-cell print:table-cell',
 };
 const NUMBER_COLUMNS: readonly Column[] = ['mentorships', 'positions'];
 
@@ -130,7 +138,7 @@ export default function CompaniesPage() {
   // Filters, order and page live in the address (docs/lists.md); `verification`
   // and `source` are also linked to from elsewhere.
   const { values, set, page, setPage } = useListState({
-    search: '', sort: DEFAULT_COMPANY_SORT as string, permission: 'all', owner: 'all', source: 'all', verification: 'all', contact: 'all', show: '', page: '1',
+    search: '', sort: DEFAULT_COMPANY_SORT as string, permission: 'all', owner: 'all', source: 'all', verification: 'all', contact: 'all', tags: '', tagMode: 'or', attr: '', show: '', page: '1',
   });
   const { search } = values;
   const sort = knownValue(values.sort, COMPANY_SORT_KEYS, DEFAULT_COMPANY_SORT);
@@ -143,6 +151,11 @@ export default function CompaniesPage() {
   const [selected, setSelected] = useState<string[]>([]);
   const teamOptions = useOptions<{ id: string; fullName: string }>(isMarketing ? '/api/sales/team' : null, 'members');
   const team = teamOptions.items;
+  // Managing the labels needs the whole organisation, as in the candidate list.
+  const wholeOrg = useWholeOrg();
+  const tagOptions = useOptions<TagOption>(wholeOrg ? '/api/tags' : null, 'tags');
+  const tagIds = values.tags.split(',').filter(Boolean);
+  const tagMode = values.tagMode === 'and' ? 'and' : 'or';
   const canSelect = useMay('company.write');
   // "From Klaviyo" (docs/integrations/klaviyo.md) — MARKETING only, server-side
   // like the other filters. Pre-set by the new-leads bell's ?source=klaviyo link.
@@ -154,7 +167,7 @@ export default function CompaniesPage() {
   const show = knownValue(values.show, ['', 'archived'] as const, '');
   // What was picked in one list is not acted on in the other.
   useEffect(() => setSelected([]), [show]);
-  const filtered = Boolean(search.trim()) || permission !== 'all' || owner !== 'all' || source !== 'all' || verification !== 'all' || contact !== 'all';
+  const filtered = Boolean(search.trim()) || permission !== 'all' || owner !== 'all' || source !== 'all' || verification !== 'all' || contact !== 'all' || tagIds.length > 0 || values.attr !== '';
   const [showForm, setShowForm] = useState(false);
   useAskedNew('company', () => setShowForm(true));
   // From a row, or "Open existing account" in the new-lead dialog.
@@ -227,9 +240,14 @@ export default function CompaniesPage() {
     if (source === 'klaviyo') params.set('source', 'klaviyo');
     if (verification !== 'all') params.set('verification', verification);
     if (contact === 'quiet') params.set('contact', 'quiet');
+    if (values.tags) {
+      params.set('tags', values.tags);
+      params.set('tagMode', tagMode);
+    }
+    if (values.attr) params.set('attr', values.attr);
     params.set('archived', show === 'archived' ? '1' : '0');
     return params;
-  }, [search, sort, permission, owner, source, verification, contact, show]);
+  }, [search, sort, permission, owner, source, verification, contact, values.tags, tagMode, values.attr, show]);
 
   const beginRequest = useLatestRequest();
   const fetchCompanies = useCallback(async () => {
@@ -347,7 +365,7 @@ export default function CompaniesPage() {
 
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
   // so the new result count is spoken (debounced) while a filter is active.
-  useFilterAnnouncement(!loading && (search.trim() !== '' || permission !== 'all' || owner !== 'all' || source !== 'all') ? resultCountMessage(t.a11y, total) : null);
+  useFilterAnnouncement(!loading && (search.trim() !== '' || permission !== 'all' || owner !== 'all' || source !== 'all' || values.tags !== '' || values.attr !== '') ? resultCountMessage(t.a11y, total) : null);
 
   const lastContact = (company: Company) =>
     company.lastContactAt ? <RelativeTime date={company.lastContactAt} /> : company._count.mentorships > 0 ? t.listView.neverContacted : t.common.none;
@@ -363,10 +381,13 @@ export default function CompaniesPage() {
       onChange={() => setSelected((s) => (s.includes(company.id) ? s.filter((x) => x !== company.id) : [...s, company.id]))}
     />
   );
-  const offered = COLUMNS.filter((c) => (isMarketing ? c !== 'verification' && c !== 'positions' : c !== 'owner'));
+  const locale = useLocale();
+  const attributes = useListAttributes('COMPANY');
+  const offered: Column[] = [...COLUMNS.filter((c) => (isMarketing ? c !== 'verification' && c !== 'positions' : c !== 'owner')), ...attributes.items.map(attributeColumn)];
   const [chosenColumns, setChosenColumns] = useListColumns('companies', offered);
   const columns = chosenColumns ?? offered.filter((c) => c in OWN_COLUMNS);
-  const columnLabels: Record<Column, string> = {
+  const columnLabels: Record<string, string> = {
+    ...Object.fromEntries(attributes.items.map((a) => [attributeColumn(a), attributeLabel(a, locale)])),
     industry: t.listView.industry,
     person: t.listView.contactPerson,
     email: t.listView.email,
@@ -377,12 +398,14 @@ export default function CompaniesPage() {
     // The card's "3 mentorships" is written in lower case.
     mentorships: t.companiesPage.mentorships.charAt(0).toUpperCase() + t.companiesPage.mentorships.slice(1),
     positions: t.companiesPage.openPositions,
+    tags: t.tags.label,
     added: t.listView.added,
   };
   // Chosen columns may scroll sideways: which company the row is stays in sight.
   const nameClass = chosenColumns ? 'sticky left-0 z-[1] min-w-[9rem] bg-white dark:bg-gray-900 [tr:hover>&]:bg-gray-50 dark:[tr:hover>&]:bg-gray-800' : '';
   const columnClass = (c: Column) => `${chosenColumns ? '' : OWN_COLUMNS[c] ?? ''} ${NUMBER_COLUMNS.includes(c) ? 'text-right tabular-nums' : ''}`;
   const columnCell = (c: Column, company: Company): React.ReactNode => {
+    if (isAttributeColumn(c)) return attributeCell(c, company.attributeValues);
     switch (c) {
       case 'industry':
         return company.industry || null;
@@ -413,6 +436,8 @@ export default function CompaniesPage() {
         return company._count.mentorships;
       case 'positions':
         return company.requisitions.length;
+      case 'tags':
+        return company.tags?.length ? <TagChips tags={company.tags.map((x) => x.tag)} testId={`company-tags-${company.id}`} /> : null;
       case 'added':
         return <RelativeTime date={company.createdAt} />;
     }
@@ -591,8 +616,8 @@ export default function CompaniesPage() {
         </select>
         <PhoneFilters
           label={t.candidates.filters}
-          active={[permission, contact, isMarketing ? owner : verification, isMarketing ? source : 'all'].filter((v) => v !== 'all').length}
-          onClear={() => set({ search: '', permission: 'all', owner: 'all', source: 'all', verification: 'all', contact: 'all' })}
+          active={[permission, contact, isMarketing ? owner : verification, isMarketing ? source : 'all', values.attr || 'all'].filter((v) => v !== 'all').length}
+          onClear={() => set({ search: '', permission: 'all', owner: 'all', source: 'all', verification: 'all', contact: 'all', tags: '', attr: '' })}
         >
         {/* "Has provable e-mail permission" (#2577) — a server-side filter
             like search and sort, never a filter of the page on screen. */}
@@ -658,6 +683,7 @@ export default function CompaniesPage() {
             <option value="klaviyo">{t.companiesPage.sourceFilter.klaviyo}</option>
           </select>
         )}
+        <AttributeFilter of={attributes} value={values.attr} onChange={(attr) => set({ attr })} className="sm:w-56" />
         </PhoneFilters>
         {/* The filter checks the stored row; that its address is still the
             contact e-mail only the badge (and the send gate) can check —
@@ -676,10 +702,17 @@ export default function CompaniesPage() {
         )}
       </div>
       <div className="mb-6 -mt-3">
+        <TagFilter
+          tags={tagOptions.items.filter((tag) => tag.companyCount || tagIds.includes(tag.id))}
+          selected={tagIds}
+          mode={tagMode}
+          onToggle={(id) => set({ tags: (tagIds.includes(id) ? tagIds.filter((x) => x !== id) : [...tagIds, id]).join(',') })}
+          onModeChange={(mode) => set({ tagMode: mode })}
+        />
         <SavedViews
           storageKey="companies-views"
           surface="companies"
-          current={{ search, sort, permission, owner, source, verification, contact, show }}
+          current={{ search, sort, permission, owner, source, verification, contact, tags: values.tags, tagMode, attr: values.attr, show }}
           // A key the view was saved without applies as "no filter".
           onApply={(f) =>
             set({
@@ -690,6 +723,9 @@ export default function CompaniesPage() {
               source: f.source || 'all',
               verification: f.verification || 'all',
               contact: f.contact || 'all',
+              tags: f.tags || '',
+              attr: f.attr || '',
+              tagMode: f.tagMode === 'and' ? 'and' : 'or',
               show: f.show || '',
             })
           }
@@ -705,13 +741,14 @@ export default function CompaniesPage() {
         </div>
       )}
 
-      <OptionsError of={[teamOptions]} />
+      <OptionsError of={[teamOptions, tagOptions]} />
       {canSelect && !loading && companies.length > 0 && (
         <CompanyBulkBar
           ids={companies.map((c) => c.id)}
           selected={selected}
           onSelect={setSelected}
           team={team}
+          tags={tagOptions.items}
           archived={show === 'archived'}
           rest={<SelectMatching path="/api/companies" query={filterParams} rows="companies" ids={companies.map((c) => c.id)} selected={selected} total={total} max={COMPANY_BATCH_MAX} onSelect={setSelected} />}
           onDone={() => {
@@ -728,7 +765,7 @@ export default function CompaniesPage() {
         <LoadErrorCard onRetry={() => void fetchCompanies()} />
       ) : companies.length === 0 && (filtered || show !== '' || elsewhere > 0) ? (
         <Card>
-          <NoMatches onClear={!filtered && show === '' ? undefined : () => set({ show: '', search: '', permission: 'all', owner: 'all', source: 'all', verification: 'all', contact: 'all' })} />
+          <NoMatches onClear={!filtered && show === '' ? undefined : () => set({ show: '', search: '', permission: 'all', owner: 'all', source: 'all', verification: 'all', contact: 'all', tags: '', attr: '' })} />
         </Card>
       ) : companies.length === 0 ? (
         <Card>
@@ -814,6 +851,10 @@ export default function CompaniesPage() {
                   reason={company.rejectionReason}
                   onChanged={() => void fetchCompanies()}
                 />
+              )}
+
+              {company.tags && company.tags.length > 0 && (
+                <div className="mb-3"><TagChips tags={company.tags.map((x) => x.tag)} testId={`company-tags-${company.id}`} /></div>
               )}
 
               {company.description && (

@@ -30,6 +30,7 @@ import { DocumentsManager } from '@/components/DocumentsManager';
 import { CertificateGenerator } from '@/components/CertificateGenerator';
 import { canIssueCertificate } from '@/lib/certificateEligibility';
 import { UserActivityPanel } from '@/components/UserActivityPanel';
+import { RecordAttributesCard } from '@/components/admin/RecordAttributesCard';
 import { PersonNotesPanel } from '@/components/admin/PersonNotesPanel';
 import { RecordHistoryPanel } from '@/components/admin/RecordHistoryPanel';
 import { CandidateEraseDangerZone } from '@/components/CandidateEraseDangerZone';
@@ -875,6 +876,7 @@ export default function AdminMenteeDetailPage() {
         {rel && <div id="meeting" className={`${SECTION} lg:col-span-2`}><MeetingSchedulerPanel relationId={rel.id} menteeName={user.fullName} menteeTimezone={user.timezone ?? null} /></div>}
         {rel && hasEvaluations && <div id="evaluations" className={SECTION}><EvaluationPanel relationId={rel.id} /></div>}
         {rel && hasMentorship && <div id="goals" className={SECTION}><GoalsPanel relationId={rel.id} short /></div>}
+        <RecordAttributesCard userId={id} />
         <div id="notes" className={SECTION}><PersonNotesPanel userId={id} relationId={hasMentorship ? activeRelationId : null} /></div>
         <div id="todos" className={SECTION}><PersonTodos userId={id} fullName={user?.fullName} /></div>
         {rel && hasMentorship && canIssueCertificate(rel, stages) && (

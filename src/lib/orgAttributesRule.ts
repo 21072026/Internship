@@ -15,8 +15,8 @@
 export const ATTRIBUTE_TYPES = ['SELECT', 'TEXT', 'DATE', 'NUMBER'] as const;
 export type AttributeType = (typeof ATTRIBUTE_TYPES)[number];
 
-/** USER today. RELATION is reserved for a later slice and refused on write. */
-export const ATTRIBUTE_TARGETS = ['USER'] as const;
+/** What carries the value: a person or a company. Reports slice by a person's only. */
+export const ATTRIBUTE_TARGETS = ['USER', 'COMPANY'] as const;
 export type AttributeTarget = (typeof ATTRIBUTE_TARGETS)[number];
 
 export const MAX_ATTRIBUTES_PER_ORG = 50;
@@ -143,4 +143,20 @@ export function tenureBucket(startIso: string, now: Date): TenureBucket | null {
   if (years < 3) return '1to3y';
   if (years < 5) return '3to5y';
   return 'gte5y';
+}
+
+// ── A list narrowed to one value ─────────────────────────────────────────────
+// `?attr=<key>:<value>` on a list of people or companies. The key is fixed once
+// created, so a saved view or a shared link keeps its meaning after a rename.
+
+export function attributeFilterValue(key: string, value: string): string {
+  return `${key}:${value}`;
+}
+
+/** The pair a filter names, or null for anything else: no filter, never an error. */
+export function parseAttributeFilter(raw: string | null | undefined): { key: string; value: string } | null {
+  const at = raw?.indexOf(':') ?? -1;
+  if (!raw || at < 1) return null;
+  const [key, value] = [raw.slice(0, at), raw.slice(at + 1)];
+  return isAttributeKey(key) && value && value.length <= MAX_VALUE_LENGTH ? { key, value } : null;
 }

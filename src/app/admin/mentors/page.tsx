@@ -9,6 +9,7 @@ import { Users, Pencil } from 'lucide-react';
 import Link from 'next/link';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { useLocale, useT } from '@/i18n/client';
+import { AttributeFilter, useListAttributes } from '@/components/admin/AttributeFilter';
 import { SavedViews } from '@/components/SavedViews';
 import { ExportCsvLink } from '@/components/admin/ExportCsvLink';
 import { MentorLimitsImport } from '@/components/MentorLimitsImport';
@@ -38,6 +39,7 @@ interface MentorUser {
   activeMentees?: number;
   quietMentees?: number;
   lateMentees?: number;
+  attributeValues?: { value: string; attribute: { key: string } }[];
 }
 
 export default function MentorsPage() {
@@ -50,8 +52,9 @@ export default function MentorsPage() {
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   // In the address (docs/lists.md), so Back returns to the same rows.
-  const { values, set } = useListState({ search: '', view: 'ACTIVE', show: '', sort: 'newest' });
-  const { search } = values;
+  const { values, set } = useListState({ search: '', view: 'ACTIVE', show: '', attr: '', sort: 'newest' });
+  const { search, attr } = values;
+  const attributes = useListAttributes('USER');
   const show = knownValue(values.show, MENTOR_SHOW, '');
   const sort = knownValue(values.sort, MENTOR_SORTS, 'newest');
   const [editing, setEditing] = useState<MentorUser | null>(null);
@@ -98,18 +101,18 @@ export default function MentorsPage() {
   const showLabels = { ...t.mentors.status, no_expertise: t.mentors.noExpertise };
   const q = search.trim();
   const archivedCount = mentors.filter((m) => !m.isActive).length;
-  const shown = mentorsListed(mentors, { q, show, sort, active: statusView === 'ACTIVE' }, locale);
+  const shown = mentorsListed(mentors, { q, show, sort, active: statusView === 'ACTIVE', attr }, locale);
   // Only what is on screen counts as ticked; one call takes a hundred.
   const listed = shown.slice(0, 100).map((m) => m.id);
   const selected = ticked.filter((id) => shown.some((m) => m.id === id));
   const exportQuery = new URLSearchParams({
-    ...(q ? { q } : {}), ...(show ? { show } : {}), ...(sort === 'newest' ? {} : { order: sort }), ...(statusView === 'ARCHIVED' ? { archived: '1' } : {}),
+    ...(q ? { q } : {}), ...(show ? { show } : {}), ...(attr ? { attr } : {}), ...(sort === 'newest' ? {} : { order: sort }), ...(statusView === 'ARCHIVED' ? { archived: '1' } : {}),
   }).toString();
 
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
   // so the new result count is spoken (debounced) while a filter is active.
   useListWalk(loading ? null : shown);
-  useFilterAnnouncement(!loading && (q !== '' || show !== '') ? resultCountMessage(t.a11y, shown.length) : null);
+  useFilterAnnouncement(!loading && (q !== '' || show !== '' || attr !== '') ? resultCountMessage(t.a11y, shown.length) : null);
 
   return (
     <div>
@@ -150,14 +153,15 @@ export default function MentorsPage() {
       >
         {MENTOR_SORTS.map((s) => <option key={s} value={s}>{s === 'most' || s === 'fewest' ? t.mentors.sort[s] : t.common.listSort[s]}</option>)}
       </select>
+      <AttributeFilter of={attributes} value={attr} onChange={(next) => set({ attr: next })} className="w-full sm:w-56" />
       </div>
       <div className="mb-4">
         <SavedViews
           storageKey="mentors-views"
           surface="mentors"
           // The default order is no filter: a view saved before there was one still reads as open.
-          current={{ search, statusView, show, sort: sort === 'newest' ? '' : sort }}
-          onApply={(f) => set({ search: f.search || '', view: f.statusView === 'ARCHIVED' ? 'ARCHIVED' : 'ACTIVE', show: f.show || '', sort: f.sort || 'newest' })}
+          current={{ search, statusView, show, attr, sort: sort === 'newest' ? '' : sort }}
+          onApply={(f) => set({ search: f.search || '', view: f.statusView === 'ARCHIVED' ? 'ARCHIVED' : 'ACTIVE', show: f.show || '', attr: f.attr || '', sort: f.sort || 'newest' })}
         />
       </div>
 
@@ -191,12 +195,12 @@ export default function MentorsPage() {
             <p className="text-center py-12 text-gray-400">{t.mentors.none}</p>
           ) : (
             <NoMatches
-              onClear={search || show ? () => set({ search: '', show: '' }) : undefined}
+              onClear={search || show || attr ? () => set({ search: '', show: '', attr: '' }) : undefined}
               elsewhere={q ? (['ACTIVE', 'ARCHIVED'] as const).map((view) => ({
                 key: view,
                 label: view === 'ACTIVE' ? t.usersAdmin.viewActive : t.usersAdmin.viewArchived,
                 count: mentorsListed(mentors, { q, show: '', sort, active: view === 'ACTIVE' }, locale).length,
-                onOpen: () => set({ view, show: '' }),
+                onOpen: () => set({ view, show: '', attr: '' }),
               })) : []}
             />
           )

@@ -224,6 +224,7 @@ export const USER_LEFT: Readonly<Record<string, string>> = {
   'Organization.deletionRequestedById': ADMIN_ACT,
   'Tag.createdById': ADMIN_ACT,
   'UserTag.addedById': ADMIN_ACT,
+  'CompanyTag.addedById': ADMIN_ACT,
   'Skill.createdById': ADMIN_ACT,
   'UserSkill.verifiedById': ADMIN_ACT,
   'UnmappedSkillTerm.resolvedById': ADMIN_ACT,
