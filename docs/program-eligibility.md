@@ -101,3 +101,11 @@ per person. The builder shows the count live as the draft changes.
 An attribute that a rule names cannot be deleted (409 `eligibility_rules`, #4845): a DENY
 rule without its attribute matches nobody, and the next ALLOW lets those people in. The
 attribute page names the programmes whose rules have to go first.
+
+## The form
+
+`GET /api/admin/eligibility` also answers `values`: what people of the organisation have in each text field
+(`valuesInUse()`, the 100 most common per field), so a rule is chosen from them instead of typed from memory. An
+administrator of single programmes gets none: the values come from the whole organisation. An attribute with fixed
+options offers only those. `operatorsFor()` names the conditions that fit an attribute; the write gate still accepts
+all of them. A rule is edited in place with `PATCH { ruleId, rule }`, its scope and its active mark stay.

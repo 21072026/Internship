@@ -70,6 +70,15 @@ export interface EligibilityRuleRow {
   createdAt: Date | string;
 }
 
+/**
+ * The conditions worth offering for an attribute: a city has no "at least", a
+ * number has no list. The write gate stays wider, so an older rule keeps working.
+ * `type` is the OrgAttribute's; a User column has none.
+ */
+export function operatorsFor(type?: string | null): EligibilityOperator[] {
+  return type === 'NUMBER' || type === 'DATE' ? ['GTE', 'LTE', 'EQUALS', 'EXISTS'] : ['IN', 'NOT_IN', 'EQUALS', 'EXISTS'];
+}
+
 /** What the evaluator reads about a person: column values and `attr:<key>` values. */
 export type EligibilityProfile = Record<string, string | null | undefined>;
 

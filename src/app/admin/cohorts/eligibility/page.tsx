@@ -4,7 +4,7 @@ import { fieldKeys } from '@/components/ui/fieldKeys';
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowLeft, Trash2 } from 'lucide-react';
+import { ArrowLeft, Pencil, Trash2 } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -14,6 +14,9 @@ import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { sendRequest } from '@/lib/sendRequest';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
+import { operatorsFor } from '@/lib/eligibilityRule';
+import { matchesSearch } from '@/lib/searchText';
 import { interpolate } from '@/lib/interpolate';
 
 // The programme eligibility builder (#1945): one scope at a time — the whole
@@ -35,7 +38,7 @@ interface Rule {
   // MENTEE | MENTOR | BOTH (#3423); older rows read MENTEE.
   appliesTo?: string;
 }
-interface Attr { key: string; labelEn: string; labelTr: string; labelDe: string; type: string }
+interface Attr { key: string; labelEn: string; labelTr: string; labelDe: string; type: string; options?: unknown }
 interface Program { id: string; name: string; eligibilityMode: string }
 interface Scope {
   orgMode: string;
@@ -46,7 +49,15 @@ interface Scope {
   fields: string[];
   operators: string[];
   attributes: Attr[];
+  /** What people have in each field, most common first; empty for the administrator of one programme. */
+  values?: Record<string, string[]>;
 }
+
+// `picked` are values chosen from the ones on offer (a value may hold a comma);
+// `value` is what was typed, or true/false for "is set".
+const EMPTY_DRAFT = { effect: 'ALLOW', attribute: 'department', operator: 'IN', value: '', picked: [] as string[], priority: 0, appliesTo: 'MENTEE' };
+const CHOICES_SHOWN = 24;
+const isList = (operator: string) => operator === 'IN' || operator === 'NOT_IN';
 
 const inputClass = 'rounded-lg border border-gray-300 px-2.5 py-1.5 text-sm dark:border-gray-700 dark:bg-gray-900';
 
@@ -73,7 +84,10 @@ function EligibilityPage() {
   const [preview, setPreview] = useState<{ total: number; admitted: number; mentors?: { total: number; admitted: number } } | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [draft, setDraft] = useState({ effect: 'ALLOW', attribute: 'department', operator: 'IN', value: '', priority: 0, appliesTo: 'MENTEE' });
+  const [draft, setDraft] = useState(EMPTY_DRAFT);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [opened, setOpened] = useState(EMPTY_DRAFT);
+  useUnsavedChanges(editing ? draft !== opened : draft.picked.length > 0 || (draft.operator !== 'EXISTS' && draft.value.trim() !== ''));
 
   const api = `/api/admin/eligibility${programId ? `?programId=${encodeURIComponent(programId)}` : ''}`;
   const load = useCallback(async () => {
@@ -89,20 +103,28 @@ function EligibilityPage() {
   }, [load]);
 
   const savedMode = programId ? scope?.program?.eligibilityMode ?? 'OPEN' : scope?.orgMode ?? 'OPEN';
+  const fixed = scope?.attributes.some((a) => `attr:${a.key}` === draft.attribute && a.type === 'SELECT') ?? false;
   const draftValue = useMemo(() => {
     if (draft.operator === 'EXISTS') return draft.value !== 'false';
-    if (draft.operator === 'IN' || draft.operator === 'NOT_IN') return draft.value.split(',').map((v) => v.trim()).filter(Boolean);
-    return draft.value.trim();
-  }, [draft]);
+    // A fixed list takes only what it offers; what is typed there searches it.
+    if (fixed) return isList(draft.operator) ? draft.picked : draft.picked[0] ?? '';
+    if (isList(draft.operator)) return [...new Set([...draft.picked, ...draft.value.split(',').map((v) => v.trim()).filter(Boolean)])];
+    return draft.picked[0] ?? draft.value.trim();
+  }, [draft, fixed]);
   const draftValid = draft.operator === 'EXISTS' || (Array.isArray(draftValue) ? draftValue.length > 0 : draftValue !== '');
+
+  const ruleBody = useMemo(
+    () => ({ effect: draft.effect, attribute: draft.attribute, operator: draft.operator, value: draftValue, priority: draft.priority, appliesTo: draft.appliesTo }),
+    [draft, draftValue],
+  );
 
   // The dry run: the scope's saved rules, the pending mode and — when filled
   // in — the rule about to be added. Debounced; it reads, never writes.
   useEffect(() => {
     if (!scope) return;
     const rules = [
-      ...scope.rules.map((r) => ({ effect: r.effect, attribute: r.attribute, operator: r.operator, value: r.value, priority: r.priority, active: r.active, appliesTo: r.appliesTo ?? 'MENTEE' })),
-      ...(draftValid ? [{ ...draft, value: draftValue }] : []),
+      ...scope.rules.filter((r) => r.id !== editing).map((r) => ({ effect: r.effect, attribute: r.attribute, operator: r.operator, value: r.value, priority: r.priority, active: r.active, appliesTo: r.appliesTo ?? 'MENTEE' })),
+      ...(draftValid ? [ruleBody] : []),
     ];
     const handle = setTimeout(async () => {
       const res = await sendRequest('/api/admin/eligibility/preview', {
@@ -113,7 +135,7 @@ function EligibilityPage() {
       setPreview(res.ok ? await res.json() : null);
     }, 300);
     return () => clearTimeout(handle);
-  }, [scope, mode, draft, draftValue, draftValid, programId]);
+  }, [scope, mode, ruleBody, draftValid, programId, editing]);
 
   const labelOf = (attribute: string) => {
     if (attribute.startsWith('attr:')) {
@@ -143,12 +165,63 @@ function EligibilityPage() {
   };
 
   const addRule = async () => {
-    const ok = await call({ method: 'POST', body: JSON.stringify({ programId, ...draft, value: draftValue }) });
-    if (ok) setDraft((d) => ({ ...d, value: '' }));
+    const ok = editing
+      ? await call({ method: 'PATCH', body: JSON.stringify({ ruleId: editing, rule: ruleBody }) })
+      : await call({ method: 'POST', body: JSON.stringify({ programId, ...ruleBody }) });
+    if (!ok) return;
+    setDraft((d) => (editing ? EMPTY_DRAFT : { ...d, value: '', picked: [] }));
+    setEditing(null);
   };
+
+  const attributeOf = (attribute: string) => scope?.attributes.find((a) => `attr:${a.key}` === attribute);
+  const choicesOf = (attribute: string): string[] => {
+    const a = attributeOf(attribute);
+    if (a?.type !== 'SELECT') return scope?.values?.[attribute] ?? [];
+    return Array.isArray(a.options) ? a.options.filter((o): o is string => typeof o === 'string') : [];
+  };
+
+  const edit = (r: Rule) => {
+    const stored = typeof r.value === 'boolean' ? [] : (Array.isArray(r.value) ? r.value : [r.value]).map(String);
+    // A stored value may hold a comma, so it is shown as chosen, never as typed text.
+    const typed = ['GTE', 'LTE'].includes(r.operator) || ['NUMBER', 'DATE'].includes(attributeOf(r.attribute)?.type ?? '');
+    const was = {
+      effect: r.effect,
+      attribute: r.attribute,
+      operator: r.operator,
+      value: typeof r.value === 'boolean' ? String(r.value) : typed ? stored[0] ?? '' : '',
+      picked: typed ? [] : stored,
+      priority: r.priority,
+      appliesTo: r.appliesTo ?? 'MENTEE',
+    };
+    setDraft(was);
+    setOpened(was);
+    setEditing(r.id);
+    setError('');
+    document.getElementById('eligibility-form')?.scrollIntoView({ block: 'center' });
+  };
+  const stopEditing = () => { setEditing(null); setDraft(EMPTY_DRAFT); setError(''); };
+
+  const choices = choicesOf(draft.attribute);
+  const typedPart = (draft.value.split(',').pop() ?? '').trim();
+  // What is chosen always shows, even a value nobody has any more.
+  const found = choices.filter((v) => !draft.picked.includes(v) && (!typedPart || matchesSearch(typedPart, [v])));
+  const offered = [...draft.picked, ...found.slice(0, CHOICES_SHOWN)];
+  const asksValue = draft.operator !== 'EXISTS' && !['NUMBER', 'DATE'].includes(attributeOf(draft.attribute)?.type ?? '') && !['GTE', 'LTE'].includes(draft.operator);
+  const toggle = (value: string) => {
+    const on = draft.picked.includes(value);
+    if (!isList(draft.operator)) return setDraft({ ...draft, picked: on ? [] : [value], value: '' });
+    // The half-typed word was the search for this value.
+    const rest = draft.value.includes(',') ? draft.value.slice(0, draft.value.lastIndexOf(',') + 1) : '';
+    setDraft({ ...draft, picked: on ? draft.picked.filter((v) => v !== value) : [...draft.picked, value], value: on ? draft.value : rest });
+  };
+  const operators = (() => {
+    const fitting: string[] = operatorsFor(attributeOf(draft.attribute)?.type);
+    return fitting.includes(draft.operator) ? fitting : [...fitting, draft.operator];
+  })();
 
   const deleteRule = async (r: Rule) => {
     if (!(await confirm({ message: interpolate(e.deleteConfirm, { attribute: labelOf(r.attribute), active: e.active }), confirmLabel: t.common.delete, danger: true }))) return;
+    if (editing === r.id) stopEditing();
     await call({ method: 'DELETE' }, `/api/admin/eligibility?ruleId=${encodeURIComponent(r.id)}`);
   };
 
@@ -175,9 +248,14 @@ function EligibilityPage() {
       </td>
       <td role="cell" className="py-1.5 text-right">
         {editable && (
-          <button type="button" aria-label={t.common.delete} disabled={busy} className="text-gray-400 hover:text-red-600" onClick={() => deleteRule(r)}>
+          <span className="inline-flex gap-1">
+          <button type="button" aria-label={interpolate(e.editRule, { attribute: labelOf(r.attribute) })} title={t.common.edit} disabled={busy} className="p-1.5 text-gray-400 hover:text-blue-600" data-testid={`eligibility-edit-${r.id}`} onClick={() => edit(r)}>
+            <Pencil className="h-4 w-4" />
+          </button>
+          <button type="button" aria-label={t.common.delete} disabled={busy} className="p-1.5 text-gray-400 hover:text-red-600" onClick={() => deleteRule(r)}>
             <Trash2 className="h-4 w-4" />
           </button>
+          </span>
         )}
       </td>
     </tr>
@@ -263,7 +341,7 @@ function EligibilityPage() {
           scope && table(scope.rules, true, 'eligibility-rules')
         )}
 
-        <div onKeyDown={fieldKeys} className="mt-4 flex flex-wrap items-end gap-2">
+        <div id="eligibility-form" onKeyDown={fieldKeys} className="mt-4 flex flex-wrap items-end gap-2">
           <label className="flex flex-col text-xs text-gray-600 dark:text-gray-300">
             {e.effect}
             <select data-testid="eligibility-effect" className={inputClass} value={draft.effect} onChange={(ev) => setDraft({ ...draft, effect: ev.target.value })}>
@@ -279,34 +357,38 @@ function EligibilityPage() {
           </label>
           <label className="flex flex-col text-xs text-gray-600 dark:text-gray-300">
             {e.attribute}
-            <select data-testid="eligibility-attribute" className={inputClass} value={draft.attribute} onChange={(ev) => setDraft({ ...draft, attribute: ev.target.value })}>
+            <select data-testid="eligibility-attribute" className={inputClass} value={draft.attribute} onChange={(ev) => setDraft({ ...draft, attribute: ev.target.value, operator: operatorsFor(attributeOf(ev.target.value)?.type).includes(draft.operator as never) ? draft.operator : operatorsFor(attributeOf(ev.target.value)?.type)[0], value: '', picked: [] })}>
               {scope?.fields.map((f) => <option key={f} value={f}>{labelOf(f)}</option>)}
               {scope?.attributes.map((a) => <option key={a.key} value={`attr:${a.key}`}>{attributeLabel(a, locale)}</option>)}
             </select>
           </label>
           <label className="flex flex-col text-xs text-gray-600 dark:text-gray-300">
             {e.operator}
-            <select data-testid="eligibility-operator" className={inputClass} value={draft.operator} onChange={(ev) => setDraft({ ...draft, operator: ev.target.value, value: '' })}>
-              {scope?.operators.map((o) => <option key={o} value={o}>{opLabel(o)}</option>)}
+            <select data-testid="eligibility-operator" className={inputClass} value={draft.operator} onChange={(ev) => setDraft({ ...draft, operator: ev.target.value, value: '', picked: isList(ev.target.value) || ev.target.value === 'EQUALS' ? draft.picked.slice(0, isList(ev.target.value) ? undefined : 1) : [] })}>
+              {operators.map((o) => <option key={o} value={o}>{opLabel(o)}</option>)}
             </select>
           </label>
-          <label className="flex flex-col text-xs text-gray-600 dark:text-gray-300">
-            {e.value}
-            {draft.operator === 'EXISTS' ? (
+          {draft.operator === 'EXISTS' ? (
+            <label className="flex flex-col text-xs text-gray-600 dark:text-gray-300">
+              {e.value}
               <select data-testid="eligibility-value" className={inputClass} value={draft.value || 'true'} onChange={(ev) => setDraft({ ...draft, value: ev.target.value })}>
                 <option value="true">{e.yes}</option>
                 <option value="false">{e.no}</option>
               </select>
-            ) : (
+            </label>
+          ) : !asksValue ? (
+            <label className="flex flex-col text-xs text-gray-600 dark:text-gray-300">
+              {e.value}
               <input
                 data-testid="eligibility-value"
+                type={attributeOf(draft.attribute)?.type === 'DATE' ? 'date' : 'text'}
+                inputMode={attributeOf(draft.attribute)?.type === 'DATE' ? undefined : 'decimal'}
                 className={inputClass}
                 value={draft.value}
-                placeholder={draft.operator === 'IN' || draft.operator === 'NOT_IN' ? e.listPlaceholder : ''}
                 onChange={(ev) => setDraft({ ...draft, value: ev.target.value })}
               />
-            )}
-          </label>
+            </label>
+          ) : null}
           <label className="flex flex-col text-xs text-gray-600 dark:text-gray-300">
             {e.priority}
             <input
@@ -317,9 +399,48 @@ function EligibilityPage() {
               onChange={(ev) => setDraft({ ...draft, priority: Number(ev.target.value) || 0 })}
             />
           </label>
+          {asksValue && (
+            <div role="group" aria-label={e.value} className="basis-full space-y-2" data-testid="eligibility-values">
+              {offered.length > 0 && (
+                <>
+                  <p className="text-xs text-gray-600 dark:text-gray-300">{fixed ? e.valuesPick : isList(draft.operator) ? e.valuesMany : e.valuesOne}</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {offered.map((v) => {
+                      const on = draft.picked.includes(v);
+                      return (
+                        <button
+                          key={v}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => toggle(v)}
+                          className={`max-w-full truncate rounded-full border px-3 py-1 text-sm ${on ? 'border-blue-600 bg-blue-600 text-white' : 'border-gray-300 text-gray-700 hover:border-blue-500 dark:border-gray-700 dark:text-gray-300'}`}
+                        >
+                          {v}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {found.length > CHOICES_SHOWN && <p className="text-xs text-gray-500">{interpolate(e.valuesMore, { n: found.length - CHOICES_SHOWN })}</p>}
+                </>
+              )}
+              {(!fixed || choices.length > CHOICES_SHOWN) && (
+                <label className="flex max-w-sm flex-col text-xs text-gray-600 dark:text-gray-300">
+                  {fixed ? e.valuesSearch : isList(draft.operator) ? e.valuesOther : e.value}
+                  <input
+                    data-testid="eligibility-value"
+                    className={inputClass}
+                    value={draft.value}
+                    placeholder={!fixed && isList(draft.operator) ? e.listPlaceholder : ''}
+                    onChange={(ev) => setDraft({ ...draft, value: ev.target.value, picked: fixed || isList(draft.operator) ? draft.picked : [] })}
+                  />
+                </label>
+              )}
+            </div>
+          )}
           <Button type="button" size="sm" data-enter data-testid="eligibility-add" loading={busy} disabled={!draftValid} onClick={addRule}>
-            {e.add}
+            {editing ? e.saveRule : e.add}
           </Button>
+          {editing && <Button type="button" size="sm" variant="outline" data-escape onClick={stopEditing}>{t.common.cancel}</Button>}
         </div>
         {error && <p className="mt-2 text-xs text-red-600" role="alert">{error}</p>}
         <p className="mt-2 text-xs text-gray-500">{e.precedence}</p>

@@ -18,6 +18,9 @@ import { resolveOrgId } from '@/lib/orgScope';
 import { acceptanceReport } from '@/lib/mentoringAgreement';
 import { GET as mentorshipsGET } from '@/app/api/mentorship/route';
 import { GET as candidatesGET } from '@/app/api/candidates/route';
+import { GET as formAnswersGET } from '@/app/api/admin/forms/[id]/answers/route';
+import { formAnswersSheet, peopleAnswering } from '@/lib/reports/formAnswersSheet';
+import type { AnswersOverview } from '@/lib/forms/answersOverview';
 import { GET as projectsGET } from '@/app/api/projects/route';
 import { GET as offersGET } from '@/app/api/offers/route';
 import { GET as requisitionsGET } from '@/app/api/requisitions/route';
@@ -72,7 +75,7 @@ import { AFFILIATE_ADMIN_EXPORTS, affiliateAdminCsv } from '@/lib/affiliateAdmin
 // paged candidate list, stay free to view. REPORT_EXPORT sells the file — the
 // whole filtered set in one workbook — not the right to read one's own data.
 
-const DATASETS = ['candidates', 'analytics', 'analytics-full', 'contributor-terms', 'skills-gap', 'placements', 'requisitions', 'offers', 'companies', 'mentorships', 'company-inquiries', 'mentors', 'users', 'agreements', 'projects', ...AFFILIATE_ADMIN_EXPORTS] as const;
+const DATASETS = ['candidates', 'analytics', 'analytics-full', 'contributor-terms', 'skills-gap', 'placements', 'requisitions', 'offers', 'companies', 'mentorships', 'company-inquiries', 'mentors', 'users', 'agreements', 'projects', 'form-answers', ...AFFILIATE_ADMIN_EXPORTS] as const;
 type Dataset = (typeof DATASETS)[number];
 
 /** Call another route handler in-process with the caller's query string. */
@@ -257,6 +260,15 @@ export async function GET(request: Request, { params }: { params: Promise<{ data
         const asked = new URL(request.url).searchParams;
         const found = projectsFound((res.body.projects ?? []) as ProjectExportRow[], asked.get('search') ?? '');
         return csvFile(dataset, toCsv(projectsSheet(projectsWithin(found, knownValue(asked.get('status') ?? '', PROJECT_FILTERS, '')), t), locale));
+      }
+      case 'form-answers': {
+        // The screen's own route: its permission, tenant and capability checks are the file's too.
+        const asked = new URL(request.url).searchParams;
+        const res = await formAnswersGET(request, { params: Promise.resolve({ id: asked.get('form') ?? '' }) });
+        if (!res.ok) return NextResponse.json({ error: 'Export failed' }, { status: res.status });
+        const overview = (await res.json()) as AnswersOverview;
+        const people = peopleAnswering(overview.people, { answer: asked.get('answer') ?? '', search: asked.get('search') ?? '' });
+        return csvFile(dataset, toCsv(formAnswersSheet(overview, people, t, locale), locale));
       }
       case 'mentors': {
         const blocked = await requireCapability(orgId, 'mentorship');

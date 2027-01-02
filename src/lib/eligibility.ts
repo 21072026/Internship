@@ -132,3 +132,32 @@ export async function previewAdmission(
     mentors: { total: mentors.size, admitted: countAdmitted(mode, rules, [...mentors.values()], 'MENTOR') },
   };
 }
+
+const VALUES_OFFERED = 100;
+
+/**
+ * What people of the organisation have in the fields a rule can read, most common
+ * first, so a rule is written in their spelling and not from memory. Keyed like a
+ * rule's `attribute`.
+ */
+export async function valuesInUse(orgId: string): Promise<Record<string, string[]>> {
+  const people = { orgId, role: { in: ['MENTEE' as const, 'MENTOR' as const] } };
+  const [columns, attributes] = await Promise.all([
+    Promise.all(ELIGIBILITY_USER_FIELDS.map(async (field) => {
+      const rows = await prisma.user.groupBy({ by: [field], where: { ...people, [field]: { not: null } }, _count: { _all: true } });
+      return [field, rows.map((r) => ({ value: (r as Record<string, unknown>)[field] as string, n: r._count._all }))] as const;
+    })),
+    prisma.orgAttribute.findMany({ where: { orgId, appliesTo: 'USER', type: 'TEXT' }, select: { id: true, key: true } }),
+  ]);
+  const own = attributes.length
+    ? await prisma.userAttributeValue.groupBy({ by: ['attributeId', 'value'], where: { orgId, attributeId: { in: attributes.map((a) => a.id) } }, _count: { _all: true } })
+    : [];
+  const lists = [
+    ...columns,
+    ...attributes.map((a) => [`attr:${a.key}`, own.filter((r) => r.attributeId === a.id).map((r) => ({ value: r.value, n: r._count._all }))] as const),
+  ];
+  return Object.fromEntries(lists.map(([key, rows]) => [
+    key,
+    rows.filter((r) => r.value.trim()).sort((a, b) => b.n - a.n || a.value.localeCompare(b.value)).slice(0, VALUES_OFFERED).map((r) => r.value),
+  ]));
+}

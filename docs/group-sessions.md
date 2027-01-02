@@ -61,6 +61,15 @@ organization's `meetingReminderLeadsMinutes`, else a day and an hour before — 
 each following the person's `meeting_reminders` choices. There is no stamp on the session: the ledger's dedupe key (session,
 start, lead, person) is the single shot, so a session that moved is reminded again.
 
+## After the session
+
+- "Mark the rest as attended" (`PATCH /api/events/[id]/attendance` with `{ unmarked: 'ATTENDED' }`) touches only
+  people without a mark; a no-show already marked stays one.
+- Somebody who came without signing up is added by the host (`/api/events/[id]/walk-ins`, `recordWalkIn()`) as
+  registered and attended. The places limit does not apply: the person was there.
+- A person's page (administrator, and the mentor of the pair) lists their sessions through
+  `GET /api/users/[id]/group-sessions`.
+
 ## Video
 
 JaaS is 1:1 only (`src/lib/meetingRoom.ts`), so a group session without a pasted link falls

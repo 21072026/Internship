@@ -381,6 +381,55 @@ test.describe('group sessions', () => {
     await hostContext.close();
   });
 
+  test('a past session is ticked off in one step and copied for the next date', async ({ page }) => {
+    test.setTimeout(120_000);
+    const event = await prisma.programEvent.create({
+      data: {
+        orgId, hostId: ids.host, createdById: ids.host, title: 'Monthly circle', startsAt: new Date(Date.now() - 2 * 3600_000), timeZone: 'Europe/Berlin',
+        durationMinutes: 75, capacity: 8, audience: 'MENTEES', location: 'Room 4', publishedAt: new Date(),
+        registrations: { create: [{ userId: ids.a, state: 'REGISTERED' }, { userId: ids.b, state: 'REGISTERED' }, { userId: ids.c, state: 'REGISTERED', attendance: 'NO_SHOW' }] },
+      },
+      select: { id: true },
+    });
+    await signInAndSettle(page, emails.admin, PASSWORD, '/admin');
+    await gotoSettled(page, `/admin/events?event=${event.id}`);
+    const list = page.getByTestId(`event-participant-list-${event.id}`);
+    await expect(list.getByRole('link', { name: 'Events a', exact: true })).toHaveAttribute('href', `/admin/candidates/${ids.a}`);
+    await list.getByTestId(`event-attended-rest-${event.id}`).click();
+    await expect(list.getByTestId(`event-attendance-${ids.a}`)).toHaveValue('ATTENDED');
+    // The person's own page reads the same mark.
+    await expect.poll(async () => (await (await page.request.get(`/api/users/${ids.a}/group-sessions`)).json()).sessions.find((s: { id: string }) => s.id === event.id)?.attendance).toBe('ATTENDED');
+    // A mark somebody set by hand stays.
+    await expect(list.getByTestId(`event-attendance-${ids.c}`)).toHaveValue('NO_SHOW');
+    await expect(list.getByTestId(`event-attended-rest-${event.id}`)).toHaveCount(0);
+
+    // Somebody came without signing up: offered by name, recorded as present, and no longer offered.
+    emails.walker = uniqueEmail('events-walker');
+    ids.walker = (await seedUser(emails.walker, PASSWORD, 'MENTEE', 'Events walker', orgId)).id;
+    await list.getByTestId(`event-walk-in-${event.id}`).click();
+    await chooseOption(list, 'event-walk-in', { value: ids.walker, label: 'Events walker' });
+    await expect(list.getByTestId(`event-attendance-${ids.walker}`)).toHaveValue('ATTENDED');
+    expect((await page.request.post(`/api/events/${event.id}/walk-ins`, { data: { userId: ids.walker } })).status()).toBe(404);
+    expect((await page.request.post(`/api/events/${event.id}/walk-ins`, { data: { userId: ids.otherMentor } })).status()).toBe(404);
+    const held = await prisma.eventRegistration.count({ where: { eventId: event.id, state: 'REGISTERED' } });
+    expect(held).toBe(4);
+    expect(await prisma.notification.count({ where: { userId: ids.walker } })).toBe(0);
+
+    await page.getByTestId(`event-copy-${event.id}`).click();
+    await expect(page.getByTestId('event-title')).toHaveValue('Monthly circle');
+    await expect(page.getByTestId('event-location')).toHaveValue('Room 4');
+    await expect(page.getByTestId('event-starts-at')).toHaveValue('');
+    await page.getByTestId('event-starts-at').fill('2036-05-06T18:00');
+    await page.getByTestId('event-create-submit').click();
+    await expect.poll(() => prisma.programEvent.findFirst({ where: { orgId, title: 'Monthly circle', id: { not: event.id } }, select: { durationMinutes: true, capacity: true, hostId: true } })).toEqual({ durationMinutes: 75, capacity: 8, hostId: ids.host });
+
+    await gotoSettled(page, `/admin/candidates/${ids.a}`);
+    await expect(page.getByTestId(`person-session-${event.id}`)).toContainText('Attended');
+    await page.context().clearCookies();
+    await signInAndSettle(page, emails.otherMentor, PASSWORD, '/mentor');
+    expect((await page.request.get(`/api/users/${ids.a}/group-sessions`)).status()).toBe(404);
+  });
+
   test('a GROUP_SESSION journey step publishes its session and invites the pair; the calendar shows it', async ({ playwright }) => {
     test.setTimeout(120_000);
     const admin = await as(playwright, 'admin');

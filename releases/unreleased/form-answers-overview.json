@@ -1,0 +1,18 @@
+{
+  "bump": "minor",
+  "changelog": "**All answers to a form on one page** — `/admin/forms/[id]/answers` counts every possible answer per question, lists who gave it (a bar filters the people) and exports the list as CSV (`/api/admin/export/form-answers`). Latest answer per person across every version; questions no longer asked keep their answers. For a profile form the page also counts the people with open questions and reminds them (`POST /api/admin/forms/[id]/remind`, event `form.remind`, at most once a day; dormant first contacts and finished mentees are left out).",
+  "notes": {
+    "en": [
+      "Forms: see everybody's answers to a form on one page, with a count per answer. Choose an answer to see who gave it, and download the list as CSV.",
+      "For a profile form you can remind everybody who still has questions open."
+    ],
+    "tr": [
+      "Formlar: bir formun bütün cevaplarını tek sayfada, cevap başına sayısıyla gör. Bir cevabı seçince kimin verdiğini görürsün, listeyi CSV olarak indirebilirsin.",
+      "Profil formunda açık sorusu kalan herkese hatırlatma gönderebilirsin."
+    ],
+    "de": [
+      "Formulare: alle Antworten auf ein Formular auf einer Seite, mit Anzahl je Antwort. Wähle eine Antwort, um zu sehen, wer sie gegeben hat, und lade die Liste als CSV herunter.",
+      "Bei einem Profilformular kannst du alle erinnern, die noch Fragen offen haben."
+    ]
+  }
+}

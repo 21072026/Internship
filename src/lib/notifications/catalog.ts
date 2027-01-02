@@ -512,6 +512,8 @@ export const NOTIFICATION_EVENTS = [
   { key: 'agreement.review', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp'], delivery: 'immediate', link: 'relation', params: [] },
   // An admin asks those who have not accepted the version in force, once a day at most (src/lib/agreementReminder.ts).
   { key: 'agreement.remind', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'relation', params: ['count'] },
+  // An admin asks those who left the programme's own profile questions open, once a day at most (src/lib/forms/answerReminder.ts).
+  { key: 'form.remind', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'ownQuestions', params: [] },
   // Program journey steps (#1852): in-app only — the daily sweep delivers each
   // step to the pair once, under the recipient's `mentorship` preference
   // (src/lib/programJourney.ts). No mail: #1703's automation engine owns that.

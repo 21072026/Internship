@@ -39,6 +39,7 @@ import { KudosPanel } from '@/components/KudosPanel';
 import { ContactActions } from '@/components/ContactActions';
 import { RelationLifecycleControls } from '@/components/RelationLifecycleControls';
 import { effectiveLifecycleState } from '@/lib/relationLifecycle';
+import { PersonGroupSessions } from '@/components/events/PersonGroupSessions';
 import { UserActivityPanel } from '@/components/UserActivityPanel';
 import { DocumentsManager } from '@/components/DocumentsManager';
 import { CertificateGenerator } from '@/components/CertificateGenerator';
@@ -945,6 +946,7 @@ export default function MenteeDetailPage() {
           )}
 
           {/* Activity feed sits last — it's the least frequently acted-on panel. */}
+          <PersonGroupSessions userId={relation.mentee.id} board="/mentor/events" />
           <UserActivityPanel userId={relation.mentee.id} flagInactive />
         </div>
       </div>

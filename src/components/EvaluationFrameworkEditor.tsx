@@ -12,7 +12,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Plus, Trash2 } from 'lucide-react';
-import { useT } from '@/i18n/client';
+import { useLocale, useT } from '@/i18n/client';
+import { firstText, keyFrom } from '@/lib/technicalKey';
 import { locales, type Locale } from '@/i18n/config';
 import { EVALUATION_SCOPES, type EvaluationScope } from '@/lib/evaluation';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
@@ -34,6 +35,7 @@ type ScopeState = { isCustom: boolean; rows: Row[]; base?: string };
 
 export function EvaluationFrameworkEditor() {
   const t = useT();
+  const locale = useLocale();
   const [state, setState] = useState<Record<EvaluationScope, ScopeState>>({
     MENTEE: { isCustom: false, rows: [] },
     MENTOR: { isCustom: false, rows: [] },
@@ -95,10 +97,19 @@ export function EvaluationFrameworkEditor() {
       // A built-in row the admin never edited is sent with the dictionary
       // wording in every language — the moment a framework becomes the org's
       // own, its labels have to live in the org's own data.
-      const criteria = state[scope].rows
-        .filter((r) => r.key.trim())
+      // A new one is named after its text; the same text as a retired one brings that back.
+      const taken = state[scope].rows.map((r) => r.key).filter(Boolean);
+      const named = state[scope].rows.flatMap((r) => {
+        if (r.key) return [r];
+        const text = firstText(r.labels);
+        if (!text) return [];
+        const key = keyFrom(text, taken) || keyFrom('criterion', taken);
+        taken.push(key);
+        return [{ ...r, key }];
+      });
+      const criteria = named
         .map((r, i) => ({
-          key: r.key.trim(),
+          key: r.key,
           labels: r.builtIn && !Object.values(r.labels).some((v) => v?.trim())
             ? Object.fromEntries(locales.map((l) => [l, builtInLabel(r.key)]))
             : Object.fromEntries(
@@ -148,13 +159,7 @@ export function EvaluationFrameworkEditor() {
               {state[scope].rows.map((row, i) => (
                 <div key={i} className="rounded-lg border border-gray-200 dark:border-gray-700 p-3">
                   <div className="flex items-center gap-2 mb-2">
-                    <input
-                      value={row.key}
-                      onChange={(e) => patchRow(scope, i, { key: e.target.value })}
-                      placeholder={t.evaluationFramework.keyPlaceholder}
-                      aria-label={t.evaluationFramework.key}
-                      className="w-40 rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-800 px-2 py-1 text-sm font-mono"
-                    />
+                    <span className="min-w-0 truncate text-sm font-medium text-gray-700 dark:text-gray-200">{row.builtIn ? builtInLabel(row.key) : row.labels[locale]?.trim() || firstText(row.labels) || i + 1}</span>
                     <May permission="org.settings.write"><button
                       type="button"
                       onClick={() => removeRow(scope, i)}

@@ -14,6 +14,9 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { StarterPackCard } from '@/components/admin/StarterPackCard';
 import { RelativeTime } from '@/components/ui/RelativeTime';
+import { DayListField } from '@/components/admin/DayListField';
+import { ReminderLeadsField } from '@/components/admin/ReminderLeadsField';
+import { parseBlackoutDates } from '@/lib/notificationChannelPrefs';
 import { SettingProvenance } from '@/components/admin/SettingProvenance';
 import type { SettingSource } from '@/lib/settings';
 import { fillTemplate } from '@/components/ui/fillTemplate';
@@ -735,7 +738,7 @@ export default function AdminSettingsPage() {
                 <SettingProvenance settingKey="reminderDays" source={sources.reminderDays} onReverted={load} />
                   </>
                 )}
-                <Input label={t.settings.meetingReminderLeads} value={meetingLeads} placeholder="1440, 60" onChange={(e) => setMeetingLeads(e.target.value)} hint={t.settings.meetingReminderLeadsHint} data-testid="meeting-reminder-leads" />
+                <ReminderLeadsField label={t.settings.meetingReminderLeads} value={meetingLeads} onChange={setMeetingLeads} hint={t.settings.meetingReminderLeadsHint} />
                 <SettingProvenance settingKey="meetingReminderLeadsMinutes" source={sources.meetingReminderLeadsMinutes} onReverted={load} />
               </div>
               {verticalHasCapability(vertical, 'mentorship') && (
@@ -748,7 +751,14 @@ export default function AdminSettingsPage() {
                 </>
               )}
               <div>
-                <Input label={t.settings.notificationBlackoutDates} value={blackoutDates} onChange={(e) => setBlackoutDates(e.target.value)} hint={t.settings.notificationBlackoutDatesHint} placeholder="2026-12-24, 2026-12-31" data-testid="notification-blackout-dates" />
+                <DayListField
+                  label={t.settings.notificationBlackoutDates}
+                  hint={t.settings.notificationBlackoutDatesHint}
+                  value={parseBlackoutDates(blackoutDates).map((date) => ({ date, label: date }))}
+                  onChange={(days) => setBlackoutDates(days.map((d) => d.date).join(', '))}
+                  max={90}
+                  testId="notification-blackout-dates"
+                />
                 <SettingProvenance settingKey="notificationBlackoutDates" source={sources.notificationBlackoutDates} onReverted={load} />
               </div>
               <label className="flex items-center gap-2 text-sm text-gray-700">

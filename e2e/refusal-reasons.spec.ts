@@ -23,13 +23,14 @@ test.describe('Why a save was refused', () => {
 
   test('settings: the refused field is named, its tab opens and it has the cursor', async ({ page }) => {
     await signInAndSettle(page, admin, PASSWORD, '/admin');
-    await page.goto('/admin/settings?tab=notifications');
-    const field = page.getByTestId('meeting-reminder-leads');
-    await field.fill('one day');
-    await page.getByRole('tab', { name: 'General' }).click();
+    await page.goto('/admin/settings?tab=general');
+    // An address the browser lets through and the server does not.
+    const field = page.getByLabel('Support email');
+    await field.fill('help@desk');
+    await page.getByRole('tab', { name: 'Notifications' }).click();
     await expect(field).toBeHidden();
     await page.getByRole('button', { name: 'Save settings' }).click();
-    await expect(page.getByTestId('settings-save-error')).toContainText('Meeting reminders');
+    await expect(page.getByTestId('settings-save-error')).toContainText('Support email');
     await expect(field).toBeFocused();
     expect(await prisma.setting.count({ where: { orgId } })).toBe(0);
   });

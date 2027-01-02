@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
-import { requirePermission, type Permission } from '@/lib/authz';
+import { requirePermission, sessionCan, type Permission } from '@/lib/authz';
 import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
 import { requireCapability } from '@/lib/capabilityGate';
 import { logActivity } from '@/lib/activity';
+import { valuesInUse } from '@/lib/eligibility';
 import { ELIGIBILITY_OPERATORS, ELIGIBILITY_USER_FIELDS, MAX_RULES_PER_SCOPE, isEligibilityMode, parseRuleInput } from '@/lib/eligibilityRule';
 
 // Programme eligibility rules (#1945): the builder's API. One scope per call —
@@ -36,6 +37,12 @@ async function gate(request: Request, permission: Permission, programId: string 
 
 const ruleSelect = { id: true, programId: true, appliesTo: true, effect: true, attribute: true, operator: true, value: true, priority: true, active: true, createdAt: true } as const;
 
+/** A User column always exists; an `attr:<key>` has to be this organisation's. */
+async function attributeExists(orgId: string, attribute: string): Promise<boolean> {
+  if (!attribute.startsWith('attr:')) return true;
+  return !!(await prisma.orgAttribute.findFirst({ where: { orgId, key: attribute.slice(5), appliesTo: 'USER' }, select: { id: true } }));
+}
+
 function programIdOf(request: Request): string | null {
   return new URL(request.url).searchParams.get('programId') || null;
 }
@@ -47,7 +54,7 @@ export async function GET(request: Request) {
   const g = await gate(request, 'program.read', programId);
   if ('error' in g) return g.error;
   return withTenantScope(g.session, async () => {
-    const [org, program, rules, attributes, programs] = await Promise.all([
+    const [org, program, rules, attributes, programs, values] = await Promise.all([
       prisma.organization.findUnique({ where: { id: g.orgId }, select: { eligibilityMode: true } }),
       programId ? prisma.cohort.findFirst({ where: { id: programId, orgId: g.orgId }, select: { id: true, name: true, eligibilityMode: true } }) : null,
       prisma.programEligibilityRule.findMany({
@@ -55,8 +62,10 @@ export async function GET(request: Request) {
         orderBy: [{ priority: 'desc' }, { createdAt: 'asc' }],
         select: ruleSelect,
       }),
-      prisma.orgAttribute.findMany({ where: { orgId: g.orgId, appliesTo: 'USER' }, orderBy: { sortOrder: 'asc' }, select: { key: true, labelEn: true, labelTr: true, labelDe: true, type: true } }),
+      prisma.orgAttribute.findMany({ where: { orgId: g.orgId, appliesTo: 'USER' }, orderBy: { sortOrder: 'asc' }, select: { key: true, labelEn: true, labelTr: true, labelDe: true, type: true, options: true } }),
       prisma.cohort.findMany({ where: { orgId: g.orgId }, orderBy: { createdAt: 'desc' }, select: { id: true, name: true, eligibilityMode: true } }),
+      // What people across the organisation wrote: not for the administrator of one programme.
+      sessionCan(g.session, 'user.read', { orgId: g.orgId }).then((may) => (may ? valuesInUse(g.orgId) : {})),
     ]);
     return NextResponse.json({
       orgMode: org?.eligibilityMode ?? 'OPEN',
@@ -67,6 +76,7 @@ export async function GET(request: Request) {
       fields: ELIGIBILITY_USER_FIELDS,
       operators: ELIGIBILITY_OPERATORS,
       attributes,
+      values,
     });
   });
 }
@@ -81,9 +91,8 @@ export async function POST(request: Request) {
   if (!parsed.ok) return NextResponse.json({ error: 'Invalid rule', code: parsed.code }, { status: 400 });
   const { rule } = parsed;
   return withTenantScope(g.session, async () => {
-    if (rule.attribute.startsWith('attr:')) {
-      const exists = await prisma.orgAttribute.findFirst({ where: { orgId: g.orgId, key: rule.attribute.slice(5), appliesTo: 'USER' }, select: { id: true } });
-      if (!exists) return NextResponse.json({ error: 'This organization has no such attribute', code: 'unknown_attribute' }, { status: 400 });
+    if (!(await attributeExists(g.orgId, rule.attribute))) {
+      return NextResponse.json({ error: 'This organization has no such attribute', code: 'unknown_attribute' }, { status: 400 });
     }
     if ((await prisma.programEligibilityRule.count({ where: { orgId: g.orgId, programId } })) >= MAX_RULES_PER_SCOPE) {
       return NextResponse.json({ error: 'Too many rules', code: 'too_many_rules' }, { status: 400 });
@@ -107,9 +116,11 @@ export async function POST(request: Request) {
 const patchSchema = z.union([
   z.strictObject({ programId: z.string().min(1).nullable().optional(), mode: z.string() }),
   z.strictObject({ ruleId: z.string().min(1), active: z.boolean() }),
+  z.strictObject({ ruleId: z.string().min(1), rule: z.record(z.string(), z.unknown()) }),
 ]);
 
-// PATCH { programId?, mode } — switch a scope OPEN/RULES; { ruleId, active } — pause a rule.
+// PATCH { programId?, mode } — switch a scope OPEN/RULES; { ruleId, active } — pause a rule;
+// { ruleId, rule } — write it anew (the same fields POST takes; scope and active stay).
 export async function PATCH(request: Request) {
   const parsed = patchSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
@@ -140,9 +151,29 @@ export async function PATCH(request: Request) {
   if (!row) return NextResponse.json({ error: 'Not found' }, { status: 404 });
   const g = row.programId ? await gate(request, 'program.write', row.programId) : g0;
   if ('error' in g) return g.error;
+  if ('rule' in data) {
+    const written = parseRuleInput(data.rule);
+    if (!written.ok) return NextResponse.json({ error: 'Invalid rule', code: written.code }, { status: 400 });
+    const { rule } = written;
+    return withTenantScope(g.session, async () => {
+      if (!(await attributeExists(g.orgId, rule.attribute))) return NextResponse.json({ error: 'This organization has no such attribute', code: 'unknown_attribute' }, { status: 400 });
+      const { count } = await prisma.programEligibilityRule.updateMany({ where: { id: data.ruleId, orgId: g.orgId }, data: rule });
+      if (count === 0) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+      await logActivity({
+        action: 'eligibility.rule_updated',
+        actorId: g.session.user.id,
+        targetType: 'programEligibilityRule',
+        targetId: data.ruleId,
+        detail: `${rule.effect} ${rule.attribute} ${rule.operator} (priority ${rule.priority})`,
+        request,
+      });
+      return NextResponse.json({ ok: true });
+    });
+  }
+  const { active } = data;
   return withTenantScope(g.session, async () => {
-    await prisma.programEligibilityRule.updateMany({ where: { id: data.ruleId, orgId: g.orgId }, data: { active: data.active } });
-    await logActivity({ action: 'eligibility.rule_toggled', actorId: g.session.user.id, targetType: 'programEligibilityRule', targetId: data.ruleId, detail: `active -> ${data.active}`, request });
+    await prisma.programEligibilityRule.updateMany({ where: { id: data.ruleId, orgId: g.orgId }, data: { active } });
+    await logActivity({ action: 'eligibility.rule_toggled', actorId: g.session.user.id, targetType: 'programEligibilityRule', targetId: data.ruleId, detail: `active -> ${active}`, request });
     return NextResponse.json({ ok: true });
   });
 }

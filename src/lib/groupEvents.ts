@@ -146,6 +146,46 @@ export async function registerForEvent(eventId: string, userId: string, now = ne
   }
 }
 
+/**
+ * Somebody who came without a seat: nobody signs anybody else up, but who was in
+ * the room is the host's to record. Past the cap too, the person was there. The
+ * seat count keeps its meaning (REGISTERED rows), so a waiting person moves over.
+ */
+export async function recordWalkIn(eventId: string, userId: string, recordedById: string, now = new Date()): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    await lockEvent(tx, eventId);
+    const came = { state: 'REGISTERED', attendance: 'ATTENDED', attendedAt: now, attendanceRecordedById: recordedById } as const;
+    const existing = await tx.eventRegistration.findUnique({ where: { eventId_userId: { eventId, userId } }, select: { state: true } });
+    await tx.eventRegistration.upsert({
+      where: { eventId_userId: { eventId, userId } },
+      create: { eventId, userId, registeredAt: now, ...came },
+      update: { ...came, cancelledAt: null },
+    });
+    if (existing?.state !== 'REGISTERED') await tx.programEvent.updateMany({ where: { id: eventId }, data: { seatsTaken: { increment: 1 } } });
+  });
+}
+
+/**
+ * Whom a host may add at the door: the session's audience without those who hold
+ * a seat. A mentor is offered the people they mentor and the waiting list, not a
+ * list of everybody in the organisation.
+ */
+export async function walkInPeople(
+  e: { id: string; orgId: string | null; audience: string; programId: string | null; hostId: string },
+  actor: EventActor,
+): Promise<{ id: string; fullName: string }[]> {
+  const ids = await audienceUserIds(e);
+  return prisma.user.findMany({
+    where: {
+      id: { in: ids },
+      eventRegistrations: { none: { eventId: e.id, state: 'REGISTERED' } },
+      ...(actor.role === 'ADMIN' ? {} : { OR: [{ menteeRelations: { some: { mentorId: actor.userId } } }, { eventRegistrations: { some: { eventId: e.id } } }] }),
+    },
+    orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
+    select: { id: true, fullName: true },
+  });
+}
+
 export type CancelRegistrationOutcome =
   | { ok: true; wasRegistered: boolean; promoted: string[] }
   | { ok: false; code: 'not_registered' | 'event_started' };

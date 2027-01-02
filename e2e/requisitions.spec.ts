@@ -136,6 +136,21 @@ test.describe.serial('Story #806 requisitions', () => {
     await expect(form).toHaveCount(0);
     expect(await prisma.requisition.count({ where: { title: `Overfilled ${stamp}`, companyId: companyA.id } })).toBe(1);
 
+    // An option may hold a comma: one option per line.
+    await page.getByRole('button', { name: 'Create requisition' }).click();
+    await form.getByLabel('Title').fill(`Screened ${stamp}`);
+    await form.getByTestId('requisition-add-question').click();
+    for (const [lang, text] of [['EN', 'Hours?'], ['TR', 'Kaç saat?'], ['DE', 'Stunden?']]) await form.getByLabel(`Question (${lang})`).fill(text);
+    await form.getByLabel('Answer type').selectOption('SELECT');
+    await form.getByLabel('Options, one per line').fill('10, mornings\n20, any time');
+    // The skill just typed becomes a chip and moves the button: the first press still counts.
+    await form.locator('[data-testid$="-input"]').first().fill('Rust, Postgres');
+    await form.getByRole('button', { name: 'Save' }).click({ delay: 80 });
+    await expect(form).toHaveCount(0);
+    const screened = await prisma.requisition.findFirstOrThrow({ where: { title: `Screened ${stamp}`, companyId: companyA.id } });
+    expect(screened.screeningQuestions).toMatchObject([{ options: ['10, mornings', '20, any time'] }]);
+    expect(screened.requiredSkills).toEqual(['Rust', 'Postgres']);
+
     const status = async () => (await prisma.requisition.findUniqueOrThrow({ where: { id: item.id } })).status;
     await page.getByTestId(`requisition-close-${item.id}`).click();
     await expect(page.getByTestId('confirm-dialog')).toContainText(`Ask first ${stamp}`);

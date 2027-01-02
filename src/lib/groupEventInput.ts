@@ -37,7 +37,8 @@ export const updateEventSchema = z.object({
   publish: z.literal(true).optional(),
 });
 
-export const attendanceSchema = z.object({
-  userId: z.string().min(1).max(64),
-  attendance: z.enum(EVENT_ATTENDANCE_STATES).nullable(),
-});
+/** One person's mark, or `unmarked`: the same mark for everybody registered who has none yet. */
+export const attendanceSchema = z.union([
+  z.object({ userId: z.string().min(1).max(64), attendance: z.enum(EVENT_ATTENDANCE_STATES).nullable() }),
+  z.object({ unmarked: z.literal('ATTENDED') }).strict(),
+]);
