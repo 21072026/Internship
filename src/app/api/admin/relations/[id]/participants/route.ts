@@ -12,7 +12,7 @@ import { announceNewRelation } from '@/lib/relationCreate';
 import { addSeat, leaveSeat, menteesOf, participantsOf } from '@/lib/relationParticipants';
 import { GROUP_MAX_MENTEES, isParticipantRole } from '@/lib/relationShapes';
 import { assertEligibleMentor, assertNotMentored, assertSeatableMentee, assertSeatableMentor, GroupRefusal } from '@/lib/groupRelations';
-import { notify } from '@/lib/notify';
+import { notifyEvent } from '@/lib/notifications/router';
 import { getLocale } from '@/i18n/server';
 
 // The seats of one relation (#1804): who is and was in it (GET), seat someone
@@ -122,7 +122,7 @@ export async function POST(request: Request, { params }: Ctx) {
         }
       } else {
         const pairMentee = await prisma.user.findUnique({ where: { id: relation.menteeId }, select: { fullName: true } });
-        await notify(userId, 'mentorship_request.menteeAssigned', { menteeName: pairMentee?.fullName ?? '' }, `/mentor/mentees/${relation.id}`);
+        await notifyEvent(userId, 'mentorship_request.menteeAssigned', { menteeName: pairMentee?.fullName ?? '', relationId: relation.id });
       }
 
       return NextResponse.json({ participants: await participantsOf(relation) }, { status: 201 });

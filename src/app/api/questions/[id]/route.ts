@@ -5,11 +5,10 @@ import { authOptions } from '@/lib/auth';
 import { sessionCan, programOfRelation } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
-import { notify } from '@/lib/notify';
+import { notifyEvent } from '@/lib/notifications/router';
 import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
 import { inCallerTenant } from '@/lib/tenantFilter';
-import { PORTAL_LINKS } from '@/lib/portalLinks';
 
 const schema = z.object({ answer: z.string().min(1).max(4000) });
 
@@ -43,12 +42,13 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     where: { id },
     data: { answer: parsed.data.answer, answeredAt: new Date() },
   });
-  const link = q.askedById === q.relation.mentorId
-    ? `/mentor/mentees/${q.relation.id}`
-    : q.askedById === q.relation.menteeId
-      ? PORTAL_LINKS.questions
-      : `/messages/${q.relation.id}`;
-  await notify(q.askedById, 'question.answered', {}, link);
+  // An answer that is corrected later rings once: the key names the question.
+  await notifyEvent(
+    q.askedById,
+    'question.answered',
+    { relationId: q.relation.id },
+    { orgId: q.relation.orgId, dedupeKey: `question-answered:${q.id}` },
+  );
   return NextResponse.json({ question: updated });
   });
 }

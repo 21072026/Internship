@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ArrowDown, ArrowLeft, ArrowUp, Pencil } from 'lucide-react';
@@ -24,8 +24,9 @@ import {
   type StepPayload,
   type StepStatus,
 } from '@/lib/programJourneyRule';
-import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { LoadErrorCard, LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
+import { usePanelData } from '@/lib/usePanelData';
 import { sendRequest } from '@/lib/sendRequest';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { OptionsError } from '@/components/ui/OptionsError';
@@ -109,7 +110,6 @@ export default function ProgramJourneyPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [relationId, setRelationId] = useState('');
-  const [timeline, setTimeline] = useState<Map<string, TimelineRow>>(new Map());
 
   const load = useCallback(async () => {
     const got = await loadJson<{ program: { name: string; term: string | null }; steps: Step[]; relations: Pairing[] }>(`/api/admin/programs/${id}/journey`);
@@ -131,14 +131,12 @@ export default function ProgramJourneyPage() {
   const eventOptions = useOptions<{ id: string; title: string; cancelledAt: string | null; program: { id: string } | null }>('/api/events', 'events');
   const sessions = eventOptions.items.filter((e) => e.program?.id === id && !e.cancelledAt);
 
-  const loadPreview = useCallback(async () => {
-    if (!relationId) { setTimeline(new Map()); return; }
-    const res = await sendRequest(`/api/admin/programs/${id}/journey/preview?relationId=${encodeURIComponent(relationId)}`);
-    if (!res.ok) { setTimeline(new Map()); return; }
-    const rows: TimelineRow[] = (await res.json()).timeline;
-    setTimeline(new Map(rows.map((r) => [r.stepId, r])));
-  }, [id, relationId]);
-  useEffect(() => { loadPreview(); }, [loadPreview, steps]);
+  const preview = usePanelData<{ timeline: TimelineRow[] }>(relationId ? `/api/admin/programs/${id}/journey/preview?relationId=${encodeURIComponent(relationId)}` : null);
+  const timeline = useMemo(() => new Map((relationId ? preview.data?.timeline ?? [] : []).map((r) => [r.stepId, r])), [relationId, preview.data]);
+  // A saved step moves the days of the ones after it.
+  const reloadPreview = useRef(preview.reload);
+  useEffect(() => { reloadPreview.current = preview.reload; });
+  useEffect(() => { reloadPreview.current(); }, [steps]);
 
   const errorText = (code: unknown) => (typeof code === 'string' && code in T.errors ? T.errors[code as keyof typeof T.errors] : T.errors.generic);
 
@@ -265,6 +263,7 @@ export default function ProgramJourneyPage() {
             data-testid="journey-preview-relation"
           />
         )}
+        {relationId && preview.failed && <div className="mt-3"><LoadErrorLine onRetry={preview.reload} testId="journey-preview-error" /></div>}
       </Card>
 
       <Card>

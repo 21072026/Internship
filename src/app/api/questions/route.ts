@@ -6,11 +6,10 @@ import { prisma } from '@/lib/prisma';
 import { INACTIVE_RELATION_ERROR, menteeWriteClosed } from '@/lib/menteeRelation';
 import { z } from 'zod';
 import { getThreadIfAllowed, otherParticipant } from '@/lib/messaging';
-import { notify } from '@/lib/notify';
+import { notifyEvent } from '@/lib/notifications/router';
 import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
 import { inCallerTenant } from '@/lib/tenantFilter';
-import { PORTAL_LINKS } from '@/lib/portalLinks';
 
 // GET ?relationId= — questions for a thread (participants/admin).
 export async function GET(request: Request) {
@@ -58,8 +57,10 @@ export async function POST(request: Request) {
   const recipient = otherParticipant(rel, session.user.id);
   if (recipient && recipient !== session.user.id) {
     const askerName = session.user.name;
-    const link = recipient === rel.mentorId ? `/mentor/mentees/${rel.id}` : PORTAL_LINKS.questions;
-    await notify(recipient, askerName ? 'question.asked' : 'question.askedGeneric', askerName ? { from: askerName } : {}, link);
+    // Bell and mail: a question waits for a person, who may not open the app for days.
+    const about = { orgId: rel.orgId, dedupeKey: `question-asked:${q.id}` };
+    if (askerName) await notifyEvent(recipient, 'question.asked', { from: askerName, relationId: rel.id }, about);
+    else await notifyEvent(recipient, 'question.askedGeneric', { relationId: rel.id }, about);
   }
   return NextResponse.json({ question: q }, { status: 201 });
   });

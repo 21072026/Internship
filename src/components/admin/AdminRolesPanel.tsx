@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { RelativeTime } from '@/components/ui/RelativeTime';
+import { SearchSelect } from '@/components/ui/SearchSelect';
 import { useT } from '@/i18n/client';
 import { sendRequest } from '@/lib/sendRequest';
 import { usePanelData } from '@/lib/usePanelData';
@@ -129,11 +130,21 @@ export function AdminRolesPanel() {
                         </div>
                       ))}
                       <div className="flex flex-wrap items-center gap-2">
-                        <select aria-label={r.addScope} data-testid={`admin-roles-scope-${a.id}`} className={inputClass} value={pick[a.id] ?? ''} onChange={(e) => setPick({ ...pick, [a.id]: e.target.value })}>
-                          <option value="">{r.addScope}</option>
-                          {data.cohorts.map((c) => <option key={c.id} value={`cohort:${c.id}`}>{r.cohort}: {c.name}</option>)}
-                          {data.companies.map((c) => <option key={c.id} value={`company:${c.id}`}>{r.company}: {c.name}</option>)}
-                        </select>
+                        <SearchSelect
+                          small
+                          inline
+                          hideLabel
+                          className="w-64 max-w-full"
+                          label={r.addScope}
+                          testId={`admin-roles-scope-${a.id}`}
+                          value={pick[a.id] ?? ''}
+                          onChange={(scope) => setPick({ ...pick, [a.id]: scope })}
+                          options={[
+                            { value: '', label: r.addScope },
+                            ...data.cohorts.map((c) => ({ value: `cohort:${c.id}`, label: `${r.cohort}: ${c.name}` })),
+                            ...data.companies.map((c) => ({ value: `company:${c.id}`, label: `${r.company}: ${c.name}` })),
+                          ]}
+                        />
                         <button
                           type="button"
                           className="text-blue-600 hover:underline disabled:opacity-50"

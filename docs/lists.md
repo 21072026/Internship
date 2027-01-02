@@ -31,6 +31,10 @@ timestamp, and without a last tiebreaker a row can show on two pages and another
 (`src/components/ui/ListView.tsx`). Cards stay the default and the phone's only form; the choice is kept in the
 browser, not in the address, so a shared link never changes how somebody else reads the list. Same rows, same order.
 
+**Which columns.** `useListColumns('<list>', COLUMNS)` and `<ColumnPicker>` (`src/components/ui/ListColumns.tsx`) let the
+reader choose them, kept in the browser like the view. `null` means nobody chose: the list's own columns, some of them
+from a wide screen on. A chosen set shows at every width, so pass `scroll` to `<ListTable>` then.
+
 **Scroll.** `useListScroll(!loading)` puts the reader back where they were when they
 return with Back. It does nothing on a normal visit.
 

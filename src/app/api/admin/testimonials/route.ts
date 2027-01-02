@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
-import { notify } from '@/lib/notify';
+import { notifyEvent } from '@/lib/notifications/router';
 import { logActivity } from '@/lib/activity';
 import { hasConsent } from '@/lib/consent';
 import { withTenantScope } from '@/lib/orgContext';
@@ -140,7 +140,7 @@ export async function PATCH(request: Request) {
         where: { id: evaluationId },
         data: { publicExcerpt: text, excerptApprovedAt: null, publishedAt: null, sharedPublicly: false },
       });
-      await notify(evaluation.authorId, 'testimonial.approvalRequested', {}, '/testimonials/approve');
+      await notifyEvent(evaluation.authorId, 'testimonial.approvalRequested', {});
       await logActivity({
         action: 'testimonial.excerpt_drafted',
         actorId: session.user.id,

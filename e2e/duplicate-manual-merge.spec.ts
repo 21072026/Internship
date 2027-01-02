@@ -43,7 +43,7 @@ test('an admin merges two companies the scan did not find, starting from the com
     await pair.getByTestId('merge-confirm-name').fill(absorbed.name);
     await pair.getByTestId('merge-admin-password').fill(PASSWORD);
     await confirm.click();
-    await expect(page.getByTestId('merge-success')).toBeVisible();
+    await expect(page.getByTestId('toast-stack')).toContainText(/merged/i);
 
     expect(await prisma.company.count({ where: { id: absorbed.id } })).toBe(0);
     expect((await prisma.company.findUniqueOrThrow({ where: { id: kept.id } })).industry).toBe('Logistik');

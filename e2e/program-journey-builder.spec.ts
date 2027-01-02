@@ -69,7 +69,13 @@ test.describe('program journey builder', () => {
 
     // Preview against the real pair: the computed date, and nothing recorded.
     expect(await runs()).toBe(0);
+    // A preview that cannot be read says so instead of showing steps without a date.
+    const previewUrl = '**/journey/preview?*';
+    await page.route(previewUrl, (route) => route.abort('connectionfailed'));
     await page.getByTestId('journey-preview-relation').selectOption(relationId);
+    await expect(page.getByTestId('journey-preview-error')).toBeVisible();
+    await page.unroute(previewUrl);
+    await page.getByTestId('journey-preview-error-retry').click();
     await expect(page.getByTestId(`journey-preview-${step.id}`)).toHaveAttribute('data-status', 'draft');
     await page.getByTestId(`journey-toggle-${step.id}`).click();
     await expect(page.getByTestId(`journey-preview-${step.id}`)).toHaveAttribute('data-status', 'due');

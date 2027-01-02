@@ -436,7 +436,7 @@ test('compare, choose a field, keep the login; a ruled-out pair leaves the list 
     await form.getByTestId('merge-confirm-name').fill('Selin Kaya');
     await form.getByTestId('merge-admin-password').fill(ADMIN_PASSWORD);
     await form.locator('button').first().click();
-    await expect(page.getByTestId('merge-success')).toBeVisible();
+    await expect(page.getByTestId('toast-stack')).toContainText(/merged/i);
 
     const kept = await prisma.user.findUniqueOrThrow({ where: { id: typed.id } });
     expect(kept).toMatchObject({ email: ownEmail, city: 'Berlin', phone: '+49 170 1112233', department: 'Informatik' });
@@ -516,7 +516,7 @@ test('two entries of one company: compare, merge, and nothing on either is lost'
     await expect(form.getByTestId('merge-error')).toBeVisible();
     await form.getByTestId('merge-admin-password').fill(ADMIN_PASSWORD);
     await form.locator('button').first().click();
-    await expect(page.getByTestId('merge-success')).toBeVisible();
+    await expect(page.getByTestId('toast-stack')).toContainText(/merged/i);
 
     expect(await prisma.company.findUnique({ where: { id: typed.id } })).toBeNull();
     const kept = await prisma.company.findUniqueOrThrow({

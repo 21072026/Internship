@@ -11,5 +11,6 @@ export const PORTAL_LINKS = {
   weeklyReports: '/portal/goals#weekly-reports',
   kudos: '/portal/goals#kudos',
   questions: '/portal/requests#questions',
+  certificate: '/portal/journey',
   meetingRequests: '/portal/requests#meeting-requests',
 } as const;

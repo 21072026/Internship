@@ -43,14 +43,14 @@ const LOCALES = ['en', 'tr', 'de'];
 // run, and the point here is the catalogue, not that file's own invariants.
 const CATEGORIES = new Set([
   'messages', 'announcements', 'deadlines', 'digest', 'meetingReminders', 'mentorship',
-  'documents', 'weeklyReports', 'interactions', 'goalsEvaluations', 'stageUpdates', 'newsletter',
+  'documents', 'weeklyReports', 'questions', 'interactions', 'goalsEvaluations', 'stageUpdates', 'newsletter',
 ]);
 const EMAIL_GROUPS = new Set([
   'account_security', 'direct_messages', 'mentorship_lifecycle', 'pipeline_updates',
   'meeting_invites', 'meeting_reminders', 'task_reminders', 'digests', 'reports_analytics',
   'opportunities', 'inbound_requests', 'newsletter', 'surveys', 'announcements',
 ]);
-const LINK_KINDS = new Set(['relation', 'thread', 'mentee', 'support', 'supportQueue', 'employerQueue', 'inquiryQueue', 'inquiry', 'mentorApplicationQueue', 'signupQueue', 'planQueue', 'mentorshipRequests', 'ownDocuments', 'expiredInvitations', 'messages', 'billing', 'project', 'dashboard', 'requisition', 'feedbackReport', 'groupSession', 'interviewPanel', 'interviewRequest', 'weeklyReports']);
+const LINK_KINDS = new Set(['relation', 'thread', 'mentee', 'support', 'supportQueue', 'employerQueue', 'inquiryQueue', 'inquiry', 'mentorApplicationQueue', 'signupQueue', 'planQueue', 'mentorshipRequests', 'ownDocuments', 'expiredInvitations', 'messages', 'billing', 'project', 'dashboard', 'requisition', 'feedbackReport', 'groupSession', 'interviewPanel', 'interviewRequest', 'weeklyReports', 'questions', 'certificate', 'testimonialApproval']);
 
 const placeholders = (template) =>
   [...new Set([...template.matchAll(/\{(\w+)\}/g)].map((m) => m[1]))].sort();

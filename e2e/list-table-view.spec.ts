@@ -38,9 +38,35 @@ for (const vertical of ['INTERNSHIP', 'MARKETING'] as const) {
       await row.getByRole('checkbox').check();
       await expect(page.getByTestId('bulk-assign-owner')).toBeVisible();
 
+      // The reader's own columns: a city comes in, the mentor goes.
+      const header = page.getByTestId('candidates-table').locator('thead');
+      await prisma.user.update({ where: { id: lead.id }, data: { city: 'Essen' } });
+      await page.getByTestId('list-columns').click();
+      await expect(page.getByTestId('list-column-university')).toHaveCount(vertical === 'MARKETING' ? 0 : 1);
+      await page.getByTestId('list-column-city').check();
+      await page.getByTestId('list-column-mentor').uncheck();
+      await page.keyboard.press('Escape');
+      await expect(header).toContainText('City');
+      // A header sets the same order as the picker, in the address.
+      await page.getByTestId('sort-name').click();
+      await expect(page).toHaveURL(/sort=name/);
+      await expect(page.getByTestId('candidates-sort')).toHaveValue('name');
+      await page.getByTestId('sort-name').click();
+      await expect(page).not.toHaveURL(/sort=/);
+
       // Kept over a reload, and for this list only.
       await page.reload();
-      await expect(row).toBeVisible();
+      await expect(row).toContainText('Essen');
+      await expect(row).not.toContainText('Table Rep');
+      await page.setViewportSize({ width: 800, height: 900 });
+      await expect(row).toContainText('Essen');
+      await noSidewaysScroll();
+      await page.setViewportSize({ width: 1280, height: 720 });
+      await page.getByTestId('list-columns').click();
+      await page.getByTestId('list-columns-reset').click();
+      await page.keyboard.press('Escape');
+      await expect(row).toContainText('Table Rep');
+      await expect(row).not.toContainText('Essen');
       await page.goto('/admin/companies');
       await expect(page.getByTestId('companies-list')).toBeVisible();
       await page.getByTestId('list-view-table').click();

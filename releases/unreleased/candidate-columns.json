@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **Choose the columns of the candidate table**: `<ColumnPicker>` and `useListColumns()` (`src/components/ui/ListColumns.tsx`) on `/admin/candidates`; project, city, source, university, graduation year, skills and the day somebody was added join the columns there were. The choice is kept in the browser, one per list; without one the table is as before. The name and added headers sort the list.",
+  "notes": {
+    "en": [
+      "In the table view of the candidate and lead lists you can now choose which columns you see, for example city, source or the day somebody was added."
+    ],
+    "tr": [
+      "Aday ve müşteri adayı listesinin tablo görünümünde hangi sütunları göreceğini artık sen seçiyorsun, örneğin şehir, kaynak ya da eklenme günü."
+    ],
+    "de": [
+      "In der Tabellenansicht der Kandidaten- und Lead-Liste wählst du jetzt selbst, welche Spalten du siehst, zum Beispiel Stadt, Quelle oder den Tag der Aufnahme."
+    ]
+  }
+}

@@ -122,6 +122,13 @@ test('the project list is narrowed by status and searched', async ({ page }) => 
     await expect(cards).toContainText('Shop front');
     await page.getByTestId('projects-search').fill('cobol');
     await expect(page.getByTestId('empty-no-matches')).toBeVisible();
+
+    // Whoever asked to join hears the decision on the bell and by mail.
+    const waiting = await prisma.projectJoinRequest.findFirstOrThrow({ where: { projectId: bot.id } });
+    const decided = await page.request.patch(`/api/projects/${bot.id}/join-requests`, { data: { requestId: waiting.id, decision: 'APPROVED' } });
+    expect(decided.status()).toBe(200);
+    const told = await prisma.notificationDelivery.findMany({ where: { userId: asker.id, eventKey: 'project.joinApproved' } });
+    expect(told.map((d) => d.channel).sort()).toEqual(['email', 'inApp']);
   } finally {
     await prisma.project.deleteMany({ where: { orgId: org.id } });
     await cleanupByEmail(email);

@@ -789,6 +789,22 @@ const messages: typeof en = {
           'Die Fristen je Phase legst du unter „Einstellungen“ im Tab „Pipeline & Fristen“ fest.',
         ],
       },
+      lists: {
+        title: 'Mit Listen arbeiten',
+        steps: [
+          'Hake mehrere Personen, Firmen oder Mentorings an, und eine Leiste zeigt, was du für alle tun kannst: eine Wiedervorlage planen, ein Tag oder Zuständige setzen, archivieren. Du kannst auch die ganze Liste auswählen, mit den nächsten Seiten.',
+          'Filter, die du oft brauchst, behältst du mit „Ansicht speichern“ und kannst sie mit deinem Team teilen. Große Listen gibt es auch als Tabelle und als CSV-Datei.',
+          'Die Nadel neben der offenen Seite im Menü hält sie ganz oben.',
+        ],
+      },
+      'programme-end': {
+        title: 'Wenn ein Programm endet',
+        steps: [
+          'Unter „Mentorings“ zeigt der Filter „Enddatum naht oder ist vorbei“ die Tandems, die auslaufen. Hake sie an und verlängere sie gemeinsam, oder wähle „Als abgeschlossen markieren“. Beide Seiten erfahren davon.',
+          'Für die nächste Runde öffnest du unter „Kohorten“ das Menü der Kohorte und wählst „Für die nächste Aufnahme kopieren“.',
+          'Archiviere die beendete Kohorte. Sie wird für Neues nicht mehr angeboten; ihre Personen und Berichte bleiben, wie sie sind.',
+        ],
+      },
       requests: {
         title: 'Bewerbungen und Anfragen',
         body: [

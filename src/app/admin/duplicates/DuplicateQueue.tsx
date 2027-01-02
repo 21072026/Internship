@@ -400,7 +400,7 @@ export function DuplicateQueue<R extends QueueRecord, P extends { id: string }>(
   const [shown, setShown] = useState(PAGE_SIZE);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
-  const [success, setSuccess] = useState('');
+  const toast = useToast();
   const [dismissed, setDismissed] = useState(false);
   // `?with=<id>`: a record page sent the admin here to merge that record (#4566).
   const withId = useSearchParams().get('with');
@@ -432,7 +432,8 @@ export function DuplicateQueue<R extends QueueRecord, P extends { id: string }>(
   // Every pair involving the absorbed record is stale once it's gone.
   const handleMerged = (absorbedId: string, movedCount: number) => {
     setPairs((prev) => prev.filter((p) => p.a.id !== absorbedId && p.b.id !== absorbedId));
-    setSuccess(t.duplicates.merged.replace('{count}', String(movedCount)));
+    // The queue is long: said where the admin is, not above the first pair.
+    toast(t.duplicates.merged.replace('{count}', String(movedCount)));
   };
 
   return (
@@ -453,12 +454,6 @@ export function DuplicateQueue<R extends QueueRecord, P extends { id: string }>(
           </Button>
         </div>
       </div>
-
-      {success && (
-        <div role="status" data-testid="merge-success" className="mb-4 p-3 bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-900 rounded-lg text-green-700 dark:text-green-300 text-sm">
-          {success}
-        </div>
-      )}
 
       {picking && <ManualPair kind={kind} withId={withId} onMerged={handleMerged} />}
 

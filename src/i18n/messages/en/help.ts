@@ -796,6 +796,22 @@ const messages = {
           'You set the deadlines per stage under “Settings”, tab “Pipeline & deadlines”.',
         ],
       },
+      lists: {
+        title: 'Working through a list',
+        steps: [
+          'Tick several people, companies or mentorships and a bar shows what you can do for all of them: plan a follow-up, set a tag or an owner, archive. You can also select the whole list, with the next pages.',
+          'Filters you need often are kept with “Save view”, and you can share the view with your team. Large lists can be shown as a table and downloaded as CSV.',
+          'The pin next to the open page in the menu keeps it at the top.',
+        ],
+      },
+      'programme-end': {
+        title: 'When a programme ends',
+        steps: [
+          'On “Mentorships”, the filter “End date near or past” lists the pairings that run out. Tick them and extend them together, or choose “Mark as completed”. Both sides are told.',
+          'For the next round, open the menu of the cohort under “Cohorts” and choose “Clone for next intake”.',
+          'Archive the finished cohort. It is no longer offered for new work; its people and reports stay as they are.',
+        ],
+      },
       requests: {
         title: 'Applications and enquiries',
         body: [

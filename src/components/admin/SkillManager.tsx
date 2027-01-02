@@ -244,6 +244,11 @@ function Vocabulary() {
     if (!targetId) return;
     const res = await sendRequest(`/api/admin/skills/${row.id}/merge?targetId=${encodeURIComponent(targetId)}`);
     if (res.ok) setMergeInfo(await res.json());
+    else {
+      // Without the figures the merge button stays off: say why, and let the same skill be picked again.
+      setMergeTarget('');
+      toast(t.common.error, 'error');
+    }
   };
 
   const create = async () => {

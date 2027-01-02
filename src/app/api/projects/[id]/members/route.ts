@@ -6,14 +6,13 @@ import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { syncProjectSeriesInBackground } from '@/lib/googleCalendarSeriesSync';
 import { logActivity } from '@/lib/activity';
-import { notify } from '@/lib/notify';
+import { notifyEvent } from '@/lib/notifications/router';
 import { projectInCallerTenant } from '@/lib/projectAccess';
 import { canManageProjectTeam, memberAddRefusal, nonManagerStatus } from '@/lib/projectTeamRule';
 import { loadTeamConnections, loadTeamProject, loadTeamTarget } from '@/lib/projectTeamAccess';
 import { withTenantScope } from '@/lib/orgContext';
 import { requireCapability } from '@/lib/capabilityGate';
 import { createOrGetProjectConversation, removeProjectConversationParticipant } from '@/lib/conversations';
-import { notificationLink } from '@/lib/notificationLink';
 
 // Person-level project membership management (#617): add/remove OWNERs,
 // MENTORs and MENTEE contributors. Only an admin or a current OWNER — a mentee
@@ -116,7 +115,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     await createOrGetProjectConversation(id);
     syncProjectSeriesInBackground(id);
     if (userId !== session.user.id) {
-      await notify(userId, 'project.memberAdded', { project: project.name }, notificationLink(target.role, 'project', { projectId: id }));
+      await notifyEvent(userId, 'project.memberAdded', { project: project.name, projectId: id });
     }
     await logActivity({ action: 'project.member_add', actorId: session.user.id, actorEmail: session.user.email ?? null, targetType: 'project', targetId: id, detail: `${userId} as ${role}` });
     return NextResponse.json({ member }, { status: 201 });
@@ -176,6 +175,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
     ]);
     await removeProjectConversationParticipant(id, userId);
     syncProjectSeriesInBackground(id);
+    if (userId !== session.user.id) await notifyEvent(userId, 'project.memberRemoved', { project: project.name });
 
     await logActivity({ action: 'project.member_remove', actorId: session.user.id, actorEmail: session.user.email ?? null, targetType: 'project', targetId: id, detail: userId });
     return NextResponse.json({ ok: true, releasedGoals: released.count });

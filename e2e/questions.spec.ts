@@ -27,6 +27,16 @@ test('mentee asks a question and the mentor answers it', async ({ page }) => {
 
     const list = await (await page.request.get(`/api/questions?relationId=${rel.id}`)).json();
     expect(list.questions[0].answeredAt).toBeTruthy();
+
+    // Both sides hear of it on the bell and by mail, and a corrected answer does not ring again.
+    expect((await page.request.patch(`/api/questions/${qId}`, { data: { answer: 'Practice system design and SQL.' } })).ok()).toBeTruthy();
+    const told = (userId: string, eventKey: string) =>
+      prisma.notificationDelivery.findMany({ where: { userId, eventKey }, select: { channel: true }, orderBy: { channel: 'asc' } })
+        .then((rows) => rows.map((r) => r.channel).sort());
+    expect(await told(mentor.id, 'question.asked')).toEqual(['email', 'inApp']);
+    expect(await told(mentee.id, 'question.answered')).toEqual(['email', 'inApp']);
+    const bell = await prisma.notification.findFirst({ where: { userId: mentor.id, type: 'question.asked' } });
+    expect(bell?.link).toBe(`/mentor/mentees/${rel.id}`);
   } finally {
     await prisma.mentorQuestion.deleteMany({ where: { relationId: rel.id } });
     await prisma.notification.deleteMany({ where: { userId: { in: [mentor.id, mentee.id] } } });

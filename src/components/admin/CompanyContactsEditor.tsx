@@ -5,10 +5,12 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { Select } from '@/components/ui/Select';
+import { SearchSelect } from '@/components/ui/SearchSelect';
+import { OptionsError } from '@/components/ui/OptionsError';
 import { Badge } from '@/components/ui/Badge';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useT } from '@/i18n/client';
+import { useOptions } from '@/lib/useOptions';
 import { apiFailure } from '@/lib/apiFailure';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import type { Dictionary } from '@/i18n/dictionaries';
@@ -90,7 +92,9 @@ export function CompanyContactsEditor({
   const [removing, setRemoving] = useState<EditableContact | null>(null);
   const [moving, setMoving] = useState<string | null>(null);
   const [moveTarget, setMoveTarget] = useState('');
-  const [companies, setCompanies] = useState<{ id: string; name: string }[] | null>(null);
+  // Asked for once a contact is being moved.
+  const companyOptions = useOptions<{ id: string; name: string; archivedAt?: string | null }>(moving ? '/api/companies?all=1&view=names' : null, 'companies');
+  const companies = notArchived(companyOptions.items).filter((c) => c.id !== companyId);
 
   const base = `/api/companies/${companyId}/contacts`;
 
@@ -118,13 +122,9 @@ export function CompanyContactsEditor({
     }
   };
 
-  const openMove = async (id: string) => {
+  const openMove = (id: string) => {
     setMoving(id);
     setMoveTarget('');
-    if (companies) return;
-    const res = await fetch('/api/companies?all=1&view=names').catch(() => null);
-    const data = res && res.ok ? await res.json().catch(() => null) : null;
-    setCompanies(notArchived((data?.companies ?? []) as { id: string; name: string; archivedAt?: string | null }[]).filter((c) => c.id !== companyId));
   };
 
   return (
@@ -213,15 +213,15 @@ export function CompanyContactsEditor({
                   if (moveTarget && (await send(`${base}/${c.id}/move`, 'POST', { companyId: moveTarget }))) setMoving(null);
                 }}
               >
+                <OptionsError of={[companyOptions]} />
                 <div className="min-w-[14rem] flex-1">
-                  <Select
+                  <SearchSelect
                     id={`contact-move-target-${c.id}`}
                     label={labels.moveTo}
                     value={moveTarget}
-                    placeholder={labels.chooseCompany}
-                    options={(companies ?? []).map((co) => ({ value: co.id, label: co.name }))}
-                    onChange={(e) => setMoveTarget(e.target.value)}
-                    data-testid="contact-move-target"
+                    onChange={setMoveTarget}
+                    options={[{ value: '', label: labels.chooseCompany }, ...companies.map((co) => ({ value: co.id, label: co.name }))]}
+                    testId="contact-move-target"
                   />
                 </div>
                 <Button type="submit" size="sm" disabled={busy || !moveTarget} data-testid="contact-move-confirm">
