@@ -11,6 +11,10 @@ import { useRouter } from 'next/navigation';
 import { ArrowRight } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { PhoneFilters } from '@/components/ui/PhoneFilters';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { SearchSelect } from '@/components/ui/SearchSelect';
+import { SkeletonRows } from '@/components/ui/Skeleton';
+import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { Select } from '@/components/ui/Select';
 import { useT } from '@/i18n/client';
 import { HEALTH_RULES, HEALTH_RULES_VERSION, type HealthBand, type HealthReason } from '@/lib/relationHealth';
@@ -73,8 +77,14 @@ export default function AdminHealthPage() {
   const [error, setError] = useState('');
   // In the address (docs/lists.md); the programme scorecard links here with
   // `?band=AT_RISK` (#1908).
-  const { values, set, page, setPage } = useListState({ band: '', mentorId: '', cohortId: '', stage: '', page: '1' });
-  const { mentorId, cohortId, stage } = values;
+  const { values, set, page, setPage } = useListState({ search: '', band: '', crossed: '', mentorId: '', cohortId: '', stage: '', page: '1' });
+  const { search, mentorId, cohortId, stage } = values;
+  const crossed = values.crossed === '1';
+  const [q, setQ] = useState(search);
+  useEffect(() => {
+    const id = setTimeout(() => setQ(search), 300);
+    return () => clearTimeout(id);
+  }, [search]);
   const band = knownValue(values.band, ['', 'AT_RISK', 'WATCH', 'HEALTHY'] as const, '');
   const [opening, setOpening] = useState('');
 
@@ -86,7 +96,9 @@ export default function AdminHealthPage() {
     setLoading(true);
     setError('');
     const params = new URLSearchParams({ page: String(page) });
+    if (q.trim()) params.set('q', q.trim());
     if (band) params.set('band', band);
+    if (crossed) params.set('crossed', '1');
     if (mentorId) params.set('mentorId', mentorId);
     if (cohortId) params.set('cohortId', cohortId);
     if (stage) params.set('stage', stage);
@@ -100,7 +112,7 @@ export default function AdminHealthPage() {
     } finally {
       if (request === latest.current) setLoading(false);
     }
-  }, [band, mentorId, cohortId, stage, page, t.common.error]);
+  }, [q, band, crossed, mentorId, cohortId, stage, page, t.common.error]);
 
   useEffect(() => {
     load();
@@ -135,6 +147,8 @@ export default function AdminHealthPage() {
   };
 
   useLastPage(loading ? null : data?.rows, data?.total ?? 0, data?.pageSize ?? 1, page, setPage);
+  const narrowed = Boolean(search.trim() || band || crossed || mentorId || cohortId || stage);
+  useFilterAnnouncement(narrowed && data && !loading ? resultCountMessage(t.a11y, data.total) : null);
   const counters: { key: HealthBand; label: string }[] = [
     { key: 'AT_RISK', label: h.atRisk },
     { key: 'WATCH', label: h.watch },
@@ -155,7 +169,7 @@ export default function AdminHealthPage() {
           <button
             key={c.key}
             type="button"
-            onClick={() => set({ band: band === c.key ? '' : c.key })}
+            onClick={() => set({ band: band === c.key ? '' : c.key, crossed: '' })}
             data-testid={`health-count-${c.key}`}
             aria-pressed={band === c.key}
             className={`rounded-2xl border bg-white dark:bg-gray-900 p-4 text-left transition-colors ${band === c.key ? 'border-blue-400 ring-2 ring-blue-100' : 'border-gray-200 dark:border-gray-800'}`}
@@ -164,26 +178,41 @@ export default function AdminHealthPage() {
             <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{data?.counts[c.key] ?? '—'}</p>
           </button>
         ))}
-        <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4" data-testid="health-count-crossed7">
+        <button
+          type="button"
+          onClick={() => set({ crossed: crossed ? '' : '1', band: '' })}
+          aria-pressed={crossed}
+          data-testid="health-count-crossed7"
+          className={`rounded-2xl border bg-white dark:bg-gray-900 p-4 text-left transition-colors ${crossed ? 'border-blue-400 ring-2 ring-blue-100' : 'border-gray-200 dark:border-gray-800'}`}
+        >
           <p className="text-xs text-gray-500">{h.crossed7}</p>
           <p className={`text-2xl font-bold ${data?.counts.crossed7 ? 'text-red-600' : 'text-gray-900 dark:text-gray-100'}`}>{data?.counts.crossed7 ?? '—'}</p>
-        </div>
+        </button>
       </div>
 
+      <input
+        type="search"
+        value={search}
+        onChange={(e) => set({ search: e.target.value })}
+        placeholder={h.search}
+        aria-label={h.search}
+        data-testid="health-search"
+        className="mb-3 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-900 sm:w-80"
+      />
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 mb-4">
-        <PhoneFilters label={t.candidates.filters} active={[band, mentorId, cohortId, stage].filter(Boolean).length} onClear={() => set({ band: '', mentorId: '', cohortId: '', stage: '' })}>
+        <PhoneFilters label={t.candidates.filters} active={[band, mentorId, cohortId, stage].filter(Boolean).length} onClear={() => set({ search: '', band: '', crossed: '', mentorId: '', cohortId: '', stage: '' })}>
         <Select
           label={h.filterBand}
           data-testid="health-filter-band"
           value={band}
-          onChange={(e) => set({ band: e.target.value })}
+          onChange={(e) => set({ band: e.target.value, crossed: '' })}
           options={[{ value: '', label: h.all }, ...counters.map((c) => ({ value: c.key, label: c.label }))]}
         />
-        <Select
+        <SearchSelect
           label={h.filterMentor}
-          data-testid="health-filter-mentor"
+          testId="health-filter-mentor"
           value={mentorId}
-          onChange={(e) => set({ mentorId: e.target.value })}
+          onChange={(id) => set({ mentorId: id })}
           options={[{ value: '', label: h.all }, ...(data?.filters.mentors ?? []).map((m) => ({ value: m.id, label: m.name }))]}
         />
         <Select
@@ -203,12 +232,12 @@ export default function AdminHealthPage() {
         </PhoneFilters>
       </div>
 
-      {error && <p role="alert" className="mb-4 text-sm text-red-600">{error}</p>}
+      {error && <div className="mb-4"><LoadErrorLine onRetry={() => void load()} testId="health-load-error" /></div>}
 
       {loading && !data ? (
-        <div className="text-center py-12 text-gray-400" data-testid="page-loading">{t.common.loading}</div>
-      ) : !data ? null : data.rows.length === 0 && (band || mentorId || cohortId || stage) ? (
-        <NoMatches onClear={() => set({ band: '', mentorId: '', cohortId: '', stage: '' })} />
+        <SkeletonRows rows={6} />
+      ) : !data ? null : data.rows.length === 0 && narrowed ? (
+        <NoMatches onClear={() => set({ search: '', band: '', crossed: '', mentorId: '', cohortId: '', stage: '' })} />
       ) : data.rows.length === 0 ? (
         <div data-testid="health-empty" className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-10 text-center text-gray-400">
           {h.empty}

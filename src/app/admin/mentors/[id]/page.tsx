@@ -20,6 +20,7 @@ import { Badge } from '@/components/ui/Badge';
 import { useStageLabel } from '@/lib/pipelineStagesClient';
 import { RoleConvertButton } from '@/components/RoleConvertButton';
 import { UserQuickActions } from '@/components/UserQuickActions';
+import { PageLoading } from '@/components/ui/Skeleton';
 import { useLocale, useT } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
 import { Button } from '@/components/ui/Button';
@@ -82,7 +83,7 @@ export default function AdminMentorDetailPage() {
   }, [id]);
   useEffect(() => { load(); }, [load]);
 
-  if (loading) return <div className="text-center py-12 text-gray-400" data-testid="page-loading">{t.common.loading}</div>;
+  if (loading) return <PageLoading label={t.common.loading} />;
   if (failed) return <LoadErrorCard onRetry={() => void load()} />;
   if (!user) return <RecordMissing list="/admin/mentors" />;
 

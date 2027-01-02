@@ -3,6 +3,7 @@
 import { RecordTitle } from '@/components/RecordTitle';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
+import { PageLoading } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -96,7 +97,7 @@ export default function SurveyCompletionPage() {
         </Link>
       </div>
       {failed && <LoadErrorCard onRetry={() => void load()} testId="survey-completion-load-error" />}
-      {!data && !failed && <p className="text-gray-500">{t.common.loading}</p>}
+      {!data && !failed && <PageLoading label={t.common.loading} />}
       {data && (
         <>
           <div>

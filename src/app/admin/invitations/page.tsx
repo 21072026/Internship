@@ -8,6 +8,7 @@ import { ButtonLink } from '@/components/ui/ButtonLink';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Download, Mail, RefreshCw, Trash2, Ban } from 'lucide-react';
+import { useRangePick, withRows } from '@/lib/rangePick';
 import { useT } from '@/i18n/client';
 import { PhoneFilters } from '@/components/ui/PhoneFilters';
 import { RelativeTime } from '@/components/ui/RelativeTime';
@@ -154,8 +155,7 @@ export default function AdminInvitationsPage() {
     setSelected((prev) => prev.filter((id) => visibleIds.includes(id)));
   }, [visibleIds]);
 
-  const toggle = (id: string) =>
-    setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  const pick = useRangePick(visibleIds, (rows, on) => setSelected((prev) => withRows(prev, rows, on)));
 
   const allSelected = rows.length > 0 && selectedVisible.length === rows.length;
   const toggleAll = () => setSelected(allSelected ? [] : visibleIds);
@@ -476,7 +476,7 @@ export default function AdminInvitationsPage() {
                     <May permission="org.invite"><input
                       type="checkbox"
                       checked={selected.includes(row.id)}
-                      onChange={() => toggle(row.id)}
+                      onChange={pick(row.id)}
                       aria-label={row.email ?? row.label ?? v.linkInvitation}
                       data-testid={`invitation-select-${row.id}`}
                     /></May>

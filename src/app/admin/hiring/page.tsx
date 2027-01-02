@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
+import { PageLoading } from '@/components/ui/Skeleton';
 import { useT, useLocale } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
 import { HIRING_QUEUES, type HiringQueue } from '@/lib/hiringQueues';
@@ -135,7 +136,7 @@ export default function AdminHiringPage() {
           <Button size="sm" variant="outline" className="mt-3" onClick={() => void load()}>{text.retry}</Button>
         </div>
       ) : !data ? (
-        <p className="py-10 text-center text-gray-600 dark:text-gray-400" data-testid="page-loading">{t.common.loading}</p>
+        <PageLoading label={t.common.loading} />
       ) : (
         <>
           <dl className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="hiring-header">

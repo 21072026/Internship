@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { PremiumAnalyticsLocked } from '@/components/admin/PremiumAnalyticsLocked';
 import { ForecastPanel } from '@/components/admin/ForecastPanel';
+import { PageLoading } from '@/components/ui/Skeleton';
 import { useLocale, useT } from '@/i18n/client';
 import { formatDay } from '@/lib/relativeTime';
 import { useReportPeriod } from '@/lib/useReportPeriod';
@@ -83,7 +84,7 @@ export function ExecutiveDashboard({ hasMentorship }: { hasMentorship: boolean }
     if (premium === true) load();
   }, [premium, load]);
 
-  if (premium === null) return <p className="text-center py-12 text-gray-400" data-testid="page-loading">{t.common.loading}</p>;
+  if (premium === null) return <PageLoading label={t.common.loading} />;
   if (premium === false) {
     return (
       <div className="max-w-xl" data-testid="executive-locked">
@@ -137,7 +138,7 @@ export function ExecutiveDashboard({ hasMentorship }: { hasMentorship: boolean }
       </PeriodFields>
 
       {failed && <LoadErrorCard onRetry={() => void load()} testId="executive-load-error" />}
-      {loading && !data && <p className="text-center py-12 text-gray-400" data-testid="page-loading">{t.common.loading}</p>}
+      {loading && !data && <PageLoading label={t.common.loading} />}
 
       {data && (
         <>

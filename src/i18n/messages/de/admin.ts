@@ -128,6 +128,7 @@ const messages: typeof en = {
     watch: 'Beobachten',
     atRisk: 'Gefährdet',
     crossed7: 'In den letzten 7 Tagen gefährdet geworden',
+    search: 'Mentee oder Mentor suchen',
     feedbackFlag: 'Negatives Feedback',
     feedbackFlagHint: 'Ein negatives Thema in der neuesten Zusammenfassung unter Einblicke enthält Zeilen dieses Paars. Ein Hinweis für einen Menschen — er ändert die Bewertung nicht.',
     filterBand: 'Bereich',

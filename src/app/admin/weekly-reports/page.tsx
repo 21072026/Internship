@@ -15,6 +15,7 @@ import { Select } from '@/components/ui/Select';
 import { SearchSelect } from '@/components/ui/SearchSelect';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { useRangePick } from '@/lib/rangePick';
 import { useToast } from '@/components/ui/Toast';
 import { useModalFocus } from '@/components/ui/useModalFocus';
 import { useLocale, useT } from '@/i18n/client';
@@ -79,6 +80,9 @@ const CELL: Record<WeekState, { cls: string; letter: string }> = {
   missing: { cls: 'bg-red-100 text-red-800 border-red-300', letter: '✕' },
 };
 
+const isCompliant = (r: Row) => r.expected > 0 && r.missing === 0;
+const isBehindTwo = (r: Row) => r.missing >= 2;
+
 /** All of them up to the route's own limit: search, order and print work on what is loaded. */
 const PAGE_SIZE = 500;
 
@@ -96,9 +100,10 @@ export default function AdminWeeklyReportsPage() {
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   // In the address: a booklet opened from here leads back to the same rows.
-  const { values, set, page, setPage } = useListState({ cohortId: '', mentorId: '', companyId: '', status: '', search: '', sort: '', page: '1' });
+  const { values, set, page, setPage } = useListState({ cohortId: '', mentorId: '', companyId: '', status: '', search: '', show: '', sort: '', page: '1' });
   const { search, cohortId, mentorId, companyId } = values;
   const status = knownValue(values.status, ['ACTIVE', 'COMPLETED'], '');
+  const show = knownValue(values.show, ['compliant', 'behind-two'], '');
   const filters = useMemo(() => ({ cohortId, mentorId, companyId, status }), [cohortId, mentorId, companyId, status]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [sending, setSending] = useState(false);
@@ -138,9 +143,12 @@ export default function AdminWeeklyReportsPage() {
   const longDate = useMemo(() => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }), [locale]);
   const pct = (rate: number | null) => (rate === null ? T.notStarted : nf.percent(rate));
 
-  const visible = useMemo(() => {
-    return rows.filter((r) => matchesSearch(search, [r.mentee.fullName]));
-  }, [rows, search]);
+  // The summary counts these; two of its numbers narrow the table to their own rows.
+  const found = useMemo(() => rows.filter((r) => matchesSearch(search, [r.mentee.fullName])), [rows, search]);
+  const visible = useMemo(
+    () => (show === '' ? found : found.filter(show === 'compliant' ? isCompliant : isBehindTwo)),
+    [found, show]
+  );
 
   const { rows: ordered, sort } = useTableSort(visible, { intern: (r) => r.mentee.fullName, rate: (r) => r.rate, missing: (r) => r.missing, late: (r) => r.late }, [values.sort, (next) => set({ sort: next })]);
   const list = useLongList(ordered, { testId: 'weekly-reports-more' });
@@ -156,31 +164,32 @@ export default function AdminWeeklyReportsPage() {
   };
 
   const summary = useMemo(() => {
-    const reporting = visible.filter((r) => r.expected > 0);
+    const reporting = found.filter((r) => r.expected > 0);
     const expected = reporting.reduce((n, r) => n + r.expected, 0);
     const submitted = reporting.reduce((n, r) => n + r.submitted, 0);
     return {
-      interns: visible.length,
+      interns: found.length,
       rate: expected === 0 ? null : submitted / expected,
-      compliant: reporting.filter((r) => r.missing === 0).length,
-      behindTwo: visible.filter((r) => r.missing >= 2).length,
+      compliant: found.filter(isCompliant).length,
+      behindTwo: found.filter(isBehindTwo).length,
     };
-  }, [visible]);
+  }, [found]);
 
   const remindable = visible.filter((r) => r.canRemind && r.missing > 0 && !r.remindedThisWeek);
-  const toggle = (id: string) => setSelected((prev) => {
-    const next = new Set(prev);
-    if (next.has(id)) next.delete(id); else next.add(id);
-    return next;
-  });
+  const pick = useRangePick(
+    ordered.filter((r) => r.canRemind && !r.remindedThisWeek).map((r) => r.relationId),
+    (ids, on) => setSelected((prev) => new Set(on ? [...prev, ...ids] : [...prev].filter((id) => !ids.includes(id)))),
+  );
 
+  // Only rows on the screen: one chosen and then filtered away gets no mail unseen.
+  const chosen = visible.filter((r) => selected.has(r.relationId)).map((r) => r.relationId);
   const remind = async () => {
-    if (selected.size === 0) return;
+    if (chosen.length === 0) return;
     setSending(true);
     try {
       const res = await sendRequest('/api/admin/weekly-reports/remind', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ relationIds: [...selected] }),
+        body: JSON.stringify({ relationIds: chosen }),
       });
       if (!res.ok) throw new ShownError(await refusal(res, T.remindFailed));
       const body: { reminded: string[]; skipped: string[] } = await res.json();
@@ -228,7 +237,7 @@ export default function AdminWeeklyReportsPage() {
 
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
   // so the new result count is spoken (debounced) while a filter is active.
-  useFilterAnnouncement(!loading && search.trim() !== '' ? resultCountMessage(t.a11y, visible.length) : null);
+  useFilterAnnouncement(!loading && (search.trim() !== '' || show !== '') ? resultCountMessage(t.a11y, visible.length) : null);
 
   return (
     <div className="space-y-6" id="weekly-reports-print">
@@ -282,12 +291,30 @@ export default function AdminWeeklyReportsPage() {
           { label: T.rate, value: summary.rate === null ? '—' : pct(summary.rate), id: 'rate' },
           { label: T.compliant, value: String(summary.compliant), id: 'compliant' },
           { label: T.behindTwo, value: String(summary.behindTwo), id: 'behind-two' },
-        ].map((s) => (
-          <Card key={s.id} padding="sm">
-            <p className="text-xs font-medium text-gray-500">{s.label}</p>
-            <p className="mt-1 text-2xl font-bold text-gray-900" data-testid={`weekly-reports-summary-${s.id}`}>{s.value}</p>
-          </Card>
-        ))}
+        ].map((s) => {
+          const figure = (
+            <>
+              <span className="block text-xs font-medium text-gray-500">{s.label}</span>
+              <span className="mt-1 block text-2xl font-bold text-gray-900" data-testid={`weekly-reports-summary-${s.id}`}>{s.value}</span>
+            </>
+          );
+          const narrows = s.id === 'compliant' || s.id === 'behind-two';
+          return (
+            <Card key={s.id} padding={narrows ? 'none' : 'sm'} className={show === s.id ? 'ring-2 ring-blue-500' : undefined}>
+              {narrows ? (
+                <button
+                  type="button"
+                  aria-pressed={show === s.id}
+                  onClick={() => set({ show: show === s.id ? '' : s.id })}
+                  className="h-full w-full rounded-xl p-4 text-left hover:bg-gray-50 dark:hover:bg-gray-800"
+                  data-testid={`weekly-reports-show-${s.id}`}
+                >
+                  {figure}
+                </button>
+              ) : figure}
+            </Card>
+          );
+        })}
       </div>
       {!loading && total > rows.length && !rollUp && <p className="text-sm text-amber-700">{T.rollUpTooLarge}</p>}
 
@@ -313,8 +340,8 @@ export default function AdminWeeklyReportsPage() {
           <May permission="relation.write"><Button variant="outline" size="sm" disabled={remindable.length === 0} onClick={() => setSelected(new Set(remindable.map((r) => r.relationId)))} data-testid="weekly-reports-select-behind">
             {T.selectBehind}
           </Button>
-          <Button size="sm" disabled={selected.size === 0 || sending} onClick={remind} data-testid="weekly-reports-remind">
-            <Bell className="h-4 w-4" /> {T.remind.replace('{count}', String(selected.size))}
+          <Button size="sm" disabled={chosen.length === 0 || sending} onClick={remind} data-testid="weekly-reports-remind">
+            <Bell className="h-4 w-4" /> {T.remind.replace('{count}', String(chosen.length))}
           </Button></May>
         </div>
       </div>
@@ -326,7 +353,7 @@ export default function AdminWeeklyReportsPage() {
       ) : rows.length === 0 ? (
         <Card><p className="text-sm text-gray-600" data-testid="weekly-reports-empty">{Object.values(filters).some(Boolean) ? T.empty : T.noInterns}</p></Card>
       ) : visible.length === 0 ? (
-        <Card><NoMatches onClear={() => set({ search: '' })} /></Card>
+        <Card><NoMatches onClear={() => set({ search: '', show: '' })} /></Card>
       ) : (
         // The page never scrolls sideways — the matrix does, in here.
         // `relative`: the cells' sr-only labels are absolutely positioned, and
@@ -359,7 +386,7 @@ export default function AdminWeeklyReportsPage() {
                         <May permission="relation.write"><input
                           type="checkbox"
                           checked={selected.has(r.relationId)}
-                          onChange={() => toggle(r.relationId)}
+                          onChange={pick(r.relationId)}
                           aria-label={T.selectRow.replace('{name}', r.mentee.fullName)}
                           data-testid={`weekly-reports-select-${r.relationId}`}
                           className="h-4 w-4"

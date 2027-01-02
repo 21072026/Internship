@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
+import { PageLoading } from '@/components/ui/Skeleton';
 import { useLocale, useT } from '@/i18n/client';
 import { pickLocalized, surveyWindow } from '@/lib/surveySchema';
 import { formatDate } from '@/lib/relativeTime';
@@ -82,7 +83,7 @@ export default function AdminSurveysPage() {
       {instruments.length > 0 && <May permission="content.write"><SurveyFromInstrument instruments={instruments} empty={rows?.length === 0} onCreated={() => setReload((n) => n + 1)} /></May>}
       <SurveyCampaigns reload={reload} surveys={rows ?? []} />
       {failed && <LoadErrorCard onRetry={() => setReload((n) => n + 1)} testId="surveys-load-error" />}
-      {!rows && !failed && <p className="text-gray-500">{t.common.loading}</p>}
+      {!rows && !failed && <PageLoading label={t.common.loading} />}
       {rows && rows.length === 0 && <Card><p className="text-gray-500">{s.empty}</p></Card>}
       {rows && rows.length > 0 && (
         <ul className="space-y-3" data-testid="survey-list">

@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "**SLA queue: act on the whole page** (#5147): `/admin/sla` has a box that ticks every open row (Shift ticks a range), and the ticked ones can be snoozed together with one reason; a tier without `program.write` no longer sees buttons it would be refused.",
+  "notes": {
+    "en": [
+      "SLA queue: tick everything on the page at once and snooze the chosen ones together with one reason."
+    ],
+    "tr": [
+      "SLA kuyruğu: sayfadakilerin hepsini tek tıkla seç, seçtiklerini tek gerekçeyle birlikte ertele."
+    ],
+    "de": [
+      "SLA-Warteschlange: Wähl alles auf der Seite auf einmal aus und stell die ausgewählten Einträge mit einer Begründung gemeinsam zurück."
+    ]
+  }
+}

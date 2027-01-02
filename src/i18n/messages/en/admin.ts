@@ -128,6 +128,7 @@ const messages = {
     watch: 'Watch',
     atRisk: 'At risk',
     crossed7: 'Turned at-risk in the last 7 days',
+    search: 'Find a mentee or mentor',
     feedbackFlag: 'Negative feedback',
     feedbackFlagHint: 'A negative theme in the newest summary on Insights includes this pair’s rows. A note for a person to read — it does not change the score.',
     filterBand: 'Band',

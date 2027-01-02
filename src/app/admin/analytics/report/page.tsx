@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { PremiumAnalyticsLocked } from '@/components/admin/PremiumAnalyticsLocked';
 import { ProgramScorecard } from '@/components/admin/ProgramScorecard';
 import { useResolvedStages, useStageLabel } from '@/lib/pipelineStagesClient';
+import { PageLoading } from '@/components/ui/Skeleton';
 import { useT, useLocale } from '@/i18n/client';
 import { useAdvancedAnalytics } from '@/lib/analyticsEntitlementsClient';
 import { formatDate, formatDay, formatMonth } from '@/lib/relativeTime';
@@ -139,7 +140,7 @@ export default function AnalyticsReportPage() {
       .finally(() => setLoading(false));
   }, [premium, mentoring]);
 
-  if (premium === null) return <p className="text-center py-12 text-gray-400" data-testid="page-loading">{t.common.loading}</p>;
+  if (premium === null) return <PageLoading label={t.common.loading} />;
 
   if (premium === false) {
     return (
@@ -152,7 +153,7 @@ export default function AnalyticsReportPage() {
     );
   }
 
-  if (loading) return <p className="text-center py-12 text-gray-400" data-testid="page-loading">{t.common.loading}</p>;
+  if (loading) return <PageLoading label={t.common.loading} />;
 
   if (!data) return <p className="text-center py-12 text-gray-400">{t.common.notFound}</p>;
 

@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { RecordPager } from '@/components/ui/RecordPager';
+import { PageLoading } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -129,7 +130,7 @@ export default function AdminRequisitionDetailPage() {
   if (matches.state === 'failed' && !requisition) {
     return <div><RecordPager list="/admin/requisitions" id={id} label={t.requisitions.title} /><LoadErrorCard onRetry={() => void load()} testId="requisition-detail-failed" /></div>;
   }
-  if (!requisition) return <p className="py-10 text-center text-gray-500" data-testid="page-loading">{t.common.loading}</p>;
+  if (!requisition) return <PageLoading label={t.common.loading} />;
 
   return (
     <div className="space-y-6" data-testid="requisition-detail">

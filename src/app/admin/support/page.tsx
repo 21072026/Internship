@@ -5,6 +5,7 @@ import { LifeBuoy, UserPlus } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { PageLoading } from '@/components/ui/Skeleton';
 import { useT } from '@/i18n/client';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { SupportAttachmentList } from '@/components/SupportAttachmentList';
@@ -282,7 +283,7 @@ export default function AdminSupportPage() {
       {failed ? (
         <LoadErrorCard onRetry={() => void load()} />
       ) : tickets === null ? (
-        <p className="text-center py-10 text-gray-400" data-testid="page-loading">{t.common.loading}</p>
+        <PageLoading label={t.common.loading} />
       ) : tickets.length === 0 ? (
         <Card>
           {filtered ? <NoMatches onClear={() => set({ status: '', owner: '', search: '', ticket: '' })} /> : <EmptyState testId="support-empty" size="sm" icon={LifeBuoy} title={a.empty} />}

@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "**Lists take shape while they load** (#5147): the remaining administration pages that said \"Loading…\" in an empty space (board, companies, people, support, analytics, surveys, mail log) draw the rows of what is coming (`<PageLoading>`), so the page no longer grows under the reader.",
+  "notes": {
+    "en": [
+      "Administration pages show the outline of a list while it loads instead of an empty space."
+    ],
+    "tr": [
+      "Yönetim sayfaları yüklenirken boşluk yerine gelecek listenin taslağını gösterir."
+    ],
+    "de": [
+      "Verwaltungsseiten zeigen beim Laden den Umriss der Liste statt einer leeren Fläche."
+    ]
+  }
+}

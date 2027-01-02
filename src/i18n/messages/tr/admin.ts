@@ -128,6 +128,7 @@ const messages: typeof en = {
     watch: 'İzlenmeli',
     atRisk: 'Risk altında',
     crossed7: 'Son 7 günde risk bandına geçen',
+    search: 'Mentee ya da mentor ara',
     feedbackFlag: 'Olumsuz geri bildirim',
     feedbackFlagHint: 'İçgörüler’deki en yeni özette olumsuz bir tema bu eşleşmenin satırlarını içeriyor. Bir insanın okuması için bir not — puanı değiştirmez.',
     filterBand: 'Bant',

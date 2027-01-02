@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { PhoneFilters } from '@/components/ui/PhoneFilters';
+import { SearchSelect } from '@/components/ui/SearchSelect';
 import { Select } from '@/components/ui/Select';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
@@ -21,6 +22,9 @@ import { useLocale, useT } from '@/i18n/client';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { useListState, useListScroll } from '@/lib/useListState';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
+import { useRangePick, withRows } from '@/lib/rangePick';
+import { useToast } from '@/components/ui/Toast';
+import { useMay } from '@/lib/adminTierClient';
 
 // /admin/sla (#1723) — the work queue of stage deadlines that passed and were
 // not yet resolved by a stage move (SlaBreach, #1722), and the compliance rate
@@ -58,6 +62,8 @@ const DAY = 24 * 60 * 60 * 1000;
 export default function AdminSlaPage() {
   const t = useT();
   const write = useAdminWrite();
+  const toast = useToast();
+  const mayAct = useMay('program.write');
   const S = t.slaQueue;
   const locale = useLocale();
   const stages = useResolvedStages();
@@ -68,8 +74,9 @@ export default function AdminSlaPage() {
   const { q, stage, level, owner, ack } = values;
   const [data, setData] = useState<QueueBody | null>(null);
   const [failed, setFailed] = useState(false);
-  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [selected, setSelected] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  // A row's id, or 'selected' for all the ticked ones.
   const [snoozing, setSnoozing] = useState<string | null>(null);
   const [snoozeDays, setSnoozeDays] = useState('7');
   const [snoozeReason, setSnoozeReason] = useState('');
@@ -91,7 +98,7 @@ export default function AdminSlaPage() {
       const body = await res.json();
       if (!isLatest()) return;
       setData(body);
-      setSelected(new Set());
+      setSelected([]);
     } catch {
       if (!isLatest()) return;
       setFailed(true);
@@ -118,17 +125,24 @@ export default function AdminSlaPage() {
     }
   };
 
-  const snooze = async (id: string) => {
+  const snooze = async (ids: string[]) => {
     const days = Number(snoozeDays);
     if (!snoozeReason.trim() || !Number.isFinite(days) || days < 1) return;
     setBusy(true);
     try {
-      const res = await write(`/api/admin/sla/${id}/snooze`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ until: new Date(Date.now() + days * DAY).toISOString(), reason: snoozeReason.trim() }),
-      });
-      if (!res.ok) return;
+      const body = JSON.stringify({ until: new Date(Date.now() + days * DAY).toISOString(), reason: snoozeReason.trim() });
+      // One page of rows at most; the first refusal is said and ends it, the rest stay ticked.
+      for (const [i, id] of ids.entries()) {
+        const res = await write(`/api/admin/sla/${id}/snooze`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+        if (!res.ok) {
+          if (i > 0) {
+            await load();
+            setSelected(ids.slice(i));
+          }
+          return;
+        }
+      }
+      if (ids.length > 1) toast(S.snoozedCount.replace('{n}', String(ids.length)), 'success');
       setSnoozing(null);
       setSnoozeReason('');
       await load();
@@ -136,6 +150,31 @@ export default function AdminSlaPage() {
       setBusy(false);
     }
   };
+
+  const openIds = (data?.items ?? []).filter((it) => !it.acknowledgedAt).map((it) => it.id);
+  const pick = useRangePick(openIds, (rows, on) => setSelected((prev) => withRows(prev, rows, on)));
+  const snoozeForm = (ids: string[], key: string) => (
+    <div className="mt-2 flex flex-col items-end gap-2">
+      <Select
+        aria-label={S.snoozeUntil}
+        value={snoozeDays}
+        onChange={(e) => setSnoozeDays(e.target.value)}
+        options={['3', '7', '14', '30'].map((d) => ({ value: d, label: S.daysPastDue.replace('{n}', d) }))}
+      />
+      <Input
+        type="text"
+        value={snoozeReason}
+        maxLength={500}
+        placeholder={S.snoozeReason}
+        aria-label={S.snoozeReason}
+        data-testid={`sla-snooze-reason-${key}`}
+        onChange={(e) => setSnoozeReason(e.target.value)}
+      />
+      <Button size="sm" disabled={busy || !snoozeReason.trim()} onClick={() => snooze(ids)} data-testid={`sla-snooze-save-${key}`}>
+        {S.snoozeSave}
+      </Button>
+    </div>
+  );
 
   useListScroll(data !== null);
   useLastPage(data?.items, data?.total ?? 0, data?.pageSize ?? 1, page, setPage);
@@ -179,11 +218,12 @@ export default function AdminSlaPage() {
               { value: '2', label: S.levelAdmin },
             ]}
           />
-          <Select
-            aria-label={S.colOwner}
-            data-testid="sla-filter-owner"
+          <SearchSelect
+            label={S.colOwner}
+            hideLabel
+            testId="sla-filter-owner"
             value={owner}
-            onChange={(e) => set({ owner: e.target.value })}
+            onChange={(owner) => set({ owner })}
             options={[{ value: '', label: S.allOwners }, ...(data?.owners ?? []).map((o) => ({ value: o.id, label: o.fullName }))]}
           />
           <Select
@@ -200,11 +240,17 @@ export default function AdminSlaPage() {
           </PhoneFilters>
         </div>
 
-        {selected.size > 0 && (
+        {selected.length > 0 && (
           <div className="mb-3">
-            <Button size="sm" loading={busy} onClick={() => acknowledge(Array.from(selected))} data-testid="sla-ack-selected">
-              {fillTemplate(S.acknowledgeSelected, { n: String(selected.size) })}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" loading={busy} onClick={() => acknowledge(selected)} data-testid="sla-ack-selected">
+                {fillTemplate(S.acknowledgeSelected, { n: String(selected.length) })}
+              </Button>
+              <Button size="sm" variant="outline" disabled={busy} aria-expanded={snoozing === 'selected'} onClick={() => setSnoozing(snoozing === 'selected' ? null : 'selected')} data-testid="sla-snooze-selected">
+                {fillTemplate(S.snoozeSelected, { n: String(selected.length) })}
+              </Button>
+            </div>
+            {snoozing === 'selected' && <div className="flex justify-start">{snoozeForm(selected, 'selected')}</div>}
           </div>
         )}
 
@@ -225,7 +271,18 @@ export default function AdminSlaPage() {
             <table role="table" className="stack-table w-full text-sm" data-testid="sla-table">
               <thead role="rowgroup">
                 <tr role="row" className="text-left text-xs text-gray-500 border-b border-gray-200 dark:border-gray-700">
-                  <td role="cell" className="py-2 pr-2 w-8" />
+                  <td role="cell" className="w-8 py-2 pr-2">
+                    {mayAct && openIds.length > 0 && (
+                      <input
+                        type="checkbox"
+                        aria-label={S.selectAll}
+                        title={S.selectAll}
+                        data-testid="sla-select-all"
+                        checked={openIds.every((id) => selected.includes(id))}
+                        onChange={(e) => setSelected(e.target.checked ? openIds : [])}
+                      />
+                    )}
+                  </td>
                   <th role="columnheader" className="py-2 pr-3">{S.colName}</th>
                   <th role="columnheader" className="py-2 pr-3">{S.colStage}</th>
                   <th role="columnheader" className="py-2 pr-3">{S.colPastDue}</th>
@@ -239,20 +296,15 @@ export default function AdminSlaPage() {
                 {data.items.map((it) => (
                   <tr role="row" key={it.id} className="border-b border-gray-100 dark:border-gray-800 align-top" data-testid={`sla-row-${it.id}`}>
                     <td role="cell" className="py-2 pr-2">
-                      <input
-                        type="checkbox"
-                        aria-label={S.selectRow.replace('{name}', it.menteeName)}
-                        checked={selected.has(it.id)}
-                        disabled={!!it.acknowledgedAt}
-                        onChange={(e) =>
-                          setSelected((prev) => {
-                            const next = new Set(prev);
-                            if (e.target.checked) next.add(it.id);
-                            else next.delete(it.id);
-                            return next;
-                          })
-                        }
-                      />
+                      {mayAct && (
+                        <input
+                          type="checkbox"
+                          aria-label={S.selectRow.replace('{name}', it.menteeName)}
+                          checked={selected.includes(it.id)}
+                          disabled={!!it.acknowledgedAt}
+                          onChange={pick(it.id)}
+                        />
+                      )}
                     </td>
                     <td role="cell" className="py-2 pr-3">
                       <Link href={`/admin/candidates/${it.menteeId}`} className="text-blue-600 hover:underline">
@@ -272,36 +324,17 @@ export default function AdminSlaPage() {
                       )}
                     </td>
                     <td role="cell" className="py-2 text-right whitespace-nowrap">
-                      {!it.acknowledgedAt && (
+                      {mayAct && !it.acknowledgedAt && (
                         <Button size="sm" variant="outline" disabled={busy} onClick={() => acknowledge([it.id])} data-testid={`sla-ack-${it.id}`}>
                           {S.acknowledge}
                         </Button>
                       )}{' '}
-                      <Button size="sm" variant="ghost" disabled={busy} onClick={() => setSnoozing(snoozing === it.id ? null : it.id)} data-testid={`sla-snooze-${it.id}`}>
-                        {S.snooze}
-                      </Button>
-                      {snoozing === it.id && (
-                        <div className="mt-2 flex flex-col gap-2 items-end">
-                          <Select
-                            aria-label={S.snoozeUntil}
-                            value={snoozeDays}
-                            onChange={(e) => setSnoozeDays(e.target.value)}
-                            options={['3', '7', '14', '30'].map((d) => ({ value: d, label: S.daysPastDue.replace('{n}', d) }))}
-                          />
-                          <Input
-                            type="text"
-                            value={snoozeReason}
-                            maxLength={500}
-                            placeholder={S.snoozeReason}
-                            aria-label={S.snoozeReason}
-                            data-testid={`sla-snooze-reason-${it.id}`}
-                            onChange={(e) => setSnoozeReason(e.target.value)}
-                          />
-                          <Button size="sm" disabled={busy || !snoozeReason.trim()} onClick={() => snooze(it.id)} data-testid={`sla-snooze-save-${it.id}`}>
-                            {S.snoozeSave}
-                          </Button>
-                        </div>
+                      {mayAct && (
+                        <Button size="sm" variant="ghost" disabled={busy} onClick={() => setSnoozing(snoozing === it.id ? null : it.id)} data-testid={`sla-snooze-${it.id}`}>
+                          {S.snooze}
+                        </Button>
                       )}
+                      {mayAct && snoozing === it.id && snoozeForm([it.id], it.id)}
                     </td>
                   </tr>
                 ))}

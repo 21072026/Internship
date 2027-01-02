@@ -17,6 +17,7 @@ import { Receipt } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { useRangePick, withRows } from '@/lib/rangePick';
 import { useT, useLocale } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
 import { EMPLOYMENT_ATTRIBUTIONS } from '@/lib/placementKind';
@@ -128,6 +129,7 @@ export default function PlacementsPage() {
   // Only what is still to bill can be ticked, and only what is on screen counts.
   const billable = mayBill ? ordered.filter((r) => nextInvoiceStates(r.invoiceState, !!r.reversedAt).includes('INVOICED')) : [];
   const [ticked, setTicked] = useState<string[]>([]);
+  const pick = useRangePick(billable.map((r) => r.id), (ids, on) => setTicked((prev) => withRows(prev, ids, on)));
   const chosen = billable.filter((r) => ticked.includes(r.id)).map((r) => r.id);
 
   async function changeChosen(to: 'INVOICED' | 'WAIVED') {
@@ -296,7 +298,7 @@ export default function PlacementsPage() {
                           type="checkbox"
                           aria-label={p.bulk.select.replace('{name}', row.mentee.fullName ?? '')}
                           checked={ticked.includes(row.id)}
-                          onChange={(e) => setTicked(e.target.checked ? [...ticked, row.id] : ticked.filter((id) => id !== row.id))}
+                          onChange={pick(row.id)}
                           data-testid="placement-select"
                         />
                         {formatDate(row.placedAt, locale)}

@@ -523,6 +523,15 @@ const messages: typeof en = {
     kinds: { requisition: 'Offene Stelle', cohort: 'Kohorte', project: 'Projekt', campaign: 'Kampagne' },
     roles: { ADMIN: 'Admin', MENTOR: 'Mentor', MENTEE: 'Mentee', COMPANY: 'Unternehmen', SOURCE: 'Quelle', AFFILIATE: 'Partner' },
   },
+  quickAdd: {
+    button: 'Neu',
+    lead: 'Lead hinzufügen',
+    invite: 'Jemanden einladen',
+    company: 'Unternehmen anlegen',
+    role: 'Stelle hinzufügen',
+    meeting: 'Meeting planen',
+    todo: 'Aufgabe hinzufügen',
+  },
   commandPalette: {
     title: 'Befehlspalette',
     placeholder: 'Suchen oder springen zu…',
@@ -531,6 +540,8 @@ const messages: typeof en = {
     actions: {
       findSetting: '„{q}“ in den Einstellungen suchen',
       invite: 'Jemanden einladen',
+      addLead: 'Lead hinzufügen',
+      addMeeting: 'Meeting planen',
       addTodo: 'Aufgabe hinzufügen',
       searchHelp: 'Hilfe nach „{q}“ durchsuchen',
       todoFromText: '„{q}“ zu meinen Aufgaben',

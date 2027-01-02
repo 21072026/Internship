@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "**Relationship health: search and open numbers** (#5147): `/admin/health` finds a pair by either name (`q`), \"Turned at-risk in the last 7 days\" opens its own rows (`crossed=1`), the dropdowns keep offering every mentor, cohort and stage after one is chosen, and a failed load offers a retry.",
+  "notes": {
+    "en": [
+      "Relationship health: find a pair by name, and click “Turned at-risk in the last 7 days” to see exactly those."
+    ],
+    "tr": [
+      "İlişki sağlığı: bir ilişkiyi adla bul; “Son 7 günde risk bandına geçen” sayısına tıklayınca yalnız onlar açılır."
+    ],
+    "de": [
+      "Beziehungs-Health: Finde eine Paarung über den Namen und klick auf „In den letzten 7 Tagen gefährdet geworden“, um genau diese zu sehen."
+    ]
+  }
+}

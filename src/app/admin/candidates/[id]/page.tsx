@@ -55,6 +55,7 @@ import { ReferrerPicker } from '@/components/ReferrerPicker';
 import { TagEditor } from '@/components/TagEditor';
 import { encodeReferrer, referrerLabel } from '@/lib/referrer';
 import { SavedDateInput } from '@/components/ui/SavedDateInput';
+import { PageLoading } from '@/components/ui/Skeleton';
 import { useT, useLocale } from '@/i18n/client';
 import { useShortList } from '@/components/ui/ShortList';
 import { useToast } from '@/components/ui/Toast';
@@ -483,7 +484,7 @@ export default function AdminMenteeDetailPage() {
   const stageHistory = useShortList(user?.menteeRelations[0]?.statusChanges ?? [], 5, 'stage-history-more');
   const interactionList = useShortList(user?.menteeRelations[0]?.interactions ?? [], 5, 'interactions-more');
 
-  if (loading) return <div className="text-center py-12 text-gray-400" data-testid="page-loading">{t.common.loading}</div>;
+  if (loading) return <PageLoading label={t.common.loading} />;
   if (failed && !user) return <LoadErrorCard onRetry={() => void load()} />;
   if (!user) return <RecordMissing list="/admin/candidates" />;
 

@@ -81,6 +81,16 @@ test('a page is found by another word for it, and a sentence becomes a to-do', a
     await page.getByTestId('command-palette-input').fill('invoice');
     await expect(page.getByTestId('command-palette-option-goto-admin-billing')).toBeVisible();
 
+    // The header's "New" menu opens the same forms with the mouse.
+    await page.keyboard.press('Escape');
+    await page.getByTestId('quick-add').click();
+    await page.getByTestId('quick-add-company').click();
+    await page.waitForURL((u) => u.pathname === '/admin/companies' && u.search === '');
+    await expect(page.getByRole('dialog').getByRole('textbox').first()).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    await page.keyboard.press('Control+k');
     await page.getByTestId('command-palette-input').fill('Call the school');
     await page.getByTestId('command-palette-option-todo-from-text').click();
     await page.waitForURL((u) => u.pathname === '/todos');

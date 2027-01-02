@@ -9,6 +9,7 @@ import { APP_VERSION } from '@/lib/version';
 import { ResponsiveShell } from '@/components/ResponsiveShell';
 import { isPartnerRole, PartnerShell } from '@/components/PartnerShell';
 import { CommandPalette } from '@/components/CommandPalette';
+import { quickAddFor } from '@/lib/quickAdd';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import { CapabilitiesProvider } from '@/lib/capabilitiesClient';
 import { BrandWordmark } from '@/components/BrandWordmark';
@@ -22,6 +23,7 @@ import { MentorNav } from '@/components/MentorNav';
 import { PortalNav } from '@/components/PortalNav';
 import { ModeSwitcher } from '@/components/ModeSwitcher';
 import { availableModes } from '@/lib/dualRole';
+import { QuickAdd } from '@/components/QuickAdd';
 import { GlobalSearch } from '@/components/GlobalSearch';
 import { InstallAppButton } from '@/components/InstallAppButton';
 import { prisma } from '@/lib/prisma';
@@ -108,11 +110,11 @@ export async function RoleShell({
 
   const shell = (
     <>
-      {!isSalesRep && <CommandPalette role={isAdmin ? 'ADMIN' : isMentor ? 'MENTOR' : 'MENTEE'} capabilities={capabilities} superAdmin={superAdmin} operator={operator} adminTier={isAdmin ? adminTier : undefined} words={isAdmin ? t.navWords : undefined} />}
+      {!isSalesRep && <CommandPalette role={isAdmin ? 'ADMIN' : isMentor ? 'MENTOR' : 'MENTEE'} capabilities={capabilities} superAdmin={superAdmin} operator={operator} adminTier={isAdmin ? adminTier : undefined} words={isAdmin ? t.navWords : undefined} quickAdd={isAdmin ? quickAddFor(adminTier, capabilities).map(({ id, href }) => ({ id, href })) : undefined} />}
       <ResponsiveShell
         mobileChrome={mobileChrome}
         brand={<BrandWordmark oneLine href={shellHome} />}
-        headerExtra={isAdmin || isMentor ? <GlobalSearch surface={isSalesRep ? 'sales' : undefined} /> : undefined}
+        headerExtra={isAdmin || isMentor ? <>{isAdmin && <QuickAdd tier={adminTier} capabilities={capabilities} labels={t.quickAdd} />}<GlobalSearch surface={isSalesRep ? 'sales' : undefined} /></> : undefined}
         mobileSearch={isAdmin || isMentor ? <GlobalSearch mobile surface={isSalesRep ? 'sales' : undefined} /> : undefined}
         sidebar={
           <aside className="w-64 h-full bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 flex flex-col">

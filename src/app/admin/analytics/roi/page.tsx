@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { PremiumAnalyticsLocked } from '@/components/admin/PremiumAnalyticsLocked';
 import { ProgramCostPanel } from '@/components/admin/ProgramCostPanel';
+import { PageLoading } from '@/components/ui/Skeleton';
 import { useT, useLocale } from '@/i18n/client';
 import { useAdvancedAnalytics } from '@/lib/analyticsEntitlementsClient';
 import { formatMinor, type RoiAssumptions, type RoiResult, type RoiStep } from '@/lib/roi';
@@ -121,7 +122,7 @@ export default function RoiPage() {
     return () => clearTimeout(timer);
   }, [premium, load]);
 
-  if (premium === null) return <p className="text-center py-12 text-gray-400" data-testid="page-loading">{t.common.loading}</p>;
+  if (premium === null) return <PageLoading label={t.common.loading} />;
   if (premium === false) {
     return (
       <div className="max-w-xl" data-testid="roi-locked">
@@ -186,7 +187,7 @@ export default function RoiPage() {
       </PeriodFields>
 
       {failed && <LoadErrorCard onRetry={() => void load()} testId="roi-load-error" />}
-      {loading && !data && <p className="text-center py-12 text-gray-400" data-testid="page-loading">{t.common.loading}</p>}
+      {loading && !data && <PageLoading label={t.common.loading} />}
 
       {result && !result.ok && (
         <p className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800" data-testid="roi-error">

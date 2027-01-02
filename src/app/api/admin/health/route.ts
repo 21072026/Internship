@@ -1,4 +1,5 @@
 import { pageNumber } from '@/lib/listUrlState';
+import { searchWhere } from '@/lib/searchText';
 import { NextResponse } from 'next/server';
 import type { Prisma } from '@prisma/client';
 import { requirePermission } from '@/lib/authz';
@@ -20,9 +21,10 @@ import { negativeFeedbackFlags } from '@/lib/insights/feedbackFlags';
 // worst first, each with its reasons, its 30-day trend from the nightly
 // snapshots (#1901) and exactly one next action.
 //
-// Query: band (HEALTHY|WATCH|AT_RISK), mentorId, cohortId, stage, page,
-// pageSize (≤100). The counters honour every filter except `band`, so the chips
-// above the list always add up to the pairs a band filter can show.
+// Query: band (HEALTHY|WATCH|AT_RISK), crossed=1 (turned at-risk in the last 7
+// days), q (a mentee's or mentor's name), mentorId, cohortId, stage, page,
+// pageSize (≤100). The counters honour every filter except `band` and `crossed`,
+// so each number above the list is what choosing it shows.
 //
 // Only pairs with at least one reason are LISTED — a pair with nothing wrong
 // has nothing to do, and is counted in `excluded.quiet` instead. Dormant first
@@ -45,6 +47,8 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const bandParam = url.searchParams.get('band');
   const band = BANDS.includes(bandParam as HealthBand) ? (bandParam as HealthBand) : null;
+  const crossedOnly = url.searchParams.get('crossed') === '1';
+  const q = (url.searchParams.get('q') ?? '').slice(0, 100);
   const mentorId = url.searchParams.get('mentorId') || null;
   const cohortId = url.searchParams.get('cohortId') || null;
   const stage = url.searchParams.get('stage') || null;
@@ -61,6 +65,7 @@ export async function GET(request: Request) {
       ...(mentorId ? { mentorId } : {}),
       ...(cohortId ? { cohortId } : {}),
       ...(stage ? { pipelineStatus: stage } : {}),
+      ...searchWhere<Prisma.MentorshipRelationWhereInput>(q, (text) => [{ mentee: { fullName: text } }, { mentor: { fullName: text } }]),
     };
     const activeWhere = withinTenant({ ...narrow, status: 'ACTIVE' as const }, tenant);
 
@@ -109,23 +114,31 @@ export async function GET(request: Request) {
     const since = new Date(utcDay(now).getTime() - 6 * DAY);
 
     const counts = { HEALTHY: 0, WATCH: 0, AT_RISK: 0, crossed7: 0, feedback: 0 };
+    const crossed = new Set<string>();
     for (const s of scored) {
       counts[s.band]++;
       if (feedback.has(s.row.id)) counts.feedback++;
-      if (crossedIntoRiskSince(recentBy.get(s.row.id) ?? [], since)) counts.crossed7++;
+      if (crossedIntoRiskSince(recentBy.get(s.row.id) ?? [], since)) crossed.add(s.row.id);
     }
+    counts.crossed7 = crossed.size;
 
     const daysSince = (at: Date | null) => (at ? Math.floor((now.getTime() - at.getTime()) / DAY) : null);
     const listed = scored
-      .filter((s) => (s.reasons.length > 0 || feedback.has(s.row.id)) && (!band || s.band === band))
+      .filter((s) => (crossedOnly ? crossed.has(s.row.id) : s.reasons.length > 0 || feedback.has(s.row.id)) && (!band || s.band === band))
       .map((s) => ({ ...s, relationId: s.row.id, daysSinceContact: daysSince(s.lastContactAt) }))
       .sort(compareHealthRows);
-    const quiet = scored.filter((s) => s.reasons.length === 0 && !feedback.has(s.row.id) && (!band || s.band === band)).length;
+    const quiet = crossedOnly ? 0 : scored.filter((s) => s.reasons.length === 0 && !feedback.has(s.row.id) && (!band || s.band === band)).length;
     const pageRows = listed.slice((page - 1) * pageSize, page * pageSize);
 
     const pageIds = pageRows.map((r) => r.relationId);
-    const cohortIds = [...new Set(scored.map((s) => s.row.cohortId).filter((id): id is string => !!id))];
-    const [history, cohorts, stages] = await Promise.all([
+    // The dropdowns offer what the tenant's running pairs have, whatever is chosen
+    // already: a list narrowed to one mentor must still offer the others.
+    const running = await prisma.mentorshipRelation.groupBy({
+      by: ['mentorId', 'cohortId', 'pipelineStatus'],
+      where: withinTenant({ status: 'ACTIVE' as const }, tenant),
+    });
+    const cohortIds = [...new Set(running.map((r) => r.cohortId).filter((id): id is string => !!id))];
+    const [history, cohorts, stages, mentors] = await Promise.all([
       prisma.relationHealthSnapshot.findMany({
         where: { relationId: { in: pageIds }, takenOn: { gte: new Date(utcDay(now).getTime() - 31 * DAY) } },
         orderBy: { takenOn: 'asc' },
@@ -133,6 +146,7 @@ export async function GET(request: Request) {
       }),
       prisma.cohort.findMany({ where: { id: { in: cohortIds } }, select: { id: true, name: true } }),
       resolvePipelineStages(settingsOrg, locale),
+      prisma.user.findMany({ where: withinTenant({ id: { in: [...new Set(running.map((r) => r.mentorId))] } }, tenant), select: { id: true, fullName: true } }),
     ]);
     const historyBy = new Map<string, typeof history>();
     for (const h of history) historyBy.set(h.relationId, [...(historyBy.get(h.relationId) ?? []), h]);
@@ -168,14 +182,7 @@ export async function GET(request: Request) {
       };
     });
 
-    // Filter options from the scored set, so a dropdown never offers a choice
-    // that empties the list by construction.
-    const mentors = new Map<string, string>();
-    const stageKeys = new Set<string>();
-    for (const s of scored) {
-      mentors.set(s.row.mentor.id, s.row.mentor.fullName);
-      stageKeys.add(s.row.pipelineStatus);
-    }
+    const stageKeys = new Set(running.map((r) => r.pipelineStatus));
 
     return NextResponse.json({
       counts,
@@ -185,7 +192,7 @@ export async function GET(request: Request) {
       pageSize,
       rows,
       filters: {
-        mentors: [...mentors].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name)),
+        mentors: mentors.map((m) => ({ id: m.id, name: m.fullName })).sort((a, b) => a.name.localeCompare(b.name)),
         cohorts: cohorts.map((c) => ({ id: c.id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name)),
         stages: stages.filter((st) => stageKeys.has(st.key)).map((st) => ({ key: st.key, label: label(st.key) })),
       },

@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "**Weekly reports: the numbers open their rows** (#5147): \"Fully up to date\" and \"2+ weeks missing\" on `/admin/weekly-reports` are buttons that narrow the table (`?show=`), and a reminder goes only to chosen rows that are on the screen.",
+  "notes": {
+    "en": [
+      "Weekly reports: click “2+ weeks missing” or “Fully up to date” to see just those people; a reminder only goes to the people you can see."
+    ],
+    "tr": [
+      "Haftalık raporlar: “2+ hafta eksik” ya da “Tamamen güncel” sayısına tıkla, yalnız o kişiler kalsın; hatırlatma yalnız ekranda gördüklerine gider."
+    ],
+    "de": [
+      "Wochenberichte: Klick auf die Zahl „2+ Wochen fehlen“ oder „Vollständig aktuell“, um nur diese Personen zu sehen; eine Erinnerung geht nur an Personen, die du gerade siehst."
+    ]
+  }
+}
