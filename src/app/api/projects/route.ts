@@ -1,16 +1,16 @@
 import { dateText } from '@/lib/dateInput';
 import { NextResponse } from 'next/server';
 import type { Prisma } from '@prisma/client';
-import { getServerSession } from 'next-auth';
+import { getServerSession, type Session } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
-import { resolveOwner } from '@/lib/projectAccess';
+import { canManageProject, isProjectMember, projectInCallerTenant, resolveOwner } from '@/lib/projectAccess';
 import { scopeForRole, logScopeDenial, andScope } from '@/lib/authzScope';
 import { noticeOwner } from '@/lib/handoverNotices';
 import { logActivity } from '@/lib/activity';
 import { withTenantScope } from '@/lib/orgContext';
-import { tenantWhere } from '@/lib/tenantFilter';
+import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { requireCapability } from '@/lib/capabilityGate';
 import { createOrGetProjectConversation } from '@/lib/conversations';
 import { mergeTeam, internCount } from '@/lib/projectTeam';
@@ -114,6 +114,8 @@ const schema = z.object({
   ownerType: z.enum(['ADMIN', 'MENTOR', 'MENTEE', 'COMPANY']).optional(),
   ownerUserId: z.string().optional().nullable(),
   ownerCompanyId: z.string().optional().nullable(),
+  // The project this one is a second round of: its own goal templates come along.
+  copyFrom: z.string().max(40).optional(),
 });
 
 // Who may create a project (#2270). ADMIN may set any owner; a MENTOR or a
@@ -123,6 +125,24 @@ const schema = z.object({
 // a company-created project would be unmanageable by its own creator; a SOURCE
 // has no project workflow and no `ProjectOwnerType` member of its own.
 const CAN_CREATE = new Set(['ADMIN', 'MENTOR', 'MENTEE']);
+
+/** The goals written for one project, to go into its copy; null when the caller has no say in that project. */
+async function ownTemplates(session: Session, id: string) {
+  if (!(await projectInCallerTenant(session, id))) return null;
+  const source = await prisma.project.findFirst({
+    where: withinTenant({ id }, await tenantWhere(session)),
+    select: {
+      ownerType: true, ownerUserId: true, ownerCompanyId: true,
+      taskTemplates: { where: { archivedAt: null }, orderBy: { createdAt: 'asc' }, select: { title: true, translations: true, machineTranslated: true } },
+    },
+  });
+  if (!source || !(canManageProject(session.user, source) || (await isProjectMember(session.user, id)))) return null;
+  return source.taskTemplates.map((row) => ({
+    title: row.title,
+    ...(row.translations !== null && { translations: row.translations as Prisma.InputJsonValue }),
+    ...(row.machineTranslated !== null && { machineTranslated: row.machineTranslated as Prisma.InputJsonValue }),
+  }));
+}
 
 // POST — create a project. Admin may set any owner; a mentor or mentee owns it.
 export async function POST(request: Request) {
@@ -194,6 +214,9 @@ export async function POST(request: Request) {
     if (!owner) return NextResponse.json({ error: 'A valid owner (admin, mentor, mentee or company) is required' }, { status: 400 });
   }
 
+  const templates = d.copyFrom ? await ownTemplates(session, d.copyFrom) : [];
+  if (!templates) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+
   const project = await prisma.project.create({
     data: {
       // Stamped by hand (#2622, as #2542 did for companies): with the flag off
@@ -235,6 +258,7 @@ export async function POST(request: Request) {
         ? { contributorTermsRequired: d.contributorTermsRequired }
         : {}),
       ...owner,
+      ...(templates.length > 0 && { taskTemplates: { create: templates.map((row) => ({ ...row, orgId: resolveOrgId(session), createdById: session.user.id })) } }),
     },
     include,
   });

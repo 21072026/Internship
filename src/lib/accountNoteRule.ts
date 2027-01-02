@@ -56,6 +56,11 @@ export function mayDeleteAccountNote(facts: AccountNoteFacts, note: { authorId: 
   return facts.manages || (facts.mine && note.authorId === userId);
 }
 
+/** Words belong to whoever wrote them: the author corrects their own, nobody else's. An erased note stays empty. */
+export function mayEditAccountNote(facts: AccountNoteFacts, note: { authorId: string | null; body: string }, userId: string): boolean {
+  return mayWriteAccountNote(facts) && note.authorId === userId && note.body !== '';
+}
+
 /** A company's last contact: the later of the one with its records and the one with itself. */
 export function laterContact(a: Date | undefined, b: Date | undefined): Date | null {
   if (!a || !b) return a ?? b ?? null;

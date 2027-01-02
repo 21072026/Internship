@@ -19,6 +19,9 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Select } from '@/components/ui/Select';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
+import { localDateTimeValue } from '@/components/InteractionFields';
+import { NewsletterRecipients } from '@/components/admin/NewsletterRecipients';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { fillTemplate } from '@/components/ui/fillTemplate';
@@ -95,6 +98,7 @@ interface IssueRecord {
   createdByName: string | null;
   createdBySystem: boolean;
   imageUrl: string | null;
+  imageAlt: string | null;
   /** Set when the issue is due and its tenant's broadcast band is holding it (#2335). */
   quotaHold?: BroadcastQuotaHold | null;
 }
@@ -137,6 +141,8 @@ export default function AdminNewslettersPage() {
   // The hero image's description (#3388); empty = decorative.
   const [imageAlt, setImageAlt] = useState('');
   const [scheduleAt, setScheduleAt] = useState('');
+  // The saved issue the composer writes to; null = the next save creates one.
+  const [editing, setEditing] = useState<{ id: string; scheduledAt: string | null; hasImage: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -152,6 +158,7 @@ export default function AdminNewslettersPage() {
   const { page, setPage } = useListState({ page: '1' });
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [rowBusy, setRowBusy] = useState(false);
+  const [shownRecipients, setShownRecipients] = useState<string | null>(null);
 
   const [cadence, setCadence] = useState('off');
   const [cadenceAudience, setCadenceAudience] = useState<NewsletterAudience>('MENTEE');
@@ -167,6 +174,18 @@ export default function AdminNewslettersPage() {
 
   const current = bodies[tab] ?? emptyIssue();
   const filledLocales = useMemo(() => locales.filter((l) => isFilled(bodies[l])), [bodies]);
+
+  // Read by the dispatcher's own rule, so the number is the one that gets the mail.
+  const [reach, setReach] = useState<{ recipients: number; optedOut: number } | null>(null);
+  const beginReach = useLatestRequest();
+  useEffect(() => {
+    if (!mayWrite) return;
+    const isLatest = beginReach();
+    setReach(null);
+    void loadJson<{ recipients: number; optedOut: number }>(`/api/admin/newsletters/audience?audience=${audience}`).then((got) => {
+      if (isLatest() && got.state === 'ok') setReach(got.data);
+    });
+  }, [audience, mayWrite, beginReach]);
 
   const beginHistory = useLatestRequest();
   const fetchHistory = useCallback(async () => {
@@ -200,6 +219,46 @@ export default function AdminNewslettersPage() {
   }, [fetchHistory, loadCadence]);
 
   const markSaved = useUnsavedChanges(bodies);
+  const [savedText, setSavedText] = useState(() => JSON.stringify(bodies));
+  const settle = (saved: Bodies) => { setSavedText(JSON.stringify(saved)); markSaved(); };
+  const confirm = useConfirm();
+  const mayReplace = async () =>
+    JSON.stringify(bodies) === savedText || (await confirm({ message: n.replaceWriting, confirmLabel: n.replaceWritingAction, danger: true }));
+
+  /** Puts an issue into the composer: to go on with it, or as the start of a new one. */
+  const openIssue = async (issue: IssueRecord, as: 'edit' | 'copy') => {
+    if (!(await mayReplace())) return;
+    setBodies({ ...issue.content });
+    settle(issue.content);
+    setTab(issue.languages.includes(locale) ? locale : issue.languages[0] ?? locale);
+    setAudience(issue.audience);
+    setTemplateKey(as === 'copy' ? null : issue.templateKey);
+    setImage(null);
+    setImageAlt(as === 'edit' ? issue.imageAlt ?? '' : '');
+    const at = as === 'edit' && issue.status === 'SCHEDULED' ? issue.scheduledAt : null;
+    setScheduleAt(at ? localDateTimeValue(new Date(at)) : '');
+    setEditing(as === 'edit' ? { id: issue.id, scheduledAt: at, hasImage: !!issue.imageUrl } : null);
+    setPreviewHtml(null);
+    setError(null);
+    setResult(as === 'copy' ? n.copied : null);
+    setSection('compose');
+  };
+
+  const startNew = async () => {
+    if (!(await mayReplace())) return;
+    const blank = { [locale]: emptyIssue() } as Bodies;
+    setBodies(blank);
+    settle(blank);
+    setTab(locale);
+    setTemplateKey(null);
+    setImage(null);
+    setImageAlt('');
+    setScheduleAt('');
+    setEditing(null);
+    setPreviewHtml(null);
+    setError(null);
+    setResult(null);
+  };
   const patch = (changes: Partial<NewsletterIssueContent>) =>
     setBodies((prev) => ({ ...prev, [tab]: { ...(prev[tab] ?? emptyIssue()), ...changes } }));
 
@@ -209,11 +268,14 @@ export default function AdminNewslettersPage() {
   const addTip = () => patch({ tips: [...(bodies[tab]?.tips ?? []), { emoji: '✅', title: '', body: '' }] });
   const removeTip = (index: number) => patch({ tips: (bodies[tab]?.tips ?? []).filter((_, i) => i !== index) });
 
-  const applyTemplate = (template: TemplateRecord) => {
+  const applyTemplate = async (template: TemplateRecord) => {
+    if (!(await mayReplace())) return;
     // All three languages at once — the point of the library is that the issue
     // is already written for every reader.
     setBodies({ ...template.content });
-    markSaved(); // a library issue is not the reader's own typing
+    settle(template.content); // a library issue is not the reader's own typing
+    // A new issue, not the saved one with other words in it.
+    setEditing(null);
     setAudience(template.audience);
     setTemplateKey(template.key);
     setPreviewHtml(null);
@@ -241,7 +303,7 @@ export default function AdminNewslettersPage() {
     const res = await sendRequest('/api/admin/newsletters/preview', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ content: bodies, audience, locale: tab, asRole: previewAs }),
+      body: JSON.stringify({ content: bodies, audience, locale: tab, asRole: previewAs, ...(editing?.hasImage && !image ? { newsletterId: editing.id } : {}) }),
     });
     if (!res.ok) {
       setPreviewHtml(null);
@@ -252,8 +314,11 @@ export default function AdminNewslettersPage() {
     setPreviewHtml(data.html);
   };
 
-  /** Shared by all three verbs; returns the created issue's id. */
-  const submit = async (action: 'draft' | 'schedule' | 'send'): Promise<string | null> => {
+  /**
+   * Shared by all the verbs; returns the saved issue's id. `keep` stores the text
+   * without touching the schedule of an issue that has one.
+   */
+  const submit = async (action: 'draft' | 'schedule' | 'send' | 'keep'): Promise<string | null> => {
     setBusy(true);
     setError(null);
     setResult(null);
@@ -261,17 +326,35 @@ export default function AdminNewslettersPage() {
       const form = new FormData();
       form.set('content', JSON.stringify(bodies));
       form.set('audience', audience);
-      form.set('action', action);
+      if (!editing) form.set('action', action === 'keep' ? 'draft' : action);
+      else if (action === 'draft' || action === 'schedule') form.set('action', action);
       if (templateKey) form.set('templateKey', templateKey);
       if (action === 'schedule') form.set('scheduledAt', new Date(scheduleAt).toISOString());
       if (image) {
         form.set('image', image.file);
         form.set('imageAlt', imageAlt);
-      }
+      } else if (editing?.hasImage) form.set('imageAlt', imageAlt);
+      else if (editing) form.set('removeImage', 'true');
 
-      const res = await fetch('/api/admin/newsletters', { method: 'POST', body: form });
+      let res = editing
+        ? await fetch(`/api/admin/newsletters/${editing.id}`, { method: 'PATCH', body: form })
+        : await fetch('/api/admin/newsletters', { method: 'POST', body: form });
+      if (res.ok && editing && action === 'send') {
+        res = await fetch(`/api/admin/newsletters/${editing.id}/send`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mode: 'now' }),
+        });
+      }
       const data = await res.json().catch(() => ({}));
+      const savedId: string | null = data.id ?? editing?.id ?? null;
+      const remember = (scheduledAt: string | null) => {
+        if (!savedId) return;
+        setEditing({ id: savedId, scheduledAt, hasImage: !!image || !!editing?.hasImage });
+        setImage(null);
+      };
       if (!res.ok) {
+        if (data.status === 'DRAFT') remember(null);
         // Over the month's broadcast band: nothing was sent. The issue itself is
         // kept — but as a DRAFT, never left armed, or the cron would mail it
         // unattended after we said it had not been sent. The refusal sentence
@@ -282,7 +365,13 @@ export default function AdminNewslettersPage() {
         return null;
       }
 
-      markSaved();
+      settle(bodies);
+      if (action === 'send') {
+        // It is out: what is written from here on is the next issue.
+        setEditing(null);
+        setScheduleAt('');
+      } else remember(action === 'schedule' ? new Date(scheduleAt).toISOString() : action === 'keep' ? editing?.scheduledAt ?? null : null);
+      if (action === 'draft') setScheduleAt('');
       if (action === 'draft') setResult(n.savedDraft);
       else if (action === 'schedule') setResult(n.scheduled.replace('{when}', formatDateTime(scheduleAt, locale)));
       else if (data.dispatch) {
@@ -302,7 +391,7 @@ export default function AdminNewslettersPage() {
         );
       }
       await Promise.all([fetchHistory(), refreshQuota()]);
-      return data.id ?? null;
+      return savedId;
     } catch {
       setError(n.errorGeneric);
       return null;
@@ -312,10 +401,10 @@ export default function AdminNewslettersPage() {
   };
 
   // A test needs a saved row (the image travels with it), so an unsaved
-  // composer is saved as a draft first. That is also the honest behaviour: you
-  // now have the draft you just mailed yourself.
+  // composer is saved as a draft first, and the next save writes to that same
+  // draft. An issue on the schedule keeps its time.
   const sendTest = async () => {
-    const id = await submit('draft');
+    const id = await submit('keep');
     if (!id) return;
     setBusy(true);
     try {
@@ -346,6 +435,8 @@ export default function AdminNewslettersPage() {
         // A send from the history row: say how much waits on the mail queue (#2951).
         const queuedLine = mailQueueNoticeText(data?.mailQueue, t.mailQueue);
         if (queuedLine) toast(queuedLine);
+        // Sent, cancelled or deleted here: the composer must not write to it any more.
+        setEditing((e) => (e?.id === id ? null : e));
       }
       await Promise.all([fetchHistory(), refreshQuota()]);
     } finally {
@@ -431,7 +522,7 @@ export default function AdminNewslettersPage() {
                     </Badge>
                     <button
                       type="button"
-                      onClick={() => applyTemplate(template)}
+                      onClick={() => void applyTemplate(template)}
                       data-testid={`newsletter-template-${template.key}`}
                       className="text-sm font-medium text-blue-700 hover:underline dark:text-blue-300"
                     >
@@ -448,10 +539,19 @@ export default function AdminNewslettersPage() {
       {/* ── Composer ────────────────────────────────────────────────────── */}
       <Card>
         <CardHeader>
-          <CardTitle>{n.composeTitle}</CardTitle>
+          <CardTitle>{editing ? n.composeEditTitle : n.composeTitle}</CardTitle>
+          {editing && (
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-gray-500 dark:text-gray-400" data-testid="newsletter-editing">
+              <span>{editing.scheduledAt ? n.editingScheduled.replace('{when}', formatDateTime(editing.scheduledAt, locale)) : n.editingDraft}</span>
+              <button type="button" onClick={() => void startNew()} data-testid="newsletter-start-new" className="font-medium text-blue-700 hover:underline dark:text-blue-300">
+                {n.startNew}
+              </button>
+            </div>
+          )}
         </CardHeader>
         <div className="space-y-4 p-4 pt-0">
           <div className="grid gap-4 sm:grid-cols-2">
+            <div>
             <Select
               label={n.audience}
               hint={n.audienceHint}
@@ -459,6 +559,10 @@ export default function AdminNewslettersPage() {
               value={audience}
               onChange={(e) => setAudience(e.target.value as NewsletterAudience)}
             />
+              <p role="status" className="mt-1 min-h-5 text-sm text-gray-700 dark:text-gray-200" data-testid="newsletter-reach">
+                {reach && [n.reach.replace('{n}', String(reach.recipients)), reach.optedOut > 0 && n.reachOptedOut.replace('{n}', String(reach.optedOut))].filter(Boolean).join(' ')}
+              </p>
+            </div>
             <div>
               <span className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">{n.preview}</span>
               <div className="flex gap-2">
@@ -646,7 +750,7 @@ export default function AdminNewslettersPage() {
               className="hidden"
               onChange={(e) => { const f = e.target.files?.[0]; if (f) pickImage(f); }}
             />
-            {image ? (
+            {image || editing?.hasImage ? (
               <div className="flex flex-wrap items-center gap-3">
                 {/* The picked file is described, not rendered.
                     A thumbnail would mean `URL.createObjectURL(file)` reaching an
@@ -663,11 +767,11 @@ export default function AdminNewslettersPage() {
                     preview once the issue is saved. */}
                 <span className="inline-flex items-center gap-2 rounded-lg bg-gray-100 px-3 py-2 text-sm text-gray-700 dark:bg-gray-800 dark:text-gray-200">
                   <ImagePlus className="h-4 w-4 shrink-0" aria-hidden />
-                  <span className="max-w-[16rem] truncate" data-testid="newsletter-image-name">{image.file.name}</span>
-                  <span className="text-xs text-gray-400">{Math.round(image.file.size / 1024)} KB</span>
+                  <span className="max-w-[16rem] truncate" data-testid="newsletter-image-name">{image ? image.file.name : n.imageSaved}</span>
+                  {image && <span className="text-xs text-gray-400">{Math.round(image.file.size / 1024)} KB</span>}
                 </span>
                 <Button type="button" variant="secondary" onClick={() => fileRef.current?.click()}>{n.imageReplace}</Button>
-                <Button type="button" variant="ghost" onClick={() => { setImage(null); setImageAlt(''); if (fileRef.current) fileRef.current.value = ''; }}>
+                <Button type="button" variant="ghost" onClick={() => { setImage(null); setImageAlt(''); setEditing((e) => e && { ...e, hasImage: false }); if (fileRef.current) fileRef.current.value = ''; }}>
                   {n.imageRemove}
                 </Button>
                 <label className="block w-full text-xs text-gray-600 dark:text-gray-300">
@@ -718,7 +822,10 @@ export default function AdminNewslettersPage() {
                 {n.scheduleButton}
               </Button></May>
             </div>
-            <May permission="content.write"><Button type="button" loading={busy} disabled={filledLocales.length === 0} onClick={() => submit('send')} data-testid="newsletter-send-now">
+            <May permission="content.write"><Button type="button" loading={busy} disabled={filledLocales.length === 0} onClick={async () => {
+              // A sent issue can be neither changed nor taken back.
+              if (await confirm({ message: reach ? n.sendConfirmCount.replace('{n}', String(reach.recipients)) : n.sendConfirm, confirmLabel: n.sendNow })) void submit('send');
+            }} data-testid="newsletter-send-now">
               <Send className="mr-1 h-4 w-4" />
               {n.sendNow}
             </Button></May>
@@ -796,13 +903,37 @@ export default function AdminNewslettersPage() {
                         </p>
                       )}
                     </div>
-                    <div className="flex shrink-0 items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {issue.recipientCount > 0 && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          aria-expanded={shownRecipients === issue.id}
+                          onClick={() => setShownRecipients((open) => (open === issue.id ? null : issue.id))}
+                          data-testid={`newsletter-row-recipients-${issue.id}`}
+                        >
+                          {n.recipients}
+                        </Button>
+                      )}
+                      {issue.status !== 'SENDING' && (
+                        <May permission="content.write"><Button
+                          type="button"
+                          variant="secondary"
+                          disabled={rowBusy}
+                          onClick={() => void openIssue(issue, issue.status === 'DRAFT' || issue.status === 'SCHEDULED' ? 'edit' : 'copy')}
+                          data-testid={`newsletter-row-open-${issue.id}`}
+                        >
+                          {issue.status === 'DRAFT' || issue.status === 'SCHEDULED' ? t.common.edit : t.announcements.reuse}
+                        </Button></May>
+                      )}
                       {(issue.status === 'DRAFT' || issue.status === 'SCHEDULED') && (
                         <May permission="content.write"><Button
                           type="button"
                           variant="secondary"
                           disabled={rowBusy}
-                          onClick={() => rowAction(issue.id, { mode: 'now' }, 'POST', '/send')}
+                          onClick={async () => {
+                            if (await confirm({ message: n.rowSendConfirm.replace('{subject}', issue.subject), confirmLabel: n.rowSend })) void rowAction(issue.id, { mode: 'now' }, 'POST', '/send');
+                          }}
                           data-testid={`newsletter-row-send-${issue.id}`}
                         >
                           {n.rowSend}
@@ -825,6 +956,7 @@ export default function AdminNewslettersPage() {
                       )}
                     </div>
                   </div>
+                  {shownRecipients === issue.id && <NewsletterRecipients id={issue.id} />}
                 </li>
               ))}
             </ul>

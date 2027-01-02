@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "The newsletter composer says how many people an issue goes to and how many have unsubscribed (`GET /api/admin/newsletters/audience`, the dispatcher's own reading), and sending asks first: a sent issue can be neither changed nor taken back.",
+  "notes": {
+    "en": [
+      "Newsletter: see how many people an issue goes to before you send it."
+    ],
+    "tr": [
+      "Bülten: göndermeden önce sayının kaç kişiye gideceğini gör."
+    ],
+    "de": [
+      "Newsletter: Sieh vor dem Versand, an wie viele Personen eine Ausgabe geht."
+    ]
+  }
+}

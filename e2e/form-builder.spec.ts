@@ -155,6 +155,42 @@ test.describe('form builder', () => {
     await own.close();
   });
 
+  test('a new form starts with the questions of an existing one', async ({ page }) => {
+    test.slow();
+    const key = `src_${stamp}`;
+    const source = await prisma.formDefinition.create({
+      data: {
+        orgId, key, audience: 'MENTOR', surface: 'PROFILE', version: 1, title: { en: `Skills ${stamp}` },
+        fields: { create: [
+          { key: 'track', type: 'SELECT', labels: { en: 'Track?' }, options: [{ value: 'web', labels: { en: 'Web' } }], required: true, sortOrder: 0 },
+          { key: 'gone', type: 'TEXT', labels: { en: 'Gone?' }, sortOrder: 1, archivedAt: new Date() },
+          { key: 'city', type: 'TEXT', labels: { en: 'City?' }, sortOrder: 2, attributeKey: 'no_longer_there' },
+        ] },
+      },
+    });
+    await signInAndSettle(page, admin, PW, '/admin');
+    await gotoSettled(page, '/admin/forms');
+    await page.getByTestId(`form-copy-${key}`).click({ timeout: 60_000 });
+    await expect(page.getByTestId('form-create-from')).toHaveValue(source.id);
+    await expect(page.locator('#form-create-title-en')).toHaveValue(`Skills ${stamp} (copy)`);
+    await page.getByTestId('form-create-submit').click();
+    await page.waitForURL(/\/admin\/forms\/[a-z0-9]+$/, { timeout: 60_000 });
+    const copy = await prisma.formDefinition.findUniqueOrThrow({ where: { id: page.url().split('/').pop()! }, include: { fields: { orderBy: { sortOrder: 'asc' } } } });
+    expect(copy).toMatchObject({ orgId, audience: 'MENTOR', surface: 'PROFILE', version: 1, publishedAt: null });
+    // What it no longer asks stays behind, and a field the organisation dropped is not filled.
+    expect(copy.fields.map((f) => [f.key, f.required, f.attributeKey])).toEqual([['track', true, null], ['city', false, null]]);
+
+    const other = await prisma.organization.create({ data: { name: `FB Other ${stamp}`, slug: `fb-other-${stamp}` } });
+    try {
+      const foreign = await prisma.formDefinition.create({ data: { orgId: other.id, key, audience: 'MENTEE', surface: 'PROFILE', version: 1 } });
+      const res = await page.request.post('/api/admin/forms', { data: { key: `x_${stamp}`, audience: 'MENTEE', surface: 'PROFILE', fields: [], copyFrom: foreign.id } });
+      expect(res.status()).toBe(404);
+    } finally {
+      await prisma.formDefinition.deleteMany({ where: { orgId: other.id } });
+      await prisma.organization.delete({ where: { id: other.id } });
+    }
+  });
+
   test('a non-admin gets 403 from every forms route', async ({ page }) => {
     await signInAndSettle(page, mentor, PW, '/mentor');
     const any = await prisma.formDefinition.findFirst({ where: { orgId }, select: { id: true } });

@@ -58,6 +58,7 @@ const messages: typeof en = {
     saveFailed: 'Speichern fehlgeschlagen.',
   },
   projects: {
+    copyHint: 'Eine Kopie von „{name}“. Die dafür geschriebenen Ziele kommen mit; Personen, Termine und Links nicht.',
     waitingToJoin: 'Projekte mit Beitrittsanfragen',
     pastEnd: 'Enddatum überschritten', pastEndRunning: 'Laufende Projekte nach ihrem Enddatum',
     filterAll: 'Alle', searchPlaceholder: 'Projekt, Person, Technologie…',
@@ -258,6 +259,7 @@ const messages: typeof en = {
     draft: 'Entwurf',
     retired: 'Zurückgezogen',
     retire: 'Zurückziehen',
+    startFrom: 'Ausgangspunkt', startEmpty: 'Leeres Formular', startFromHint: 'Die Fragen des Formulars werden kopiert; auf der nächsten Seite kannst du sie ändern.',
     retireConfirm: 'Das Formular „{name}“ nicht mehr abfragen? Gegebene Antworten bleiben erhalten. Um es wieder abzufragen, speichere es als neue Version und veröffentliche sie.',
     fields: '{n} Feld(er)',
     back: 'Alle Formulare',

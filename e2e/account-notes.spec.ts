@@ -74,6 +74,16 @@ test('whoever looks after the account writes down a call with the company, and t
 
   const note = await prisma.accountNote.findFirstOrThrow({ where: { companyId: ids.company } });
   expect(note.orgId).toBe(ids.orgA);
+  // A typo is corrected in place; the hour of the call stays.
+  await page.getByTestId(`account-note-edit-${note.id}`).click();
+  await page.getByTestId('account-note-edit-body').fill('Switchboard: call again in March');
+  await page.getByTestId('account-note-edit-kind').selectOption('EMAIL');
+  await page.getByTestId('account-note-edit-save').click();
+  // The open box holds the same words: saved is when it is gone.
+  await expect(page.getByTestId('account-note-edit-body')).toHaveCount(0);
+  await expect(list).toContainText('call again in March');
+  expect(await prisma.accountNote.findUniqueOrThrow({ where: { id: note.id } })).toMatchObject({ kind: 'EMAIL', happenedAt: note.happenedAt });
+  expect((await page.request.patch(`/api/companies/${ids.company}/notes/${ids.foreignNote}`, { data: { body: 'x' } })).status()).toBe(404);
   await page.getByTestId(`account-note-remove-${note.id}`).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
   await expect(page.getByTestId(`account-note-${note.id}`)).toHaveCount(0);
@@ -86,7 +96,8 @@ test('a colleague may read it where the team reads each other, and change nothin
   await signInAndSettle(page, E.other, PASSWORD, '/sales');
   expect((await page.request.post(`/api/companies/${ids.company}/notes`, { data: { body: 'x' } })).status()).toBe(404);
   expect([403, 404]).toContain((await page.request.delete(`/api/companies/${ids.company}/notes/${note.id}`)).status());
-  expect(await prisma.accountNote.count({ where: { id: note.id } })).toBe(1);
+  expect([403, 404]).toContain((await page.request.patch(`/api/companies/${ids.company}/notes/${note.id}`, { data: { body: 'x' } })).status());
+  expect(await prisma.accountNote.count({ where: { id: note.id, body: 'Visit at the office' } })).toBe(1);
 });
 
 test('an admin has the same card and may delete anybody’s note', async ({ page }) => {
@@ -97,6 +108,8 @@ test('an admin has the same card and may delete anybody’s note', async ({ page
   await expect(page.getByTestId('account-notes-list')).toContainText('Visit at the office');
   await expect(page.getByTestId('account-note-form')).toBeVisible();
   const note = await prisma.accountNote.findFirstOrThrow({ where: { companyId: ids.company } });
+  // Deleting is the administration's, the words stay their author's.
+  expect((await page.request.patch(`/api/companies/${ids.company}/notes/${note.id}`, { data: { body: 'x' } })).status()).toBe(403);
   expect((await page.request.delete(`/api/companies/${ids.company}/notes/${note.id}`)).status()).toBe(200);
 });
 

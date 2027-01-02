@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "A scheduled announcement can be moved: `PATCH /api/admin/announcements/[id]` takes `scheduledAt` while the row is still SCHEDULED (409 `not_scheduled` once the dispatch job took it). A time that has passed is refused (`schedule_in_past`, `src/lib/scheduleTime.ts`) for announcements and newsletter issues; it used to send to everybody at once.",
+  "notes": {
+    "en": [
+      "Announcements: move the time of a scheduled announcement without cancelling it. A date in the past is now pointed out instead of sending at once."
+    ],
+    "tr": [
+      "Duyurular: planlanmış duyurunun zamanını iptal etmeden değiştir. Geçmiş bir tarih artık hemen göndermek yerine uyarı verir."
+    ],
+    "de": [
+      "Ankündigungen: Verschiebe eine geplante Ankündigung, ohne sie abzubrechen. Ein Datum in der Vergangenheit führt jetzt zu einem Hinweis statt zum sofortigen Versand."
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mayDeleteAccountNote, mayReadAccountNotes, mayWriteAccountNote, parseAccountNote } from '../../src/lib/accountNoteRule.ts';
+import { mayDeleteAccountNote, mayEditAccountNote, mayReadAccountNotes, mayWriteAccountNote, parseAccountNote } from '../../src/lib/accountNoteRule.ts';
 
 const NOW = new Date('2026-12-28T12:00:00Z');
 const code = (raw) => parseAccountNote(raw, NOW, 5000).code;
@@ -35,4 +35,16 @@ test('who reads, writes and deletes', () => {
   // Somebody the account no longer belongs to changes nothing there any more.
   assert.equal(mayDeleteAccountNote(reader, note, 'me'), false);
   assert.equal(mayDeleteAccountNote(manager, { authorId: null }, 'you'), true);
+});
+
+test('only the author corrects a note, and an emptied one stays empty', () => {
+  const owner = { mine: true, manages: false, readsAll: false };
+  const admin = { mine: false, manages: true, readsAll: true };
+  const reader = { mine: false, manages: false, readsAll: true };
+  const note = { authorId: 'me', body: 'Call again' };
+  assert.equal(mayEditAccountNote(owner, note, 'me'), true);
+  assert.equal(mayEditAccountNote(admin, note, 'me'), true);
+  assert.equal(mayEditAccountNote(admin, note, 'you'), false);
+  assert.equal(mayEditAccountNote(reader, note, 'me'), false);
+  assert.equal(mayEditAccountNote(owner, { ...note, body: '' }, 'me'), false);
 });

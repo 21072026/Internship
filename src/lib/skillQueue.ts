@@ -17,10 +17,10 @@ import { prisma } from '@/lib/prisma';
 import { skillKey, normalizeSkillName } from '@/lib/skills';
 import { MAX_SKILLS_PER_ORG, isValidSkillLabel, skillKeyFromFolded } from '@/lib/skillTaxonomyRule';
 
-export type QueueAction = 'promote' | 'alias' | 'discard';
+export type QueueAction = 'promote' | 'alias' | 'discard' | 'restore';
 
 export type QueueResult =
-  | { ok: true; resolution: 'PROMOTED' | 'ALIASED' | 'DISCARDED'; skillId: string | null; linkedUsers: number; linkedRequisitions: number }
+  | { ok: true; resolution: 'PROMOTED' | 'ALIASED' | 'DISCARDED' | 'PENDING'; skillId: string | null; linkedUsers: number; linkedRequisitions: number }
   | { ok: false; status: 400 | 404 | 409; code: string };
 
 const PAGE = 500;
@@ -128,6 +128,16 @@ export async function decideUnmappedTerm(
     select: { id: true, term: true, normalizedKey: true, resolution: true },
   });
   if (!term) return { ok: false, status: 404, code: 'not_found' };
+  if (input.action === 'restore') {
+    // Only a discarded term comes back: a promoted or aliased one already linked people.
+    const { count } = await prisma.unmappedSkillTerm.updateMany({
+      where: { id: term.id, orgId, resolution: 'DISCARDED' },
+      data: { resolution: 'PENDING', resolvedById: null, resolvedAt: null },
+    });
+    return count
+      ? { ok: true, resolution: 'PENDING', skillId: null, linkedUsers: 0, linkedRequisitions: 0 }
+      : { ok: false, status: 409, code: 'already_decided' };
+  }
   if (term.resolution !== 'PENDING') return { ok: false, status: 409, code: 'already_decided' };
 
   const claim = (resolution: string, resolvedSkillId: string | null) =>

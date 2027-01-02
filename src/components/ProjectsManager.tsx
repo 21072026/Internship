@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { DeleteImpactLines, useDeleteImpact } from '@/components/DeleteImpact';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
-import { Github, ExternalLink, Trash2, Pencil, Trello, Plus, Eye, Users2, Inbox } from 'lucide-react';
+import { Copy, Github, ExternalLink, Trash2, Pencil, Trello, Plus, Eye, Users2, Inbox } from 'lucide-react';
 import { useT, useLocale } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
 import type { TeamMember } from '@/lib/projectTeam';
@@ -77,6 +77,7 @@ export function ProjectsManager({ isAdmin }: { isAdmin: boolean }) {
   // with the portal now (#2270) — see components/project/ProjectForm.tsx.
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Project | null>(null);
+  const [copying, setCopying] = useState<Project | null>(null);
   const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -105,13 +106,21 @@ export function ProjectsManager({ isAdmin }: { isAdmin: boolean }) {
   // WCAG 4.1.3 (#2864): the new result count is spoken while a filter is active.
   useFilterAnnouncement(!loading && filtered ? resultCountMessage(t.a11y, shown.length) : null);
 
-  const reset = () => { setEditing(null); setShowForm(false); };
+  const reset = () => { setEditing(null); setCopying(null); setShowForm(false); };
 
   const [meId, setMeId] = useState('');
   useEffect(() => { void loadJson<{ user?: { id: string } }>('/api/profile').then((got) => { if (got.state === 'ok' && got.data.user) setMeId(got.data.user.id); }); }, []);
 
   const edit = (p: Project) => {
+    setCopying(null);
     setEditing(p);
+    setShowForm(true);
+    window.scrollTo({ top: 0, behavior: scrollBehavior() });
+  };
+
+  const copy = (p: Project) => {
+    setEditing(null);
+    setCopying(p);
     setShowForm(true);
     window.scrollTo({ top: 0, behavior: scrollBehavior() });
   };
@@ -184,8 +193,9 @@ export function ProjectsManager({ isAdmin }: { isAdmin: boolean }) {
           // instance, whose field state is seeded once from the prop. The
           // header said "Edit project" for B while every input still held A,
           // and Save wrote A's values (owner included) onto B.
-          key={editing?.id ?? 'new'}
+          key={editing?.id ?? (copying ? `copy-${copying.id}` : 'new')}
           project={editing}
+          from={copying}
           canEditProtected={!editing || isOwnerOf(editing)}
           showOwnerPicker={isAdmin}
           showTermsPicker
@@ -235,6 +245,9 @@ export function ProjectsManager({ isAdmin }: { isAdmin: boolean }) {
                       )}
                       {canEdit(p) && (
                         <May permission="program.write"><button onClick={() => edit(p)} aria-label={t.projects.editProject} className="p-2 text-gray-400 hover:text-blue-600"><Pencil className="h-4 w-4" /></button></May>
+                      )}
+                      {canEdit(p) && (
+                        <May permission="program.write"><button onClick={() => copy(p)} data-testid={`project-copy-${p.id}`} aria-label={`${t.common.makeCopy}: ${p.name}`} title={t.common.makeCopy} className="p-2 text-gray-400 hover:text-blue-600"><Copy className="h-4 w-4" /></button></May>
                       )}
                       {isOwnerOf(p) && (
                         <May permission="program.write"><button onClick={() => remove(p)} data-testid={`project-delete-${p.id}`} aria-label={t.projects.deleteProject} className="p-2 text-gray-400 hover:text-red-600"><Trash2 className="h-4 w-4" /></button></May>

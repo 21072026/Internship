@@ -192,6 +192,14 @@ test('the review queue tab promotes a term', async ({ page }) => {
   await page.getByTestId('skill-admin-tab-queue').click();
   const queueRow = page.getByTestId('skill-queue-row').filter({ hasText: 'Quantum Knitting' });
   await expect(queueRow).toBeVisible();
+  // A wrong click on "Discard" is taken back from the discarded words.
+  await queueRow.getByTestId('skill-queue-discard').click();
+  await expect(queueRow).toHaveCount(0);
+  await page.getByTestId('skill-queue-view-discarded').click();
+  await queueRow.getByTestId('skill-queue-restore').click();
+  await expect(queueRow).toHaveCount(0);
+  await page.getByTestId('skill-queue-view-pending').click();
+  await expect(queueRow).toBeVisible();
   await queueRow.getByTestId('skill-queue-promote').click();
   await expect(page.getByTestId('toast-stack')).toContainText('Quantum Knitting');
   await expect.poll(() => prisma.skill.count({ where: { orgId, key: 'quantum-knitting' } })).toBe(1);

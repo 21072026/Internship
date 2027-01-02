@@ -8,11 +8,11 @@ import { decideUnmappedTerm } from '@/lib/skillQueue';
 import { requirePermission } from '@/lib/authz';
 
 // Decide one queued skill term (#1819): promote it to a canonical skill, alias
-// it onto an existing one, or discard it. Promote and alias link everybody whose
+// it onto an existing one, discard it, or put a discarded one back in the queue. Promote and alias link everybody whose
 // free text already carries the term. ADMIN only; org from the session; a term
 // of another org answers 404 like a missing one.
 const bodySchema = z.object({
-  action: z.enum(['promote', 'alias', 'discard']),
+  action: z.enum(['promote', 'alias', 'discard', 'restore']),
   skillId: z.string().min(1).max(64).optional(),
   labelEn: z.string().max(200).optional(),
   labelTr: z.string().max(200).optional(),

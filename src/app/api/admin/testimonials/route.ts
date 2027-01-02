@@ -93,11 +93,11 @@ export async function GET(request: Request) {
 
 const patchSchema = z.object({
   evaluationId: z.string().min(1),
-  action: z.enum(['saveExcerpt', 'publish', 'unpublish']),
+  action: z.enum(['saveExcerpt', 'discard', 'publish', 'unpublish']),
   excerpt: z.string().max(1000).optional(),
 });
 
-// PATCH — the three moderation moves. Publish is server-side strict: excerpt
+// PATCH — the four moderation moves. Publish is server-side strict: excerpt
 // present, author approval present, both consents STILL active.
 export async function PATCH(request: Request) {
   const gate = await requirePermission('content.write', { request });
@@ -134,6 +134,8 @@ export async function PATCH(request: Request) {
     if (action === 'saveExcerpt') {
       const text = excerpt?.trim();
       if (!text) return NextResponse.json({ error: 'Excerpt is required', code: 'no_excerpt' }, { status: 400 });
+      // The wording the author already approved: nothing to ask, and nothing to take offline.
+      if (text === evaluation.publicExcerpt && evaluation.excerptApprovedAt) return NextResponse.json({ ok: true });
       // Every edit invalidates a previous approval — the author approves an
       // exact wording, not the idea of one.
       await prisma.evaluation.update({
@@ -143,6 +145,25 @@ export async function PATCH(request: Request) {
       await notifyEvent(evaluation.authorId, 'testimonial.approvalRequested', {});
       await logActivity({
         action: 'testimonial.excerpt_drafted',
+        actorId: session.user.id,
+        actorEmail: session.user.email ?? null,
+        targetType: 'evaluation',
+        targetId: evaluationId,
+        request,
+      });
+      return NextResponse.json({ ok: true });
+    }
+
+    // A quote nobody wants to use after all: back to the candidates. A published
+    // one is withdrawn first, so taking a page down is never a side effect.
+    if (action === 'discard') {
+      const { count } = await prisma.evaluation.updateMany({
+        where: { id: evaluationId, publishedAt: null, publicExcerpt: { not: null } },
+        data: { publicExcerpt: null, excerptApprovedAt: null },
+      });
+      if (count === 0) return NextResponse.json({ error: 'Published', code: 'testimonial_published' }, { status: 409 });
+      await logActivity({
+        action: 'testimonial.excerpt_discarded',
         actorId: session.user.id,
         actorEmail: session.user.email ?? null,
         targetType: 'evaluation',

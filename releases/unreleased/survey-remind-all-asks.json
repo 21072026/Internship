@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "\"Remind everyone who has not answered\" on a survey says how many people it reaches and asks first: every reminder comes out of the few a person ever gets for that survey.",
+  "notes": {
+    "en": [
+      "Surveys: see how many people get a reminder before you send it to everybody."
+    ],
+    "tr": [
+      "Anketler: herkese hatırlatma göndermeden önce kaç kişiye gideceğini gör."
+    ],
+    "de": [
+      "Umfragen: Sieh vor dem Versand, wie viele Personen eine Erinnerung bekommen."
+    ]
+  }
+}

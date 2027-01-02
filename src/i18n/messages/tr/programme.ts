@@ -58,6 +58,7 @@ const messages: typeof en = {
     saveFailed: 'Kaydedilemedi.',
   },
   projects: {
+    copyHint: '“{name}” projesinin kopyası. Ona yazılmış hedefler de gelir; kişiler, tarihler ve bağlantılar gelmez.',
     waitingToJoin: 'Katılma talebi bekleyen projeler',
     pastEnd: 'Bitiş tarihi geçti', pastEndRunning: 'Bitiş tarihi geçen, hâlâ süren projeler',
     filterAll: 'Tümü', searchPlaceholder: 'Proje, kişi, teknoloji…',
@@ -258,6 +259,7 @@ const messages: typeof en = {
     draft: 'Taslak',
     retired: 'Kaldırıldı',
     retire: 'Kaldır',
+    startFrom: 'Şundan başla', startEmpty: 'Boş form', startFromHint: 'Formun soruları kopyalanır; sonraki sayfada değiştirebilirsin.',
     retireConfirm: '“{name}” formu artık sorulmasın mı? Verilmiş cevaplar kalır. Yeniden sormak için formu yeni sürüm olarak kaydedip yayımla.',
     fields: '{n} alan',
     back: 'Tüm formlar',

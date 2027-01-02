@@ -1,8 +1,12 @@
 import { NextResponse } from 'next/server';
-import { imageAltField } from '@/lib/announcementImage';
+import { imageAltField, imageRefusal, validateAnnouncementImage } from '@/lib/announcementImage';
+import { demoFileRefusal } from '@/lib/demoUploads';
+import { safeJson } from '@/lib/multipartJson';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { z } from 'zod';
-import type { Prisma } from '@prisma/client';
+import { scheduleRefusal } from '@/lib/scheduleTime';
+import type { EmailStatus, Prisma } from '@prisma/client';
+import { pageNumber } from '@/lib/listUrlState';
 import { requireCapability } from '@/lib/capabilityGate';
 import { prisma } from '@/lib/prisma';
 import { logActivity } from '@/lib/activity';
@@ -32,6 +36,10 @@ import { requirePermission } from '@/lib/authz';
  * history.
  */
 
+/** One page of an issue's delivery record. */
+const SENDS_PAGE = 50;
+const NOT_REACHED: EmailStatus[] = ['FAILED', 'SKIPPED'];
+
 const patchSchema = z.object({
   audience: z.enum(['MENTEE', 'MENTOR', 'BOTH']).optional(),
   content: z.record(z.string(), z.unknown()).optional(),
@@ -44,10 +52,31 @@ const patchSchema = z.object({
   imageAlt: z.string().max(TEXT_LIMITS.imageAltText).optional(),
 });
 
+/** JSON, or multipart when the composer sends another image with it. */
+async function readBody(request: Request): Promise<{ fields: unknown; image: File | null }> {
+  if (!(request.headers.get('content-type') || '').includes('multipart/form-data')) {
+    return { fields: await request.json().catch(() => null), image: null };
+  }
+  const form = await request.formData().catch(() => new FormData());
+  const image = form.get('image');
+  return {
+    fields: {
+      ...(form.get('audience') ? { audience: form.get('audience') } : {}),
+      ...(form.get('content') ? { content: safeJson(form.get('content')) } : {}),
+      ...(form.get('scheduledAt') ? { scheduledAt: form.get('scheduledAt') } : {}),
+      ...(form.get('action') ? { action: form.get('action') } : {}),
+      ...(form.get('removeImage') === 'true' ? { removeImage: true } : {}),
+      ...(form.has('imageAlt') ? { imageAlt: String(form.get('imageAlt')) } : {}),
+    },
+    image: image instanceof File && image.size > 0 ? image : null,
+  };
+}
+
 // GET — the issue plus its delivery record. This is the "who was it sent to"
-// view, so the per-recipient rows come with it.
-export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const gate = await requirePermission('content.read', { request: _request });
+// view, so the per-recipient rows come with it, a page at a time; `?reached=0`
+// narrows them to those it did not reach.
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const gate = await requirePermission('content.read', { request });
   if ('error' in gate) return gate.error;
   const { session } = gate;
   const capabilityRefusal = await requireCapability(session.user.orgId, 'mentorship');
@@ -67,15 +96,20 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   });
   if (!issue) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
-  const sends = await prisma.newsletterSend.findMany({
-    where: { newsletterId: id },
-    orderBy: { sentAt: 'desc' },
-    // Bounded: a 5 000-recipient issue must not turn this into a 5 000-row
-    // payload. The counters on the issue carry the totals; this is the sample
-    // an admin actually reads (and where the failures show up first).
-    take: 200,
-    select: { id: true, email: true, locale: true, status: true, error: true, sentAt: true },
-  });
+  const { searchParams } = new URL(request.url);
+  const page = pageNumber(searchParams.get('page'));
+  const where = { newsletterId: id, ...(searchParams.get('reached') === '0' ? { status: { in: NOT_REACHED } } : {}) };
+  const [total, notReached, sends] = await Promise.all([
+    prisma.newsletterSend.count({ where }),
+    prisma.newsletterSend.count({ where: { newsletterId: id, status: { in: NOT_REACHED } } }),
+    prisma.newsletterSend.findMany({
+      where,
+      orderBy: [{ sentAt: 'desc' }, { id: 'desc' }],
+      skip: (page - 1) * SENDS_PAGE,
+      take: SENDS_PAGE,
+      select: { id: true, email: true, locale: true, status: true, error: true, sentAt: true, user: { select: { id: true, fullName: true, role: true } } },
+    }),
+  ]);
 
   const variants = normalizeNewsletterContent(issue.content);
   const { image, content: _content, ...rest } = issue;
@@ -89,7 +123,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       imageAlt: image?.altText ?? null,
     },
     sends,
-    sendsTruncated: issue.recipientCount > sends.length,
+    total,
+    notReached,
+    pageSize: SENDS_PAGE,
   });
 }
 
@@ -102,7 +138,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (capabilityRefusal) return capabilityRefusal;
 
   const { id } = await params;
-  const parsed = patchSchema.safeParse(await request.json().catch(() => null));
+  const { fields, image } = await readBody(request);
+  const refusedOnDemo = demoFileRefusal(image ? 1 : 0);
+  if (refusedOnDemo) return refusedOnDemo;
+  const parsed = patchSchema.safeParse(fields);
   if (!parsed.success) return NextResponse.json({ error: 'Validation failed', details: z.flattenError(parsed.error) }, { status: 400 });
 
   const existing = await prisma.newsletter.findFirst({
@@ -115,6 +154,14 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   // send two different newsletters under one subject line.
   if (existing.status !== 'DRAFT' && existing.status !== 'SCHEDULED') {
     return NextResponse.json({ error: `A ${existing.status.toLowerCase()} newsletter can no longer be changed`, code: 'newsletter_sent', status: existing.status }, { status: 409 });
+  }
+
+  // Before anything is written, as on POST: a refused image leaves the issue as it was.
+  let imageData: Buffer | null = null;
+  if (image) {
+    const invalid = await validateAnnouncementImage(image);
+    if (invalid) return NextResponse.json({ error: 'This image cannot be used', ...imageRefusal(invalid) }, { status: 400 });
+    imageData = Buffer.from(await image.arrayBuffer());
   }
 
   const data: Prisma.NewsletterUpdateManyMutationInput = {};
@@ -140,6 +187,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (parsed.data.action === 'schedule') {
     const at = data.scheduledAt ?? null;
     if (!at) return NextResponse.json({ error: 'Validation failed', code: 'schedule_time_required', details: { formErrors: ['scheduledAt is required to schedule'] } }, { status: 400 });
+    const refused = scheduleRefusal(at as Date);
+    if (refused) return NextResponse.json({ error: 'Validation failed', code: refused, details: { formErrors: ['scheduledAt'] } }, { status: 400 });
     data.status = 'SCHEDULED';
   } else if (parsed.data.action === 'draft') {
     data.status = 'DRAFT';
@@ -158,10 +207,13 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (count === 0) {
     return NextResponse.json({ error: 'This newsletter can no longer be changed', code: 'newsletter_sent' }, { status: 409 });
   }
-  if (parsed.data.removeImage) await prisma.newsletterImage.deleteMany({ where: { newsletterId: id } });
+  if (imageData && image) {
+    const file = { contentType: image.type, size: image.size, data: imageData, altText: imageAltField(parsed.data.imageAlt ?? null) };
+    await prisma.newsletterImage.upsert({ where: { newsletterId: id }, create: { newsletterId: id, ...file }, update: file });
+  } else if (parsed.data.removeImage) await prisma.newsletterImage.deleteMany({ where: { newsletterId: id } });
 
   // updateMany, not a nested update: there may be no image, which is fine.
-  if (parsed.data.imageAlt !== undefined && !parsed.data.removeImage) {
+  if (!imageData && parsed.data.imageAlt !== undefined && !parsed.data.removeImage) {
     await prisma.newsletterImage.updateMany({ where: { newsletterId: id }, data: { altText: imageAltField(parsed.data.imageAlt) } });
   }
 
