@@ -56,6 +56,7 @@ const messages = {
     saveFailed: 'Could not save.',
   },
   projects: {
+    copyHint: 'A copy of “{name}”. The goals written for it come along; people, dates and links do not.',
     waitingToJoin: 'Projects with join requests',
     pastEnd: 'Past the end date', pastEndRunning: 'Running projects past their end date',
     filterAll: 'All', searchPlaceholder: 'Project, person, technology…',
@@ -256,6 +257,7 @@ const messages = {
     draft: 'Draft',
     retired: 'Retired',
     retire: 'Retire',
+    startFrom: 'Start from', startEmpty: 'An empty form', startFromHint: 'The questions of the form are copied; change them on the next page.',
     retireConfirm: 'Stop asking the form “{name}”? Answers already given are kept. To ask it again, save it as a new version and publish that.',
     fields: '{n} field(s)',
     back: 'All forms',

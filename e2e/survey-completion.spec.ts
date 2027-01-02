@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInAndSettle } from './helpers/auth';
+import { acceptConfirmDialog, cancelConfirmDialog, confirmDialog } from './helpers/confirm';
 import { freshIp } from './helpers/rateLimit';
 import { createSurvey, submitSurveyResponse } from '../src/lib/surveys';
 import { createSurveyInvitation, mintInvitationReminderToken } from '../src/lib/surveyTokens';
@@ -87,6 +88,23 @@ test.describe('survey completion', () => {
       const res = await page.request.get(`/api/surveys/respond?token=${token}`, { headers: freshIp('survey-completion') });
       expect((await res.json()).state).toBe('open');
     }
+  });
+
+  test('reminding everybody says how many and asks first', async ({ page }) => {
+    const surveyId = await openSurvey('ask', 'IDENTIFIED');
+    await Promise.all([invite(surveyId, mentees[0], menteeIds[0]), invite(surveyId, mentees[1], menteeIds[1])]);
+    await signInAndSettle(page, admin, PW, '/admin');
+    await page.goto(`/admin/surveys/${surveyId}`);
+    await page.getByTestId('remind-all').click();
+    await expect(confirmDialog(page)).toContainText('reminded now: 2');
+    await cancelConfirmDialog(page);
+    const sent = () => prisma.surveyInvitation.count({ where: { surveyId, remindersSent: 1 } });
+    expect(await sent()).toBe(0);
+    await page.getByTestId('remind-all').click();
+    await acceptConfirmDialog(page);
+    await expect.poll(sent).toBe(2);
+    // The sweep of the next test reminds every open survey: this one is over.
+    await prisma.survey.update({ where: { id: surveyId }, data: { status: 'CLOSED' } });
   });
 
   test('one claim for both paths: concurrent clicks send one, a manual nudge moves the schedule along', async ({ page }) => {

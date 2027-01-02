@@ -37,6 +37,7 @@ import {
 import { adminFailure } from '@/lib/adminFailure';
 import { ShownError, shownMessage } from '@/lib/apiFailure';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { dateTimeToIso, localDateTimeValue } from '@/components/InteractionFields';
 import { ListPager } from '@/components/ui/ListPager';
 import { useListState } from '@/lib/useListState';
 import { useLastPage } from '@/lib/useLastPage';
@@ -133,6 +134,7 @@ export default function AdminAnnouncementsPage() {
   const [editTab, setEditTab] = useState<Locale>(locale);
   const [editLink, setEditLink] = useState('');
   const [editDropImage, setEditDropImage] = useState(false);
+  const [editAt, setEditAt] = useState('');
   const [imageAlt, setImageAlt] = useState('');
   const [editImageAlt, setEditImageAlt] = useState('');
   const [rowBusy, setRowBusy] = useState(false);
@@ -287,6 +289,7 @@ export default function AdminAnnouncementsPage() {
     setEditTab(filledLocales(existing)[0] ?? locale);
     setEditLink(a.link ?? '');
     setEditDropImage(false);
+    setEditAt(a.status === 'SCHEDULED' && a.scheduledAt ? localDateTimeValue(new Date(a.scheduledAt)) : '');
     setEditImageAlt(a.imageAlt ?? '');
   };
 
@@ -313,6 +316,8 @@ export default function AdminAnnouncementsPage() {
 
   const saveEdit = async () => {
     if (!editId || filledLocales(editBodies).length === 0) return;
+    const before = history.find((h) => h.id === editId)?.scheduledAt;
+    const moved = !!editAt && !!before && editAt !== localDateTimeValue(new Date(before));
     setRowBusy(true);
     setError(null);
     try {
@@ -324,6 +329,7 @@ export default function AdminAnnouncementsPage() {
           machineTranslated: editMachine,
           ...(editLink ? { link: editLink } : {}),
           ...(editDropImage ? { imageAction: 'remove' } : {}),
+          ...(moved ? { scheduledAt: dateTimeToIso(editAt) } : {}),
           // Only an image that stays gets a description (#3388).
           ...(!editDropImage && history.find((h) => h.id === editId)?.imageUrl ? { imageAlt: editImageAlt } : {}),
         }),
@@ -611,9 +617,22 @@ export default function AdminAnnouncementsPage() {
                       {/* An edit corrects the record; it does not send again.
                           Saying so here stops "fix a typo" from feeling like it
                           will ping everyone a second time. */}
-                      <p className="text-xs text-gray-400">{t.announcements.editNoResend}</p>
+                      {a.status === 'SCHEDULED' ? (
+                        <>
+                          <Input
+                            label={t.announcements.scheduledFor}
+                            type="datetime-local"
+                            value={editAt}
+                            onChange={(e) => setEditAt(e.target.value)}
+                            data-testid="announcement-edit-at"
+                          />
+                          <p className="text-xs text-gray-500 dark:text-gray-400">{t.announcements.editScheduled}</p>
+                        </>
+                      ) : (
+                        <p className="text-xs text-gray-500 dark:text-gray-400">{t.announcements.editNoResend}</p>
+                      )}
                       <div className="flex gap-2">
-                        <Button size="sm" data-testid="announcement-edit-save" loading={rowBusy} onClick={saveEdit}>
+                        <Button size="sm" data-testid="announcement-edit-save" loading={rowBusy} disabled={a.status === 'SCHEDULED' && !editAt} onClick={saveEdit}>
                           {t.common.save}
                         </Button>
                         <Button size="sm" variant="ghost" onClick={cancelEdit} disabled={rowBusy}>

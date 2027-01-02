@@ -65,6 +65,44 @@ test('a project requires a valid owner (no orphans)', async ({ page }) => {
   }
 });
 
+test('a second round of a project starts as a copy of the first', async ({ page }) => {
+  const email = uniqueEmail('proj-copy');
+  const mentor = await seedUser(email, 'MentorPass123', 'MENTOR', 'Copy Mentor');
+  const stranger = await seedUser(uniqueEmail('proj-copy-other'), 'MentorPass123', 'MENTOR', 'Other Mentor');
+  try {
+    const first = await prisma.project.create({
+      data: {
+        name: `Shop ${mentor.id}`, description: 'A small shop', technologies: ['React'], repoUrl: 'https://example.test/repo', isPublic: true,
+        endDate: new Date('2036-01-31'), ownerType: 'MENTOR', ownerUserId: mentor.id, members: { create: { userId: mentor.id, role: 'OWNER' } },
+        taskTemplates: { create: [{ title: 'Write the readme' }, { title: 'Old goal', archivedAt: new Date() }] },
+      },
+    });
+    const foreign = await prisma.project.create({ data: { name: `Foreign ${mentor.id}`, ownerType: 'MENTOR', ownerUserId: stranger.id } });
+    await page.goto('/auth/signin');
+    await page.fill('input[type="email"], input[name="email"]', email);
+    await page.fill('input[type="password"]', 'MentorPass123');
+    await page.click('button[type="submit"]');
+    await page.waitForURL((u) => u.pathname.startsWith('/mentor'), { timeout: 20_000 });
+    await page.goto('/mentor/projects');
+    await page.getByTestId(`project-copy-${first.id}`).click();
+    await expect(page.getByTestId('project-copy-hint')).toBeVisible();
+    await expect(page.getByLabel(/^Name/)).toHaveValue(`Shop ${mentor.id} (copy)`);
+    await page.getByLabel(/^Name/).fill(`Shop two ${mentor.id}`);
+    await page.getByRole('button', { name: 'Create' }).click();
+    await expect(page.getByTestId('project-form')).toHaveCount(0);
+    const second = await prisma.project.findFirstOrThrow({ where: { name: `Shop two ${mentor.id}` }, include: { taskTemplates: true } });
+    expect(second).toMatchObject({ description: 'A small shop', technologies: ['React'], repoUrl: null, isPublic: false, endDate: null, ownerUserId: mentor.id });
+    expect(second.taskTemplates.map((row) => row.title)).toEqual(['Write the readme']);
+    // Somebody else's project is not a source.
+    const res = await page.request.post('/api/projects', { data: { name: 'Taken', copyFrom: foreign.id } });
+    expect(res.status()).toBe(404);
+  } finally {
+    await prisma.project.deleteMany({ where: { ownerUserId: { in: [mentor.id, stranger.id] } } });
+    await cleanupByEmail(email);
+    await cleanupByEmail(stranger.email);
+  }
+});
+
 test('the project list is narrowed by status and searched', async ({ page }) => {
   const stamp = `${Date.now()}`;
   const org = await prisma.organization.create({ data: { name: `Projects ${stamp}`, slug: `projects-${stamp}`, vertical: 'INTERNSHIP' } });

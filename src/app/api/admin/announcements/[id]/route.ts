@@ -22,6 +22,8 @@ import {
 import { requirePermission } from '@/lib/authz';
 import { safeJson } from '@/lib/multipartJson';
 import { demoFileRefusal } from '@/lib/demoUploads';
+import { enqueue } from '@/lib/jobs/queue';
+import { scheduleRefusal } from '@/lib/scheduleTime';
 
 // Editing and deleting a published announcement (#1162). Until this existed a
 // typo in a broadcast was permanent and a superseded one stayed on everyone's
@@ -52,6 +54,8 @@ const schema = z.object({
   imageAction: z.enum(['keep', 'remove']).optional(),
   // The image's description (#3388). Absent = leave it alone; '' = decorative.
   imageAlt: z.string().max(TEXT_LIMITS.imageAltText).optional(),
+  // Another time for one that has not gone out yet. Absent = leave it alone.
+  scheduledAt: z.iso.datetime({ offset: true }).optional(),
 });
 
 // Same two body shapes POST accepts: JSON when there is no file, multipart when
@@ -70,6 +74,7 @@ async function readBody(request: Request): Promise<{ fields: unknown; image: Fil
         ...(form.get('machineTranslated') ? { machineTranslated: safeJson(form.get('machineTranslated')) } : {}),
         ...(form.get('link') ? { link: form.get('link') } : {}),
         ...(form.get('imageAction') ? { imageAction: form.get('imageAction') } : {}),
+        ...(form.get('scheduledAt') ? { scheduledAt: form.get('scheduledAt') } : {}),
         ...(form.has('imageAlt') ? { imageAlt: String(form.get('imageAlt')) } : {}),
       },
       image: image instanceof File && image.size > 0 ? image : null,
@@ -88,9 +93,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const { id } = await params;
     // Another tenant's announcement answers like a missing one (cross-world
     // isolation): the middleware is dormant, so the tenant is narrowed by hand.
+    const tenant = await tenantWhere(session);
     const existing = await prisma.announcement.findFirst({
-      where: withinTenant({ id }, await tenantWhere(session)),
-      select: { id: true },
+      where: withinTenant({ id }, tenant),
+      select: { id: true, orgId: true },
     });
     if (!existing) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
@@ -117,6 +123,23 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       const invalid = await validateAnnouncementImage(image);
       if (invalid) return NextResponse.json({ error: IMAGE_ERROR[invalid], ...imageRefusal(invalid) }, { status: 400 });
       imageData = Buffer.from(await image.arrayBuffer());
+    }
+
+    // Before anything else is written: a time moved after the dispatch job took
+    // the row is refused whole, so the admin never reads "moved" about something
+    // that is already out. The job of the old time finds the row not due yet.
+    if (parsed.data.scheduledAt) {
+      const when = new Date(parsed.data.scheduledAt);
+      const refused = scheduleRefusal(when);
+      if (refused) return NextResponse.json({ error: 'Validation failed', code: refused, details: { formErrors: ['scheduledAt'] } }, { status: 400 });
+      const moved = await prisma.announcement.updateMany({ where: withinTenant({ id, status: 'SCHEDULED' as const }, tenant), data: { scheduledAt: when } });
+      if (moved.count === 0) return NextResponse.json({ error: 'Not scheduled', code: 'not_scheduled' }, { status: 409 });
+      await enqueue('announcement.send', { announcementId: id }, {
+        runAt: when,
+        idempotencyKey: `announcement:${id}:${when.getTime()}`,
+        orgId: existing.orgId,
+        trigger: 'manual',
+      });
     }
 
     await prisma.announcement.update({

@@ -18,6 +18,7 @@ import { requireCapability } from '@/lib/capabilityGate';
 import { ACCOUNT_CONTACT_KINDS } from '@/lib/accountNoteRule';
 import {
   mayDeleteAccountNote,
+  mayEditAccountNote,
   mayReadAccountNotes,
   mayWriteAccountNote,
   type AccountNoteFacts,
@@ -77,6 +78,7 @@ export interface AccountNoteView {
   happenedAt: string;
   author: string | null;
   deletable: boolean;
+  editable: boolean;
 }
 
 /** The notes of one account for this viewer; null for who may not read them. */
@@ -102,6 +104,7 @@ export async function accountNotesFor(
       happenedAt: r.happenedAt.toISOString(),
       author: r.author?.fullName ?? null,
       deletable: mayDeleteAccountNote(found.facts, r, session.user.id),
+      editable: mayEditAccountNote(found.facts, r, session.user.id),
     })),
   };
 }
@@ -117,6 +120,22 @@ export async function addAccountNote(
     select: { id: true },
   });
   return row.id;
+}
+
+/** Corrects one note of this account; a foreign, missing or emptied one is `not_found`. */
+export async function updateAccountNote(
+  companyId: string,
+  noteId: string,
+  facts: AccountNoteFacts,
+  userId: string,
+  note: { kind: AccountNoteKind; body: string; happenedAt: Date },
+): Promise<'updated' | 'not_found' | 'forbidden'> {
+  const existing = await prisma.accountNote.findFirst({ where: { id: noteId, companyId }, select: { authorId: true, body: true } });
+  if (!existing || existing.body === '') return 'not_found';
+  if (!mayEditAccountNote(facts, existing, userId)) return 'forbidden';
+  // Emptied in between by an erasure: it stays empty.
+  const { count } = await prisma.accountNote.updateMany({ where: { id: noteId, companyId, authorId: userId, NOT: { body: '' } }, data: note });
+  return count ? 'updated' : 'not_found';
 }
 
 /** Deletes one note of this account when the rule lets this person; a foreign or missing id is `not_found`. */

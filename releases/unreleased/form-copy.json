@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "**A new form can start as a copy of an existing one.** `/admin/forms` offers \"Start from\" and a Copy action per row; `POST /api/admin/forms` takes `copyFrom` (same tenant, retired questions stay behind, a link to a field that is gone is dropped).",
+  "notes": {
+    "en": [
+      "A new form can start with the questions of an existing one."
+    ],
+    "tr": [
+      "Yeni bir form, var olan bir formun sorularıyla başlayabilir."
+    ],
+    "de": [
+      "Ein neues Formular kann mit den Fragen eines vorhandenen beginnen."
+    ]
+  }
+}

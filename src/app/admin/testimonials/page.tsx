@@ -7,6 +7,8 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
 import { useToast } from '@/components/ui/Toast';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { adminFailure } from '@/lib/adminFailure';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
@@ -38,6 +40,7 @@ type Tab = (typeof TABS)[number];
 export default function AdminTestimonialsPage() {
   const t = useT();
   const toast = useToast();
+  const confirm = useConfirm();
   const [rows, setRows] = useState<Row[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [tab, setTab] = useUrlTab(TABS);
@@ -58,7 +61,10 @@ export default function AdminTestimonialsPage() {
     load();
   }, [load]);
 
-  const act = async (evaluationId: string, action: 'saveExcerpt' | 'publish' | 'unpublish', excerpt?: string) => {
+  const act = async (evaluationId: string, action: 'saveExcerpt' | 'discard' | 'publish' | 'unpublish', excerpt?: string) => {
+    const row = rows?.find((r) => r.id === evaluationId);
+    if (action === 'saveExcerpt' && row?.publishedAt && !(await confirm({ message: t.testimonials.admin.rewordConfirm, confirmLabel: t.testimonials.admin.sendForApproval }))) return;
+    if (action === 'discard' && !(await confirm({ message: t.testimonials.admin.discardConfirm, confirmLabel: t.testimonials.admin.discard, danger: true }))) return;
     setBusy(evaluationId);
     try {
       const res = await sendRequest('/api/admin/testimonials', {
@@ -67,7 +73,8 @@ export default function AdminTestimonialsPage() {
         body: JSON.stringify({ evaluationId, action, excerpt }),
       });
       if (res.ok) {
-        toast(t.testimonials.admin[action === 'saveExcerpt' ? 'sentForApproval' : action === 'publish' ? 'published' : 'unpublished']);
+        toast(t.testimonials.admin[({ saveExcerpt: 'sentForApproval', discard: 'discarded', publish: 'published', unpublish: 'unpublished' } as const)[action]]);
+        setDrafts(({ [evaluationId]: _sent, ...rest }) => rest);
         load();
       } else {
         const d = await res.json().catch(() => ({}));
@@ -77,6 +84,9 @@ export default function AdminTestimonialsPage() {
       setBusy(null);
     }
   };
+
+  const changed = (r: Row) => drafts[r.id] !== undefined && drafts[r.id].trim() !== (r.publicExcerpt ?? '');
+  useUnsavedChanges((rows ?? []).some(changed));
 
   const buckets: Record<Tab, Row[]> = {
     candidates: (rows ?? []).filter((r) => !r.publicExcerpt),
@@ -148,7 +158,8 @@ export default function AdminTestimonialsPage() {
                   <textarea
                     aria-label={t.testimonials.admin.excerptLabel}
                     rows={2}
-                    defaultValue={r.publicExcerpt ?? ''}
+                    maxLength={1000}
+                    value={drafts[r.id] ?? r.publicExcerpt ?? ''}
                     onChange={(e) => setDrafts((d) => ({ ...d, [r.id]: e.target.value }))}
                     data-testid={`testimonial-excerpt-${r.id}`}
                     className="block w-full rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-800 px-3 py-2 text-sm"
@@ -159,7 +170,7 @@ export default function AdminTestimonialsPage() {
                     size="sm"
                     variant="outline"
                     loading={busy === r.id}
-                    disabled={!(drafts[r.id] ?? r.publicExcerpt ?? '').trim()}
+                    disabled={!(drafts[r.id] ?? r.publicExcerpt ?? '').trim() || (!!r.excerptApprovedAt && !changed(r))}
                     onClick={() => act(r.id, 'saveExcerpt', drafts[r.id] ?? r.publicExcerpt ?? '')}
                     data-testid={`testimonial-send-${r.id}`}
                   >
@@ -170,7 +181,7 @@ export default function AdminTestimonialsPage() {
                     <May permission="content.write"><Button
                       size="sm"
                       loading={busy === r.id}
-                      disabled={!r.excerptApprovedAt}
+                      disabled={!r.excerptApprovedAt || changed(r)}
                       title={r.excerptApprovedAt ? undefined : t.testimonials.admin.awaitingAuthor}
                       onClick={() => act(r.id, 'publish')}
                       data-testid={`testimonial-publish-${r.id}`}
@@ -178,6 +189,9 @@ export default function AdminTestimonialsPage() {
                       <Upload className="h-4 w-4" />
                       {t.testimonials.admin.publish}
                     </Button></May>
+                  )}
+                  {r.publicExcerpt && !r.publishedAt && (
+                    <May permission="content.write"><Button size="sm" variant="ghost" disabled={busy === r.id} onClick={() => act(r.id, 'discard')} data-testid={`testimonial-discard-${r.id}`}>{t.testimonials.admin.discard}</Button></May>
                   )}
                   {r.publishedAt && (
                     <May permission="content.write"><Button size="sm" variant="outline" loading={busy === r.id} onClick={() => act(r.id, 'unpublish')} data-testid={`testimonial-unpublish-${r.id}`}>

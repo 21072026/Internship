@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { gotoSettled } from './helpers/auth';
+import { acceptConfirmDialog, cancelConfirmDialog } from './helpers/confirm';
 
 // Consent-based testimonials (#1096/#1098/#1100): nothing is publishable
 // without BOTH sides' TESTIMONIAL consent, nothing is published without the
@@ -161,6 +162,40 @@ test('author approves; admin publishes; the public surfaces carry the excerpt an
   // Default name style is initials — the full name never leaks by default.
   expect(raw).not.toContain('Story Mentor');
   expect(raw).toContain('S. M.');
+});
+
+test('a published quote goes offline only after a yes, and a draft can be taken back', async ({ page }) => {
+  const row = () => prisma.evaluation.findUniqueOrThrow({ where: { id: evaluationId } });
+  const patch = (data: object) => page.request.patch('/api/admin/testimonials', { data: { evaluationId, ...data } });
+  await signIn(page, adminEmail, '/admin');
+  // The approved wording again changes nothing, and a live quote is not discarded by the way.
+  const live = await row();
+  expect((await patch({ action: 'saveExcerpt', excerpt: EXCERPT })).status()).toBe(200);
+  expect((await row()).publishedAt).toEqual(live.publishedAt);
+  const refused = await patch({ action: 'discard' });
+  expect([refused.status(), (await refused.json()).code]).toEqual([409, 'testimonial_published']);
+
+  await gotoSettled(page, '/admin/testimonials?tab=published');
+  const send = page.getByTestId(`testimonial-send-${evaluationId}`);
+  await expect(send).toBeDisabled();
+  await page.getByTestId(`testimonial-excerpt-${evaluationId}`).fill('Another wording');
+  await send.click();
+  await cancelConfirmDialog(page);
+  expect((await row()).publishedAt).toEqual(live.publishedAt);
+  await send.click();
+  await acceptConfirmDialog(page);
+  await expect.poll(async () => (await row()).publishedAt).toBeNull();
+
+  await page.getByTestId('testimonials-tab-review').click();
+  await page.getByTestId(`testimonial-discard-${evaluationId}`).click();
+  await acceptConfirmDialog(page);
+  await expect.poll(async () => (await row()).publicExcerpt).toBeNull();
+  expect((await row()).comment).toBe(SECRET_COMMENT);
+  await page.getByTestId('testimonials-tab-candidates').click();
+  await expect(page.getByTestId(`testimonial-row-${evaluationId}`)).toBeVisible();
+
+  // Back as it was, for the public pages below.
+  await prisma.evaluation.update({ where: { id: evaluationId }, data: { publicExcerpt: EXCERPT, excerptApprovedAt: live.excerptApprovedAt, publishedAt: live.publishedAt, sharedPublicly: true } });
 });
 
 test('/stories and the landing section render only while a story is published (#1100)', async ({ page }) => {

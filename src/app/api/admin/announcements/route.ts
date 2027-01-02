@@ -8,6 +8,7 @@ import { TEXT_LIMITS } from '@/lib/textLimits';
 import { logActivity } from '@/lib/activity';
 import { mailQueueNotice } from '@/lib/mailOutbox';
 import { enqueue } from '@/lib/jobs/queue';
+import { scheduleRefusal } from '@/lib/scheduleTime';
 import { isValidAudienceInput, parseAudience } from '@/lib/announcementAudience';
 import { announcementMailRecipients, announcementRecipients, deliverAnnouncement } from '@/lib/announcementSend';
 import { announcementReach } from '@/lib/announcementReach';
@@ -57,9 +58,6 @@ const schema = z.object({
 
 // A schedule must be at least this far ahead; anything sooner is sent now.
 const MIN_SCHEDULE_LEAD_MS = 60_000;
-// …and at most this far: a forgotten schedule a year out is a surprise, not a plan.
-const MAX_SCHEDULE_LEAD_MS = 366 * 24 * 60 * 60 * 1000;
-
 
 const IMAGE_ERROR: Record<string, string> = {
   unsupported: 'Only PNG, JPEG, WebP or GIF images are allowed',
@@ -224,11 +222,9 @@ async function handlePost(request: Request) {
   let scheduledAt: Date | null = null;
   if (parsed.data.scheduledAt) {
     const when = new Date(parsed.data.scheduledAt);
-    const lead = when.getTime() - Date.now();
-    if (Number.isNaN(when.getTime()) || lead > MAX_SCHEDULE_LEAD_MS) {
-      return NextResponse.json({ error: 'Validation failed', code: 'schedule_time_required', details: { formErrors: ['scheduledAt'] } }, { status: 400 });
-    }
-    if (lead >= MIN_SCHEDULE_LEAD_MS) scheduledAt = when;
+    const refused = scheduleRefusal(when);
+    if (refused) return NextResponse.json({ error: 'Validation failed', code: refused, details: { formErrors: ['scheduledAt'] } }, { status: 400 });
+    if (when.getTime() - Date.now() >= MIN_SCHEDULE_LEAD_MS) scheduledAt = when;
   }
 
   // The audience is the SENDING TENANT's people, by hand (#2542, #2590) —

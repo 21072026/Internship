@@ -125,3 +125,44 @@ test('a non-admin cannot edit or delete an announcement', async ({ page }) => {
     await cleanupByEmail(menteeEmail);
   }
 });
+
+test('a scheduled announcement is moved without cancelling it, and a time that has passed is refused', async ({ page }) => {
+  const adminEmail = uniqueEmail('annmove-admin');
+  await seedUser(adminEmail, 'AdminPass123', 'ADMIN', 'Ann Move Admin');
+  const text = `Moved announcement ${Date.now().toString(36)}`;
+  const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
+  try {
+    await signInAndSettle(page, adminEmail, 'AdminPass123', '/admin');
+    // A wrong month in the picker used to send to everybody at once.
+    const past = await page.request.post('/api/admin/announcements', { data: { text, scheduledAt: day(-30) } });
+    expect(past.status()).toBe(400);
+    expect((await past.json()).code).toBe('schedule_in_past');
+    expect(await prisma.announcement.count({ where: { text } })).toBe(0);
+
+    expect((await page.request.post('/api/admin/announcements', { data: { text, audience: { roles: ['MENTEE'] }, scheduledAt: day(2) } })).status()).toBe(201);
+    const { id } = await prisma.announcement.findFirstOrThrow({ where: { text } });
+    await gotoSettled(page, '/admin/announcements');
+    await page.getByTestId(`announcement-edit-${id}`).click();
+    const target = `${day(6).slice(0, 10)}T09:30`;
+    await page.getByTestId('announcement-edit-at').fill(target);
+    const patched = page.waitForResponse((r) => r.url().includes(`/api/admin/announcements/${id}`) && r.request().method() === 'PATCH');
+    await page.getByTestId('announcement-edit-save').click();
+    expect((await patched).status()).toBe(200);
+    const want = await page.evaluate((v) => new Date(v).toISOString(), target);
+    const row = await prisma.announcement.findUniqueOrThrow({ where: { id } });
+    expect(row.status).toBe('SCHEDULED');
+    expect(row.scheduledAt!.toISOString()).toBe(want);
+    expect(await prisma.job.count({ where: { idempotencyKey: `announcement:${id}:${Date.parse(want)}` } })).toBe(1);
+
+    // Out already: refused whole, the text included.
+    await prisma.announcement.update({ where: { id }, data: { status: 'SENT' } });
+    const late = await page.request.patch(`/api/admin/announcements/${id}`, { data: { text: `${text} late`, scheduledAt: day(8) } });
+    expect(late.status()).toBe(409);
+    expect((await prisma.announcement.findUniqueOrThrow({ where: { id } })).text).toBe(text);
+  } finally {
+    const rows = await prisma.announcement.findMany({ where: { text: { startsWith: text } }, select: { id: true } });
+    for (const { id } of rows) await prisma.job.deleteMany({ where: { idempotencyKey: { startsWith: `announcement:${id}` } } });
+    await prisma.announcement.deleteMany({ where: { text: { startsWith: text } } });
+    await cleanupByEmail(adminEmail);
+  }
+});

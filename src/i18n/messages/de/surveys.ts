@@ -11,6 +11,7 @@ const messages: typeof en = {
     byReminders: 'Noch nicht beantwortet, nach erhaltenen Erinnerungen',
     reminderBucket: '{k} von {max} Erinnerungen',
     remindAll: 'Alle erinnern, die noch nicht geantwortet haben',
+    remindAllConfirm: 'Personen, die jetzt erinnert werden können: {n}. Jede bekommt eine E-Mail; sie zählt zu den Erinnerungen, die es für diese Umfrage gibt. Jetzt senden?',
     remind: 'Jetzt erinnern',
     capNote: 'Niemand bekommt je mehr als {max} Erinnerungen — die geplanten (Tag 3 und Tag 7) und diese zusammen — und nie zwei innerhalb von 24 Stunden.',
     sent: '{n} Erinnerungen verschickt.',

@@ -11,6 +11,7 @@ const messages: typeof en = {
     byReminders: 'Henüz yanıtlamayanlar, aldıkları hatırlatmaya göre',
     reminderBucket: '{max} hatırlatmadan {k}',
     remindAll: 'Yanıtlamayan herkese hatırlat',
+    remindAllConfirm: 'Şu anda hatırlatılabilecek kişi: {n}. Her birine bir e-posta gider ve bu, anket için alabileceği hatırlatmalardan sayılır. Şimdi gönderilsin mi?',
     remind: 'Şimdi hatırlat',
     capNote: 'Kimse hiçbir zaman {max} hatırlatmadan fazlasını almaz — planlı olanlar (3. ve 7. gün) ve bunlar birlikte — ve 24 saat içinde asla iki tane gitmez.',
     sent: '{n} hatırlatma gönderildi.',

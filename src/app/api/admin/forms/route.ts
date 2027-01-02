@@ -5,7 +5,7 @@ import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
 import { defaultOrgId } from '@/lib/defaultOrg';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
-import { createFormDefinition, createFormSchema, FormWriteError } from '@/lib/forms/definitions';
+import { copiedFields, createFormDefinition, createFormSchema, FormWriteError } from '@/lib/forms/definitions';
 import { requirePermission } from '@/lib/authz';
 import { requireCapability } from '@/lib/capabilityGate';
 
@@ -42,7 +42,14 @@ export async function POST(request: Request) {
     try {
       // Never a NULL org: the deploy's backfill-organization.mjs would move it into
       // the default org and collide on @@unique([orgId, key, version]).
-      const form = await createFormDefinition(resolveOrgId(session) ?? (await defaultOrgId()), parsed.data);
+      const orgId = resolveOrgId(session) ?? (await defaultOrgId());
+      const { copyFrom, ...input } = parsed.data;
+      if (copyFrom) {
+        const source = await prisma.formDefinition.findFirst({ where: withinTenant({ id: copyFrom }, await tenantWhere(session)), select: { id: true } });
+        if (!source) return NextResponse.json({ error: 'Not found', code: 'not_found' }, { status: 404 });
+        input.fields = await copiedFields(orgId, source.id);
+      }
+      const form = await createFormDefinition(orgId, input);
       await logAdminChange(session, request, 'form.create', { type: 'FormDefinition', id: form.id }, form.key);
       return NextResponse.json({ form }, { status: 201 });
     } catch (error) {

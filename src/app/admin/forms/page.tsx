@@ -50,6 +50,9 @@ export default function AdminFormsPage() {
   const [typedKey, setTypedKey] = useState<string | null>(null);
   const [audience, setAudience] = useState<string>('MENTEE');
   const [surface, setSurface] = useState<string>('REGISTRATION');
+  // The form a new one starts as a copy of: its questions, texts and place.
+  const [from, setFrom] = useState('');
+  const [named, setNamed] = useState(false);
   const [title, setTitle] = useState({ en: '', tr: '', de: '' });
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -74,7 +77,7 @@ export default function AdminFormsPage() {
       const res = await sendRequest('/api/admin/forms', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ key, audience, surface, title: Object.keys(titleBody).length ? titleBody : null, fields: [] }),
+        body: JSON.stringify({ key, audience, surface, title: Object.keys(titleBody).length ? titleBody : null, fields: [], ...(from && { copyFrom: from }) }),
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -98,6 +101,23 @@ export default function AdminFormsPage() {
   const byKey = new Map<string, FormRow[]>();
   for (const r of rows ?? []) byKey.set(r.key, [...(byKey.get(r.key) ?? []), r]);
 
+  const sources = [...byKey.values()].map((versions) => versions.reduce((a, b) => (b.version > a.version ? b : a))).filter((v) => v._count.fields > 0);
+
+  const copiedTitle = (was: FormRow['title']) => {
+    const of = (l: keyof typeof title) => (was?.[l] ? interpolate(t.common.copyOf, { name: was[l] }).slice(0, 500) : '');
+    return { en: of('en'), tr: of('tr'), de: of('de') };
+  };
+
+  const startFrom = (id: string) => {
+    setFrom(id);
+    const source = sources.find((v) => v.id === id);
+    if (!source) { if (!named) setTitle(copiedTitle(null)); return; }
+    setAudience(source.audience);
+    setSurface(source.surface);
+    // A name somebody typed stays; the copied one goes with its form.
+    if (!named) setTitle(copiedTitle(source.title));
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -107,8 +127,13 @@ export default function AdminFormsPage() {
 
       <May permission="content.write"><NewItemCard item={newItem} title={F.newForm}>
         <form onSubmit={create} className="grid gap-3 sm:grid-cols-3" data-testid="form-create">
+          {sources.length > 0 && (
+            <div className="sm:col-span-3 sm:max-w-md">
+              <Select label={F.startFrom} hint={from ? F.startFromHint : undefined} value={from} onChange={(e) => startFrom(e.target.value)} options={[{ value: '', label: F.startEmpty }, ...sources.map((v) => ({ value: v.id, label: localized(v.title, locale) || v.key }))]} data-testid="form-create-from" />
+            </div>
+          )}
           {(['en', 'tr', 'de'] as const).map((l) => (
-            <Input key={l} id={`form-create-title-${l}`} label={F.formTitle.replace('{locale}', l.toUpperCase())} value={title[l]} maxLength={500} onChange={(e) => setTitle((x) => ({ ...x, [l]: e.target.value }))} />
+            <Input key={l} id={`form-create-title-${l}`} label={F.formTitle.replace('{locale}', l.toUpperCase())} value={title[l]} maxLength={500} onChange={(e) => { setNamed(true); setTitle((x) => ({ ...x, [l]: e.target.value })); }} />
           ))}
           <Select label={F.audience} value={audience} onChange={(e) => setAudience(e.target.value)} options={FORM_AUDIENCES.map((a) => ({ value: a, label: F.audiences[a] }))} />
           <Select label={F.surface} value={surface} onChange={(e) => setSurface(e.target.value)} options={FORM_SURFACES.map((s) => ({ value: s, label: F.surfaces[s] }))} data-testid="form-create-surface" />
@@ -143,6 +168,7 @@ export default function AdminFormsPage() {
                   {!newest.publishedAt && !retired && <Badge variant="default">{F.draft} {F.version.replace('{n}', String(newest.version))}</Badge>}
                   {(live?.surface === 'PROFILE' || versions.some((v) => v._count.responses > 0)) && <Link href={`/admin/forms/${newest.id}/answers`} className="text-sm text-blue-600 hover:underline" data-testid={`form-answers-${k}`}>{F.answers}</Link>}
                   <Link href={`/admin/forms/${newest.id}`} className="text-sm text-blue-600 hover:underline" data-testid={`form-open-${k}`}>{F.open}</Link>
+                  {newest._count.fields > 0 && <May permission="content.write"><button type="button" onClick={() => { startFrom(newest.id); newItem.setOpen(true); window.scrollTo({ top: 0 }); }} aria-label={`${t.common.makeCopy}: ${localized(newest.title, locale) || k}`} className="text-sm text-blue-600 hover:underline" data-testid={`form-copy-${k}`}>{t.common.makeCopy}</button></May>}
                   {!retired && <May permission="content.write"><button type="button" onClick={() => void retire(newest)} className="text-sm text-gray-500 hover:text-red-600" data-testid={`form-retire-${k}`}>{F.retire}</button></May>}
                 </li>
               );

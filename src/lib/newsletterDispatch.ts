@@ -259,6 +259,22 @@ export async function renderNewsletterFor(options: {
   };
 }
 
+/** The active members of one tenant in an audience who can sign in. */
+async function audienceMembers(orgId: string | null, audience: string): Promise<Recipient[]> {
+  const roles = audienceRoles(audience as NewsletterAudience);
+  return (await prisma.user.findMany({
+    where: { isActive: true, ...HAS_LOGIN_WHERE, role: { in: roles as ('MENTEE' | 'MENTOR')[] }, orgId },
+    select: { id: true, email: true, role: true, orgId: true, preferredLanguage: true, emailNotifications: true, notificationPrefs: true },
+  })) as Recipient[];
+}
+
+/** How many people an issue sent now would mail, and how many of the audience have unsubscribed. */
+export async function newsletterReach(orgId: string | null, audience: NewsletterAudience): Promise<{ recipients: number; optedOut: number }> {
+  const users = (await audienceMembers(orgId, audience)).filter((u) => u.email);
+  const recipients = users.filter((u) => emailGroupAllowedForCategory(u, 'newsletter')).length;
+  return { recipients, optedOut: users.length - recipients };
+}
+
 /**
  * Everyone this issue would still mail: the active members of ITS tenant in its
  * audience who can sign in (a typed-in or imported record never signed up), minus everyone a previous run already reached.
@@ -269,16 +285,12 @@ export async function renderNewsletterFor(options: {
  * answer to the same question.
  */
 async function pendingRecipients(issue: { id: string; audience: string; orgId: string | null }): Promise<Recipient[]> {
-  const roles = audienceRoles(issue.audience as NewsletterAudience);
   // Scope recipients to the issue's own tenant (#2357). This runs from the cron
   // with no request context, so the middleware does not engage; the issue row
   // carries its orgId and we filter by it explicitly, so a marketing issue never
   // reaches an internship tenant's members. A legacy issue with orgId = NULL
   // (backfilled to the default org on deploy) still resolves to one tenant.
-  const users = (await prisma.user.findMany({
-    where: { isActive: true, ...HAS_LOGIN_WHERE, role: { in: roles as ('MENTEE' | 'MENTOR')[] }, orgId: issue.orgId },
-    select: { id: true, email: true, role: true, orgId: true, preferredLanguage: true, emailNotifications: true, notificationPrefs: true },
-  })) as Recipient[];
+  const users = await audienceMembers(issue.orgId, issue.audience);
 
   // Resume safety: everyone this issue has already reached.
   const already = new Set(

@@ -9,6 +9,7 @@ const messages = {
     byReminders: 'Not answered yet, by reminders received',
     reminderBucket: '{k} of {max} reminders',
     remindAll: 'Remind everyone who has not answered',
+    remindAllConfirm: 'People who can be reminded now: {n}. Each gets one e-mail, and it counts towards the reminders they can get for this survey. Send now?',
     remind: 'Remind now',
     capNote: 'Nobody ever gets more than {max} reminders — the scheduled ones (day 3 and day 7) and these together — and never two within 24 hours.',
     sent: '{n} reminders sent.',

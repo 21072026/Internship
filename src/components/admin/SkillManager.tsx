@@ -17,6 +17,7 @@ import { interpolate } from '@/lib/interpolate';
 import { sendRequest } from '@/lib/sendRequest';
 import { useOptions } from '@/lib/useOptions';
 import { OptionsError } from '@/components/ui/OptionsError';
+import { FilterChips } from '@/components/ui/FilterChips';
 import { SearchSelect } from '@/components/ui/SearchSelect';
 import { useUrlTab } from '@/components/ui/UrlTabs';
 import { May, useMay } from '@/lib/adminTierClient';
@@ -635,6 +636,8 @@ function Queue() {
   const t = useT();
   const m = t.skillAdmin;
   const [terms, setTerms] = useState<QueueTerm[]>([]);
+  const [view, setView] = useState<'PENDING' | 'DISCARDED'>('PENDING');
+  const begin = useLatestRequest();
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
@@ -644,13 +647,14 @@ function Queue() {
 
   const [failed, setFailed] = useState(false);
   const load = useCallback(() => {
+    const isLatest = begin();
     setLoading(true);
-    fetch('/api/admin/skills/unmapped')
+    fetch(`/api/admin/skills/unmapped?resolution=${view}`)
       .then((r) => { if (!r.ok) throw new Error('load'); return r.json(); })
-      .then((d) => { setTerms(d.terms ?? []); setHasMore(!!d.hasMore); setFailed(false); })
-      .catch(() => setFailed(true))
-      .finally(() => setLoading(false));
-  }, []);
+      .then((d) => { if (isLatest()) { setTerms(d.terms ?? []); setHasMore(!!d.hasMore); setFailed(false); } })
+      .catch(() => { if (isLatest()) setFailed(true); })
+      .finally(() => { if (isLatest()) setLoading(false); });
+  }, [view, begin]);
   useEffect(load, [load]);
 
   const decide = async (term: QueueTerm, body: Record<string, string>) => {
@@ -664,7 +668,7 @@ function Queue() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) return toast(errorText(m, data?.code), 'error');
       setAliasFor(null);
-      toast(interpolate(m.queueDone, { term: term.term, n: String(data.linkedUsers ?? 0) }));
+      toast(body.action === 'discard' ? interpolate(m.queueDiscarded, { term: term.term }) : body.action === 'restore' ? interpolate(m.queueRestored, { term: term.term }) : interpolate(m.queueDone, { term: term.term, n: String(data.linkedUsers ?? 0) }));
       load();
     } finally {
       setBusy(null);
@@ -682,11 +686,19 @@ function Queue() {
   return (
     <div>
       <p className="mb-3 max-w-3xl text-sm text-gray-500 dark:text-gray-400">{m.queueHint}</p>
+      <div className="mb-3 flex flex-wrap gap-2">
+        <FilterChips
+          testId="skill-queue-view"
+          options={[{ value: 'PENDING', label: m.queueOpen }, { value: 'DISCARDED', label: m.queueDiscardedTab }]}
+          value={view}
+          onChange={(v) => { setTerms([]); setAliasFor(null); setView(v); }}
+        />
+      </div>
       {failed ? (
         <LoadErrorLine onRetry={load} />
       ) : terms.length === 0 ? (
         <p data-testid="skill-queue-empty" className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-10 text-center text-gray-500">
-          {m.queueNone}
+          {view === 'DISCARDED' ? m.queueDiscardedNone : m.queueNone}
         </p>
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900">
@@ -733,7 +745,11 @@ function Queue() {
                   <td className="px-4 py-3">
                     <div className="flex justify-end gap-1.5">
                       {busy === term.id && <Loader2 className="h-4 w-4 animate-spin text-gray-400" />}
-                      <May permission="content.write"><button type="button" data-testid="skill-queue-promote" onClick={() => decide(term, { action: 'promote' })} className="rounded-lg border border-gray-300 dark:border-gray-700 px-2 py-1 text-xs text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800">
+                      {view === 'DISCARDED' ? (
+                        <May permission="content.write"><button type="button" data-testid="skill-queue-restore" disabled={busy === term.id} onClick={() => decide(term, { action: 'restore' })} className="rounded-lg border border-gray-300 dark:border-gray-700 px-2 py-1 text-xs text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800">
+                          {m.queueRestore}
+                        </button></May>
+                      ) : <May permission="content.write"><button type="button" data-testid="skill-queue-promote" onClick={() => decide(term, { action: 'promote' })} className="rounded-lg border border-gray-300 dark:border-gray-700 px-2 py-1 text-xs text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800">
                         {m.promote}
                       </button>
                       <button type="button" data-testid="skill-queue-alias" onClick={() => openAlias(term)} className="rounded-lg border border-gray-300 dark:border-gray-700 px-2 py-1 text-xs text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800">
@@ -741,7 +757,7 @@ function Queue() {
                       </button>
                       <button type="button" data-testid="skill-queue-discard" onClick={() => decide(term, { action: 'discard' })} className="rounded-lg px-2 py-1 text-xs text-red-600 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-950/40">
                         {m.discard}
-                      </button></May>
+                      </button></May>}
                     </div>
                   </td>
                 </tr>

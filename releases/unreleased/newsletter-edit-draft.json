@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "A saved newsletter issue can be opened again: drafts and scheduled issues are edited in the composer (`PATCH /api/admin/newsletters/[id]` also takes multipart, with another image), a sent one starts a new issue. A test mail no longer leaves another draft behind each time, and sending from the list asks first.",
+  "notes": {
+    "en": [
+      "Newsletter: open a saved draft or a scheduled issue again, change it and send it. Use an earlier issue as the start of a new one."
+    ],
+    "tr": [
+      "Bülten: kayıtlı taslağı ya da planlanmış sayıyı yeniden aç, değiştir ve gönder. Eski bir sayıdan yenisine başla."
+    ],
+    "de": [
+      "Newsletter: Öffne einen gespeicherten Entwurf oder eine geplante Ausgabe wieder, ändere und versende sie. Beginne eine neue Ausgabe mit einer früheren."
+    ]
+  }
+}

@@ -1,6 +1,7 @@
 'use client';
 
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { useToast } from '@/components/ui/Toast';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -31,6 +32,7 @@ type Wire = Omit<SurveyCompletion, 'pending'> & {
 export default function SurveyCompletionPage() {
   const t = useT();
   const toast = useToast();
+  const confirm = useConfirm();
   const refusal = useRefusal();
   const c = t.surveyCompletion;
   const r = t.surveyResults;
@@ -53,6 +55,11 @@ export default function SurveyCompletionPage() {
   }, [load]);
 
   const remind = async (invitationIds?: string[]) => {
+    // Everybody at once, out of the few reminders each person ever gets.
+    if (!invitationIds) {
+      const n = data?.pending ? data.pending.filter((p) => !p.cannotRemind).length : pendingTotal;
+      if (!(await confirm({ message: interpolate(c.remindAllConfirm, { n }), confirmLabel: c.remind }))) return;
+    }
     setBusy(invitationIds?.[0] ?? 'all');
     try {
       const res = await sendRequest(`/api/admin/surveys/${id}/remind`, {

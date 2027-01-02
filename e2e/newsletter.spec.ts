@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInAndSettle, gotoSettled } from './helpers/auth';
+import { acceptConfirmDialog, cancelConfirmDialog } from './helpers/confirm';
 import { canonicalNewsletterContent, normalizeNewsletterContent } from '../src/lib/newsletter';
 import { STALE_RUN_MS, dispatchNewsletter, newNewsletterBrandCache, queueScheduledNewsletter, renderNewsletterFor } from '../src/lib/newsletterDispatch';
 
@@ -36,11 +37,13 @@ test('an issue from the library sends, records every recipient, and stays on the
     // Prefilling is what makes the library worth having: all three languages at
     // once, not just the tab that happens to be open.
     await expect(page.getByTestId('newsletter-subject')).not.toHaveValue('');
+    await expect(page.getByTestId('newsletter-reach')).toContainText(/Goes to \d+ people/);
 
     const postDone = page.waitForResponse(
       (r) => r.url().includes('/api/admin/newsletters') && r.request().method() === 'POST'
     );
     await page.getByTestId('newsletter-send-now').click();
+    await acceptConfirmDialog(page);
     await postDone;
 
     // The composer reports the real tally, and the row is SENT.
@@ -76,6 +79,15 @@ test('an issue from the library sends, records every recipient, and stays on the
     // And it survives a reload, i.e. it is a real row rather than local state.
     await gotoSettled(page, '/admin/newsletters?tab=issues');
     await expect(page.getByTestId('newsletter-history')).toContainText(issue!.subject);
+
+    // Who it went to, and who it did not reach, is on the same list.
+    await prisma.newsletterSend.updateMany({ where: { newsletterId: issue!.id, userId: mentee.id }, data: { status: 'FAILED' } });
+    await page.getByTestId(`newsletter-row-recipients-${issue!.id}`).click();
+    const record = page.getByTestId(`newsletter-recipients-${issue!.id}`);
+    await record.getByTestId('newsletter-reached-0').click();
+    await expect(record).toContainText(menteeEmail);
+    const lost = await (await page.request.get(`/api/admin/newsletters/${issue!.id}?reached=0`)).json();
+    expect(lost.sends.every((row: { status: string }) => row.status === 'FAILED' || row.status === 'SKIPPED')).toBe(true);
   } finally {
     if (newsletterId) await prisma.newsletter.deleteMany({ where: { id: newsletterId } });
     await cleanupByEmail(menteeEmail);
@@ -101,6 +113,7 @@ test('one-click unsubscribe keeps the next issue away from that reader', async (
       (r) => r.url().includes('/api/admin/newsletters') && r.request().method() === 'POST'
     );
     await page.getByTestId('newsletter-send-now').click();
+    await acceptConfirmDialog(page);
     await firstPost;
     const first = await prisma.newsletter.findFirst({ where: { templateKey: 'cold-outreach' }, orderBy: { createdAt: 'desc' } });
     if (first) created.push(first.id);
@@ -119,6 +132,7 @@ test('one-click unsubscribe keeps the next issue away from that reader', async (
       (r) => r.url().includes('/api/admin/newsletters') && r.request().method() === 'POST'
     );
     await page.getByTestId('newsletter-send-now').click();
+    await acceptConfirmDialog(page);
     await secondPost;
 
     const second = await prisma.newsletter.findFirst({ where: { templateKey: 'linkedin-tune-up' }, orderBy: { createdAt: 'desc' } });
@@ -309,6 +323,64 @@ test('an issue another run is still sending is left alone, a run that stopped is
     await cleanupByEmail(menteeEmail);
     await cleanupByEmail(adminEmail);
     await prisma.organization.deleteMany({ where: { id: org.id } });
+  }
+});
+
+test('a saved draft is opened again, changed and scheduled as the same issue', async ({ page }) => {
+  const adminEmail = uniqueEmail('nl-edit');
+  const admin = await seedUser(adminEmail, 'AdminPass123', 'ADMIN', 'Newsletter Editor');
+  const mine = { createdById: admin.id };
+  const saved = (method: string) => page.waitForResponse((r) => r.url().includes('/api/admin/newsletters') && r.request().method() === method);
+  try {
+    await signInAndSettle(page, adminEmail, 'AdminPass123', '/admin');
+    await gotoSettled(page, '/admin/newsletters');
+    await page.getByTestId('newsletter-template-cv-impact-bullets').click();
+    await expect(page.getByTestId('newsletter-subject')).not.toHaveValue('');
+    let done = saved('POST');
+    await page.getByTestId('newsletter-save-draft').click();
+    expect((await done).status()).toBe(201);
+    const { id } = await prisma.newsletter.findFirstOrThrow({ where: mine });
+
+    // A second save goes to the same draft.
+    await expect(page.getByTestId('newsletter-editing')).toBeVisible();
+    done = saved('PATCH');
+    await page.getByTestId('newsletter-save-draft').click();
+    expect((await done).status()).toBe(200);
+    expect(await prisma.newsletter.count({ where: mine })).toBe(1);
+
+    // From the list, after a reload.
+    await gotoSettled(page, '/admin/newsletters?tab=issues');
+    await page.getByTestId(`newsletter-row-open-${id}`).click();
+    const subject = `Reworked ${Date.now()}`;
+    await page.getByTestId('newsletter-subject').fill(subject);
+    // What was typed is not thrown away in silence.
+    await page.getByTestId('newsletter-start-new').click();
+    await cancelConfirmDialog(page);
+    await expect(page.getByTestId('newsletter-subject')).toHaveValue(subject);
+
+    await page.getByTestId('newsletter-schedule-at').fill('2020-01-01T10:00');
+    await page.getByTestId('newsletter-schedule').click();
+    await expect(page.getByTestId('newsletter-error')).toContainText('already passed');
+    const soon = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
+    await page.getByTestId('newsletter-schedule-at').fill(`${soon}T10:00`);
+    done = saved('PATCH');
+    await page.getByTestId('newsletter-schedule').click();
+    expect((await done).status()).toBe(200);
+    expect(await prisma.newsletter.findUniqueOrThrow({ where: { id } })).toMatchObject({ status: 'SCHEDULED', subject });
+
+    // An earlier issue starts a new one and stays what it was.
+    await prisma.newsletter.update({ where: { id }, data: { status: 'SENT', sentAt: new Date() } });
+    await gotoSettled(page, '/admin/newsletters?tab=issues');
+    await page.getByTestId(`newsletter-row-open-${id}`).click();
+    await expect(page.getByTestId('newsletter-subject')).toHaveValue(subject);
+    await expect(page.getByTestId('newsletter-editing')).toHaveCount(0);
+    done = saved('POST');
+    await page.getByTestId('newsletter-save-draft').click();
+    expect((await done).status()).toBe(201);
+    expect(await prisma.newsletter.count({ where: mine })).toBe(2);
+  } finally {
+    await prisma.newsletter.deleteMany({ where: mine });
+    await cleanupByEmail(adminEmail);
   }
 });
 

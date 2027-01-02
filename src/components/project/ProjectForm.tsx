@@ -14,6 +14,7 @@ import { loadJson } from '@/lib/loadJson';
 import { useOptions } from '@/lib/useOptions';
 import { OptionsError } from '@/components/ui/OptionsError';
 import { useT } from '@/i18n/client';
+import { interpolate } from '@/lib/interpolate';
 import { changedFields } from '@/lib/changedFields';
 import { REQUISITION_SKILL_LIMITS } from '@/lib/skills';
 import { SkillsField } from '@/components/ui/SkillsField';
@@ -86,8 +87,14 @@ function valuesFrom(p?: ProjectFormInitial | null) {
   };
 }
 
+/** What a second round of a project starts with: the same work, not the same run — no dates, no links, not published. */
+const copyOf = (p: ProjectFormInitial, name: string): ProjectFormInitial => ({
+  ...p, name, repoUrl: null, demoUrl: null, boardUrl: null, status: 'ACTIVE', isPublic: false, startDate: null, endDate: null,
+});
+
 export function ProjectForm({
   project,
+  from,
   canEditProtected,
   showOwnerPicker = false,
   showTermsPicker = false,
@@ -98,6 +105,8 @@ export function ProjectForm({
 }: {
   /** The project being edited; omit (or null) to create one. */
   project?: ProjectFormInitial | null;
+  /** The project a new one starts as a copy of. */
+  from?: ProjectFormInitial | null;
   canEditProtected: boolean;
   showOwnerPicker?: boolean;
   showTermsPicker?: boolean;
@@ -111,16 +120,16 @@ export function ProjectForm({
   const editingId = project?.id ?? null;
   // The record as it was when the form opened, whatever the page reloads meanwhile.
   const [opened] = useState(project ?? null);
-  const [form, setForm] = useState(() => valuesFrom(project));
+  const [form, setForm] = useState(() => valuesFrom(project ?? (from && copyOf(from, interpolate(t.common.copyOf, { name: from.name })))));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [mentors, setMentors] = useState<{ id: string; fullName: string }[]>([]);
   const [mentees, setMentees] = useState<{ id: string; fullName: string }[]>([]);
   const [companies, setCompanies] = useState<{ id: string; name: string; archivedAt?: string | null }[]>([]);
   const [ownersFailed, setOwnersFailed] = useState(false);
-  const [ownerType, setOwnerType] = useState(project?.ownerType ?? 'ADMIN');
-  const [ownerUserId, setOwnerUserId] = useState(project?.ownerUser?.id ?? '');
-  const [ownerCompanyId, setOwnerCompanyId] = useState(project?.ownerCompany?.id ?? '');
+  const [ownerType, setOwnerType] = useState((project ?? from)?.ownerType ?? 'ADMIN');
+  const [ownerUserId, setOwnerUserId] = useState((project ?? from)?.ownerUser?.id ?? '');
+  const [ownerCompanyId, setOwnerCompanyId] = useState((project ?? from)?.ownerCompany?.id ?? '');
 
   // The terms documents this installation has (#1026). Empty list is fine — the
   // picker then offers only the platform default and "don't ask".
@@ -196,6 +205,7 @@ export function ProjectForm({
         else if (ownerType === 'MENTEE') payload.ownerUserId = ownerUserId;
         else payload.ownerUserId = meId; // ADMIN → acting admin
       }
+      if (!editingId && from) payload.copyFrom = from.id;
       const url = editingId ? `/api/projects/${editingId}` : '/api/projects';
       const res = await fetch(url, {
         method: editingId ? 'PUT' : 'POST',
@@ -234,6 +244,7 @@ export function ProjectForm({
   return (
     <Card className="mb-6 max-w-3xl" data-testid="project-form">
       <CardHeader><CardTitle>{editingId ? t.projects.editProject : t.projects.newProject}</CardTitle></CardHeader>
+      {!editingId && from && <p className="mb-3 text-sm text-gray-500" data-testid="project-copy-hint">{interpolate(t.projects.copyHint, { name: from.name })}</p>}
       {error && <div role="alert" className="mb-3 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
       <form onSubmit={submit} className="space-y-3">
         <Input label={t.projects.name} required disabled={locked} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />

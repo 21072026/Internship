@@ -62,6 +62,8 @@ export const createFormSchema = z.strictObject({
   surface: oneOf(FORM_SURFACES),
   title: localized.nullable().optional(),
   fields: z.array(fieldInputSchema).max(MAX_FORM_FIELDS),
+  /** The form whose questions it starts with, instead of `fields`. */
+  copyFrom: z.string().max(40).optional(),
 });
 
 export const updateFormSchema = z.strictObject({
@@ -133,6 +135,26 @@ export async function createFormDefinition(orgId: string | null, input: z.infer<
     if (isUniqueViolation(error)) throw new FormWriteError('draft_exists', 409);
     throw error;
   }
+}
+
+/**
+ * The questions of `definitionId` as a new form's own, without the ones it no
+ * longer asks. A question that filled a field this org has since removed or
+ * changed stays a question and fills nothing.
+ */
+export async function copiedFields(orgId: string | null, definitionId: string): Promise<z.infer<typeof fieldInputSchema>[]> {
+  const rows = await prisma.formField.findMany({ where: { definitionId, archivedAt: null }, orderBy: { sortOrder: 'asc' } });
+  const attributes = await prisma.orgAttribute.findMany({ where: { orgId: orgId ?? '', appliesTo: 'USER', key: { in: rows.flatMap((f) => f.attributeKey ?? []) } }, select: { key: true, type: true } });
+  return rows.map((f) => ({
+    key: f.key,
+    type: f.type as FormFieldType,
+    labels: f.labels as z.infer<typeof localized>,
+    helpText: (f.helpText ?? null) as z.infer<typeof localized> | null,
+    options: (f.options ?? null) as FieldInput['options'],
+    required: f.required,
+    matchable: f.matchable,
+    attributeKey: attributes.some((a) => a.key === f.attributeKey && canFill(f.type, a.type)) ? f.attributeKey : null,
+  }));
 }
 
 /**

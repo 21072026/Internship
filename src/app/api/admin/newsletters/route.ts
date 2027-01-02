@@ -4,6 +4,7 @@ import { TEXT_LIMITS } from '@/lib/textLimits';
 import { resolveOrgId } from '@/lib/orgScope';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { z } from 'zod';
+import { scheduleRefusal } from '@/lib/scheduleTime';
 import { Prisma } from '@prisma/client';
 import { requireCapability } from '@/lib/capabilityGate';
 import { prisma } from '@/lib/prisma';
@@ -228,6 +229,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Validation failed', code: 'schedule_time_required', details: { formErrors: ['scheduledAt is required to schedule'] } }, { status: 400 });
     }
     scheduledAt = new Date(parsed.data.scheduledAt);
+    const refused = scheduleRefusal(scheduledAt);
+    if (refused) return NextResponse.json({ error: 'Validation failed', code: refused, details: { formErrors: ['scheduledAt'] } }, { status: 400 });
   } else if (action === 'send') {
     // Due immediately; the dispatch below runs in this request, and the cron is
     // the safety net if it does not finish.
