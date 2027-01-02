@@ -3,14 +3,15 @@
 // results screen's: under a survey's floor there is no rate and no NPS, only
 // the counts (src/lib/surveyResults.ts, docs/surveys.md § Results).
 
+import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { withinTenant, type TenantWhere } from '@/lib/tenantFilter';
 import { effectiveMinResponses } from '@/lib/surveyPrivacy';
 import { pickLocalized } from '@/lib/surveySchema';
 import { npsFromScores } from '@/lib/nps';
 
-/** The most recent surveys a report lists — a report is a summary, not an archive. */
-/** What the printed page shows; the workbook has every survey. */
+/** What the printed page shows: the newest surveys that were opened. The workbook has every one. */
+export const OPENED_SURVEYS = { status: { not: 'DRAFT' as const } };
 export const SURVEY_OVERVIEW_LIMIT = 50;
 
 export interface SurveyOverviewRow {
@@ -27,9 +28,9 @@ export interface SurveyOverviewRow {
   npsN: number;
 }
 
-export async function loadSurveyOverview(tenant: TenantWhere, locale: string, limit?: number): Promise<SurveyOverviewRow[]> {
+export async function loadSurveyOverview(tenant: TenantWhere, locale: string, limit?: number, where: Prisma.SurveyWhereInput = {}): Promise<SurveyOverviewRow[]> {
   const surveys = await prisma.survey.findMany({
-    where: withinTenant({}, tenant),
+    where: withinTenant(where, tenant),
     orderBy: { createdAt: 'desc' },
     take: limit,
     select: {

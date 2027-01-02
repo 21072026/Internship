@@ -582,6 +582,20 @@ html.dark[data-accent] .text-blue-600 { color: var(--accent-300); }
    `dark:bg-…` is dark and keeps the light colour. */
 html.dark .bg-blue-100:not([class*="dark:bg-"]) .text-blue-600 { color: #2563eb; }
 html.dark[data-accent] .bg-blue-100:not([class*="dark:bg-"]) .text-blue-600 { color: var(--accent-600); }
+/* The same for the other mid-tone texts on a plain dark surface: a bare
+   `text-red-600` ("Delete", "Revoke", a field's error) is 3.7:1 on gray-900,
+   green/amber-700 3.5:1 and blue-700 2.6:1. The light shade is a variable, and a
+   box that stays light in dark mode takes it away again, so the text in it
+   falls back to its own colour. Text with its own `dark:text-…` is left alone;
+   the tinted-box rules above outrank these. */
+html.dark { --mid-red: #f87171; --mid-green: #4ade80; --mid-amber: #fbbf24; --mid-blue: var(--accent-300); }
+html.dark :is(.bg-red-100, .bg-rose-100, .bg-orange-100, .bg-amber-100, .bg-yellow-100, .bg-green-100, .bg-emerald-100, .bg-blue-100, .bg-indigo-100, .bg-purple-100):not([class*='dark:bg-']),
+html.dark :is([class*='dark:!bg-white'], [class*='dark:!bg-gray-100']) { --mid-red: initial; --mid-green: initial; --mid-amber: initial; --mid-blue: initial; }
+html.dark .text-red-600:not(:where([class*='dark:text-'])) { color: var(--mid-red, #dc2626); }
+html.dark .text-red-700:not(:where([class*='dark:text-'])) { color: var(--mid-red, #b91c1c); }
+html.dark .text-green-700:not(:where([class*='dark:text-'])) { color: var(--mid-green, #15803d); }
+html.dark .text-amber-700:not(:where([class*='dark:text-'])) { color: var(--mid-amber, #b45309); }
+html.dark[data-accent] .text-blue-700:not(:where([class*='dark:text-'])) { color: var(--mid-blue, var(--accent-700)); }
 html[data-accent] .text-blue-700:not(:where(.dark [class*="dark:text-"])) { color: var(--accent-700); }
 html[data-accent] .text-blue-800:not(:where(.dark [class*="dark:text-"])) { color: var(--accent-800); }
 html[data-accent] .text-blue-900:not(:where(.dark [class*="dark:text-"])) { color: var(--accent-900); }

@@ -1,9 +1,9 @@
 'use client';
 
+import { TabStrip } from '@/components/ui/UrlTabs';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { knownValue } from '@/lib/listUrlState';
 import { useListState } from '@/lib/useListState';
-import { tabKeys } from '@/components/ui/rovingKeys';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Receipt } from 'lucide-react';
@@ -126,24 +126,7 @@ export default function PlanRequestsPage() {
         <p className="text-gray-500 dark:text-gray-400 mt-1">{p.subtitle}</p>
       </div>
 
-      <div className="mb-4 flex gap-1 rounded-lg bg-gray-100 dark:bg-gray-800 p-1 max-w-xs" role="tablist" onKeyDown={tabKeys} aria-label={p.title}>
-        {(['NEW', 'ALL'] as Filter[]).map((k) => (
-          <button
-            key={k}
-            type="button"
-            role="tab"
-            aria-selected={filter === k}
-            tabIndex={filter === k ? 0 : -1}
-            onClick={() => set({ status: k })}
-            data-testid={`plan-requests-filter-${k}`}
-            className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition ${
-              filter === k ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-900 dark:text-gray-100' : 'text-gray-600 dark:text-gray-300'
-            }`}
-          >
-            {p.filters[k]}
-          </button>
-        ))}
-      </div>
+      <TabStrip label={p.title} tabs={(['NEW', 'ALL'] as Filter[]).map((key) => ({ key, label: p.filters[key] }))} active={filter} onSelect={(key) => set({ status: key })} idPrefix="plan-requests-filter" className="mb-4" />
 
       {failed ? (
         <LoadErrorCard onRetry={load} />

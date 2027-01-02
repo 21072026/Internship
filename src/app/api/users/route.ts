@@ -110,7 +110,7 @@ const FULL_SELECT = {
   _count: { select: { mentorRelations: { where: { status: 'ACTIVE' } } } },
 } as const;
 
-const ROLES = ['ADMIN', 'MENTOR', 'MENTEE', 'COMPANY', 'SOURCE'] as const;
+const ROLES = ['ADMIN', 'MENTOR', 'MENTEE', 'COMPANY', 'SOURCE', 'AFFILIATE'] as const;
 
 // Replace the raw `password` column with the derived `accountState` (#1194).
 // One "Inactive" badge used to cover five unrelated situations; the admin list

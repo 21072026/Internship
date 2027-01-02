@@ -103,6 +103,7 @@ const messages: typeof en = {
     mentee: 'Mentee',
     company: 'Şirket',
     source: 'Kaynak',
+    affiliate: 'İş ortağı',
   },
   navBadges: {
     companyInquiries: 'Yeni talep: {count}',

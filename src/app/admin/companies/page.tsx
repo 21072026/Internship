@@ -877,7 +877,9 @@ export default function CompaniesPage() {
 
               <div className="flex items-center gap-2 mb-4">
                 <Badge variant="info">{company._count.mentorships} {t.companiesPage.mentorships}</Badge>
-                <Badge variant="default">{company.requisitions.length} {t.companiesPage.positions}</Badge>
+                {(!isMarketing || company.requisitions.length > 0) && (
+                  <Badge variant="default">{company.requisitions.length} {t.companiesPage.positions}</Badge>
+                )}
                 {company.contactEmail &&
                   marketingEmailAllowed(company.contactPermissions?.[0], company.contactEmail) && (
                     <Badge variant="success" data-testid={`company-email-permission-${company.id}`}>

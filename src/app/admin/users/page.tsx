@@ -27,7 +27,7 @@ import { SavedViews } from '@/components/SavedViews';
 import { ExportCsvLink } from '@/components/admin/ExportCsvLink';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { useVertical } from '@/lib/verticalClient';
-import { verticalCapabilities } from '@/lib/verticals';
+import { verticalCapabilities, verticalHasCapability } from '@/lib/verticals';
 import { hasSalesSurface } from '@/lib/salesSurface';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { adminFailure } from '@/lib/adminFailure';
@@ -47,7 +47,7 @@ interface AdminUser {
   id: string;
   fullName: string;
   email: string;
-  role: 'ADMIN' | 'MENTOR' | 'MENTEE' | 'COMPANY' | 'SOURCE';
+  role: 'ADMIN' | 'MENTOR' | 'MENTEE' | 'COMPANY' | 'SOURCE' | 'AFFILIATE';
   isActive: boolean;
   emailVerified: boolean;
   accountState?: AccountState;
@@ -85,9 +85,9 @@ const STATE_BADGE: Record<AccountState, 'success' | 'warning' | 'danger' | 'defa
   erased: 'danger',
 };
 
-type RoleLabel = 'admin' | 'mentor' | 'mentee' | 'company' | 'source';
+type RoleLabel = 'admin' | 'mentor' | 'mentee' | 'company' | 'source' | 'affiliate';
 
-const ROLE_FILTERS = ['ALL', 'ADMIN', 'MENTOR', 'MENTEE', 'COMPANY', 'SOURCE'] as const;
+const ROLE_FILTERS = ['ALL', 'ADMIN', 'MENTOR', 'MENTEE', 'COMPANY', 'SOURCE', 'AFFILIATE'] as const;
 /** Where a search that missed in the open view does match. */
 type Elsewhere = { active: number; waiting: number; archived: number };
 
@@ -111,6 +111,9 @@ export default function AdminUsersPage() {
   const { search } = values;
   const sort = parseListSort(values.sort);
   const filter = knownValue(values.role, ROLE_FILTERS, 'ALL');
+  // A referring source signs in only in the internship product, a partner only in the sales one.
+  const foreignRole = verticalHasCapability(vertical, 'affiliate') ? 'SOURCE' : 'AFFILIATE';
+  const roleFilters = ROLE_FILTERS.filter((r) => r !== foreignRole || r === filter);
   // Archived = deactivated (isActive=false). Default view hides them so the list
   // stays uncluttered; the "Archived" tab reveals them for reactivation (#570).
   const statusView = knownValue(values.view, STATUS_VIEWS, 'ACTIVE');
@@ -474,7 +477,7 @@ export default function AdminUsersPage() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2 mb-4">
-        {ROLE_FILTERS.map((r) => (
+        {roleFilters.map((r) => (
           <button
             key={r}
             onClick={() => set({ role: r })}

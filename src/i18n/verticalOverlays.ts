@@ -615,6 +615,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       adminAi: { taskNames: { mentor_match: 'Sales rep match ranking', profile_enrich: 'Sales rep profile suggestions' } },
       analytics: {
         subtitle: 'Funnel, rep workload and activity insights',
+        totalRelations: 'Deals',
         cohortTotal: 'Leads',
         cohortHired: 'Won',
         sourceConversionTitle: 'Conversion by source',
@@ -2038,6 +2039,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       adminAi: { taskNames: { mentor_match: 'Satış temsilcisi eşleşme sıralaması', profile_enrich: 'Satış temsilcisi profili önerileri' } },
       analytics: {
         subtitle: 'Satış hunisi, temsilci iş yükü ve etkinlik içgörüleri',
+        totalRelations: 'Fırsatlar',
         cohortTotal: 'Müşteri adayı',
         cohortHired: 'Kazanılan',
         sourceConversionTitle: 'Kaynağa göre dönüşüm',
@@ -3433,6 +3435,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       adminAi: { taskNames: { mentor_match: 'Rangfolge der Vorschläge für Vertriebsmitarbeiter', profile_enrich: 'Vorschläge fürs Profil von Vertriebsmitarbeitern' } },
       analytics: {
         subtitle: 'Funnel, Auslastung der Vertriebsmitarbeiter und Aktivitäts-Insights',
+        totalRelations: 'Deals',
         cohortTotal: 'Leads',
         cohortHired: 'Gewonnen',
         sourceConversionTitle: 'Konversion nach Quelle',

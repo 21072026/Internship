@@ -389,7 +389,7 @@ export default function AdminAnalyticsPage() {
       <SectionNav label={t.analytics.sections.label} items={sections.map((key) => ({ key, label: t.analytics.sections[key] }))} />
       <section {...sectionProps('overview')}>
       {sectionHeading('overview')}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <div className={`mb-6 grid gap-4 ${showMentorship ? 'grid-cols-2 lg:grid-cols-4' : 'grid-cols-3'}`}>
         <Stat label={t.analytics.totalRelations} value={data.totalRelations} />
         <Stat label={conversionLabel} value={nf.rate(data.conversionToHired)} testId="headline-conversion" />
         <Stat label={t.analytics.interactions} value={data.engagement.interactions} />

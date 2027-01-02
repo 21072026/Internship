@@ -48,7 +48,7 @@ export function RoleBadge({ role }: { role: string }) {
   const t = useT();
   const label = (t.roleNames as Record<string, string>)[role.toLowerCase()] ?? role;
 
-  return <Badge variant={ROLE_VARIANT[role] ?? 'default'}>{label}</Badge>;
+  return <Badge variant={ROLE_VARIANT[role] ?? 'default'} className="whitespace-nowrap">{label}</Badge>;
 }
 
 export function StatusBadge({ status }: { status: string }) {

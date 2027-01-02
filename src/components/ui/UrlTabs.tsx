@@ -34,7 +34,7 @@ export function TabStrip<T extends string>({ label, tabs, active, onSelect, idPr
   className?: string;
   /**
    * `segment` (#4272): a segmented control, for a second row of tabs under a
-   * page's own `<nav>` tabs — the same shape as the affiliate sub-tabs (#4256),
+   * page's own `<nav>` tabs (every page of a NAV_FAMILIES family) — the same shape as the affiliate sub-tabs (#4256),
    * so the two levels differ by shape, not only by position.
    */
   variant?: 'underline' | 'segment';

@@ -1,6 +1,6 @@
 'use client';
 
-import { tabKeys } from '@/components/ui/rovingKeys';
+import { TabStrip } from '@/components/ui/UrlTabs';
 import { use, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Bug, FileText, MessageSquareReply, MessageSquareText, Star } from 'lucide-react';
@@ -266,22 +266,10 @@ export default function AdminSupportReportPage({ params }: { params: Promise<{ i
       )}
 
       <Card className="mt-4">
-        <div role="tablist" onKeyDown={tabKeys} className="mb-3 flex gap-2 border-b border-gray-200 dark:border-gray-800">
-          {(['console', 'network'] as const).map((k) => (
-            <button
-              key={k}
-              type="button"
-              role="tab"
-              aria-selected={tab === k}
-              tabIndex={tab === k ? 0 : -1}
-              onClick={() => setTab(k)}
-              data-testid={`report-tab-${k}`}
-              className={`border-b-2 px-3 py-2 text-sm font-medium ${tab === k ? 'border-blue-600 text-blue-700 dark:text-blue-400' : 'border-transparent text-gray-600 dark:text-gray-400'}`}
-            >
-              {(k === 'console' ? a.tabConsole : a.tabNetwork).replace('{count}', String(k === 'console' ? consoleErrors.length : failedRequests.length))}
-            </button>
-          ))}
-        </div>
+        <TabStrip label={`${a.tabConsole}, ${a.tabNetwork}`.replaceAll(' ({count})', '')} tabs={[
+            { key: 'console', label: a.tabConsole.replace('{count}', String(consoleErrors.length)) },
+            { key: 'network', label: a.tabNetwork.replace('{count}', String(failedRequests.length)) },
+          ]} active={tab} onSelect={setTab} idPrefix="report-tab" className="mb-3" />
         <div role="tabpanel">
           {tab === 'console' ? (
             consoleErrors.length === 0 ? <p className="text-sm text-gray-500">{a.noConsole}</p> : (

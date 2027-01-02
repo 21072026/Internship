@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "**Readable red, green and amber text in the dark theme** (#5133): a bare `text-red-600`, `text-green-700` or `text-amber-700` (\"Delete\", \"Revoke\", a field's error) was 2.7 to 3.7:1 on a dark card; `globals.css` now lightens it everywhere except on boxes that stay light.",
+  "notes": {
+    "en": [
+      "In the dark theme, red, green and amber texts such as “Delete” are easier to read."
+    ],
+    "tr": [
+      "Koyu temada “Sil” gibi kırmızı, yeşil ve turuncu yazılar daha rahat okunuyor."
+    ],
+    "de": [
+      "Im dunklen Design sind rote, grüne und orange Texte wie „Löschen“ besser lesbar."
+    ]
+  }
+}

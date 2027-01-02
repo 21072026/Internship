@@ -1,10 +1,10 @@
 'use client';
 
+import { TabStrip } from '@/components/ui/UrlTabs';
 import { knownValue } from '@/lib/listUrlState';
 import { useListState } from '@/lib/useListState';
 import { useLastPage } from '@/lib/useLastPage';
 import { ListPager } from '@/components/ui/ListPager';
-import { tabKeys } from '@/components/ui/rovingKeys';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -246,25 +246,8 @@ export default function SafeguardingPage() {
       </div>
 
       <Card className="p-5 space-y-4">
-        <div className="flex flex-wrap items-center gap-2" role="tablist" onKeyDown={tabKeys}>
-          {tabs.map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              role="tab"
-              aria-selected={status === tab.key}
-              tabIndex={status === tab.key ? 0 : -1}
-              onClick={() => set({ status: tab.key })}
-              className={`px-3 py-1.5 rounded-md text-sm font-medium ${
-                status === tab.key
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-200'
-              }`}
-              data-testid={`safeguarding-tab-${tab.key}`}
-            >
-              {tab.label}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <TabStrip variant="segment" label={s.title} tabs={tabs} active={status} onSelect={(key) => set({ status: key })} idPrefix="safeguarding-tab" />
           {data && (
             <span className="ml-auto text-sm text-gray-600 dark:text-gray-400" data-testid="safeguarding-counts">
               {s.counts.replace('{open}', data.counts.open.toLocaleString(locale)).replace('{reviewed}', data.counts.reviewed.toLocaleString(locale))}
