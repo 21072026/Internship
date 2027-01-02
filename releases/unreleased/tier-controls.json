@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "**Read-only and programme administrators see no control they would be refused** (#5135): `/admin/email` is closed without `mail.write`; an observer no longer gets the meeting form and its move/cancel buttons, the outbox's send and discard, the company message decision or a draggable board card; the invitations CSV asks for `audit.export` like every other list file.",
+  "notes": {
+    "en": [
+      "Administrators with a read-only or programme account no longer see buttons and forms they are not allowed to use."
+    ],
+    "tr": [
+      "Salt okuma ya da program yetkisi olan yöneticiler, kullanamayacakları düğme ve formları artık görmüyor."
+    ],
+    "de": [
+      "Administratoren mit Lese- oder Programmzugang sehen keine Schaltflächen und Formulare mehr, die sie nicht nutzen dürfen."
+    ]
+  }
+}

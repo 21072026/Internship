@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Copy, Check, CalendarClock, XCircle } from 'lucide-react';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useT, useLocale } from '@/i18n/client';
+import { useMay } from '@/lib/adminTierClient';
 import { formatDateTime } from '@/lib/relativeTime';
 import { StartMeetingButton } from '@/components/meeting/StartMeetingButton';
 import { browserTimeZone, viewerWallClock, wallClockToInstantISO } from '@/lib/timezone';
@@ -81,6 +82,8 @@ const LIST_SEARCH_FROM = 8;
 export function MeetingsManager({ showMentor = false }: { showMentor?: boolean }) {
   const t = useT();
   const locale = useLocale();
+  // An OBSERVER admin reads the list and changes none of it.
+  const mayChange = useMay('relation.write');
   const searchParams = useSearchParams();
   const interviewRelationId = searchParams.get('relationId');
   const interviewRequestId = searchParams.get('interviewRequestId');
@@ -345,7 +348,7 @@ export function MeetingsManager({ showMentor = false }: { showMentor?: boolean }
               {m.meetLink}
             </a>
           )}
-          <MeetingGuestList meetingId={m.id} guests={m.guests ?? NO_GUESTS} editable={!closed} />
+          <MeetingGuestList meetingId={m.id} guests={m.guests ?? NO_GUESTS} editable={!closed && mayChange} />
         </div>
         {/* Wraps: copy + RSVP + reschedule + cancel is ~410px in German,
             wider than a phone's card (#3059). */}
@@ -364,7 +367,7 @@ export function MeetingsManager({ showMentor = false }: { showMentor?: boolean }
           {m.status === 'CANCELLED'
             ? <Badge variant="danger" data-testid={`meeting-cancelled-${m.id}`}>{t.meetings.cancelledBadge}</Badge>
             : m.scheduledAt && <Badge variant={RSVP_VARIANT[m.rsvp]}>{t.meetings[m.rsvp.toLowerCase() as 'pending' | 'accepted' | 'declined']}</Badge>}
-          {m.scheduledAt && !closed && (
+          {mayChange && m.scheduledAt && !closed && (
             <>
               <Button
                 variant="outline"
@@ -459,8 +462,8 @@ export function MeetingsManager({ showMentor = false }: { showMentor?: boolean }
         </Card>
       )}
 
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
-        <Card>
+      <div className={mayChange ? 'grid grid-cols-1 items-start gap-6 lg:grid-cols-2' : ''}>
+        {mayChange && <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
               <CardTitle>{t.meetings.schedule}{chosen.length > 0 ? ` (${chosen.length})` : ''}</CardTitle>
@@ -581,7 +584,7 @@ export function MeetingsManager({ showMentor = false }: { showMentor?: boolean }
               {t.meetings.sendInvite}
             </Button>
           </div>
-        </Card>
+        </Card>}
 
         {/* First on a phone, where the form alone is a screen and a half. */}
         <Card className="max-lg:order-first" data-testid="meetings-list-card">

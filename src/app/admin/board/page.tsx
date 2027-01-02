@@ -36,7 +36,7 @@ import { HelpTip } from '@/components/guidance/HelpTip';
 import { HandoffCardButton, useLeadHandoff } from '@/components/board/LeadHandoff';
 import { AttributeFilter, useListAttributes } from '@/components/admin/AttributeFilter';
 import type { TagOption } from '@/components/TagFilter';
-import { useWholeOrg } from '@/lib/adminTierClient';
+import { useMay, useWholeOrg } from '@/lib/adminTierClient';
 import { BoardOwnerFilter } from '@/components/board/BoardOwnerFilter';
 import { matchesSearch } from '@/lib/searchText';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
@@ -101,6 +101,8 @@ export default function AdminBoardPage() {
   const [loadingMore, setLoadingMore] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  // An OBSERVER admin reads the board; no card of theirs can be dragged.
+  const mayMove = useMay('pipeline.transition');
   const [dragOver, setDragOver] = useState<string | null>(null);
   // All of it in the address (docs/lists.md): Back from a record, a reload and a shared link keep the board's filters.
   const { values, set } = useListState({ search: '', hideEmpty: '', owners: '', program: '', tag: '', attr: '' });
@@ -351,11 +353,11 @@ export default function AdminBoardPage() {
     return (
       <div
         key={r.id}
-        draggable
+        draggable={mayMove}
         onDragStart={(e) => e.dataTransfer.setData('relationId', r.id)}
         onClick={() => router.push(`/admin/candidates/${r.mentee.id}`)}
         data-testid="board-card"
-        className="bg-white border border-gray-200 rounded-lg p-3 cursor-grab active:cursor-grabbing hover:border-blue-300 hover:shadow-sm transition"
+        className={`bg-white border border-gray-200 rounded-lg p-3 ${mayMove ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'} hover:border-blue-300 hover:shadow-sm transition`}
       >
         <div className="flex items-start justify-between gap-2">
           {/* The name is a real link so the card is reachable (and openable) by keyboard. */}
@@ -460,7 +462,7 @@ export default function AdminBoardPage() {
           {t.nav.board}
           <HelpTip helpKey="board" />
         </h1>
-        <p className="text-gray-500 mt-1">{t.adminBoard.subtitle}</p>
+        {mayMove && <p className="text-gray-500 mt-1">{t.adminBoard.subtitle}</p>}
       </div>
       {failed && <LoadErrorCard onRetry={() => void fetchRelations()} />}
       {/* One toolbar row above the colleague strip (#3838): saved views, the

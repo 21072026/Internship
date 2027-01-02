@@ -10,6 +10,7 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { useT, useLocale } from '@/i18n/client';
+import { May } from '@/lib/adminTierClient';
 import { formatDate } from '@/lib/relativeTime';
 import { isRejectReasonAmbiguous } from '@/lib/mentorApplicationRejectReason';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
@@ -102,7 +103,7 @@ export default function MentorApplicationsPage() {
         <p className="text-gray-500 mt-1">{a.subtitle}</p>
       </div>
 
-      <MentorLinkCard />
+      <May permission="org.invite" wholeOrg><MentorLinkCard /></May>
 
       <input
         type="search"

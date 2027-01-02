@@ -64,12 +64,12 @@ const ROLE_VALUES = ['ADMIN', 'MENTOR', 'MENTEE'] as const;
 
 export async function GET(request: Request) {
   try {
-    const gate = await requirePermission('user.read', { request });
-    if ('error' in gate) return gate.error;
-    const { session } = gate;
-
     const url = new URL(request.url);
     const format = url.searchParams.get('format');
+    // Carrying a list away is not reading it (#4943).
+    const gate = await requirePermission(format === 'csv' ? 'audit.export' : 'user.read', { request });
+    if ('error' in gate) return gate.error;
+    const { session } = gate;
 
     // Only the export is capped: it renders the whole filtered set in one
     // response, which is the shape worth limiting. The JSON list is polled by
