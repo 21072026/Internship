@@ -1,6 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { gotoSettled, signInAndSettle } from './helpers/auth';
+import { GUIDANCE_AUTOSTART_KEY } from '../src/lib/tours';
 
 /**
  * #935 — the cookie banner is `fixed bottom-0` and used to paint over the end of
@@ -13,8 +14,19 @@ import { gotoSettled, signInAndSettle } from './helpers/auth';
  */
 
 // The banner only shows for a first-time visitor; every other spec starts from
-// the pre-consented storage state.
-test.use({ storageState: { cookies: [], origins: [] } });
+// the pre-consented storage state. The first-run tour stays off as it does there:
+// it is a dialog too, so the banner steps aside for it as well (#5112).
+test.use({
+  storageState: {
+    cookies: [],
+    origins: [
+      {
+        origin: process.env.BASE_URL || 'http://localhost:3000',
+        localStorage: [{ name: GUIDANCE_AUTOSTART_KEY, value: 'off' }],
+      },
+    ],
+  },
+});
 
 const IPHONE_13 = { width: 390, height: 664 };
 
