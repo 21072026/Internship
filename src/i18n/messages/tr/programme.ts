@@ -423,6 +423,7 @@ const messages: typeof en = {
     running: 'Sürenler',
     archive: 'Arşiv',
     archiveIt: 'Arşivle: yeni işlerde artık sunulmaz',
+    runningPairs: 'Süren mentorluklar',
     restoreIt: 'Arşivden çıkar',
     archivedDone: '"{name}" arşivlendi. Kişileri ve raporları olduğu gibi kalır.',
     restoredDone: '"{name}" yeniden sürüyor.',

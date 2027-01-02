@@ -2,8 +2,8 @@ import { test, expect } from '@playwright/test';
 import { signInAndSettle } from './helpers/auth';
 import { cleanupByEmail, prisma, seedUser, setOrgFeature, uniqueEmail } from './helpers/db';
 
-// The mentorship list and the enquiry list as files (#4980): what the filters show,
-// over all pages, nothing of another organization.
+// Admin lists as files (#4980): what the filters show, over all pages, nothing of
+// another organization.
 
 const PASSWORD = 'ListExport123';
 const DAY = 86_400_000;
@@ -62,6 +62,66 @@ test('mentorships and enquiries download as the filters show them', async ({ pag
     await prisma.companyInquiry.deleteMany({ where: { orgId: { in: orgIds } } }).catch(() => {});
     await prisma.cohort.deleteMany({ where: { orgId: { in: orgIds } } }).catch(() => {});
     for (const email of emails) await cleanupByEmail(email);
+    await prisma.setting.deleteMany({ where: { orgId: { in: orgIds } } }).catch(() => {});
+    await prisma.organization.deleteMany({ where: { id: { in: orgIds } } }).catch(() => {});
+  }
+});
+
+test('mentors and users download as the filters show them', async ({ page }) => {
+  const stamp = `${Date.now()}-${Math.round(performance.now())}`;
+  const [org, other] = await Promise.all(['a', 'b'].map((k) => prisma.organization.create({ data: { name: `People Export ${k} ${stamp}`, slug: `pexp-${k}-${stamp}` } })));
+  const orgIds = [org.id, other.id];
+  const emails = ['admin', 'react', 'sales', 'left', 'mentee', 'foreign'].map((n) => uniqueEmail(`pexp-${n}`));
+  try {
+    await seedUser(emails[0], PASSWORD, 'ADMIN', 'People Admin', org.id);
+    const react = await seedUser(emails[1], PASSWORD, 'MENTOR', 'React Mentor', org.id);
+    const sales = await seedUser(emails[2], PASSWORD, 'MENTOR', 'Sales Mentor', org.id);
+    const left = await seedUser(emails[3], PASSWORD, 'MENTOR', 'Left Mentor', org.id);
+    const mentee = await seedUser(emails[4], PASSWORD, 'MENTEE', 'Some Mentee', org.id);
+    await seedUser(emails[5], PASSWORD, 'MENTOR', 'Foreign Mentor', other.id);
+    await prisma.user.update({ where: { id: react.id }, data: { skills: ['React', 'Node'], mentorCapacity: 1, lastLoginAt: new Date('2026-05-06T07:08:00Z') } });
+    await prisma.user.update({ where: { id: sales.id }, data: { skills: ['Selling'] } });
+    await prisma.user.update({ where: { id: left.id }, data: { isActive: false } });
+    await prisma.mentorshipRelation.create({ data: { orgId: org.id, mentorId: react.id, menteeId: mentee.id } });
+    // More than one page of the directory, and of the file's own reading.
+    await prisma.user.createMany({
+      data: Array.from({ length: 120 }, (_, i) => ({ orgId: org.id, email: `bulk${i}-${stamp}@acme.example`, fullName: `Bulk ${i}`, password: 'x', role: 'COMPANY' as const })),
+    });
+    await setOrgFeature(org.id, 'REPORT_EXPORT', true);
+
+    await signInAndSettle(page, emails[0], PASSWORD, '/admin');
+    const file = async (testId: string) => (await (await page.request.get((await page.getByTestId(testId).getAttribute('href'))!)).text()).trim();
+
+    await page.goto('/admin/mentors');
+    const mentors = await file('mentors-export');
+    expect(mentors).toContain('React Mentor');
+    expect(mentors).toContain('Sales Mentor');
+    expect(mentors).not.toContain('Left Mentor');
+    expect(mentors).not.toContain('Foreign Mentor');
+    // By a skill, which only the screen's own rule searches.
+    await page.goto('/admin/mentors?search=selling');
+    const found = await file('mentors-export');
+    expect(found).toContain('Sales Mentor');
+    expect(found).not.toContain('React Mentor');
+    await page.goto('/admin/mentors?show=at_capacity');
+    const full = (await file('mentors-export')).split(/\r?\n/);
+    expect(full).toHaveLength(2);
+    expect(full[1]).toContain('Full');
+    await page.goto('/admin/mentors?view=ARCHIVED');
+    expect(await file('mentors-export')).toContain('Left Mentor');
+
+    await page.goto('/admin/users');
+    const users = await file('users-export');
+    expect(users.split(/\r?\n/)).toHaveLength(125);
+    expect(users).toContain('2026-05-06');
+    expect(users).not.toContain('Left Mentor');
+    expect(users).not.toContain('Foreign Mentor');
+    await page.goto('/admin/users?role=MENTOR');
+    expect((await file('users-export')).split(/\r?\n/)).toHaveLength(3);
+  } finally {
+    await prisma.mentorshipRelation.deleteMany({ where: { orgId: { in: orgIds } } }).catch(() => {});
+    for (const email of emails) await cleanupByEmail(email);
+    await prisma.user.deleteMany({ where: { orgId: { in: orgIds } } }).catch(() => {});
     await prisma.setting.deleteMany({ where: { orgId: { in: orgIds } } }).catch(() => {});
     await prisma.organization.deleteMany({ where: { id: { in: orgIds } } }).catch(() => {});
   }

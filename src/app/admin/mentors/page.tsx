@@ -10,12 +10,12 @@ import Link from 'next/link';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { useLocale, useT } from '@/i18n/client';
 import { SavedViews } from '@/components/SavedViews';
+import { ExportCsvLink } from '@/components/admin/ExportCsvLink';
 import { MentorLimitsImport } from '@/components/MentorLimitsImport';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
-import { matchesSearch } from '@/lib/searchText';
 import { useListState, useListScroll, useListWalk } from '@/lib/useListState';
 import { knownValue } from '@/lib/listUrlState';
-import { MENTOR_SHOW, MENTOR_SORTS, mentorShown, mentorStatus, sortMentors } from '@/lib/mentorListRule';
+import { MENTOR_SHOW, MENTOR_SORTS, mentorStatus, mentorsListed } from '@/lib/mentorListRule';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { useToast } from '@/components/ui/Toast';
@@ -95,8 +95,10 @@ export default function MentorsPage() {
   const showLabels = { ...t.mentors.status, no_expertise: t.mentors.noExpertise };
   const q = search.trim();
   const archivedCount = mentors.filter((m) => !m.isActive).length;
-  const found = mentors.filter((m) => !q || matchesSearch(q, [m.fullName, m.email, ...(m.skills ?? [])]));
-  const shown = sortMentors(found.filter((m) => mentorShown(m, show) && m.isActive === (statusView === 'ACTIVE')), sort, locale);
+  const shown = mentorsListed(mentors, { q, show, sort, active: statusView === 'ACTIVE' }, locale);
+  const exportQuery = new URLSearchParams({
+    ...(q ? { q } : {}), ...(show ? { show } : {}), ...(sort === 'newest' ? {} : { order: sort }), ...(statusView === 'ARCHIVED' ? { archived: '1' } : {}),
+  }).toString();
 
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
   // so the new result count is spoken (debounced) while a filter is active.
@@ -105,9 +107,12 @@ export default function MentorsPage() {
 
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{t.mentors.title}</h1>
-        <p className="text-gray-500 mt-1">{t.mentors.subtitle}</p>
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{t.mentors.title}</h1>
+          <p className="text-gray-500 mt-1">{t.mentors.subtitle}</p>
+        </div>
+        <ExportCsvLink dataset="mentors" qs={exportQuery} />
       </div>
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -184,7 +189,7 @@ export default function MentorsPage() {
               elsewhere={q ? (['ACTIVE', 'ARCHIVED'] as const).map((view) => ({
                 key: view,
                 label: view === 'ACTIVE' ? t.usersAdmin.viewActive : t.usersAdmin.viewArchived,
-                count: found.filter((m) => m.isActive === (view === 'ACTIVE')).length,
+                count: mentorsListed(mentors, { q, show: '', sort, active: view === 'ACTIVE' }, locale).length,
                 onOpen: () => set({ view, show: '' }),
               })) : []}
             />

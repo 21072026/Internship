@@ -53,6 +53,7 @@ import { sendRequest } from '@/lib/sendRequest';
 import { OptionsError } from '@/components/ui/OptionsError';
 import { May, useWholeOrg } from '@/lib/adminTierClient';
 import { useOptions } from '@/lib/useOptions';
+import { notArchived } from '@/lib/notArchived';
 import { leadAddress } from '@/lib/leadContact';
 import { saveFile } from '@/lib/saveFile';
 
@@ -159,7 +160,8 @@ export default function CandidatesPage() {
   const sourceOptions = useOptions<{ id: string; name: string }>(wholeOrg ? '/api/admin/sources' : null, 'sources');
   const sources = sourceOptions.items;
   // A scoped admin gets the cohorts of its own programmes; a lead has none.
-  const cohortOptions = useOptions<{ id: string; name: string }>(isMarketing ? null : '/api/cohorts', 'cohorts');
+  const cohortOptions = useOptions<{ id: string; name: string; archivedAt?: string | null }>(isMarketing ? null : '/api/cohorts', 'cohorts');
+  const openCohorts = notArchived(cohortOptions.items);
   // The org's tag vocabulary and the current selection (#887). `tagMode`
   // decides whether the selection means "any of these" or "all of these".
   const tagOptions = useOptions<TagOption>(wholeOrg ? '/api/tags' : null, 'tags');
@@ -192,6 +194,7 @@ export default function CandidatesPage() {
   const [namedOwner, setNamedOwner] = useState<{ id: string; fullName: string } | null>(null);
   const ownerChoices = namedOwner && namedOwner.id === ownerFilter && !mentors.some((m) => m.id === namedOwner.id) ? [namedOwner, ...mentors] : mentors;
   const [bulkOwnerId, setBulkOwnerId] = useState('');
+  const [bulkProgramId, setBulkProgramId] = useState('');
 
   // Exports cover ALL matching candidates (every page), not just the page in
   // view. They come through the export route (#1740), which is gated by the
@@ -307,18 +310,19 @@ export default function CandidatesPage() {
     });
   };
 
-  const runBulkAction = async (action: 'activate' | 'deactivate' | 'advanceStage' | 'addTag' | 'removeTag' | 'assignOwner' | 'sendAccess' | 'followUp', step?: Parameters<PlanFollowUp>[0]): Promise<boolean> => {
+  const runBulkAction = async (action: 'activate' | 'deactivate' | 'advanceStage' | 'addTag' | 'removeTag' | 'assignOwner' | 'sendAccess' | 'followUp' | 'setProgram', step?: Parameters<PlanFollowUp>[0]): Promise<boolean> => {
     const n = String(selected.size);
     if (selected.size > BULK_MAX) {
       setBulkNote(interpolate(t.candidates.bulkTooMany, { max: String(BULK_MAX), n }));
       return true;
     }
     // One row is the single action; several at once are not to be hit by a slip.
-    if (selected.size > 1 && (action === 'deactivate' || action === 'advanceStage' || action === 'assignOwner')) {
+    if (selected.size > 1 && (action === 'deactivate' || action === 'advanceStage' || action === 'assignOwner' || action === 'setProgram')) {
       const [message, confirmLabel] = {
         deactivate: [interpolate(t.candidates.bulkDeactivateConfirm, { n }), t.candidates.bulkDeactivate],
         advanceStage: [interpolate(t.candidates.bulkAdvanceStageConfirm, { n }), t.candidates.bulkAdvanceStage],
         assignOwner: [interpolate(t.candidates.bulkAssignOwnerConfirm, { n, name: mentors.find((m) => m.id === bulkOwnerId)?.fullName ?? '' }), t.candidates.bulkAssignOwner],
+        setProgram: [interpolate(t.candidates.bulkSetProgramConfirm, { n, name: cohortOptions.items.find((c) => c.id === bulkProgramId)?.name ?? '' }), t.candidates.bulkSetProgram],
       }[action];
       if (!(await confirm({ message, confirmLabel, danger: action === 'deactivate' }))) return false;
     }
@@ -333,6 +337,7 @@ export default function CandidatesPage() {
           action,
           ...(action === 'addTag' || action === 'removeTag' ? { tagId: bulkTagId } : {}),
           ...(action === 'assignOwner' ? { ownerId: bulkOwnerId } : {}),
+          ...(action === 'setProgram' ? { cohortId: bulkProgramId } : {}),
           ...step,
         }),
       });
@@ -358,6 +363,10 @@ export default function CandidatesPage() {
         if (action === 'followUp') {
           const left = data.skipped > 0 && !data.partial ? ` ${interpolate(t.candidates.bulkFollowUpSkipped, { n: String(data.skipped) })}` : '';
           setBulkNote(interpolate(t.candidates.bulkFollowUpDone, { n: String(data.updated ?? 0) }) + left + stopped);
+        }
+        if (action === 'setProgram') {
+          const left = data.skipped > 0 && !data.partial ? ` ${interpolate(t.candidates.bulkProgramSkipped, { n: String(data.skipped) })}` : '';
+          setBulkNote(interpolate(t.candidates.bulkProgramDone, { n: String(data.updated ?? 0) }) + left + stopped);
         }
         if (action === 'assignOwner') {
           setBulkNote(t.candidates.bulkOwnerReassigned.replace('{n}', String(data.updated ?? 0)) + (stopped && `.${stopped}`));
@@ -803,6 +812,24 @@ export default function CandidatesPage() {
                   onClick={() => runBulkAction('assignOwner')}
                 >
                   {t.candidates.bulkAssignOwner}
+                </Button>
+              </>
+            )}
+            {openCohorts.length > 0 && (
+              <>
+                <div className="w-52 max-w-full">
+                  <SearchSelect
+                    testId="bulk-program-select"
+                    label={t.candidates.bulkProgramLabel}
+                    hideLabel
+                    small
+                    value={bulkProgramId}
+                    onChange={setBulkProgramId}
+                    options={[{ value: '', label: t.candidates.bulkProgramLabel }, ...openCohorts.map((c) => ({ value: c.id, label: c.name }))]}
+                  />
+                </div>
+                <Button size="sm" variant="outline" data-testid="bulk-set-program" disabled={!bulkProgramId} loading={bulkBusy} onClick={() => runBulkAction('setProgram')}>
+                  {t.candidates.bulkSetProgram}
                 </Button>
               </>
             )}

@@ -53,6 +53,7 @@ import { FOLLOW_UP_LATE_FILTER, NO_FOLLOW_UP_FILTER, OWNER_OFF_FILTER, QUIET_FIL
 import { ENDING_FILTER, daysUntilEnd, originalDurationMonths } from '@/lib/relationEnding';
 import { useSave } from '@/lib/useSave';
 import { ExportCsvLink } from '@/components/admin/ExportCsvLink';
+import { ExtendPairsBar } from '@/components/admin/ExtendPairsBar';
 import { useListState, useListScroll } from '@/lib/useListState';
 import { knownValue } from '@/lib/listUrlState';
 import { useLatestRequest } from '@/lib/useLatestRequest';
@@ -62,7 +63,7 @@ import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { loadJson } from '@/lib/loadJson';
 import { useOptions } from '@/lib/useOptions';
 import { OptionsError } from '@/components/ui/OptionsError';
-import { May, useWholeOrg } from '@/lib/adminTierClient';
+import { May, useMay, useWholeOrg } from '@/lib/adminTierClient';
 import { useHasCapability } from '@/lib/capabilitiesClient';
 import { EVALUATION_DUE_FILTER } from '@/lib/evaluationDueRule';
 
@@ -210,7 +211,8 @@ export default function MentorshipPage() {
   const assignDialogRef = useModalFocus<HTMLDivElement>(showForm, () => setShowForm(false));
   const [formData, setFormData] = useState({ mentorId: '', menteeId: '', companyId: '', cohortId: '', durationMonths: '', cadenceWeeks: '' });
   // An admin of a few programmes may only match inside one of them.
-  const programNeeded = !useWholeOrg();
+  const wholeOrg = useWholeOrg();
+  const programNeeded = !wholeOrg;
   const assignProgram = formData.cohortId || (programNeeded && openPrograms.length === 1 ? openPrograms[0].id : '');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -227,6 +229,11 @@ export default function MentorshipPage() {
   const agreementFilter = knownValue<AgreementStatus | ''>(values.agreement, AGREEMENT_STATUSES, '');
   const attentionFilter = knownValue(values.attention, ATTENTION_FILTERS, '');
   const PAGE_SIZE = 20;
+  // The pairs running out, or those of one programme, can be extended or completed together; a pick that left the page is none.
+  const [toExtend, setToExtend] = useState<string[]>([]);
+  const extending = useMay('relation.write') && wholeOrg && (attentionFilter === ENDING_FILTER || programFilter !== '');
+  const endingIds = relations.filter((r) => r.status === 'ACTIVE').map((r) => r.id);
+  const ticked = toExtend.filter((id) => endingIds.includes(id));
   useLastPage(loading || failed ? null : relations, total, PAGE_SIZE, page, setPage);
   // Confirmation held for a picked mentor whose server-reported
   // availability.status is at_capacity/not_accepting (#942) — read straight
@@ -933,11 +940,21 @@ export default function MentorshipPage() {
       ) : (() => {
         return (
         <div className="space-y-4">
+          {extending && endingIds.length > 0 && <ExtendPairsBar ids={endingIds} selected={ticked} onSelect={setToExtend} onDone={fetchRelations} />}
           {relations.map((rel) => (
             <Card key={rel.id} data-testid={`mentorship-row-${rel.id}`}>
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
+                    {extending && endingIds.includes(rel.id) && (
+                      <input
+                        type="checkbox"
+                        aria-label={rel.mentee.fullName}
+                        checked={ticked.includes(rel.id)}
+                        onChange={() => setToExtend(ticked.includes(rel.id) ? ticked.filter((id) => id !== rel.id) : [...ticked, rel.id])}
+                        data-testid={`extend-pick-${rel.id}`}
+                      />
+                    )}
                     <Link href={`/admin/candidates/${rel.mentee.id}`} className="min-w-0 font-semibold text-gray-900 hover:text-blue-700 hover:underline">{rel.mentee.fullName}</Link>
                     <span className="text-gray-400">→</span>
                     <span className="min-w-0 font-semibold text-gray-900">

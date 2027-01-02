@@ -62,6 +62,11 @@ const messages: typeof en = {
     bulkDeactivateConfirm: 'Ausgewählt: {n}. Diese Einträge kommen ins Archiv, und wer davon angemeldet ist, wird abgemeldet. Dort lassen sie sich wieder aktivieren.',
     bulkAdvanceStageConfirm: 'Ausgewählt: {n}. Jeder Eintrag rückt in seine nächste Phase, mit denselben Mitteilungen und Automationen wie einzeln. Gesammelt zurück geht es nicht.',
     bulkAssignOwnerConfirm: 'Ausgewählt: {n}. Alle gehen an {name}.',
+    bulkProgramLabel: 'Kohorte',
+    bulkSetProgram: 'In Kohorte aufnehmen',
+    bulkSetProgramConfirm: 'Ausgewählt: {n}. Alle kommen in die Kohorte {name}; eine bisherige Kohorte wird ersetzt.',
+    bulkProgramDone: 'In die Kohorte aufgenommen: {n}.',
+    bulkProgramSkipped: 'Ausgelassen, weil sich noch niemand kümmert oder sie schon in der Kohorte sind: {n}.',
     bulkTooMany: 'Höchstens {max} auf einmal. Ausgewählt: {n}.',
     advanceSkip: {
       final_stage: '{n} bereits in der letzten Phase',

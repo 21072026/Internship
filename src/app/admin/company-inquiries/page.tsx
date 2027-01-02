@@ -9,6 +9,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
+import { useMay } from '@/lib/adminTierClient';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { useLocale, useT } from '@/i18n/client';
@@ -179,6 +181,33 @@ export default function CompanyInquiriesPage() {
   const latestSetStatus = useRef(setStatus);
   useEffect(() => { latestSetStatus.current = setStatus; });
 
+  // Several at once, where all of them have the status of the open tab.
+  const [picked, setPicked] = useState<string[]>([]);
+  const picking = useMay('company.write') && (statusFilter === 'NEW' || statusFilter === 'CONTACTED');
+  const pickable = rows.filter((r) => r.status === statusFilter).map((r) => r.id);
+  const ticked = picked.filter((id) => pickable.includes(id));
+  const [moving, setMoving] = useState(false);
+  const moveAll = async (ids: string[], expectedStatus: InquiryRow['status'], status: InquiryRow['status'], undoing = false) => {
+    setMoving(true);
+    const res = await write('/api/admin/company-inquiries/bulk', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids, status, expectedStatus }),
+    });
+    setMoving(false);
+    if (!res.ok) return;
+    const { changed } = (await res.json()) as { changed: string[] };
+    setPicked([]);
+    await latestLoad.current();
+    recordChanged();
+    const label = a.status[status.toLowerCase() as 'new' | 'contacted' | 'closed'];
+    toast(interpolate(a.bulkMoved, { n: String(changed.length), status: label }), changed.length > 0 ? 'success' : 'error',
+      undoing || changed.length === 0 ? undefined : { label: a.undo, onClick: () => void moveAll(changed, status, expectedStatus, true) });
+  };
+  // "Undo" may be pressed on another tab: that one is reloaded.
+  const latestLoad = useRef(load);
+  useEffect(() => { latestLoad.current = load; });
+
   const addToPipeline = async (r: InquiryRow) => {
     setPlacing(r.id);
     try {
@@ -317,11 +346,42 @@ export default function CompanyInquiriesPage() {
         <EmptyState testId="company-inquiries" icon={Building2} title={statusFilter === 'NEW' ? a.emptyTitle : a.emptyOther} body={hasPublicForm ? a.emptyBody : a.emptyNoForm} />
       ) : (
         <div className="space-y-4" data-testid="company-inquiries-list">
+          {picking && pickable.length > 1 && (
+            <div className="flex flex-wrap items-center gap-3 text-sm" data-testid="inquiries-bulk-bar">
+              <label className="flex min-h-11 items-center gap-2 text-gray-600 dark:text-gray-300">
+                <input
+                  type="checkbox"
+                  checked={ticked.length === pickable.length}
+                  onChange={() => setPicked(ticked.length === pickable.length ? [] : pickable)}
+                  data-testid="inquiries-select-all"
+                />
+                {a.selectAll}
+              </label>
+              {ticked.length > 0 && (
+                <>
+                  <span className="text-gray-600 dark:text-gray-300">{interpolate(a.selected, { n: String(ticked.length) })}</span>
+                  {statusFilter === 'NEW' && (
+                    <Button size="sm" variant="outline" loading={moving} onClick={() => void moveAll(ticked, 'NEW', 'CONTACTED')} data-testid="inquiries-bulk-contacted">{a.markContacted}</Button>
+                  )}
+                  <Button size="sm" variant="outline" loading={moving} onClick={() => void moveAll(ticked, statusFilter as InquiryRow['status'], 'CLOSED')} data-testid="inquiries-bulk-close">{a.markClosed}</Button>
+                </>
+              )}
+            </div>
+          )}
           {rows.map((r) => (
             <Card key={r.id}>
               <CardHeader className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                 <div className="min-w-0">
                   <CardTitle className="flex items-center gap-2 flex-wrap">
+                    {picking && pickable.length > 1 && pickable.includes(r.id) && (
+                      <input
+                        type="checkbox"
+                        aria-label={r.companyName}
+                        checked={ticked.includes(r.id)}
+                        onChange={() => setPicked(ticked.includes(r.id) ? ticked.filter((id) => id !== r.id) : [...ticked, r.id])}
+                        data-testid={`inquiry-pick-${r.id}`}
+                      />
+                    )}
                     {r.companyName}
                     <Badge variant={STATUS_VARIANT[r.status]}>
                       {a.status[r.status.toLowerCase() as 'new' | 'contacted' | 'closed']}

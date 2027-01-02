@@ -566,6 +566,7 @@ const messages: typeof en = {
     appErrorsLoadFailed: 'Die Anwendungsfehler konnten nicht geladen werden.',
     appErrorsMore: '{count} weitere offene Fehler werden nicht angezeigt.',
     appErrorSeen: '{count}× · zuletzt {last} · zuerst {first}',
+    appErrorPlaces: 'und {count} weitere',
     appErrorSince: 'seit',
     appErrorDetails: 'Details',
     resolve: 'Als behoben markieren',

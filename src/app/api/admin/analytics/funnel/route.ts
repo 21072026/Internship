@@ -24,7 +24,7 @@ import { sourceIsReferral } from '@/lib/referrer';
 import { TRIAL_ACTIVE_STAGE_KEY } from '@/lib/trialReminderRule';
 import { entitled } from '@/lib/entitlements';
 import { trialLengthDaysFor } from '@/lib/trialWindow';
-import { getMentorAvailability } from '@/lib/mentorAvailability';
+import { getMentorAvailability, isMentoring } from '@/lib/mentorAvailability';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import { rangeEnd, rangeStart } from '@/lib/dateRange';
 import { tenantWhere, withinTenant, type TenantWhere } from '@/lib/tenantFilter';
@@ -57,12 +57,14 @@ async function mentorCapacity(tenant: TenantWhere) {
     select: {
       id: true,
       fullName: true,
+      role: true,
       mentorCapacity: true,
       acceptingMentees: true,
       _count: { select: { mentorRelations: { where: { status: 'ACTIVE' } } } },
     },
   });
   return mentors
+    .filter(isMentoring)
     .map((m) => {
       const activeMenteeCount = m._count.mentorRelations;
       const availability = getMentorAvailability({

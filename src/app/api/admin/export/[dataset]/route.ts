@@ -6,7 +6,10 @@ import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { buildAcceptanceReport } from '@/lib/contributorTermsReport';
 import { getLastContacts, lastContactByCompany } from '@/lib/lastContact';
 import { inquiryListWhere } from '@/lib/inquiryList';
-import { inquiriesSheet, mentorshipsSheet, type MentorshipExportRow } from '@/lib/reports/adminListSheets';
+import { inquiriesSheet, mentorsSheet, mentorshipsSheet, usersSheet, type MentorExportRow, type MentorshipExportRow, type UserExportRow } from '@/lib/reports/adminListSheets';
+import { MENTOR_SHOW, MENTOR_SORTS, mentorsListed } from '@/lib/mentorListRule';
+import { knownValue } from '@/lib/listUrlState';
+import { GET as usersGET } from '@/app/api/users/route';
 import { GET as mentorshipsGET } from '@/app/api/mentorship/route';
 import { GET as candidatesGET } from '@/app/api/candidates/route';
 import { GET as offersGET } from '@/app/api/offers/route';
@@ -61,7 +64,7 @@ import { AFFILIATE_ADMIN_EXPORTS, affiliateAdminCsv } from '@/lib/affiliateAdmin
 // paged candidate list, stay free to view. REPORT_EXPORT sells the file — the
 // whole filtered set in one workbook — not the right to read one's own data.
 
-const DATASETS = ['candidates', 'analytics', 'analytics-full', 'contributor-terms', 'skills-gap', 'placements', 'requisitions', 'offers', 'companies', 'mentorships', 'company-inquiries', ...AFFILIATE_ADMIN_EXPORTS] as const;
+const DATASETS = ['candidates', 'analytics', 'analytics-full', 'contributor-terms', 'skills-gap', 'placements', 'requisitions', 'offers', 'companies', 'mentorships', 'company-inquiries', 'mentors', 'users', ...AFFILIATE_ADMIN_EXPORTS] as const;
 type Dataset = (typeof DATASETS)[number];
 
 /** Call another route handler in-process with the caller's query string. */
@@ -78,7 +81,7 @@ async function internal(handler: (req: Request) => Promise<Response>, request: R
 async function everyPage<T>(handler: (req: Request) => Promise<Response>, request: Request, path: string, key: string): Promise<{ ok: true; rows: T[] } | { ok: false; status: number }> {
   const rows: T[] = [];
   for (let page = 1; ; page++) {
-    const res = await internal(handler, request, path, { page: String(page), pageSize: '100' });
+    const res = await internal(handler, request, path, { page: String(page), pageSize: '100', perPage: '100' });
     if (!res.ok) return { ok: false, status: res.status };
     const got = (res.body[key] ?? []) as T[];
     rows.push(...got);
@@ -218,6 +221,30 @@ export async function GET(request: Request, { params }: { params: Promise<{ data
           stage: label,
         }, t);
         return csvFile(dataset, toCsv(sheet, locale));
+      }
+      case 'mentors': {
+        const blocked = await requireCapability(orgId, 'mentorship');
+        if (blocked) return blocked;
+        // The screen filters the whole list itself, so the file does it by the same rule.
+        const res = await internal(usersGET, request, '/api/users', { role: 'MENTOR' });
+        if (!res.ok) return NextResponse.json({ error: 'Export failed' }, { status: res.status });
+        const asked = new URL(request.url).searchParams;
+        const listed = mentorsListed((res.body.users ?? []) as MentorExportRow[], {
+          q: asked.get('q') ?? '',
+          show: knownValue(asked.get('show') ?? '', MENTOR_SHOW, ''),
+          sort: knownValue(asked.get('order') ?? '', MENTOR_SORTS, 'newest'),
+          active: asked.get('archived') !== '1',
+        }, locale);
+        return csvFile(dataset, toCsv(mentorsSheet(listed, t), locale));
+      }
+      case 'users': {
+        const list = await everyPage<UserExportRow>(usersGET, request, '/api/users?view=directory', 'users');
+        if (!list.ok) return NextResponse.json({ error: 'Export failed' }, { status: list.status });
+        const dates = await prisma.user.findMany({
+          where: withinTenant({ id: { in: list.rows.map((r) => r.id) } }, await tenantWhere(session)),
+          select: { id: true, createdAt: true, lastLoginAt: true },
+        });
+        return csvFile(dataset, toCsv(usersSheet(list.rows, new Map(dates.map((d) => [d.id, d])), t), locale));
       }
       case 'company-inquiries': {
         // The list's own permission and filters; the list stops at a number of rows, the file does not.

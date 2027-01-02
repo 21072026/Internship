@@ -413,3 +413,54 @@ test('admin plans one follow-up day for several candidates', async ({ page }) =>
     await prisma.organization.deleteMany({ where: { id: org.id } }).catch(() => {});
   }
 });
+
+test('admin puts several candidates into a cohort at once', async ({ page }) => {
+  const stamp = `${Date.now()}-${Math.round(performance.now())}`;
+  const [org, other] = await Promise.all(['a', 'b'].map((k) => prisma.organization.create({ data: { name: `Bulk Cohort ${k} ${stamp}`, slug: `bcoh-${k}-${stamp}` } })));
+  const emails = ['admin', 'mentor', 'a', 'b', 'c'].map((n) => uniqueEmail(`bcoh-${n}`));
+  try {
+    await seedUser(emails[0], 'AdminPass123', 'ADMIN', 'Cohort Admin', org.id);
+    const mentor = await seedUser(emails[1], 'x', 'MENTOR', 'Cohort Mentor', org.id);
+    const [a, b, alone] = [
+      await seedUser(emails[2], 'x', 'MENTEE', 'Cohort Person A', org.id),
+      await seedUser(emails[3], 'x', 'MENTEE', 'Cohort Person B', org.id),
+      await seedUser(emails[4], 'x', 'MENTEE', 'Cohort Person C', org.id),
+    ];
+    const old = await prisma.cohort.create({ data: { orgId: org.id, name: 'Autumn Intake' } });
+    const spring = await prisma.cohort.create({ data: { orgId: org.id, name: 'Spring Intake' } });
+    await prisma.setting.create({ data: { orgId: org.id, programId: spring.id, key: 'relationDefaultDurationMonths', value: '3' } });
+    await prisma.cohort.create({ data: { orgId: org.id, name: 'Long Over', archivedAt: new Date() } });
+    const foreign = await prisma.cohort.create({ data: { orgId: other.id, name: 'Foreign Intake' } });
+    const startDate = new Date('2036-01-10T00:00:00Z');
+    const agreed = new Date('2036-09-30T00:00:00Z');
+    const relA = await prisma.mentorshipRelation.create({ data: { orgId: org.id, mentorId: mentor.id, menteeId: a.id, startDate } });
+    const relB = await prisma.mentorshipRelation.create({ data: { orgId: org.id, mentorId: mentor.id, menteeId: b.id, startDate, cohortId: old.id, expectedEndDate: agreed } });
+
+    await signInAndSettle(page, emails[0], 'AdminPass123', '/admin');
+    await page.goto('/admin/candidates');
+    for (const person of [a, b, alone]) await page.getByTestId(`candidate-card-${person.id}`).getByRole('checkbox').check();
+    await expect(page.getByTestId('bulk-set-program')).toBeDisabled();
+    await chooseOption(page, 'bulk-program-select', { value: spring.id, label: 'Spring Intake' });
+    await page.getByTestId('bulk-set-program').click();
+    await acceptConfirmDialog(page);
+    await expect(page.getByTestId('bulk-tag-note')).toContainText('Added to the cohort: 2.');
+    await expect(page.getByTestId('bulk-tag-note')).toContainText(': 1.');
+
+    const rows = await prisma.mentorshipRelation.findMany({ where: { orgId: org.id } });
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    // The cohort's length fills what was not agreed; an end already agreed stays.
+    expect(byId.get(relA.id)).toMatchObject({ cohortId: spring.id, expectedEndDate: new Date('2036-04-10T00:00:00Z') });
+    expect(byId.get(relB.id)).toMatchObject({ cohortId: spring.id, expectedEndDate: agreed });
+    expect(await prisma.activityLog.count({ where: { action: 'relation.updated', targetId: { in: [relA.id, relB.id] } } })).toBe(2);
+
+    const bad = await page.request.post('/api/admin/candidates/bulk', { data: { candidateIds: [a.id], action: 'setProgram', cohortId: foreign.id } });
+    expect(bad.status()).toBe(404);
+  } finally {
+    const orgIds = [org.id, other.id];
+    await prisma.mentorshipRelation.deleteMany({ where: { orgId: { in: orgIds } } }).catch(() => {});
+    await prisma.setting.deleteMany({ where: { orgId: { in: orgIds } } }).catch(() => {});
+    await prisma.cohort.deleteMany({ where: { orgId: { in: orgIds } } }).catch(() => {});
+    for (const email of emails) await cleanupByEmail(email);
+    await prisma.organization.deleteMany({ where: { id: { in: orgIds } } }).catch(() => {});
+  }
+});

@@ -67,6 +67,11 @@ const messages = {
     bulkDeactivateConfirm: 'Selected: {n}. These records move to the archive, and whoever of them is signed in is signed out. They can be reactivated there.',
     bulkAdvanceStageConfirm: 'Selected: {n}. Each one moves to its next stage, with the same notices and automations as a single move. There is no bulk way back.',
     bulkAssignOwnerConfirm: 'Selected: {n}. All of them go to {name}.',
+    bulkProgramLabel: 'Cohort',
+    bulkSetProgram: 'Add to cohort',
+    bulkSetProgramConfirm: 'Selected: {n}. All of them join {name}; a cohort they are in now is replaced.',
+    bulkProgramDone: 'Added to the cohort: {n}.',
+    bulkProgramSkipped: 'Left out because nobody looks after them yet or they are in it already: {n}.',
     bulkTooMany: 'At most {max} at a time. Selected: {n}.',
     advanceSkip: {
       final_stage: '{n} already at the final stage',

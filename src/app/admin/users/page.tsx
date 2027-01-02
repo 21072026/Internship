@@ -19,11 +19,12 @@ import { UserEraseForm } from '@/components/UserEraseForm';
 import { RoleConvertButton } from '@/components/RoleConvertButton';
 import { AdminRolesPanel } from '@/components/admin/AdminRolesPanel';
 import { useT } from '@/i18n/client';
-import type { AccountState } from '@/lib/accountState';
+import { accountStateWord, type AccountState } from '@/lib/accountState';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { ListSortSelect } from '@/components/ListSortSelect';
 import { parseListSort } from '@/lib/listSort';
 import { SavedViews } from '@/components/SavedViews';
+import { ExportCsvLink } from '@/components/admin/ExportCsvLink';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { useVertical } from '@/lib/verticalClient';
 import { verticalCapabilities } from '@/lib/verticals';
@@ -171,19 +172,17 @@ export default function AdminUsersPage() {
   // can no longer walk off with the whole PII table.
   const wholeOrg = useWholeOrg();
   const beginRequest = useLatestRequest();
+  // What the filters ask for, without the page: the CSV file asks the same.
+  const listQuery = new URLSearchParams({
+    view: 'directory',
+    sort,
+    status: statusView === 'ACTIVE' ? 'active' : statusView === 'WAITING' ? 'waiting' : statusView === 'BENCHED' ? 'benched' : 'archived',
+    ...(filter !== 'ALL' ? { role: filter } : {}),
+    ...(debouncedSearch ? { search: debouncedSearch } : {}),
+  }).toString();
   const load = useCallback(async () => {
     const isLatest = beginRequest();
-    const params = new URLSearchParams({
-      view: 'directory',
-      page: String(page),
-      perPage: String(PAGE_SIZE),
-      sort,
-      status: statusView === 'ACTIVE' ? 'active' : statusView === 'WAITING' ? 'waiting' : statusView === 'BENCHED' ? 'benched' : 'archived',
-    });
-    if (filter !== 'ALL') params.set('role', filter);
-    if (debouncedSearch) params.set('search', debouncedSearch);
-
-    const got = await loadJson<{ users?: AdminUser[]; total?: number; archivedCount?: number; waitingCount?: number; elsewhere?: Elsewhere }>(`/api/users?${params}`);
+    const got = await loadJson<{ users?: AdminUser[]; total?: number; archivedCount?: number; waitingCount?: number; elsewhere?: Elsewhere }>(`/api/users?${listQuery}&page=${page}&perPage=${PAGE_SIZE}`);
     if (!isLatest()) return;
     setFailed(got.state !== 'ok');
     if (got.state !== 'ok') { setLoading(false); return; }
@@ -211,7 +210,7 @@ export default function AdminUsersPage() {
       // ignored on purpose — see above
     }
     setLoading(false);
-  }, [page, statusView, filter, debouncedSearch, sort, beginRequest, wholeOrg]);
+  }, [page, listQuery, beginRequest, wholeOrg]);
 
   useEffect(() => {
     load();
@@ -425,16 +424,7 @@ export default function AdminUsersPage() {
     }
   };
 
-  const stateLabel = (state: AccountState): string =>
-    ({
-      active: t.usersAdmin.stateActive,
-      unverified: t.usersAdmin.stateUnverified,
-      pending_approval: t.usersAdmin.statePendingApproval,
-      deactivated: t.usersAdmin.stateDeactivated,
-      no_login: t.usersAdmin.stateNoLogin,
-      placeholder_email: t.usersAdmin.statePlaceholderEmail,
-      erased: t.usersAdmin.stateErased,
-    })[state];
+  const stateLabel = (state: AccountState): string => accountStateWord(state, t.usersAdmin);
 
   // The one-line "so what do I do about it?" under the badge. Only the states
   // that need an explanation carry one.
@@ -459,9 +449,12 @@ export default function AdminUsersPage() {
 
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{t.usersAdmin.title}</h1>
-        <p className="text-gray-500 mt-1">{t.usersAdmin.subtitle}</p>
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{t.usersAdmin.title}</h1>
+          <p className="text-gray-500 mt-1">{t.usersAdmin.subtitle}</p>
+        </div>
+        <ExportCsvLink dataset="users" qs={listQuery} />
       </div>
 
       <div className="inline-flex items-center gap-1 mb-4 p-1 rounded-lg bg-gray-100 dark:bg-gray-800">
@@ -817,8 +810,9 @@ export default function AdminUsersPage() {
         <ListPager page={currentPage} pageSize={PAGE_SIZE} total={total} onPage={setPage} />
       </Card>
 
-      {/* Below the list: tiers change rarely, the list is what people come for. */}
-      <div className="mt-6"><May permission="admin.grant"><AdminRolesPanel /></May></div>
+      {/* Below the list: tiers change rarely, the list is what people come for.
+          Not under a list of mentors or companies, which it says nothing about. */}
+      {(values.role === 'ALL' || values.role === 'ADMIN') && <div className="mt-6"><May permission="admin.grant"><AdminRolesPanel /></May></div>}
       {benching && (
         <BenchDialog who={benching.who} dated={!salesBoard && benching.mentee} onClose={() => setBenching(null)} onBench={(details) => bench(benching.ids, true, details)} />
       )}

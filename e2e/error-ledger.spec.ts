@@ -100,3 +100,24 @@ test('a new error is mailed to the operator address once', async ({ page }) => {
   expect(await alertedAt()).toEqual(old);
   expect((await prisma.errorGroup.findUniqueOrThrow({ where: { id: next } })).alertedAt).not.toBeNull();
 });
+
+test('the same error on several pages is one row, and resolving it resolves them all', async ({ page }) => {
+  const now = new Date();
+  const ids = ['a', 'b', 'c'].map((x) => `${x}${RUN}`.padEnd(32, '0').slice(0, 32));
+  await prisma.errorGroup.createMany({
+    data: ids.map((id, i) => ({
+      id, source: 'browser', level: 'error', type: TYPE, message: 'Same failure everywhere', route: `/admin/place-${i}`,
+      count: 2, firstSeenAt: now, lastSeenAt: new Date(now.getTime() - i * 1000), alertedAt: now,
+    })),
+  });
+  await signInAsFreshUser(page, operator, PW, '/admin');
+  await gotoSettled(page, '/admin/operations');
+  const item = page.getByTestId(`application-error-${ids[0]}`);
+  await expect(item).toContainText('/admin/place-0');
+  await expect(page.getByTestId(`application-error-${ids[1]}`)).toHaveCount(0);
+  await page.getByTestId(`application-error-places-${ids[0]}`).locator('summary').click();
+  await expect(item.getByText('/admin/place-2')).toBeVisible();
+  await item.getByRole('button', { name: 'Mark resolved' }).click();
+  await expect(item).toHaveCount(0);
+  expect(await prisma.errorGroup.count({ where: { id: { in: ids }, resolvedAt: null } })).toBe(0);
+});

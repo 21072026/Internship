@@ -61,3 +61,19 @@ export function accountState(user: AccountStateInput): AccountState {
 export function canResendVerification(state: AccountState): boolean {
   return state === 'unverified';
 }
+
+/** The state in words, for the directory and its file: one table, so the two cannot name it differently. */
+export function accountStateWord(
+  state: AccountState,
+  words: Record<'stateActive' | 'stateUnverified' | 'statePendingApproval' | 'stateDeactivated' | 'stateNoLogin' | 'statePlaceholderEmail' | 'stateErased', string>,
+): string {
+  return {
+    active: words.stateActive,
+    unverified: words.stateUnverified,
+    pending_approval: words.statePendingApproval,
+    deactivated: words.stateDeactivated,
+    no_login: words.stateNoLogin,
+    placeholder_email: words.statePlaceholderEmail,
+    erased: words.stateErased,
+  }[state];
+}
