@@ -77,6 +77,23 @@ for (const vertical of ['INTERNSHIP', 'MARKETING'] as const) {
       await page.getByTestId(`delete-company-${company.id}`).click({ trial: true });
       await page.keyboard.press('Escape');
 
+      // Own columns here too; the row menu is not cut off by the table that scrolls.
+      await prisma.company.update({ where: { id: company.id }, data: { contactName: 'Kim Contact', contactPhone: '+49 201 555' } });
+      await page.getByTestId('list-columns').click();
+      await expect(page.getByTestId('list-column-owner')).toHaveCount(vertical === 'MARKETING' ? 1 : 0);
+      for (const c of ['person', 'phone', 'added']) await page.getByTestId(`list-column-${c}`).check();
+      await page.getByTestId('list-column-industry').uncheck();
+      await page.keyboard.press('Escape');
+      await page.reload();
+      await expect(account).toContainText('Kim Contact');
+      await expect(account).toContainText('+49 201 555');
+      await expect(account).not.toContainText('Tools');
+      await page.getByTestId(`company-actions-${company.id}`).click();
+      await page.getByTestId(`delete-company-${company.id}`).click({ trial: true });
+      const table = page.getByTestId('companies-table').locator('..');
+      expect(await table.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+      await page.keyboard.press('Escape');
+
       await page.setViewportSize({ width: 800, height: 900 });
       await expect(account).toBeVisible();
       await noSidewaysScroll();

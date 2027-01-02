@@ -634,6 +634,7 @@ const messages: typeof en = {
       salesGreeting: 'Hallo {name}, diese Datensätze auf deiner Liste brauchen einen Schritt von dir:',
       salesHeading: 'Braucht Aufmerksamkeit',
       salesMore: 'und {n} weitere auf deinem Dashboard.',
+      more: 'und {n} weitere im vollständigen Bericht. Ohne Aktivität: insgesamt {quiet}.',
       salesCta: 'Vertriebs-Dashboard öffnen',
       columns: {
         mentee: 'Mentee',

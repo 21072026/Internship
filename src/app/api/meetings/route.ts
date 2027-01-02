@@ -58,6 +58,9 @@ const schema = z.object({
   force: z.boolean().optional(),
 });
 
+/** How far back `?recent=1` looks. */
+const RECENT_MEETING_DAYS = 90;
+
 export async function GET(request: Request) {
   // Every role's scope is spelled out (#913) — an unlisted role (COMPANY,
   // SOURCE) is rejected, never silently given everything (the #831
@@ -80,7 +83,13 @@ export async function GET(request: Request) {
       admin ? (reportRelationScope(grants) ?? {}) : role === 'MENTOR' ? { mentorId: session.user.id } : { menteeId: session.user.id },
       await tenantWhere(session),
     );
-    const where: Prisma.MeetingWhereInput = { relationId: { not: null }, relation: { is: relationWhere } };
+    // `?relationId=`: one pair's page asks for its own meetings only. `?recent=1`: the
+    // list screens leave out what is long over and say how many that are (`older`).
+    const query = new URL(request.url).searchParams;
+    const inReach: Prisma.MeetingWhereInput = { relationId: query.get('relationId') || { not: null }, relation: { is: relationWhere } };
+    const since = new Date(Date.now() - RECENT_MEETING_DAYS * 86_400_000);
+    const recent = query.get('recent') === '1';
+    const where: Prisma.MeetingWhereInput = recent ? { AND: [inReach, { OR: [{ scheduledAt: null }, { scheduledAt: { gte: since } }] }] } : inReach;
     // An explicit allowlist, never `include` (#1548). A bare `include` serialises
     // every column of the row, and one of them — `rsvpToken` — is a bearer
     // credential: /rsvp/<token> is on the middleware's public allowlist and
@@ -130,7 +139,8 @@ export async function GET(request: Request) {
       },
       orderBy: { scheduledAt: 'desc' },
     });
-    return NextResponse.json({ meetings });
+    const older = recent ? await prisma.meeting.count({ where: { AND: [inReach, { scheduledAt: { lt: since } }] } }) : 0;
+    return NextResponse.json({ meetings, older });
   });
 }
 

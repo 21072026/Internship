@@ -25,6 +25,7 @@ test('coming meetings first, past and cancelled apart, and a forced move books n
     const later = await make('Later call', day(9));
     const soon = await make('Soon call', day(3));
     const over = await make('Old call', day(-9));
+    const ancient = await make('Ancient call', day(-200));
     const off = await make('Called off call', day(5), { status: 'CANCELLED', cancelledAt: new Date(), cancelReason: 'Public holiday' });
 
     await signInAndSettle(page, mentorEmail, PW, '/mentor');
@@ -39,6 +40,12 @@ test('coming meetings first, past and cancelled apart, and a forced move books n
     await past.locator('summary').click();
     await expect(page.locator(`#meeting-${over.id}`)).toBeVisible();
     await expect(page.getByTestId(`meeting-cancelled-${off.id}`)).toBeVisible();
+    // What is long over is counted, and comes when asked for.
+    await expect(past.locator('summary')).toContainText('(3)');
+    await expect(page.locator(`#meeting-${ancient.id}`)).toHaveCount(0);
+    await page.getByTestId('meetings-older').click();
+    await expect(page.locator(`#meeting-${ancient.id}`)).toBeVisible();
+    await expect(page.getByTestId('meetings-older')).toHaveCount(0);
     await expect(page.locator(`#meeting-${off.id}`)).toContainText('Public holiday');
     // Nothing to join, move or cancel on a record.
     await expect(past.locator('[data-testid^="meeting-reschedule-"], [data-testid^="meeting-cancel-"]')).toHaveCount(0);
@@ -62,7 +69,7 @@ test('coming meetings first, past and cancelled apart, and a forced move books n
       .poll(async () => (await prisma.meeting.findUniqueOrThrow({ where: { id: soon.id } })).scheduledAt?.toISOString())
       .toBe(later.scheduledAt!.toISOString());
     await expect(form).toHaveCount(0);
-    expect(await prisma.meeting.count({ where: { relationId: rel.id } })).toBe(4);
+    expect(await prisma.meeting.count({ where: { relationId: rel.id } })).toBe(5);
   } finally {
     await prisma.meeting.deleteMany({ where: { relationId: rel.id } });
     await prisma.mentorshipRelation.deleteMany({ where: { id: rel.id } });
@@ -103,6 +110,12 @@ test('an admin finds a person to invite and a meeting by its mentor', async ({ p
     await page.getByTestId('meetings-search').fill('ben mentor');
     await expect(open).toHaveCount(1);
     await expect(page).toHaveURL(/search=ben/);
+    // A search also reaches the ones that are long over.
+    await prisma.meeting.updateMany({ where: { title: 'Call 9', relation: { orgId: org.id } }, data: { scheduledAt: new Date(Date.now() - 300 * DAY) } });
+    await gotoSettled(page, '/admin/meetings');
+    await expect(open).toHaveCount(9);
+    await page.getByTestId('meetings-search').fill('call 9');
+    await expect(page.getByTestId('meetings-past')).toContainText('Invitee J');
     await page.getByTestId('meetings-search').fill('nobody at all');
     await expect(page.getByTestId('empty-no-matches')).toBeVisible();
   } finally {

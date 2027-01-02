@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "**Long lists are drawn in parts** (`useLongList()`, `src/components/ui/ShortList.tsx`): the meeting list and its invitees, the agreement report, the mentee activity report and the weekly report matrix draw the first rows and \"Show more\"; search, sorting, \"select all\", export and print still cover every row. With 2,000 people the activity report had 51,000 page elements and took 4.6 s. The meeting forms read names and time zones only (`GET /api/mentorship?view=invitees`).",
+  "notes": {
+    "en": ["Pages with hundreds of people open quickly: long lists show the first rows and load more when you ask. Search still covers everybody."],
+    "tr": ["Yüzlerce kişinin olduğu sayfalar hızlı açılır: uzun listeler ilk satırları gösterir, gerisi isteyince gelir. Arama yine herkese bakar."],
+    "de": ["Seiten mit Hunderten Personen öffnen schnell: Lange Listen zeigen die ersten Zeilen, weitere auf Wunsch. Die Suche umfasst weiterhin alle."]
+  }
+}

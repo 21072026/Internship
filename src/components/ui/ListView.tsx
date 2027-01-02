@@ -63,7 +63,7 @@ export function ListViewSwitch({ value, onChange }: { value: ListView; onChange:
  */
 export function ListTable({ head, children, testId, scroll = false }: { head: React.ReactNode; children: React.ReactNode; testId: string; scroll?: boolean }) {
   return (
-    <div className={`${scroll ? 'overflow-x-auto print:overflow-visible ' : ''}rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900`}>
+    <div data-clips={scroll || undefined} className={`${scroll ? 'overflow-x-auto print:overflow-visible ' : ''}rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900`}>
       <table className="w-full text-sm" data-testid={testId}>
         <thead>
           <tr className="border-b border-gray-200 text-left text-gray-500 dark:border-gray-800 [&>th]:px-3 [&>th]:py-2.5 [&>th]:font-medium">{head}</tr>

@@ -120,6 +120,7 @@ const messages: typeof en = {
     keepMeeting: 'Vazgeç',
     changeFailed: 'Toplantı değiştirilemedi.',
     past: 'Geçmiş ve iptal edilenler',
+    showOlder: 'Daha eskileri göster',
     noneUpcoming: 'Yaklaşan toplantı yok',
     cancelledBadge: 'İptal edildi',
     moveAnyway: 'Yine de taşı',

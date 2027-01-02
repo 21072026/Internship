@@ -380,6 +380,16 @@ export async function GET(request: Request) {
       return NextResponse.json({ recipients, total, page: rp.page, pageSize: rp.take });
     }
 
+    // Who can be invited to a meeting: names and clocks, not the whole record.
+    if (searchParams.get('view') === 'invitees') {
+      const relations = await prisma.mentorshipRelation.findMany({
+        where,
+        select: { id: true, mentee: { select: { id: true, fullName: true, timezone: true } }, mentor: { select: { id: true, fullName: true } } },
+        orderBy: { startDate: 'desc' },
+      });
+      return NextResponse.json({ relations });
+    }
+
     if (!paged) {
       const relations = await prisma.mentorshipRelation.findMany({ where, include, orderBy: { startDate: 'desc' } });
       return NextResponse.json({ relations: await withOpenEvaluations(await withLastContact(await withAgreement(withAffiliate(withStageClock(relations), relations, await affiliateNamesFor(relations))))) });

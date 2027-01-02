@@ -118,6 +118,7 @@ const messages = {
     keepMeeting: 'Keep it',
     changeFailed: 'The meeting could not be changed.',
     past: 'Past and cancelled',
+    showOlder: 'Show older ones',
     noneUpcoming: 'Nothing coming up',
     cancelledBadge: 'Cancelled',
     moveAnyway: 'Move anyway',

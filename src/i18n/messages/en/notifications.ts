@@ -670,6 +670,7 @@ const messages = {
       salesGreeting: 'Hi {name}, these records on your book need a step from you:',
       salesHeading: 'Needs attention',
       salesMore: 'and {n} more on your dashboard.',
+      more: 'and {n} more in the full report. Without activity: {quiet} in all.',
       salesCta: 'Open your sales dashboard',
       columns: {
         mentee: 'Mentee',

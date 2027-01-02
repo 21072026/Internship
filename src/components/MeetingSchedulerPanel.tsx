@@ -85,9 +85,9 @@ export function MeetingSchedulerPanel({
   const scheduledAt = date ? wallClockToInstantISO(date, time || '00:00') : '';
 
   const load = useCallback(async () => {
-    const got = await loadJson<{ meetings?: Meeting[] }>('/api/meetings');
+    const got = await loadJson<{ meetings?: Meeting[] }>(`/api/meetings?relationId=${encodeURIComponent(relationId)}`);
     setFailed(got.state === 'failed');
-    if (got.state === 'ok') setMeetings((got.data.meetings ?? []).filter((m) => m.relationId === relationId));
+    if (got.state === 'ok') setMeetings(got.data.meetings ?? []);
   }, [relationId]);
 
   useEffect(() => {

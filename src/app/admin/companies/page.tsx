@@ -33,6 +33,7 @@ import { Building2, Plus, KeyRound, Search, UserPlus, Download } from 'lucide-re
 import { useAnalyticsEntitlements } from '@/lib/analyticsEntitlementsClient';
 import { PhoneFilters } from '@/components/ui/PhoneFilters';
 import { RelativeTime } from '@/components/ui/RelativeTime';
+import { ColumnPicker, useListColumns } from '@/components/ui/ListColumns';
 import { ListTable, ListViewSwitch, useListView } from '@/components/ui/ListView';
 import { SavedViews } from '@/components/SavedViews';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
@@ -60,6 +61,9 @@ interface Company {
   archivedAt?: string | null;
   description?: string;
   contactEmail?: string;
+  contactName?: string | null;
+  contactPhone?: string | null;
+  createdAt: string;
   industry?: string;
   logoUrl?: string | null;
   // Open positions — Requisition only (#1875).
@@ -79,6 +83,21 @@ interface Company {
 type PermissionFilter = 'all' | 'email';
 
 const PAGE_SIZE = 24;
+
+// The table's optional columns, in its order; the name is always there. Without a
+// choice those in OWN_COLUMNS show, some of them from a wider screen on.
+const COLUMNS = ['industry', 'person', 'email', 'phone', 'owner', 'verification', 'contact', 'mentorships', 'positions', 'added'] as const;
+type Column = (typeof COLUMNS)[number];
+const OWN_COLUMNS: Partial<Record<Column, string>> = {
+  industry: '',
+  email: 'hidden lg:table-cell print:table-cell',
+  owner: '',
+  verification: '',
+  contact: '',
+  mentorships: '',
+  positions: 'hidden xl:table-cell print:table-cell',
+};
+const NUMBER_COLUMNS: readonly Column[] = ['mentorships', 'positions'];
 
 export default function CompaniesPage() {
   const t = useT();
@@ -344,6 +363,60 @@ export default function CompaniesPage() {
       onChange={() => setSelected((s) => (s.includes(company.id) ? s.filter((x) => x !== company.id) : [...s, company.id]))}
     />
   );
+  const offered = COLUMNS.filter((c) => (isMarketing ? c !== 'verification' && c !== 'positions' : c !== 'owner'));
+  const [chosenColumns, setChosenColumns] = useListColumns('companies', offered);
+  const columns = chosenColumns ?? offered.filter((c) => c in OWN_COLUMNS);
+  const columnLabels: Record<Column, string> = {
+    industry: t.listView.industry,
+    person: t.listView.contactPerson,
+    email: t.listView.email,
+    phone: t.listView.phone,
+    owner: t.listView.owner,
+    verification: t.listView.verification,
+    contact: t.listView.lastContact,
+    // The card's "3 mentorships" is written in lower case.
+    mentorships: t.companiesPage.mentorships.charAt(0).toUpperCase() + t.companiesPage.mentorships.slice(1),
+    positions: t.companiesPage.openPositions,
+    added: t.listView.added,
+  };
+  // Chosen columns may scroll sideways: which company the row is stays in sight.
+  const nameClass = chosenColumns ? 'sticky left-0 z-[1] bg-white dark:bg-gray-900' : '';
+  const columnClass = (c: Column) => `${chosenColumns ? '' : OWN_COLUMNS[c] ?? ''} ${NUMBER_COLUMNS.includes(c) ? 'text-right tabular-nums' : ''}`;
+  const columnCell = (c: Column, company: Company): React.ReactNode => {
+    switch (c) {
+      case 'industry':
+        return company.industry || null;
+      case 'person':
+        return company.contactName || null;
+      case 'email':
+        return company.contactEmail ? (
+          <>
+            {company.contactEmail}
+            {marketingEmailAllowed(company.contactPermissions?.[0], company.contactEmail) && (
+              <Badge variant="success" className="ml-2">{t.companiesPage.permissionBadge}</Badge>
+            )}
+          </>
+        ) : null;
+      case 'phone':
+        return company.contactPhone ? <span className="whitespace-nowrap">{company.contactPhone}</span> : null;
+      case 'owner':
+        return !company.accountOwner ? null : company.accountOwner.isActive ? company.accountOwner.fullName : interpolate(t.companiesPage.ownerBulk.ownerGone, { name: company.accountOwner.fullName });
+      case 'verification':
+        return company.verificationStatus ? (
+          <Badge variant={verificationVariant(company.verificationStatus)}>
+            {isCompanyVerificationStatus(company.verificationStatus) ? t.companiesPage.verification.statuses[company.verificationStatus] : company.verificationStatus}
+          </Badge>
+        ) : '';
+      case 'contact':
+        return <span className="whitespace-nowrap" data-testid={`company-last-contact-${company.id}`}>{lastContact(company)}</span>;
+      case 'mentorships':
+        return company._count.mentorships;
+      case 'positions':
+        return company.requisitions.length;
+      case 'added':
+        return <RelativeTime date={company.createdAt} />;
+    }
+  };
   const rowActions = (company: Company) => (
     <CompanyActions company={company} onEdit={() => setEditingId(company.id)} onChanged={reload} onDeleted={reload} onAddLogin={() => openLogin(company.id)} />
   );
@@ -598,6 +671,9 @@ export default function CompaniesPage() {
           {t.companiesPage.resultCount.replace('{count}', String(total))}
         </span>
         <ListViewSwitch value={view} onChange={setView} />
+        {view === 'table' && (
+          <ColumnPicker columns={offered.map((key) => ({ key, label: columnLabels[key] }))} shown={columns} chosen={chosenColumns !== null} onChange={setChosenColumns} />
+        )}
       </div>
       <div className="mb-6 -mt-3">
         <SavedViews
@@ -675,16 +751,12 @@ export default function CompaniesPage() {
       ) : view === 'table' ? (
         <ListTable
           testId="companies-table"
+          scroll={chosenColumns !== null}
           head={
             <>
               {canSelect && <th className="relative w-10"><span className="sr-only">{t.listView.select}</span></th>}
-              <th>{t.listView.name}</th>
-              <th>{t.listView.industry}</th>
-              <th className="hidden lg:table-cell print:table-cell">{t.listView.email}</th>
-              {isMarketing ? <th>{t.listView.owner}</th> : <th>{t.listView.verification}</th>}
-              <th>{t.listView.lastContact}</th>
-              <th className="text-right capitalize">{t.companiesPage.mentorships}</th>
-              {!isMarketing && <th className="hidden text-right xl:table-cell print:table-cell">{t.companiesPage.openPositions}</th>}
+              <th className={nameClass}>{t.listView.name}</th>
+              {columns.map((c) => <th key={c} className={columnClass(c)}>{columnLabels[c]}</th>)}
               <th className="relative print:hidden"><span className="sr-only">{t.listView.actions}</span></th>
             </>
           }
@@ -692,34 +764,12 @@ export default function CompaniesPage() {
           {companies.map((company) => (
             <tr key={company.id} data-testid={`company-row-${company.id}`} className="hover:bg-gray-50 dark:hover:bg-gray-800">
               {canSelect && <td>{rowCheckbox(company)}</td>}
-              <td className="max-w-[18rem]">
+              <td className={`max-w-[18rem] ${nameClass}`}>
                 <Link href={`/admin/companies/${company.id}`} data-testid={`company-detail-link-${company.id}`} className="break-words font-medium text-gray-900 hover:text-blue-700 hover:underline dark:text-gray-100 dark:hover:text-blue-300">
                   {company.name}
                 </Link>
               </td>
-              <td className="break-words">{company.industry || t.common.none}</td>
-              <td className="hidden max-w-[16rem] break-words lg:table-cell print:table-cell">
-                {company.contactEmail || t.common.none}
-                {company.contactEmail && marketingEmailAllowed(company.contactPermissions?.[0], company.contactEmail) && (
-                  <Badge variant="success" className="ml-2">{t.companiesPage.permissionBadge}</Badge>
-                )}
-              </td>
-              {isMarketing ? (
-                <td className="break-words">
-                  {!company.accountOwner ? t.common.none : company.accountOwner.isActive ? company.accountOwner.fullName : interpolate(t.companiesPage.ownerBulk.ownerGone, { name: company.accountOwner.fullName })}
-                </td>
-              ) : (
-                <td>
-                  {company.verificationStatus && (
-                    <Badge variant={verificationVariant(company.verificationStatus)}>
-                      {isCompanyVerificationStatus(company.verificationStatus) ? t.companiesPage.verification.statuses[company.verificationStatus] : company.verificationStatus}
-                    </Badge>
-                  )}
-                </td>
-              )}
-              <td className="whitespace-nowrap" data-testid={`company-last-contact-${company.id}`}>{lastContact(company)}</td>
-              <td className="text-right tabular-nums">{company._count.mentorships}</td>
-              {!isMarketing && <td className="hidden text-right tabular-nums xl:table-cell print:table-cell">{company.requisitions.length}</td>}
+              {columns.map((c) => <td key={c} className={`max-w-[16rem] break-words ${columnClass(c)}`}>{columnCell(c, company) ?? t.common.none}</td>)}
               <td className="print:hidden"><div className="flex justify-end">{rowActions(company)}</div></td>
             </tr>
           ))}

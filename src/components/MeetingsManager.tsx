@@ -33,7 +33,9 @@ import { LinkRefusalNotice, MeetLinkHint, readLinkRefusal, type MeetingLinkRefus
 import { PastTimeNotice } from '@/components/meeting/PastTimeNotice';
 import { apiFailure } from '@/lib/apiFailure';
 import { sendRequest } from '@/lib/sendRequest';
+import { useLongList } from '@/components/ui/ShortList';
 import { TEXT_LIMITS } from '@/lib/textLimits';
+import { useLatestRequest } from '@/lib/useLatestRequest';
 
 interface Relation {
   id: string;
@@ -135,23 +137,32 @@ export function MeetingsManager({ showMentor = false }: { showMentor?: boolean }
   const [moveRefusal, setMoveRefusal] = useState<MeetingPolicyRefusal | null>(null);
   const clearMoveNotices = () => { setMoveConflict(null); setMoveRefusal(null); setChangeError(null); };
 
+  // The long-over ones come along when somebody looks for one: a search, a link to
+  // one meeting, or the button under the past ones.
+  const [wantOlder, setWantOlder] = useState(false);
+  const everything = wantOlder || query !== '' || linkedMeetingId !== null;
+  const [older, setOlder] = useState(0);
+  const latest = useLatestRequest();
+
   const load = useCallback(async () => {
-    setLoading(true);
+    const isLatest = latest();
     setLoadError(false);
     try {
       // Running pairs only: the list is who to invite, and "all" reached former mentees too.
-      const [r1, r2] = await Promise.all([fetch('/api/mentorship?status=ACTIVE'), fetch('/api/meetings')]);
+      const [r1, r2] = await Promise.all([fetch('/api/mentorship?status=ACTIVE&view=invitees'), fetch(everything ? '/api/meetings' : '/api/meetings?recent=1')]);
       if (!r1.ok || !r2.ok) throw new Error('Failed to load meetings data');
 
       const [relationsData, meetingsData] = await Promise.all([r1.json(), r2.json()]);
+      if (!isLatest()) return;
       setRelations(relationsData.relations ?? []);
       setMeetings(meetingsData.meetings ?? []);
+      setOlder(meetingsData.older ?? 0);
     } catch {
-      setLoadError(true);
+      if (isLatest()) setLoadError(true);
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
-  }, []);
+  }, [everything, latest]);
 
   useEffect(() => {
     load();
@@ -299,11 +310,15 @@ export function MeetingsManager({ showMentor = false }: { showMentor?: boolean }
   // Still to come first, what is over or called off apart (#4284).
   const found = query ? meetings.filter((m) => matchesSearch(query, [m.title, m.relation.mentee.fullName, m.relation.mentor?.fullName, ...(m.guests ?? []).flatMap((g) => [g.name, g.email])])) : meetings;
   const { open, past } = splitMeetings(found);
+  const isLinked = (m: Meeting) => m.id === linkedMeetingId;
+  const openList = useLongList(open, { step: 50, keep: isLinked, testId: 'meetings-open-more' });
+  const pastList = useLongList(past, { step: 50, keep: isLinked, testId: 'meetings-past-more' });
   useFilterAnnouncement(!loading && query ? resultCountMessage(t.a11y, found.length) : null);
 
   // Whoever is ticked stays in sight, so nobody is invited unseen.
   const inviteeMatches = relations.filter((r) => matchesSearch(inviteeQuery.trim(), [r.mentee.fullName, showMentor ? r.mentor?.fullName : null]));
   const invitees = inviteeQuery.trim() ? relations.filter((r) => selected[r.id] || inviteeMatches.includes(r)) : relations;
+  const inviteeList = useLongList(invitees, { keep: (r) => Boolean(selected[r.id]), testId: 'meetings-invitees-more' });
 
   const renderMeeting = (m: Meeting) => {
     const closed = listedMeetingClosed(m) !== null;
@@ -499,7 +514,7 @@ export function MeetingsManager({ showMentor = false }: { showMentor?: boolean }
                   />
                   <span>{t.meetings.selectAll}{inviteeQuery.trim() ? ` (${inviteeMatches.length})` : ''}</span>
                 </label>}
-                {invitees.map((r) => (
+                {inviteeList.shown.map((r) => (
                   <label key={r.id} className="flex items-center gap-2 text-sm py-1">
                     <input
                       type="checkbox"
@@ -513,6 +528,7 @@ export function MeetingsManager({ showMentor = false }: { showMentor?: boolean }
                     {showMentor && r.mentor && <span className="min-w-0 truncate text-xs text-gray-500">{r.mentor.fullName}</span>}
                   </label>
                 ))}
+                {inviteeList.more}
               </AsyncSection>
             </div>
             <div>
@@ -575,11 +591,11 @@ export function MeetingsManager({ showMentor = false }: { showMentor?: boolean }
             loading={loading}
             error={loadError ? t.meetings.loadError : null}
             errorDisplay="none"
-            empty={meetings.length === 0}
+            empty={meetings.length === 0 && older === 0}
             emptyText={<EmptyState testId="meetings" size="sm" icon={CalendarClock} title={t.meetings.none} />}
             testIdPrefix="meetings-list"
           >
-            {(meetings.length > LIST_SEARCH_FROM || query) && (
+            {(meetings.length + older > LIST_SEARCH_FROM || query) && (
               <input
                 type="search"
                 value={values.search}
@@ -590,14 +606,19 @@ export function MeetingsManager({ showMentor = false }: { showMentor?: boolean }
                 className="mb-2 block w-full rounded-lg border border-gray-300 px-3.5 py-2 text-sm dark:border-gray-700 dark:bg-gray-900"
               />
             )}
-            {query && found.length === 0 && <NoMatches onClear={() => set({ search: '' })} />}
+            {query && found.length === 0 && older === 0 && <NoMatches onClear={() => set({ search: '' })} />}
             {open.length === 0 && !(query && found.length === 0) && <p className="text-sm text-gray-500 dark:text-gray-400" data-testid="meetings-none-upcoming">{t.meetings.noneUpcoming}</p>}
-            <div className="divide-y divide-gray-50 dark:divide-gray-800" data-testid="meetings-open">{open.map(renderMeeting)}</div>
-            {past.length > 0 && (
+            <div className="divide-y divide-gray-50 dark:divide-gray-800" data-testid="meetings-open">{openList.shown.map(renderMeeting)}</div>
+            {openList.more}
+            {(past.length > 0 || older > 0) && (
               // The one an interview request links to must be visible when it is over.
               <details className="mt-3 border-t border-gray-100 pt-3 dark:border-gray-800" data-testid="meetings-past" open={(query !== '' && open.length === 0) || past.some((m) => m.id === linkedMeetingId) || undefined}>
-                <summary className="cursor-pointer text-sm font-medium text-gray-700 dark:text-gray-300">{`${t.meetings.past} (${past.length})`}</summary>
-                <div className="divide-y divide-gray-50 dark:divide-gray-800">{past.map(renderMeeting)}</div>
+                <summary className="cursor-pointer text-sm font-medium text-gray-700 dark:text-gray-300">{`${t.meetings.past} (${past.length + older})`}</summary>
+                <div className="divide-y divide-gray-50 dark:divide-gray-800">{pastList.shown.map(renderMeeting)}</div>
+                {pastList.more}
+                {older > 0 && !pastList.more && (
+                  <Button size="sm" variant="outline" className="mt-2" onClick={() => setWantOlder(true)} data-testid="meetings-older">{`${t.meetings.showOlder} (${older})`}</Button>
+                )}
               </details>
             )}
           </AsyncSection>

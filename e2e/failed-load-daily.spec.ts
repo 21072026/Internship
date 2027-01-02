@@ -169,7 +169,7 @@ test('planning a meeting does not claim the rep has no leads', async ({ page }) 
     await page.context().setExtraHTTPHeaders(asHost(MARKETING_HOST));
     await signInAndSettle(page, repEmail, PASSWORD, '/sales');
     await gotoSettled(page, '/sales/calendar');
-    const reads = await breakRequests(page, /\/api\/mentorship\?status=ACTIVE$/);
+    const reads = await breakRequests(page, /\/api\/mentorship\?status=ACTIVE&view=invitees$/);
     await page.getByTestId('sales-calendar-new-meeting').click();
     await expect(page.getByTestId('plan-meeting-load-error')).toBeVisible();
     await expect(page.getByTestId('plan-meeting-no-leads')).toHaveCount(0);
