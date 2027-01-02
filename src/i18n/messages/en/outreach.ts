@@ -548,7 +548,7 @@ const messages = {
     kindScan: "Daily scan of the people the segment describes",
     kindEvent: "When something happens",
     event: "Event",
-    delay: "Delay (minutes)",
+    delay: "Wait first (0 = right away)",
     channel: "Channel",
     channelEMAIL: "E-mail",
     channelIN_APP: "In-app",

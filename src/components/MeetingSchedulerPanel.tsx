@@ -16,7 +16,7 @@ import { Badge } from '@/components/ui/Badge';
 import { useToast } from '@/components/ui/Toast';
 import { apiFailure } from '@/lib/apiFailure';
 import { AttendeeTimes } from '@/components/meeting/AttendeeTimes';
-import { GuestInviteField, type PendingGuest } from '@/components/meeting/GuestInviteField';
+import { GuestInviteField, guestBoxEmpty, type PendingGuest } from '@/components/meeting/GuestInviteField';
 import { MeetingGuestList, type MeetingGuest } from '@/components/meeting/MeetingGuestList';
 import { MAX_GUESTS_PER_MEETING } from '@/lib/meetingGuestLimits';
 import { copyToClipboard } from '@/lib/clipboard';
@@ -106,6 +106,7 @@ export function MeetingSchedulerPanel({
   };
 
   const schedule = async (force = false) => {
+    if (!guestBoxEmpty('cand-guest')) return;
     setBusy(true);
     setError(null);
     setConflict(null);

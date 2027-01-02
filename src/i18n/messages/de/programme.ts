@@ -75,7 +75,7 @@ const messages: typeof en = {
     name: 'Name',
     description: 'Beschreibung',
     technologies: 'Technologien',
-    techHint: 'Kommagetrennt, z. B. React, Node.js, Docker',
+    techHint: 'Eine eingeben und Enter drücken, z. B. React, Node.js, Docker. Eine eingefügte Liste wird automatisch aufgeteilt.',
     repoUrl: 'Repository-URL',
     demoUrl: 'Demo-URL',
     boardUrl: 'Board / Tracking-URL',

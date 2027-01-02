@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "Scheduling an interview takes the company's interviewers in the shared `GuestInviteField`, which now also splits a pasted list of addresses; a mistyped address is refused before anything is sent.",
+  "notes": {
+    "en": [
+      "Interviews: a mistyped e-mail address of an interviewer is pointed out before the invitation is sent, and a pasted list of addresses is taken apart."
+    ],
+    "tr": [
+      "Mülakatlar: mülakatçının yanlış yazılan e-posta adresi davet gitmeden gösterilir; yapıştırılan adres listesi kendiliğinden ayrılır."
+    ],
+    "de": [
+      "Interviews: Eine falsch geschriebene E-Mail-Adresse wird gezeigt, bevor die Einladung verschickt wird, und eine eingefügte Liste von Adressen wird aufgeteilt."
+    ]
+  }
+}

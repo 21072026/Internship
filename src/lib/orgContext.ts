@@ -407,6 +407,8 @@ const TENANT_MODELS: ReadonlySet<Prisma.ModelName> = new Set([
   'NudgeRule',
   'NudgeSend',
   'Announcement',
+  // An e-mail to mentees planned for later. The job that sends it has no session and reads by id.
+  'PlannedEmail',
   'Newsletter',
   // The audit trail and where it is streamed to (#2012). AuditLog gained a
   // nullable orgId so a tenant's SIEM drain can select its own rows and

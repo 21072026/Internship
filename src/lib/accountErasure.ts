@@ -765,6 +765,8 @@ function cascadeOnlyOps(userId: string): Prisma.PrismaPromise<unknown>[] {
     prisma.ssoLoginGrant.deleteMany({ where: { userId } }),
     prisma.chatLoginGrant.deleteMany({ where: { userId } }),
     prisma.sessionRefreshGrant.deleteMany({ where: { userId } }),
+    // What they wrote to mentees and had not been sent yet.
+    prisma.plannedEmail.deleteMany({ where: { senderId: userId } }),
     // Their own saved filters and scheduled reports.
     prisma.savedView.deleteMany({ where: { createdById: userId } }),
     prisma.reportSubscription.deleteMany({ where: { recipientUserId: userId } }),

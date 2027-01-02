@@ -76,6 +76,8 @@ const messages: typeof en = {
     'announcement.cancel': 'Ankündigung abgebrochen',
     'announcement.delete': 'Ankündigung gelöscht',
     'announcement.scheduled': 'Ankündigung geplant',
+    'mentor_email.planned': 'E-Mail an Mentees geplant',
+    'mentor_email.plan_cancelled': 'Geplante E-Mail an Mentees abgesagt',
     'announcement.update': 'Ankündigung geändert',
     'api.export.download': 'Export über die API heruntergeladen',
     'api.import.candidates': 'Personen über die API importiert',

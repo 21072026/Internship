@@ -15,7 +15,9 @@ import { parseWallClockInZone, timeZoneOptions, viewerTimeZone } from '@/lib/tim
 import { Select } from '@/components/ui/Select';
 import { ColleagueChecklist } from '@/components/ColleagueChecklist';
 import { LinkRefusalNotice, MeetLinkHint, readLinkRefusal, type MeetingLinkRefusal } from '@/components/meeting/MeetLinkField';
+import { GuestInviteField, guestBoxEmpty, type PendingGuest } from '@/components/meeting/GuestInviteField';
 import { MeetingDurationSelect } from '@/components/meeting/MeetingDurationSelect';
+import { MAX_INTERVIEW_GUESTS } from '@/lib/meetingGuestLimits';
 import { DEFAULT_MEETING_MINUTES } from '@/lib/meetingDuration';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
@@ -71,7 +73,7 @@ function ScheduleForm({ item, slots, zone, locale, text, onDone }: {
   const [choice, setChoice] = useState<string>(() => slots.find((slot) => !passed(slot)) ?? 'other');
   const [other, setOther] = useState('');
   const [timeZone, setTimeZone] = useState(zone);
-  const [guests, setGuests] = useState('');
+  const [guests, setGuests] = useState<PendingGuest[]>([]);
   const [minutes, setMinutes] = useState(DEFAULT_MEETING_MINUTES);
   const [link, setLink] = useState('');
   const [linkRefusal, setLinkRefusal] = useState<MeetingLinkRefusal | null>(null);
@@ -81,12 +83,14 @@ function ScheduleForm({ item, slots, zone, locale, text, onDone }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const toast = useToast();
+  const guestBox = `interview-guests-${item.id}`;
   const submit = async () => {
     setError('');
     setLinkRefusal(null);
     const slot = choice === 'other' ? parseWallClockInZone(other, timeZone)?.toISOString() : choice;
     if (!slot) { setError(text.errors.saveFailed); return; }
-    const guestEmails = guests.split(/[,;\s]+/).map((v) => v.trim()).filter(Boolean);
+    if (!guestBoxEmpty(guestBox)) return;
+    const guestEmails = guests.map((g) => g.email);
     if (scored && interviewers.size === 0) { setError(text.scorersMissing); return; }
     setBusy(true);
     try {
@@ -140,10 +144,7 @@ function ScheduleForm({ item, slots, zone, locale, text, onDone }: {
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <Select label={text.scheduleTimeZone} value={timeZone} onChange={(e) => setTimeZone(e.target.value)} options={timeZoneOptions(timeZone)} data-testid="interview-timezone" />
         <MeetingDurationSelect value={minutes} onChange={setMinutes} disabled={busy} />
-        <div>
-          <Input label={text.scheduleGuests} value={guests} onChange={(e) => setGuests(e.target.value)} placeholder="name@company.example" data-testid="interview-guests" />
-          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{text.scheduleGuestsHint}</p>
-        </div>
+        <GuestInviteField guests={guests} onChange={setGuests} max={MAX_INTERVIEW_GUESTS} disabled={busy} testIdPrefix={guestBox} label={text.scheduleGuests} hint={text.scheduleGuestsHint} />
         <div>
           <Input label={t.meetings.meetLink} hint={t.meetings.meetLinkHint} value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://meet.google.com/abc-defg-hij" data-testid="interview-meet-link" />
           <MeetLinkHint link={link} className="mt-1" />

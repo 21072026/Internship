@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { Prisma } from '@prisma/client';
+import { MAX_INTERVIEW_GUESTS } from '@/lib/meetingGuestLimits';
 
 export const createInterviewRequestSchema = z.strictObject({
   requisitionId: z.string().min(1),
@@ -22,8 +23,6 @@ export function interviewActiveKey(requisitionId: string, menteeId: string) {
 
 /** The statuses an approver may still act on: schedule from APPROVED, cancel from either. */
 export const CANCELLABLE_INTERVIEW_STATUSES = ['APPROVED', 'SCHEDULED'] as const;
-
-export const MAX_INTERVIEW_GUESTS = 5;
 
 export const scheduleInterviewRequestSchema = z.strictObject({
   /** The confirmed instant, zone-qualified. One of the proposed slots unless `override` is set. */

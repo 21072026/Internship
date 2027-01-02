@@ -385,6 +385,7 @@ model Organization {
   externalProfileLinks    ExternalProfileLink[]
   adminScopeGrants        AdminScopeGrant[]
   announcements           Announcement[]
+  plannedEmails           PlannedEmail[]
   newsletters             Newsletter[]
   trialReminders          TrialReminder[]
   outboundDrafts          OutboundDraft[]
@@ -1219,6 +1220,7 @@ model User {
   twoFactorRecoveryCodes            TwoFactorRecoveryCode[]
   loginLinkTokens                   LoginLinkToken[]
   userIdentities                    UserIdentity[]
+  plannedEmails                     PlannedEmail[]                 @relation("PlannedEmailSender")
   adminScopeGrants                  AdminScopeGrant[]
   // Text-only practice interviews (#2051).
   practiceSessions                  PracticeSession[]              @relation("PracticeSessions")
@@ -1919,6 +1921,33 @@ enum AnnouncementStatus {
   SENDING
   SENT
   CANCELED
+}
+
+// An e-mail of a mentor or an administrator to mentees, written now and sent at
+// `scheduledAt` (#708's composer, "send later"). The row is the plan, not a
+// record: it is deleted once everybody has the mail (the interaction log and the
+// chat keep what was said) or when it is cancelled. Rules: src/lib/plannedEmail.ts.
+model PlannedEmail {
+  id          String       @id @default(cuid())
+  orgId       String
+  org         Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  senderId    String
+  sender      User         @relation("PlannedEmailSender", fields: [senderId], references: [id], onDelete: Cascade)
+  // [{ id, status }]: the pairs that were ticked, and how each stood then. One
+  // that ended or moved to another mentor in the meantime gets no mail.
+  pairs       Json
+  // { canonical: { subject, body }, variants: { en?, tr?, de? } }
+  content     Json
+  scheduledAt DateTime
+  // Index of the next pair: moved on by one guarded update BEFORE each mail, so
+  // a run that starts again never writes to somebody twice.
+  position    Int          @default(0)
+  // Set when it was not sent and why ('sender' = may no longer write).
+  failedAs    String?      @db.VarChar(16)
+  createdAt   DateTime     @default(now())
+
+  @@index([orgId, scheduledAt])
+  @@index([senderId])
 }
 
 // An image attached to a broadcast announcement, stored in the database (same

@@ -543,7 +543,7 @@ const messages: typeof en = {
     kindScan: "Segmentin tanımladığı kişilerin günlük taraması",
     kindEvent: "Bir şey olduğunda",
     event: "Olay",
-    delay: "Gecikme (dakika)",
+    delay: "Önce bekle (0 = hemen)",
     channel: "Kanal",
     channelEMAIL: "E-posta",
     channelIN_APP: "Uygulama içi",

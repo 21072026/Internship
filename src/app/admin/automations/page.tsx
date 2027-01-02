@@ -15,7 +15,9 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { ConditionRow } from '@/components/automation/ConditionRow';
 import { FirstContactAdvanceNote } from '@/components/automation/FirstContactAdvanceNote';
-import { useT } from '@/i18n/client';
+import { useLocale, useT } from '@/i18n/client';
+import { DelayField } from '@/components/admin/DelayField';
+import { delayText } from '@/lib/durationText';
 import {
   AUTOMATION_ACTION_TYPES,
   AUTOMATION_EMAIL_TEMPLATES,
@@ -26,6 +28,7 @@ import {
   type AutomationActionType,
   type AutomationCondition,
   type ConditionField,
+  MAX_DELAY_MINUTES,
 } from '@/lib/automation/rule';
 import type { SimulationResult } from '@/lib/automation/simulate';
 import { interpolate } from '@/lib/interpolate';
@@ -91,6 +94,7 @@ const OUTCOMES = ['', 'failed'] as const;
 
 export default function AdminAutomationsPage() {
   const t = useT();
+  const locale = useLocale();
   const A = t.automations;
   const [tab, setTab] = useUrlTab(TABS);
   const [rules, setRules] = useState<Rule[]>([]);
@@ -305,17 +309,7 @@ export default function AdminAutomationsPage() {
               {stages.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
             </select>
           </label>
-          <div>
-            <Input
-              label={A.delay}
-              type="number"
-              min={0}
-              max={43200}
-              value={draft.delayMinutes}
-              onChange={(e) => setDraft({ ...draft, delayMinutes: Math.max(0, Math.min(43200, Number(e.target.value) || 0)) })}
-            />
-            <p className="mt-1 text-xs text-gray-500">{A.delayHint}</p>
-          </div>
+          <DelayField label={A.delay} hint={A.delayHint} max={MAX_DELAY_MINUTES} value={draft.delayMinutes} onChange={(delayMinutes) => setDraft({ ...draft, delayMinutes })} testId="automation-delay" />
         </div>
 
         <fieldset className="space-y-2">
@@ -440,7 +434,7 @@ export default function AdminAutomationsPage() {
                           </div>
                           <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
                             {interpolate(r.trigger === 'STAGE_ENTRY' ? A.summaryEntry : A.summaryExit, { stage: stageLabel(r.stageKey) })}
-                            {r.delayMinutes > 0 && ` · ${interpolate(A.delayNote, { n: r.delayMinutes })}`}
+                            {r.delayMinutes > 0 && ` · ${interpolate(A.delayNote, { time: delayText(r.delayMinutes, locale) })}`}
                             {' → '}
                             {r.actions.map((a) => actionLabel(a.type)).join(', ')}
                           </p>

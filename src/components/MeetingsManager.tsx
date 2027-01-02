@@ -21,7 +21,7 @@ import { useSearchParams } from 'next/navigation';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { AsyncSection } from '@/components/ui/AsyncSection';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
-import { GuestInviteField, type PendingGuest } from '@/components/meeting/GuestInviteField';
+import { GuestInviteField, guestBoxEmpty, type PendingGuest } from '@/components/meeting/GuestInviteField';
 import { MeetingGuestList, type MeetingGuest } from '@/components/meeting/MeetingGuestList';
 import { MAX_GUESTS_PER_MEETING } from '@/lib/meetingGuestLimits';
 import { copyToClipboard } from '@/lib/clipboard';
@@ -243,6 +243,7 @@ export function MeetingsManager({ showMentor = false }: { showMentor?: boolean }
   };
 
   const schedule = async (force = false) => {
+    if (!guestBoxEmpty('guest')) return;
     setBusy(true);
     setResult(null);
     setScheduleError(null);

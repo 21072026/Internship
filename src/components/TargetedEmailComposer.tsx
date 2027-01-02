@@ -29,6 +29,8 @@ import { useLatestRequest } from '@/lib/useLatestRequest';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useToast } from '@/components/ui/Toast';
 import { apiFailure } from '@/lib/apiFailure';
+import { formatDateTime } from '@/lib/relativeTime';
+import { PlannedEmails } from '@/components/PlannedEmails';
 
 interface EmailDraft {
   subject: string;
@@ -91,6 +93,8 @@ export function TargetedEmailComposer({ templates, byProgram = false }: { templa
   // The page whose read failed, so the retry asks for that one again (#4208).
   const [failedPage, setFailedPage] = useState<number | null>(null);
   const toast = useToast();
+  const [sendAt, setSendAt] = useState('');
+  const [plans, setPlans] = useState(0);
   // The pick, keyed by relation id, kept with what the screen shows for it — so
   // a recipient stays picked (and counted, and in the language mix) after the
   // search moves on to other people.
@@ -349,7 +353,39 @@ export function TargetedEmailComposer({ templates, byProgram = false }: { templa
   const sample = first && canonical ? resolveEmail(variants, canonical, first.mentee.preferredLanguage) : null;
   const filled = (text: string) => fillEmailPlaceholders(text, { name: first?.mentee.fullName, company: first?.company?.name, sender: session?.user.name });
 
+  /** The same mail, for later: the server keeps it, and everybody ticked is in one request. */
+  const plan = async () => {
+    const when = new Date(sendAt);
+    if (Number.isNaN(when.getTime())) return;
+    const n = String(new Set(chosenRelations.map((r) => r.mentee.id)).size);
+    if (!(await confirm({ message: interpolate(t.mentorEmail.confirmPlan, { n, when: formatDateTime(when, locale) }), confirmLabel: t.mentorEmail.plan, danger: false }))) return;
+    setSending(true);
+    setResult(null);
+    try {
+      const translations = Object.fromEntries(written.map((l) => [l, drafts[l]]));
+      const res = await sendRequest('/api/mentor/email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ relationIds: chosenRelations.map((r) => r.id), translations, scheduledAt: when.toISOString() }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setResult({ ok: false, text: apiFailure(res, data, t, { codes: { plan_time: t.mentorEmail.planTime } }) });
+        return;
+      }
+      setResult({ ok: true, text: interpolate(t.mentorEmail.planned, { n: String(data?.recipients ?? n), when: formatDateTime(when, locale) }) });
+      setDrafts(blankDrafts());
+      setSelected({});
+      setAllFor(null);
+      setSendAt('');
+      setPlans((v) => v + 1);
+    } finally {
+      setSending(false);
+    }
+  };
+
   const send = async () => {
+    if (sendAt) return plan();
     if (chosen.length > 1 && !(await confirm({ message: interpolate(t.mentorEmail.confirmMany, { n: String(chosen.length) }), confirmLabel: t.mentorEmail.send, danger: false }))) return;
     setSending(true);
     setResult(null);
@@ -399,6 +435,19 @@ export function TargetedEmailComposer({ templates, byProgram = false }: { templa
       {result && (
         <div role={result.ok ? 'status' : 'alert'} data-testid="email-result" className={`mb-4 p-3 border rounded-lg text-sm ${result.ok ? 'bg-green-50 border-green-200 text-green-700' : 'bg-red-50 border-red-200 text-red-700'}`}>{result.text}</div>
       )}
+
+      <PlannedEmails
+        changed={plans}
+        onCancelled={(content) => {
+          // The text comes back unless something else is being written.
+          const back = !!content && locales.every((l) => !drafts[l].subject.trim() && !drafts[l].body.trim());
+          if (back) {
+            const variants = Object.keys(content.variants).length > 0 ? content.variants : { [locale]: content.canonical };
+            setDrafts({ ...blankDrafts(), ...variants });
+          }
+          toast(back ? t.mentorEmail.planCancelledBack : t.mentorEmail.planCancelled, 'success');
+        }}
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Card>
@@ -667,8 +716,16 @@ export function TargetedEmailComposer({ templates, byProgram = false }: { templa
                 <p className="mt-1 whitespace-pre-wrap break-words text-gray-700 dark:text-gray-300">{filled(sample.body)}</p>
               </details>
             )}
-            <Button onClick={send} loading={sending} disabled={chosen.length === 0 || written.length === 0}>
-              {t.mentorEmail.send}
+            <Input
+              type="datetime-local"
+              label={t.mentorEmail.later}
+              hint={t.mentorEmail.laterHint}
+              data-testid="email-send-at"
+              value={sendAt}
+              onChange={(e) => setSendAt(e.target.value)}
+            />
+            <Button onClick={send} loading={sending} disabled={chosen.length === 0 || written.length === 0} data-testid="email-send">
+              {sendAt ? t.mentorEmail.plan : t.mentorEmail.send}
             </Button>
           </div>
         </Card>

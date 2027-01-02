@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Loader2, UserMinus } from 'lucide-react';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
+import { useMay } from '@/lib/adminTierClient';
 
 /**
  * Clear an admin-set reminder date (#834).
@@ -16,6 +17,8 @@ export function PoolRemoveButton({ userId, label }: { userId: string; label: str
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const write = useAdminWrite();
+  const may = useMay('user.write');
+  if (!may) return null;
   return (
     <button
       type="button"

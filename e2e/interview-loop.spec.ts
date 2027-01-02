@@ -346,9 +346,18 @@ test('the queue schedules an interview with its length, its room and the people 
   // The refusal says it is the link.
   await expect(card.getByTestId('meet-link-refusal')).toBeVisible();
   await card.getByTestId('interview-meet-link').fill('https://meet.google.com/abc-defg-hij');
+  // A mistyped interviewer is pointed out; nothing is sent without them.
+  const address = card.getByTestId(`interview-guests-${request.id}-email-input`);
+  await address.fill(`first-${stamp}@guest.example, second-${stamp}@guest`);
+  await card.getByTestId('interview-schedule').click();
+  await expect(card.getByTestId(`interview-guests-${request.id}-email-error`)).toBeVisible();
+  await expect(address).toHaveValue(`second-${stamp}@guest`);
+  expect((await prisma.interviewRequest.findUniqueOrThrow({ where: { id: request.id } })).status).toBe('APPROVED');
+  await address.fill(`second-${stamp}@guest.example`);
   await card.getByTestId('interview-schedule').click();
   await expect.poll(async () => (await prisma.interviewRequest.findUniqueOrThrow({ where: { id: request.id } })).status).toBe('SCHEDULED');
-  const row = await prisma.interviewRequest.findUniqueOrThrow({ where: { id: request.id }, include: { meeting: true, panel: { include: { members: true } } } });
+  const row = await prisma.interviewRequest.findUniqueOrThrow({ where: { id: request.id }, include: { meeting: { include: { guests: true } }, panel: { include: { members: true } } } });
+  expect(row.meeting?.guests.map((g) => g.email).sort()).toEqual([`first-${stamp}@guest.example`, `second-${stamp}@guest.example`]);
   expect(row.meeting).toMatchObject({ durationMinutes: 60, meetLink: 'https://meet.google.com/abc-defg-hij' });
   expect(row.panel?.members.map((m) => m.userId)).toEqual([mentorUser.id]);
 

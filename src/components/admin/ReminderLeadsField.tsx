@@ -5,6 +5,7 @@
 
 import { useId } from 'react';
 import { useLocale } from '@/i18n/client';
+import { delayText } from '@/lib/durationText';
 import { MAX_LEADS, parseLeadList } from '@/lib/meetingReminderLeads';
 
 const OFFERED = [2880, 1440, 120, 60, 30, 15];
@@ -13,10 +14,6 @@ export function ReminderLeadsField({ label, hint, value, onChange }: { label: st
   const locale = useLocale();
   const id = useId();
   const chosen = parseLeadList(value) ?? [];
-  const words = (minutes: number) => {
-    const [n, unit] = minutes % 1440 === 0 ? [minutes / 1440, 'day'] : minutes % 60 === 0 ? [minutes / 60, 'hour'] : [minutes, 'minute'];
-    return new Intl.NumberFormat(locale, { style: 'unit', unit: unit as string, unitDisplay: 'long' }).format(n as number);
-  };
   const toggle = (minutes: number) => {
     const next = chosen.includes(minutes) ? chosen.filter((m) => m !== minutes) : [...chosen, minutes];
     onChange(next.sort((a, b) => b - a).join(', '));
@@ -36,7 +33,7 @@ export function ReminderLeadsField({ label, hint, value, onChange }: { label: st
               onClick={() => toggle(minutes)}
               className={`rounded-full border px-3 py-1 text-sm disabled:opacity-50 ${on ? 'border-blue-600 bg-blue-600 text-white' : 'border-gray-300 text-gray-700 hover:border-blue-500 dark:border-gray-700 dark:text-gray-300'}`}
             >
-              {words(minutes)}
+              {delayText(minutes, locale)}
             </button>
           );
         })}

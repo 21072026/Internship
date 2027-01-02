@@ -95,6 +95,7 @@ export const USER_REPOINT: readonly RepointColumn[] = [
   ['messageTemplate', 'createdById'],
   ['message', 'senderId'],
   ['announcement', 'sentById'],
+  ['plannedEmail', 'senderId'],
   ['newsletterSend', 'userId'],
   // PRIVATE goals are readable by their author alone (#1858): with the old id
   // on them nobody could open them again.
