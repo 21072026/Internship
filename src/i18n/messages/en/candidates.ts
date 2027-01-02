@@ -343,6 +343,7 @@ const messages = {
     createError: 'Could not add the source',
   },
   tagAdmin: {
+    writeTo: 'Write an announcement',
     title: "Tags",
     subtitle: "The labels your organisation marks people with. Rename to fix a typo without anyone losing the label, merge to fold duplicates together, delete to retire one.",
     loading: "Loading tags…",

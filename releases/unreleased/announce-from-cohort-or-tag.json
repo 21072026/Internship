@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **An announcement starts from a cohort or a tag**: both lists open the composer with the readers already chosen (`/admin/announcements?cohort=` / `?tag=`).",
+  "notes": {
+    "en": [
+      "You can write an announcement to a cohort or a tag straight from its row."
+    ],
+    "tr": [
+      "Bir kohorta ya da bir etiketteki kişilere duyuruyu doğrudan kendi satırından yazabiliyorsun."
+    ],
+    "de": [
+      "Du kannst eine Ankündigung an eine Kohorte oder einen Tag direkt aus der Zeile heraus schreiben."
+    ]
+  }
+}

@@ -279,7 +279,7 @@ const messages: typeof en = {
     title: 'Ankündigungen',
     emailSubject: 'Ankündigung',
     emailOpenLink: 'Ankündigungslink öffnen',
-    subtitle: 'Sende eine Nachricht an alle aktiven Benutzer',
+    subtitle: 'Schreib an alle oder nur an die Personen, die du auswählst',
     newAnnouncement: 'Neue Ankündigung',
     message: 'Nachricht',
     messagePlaceholder: 'Was sollen alle wissen?',

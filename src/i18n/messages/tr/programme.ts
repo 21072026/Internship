@@ -420,6 +420,7 @@ const messages: typeof en = {
     errors: { before_current: 'Bu tarih yürürlükteki sürümden önce, yeni sürüm hiç geçerli olmazdı. Daha sonraki bir tarih seç ya da boş bırak.', unchanged: 'Metin en yeni sürümle aynı. Metni değiştir ya da yeniden onaylanacağı tarihi gir.', body_required: 'Sözleşmeyi en az bir dilde yaz.', authoritative_missing: 'Bağlayıcı dilin bir metni olmalı.', invalid: 'Alanları kontrol edip tekrar dene.', generic: 'Bir şeyler ters gitti. Tekrar dene.' },
   },
   cohorts: {
+    writeTo: 'Duyuru yaz',
     running: 'Sürenler',
     archive: 'Arşiv',
     archiveIt: 'Arşivle: yeni işlerde artık sunulmaz',

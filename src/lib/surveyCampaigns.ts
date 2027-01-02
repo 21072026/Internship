@@ -37,6 +37,8 @@ import { defaultLocale, isLocale, type Locale } from '@/i18n/config';
 import { formatDate } from '@/lib/relativeTime';
 import { ctaBlock, emailBrand, sendEmail } from '@/services/emailService';
 import { dedupeKeyFor } from '@/lib/mailDeliveryRule';
+import { CURRENT_LINK_WHERE } from '@/lib/dealChainWhere';
+import { OUTCOME_TEMPLATE_KEY } from '@/lib/outcomeDestination';
 import { escapeHtml as esc } from '@/lib/escapeHtml';
 
 export const SWEEP_BATCH = 50;
@@ -76,7 +78,7 @@ const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 export async function dueCampaignTargets(now = new Date(), opts: { orgIds?: string[] } = {}): Promise<CampaignTarget[]> {
   const campaigns = await prisma.surveyCampaign.findMany({
     where: { active: true, ...(opts.orgIds ? { orgId: { in: opts.orgIds } } : {}) },
-    include: { survey: { select: { audience: true, status: true, opensAt: true, closesAt: true } } },
+    include: { survey: { select: { templateKey: true, audience: true, status: true, opensAt: true, closesAt: true } } },
     orderBy: { createdAt: 'asc' },
   });
   const targets: CampaignTarget[] = [];
@@ -136,11 +138,14 @@ export async function dueCampaignTargets(now = new Date(), opts: { orgIds?: stri
       }
       case 'DAYS_AFTER_END': {
         if (campaign.dayOffset == null) break;
+        // "Where are you now?" waits for the end of the programme: a change of
+        // mentor closes a pair, not the internship. The report counts the same
+        // way (outcomesData.ts); the close-loop survey does ask about each pair.
         // The relations that completed `dayOffset` days ago (within the
         // window) — the first-destination survey (#1912). One send per
         // completion: a relation is completed once.
         const rels = await prisma.mentorshipRelation.findMany({
-          where: { ...scope, status: 'COMPLETED', completedAt: { gte: new Date(since.getTime() - campaign.dayOffset * DAY), lte: new Date(now.getTime() - campaign.dayOffset * DAY) } },
+          where: { ...(await rowOrgWhere(campaign.orgId)), ...(campaign.survey.templateKey === OUTCOME_TEMPLATE_KEY ? { AND: [CURRENT_LINK_WHERE] } : {}), status: 'COMPLETED', completedAt: { gte: new Date(since.getTime() - campaign.dayOffset * DAY), lte: new Date(now.getTime() - campaign.dayOffset * DAY) } },
           select: relSelect,
         });
         // One send per completion AND per person (#1795): a mentor who ends two

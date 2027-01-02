@@ -42,6 +42,7 @@ import { announceNewRelation, createGuardedRelation } from '@/lib/relationCreate
 import { MATCH_DECISION_NOTE_MAX } from '@/lib/matching/decisionRule';
 import { getLocale } from '@/i18n/server';
 import { isEligible } from '@/lib/eligibility';
+import { CURRENT_LINK_WHERE } from '@/lib/dealChainWhere';
 import { boardPageParams, listIsPaged, recipientPageParams } from '@/lib/boardPage';
 import { searchWhere } from '@/lib/searchText';
 import { getLastContacts } from '@/lib/lastContact';
@@ -198,6 +199,9 @@ export async function GET(request: Request) {
       lifecycleWhere,
       attention ?? undefined,
       programWhere,
+      // One record, one card on the admin board (#4274): a handed-over pair keeps
+      // its stage for good, so the same person stood there under both owners.
+      isAdmin && searchParams.get('view') === 'board' ? CURRENT_LINK_WHERE : undefined,
       search
         ? searchWhere<Prisma.MentorshipRelationWhereInput>(search, (text) => [
             { mentor: { fullName: text } },

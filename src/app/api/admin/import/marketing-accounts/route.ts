@@ -1,6 +1,7 @@
 import { demoBulkRefusal } from '@/lib/demoUploads';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
 import { withRequestScope } from '@/lib/requestContext';
 import { requireCapability } from '@/lib/capabilityGate';
@@ -207,7 +208,16 @@ async function handlePost(request: Request) {
         ...(r.reason ? { reason: r.reason } : {}),
         ...(r.changed && r.changed.length > 0 ? { changed: r.changed } : {}),
       }));
+      // The leads this run added, so the screen can tag them as one list.
+      const added = report.dryRun ? [] : report.rows.flatMap((r) => {
+        const funnel = r.status === 'ERROR' ? null : r.value?.funnel;
+        return funnel?.pending && !funnel.leadId ? [funnel.leadEmail] : [];
+      });
+      const leads = added.length > 0
+        ? await prisma.user.findMany({ where: { orgId, role: 'MENTEE', email: { in: added } }, select: { id: true } })
+        : [];
       return NextResponse.json({
+        createdIds: leads.map((l) => l.id),
         dryRun: report.dryRun,
         authoritative: authoritative === true,
         total: report.total,

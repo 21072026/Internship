@@ -334,6 +334,7 @@ const messages: typeof en = {
     createError: 'Kaynak eklenemedi',
   },
   tagAdmin: {
+    writeTo: 'Duyuru yaz',
     title: "Etiketler",
     subtitle: "Kurumunun kişileri işaretlediği etiketler. Yeniden adlandırarak yazım hatasını kimse etiketini kaybetmeden düzelt, benzerleri birleştir, kullanılmayanı sil.",
     loading: "Etiketler yükleniyor…",

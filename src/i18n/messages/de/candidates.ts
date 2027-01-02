@@ -334,6 +334,7 @@ const messages: typeof en = {
     createError: 'Die Quelle konnte nicht hinzugefügt werden',
   },
   tagAdmin: {
+    writeTo: 'Ankündigung schreiben',
     title: "Tags",
     subtitle: "Die Labels, mit denen deine Organisation Personen markiert. Umbenennen behebt einen Tippfehler, ohne dass jemand das Label verliert; Zusammenführen faltet Dubletten zusammen; Löschen zieht eines aus dem Verkehr.",
     loading: "Tags werden geladen…",

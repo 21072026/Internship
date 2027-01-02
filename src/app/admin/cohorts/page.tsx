@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/Button';
 import { MoreMenu } from '@/components/ui/MoreMenu';
 import { NewItemCard, useNewItem } from '@/components/admin/NewItemCard';
 import Link from 'next/link';
-import { Archive, ArchiveRestore, Copy, Pencil, Route, ShieldCheck, Trash2, Users } from 'lucide-react';
+import { Archive, ArchiveRestore, Columns3, Copy, Megaphone, Pencil, Route, ShieldCheck, Trash2, Users } from 'lucide-react';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { DeleteImpactLines, useDeleteImpact } from '@/components/DeleteImpact';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -297,6 +297,8 @@ export default function AdminCohortsPage() {
                           <May permission="program.write"><button type="button" onClick={() => rename(c)} disabled={saving} aria-label={`${t.common.edit}: ${c.name}`} title={t.common.edit} data-testid={`cohort-rename-${c.id}`} className="inline-flex h-9 w-9 max-lg:h-11 max-lg:w-11 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-800"><Pencil className="h-4 w-4" aria-hidden /></button></May>
                           <MoreMenu inline label={`${t.common.moreActions}: ${c.name}`} testId={`cohort-actions-${c.id}`}>
                             <Link href={`/admin/mentorship?status=ACTIVE&program=${encodeURIComponent(c.id)}`} data-testid={`cohort-pairs-${c.id}`} className={MENU_LINK}><Users className="h-4 w-4" aria-hidden />{t.cohorts.runningPairs}</Link>
+                            <Link href={`/admin/board?program=${encodeURIComponent(c.id)}`} data-testid={`cohort-board-${c.id}`} className={MENU_LINK}><Columns3 className="h-4 w-4" aria-hidden />{t.nav.board}</Link>
+                            <May permission="content.write" wholeOrg><Link href={`/admin/announcements?cohort=${encodeURIComponent(c.id)}`} data-testid={`cohort-announce-${c.id}`} className={MENU_LINK}><Megaphone className="h-4 w-4" aria-hidden />{t.cohorts.writeTo}</Link></May>
                             <Link href={`/admin/programs/${c.id}/journey`} data-testid={`cohort-journey-${c.id}`} className={MENU_LINK}><Route className="h-4 w-4" aria-hidden />{t.programJourney.journeyLink}</Link>
                             <May permission="program.read" wholeOrg><Link href={`/admin/cohorts/eligibility?programId=${encodeURIComponent(c.id)}`} data-testid={`cohort-eligibility-${c.id}`} className={MENU_LINK}><ShieldCheck className="h-4 w-4" aria-hidden />{t.eligibility.link}</Link></May>
                             <May permission="program.write" wholeOrg><Button variant="ghost" size="sm" onClick={() => startClone(c)} disabled={saving} data-testid={`cohort-clone-${c.id}`}><Copy className="h-4 w-4" aria-hidden />{t.cohorts.clone}</Button></May>

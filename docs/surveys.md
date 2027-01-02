@@ -323,6 +323,9 @@ happened to the person.
   (default 90) creates the survey (open) and a `DAYS_AFTER_END` campaign. The
   call is idempotent: calling it again returns the same survey, and a new offset
   adds a second campaign.
+- **Not after a change of mentor:** a handed-over pair (`CURRENT_LINK_WHERE`) did not end
+  the programme, so this survey skips it, as the report does. The close-loop survey asks
+  about every pair.
 - **The report:** `GET /api/admin/analytics/outcomes?from=&to=` covers
   completions in the period (default: the last twelve months).
   `src/lib/outcomeDestination.ts` does the arithmetic and `src/lib/outcomesData.ts`

@@ -11,7 +11,7 @@ import { emailTemplateTexts } from '@/lib/emailTemplateTexts';
 export default function AdminEmailPage() {
   return (
     <Suspense fallback={null}>
-      <TargetedEmailComposer templates={emailTemplateTexts()} />
+      <TargetedEmailComposer templates={emailTemplateTexts()} byProgram />
     </Suspense>
   );
 }

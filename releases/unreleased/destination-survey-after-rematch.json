@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **The first-destination survey skips a change of mentor**: a handed-over pair no longer sends \"Where are you now?\" to somebody who is still in the programme.",
+  "notes": {
+    "en": [
+      "After a change of mentor, a mentee who is still in the programme no longer gets the “where are you now” survey."
+    ],
+    "tr": [
+      "Mentoru değişen ama programı süren mentee artık “şimdi neredesin” anketini almıyor."
+    ],
+    "de": [
+      "Nach einem Mentorwechsel bekommen Mentees, die noch im Programm sind, die Umfrage zum Verbleib nicht mehr."
+    ]
+  }
+}

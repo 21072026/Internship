@@ -69,8 +69,9 @@ export async function POST(request: Request) {
         : { id: { in: relationIds }, mentorId: session.user.id },
       await tenantWhere(session),
     );
-    const relations = await prisma.mentorshipRelation.findMany({
+    const named = await prisma.mentorshipRelation.findMany({
       where,
+      orderBy: [{ startDate: 'desc' }, { id: 'asc' }],
       include: {
         mentee: {
           select: {
@@ -85,6 +86,15 @@ export async function POST(request: Request) {
         },
       },
     });
+
+    // One mail per person: a re-matched mentee is on several of the named
+    // pairs. It goes out on the running one, else on the newest.
+    const perMentee = new Map<string, (typeof named)[number]>();
+    for (const rel of named) {
+      const kept = perMentee.get(rel.menteeId);
+      if (!kept || (kept.status !== 'ACTIVE' && rel.status === 'ACTIVE')) perMentee.set(rel.menteeId, rel);
+    }
+    const relations = [...perMentee.values()];
 
     // Template placeholders (e.g. "{name}") are filled per recipient with the
     // mentee's own name — otherwise the literal "{name}" is emailed out. A replacer

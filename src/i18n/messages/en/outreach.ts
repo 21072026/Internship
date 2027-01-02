@@ -284,7 +284,7 @@ const messages = {
     title: 'Announcements',
     emailSubject: 'Announcement',
     emailOpenLink: 'Open announcement link',
-    subtitle: 'Broadcast a message to every active user',
+    subtitle: 'Write to everyone, or only to the people you choose',
     newAnnouncement: 'New announcement',
     message: 'Message',
     messagePlaceholder: 'What do you want everyone to know?',

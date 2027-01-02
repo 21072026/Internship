@@ -31,6 +31,7 @@ import type { SimulationResult } from '@/lib/automation/simulate';
 import { interpolate } from '@/lib/interpolate';
 import { useUrlTab } from '@/components/ui/UrlTabs';
 import { LoadErrorCard, LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { useLatestRequest } from '@/lib/useLatestRequest';
 import { sendRequest } from '@/lib/sendRequest';
 import Link from 'next/link';
 import { useListState } from '@/lib/useListState';
@@ -561,19 +562,23 @@ function RunLog({ rules, stageLabel, actionLabel }: { rules: Rule[]; stageLabel:
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
 
+  // A filter changed before the last answer arrived: the older answer stays out.
+  const beginRead = useLatestRequest();
   const fetchPage = useCallback(async (before: string | null) => {
+    const isLatest = beginRead();
     const qs = new URLSearchParams();
     if (ruleId) qs.set('ruleId', ruleId);
     if (outcome) qs.set('outcome', outcome);
     if (before) qs.set('before', before);
     const res = await sendRequest(`/api/admin/automations/runs?${qs}`);
+    if (!isLatest()) return;
     setLoading(false);
     setFailed(!res.ok);
     if (!res.ok) return;
     const data = await res.json();
     setRuns((list) => (before ? [...list, ...data.runs] : data.runs));
     setNext(data.nextBefore);
-  }, [ruleId, outcome]);
+  }, [ruleId, outcome, beginRead]);
   useEffect(() => { setLoading(true); fetchPage(null); }, [fetchPage]);
 
   const variant = useMemo(
