@@ -82,13 +82,32 @@ test('a to-do about a company reaches the colleague it is given to', async ({ pa
     await card.getByTestId(`todo-edit-who-${own.id}`).selectOption(mentor.id);
     await card.getByTestId(`todo-save-${own.id}`).click();
     await expect(card.getByTestId(`todo-assignee-${own.id}`)).toHaveText('for Todo Mentor');
+    // The team's list names the person, with their page behind the name.
+    const team = await page.context().newPage();
+    await team.goto('/todos?view=team');
+    await expect(team.getByTestId(`todo-assignee-${own.id}`).getByRole('link', { name: 'Todo Mentor' })).toHaveAttribute('href', `/admin/mentors/${mentor.id}`);
+    await team.close();
+    // Several companies ticked in the list get a line each; another tenant's is skipped.
+    const second = await prisma.company.create({ data: { orgId: org.id, name: `Beta ${stamp}` } });
+    await page.goto('/admin/companies');
+    await page.getByTestId('companies-select-all').check();
+    await page.getByTestId('companies-bulk-todo').click();
+    const many = page.getByTestId('companies-todo-form');
+    await many.getByTestId('company-todo-input').fill('Ask for spring places');
+    await many.getByTestId('company-todo-add').click();
+    await expect(page.getByText('To-dos added: 2.')).toBeVisible();
+    const lines = () => prisma.projectTask.findMany({ where: { title: 'Ask for spring places' , companyId: { in: [company.id, second.id, foreign.id] } } });
+    expect((await lines()).map((x) => x.companyId).sort()).toEqual([company.id, second.id].sort());
+    expect((await (await post({ title: 'Ask for spring places', companyIds: [second.id, foreign.id] })).json()).todos).toHaveLength(1);
+    expect((await post({ companyIds: [foreign.id] })).status()).toBe(404);
+    await prisma.projectTask.deleteMany({ where: { title: 'Ask for spring places', companyId: { in: [company.id, second.id] } } });
     // It is part of what stays with the mentor's account.
     const { work, items } = await (await page.request.get(`/api/admin/users/${mentor.id}/leftovers?items=1`)).json();
     expect(work.companyTodos).toBe(1);
     expect(items.companyTodos[0].name).toBe(`Send the contract · ${company.name}`);
   } finally {
     await ctx.close();
-    await prisma.projectTask.deleteMany({ where: { companyId: { in: [company.id, foreign.id] } } });
+    await prisma.projectTask.deleteMany({ where: { company: { is: { orgId: { in: [org.id, other.id] } } } } });
     for (const e of emails) await cleanupByEmail(e);
     await prisma.company.deleteMany({ where: { orgId: { in: [org.id, other.id] } } });
     await prisma.organization.deleteMany({ where: { id: { in: [org.id, other.id] } } });

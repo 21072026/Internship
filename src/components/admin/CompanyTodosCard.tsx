@@ -2,19 +2,16 @@
 
 import { useState } from 'react';
 import { useSession } from 'next-auth/react';
-import { Plus } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
+import { GiveTodoForm } from '@/components/admin/GiveTodoForm';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { OptionsError } from '@/components/ui/OptionsError';
-import { SearchSelect } from '@/components/ui/SearchSelect';
 import { useShortList } from '@/components/ui/ShortList';
 import { TodoRow, todoText, type Todo } from '@/components/todos/TodoRow';
 import { useLocale, useT } from '@/i18n/client';
 import { useMay, May } from '@/lib/adminTierClient';
 import { interpolate } from '@/lib/interpolate';
-import { TEXT_LIMITS } from '@/lib/textLimits';
 import { useStaffOptions } from '@/lib/useOptions';
 import { usePanelData } from '@/lib/usePanelData';
 import { useSave } from '@/lib/useSave';
@@ -35,9 +32,6 @@ export function CompanyTodosCard({ companyId }: { companyId: string }) {
   const people = staff.items.map((s) => ({ value: s.id, label: s.fullName }));
   const save = useSave();
   const confirm = useConfirm();
-  const [title, setTitle] = useState('');
-  const [due, setDue] = useState('');
-  const [who, setWho] = useState('');
   const [busy, setBusy] = useState('');
   const list = useShortList(data?.todos ?? [], 8, 'company-todos-more');
 
@@ -47,15 +41,6 @@ export function CompanyTodosCard({ companyId }: { companyId: string }) {
     setBusy('');
     if (res.ok) reload();
     return res.ok;
-  };
-  const add = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title.trim() || busy) return;
-    if (await send('add', '/api/todos', 'POST', { title: title.trim(), dueDate: due || null, companyId, assigneeId: who || undefined })) {
-      setTitle('');
-      setDue('');
-      list.open();
-    }
   };
   const remove = async (todo: Todo) => {
     const message = interpolate(t.todos.confirmDelete, { title: todoText(todo, locale) });
@@ -84,40 +69,7 @@ export function CompanyTodosCard({ companyId }: { companyId: string }) {
       </ul>
       {list.more}
       <May permission="company.write">
-        <form onSubmit={add} className="mt-3 flex flex-wrap items-center gap-2">
-          <input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder={t.todos.companyPlaceholder}
-            aria-label={t.todos.companyPlaceholder}
-            maxLength={TEXT_LIMITS.todoTitle}
-            data-testid="company-todo-input"
-            className="min-w-0 flex-1 basis-64 rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-900"
-          />
-          <div className="w-full sm:w-56">
-            <SearchSelect
-              label={t.todos.companyAssignee}
-              hideLabel
-              disabled={!me}
-              value={who || me}
-              onChange={setWho}
-              options={people}
-              testId="company-todo-assignee"
-            />
-          </div>
-          <input
-            type="date"
-            value={due}
-            onChange={(e) => setDue(e.target.value)}
-            aria-label={t.todos.dueDateLabel}
-            title={t.todos.dueDateLabel}
-            data-testid="company-todo-due"
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-900 sm:w-40"
-          />
-          <Button type="submit" size="sm" variant="outline" loading={busy === 'add'} disabled={!title.trim()} data-testid="company-todo-add">
-            <Plus className="mr-1 h-3.5 w-3.5" aria-hidden /> {t.todos.add}
-          </Button>
-        </form>
+        <GiveTodoForm body={{ companyId }} people={people} me={me} onDone={() => { reload(); list.open(); }} />
         <OptionsError of={[staff]} />
       </May>
     </Card>

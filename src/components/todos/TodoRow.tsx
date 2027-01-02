@@ -9,6 +9,7 @@ import { SearchSelect } from '@/components/ui/SearchSelect';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { resolveTemplateTitle } from '@/lib/goalTemplates';
 import { TEXT_LIMITS } from '@/lib/textLimits';
+import { fillTemplate } from '@/components/ui/fillTemplate';
 import { taskDueState, type TaskDueTone } from '@/lib/taskDue';
 import type { Locale } from '@/i18n/config';
 
@@ -50,7 +51,7 @@ export interface Todo {
   /** The company it is about, for its assignee and the administrators. */
   company?: { id: string; name: string } | null;
   author: { id: string; fullName: string } | null;
-  assignee?: { id: string; fullName: string } | null;
+  assignee?: { id: string; fullName: string; role?: string } | null;
   template: { id: string; title: string; translations: Partial<Record<Locale, string>>; archived: boolean } | null;
   shared: boolean;
   canCheck: boolean;
@@ -72,6 +73,7 @@ export function TodoRow({
   busy,
   showAssignee = false,
   companyHref,
+  personHref,
   onToggle,
   onArchive,
   onSave,
@@ -84,6 +86,8 @@ export function TodoRow({
   showAssignee?: boolean;
   /** Where the company's name leads; without it the name is plain text. */
   companyHref?: (id: string) => string;
+  /** The same for the person whose to-do it is; null where they have no page. */
+  personHref?: (person: { id: string; role?: string }) => string | null;
   onToggle?: (todo: Todo) => void;
   onArchive?: (todo: Todo, archived: boolean) => void;
   /** Wording and date are edited together, and saved in one request. */
@@ -99,6 +103,7 @@ export function TodoRow({
   const [dueDraft, setDueDraft] = useState('');
   const [whoDraft, setWhoDraft] = useState('');
   const text = todoText(todo, locale);
+  const personPage = todo.assignee ? personHref?.(todo.assignee) ?? null : null;
   const due = taskDueState(todo.dueDate);
   // The stored value names a UTC day (src/lib/taskDue.ts § rule 2), so it is
   // read back on that clock — otherwise everyone west of UTC sees it a day early.
@@ -242,7 +247,9 @@ export function TodoRow({
         )}
         {showAssignee && todo.assignee && (
           <span className="max-w-full text-xs text-gray-400" data-testid={`todo-assignee-${todo.id}`}>
-            {t.todos.forPerson.replace('{name}', todo.assignee.fullName)}
+            {personPage
+              ? fillTemplate(t.todos.forPerson, { name: <Link href={personPage} className="text-blue-600 hover:underline dark:text-blue-400">{todo.assignee.fullName}</Link> })
+              : t.todos.forPerson.replace('{name}', todo.assignee.fullName)}
           </span>
         )}
         {todo.done && todo.doneAt && (
