@@ -388,6 +388,12 @@ const messages: typeof en = {
     },
   },
   mentorEmail: {
+    partlySent: 'Bereits gesendet: {n}. Noch angekreuzt: {left}.',
+    confirmMany: 'Diese E-Mail jetzt an {n} Personen senden?',
+    preview: 'So liest {name} die Nachricht',
+    ownTemplates: 'Vorlagen deiner Organisation',
+    builtInTemplates: 'Mitgelieferte Vorlagen',
+    notPaired: 'Ohne aktuelles Mentoring, nicht ausgewählt: {n}',
     pairs: 'Paare',
     pairsRunning: 'Aktuelle Mentees',
     pairsEnded: 'Frühere Mentees',

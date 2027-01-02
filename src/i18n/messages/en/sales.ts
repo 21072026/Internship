@@ -413,6 +413,12 @@ const messages = {
     },
   },
   mentorEmail: {
+    partlySent: 'Already sent to {n}. Still ticked: {left}.',
+    confirmMany: 'Send this e-mail to {n} people now?',
+    preview: 'How {name} will read it',
+    ownTemplates: 'Your organization’s templates',
+    builtInTemplates: 'Built-in templates',
+    notPaired: 'People without a current mentor, left out: {n}',
     pairs: 'Pairs',
     pairsRunning: 'Current mentees',
     pairsEnded: 'Former mentees',

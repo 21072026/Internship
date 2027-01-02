@@ -6,6 +6,7 @@ const messages: typeof en = {
     selectOne: 'Adayı seç',
     selected: 'seçildi',
     clearSelection: 'Temizle',
+    bulkEmail: 'E-posta yaz',
     bulkSendAccess: 'Giriş bağlantısı gönder',
     bulkSendAccessConfirm: 'Seçili kişi: {n}. Hiç parolası olmamış herkese, parola belirleyeceği bağlantı e-postayla gider. Diğerleri atlanır.',
     accessSent: 'Gönderilen bağlantı: {n}.',

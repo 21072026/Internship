@@ -57,3 +57,40 @@ test('current mentees first, by programme, and one mail per person', async ({ pa
   expect(await prisma.interactionLog.count({ where: { relationId: rel.running, type: 'Email' } })).toBe(1);
   expect(await prisma.interactionLog.count({ where: { relationId: rel.before, type: 'Email' } })).toBe(0);
 });
+
+test('the mentees ticked in the list are the recipients of the form', async ({ page }) => {
+  await signInAndSettle(page, emails.admin, PW, '/admin');
+  await gotoSettled(page, '/admin/candidates');
+  await page.getByRole('checkbox', { name: 'Select all' }).check();
+  await page.getByTestId('bulk-email').click();
+  await page.waitForURL((u) => u.pathname === '/admin/email');
+  // Two ticked, one of them without a running pair.
+  await expect(page.getByTestId('email-not-paired')).toContainText('1');
+  await expect(page.getByText('Recipients (1/1)')).toBeVisible();
+  await expect(page.getByLabel('EC Moved Mentee').first()).toBeChecked();
+});
+
+test('the organization\'s own template fills the form, and its placeholders are filled per person', async ({ page }) => {
+  const tpl = await prisma.messageTemplate.create({
+    data: { orgId, channel: 'email', title: 'How is it going, {name}?', translations: { en: 'How is it going, {name}? Greetings, {sender}.' }, subjects: { en: 'A short check' } },
+  });
+  try {
+    await signInAndSettle(page, emails.admin, PW, '/admin');
+    await gotoSettled(page, `/admin/email?relation=${rel.running}`);
+    await expect(page.getByText('Recipients (1/1)')).toBeVisible();
+    await page.getByTestId('email-template-select').selectOption(`own:${tpl.id}`);
+    await expect(page.getByLabel('Subject')).toHaveValue('A short check');
+    await expect(page.getByLabel('Message', { exact: true })).toHaveValue(/Greetings, \{sender\}\./);
+    await page.getByTestId('email-preview').locator('summary').click();
+    await expect(page.getByTestId('email-preview')).toContainText('How is it going, EC Moved Mentee? Greetings, EC Admin.');
+    await page.route('**/api/mentor/email', (route) => route.fulfill({ status: 500, json: { error: 'x' } }), { times: 1 });
+    await page.getByRole('button', { name: 'Send email' }).click();
+    await expect(page.getByTestId('email-result')).toHaveAttribute('role', 'alert');
+
+    await page.request.post('/api/mentor/email', { data: { relationIds: [rel.running], subject: 'A short check', body: 'How is it going, {name}? Greetings, {sender}.' } });
+    const logged = await prisma.interactionLog.findFirstOrThrow({ where: { relationId: rel.running, notes: { startsWith: 'A short check' } } });
+    expect(logged.notes).toBe('A short check — How is it going, EC Moved Mentee? Greetings, EC Admin.');
+  } finally {
+    await prisma.messageTemplate.deleteMany({ where: { id: tpl.id } });
+  }
+});

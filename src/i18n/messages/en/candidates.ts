@@ -4,6 +4,7 @@ const messages = {
     selectOne: 'Select candidate',
     selected: 'selected',
     clearSelection: 'Clear',
+    bulkEmail: 'Write an e-mail',
     bulkSendAccess: 'Send sign-in link',
     bulkSendAccessConfirm: 'Selected: {n}. Everyone among them who has never had a password gets an e-mail with a link to choose one. The others are skipped.',
     accessSent: 'Links sent: {n}.',

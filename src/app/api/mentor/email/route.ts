@@ -11,6 +11,7 @@ import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { requireCapability } from '@/lib/capabilityGate';
 import { notificationCategoryAllowed } from '@/lib/notificationPrefs';
+import { fillEmailPlaceholders } from '@/lib/messageTemplates';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { normalizeEmailVariants, canonicalEmail, resolveEmail } from '@/lib/localizedEmail';
 import { advanceOnFirstContact } from '@/lib/firstContactAdvance';
@@ -73,6 +74,7 @@ export async function POST(request: Request) {
       where,
       orderBy: [{ startDate: 'desc' }, { id: 'asc' }],
       include: {
+        company: { select: { name: true } },
         mentee: {
           select: {
             id: true,
@@ -97,18 +99,18 @@ export async function POST(request: Request) {
     const relations = [...perMentee.values()];
 
     // Template placeholders (e.g. "{name}") are filled per recipient with the
-    // mentee's own name — otherwise the literal "{name}" is emailed out. A replacer
-    // function avoids `$`-sequences in a name being interpreted by String.replace.
-    const fill = (s: string, name: string) => s.replace(/\{name\}/g, () => name);
+    // mentee's own name — otherwise the literal "{name}" is emailed out. The
+    // organization's own templates may also say {company} and {sender}.
+    const fill = (s: string, rel: (typeof named)[number]) =>
+      fillEmailPlaceholders(s, { name: rel.mentee.fullName, company: rel.company?.name, sender: session.user.name });
 
     let sent = 0;
     for (const rel of relations) {
-      const name = rel.mentee.fullName;
       // Their language first, then the canonical version. Placeholders are
       // filled after resolving, so "{name}" keeps working in every language.
       const mine = resolveEmail(variants, canonical, rel.mentee.preferredLanguage);
-      const personalSubject = fill(mine.subject, name);
-      const personalBody = fill(mine.body, name);
+      const personalSubject = fill(mine.subject, rel);
+      const personalBody = fill(mine.body, rel);
       const html = `<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">${esc(personalBody)
         .split('\n')
         .map((l) => `<p>${l || '&nbsp;'}</p>`)

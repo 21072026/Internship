@@ -208,6 +208,7 @@ const messages: typeof en = {
     },
   },
   usersAdmin: {
+    mailsToPerson: 'Gesendete E-Mails',
     accountSettings: 'Kontoeinstellungen',
     closedBy: 'Deaktiviert von',
     title: 'Benutzer',

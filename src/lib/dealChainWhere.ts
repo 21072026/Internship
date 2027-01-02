@@ -6,13 +6,21 @@
 // A win-back also links to its predecessor, but it IS a new journey (#2845,
 // `cutChurnLinks()` in funnelKpi.ts): there both links count.
 //
+// A re-match (#1801) starts the mentee over with another mentor and writes no
+// link, so the pair it closed is recognised by its state: nobody stands there.
+//
 // Pure `where` fragments. AND them with the caller's own filter and tenant.
 
 const CHURNED = 'ENDED_CHURNED';
+const REMATCHED = 'ENDED_REMATCHED';
 
 /** The newest link of each chain: where the deal stands TODAY. For counts by current stage. */
 export const CURRENT_LINK_WHERE = {
-  OR: [{ nextRelations: { none: {} } }, { lifecycleState: CHURNED }],
+  AND: [
+    { OR: [{ nextRelations: { none: {} } }, { lifecycleState: CHURNED }] },
+    // SQL drops a NULL from `not`, and an older row has no state.
+    { OR: [{ lifecycleState: null }, { lifecycleState: { not: REMATCHED } }] },
+  ],
 };
 
 /** The first link of each chain: when the deal BEGAN. For counts of new records. */

@@ -208,6 +208,7 @@ const messages = {
     },
   },
   usersAdmin: {
+    mailsToPerson: 'E-mails sent to them',
     accountSettings: 'Account settings',
     closedBy: 'Deactivated by',
     title: 'Users',

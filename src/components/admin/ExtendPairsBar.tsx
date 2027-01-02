@@ -1,7 +1,11 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
 import { useT } from '@/i18n/client';
+import { useVertical } from '@/lib/verticalClient';
+import { May } from '@/lib/adminTierClient';
+import { keep, PICKED_RECIPIENTS } from '@/lib/keptInTab';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
@@ -13,6 +17,8 @@ import { DURATION_PRESETS_MONTHS, monthsLabel } from '@/lib/relationSchedule';
 export function ExtendPairsBar({ ids, selected, onSelect, onDone, rest }: { ids: string[]; selected: string[]; onSelect: (ids: string[]) => void; onDone: () => void; rest?: ReactNode }) {
   const t = useT();
   const b = t.relationSchedule.bulk;
+  const router = useRouter();
+  const isMarketing = useVertical() === 'MARKETING';
   const save = useSave();
   const toast = useToast();
   const [by, setBy] = useState('');
@@ -93,6 +99,11 @@ export function ExtendPairsBar({ ids, selected, onSelect, onDone, rest }: { ids:
           )}
           <Button size="sm" loading={busy} disabled={(by === 'day' && !until) || completing} onClick={() => void apply()} data-testid="extend-apply">{b.apply}</Button>
           <Button size="sm" variant="outline" disabled={busy} loading={completing} onClick={() => void complete()} data-testid="extend-complete">{b.complete}</Button>
+          {!isMarketing && (
+            <May permission="mail.write" wholeOrg>
+              <Button size="sm" variant="outline" disabled={busy || completing} onClick={() => { keep(PICKED_RECIPIENTS, selected); router.push('/admin/email?picked=1'); }} data-testid="extend-email">{b.email}</Button>
+            </May>
+          )}
         </>
       )}
     </div>

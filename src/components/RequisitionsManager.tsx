@@ -2,6 +2,7 @@
 
 import { REQUISITION_STATUSES, RequisitionFormDialog, type RequisitionCompany, type RequisitionOwner, type RequisitionRecord } from '@/components/RequisitionFormDialog';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { SavedViews } from '@/components/SavedViews';
 import { PhoneFilters } from '@/components/ui/PhoneFilters';
 import { ListPager } from '@/components/ui/ListPager';
 import { PageLoading } from '@/components/ui/Skeleton';
@@ -149,6 +150,8 @@ export function RequisitionsManager({ admin }: { admin: boolean }) {
       <Select aria-label={r.status} value={statusFilter} onChange={(e) => set({ status: e.target.value })} options={[{ value: '', label: r.filters.allStatuses }, ...REQUISITION_STATUSES.map((s) => ({ value: s, label: statusLabel(s) }))]} />
       </PhoneFilters>
     </div>
+    {admin && <div className="mb-5 -mt-2"><SavedViews storageKey="requisitions-views" surface="requisitions" current={{ search, companyId: companyFilter, status: statusFilter }}
+      onApply={(f) => set({ search: f.search || '', companyId: f.companyId || '', status: f.status || '' })} /></div>}
     {error && <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">{error}</div>}
     {couldPublish && <p className="mb-4 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-gray-800 dark:border-blue-900 dark:text-gray-200" data-testid="requisitions-publish-hint">{r.publishHint} <Link href="/company/profile#public-page" className="font-medium text-blue-700 underline dark:text-blue-300">{r.publishHintLink}</Link></p>}
     {loading ? <PageLoading label={t.common.loading} /> : unread ? <Button type="button" variant="outline" size="sm" onClick={() => void load()} data-testid="requisitions-retry">{t.errorBoundary.retry}</Button> : items.length === 0 && (search.trim() || companyFilter || statusFilter) ? <Card><NoMatches onClear={() => set({ search: '', companyId: '', status: '' })} /></Card> : items.length === 0 ? <Card><EmptyState

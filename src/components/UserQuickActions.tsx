@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { signIn, useSession } from 'next-auth/react';
-import { MessageSquare, LogIn, UserCog } from 'lucide-react';
+import { MessageSquare, LogIn, MailCheck, UserCog } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { MoreMenu } from '@/components/ui/MoreMenu';
 import { ButtonLink } from '@/components/ui/ButtonLink';
@@ -11,7 +11,8 @@ import { useAskText } from '@/components/ui/ConfirmProvider';
 import { useT } from '@/i18n/client';
 import { roleHome } from '@/lib/roleHome';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
-import { useMay } from '@/lib/adminTierClient';
+import { May, useMay } from '@/lib/adminTierClient';
+import { isPlaceholderEmail } from '@/lib/menteeAccount';
 
 // Shortcuts on a person's profile (#51): message them, and — for an admin — view
 // the app as them. Both actions existed somewhere else (the messages inbox, the
@@ -104,6 +105,13 @@ export function UserQuickActions({
             <ButtonLink size="sm" variant="ghost" className="w-full !justify-start" href={`/admin/users?search=${encodeURIComponent(account.email)}${account.isActive ? '' : '&view=ARCHIVED'}`} data-testid="quick-account">
               <UserCog className="h-4 w-4" aria-hidden /> {t.usersAdmin.accountSettings}
             </ButtonLink>
+          )}
+          {account && !isPlaceholderEmail(account.email) && (
+            <May permission="mail.read" wholeOrg>
+              <ButtonLink size="sm" variant="ghost" className="w-full !justify-start" href={`/admin/mail-log?days=30&to=${encodeURIComponent(account.email)}`} data-testid="quick-mail-log">
+                <MailCheck className="h-4 w-4" aria-hidden /> {t.usersAdmin.mailsToPerson}
+              </ButtonLink>
+            </May>
           )}
           {children}
         </MoreMenu>

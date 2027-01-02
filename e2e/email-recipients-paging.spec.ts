@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { acceptConfirmDialog } from './helpers/confirm';
 import { prisma, seedUser, uniqueEmail } from './helpers/db';
 import { gotoSettled, signInAndSettle, signInViaApi } from './helpers/auth';
 
@@ -76,6 +77,26 @@ test('the composer lists one page, loads more, and "select all" picks every matc
     // The pick survives clearing the search.
     await page.getByTestId('email-recipient-search').fill('');
     await expect(page.getByText(/\(5\/60\)/)).toBeVisible({ timeout: 15_000 });
+
+    // Sent in groups: when one fails, whoever has the mail already is no longer ticked.
+    await page.getByTestId('email-recipient-select-all').check();
+    await expect(page.getByText(/\(60\/60\)/)).toBeVisible();
+    await page.getByTestId('email-subject').fill('Hello');
+    await page.getByTestId('email-body').fill('To everybody.');
+    const groups: number[] = [];
+    await page.route('**/api/mentor/email', async (route) => {
+      const { relationIds } = route.request().postDataJSON();
+      groups.push(relationIds.length);
+      await (groups.length === 2 ? route.fulfill({ status: 500, json: { error: 'x' } }) : route.fulfill({ json: { sent: relationIds.length } }));
+    });
+    await page.getByRole('button', { name: 'Send email' }).click();
+    await acceptConfirmDialog(page);
+    await expect(page.getByTestId('email-result')).toContainText('Already sent to 25. Still ticked: 35.');
+    await expect(page.getByText(/\(35\/60\)/)).toBeVisible();
+    await page.getByRole('button', { name: 'Send email' }).click();
+    await acceptConfirmDialog(page);
+    await expect(page.getByTestId('email-result')).toContainText('Email sent to 35');
+    expect(groups).toEqual([25, 25, 25, 10]);
   } finally {
     await dropOrg(org.id);
   }

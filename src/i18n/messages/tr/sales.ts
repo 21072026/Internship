@@ -388,6 +388,12 @@ const messages: typeof en = {
     },
   },
   mentorEmail: {
+    partlySent: 'Şimdiye kadar gönderilen: {n}. İşaretli kalan: {left}.',
+    confirmMany: 'Bu e-posta şimdi {n} kişiye gönderilsin mi?',
+    preview: '{name} bunu böyle okuyacak',
+    ownTemplates: 'Kurumunun şablonları',
+    builtInTemplates: 'Hazır şablonlar',
+    notPaired: 'Şu an mentoru olmadığı için listeye alınmayan: {n}',
     pairs: 'Eşleştirmeler',
     pairsRunning: 'Şu anki menteeler',
     pairsEnded: 'Eski menteeler',

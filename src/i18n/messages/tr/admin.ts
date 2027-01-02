@@ -208,6 +208,7 @@ const messages: typeof en = {
     },
   },
   usersAdmin: {
+    mailsToPerson: 'Gönderilen e-postalar',
     accountSettings: 'Hesap ayarları',
     closedBy: 'Kapatan',
     title: 'Kullanıcılar',

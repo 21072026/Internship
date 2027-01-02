@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { RelativeTime } from '@/components/ui/RelativeTime';
+import { NoMatches } from '@/components/ui/NoMatches';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { useT } from '@/i18n/client';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
@@ -144,7 +145,11 @@ export default function OrgMailLogPage() {
       ) : rows === null ? (
         <p className="py-10 text-center text-gray-400">{t.common.loading}</p>
       ) : rows.length === 0 ? (
-        <Card><p className="py-10 text-center text-gray-500" data-testid="mail-log-empty">{m.empty}</p></Card>
+        <Card>
+          {status || kind || to
+            ? <NoMatches onClear={() => setList({ status: '', kind: '', to: '' })} />
+            : <p className="py-10 text-center text-gray-500" data-testid="mail-log-empty">{m.empty}</p>}
+        </Card>
       ) : (
         <Card padding="sm">
           <div className="overflow-x-auto">

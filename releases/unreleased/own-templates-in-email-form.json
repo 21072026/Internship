@@ -1,0 +1,18 @@
+{
+  "bump": "minor",
+  "changelog": "- **Your own e-mail templates in the mentee e-mail form**: the organization's e-mail templates (`/admin/message-templates`) are offered beside the built-in ones, in all languages at once; `{company}` and `{sender}` are filled like `{name}`. The form previews the mail as one recipient will read it, asks before it goes to more than one person, and shows a refused send as an error instead of in green. A long recipient list is sent in groups of 25; when one fails, the people already reached are unticked, so a retry does not mail them twice.",
+  "notes": {
+    "en": [
+      "The e-mail form for mentees now offers the e-mail templates your organization wrote, not only the built-in ones.",
+      "The form shows how a recipient will read the e-mail, and asks before sending to several people."
+    ],
+    "tr": [
+      "Menteelere e-posta formunda artık yalnız hazır şablonlar değil, kurumunun yazdığı e-posta şablonları da çıkıyor.",
+      "Form, e-postayı alıcının nasıl okuyacağını gösteriyor ve birden çok kişiye göndermeden önce soruyor."
+    ],
+    "de": [
+      "Das E-Mail-Formular für Mentees bietet jetzt auch die E-Mail-Vorlagen an, die deine Organisation geschrieben hat.",
+      "Das Formular zeigt, wie jemand die E-Mail lesen wird, und fragt nach, bevor sie an mehrere geht."
+    ]
+  }
+}

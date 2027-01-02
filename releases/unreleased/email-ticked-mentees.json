@@ -1,0 +1,18 @@
+{
+  "bump": "minor",
+  "changelog": "- **Write to the mentees you ticked**: the mentee list's bulk bar opens the e-mail form with the selection as recipients; people without a running pair are counted there, not dropped unseen. The mentorship list does the same, and every attention filter there (no recent contact, overdue follow-up, evaluation due) now lets you tick the pairs, not only the one for pairs about to end.",
+  "notes": {
+    "en": [
+      "Tick mentees in the list and choose “Write an e-mail”: the form opens with them as recipients.",
+      "The same works on the mentorship list, for example for everybody without recent contact."
+    ],
+    "tr": [
+      "Listede menteeleri işaretleyip “E-posta yaz” dediğinde form, alıcılar seçili olarak açılıyor.",
+      "Aynısı mentorluk listesinde de çalışıyor, örneğin yakın zamanda temas kurulmayan herkes için."
+    ],
+    "de": [
+      "Mentees in der Liste ankreuzen und „E-Mail schreiben“ wählen: Das Formular öffnet sich mit ihnen als Empfänger.",
+      "Das geht auch in der Mentoring-Liste, etwa für alle ohne Kontakt in letzter Zeit."
+    ]
+  }
+}

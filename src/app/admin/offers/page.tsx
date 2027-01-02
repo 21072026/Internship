@@ -19,6 +19,7 @@ import { OfferBenchmarkCard } from '@/components/OfferBenchmarkCard';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { OptionsError } from '@/components/ui/OptionsError';
 import { ExportCsvLink } from '@/components/admin/ExportCsvLink';
+import { SavedViews } from '@/components/SavedViews';
 import { PhoneFilters } from '@/components/ui/PhoneFilters';
 import { SearchSelect } from '@/components/ui/SearchSelect';
 import { useOptions } from '@/lib/useOptions';
@@ -67,6 +68,8 @@ const PRESETS = [
 // Everything the page may put in the query string. Listed so a preset can be
 // recognised as active only when no other filter is also in play.
 const FILTER_KEYS = ['status', 'expiringWithinDays', 'declineReasonCode', 'companyId', 'q', 'sort', 'dir', 'page'] as const;
+// A saved view is the filters and the order, not the page it was saved on.
+const VIEW_KEYS = FILTER_KEYS.filter((key) => key !== 'page');
 
 function daysUntil(value: string): number {
   return Math.ceil((new Date(value).getTime() - Date.now()) / 86_400_000);
@@ -307,6 +310,12 @@ function OffersIndex() {
           </button>
         )}
       </div>
+      <SavedViews
+        storageKey="offers-views"
+        surface="offers"
+        current={Object.fromEntries(VIEW_KEYS.map((key) => [key, searchParams.get(key) ?? '']))}
+        onApply={(f) => navigate(new URLSearchParams(VIEW_KEYS.filter((key) => f[key]).map((key) => [key, f[key]])))}
+      />
 
       {loading ? (
         <SkeletonRows rows={5} />

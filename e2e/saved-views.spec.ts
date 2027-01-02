@@ -118,6 +118,24 @@ test.describe('saved views', () => {
     await prisma.savedView.deleteMany({ where: { createdById: me.id, surface: 'mentors' } });
   });
 
+  test('roles, offers and placements keep their filters as views too', async ({ page }) => {
+    await signInAndSettle(page, adminA, PW, '/admin');
+    for (const [path, wanted] of [
+      ['/admin/requisitions', 'status=OPEN'],
+      ['/admin/offers', 'status=SENT'],
+      ['/admin/placements', 'invoiceState=INVOICEABLE'],
+    ]) {
+      await page.goto(`${path}?${wanted}`);
+      await page.getByTestId('saved-views-save').click();
+      await page.getByTestId('saved-views-name').fill('My round');
+      await page.getByTestId('saved-views-confirm').click();
+      await expect(page.getByTestId('saved-views-dialog')).toHaveCount(0);
+      await page.goto(path);
+      await page.getByRole('button', { name: 'My round', exact: true }).click();
+      await expect(page).toHaveURL(new RegExp(`${path}\\?${wanted}$`));
+    }
+  });
+
   test('a preset the server did not take stays in the browser and moves the next time', async ({ page }) => {
     await signInAndSettle(page, adminB, PW, '/admin');
     await page.evaluate(() => localStorage.setItem('users-views', JSON.stringify([{ name: 'Kept one', filters: { search: 'kept' } }])));

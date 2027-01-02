@@ -2,6 +2,7 @@
 
 import { PeriodSelect } from '@/components/ui/PeriodSelect';
 import { ExportCsvLink } from '@/components/admin/ExportCsvLink';
+import { SavedViews } from '@/components/SavedViews';
 import { PhoneFilters } from '@/components/ui/PhoneFilters';
 import { SearchSelect } from '@/components/ui/SearchSelect';
 import { SortTh, useTableSort } from '@/components/ui/SortTh';
@@ -228,6 +229,12 @@ export default function PlacementsPage() {
         </label>
         </PhoneFilters>
       </div>
+      <SavedViews
+        storageKey="placements-views"
+        surface="placements"
+        current={{ ...Object.fromEntries(FILTER_KEYS.map((key) => [key, filters[key]])), includeReversed: includeReversed ? '1' : '' }}
+        onApply={(f) => setFilters({ ...Object.fromEntries(FILTER_KEYS.map((key) => [key, f[key] || ''])), includeReversed: f.includeReversed === '1' ? '1' : '' })}
+      />
 
       {message && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{message}</p>}
 

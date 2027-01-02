@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **Subscribers**: the product-update list (`/admin/subscribers`) is searched and narrowed to confirmed, unconfirmed or unsubscribed addresses, each with its count, in the address.",
+  "notes": {
+    "en": [
+      "The list of product update subscribers can be searched and filtered by state."
+    ],
+    "tr": [
+      "Ürün haberleri abonelerinin listesinde arama yapılıyor ve duruma göre süzülüyor."
+    ],
+    "de": [
+      "Die Liste der Abonnenten für Produktneuigkeiten lässt sich durchsuchen und nach Status filtern."
+    ]
+  }
+}

@@ -11,6 +11,12 @@ import { RelativeTime } from '@/components/ui/RelativeTime';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { interpolate } from '@/lib/interpolate';
 import { loadJson } from '@/lib/loadJson';
+import { FilterChips } from '@/components/ui/FilterChips';
+import { NoMatches } from '@/components/ui/NoMatches';
+import { resultCountMessage, useFilterAnnouncement } from '@/hooks/useFilterAnnouncement';
+import { knownValue } from '@/lib/listUrlState';
+import { matchesSearch } from '@/lib/searchText';
+import { useListState } from '@/lib/useListState';
 
 type Row = {
   id: string;
@@ -23,6 +29,10 @@ type Row = {
   utmSource: string | null;
   utmCampaign: string | null;
 };
+
+const STATES = ['', 'CONFIRMED', 'PENDING', 'WITHDRAWN'] as const;
+type State = Exclude<(typeof STATES)[number], ''>;
+const stateOf = (row: Row): State => (row.unsubscribedAt ? 'WITHDRAWN' : row.confirmedAt ? 'CONFIRMED' : 'PENDING');
 
 // People who left their address on the public site for product news. Read-only:
 // confirming and unsubscribing are the person's own clicks.
@@ -43,12 +53,22 @@ export default function SubscribersPage() {
   }, []);
   useEffect(() => { void load(); }, [load]);
 
-  const state = (row: Row) =>
-    row.unsubscribedAt
-      ? { label: t.withdrawn, variant: 'default' as const, at: row.unsubscribedAt }
-      : row.confirmedAt
-        ? { label: t.confirmed, variant: 'success' as const, at: row.confirmedAt }
-        : { label: t.pending, variant: 'warning' as const, at: row.createdAt };
+  const { values, set } = useListState({ state: '', search: '' });
+  const only = knownValue(values.state, STATES, '');
+  const found = (rows ?? []).filter((row) => matchesSearch(values.search, [row.email, t.roles[row.role], row.utmSource, row.utmCampaign]));
+  const shown = found.filter((row) => !only || stateOf(row) === only);
+  const filtered = only !== '' || values.search.trim() !== '';
+  useFilterAnnouncement(filtered && rows ? resultCountMessage(dict.a11y, shown.length) : null);
+
+  const labels: Record<State, string> = { CONFIRMED: t.confirmed, PENDING: t.pending, WITHDRAWN: t.withdrawn };
+  const state = (row: Row) => {
+    const key = stateOf(row);
+    return {
+      label: labels[key],
+      variant: ({ CONFIRMED: 'success', PENDING: 'warning', WITHDRAWN: 'default' } as const)[key],
+      at: row.unsubscribedAt ?? row.confirmedAt ?? row.createdAt,
+    };
+  };
 
   return (
     <div>
@@ -66,6 +86,26 @@ export default function SubscribersPage() {
         )}
       </div>
 
+      {!failed && !!rows?.length && (
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <FilterChips
+            testId="subscribers-state"
+            value={only}
+            onChange={(next) => set({ state: next })}
+            options={STATES.map((s) => ({ value: s, label: s ? labels[s] : t.all, count: s ? found.filter((row) => stateOf(row) === s).length : found.length }))}
+          />
+          <input
+            type="search"
+            aria-label={t.searchHint}
+            placeholder={t.searchHint}
+            value={values.search}
+            onChange={(e) => set({ search: e.target.value })}
+            className="min-h-10 w-full rounded-lg border border-gray-300 px-3 py-1.5 text-sm sm:w-72"
+            data-testid="subscribers-search"
+          />
+        </div>
+      )}
+
       {failed ? (
         <LoadErrorCard onRetry={() => void load()} testId="subscribers-load-error" />
       ) : (
@@ -74,6 +114,8 @@ export default function SubscribersPage() {
             <SkeletonRows rows={4} />
           ) : rows.length === 0 ? (
             <EmptyState testId="subscribers" title={t.empty} />
+          ) : shown.length === 0 ? (
+            <NoMatches onClear={() => set({ state: '', search: '' })} />
           ) : (
             <div className="overflow-x-auto" tabIndex={0}>
               <table role="table" className="stack-table w-full text-left text-sm" data-testid="subscribers-table">
@@ -86,7 +128,7 @@ export default function SubscribersPage() {
                   </tr>
                 </thead>
                 <tbody role="rowgroup">
-                  {rows.map((row) => {
+                  {shown.map((row) => {
                     const s = state(row);
                     return (
                       <tr role="row" key={row.id} className="border-b border-gray-100 align-top last:border-0 dark:border-gray-800">
