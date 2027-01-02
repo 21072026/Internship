@@ -314,6 +314,7 @@ export default function IntegrationsPage() {
       {apiLocked && <UpgradePrompt gate={{ code: 'feature_locked', feature: 'INTEGRATIONS_API' }} viewer="admin" className="mb-6" />}
 
       <TabStrip
+        variant="segment"
         className="mb-6"
         label={t.integrations.title}
         tabs={TABS.map((key) => ({ key, label: t.integrations.tabs[key] }))}

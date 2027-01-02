@@ -143,3 +143,27 @@ test('dark mode: the active lead-list toggles keep AA contrast under the accent 
     await prisma.$disconnect();
   }
 });
+
+// A bare mid-tone text ("Delete" in text-red-600) was 3.7:1 on a dark card.
+// The same text on a chip that stays light keeps its dark shade.
+test('dark mode lightens mid-tone text on a dark surface and leaves it on a light chip', async ({ page }) => {
+  await page.goto('/');
+  await selectTheme(page, 'dark');
+  const colour = (outer: string, inner: string) => page.evaluate(([o, i]) => {
+    const box = document.createElement('div');
+    box.className = o;
+    const text = document.createElement('span');
+    text.className = i;
+    box.append(text);
+    document.body.append(box);
+    const found = getComputedStyle(text).color;
+    box.remove();
+    return found;
+  }, [outer, inner]);
+  for (const c of ['text-red-600', 'text-red-700']) expect(await colour('bg-white', c)).toBe('rgb(248, 113, 113)');
+  expect(await colour('bg-white', 'text-green-700')).toBe('rgb(74, 222, 128)');
+  expect(await colour('bg-white', 'text-amber-700')).toBe('rgb(251, 191, 36)');
+  expect(await colour('bg-white', 'bg-red-100 text-red-700')).toBe('rgb(185, 28, 28)');
+  expect(await colour('bg-amber-100', 'text-amber-700')).toBe('rgb(180, 83, 9)');
+  expect(await colour('bg-red-50', 'text-red-600')).toBe('rgb(252, 165, 165)');
+});

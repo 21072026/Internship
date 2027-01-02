@@ -113,6 +113,7 @@ const messages = {
     mentee: 'Mentee',
     company: 'Company',
     source: 'Source',
+    affiliate: 'Partner',
   },
   // The count badges beside a navigation entry. On every page of a signed-in shell,
   // so they do not live in the (large) blocks of the pages they point at.

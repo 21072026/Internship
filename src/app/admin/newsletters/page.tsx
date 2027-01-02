@@ -490,6 +490,7 @@ export default function AdminNewslettersPage() {
       </div>
 
       <TabStrip
+        variant="segment"
         label={n.title}
         tabs={sections.map((key) => ({ key, label: n.tabs[key] }))}
         active={section}

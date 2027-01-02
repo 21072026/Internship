@@ -186,6 +186,7 @@ export default function DuplicatesPage() {
     <div>
       <h1 className="mb-4 text-2xl font-bold text-gray-900 dark:text-gray-100">{d.title}</h1>
       <TabStrip
+        variant="segment"
         label={d.title}
         tabs={[
           { key: 'people', label: t.nav.candidates },

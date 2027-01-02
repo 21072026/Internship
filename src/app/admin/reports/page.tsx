@@ -127,7 +127,6 @@ export default function AdminReportsPage() {
             />
           )}
         </div>
-        {!locked && def.dateRange && <PeriodSelect from={from} to={to} onChange={setPeriod} clearable className="mt-3" />}
         {!locked && <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3">
           <Input
             type="date"
@@ -149,6 +148,8 @@ export default function AdminReportsPage() {
             onChange={(e) => setPeriod({ to: e.target.value })}
             data-testid="report-to"
           />
+          {/* Level with the two inputs, below the line of their labels. */}
+          {def.dateRange && <PeriodSelect from={from} to={to} onChange={setPeriod} clearable className="min-h-11 w-full px-3.5 py-2.5 md:mt-[1.625rem] md:self-start" />}
         </div>}
         {!locked && <OptionsError of={[attributeOptions]} />}
         {!locked && attributes.length === 0 && !attributeOptions.failed && <p className="mt-3 text-xs text-gray-500">{L.noAttributes}</p>}

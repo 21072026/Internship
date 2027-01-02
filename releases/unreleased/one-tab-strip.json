@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "**One tab strip on the admin pages** (#5133): automations, billing, plan requests, testimonials, insights, safeguarding and the feedback report used six hand-made shapes; they share `<TabStrip>` now. The period preset on `/admin/reports` stands beside its two dates.",
+  "notes": {
+    "en": [
+      "Tabs look and work the same on every admin page, and the period choice on the reports page stands beside its dates."
+    ],
+    "tr": [
+      "Sekmeler bütün yönetim sayfalarında aynı görünüyor ve aynı çalışıyor; raporlar sayfasında dönem seçimi tarihlerin yanında duruyor."
+    ],
+    "de": [
+      "Tabs sehen auf allen Verwaltungsseiten gleich aus und funktionieren gleich; auf der Berichtsseite steht die Zeitraumwahl neben den Daten."
+    ]
+  }
+}

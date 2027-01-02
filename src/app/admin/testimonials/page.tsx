@@ -1,6 +1,5 @@
 'use client';
 
-import { tabKeys } from '@/components/ui/rovingKeys';
 import { useCallback, useEffect, useState } from 'react';
 import { Quote, Send, Upload, Undo2 } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -14,7 +13,7 @@ import { adminFailure } from '@/lib/adminFailure';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { sendRequest } from '@/lib/sendRequest';
 import { ListCapNote } from '@/components/ui/ListCapNote';
-import { useUrlTab } from '@/components/ui/UrlTabs';
+import { TabStrip, useUrlTab } from '@/components/ui/UrlTabs';
 import { May } from '@/lib/adminTierClient';
 
 // Testimonial moderation (#1098). Only consented-on-both-sides evaluations
@@ -103,24 +102,7 @@ export default function AdminTestimonialsPage() {
         <p className="text-gray-500 mt-1">{t.testimonials.admin.subtitle}</p>
       </div>
 
-      <div className="mb-4 flex flex-wrap gap-1 rounded-lg bg-gray-100 dark:bg-gray-800 p-1 max-w-2xl" role="tablist" onKeyDown={tabKeys}>
-        {TABS.map((k) => (
-          <button
-            key={k}
-            type="button"
-            role="tab"
-            aria-selected={tab === k}
-            tabIndex={tab === k ? 0 : -1}
-            onClick={() => setTab(k)}
-            data-testid={`testimonials-tab-${k}`}
-            className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition ${
-              tab === k ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-900 dark:text-gray-100' : 'text-gray-600 dark:text-gray-300'
-            }`}
-          >
-            {t.testimonials.admin.tabs[k]} ({buckets[k].length})
-          </button>
-        ))}
-      </div>
+      <TabStrip variant="segment" label={t.testimonials.admin.title} tabs={TABS.map((key) => ({ key, label: `${t.testimonials.admin.tabs[key]} (${buckets[key].length})` }))} active={tab} onSelect={setTab} idPrefix="testimonials-tab" className="mb-4" />
 
       <Card>
         <CardHeader>

@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "**Sales admin screens in their own words** (#5133): partner accounts carry a translated role label everywhere and can be filtered on `/admin/users` (which no longer offers the other product's role); the analytics tile counts deals; a company card shows needs only when there are some; the deal value table shows a dash instead of 0.00 when no deal has an estimate. The printed analytics report leaves out surveys that are still drafts.",
+  "notes": {
+    "en": [
+      "Partner accounts can be filtered in the user list, and the deal value table shows a dash instead of 0.00 when no deal has an estimate."
+    ],
+    "tr": [
+      "Kullanıcı listesinde iş ortağı hesapları süzülebiliyor; fırsat değeri tablosu, hiçbir fırsatın tahmini yoksa 0,00 yerine çizgi gösteriyor."
+    ],
+    "de": [
+      "Partnerkonten lassen sich in der Benutzerliste filtern, und die Tabelle der Deal-Werte zeigt einen Strich statt 0,00, wenn kein Deal eine Schätzung hat."
+    ]
+  }
+}

@@ -26,6 +26,7 @@ export default function AdminDocumentsPage() {
       {/* The review steps waiting on this admin (#1859): above the tabs, and only when there are any. */}
       <May permission="content.read" wholeOrg><DocumentReviewQueue hideWhenEmpty /></May>
       <TabStrip
+        variant="segment"
         className="mb-6"
         label={t.documents.templates}
         tabs={tabs.map((key) => ({ key, label: t.documents.adminTabs[key] }))}

@@ -1,7 +1,6 @@
 'use client';
 
 import { PersonHoverCard } from '@/components/PersonHoverCard';
-import { tabKeys } from '@/components/ui/rovingKeys';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, CopyPlus, FlaskConical, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
@@ -32,7 +31,7 @@ import {
 } from '@/lib/automation/rule';
 import type { SimulationResult } from '@/lib/automation/simulate';
 import { interpolate } from '@/lib/interpolate';
-import { useUrlTab } from '@/components/ui/UrlTabs';
+import { TabStrip, useUrlTab } from '@/components/ui/UrlTabs';
 import { LoadErrorCard, LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { sendRequest } from '@/lib/sendRequest';
@@ -379,24 +378,14 @@ export default function AdminAutomationsPage() {
         <p className="mt-1 text-gray-500">{A.subtitle}</p>
         <FirstContactAdvanceNote />
       </div>
-      <Card>
-        <div className="flex gap-2" role="tablist" onKeyDown={tabKeys}>
-          {TABS.map((k) => (
-            <button
-              key={k}
-              type="button"
-              role="tab"
-              aria-selected={tab === k}
-              tabIndex={tab === k ? 0 : -1}
-              data-testid={`automation-tab-${k}`}
-              onClick={() => setTab(k)}
-              className={`rounded-md px-3 py-1.5 text-sm font-medium ${tab === k ? 'bg-blue-600 text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200'}`}
-            >
-              {k === 'rules' ? A.tabRules : A.tabRuns}
-            </button>
-          ))}
-        </div>
-      </Card>
+      <TabStrip
+        variant="segment"
+        label={A.title}
+        tabs={TABS.map((key) => ({ key, label: key === 'rules' ? A.tabRules : A.tabRuns }))}
+        active={tab}
+        onSelect={setTab}
+        idPrefix="automation-tab"
+      />
 
       {error && <p role="alert" className="text-sm text-red-600" data-testid="automation-error">{error}</p>}
       {notice && <p role="status" className="text-sm text-green-700 dark:text-green-400">{notice}</p>}

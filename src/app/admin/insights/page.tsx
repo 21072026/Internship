@@ -1,7 +1,6 @@
 'use client';
 
 import { PeriodSelect } from '@/components/ui/PeriodSelect';
-import { tabKeys } from '@/components/ui/rovingKeys';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Sparkles } from 'lucide-react';
@@ -13,7 +12,7 @@ import { SkeletonRows } from '@/components/ui/Skeleton';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { AiBadge } from '@/components/AiBadge';
 import { ArtifactMeta, type ArtifactInfo } from '@/components/ai/ArtifactMeta';
-import { useUrlTab } from '@/components/ui/UrlTabs';
+import { TabStrip, useUrlTab } from '@/components/ui/UrlTabs';
 import { useLocale, useT } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
 import { useLatestRequest } from '@/lib/useLatestRequest';
@@ -314,22 +313,7 @@ export default function AdminInsightsPage() {
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{s.title}</h1>
         <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">{s.intro}</p>
       </div>
-      <div role="tablist" onKeyDown={tabKeys} className="flex gap-2">
-        {KINDS.map((k) => (
-          <button
-            key={k}
-            type="button"
-            role="tab"
-            aria-selected={kind === k}
-            tabIndex={kind === k ? 0 : -1}
-            onClick={() => setKind(k)}
-            data-testid={`insights-tab-${k}`}
-            className={`rounded-full px-3 py-1 text-sm ${kind === k ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-800 hover:bg-gray-200'}`}
-          >
-            {k === 'evaluations' ? s.tabs.evaluations : s.tabs.weeklyReports}
-          </button>
-        ))}
-      </div>
+      <TabStrip variant="segment" label={s.title} tabs={KINDS.map((key) => ({ key, label: s.tabs[key === 'evaluations' ? 'evaluations' : 'weeklyReports'] }))} active={kind} onSelect={setKind} idPrefix="insights-tab" />
       <InsightPanel key={kind} kind={kind} />
     </div>
   );
