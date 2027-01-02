@@ -64,7 +64,7 @@ export function SalesCalendarClient({ teamAllowed, websiteCalls }: { teamAllowed
         defaultView="week"
         storageKey="crm.salesCalendar.view"
         refreshKey={refreshKey}
-        legend={['meeting', 'followup', 'trial', 'overdue']}
+        legend={['meeting', 'followup', 'trial', 'todo', 'overdue']}
       />
       <IcsFeedCard />
     </div>

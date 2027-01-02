@@ -120,6 +120,10 @@ const messages: typeof en = {
     selectAll: 'Tümünü seç',
     // Bitiş tarihleri (#2440). "Gecikti" bir takvim günü ifadesidir: bugün biten
     // bir madde gecikmiş değildir — ve gecikme her zaman yazıyla da söylenir.
+    repeatLabel: 'Tekrar',
+    repeatHint: 'İşaretlediğinde bir sonraki kendiliğinden yazılır.',
+    repeatNever: 'Bir kez',
+    repeats: { WEEK: 'Her hafta', MONTH: 'Her ay', QUARTER: '3 ayda bir', YEAR: 'Her yıl' },
     dueDateLabel: 'Bitiş tarihi',
     dueOn: 'Son gün {date}',
     dueToday: 'Bugün son gün',

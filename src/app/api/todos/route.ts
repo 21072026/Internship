@@ -11,7 +11,7 @@ import { tenantWhere, withinTenant, type TenantWhere } from '@/lib/tenantFilter'
 import { notify } from '@/lib/notify';
 import { salesPoolGate } from '@/lib/salesPoolGate';
 import { resolveTemplateTitle, serializeTaskTemplate, taskTemplateSelect } from '@/lib/goalTemplates';
-import { isColleague, mayReachTodosOf } from '@/lib/todoAccess';
+import { isColleague, mayReachTodosOf, takesSharedTodo } from '@/lib/todoAccess';
 import { visibleToViewer } from '@/lib/todoVisibility';
 import { defaultLocale } from '@/i18n/config';
 import { TEXT_LIMITS } from '@/lib/textLimits';
@@ -19,6 +19,8 @@ import { DAY_MS } from '@/lib/stageClock';
 import type { Prisma } from '@prisma/client';
 import { logger } from '@/lib/logger';
 import { TODO_TEAM_LIMIT } from '@/lib/taskDue';
+import { TODO_REPEATS, type TodoRepeat } from '@/lib/todoRepeat';
+import { shellCapabilities } from '@/lib/shellCapabilities';
 import { COMPANY_BATCH_MAX } from '@/lib/companyBatch';
 import { RUNNING_PROJECT_WHERE } from '@/lib/runningProject';
 
@@ -54,6 +56,8 @@ const listSelect = {
   archivedAt: true,
   createdAt: true,
   dueDate: true,
+  repeatEvery: true,
+  goalId: true,
   templateId: true,
   assigneeId: true,
   createdById: true,
@@ -92,6 +96,8 @@ type Row = {
   archivedAt: Date | null;
   createdAt: Date;
   dueDate: Date | null;
+  repeatEvery: TodoRepeat | null;
+  goalId: string | null;
   templateId: string | null;
   assigneeId: string | null;
   createdById: string | null;
@@ -119,6 +125,9 @@ function serialize(row: Row, viewer: { id: string; role: string }, ownerId: stri
     // The day it is meant to be finished, or null. What "late" means for it is
     // decided in one place — src/lib/taskDue.ts — never here.
     dueDate: row.dueDate,
+    repeatEvery: row.repeatEvery,
+    // A project's goal or a goal's step is done once.
+    canRepeat: !row.projectId && !row.goalId,
     project: row.project,
     lead: row.relation && row.relation.mentorId === viewerId ? { id: row.relation.id, name: row.relation.mentee.fullName } : null,
     company: viewer.role === 'ADMIN' || row.assigneeId === viewerId ? row.company : null,
@@ -302,7 +311,7 @@ const dueDateSchema = z
   .optional();
 
 /** How many people one to-do is given to at a time. */
-const TODO_PEOPLE_MAX = 100;
+const TODO_PEOPLE_MAX = 200;
 
 const createSchema = z
   .object({
@@ -314,13 +323,14 @@ const createSchema = z
     assigneeId: z.string().min(1).optional(),
     // When it is meant to be finished. Applies to every to-do this call creates.
     dueDate: dueDateSchema,
+    repeatEvery: z.enum(TODO_REPEATS).nullable().optional(),
     // One of the caller's own open sales leads (#4273): the to-do is about it.
     relationId: z.string().min(1).max(64).optional(),
     // A company the to-do is about, from its admin page; or the companies ticked in
     // the list, each of which gets a line of its own.
     companyId: z.string().min(1).max(64).optional(),
     companyIds: z.array(z.string().min(1).max(64)).min(1).max(COMPANY_BATCH_MAX).optional(),
-    // The colleagues ticked in the mentor list: the same line for each of them.
+    // The people ticked in the mentor or candidate list: the same line for each of them.
     assigneeIds: z.array(z.string().min(1).max(64)).min(1).max(TODO_PEOPLE_MAX).optional(),
   })
   .refine((d) => Boolean(d.title) || (d.templateIds?.length ?? 0) > 0, {
@@ -353,9 +363,10 @@ export async function POST(request: Request) {
       const viewerId = session.user.id;
       // Somebody out of reach is skipped among several, and refused alone.
       const people: string[] = [];
+      const mentorship = parsed.data.assigneeIds ? (await shellCapabilities(resolveOrgId(session))).includes('mentorship') : false;
       for (const id of new Set(parsed.data.assigneeIds ?? [parsed.data.assigneeId ?? viewerId])) {
         if (!(await mayReachTodosOf(session.user, id, resolveOrgId(session), { write: true }))) continue;
-        if (parsed.data.assigneeIds && !(await isColleague(id))) continue;
+        if (parsed.data.assigneeIds && !(await takesSharedTodo(id, mentorship))) continue;
         people.push(id);
       }
       const [assigneeId] = people;
@@ -427,6 +438,7 @@ export async function POST(request: Request) {
               relationId,
               companyId,
               dueDate,
+              repeatEvery: parsed.data.repeatEvery ?? null,
             },
             select: listSelect,
           })

@@ -50,13 +50,12 @@ test('admin can bulk-deactivate and bulk-reactivate selected candidates', async 
     await expect(page.getByTestId(`candidate-card-${menteeA.id}`)).toBeVisible({ timeout: 10_000 });
     await expect(page.getByText('Inactive').first()).toBeVisible();
 
-    // Reactivate one of them via the API directly (already exercised the UI path above).
-    const bulkRes = await page.request.post('/api/admin/candidates/bulk', {
-      data: { candidateIds: [menteeA.id], action: 'activate' },
-    });
-    expect(bulkRes.ok()).toBeTruthy();
-    const afterReactivate = await prisma.user.findUnique({ where: { id: menteeA.id } });
-    expect(afterReactivate?.isActive).toBe(true);
+    // The archive offers the way back, and none of the steps for people still worked with.
+    await page.getByTestId(`candidate-card-${menteeA.id}`).getByRole('checkbox').check();
+    for (const id of ['bulk-deactivate', 'bulk-advance-stage', 'bulk-follow-up', 'bulk-todo']) await expect(page.getByTestId(id)).toHaveCount(0);
+    await page.getByTestId('bulk-activate').click();
+    await expect.poll(async () => (await prisma.user.findUnique({ where: { id: menteeA.id } }))?.isActive).toBe(true);
+    await expect(page.getByTestId(`candidate-card-${menteeA.id}`)).toHaveCount(0);
 
     // Safety: the endpoint never touches a non-MENTEE account even if targeted.
     const adminUser = await prisma.user.findFirst({ where: { email: adminEmail } });

@@ -5,6 +5,8 @@ import { withRequestScope } from '@/lib/requestContext';
 import { withTenantScope } from '@/lib/orgContext';
 import { salesPoolGate } from '@/lib/salesPoolGate';
 import { rangeEnd, rangeStart } from '@/lib/dateRange';
+import { getLocale } from '@/i18n/server';
+import { todosOnCalendar } from '@/lib/todoCalendar';
 import { loadSalesCalendar } from '@/lib/salesCalendar';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -38,7 +40,12 @@ export async function GET(request: Request) {
     if (to.getTime() - from.getTime() > MAX_RANGE_DAYS * DAY_MS) to = new Date(from.getTime() + MAX_RANGE_DAYS * DAY_MS);
 
     return withTenantScope(session, async () => {
-      const events = await loadSalesCalendar({ orgId: g.orgId, userId: g.userId, from, to });
+      const [book, todos] = await Promise.all([
+        loadSalesCalendar({ orgId: g.orgId, userId: g.userId, from, to }),
+        // Not the loader's: the "Today" card has the to-dos beside it already.
+        todosOnCalendar(g.userId, from, to, await getLocale()),
+      ]);
+      const events = [...book, ...todos].sort((a, b) => a.date.localeCompare(b.date));
       return NextResponse.json({ events, from: from.toISOString(), to: to.toISOString() });
     });
   });

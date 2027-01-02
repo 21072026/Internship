@@ -118,6 +118,10 @@ const messages = {
     selectAll: 'Select all',
     // Due dates (#2440). "Overdue" is a calendar-day statement — a to-do due
     // today is not late — and it is always said in WORDS, never in colour alone.
+    repeatLabel: 'Repeat',
+    repeatHint: 'Once you tick it, the next one is written by itself.',
+    repeatNever: 'Once',
+    repeats: { WEEK: 'Every week', MONTH: 'Every month', QUARTER: 'Every 3 months', YEAR: 'Every year' },
     dueDateLabel: 'Due date',
     dueOn: 'Due {date}',
     dueToday: 'Due today',

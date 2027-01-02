@@ -57,6 +57,7 @@ import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { sendRequest } from '@/lib/sendRequest';
 import { OptionsError } from '@/components/ui/OptionsError';
 import { keep, PICKED_RECIPIENTS } from '@/lib/keptInTab';
+import { PeopleTodoPanel } from '@/components/admin/PeopleTodoPanel';
 import { May, useWholeOrg } from '@/lib/adminTierClient';
 import { useOptions } from '@/lib/useOptions';
 import { notArchived } from '@/lib/notArchived';
@@ -154,6 +155,7 @@ export default function CandidatesPage() {
   // A marketing lead never signs in: an empty screen offers the lead form and
   // the list import there, not an invitation (#4350).
   const isMarketing = useVertical() === 'MARKETING';
+  const [givingTodo, setGivingTodo] = useState(false);
   const confirm = useConfirm();
   const stages = useResolvedStages();
   const [archivedCount, setArchivedCount] = useState(0);
@@ -823,16 +825,17 @@ export default function CandidatesPage() {
         {selected.size > 0 && (
           <div data-testid="candidates-bulk-bar" className="flex w-full flex-wrap items-center gap-2 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 rounded-lg px-3 py-2">
             <span className="text-sm text-blue-800 dark:text-blue-200">{selected.size} {t.candidates.selected}</span>
-            <Button size="sm" variant="outline" loading={bulkBusy} onClick={() => runBulkAction('deactivate')}>
-              {t.candidates.bulkDeactivate}
+            {/* Each tab holds accounts of one state only, so the other direction
+                does nothing there; and nobody works on with an archived record. */}
+            <Button size="sm" variant="outline" loading={bulkBusy} data-testid={archived ? 'bulk-activate' : 'bulk-deactivate'} onClick={() => runBulkAction(archived ? 'activate' : 'deactivate')}>
+              {archived ? t.candidates.bulkActivate : t.candidates.bulkDeactivate}
             </Button>
-            <Button size="sm" variant="outline" loading={bulkBusy} onClick={() => runBulkAction('activate')}>
-              {t.candidates.bulkActivate}
-            </Button>
-            <Button size="sm" variant="outline" loading={bulkBusy} onClick={() => runBulkAction('advanceStage')}>
-              {t.candidates.bulkAdvanceStage}
-            </Button>
-            {!isMarketing && (
+            {!archived && (
+              <Button size="sm" variant="outline" loading={bulkBusy} data-testid="bulk-advance-stage" onClick={() => runBulkAction('advanceStage')}>
+                {t.candidates.bulkAdvanceStage}
+              </Button>
+            )}
+            {!isMarketing && !archived && (
               <Button
                 size="sm"
                 variant="outline"
@@ -845,14 +848,21 @@ export default function CandidatesPage() {
                 {t.candidates.bulkSendAccess}
               </Button>
             )}
-            {!isMarketing && (
+            {!isMarketing && !archived && (
               <May permission="mail.write" wholeOrg>
                 <Button size="sm" variant="outline" data-testid="bulk-email" onClick={() => { keep(PICKED_RECIPIENTS, [...selected]); router.push('/admin/email?picked=1'); }}>
                   {t.candidates.bulkEmail}
                 </Button>
               </May>
             )}
-            <BulkFollowUp count={selected.size} busy={bulkBusy} onPlan={(step) => runBulkAction('followUp', step)} />
+            {!isMarketing && !archived && (
+              <May permission="relation.write">
+                <Button size="sm" variant="outline" data-testid="bulk-todo" aria-expanded={givingTodo} onClick={() => setGivingTodo((on) => !on)}>
+                  {t.todos.giveMany}
+                </Button>
+              </May>
+            )}
+            {!archived && <BulkFollowUp count={selected.size} busy={bulkBusy} onPlan={(step) => runBulkAction('followUp', step)} />}
             {/* Tagging in bulk is the whole point of a tag: you notice a shared
                 property across a filtered list and mark all of them at once. */}
             {tags.length > 0 && (
@@ -941,6 +951,7 @@ export default function CandidatesPage() {
             <button onClick={() => setSelected(new Set())} className="text-xs text-blue-500 hover:text-blue-700 dark:hover:text-blue-300">
               {t.candidates.clearSelection}
             </button>
+            {givingTodo && !isMarketing && !archived && <PeopleTodoPanel testId="candidates-todo-form" ids={[...selected]} onDone={() => { setGivingTodo(false); setSelected(new Set()); }} />}
           </div>
         )}
       </div>

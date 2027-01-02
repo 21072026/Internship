@@ -56,7 +56,7 @@ test('the mentor list narrows to who has room, is full, takes nobody or has peop
     await page.getByTestId('mentors-sort').selectOption('most');
     await expect(names).toHaveText(['Berk Full', 'Arda Room', 'Cem Closed']);
 
-    // Two of them get the same to-do; somebody who is no colleague is skipped.
+    // Two of them get the same to-do; a closed account is skipped, and refused alone.
     await page.getByTestId(`mentor-tick-${room.id}`).check();
     await page.getByTestId(`mentor-tick-${full.id}`).check();
     await page.getByTestId('mentors-bulk-todo').click();
@@ -67,8 +67,18 @@ test('the mentor list narrows to who has room, is full, takes nobody or has peop
     expect((await given()).map((x) => x.assigneeId).sort()).toEqual([room.id, full.id].sort());
     expect(await prisma.notification.count({ where: { userId: { in: [room.id, full.id] } } })).toBe(2);
     const post = (assigneeIds: string[]) => page.request.post('/api/todos', { data: { title: 'Hand in the term review', assigneeIds } });
-    expect((await (await post([closed.id, mentee.id])).json()).todos).toHaveLength(1);
-    expect((await post([mentee.id])).status()).toBe(403);
+    await prisma.user.update({ where: { id: full.id }, data: { isActive: false } });
+    expect((await (await post([closed.id, full.id])).json()).todos).toHaveLength(1);
+    expect((await post([full.id])).status()).toBe(403);
+
+    // The candidate list gives its people one the same way.
+    await page.goto('/admin/candidates');
+    await page.getByTestId(`candidate-card-${mentee.id}`).getByRole('checkbox').check();
+    await page.getByTestId('bulk-todo').click();
+    await page.getByTestId('candidates-todo-form').getByTestId('company-todo-input').fill('Hand in the term review');
+    await page.getByTestId('company-todo-add').click();
+    await expect(page.getByTestId('candidates-todo-form')).toHaveCount(0);
+    expect((await given()).filter((x) => x.assigneeId === mentee.id)).toHaveLength(1);
   } finally {
     await prisma.projectTask.deleteMany({ where: { title: 'Hand in the term review', assignee: { is: { orgId: org.id } } } }).catch(() => {});
     await prisma.mentorshipRelation.deleteMany({ where: { orgId: org.id } }).catch(() => {});

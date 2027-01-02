@@ -13,6 +13,8 @@ import { requireCapability } from '@/lib/capabilityGate';
 import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
 import { inCallerTenant } from '@/lib/tenantFilter';
+import { TODO_REPEATS } from '@/lib/todoRepeat';
+import { dropNextTodo, lockTodo, writeNextTodo } from '@/lib/todoRepeatStore';
 import { reflectTaskInMinutes } from '@/lib/minutesSync';
 import { isColleague, mayReachTodosOf } from '@/lib/todoAccess';
 import { canReadGoal } from '@/lib/goalVisibilityRule';
@@ -90,6 +92,8 @@ const schema = z.object({
     .union([dayText, z.iso.datetime().refine(isPlausibleDate, 'invalid date')])
     .nullable()
     .optional(),
+  // null: it does not come back any more.
+  repeatEvery: z.enum(TODO_REPEATS).nullable().optional(),
 });
 
 // PATCH — toggle done / archive / rename / (re)assign a task.
@@ -205,11 +209,17 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ ta
   // dating your own work is the point of the field, and a to-do you wrote for
   // yourself makes you both. It is the one thing that stays settable on a
   // SHARED to-do: the pool owns the wording, never when this person is due.
-  if (parsed.data.dueDate !== undefined && !lead && !mine) {
+  if ((parsed.data.dueDate !== undefined || parsed.data.repeatEvery !== undefined) && !lead && !mine) {
     return NextResponse.json({ error: 'This to-do is not yours to schedule' }, { status: 403 });
   }
 
-  const updated = await prisma.projectTask.update({
+  if (parsed.data.repeatEvery && (task.projectId || task.goalId)) {
+    return NextResponse.json({ error: 'Only a personal to-do repeats' }, { status: 400 });
+  }
+
+  const updated = await prisma.$transaction(async (tx) => {
+  if (parsed.data.done !== undefined) await lockTodo(tx, taskId);
+  const row = await tx.projectTask.update({
     where: { id: taskId },
     data: {
       ...(parsed.data.done !== undefined ? { done: parsed.data.done, doneAt: parsed.data.done ? new Date() : null } : {}),
@@ -220,8 +230,13 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ ta
       ...(parsed.data.dueDate !== undefined
         ? { dueDate: parsed.data.dueDate ? new Date(parsed.data.dueDate) : null }
         : {}),
+      ...(parsed.data.repeatEvery !== undefined ? { repeatEvery: parsed.data.repeatEvery } : {}),
       ...(assigneeId !== undefined ? { assigneeId } : {}),
     },
+  });
+  if (parsed.data.done === true && !task.done) await writeNextTodo(tx, row);
+  if (parsed.data.done === false && task.done) await dropNextTodo(tx, taskId);
+  return row;
   });
 
   if (assigneeId && assigneeId !== session.user.id) {

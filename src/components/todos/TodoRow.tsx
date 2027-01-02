@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, Archive, ArchiveRestore, CalendarClock, Check, CheckCircle2, Circle, Pencil, Trash2, X } from 'lucide-react';
+import { AlertTriangle, Archive, ArchiveRestore, CalendarClock, Check, CheckCircle2, Circle, Pencil, Repeat, Trash2, X } from 'lucide-react';
 import { useT, useLocale } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
 import { SearchSelect } from '@/components/ui/SearchSelect';
@@ -11,6 +11,8 @@ import { resolveTemplateTitle } from '@/lib/goalTemplates';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { fillTemplate } from '@/components/ui/fillTemplate';
 import { taskDueState, type TaskDueTone } from '@/lib/taskDue';
+import { RepeatSelect } from '@/components/todos/RepeatSelect';
+import type { TodoRepeat } from '@/lib/todoRepeat';
 import type { Locale } from '@/i18n/config';
 
 // One line of a to-do list (#1113).
@@ -45,6 +47,9 @@ export interface Todo {
   archived: boolean;
   createdAt: string;
   dueDate: string | null;
+  /** It comes back once it is ticked. */
+  repeatEvery?: TodoRepeat | null;
+  canRepeat?: boolean;
   project: { id: string; name: string } | null;
   /** The sales lead it is about (#4273), for that lead's owner. */
   lead?: { id: string; name: string } | null;
@@ -57,6 +62,14 @@ export interface Todo {
   canCheck: boolean;
   canEdit: boolean;
   canDelete: boolean;
+}
+
+/** What an edit of the line sends: everything it shows, in one request. */
+export interface TodoChange {
+  title: string;
+  dueDate: string | null;
+  repeatEvery?: TodoRepeat | null;
+  assigneeId?: string;
 }
 
 export function todoText(todo: Todo, locale: string): string {
@@ -91,7 +104,7 @@ export function TodoRow({
   onToggle?: (todo: Todo) => void;
   onArchive?: (todo: Todo, archived: boolean) => void;
   /** Wording and date are edited together, and saved in one request. */
-  onSave?: (todo: Todo, patch: { title: string; dueDate: string | null; assigneeId?: string }) => Promise<boolean>;
+  onSave?: (todo: Todo, patch: TodoChange) => Promise<boolean>;
   /** Who else may take it over: offered while the line is being edited. */
   people?: { value: string; label: string }[];
   onDelete?: (todo: Todo) => void;
@@ -101,6 +114,7 @@ export function TodoRow({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const [dueDraft, setDueDraft] = useState('');
+  const [repeatDraft, setRepeatDraft] = useState<TodoRepeat | ''>('');
   const [whoDraft, setWhoDraft] = useState('');
   const text = todoText(todo, locale);
   const personPage = todo.assignee ? personHref?.(todo.assignee) ?? null : null;
@@ -120,6 +134,7 @@ export function TodoRow({
   const startEdit = () => {
     setDraft(text);
     setDueDraft(dueDateInputValue(todo));
+    setRepeatDraft(todo.repeatEvery ?? '');
     setWhoDraft(todo.assignee?.id ?? '');
     setEditing(true);
   };
@@ -129,7 +144,7 @@ export function TodoRow({
     if (!next || !onSave) return setEditing(false);
     // An emptied date field clears the date — null, not "today".
     const handed = whoDraft && whoDraft !== todo.assignee?.id ? { assigneeId: whoDraft } : {};
-    if (await onSave(todo, { title: next, dueDate: dueDraft || null, ...handed })) setEditing(false);
+    if (await onSave(todo, { title: next, dueDate: dueDraft || null, ...(todo.canRepeat ? { repeatEvery: repeatDraft || null } : {}), ...handed })) setEditing(false);
   };
 
   if (editing) {
@@ -159,6 +174,7 @@ export function TodoRow({
           data-testid={`todo-edit-due-${todo.id}`}
           className="w-full shrink-0 rounded-lg border border-gray-300 px-2.5 py-1.5 text-sm dark:border-gray-700 dark:bg-gray-900 sm:w-40"
         />
+        {todo.canRepeat && <RepeatSelect value={repeatDraft} onChange={setRepeatDraft} testId={`todo-edit-repeat-${todo.id}`} className="!py-1.5" />}
         {people && people.length > 0 && (
           <div className="w-full shrink-0 sm:w-48">
             <SearchSelect label={t.todos.companyAssignee} hideLabel small value={whoDraft} onChange={setWhoDraft} options={people} testId={`todo-edit-who-${todo.id}`} />
@@ -243,6 +259,11 @@ export function TodoRow({
           >
             {dueLate ? <AlertTriangle className="h-3 w-3" aria-hidden /> : <CalendarClock className="h-3 w-3" aria-hidden />}
             {dueText}
+          </span>
+        )}
+        {!todo.done && todo.repeatEvery && (
+          <span className="inline-flex shrink-0 items-center gap-1 text-xs text-gray-500 dark:text-gray-400" title={t.todos.repeatHint} data-testid={`todo-repeats-${todo.id}`}>
+            <Repeat className="h-3 w-3" aria-hidden /> {t.todos.repeats[todo.repeatEvery]}
           </span>
         )}
         {showAssignee && todo.assignee && (

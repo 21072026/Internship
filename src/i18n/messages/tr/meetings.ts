@@ -441,7 +441,7 @@ const messages: typeof en = {
   },
   calendar: {
     title: 'Takvim',
-    subtitle: 'Toplantıların ve aşama son tarihlerin tek bakışta',
+    subtitle: 'Toplantıların, aşama son tarihlerin ve tarihli yapılacakların tek bakışta',
     today: 'Bugün',
     meeting: 'Toplantı',
     logged: 'Kayıtlı toplantı',
@@ -450,6 +450,7 @@ const messages: typeof en = {
     allDay: 'Tüm gün',
     followUp: 'Takip',
     trialEnd: 'Deneme bitişi',
+    todo: 'Yapılacak',
     empty: 'Henüz toplantı veya son tarih yok. Planlanan toplantılar ve "Toplantı" olarak kaydedilen etkileşimler burada görünür.',
     weekdays: ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'],
     views: { month: 'Aylık', week: 'Haftalık', day: 'Günlük', agenda: 'Yaklaşan' },
