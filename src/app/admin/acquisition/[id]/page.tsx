@@ -95,7 +95,7 @@ export default function PostCampaignPage({ params }: { params: Promise<{ id: str
 
   const markSaved = useUnsavedChanges(campaign?.status === 'DRAFT' ? draft : null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (keepDraft = false) => {
     const got = await loadJson<{ campaign: Campaign; recipients: Recipient[]; results: { inquiries: number; converted: number }; shortLink: string }>(`/api/admin/post-campaigns/${id}`);
     setFailed(got.state === 'failed');
     if (got.state !== 'ok') {
@@ -107,6 +107,8 @@ export default function PostCampaignPage({ params }: { params: Promise<{ id: str
     setRecipients(data.recipients);
     setResults(data.results);
     setShortLink(data.shortLink);
+    // The recipients changed, not the letter: what is being written stays.
+    if (keepDraft) return;
     setDraft({
       name: data.campaign.name,
       dataSource: data.campaign.dataSource,
@@ -189,16 +191,19 @@ export default function PostCampaignPage({ params }: { params: Promise<{ id: str
     setRefusedReasons(Object.fromEntries(refused.map((r) => [r.companyId, r.reason])));
     toast([c.added.replace('{n}', String(data.added)), refused.length ? c.refused.replace('{n}', String(refused.length)) : ''].filter(Boolean).join(' '));
     setSelected(new Set());
-    await Promise.all([load(), loadCandidates()]);
+    await Promise.all([load(true), loadCandidates()]);
   };
 
   const takeOff = async (companyId: string) => {
     const { ok, why } = await call(`/api/admin/post-campaigns/${id}/recipients?companyId=${encodeURIComponent(companyId)}`, { method: 'DELETE' });
     if (!ok) { toast(why, 'error'); return; }
-    await Promise.all([load(), loadCandidates()]);
+    await Promise.all([load(true), loadCandidates()]);
   };
 
   const markSent = async () => {
+    // What was printed is the saved letter; the one on screen would be lost with the draft.
+    const saved = campaign as unknown as Record<string, unknown> | null;
+    if (saved && Object.entries(draft).some(([key, value]) => (value ?? '') !== (saved[key] ?? ''))) { toast(c.saveFirst, 'error'); return; }
     if (!(await confirm({ message: c.markSentConfirm, confirmLabel: c.markSent }))) return;
     const { ok, data, why } = await call(`/api/admin/post-campaigns/${id}/send`, { method: 'POST' });
     if (!ok) {
@@ -269,7 +274,9 @@ export default function PostCampaignPage({ params }: { params: Promise<{ id: str
         </Card>
         <Card>
           <p className="text-sm text-gray-500">{c.colInquiries}</p>
-          <p className="text-2xl font-bold tabular-nums" data-testid="post-campaign-inquiries">{results.inquiries}</p>
+          <p className="text-2xl font-bold tabular-nums" data-testid="post-campaign-inquiries">
+            {results.inquiries > 0 ? <Link href={`/admin/company-inquiries?status=ALL&letter=${encodeURIComponent(campaign.code)}`} aria-label={`${c.colInquiries}: ${results.inquiries}`} className="text-blue-600 hover:underline">{results.inquiries}</Link> : 0}
+          </p>
         </Card>
         <Card>
           <p className="text-sm text-gray-500">{c.colConverted}</p>

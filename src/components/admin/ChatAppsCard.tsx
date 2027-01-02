@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
+import { ServiceFaultText } from '@/components/admin/ServiceFaultText';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { RelativeTime } from '@/components/ui/RelativeTime';
@@ -83,7 +84,7 @@ function DeliveryLedger({ workspaceId }: { workspaceId: string }) {
               <td role="cell" data-label={c.colRecipient} data-empty={d.recipient == null || undefined} className="py-1 pr-3 text-gray-700 dark:text-gray-200">{d.recipient ?? '—'}</td>
               <td role="cell" data-label={c.colStatus} className="py-1 pr-3"><Badge variant={STATUS_VARIANT[d.status]}>{c.status[d.status]}</Badge></td>
               <td role="cell" data-label={c.colReason} className="py-1 text-gray-600 dark:text-gray-300">
-                {d.error ? <span className="font-mono break-all" data-testid={`chat-delivery-error-${d.id}`}>{d.error}</span> : null}
+                {d.error ? <ServiceFaultText raw={d.error} testId={`chat-delivery-error-${d.id}`} /> : null}
                 {d.status === 'FAILED' && (
                   <Button size="sm" variant="outline" className="ml-2" disabled={busy === d.id} onClick={() => retry(d.id)} data-testid={`chat-retry-${d.id}`}>
                     {c.retry}

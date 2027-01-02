@@ -133,6 +133,8 @@ export function SkillManager() {
 function errorText(m: ReturnType<typeof useT>['skillAdmin'], code: string | undefined): string {
   switch (code) {
     case 'duplicate':
+    case 'key_taken':
+    case 'alias_taken':
       return m.errorDuplicate;
     case 'org_limit':
       return m.errorLimit;
@@ -666,6 +668,11 @@ function Queue() {
         body: JSON.stringify(body),
       });
       const data = await res.json().catch(() => ({}));
+      if (data?.code === 'already_decided') {
+        // A colleague was first: say so, and let the row go.
+        load();
+        return toast(t.apiErrors.codes.already_decided, 'error');
+      }
       if (!res.ok) return toast(errorText(m, data?.code), 'error');
       setAliasFor(null);
       toast(body.action === 'discard' ? interpolate(m.queueDiscarded, { term: term.term }) : body.action === 'restore' ? interpolate(m.queueRestored, { term: term.term }) : interpolate(m.queueDone, { term: term.term, n: String(data.linkedUsers ?? 0) }));

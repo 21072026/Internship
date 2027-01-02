@@ -60,6 +60,7 @@ const messages: typeof en = {
     org_limit: 'En fazla etiket sayısına ulaşıldı.',
     no_excerpt: 'Önce bir alıntı yaz.',
     testimonial_published: 'Bu alıntı yayında. Önce yayından kaldır.',
+    immutable: 'Yalnızca henüz yürürlüğe girmemiş bir sürüm geri çekilebilir.',
     not_approved: 'Yazar bu alıntıyı henüz onaylamadı.',
     consent_missing: 'Yazarın onayı artık geçerli değil.',
     nothing_to_change: 'Değişen bir şey yok.',

@@ -173,7 +173,13 @@ export function RequisitionsManager({ admin }: { admin: boolean }) {
         <div className="flex flex-wrap gap-2"><Link className="inline-flex items-center rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-200" href={admin ? `/admin/requisitions/${item.id}` : `/company/requisitions/${item.id}`} data-testid={`requisition-details-${item.id}`}>{r.details}</Link>{item.publicPath && <a className="inline-flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-200" href={item.publicPath} data-testid={`requisition-public-${item.id}`}><Globe className="h-4 w-4" aria-hidden="true" />{r.publicPage}</a>}{item.publicPath && <Button size="sm" variant="outline" onClick={() => void copyLink(item.publicPath!)} data-testid={`requisition-copy-link-${item.id}`}><Copy className="h-4 w-4" aria-hidden="true" />{r.copyPublicLink}</Button>}<May permission="company.write">{item.status === 'DRAFT' && item.company.verificationStatus === 'VERIFIED' && <Button size="sm" loading={publishing === item.id} onClick={() => void publish(item)} data-testid={`requisition-publish-${item.id}`}><Send className="h-4 w-4" aria-hidden="true" />{r.publish}</Button>}<Button size="sm" variant="outline" onClick={() => setForm({ item })}><Pencil className="h-4 w-4" />{r.edit}</Button><Button size="sm" variant="ghost" onClick={() => setForm({ item, copy: true })} data-testid={`requisition-copy-${item.id}`}><CopyPlus className="h-4 w-4" aria-hidden="true" />{t.common.makeCopy}</Button>{!['CANCELLED', 'FILLED'].includes(item.status) && <Button size="sm" variant="ghost" onClick={() => setClosing(item)} data-testid={`requisition-close-${item.id}`}><XCircle className="h-4 w-4" />{r.close}</Button>}</May></div></div>
       </Card>)}</div>}
     <ListPager page={page} pageSize={PAGE_SIZE} total={total} onPage={setPage} />
-    {form && <RequisitionFormDialog admin={admin} item={form.item} copy={form.copy} companyId={form.companyId} companies={companies} owners={owners} onClose={() => setForm(null)} onSaved={load} />}
+    {form && <RequisitionFormDialog admin={admin} item={form.item} copy={form.copy} companyId={form.companyId} companies={companies} owners={owners} onClose={() => setForm(null)}
+      onSaved={async () => {
+        // A new one (or a copy) is never left behind the filters that are open.
+        // Clearing them reads the list again by itself.
+        if ((!form.item || form.copy) && filterQuery) set({ search: '', companyId: '', status: '' });
+        else await load();
+      }} />}
     <ConfirmDialog
       open={!!closing}
       title={r.close}

@@ -49,7 +49,8 @@ export async function GET(request: Request) {
     // default org can carry another tenant's leads (the pre-#2570 picker was
     // unscoped), and counting them would both leak that tenant's numbers and
     // skew this row's conversion against a `hired` that only counts our own.
-    include: { _count: { select: { users: { where: withinTenant(attributedLeadWhere(), tenant) } } } },
+    // Who signs in for the source: people of this tenant only, as the count beside it.
+    include: { users: { where: withinTenant({ role: 'SOURCE' as const }, tenant), orderBy: { fullName: 'asc' }, select: { id: true, fullName: true, email: true, isActive: true } }, _count: { select: { users: { where: withinTenant(attributedLeadWhere(), tenant) } } } },
   });
 
   // For each source, how many of its leads reached a finished stage.
@@ -78,6 +79,7 @@ export async function GET(request: Request) {
         name: s.name,
         contactName: s.contactName,
         contactEmail: s.contactEmail,
+        logins: s.users,
         mentees,
         hired,
         conversion: mentees > 0 ? Math.round((hired / mentees) * 100) : 0,

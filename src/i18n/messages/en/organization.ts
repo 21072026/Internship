@@ -434,6 +434,13 @@ const messages = {
     ssoSyncLast: 'Last sync:',
     ssoSyncNever: 'No sign-in has synced a profile yet.',
     ssoSyncErrors: '{count} account(s) with a sync problem:',
+    ssoSyncRejected: 'the provider sent a value that does not fit: {fields}',
+    ssoSyncPhotoProblems: {
+      photo_blocked: 'the photo address is not allowed',
+      photo_failed: 'the photo could not be fetched',
+      photo_too_large: 'the photo is larger than 2 MB',
+      photo_not_image: 'the photo is not an image file',
+    },
     ssoSyncFieldFullName: 'Full name',
     ssoSyncFieldDepartment: 'Department',
     ssoSyncFieldTitle: 'Job title',

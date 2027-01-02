@@ -84,6 +84,7 @@ export default function AdminCohortsPage() {
 
   const [gate, setGate] = useState<GateInfo | null>(null);
 
+  // A new one is never left behind the search or the archive tab that is open.
   const create = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
@@ -93,7 +94,7 @@ export default function AdminCohortsPage() {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, term }),
       });
-      if (res.ok) { setName(''); setTerm(''); setGate(null); await load(); }
+      if (res.ok) { setName(''); setTerm(''); setGate(null); set({ search: '', show: '' }); await load(); }
       // The plan's programme band (#1752) — a prompt instead of a silent no-op.
       else {
         const body = await res.json().catch(() => null);
@@ -161,6 +162,7 @@ export default function AdminCohortsPage() {
         const body = await res.json();
         setGate(null);
         toast(t.cohorts.cloned.replace('{name}', body.cohort?.name ?? cloneName.trim()));
+        set({ search: '', show: '' });
         await load();
       } else {
         const body = await res.json().catch(() => null);

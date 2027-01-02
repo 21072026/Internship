@@ -9,7 +9,8 @@ import { SortTh, useTableSort } from '@/components/ui/SortTh';
 import { Button } from '@/components/ui/Button';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { useT } from '@/i18n/client';
-import type { ClosureReport, ClosureScores } from '@/lib/closureReport';
+import type { ClosureScores } from '@/lib/closureReport';
+import type { ClosureReportWithPairs } from '@/lib/closureReportData';
 import { useNumberFormat } from '@/lib/useNumberFormat';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
@@ -27,7 +28,7 @@ interface Setup {
   status: string;
   campaignActive: boolean;
 }
-type Report = ClosureReport & { from: string; to: string; setup: Setup | null };
+type Report = ClosureReportWithPairs & { setup: Setup | null };
 
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 
@@ -159,6 +160,16 @@ export default function ClosureReportPage() {
                         <span className={`ml-2 text-xs ${g.success ? 'text-green-700 dark:text-green-400' : 'text-gray-500'}`} data-testid="closure-success">
                           {g.success ? c.success : c.notSuccess}
                         </span>
+                        <details className="mt-1 text-xs" data-testid={`closure-pairs-${g.outcome}-${g.reasonCode ?? 'none'}`}>
+                          <summary className="cursor-pointer text-blue-600 dark:text-blue-400">{c.showPairs}</summary>
+                          <ul className="mt-1 space-y-0.5 text-gray-600 dark:text-gray-300">
+                            {g.pairs.map((pair) => (
+                              <li key={pair.id}>
+                                <Link href={`/admin/candidates/${pair.mentee.id}`} className="text-blue-600 hover:underline">{pair.mentee.fullName}</Link> · {pair.mentor}
+                              </li>
+                            ))}
+                          </ul>
+                        </details>
                       </td>
                       <td className="px-3 py-2" data-label={c.reason}>{g.reasonCode ? (reasons[g.reasonCode] ?? g.reasonCode) : c.noReason}</td>
                       <td className="px-3 py-2" data-label={c.relations}>{g.relations}</td>

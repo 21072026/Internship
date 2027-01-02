@@ -166,3 +166,37 @@ test('a scheduled announcement is moved without cancelling it, and a time that h
     await cleanupByEmail(adminEmail);
   }
 });
+
+// The planner sees what else goes out on the day they name.
+test('planning a second send shows what is already planned for that day', async ({ page }) => {
+  const adminEmail = uniqueEmail('annday-admin');
+  const text = `Already planned ${Date.now().toString(36)}`;
+  const admin = await seedUser(adminEmail, 'AdminPass123', 'ADMIN', 'Ann Day Admin');
+  // Within the year a plan may reach, and far enough that nothing sends it.
+  const day = new Date(Date.now() + 200 * 24 * 60 * 60 * 1000);
+  day.setHours(10, 0, 0, 0);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const local = (d: Date, hour: string) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${hour}`;
+  const other = new Date(day.getTime() + 3 * 24 * 60 * 60 * 1000);
+  const record = await prisma.announcement.create({
+    data: { text, sentById: admin.id, recipientCount: 0, orgId: admin.orgId, status: 'SCHEDULED', scheduledAt: day },
+  });
+  try {
+    await signInAndSettle(page, adminEmail, 'AdminPass123', '/admin');
+    await gotoSettled(page, '/admin/announcements');
+    const note = page.getByTestId('planned-that-day');
+    await page.getByTestId('announcement-schedule').fill(local(day, '16:30'));
+    await expect(note).toContainText(text);
+    await page.getByTestId('announcement-schedule').fill(local(other, '16:30'));
+    await expect(note).not.toContainText(text);
+
+    await gotoSettled(page, '/admin/email');
+    await page.getByTestId('email-send-at').fill(local(day, '09:00'));
+    await expect(page.getByTestId('planned-that-day')).toContainText(text);
+
+    expect((await page.request.get('/api/admin/planned-sends?from=x&to=y')).status()).toBe(400);
+  } finally {
+    await prisma.announcement.deleteMany({ where: { id: record.id } });
+    await cleanupByEmail(adminEmail);
+  }
+});

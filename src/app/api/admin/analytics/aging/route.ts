@@ -32,6 +32,7 @@ import type { Prisma } from '@prisma/client';
 //   list — so a tenant's custom pipeline is honored exactly the same way the
 //   board/candidate-detail reason gate honors it. A pre-existing StatusChange
 //   with no reasonCode groups under UNSPECIFIED_REASON ("Unspecified" in the UI).
+//   Each row names its people (`people`, newest first, each once, at most 200).
 //   Counted over the same window as stageAging, by the day of the move (#4274).
 export async function GET(request: Request) {
   // A list read (#1577): a PROGRAM_ADMIN with grants passes, and every
@@ -96,7 +97,7 @@ export async function GET(request: Request) {
   // dropReasons) and which have stopped the clock altogether (for `overdue`).
   const stages = await resolvePipelineStages(orgId);
   const negativeKeys = new Set(stages.filter((s) => s.isOffPath).map((s) => s.key));
-  const dropCounts = new Map<string, Map<string, number>>();
+  const dropCounts = new Map<string, Map<string, { count: number; people: Map<string, { name: string; at: number }> }>>();
   for (const r of relations) {
     for (const c of r.statusChanges) {
       // Same rule as the clock and the duration report (#2264): a row whose
@@ -109,12 +110,21 @@ export async function GET(request: Request) {
       const reasonCode = c.reasonCode ?? UNSPECIFIED_REASON;
       if (!dropCounts.has(c.toStatus)) dropCounts.set(c.toStatus, new Map());
       const byReason = dropCounts.get(c.toStatus)!;
-      byReason.set(reasonCode, (byReason.get(reasonCode) ?? 0) + 1);
+      const row = byReason.get(reasonCode) ?? { count: 0, people: new Map() };
+      row.count += 1;
+      const at = Math.max(c.createdAt.getTime(), row.people.get(r.mentee.id)?.at ?? 0);
+      row.people.set(r.mentee.id, { name: r.mentee.fullName, at });
+      byReason.set(reasonCode, row);
     }
   }
   const dropReasons = Array.from(dropCounts.entries())
     .flatMap(([pipelineStatus, byReason]) =>
-      Array.from(byReason.entries()).map(([reasonCode, count]) => ({ pipelineStatus, reasonCode, count }))
+      Array.from(byReason.entries()).map(([reasonCode, row]) => ({
+        pipelineStatus,
+        reasonCode,
+        count: row.count,
+        people: [...row.people].sort(([, a], [, b]) => b.at - a.at).slice(0, 200).map(([id, p]) => ({ id, name: p.name })),
+      }))
     )
     .sort((a, b) => b.count - a.count);
 

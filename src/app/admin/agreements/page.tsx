@@ -9,6 +9,8 @@ import { Select } from '@/components/ui/Select';
 import { Badge } from '@/components/ui/Badge';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
+import { interpolate } from '@/lib/interpolate';
+import { templateToHtml } from '@/lib/renderTemplate';
 import { useLocale, useT } from '@/i18n/client';
 import { intlLocaleFor } from '@/lib/intlLocale';
 import { useLongList, useShortList } from '@/components/ui/ShortList';
@@ -62,13 +64,15 @@ export default function AdminAgreementsPage() {
 
   const markSaved = useUnsavedChanges(report ? { bodies, authoritative, effectiveFrom } : null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (keepText = false) => {
     setFailed(false);
     const got = await loadJson<{ versions: Version[]; report: { version: string | null; relations: PairRow[] } }>('/api/admin/agreements');
     if (got.state !== 'ok') { setFailed(true); return; }
     const body = got.data;
     setVersions(body.versions);
     setReport(body.report);
+    // Something else on the page changed: what is being written stays.
+    if (keepText) return;
     // The editor starts from the newest version's text, so a change is an edit of what is in force.
     const newest: Version | undefined = body.versions[0];
     if (newest) {
@@ -129,6 +133,14 @@ export default function AdminAgreementsPage() {
     } finally {
       setReminding(false);
     }
+  };
+
+  const withdraw = async (version: string) => {
+    if (!(await confirm({ message: interpolate(A.withdrawConfirm, { version }), confirmLabel: A.withdraw, danger: true }))) return;
+    const res = await write(`/api/admin/agreements/${encodeURIComponent(version)}`, { method: 'DELETE' });
+    if (!res.ok) return;
+    toast(interpolate(A.withdrawn, { version }));
+    await load(true);
   };
 
   const versionList = useShortList(versions, 5, 'agreement-versions-all');
@@ -204,6 +216,17 @@ export default function AdminAgreementsPage() {
                 {new Date(v.effectiveFrom) > new Date() && <Badge variant="warning">{A.plannedBadge}</Badge>}
                 {v.texts.map((x) => <Badge key={x.locale} variant={x.isAuthoritative ? 'info' : 'default'}>{x.locale.toUpperCase()}{x.isAuthoritative ? ` · ${A.binding}` : ''}</Badge>)}
                 <span className="text-gray-500">{A.acceptances.replace('{n}', String(v.acceptances))}</span>
+                {new Date(v.effectiveFrom) > new Date() && <May permission="content.write"><Button type="button" size="sm" variant="ghost" onClick={() => void withdraw(v.version)} data-testid={`agreement-withdraw-${v.version}`}>{A.withdraw}</Button></May>}
+                <details className="basis-full" data-testid={`agreement-text-${v.version}`}>
+                  <summary className="cursor-pointer text-blue-600">{A.readText}</summary>
+                  {v.texts.map((x) => (
+                    <div key={x.locale} className="mt-3">
+                      <p className="text-xs font-medium text-gray-500">{A.textFor.replace('{locale}', x.locale.toUpperCase())}</p>
+                      {/* As both sides read it: the same renderer as their card. */}
+                      <div lang={x.locale} className="prose prose-sm mt-1 max-h-96 max-w-none overflow-y-auto rounded-lg border border-gray-200 p-3 text-gray-700 dark:prose-invert dark:border-gray-700" tabIndex={0} dangerouslySetInnerHTML={{ __html: templateToHtml(x.body) }} />
+                    </div>
+                  ))}
+                </details>
               </li>
             ))}
           </ul>

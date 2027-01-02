@@ -60,6 +60,7 @@ const messages = {
     org_limit: 'The maximum number of tags is reached.',
     no_excerpt: 'Write an excerpt first.',
     testimonial_published: 'This quote is published. Withdraw it first.',
+    immutable: 'Only a version that is not in force yet can be withdrawn.',
     not_approved: 'The author has not approved this excerpt yet.',
     consent_missing: 'The author\'s consent is no longer active.',
     nothing_to_change: 'Nothing was changed.',

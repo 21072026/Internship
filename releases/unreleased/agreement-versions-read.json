@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "**Mentoring agreement: every version can be read, and a planned one withdrawn.** `/admin/agreements` opens the exact text of any version; `DELETE /api/admin/agreements/[version]` takes back one that is not in force yet (409 `immutable` otherwise).",
+  "notes": {
+    "en": [
+      "Mentoring agreement: read the exact text of every version, and withdraw one that is not in force yet."
+    ],
+    "tr": [
+      "Mentorluk sözleşmesi: her sürümün tam metnini oku, henüz yürürlüğe girmemiş olanı geri çek."
+    ],
+    "de": [
+      "Mentoring-Vereinbarung: Lies den genauen Text jeder Version und ziehe eine zurück, die noch nicht gilt."
+    ]
+  }
+}

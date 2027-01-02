@@ -79,6 +79,14 @@ export function SsoAttributeMappings({ orgId, locked }: { orgId: string; locked:
     return fieldLabels[value] ?? value;
   };
 
+  // The stored code in words: `rejected:<fields>` or what went wrong with the photo.
+  const problemText = (code: string) => {
+    if (code.startsWith('rejected:')) {
+      return o.ssoSyncRejected.replace('{fields}', code.slice(9).split(',').filter(Boolean).map(targetLabel).join(', '));
+    }
+    return (o.ssoSyncPhotoProblems as Record<string, string>)[code] ?? code;
+  };
+
   const load = useCallback(async () => {
     const res = await sendRequest(base);
     setLoadFailed(!res.ok);
@@ -238,7 +246,7 @@ export function SsoAttributeMappings({ orgId, locked }: { orgId: string; locked:
             <ul className="mt-1 space-y-0.5">
               {syncErrors.map((e) => (
                 <li key={e.id} className="break-all" data-testid={`sso-attribute-error-${e.id}`}>
-                  {e.email} — <code>{e.ssoSyncError}</code>
+                  {e.email}: {problemText(e.ssoSyncError)}
                 </li>
               ))}
             </ul>

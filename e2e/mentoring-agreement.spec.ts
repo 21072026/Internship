@@ -119,6 +119,20 @@ test.describe('mentoring agreement', () => {
     expect((await page.request.post('/api/admin/agreements', { data: { ...texts, effectiveFrom: today } })).status()).toBe(201);
     expect(await agreementStateForRelation(relationId)).toMatchObject({ version: '3' });
 
+    // What somebody accepted can be read, word for word; a planned version goes again, one in force never.
+    expect((await page.request.post('/api/admin/agreements', { data: { bodies: { de: '## Vereinbarung v4' }, authoritativeLocale: 'de', effectiveFrom: '2036-01-01T00:00:00.000Z' } })).status()).toBe(201);
+    await gotoSettled(page, '/admin/agreements');
+    await page.getByTestId('agreement-text-2').locator('summary').click();
+    await expect(page.getByTestId('agreement-text-2')).toContainText('Neuer Text.');
+    await expect(page.getByTestId('agreement-withdraw-3')).toHaveCount(0);
+    await page.getByTestId('agreement-withdraw-4').click();
+    await page.getByRole('dialog').or(page.getByRole('alertdialog')).getByRole('button', { name: 'Withdraw' }).click();
+    await expect(page.getByTestId('agreement-version-4')).toHaveCount(0);
+    expect(await prisma.mentoringAgreement.count({ where: { orgId, version: '4' } })).toBe(0);
+    const inForce = await page.request.delete('/api/admin/agreements/3');
+    expect([inForce.status(), (await inForce.json()).code]).toEqual([409, 'immutable']);
+    expect(await agreementStateForRelation(relationId)).toMatchObject({ version: '3' });
+
     // Another tenant's admin sees their own org's template only.
     await page.context().clearCookies();
     await signInAndSettle(page, other, PW, '/admin');

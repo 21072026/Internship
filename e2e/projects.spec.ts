@@ -93,6 +93,13 @@ test('a second round of a project starts as a copy of the first', async ({ page 
     const second = await prisma.project.findFirstOrThrow({ where: { name: `Shop two ${mentor.id}` }, include: { taskTemplates: true } });
     expect(second).toMatchObject({ description: 'A small shop', technologies: ['React'], repoUrl: null, isPublic: false, endDate: null, ownerUserId: mentor.id });
     expect(second.taskTemplates.map((row) => row.title)).toEqual(['Write the readme']);
+    // Made while a search is open, a new project still shows in the list.
+    await page.getByTestId('projects-search').fill('Shop two');
+    await page.getByTestId(`project-copy-${second.id}`).click();
+    await page.getByLabel(/^Name/).fill(`Third ${mentor.id}`);
+    await page.getByRole('button', { name: 'Create' }).click();
+    await expect(page.getByTestId('projects-search')).toHaveValue('');
+    await expect(page.getByText(`Third ${mentor.id}`, { exact: true }).first()).toBeVisible();
     // Somebody else's project is not a source.
     const res = await page.request.post('/api/projects', { data: { name: 'Taken', copyFrom: foreign.id } });
     expect(res.status()).toBe(404);

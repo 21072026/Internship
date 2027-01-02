@@ -68,6 +68,7 @@ const messages: typeof en = {
     'agenda_template.archive': 'Gesprächsleitfaden entfernt',
     'agenda_template.create': 'Gesprächsleitfaden hinzugefügt',
     'agenda_template.update': 'Gesprächsleitfaden geändert',
+    'agreement.withdraw': 'Mentoring-Vereinbarung: geplante Version zurückgezogen',
     'agreement.publish': 'Version der Vereinbarung veröffentlicht',
     'agreement.remind': 'Erinnerung an die Vereinbarung gesendet',
     'ai_artifact.visibility': 'Sichtbarkeit eines KI-Textes geändert',

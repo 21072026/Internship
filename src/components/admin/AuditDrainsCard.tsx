@@ -9,6 +9,7 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
+import { ServiceFaultText } from '@/components/admin/ServiceFaultText';
 import { Button } from '@/components/ui/Button';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT, useLocale } from '@/i18n/client';
@@ -193,7 +194,7 @@ export function AuditDrainsCard({ onLocked }: { onLocked?: () => void }) {
                       </p>
                     )}
                     {pausedAuto && <p className="text-xs text-red-600 dark:text-red-400">{t.integrations.auditStreamPausedAuto}</p>}
-                    {d.lastError && <p className="text-xs text-red-600 dark:text-red-400 break-words" data-testid={`audit-drain-error-${d.id}`}>{d.lastError}</p>}
+                    {d.lastError && <p className="text-xs text-red-600 dark:text-red-400 break-words" data-testid={`audit-drain-error-${d.id}`}><ServiceFaultText raw={d.lastError} /></p>}
                     {testResult[d.id] && <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5" data-testid={`audit-drain-test-result-${d.id}`}>{testResult[d.id]}</p>}
                   </div>
                   <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">

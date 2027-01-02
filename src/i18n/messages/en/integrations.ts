@@ -26,6 +26,7 @@ const messages = {
     searchPlaceholder: 'Search sources...',
     addLogin: 'Create a source login',
     addLoginHint: 'Give a source a login so they can submit mentees (not read-only).',
+    logins: 'Logins',
     createLogin: 'Create login',
     loginCreated: 'Login created — a set-password email was sent.',
     loginCreatedNoEmail: 'Login created, but the set-password email could NOT be sent. The account exists and nobody can sign in to it yet — use “Reset password” on the user once mail is working.',
@@ -126,6 +127,15 @@ const messages = {
     themeNote: 'Swagger UI below renders in its own light theme in both light and dark mode, and sizes its text in pixels, so it does not follow the app’s font-size setting.',
   },
   integrations: {
+    faults: {
+      auth: 'The other side refused the sign-in. Check the secret or connect it again.',
+      gone: 'The address or channel no longer exists there. Check the target.',
+      busy: 'Too many requests for the other side. It is worth trying again later.',
+      remote: 'The other side has a problem of its own. Nothing to change here.',
+      timeout: 'The other side did not answer in time.',
+      certificate: 'The security certificate of the other side is not valid.',
+      unreachable: 'The other side could not be reached. Check the address.',
+    },
     webhookUrl: 'Webhook URL',
     tabs: { status: 'Status', apps: 'Apps', api: 'API & webhooks' },
     // The chat apps' install console (#1958).

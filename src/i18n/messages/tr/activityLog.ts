@@ -68,6 +68,7 @@ const messages: typeof en = {
     'agenda_template.archive': 'Oturum rehberi kaldırıldı',
     'agenda_template.create': 'Oturum rehberi eklendi',
     'agenda_template.update': 'Oturum rehberi değiştirildi',
+    'agreement.withdraw': 'Mentorluk sözleşmesi: planlanan sürüm geri çekildi',
     'agreement.publish': 'Sözleşme sürümü yayımlandı',
     'agreement.remind': 'Sözleşme hatırlatması gönderildi',
     'ai_artifact.visibility': 'Yapay zekâ metninin görünürlüğü değişti',

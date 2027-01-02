@@ -25,6 +25,7 @@ import { NewsletterRecipients } from '@/components/admin/NewsletterRecipients';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { fillTemplate } from '@/components/ui/fillTemplate';
+import { PlannedThatDay } from '@/components/admin/PlannedThatDay';
 import { useT, useLocale } from '@/i18n/client';
 import { mailQueueNoticeText } from '@/lib/mailQueueNoticeText';
 import { formatDateTime } from '@/lib/relativeTime';
@@ -817,6 +818,7 @@ export default function AdminNewslettersPage() {
                   onChange={(e) => setScheduleAt(e.target.value)}
                   data-testid="newsletter-schedule-at"
                 />
+                <PlannedThatDay at={scheduleAt} exceptId={editing?.id} />
               </div>
               <May permission="content.write"><Button type="button" variant="secondary" disabled={!scheduleAt} loading={busy} onClick={() => submit('schedule')} data-testid="newsletter-schedule">
                 {n.scheduleButton}

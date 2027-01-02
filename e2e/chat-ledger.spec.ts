@@ -71,6 +71,8 @@ test('the ledger shows a failed delivery and its reason; retry appends a new row
     const row = page.getByTestId(`chat-delivery-${failed.id}`);
     await expect(row).toHaveAttribute('data-status', 'FAILED', { timeout: 15_000 });
     await expect(page.getByTestId(`chat-delivery-error-${failed.id}`)).toHaveText('channel_not_found');
+    // The platform's code is explained in words next to it.
+    await expect(page.getByTestId(`chat-delivery-${failed.id}`).getByTestId('service-fault')).toHaveAttribute('data-fault', 'gone');
     await expect(row).toContainText('Ledger Mentor');
     const [retried] = await Promise.all([
       page.waitForResponse((r) => r.url().endsWith(`/chat/deliveries/${failed.id}/retry`), { timeout: 30_000 }),

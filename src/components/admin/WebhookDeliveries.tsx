@@ -6,6 +6,8 @@
 // goes through the ADMIN-only, org-scoped routes under /api/admin/webhooks.
 import { useOnce } from '@/lib/useOnce';
 import { useCallback, useEffect, useState } from 'react';
+import { ServiceFaultText } from '@/components/admin/ServiceFaultText';
+import { serviceFault } from '@/lib/serviceFaultRule';
 import { Button } from '@/components/ui/Button';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { RelativeTime } from '@/components/ui/RelativeTime';
@@ -115,7 +117,7 @@ export function WebhookDeliveries({ hookId }: { hookId: string }) {
                   <td role="cell" data-label={t.integrations.deliveryCode} data-empty={r.responseCode == null || undefined} className="py-1 pr-2">{r.responseCode ?? '—'}</td>
                   <td role="cell" data-label={t.integrations.deliveryAttempt} className="py-1 pr-2">{r.attempt}</td>
                   <td role="cell" data-label={t.integrations.deliveryDuration} data-empty={r.durationMs == null || undefined} className="py-1 pr-2">{r.durationMs != null ? `${r.durationMs} ms` : '—'}</td>
-                  <td role="cell" data-label={t.integrations.deliveryError} data-empty={r.error == null || undefined} className="py-1 pr-2 max-w-[16rem] truncate" title={r.error ?? undefined}>{r.error ?? ''}</td>
+                  <td role="cell" data-label={t.integrations.deliveryError} data-empty={(r.error == null && !serviceFault(null, r.responseCode)) || undefined} className="py-1 pr-2 lg:max-w-[16rem]"><ServiceFaultText raw={r.error} status={r.responseCode} /></td>
                   <td role="cell" className="py-1 text-right">
                     {r.status !== 'PENDING' && (
                       <button type="button" disabled={busy} className="text-blue-600 hover:underline disabled:opacity-50" data-testid={`webhook-replay-${r.id}`} onClick={() => void replay(r.id)}>

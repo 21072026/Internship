@@ -68,11 +68,11 @@ export async function GET(request: Request) {
     });
     const { rows: items, hasMore } = capRows(found, limit);
     // A search that misses in this tab says where it does match.
-    const searched = params.get('search')?.trim() && found.length === 0;
+    const searched = (params.get('search')?.trim() || params.get('letter')?.trim()) && found.length === 0;
     const elsewhere = searched
       ? Object.fromEntries((await prisma.companyInquiry.groupBy({
           by: ['status'],
-          where: withinTenant(inquiryListWhere(new URLSearchParams({ search: params.get('search')! })), tenant),
+          where: withinTenant(inquiryListWhere(new URLSearchParams({ search: params.get('search') ?? '', letter: params.get('letter') ?? '' })), tenant),
           _count: { _all: true },
         })).map((g) => [g.status, g._count._all]))
       : undefined;

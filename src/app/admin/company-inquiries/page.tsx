@@ -96,8 +96,10 @@ export default function CompanyInquiriesPage() {
   const uiLocale = useLocale();
   const router = useRouter();
   // In the address (docs/lists.md).
-  const { values, set } = useListState({ status: 'NEW', search: '' });
+  const { values, set } = useListState({ status: 'NEW', search: '', letter: '' });
   const search = values.search.trim();
+  // A postal campaign's code: only the requests its letter brought in.
+  const letter = values.letter.trim();
   const statusFilter = knownValue(values.status, STATUS_TABS, 'NEW');
   const [rows, setRows] = useState<InquiryRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -133,7 +135,7 @@ export default function CompanyInquiriesPage() {
     const isLatest = beginRequest();
     // More rows are added under the ones on screen, which stay where they are.
     if (limit === 100) setLoading(true);
-    const qs = `?limit=${limit}${statusFilter === 'ALL' ? '' : `&status=${statusFilter}`}${search ? `&search=${encodeURIComponent(search)}` : ''}`;
+    const qs = `?limit=${limit}${statusFilter === 'ALL' ? '' : `&status=${statusFilter}`}${search ? `&search=${encodeURIComponent(search)}` : ''}${letter ? `&letter=${encodeURIComponent(letter)}` : ''}`;
     const got = await loadJson<{ items?: InquiryRow[]; hasMore?: boolean; elsewhere?: Record<string, number>; replyTexts?: Record<string, InquiryReplyTexts>; defaultOwnerId?: string | null; hasPublicForm?: boolean; canOpenOrganization?: boolean; entryPages?: { path: string; count: number }[]; origins?: { name: string; count: number }[] }>(`/api/admin/company-inquiries${qs}`);
     if (!isLatest()) return;
     setFailed(got.state !== 'ok');
@@ -149,7 +151,7 @@ export default function CompanyInquiriesPage() {
       setCanOpenOrganization(got.data.canOpenOrganization === true);
     }
     setLoading(false);
-  }, [statusFilter, search, limit, beginRequest]);
+  }, [statusFilter, search, letter, limit, beginRequest]);
 
   // A typed search waits for a pause, everything else loads at once.
   useEffect(() => {
@@ -272,7 +274,7 @@ export default function CompanyInquiriesPage() {
       setPlacing(null);
     }
   };
-  useFilterAnnouncement(!loading && !failed && search ? resultCountMessage(t.a11y, rows.length) : null);
+  useFilterAnnouncement(!loading && !failed && (search || letter) ? resultCountMessage(t.a11y, rows.length) : null);
   const hasUnowned = isMarketing && !loading && !defaultOwnerId && rows.some((r) => !r.convertedCompany && r.status !== 'CLOSED');
 
   return (
@@ -284,7 +286,7 @@ export default function CompanyInquiriesPage() {
         </div>
         <ExportCsvLink
           dataset="company-inquiries"
-          qs={new URLSearchParams({ ...(statusFilter !== 'ALL' ? { status: statusFilter } : {}), ...(search ? { search } : {}) }).toString()}
+          qs={new URLSearchParams({ ...(statusFilter !== 'ALL' ? { status: statusFilter } : {}), ...(search ? { search } : {}), ...(letter ? { letter } : {}) }).toString()}
         />
       </div>
 
@@ -317,6 +319,13 @@ export default function CompanyInquiriesPage() {
         className="block w-full sm:w-96 rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-900 px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
       />
 
+      {letter && (
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-gray-700 dark:text-gray-300" data-testid="inquiries-letter">
+          {interpolate(a.fromLetter, { code: letter })}
+          <Button variant="ghost" size="sm" onClick={() => set({ letter: '' })} data-testid="inquiries-letter-clear">{a.allRequests}</Button>
+        </p>
+      )}
+
       <div className="flex flex-wrap gap-2">
         {STATUS_TABS.map((s) => (
           <button
@@ -335,9 +344,9 @@ export default function CompanyInquiriesPage() {
         <SkeletonRows rows={4} />
       ) : failed ? (
         <LoadErrorCard onRetry={() => void load()} />
-      ) : rows.length === 0 && search ? (
+      ) : rows.length === 0 && (search || letter) ? (
         <NoMatches
-          onClear={() => set({ search: '', status: 'ALL' })}
+          onClear={() => set({ search: '', letter: '', status: 'ALL' })}
           elsewhere={(['NEW', 'CONTACTED', 'CLOSED'] as const).map((s) => ({
             key: s, label: a.status[s.toLowerCase() as 'new' | 'contacted' | 'closed'], count: elsewhere[s] ?? 0, onOpen: () => set({ status: s }),
           }))}

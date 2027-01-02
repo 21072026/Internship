@@ -15,6 +15,7 @@ import { ImageLightbox, useImageLightbox } from '@/components/ui/ImageLightbox';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { RelativeTime } from '@/components/ui/RelativeTime';
+import { PlannedThatDay } from '@/components/admin/PlannedThatDay';
 import { useT, useLocale } from '@/i18n/client';
 import { mailQueueNoticeText } from '@/lib/mailQueueNoticeText';
 import { DraftFromBrief, TranslationFillButton, MachineTranslatedChip } from '@/components/ai/TranslationFill';
@@ -531,6 +532,7 @@ export default function AdminAnnouncementsPage() {
                 data-testid="announcement-schedule"
               />
               <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t.announcements.scheduleHint}</p>
+              <PlannedThatDay at={scheduleAt} />
             </div>
 
             <div className="space-y-1">
@@ -626,6 +628,7 @@ export default function AdminAnnouncementsPage() {
                             onChange={(e) => setEditAt(e.target.value)}
                             data-testid="announcement-edit-at"
                           />
+                          <PlannedThatDay at={editAt} exceptId={a.id} />
                           <p className="text-xs text-gray-500 dark:text-gray-400">{t.announcements.editScheduled}</p>
                         </>
                       ) : (
