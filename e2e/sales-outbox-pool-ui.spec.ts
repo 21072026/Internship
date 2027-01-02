@@ -146,8 +146,8 @@ test.describe('sales rep screens: outbox and lead pool', () => {
   });
 
   test('outbox: a rep sees only their own leads\' mail; select-all → bulk discard asks first and queues nothing', async ({ page }) => {
-    const mineA = await holdOne(E.lead1, ids.lead1, ids.org, `Mine A ${STAMP}`);
-    const mineB = await holdOne(E.lead1, ids.lead1, ids.org, `Mine B ${STAMP}`);
+    const mineA = await holdOne(E.lead1, ids.lead1, ids.org, `First offer ${STAMP}`);
+    const mineB = await holdOne(E.lead1, ids.lead1, ids.org, `Second offer ${STAMP}`);
     const colleagues = await holdOne(E.lead2, ids.lead2, ids.org, `Colleague ${STAMP}`);
 
     await page.context().setExtraHTTPHeaders(H);
@@ -156,6 +156,17 @@ test.describe('sales rep screens: outbox and lead pool', () => {
     await expect(page.getByTestId(`outbox-row-${mineA.id}`)).toBeVisible();
     await expect(page.getByTestId(`outbox-row-${mineB.id}`)).toBeVisible();
     await expect(page.getByTestId(`outbox-row-${colleagues.id}`)).toHaveCount(0);
+
+    // Searched by subject or recipient; kept in the address, and never beyond the rep's own leads.
+    await page.getByTestId('outbox-search').fill('first offer');
+    await expect(page.getByTestId(`outbox-row-${mineB.id}`)).toHaveCount(0);
+    await expect(page.getByTestId(`outbox-row-${mineA.id}`)).toBeVisible();
+    await expect(page).toHaveURL(/search=first/);
+    await page.getByTestId('outbox-search').fill('Lead Two');
+    await expect(page.getByTestId('empty-no-matches')).toBeVisible();
+    await page.getByTestId('outbox-search').fill('Lead One');
+    await expect(page.locator('[data-testid^="outbox-row-"]')).toHaveCount(2);
+    await page.getByTestId('outbox-search').fill('');
 
     await page.getByTestId('outbox-select-all').check();
     await expect(page.getByTestId('outbox-selected-count')).toContainText('2');

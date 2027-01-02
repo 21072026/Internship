@@ -28,7 +28,7 @@ export async function GET(request: Request) {
       rawStatus === 'ALL' || (OUTBOUND_DRAFT_STATUSES as readonly string[]).includes(rawStatus) ? (rawStatus as OutboundDraftStatus | 'ALL') : 'DRAFT';
     const rawTrigger = url.searchParams.get('trigger');
     const trigger = rawTrigger && (OUTBOUND_TRIGGERS as readonly string[]).includes(rawTrigger) ? rawTrigger : null;
-    const [list, mode] = await Promise.all([listDrafts(actor, { status, trigger }), outboundApprovalModeFor(actor.orgId)]);
+    const [list, mode] = await Promise.all([listDrafts(actor, { status, trigger, q: url.searchParams.get('q')?.slice(0, 200) }), outboundApprovalModeFor(actor.orgId)]);
     // `approvalOn` = mail is being held here; `mode` also tells the screen when
     // lead mail is blocked outright (#3771), so no drafts will appear.
     // `sendingLocked`: the deployment's customer-mail lock refuses every approval.

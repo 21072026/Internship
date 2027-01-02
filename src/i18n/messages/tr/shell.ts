@@ -221,6 +221,7 @@ const messages: typeof en = {
   common: {
     undo: 'Geri al',
     filters: 'Filtreler',
+    searchPerson: 'Kişi ara…',
     selectMatching: 'Listenin tamamını seç: {n}',
     selectFirst: 'İlk {n} kaydı seç (toplam {total})',
     moreActions: 'Diğer işlemler',

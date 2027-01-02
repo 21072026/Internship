@@ -15,7 +15,7 @@ const ALLOWED_DAYS = [1, 7, 30];
 export default async function AdminMenteeActivityPage({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
   const session = await getServerSession(authOptions);
   if (!session) redirect(await signInHere());
-  const { locale, t } = await getServerDictionary();
+  const { t } = await getServerDictionary();
 
   const sp = await searchParams;
   const days = ALLOWED_DAYS.includes(Number(sp.days)) ? Number(sp.days) : 7;
@@ -36,7 +36,6 @@ export default async function AdminMenteeActivityPage({ searchParams }: { search
       basePath="/admin/mentee-activity"
       subtitle={t.activityReport.adminSubtitle}
       t={t}
-      locale={locale}
     />
   );
 }

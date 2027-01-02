@@ -77,6 +77,7 @@ const messages = {
     upcoming: 'Meetings',
     none: 'No meetings yet',
     loadError: 'Failed to load meetings. Please try again.',
+    searchList: 'Title, person or guest…',
     scheduledCount: 'Invite sent to {n} mentee(s).',
     conflict: { collides: 'This time collides with “{title}” ({time}).', bookAnyway: 'Book anyway', skipped: 'Not booked for {name}: collides with “{title}” ({time}).', collidesBusy: 'This time is already taken ({time}).', skippedBusy: 'Not booked for {name}: that time is already taken ({time}).' },
     suggest: {

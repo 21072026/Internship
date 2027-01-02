@@ -10,6 +10,7 @@ const messages: typeof en = {
     neverLoggedIn: 'Hiç giriş yapmadı',
     loggedInToday: 'Bugün giriş yaptı',
     daysSinceLogin: 'Girişten bu yana {n} gün',
+    everybody: 'Herkes', active: 'Etkin',
     inactive: 'Etkin değil',
     topPages: 'En çok ziyaret edilen sayfalar',
     privacyNote: 'Sayfa ve süre verileri yalnızca gizlilik ayarlarından etkinlik takibini açan mentee’ler için gösterilir.',

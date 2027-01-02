@@ -11,7 +11,7 @@ const ALLOWED_DAYS = [1, 7, 30];
 export default async function MentorActivityPage({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
   const session = await getServerSession(authOptions);
   if (!session) redirect(await signInHere());
-  const { locale, t } = await getServerDictionary();
+  const { t } = await getServerDictionary();
 
   const sp = await searchParams;
   const days = ALLOWED_DAYS.includes(Number(sp.days)) ? Number(sp.days) : 7;
@@ -25,7 +25,6 @@ export default async function MentorActivityPage({ searchParams }: { searchParam
       basePath="/mentor/mentee-activity"
       subtitle={t.activityReport.mentorSubtitle}
       t={t}
-      locale={locale}
     />
   );
 }

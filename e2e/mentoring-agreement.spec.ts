@@ -82,6 +82,12 @@ test.describe('mentoring agreement', () => {
     await expect(page.getByTestId('agreement-summary')).toContainText('0 of 1');
     await page.getByTestId('agreement-show').selectOption('incomplete');
     await expect(page.getByTestId('agreement-report').locator('tbody tr')).toHaveCount(1);
+    // The filter and the search are kept in the address, and a search without a match says so.
+    await page.goto('/admin/agreements?show=incomplete&search=nobody-here');
+    await expect(page.getByTestId('empty-no-matches')).toBeVisible();
+    await expect(page.getByTestId('agreement-show')).toHaveValue('incomplete');
+    await page.getByTestId('agreement-search').fill('');
+    await expect(page.getByTestId('agreement-report').locator('tbody tr')).toHaveCount(1);
 
     const rows = await prisma.mentoringAgreement.findMany({ where: { orgId }, orderBy: [{ version: 'asc' }, { locale: 'asc' }] });
     expect(new Set(rows.map((r) => r.version))).toEqual(new Set(['1', '2']));

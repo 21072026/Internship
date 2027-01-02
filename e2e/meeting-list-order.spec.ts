@@ -71,3 +71,45 @@ test('coming meetings first, past and cancelled apart, and a forced move books n
     await cleanupByEmail(mentorEmail);
   }
 });
+
+test('an admin finds a person to invite and a meeting by its mentor', async ({ page }) => {
+  const stamp = `${Date.now()}-${Math.round(performance.now())}`;
+  const org = await prisma.organization.create({ data: { name: `Meeting Search ${stamp}`, slug: `mtg-search-${stamp}` } });
+  const emails = ['admin', 'ada', 'ben'].map((n) => uniqueEmail(`msearch-${n}`));
+  try {
+    await seedUser(emails[0], PW, 'ADMIN', 'Search Admin', org.id);
+    const ada = await seedUser(emails[1], PW, 'MENTOR', 'Ada Mentor', org.id);
+    const ben = await seedUser(emails[2], PW, 'MENTOR', 'Ben Mentor', org.id);
+    for (let i = 0; i < 10; i++) {
+      const mentee = await prisma.user.create({ data: { orgId: org.id, email: `msearch${i}-${stamp}@acme.example`, fullName: `Invitee ${String.fromCharCode(65 + i)}`, password: 'x', role: 'MENTEE' } });
+      const rel = await prisma.mentorshipRelation.create({ data: { orgId: org.id, mentorId: i === 0 ? ben.id : ada.id, menteeId: mentee.id } });
+      await prisma.meeting.create({ data: { relationId: rel.id, title: `Call ${i}`, scheduledAt: new Date(Date.UTC(2036, 4, 1 + i, 10)), createdById: ada.id, rsvpToken: randomUUID() } });
+    }
+    await signInAndSettle(page, emails[0], PW, '/admin');
+    await gotoSettled(page, '/admin/meetings');
+
+    // Ticked, then searched for somebody else: both stay in sight, and "all" means the ones found.
+    await page.getByLabel('Invitee C').check();
+    await page.getByTestId('meetings-invitee-search').fill('ben mentor');
+    await expect(page.getByLabel('Invitee A')).toBeVisible();
+    await expect(page.getByLabel('Invitee C')).toBeChecked();
+    await expect(page.getByLabel('Invitee D')).toHaveCount(0);
+    await page.getByLabel('Select all (1)').check();
+    await expect(page.getByText('Schedule a meeting (2)')).toBeVisible();
+
+    const open = page.getByTestId('meetings-open').locator('[id^="meeting-"]');
+    await expect(open).toHaveCount(10);
+    await expect(open.first()).toContainText('Ben Mentor');
+    await page.getByTestId('meetings-search').fill('ben mentor');
+    await expect(open).toHaveCount(1);
+    await expect(page).toHaveURL(/search=ben/);
+    await page.getByTestId('meetings-search').fill('nobody at all');
+    await expect(page.getByTestId('empty-no-matches')).toBeVisible();
+  } finally {
+    await prisma.meeting.deleteMany({ where: { relation: { orgId: org.id } } }).catch(() => {});
+    await prisma.mentorshipRelation.deleteMany({ where: { orgId: org.id } }).catch(() => {});
+    for (const email of emails) await cleanupByEmail(email);
+    await prisma.user.deleteMany({ where: { orgId: org.id } }).catch(() => {});
+    await prisma.organization.deleteMany({ where: { id: org.id } }).catch(() => {});
+  }
+});

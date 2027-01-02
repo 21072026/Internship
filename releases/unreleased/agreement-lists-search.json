@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **Agreements and contributor terms: find a person, keep the filter**: both lists get a person search once they are longer than eight rows, and their filters live in the address, so a reload, Back and a shared link return to the same rows; the agreements file follows the search.",
+  "notes": {
+    "en": [
+      "In the lists of accepted agreements and contributor terms you can search for a person, and your filter survives a reload."
+    ],
+    "tr": [
+      "Sözleşme ve katkı koşulları onay listelerinde kişi arayabilirsin; süzgecin sayfayı yenileyince de durur."
+    ],
+    "de": [
+      "In den Listen der bestätigten Vereinbarungen und Beitragsbedingungen kannst du nach einer Person suchen, und dein Filter bleibt beim Neuladen erhalten."
+    ]
+  }
+}

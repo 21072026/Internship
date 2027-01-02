@@ -706,7 +706,7 @@ const messages: typeof en = {
     scheduledFor: 'Zamanlandığı an',
     empty: 'Onay bekleyen bir şey yok.',
     emptyFiltered: 'Bu filtreye uyan e-posta yok.',
-    loadFailed: 'Giden kutusu yüklenemedi.',
+    search: 'Alıcı ya da konu…',
     preview: 'Önizle',
     previewTitle: 'E-posta önizlemesi',
     closePreview: 'Kapat',

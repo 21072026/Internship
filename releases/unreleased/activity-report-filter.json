@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **Mentee activity: only the inactive ones, and a person by name**: the report is narrowed to active or inactive people with one click, searched by name, and each name opens the person's file.",
+  "notes": {
+    "en": [
+      "In the mentee activity report you can show only the inactive people, search by name and open a person's file from there."
+    ],
+    "tr": [
+      "Mentee etkinliği raporunda yalnız etkin olmayanları gösterebilir, adla arayabilir ve kişinin dosyasını oradan açabilirsin."
+    ],
+    "de": [
+      "Im Bericht zur Mentee-Aktivität kannst du nur die Inaktiven anzeigen, nach Namen suchen und die Akte einer Person direkt öffnen."
+    ]
+  }
+}

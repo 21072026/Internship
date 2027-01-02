@@ -10,6 +10,7 @@ const messages: typeof en = {
     neverLoggedIn: 'Nie angemeldet',
     loggedInToday: 'Heute angemeldet',
     daysSinceLogin: 'Vor {n} Tagen zuletzt angemeldet',
+    everybody: 'Alle', active: 'Aktiv',
     inactive: 'Inaktiv',
     topPages: 'Meistbesuchte Seiten',
     privacyNote: 'Seiten- und Zeitdaten werden nur für Mentees angezeigt, die das Aktivitäts-Tracking in ihren Datenschutzeinstellungen aktiviert haben.',

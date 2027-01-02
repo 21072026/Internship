@@ -43,6 +43,7 @@ const messages = {
       project: 'Project',
       mentor: 'Mentor',
     },
+    project: { goals: 'Goals', goalsDone: 'Goals done' },
     pair: {
       state: 'State',
       endReason: 'Why it ended',

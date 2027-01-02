@@ -79,6 +79,7 @@ const messages: typeof en = {
     upcoming: 'Toplantılar',
     none: 'Henüz toplantı yok',
     loadError: 'Toplantılar yüklenemedi. Lütfen tekrar dene.',
+    searchList: 'Başlık, kişi ya da konuk…',
     scheduledCount: '{n} mentee’ye davet gönderildi.',
     conflict: { collides: 'Bu saat “{title}” ({time}) ile çakışıyor.', bookAnyway: 'Yine de planla', skipped: '{name} için planlanmadı: “{title}” ({time}) ile çakışıyor.', collidesBusy: 'Bu saat zaten dolu ({time}).', skippedBusy: '{name} için planlanmadı: o saat zaten dolu ({time}).' },
     suggest: {

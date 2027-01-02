@@ -2,6 +2,11 @@
 
 import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { useMemo, useState } from 'react';
+import { useT } from '@/i18n/client';
+import { resultCountMessage, useFilterAnnouncement } from '@/hooks/useFilterAnnouncement';
+import { matchesSearch } from '@/lib/searchText';
+import { knownValue } from '@/lib/listUrlState';
+import { useListState } from '@/lib/useListState';
 import { Download, ShieldCheck, ShieldAlert, ShieldX } from 'lucide-react';
 import { Select } from '@/components/ui/Select';
 import { formatDate } from '@/lib/relativeTime';
@@ -46,8 +51,10 @@ export function ContributorTermsReport({
   locale: string;
   labels: Record<string, string>;
 }) {
-  const [status, setStatus] = useState<'all' | AcceptanceStatus | 'open'>('all');
-  const [project, setProject] = useState('all');
+  const t = useT();
+  const { values, set } = useListState({ status: 'all', project: 'all', search: '' });
+  const status = knownValue(values.status, ['all', 'open', 'missing', 'outdated', 'accepted'] as const, 'all');
+  const { project, search } = values;
 
   const projects = useMemo(() => {
     const seen = new Map<string, string>();
@@ -59,12 +66,14 @@ export function ContributorTermsReport({
   // never accepted or was accepted against wording that no longer governs.
   const matches = (r: ReportRowDTO) =>
     !(status === 'open' ? r.status === 'accepted' : status !== 'all' && r.status !== status) &&
-    !(project === 'platform' ? r.projectId !== null : project !== 'all' && r.projectId !== project);
+    !(project === 'platform' ? r.projectId !== null : project !== 'all' && r.projectId !== project) &&
+    matchesSearch(search, [r.fullName, r.email]);
   const filtered = useMemo(
     () => rows.filter(matches),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `matches` reads exactly these
-    [rows, status, project]
+    [rows, status, project, search]
   );
+  useFilterAnnouncement(search || status !== 'all' || project !== 'all' ? resultCountMessage(t.a11y, filtered.length) : null);
   // REPORT_EXPORT (#1740): the button reflects it, the export route enforces it.
   const entitlements = useAnalyticsEntitlements();
   const mayExport = useMay('audit.export');
@@ -117,11 +126,14 @@ export function ContributorTermsReport({
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-end gap-3">
+        {(rows.length > 8 || search) && (
+          <input type="search" value={search} onChange={(e) => set({ search: e.target.value })} aria-label={t.common.searchPerson} placeholder={t.common.searchPerson} data-testid="terms-report-search" className="block w-full sm:w-56 rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm dark:border-gray-700 dark:bg-gray-900" />
+        )}
         <div className="w-full sm:w-56"><Select
           label={labels.filterStatus}
           data-testid="terms-report-status"
           value={status}
-          onChange={(e) => setStatus(e.target.value as typeof status)}
+          onChange={(e) => set({ status: e.target.value })}
           options={[
             { value: 'all', label: labels.filterAll },
             { value: 'open', label: `${labels.filterOpen} (${counts.outdated + counts.missing})` },
@@ -133,7 +145,7 @@ export function ContributorTermsReport({
           label={labels.filterProject}
           data-testid="terms-report-project"
           value={project}
-          onChange={(e) => setProject(e.target.value)}
+          onChange={(e) => set({ project: e.target.value })}
           options={[
             { value: 'all', label: labels.filterAll },
             { value: 'platform', label: labels.scopePlatform },
@@ -158,7 +170,7 @@ export function ContributorTermsReport({
       )}
 
       {filtered.length === 0 && rows.length > 0 ? (
-        <NoMatches onClear={() => { setStatus('all'); setProject('all'); }} />
+        <NoMatches onClear={() => { set({ status: 'all', project: 'all', search: '' }); }} />
       ) : filtered.length === 0 ? (
         <div
           data-testid="terms-report-empty"

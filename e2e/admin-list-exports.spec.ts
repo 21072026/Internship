@@ -57,12 +57,28 @@ test('mentorships and enquiries download as the filters show them', async ({ pag
     expect(agreements.split(/\r?\n/)).toHaveLength(2);
     expect(agreements).toContain('Open Mentee');
 
+    // Projects: what the filter shows, with who is on them.
+    const project = await prisma.project.create({ data: { orgId: org.id, name: 'Running Project', technologies: ['React'], status: 'ACTIVE', ownerType: 'MENTOR', ownerUserId: mentor.id, members: { create: { userId: open.id, role: 'MENTEE' } } } });
+    await prisma.projectTask.createMany({ data: [{ projectId: project.id, title: 'One', done: true }, { projectId: project.id, title: 'Two' }] });
+    await prisma.project.create({ data: { orgId: org.id, name: 'Old Project', technologies: [], status: 'COMPLETED', ownerType: 'MENTOR', ownerUserId: mentor.id } });
+    await prisma.project.create({ data: { orgId: other.id, name: 'Foreign Project', technologies: [], status: 'ACTIVE', ownerType: 'ADMIN' } });
+    await page.goto('/admin/projects');
+    const projects = await file('projects-export');
+    expect(projects).toContain('Old Project');
+    expect(projects).not.toContain('Foreign Project');
+    await page.goto('/admin/projects?status=ACTIVE&search=react');
+    const running = (await file('projects-export')).split(/\r?\n/);
+    expect(running).toHaveLength(2);
+    expect(running[1]).toContain('Open Mentee');
+    expect(running[1]).toMatch(/,"2","1","0",/);
+
     await page.goto('/admin/company-inquiries');
     const enquiries = await file('company-inquiries-export');
     expect(enquiries.split(/\r?\n/)).toHaveLength(503);
     expect(enquiries).toContain("'=1+1");
     expect(enquiries).not.toContain('Foreign Co');
   } finally {
+    await prisma.project.deleteMany({ where: { orgId: { in: orgIds } } }).catch(() => {});
     await prisma.interactionLog.deleteMany({ where: { relation: { orgId: { in: orgIds } } } }).catch(() => {});
     await prisma.mentorshipRelation.deleteMany({ where: { orgId: { in: orgIds } } }).catch(() => {});
     await prisma.companyInquiry.deleteMany({ where: { orgId: { in: orgIds } } }).catch(() => {});
