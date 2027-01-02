@@ -17,6 +17,8 @@ import { BULK_DRAFT_MAX_RECIPIENTS } from '@/lib/outreachRules';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { sendRequest } from '@/lib/sendRequest';
 import { loadJson } from '@/lib/loadJson';
+import { useOptions } from '@/lib/useOptions';
+import { OptionsError } from '@/components/ui/OptionsError';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useToast } from '@/components/ui/Toast';
@@ -46,6 +48,8 @@ interface Relation {
   mentee: { id: string; fullName: string; preferredLanguage?: string | null };
 }
 
+type PairFilter = 'ACTIVE' | 'COMPLETED' | 'ALL';
+
 // Targeted email composer shared by the mentor (/mentor/email) and admin
 // (/admin/email) screens — admin ⊇ mentor parity (#708). Fetches the caller's
 // mentorship relations (admin gets all) and posts to /api/mentor/email, which
@@ -53,7 +57,9 @@ interface Relation {
 //
 // `templates` is the `emailTemplates` namespace in every locale (emailTemplateTexts(),
 // read by the page on the server): a client import of the dictionary would ship all of it.
-export function TargetedEmailComposer({ templates }: { templates: Record<Locale, Record<string, EmailDraft>> }) {
+//
+// `byProgram`: an admin narrows the list to one programme; a mentor may not list them.
+export function TargetedEmailComposer({ templates, byProgram = false }: { templates: Record<Locale, Record<string, EmailDraft>>; byProgram?: boolean }) {
   const t = useT();
   const locale = useLocale();
   // One page of the recipient list at a time, searched on the server (#1438):
@@ -63,6 +69,12 @@ export function TargetedEmailComposer({ templates }: { templates: Record<Locale,
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [serverSearch, setServerSearch] = useState('');
+  // Running pairs unless asked otherwise: "Select all" also took everybody a
+  // mentor used to look after, and a re-matched mentee once per mentor.
+  const [pairs, setPairs] = useState<PairFilter>('ACTIVE');
+  const [program, setProgram] = useState('');
+  const programOptions = useOptions<{ id: string; name: string }>(byProgram ? '/api/cohorts' : null, 'cohorts');
+  const listKey = `${pairs}|${program}|${serverSearch}`;
   const [listLoading, setListLoading] = useState(true);
   // The page whose read failed, so the retry asks for that one again (#4208).
   const [failedPage, setFailedPage] = useState<number | null>(null);
@@ -71,9 +83,9 @@ export function TargetedEmailComposer({ templates }: { templates: Record<Locale,
   // a recipient stays picked (and counted, and in the language mix) after the
   // search moves on to other people.
   const [selected, setSelected] = useState<Record<string, Relation>>({});
-  // "Select all" means every match of the search it was ticked under, not the
+  // "Select all" means every match of the filters it was ticked under, not the
   // rows that happen to be loaded; the ids are kept so unticking undoes it.
-  const [allFor, setAllFor] = useState<{ search: string; ids: string[] } | null>(null);
+  const [allFor, setAllFor] = useState<{ list: string; ids: string[] } | null>(null);
   // One message, up to three languages (#1165). The ready-made templates already
   // exist in EN/TR/DE, but only the sender's locale was ever used — so a group of
   // mentees who do not all read the same language got whichever one the sender's
@@ -104,9 +116,11 @@ export function TargetedEmailComposer({ templates }: { templates: Record<Locale,
     (extra: Record<string, string>) => {
       const params = new URLSearchParams({ view: 'recipients', ...extra });
       if (serverSearch) params.set('search', serverSearch);
+      if (pairs !== 'ALL') params.set('status', pairs);
+      if (program) params.set('program', program);
       return `/api/mentorship?${params}`;
     },
-    [serverSearch]
+    [serverSearch, pairs, program]
   );
 
   useEffect(() => {
@@ -136,13 +150,14 @@ export function TargetedEmailComposer({ templates }: { templates: Record<Locale,
     load(1);
   }, [load]);
 
+  const narrowed = !!serverSearch || pairs !== 'ACTIVE' || !!program;
   // The search box re-filters the list in place and moves no focus, so a
   // screen reader hears how many recipients it left (WCAG 4.1.3).
-  useFilterAnnouncement(serverSearch && !listLoading && failedPage === null ? resultCountMessage(t.a11y, total) : null);
+  useFilterAnnouncement(narrowed && !listLoading && failedPage === null ? resultCountMessage(t.a11y, total) : null);
 
   const chosenRelations = Object.values(selected);
   const chosen = chosenRelations.map((r) => r.id);
-  const allChecked = total > 0 && allFor?.search === serverSearch;
+  const allChecked = total > 0 && allFor?.list === listKey;
 
   const toggleAll = async (on: boolean) => {
     if (!on) {
@@ -152,15 +167,15 @@ export function TargetedEmailComposer({ templates }: { templates: Record<Locale,
       return;
     }
     // Ticked at once; the ids follow, and a failed read unticks it again.
-    const forSearch = serverSearch;
-    setAllFor({ search: forSearch, ids: [] });
+    const list = listKey;
+    setAllFor({ list, ids: [] });
     try {
       const res = await fetch(recipientsUrl({ all: '1' }));
       if (!res.ok) throw new Error(String(res.status));
       const data = await res.json();
       const rows = (data.recipients ?? []) as Relation[];
       setSelected((prev) => ({ ...prev, ...Object.fromEntries(rows.map((r) => [r.id, r])) }));
-      setAllFor({ search: forSearch, ids: rows.map((r) => r.id) });
+      setAllFor({ list, ids: rows.map((r) => r.id) });
     } catch {
       setAllFor(null);
       toast(t.common.error, 'error');
@@ -318,10 +333,33 @@ export function TargetedEmailComposer({ templates }: { templates: Record<Locale,
             <CardTitle>{t.mentorEmail.recipients} ({chosen.length}/{total})</CardTitle>
           </CardHeader>
           {failedPage !== null && <LoadErrorLine onRetry={() => void load(failedPage)} testId="email-recipients-load-error" />}
-          {total === 0 && !serverSearch && !listLoading && failedPage === null ? (
-            <p className="text-sm text-gray-400">{t.mentor.noMenteesAssigned}</p>
-          ) : (
             <div className="space-y-1">
+              <div className="mb-2 flex flex-wrap gap-2">
+                <select
+                  aria-label={t.mentorEmail.pairs}
+                  data-testid="email-pairs-filter"
+                  value={pairs}
+                  onChange={(e) => setPairs(e.target.value as PairFilter)}
+                  className="min-w-0 flex-1 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm"
+                >
+                  <option value="ACTIVE">{t.mentorEmail.pairsRunning}</option>
+                  <option value="COMPLETED">{t.mentorEmail.pairsEnded}</option>
+                  <option value="ALL">{t.mentorEmail.pairsAll}</option>
+                </select>
+                {programOptions.items.length > 0 && (
+                  <select
+                    aria-label={t.mentorEmail.program}
+                    data-testid="email-program-filter"
+                    value={program}
+                    onChange={(e) => setProgram(e.target.value)}
+                    className="min-w-0 flex-1 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm"
+                  >
+                    <option value="">{t.mentorEmail.program}: {t.mentorEmail.programAll}</option>
+                    {programOptions.items.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select>
+                )}
+              </div>
+              <OptionsError of={[programOptions]} testId="email-program-error" />
               <input
                 type="search"
                 data-testid="email-recipient-search"
@@ -341,6 +379,9 @@ export function TargetedEmailComposer({ templates }: { templates: Record<Locale,
                 />
                 {t.mentorEmail.selectAll} ({total})
               </label>
+              {total === 0 && !listLoading && failedPage === null && (
+                <p className="py-2 text-sm text-gray-500 dark:text-gray-400">{narrowed ? t.a11y.noResultsShown : t.mentor.noMenteesAssigned}</p>
+              )}
               {relations.map((r) => (
                 <label key={r.id} className="flex items-center gap-2 text-sm py-1">
                   <input
@@ -384,7 +425,6 @@ export function TargetedEmailComposer({ templates }: { templates: Record<Locale,
                 </button>
               )}
             </div>
-          )}
           {breakdown.length > 0 && (
             <div
               data-testid="recipient-languages"

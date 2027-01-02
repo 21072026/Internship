@@ -279,7 +279,7 @@ const messages: typeof en = {
     title: 'Duyurular',
     emailSubject: 'Duyuru',
     emailOpenLink: 'Duyuru bağlantısını aç',
-    subtitle: 'Tüm aktif kullanıcılara bir mesaj yayınla',
+    subtitle: 'Herkese ya da yalnızca seçtiğin kişilere yaz',
     newAnnouncement: 'Yeni duyuru',
     message: 'Mesaj',
     messagePlaceholder: 'Herkesin bilmesini istediğin şey nedir?',

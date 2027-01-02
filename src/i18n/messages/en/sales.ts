@@ -413,6 +413,12 @@ const messages = {
     },
   },
   mentorEmail: {
+    pairs: 'Pairs',
+    pairsRunning: 'Current mentees',
+    pairsEnded: 'Former mentees',
+    pairsAll: 'Current and former',
+    program: 'Programme',
+    programAll: 'All',
     searchRecipients: 'Search recipients',
     title: 'Email mentees',
     subtitle: 'Send a message to one or more of your mentees',

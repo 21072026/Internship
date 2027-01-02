@@ -57,7 +57,7 @@ test('meetings page does not flash empty states while mentorship data is loading
     let markRequestStarted!: () => void;
     const requestStarted = new Promise<void>((resolve) => { markRequestStarted = resolve; });
     const release = new Promise<void>((resolve) => { releaseRequest = resolve; });
-    await page.route('**/api/mentorship', async (route) => {
+    await page.route(/\/api\/mentorship(\?|$)/, async (route) => {
       markRequestStarted();
       await release;
       await route.continue();
@@ -100,7 +100,7 @@ test('meetings page shows an error instead of empty states when an API request f
 
   try {
     await signInAndSettle(page, mentorEmail, 'Pass1234!', '/mentor');
-    await page.route('**/api/mentorship', (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"test"}' }));
+    await page.route(/\/api\/mentorship(\?|$)/, (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"test"}' }));
     await page.goto('/mentor/meetings');
 
     await expect(page.getByTestId('meetings-load-error')).toBeVisible();

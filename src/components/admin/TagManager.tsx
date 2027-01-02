@@ -3,7 +3,7 @@
 import { fieldKeys } from '@/components/ui/fieldKeys';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Check, GitMerge, Loader2, Pencil, Trash2, X } from 'lucide-react';
+import { Check, GitMerge, Loader2, Megaphone, Pencil, Trash2, X } from 'lucide-react';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useT } from '@/i18n/client';
 import { MAX_TAGS_PER_ORG, isValidTagName } from '@/lib/tags';
@@ -238,6 +238,9 @@ export function TagManager() {
                       </>
                     ) : (
                       <>
+                        {row.usageCount > 0 && <May permission="content.write" wholeOrg><Link href={`/admin/announcements?tag=${encodeURIComponent(row.id)}`} data-testid={`tag-announce-${row.id}`} aria-label={`${m.writeTo}: ${row.name}`} title={m.writeTo} className="rounded p-1.5 text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800">
+                          <Megaphone className="h-4 w-4" />
+                        </Link></May>}
                         <May permission="content.write"><button type="button" onClick={() => startEdit(row)} data-testid={`tag-edit-${row.id}`} aria-label={m.rename} className="rounded p-1.5 text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800">
                           <Pencil className="h-4 w-4" />
                         </button></May>

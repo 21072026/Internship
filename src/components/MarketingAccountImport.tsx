@@ -13,6 +13,7 @@
 //     has been previewed, so what is written is what was read on screen;
 //   • Apply asks once — there is no un-import (docs/marketing-import.md).
 
+import { TagImported } from '@/components/admin/TagImported';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/Button';
@@ -53,6 +54,8 @@ interface Report {
     trialEnd: Record<'file' | 'kept' | 'default' | 'missing', number>;
   };
   rows: ReportRow[];
+  /** The leads an apply added. */
+  createdIds?: string[];
   /** Stage key → its name, for the notes that name stages. */
   stageLabels?: Record<string, string>;
   /** Who owns the rows that name no owner_email — resolved by the server, the same way for the preview and the apply. */
@@ -295,6 +298,7 @@ export function MarketingAccountImport({
               <Link href="/admin/companies" className="inline-flex min-h-[44px] items-center text-sm text-blue-600 hover:underline dark:text-blue-400">{m.nextCompanies}</Link>
             </nav>
           )}
+          {!!report.createdIds?.length && <TagImported key={report.createdIds[0]} ids={report.createdIds} />}
 
           {report.dryRun && (report.metrics?.withoutStage ?? 0) > 0 && report.stageLabels && (
             <div className="rounded-lg border border-amber-300 p-3 dark:border-amber-700">

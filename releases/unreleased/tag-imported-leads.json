@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **An imported account list can be tagged too**: the leads a marketing import added take one tag, like imported people.",
+  "notes": {
+    "en": [
+      "Leads added by an account import can now be given one tag and opened as a list."
+    ],
+    "tr": [
+      "Hesap içe aktarımıyla gelen müşteri adaylarına da artık ortak bir etiket verilip hepsi birlikte açılabiliyor."
+    ],
+    "de": [
+      "Leads aus einem Account-Import können jetzt ebenfalls einen gemeinsamen Tag bekommen und zusammen geöffnet werden."
+    ]
+  }
+}

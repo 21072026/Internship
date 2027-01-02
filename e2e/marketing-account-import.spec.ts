@@ -60,6 +60,7 @@ async function cleanupOrg(orgId: string, emails: string[]) {
   await prisma.activityLog.deleteMany({ where: { targetId: orgId } }).catch(() => {});
   await prisma.pipelineStage.deleteMany({ where: { orgId } }).catch(() => {});
   await prisma.setting.deleteMany({ where: { orgId } }).catch(() => {});
+  await prisma.tag.deleteMany({ where: { orgId } }).catch(() => {});
   await prisma.organization.delete({ where: { id: orgId } }).catch(() => {});
 }
 
@@ -276,6 +277,11 @@ test('a contact export of another CRM: names in two columns, the owner by name, 
     await acceptConfirmDialog(page);
     await expect(report).toHaveAttribute('data-dry-run', 'false', { timeout: 30_000 });
     await expect(page.getByTestId('marketing-import-next').getByRole('link')).toHaveCount(2);
+    // The one lead it added takes a tag, to be found again as this list.
+    await page.getByTestId('import-tag-name').fill('Trade fair');
+    await page.getByTestId('import-tag-add').click();
+    await expect(page.getByTestId('import-tag')).toContainText('Tagged “Trade fair”: 1');
+    expect(await prisma.userTag.count({ where: { tag: { orgId: org.id, name: 'Trade fair' } } })).toBe(1);
     const company = await prisma.company.findFirstOrThrow({
       where: { orgId: org.id },
       select: { contactName: true, contactPosition: true, contacts: { select: { name: true, position: true, orgId: true } } },

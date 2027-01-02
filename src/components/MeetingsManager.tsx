@@ -125,7 +125,8 @@ export function MeetingsManager() {
     setLoading(true);
     setLoadError(false);
     try {
-      const [r1, r2] = await Promise.all([fetch('/api/mentorship'), fetch('/api/meetings')]);
+      // Running pairs only: the list is who to invite, and "all" reached former mentees too.
+      const [r1, r2] = await Promise.all([fetch('/api/mentorship?status=ACTIVE'), fetch('/api/meetings')]);
       if (!r1.ok || !r2.ok) throw new Error('Failed to load meetings data');
 
       const [relationsData, meetingsData] = await Promise.all([r1.json(), r2.json()]);

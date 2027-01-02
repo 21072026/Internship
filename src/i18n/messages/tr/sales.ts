@@ -388,6 +388,12 @@ const messages: typeof en = {
     },
   },
   mentorEmail: {
+    pairs: 'Eşleştirmeler',
+    pairsRunning: 'Şu anki menteeler',
+    pairsEnded: 'Eski menteeler',
+    pairsAll: 'Şu anki ve eski menteeler',
+    program: 'Program',
+    programAll: 'Tümü',
     searchRecipients: 'Alıcılarda ara',
     title: 'Mentee’lere e-posta',
     subtitle: 'Bir veya birden çok mentee’ne mesaj gönder',

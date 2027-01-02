@@ -418,6 +418,7 @@ const messages = {
     errors: { before_current: 'That date is before the version now in force, so the new one would never apply. Choose a later date or leave it empty.', unchanged: 'The text is the same as in the newest version. Change it, or enter a date from which it has to be accepted again.', body_required: 'Write the agreement in at least one language.', authoritative_missing: 'The binding language needs a text.', invalid: 'Check the fields and try again.', generic: 'Something went wrong. Try again.' },
   },
   cohorts: {
+    writeTo: 'Write an announcement',
     running: 'Running',
     archive: 'Archive',
     archiveIt: 'Archive: no longer offered for new work',

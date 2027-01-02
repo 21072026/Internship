@@ -197,7 +197,7 @@ export function DocumentRequirementsAdmin() {
           {requirement.approvalMode && requirement.approvalMode !== 'NONE' && <Badge variant="purple">{d.approvalModes[requirement.approvalMode as keyof typeof d.approvalModes] ?? requirement.approvalMode}</Badge>}
           {requirement.mandatory && <Badge variant="warning">{d.mandatory}</Badge>}
           <span className="text-xs text-gray-500">#{requirement.order}</span>
-          <div className="ml-auto flex gap-2"><May permission="content.write"><Button size="sm" variant="outline" onClick={() => edit(requirement)}>{d.edit}</Button>
+          <div className="ml-auto flex flex-wrap justify-end gap-2"><May permission="content.write"><Button size="sm" variant="outline" onClick={() => edit(requirement)}>{d.edit}</Button>
             <Button size="sm" variant="outline" onClick={() => toggle(requirement)}>{requirement.active ? d.disable : d.enable}</Button>
             <Button size="sm" variant="outline" onClick={() => remove(requirement)} data-testid={`requirement-delete-${requirement.key}`}>{t.common.delete}</Button></May></div>
         </div>)}

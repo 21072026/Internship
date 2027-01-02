@@ -38,6 +38,18 @@ test.describe('first destination', () => {
     }
   });
 
+  test.beforeAll(async () => {
+    // Re-matched 89 days ago and still in the programme: nothing ended for them.
+    const email = uniqueEmail('od-rematched');
+    mentees.push(email);
+    const id = (await seedUser(email, PW, 'MENTEE', `OD Rematched ${stamp}`, orgId)).id;
+    const first = await prisma.mentorshipRelation.findFirstOrThrow({ where: { orgId }, select: { mentorId: true } });
+    const closed = await prisma.mentorshipRelation.create({
+      data: { orgId, mentorId: first.mentorId, menteeId: id, status: 'COMPLETED', lifecycleState: 'ENDED_REASSIGNED', completedAt: new Date(Date.now() - 89 * DAY) },
+    });
+    await prisma.mentorshipRelation.create({ data: { orgId, mentorId: first.mentorId, menteeId: id, previousRelationId: closed.id } });
+  });
+
   test.afterAll(async () => {
     await prisma.emailLog.deleteMany({ where: { to: { in: mentees } } });
     await prisma.survey.deleteMany({ where: { orgId } });

@@ -388,6 +388,12 @@ const messages: typeof en = {
     },
   },
   mentorEmail: {
+    pairs: 'Paare',
+    pairsRunning: 'Aktuelle Mentees',
+    pairsEnded: 'Frühere Mentees',
+    pairsAll: 'Aktuelle und frühere',
+    program: 'Programm',
+    programAll: 'Alle',
     searchRecipients: 'Empfänger suchen',
     title: 'Mentees per E-Mail erreichen',
     subtitle: 'Sende eine Nachricht an einen oder mehrere deiner Mentees',

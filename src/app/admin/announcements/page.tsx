@@ -99,6 +99,18 @@ export default function AdminAnnouncementsPage() {
   const [email, setEmail] = useState(false);
   // Who it is for and when (#1721): criteria, never a list of people.
   const [audience, setAudience] = useState<Audience>({});
+  // `?cohort=` / `?tag=`: a cohort's menu and the tag list open the form already
+  // addressed. It goes at once, so a reload does not undo a later choice.
+  useEffect(() => {
+    const asked = new URLSearchParams(window.location.search);
+    const cohort = asked.get('cohort');
+    const tag = asked.get('tag');
+    if (!cohort && !tag) return;
+    setAudience({ ...(cohort ? { cohortIds: [cohort] } : {}), ...(tag ? { tagIds: [tag] } : {}) });
+    asked.delete('cohort');
+    asked.delete('tag');
+    window.history.replaceState(null, '', `${window.location.pathname}${asked.size ? `?${asked}` : ''}`);
+  }, []);
   const [scheduleAt, setScheduleAt] = useState('');
   const [image, setImage] = useState<{ file: File; url: string } | null>(null);
   const [sending, setSending] = useState(false);

@@ -38,9 +38,12 @@ import { BoardOwnerFilter } from '@/components/board/BoardOwnerFilter';
 import { matchesSearch } from '@/lib/searchText';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
+import { useLatestRequest } from '@/lib/useLatestRequest';
 import { OptionsError } from '@/components/ui/OptionsError';
 import { interpolate } from '@/lib/interpolate';
-import { useStaffOptions } from '@/lib/useOptions';
+import { useOptions, useStaffOptions } from '@/lib/useOptions';
+import { UNASSIGNED_PROGRAM } from '@/lib/programFilterRule';
+import { NoMatches } from '@/components/ui/NoMatches';
 
 interface Relation {
   id: string;
@@ -102,9 +105,22 @@ export default function AdminBoardPage() {
   // sent to the server so counts and paging match what is on screen.
   const ownerOptions = useStaffOptions();
   const [owners, setOwnersState] = useState<string[]>([]);
+  // The programme filter, as on the mentorship list: in the address and on the
+  // server too. MARKETING has no programmes, so nothing is asked for there.
+  const programOptions = useOptions<{ id: string; name: string }>(isMarketing ? null : '/api/cohorts', 'cohorts');
+  const [program, setProgramState] = useState('');
   useEffect(() => {
-    const fromUrl = new URLSearchParams(window.location.search).get('owners');
+    const params = new URLSearchParams(window.location.search);
+    const fromUrl = params.get('owners');
     if (fromUrl) setOwnersState(fromUrl.split(',').filter(Boolean));
+    if (!isMarketing) setProgramState(params.get('program') ?? '');
+  }, [isMarketing]);
+  const setProgram = useCallback((id: string) => {
+    setProgramState(id);
+    const url = new URL(window.location.href);
+    if (id) url.searchParams.set('program', id);
+    else url.searchParams.delete('program');
+    window.history.replaceState(window.history.state, '', url);
   }, []);
   const setOwners = useCallback((ids: string[]) => {
     setOwnersState(ids);
@@ -132,13 +148,20 @@ export default function AdminBoardPage() {
       const params = new URLSearchParams({ view: 'board', ...extra });
       if (serverSearch) params.set('search', serverSearch);
       if (owners.length) params.set('owners', owners.join(','));
+      if (program) params.set('program', program);
       return `/api/mentorship?${params}`;
     },
-    [serverSearch, owners]
+    [serverSearch, owners, program]
   );
 
+  const beginRead = useLatestRequest();
   const fetchRelations = useCallback(async () => {
+    const isLatest = beginRead();
     const got = await loadJson<{ relations?: Relation[]; counts?: Record<string, number> }>(boardUrl());
+    // The page reads once before the address is applied: the whole board must not land on the filtered one.
+    if (!isLatest()) return;
+    // The programme in the address is gone (deleted, or another tenant's): show the whole board.
+    if (got.state === 'closed' && program) { setProgram(''); return; }
     setLoading(false);
     setFailed(got.state !== 'ok');
     // The cards already on screen stay; an empty board would read as "nobody here".
@@ -147,7 +170,7 @@ export default function AdminBoardPage() {
     setRelations(data.relations ?? []);
     setCounts(data.counts ?? {});
     setPagesLoaded({});
-  }, [boardUrl]);
+  }, [boardUrl, program, setProgram, beginRead]);
 
   // One more page of one column, appended without duplicates (a card moved in
   // meanwhile may already be on screen).
@@ -455,15 +478,30 @@ export default function AdminBoardPage() {
         <SavedViews
           storageKey="board-views"
           surface="board"
-          current={{ search, hideEmpty: hideEmpty ? 'true' : 'false', owners: owners.join(',') }}
+          current={{ search, hideEmpty: hideEmpty ? 'true' : 'false', owners: owners.join(','), program }}
           onApply={(f) => {
             setSearch(f.search || '');
             setHideEmpty(f.hideEmpty === 'true');
             setOwners((f.owners || '').split(',').filter(Boolean));
+            setProgram(f.program || '');
           }}
         />
         <OptionsError of={[ownerOptions]} />
         <BoardOwnerFilter options={ownerOptions.items} selected={owners} onChange={setOwners} />
+        <OptionsError of={[programOptions]} testId="board-program-error" />
+        {programOptions.items.length > 0 && (
+          <select
+            aria-label={t.adminBoard.programFilter}
+            data-testid="board-program-filter"
+            value={program}
+            onChange={(e) => setProgram(e.target.value)}
+            className="max-w-56 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm"
+          >
+            <option value="">{t.adminBoard.programFilter}: {t.adminBoard.allPrograms}</option>
+            {programOptions.items.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            <option value={UNASSIGNED_PROGRAM}>{t.adminBoard.noProgram}</option>
+          </select>
+        )}
         <label className="flex items-center gap-2 text-sm text-gray-600">
           <input type="checkbox" data-testid="board-hide-empty" checked={hideEmpty} onChange={(e) => setHideEmpty(e.target.checked)} />
           {t.adminBoard.hideEmpty}
@@ -480,7 +518,9 @@ export default function AdminBoardPage() {
       </div>
       {leadHandoff.strip}
 
-      {failed && totalCount === 0 ? null : totalCount === 0 && !serverSearch ? (
+      {failed && totalCount === 0 ? null : totalCount === 0 && !serverSearch && (owners.length > 0 || program) ? (
+        <Card><NoMatches onClear={() => { setOwners([]); setProgram(''); }} /></Card>
+      ) : totalCount === 0 && !serverSearch ? (
         /* Day one for a whole tenant: no mentorships at all, so no board. The
            step that fills it is inviting people, which is an admin route. */
         <Card>

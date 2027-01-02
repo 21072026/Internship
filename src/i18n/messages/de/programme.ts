@@ -420,6 +420,7 @@ const messages: typeof en = {
     errors: { before_current: 'Dieses Datum liegt vor der geltenden Version, die neue würde nie gelten. Wähle ein späteres Datum oder lass das Feld leer.', unchanged: 'Der Text ist derselbe wie in der neuesten Version. Ändere ihn oder gib ein Datum ein, ab dem er neu bestätigt werden muss.', body_required: 'Schreib die Vereinbarung in mindestens einer Sprache.', authoritative_missing: 'Die verbindliche Sprache braucht einen Text.', invalid: 'Prüfe die Felder und versuch es erneut.', generic: 'Etwas ist schiefgelaufen. Versuch es erneut.' },
   },
   cohorts: {
+    writeTo: 'Ankündigung schreiben',
     running: 'Laufend',
     archive: 'Archiv',
     archiveIt: 'Archivieren: wird für Neues nicht mehr angeboten',

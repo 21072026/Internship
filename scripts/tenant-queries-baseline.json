@@ -837,10 +837,6 @@
       "count": 1,
       "reason": "Returns the ids of the orgs that hold a feature, for schedulers that then work org by org."
     },
-    "src/lib/surveyCampaigns.ts": {
-      "count": 2,
-      "reason": "`scope` is rowOrgWhere(campaign.orgId): the campaign's own org, the default org for a row with none."
-    },
     "src/lib/tenantAdmins.ts": {
       "count": 3,
       "reason": "tenantAdminWhereFor(orgId) is the org filter of the first two; activeAdminsByOrg() returns every org's admins already grouped by org, for the digests."
