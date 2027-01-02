@@ -140,7 +140,7 @@ const messages: typeof en = {
       none: 'Dışarıdan davet edilen yok.',
       invited: '{n} dış katılımcı davet edildi.',
       addFailed: 'Davet gönderilemedi.',
-      removeConfirm: '{email} adresinin daveti geri alınsın mı? Bağlantısı çalışmayı bırakır.',
+      removeConfirm: '{email} adresinin daveti geri alınsın mı? Bağlantısı çalışmayı bırakır, kendisine e-postayla haber verilir.',
       addLater: 'Dış katılımcı davet et',
       send: 'Daveti gönder',
       withdraw: 'Geri al',

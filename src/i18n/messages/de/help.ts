@@ -813,6 +813,7 @@ const messages: typeof en = {
         title: 'Vielen Personen schreiben',
         body: [
           '„Ankündigungen“ erscheinen in der App und auf Wunsch auch per E-Mail. Der „Newsletter“ geht per E-Mail raus, und nur an Personen, die ihn nicht abbestellt haben. Ein versendeter Newsletter lässt sich weder ändern noch löschen; lies deshalb zuerst die Vorschau.',
+          'Um bestimmten Mentees zu schreiben, hake sie unter „Kandidaten“ an und wähle „E-Mail schreiben“. Das Formular zeigt vor dem Senden, wie die Nachricht zu lesen sein wird. Deine eigenen Texte dafür stehen unter „Vorlagen“.',
           '„Umfragen“ bitten zu einem festen Zeitpunkt um Feedback, zum Beispiel wenn eine Phase erreicht ist. Unter „Versand“ siehst du, was wann rausgeht, und kannst es pausieren.',
         ],
       },

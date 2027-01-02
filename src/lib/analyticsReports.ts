@@ -12,6 +12,7 @@
 // Who may see the result (role, ADVANCED_ANALYTICS, the `mentorship`
 // capability) is still each CALLER's decision — nothing here gates.
 
+import { isCurrentLink } from '@/lib/dealChainWhere';
 import { CONTACT_INTERACTION_WHERE } from '@/lib/interactionOutcome';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
@@ -115,7 +116,7 @@ function comparisonRow(
   // One row per deal (#4274): the counts read each hand-over chain's newest
   // link. Interactions and the days to the outcome stay on the link they were
   // recorded on, so those two still read every relation.
-  const current = relations.filter((r) => r.nextRelations.length === 0 || r.lifecycleState === 'ENDED_CHURNED');
+  const current = relations.filter(isCurrentLink);
   const total = current.length;
   // Callers pass PLACEMENT relations only (#1504). A finished relation whose
   // hire is not ours is neither a hire nor still in progress: it finished.

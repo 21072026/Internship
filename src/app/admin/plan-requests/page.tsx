@@ -13,6 +13,7 @@ import { Badge } from '@/components/ui/Badge';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT } from '@/i18n/client';
+import { useToast } from '@/components/ui/Toast';
 import { adminFailure } from '@/lib/adminFailure';
 import { ListCapNote } from '@/components/ui/ListCapNote';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
@@ -44,6 +45,7 @@ type Filter = 'NEW' | 'ALL';
 
 export default function PlanRequestsPage() {
   const t = useT();
+  const toast = useToast();
   const p = t.planRequests;
   const { values, set } = useListState({ status: 'NEW' });
   const filter = knownValue<Filter>(values.status, ['NEW', 'ALL'], 'NEW');
@@ -53,7 +55,6 @@ export default function PlanRequestsPage() {
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [discount, setDiscount] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState<string | null>(null);
-  const [flash, setFlash] = useState<string | null>(null);
 
   const [limit, setLimit] = useState(100);
   const [hasMore, setHasMore] = useState(false);
@@ -83,7 +84,6 @@ export default function PlanRequestsPage() {
 
   const act = async (row: Row, action: 'apply' | 'reject') => {
     setBusy(row.id);
-    setFlash(null);
     try {
       const res = await sendRequest(`/api/admin/plan-requests/${row.id}`, {
         method: 'PATCH',
@@ -95,8 +95,8 @@ export default function PlanRequestsPage() {
         }),
       });
       const d = await res.json().catch(() => ({}));
-      if (res.ok) setFlash(action === 'apply' ? p.applied : p.rejected);
-      else setFlash(d.code === 'note_required' ? p.noteRequired : d.code === 'not_open' ? p.notOpen : adminFailure(res, d, t));
+      if (res.ok) toast(action === 'apply' ? p.applied : p.rejected);
+      else toast(d.code === 'note_required' ? p.noteRequired : d.code === 'not_open' ? p.notOpen : adminFailure(res, d, t), 'error');
       load();
     } finally {
       setBusy(null);
@@ -125,12 +125,6 @@ export default function PlanRequestsPage() {
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{p.title}</h1>
         <p className="text-gray-500 dark:text-gray-400 mt-1">{p.subtitle}</p>
       </div>
-
-      {flash && (
-        <div className="mb-4 rounded-lg border border-gray-200 p-3 text-sm text-gray-800 dark:border-gray-700 dark:text-gray-100" role="status">
-          {flash}
-        </div>
-      )}
 
       <div className="mb-4 flex gap-1 rounded-lg bg-gray-100 dark:bg-gray-800 p-1 max-w-xs" role="tablist" onKeyDown={tabKeys} aria-label={p.title}>
         {(['NEW', 'ALL'] as Filter[]).map((k) => (

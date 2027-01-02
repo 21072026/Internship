@@ -77,6 +77,14 @@ test('the owner sees and opens it without a record there, but cannot give it awa
   await signInAndSettle(page, E.rep, PASSWORD, '/sales');
   await gotoSettled(page, '/sales/accounts');
   await expect(page.getByTestId(`sales-account-owner-${ids.company}`)).toHaveText('You');
+  // Archived, it leaves the list; a search still finds it, marked.
+  await prisma.company.update({ where: { id: ids.company }, data: { archivedAt: new Date() } });
+  await gotoSettled(page, '/sales/accounts');
+  await expect(page.getByTestId('sales-accounts')).toBeVisible();
+  await expect(page.getByTestId(`sales-account-${ids.company}`)).toHaveCount(0);
+  await gotoSettled(page, `/sales/accounts?q=${encodeURIComponent(`AO Quiet ${STAMP}`)}`);
+  await expect(page.getByTestId(`sales-account-${ids.company}`)).toContainText('Archive');
+  await prisma.company.update({ where: { id: ids.company }, data: { archivedAt: null } });
   await gotoSettled(page, `/sales/accounts/${ids.company}`);
   await expect(page.getByTestId('company-detail-owner')).toContainText(`AO Rep ${STAMP}`);
   await expect(page.getByTestId('account-owner-form')).toHaveCount(0);

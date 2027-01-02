@@ -269,7 +269,6 @@ const messages: typeof en = {
     },
     alreadyMentoredOffer: 'Bu kişinin mentoru zaten {mentor}. İkinci bir mentorluk açmak yerine mentorunu değiştir.',
     changeInstead: 'Bunun yerine mentoru değiştir',
-    dismiss: 'Kapat',
   },
   // Zamanlanmış rapor gönderimi (#1905): e-posta ve tek tıkla çıkış.
   // Gecelik ilişki sağlığı özeti (#1901): AT_RISK'e geçen eşleşmeler.

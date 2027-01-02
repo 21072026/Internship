@@ -16,6 +16,7 @@ import { getLastContacts } from '@/lib/lastContact';
 import { openValueText } from '@/lib/openDealValue';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { SalesLeadSearchField } from '@/components/sales/SalesLeadSearchField';
+import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { marketingEmailPermissionFilter } from '@/lib/contactPermission';
@@ -63,6 +64,9 @@ export default async function SalesAccountsPage({
   const own = withinTenant({ mentorId: session.user.id }, tenant);
   const mine = myAccountsWhere(session.user.id, tenant);
   const and: Prisma.CompanyWhereInput[] = [mine];
+  // An account the admin archived leaves the list, unless the rep still has an
+  // open deal there. A search finds it, marked, so nobody types it in again.
+  if (!q) and.push({ OR: [{ archivedAt: null }, { mentorships: { some: withinTenant({ mentorId: session.user.id, status: 'ACTIVE' as const }, tenant) } }] });
   if (q) {
     and.push(
       searchWhere<Prisma.CompanyWhereInput>(q, (text) => [
@@ -101,6 +105,7 @@ export default async function SalesAccountsPage({
       id: true,
       name: true,
       industry: true,
+      archivedAt: true,
       contactEmail: true,
       accountOwner: { select: { id: true, orgId: true, fullName: true } },
       contactPermissions: EMAIL_PERMISSION,
@@ -216,6 +221,7 @@ export default async function SalesAccountsPage({
                       <Link href={`/sales/accounts/${c.id}`} className="font-medium text-blue-600 hover:underline">
                         {c.name}
                       </Link>
+                      {c.archivedAt && <Badge className="ml-2">{t.companiesPage.archiving.archive}</Badge>}
                       {c.industry && <span className="block text-xs text-gray-500 sm:hidden">{c.industry}</span>}
                     </td>
                     <td className="hidden py-2 pr-4 text-gray-600 sm:table-cell">{c.industry ?? '—'}</td>

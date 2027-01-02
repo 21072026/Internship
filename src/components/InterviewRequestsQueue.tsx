@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Card } from '@/components/ui/Card';
+import { useToast } from '@/components/ui/Toast';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { CalendarClock } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
@@ -79,10 +80,9 @@ function ScheduleForm({ item, slots, zone, locale, text, onDone }: {
   const [interviewers, setInterviewers] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
+  const toast = useToast();
   const submit = async () => {
     setError('');
-    setNotice('');
     setLinkRefusal(null);
     const slot = choice === 'other' ? parseWallClockInZone(other, timeZone)?.toISOString() : choice;
     if (!slot) { setError(text.errors.saveFailed); return; }
@@ -106,7 +106,8 @@ function ScheduleForm({ item, slots, zone, locale, text, onDone }: {
       if (refusal) { setLinkRefusal(refusal); return; }
       if (!res.ok) { setError(data.code === 'slot_in_past' ? text.errors.slotInPast : apiFailure(res, data, t, { fallback: text.errors.saveFailed })); return; }
       if (Array.isArray(data.rejectedGuests) && data.rejectedGuests.length > 0) {
-        setNotice(text.rejectedGuests.replace('{emails}', data.rejectedGuests.join(', ')));
+        // The form closes with the reload below, so the answer has to outlive it.
+        toast(text.rejectedGuests.replace('{emails}', data.rejectedGuests.join(', ')), 'error');
       }
       await onDone();
       recordChanged();
@@ -155,7 +156,6 @@ function ScheduleForm({ item, slots, zone, locale, text, onDone }: {
       {scored && <ColleagueChecklist legend={t.interviewPanel.interviewers} hint={text.scoreItHint} chosen={interviewers} onChange={setInterviewers} testId="interview-scorers" />}
       {linkRefusal && <LinkRefusalNotice refusal={linkRefusal} />}
       {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
-      {notice && <p role="status" className="text-sm text-amber-700 dark:text-amber-300">{notice}</p>}
       <May permission="company.write"><Button size="sm" loading={busy} onClick={() => void submit()} data-testid="interview-schedule">{text.scheduleConfirm}</Button></May>
     </div>
   );
@@ -205,6 +205,7 @@ const STATUS_CHIPS = ['', 'PENDING', 'APPROVED', 'SCHEDULED', 'DECLINED', 'CANCE
 
 export function InterviewRequestsQueue({ mentor = false }: { mentor?: boolean }) {
   const t = useT();
+  const toast = useToast();
   const locale = useLocale();
   const text = t.interviewRequests;
   // In the address (docs/lists.md).
@@ -224,7 +225,6 @@ export function InterviewRequestsQueue({ mentor = false }: { mentor?: boolean })
   // the list is fetched in an effect, so no date exists in the server-rendered
   // HTML for a client re-render to disagree with.
   const [timezone, setTimezone] = useState<string | null>(null);
-  const [error, setError] = useState('');
   const [decliningId, setDecliningId] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
   const beginRequest = useLatestRequest();
@@ -254,7 +254,6 @@ export function InterviewRequestsQueue({ mentor = false }: { mentor?: boolean })
   const total = Object.values(counts).reduce((n, c) => n + c, 0);
   const decide = async (id: string, action: 'approve' | 'decline', declineReasonCode?: string, declineNote?: string) => {
     setSavingId(id);
-    setError('');
     try {
       const res = await sendRequest(`/api/interview-requests/${id}`, {
         method: 'PATCH',
@@ -265,7 +264,7 @@ export function InterviewRequestsQueue({ mentor = false }: { mentor?: boolean })
         }),
       });
       if (!res.ok) {
-        setError(apiFailure(res, await res.json().catch(() => null), t, { fallback: text.errors.saveFailed }));
+        toast(apiFailure(res, await res.json().catch(() => null), t, { fallback: text.errors.saveFailed }), 'error');
         return;
       }
       setDecliningId(null);
@@ -299,7 +298,6 @@ export function InterviewRequestsQueue({ mentor = false }: { mentor?: boolean })
           />
         </div>
       )}
-      {error && <p role="alert" className="mb-3 text-sm text-red-600 dark:text-red-400">{error}</p>}
       {loadFailed && <LoadErrorCard onRetry={() => void load()} title={text.errors.loadFailed} testId="interview-requests-error" />}
       {items === null ? (
         !loadFailed && <PageLoading label={t.common.loading} />

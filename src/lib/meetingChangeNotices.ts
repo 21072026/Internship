@@ -248,3 +248,31 @@ export async function noticeMeetingsCancelled(ids: string[], actorId: string, re
     );
   }
 }
+
+/** One guest as the meeting holds them now; read before the row is taken away. */
+export async function guestToTell(meetingId: string, guestId: string) {
+  const [row] = await loadRows([meetingId]);
+  const guest = await prisma.meetingGuest.findFirst({ where: { id: guestId, meetingId }, select: { email: true, name: true, rsvp: true } });
+  return row && guest ? { row, guest } : null;
+}
+
+/** A guest taken off a meeting that still takes place: told once, and off their calendar. */
+export async function noticeGuestWithdrawn({ row, guest }: NonNullable<Awaited<ReturnType<typeof guestToTell>>>) {
+  // Whoever said no already has it off their calendar.
+  if (guest.rsvp === 'DECLINED') return;
+  const organizer = await organizerOf(row);
+  await attempt('guestMail', () =>
+    sendMeetingGuestCancelledEmail({
+      to: guest.email,
+      name: guest.name,
+      title: row.title,
+      scheduledAt: row.scheduledAt,
+      organizerTimeZone: organizer.zone,
+      organizerName: organizer.name,
+      locale: organizer.locale,
+      orgId: organizer.orgId,
+      calendar: calendarOf(row),
+      withdrawn: true,
+    }),
+  );
+}

@@ -572,6 +572,8 @@ const messages = {
       cancelledSubject: 'Cancelled: {title}',
       cancelledBody: 'This meeting has been called off.',
       guestCancelledBody: '{organizer} called off the meeting you were invited to.',
+      withdrawnSubject: 'No longer invited: {title}',
+      guestWithdrawnBody: 'Your invitation to this meeting was withdrawn. You do not need to do anything, and the link in the invitation no longer works.',
       plannedFor: 'It was planned for:',
       reason: 'Reason:',
     },

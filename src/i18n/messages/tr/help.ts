@@ -813,6 +813,7 @@ const messages: typeof en = {
         title: 'Birçok kişiye yazmak',
         body: [
           '“Duyurular” uygulamada görünür, işaretlersen e-postayla da gider. “Bülten” e-postayla ve yalnızca abonelikten çıkmamış kişilere gider. Gönderilmiş bülten değiştirilemez ve silinemez; önce önizlemeyi oku.',
+          'Belirli menteelere yazmak için “Adaylar” sayfasında onları işaretle ve “E-posta yaz” de. Form, göndermeden önce mesajın nasıl okunacağını gösterir. Kendi metinlerin “Şablonlar” altındadır.',
           '“Anketler” belirli bir anda geri bildirim ister, örneğin bir aşamaya gelindiğinde. “Gönderimler” altında neyin ne zaman gittiğini görür, istersen duraklatırsın.',
         ],
       },

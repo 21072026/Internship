@@ -1,6 +1,7 @@
 'use client';
 
 import { fieldKeys } from '@/components/ui/fieldKeys';
+import { useToast } from '@/components/ui/Toast';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { knownValue } from '@/lib/listUrlState';
 import { useListState } from '@/lib/useListState';
@@ -145,6 +146,7 @@ function errorText(m: ReturnType<typeof useT>['skillAdmin'], code: string | unde
 function Vocabulary() {
   const mayWrite = useMay('content.write');
   const t = useT();
+  const toast = useToast();
   const nf = useNumberFormat();
   const m = t.skillAdmin;
   const [rows, setRows] = useState<SkillRow[]>([]);
@@ -156,7 +158,6 @@ function Vocabulary() {
   const { q } = values;
   const status = knownValue(values.status, STATUS_FILTERS, 'ACTIVE');
   const [visible, setVisible] = useState(PAGE);
-  const [error, setError] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
 
@@ -208,12 +209,11 @@ function Vocabulary() {
 
   const call = async (id: string, url: string, init: RequestInit) => {
     setBusy(id);
-    setError('');
     try {
       const res = await sendRequest(url, { headers: { 'Content-Type': 'application/json' }, ...init });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(errorText(m, body?.code));
+        toast(errorText(m, body?.code), 'error');
         return null;
       }
       load();
@@ -226,7 +226,6 @@ function Vocabulary() {
   const open = (row: SkillRow, kind: NonNullable<Panel>['kind']) => {
     if (panel?.id === row.id && panel.kind === kind) return setPanel(null);
     setPanel({ id: row.id, kind });
-    setError('');
     if (kind === 'edit') setDraft({ labelEn: row.labelEn, labelTr: row.labelTr, labelDe: row.labelDe, category: row.category ?? '' });
     if (kind === 'alias') setAliasDraft('');
     if (kind === 'merge') {
@@ -311,11 +310,6 @@ function Vocabulary() {
       <p className="mb-3 text-xs text-gray-500 dark:text-gray-400" data-testid="skill-admin-count">
         {counter} · {interpolate(m.showing, { n: String(total) })}
       </p>
-      {error && (
-        <p role="alert" data-testid="skill-admin-error" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
-          {error}
-        </p>
-      )}
 
       {loading && rows.length === 0 ? (
         <p className="text-sm text-gray-400">{m.loading}</p>
@@ -641,8 +635,7 @@ function Queue() {
   const [busy, setBusy] = useState<string | null>(null);
   const [aliasFor, setAliasFor] = useState<string | null>(null);
   const [aliasTarget, setAliasTarget] = useState('');
-  const [notice, setNotice] = useState('');
-  const [error, setError] = useState('');
+  const toast = useToast();
 
   const [failed, setFailed] = useState(false);
   const load = useCallback(() => {
@@ -657,8 +650,6 @@ function Queue() {
 
   const decide = async (term: QueueTerm, body: Record<string, string>) => {
     setBusy(term.id);
-    setError('');
-    setNotice('');
     try {
       const res = await sendRequest(`/api/admin/skills/unmapped/${term.id}`, {
         method: 'POST',
@@ -666,9 +657,9 @@ function Queue() {
         body: JSON.stringify(body),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) return setError(errorText(m, data?.code));
+      if (!res.ok) return toast(errorText(m, data?.code), 'error');
       setAliasFor(null);
-      setNotice(interpolate(m.queueDone, { term: term.term, n: String(data.linkedUsers ?? 0) }));
+      toast(interpolate(m.queueDone, { term: term.term, n: String(data.linkedUsers ?? 0) }));
       load();
     } finally {
       setBusy(null);
@@ -686,8 +677,6 @@ function Queue() {
   return (
     <div>
       <p className="mb-3 max-w-3xl text-sm text-gray-500 dark:text-gray-400">{m.queueHint}</p>
-      {notice && <p role="status" data-testid="skill-queue-notice" className="mb-3 text-sm text-green-700 dark:text-green-300">{notice}</p>}
-      {error && <p role="alert" data-testid="skill-queue-error" className="mb-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
       {failed ? (
         <LoadErrorLine onRetry={load} />
       ) : terms.length === 0 ? (

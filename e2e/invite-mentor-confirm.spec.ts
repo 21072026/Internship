@@ -39,7 +39,7 @@ test('inviting a mentee with an available mentor pre-linked skips the dialog and
     await page.getByLabel('Connect to this mentor (optional)').selectOption(mentor.id);
 
     const postRequest = page.waitForRequest((r) => r.method() === 'POST' && r.url().includes('/api/invite'), { timeout: 10_000 });
-    await page.getByRole('button', { name: 'Send Invitation' }).click();
+    await page.getByRole('button', { name: 'Send Invitation', exact: true }).click();
     await postRequest;
     await expect(confirmDialog(page)).toHaveCount(0);
 
@@ -81,7 +81,7 @@ test('inviting a mentee with an at-capacity mentor pre-linked asks for confirmat
     const noRequestYet = page
       .waitForRequest((r) => r.method() === 'POST' && r.url().includes('/api/invite'), { timeout: 2_000 })
       .catch(() => null);
-    await page.getByRole('button', { name: 'Send Invitation' }).click();
+    await page.getByRole('button', { name: 'Send Invitation', exact: true }).click();
     await expect(confirmDialog(page)).toBeVisible();
     await expect(page.locator('#confirm-dialog-message')).toContainText('capacity');
     expect(await noRequestYet).toBeNull();
@@ -93,7 +93,7 @@ test('inviting a mentee with an at-capacity mentor pre-linked asks for confirmat
 
     // Confirm: the same POST now runs and the invitation is created.
     const postRequest = page.waitForRequest((r) => r.method() === 'POST' && r.url().includes('/api/invite'), { timeout: 10_000 });
-    await page.getByRole('button', { name: 'Send Invitation' }).click();
+    await page.getByRole('button', { name: 'Send Invitation', exact: true }).click();
     await acceptConfirmDialog(page);
     await postRequest;
 
@@ -127,7 +127,7 @@ test('inviting a mentee with a not-accepting mentor pre-linked asks for confirma
     await page.getByLabel('Connect to this mentor (optional)').selectOption(mentor.id);
 
     const postRequest = page.waitForRequest((r) => r.method() === 'POST' && r.url().includes('/api/invite'), { timeout: 10_000 });
-    await page.getByRole('button', { name: 'Send Invitation' }).click();
+    await page.getByRole('button', { name: 'Send Invitation', exact: true }).click();
     await expect(confirmDialog(page)).toBeVisible();
     await expect(page.locator('#confirm-dialog-message')).toContainText('not accepting');
     await acceptConfirmDialog(page);

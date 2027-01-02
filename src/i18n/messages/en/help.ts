@@ -820,6 +820,7 @@ const messages = {
         title: 'Writing to many people',
         body: [
           '“Announcements” appear in the app and, if you tick it, also by e-mail. The “Newsletter” goes out by e-mail, only to people who have not unsubscribed. A newsletter that has been sent cannot be changed or deleted, so read the preview first.',
+          'To write to particular mentees, tick them under “Candidates” and choose “Write an e-mail”. The form shows how the message will read before you send it. Your own texts for it are under “Templates”.',
           '“Surveys” ask for feedback at a set moment, for example when a stage is reached. Under “Sending” you see what goes out when, and you can pause it.',
         ],
       },

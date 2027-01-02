@@ -170,7 +170,7 @@ test.describe('sales rep screens: outbox and lead pool', () => {
     await page.getByTestId('confirm-dialog-confirm').click();
     await expect(page.getByTestId(`outbox-row-${mineA.id}`)).toHaveCount(0);
     await expect(page.getByTestId(`outbox-row-${mineB.id}`)).toHaveCount(0);
-    await expect(page.getByTestId('outbox-flash')).toContainText('2');
+    await expect(page.getByTestId('toast-stack')).toContainText('2');
 
     for (const d of [mineA, mineB]) {
       const row = await prisma.outboundDraft.findUniqueOrThrow({ where: { id: d.id } });

@@ -72,7 +72,7 @@ test('a mis-assignment is corrected in place — no closed relation left behind'
     await chooseOption(page, 'change-mentor-select', { value: rightMentor.id, label: rightMentor.fullName });
     await page.getByTestId('change-mentor-reason').selectOption('wrong_assignment');
     await page.getByTestId('change-mentor-submit').click();
-    await expect(page.getByTestId('mentorship-notice')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId('toast-stack')).toContainText(rightMentor.fullName!, { timeout: 15_000 });
 
     // The pairing had nothing recorded under it, so it was corrected in place:
     // one row, the right mentor, still ACTIVE and never marked completed.

@@ -269,7 +269,6 @@ const messages: typeof en = {
     },
     alreadyMentoredOffer: '{mentor} betreut diese Person bereits. Wechsle den Mentor, statt ein zweites Mentoring anzulegen.',
     changeInstead: 'Stattdessen Mentor wechseln',
-    dismiss: 'Schließen',
   },
   // Geplanter Berichtsversand (#1905): die Mail und der Ein-Klick-Ausstieg.
   // Die nächtliche Beziehungs-Health-Übersicht (#1901): Paare, die AT_RISK wurden.

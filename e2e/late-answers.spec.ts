@@ -57,7 +57,7 @@ test.describe('An admin screen shows the answer to the last question', () => {
     await openNewItem(page);
     await main.locator('form input').first().fill('Autumn');
     await main.locator('form button[type="submit"]').click();
-    await expect(page.getByTestId('cohort-clone-notice')).toBeVisible();
+    await expect(page.getByTestId('toast-stack')).toBeVisible();
     // What was typed is still there.
     await expect(main.locator('form input').first()).toHaveValue('Autumn');
   });

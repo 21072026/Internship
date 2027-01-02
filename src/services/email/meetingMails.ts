@@ -642,6 +642,7 @@ export async function sendMeetingGuestCancelledEmail({
   locale,
   orgId,
   calendar,
+  withdrawn = false,
 }: {
   to: string;
   name?: string | null;
@@ -653,6 +654,8 @@ export async function sendMeetingGuestCancelledEmail({
   locale?: string | null;
   orgId?: string | null;
   calendar?: CalendarChange | null;
+  /** The meeting stands; only this guest was taken off it. */
+  withdrawn?: boolean;
 }) {
   const brand = await emailBrand(orgId ?? null);
   const resolved = resolveLocale(locale);
@@ -680,12 +683,12 @@ export async function sendMeetingGuestCancelledEmail({
     category: 'meeting-guest-invite',
     locale: resolved,
     ...(ics ? { attachments: [ics] } : {}),
-    subject: C.cancelledSubject.replace('{title}', title),
+    subject: (withdrawn ? C.withdrawnSubject : C.cancelledSubject).replace('{title}', title),
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
         ${brandHeader(brand, esc(title))}
         ${name ? `<p>${esc(M.greeting.replace('{name}', name))}</p>` : ''}
-        <p>${organizerName ? esc(C.guestCancelledBody).replace('{organizer}', esc(organizerName)) : esc(C.cancelledBody)}</p>
+        <p>${withdrawn ? esc(C.guestWithdrawnBody) : organizerName ? esc(C.guestCancelledBody).replace('{organizer}', esc(organizerName)) : esc(C.cancelledBody)}</p>
         ${scheduledAt ? `<p><strong>${esc(C.plannedFor)}</strong> <s>${esc(formatInTimeZone(scheduledAt, zone, { dateStyle: 'full', timeStyle: 'short' }, dateLocale(resolved)))}</s></p>` : ''}
         ${reason ? `<p><strong>${esc(C.reason)}</strong> ${esc(reason)}</p>` : ''}
         ${scheduledAt ? guestZoneLine(zone, organizerName, resolved) : ''}

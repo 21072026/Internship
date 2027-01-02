@@ -256,7 +256,8 @@ export default function AdminUsersPage() {
     try {
       const res = await sendRequest('/api/admin/users/bench/reinvite', { method: 'POST' });
       const data = await res.json().catch(() => ({}));
-      setBenchNote(res.ok ? t.bench.reinvited.replace('{n}', String(data.reminded ?? 0)) : t.bench.failed);
+      if (res.ok) toast(t.bench.reinvited.replace('{n}', String(data.reminded ?? 0)));
+      else toast(adminFailure(res, data, t, { fallback: t.bench.failed }), 'error');
     } finally {
       setBusyId(null);
     }

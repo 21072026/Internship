@@ -133,7 +133,7 @@ test('cloning a programme copies its configuration and no person, audited, tenan
     await expect(page.getByTestId('cohort-clone-term')).toHaveValue('2027 Spring');
     await page.getByTestId('cohort-clone-name').fill(`Interns UI ${s}`);
     await page.getByTestId('confirm-dialog').getByRole('button', { name: 'Clone', exact: true }).click();
-    await expect(page.getByTestId('cohort-clone-notice')).toHaveText(`Created "Interns UI ${s}".`);
+    await expect(page.getByTestId('toast-stack')).toContainText(`Created "Interns UI ${s}".`);
     const uiClone = await prisma.cohort.findFirstOrThrow({ where: { orgId: org.id, name: `Interns UI ${s}` } });
     await expect(page.getByTestId(`cohort-row-${uiClone.id}`)).toBeVisible();
     expect(await personRows(uiClone.id)).toEqual({ relations: 0, grants: 0, rounds: 0, costs: 0, events: 0, stepRuns: 0 });

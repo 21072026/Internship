@@ -70,7 +70,7 @@ export default function AdminCohortsPage() {
   const [cloning, setCloning] = useState<{ id: string; name: string } | null>(null);
   const [cloneName, setCloneName] = useState('');
   const [cloneTerm, setCloneTerm] = useState('');
-  const [notice, setNotice] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
+  const toast = useToast();
 
   const load = useCallback(async () => {
     const got = await loadJson<{ cohorts?: Cohort[] }>('/api/cohorts');
@@ -87,7 +87,6 @@ export default function AdminCohortsPage() {
   const create = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
-    setNotice(null);
     setSaving(true);
     try {
       const res = await sendRequest('/api/cohorts', {
@@ -100,7 +99,7 @@ export default function AdminCohortsPage() {
         const body = await res.json().catch(() => null);
         const wall = parseGateBody(body);
         setGate(wall);
-        if (!wall) setNotice({ tone: 'error', text: adminFailure(res, body ?? {}, t) });
+        if (!wall) toast(adminFailure(res, body ?? {}, t), 'error');
       }
     } finally {
       setSaving(false);
@@ -122,7 +121,6 @@ export default function AdminCohortsPage() {
     }
   };
 
-  const toast = useToast();
   const archive = async (c: Cohort, archived: boolean) => {
     setSaving(true);
     try {
@@ -149,7 +147,6 @@ export default function AdminCohortsPage() {
     setCloning({ id: c.id, name: c.name });
     setCloneName(suggestCloneName(c.name, t.cohorts.cloneNext));
     setCloneTerm(nextTerm(c.term));
-    setNotice(null);
   };
 
   const confirmClone = async () => {
@@ -163,13 +160,13 @@ export default function AdminCohortsPage() {
       if (res.ok) {
         const body = await res.json();
         setGate(null);
-        setNotice({ tone: 'ok', text: t.cohorts.cloned.replace('{name}', body.cohort?.name ?? cloneName.trim()) });
+        toast(t.cohorts.cloned.replace('{name}', body.cohort?.name ?? cloneName.trim()));
         await load();
       } else {
         const body = await res.json().catch(() => null);
         const g = parseGateBody(body);
         if (g) setGate(g);
-        else setNotice({ tone: 'error', text: t.cohorts.cloneFailed });
+        else toast(t.cohorts.cloneFailed, 'error');
       }
     } finally {
       setSaving(false);
@@ -219,11 +216,6 @@ export default function AdminCohortsPage() {
           <ShieldCheck className="h-4 w-4" /> {t.eligibility.orgLink}</Link></May>
       </div>
       {gate && <UpgradePrompt gate={gate} viewer="admin" className="mb-6" />}
-      {notice && (
-        <p role="status" data-testid="cohort-clone-notice" className={`mb-4 text-sm ${notice.tone === 'ok' ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
-          {notice.text}
-        </p>
-      )}
 
       <May permission="program.write" wholeOrg><NewItemCard item={newItem} title={t.cohorts.newCohort} className="mb-6 max-w-xl">
         <form onSubmit={create} className="flex flex-wrap items-end gap-3">

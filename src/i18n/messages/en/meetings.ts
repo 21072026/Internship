@@ -138,7 +138,7 @@ const messages = {
       none: 'No outside guests invited.',
       invited: 'Invited {n} outside guest(s).',
       addFailed: 'Could not send the invitation.',
-      removeConfirm: 'Withdraw the invitation for {email}? Their link stops working.',
+      removeConfirm: 'Withdraw the invitation for {email}? Their link stops working and they are told by e-mail.',
       addLater: 'Invite an outside guest',
       send: 'Send invitation',
       withdraw: 'Withdraw',

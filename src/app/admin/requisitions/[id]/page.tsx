@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { RecordPager } from '@/components/ui/RecordPager';
+import { useToast } from '@/components/ui/Toast';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -55,12 +56,12 @@ const APPLICANT_PAGE = 50;
 export default function AdminRequisitionDetailPage() {
   const { id } = useParams<{ id: string }>();
   const t = useT();
+  const toast = useToast();
   const text = t.requisitionDetail;
   const [requisition, setRequisition] = useState<Requisition | null>(null);
   const [matches, setMatches] = useState<Load<Match[]> | { state: 'closed' }>({ state: 'loading' });
   const [applicants, setApplicants] = useState<Load<Applicant[]>>({ state: 'loading' });
   const [leftOpen, setLeftOpen] = useState<LeftOpen | null>(null);
-  const [error, setError] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -87,37 +88,36 @@ export default function AdminRequisitionDetailPage() {
   const openEdit = async () => {
     if (!requisition) return;
     setOpening(true);
-    setError('');
     const [one, list] = await Promise.all([
       loadJson<{ requisition: RequisitionRecord }>(`/api/requisitions/${id}`),
       loadJson<{ companies?: RequisitionCompany[]; owners?: RequisitionOwner[] }>(`/api/requisitions?companyId=${requisition.company.id}&pageSize=1`),
     ]);
     setOpening(false);
-    if (one.state !== 'ok' || list.state !== 'ok') setError(t.requisitions.errors.loadFailed);
+    if (one.state !== 'ok' || list.state !== 'ok') toast(t.requisitions.errors.loadFailed, 'error');
     else setForm({ item: one.data.requisition, companies: list.data.companies ?? [], owners: list.data.owners ?? [] });
   };
 
   const shortlist = async (menteeId: string) => {
-    setError(''); setBusy(menteeId);
+    setBusy(menteeId);
     const res = await sendRequest(`/api/requisitions/${id}/shortlist`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ menteeId }) });
     setBusy(null);
     if (!res.ok) {
       const code = (await res.json().catch(() => ({}))).code;
-      setError(code === 'no_consent' ? text.errors.noConsent : code === 'requisition_closed' ? text.errors.closed : code === 'stage_conflict' ? text.errors.conflict : text.errors.failed);
+      toast(code === 'no_consent' ? text.errors.noConsent : code === 'requisition_closed' ? text.errors.closed : code === 'stage_conflict' ? text.errors.conflict : text.errors.failed, 'error');
     }
     await load();
   };
 
   const remove = async (applicant: Applicant, dispositionCode: string) => {
-    setError(''); setBusy(applicant.id);
+    setBusy(applicant.id);
     const res = await sendRequest(`/api/applications/${applicant.id}/stage`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ toStage: 'REJECTED', expectedStage: applicant.stage, dispositionCode }),
     });
     setBusy(null);
-    if (res.status === 409) setError(text.errors.conflict);
-    else if (!res.ok) setError(text.errors.failed);
+    if (res.status === 409) toast(text.errors.conflict, 'error');
+    else if (!res.ok) toast(text.errors.failed, 'error');
     await load();
   };
 
@@ -145,8 +145,6 @@ export default function AdminRequisitionDetailPage() {
         </p>
         {skills.length > 0 && <div className="flex flex-wrap gap-1" aria-label={t.requisitions.requiredSkills}>{skills.map((s) => <Badge key={s}>{s}</Badge>)}</div>}
       </header>
-
-      {error && <p className="text-sm text-red-600 dark:text-red-400" role="alert" data-testid="requisition-detail-error">{error}</p>}
 
       {form && <RequisitionFormDialog admin {...form} onClose={() => setForm(null)} onSaved={load} />}
       {leftOpen && <ClosedRoleNotice role={requisition} leftOpen={leftOpen} onDone={load} />}

@@ -1,6 +1,7 @@
 'use client';
 
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { useToast } from '@/components/ui/Toast';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -29,6 +30,7 @@ type Wire = Omit<SurveyCompletion, 'pending'> & {
 
 export default function SurveyCompletionPage() {
   const t = useT();
+  const toast = useToast();
   const refusal = useRefusal();
   const c = t.surveyCompletion;
   const r = t.surveyResults;
@@ -38,7 +40,6 @@ export default function SurveyCompletionPage() {
   const [failed, setFailed] = useState(false);
   const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState('');
-  const [status, setStatus] = useState('');
 
   const load = useCallback(async () => {
     const got = await loadJson<{ completion: Wire }>(`/api/admin/surveys/${id}/completion`);
@@ -53,7 +54,6 @@ export default function SurveyCompletionPage() {
 
   const remind = async (invitationIds?: string[]) => {
     setBusy(invitationIds?.[0] ?? 'all');
-    setStatus('');
     try {
       const res = await sendRequest(`/api/admin/surveys/${id}/remind`, {
         method: 'POST',
@@ -62,10 +62,10 @@ export default function SurveyCompletionPage() {
       });
       if (!res.ok) throw new ShownError(await refusal(res, t.common.error));
       const { result } = await res.json();
-      setStatus(interpolate(c.sent, { n: result.sent }));
+      toast(interpolate(c.sent, { n: result.sent }));
       await load();
     } catch (err) {
-      setStatus(shownMessage(err, t.common.error));
+      toast(shownMessage(err, t.common.error), 'error');
     } finally {
       setBusy('');
     }
@@ -127,7 +127,6 @@ export default function SurveyCompletionPage() {
               </Button></May>
             )}
             <p className="mt-2 text-xs text-gray-500">{interpolate(c.capNote, { max: data.maxReminders })}</p>
-            {status && <p className="mt-2 text-sm text-gray-700 dark:text-gray-200" role="status" data-testid="remind-status">{status}</p>}
           </Card>
 
           {data.pending === null ? (

@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, CopyPlus, Printer } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { useToast } from '@/components/ui/Toast';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { ButtonLink } from '@/components/ui/ButtonLink';
@@ -63,6 +64,7 @@ const textarea =
 export default function PostCampaignPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const t = useT();
+  const toast = useToast();
   const refusal = useRefusal();
   const confirm = useConfirm();
   const c = t.postCampaigns;
@@ -78,7 +80,6 @@ export default function PostCampaignPage({ params }: { params: Promise<{ id: str
   const [shortLink, setShortLink] = useState('');
   const [missing, setMissing] = useState(false);
   const [draft, setDraft] = useState({ name: '', dataSource: '', balancingNote: '', letterBody: '' });
-  const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
 
   const [candidates, setCandidates] = useState<Candidate[] | null>(null);
@@ -142,7 +143,6 @@ export default function PostCampaignPage({ params }: { params: Promise<{ id: str
 
   const call = async (url: string, init: RequestInit) => {
     setBusy(true);
-    setNotice('');
     try {
       const res = await sendRequest(url, { headers: { 'Content-Type': 'application/json' }, ...init });
       const data = await res.clone().json().catch(() => ({}));
@@ -154,7 +154,7 @@ export default function PostCampaignPage({ params }: { params: Promise<{ id: str
 
   const save = async () => {
     const { ok, data, why } = await call(`/api/admin/post-campaigns/${id}`, { method: 'PATCH', body: JSON.stringify(draft) });
-    setNotice(ok ? c.saved : data?.code === 'invalid' ? c.invalid : why);
+    toast(ok ? c.saved : data?.code === 'invalid' ? c.invalid : why, ok ? 'success' : 'error');
     if (!ok) return;
     // Still busy until the draft is read back, or a word typed now would vanish.
     setBusy(true);
@@ -166,7 +166,7 @@ export default function PostCampaignPage({ params }: { params: Promise<{ id: str
     if (!(await confirm({ message: c.deleteConfirm, confirmLabel: c.delete, danger: true }))) return;
     const { ok, why } = await call(`/api/admin/post-campaigns/${id}`, { method: 'DELETE' });
     if (ok) router.push('/admin/acquisition');
-    else setNotice(why);
+    else toast(why, 'error');
   };
 
   const add = async () => {
@@ -175,19 +175,19 @@ export default function PostCampaignPage({ params }: { params: Promise<{ id: str
       body: JSON.stringify({ companyIds: [...selected] }),
     });
     if (!ok) {
-      setNotice(why);
+      toast(why, 'error');
       return;
     }
     const refused = (data.refused ?? []) as { companyId: string; reason: string }[];
     setRefusedReasons(Object.fromEntries(refused.map((r) => [r.companyId, r.reason])));
-    setNotice([c.added.replace('{n}', String(data.added)), refused.length ? c.refused.replace('{n}', String(refused.length)) : ''].filter(Boolean).join(' '));
+    toast([c.added.replace('{n}', String(data.added)), refused.length ? c.refused.replace('{n}', String(refused.length)) : ''].filter(Boolean).join(' '));
     setSelected(new Set());
     await Promise.all([load(), loadCandidates()]);
   };
 
   const takeOff = async (companyId: string) => {
     const { ok, why } = await call(`/api/admin/post-campaigns/${id}/recipients?companyId=${encodeURIComponent(companyId)}`, { method: 'DELETE' });
-    if (!ok) { setNotice(why); return; }
+    if (!ok) { toast(why, 'error'); return; }
     await Promise.all([load(), loadCandidates()]);
   };
 
@@ -195,10 +195,10 @@ export default function PostCampaignPage({ params }: { params: Promise<{ id: str
     if (!(await confirm({ message: c.markSentConfirm, confirmLabel: c.markSent }))) return;
     const { ok, data, why } = await call(`/api/admin/post-campaigns/${id}/send`, { method: 'POST' });
     if (!ok) {
-      setNotice(data?.code === 'operator_missing' ? t.postCampaignOperator.sendRefused : why);
+      toast(data?.code === 'operator_missing' ? t.postCampaignOperator.sendRefused : why, 'error');
       return;
     }
-    setNotice(c.sentResult.replace('{sent}', String(data.sent)).replace('{skipped}', String(data.skipped)));
+    toast(c.sentResult.replace('{sent}', String(data.sent)).replace('{skipped}', String(data.skipped)));
     await load();
   };
 
@@ -247,11 +247,6 @@ export default function PostCampaignPage({ params }: { params: Promise<{ id: str
         </div>
       </div>
 
-      {notice && (
-        <p className="mb-4 rounded-lg bg-blue-50 p-3 text-sm text-blue-800" role="status" data-testid="post-campaign-notice">
-          {notice}
-        </p>
-      )}
       {/* Stays a date: "Sent on {date}" / "{date} tarihinde" is the record's
           own wording, and it does not read with "3 days ago" in the slot. */}
       {!isDraft && campaign.sentAt && (
