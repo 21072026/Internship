@@ -272,6 +272,7 @@ const messages = {
     subtitle: 'Outgoing webhooks and read-only API keys',
     auditStreamUrl: 'Receiver URL',
     webhooks: 'Webhooks',
+    webhookEvents: 'Events',
     addWebhook: 'Add webhook',
     newKey: 'New API key',
     noWebhooks: 'No webhooks yet',

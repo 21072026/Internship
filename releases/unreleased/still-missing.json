@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "**A grey button says what is missing** (#5139): the meeting, meeting request, webhook, API key, company login, e-mail and inquiry conversion forms list the fields still empty next to the button (`<StillMissing>`), once the form has been begun.",
+  "notes": {
+    "en": [
+      "When a button cannot be pressed yet, longer forms now say which fields are still missing."
+    ],
+    "tr": [
+      "Düğmeye henüz basılamıyorsa uzun formlar artık hangi alanların eksik olduğunu söylüyor."
+    ],
+    "de": [
+      "Ist ein Knopf noch nicht klickbar, sagen längere Formulare jetzt, welche Angaben noch fehlen."
+    ]
+  }
+}

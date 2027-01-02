@@ -1,5 +1,6 @@
 'use client';
 
+import { StillMissing } from '@/components/ui/StillMissing';
 import { ShownOnce } from '@/components/ui/ShownOnce';
 import { interpolate } from '@/lib/interpolate';
 import { TEXT_LIMITS } from '@/lib/textLimits';
@@ -459,6 +460,7 @@ export default function IntegrationsPage() {
             <Input label={t.integrations.webhookUrl} inputMode="url" placeholder="https://example.com/webhook" value={url} onChange={(e) => setUrl(e.target.value)} error={urlTooLong} />
             <EventPicker eventTypes={eventTypes} selected={events} onToggle={toggleEvent} />
             <Button type="submit" size="sm" loading={busy} disabled={!url || !!urlTooLong || events.length === 0}>{t.integrations.addWebhook}</Button>
+            <StillMissing of={[[t.integrations.webhookUrl, !url], [t.integrations.webhookEvents, events.length === 0]]} />
           </form></NewItemCard></May>
           {failed.hooks ? <LoadErrorLine onRetry={() => void load()} /> : hooks.length === 0 ? <p className="text-sm text-gray-400">{t.integrations.noWebhooks}</p> : (
             <div className="divide-y divide-gray-50">
@@ -519,6 +521,7 @@ export default function IntegrationsPage() {
                         <Button size="sm" data-enter disabled={!editUrl || editEvents.length === 0} onClick={() => saveEdit(h.id)}>{t.integrations.save}</Button>
                         <Button size="sm" variant="secondary" data-escape onClick={() => setEditing(null)}>{t.integrations.cancel}</Button>
                       </div>
+                      <StillMissing of={[[t.integrations.webhookUrl, !editUrl], [t.integrations.webhookEvents, editEvents.length === 0]]} />
                     </div>
                   )}
                 </div>
@@ -599,6 +602,8 @@ export default function IntegrationsPage() {
               </p>
             )}
             <Button type="submit" size="sm" loading={busy} disabled={!keyName || keyScopes.length === 0}>{t.integrations.generate}</Button>
+            {/* The scopes start ticked, so the name alone is missing at first. */}
+            <StillMissing of={[[t.integrations.keyName, !keyName], [t.integrations.keyScopes, keyScopes.length === 0]]} />
           </form></NewItemCard></May>
           {failed.keys ? <LoadErrorLine onRetry={() => void load()} /> : keys.length === 0 ? <p className="text-sm text-gray-400">{t.integrations.noKeys}</p> : (
             <div className="divide-y divide-gray-50" data-testid="api-key-list">

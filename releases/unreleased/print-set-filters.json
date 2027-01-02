@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "**A printed list leaves out filters nobody set** (#5139): a toolbar select on \"all\" is not printed, one that narrows the list is.",
+  "notes": {
+    "en": [
+      "Printed lists no longer carry the empty filter boxes."
+    ],
+    "tr": [
+      "Yazdırılan listelerde artık boş süzgeç kutuları çıkmıyor."
+    ],
+    "de": [
+      "Gedruckte Listen zeigen keine leeren Filterfelder mehr."
+    ]
+  }
+}

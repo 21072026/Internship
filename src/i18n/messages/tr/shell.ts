@@ -268,6 +268,7 @@ const messages: typeof en = {
     chooseFile: 'Dosya seç',
     noFileChosen: 'Dosya seçilmedi',
     onThisPage: 'Bu sayfada',
+    stillMissing: 'Eksik: {items}',
     copy: 'Kopyala',
     copied: 'Kopyalandı',
     copyFailed: 'Kopyalanamadı. Metni seçip elle kopyala.',

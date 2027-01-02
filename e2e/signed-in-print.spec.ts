@@ -72,6 +72,16 @@ test('a printed board lists every stage that holds somebody, not the one a phone
       expect(box.x + box.width).toBeLessThanOrEqual(704);
     }
     await expect(page.getByTestId('board-column-HIRED_660')).toBeHidden();
+
+    // A filter left on "all" is not printed; the one that narrows the list is.
+    await page.emulateMedia({ media: 'screen' });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/admin/candidates?status=quiet');
+    const filters = page.locator('#main-content select[aria-label]');
+    await expect(filters.filter({ visible: true }).first()).toBeVisible();
+    const all = await filters.filter({ visible: true }).count();
+    await page.emulateMedia({ media: 'print' });
+    expect(await filters.filter({ visible: true }).count()).toBeLessThan(all);
   } finally {
     await prisma.mentorshipRelation.deleteMany({ where: { orgId: org.id } });
     for (const address of [...people, email]) await cleanupByEmail(address);

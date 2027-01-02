@@ -276,6 +276,7 @@ const messages = {
     chooseFile: 'Choose file',
     noFileChosen: 'No file chosen',
     onThisPage: 'On this page',
+    stillMissing: 'Still needed: {items}',
     copy: 'Copy',
     copied: 'Copied',
     copyFailed: 'Could not copy. Select the text and copy it by hand.',

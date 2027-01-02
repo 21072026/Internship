@@ -744,6 +744,10 @@ html.dark option { background-color: #111827; color: #f3f4f6; }
   #main-content .relative:has(> svg):has(> input:placeholder-shown, > div > input:placeholder-shown) {
     display: none;
   }
+  /* A filter nobody set ("All statuses") says nothing; one that narrows the list stays. */
+  #main-content select[aria-label]:has(> option[value=""]:checked) {
+    display: none;
+  }
   #main-content .text-white {
     color: #111 !important;
   }

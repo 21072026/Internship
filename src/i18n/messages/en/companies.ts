@@ -379,6 +379,7 @@ const messages = {
     addLogin: 'Add a company login',
     addLoginHint: 'Create a read-only login for a company to observe its linked candidates.',
     selectCompany: 'Select a company…',
+    loginCompany: 'Company',
     loginName: 'Contact name',
     loginEmail: 'Login email',
     createLogin: 'Create login',

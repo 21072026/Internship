@@ -377,6 +377,7 @@ const messages: typeof en = {
     addLogin: 'Şirket girişi ekle',
     addLoginHint: 'Bir şirketin kendi adaylarını izlemesi için salt-okunur giriş oluştur.',
     selectCompany: 'Bir şirket seç…',
+    loginCompany: 'Şirket',
     loginName: 'İletişim adı',
     loginEmail: 'Giriş e-postası',
     createLogin: 'Giriş oluştur',

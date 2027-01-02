@@ -1,5 +1,6 @@
 'use client';
 
+import { StillMissing } from '@/components/ui/StillMissing';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { tabKeys } from '@/components/ui/rovingKeys';
 import { useCallback, useEffect, useState } from 'react';
@@ -730,6 +731,13 @@ export function TargetedEmailComposer({ templates, byProgram = false }: { templa
             <Button onClick={send} loading={sending} disabled={chosen.length === 0 || written.length === 0} data-testid="email-send">
               {sendAt ? t.mentorEmail.plan : t.mentorEmail.send}
             </Button>
+            <StillMissing
+              of={[
+                [t.mentorEmail.recipients, chosen.length === 0],
+                [t.mentorEmail.subject, written.length === 0 && !drafts[tab].subject.trim()],
+                [t.mentorEmail.message, written.length === 0 && !drafts[tab].body.trim()],
+              ]}
+            />
           </div>
         </Card>
       </div>

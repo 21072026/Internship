@@ -377,6 +377,7 @@ const messages: typeof en = {
     addLogin: 'Unternehmenszugang hinzufügen',
     addLoginHint: 'Erstelle einen Zugang mit Lesezugriff, damit ein Unternehmen seine verknüpften Kandidaten einsehen kann.',
     selectCompany: 'Unternehmen auswählen…',
+    loginCompany: 'Firma',
     loginName: 'Name des Ansprechpartners',
     loginEmail: 'Login-E-Mail',
     createLogin: 'Zugang erstellen',

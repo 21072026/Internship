@@ -48,7 +48,10 @@ test('a long CV link is kept whole, a webhook address that is too long is refuse
     await admin.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     // The route looks the host up, which a test machine without DNS cannot.
     await admin.route('**/api/admin/webhooks', (route) => (route.request().method() === 'POST' ? route.fulfill({ status: 201, json: { secret: 'whsec_shown_once' } }) : route.fallback()));
-    await admin.locator('form').filter({ has: field }).getByRole('checkbox').first().check();
+    const form = admin.locator('form').filter({ has: field });
+    await expect(form.getByTestId('still-missing')).toHaveText('Still needed: Events');
+    await form.getByRole('checkbox').first().check();
+    await expect(form.getByTestId('still-missing')).toHaveCount(0);
     await field.press('Enter');
     await expect(admin.getByTestId('webhook-secret')).toContainText('whsec_shown_once');
     await admin.getByTestId('webhook-secret-copy').click();
