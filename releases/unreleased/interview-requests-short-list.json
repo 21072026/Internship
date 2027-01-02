@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "**Shorter screens on a phone.** With several approved interview requests each scheduling form opens on its button instead of all standing open; the invitation list shows its bulk actions once something is ticked, as the other lists do; a placement with nothing left to do shows no empty \"Actions\" line, and a toast's \"Undo\" stays on one line, and the recipient filters of the e-mail form and the AI brief field use the whole width. The error list and its mail no longer count a page that answered \"not found\" or redirected inside a streamed boundary (React #419) as an error.",
+  "notes": {
+    "en": [
+      "Interview requests are a short list again: the form for the time opens when you choose it"
+    ],
+    "tr": [
+      "Mülakat talepleri yeniden kısa bir liste: saat formu sen seçince açılır"
+    ],
+    "de": [
+      "Interviewanfragen sind wieder eine kurze Liste: Das Terminformular öffnet sich, wenn du es wählst"
+    ]
+  }
+}

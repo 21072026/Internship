@@ -86,7 +86,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                   setHeld(false);
                   it.action?.onClick();
                 }}
-                className="ml-1 rounded px-2 py-0.5 text-sm font-medium text-blue-600 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-900/40"
+                className="ml-1 shrink-0 whitespace-nowrap rounded px-2 py-0.5 text-sm font-medium text-blue-600 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-900/40"
               >
                 {it.action.label}
               </button>

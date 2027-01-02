@@ -339,6 +339,7 @@ export default function AdminInvitationsPage() {
         </div>
       )}
 
+      {selectedVisible.length > 0 && (
       <div className="mb-3 flex flex-wrap items-center gap-2" data-testid="invitations-actions">
         <span className="text-sm text-gray-500">
           {fill(v.selectedCount, { count: selectedVisible.length })}
@@ -346,7 +347,7 @@ export default function AdminInvitationsPage() {
         <May permission="org.invite"><Button
           variant="outline"
           size="sm"
-          disabled={selectedVisible.length === 0 || busy}
+          disabled={busy}
           onClick={() => setPending('resend')}
           data-testid="invitations-resend"
         >
@@ -356,7 +357,7 @@ export default function AdminInvitationsPage() {
         <Button
           variant="outline"
           size="sm"
-          disabled={selectedVisible.length === 0 || busy}
+          disabled={busy}
           onClick={() => setPending('revoke')}
           data-testid="invitations-revoke"
         >
@@ -366,7 +367,7 @@ export default function AdminInvitationsPage() {
         <Button
           variant="ghost"
           size="sm"
-          disabled={selectedVisible.length === 0 || busy}
+          disabled={busy}
           onClick={() => setPending('delete')}
           data-testid="invitations-delete"
         >
@@ -374,6 +375,7 @@ export default function AdminInvitationsPage() {
           {v.actions.delete}
         </Button></May>
       </div>
+      )}
 
       {error && (
         <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700" data-testid="invitations-error">

@@ -16,6 +16,7 @@ import {
   type FeedbackContext,
   type FeedbackFailedRequest,
 } from '@/lib/feedbackContext';
+import { isNavigationSignal } from '@/lib/navigationSignal';
 
 /** The report endpoint itself is never recorded — a failed send is not a symptom. */
 const OWN_ENDPOINT = '/api/support/reports';
@@ -29,6 +30,7 @@ const failedRequests = new RingBuffer<FeedbackFailedRequest>();
 type Flagged = typeof globalThis & { __feedbackCollector?: true };
 
 function recordError(kind: FeedbackConsoleError['kind'], value: unknown, stack?: unknown) {
+  if (isNavigationSignal(value)) return;
   const entry: FeedbackConsoleError = { kind, message: maskText(value), at: new Date().toISOString() };
   const s = typeof stack === 'string' ? stack : value instanceof Error ? value.stack : undefined;
   if (s) entry.stack = maskText(s);

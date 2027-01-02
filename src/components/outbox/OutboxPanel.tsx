@@ -324,10 +324,10 @@ export function OutboxPanel() {
               <span className="text-sm text-gray-500 dark:text-gray-400" data-testid="outbox-selected-count">
                 {o.selected.replace('{n}', String(selectedIds.length))}
               </span>
-              <Button size="sm" disabled={busy} onClick={() => void sendSelected()} data-testid="outbox-bulk-send">
+              <Button size="sm" disabled={busy || sendingLocked} onClick={() => void sendSelected()} data-testid="outbox-bulk-send">
                 {o.bulkSend}
               </Button>
-              <Button size="sm" variant="secondary" disabled={busy} onClick={() => startSchedule(selectedIds)} data-testid="outbox-bulk-schedule">
+              <Button size="sm" variant="secondary" disabled={busy || sendingLocked} onClick={() => startSchedule(selectedIds)} data-testid="outbox-bulk-schedule">
                 {o.bulkSchedule}
               </Button>
               <Button size="sm" variant="danger" disabled={busy} onClick={() => setDiscardFor(selectedIds)} data-testid="outbox-bulk-discard">
@@ -412,10 +412,10 @@ export function OutboxPanel() {
                   )}
                   {r.status === 'DRAFT' && (
                     <>
-                      <Button size="sm" disabled={busy} onClick={() => void act([r.id], 'send')} data-testid={`outbox-send-${r.id}`}>
+                      <Button size="sm" disabled={busy || sendingLocked} onClick={() => void act([r.id], 'send')} data-testid={`outbox-send-${r.id}`}>
                         {o.sendNow}
                       </Button>
-                      <Button size="sm" variant="secondary" disabled={busy} onClick={() => startSchedule([r.id])} data-testid={`outbox-schedule-${r.id}`}>
+                      <Button size="sm" variant="secondary" disabled={busy || sendingLocked} onClick={() => startSchedule([r.id])} data-testid={`outbox-schedule-${r.id}`}>
                         {o.schedule}
                       </Button>
                       <Button size="sm" variant="danger" disabled={busy} onClick={() => setDiscardFor([r.id])} data-testid={`outbox-discard-${r.id}`}>
@@ -437,6 +437,7 @@ export function OutboxPanel() {
           loading={previewLoading}
           labels={o}
           busy={busy}
+          locked={sendingLocked}
           onClose={() => setPreview(null)}
           onSend={(id) => void act([id], 'send')}
           onSchedule={(id) => startSchedule([id])}
@@ -475,6 +476,7 @@ function PreviewDialog({
   loading,
   labels: o,
   busy,
+  locked,
   onClose,
   onSend,
   onSchedule,
@@ -484,6 +486,8 @@ function PreviewDialog({
   loading: boolean;
   labels: Record<string, string>;
   busy: boolean;
+  /** The server does not deliver this mail yet: it can be read and discarded, not sent. */
+  locked: boolean;
   onClose: () => void;
   onSend: (id: string) => void;
   onSchedule: (id: string) => void;
@@ -546,10 +550,10 @@ function PreviewDialog({
             <Button variant="danger" disabled={busy} onClick={() => onDiscard(draft.id)} data-testid="outbox-preview-discard">
               {o.discard}
             </Button>
-            <Button variant="secondary" disabled={busy} onClick={() => onSchedule(draft.id)} data-testid="outbox-preview-schedule">
+            <Button variant="secondary" disabled={busy || locked} onClick={() => onSchedule(draft.id)} data-testid="outbox-preview-schedule">
               {o.schedule}
             </Button>
-            <Button disabled={busy} onClick={() => onSend(draft.id)} data-testid="outbox-preview-send">
+            <Button disabled={busy || locked} onClick={() => onSend(draft.id)} data-testid="outbox-preview-send">
               {o.sendNow}
             </Button>
           </div>

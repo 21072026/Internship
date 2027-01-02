@@ -200,6 +200,16 @@ test.describe('sales rep screens: outbox and lead pool', () => {
 
     await page.context().setExtraHTTPHeaders(H);
     await signInAndSettle(page, E.rep1, PASSWORD, '/sales');
+    // While the server delivers no customer mail, sending is not offered; throwing away is.
+    await page.route('**/api/admin/outbox?*', async (route) => {
+      const res = await route.fetch();
+      await route.fulfill({ response: res, json: { ...(await res.json()), sendingLocked: true } });
+    });
+    await gotoSettled(page, '/sales/outbox');
+    await expect(page.getByTestId(`outbox-send-${one.id}`)).toBeDisabled();
+    await expect(page.getByTestId(`outbox-schedule-${one.id}`)).toBeDisabled();
+    await expect(page.getByTestId(`outbox-discard-${one.id}`)).toBeEnabled();
+    await page.unroute('**/api/admin/outbox?*');
     await gotoSettled(page, '/sales/outbox');
     await page.getByTestId(`outbox-select-${one.id}`).check();
     await page.getByTestId(`outbox-select-${two.id}`).check();

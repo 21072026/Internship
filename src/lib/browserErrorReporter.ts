@@ -14,6 +14,7 @@
 // anonymous write endpoint.
 
 import { maskText, maskUrl } from './feedbackContext';
+import { isNavigationSignal } from './navigationSignal';
 
 const MAX_PER_PAGE = 10;
 const sent = new Set<string>();
@@ -23,7 +24,7 @@ export function browserErrorTrackingEnabled(): boolean {
 }
 
 export function reportBrowserError(error: unknown, context: { scope: string; digest?: string } = { scope: 'window' }) {
-  if (!browserErrorTrackingEnabled() || typeof window === 'undefined') return;
+  if (!browserErrorTrackingEnabled() || typeof window === 'undefined' || isNavigationSignal(error)) return;
   const err = error instanceof Error ? error : new Error(typeof error === 'string' ? error : 'Non-Error thrown');
   const payload = {
     name: maskText(err.name || 'Error', 64),
