@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Card } from '@/components/ui/Card';
+import { useToast } from '@/components/ui/Toast';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -82,8 +83,7 @@ export function OutboxPanel() {
   const [loadError, setLoadError] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
-  const [flash, setFlash] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const toast = useToast();
   const [preview, setPreview] = useState<DraftDetail | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   // What the schedule / discard dialogs act on: one draft or the selection.
@@ -132,8 +132,6 @@ export function OutboxPanel() {
 
   async function act(ids: string[], action: 'send' | 'schedule' | 'discard', at?: string) {
     setBusy(true);
-    setError(null);
-    setFlash(null);
     try {
       if (ids.length === 1) {
         const res = await fetch(`/api/admin/outbox/${encodeURIComponent(ids[0])}/${action}`, {
@@ -142,8 +140,8 @@ export function OutboxPanel() {
           body: JSON.stringify(at ? { at } : {}),
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) setError(errorText(data.code));
-        else setFlash(o.done.replace('{n}', '1'));
+        if (!res.ok) toast(errorText(data.code), 'error');
+        else toast(o.done.replace('{n}', '1'));
       } else {
         // The list shows more drafts than the route takes in one request.
         let done = 0;
@@ -156,7 +154,7 @@ export function OutboxPanel() {
           });
           const data = await res.json().catch(() => null);
           if (!res.ok || !data) {
-            setError(done > 0 ? `${o.done.replace('{n}', String(done))} ${o.failed}` : o.failed);
+            toast(done > 0 ? `${o.done.replace('{n}', String(done))} ${o.failed}` : o.failed, 'error');
             return;
           }
           done += data.done?.length ?? 0;
@@ -164,10 +162,10 @@ export function OutboxPanel() {
         }
         const parts = [o.done.replace('{n}', String(done))];
         if (skipped) parts.push(o.skipped.replace('{n}', String(skipped)));
-        setFlash(parts.join(' '));
+        toast(parts.join(' '));
       }
     } catch {
-      setError(o.failed);
+      toast(o.failed, 'error');
     } finally {
       setBusy(false);
       setPreview(null);
@@ -191,9 +189,9 @@ export function OutboxPanel() {
     try {
       const res = await fetch(`/api/admin/outbox/${encodeURIComponent(id)}`);
       if (res.ok) setPreview((await res.json()).draft);
-      else setError(o.failed);
+      else toast(o.failed, 'error');
     } catch {
-      setError(o.failed);
+      toast(o.failed, 'error');
     } finally {
       setPreviewLoading(false);
     }
@@ -208,7 +206,7 @@ export function OutboxPanel() {
     if (!scheduleFor) return;
     const when = new Date(scheduleValue);
     if (!scheduleValue || !Number.isFinite(when.getTime())) {
-      setError(o.error_schedule_in_past);
+      toast(o.error_schedule_in_past, 'error');
       return;
     }
     void act(scheduleFor, 'schedule', when.toISOString());
@@ -283,16 +281,6 @@ export function OutboxPanel() {
           </select>
         </label>
       </div>
-
-      {(flash || error) && (
-        <p
-          role="status"
-          data-testid="outbox-flash"
-          className={`text-sm ${error ? 'text-red-700 dark:text-red-300' : 'text-green-700 dark:text-green-300'}`}
-        >
-          {error ?? flash}
-        </p>
-      )}
 
       {pendingIds.length > 0 && (
         <div className="flex flex-wrap items-center gap-2" data-testid="outbox-bulk-bar">

@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, uniqueEmail, cleanupByEmail } from './helpers/db';
-import { signInAndSettle, gotoSettled } from './helpers/auth';
+import { signInAndSettle, gotoSettled, signInViaApi } from './helpers/auth';
 
 // The admin board's programme filter: applied by the server (cards and column
 // counts), kept in the address, reached from a cohort's menu, and honest when
@@ -78,7 +78,7 @@ test('a handed-over person is on the board once, with the current mentor', async
   expect(board.counts).toEqual({ APPLICATION_100: 1 });
 });
 
-test('the pair a re-match closed stands nowhere: one card, one count', async ({ page }) => {
+test('the pair a re-match closed stands nowhere: one card, one count', async ({ page, playwright, baseURL }) => {
   const running = await prisma.mentorshipRelation.findFirstOrThrow({ where: { orgId, cohortId: null } });
   const email = uniqueEmail('bp-left');
   const left = await seedUser(email, PW, 'MENTOR', 'BP Left Mentor', orgId);
@@ -90,6 +90,12 @@ test('the pair a re-match closed stands nowhere: one card, one count', async ({ 
     await signInAndSettle(page, emails.admin, PW, '/admin');
     const board = await (await page.request.get('/api/mentorship?view=board')).json();
     expect(board.counts).toEqual({ APPLICATION_100: 2 });
+    // Nor on the former mentor's own board.
+    const own = await playwright.request.newContext({ baseURL });
+    await signInViaApi(own, email, PW);
+    expect((await (await own.get('/api/mentorship?current=1')).json()).relations).toEqual([]);
+    expect((await (await own.get('/api/mentorship')).json()).relations).toHaveLength(1);
+    await own.dispose();
     const { cohorts } = await (await page.request.get('/api/cohorts')).json();
     expect(cohorts.find((c: { id: string }) => c.id === ids.empty)).toMatchObject({ interns: 0, distribution: {} });
   } finally {

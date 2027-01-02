@@ -98,7 +98,7 @@ test('an admin creates, aliases, merges and retires through the screen', async (
   // A spelling another skill owns is refused, not silently reassigned.
   await page.getByTestId('skill-alias-input').fill('ReactJS');
   await page.getByTestId('skill-alias-save').click();
-  await expect(page.getByTestId('skill-admin-error')).toBeVisible();
+  await expect(page.getByTestId('toast-stack')).not.toBeEmpty();
 
   // Two people hold the duplicate, one of them also holds React.
   const reakt = await prisma.skill.findFirstOrThrow({ where: { orgId, key: 'reakt' } });
@@ -183,6 +183,6 @@ test('the review queue tab promotes a term', async ({ page }) => {
   const queueRow = page.getByTestId('skill-queue-row').filter({ hasText: 'Quantum Knitting' });
   await expect(queueRow).toBeVisible();
   await queueRow.getByTestId('skill-queue-promote').click();
-  await expect(page.getByTestId('skill-queue-notice')).toBeVisible();
+  await expect(page.getByTestId('toast-stack')).toContainText('Quantum Knitting');
   await expect.poll(() => prisma.skill.count({ where: { orgId, key: 'quantum-knitting' } })).toBe(1);
 });

@@ -1,6 +1,7 @@
 'use client';
 
 import { fieldKeys } from '@/components/ui/fieldKeys';
+import { useToast } from '@/components/ui/Toast';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Check, GitMerge, Loader2, Megaphone, Pencil, Trash2, X } from 'lucide-react';
@@ -31,11 +32,11 @@ interface Row {
  */
 export function TagManager() {
   const t = useT();
+  const toast = useToast();
   const m = t.tagAdmin;
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [error, setError] = useState('');
 
   const [editing, setEditing] = useState<string | null>(null);
   const [draftName, setDraftName] = useState('');
@@ -59,12 +60,11 @@ export function TagManager() {
 
   const call = async (url: string, init: RequestInit, id: string) => {
     setBusyId(id);
-    setError('');
     try {
       const res = await sendRequest(url, { headers: { 'Content-Type': 'application/json' }, ...init });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        setError(adminFailure(res, body, t, { codes: { duplicate: m.errorDuplicate }, fallback: m.errorGeneric }));
+        toast(adminFailure(res, body, t, { codes: { duplicate: m.errorDuplicate }, fallback: m.errorGeneric }), 'error');
         return false;
       }
       load();
@@ -83,7 +83,7 @@ export function TagManager() {
   };
 
   const saveEdit = async (row: Row) => {
-    if (!isValidTagName(draftName)) return setError(m.errorName);
+    if (!isValidTagName(draftName)) return toast(m.errorName, 'error');
     const ok = await call(`/api/tags/${row.id}`, {
       method: 'PATCH',
       body: JSON.stringify({ name: draftName, color: draftColor || null }),
@@ -117,11 +117,6 @@ export function TagManager() {
   return (
     <div>
       <p className="mb-3 text-xs text-gray-400">{m.count.replace('{n}', String(rows.length)).replace('{max}', String(MAX_TAGS_PER_ORG))}</p>
-      {error && (
-        <p role="alert" data-testid="tag-admin-error" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
-          {error}
-        </p>
-      )}
 
       <div className="overflow-x-auto rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900">
         <table className="w-full text-sm" data-testid="tag-admin-table">

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ANNOUNCEMENT_READ_FLOOR } from '@/lib/announcementReachRule';
 import { ImagePlus, X, CopyPlus, Pencil, Trash2 } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { useToast } from '@/components/ui/Toast';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { Button } from '@/components/ui/Button';
@@ -83,6 +84,7 @@ const HISTORY_PAGE = 20;
 
 export default function AdminAnnouncementsPage() {
   const t = useT();
+  const toast = useToast();
   const confirm = useConfirm();
   const refusal = useRefusal();
   const lightbox = useImageLightbox();
@@ -267,8 +269,8 @@ export default function AdminAnnouncementsPage() {
     setError(null);
     setResult(null);
     const res = await sendRequest(`/api/admin/announcements/${id}/cancel`, { method: 'POST' });
-    if (res.ok) setResult(t.announcements.canceled);
-    else setError(await refusal(res));
+    if (res.ok) toast(t.announcements.canceled);
+    else toast(await refusal(res), 'error');
     await fetchHistory();
   };
 
@@ -329,10 +331,10 @@ export default function AdminAnnouncementsPage() {
       const data = await res.json();
       if (!res.ok) throw new ShownError(adminFailure(res, data, t));
       cancelEdit();
-      setResult(t.announcements.updated);
+      toast(t.announcements.updated);
       await fetchHistory();
     } catch (err) {
-      setError(shownMessage(err, t.common.error));
+      toast(shownMessage(err, t.common.error), 'error');
     } finally {
       setRowBusy(false);
     }
@@ -350,10 +352,10 @@ export default function AdminAnnouncementsPage() {
       }
       if (editId === deleteId) cancelEdit();
       setDeleteId(null);
-      setResult(t.announcements.deleted);
+      toast(t.announcements.deleted);
       await fetchHistory();
     } catch (err) {
-      setError(shownMessage(err, t.common.error));
+      toast(shownMessage(err, t.common.error), 'error');
     } finally {
       setRowBusy(false);
     }

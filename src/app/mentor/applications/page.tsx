@@ -5,6 +5,7 @@ import { Inbox, Check, X } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
+import { useToast } from '@/components/ui/Toast';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -39,9 +40,9 @@ const wants = (r: PendingApplication) => [r.targetPosition, r.preferredField].fi
 
 export default function MentorApplicationsPage() {
   const t = useT();
+  const toast = useToast();
   const [requests, setRequests] = useState<PendingApplication[] | null>(null);
   const [deciding, setDeciding] = useState<string | null>(null);
-  const [flash, setFlash] = useState<string | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [limit, setLimit] = useState(LIST_STEP);
   const [hasMore, setHasMore] = useState(false);
@@ -64,7 +65,6 @@ export default function MentorApplicationsPage() {
   const decide = async (id: string, action: 'accept' | 'reject', name: string) => {
     if (action === 'reject' && !(await confirm({ message: interpolate(t.mentorApplications.rejectQuestion, { name }), confirmLabel: t.mentorApplications.reject, danger: true }))) return;
     setDeciding(id);
-    setFlash(null);
     try {
       const res = await sendRequest('/api/mentor/applications', {
         method: 'PUT',
@@ -73,12 +73,12 @@ export default function MentorApplicationsPage() {
       });
       if (res.ok) {
         setRequests((prev) => (prev ?? []).filter((r) => r.id !== id));
-        setFlash(action === 'accept' ? t.mentorApplications.accepted : t.mentorApplications.rejected);
+        toast(action === 'accept' ? t.mentorApplications.accepted : t.mentorApplications.rejected);
         // The one after the cut moves up.
         if (hasMore) load();
       } else {
         const d = await res.json().catch(() => ({}));
-        setFlash(apiFailure(res, d, t));
+        toast(apiFailure(res, d, t), 'error');
       }
     } finally {
       setDeciding(null);
@@ -91,8 +91,6 @@ export default function MentorApplicationsPage() {
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{t.mentorApplications.title}</h1>
         <p className="text-gray-500 mt-1">{t.mentorApplications.subtitle}</p>
       </div>
-
-      {flash && <div role="status" className="mb-4 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-700">{flash}</div>}
 
       <Card>
         <CardHeader>

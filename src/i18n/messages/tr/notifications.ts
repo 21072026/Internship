@@ -536,6 +536,8 @@ const messages: typeof en = {
       cancelledSubject: 'İptal edildi: {title}',
       cancelledBody: 'Bu toplantı iptal edildi.',
       guestCancelledBody: '{organizer} davet edildiğiniz toplantıyı iptal etti.',
+      withdrawnSubject: 'Davetiniz geri alındı: {title}',
+      guestWithdrawnBody: 'Bu toplantıya davetiniz geri alındı. Yapmanız gereken bir şey yok, davetteki bağlantı artık çalışmıyor.',
       plannedFor: 'Planlanan zaman:',
       reason: 'Gerekçe:',
     },

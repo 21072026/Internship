@@ -23,6 +23,11 @@ export const CURRENT_LINK_WHERE = {
   ],
 };
 
+/** CURRENT_LINK_WHERE over a row already read. */
+export function isCurrentLink(r: { nextRelations: { id: string }[]; lifecycleState: string | null }): boolean {
+  return r.lifecycleState === CHURNED || (r.nextRelations.length === 0 && r.lifecycleState !== REMATCHED);
+}
+
 /** The first link of each chain: when the deal BEGAN. For counts of new records. */
 export const FIRST_LINK_WHERE = {
   OR: [{ previousRelationId: null }, { previousRelation: { is: { lifecycleState: CHURNED } } }],

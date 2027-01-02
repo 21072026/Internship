@@ -6,6 +6,7 @@ import { Quote, Send, Upload, Undo2 } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
+import { useToast } from '@/components/ui/Toast';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { adminFailure } from '@/lib/adminFailure';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
@@ -36,12 +37,12 @@ type Tab = (typeof TABS)[number];
 
 export default function AdminTestimonialsPage() {
   const t = useT();
+  const toast = useToast();
   const [rows, setRows] = useState<Row[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [tab, setTab] = useUrlTab(TABS);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
-  const [flash, setFlash] = useState<string | null>(null);
 
   const [limit, setLimit] = useState(100);
   const [hasMore, setHasMore] = useState(false);
@@ -59,7 +60,6 @@ export default function AdminTestimonialsPage() {
 
   const act = async (evaluationId: string, action: 'saveExcerpt' | 'publish' | 'unpublish', excerpt?: string) => {
     setBusy(evaluationId);
-    setFlash(null);
     try {
       const res = await sendRequest('/api/admin/testimonials', {
         method: 'PATCH',
@@ -67,11 +67,11 @@ export default function AdminTestimonialsPage() {
         body: JSON.stringify({ evaluationId, action, excerpt }),
       });
       if (res.ok) {
-        setFlash(t.testimonials.admin[action === 'saveExcerpt' ? 'sentForApproval' : action === 'publish' ? 'published' : 'unpublished']);
+        toast(t.testimonials.admin[action === 'saveExcerpt' ? 'sentForApproval' : action === 'publish' ? 'published' : 'unpublished']);
         load();
       } else {
         const d = await res.json().catch(() => ({}));
-        setFlash(adminFailure(res, d, t));
+        toast(adminFailure(res, d, t), 'error');
       }
     } finally {
       setBusy(null);
@@ -90,8 +90,6 @@ export default function AdminTestimonialsPage() {
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{t.testimonials.admin.title}</h1>
         <p className="text-gray-500 mt-1">{t.testimonials.admin.subtitle}</p>
       </div>
-
-      {flash && <div role="status" className="mb-4 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-700">{flash}</div>}
 
       <div className="mb-4 flex gap-1 rounded-lg bg-gray-100 dark:bg-gray-800 p-1 max-w-xl" role="tablist" onKeyDown={tabKeys}>
         {TABS.map((k) => (

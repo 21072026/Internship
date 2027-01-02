@@ -199,9 +199,10 @@ export async function GET(request: Request) {
       lifecycleWhere,
       attention ?? undefined,
       programWhere,
-      // One record, one card on the admin board (#4274): a handed-over pair keeps
-      // its stage for good, so the same person stood there under both owners.
-      isAdmin && searchParams.get('view') === 'board' ? CURRENT_LINK_WHERE : undefined,
+      // One record, one card on a board (#4274): a handed-over pair keeps its
+      // stage for good, so the same person stood on the admin's board under both
+      // owners, and on the former mentor's as if they still worked together.
+      searchParams.get('view') === 'board' || searchParams.get('current') === '1' ? CURRENT_LINK_WHERE : undefined,
       search
         ? searchWhere<Prisma.MentorshipRelationWhereInput>(search, (text) => [
             { mentor: { fullName: text } },

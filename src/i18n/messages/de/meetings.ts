@@ -140,7 +140,7 @@ const messages: typeof en = {
       none: 'Keine externen Gäste eingeladen.',
       invited: '{n} externe(r) Gast/Gäste eingeladen.',
       addFailed: 'Die Einladung konnte nicht gesendet werden.',
-      removeConfirm: 'Einladung für {email} zurückziehen? Der Link funktioniert dann nicht mehr.',
+      removeConfirm: 'Einladung für {email} zurückziehen? Der Link funktioniert dann nicht mehr, und die Person erfährt es per E-Mail.',
       addLater: 'Externen Gast einladen',
       send: 'Einladung senden',
       withdraw: 'Zurückziehen',

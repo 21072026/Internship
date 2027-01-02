@@ -196,6 +196,9 @@ test('a withdrawn guest invitation stops working', async ({ page }) => {
 
     const after = await page.request.get(`/api/rsvp?token=${guest.rsvpToken}`);
     expect(after.status()).toBe(404);
+
+    // They are told, so the hour does not stay on their calendar.
+    await expect.poll(() => prisma.emailLog.count({ where: { to: guestEmail.toLowerCase(), subject: 'No longer invited: Revoke me' } })).toBe(1);
   } finally {
     await prisma.meeting.deleteMany({ where: { relationId: rel.id } });
     await prisma.emailLog.deleteMany({ where: { to: guestEmail.toLowerCase() } });

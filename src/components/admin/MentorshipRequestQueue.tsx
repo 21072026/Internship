@@ -4,6 +4,7 @@ import { daysUntilExpiry } from '@/lib/requestExpiryRule';
 import { useCallback, useEffect, useState } from 'react';
 import { Inbox, Repeat2 } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { useToast } from '@/components/ui/Toast';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { SearchSelect } from '@/components/ui/SearchSelect';
@@ -83,6 +84,7 @@ export function MentorshipRequestQueue({ mentors, onApproved }: {
   onApproved: () => void;
 }) {
   const t = useT();
+  const toast = useToast();
   const q = t.mentorshipRequests;
   const rm = t.rematchRequest;
   const a = t.assignMentor;
@@ -98,7 +100,6 @@ export function MentorshipRequestQueue({ mentors, onApproved }: {
   const [callOff, setCallOff] = useState<Record<string, boolean>>({});
   const noteCallOff = useCallback((id: string, on: boolean) => setCallOff((c) => (c[id] === on ? c : { ...c, [id]: on })), []);
   const [busy, setBusy] = useState<string | null>(null);
-  const [err, setErr] = useState('');
   // A plan wall gets the upgrade prompt instead of a sentence (#1745).
   const [gate, setGate] = useState<GateInfo | null>(null);
   // Approval held for confirmation (#942) when the picked mentor's server-
@@ -151,7 +152,6 @@ export function MentorshipRequestQueue({ mentors, onApproved }: {
   // so a second dialog off the same warning would just be a duplicate.
   const decide = async (requestId: string, action: 'approve' | 'reject' | 'cancel', reason?: string) => {
     setBusy(requestId);
-    setErr('');
     try {
       const res = await fetch('/api/admin/mentorship-requests', {
         method: 'PUT',
@@ -183,10 +183,10 @@ export function MentorshipRequestQueue({ mentors, onApproved }: {
         // happens to carry (#2283 follow-up).
         const wall = parseGateBody(d);
         setGate(wall);
-        setErr(wall ? '' : mentorshipAssignmentError(t, d, t.common.error));
+        if (!wall) toast(mentorshipAssignmentError(t, d, t.common.error), 'error');
       }
     } catch {
-      setErr(t.common.error);
+      toast(t.common.error, 'error');
     } finally {
       setBusy(null);
     }
@@ -198,7 +198,6 @@ export function MentorshipRequestQueue({ mentors, onApproved }: {
   // mentee's preferred mentor, preselected above, stays the default.
   const suggest = async (r: RequestRow) => {
     setSuggesting(r.id);
-    setErr('');
     try {
       const res = await fetch('/api/admin/mentor-suggest', {
         method: 'POST',
@@ -206,7 +205,7 @@ export function MentorshipRequestQueue({ mentors, onApproved }: {
         body: JSON.stringify({ menteeId: r.mentee.id, requestId: r.id }),
       });
       if (!res.ok) {
-        setErr(t.common.error);
+        toast(t.common.error, 'error');
         return;
       }
       const d = await res.json();
@@ -215,7 +214,7 @@ export function MentorshipRequestQueue({ mentors, onApproved }: {
       setSuggested((cur) => ({ ...cur, [r.id]: { list, blockedTotal: Number(d.blockedTotal) || 0, batchId: typeof d.batchId === 'string' ? d.batchId : null } }));
       if (list[0]) setChoices((c) => (c[r.id] ? c : { ...c, [r.id]: list[0].mentorId }));
     } catch {
-      setErr(t.common.error);
+      toast(t.common.error, 'error');
     } finally {
       setSuggesting(null);
     }
@@ -307,7 +306,6 @@ export function MentorshipRequestQueue({ mentors, onApproved }: {
           )}
         </p>
       )}
-      {err && <p role="alert" className="text-sm text-red-600 mb-2">{err}</p>}
       {gate && <UpgradePrompt gate={gate} viewer="admin" className="mb-3" />}
       <div className="divide-y divide-gray-50 dark:divide-gray-800">
         {visible.map((r) => {

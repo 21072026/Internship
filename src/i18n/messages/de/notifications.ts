@@ -537,6 +537,8 @@ const messages: typeof en = {
       cancelledSubject: 'Abgesagt: {title}',
       cancelledBody: 'Dieses Meeting wurde abgesagt.',
       guestCancelledBody: '{organizer} hat das Meeting abgesagt, zu dem Sie eingeladen waren.',
+      withdrawnSubject: 'Einladung zurückgezogen: {title}',
+      guestWithdrawnBody: 'Ihre Einladung zu diesem Meeting wurde zurückgezogen. Sie müssen nichts tun, der Link in der Einladung funktioniert nicht mehr.',
       plannedFor: 'Geplant war:',
       reason: 'Grund:',
     },

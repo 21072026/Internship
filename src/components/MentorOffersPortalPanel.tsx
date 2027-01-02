@@ -6,6 +6,7 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { useT, useLocale } from '@/i18n/client';
+import { useToast } from '@/components/ui/Toast';
 import { formatDate } from '@/lib/relativeTime';
 import { loadJson } from '@/lib/loadJson';
 import { sendRequest } from '@/lib/sendRequest';
@@ -25,6 +26,7 @@ interface PortalOffer {
 
 export function MentorOffersPortalPanel() {
   const t = useT();
+  const toast = useToast();
   const sendSave = useSave();
   const router = useRouter();
   const locale = useLocale();
@@ -33,7 +35,6 @@ export function MentorOffersPortalPanel() {
   const [offers, setOffers] = useState<PortalOffer[]>([]);
   const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
-  const [flash, setFlash] = useState<string | null>(null);
 
   // Both reads or neither: a switch shown "off" without an answer would be
   // turned on by a mentee who had it on, and a waiting offer would be missing.
@@ -69,7 +70,6 @@ export function MentorOffersPortalPanel() {
 
   const answer = async (id: string, action: 'accept' | 'decline') => {
     setBusy(id);
-    setFlash(null);
     try {
       const res = await sendRequest(`/api/mentee/offers/${id}`, {
         method: 'POST',
@@ -78,11 +78,11 @@ export function MentorOffersPortalPanel() {
       });
       if (res.ok) {
         setOffers((prev) => prev.filter((o) => o.id !== id));
-        setFlash(action === 'accept' ? L.accepted : L.declined);
+        toast(action === 'accept' ? L.accepted : L.declined);
         // The page is a server component: re-render it so the new mentor shows.
         if (action === 'accept') router.refresh();
       } else {
-        setFlash(t.common.error);
+        toast(t.common.error, 'error');
         await load();
       }
     } finally {
@@ -114,7 +114,6 @@ export function MentorOffersPortalPanel() {
           <span className={`absolute top-1 left-1 h-4 w-4 rounded-full bg-white transition-transform ${open ? 'translate-x-5' : 'translate-x-0'}`} />
         </button>
       </div>
-      {flash && <p className="mt-3 text-sm text-gray-700 dark:text-gray-200" role="status">{flash}</p>}
       {offers.length > 0 && (
         <ul className="mt-4 space-y-3">
           {offers.map((o) => (

@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **Answers that were lost**: guests whose address was refused when an interview is scheduled, and a document somebody else decided meanwhile, were reported on a card the reload removed; both are toasts now. The outbox says its outcome as a toast too, so a time in the past is no longer reported behind the open dialog.",
+  "notes": {
+    "en": [
+      "Scheduling an interview now tells you which guest addresses were not invited, and the outbox shows errors above an open dialog."
+    ],
+    "tr": [
+      "Mülakata saat verirken davet edilemeyen adresler artık görünüyor; giden kutusundaki hatalar da açık pencerenin arkasında kalmıyor."
+    ],
+    "de": [
+      "Beim Planen eines Interviews siehst du jetzt, welche Gastadressen nicht eingeladen wurden, und im Postausgang stehen Fehler nicht mehr hinter dem offenen Fenster."
+    ]
+  }
+}

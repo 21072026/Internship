@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { useToast } from '@/components/ui/Toast';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
@@ -75,6 +76,7 @@ function QueueRow({ item, onDone }: { item: Item; onDone: () => Promise<void> })
   const text = t.documentReview;
   const [note, setNote] = useState('');
   const [email, setEmail] = useState('');
+  const toast = useToast();
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -89,7 +91,8 @@ function QueueRow({ item, onDone }: { item: Item; onDone: () => Promise<void> })
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ step: item.step, decision, ...(note.trim() ? { note: note.trim() } : {}) }),
       });
-      if (res.status === 409) setError(text.conflict);
+      // Decided by someone else meanwhile: the reload takes this card away, so the word cannot stand on it.
+      if (res.status === 409) toast(text.conflict, 'error');
       else if (!res.ok) { setError(text.failed); return; }
       await onDone();
     } finally {

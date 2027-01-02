@@ -122,7 +122,7 @@ export function RequisitionsManager({ admin }: { admin: boolean }) {
       if (statusFilter === 'DRAFT') set({ status: '' });
       else await load();
     }
-    else setError(apiFailure(res, await res.json().catch(() => null), t, { fallback: r.errors.saveFailed, codes: { company_not_verified: r.validation.companyNotVerified } }));
+    else toast(apiFailure(res, await res.json().catch(() => null), t, { fallback: r.errors.saveFailed, codes: { company_not_verified: r.validation.companyNotVerified } }), 'error');
     setPublishing(null);
   };
   const confirmClose = async () => {
@@ -130,7 +130,7 @@ export function RequisitionsManager({ admin }: { admin: boolean }) {
     setCloseBusy(true);
     const res = await sendRequest(`/api/requisitions/${closing.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'CANCELLED' }) });
     if (res.ok) await load();
-    else setError(apiFailure(res, await res.json().catch(() => null), t, { fallback: r.errors.saveFailed }));
+    else toast(apiFailure(res, await res.json().catch(() => null), t, { fallback: r.errors.saveFailed }), 'error');
     setCloseBusy(false);
     setClosing(null);
   };

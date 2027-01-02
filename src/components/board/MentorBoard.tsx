@@ -253,7 +253,7 @@ export function MentorBoard({
         // The sales board holds open records only (#4005), like the team view: a
         // hand-off with history closes the old record (ENDED_REASSIGNED), and that
         // closed period lives on the lead page's history, not as a second card.
-        const res = await fetch(surface === 'sales' ? '/api/mentorship?surface=sales&status=ACTIVE' : '/api/mentorship');
+        const res = await fetch(surface === 'sales' ? '/api/mentorship?surface=sales&status=ACTIVE' : '/api/mentorship?current=1');
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         setRelations(data.relations ?? []);

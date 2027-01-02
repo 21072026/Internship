@@ -5,6 +5,7 @@ import { tabKeys } from '@/components/ui/rovingKeys';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ImagePlus, Plus, Send, Trash2, X } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { useToast } from '@/components/ui/Toast';
 import {
   BroadcastQuotaHoldLine,
   BroadcastQuotaLine,
@@ -119,6 +120,7 @@ export default function AdminNewslettersPage() {
   const sections: readonly Section[] = mayWrite ? byProduct.write : byProduct.read;
   const [section, setSection] = useUrlTab(sections);
   const t = useT();
+  const toast = useToast();
   const refusal = useRefusal();
   const locale = useLocale();
   const n = t.newsletter;
@@ -339,11 +341,11 @@ export default function AdminNewslettersPage() {
         ...(method === 'DELETE' ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) setError(quotaMessage(data) ?? adminFailure(res, data, t, { fallback: n.errorGeneric }));
+      if (!res.ok) toast(quotaMessage(data) ?? adminFailure(res, data, t, { fallback: n.errorGeneric }), 'error');
       else {
         // A send from the history row: say how much waits on the mail queue (#2951).
         const queuedLine = mailQueueNoticeText(data?.mailQueue, t.mailQueue);
-        if (queuedLine) setResult(queuedLine);
+        if (queuedLine) toast(queuedLine);
       }
       await Promise.all([fetchHistory(), refreshQuota()]);
     } finally {
@@ -364,7 +366,7 @@ export default function AdminNewslettersPage() {
       }),
     });
     if (res.ok) setCadenceSaved(true);
-    else setError(await refusal(res, n.errorGeneric));
+    else toast(await refusal(res, n.errorGeneric), 'error');
   };
 
   const audienceOptions = [

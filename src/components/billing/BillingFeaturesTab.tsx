@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { CalendarClock, CreditCard, Sparkles } from 'lucide-react';
+import { useToast } from '@/components/ui/Toast';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -101,6 +102,7 @@ export function BillingFeaturesTab() {
 
 function GrantForm({ onDone }: { onDone: () => void }) {
   const t = useT();
+  const toast = useToast();
   const f = t.billing.features;
   const labels = t.entitlements.features as Record<string, string>;
   const [orgs, setOrgs] = useState<{ id: string; name: string }[]>([]);
@@ -143,7 +145,7 @@ function GrantForm({ onDone }: { onDone: () => void }) {
         setMessage(action === 'grant' ? f.granted : f.revoked);
         onDone();
       } else {
-        setMessage(d.code === 'expiry_in_past' ? f.expiryInPast : adminFailure(res, d, t));
+        toast(d.code === 'expiry_in_past' ? f.expiryInPast : adminFailure(res, d, t), 'error');
       }
     } finally {
       setBusy(false);

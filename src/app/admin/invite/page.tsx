@@ -1,6 +1,7 @@
 'use client';
 
 import { useConfirm } from '@/components/ui/ConfirmProvider';
+import { useToast } from '@/components/ui/Toast';
 import Link from 'next/link';
 import { fieldErrorText } from '@/lib/fieldErrorText';
 import { useState, useEffect, useCallback } from 'react';
@@ -60,6 +61,7 @@ type Invite = { id: string; email: string | null; label: string | null; role: st
 
 export default function InvitePage() {
   const t = useT();
+  const toast = useToast();
   const confirm = useConfirm();
   const write = useAdminWrite();
   const hasProjects = verticalHasCapability(useVertical(), 'projects');
@@ -105,7 +107,7 @@ export default function InvitePage() {
       if (res.ok) {
         const d = await res.json();
         if (d.registerUrl) setLinks((p) => ({ ...p, [id]: d.registerUrl }));
-        setSuccess(d.emailSent ? t.invite.resent : t.invite.resentNoEmail);
+        toast(d.emailSent ? t.invite.resent : t.invite.resentNoEmail);
         await loadInvites();
       }
     } finally {

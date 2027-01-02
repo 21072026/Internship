@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Archive, Plus, Trash2 } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
+import { useToast } from '@/components/ui/Toast';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -54,6 +55,7 @@ const body = (d: Draft) => ({ name: d.name.trim(), description: d.description.tr
 
 export default function MatchingRulesPage() {
   const t = useT();
+  const toast = useToast();
   const refusal = useRefusal();
   const L = t.adminMatching;
   const dims = t.matchScore.dimensions as Record<string, string>;
@@ -149,7 +151,7 @@ export default function MatchingRulesPage() {
       });
       if (!res.ok) {
         const e = await res.clone().json().catch(() => ({}));
-        setMsg(e.code === 'not_matchable_field' ? L.orphanedSaveRefused : await refusal(res));
+        toast(e.code === 'not_matchable_field' ? L.orphanedSaveRefused : await refusal(res), 'error');
         return;
       }
       const d = await res.json();
@@ -169,7 +171,7 @@ export default function MatchingRulesPage() {
     if (res.ok) {
       setDraft(null);
       await load();
-    } else setMsg(await refusal(res));
+    } else toast(await refusal(res), 'error');
   };
 
   const simulate = async () => {
@@ -185,7 +187,7 @@ export default function MatchingRulesPage() {
         }),
       });
       setSim(res.ok ? await res.json() : null);
-      if (!res.ok) setMsg(await refusal(res));
+      if (!res.ok) toast(await refusal(res), 'error');
     } finally {
       setSimBusy(false);
     }

@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **Meeting guests**: a guest whose invitation is withdrawn gets a short e-mail and a calendar cancellation instead of finding a dead link; nobody is written to for a meeting that is off or over, or who had already declined.",
+  "notes": {
+    "en": [
+      "A guest you take off a meeting is told by e-mail, and the meeting leaves their calendar."
+    ],
+    "tr": [
+      "Toplantıdan çıkardığın konuk e-postayla haber alıyor ve toplantı takviminden kalkıyor."
+    ],
+    "de": [
+      "Ein Gast, den du aus einem Meeting nimmst, erfährt es per E-Mail, und der Termin verschwindet aus seinem Kalender."
+    ]
+  }
+}

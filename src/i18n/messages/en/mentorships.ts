@@ -270,7 +270,6 @@ const messages = {
     },
     alreadyMentoredOffer: '{mentor} already mentors this person. Change their mentor instead of opening a second mentorship.',
     changeInstead: 'Change mentor instead',
-    dismiss: 'Dismiss',
   },
   // Scheduled report delivery (#1905): the mail and the one-click way out.
   // The nightly relationship-health digest (#1901): pairs that turned AT_RISK.

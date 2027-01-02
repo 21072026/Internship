@@ -11,6 +11,7 @@ import { SkeletonRows } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { RelativeTime } from '@/components/ui/RelativeTime';
+import { useToast } from '@/components/ui/Toast';
 import { useT, useLocale } from '@/i18n/client';
 import { formatDateTimeWithZone } from '@/lib/relativeTime';
 import { viewerTimeZone } from '@/lib/timezone';
@@ -185,6 +186,7 @@ const STATUS_VARIANT: Record<string, 'success' | 'danger' | 'warning' | 'info' |
 
 export default function AdminRosterFeedsPage() {
   const t = useT();
+  const toast = useToast();
   const write = useAdminWrite();
   const locale = useLocale();
   const L = t.rosterFeedsAdmin;
@@ -343,7 +345,7 @@ export default function AdminRosterFeedsPage() {
     const data = await res.json().catch(() => ({}));
     setBusy('');
     if (res.status === 409) setNotice(L.alreadyRunning);
-    else if (!res.ok) setNotice(adminFailure(res, data, t, { fallback: statusLabel('FAILED') }));
+    else if (!res.ok) toast(adminFailure(res, data, t, { fallback: statusLabel('FAILED') }), 'error');
     else if (dryRun && data.counts) {
       setNotice(
         interpolate(L.dryRunDone, {
@@ -364,7 +366,8 @@ export default function AdminRosterFeedsPage() {
     const res = await sendRequest(`/api/admin/roster-feeds/${f.id}/runs/${r.id}/approve`, { method: 'POST' });
     const data = await res.json().catch(() => ({}));
     setBusy('');
-    setNotice(res.ok ? interpolate(L.runDone, { status: statusLabel(data.status ?? data.outcome) }) : adminFailure(res, data, t));
+    if (res.ok) setNotice(interpolate(L.runDone, { status: statusLabel(data.status ?? data.outcome) }));
+    else toast(adminFailure(res, data, t), 'error');
     await load();
     await loadRuns(f);
   };

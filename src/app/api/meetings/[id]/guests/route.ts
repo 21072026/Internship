@@ -8,6 +8,7 @@ import { enforceRateLimit } from '@/lib/rateLimit';
 import { loadAccessibleMeeting, type MeetingUser } from '@/lib/meetingAccess';
 import { logActivity } from '@/lib/activity';
 import { meetingClosed } from '@/lib/meetingClosed';
+import { guestToTell, noticeGuestWithdrawn } from '@/lib/meetingChangeNotices';
 import {
   MAX_GUESTS_PER_MEETING,
   guestSchema,
@@ -155,6 +156,8 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
     const parsed = deleteSchema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
 
+    const told = await guestToTell(id, parsed.data.guestId);
+    const meeting = await prisma.meeting.findUnique({ where: { id }, select: { status: true, scheduledAt: true, durationMinutes: true, endedAt: true } });
     // Scoped by meetingId as well as id, so a guest id from another meeting
     // cannot be deleted through a meeting the caller does happen to reach.
     const removed = await prisma.meetingGuest.deleteMany({
@@ -171,6 +174,9 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
       targetType: 'Meeting',
       targetId: id,
     });
+    // Without a word the guest would keep the invitation on their calendar and
+    // find a dead link at the hour. A meeting that is off or over needs none.
+    if (told && meeting && !meetingClosed(meeting)) await noticeGuestWithdrawn(told);
     return NextResponse.json({ ok: true });
   });
 }

@@ -249,7 +249,6 @@ export default function MentorshipPage() {
   // Which of the two things the server did — 'corrected' or 'transferred' — is
   // its answer, not a guess here: the admin needs to know whether a record was
   // closed behind them.
-  const [notice, setNotice] = useState('');
   const transferMeetings = useMeetingsToCome(transferTarget?.relationId ?? null);
   const transferDialogRef = useModalFocus<HTMLDivElement>(transferTarget !== null, () =>
     setTransferTarget(null)
@@ -452,7 +451,6 @@ export default function MentorshipPage() {
   };
 
   const openTransfer = (target: TransferTarget, presetMentorId = '') => {
-    setNotice('');
     setTransferError('');
     setTransferData({ toMentorId: presetMentorId, reasonCode: '', reasonNote: '' });
     setTransferTarget(target);
@@ -499,7 +497,7 @@ export default function MentorshipPage() {
       // a pairing was closed behind them has to go and look.
       const template =
         body.mode === 'corrected' ? t.changeMentor.correctedResult : t.changeMentor.transferredResult;
-      setNotice(
+      toast(
         template
           .replace('{mentee}', transferTarget.menteeName)
           .replace('{mentor}', String(body.mentorName ?? ''))
@@ -585,18 +583,6 @@ export default function MentorshipPage() {
 
       {error && (
         <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>
-      )}
-
-      {notice && (
-        <div role="status"
-          data-testid="mentorship-notice"
-          className="mb-4 flex items-start justify-between gap-3 p-3 bg-green-50 border border-green-200 rounded-lg text-green-800 text-sm"
-        >
-          <span>{notice}</span>
-          <button type="button" onClick={() => setNotice('')} className="shrink-0 font-medium underline">
-            {t.changeMentor.dismiss}
-          </button>
-        </div>
       )}
 
       <May permission="program.read" wholeOrg><MentorshipRequestQueue mentors={mentors} onApproved={() => fetchRelations()} /></May>
