@@ -1,5 +1,6 @@
 'use client';
 
+import { fieldKeys } from '@/components/ui/fieldKeys';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Hourglass, Info, Lock, Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
@@ -284,7 +285,7 @@ export function TrialEndPanel({
       )}
       {missing && <p className="mb-2 text-xs text-red-700 dark:text-red-300" data-testid="trial-end-missing-hint">{t.trialEnd.missingHint}</p>}
       {formOpen && (
-        <div className="flex flex-wrap items-end gap-2" data-testid="trial-end-form">
+        <div onKeyDown={fieldKeys} className="flex flex-wrap items-end gap-2" data-testid="trial-end-form">
           <div className="w-48">
             <Input
               id={`trial-end-date-${relationId}`}
@@ -297,11 +298,11 @@ export function TrialEndPanel({
               data-testid="trial-end-input"
             />
           </div>
-          <Button size="sm" loading={saving} disabled={!date} onClick={save} data-testid="trial-end-save">
+          <Button size="sm" loading={saving} disabled={!date} data-enter onClick={save} data-testid="trial-end-save">
             {t.trialEnd.save}
           </Button>
           {readFirst && (
-            <Button size="sm" variant="secondary" disabled={saving} onClick={cancelEditing} data-testid="trial-end-cancel">
+            <Button size="sm" variant="secondary" disabled={saving} data-escape onClick={cancelEditing} data-testid="trial-end-cancel">
               {t.trialEnd.cancel}
             </Button>
           )}

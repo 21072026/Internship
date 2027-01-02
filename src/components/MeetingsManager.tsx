@@ -1,5 +1,6 @@
 'use client';
 
+import { fieldKeys } from '@/components/ui/fieldKeys';
 import { StillMissing } from '@/components/ui/StillMissing';
 import { useCallback, useEffect, useState } from 'react';
 import { matchesSearch } from '@/lib/searchText';
@@ -390,7 +391,7 @@ export function MeetingsManager({ showMentor = false }: { showMentor?: boolean }
           )}
         </div>
         {movingId === m.id && (
-          <div className="flex w-full flex-wrap items-end gap-2" data-testid={`meeting-move-form-${m.id}`}>
+          <div onKeyDown={fieldKeys} className="flex w-full flex-wrap items-end gap-2" data-testid={`meeting-move-form-${m.id}`}>
             <Input
               label={t.meetings.reschedule}
               type="datetime-local"
@@ -398,10 +399,10 @@ export function MeetingsManager({ showMentor = false }: { showMentor?: boolean }
               onChange={(e) => setMoveAt(e.target.value)}
               data-testid={`meeting-move-at-${m.id}`}
             />
-            <Button size="sm" loading={changing} disabled={!moveAt || moveAt === viewerWallClock(m.scheduledAt!)} onClick={() => saveMove(m.id)} data-testid={`meeting-move-save-${m.id}`}>
+            <Button size="sm" loading={changing} disabled={!moveAt || moveAt === viewerWallClock(m.scheduledAt!)} data-enter onClick={() => saveMove(m.id)} data-testid={`meeting-move-save-${m.id}`}>
               {t.meetings.rescheduleSave}
             </Button>
-            <Button size="sm" variant="outline" onClick={() => { clearMoveNotices(); setMovingId(null); }}>{t.meetings.rescheduleCancel}</Button>
+            <Button size="sm" variant="outline" data-escape onClick={() => { clearMoveNotices(); setMovingId(null); }}>{t.meetings.rescheduleCancel}</Button>
             <div className="w-full space-y-2">
               <PastTimeNotice at={moveAt} />
               {moveConflict && <ConflictNotice conflict={moveConflict} busy={changing} onForce={() => saveMove(m.id, true)} forceLabel={t.meetings.moveAnyway} />}

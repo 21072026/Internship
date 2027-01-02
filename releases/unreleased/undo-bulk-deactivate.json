@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "**Undo after deactivating several candidates** (#5141): the result is a toast with a way back for exactly the accounts that changed.",
+  "notes": {
+    "en": [
+      "After deactivating several people at once, “Undo” brings exactly those people back."
+    ],
+    "tr": [
+      "Birden çok kişiyi birlikte pasifleştirdikten sonra “Geri al” tam o kişileri geri getiriyor."
+    ],
+    "de": [
+      "Nach dem Deaktivieren mehrerer Personen holt „Rückgängig“ genau diese Personen zurück."
+    ]
+  }
+}

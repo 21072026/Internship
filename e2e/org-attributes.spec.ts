@@ -72,7 +72,8 @@ test.describe('org attributes', () => {
     // Relabel in German; reorder start_date to the top.
     await page.getByTestId('edit-attribute-department').click();
     await page.getByTestId('edit-attribute-department-label-de').fill('Abteilung');
-    await page.getByTestId('save-attribute-department').click();
+    // Enter in the field is the Save button.
+    await page.getByTestId('edit-attribute-department-label-de').press('Enter');
     await expect.poll(async () => (await prisma.orgAttribute.findUniqueOrThrow({ where: { id: dept.id } })).labelDe).toBe('Abteilung');
     const ids = (await prisma.orgAttribute.findMany({ where: { orgId }, orderBy: { sortOrder: 'asc' }, select: { id: true } })).map((a) => a.id);
     const reordered = await page.request.patch('/api/admin/attributes', { data: { order: [...ids].reverse() } });

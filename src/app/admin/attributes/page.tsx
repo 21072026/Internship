@@ -1,5 +1,6 @@
 'use client';
 
+import { fieldKeys } from '@/components/ui/fieldKeys';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowDown, ArrowUp, Check, Pencil, Plus, Trash2, X } from 'lucide-react';
@@ -252,16 +253,16 @@ export default function AdminAttributesPage() {
               {attributes.map((a, index) => (
                 <li key={a.id} className="py-4" data-testid={`attribute-${a.key}`}>
                   {editingId === a.id ? (
-                    <div className="space-y-3">
+                    <div onKeyDown={fieldKeys} className="space-y-3">
                       {labelInputs(edit.labels, (labels) => setEdit({ ...edit, labels }), `edit-attribute-${a.key}`)}
                       {a.type === 'SELECT' && optionsInput(edit.options, (options) => setEdit({ ...edit, options }), `edit-attribute-${a.key}`)}
                       {a.appliesTo === 'USER' && segmentableToggle(edit.isSegmentable, (isSegmentable) => setEdit({ ...edit, isSegmentable }), `edit-attribute-${a.key}`)}
                       {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
                       <div className="flex justify-end gap-2">
-                        <Button type="button" size="sm" variant="ghost" onClick={() => setEditingId(null)}>
+                        <Button type="button" size="sm" variant="ghost" data-escape onClick={() => setEditingId(null)}>
                           <X className="mr-1 h-3.5 w-3.5" /> {t.common.cancel}
                         </Button>
-                        <Button type="button" size="sm" loading={busy === a.id} onClick={() => save(a)} data-testid={`save-attribute-${a.key}`}>
+                        <Button type="button" size="sm" loading={busy === a.id} data-enter onClick={() => save(a)} data-testid={`save-attribute-${a.key}`}>
                           <Check className="mr-1 h-3.5 w-3.5" /> {t.common.save}
                         </Button>
                       </div>

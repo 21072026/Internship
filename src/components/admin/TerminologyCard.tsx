@@ -1,5 +1,6 @@
 'use client';
 
+import { fieldKeys } from '@/components/ui/fieldKeys';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -157,7 +158,7 @@ export function TerminologyCard() {
   };
 
   return (
-    <Card data-testid="terminology-card">
+    <Card onKeyDown={fieldKeys} data-testid="terminology-card">
       <CardHeader>
         <CardTitle>{s.terminologyTitle}</CardTitle>
       </CardHeader>
@@ -240,7 +241,7 @@ export function TerminologyCard() {
       </div>
       <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">{s.terminologyNote}</p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <May permission="org.settings.write"><Button type="button" loading={busy} disabled={loadedFor !== programId} onClick={() => save(draft)} data-testid="terminology-save">
+        <May permission="org.settings.write"><Button type="button" loading={busy} disabled={loadedFor !== programId} data-enter onClick={() => save(draft)} data-testid="terminology-save">
           {s.terminologySave}
         </Button>
         <Button type="button" variant="outline" disabled={busy || loadedFor !== programId} onClick={resetLocale} data-testid="terminology-reset-locale">

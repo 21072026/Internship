@@ -526,6 +526,7 @@ const messages = {
     'user.unbenched': 'Back from being set aside',
     'user.verification_resent': 'Verification e-mail sent again',
     'users.bulk_import': 'People imported',
+    'users.bulk_import_undone': 'People import undone',
     'webhook.auto_disabled': 'Webhook switched off after failures',
     'webhook.created': 'Webhook created',
     'webhook.deleted': 'Webhook deleted',

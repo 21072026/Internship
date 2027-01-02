@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/Button';
+import { UndoImport } from '@/components/admin/UndoImport';
+import { May } from '@/lib/adminTierClient';
 import { TagImported } from '@/components/admin/TagImported';
 import { accessResult } from '@/lib/accessResult';
 import { adminFailure } from '@/lib/adminFailure';
@@ -17,12 +19,14 @@ const ACCESS_PART = 200;
  * yet. Sending the links is one button here because this is the only moment
  * the screen knows exactly who is new. Marketing leads never sign in.
  */
-export function AfterImport({ ids, access, paired = false }: {
+export function AfterImport({ ids, access, paired = false, onUndone }: {
   ids: string[];
   /** Says who the new people are; the import page's sentence when left out. */
   access?: string;
   /** The list brought its pairs along. */
   paired?: boolean;
+  /** Offers to take the import back; told what came of it. */
+  onUndone?: (result: { removed: number; kept: number }) => void;
 }) {
   const t = useT();
   const s = t.peopleImport;
@@ -78,6 +82,7 @@ export function AfterImport({ ids, access, paired = false }: {
       </p>
       {error && <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-400">{error}</p>}
       <TagImported ids={ids} />
+      {onUndone && <May permission="user.erase"><UndoImport ids={ids} onUndone={onUndone} /></May>}
     </section>
   );
 }

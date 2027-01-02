@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import * as XLSX from 'xlsx';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { gotoSettled, signInAndSettle } from './helpers/auth';
+import { acceptConfirmDialog, confirmDialog } from './helpers/confirm';
 
 // #4371: a list arrives the way Excel or another system wrote it — a workbook,
 // a Windows-encoded CSV, headers in the admin's language — and is importable
@@ -180,5 +181,39 @@ test('a list that names mentors points to the move of a whole programme', async 
     await expect(page).toHaveURL(/\/admin\/migrate$/);
   } finally {
     await cleanupByEmail(email);
+  }
+});
+
+test('an import is taken back: the new people go, one that was worked with stays', async ({ page }) => {
+  const adminEmail = uniqueEmail('if-undo-admin');
+  const olderEmail = uniqueEmail('if-undo-older');
+  await seedUser(adminEmail, PW, 'ADMIN', 'IF Undo Admin');
+  const older = await seedUser(olderEmail, PW, 'MENTEE', 'IF Undo Older');
+  const tag = `ifu-${Date.now()}`;
+  try {
+    await signInAndSettle(page, adminEmail, PW, '/admin');
+    await gotoSettled(page, '/admin/import');
+    await page.getByTestId('import-csv').fill(`Full name,Email\nAda One,${tag}-1@example.com\nBen Two,${tag}-2@example.com\nCem Three,${tag}-3@example.com`);
+    await page.getByTestId('import-run').click();
+    await expect(page.getByTestId('import-undo')).toBeVisible();
+    // Somebody corrected this one in the meantime.
+    const edited = await prisma.user.findFirstOrThrow({ where: { email: `${tag}-2@example.com` }, select: { id: true } });
+    await prisma.user.update({ where: { id: edited.id }, data: { phone: '+49 30 1', updatedAt: new Date(Date.now() + 60_000) } });
+
+    await page.getByTestId('import-undo').click();
+    await expect(confirmDialog(page)).toContainText('(3)');
+    await acceptConfirmDialog(page);
+    await expect(page.getByText('Import undone. Removed: 2. Kept because they were already being worked with: 1.')).toBeVisible();
+    await expect(page.getByTestId('import-next')).toHaveCount(0);
+    expect((await prisma.user.findMany({ where: { email: { startsWith: tag } }, select: { id: true } })).map((u) => u.id)).toEqual([edited.id]);
+
+    // The route takes no account that is not a fresh import.
+    const res = await page.request.post('/api/admin/import/undo', { data: { ids: [older.id] } });
+    expect(await res.json()).toEqual({ removed: 0, kept: 1 });
+    expect(await prisma.user.count({ where: { email: olderEmail } })).toBe(1);
+  } finally {
+    await prisma.user.deleteMany({ where: { email: { startsWith: tag } } });
+    await cleanupByEmail(olderEmail);
+    await cleanupByEmail(adminEmail);
   }
 });

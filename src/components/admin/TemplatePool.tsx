@@ -1,5 +1,6 @@
 'use client';
 
+import { fieldKeys } from '@/components/ui/fieldKeys';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Check, Pencil, Trash2, X } from 'lucide-react';
 import { DraftFromBrief, TranslationFillButton } from '@/components/ai/TranslationFill';
@@ -205,16 +206,17 @@ export function TemplateList<T extends { id: string }>({
             {filtered.map((tpl) => (
               <li key={tpl.id} className={rowClassName} data-testid={`${name}-${tpl.id}`}>
                 {editingId === tpl.id ? (
-                  <div className="space-y-3">
+                  <div onKeyDown={fieldKeys} className="space-y-3">
                     {renderEditor(tpl)}
                     <div className="flex justify-end gap-2">
-                      <Button type="button" size="sm" variant="ghost" onClick={() => setEditingId(null)}>
+                      <Button type="button" size="sm" variant="ghost" data-escape onClick={() => setEditingId(null)}>
                         <X className="mr-1 h-3.5 w-3.5" /> {t.common.cancel}
                       </Button>
                       <Button
                         type="button"
                         size="sm"
                         loading={busy === tpl.id}
+                        data-enter
                         onClick={() => onSave(tpl.id)}
                         data-testid={`save-${actionName}-${tpl.id}`}
                       >

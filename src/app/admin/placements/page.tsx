@@ -191,11 +191,11 @@ export default function PlacementsPage() {
         <PeriodSelect from={filters.from} to={filters.to} onChange={setFilters} clearable className={inputClass} />
         <label className="flex flex-col gap-1 text-xs font-medium">
           {p.filters.from}
-          <input type="date" value={filters.from} onChange={set('from')} className={inputClass} />
+          <input type="date" value={filters.from} max={filters.to || undefined} onChange={set('from')} className={inputClass} />
         </label>
         <label className="flex flex-col gap-1 text-xs font-medium">
           {p.filters.to}
-          <input type="date" value={filters.to} onChange={set('to')} className={inputClass} />
+          <input type="date" value={filters.to} min={filters.from || undefined} onChange={set('to')} className={inputClass} />
         </label>
         <div className="flex max-w-full flex-col gap-1 text-xs font-medium sm:max-w-xs">
           <span aria-hidden="true">{p.filters.company}</span>

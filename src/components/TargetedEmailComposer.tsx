@@ -1,5 +1,6 @@
 'use client';
 
+import { localDayFromToday } from '@/components/FollowUpFields';
 import { StillMissing } from '@/components/ui/StillMissing';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { tabKeys } from '@/components/ui/rovingKeys';
@@ -724,6 +725,7 @@ export function TargetedEmailComposer({ templates, byProgram = false }: { templa
               hint={t.mentorEmail.laterHint}
               data-testid="email-send-at"
               value={sendAt}
+              min={`${localDayFromToday(0)}T00:00`}
               onChange={(e) => setSendAt(e.target.value)}
             />
             {/* A mentor may not read the organization's own announcements. */}

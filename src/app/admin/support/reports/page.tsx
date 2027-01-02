@@ -118,10 +118,10 @@ export default function AdminSupportReportsPage() {
         </label>
         <PeriodSelect from={from} to={to} onChange={set} clearable className={field} />
         <label className="flex flex-col text-xs text-gray-600 dark:text-gray-400">{a.filterFrom}
-          <input type="date" className={field} value={from} onChange={(e) => set({ from: e.target.value })} />
+          <input type="date" className={field} value={from} max={to || undefined} onChange={(e) => set({ from: e.target.value })} />
         </label>
         <label className="flex flex-col text-xs text-gray-600 dark:text-gray-400">{a.filterTo}
-          <input type="date" className={field} value={to} onChange={(e) => set({ to: e.target.value })} />
+          <input type="date" className={field} value={to} min={from || undefined} onChange={(e) => set({ to: e.target.value })} />
         </label>
         <label className="flex flex-col text-xs text-gray-600 dark:text-gray-400">{a.filterReporter}
           <input type="search" className={field} value={q} placeholder={a.filterReporterPlaceholder} onChange={(e) => set({ q: e.target.value })} data-testid="report-filter-reporter" />

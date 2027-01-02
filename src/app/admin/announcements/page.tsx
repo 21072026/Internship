@@ -1,5 +1,6 @@
 'use client';
 
+import { localDayFromToday } from '@/components/FollowUpFields';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { tabKeys } from '@/components/ui/rovingKeys';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -527,6 +528,7 @@ export default function AdminAnnouncementsPage() {
                 id="announcement-schedule"
                 type="datetime-local"
                 value={scheduleAt}
+                min={`${localDayFromToday(0)}T00:00`}
                 onChange={(e) => setScheduleAt(e.target.value)}
                 className="rounded-lg border border-gray-300 px-2 py-1 text-sm dark:border-gray-600 dark:bg-gray-800"
                 data-testid="announcement-schedule"
@@ -625,6 +627,7 @@ export default function AdminAnnouncementsPage() {
                             label={t.announcements.scheduledFor}
                             type="datetime-local"
                             value={editAt}
+                            min={`${localDayFromToday(0)}T00:00`}
                             onChange={(e) => setEditAt(e.target.value)}
                             data-testid="announcement-edit-at"
                           />

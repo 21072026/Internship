@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "**Date pickers grey out days that cannot be right** (#5141): an end before its start in the filters and forms of audit, invitations, placements, feedback reports, insights, certificates, projects and the recruiting report, and a past day when something is planned.",
+  "notes": {
+    "en": [
+      "The calendar of a date field no longer offers days that cannot be right, such as an end before the start or a planned mail in the past."
+    ],
+    "tr": [
+      "Tarih alanının takvimi artık olamayacak günleri sunmuyor: başlangıçtan önceki bitiş ya da geçmişe planlanan e-posta gibi."
+    ],
+    "de": [
+      "Der Kalender eines Datumsfelds bietet unmögliche Tage nicht mehr an, etwa ein Ende vor dem Beginn oder eine E-Mail in der Vergangenheit."
+    ]
+  }
+}

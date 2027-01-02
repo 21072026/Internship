@@ -15,6 +15,7 @@ import { AfterImport } from '@/components/admin/AfterImport';
 import { exportXlsx } from '@/lib/excel';
 import { toCsv } from '@/lib/importFile';
 import { suggestMapping } from '@/lib/migration/migrationRules';
+import { interpolate } from '@/lib/interpolate';
 import { useT } from '@/i18n/client';
 import { adminFailure } from '@/lib/adminFailure';
 import { useVertical } from '@/lib/verticalClient';
@@ -197,7 +198,20 @@ function PeopleCsvImport({ canMigrate }: { canMigrate: boolean }) {
           {message.text}
         </p>
       )}
-      {created.length > 0 && <AfterImport key={created[0]} ids={created} />}
+      {created.length > 0 && (
+        <AfterImport
+          key={created[0]}
+          ids={created}
+          onUndone={({ removed, kept }) => {
+            setCreated([]);
+            setReport(null);
+            setMessage({
+              text: [interpolate(s.undoDone, { r: String(removed) }), kept > 0 && interpolate(s.undoKept, { k: String(kept) })].filter(Boolean).join(' '),
+              error: false,
+            });
+          }}
+        />
+      )}
       {report && <ImportPreview report={report} maxHeight="max-h-56" />}
     </div>
   );

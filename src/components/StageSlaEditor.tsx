@@ -7,6 +7,7 @@
 // practice nothing was ever overdue. This is where an organisation states the
 // rule once and every stage move applies it.
 
+import { fieldKeys } from '@/components/ui/fieldKeys';
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -131,7 +132,7 @@ export function StageSlaEditor() {
   if (rows.length === 0) return loadFailed ? <LoadErrorCard title={t.stageSla.title} onRetry={() => void load()} testId="stage-sla-load-error" /> : null;
 
   return (
-    <Card>
+    <Card onKeyDown={fieldKeys}>
       <CardHeader>
         <div className="flex items-center gap-2">
           <Clock className="h-5 w-5 text-blue-600" />
@@ -284,7 +285,7 @@ export function StageSlaEditor() {
 
       <div className="mt-4">
         {loadFailed && <LoadErrorLine onRetry={() => void load()} testId="stage-sla-load-error" />}
-        <May permission="org.settings.write"><Button size="sm" loading={saving} disabled={loadedScope !== scope} onClick={save} data-testid="stage-sla-save">
+        <May permission="org.settings.write"><Button size="sm" loading={saving} disabled={loadedScope !== scope} data-enter onClick={save} data-testid="stage-sla-save">
           {t.common.save}
         </Button></May>
       </div>

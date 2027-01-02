@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "**A people import can be taken back** (#5141): `POST /api/admin/import/undo` removes who the import has just created (last 24 hours, no sign-in, never edited, paired, tagged with a note, document or application); everybody else stays and is counted.",
+  "notes": {
+    "en": [
+      "Imported the wrong file? “Undo this import” removes the people it just added. Anyone you have already worked with stays."
+    ],
+    "tr": [
+      "Yanlış dosyayı mı içe aktardın? “Bu içe aktarmayı geri al” az önce eklenen kişileri kaldırır. Üzerinde işlem yaptıkların kalır."
+    ],
+    "de": [
+      "Die falsche Datei importiert? „Diesen Import rückgängig machen“ entfernt die eben angelegten Personen. Wer schon bearbeitet wurde, bleibt."
+    ]
+  }
+}

@@ -43,7 +43,7 @@ test.describe('Bulk actions in the admin area', () => {
     expect(await prisma.user.count({ where: { id: { in: ids }, isActive: true } })).toBe(2);
     await close.click();
     await acceptConfirmDialog(page);
-    await expect(page.getByTestId('bulk-tag-note')).toHaveText('Deactivated: 2');
+    await expect(page.getByRole('status').filter({ hasText: 'Deactivated: 2' })).toBeVisible();
     await prisma.user.updateMany({ where: { id: { in: ids } }, data: { isActive: true } });
   });
 

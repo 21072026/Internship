@@ -310,6 +310,7 @@ export default function AdminInvitationsPage() {
             data-testid="invitations-from"
             type="date"
             value={from}
+            max={to || undefined}
             onChange={(e) => set({ from: e.target.value })}
             className="block min-h-11 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-gray-100"
           />
@@ -323,6 +324,7 @@ export default function AdminInvitationsPage() {
             data-testid="invitations-to"
             type="date"
             value={to}
+            min={from || undefined}
             onChange={(e) => set({ to: e.target.value })}
             className="block min-h-11 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-gray-100"
           />

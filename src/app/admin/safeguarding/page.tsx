@@ -1,5 +1,6 @@
 'use client';
 
+import { fieldKeys } from '@/components/ui/fieldKeys';
 import { TabStrip } from '@/components/ui/UrlTabs';
 import { knownValue } from '@/lib/listUrlState';
 import { useListState } from '@/lib/useListState';
@@ -115,7 +116,7 @@ function SettingsCard() {
 
   const floor = String(data?.limits.retentionFloorDays ?? 30);
   return (
-    <Card className="p-5 space-y-4" data-testid="safeguarding-settings">
+    <Card onKeyDown={fieldKeys} className="p-5 space-y-4" data-testid="safeguarding-settings">
       <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100">{s.settingsTitle}</h2>
       {loadFailed && <LoadErrorLine onRetry={() => void load()} testId="safeguarding-settings-load-error" />}
       <EditableFields permission="safeguarding.write" className="space-y-4">
@@ -146,7 +147,7 @@ function SettingsCard() {
       />
       </EditableFields>
       <div className="flex items-center gap-3">
-        <May permission="safeguarding.write"><Button onClick={save} disabled={!data || state === 'saving'} data-testid="safeguarding-settings-save">
+        <May permission="safeguarding.write"><Button data-enter onClick={save} disabled={!data || state === 'saving'} data-testid="safeguarding-settings-save">
           {s.save}
         </Button></May>
         {state === 'saved' && <span className="text-sm text-green-700 dark:text-green-400" data-testid="safeguarding-settings-saved">{s.saved}</span>}
