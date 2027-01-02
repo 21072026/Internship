@@ -430,6 +430,13 @@ const messages: typeof en = {
     ssoSyncLast: 'Son senkron:',
     ssoSyncNever: 'Henüz hiçbir giriş bir profili senkronlamadı.',
     ssoSyncErrors: 'Senkron sorunu olan {count} hesap:',
+    ssoSyncRejected: 'sağlayıcının gönderdiği değer uymuyor: {fields}',
+    ssoSyncPhotoProblems: {
+      photo_blocked: 'fotoğraf adresine izin verilmiyor',
+      photo_failed: 'fotoğraf alınamadı',
+      photo_too_large: 'fotoğraf 2 MB sınırını aşıyor',
+      photo_not_image: 'fotoğraf bir görsel dosyası değil',
+    },
     ssoSyncFieldFullName: 'Ad soyad',
     ssoSyncFieldDepartment: 'Departman',
     ssoSyncFieldTitle: 'Unvan',

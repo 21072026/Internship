@@ -12,6 +12,7 @@ import { verticalHasCapability } from '@/lib/verticals';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { ExportLockedNote } from '@/components/admin/ExportLockedNote';
+import { SaveMessage, type SaveResult } from '@/components/ui/SaveMessage';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { useModalFocus } from '@/components/ui/useModalFocus';
@@ -24,6 +25,8 @@ import { SelectMatching } from '@/components/admin/SelectMatching';
 import { COMPANY_BATCH_MAX } from '@/lib/companyBatch';
 import { CompanyBulkBar } from '@/components/admin/CompanyBulkBar';
 import { interpolate } from '@/lib/interpolate';
+import { useRouter } from 'next/navigation';
+import { useToast } from '@/components/ui/Toast';
 import { CompanyActions, CompanyEditDialog } from '@/components/admin/CompanyActions';
 import { CompanyForm } from '@/components/forms/CompanyForm';
 import { NewMarketingLeadDialog } from '@/components/admin/NewMarketingLeadDialog';
@@ -109,6 +112,8 @@ const NUMBER_COLUMNS: readonly Column[] = ['mentorships', 'positions'];
 
 export default function CompaniesPage() {
   const t = useT();
+  const router = useRouter();
+  const toast = useToast();
   const confirmSimilar = useConfirmSimilarCompanies();
   // The manual lead form is the MARKETING product's (#2562): an INTERNSHIP
   // tenant's "lead" is an applicant, with its own intake paths. The route
@@ -178,7 +183,7 @@ export default function CompaniesPage() {
   const [clCompanyId, setClCompanyId] = useState('');
   const [clEmail, setClEmail] = useState('');
   const [clName, setClName] = useState('');
-  const [clMsg, setClMsg] = useState('');
+  const [clMsg, setClMsg] = useState<SaveResult | null>(null);
   const [clBusy, setClBusy] = useState(false);
   // The login form is a rare step, so it opens on request: empty from the page
   // header, with its company filled in from that company's own menu.
@@ -187,7 +192,7 @@ export default function CompaniesPage() {
   const loginNameRef = useRef<HTMLInputElement>(null);
   const openLogin = (companyId = '') => {
     setClCompanyId(companyId);
-    setClMsg('');
+    setClMsg(null);
     setLoginOpen(true);
     loadPickerOnce();
     // After the form is on the page (it may be open already).
@@ -201,22 +206,20 @@ export default function CompaniesPage() {
 
   const createCompanyLogin = async () => {
     setClBusy(true);
-    setClMsg('');
+    setClMsg(null);
     try {
       const res = await sendRequest('/api/admin/company-users', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ companyId: clCompanyId, email: clEmail, fullName: clName }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       // A created account whose set-password email never sent is unreachable —
       // say so instead of reporting plain success (#987).
       setClMsg(
         res.ok
-          ? data.emailSent === false
-            ? t.companiesPage.loginCreatedNoEmail
-            : t.companiesPage.loginCreated
-          : adminFailure(res, data, t)
+          ? { ok: data.emailSent !== false, text: data.emailSent === false ? t.companiesPage.loginCreatedNoEmail : t.companiesPage.loginCreated }
+          : { ok: false, text: adminFailure(res, data, t) }
       );
       if (res.ok) {
         setClEmail('');
@@ -354,9 +357,12 @@ export default function CompaniesPage() {
       setGate(wall);
       throw new ShownError(wall ? t.companiesPage.createFailed : adminFailure(res, body, t, { fallback: t.companiesPage.createFailed }));
     }
+    const { company: created } = (await res.json()) as { company: { id: string; name: string } };
     setGate(null);
     await Promise.all([fetchCompanies(), refreshPickerIfLoaded()]);
     setShowForm(false);
+    // In a long or filtered list the new row may be nowhere in sight.
+    toast(interpolate(t.companiesPage.createdNote, { name: created.name }), 'success', { label: t.companiesPage.openCreated, onClick: () => router.push(`/admin/companies/${created.id}`) });
   };
 
   const reload = async () => {
@@ -518,7 +524,7 @@ export default function CompaniesPage() {
           </div>
           <CardDescription>{t.companiesPage.addLoginHint}</CardDescription>
         </CardHeader>
-        {clMsg && <p role="status" className="text-sm text-gray-700 mb-3">{clMsg}</p>}
+        <SaveMessage result={clMsg} className="mb-3" testId="company-login-message" />
         <div className="flex flex-wrap items-end gap-2">
           <select
             ref={loginPickerRef}

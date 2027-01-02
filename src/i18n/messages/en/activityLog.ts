@@ -72,6 +72,7 @@ const messages = {
     'agenda_template.archive': 'Session guide removed',
     'agenda_template.create': 'Session guide added',
     'agenda_template.update': 'Session guide changed',
+    'agreement.withdraw': 'Mentoring agreement: planned version withdrawn',
     'agreement.publish': 'Agreement version published',
     'agreement.remind': 'Agreement reminder sent',
     'ai_artifact.visibility': 'Visibility of an AI text changed',

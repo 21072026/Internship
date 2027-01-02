@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { Pencil, Trash2 } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
+import { SaveMessage, type SaveResult } from '@/components/ui/SaveMessage';
 import { Button } from '@/components/ui/Button';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { useT } from '@/i18n/client';
@@ -25,13 +26,14 @@ import { interpolate } from '@/lib/interpolate';
 import { useListState } from '@/lib/useListState';
 import { NewItemCard, useNewItem } from '@/components/admin/NewItemCard';
 import { SourceEditDialog } from '@/components/admin/SourceEditDialog';
-import { May } from '@/lib/adminTierClient';
+import { May, useMay } from '@/lib/adminTierClient';
 
 interface Source {
   id: string;
   name: string;
   contactName: string | null;
   contactEmail: string | null;
+  logins: { id: string; fullName: string; email: string; isActive: boolean }[];
   mentees: number;
   hired: number;
   conversion: number;
@@ -40,6 +42,7 @@ interface Source {
 export default function AdminSourcesPage() {
   const t = useT();
   const write = useAdminWrite();
+  const mayWrite = useMay('user.write');
   const nf = useNumberFormat();
   const [sources, setSources] = useState<Source[]>([]);
   const [name, setName] = useState('');
@@ -64,7 +67,15 @@ export default function AdminSourcesPage() {
   const [loginSourceId, setLoginSourceId] = useState('');
   const [loginName, setLoginName] = useState('');
   const [loginEmail, setLoginEmail] = useState('');
-  const [loginMsg, setLoginMsg] = useState<string | null>(null);
+  const [loginMsg, setLoginMsg] = useState<SaveResult | null>(null);
+
+  const addLogin = (source: Source) => {
+    setLoginSourceId(source.id);
+    setLoginName(source.contactName ?? '');
+    setLoginEmail(source.contactEmail ?? '');
+    setLoginMsg(null);
+    newLogin.setOpen(true);
+  };
 
   const createLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -75,17 +86,15 @@ export default function AdminSourcesPage() {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ sourceId: loginSourceId, email: loginEmail, fullName: loginName || loginEmail }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       // A created account whose set-password email never sent is unreachable —
       // say so instead of reporting plain success (#987).
       setLoginMsg(
         res.ok
-          ? data.emailSent === false
-            ? t.sources.loginCreatedNoEmail
-            : t.sources.loginCreated
-          : adminFailure(res, data, t)
+          ? { ok: data.emailSent !== false, text: data.emailSent === false ? t.sources.loginCreatedNoEmail : t.sources.loginCreated }
+          : { ok: false, text: adminFailure(res, data, t) }
       );
-      if (res.ok) { setLoginEmail(''); setLoginName(''); }
+      if (res.ok) { setLoginEmail(''); setLoginName(''); await load(); }
     } finally {
       setSaving(false);
     }
@@ -101,7 +110,8 @@ export default function AdminSourcesPage() {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, contactName, contactEmail }),
       });
-      if (res.ok) { setName(''); setContactName(''); setContactEmail(''); await load(); }
+      // The new one is never left behind the search that is open.
+      if (res.ok) { setName(''); setContactName(''); setContactEmail(''); set({ search: '' }); await load(); }
       else setError(adminFailure(res, await res.json().catch(() => ({})), t));
     } finally {
       setSaving(false);
@@ -130,7 +140,7 @@ export default function AdminSourcesPage() {
   };
 
   const q = search.trim();
-  const filtered = sources.filter((s) => matchesSearch(q, [s.name]));
+  const filtered = sources.filter((s) => matchesSearch(q, [s.name, s.contactName, s.contactEmail, ...s.logins.flatMap((l) => [l.fullName, l.email])]));
   const { rows: ordered, sort } = useTableSort(filtered, { name: (s) => s.name, mentees: (s) => s.mentees, hired: (s) => s.hired, conversion: (s) => s.conversion }, [order, (next) => set({ sort: next })]);
 
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
@@ -185,6 +195,7 @@ export default function AdminSourcesPage() {
                 <tr role="row" className="text-left text-gray-500 border-b border-gray-100">
                   <SortTh sort={sort} by="name" role="columnheader" className="py-2 pr-4">{t.sources.name}</SortTh>
                   <th role="columnheader" className="py-2 pr-4">{t.sources.contact}</th>
+                  <th role="columnheader" className="py-2 pr-4">{t.sources.logins}</th>
                   <SortTh sort={sort} by="mentees" role="columnheader" className="py-2 pr-4">{t.sources.mentees}</SortTh>
                   <SortTh sort={sort} by="hired" role="columnheader" className="py-2 pr-4">{t.sources.hired}</SortTh>
                   <SortTh sort={sort} by="conversion" role="columnheader" className="py-2 pr-4">{t.sources.conversion}</SortTh>
@@ -199,6 +210,17 @@ export default function AdminSourcesPage() {
                       {s.contactName || s.contactEmail ? (
                         <span>{s.contactName}{s.contactName && s.contactEmail ? ' · ' : ''}{s.contactEmail}</span>
                       ) : '—'}
+                    </td>
+                    <td role="cell" data-label={t.sources.logins} className="py-2 pr-4" data-testid={`source-logins-${s.id}`}>
+                      <ul className="space-y-0.5">
+                        {s.logins.map((l) => (
+                          <li key={l.id}>
+                            <Link href={`/admin/users?search=${encodeURIComponent(l.email)}${l.isActive ? '' : '&view=ARCHIVED'}`} className="text-blue-600 hover:underline">{l.fullName}</Link>
+                            {!l.isActive && <span className="text-xs text-gray-500"> · {t.common.accountOff}</span>}
+                          </li>
+                        ))}
+                      </ul>
+                      {s.logins.length === 0 && (mayWrite ? <button type="button" onClick={() => addLogin(s)} className="text-blue-600 hover:underline" data-testid={`source-add-login-${s.id}`}>{t.sources.createLogin}</button> : '—')}
                     </td>
                     <td role="cell" data-label={t.sources.mentees} className="py-2 pr-4">
                       {s.mentees > 0 ? (
@@ -247,7 +269,7 @@ export default function AdminSourcesPage() {
           <div className="flex-1 min-w-[160px]"><Input id="source-login-email" label={t.sources.contactEmail} type="email" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} required /></div>
           <Button type="submit" loading={saving}>{t.sources.createLogin}</Button>
         </form>
-        {loginMsg && <p className="text-sm text-gray-600 mt-2">{loginMsg}</p>}
+        <SaveMessage result={loginMsg} testId="source-login-message" />
       </NewItemCard></May>
       {editing && <SourceEditDialog source={editing} onClose={() => setEditing(null)} onSaved={() => void load()} />}
       <ConfirmDialog

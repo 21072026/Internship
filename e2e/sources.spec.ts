@@ -10,6 +10,7 @@ test('admin creates a referral source, assigns a mentee, filters by it, and sees
   const adminEmail = uniqueEmail('src-admin');
   const mentorEmail = uniqueEmail('src-mentor');
   const menteeEmail = uniqueEmail('src-mentee');
+  const loginEmail = uniqueEmail('src-login').toLowerCase();
   await seedUser(adminEmail, 'AdminPass123', 'ADMIN', 'Src Admin');
   const mentor = await seedUser(mentorEmail, 'x', 'MENTOR', 'Src Mentor');
   const mentee = await seedUser(menteeEmail, 'x', 'MENTEE', 'Src Mentee');
@@ -54,7 +55,19 @@ test('admin creates a referral source, assigns a mentee, filters by it, and sees
     expect(stat.mentees).toBe(1);
     expect(stat.hired).toBe(1);
     expect(stat.conversion).toBe(100);
+    // Nobody signs in for it yet: the login starts from the contact, and the row names it.
+    await page.reload();
+    await page.getByTestId(`source-add-login-${sourceId}`).click();
+    await expect(page.locator('#source-login-name')).toHaveValue('Career Office');
+    await page.locator('#source-login-email').fill(adminEmail);
+    await page.locator('#source-login-source').locator('xpath=ancestor::form').getByRole('button').click();
+    await expect(page.getByRole('alert').filter({ hasText: /already/i })).toBeVisible();
+    await page.locator('#source-login-email').fill(loginEmail);
+    await page.locator('#source-login-source').locator('xpath=ancestor::form').getByRole('button').click();
+    await expect(page.getByTestId(`source-logins-${sourceId}`).getByRole('link', { name: 'Career Office' })).toBeVisible();
+    await expect(page.getByTestId(`source-add-login-${sourceId}`)).toHaveCount(0);
   } finally {
+    await cleanupByEmail(loginEmail);
     await prisma.mentorshipRelation.deleteMany({ where: { id: rel.id } });
     await prisma.user.updateMany({ where: { id: mentee.id }, data: { sourceId: null } });
     if (sourceId) await prisma.source.deleteMany({ where: { id: sourceId } });

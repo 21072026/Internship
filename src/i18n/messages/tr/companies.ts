@@ -342,6 +342,8 @@ const messages: typeof en = {
   },
   similarCompanies: { hint: 'Bu şirket zaten kayıtlı olabilir. Önce şunlara bak:', addAnyway: 'Yine de ekle' },
   companiesPage: {
+    createdNote: '{name} eklendi.',
+    openCreated: 'Aç',
     archiving: {
       current: 'Çalıştıklarımız',
       archive: 'Arşiv',

@@ -200,7 +200,12 @@ export function ProjectsManager({ isAdmin }: { isAdmin: boolean }) {
           showOwnerPicker={isAdmin}
           showTermsPicker
           meId={meId}
-          onSaved={async () => { reset(); await load(); }}
+          onSaved={async () => {
+            // A new one is never left behind the filters that are open.
+            if (!editing) set({ search: '', status: '' });
+            reset();
+            await load();
+          }}
           onCancel={reset}
         />
       )}

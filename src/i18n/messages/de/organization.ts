@@ -430,6 +430,13 @@ const messages: typeof en = {
     ssoSyncLast: 'Letzter Abgleich:',
     ssoSyncNever: 'Noch hat keine Anmeldung ein Profil abgeglichen.',
     ssoSyncErrors: '{count} Konto/Konten mit einem Abgleichsproblem:',
+    ssoSyncRejected: 'der Anbieter hat einen unpassenden Wert gesendet: {fields}',
+    ssoSyncPhotoProblems: {
+      photo_blocked: 'die Fotoadresse ist nicht erlaubt',
+      photo_failed: 'das Foto konnte nicht abgerufen werden',
+      photo_too_large: 'das Foto ist größer als 2 MB',
+      photo_not_image: 'das Foto ist keine Bilddatei',
+    },
     ssoSyncFieldFullName: 'Vollständiger Name',
     ssoSyncFieldDepartment: 'Abteilung',
     ssoSyncFieldTitle: 'Position',

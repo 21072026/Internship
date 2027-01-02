@@ -126,7 +126,16 @@ test('a postal campaign: eligibility, objection + block list, print, lock, short
     });
 
     await page.getByTestId(`post-campaign-candidate-${ok.id}`).locator('input[type="checkbox"]').check();
+    // A letter in the making survives the choice of recipients, and an unsaved one is not sent.
+    const body = page.locator('textarea.font-mono');
+    const savedBody = await body.inputValue();
+    await body.fill(`${savedBody} PS`);
     await page.getByTestId('post-campaign-add').click();
+    await expect(page.getByTestId(`post-campaign-recipient-${ok.id}`)).toBeVisible();
+    await expect(body).toHaveValue(`${savedBody} PS`);
+    await page.getByTestId('post-campaign-mark-sent').click();
+    await expect(page.getByText('has unsaved changes')).toBeVisible();
+    await body.fill(savedBody);
     await expect(page.getByTestId(`post-campaign-recipient-${ok.id}`)).toBeVisible({ timeout: 20_000 });
 
     // The print view: DIN address block and the Art. 14 notice with the data source.
@@ -189,6 +198,12 @@ test('a postal campaign: eligibility, objection + block list, print, lock, short
     });
     await gotoSettled(page, `/admin/acquisition/${campaign.id}`);
     await expect(page.getByTestId('post-campaign-inquiries')).toHaveText('1');
+    // The number opens the request itself, in the list of all requests.
+    await page.getByTestId('post-campaign-inquiries').getByRole('link').click();
+    await expect(page.getByTestId('inquiries-letter')).toContainText(code, { timeout: 20_000 });
+    await expect(page.getByTestId('company-inquiries-list')).toBeVisible();
+    const other = await page.request.get('/api/admin/company-inquiries?letter=another-letter');
+    expect((await other.json()).items).toHaveLength(0);
 
     // Back to the built-in letter: the org's row is emptied, the next form starts from the built-in one.
     const reset = await page.request.put('/api/admin/post-campaigns/letter-template', { data: { letterBody: '' } });

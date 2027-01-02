@@ -406,6 +406,8 @@ const messages: typeof en = {
     status: { SIGNED: 'Unterzeichnet', MENTOR_ONLY: 'Nur Mentor:in', MENTEE_ONLY: 'Nur Mentee', UNSIGNED: 'Nicht unterzeichnet' },
   },
   agreementsAdmin: {
+    readText: 'Text lesen', withdraw: 'Zurückziehen', withdrawn: 'Version {version} zurückgezogen.',
+    withdrawConfirm: 'Version {version} zurückziehen? Sie gilt noch nicht, niemand hat ihr zugestimmt. Die geltende Version bleibt.',
     versionInForce: 'Geltende Version',
     remind: 'Fehlende Zustimmungen anmahnen',
     remindConfirm: 'Personen mit fehlender Zustimmung: {n}. Jede bekommt eine Benachrichtigung und eine E-Mail, höchstens einmal am Tag. Jetzt senden?',

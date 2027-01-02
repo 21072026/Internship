@@ -344,6 +344,8 @@ const messages = {
   },
   similarCompanies: { hint: 'This company may already be on file. Check these first:', addAnyway: 'Add anyway' },
   companiesPage: {
+    createdNote: '{name} was added.',
+    openCreated: 'Open',
     archiving: {
       current: 'Current',
       archive: 'Archive',

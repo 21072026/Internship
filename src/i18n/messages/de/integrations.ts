@@ -28,6 +28,7 @@ const messages: typeof en = {
     searchPlaceholder: 'Quellen suchen...',
     addLogin: 'Quellen-Login erstellen',
     addLoginHint: 'Gib einer Quelle einen Login, damit sie Mentees einreichen kann (nicht nur lesend).',
+    logins: 'Zugänge',
     createLogin: 'Login erstellen',
     loginCreated: 'Login erstellt — eine E-Mail zum Festlegen des Passworts wurde gesendet.',
     loginCreatedNoEmail: 'Login erstellt, aber die E-Mail zum Festlegen des Passworts konnte NICHT gesendet werden. Das Konto existiert und niemand kann sich anmelden — nutze „Passwort zurücksetzen“, sobald der Mailversand wieder geht.',
@@ -128,6 +129,15 @@ const messages: typeof en = {
     themeNote: 'Die Swagger UI unten rendert in hell und dunkel in ihrem eigenen hellen Theme und gibt Textgrößen in Pixeln an, folgt also nicht der Schriftgrößen-Einstellung der App.',
   },
   integrations: {
+    faults: {
+      auth: 'Die Gegenseite hat die Anmeldung abgelehnt. Prüfe das Geheimnis oder verbinde neu.',
+      gone: 'Die Adresse oder der Kanal existiert dort nicht mehr. Prüfe das Ziel.',
+      busy: 'Zu viele Anfragen für die Gegenseite. Später klappt es meist wieder.',
+      remote: 'Das Problem liegt bei der Gegenseite. Hier ist nichts zu ändern.',
+      timeout: 'Die Gegenseite hat nicht rechtzeitig geantwortet.',
+      certificate: 'Das Sicherheitszertifikat der Gegenseite ist ungültig.',
+      unreachable: 'Die Gegenseite war nicht erreichbar. Prüfe die Adresse.',
+    },
     webhookUrl: 'Webhook-URL',
     tabs: { status: 'Status', apps: 'Apps', api: 'API & Webhooks' },
     chat: {

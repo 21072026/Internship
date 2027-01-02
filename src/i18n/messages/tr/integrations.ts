@@ -28,6 +28,7 @@ const messages: typeof en = {
     searchPlaceholder: 'Kaynak ara...',
     addLogin: 'Kaynak girişi oluştur',
     addLoginHint: 'Bir kaynağa giriş ver ki mentee gönderebilsin (salt-okunur değil).',
+    logins: 'Giriş hesapları',
     createLogin: 'Giriş oluştur',
     loginCreated: 'Giriş oluşturuldu — parola belirleme e-postası gönderildi.',
     loginCreatedNoEmail: 'Giriş oluşturuldu ama parola belirleme e-postası GÖNDERİLEMEDİ. Hesap var ve şu an kimse giriş yapamıyor — posta düzelince kullanıcıda “Parolayı sıfırla”yı çalıştırın.',
@@ -128,6 +129,15 @@ const messages: typeof en = {
     themeNote: 'Aşağıdaki Swagger UI, açık ve koyu temada kendi açık temasıyla görünür; yazı boyutlarını piksel verdiği için uygulamanın yazı boyutu ayarını izlemez.',
   },
   integrations: {
+    faults: {
+      auth: 'Karşı taraf girişi reddetti. Gizli anahtarı kontrol et ya da yeniden bağlan.',
+      gone: 'Adres ya da kanal orada artık yok. Hedefi kontrol et.',
+      busy: 'Karşı tarafa çok fazla istek gitti. Daha sonra yeniden denenebilir.',
+      remote: 'Sorun karşı tarafta. Burada değiştirilecek bir şey yok.',
+      timeout: 'Karşı taraf zamanında yanıt vermedi.',
+      certificate: 'Karşı tarafın güvenlik sertifikası geçerli değil.',
+      unreachable: 'Karşı tarafa ulaşılamadı. Adresi kontrol et.',
+    },
     webhookUrl: 'Webhook adresi',
     tabs: { status: 'Durum', apps: 'Uygulamalar', api: 'API ve webhook' },
     chat: {

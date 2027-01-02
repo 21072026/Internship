@@ -15,7 +15,7 @@ import { createSurvey, createSurveySchema } from '@/lib/surveys';
 import { surveyInputFromTemplate } from '@/lib/surveyTemplateInput';
 import { orgSurveyTexts } from '@/lib/surveyTexts';
 import { withinTenant, type TenantWhere } from '@/lib/tenantFilter';
-import { buildClosureReport, CLOSURE_TEMPLATE_KEY, type ClosureAnswer, type ClosureReport } from '@/lib/closureReport';
+import { buildClosureReport, closureOutcome, CLOSURE_TEMPLATE_KEY, type ClosureAnswer, type ClosureReport, type ClosureReportGroup } from '@/lib/closureReport';
 
 const ANSWER_KEYS = ['overall', 'goals_met', 'nps'];
 
@@ -64,11 +64,30 @@ export function defaultClosurePeriod(now = new Date()): { from: Date; to: Date }
   return { from: new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000), to: now };
 }
 
+/** A pairing behind a number of the report. What either side answered is never on it. */
+export interface ClosurePair {
+  id: string;
+  mentee: { id: string; fullName: string };
+  mentor: string;
+}
+export type ClosureReportWithPairs = Omit<ClosureReport, 'groups'> & {
+  groups: (ClosureReportGroup & { pairs: ClosurePair[] })[];
+  from: string;
+  to: string;
+};
+
+const PAIRS_MAX = 200;
+
 /** The pairings that ended in the period, with the close-loop answers they received. `relation` narrows them (a PROGRAM_ADMIN's grants, #1577). */
-export async function loadClosureReport(tenant: TenantWhere, period: { from: Date; to: Date }, relation?: Prisma.MentorshipRelationWhereInput): Promise<ClosureReport & { from: string; to: string }> {
+export async function loadClosureReport(tenant: TenantWhere, period: { from: Date; to: Date }, relation?: Prisma.MentorshipRelationWhereInput): Promise<ClosureReportWithPairs> {
   const relations = await prisma.mentorshipRelation.findMany({
     where: withinTenant({ AND: [{ status: 'COMPLETED' as const, completedAt: { gte: period.from, lte: period.to } }, relation ?? {}] }, tenant),
-    select: { id: true, lifecycleState: true, endReasonCode: true, startDate: true, completedAt: true },
+    select: {
+      id: true, lifecycleState: true, endReasonCode: true, startDate: true, completedAt: true,
+      mentee: { select: { id: true, fullName: true } },
+      mentor: { select: { fullName: true } },
+    },
+    orderBy: { completedAt: 'desc' },
     take: 5000,
   });
   const ids = relations.map((r) => r.id);
@@ -99,5 +118,12 @@ export async function loadClosureReport(tenant: TenantWhere, period: { from: Dat
   const report = buildClosureReport(
     relations.map((r) => ({ ...r, invited: perRelation.get(r.id)?.invited ?? 0, answers: perRelation.get(r.id)?.answers ?? [] })),
   );
-  return { ...report, from: period.from.toISOString(), to: period.to.toISOString() };
+  const groups = report.groups.map((g) => ({
+    ...g,
+    pairs: relations
+      .filter((r) => closureOutcome(r.lifecycleState) === g.outcome && r.endReasonCode === g.reasonCode)
+      .slice(0, PAIRS_MAX)
+      .map((r) => ({ id: r.id, mentee: r.mentee, mentor: r.mentor.fullName })),
+  }));
+  return { ...report, groups, from: period.from.toISOString(), to: period.to.toISOString() };
 }

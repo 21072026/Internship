@@ -155,6 +155,18 @@ export async function publishAgreementVersion(
   });
 }
 
+/**
+ * Take back a version whose day has not come: false when there is none like it.
+ * The day is asked in the DELETE itself, so a version that came into force in
+ * the meantime stays. Only the version in force can be accepted, hence no
+ * acceptance to lose; its number is given out again.
+ */
+export async function withdrawPlannedVersion(rawOrgId: string | null, version: string, now = new Date(), key = DEFAULT_AGREEMENT_KEY): Promise<boolean> {
+  const orgId = await agreementOrg(rawOrgId);
+  const { count } = await prisma.mentoringAgreement.deleteMany({ where: { orgId, key, version, effectiveFrom: { gt: now } } });
+  return count > 0;
+}
+
 /** Every version of an organisation's agreement, newest first, with its locales. */
 export async function listAgreementVersions(rawOrgId: string | null, key = DEFAULT_AGREEMENT_KEY) {
   const orgId = await agreementOrg(rawOrgId);

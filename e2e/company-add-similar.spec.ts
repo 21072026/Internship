@@ -46,6 +46,10 @@ test('a similar company is shown before a second one is added', async ({ page })
     await acceptConfirmDialog(page);
     await expect(page.locator('#company-form-title')).toHaveCount(0);
     expect(await count()).toBe(2);
+    // The note leads to the new record, wherever its row is in the list.
+    await page.getByRole('button', { name: 'Open', exact: true }).click();
+    await expect(page).toHaveURL(/\/admin\/companies\/[a-z0-9]+$/);
+    expect(page.url()).not.toContain(existing.id);
   } finally {
     await prisma.company.deleteMany({ where: { OR: [{ id: foreign.id }, { orgId: admin.orgId, name: { startsWith: stem } }] } });
     await prisma.organization.delete({ where: { id: otherOrg.id } });

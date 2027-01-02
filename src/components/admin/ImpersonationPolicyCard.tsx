@@ -1,5 +1,6 @@
 'use client';
 
+import { SaveMessage, type SaveResult } from '@/components/ui/SaveMessage';
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { useT } from '@/i18n/client';
@@ -17,7 +18,7 @@ export function ImpersonationPolicyCard({ orgId }: { orgId: string }) {
   const t = useT();
   const o = t.organizations;
   const [policy, setPolicy] = useState<string>('full');
-  const [msg, setMsg] = useState('');
+  const [msg, setMsg] = useState<SaveResult | null>(null);
   const [busy, setBusy] = useState(false);
   const refusal = useRefusal();
   const api = `/api/admin/organizations/${encodeURIComponent(orgId)}/impersonation-policy`;
@@ -28,19 +29,19 @@ export function ImpersonationPolicyCard({ orgId }: { orgId: string }) {
     if (res.ok) setPolicy((await res.json()).policy);
   }, [api, orgId]);
   useEffect(() => {
-    setMsg('');
+    setMsg(null);
     load();
   }, [load]);
 
   const save = async (next: string) => {
     setBusy(true);
-    setMsg('');
+    setMsg(null);
     try {
       const res = await sendRequest(api, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ policy: next }) });
       if (res.ok) {
         setPolicy(next);
-        setMsg(o.impersonationSaved);
-      } else setMsg(await refusal(res, o.impersonationSaveFailed));
+        setMsg({ ok: true, text: o.impersonationSaved });
+      } else setMsg({ ok: false, text: await refusal(res, o.impersonationSaveFailed) });
     } finally {
       setBusy(false);
     }
@@ -64,7 +65,7 @@ export function ImpersonationPolicyCard({ orgId }: { orgId: string }) {
           </label>
         ))}
       </div>
-      {msg && <p className="mt-2 text-xs text-gray-600 dark:text-gray-300" role="status">{msg}</p>}
+      <SaveMessage result={msg} />
     </Card>
   );
 }

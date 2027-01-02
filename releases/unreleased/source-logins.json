@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "**Referral sources show who signs in for them.** The list names each source's login accounts (switched-off ones marked) and offers to create one, filled in from the source's contact; a refused login is shown as an error.",
+  "notes": {
+    "en": [
+      "Referral sources list who signs in for them, and a login starts from the contact you already entered."
+    ],
+    "tr": [
+      "Kaynak listesi, her kaynak adına kimin giriş yaptığını gösteriyor; yeni giriş hesabı kayıtlı iletişim kişisiyle dolu açılıyor."
+    ],
+    "de": [
+      "Die Quellenliste zeigt, wer sich für eine Quelle anmeldet; ein neuer Zugang startet mit der hinterlegten Kontaktperson."
+    ]
+  }
+}

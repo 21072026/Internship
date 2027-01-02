@@ -80,6 +80,8 @@ test('closure plan, both invitations, a token answer and the report', async ({ r
     expect(report.responses).toBe(1);
     const noFitGroup = report.groups.find((g: { reasonCode: string | null }) => g.reasonCode === 'no_fit');
     expect(noFitGroup).toMatchObject({ outcome: 'ended_early', success: false, relations: 1 });
+    // The pair behind the number, and nothing about who answered.
+    expect(noFitGroup.pairs).toEqual([{ id: noFit.id, mentee: { id: mentee2.id, fullName: 'NoFit Mentee' }, mentor: expect.any(String) }]);
     // One answer is under the floor: no scores are shown for it.
     expect(report.groups.find((g: { outcome: string }) => g.outcome === 'completed').scores).toBeNull();
     expect(report.setup).toMatchObject({ status: 'OPEN', campaignActive: true });

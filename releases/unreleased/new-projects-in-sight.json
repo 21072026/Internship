@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "Lists: a project or requisition that was just added is no longer hidden behind the open filters.",
+  "notes": {
+    "en": ["New projects and open roles always show in their list, even when a filter was on."],
+    "tr": ["Yeni proje ve pozisyonlar, süzgeç açık olsa da listede her zaman görünüyor."],
+    "de": ["Neue Projekte und Stellen erscheinen immer in ihrer Liste, auch wenn ein Filter aktiv war."]
+  }
+}

@@ -287,6 +287,10 @@ test('drop-off analytics aggregates stage × reason, grouping legacy null reason
     await page.goto('/admin/analytics');
     await expect(page.getByTestId('drop-reasons-card')).toBeVisible({ timeout: 10_000 });
     await expect(page.getByTestId('drop-reasons-card')).toContainText(/Unspecified|Belirtilmemiş|Nicht angegeben/);
+    // A reason opens the people behind its number.
+    const withdrewRow = page.getByTestId('drop-reason-INTERNSHIP_DROPPED_460-CANDIDATE_WITHDREW');
+    await withdrewRow.locator('summary').click();
+    await expect(withdrewRow.locator(`a[href="/admin/candidates/${s.mentee.id}"]`)).toBeVisible();
   } finally {
     await s.cleanup();
   }

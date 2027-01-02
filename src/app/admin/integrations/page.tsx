@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Input } from '@/components/ui/Input';
+import { ServiceFaultText } from '@/components/admin/ServiceFaultText';
 import { Button } from '@/components/ui/Button';
 import { AlertTriangle, Trash2 } from 'lucide-react';
 import { LoadErrorCard, LoadErrorLine } from '@/components/ui/LoadErrorCard';
@@ -335,7 +336,7 @@ export default function IntegrationsPage() {
                   {t.integrations.lastOk}: {c.lastOkAt ? <RelativeTime date={c.lastOkAt} /> : t.integrations.never}
                   {c.lastErrorAt && <> · {t.integrations.lastError}: <RelativeTime date={c.lastErrorAt} /></>}
                 </p>
-                {c.lastError && <p className="text-xs text-red-600 dark:text-red-400 break-words">{c.lastError}</p>}
+                {c.lastError && <p className="text-xs text-red-600 dark:text-red-400 break-words"><ServiceFaultText raw={c.lastError} /></p>}
                 {Number(c.detail?.troubled) > 0 && (
                   <p className="text-xs text-gray-500 dark:text-gray-400" data-testid="health-webhooks-troubled">
                     {t.integrations.webhooksTroubled.replace('{n}', String(c.detail?.troubled)).replace('{total}', String(c.detail?.total))}

@@ -406,6 +406,8 @@ const messages: typeof en = {
     status: { SIGNED: 'İmzalandı', MENTOR_ONLY: 'Yalnızca mentor', MENTEE_ONLY: 'Yalnızca mentee', UNSIGNED: 'İmzalanmadı' },
   },
   agreementsAdmin: {
+    readText: 'Metni oku', withdraw: 'Geri çek', withdrawn: 'Sürüm {version} geri çekildi.',
+    withdrawConfirm: 'Sürüm {version} geri çekilsin mi? Henüz yürürlükte değil, kimse onaylamadı. Yürürlükteki sürüm kalır.',
     versionInForce: 'Yürürlükteki sürüm',
     remind: 'Onaylamayanlara hatırlat',
     remindConfirm: 'Onayı eksik kişi: {n}. Her birine bir bildirim ve bir e-posta gider, günde en fazla bir kez. Şimdi gönderilsin mi?',

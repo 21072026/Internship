@@ -76,8 +76,9 @@ test('all time is all time, a handed-over record counts once, loss reasons follo
     // No bounds stays the documented six months.
     expect((await get('')).trends.months).toHaveLength(6);
 
-    const reasons = async (qs: string) => (await get(`/aging${qs}`)).dropReasons;
-    const hit = [{ pipelineStatus: 'INTERNSHIP_DROPPED_460', reasonCode: 'NO_RESPONSE', count: 1 }];
+    const reasons = async (qs: string) =>
+      (await get(`/aging${qs}`)).dropReasons.map(({ people, ...row }: { people: unknown[] }) => ({ ...row, named: people.length }));
+    const hit = [{ pipelineStatus: 'INTERNSHIP_DROPPED_460', reasonCode: 'NO_RESPONSE', count: 1, named: 1 }];
     expect(await reasons('?from=2023-01-01&to=2023-01-31')).toEqual(hit);
     expect(await reasons('?from=2024-01-01&to=2024-12-31')).toEqual([]);
     expect(await reasons('?from=all')).toEqual(hit);

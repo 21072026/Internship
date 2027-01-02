@@ -60,6 +60,7 @@ const messages: typeof en = {
     org_limit: 'Die maximale Anzahl an Tags ist erreicht.',
     no_excerpt: 'Schreibe zuerst einen Auszug.',
     testimonial_published: 'Dieses Zitat ist veröffentlicht. Zieh es zuerst zurück.',
+    immutable: 'Nur eine Version, die noch nicht gilt, lässt sich zurückziehen.',
     not_approved: 'Die Person hat diesen Auszug noch nicht freigegeben.',
     consent_missing: 'Die Einwilligung der Person ist nicht mehr aktiv.',
     nothing_to_change: 'Es wurde nichts geändert.',

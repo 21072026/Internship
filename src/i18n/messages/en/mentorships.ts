@@ -633,6 +633,7 @@ const messages = {
     failed: 'That did not work. Please try again.',
   },
   closure: {
+    showPairs: 'Show the pairs',
     link: 'How pairings ended',
     title: 'How pairings ended',
     subtitle: 'The pairings that ended in the period, by how they ended, with what both sides said in the close-loop survey. Only a completed pairing counts as a success.',

@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
+import { openNewItem } from './helpers/newItem';
 
 test.afterAll(async () => {
   await prisma.$disconnect();
@@ -55,8 +56,16 @@ test('admin filters referral sources by name via the search box', async ({ page 
     await page.fill('[data-testid="source-search"]', 'linkedin');
     await expect(table.getByText('LinkedIn Campaign')).toBeVisible();
     await expect(table.getByText('University Career Fair')).toHaveCount(0);
+
+    // A new one is shown, whatever the search was.
+    await openNewItem(page);
+    const form = page.getByTestId('new-item-form');
+    await form.locator('#name').fill('Bootcamp Partner');
+    await form.locator('button[type="submit"]').click();
+    await expect(table.getByText('Bootcamp Partner')).toBeVisible();
+    await expect(page.getByTestId('source-search')).toHaveValue('');
   } finally {
-    await prisma.source.deleteMany({ where: { id: { in: [sourceA.id, sourceB.id] } } });
+    await prisma.source.deleteMany({ where: { OR: [{ id: { in: [sourceA.id, sourceB.id] } }, { name: 'Bootcamp Partner' }] } });
     await cleanupByEmail(adminEmail);
   }
 });

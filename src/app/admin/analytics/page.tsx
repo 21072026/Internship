@@ -96,6 +96,7 @@ interface DropReason {
   pipelineStatus: string;
   reasonCode: string;
   count: number;
+  people: { id: string; name: string }[];
 }
 interface Aging {
   stageAging: { pipelineStatus: string; visits: number; candidates: number; avgDays: number; medianDays: number }[];
@@ -932,12 +933,19 @@ export default function AdminAnalyticsPage() {
                     </p>
                     <div className="divide-y divide-gray-50 dark:divide-gray-800">
                       {reasons.map((r) => (
-                        <div key={r.reasonCode} className="flex items-center justify-between py-1.5 text-sm">
+                        <details key={r.reasonCode} className="py-1.5 text-sm" data-testid={`drop-reason-${stageKey}-${r.reasonCode}`}>
+                          <summary className="cursor-pointer">
                           <span className={r.reasonCode === UNSPECIFIED_REASON ? 'text-gray-400 italic' : 'text-gray-600 dark:text-gray-300'}>
                             {reasonLabel(r.reasonCode)}
                           </span>
-                          <span className="text-gray-500 flex-shrink-0">{r.count}</span>
-                        </div>
+                          <span className="float-right text-gray-500">{r.count}</span>
+                          </summary>
+                          <ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 pl-4">
+                            {r.people.map((p) => (
+                              <li key={p.id}><Link href={`/admin/candidates/${p.id}`} className="text-blue-600 hover:underline">{p.name}</Link></li>
+                            ))}
+                          </ul>
+                        </details>
                       ))}
                     </div>
                   </div>

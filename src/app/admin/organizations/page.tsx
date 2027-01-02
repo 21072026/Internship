@@ -17,6 +17,7 @@ import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { UpgradePrompt } from '@/components/UpgradePrompt';
+import { SaveMessage, type SaveResult } from '@/components/ui/SaveMessage';
 import { Button } from '@/components/ui/Button';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { useT, useLocale } from '@/i18n/client';
@@ -413,7 +414,7 @@ export default function AdminOrganizationsPage() {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, slug, vertical }),
       });
-      if (res.ok) { setName(''); setSlug(''); await load(); }
+      if (res.ok) { setName(''); setSlug(''); setList({ q: '' }); await load(); }
       else setError(adminFailure(res, await res.json().catch(() => ({})), t));
     } finally {
       setSaving(false);
@@ -452,7 +453,7 @@ export default function AdminOrganizationsPage() {
   const [markInputKey, setMarkInputKey] = useState(0);
   // The branding as the form opened with it, so a save sends only what changed.
   const [brandOpened, setBrandOpened] = useState<Partial<Record<string, unknown>>>({});
-  const [brandMsg, setBrandMsg] = useState<string | null>(null);
+  const [brandMsg, setBrandMsg] = useState<SaveResult | null>(null);
 
   const selectBrandOrg = (id: string) => {
     setBrandOrgId(id);
@@ -484,7 +485,7 @@ export default function AdminOrganizationsPage() {
     };
     const changes = changedFields(branding, brandOpened);
     if (Object.keys(changes).length === 0) {
-      setBrandMsg(t.organizations.brandingSaved);
+      setBrandMsg({ ok: true, text: t.organizations.brandingSaved });
       return;
     }
     setSaving(true); setBrandMsg(null);
@@ -495,7 +496,7 @@ export default function AdminOrganizationsPage() {
       });
       const data = await res.json().catch(() => ({}));
       const failure = data.code === 'feature_locked' ? t.organizations.featureLocked : adminFailure(res, data, t);
-      setBrandMsg(res.ok ? t.organizations.brandingSaved : failure);
+      setBrandMsg({ ok: res.ok, text: res.ok ? t.organizations.brandingSaved : failure });
       if (res.ok) {
         setBrandOpened(branding);
         await load();
@@ -527,7 +528,7 @@ export default function AdminOrganizationsPage() {
       form.append('file', markFile);
       const res = await sendRequest(`/api/admin/organizations/${brandOrgId}/brand-mark`, { method: 'POST', body: form });
       const data = await res.json().catch(() => ({}));
-      setBrandMsg(res.ok ? t.organizations.brandMarkUploaded : markRefusalText(data.code, res.status === 429 ? 'busy' : data.reason));
+      setBrandMsg({ ok: res.ok, text: res.ok ? t.organizations.brandMarkUploaded : markRefusalText(data.code, res.status === 429 ? 'busy' : data.reason) });
       if (res.ok) { setMarkFile(null); setMarkInputKey((k) => k + 1); await load(); }
     } finally {
       setSaving(false);
@@ -540,7 +541,7 @@ export default function AdminOrganizationsPage() {
     setSaving(true); setBrandMsg(null);
     try {
       const res = await sendRequest(`/api/admin/organizations/${brandOrgId}/brand-mark`, { method: 'DELETE' });
-      setBrandMsg(res.ok ? t.organizations.brandMarkRemoved : t.common.error);
+      setBrandMsg({ ok: res.ok, text: res.ok ? t.organizations.brandMarkRemoved : t.common.error });
       if (res.ok) await load();
     } finally {
       setSaving(false);
@@ -561,7 +562,7 @@ export default function AdminOrganizationsPage() {
   const [ssoScopes, setSsoScopes] = useState('');
   const [ssoSignRequests, setSsoSignRequests] = useState(false);
   const [ssoRequireInResponseTo, setSsoRequireInResponseTo] = useState(false);
-  const [ssoMsg, setSsoMsg] = useState<string | null>(null);
+  const [ssoMsg, setSsoMsg] = useState<SaveResult | null>(null);
 
   const selectSsoOrg = (id: string) => {
     setSsoOrgId(id);
@@ -611,7 +612,7 @@ export default function AdminOrganizationsPage() {
       const failure = data.code === 'feature_locked'
         ? t.organizations.featureLocked
         : data.code === 'sso_super_admin_only' ? t.organizations.ssoTrustOperatorOnly : adminFailure(res, data, t);
-      setSsoMsg(res.ok ? t.organizations.ssoSaved : failure);
+      setSsoMsg({ ok: res.ok, text: res.ok ? t.organizations.ssoSaved : failure });
       if (res.ok) { setSsoCertificate(''); setSsoClientSecret(''); await load(); }
     } finally {
       setSaving(false);
@@ -660,7 +661,7 @@ export default function AdminOrganizationsPage() {
         const mark = await sendRequest(`/api/admin/organizations/${brandOrgId}/brand-mark`, { method: 'DELETE' });
         markFailed = !mark.ok;
       }
-      setBrandMsg(markFailed ? t.common.error : res.ok ? t.organizations.brandingSaved : adminFailure(res, data, t));
+      setBrandMsg({ ok: res.ok && !markFailed, text: markFailed ? t.common.error : res.ok ? t.organizations.brandingSaved : adminFailure(res, data, t) });
       if (res.ok) {
         setBrandName(''); setBrandLogoUrl(''); setBrandColor(''); setBrandSupport('');
         setBrandTile(''); setBrandAccent(''); setBrandPalette('');
@@ -692,20 +693,22 @@ export default function AdminOrganizationsPage() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         const blockers: string[] = Array.isArray(data.blockers) ? data.blockers : [];
-        setSsoMsg(
-          blockers.includes('SSO_NOT_ACTIVE')
+        setSsoMsg({
+          ok: false,
+          text: blockers.includes('SSO_NOT_ACTIVE')
             ? t.organizations.ssoEnforceNeedsActive
             : blockers.includes('NO_EXEMPT_ADMIN')
               ? t.organizations.ssoEnforceNeedsExempt
-              : adminFailure(res, data, t)
-        );
+              : adminFailure(res, data, t),
+        });
         return;
       }
-      setSsoMsg(
-        next
+      setSsoMsg({
+        ok: true,
+        text: next
           ? t.organizations.ssoEnforceDone.replace('{count}', String(data.sessionsEnded ?? 0))
-          : t.organizations.ssoRelaxDone
-      );
+          : t.organizations.ssoRelaxDone,
+      });
       await load();
     } finally {
       setSaving(false);
@@ -721,7 +724,7 @@ export default function AdminOrganizationsPage() {
         body: JSON.stringify({ id: ssoOrgId, ssoEnabled: false }),
       });
       const data = await res.json().catch(() => ({}));
-      setSsoMsg(res.ok ? t.organizations.ssoSaved : adminFailure(res, data, t));
+      setSsoMsg({ ok: res.ok, text: res.ok ? t.organizations.ssoSaved : adminFailure(res, data, t) });
       if (res.ok) { setSsoEnabled(false); await load(); }
     } finally {
       setSaving(false);
@@ -1103,7 +1106,7 @@ export default function AdminOrganizationsPage() {
                     )}
                     {brandOrgId && <May permission="org.settings.write"><Button type="submit" loading={saving} disabled={brandLocked} data-testid="brand-save">{t.common.save}</Button></May>}
                   </form>
-                  {brandMsg && <p className="text-sm text-gray-600 mt-2">{brandMsg}</p>}
+                  <SaveMessage result={brandMsg} testId="branding-message" />
                 </Card>
               )}
 
@@ -1260,7 +1263,7 @@ export default function AdminOrganizationsPage() {
                       </>
                     )}
                   </form>
-                  {ssoMsg && <p className="text-sm text-gray-600 mt-2">{ssoMsg}</p>}
+                  <SaveMessage result={ssoMsg} testId="sso-message" />
                   {/* Keyed by org so switching the selector reloads its own mapping (#1940). */}
                   {ssoOrgId && <SsoRoleMappings key={ssoOrgId} orgId={ssoOrgId} locked={ssoLocked} />}
                   {ssoOrgId && <SsoAttributeMappings key={`attr-${ssoOrgId}`} orgId={ssoOrgId} locked={ssoLocked} />}

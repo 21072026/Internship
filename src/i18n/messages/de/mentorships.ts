@@ -623,6 +623,7 @@ const messages: typeof en = {
     failed: 'Das hat nicht geklappt. Bitte versuche es erneut.',
   },
   closure: {
+    showPairs: 'Paare zeigen',
     link: 'Wie Paarungen endeten',
     title: 'Wie Paarungen endeten',
     subtitle: 'Die Paarungen, die im Zeitraum endeten, danach, wie sie endeten, und was beide Seiten in der Abschlussumfrage gesagt haben. Nur eine abgeschlossene Paarung zählt als Erfolg.',

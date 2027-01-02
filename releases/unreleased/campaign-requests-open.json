@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "Postal campaigns: the number of demo requests opens those requests (`/admin/company-inquiries?letter=<code>`), and their CSV file follows the same filter.",
+  "notes": {
+    "en": ["Postal campaigns: click the number of demo requests to see who answered the letter."],
+    "tr": ["Posta kampanyaları: demo talebi sayısına tıkla, mektuba kimlerin yanıt verdiğini gör."],
+    "de": ["Postkampagnen: Ein Klick auf die Zahl der Demo-Anfragen zeigt dir, wer auf den Brief geantwortet hat."]
+  }
+}

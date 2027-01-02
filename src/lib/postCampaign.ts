@@ -13,6 +13,7 @@ import { requireServerSecret } from '@/lib/serverSecret';
 import { logActivity } from '@/lib/activity';
 import { revokeContactPermission } from '@/lib/contactPermission';
 import { CONTACT_CHANNELS } from '@/lib/contactPermissionRule';
+import { fromLetter } from '@/lib/inquiryList';
 import { withinTenant, type TenantWhere } from '@/lib/tenantFilter';
 import { addressBlock, postIneligibility, suppressionKeys, type PostIneligibility } from '@/lib/postCampaignRule';
 import { defaultBalancingNote, resolveLetterBody } from '@/lib/postCampaignTemplates';
@@ -319,7 +320,7 @@ export async function markCampaignSent(input: {
  * (utm_medium=post, utm_campaign=<code>) and how many of those became accounts.
  */
 export async function campaignResults(tenant: TenantWhere, code: string): Promise<{ inquiries: number; converted: number }> {
-  const where = withinTenant({ utmMedium: 'post', utmCampaign: code }, tenant);
+  const where = withinTenant(fromLetter(code), tenant);
   const [inquiries, converted] = await Promise.all([
     prisma.companyInquiry.count({ where }),
     prisma.companyInquiry.count({ where: { ...where, convertedCompanyId: { not: null } } }),

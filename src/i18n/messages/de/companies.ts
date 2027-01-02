@@ -342,6 +342,8 @@ const messages: typeof en = {
   },
   similarCompanies: { hint: 'Dieses Unternehmen ist vielleicht schon erfasst. Sieh zuerst hier nach:', addAnyway: 'Trotzdem anlegen' },
   companiesPage: {
+    createdNote: '{name} wurde angelegt.',
+    openCreated: 'Öffnen',
     archiving: {
       current: 'Aktuelle',
       archive: 'Archiv',

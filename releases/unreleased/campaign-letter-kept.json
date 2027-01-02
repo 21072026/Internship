@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "Postal campaigns: adding or removing recipients no longer throws away a letter that is being written, and a campaign with unsaved changes cannot be marked as sent.",
+  "notes": {
+    "en": [
+      "Postal campaigns: choosing recipients no longer discards the letter you are writing."
+    ],
+    "tr": [
+      "Posta kampanyaları: alıcı seçmek artık yazmakta olduğun mektubu silmiyor."
+    ],
+    "de": [
+      "Postkampagnen: Empfänger auszuwählen verwirft nicht mehr den Brief, an dem du schreibst."
+    ]
+  }
+}

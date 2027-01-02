@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { Users } from 'lucide-react';
 import { SortTh, useTableSort } from '@/components/ui/SortTh';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -90,7 +91,7 @@ export function CohortComparison() {
               {[...ordered, ...(unassigned ? [{ ...unassigned, name: c.unassignedProgram }] : [])].map((r) => (
                 <tr key={r.id}>
                   <td className="py-2 pr-3 font-medium text-gray-900 dark:text-gray-100">
-                    {r.name}{r.term ? <span className="text-xs text-gray-400 ml-1">({r.term})</span> : null}
+                    {r.id === unassigned?.id ? r.name : <Link href={`/admin/candidates?cohort=${encodeURIComponent(r.id)}`} className="hover:text-blue-600 hover:underline">{r.name}</Link>}{r.term ? <span className="text-xs text-gray-400 ml-1">({r.term})</span> : null}
                   </td>
                   <td className="py-2 pr-3">{r.total}</td>
                   <td className="py-2 pr-3">{r.inProgress}</td>

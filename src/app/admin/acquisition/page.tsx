@@ -277,7 +277,7 @@ export default function PostCampaignsPage() {
                     {r.sentAt && <RelativeTime date={r.sentAt} className="ml-2 text-xs text-gray-500" />}
                   </td>
                   <td role="cell" data-label={c.colRecipients} className="px-4 py-3 text-right tabular-nums">{r.recipients}</td>
-                  <td role="cell" data-label={c.colInquiries} className="px-4 py-3 text-right tabular-nums">{r.inquiries}</td>
+                  <td role="cell" data-label={c.colInquiries} className="px-4 py-3 text-right tabular-nums">{r.inquiries > 0 ? <Link href={`/admin/company-inquiries?status=ALL&letter=${encodeURIComponent(r.code)}`} aria-label={`${c.colInquiries}: ${r.inquiries}`} className="text-blue-600 hover:underline">{r.inquiries}</Link> : 0}</td>
                   <td role="cell" data-label={c.colConverted} className="px-4 py-3 text-right tabular-nums">{r.converted}</td>
                 </tr>
               ))}

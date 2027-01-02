@@ -623,6 +623,7 @@ const messages: typeof en = {
     failed: 'Olmadı. Lütfen tekrar dene.',
   },
   closure: {
+    showPairs: 'Eşleşmeleri göster',
     link: 'Eşleşmeler nasıl bitti',
     title: 'Eşleşmeler nasıl bitti',
     subtitle: 'Dönem içinde biten eşleşmeler, nasıl bittiklerine göre ve iki tarafın kapanış anketinde söyledikleriyle. Yalnızca tamamlanan eşleşme başarı sayılır.',

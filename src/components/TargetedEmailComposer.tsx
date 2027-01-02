@@ -10,6 +10,7 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { Button } from '@/components/ui/Button';
+import { PlannedThatDay } from '@/components/admin/PlannedThatDay';
 import { useT, useLocale } from '@/i18n/client';
 import { LanguageBadge, languageBreakdown } from '@/components/LanguageBadge';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
@@ -724,6 +725,8 @@ export function TargetedEmailComposer({ templates, byProgram = false }: { templa
               value={sendAt}
               onChange={(e) => setSendAt(e.target.value)}
             />
+            {/* A mentor may not read the organization's own announcements. */}
+            {byProgram && <PlannedThatDay at={sendAt} />}
             <Button onClick={send} loading={sending} disabled={chosen.length === 0 || written.length === 0} data-testid="email-send">
               {sendAt ? t.mentorEmail.plan : t.mentorEmail.send}
             </Button>

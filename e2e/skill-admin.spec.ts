@@ -200,6 +200,11 @@ test('the review queue tab promotes a term', async ({ page }) => {
   await expect(queueRow).toHaveCount(0);
   await page.getByTestId('skill-queue-view-pending').click();
   await expect(queueRow).toBeVisible();
+  // A skill of that key is there already: the refusal says so.
+  const clash = await prisma.skill.create({ data: { orgId, key: 'quantum-knitting', labelEn: 'QK', labelTr: 'QK', labelDe: 'QK' } });
+  await queueRow.getByTestId('skill-queue-promote').click();
+  await expect(page.getByTestId('toast-stack')).toContainText('already belongs to a skill');
+  await prisma.skill.delete({ where: { id: clash.id } });
   await queueRow.getByTestId('skill-queue-promote').click();
   await expect(page.getByTestId('toast-stack')).toContainText('Quantum Knitting');
   await expect.poll(() => prisma.skill.count({ where: { orgId, key: 'quantum-knitting' } })).toBe(1);
