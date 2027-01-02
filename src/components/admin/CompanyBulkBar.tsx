@@ -1,8 +1,12 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { Archive, ArchiveRestore } from 'lucide-react';
+import { useSession } from 'next-auth/react';
+import { Archive, ArchiveRestore, ListChecks } from 'lucide-react';
 import { useT } from '@/i18n/client';
+import { GiveTodoForm } from '@/components/admin/GiveTodoForm';
+import { OptionsError } from '@/components/ui/OptionsError';
+import { useStaffOptions } from '@/lib/useOptions';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
@@ -11,7 +15,7 @@ import { May } from '@/lib/adminTierClient';
 
 /**
  * Select what is on screen, then do one thing to all of it: name an owner where
- * the accounts have one (PUT /api/companies/owner), or send them to the archive
+ * the accounts have one (PUT /api/companies/owner), give a to-do about each, or send them to the archive
  * and back (PUT /api/companies/archive).
  */
 export function CompanyBulkBar({
@@ -44,6 +48,9 @@ export function CompanyBulkBar({
   const [ownerId, setOwnerId] = useState('');
   const [busy, setBusy] = useState(false);
   const [moving, setMoving] = useState(false);
+  const [giving, setGiving] = useState(false);
+  const { data: session } = useSession();
+  const staff = useStaffOptions(giving);
   const allSelected = ids.length > 0 && ids.every((id) => selected.includes(id));
 
   const apply = async () => {
@@ -111,7 +118,27 @@ export function CompanyBulkBar({
             {archived ? <ArchiveRestore className="h-4 w-4" aria-hidden /> : <Archive className="h-4 w-4" aria-hidden />}
             {archived ? a.restoreIt : a.archiveIt}
           </Button></May>
+          <May permission="company.write"><Button size="sm" variant="outline" aria-expanded={giving} onClick={() => setGiving((on) => !on)} data-testid="companies-bulk-todo">
+            <ListChecks className="h-4 w-4" aria-hidden />
+            {t.todos.giveMany}
+          </Button></May>
           <Button size="sm" variant="ghost" onClick={() => onSelect([])}>{c.clear}</Button>
+        </div>
+      )}
+      {giving && selected.length > 0 && (
+        <div className="w-full rounded-lg border border-gray-200 p-3 dark:border-gray-700" data-testid="companies-todo-form">
+          <p className="text-xs text-gray-500 dark:text-gray-400">{t.todos.giveManyHint}</p>
+          <GiveTodoForm
+            body={{ companyIds: selected }}
+            people={staff.items.map((s) => ({ value: s.id, label: s.fullName }))}
+            me={session?.user.id ?? ''}
+            onDone={(count) => {
+              toast(t.todos.givenMany.replace('{n}', String(count)), 'success');
+              setGiving(false);
+              onSelect([]);
+            }}
+          />
+          <OptionsError of={[staff]} />
         </div>
       )}
     </div>

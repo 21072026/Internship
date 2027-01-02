@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "**The team's to-dos, searched and narrowed**: the team tab of `/todos` has a search (to-do, person, company, project) and open / overdue chips, kept in the address (`useListState`), names link to the person for an admin, and a list cut at 200 rows says so. Companies ticked in the admin list get a to-do each in one go (`POST /api/todos` with `companyIds`), and mentors ticked in theirs get the same to-do (`assigneeIds`).",
+  "notes": {
+    "en": ["Search the team's to-dos by person or company, and show only the open or overdue ones.", "Tick several companies in the list and give a to-do about each of them at once.", "Tick several mentors and give them all the same to-do."],
+    "tr": ["Ekibin yapılacaklarında kişi ya da şirket ara, yalnız açık ya da gecikenleri göster.", "Listede birkaç şirketi işaretle ve hepsine tek seferde yapılacak ver.", "Birkaç mentoru işaretle ve hepsine aynı yapılacağı ver."],
+    "de": ["Durchsuche die Aufgaben des Teams nach Person oder Unternehmen und zeige nur offene oder überfällige.", "Wähle mehrere Unternehmen in der Liste aus und vergib für alle auf einmal eine Aufgabe.", "Wähle mehrere Mentoren aus und gib allen dieselbe Aufgabe."]
+  }
+}

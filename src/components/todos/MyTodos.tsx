@@ -14,9 +14,17 @@ import { useCharacterCounter } from '@/hooks/useCharacterCounter';
 import { apiErrorMessage } from '@/lib/apiErrorMessage';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { TodoRow, todoText, type Todo } from '@/components/todos/TodoRow';
-import { countOverdueTasks } from '@/lib/taskDue';
+import { countOverdueTasks, isTaskOverdue, TODO_TEAM_LIMIT } from '@/lib/taskDue';
 import { ShownError, shownMessage } from '@/lib/apiFailure';
 import { loadJson } from '@/lib/loadJson';
+import { FilterChips } from '@/components/ui/FilterChips';
+import { ListCapNote } from '@/components/ui/ListCapNote';
+import { NoMatches } from '@/components/ui/NoMatches';
+import { resultCountMessage, useFilterAnnouncement } from '@/hooks/useFilterAnnouncement';
+import { knownValue } from '@/lib/listUrlState';
+import { personHref } from '@/lib/personHref';
+import { matchesSearch } from '@/lib/searchText';
+import { useListState } from '@/lib/useListState';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 // One person's whole to-do list (#1113).
@@ -32,8 +40,10 @@ import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 // further: an admin's organisation or a mentor's own mentees, read-only, so
 // "who is late" does not need a second to-dos page to answer.
 type View = 'mine' | 'team';
+const SHOWS = ['all', 'open', 'late'] as const;
+type Show = (typeof SHOWS)[number];
 
-export function MyTodos({ myId, role }: { myId: string; role?: string }) {
+export function MyTodos({ myId, role, mentorship }: { myId: string; role?: string; mentorship: boolean }) {
   const t = useT();
   const locale = useLocale();
   const toast = useToast();
@@ -48,8 +58,9 @@ export function MyTodos({ myId, role }: { myId: string; role?: string }) {
   const [draft, setDraft] = useState('');
   const [dueDraft, setDueDraft] = useState('');
   const [pendingDelete, setPendingDelete] = useState<{ id: string; title: string } | null>(null);
-  const [view, setView] = useState<View>('mine');
+  const { values, set } = useListState({ view: 'mine', search: '', show: 'all' });
   const [team, setTeam] = useState<Todo[]>([]);
+  const [teamCut, setTeamCut] = useState(false);
   const [teamLoaded, setTeamLoaded] = useState(false);
   const [teamFailed, setTeamFailed] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -57,6 +68,9 @@ export function MyTodos({ myId, role }: { myId: string; role?: string }) {
   // enforces; this only decides whether the switch is worth showing.
   const companyHref = role === 'ADMIN' ? (id: string) => `/admin/companies/${id}` : undefined;
   const canSeeTeam = role === 'ADMIN' || role === 'MENTOR';
+
+  const view: View = canSeeTeam ? knownValue(values.view, ['mine', 'team'], 'mine') : 'mine';
+  const show: Show = knownValue(values.show, SHOWS, 'all');
 
   const load = useCallback(async () => {
     const [active, past] = await Promise.all([
@@ -73,8 +87,11 @@ export function MyTodos({ myId, role }: { myId: string; role?: string }) {
   }, []);
 
   const loadTeam = useCallback(async () => {
-    const got = await loadJson<{ todos?: Todo[] }>('/api/todos?scope=team');
-    if (got.state === 'ok') setTeam(got.data.todos ?? []);
+    const got = await loadJson<{ todos?: Todo[]; hasMore?: boolean }>('/api/todos?scope=team');
+    if (got.state === 'ok') {
+      setTeam(got.data.todos ?? []);
+      setTeamCut(got.data.hasMore === true);
+    }
     setTeamFailed(got.state === 'failed');
     setTeamLoaded(true);
   }, []);
@@ -141,6 +158,13 @@ export function MyTodos({ myId, role }: { myId: string; role?: string }) {
   // open, dated, and due on a day BEFORE today — a to-do due today is not late.
   const shown = view === 'team' ? team : todos;
   const overdueCount = useMemo(() => countOverdueTasks(showArchive ? [] : shown), [shown, showArchive]);
+  const found = useMemo(
+    () => team.filter((todo) => (show === 'all' || (show === 'open' ? !todo.done : isTaskOverdue(todo)))
+      && matchesSearch(values.search, [todoText(todo, locale), todo.assignee?.fullName, todo.company?.name, todo.project?.name, todo.author?.fullName])),
+    [team, show, values.search, locale],
+  );
+  const narrowed = view === 'team' && (show !== 'all' || values.search.trim() !== '');
+  useFilterAnnouncement(narrowed && teamLoaded ? resultCountMessage(t.a11y, found.length) : null);
   // ProjectTask.title is VARCHAR(191). The counter only appears once the draft
   // is close to that, so the box stays quiet for the one-line to-dos that are
   // the normal case, and the limit is visible exactly when it starts to matter.
@@ -182,7 +206,7 @@ export function MyTodos({ myId, role }: { myId: string; role?: string }) {
                 <button
                   key={v}
                   type="button"
-                  onClick={() => setView(v)}
+                  onClick={() => set({ view: v })}
                   aria-pressed={view === v}
                   data-testid={`todos-view-${v}`}
                   className={`rounded-md px-3 py-1 text-xs font-medium ${
@@ -223,13 +247,38 @@ export function MyTodos({ myId, role }: { myId: string; role?: string }) {
           ) : team.length === 0 ? (
             !teamFailed && <p className="text-sm text-gray-400">{t.todos.teamEmpty}</p>
           ) : (
+            <>
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              <input
+                type="search"
+                value={values.search}
+                onChange={(e) => set({ search: e.target.value })}
+                placeholder={t.todos.teamSearch}
+                aria-label={t.todos.teamSearch}
+                data-testid="team-todo-search"
+                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-900 sm:w-72"
+              />
+              <FilterChips
+                value={show}
+                onChange={(v) => set({ show: v })}
+                testId="team-todo-show"
+                options={[
+                  { value: 'all', label: t.common.all },
+                  { value: 'open', label: t.todos.showOpen },
+                  { value: 'late', label: t.todos.overdueBadge },
+                ]}
+              />
+            </div>
+            {found.length === 0 && <NoMatches onClear={() => set({ search: '', show: 'all' })} />}
             <ul className="divide-y divide-gray-100 dark:divide-gray-800" data-testid="team-todo-list">
               {/* Read-only on purpose: this is the overview. A to-do is changed
                   where it lives — on the person, or on the list it came from. */}
-              {team.map((todo) => (
-                <TodoRow key={todo.id} todo={todo} busy={false} showAssignee companyHref={companyHref} />
+              {found.map((todo) => (
+                <TodoRow key={todo.id} todo={todo} busy={false} showAssignee companyHref={companyHref} personHref={(person) => personHref(role, person, { mentorship })} />
               ))}
             </ul>
+            <ListCapNote hasMore={teamCut} limit={TODO_TEAM_LIMIT} />
+            </>
           )}
         </Card>
       ) : (

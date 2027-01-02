@@ -28,6 +28,9 @@
 // One definition of a day for the whole overdue vocabulary — the stage clock's.
 import { DAY_MS } from './stageClock';
 
+/** How many rows the team's to-do list holds, the most urgent first. */
+export const TODO_TEAM_LIMIT = 200;
+
 export type TaskDueTone = 'overdue' | 'today' | 'upcoming';
 
 export interface TaskDueState {

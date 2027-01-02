@@ -20,7 +20,8 @@ import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { useToast } from '@/components/ui/Toast';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
-import { May } from '@/lib/adminTierClient';
+import { May, useMay } from '@/lib/adminTierClient';
+import { MentorBulkBar } from '@/components/admin/MentorBulkBar';
 import { MentorEditDialog } from '@/components/admin/MentorEditDialog';
 import { HandoverLink, LeftoversList, WaitingLinks, useDeactivateQuestion } from '@/components/admin/MentorHandover';
 
@@ -58,6 +59,8 @@ export default function MentorsPage() {
   // the Users admin page (#570).
   const statusView = values.view === 'ARCHIVED' ? 'ARCHIVED' : 'ACTIVE';
   useListScroll(!loading);
+  const [ticked, setTicked] = useState<string[]>([]);
+  const mayGive = useMay('relation.write') && statusView === 'ACTIVE';
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -96,6 +99,9 @@ export default function MentorsPage() {
   const q = search.trim();
   const archivedCount = mentors.filter((m) => !m.isActive).length;
   const shown = mentorsListed(mentors, { q, show, sort, active: statusView === 'ACTIVE' }, locale);
+  // Only what is on screen counts as ticked; one call takes a hundred.
+  const listed = shown.slice(0, 100).map((m) => m.id);
+  const selected = ticked.filter((id) => shown.some((m) => m.id === id));
   const exportQuery = new URLSearchParams({
     ...(q ? { q } : {}), ...(show ? { show } : {}), ...(sort === 'newest' ? {} : { order: sort }), ...(statusView === 'ARCHIVED' ? { archived: '1' } : {}),
   }).toString();
@@ -195,6 +201,8 @@ export default function MentorsPage() {
             />
           )
         ) : (
+          <>
+          {mayGive && <MentorBulkBar ids={listed} selected={selected} onSelect={setTicked} />}
           <div className="divide-y divide-gray-50 dark:divide-gray-800">
             {shown.map((m) => {
               const cap = m.mentorCapacity;
@@ -207,6 +215,17 @@ export default function MentorsPage() {
                 // under the buttons (#1305).
                 <div key={m.id} className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 sm:gap-3 py-3">
                   <div className="flex items-start gap-3 min-w-0">
+                    {mayGive && (
+                      <input
+                        type="checkbox"
+                        className="mt-2.5"
+                        aria-label={m.fullName}
+                        data-testid={`mentor-tick-${m.id}`}
+                        checked={selected.includes(m.id)}
+                        disabled={!selected.includes(m.id) && selected.length >= 100}
+                        onChange={(e) => setTicked(e.target.checked ? [...selected, m.id] : selected.filter((id) => id !== m.id))}
+                      />
+                    )}
                     <div className="w-9 h-9 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0">
                       <span className="text-green-700 font-semibold text-sm">{m.fullName?.[0] || 'M'}</span>
                     </div>
@@ -260,6 +279,7 @@ export default function MentorsPage() {
               );
             })}
           </div>
+          </>
         )}
       </Card>
 

@@ -342,6 +342,16 @@ test('a due date orders the list, today is not late, and the team list keeps the
     await page.getByTestId('todos-view-team').click();
     await expect(page.getByTestId('team-todo-list')).toContainText(given);
     await expect(page.getByTestId('team-todo-list')).toContainText('Due Mentee');
+
+    // It is searched and narrowed, and the address keeps both.
+    await page.getByTestId('team-todo-show-late').click();
+    await expect(page.getByTestId('team-todo-list')).toContainText(given);
+    await page.getByTestId('team-todo-search').fill('due mentee');
+    await expect.poll(() => new URL(page.url()).searchParams.toString()).toBe('view=team&search=due+mentee&show=late');
+    await page.reload();
+    await expect(page.getByTestId('team-todo-list')).toContainText(given);
+    await page.getByTestId('team-todo-search').fill('nobody at all');
+    await expect(page.getByTestId('empty-no-matches')).toBeVisible();
   } finally {
     await prisma.projectTask.deleteMany({ where: { assigneeId: { in: [mentor.id, mentee.id] } } });
     await prisma.notification.deleteMany({ where: { userId: { in: [mentor.id, mentee.id] } } });

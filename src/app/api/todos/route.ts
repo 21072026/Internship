@@ -18,6 +18,8 @@ import { TEXT_LIMITS } from '@/lib/textLimits';
 import { DAY_MS } from '@/lib/stageClock';
 import type { Prisma } from '@prisma/client';
 import { logger } from '@/lib/logger';
+import { TODO_TEAM_LIMIT } from '@/lib/taskDue';
+import { COMPANY_BATCH_MAX } from '@/lib/companyBatch';
 import { RUNNING_PROJECT_WHERE } from '@/lib/runningProject';
 
 // One person's to-do list, whole (#1113).
@@ -65,7 +67,7 @@ const listSelect = {
   company: { select: { id: true, name: true } },
   // Whose to-do it is. Redundant on one person's own list and the whole point
   // of the team list, where every row belongs to somebody else.
-  assignee: { select: { id: true, fullName: true } },
+  assignee: { select: { id: true, fullName: true, role: true } },
 } as const;
 
 // Sooner first, undated LAST (#2440). `nulls: 'last'` rather than a sort in the
@@ -80,7 +82,7 @@ const LIST_ORDER: Prisma.ProjectTaskOrderByWithRelationInput[] = [
 
 // How many rows a team list returns. It is a bound on the query, not a page:
 // the order above already puts the ones somebody has to act on first.
-const TEAM_LIMIT = 200;
+const TEAM_LIMIT = TODO_TEAM_LIMIT;
 
 type Row = {
   id: string;
@@ -99,7 +101,7 @@ type Row = {
   author: { id: string; fullName: string } | null;
   relation: { id: string; mentorId: string; mentee: { fullName: string } } | null;
   company: { id: string; name: string } | null;
-  assignee: { id: string; fullName: string } | null;
+  assignee: { id: string; fullName: string; role: string } | null;
 };
 
 function serialize(row: Row, viewer: { id: string; role: string }, ownerId: string) {
@@ -174,10 +176,12 @@ async function teamMemberIds(viewer: { id: string; role: string }, tenant: Tenan
 /** Finished to-dos stay on a company's page this long. */
 const COMPANY_DONE_DAYS = 14;
 
-/** The company, when the caller is an administrator who may read (or write) it; anyone else gets nothing. */
-async function companyForTodos(session: Session, companyId: string, permission: 'company.read' | 'company.write') {
-  if (!(await sessionCan(session, permission, { companyId }))) return null;
-  return prisma.company.findFirst({ where: withinTenant({ id: companyId }, await tenantWhere(session)), select: { id: true } });
+/** Those of the companies an administrator may read (or write to-dos about); anyone else gets none. */
+async function companiesForTodos(session: Session, ids: string[], permission: 'company.read' | 'company.write'): Promise<string[]> {
+  const found = await prisma.company.findMany({ where: withinTenant({ id: { in: ids } }, await tenantWhere(session)), orderBy: { name: 'asc' }, select: { id: true } });
+  const allowed: string[] = [];
+  for (const { id } of found) if (await sessionCan(session, permission, { companyId: id })) allowed.push(id);
+  return allowed;
 }
 
 // GET — my to-dos, or (for an admin / their mentor) someone else's.
@@ -196,10 +200,10 @@ export async function GET(request: Request) {
     // What is to be done about one company, whoever it is given to: its admin page.
     const companyId = url.searchParams.get('companyId');
     if (companyId) {
-      const company = await companyForTodos(session, companyId, 'company.read');
+      const [company] = await companiesForTodos(session, [companyId], 'company.read');
       if (!company) return NextResponse.json({ error: 'Not found' }, { status: 404 });
       const rows = (await prisma.projectTask.findMany({
-        where: { companyId: company.id, archivedAt: null, OR: [{ done: false }, { doneAt: { gte: new Date(Date.now() - COMPANY_DONE_DAYS * DAY_MS) } }] },
+        where: { companyId: company, archivedAt: null, OR: [{ done: false }, { doneAt: { gte: new Date(Date.now() - COMPANY_DONE_DAYS * DAY_MS) } }] },
         orderBy: LIST_ORDER,
         take: TEAM_LIMIT,
         select: listSelect,
@@ -235,6 +239,7 @@ export async function GET(request: Request) {
         open: [],
         ownList: false,
         scope: 'team',
+        hasMore: rows.length === TEAM_LIMIT,
         // A team list is read here and written on the person it belongs to.
         canAssign: false,
       });
@@ -296,6 +301,9 @@ const dueDateSchema = z
   .nullable()
   .optional();
 
+/** How many people one to-do is given to at a time. */
+const TODO_PEOPLE_MAX = 100;
+
 const createSchema = z
   .object({
     title: z.string().trim().min(1).max(TEXT_LIMITS.todoTitle).optional(),
@@ -308,12 +316,18 @@ const createSchema = z
     dueDate: dueDateSchema,
     // One of the caller's own open sales leads (#4273): the to-do is about it.
     relationId: z.string().min(1).max(64).optional(),
-    // A company the to-do is about, from its admin page.
+    // A company the to-do is about, from its admin page; or the companies ticked in
+    // the list, each of which gets a line of its own.
     companyId: z.string().min(1).max(64).optional(),
+    companyIds: z.array(z.string().min(1).max(64)).min(1).max(COMPANY_BATCH_MAX).optional(),
+    // The colleagues ticked in the mentor list: the same line for each of them.
+    assigneeIds: z.array(z.string().min(1).max(64)).min(1).max(TODO_PEOPLE_MAX).optional(),
   })
   .refine((d) => Boolean(d.title) || (d.templateIds?.length ?? 0) > 0, {
     error: 'title or templateIds is required',
-  });
+  })
+  .refine((d) => !d.companyIds || (!d.companyId && !d.templateIds?.length), { error: 'companyIds goes with a title alone' })
+  .refine((d) => !d.assigneeIds || (!d.assigneeId && !d.relationId && !d.companyId && !d.companyIds && !d.templateIds?.length), { error: 'assigneeIds goes with a title alone' });
 
 // POST — put a to-do on a list: mine (a line for myself) or my mentee's (what I
 // want them to do, hand-written or from the shared pool).
@@ -337,8 +351,15 @@ export async function POST(request: Request) {
       if (!parsed.success) return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
 
       const viewerId = session.user.id;
-      const assigneeId = parsed.data.assigneeId ?? viewerId;
-      if (!(await mayReachTodosOf(session.user, assigneeId, resolveOrgId(session), { write: true }))) {
+      // Somebody out of reach is skipped among several, and refused alone.
+      const people: string[] = [];
+      for (const id of new Set(parsed.data.assigneeIds ?? [parsed.data.assigneeId ?? viewerId])) {
+        if (!(await mayReachTodosOf(session.user, id, resolveOrgId(session), { write: true }))) continue;
+        if (parsed.data.assigneeIds && !(await isColleague(id))) continue;
+        people.push(id);
+      }
+      const [assigneeId] = people;
+      if (!assigneeId) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
 
@@ -355,12 +376,14 @@ export async function POST(request: Request) {
         if (!lead || assigneeId !== viewerId) return NextResponse.json({ error: 'Not found' }, { status: 404 });
       }
 
-      const companyId = parsed.data.companyId ?? null;
-      if (companyId && !(await companyForTodos(session, companyId, 'company.write'))) {
+      const asked = parsed.data.companyIds ?? (parsed.data.companyId ? [parsed.data.companyId] : []);
+      // One of another tenant is skipped like one that does not exist.
+      const companies = asked.length > 0 ? await companiesForTodos(session, asked, 'company.write') : [];
+      if (asked.length > 0 && companies.length === 0) {
         return NextResponse.json({ error: 'Not found' }, { status: 404 });
       }
 
-      if (companyId && !(await isColleague(assigneeId))) {
+      if (companies.length > 0 && !(await isColleague(assigneeId))) {
         return NextResponse.json({ error: 'Not a colleague', code: 'invalid_assignee' }, { status: 400 });
       }
 
@@ -390,14 +413,15 @@ export async function POST(request: Request) {
       if (rows.length === 0) return NextResponse.json({ error: 'Nothing to create' }, { status: 400 });
 
       const dueDate = parsed.data.dueDate ? new Date(parsed.data.dueDate) : null;
-      const created = [];
-      for (const row of rows) {
-        created.push(
-          await prisma.projectTask.create({
+      const lines = rows.flatMap((row) => (companies.length > 0 ? companies : [null]).map((companyId) => ({ row, companyId })));
+      // All of them or none, so a second try never doubles the first half.
+      const created = await prisma.$transaction(
+        people.flatMap((personId) => lines.map(({ row, companyId }) =>
+          prisma.projectTask.create({
             data: {
               title: row.title,
               templateId: row.templateId,
-              assigneeId,
+              assigneeId: personId,
               createdById: viewerId,
               projectId: null,
               relationId,
@@ -406,25 +430,26 @@ export async function POST(request: Request) {
             },
             select: listSelect,
           })
-        );
-      }
+        ))
+      );
 
-      if (assigneeId !== viewerId) {
+      for (const personId of people) {
+        if (personId === viewerId) continue;
         const language = (
-          await prisma.user.findUnique({ where: { id: assigneeId }, select: { preferredLanguage: true } })
+          await prisma.user.findUnique({ where: { id: personId }, select: { preferredLanguage: true } })
         )?.preferredLanguage;
         const first = created[0] as Row;
         const firstTitle = first.template ? resolveTemplateTitle(first.template, language) : first.title;
         await notify(
-          assigneeId,
-          created.length === 1 ? 'project.newTodo' : 'project.newTodos',
-          created.length === 1 ? { title: firstTitle } : { count: created.length },
+          personId,
+          lines.length === 1 ? 'project.newTodo' : 'project.newTodos',
+          lines.length === 1 ? { title: firstTitle } : { count: lines.length },
           '/todos'
         );
       }
 
       return NextResponse.json(
-        { todos: (created as Row[]).map((r) => serialize(r, session.user, assigneeId)) },
+        { todos: (created as Row[]).map((r, i) => serialize(r, session.user, people[Math.floor(i / lines.length)])) },
         { status: 201 }
       );
     });

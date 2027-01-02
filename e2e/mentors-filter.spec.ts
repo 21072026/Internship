@@ -55,7 +55,22 @@ test('the mentor list narrows to who has room, is full, takes nobody or has peop
     await expect(names).toHaveText(['Arda Room', 'Berk Full', 'Cem Closed']);
     await page.getByTestId('mentors-sort').selectOption('most');
     await expect(names).toHaveText(['Berk Full', 'Arda Room', 'Cem Closed']);
+
+    // Two of them get the same to-do; somebody who is no colleague is skipped.
+    await page.getByTestId(`mentor-tick-${room.id}`).check();
+    await page.getByTestId(`mentor-tick-${full.id}`).check();
+    await page.getByTestId('mentors-bulk-todo').click();
+    await page.getByTestId('company-todo-input').fill('Hand in the term review');
+    await page.getByTestId('company-todo-add').click();
+    await expect(page.getByText('To-dos added: 2.')).toBeVisible();
+    const given = () => prisma.projectTask.findMany({ where: { title: 'Hand in the term review', assigneeId: { in: [room.id, full.id, closed.id, mentee.id] } } });
+    expect((await given()).map((x) => x.assigneeId).sort()).toEqual([room.id, full.id].sort());
+    expect(await prisma.notification.count({ where: { userId: { in: [room.id, full.id] } } })).toBe(2);
+    const post = (assigneeIds: string[]) => page.request.post('/api/todos', { data: { title: 'Hand in the term review', assigneeIds } });
+    expect((await (await post([closed.id, mentee.id])).json()).todos).toHaveLength(1);
+    expect((await post([mentee.id])).status()).toBe(403);
   } finally {
+    await prisma.projectTask.deleteMany({ where: { title: 'Hand in the term review', assignee: { is: { orgId: org.id } } } }).catch(() => {});
     await prisma.mentorshipRelation.deleteMany({ where: { orgId: org.id } }).catch(() => {});
     for (const mail of mails) await cleanupByEmail(mail);
     await prisma.organization.delete({ where: { id: org.id } }).catch(() => {});
