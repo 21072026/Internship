@@ -1,5 +1,6 @@
 'use client';
 
+import { RecordTitle } from '@/components/RecordTitle';
 import { shownLogoUrl } from '@/lib/logoUrl';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
@@ -64,6 +65,7 @@ export default function PortalJobDetailPage() {
               <img src={shownLogoUrl(job.company.logoUrl)!} alt="" className="h-14 w-14 flex-shrink-0 rounded-lg border border-gray-200 bg-white object-contain" data-testid="portal-job-logo" />
             )}
             <div className="min-w-0">
+            <RecordTitle name={job.title} />
             <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{job.title}</h1>
             <p className="mt-1 text-gray-700 dark:text-gray-300">
               {/* The employer page (#1867), when the company published one. */}

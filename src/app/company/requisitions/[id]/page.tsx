@@ -1,5 +1,6 @@
 'use client';
 
+import { RecordTitle } from '@/components/RecordTitle';
 import { useOnce } from '@/lib/useOnce';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
@@ -229,6 +230,7 @@ export default function CompanyRequisitionBoardPage() {
       <Link href="/company/requisitions" className="text-sm text-blue-600 dark:text-blue-400">← {t.requisitions.title}</Link>
       <header className="my-5 space-y-3" data-testid="requisition-header">
         <div className="flex flex-wrap items-center gap-3">
+          <RecordTitle name={requisition.title} />
           <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{requisition.title}</h1>
           <Badge data-testid="requisition-status">{(t.requisitions.statuses as Record<string, string>)[requisition.status] ?? requisition.status}</Badge>
         </div>

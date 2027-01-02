@@ -1,5 +1,6 @@
 'use client';
 
+import { ShownOnce } from '@/components/ui/ShownOnce';
 import { interpolate } from '@/lib/interpolate';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { fieldKeys } from '@/components/ui/fieldKeys';
@@ -445,18 +446,17 @@ export default function IntegrationsPage() {
         <Card>
           <CardHeader><CardTitle>{t.integrations.webhooks}</CardTitle></CardHeader>
           {secret && (
-            <div ref={secretBox} role="status" className="mb-3 p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800 break-all">
-              {t.integrations.secretOnce}: <code data-private>{secret}</code>
+            <ShownOnce boxRef={secretBox} testId="webhook-secret" label={t.integrations.secretOnce} value={secret}>
               {oldSecretUntil && (
-                <p className="mt-1 break-normal" data-testid="webhook-old-secret-until">
+                <p className="mt-1" data-testid="webhook-old-secret-until">
                   {t.integrations.rotateSecretOverlap.replace('{when}', formatDateTime(oldSecretUntil, locale))}
                 </p>
               )}
-            </div>
+            </ShownOnce>
           )}
           <May permission="org.integrations.write"><NewItemCard plain item={newHook} name="new-webhook" title={t.integrations.addWebhook} className="mb-4">
           <form onSubmit={addHook} className="space-y-2">
-            <Input label={t.integrations.webhookUrl} placeholder="https://example.com/webhook" value={url} onChange={(e) => setUrl(e.target.value)} error={urlTooLong} />
+            <Input label={t.integrations.webhookUrl} inputMode="url" placeholder="https://example.com/webhook" value={url} onChange={(e) => setUrl(e.target.value)} error={urlTooLong} />
             <EventPicker eventTypes={eventTypes} selected={events} onToggle={toggleEvent} />
             <Button type="submit" size="sm" loading={busy} disabled={!url || !!urlTooLong || events.length === 0}>{t.integrations.addWebhook}</Button>
           </form></NewItemCard></May>
@@ -513,7 +513,7 @@ export default function IntegrationsPage() {
                   {showDeliveries === h.id && <WebhookDeliveries hookId={h.id} />}
                   {editing === h.id && (
                     <div onKeyDown={fieldKeys} className="mt-2 space-y-2">
-                      <Input data-testid="webhook-edit-url" aria-label={t.integrations.webhookUrl} value={editUrl} onChange={(e) => setEditUrl(e.target.value)} />
+                      <Input data-testid="webhook-edit-url" inputMode="url" aria-label={t.integrations.webhookUrl} value={editUrl} onChange={(e) => setEditUrl(e.target.value)} />
                       <EventPicker eventTypes={eventTypes} selected={editEvents} onToggle={toggleEditEvent} />
                       <div className="flex gap-2">
                         <Button size="sm" data-enter disabled={!editUrl || editEvents.length === 0} onClick={() => saveEdit(h.id)}>{t.integrations.save}</Button>
@@ -530,9 +530,7 @@ export default function IntegrationsPage() {
         <Card>
           <CardHeader><CardTitle>{t.integrations.apiKeys}</CardTitle></CardHeader>
           {newKey && (
-            <div className="mb-3 p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800 break-all">
-              {t.integrations.keyOnce}: <code>{newKey}</code>
-            </div>
+            <ShownOnce testId="api-key-new" label={t.integrations.keyOnce} value={newKey} />
           )}
           <May permission="org.integrations.write"><NewItemCard plain item={newKeyForm} name="new-api-key" title={t.integrations.newKey} className="mb-4">
           <form onSubmit={addKey} className="space-y-2" data-testid="api-key-form">

@@ -28,3 +28,24 @@ test('the tab follows the page through the menu and back', async ({ page }) => {
   await page.goForward();
   await expect(page).toHaveTitle(board);
 });
+
+test('the tab of an open record carries its name, and gives it back to the list', async ({ page }) => {
+  const admin = uniqueEmail('page-titles-admin');
+  const mentee = uniqueEmail('page-titles-mentee');
+  try {
+    await seedUser(admin, PW, 'ADMIN', 'Page Titles Admin');
+    const person = await seedUser(mentee, PW, 'MENTEE', 'Tab Name Person');
+    await signInAndSettle(page, admin, PW, '/admin');
+    await page.goto(`/admin/candidates/${person.id}`);
+    await expect(page).toHaveTitle(/^Tab Name Person · (?!Candidates).+/);
+    await page.locator('aside a[href="/admin/candidates"]').first().click();
+    await expect(page).toHaveURL(/\/admin\/candidates(\?|$)/);
+    await expect(page).toHaveTitle(/^Candidates · /);
+    await page.goBack();
+    await expect(page).toHaveTitle(/^Tab Name Person · /);
+    await page.goForward();
+    await expect(page).toHaveTitle(/^Candidates · /);
+  } finally {
+    for (const address of [mentee, admin]) await cleanupByEmail(address);
+  }
+});

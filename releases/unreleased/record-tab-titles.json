@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "**The browser tab of an open record carries its name** (#5137): a candidate, lead, mentee, mentor, company, job request, project, survey, form, campaign, nudge, application or matching round is \"Jane Doe · Product\" instead of the section's name, through `<RecordTitle>`.",
+  "notes": {
+    "en": [
+      "When you open a person, company or job request, the browser tab now shows its name, so several open tabs can be told apart."
+    ],
+    "tr": [
+      "Bir kişiyi, şirketi ya da iş talebini açtığında tarayıcı sekmesinde artık onun adı yazıyor; yan yana açık sekmeler birbirinden ayrılıyor."
+    ],
+    "de": [
+      "Wenn du eine Person, Firma oder Stellenanfrage öffnest, steht jetzt ihr Name im Browser-Tab. So lassen sich mehrere offene Tabs unterscheiden."
+    ]
+  }
+}

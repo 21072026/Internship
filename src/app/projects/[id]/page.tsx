@@ -1,3 +1,4 @@
+import { RecordTitle } from '@/components/RecordTitle';
 import type { Metadata } from 'next';
 import { pageMetadata } from '@/lib/pageMetadata';
 import { PublicLink as Link } from '@/components/landing/PublicLink';
@@ -168,6 +169,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
             data-testid="project-terms-gate"
             className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-8"
           >
+            <RecordTitle name={p.name} />
             <h1 className="min-w-0 text-xl font-bold text-gray-900">{p.name}</h1>
             <p className="mt-1 text-sm text-gray-500">{c.projectGateBody}</p>
             <p className="mt-3 text-xs text-gray-400">
@@ -251,6 +253,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
         </Link>
         <div className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-8">
           <div className="flex items-center gap-2 flex-wrap">
+            <RecordTitle name={p.name} />
             <h1 className="min-w-0 text-2xl font-bold text-gray-900">{p.name}</h1>
             {canInternal && <Badge variant={STATUS_VARIANT[p.status]}>{statusLabel}</Badge>}
             {p.isPublic && canInternal && <Badge variant="purple">{t.projects.public}</Badge>}

@@ -1,5 +1,6 @@
 'use client';
 
+import { RecordTitle } from '@/components/RecordTitle';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
@@ -195,6 +196,7 @@ export default function CompanyCandidateDetailPage() {
           )}
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
+              <RecordTitle name={candidate.fullName} />
               <h1 className="min-w-0 text-xl font-bold text-gray-900 dark:text-gray-100">{candidate.fullName}</h1>
               {candidate.pipelineStatus && <Badge variant="info">{label(candidate.pipelineStatus)}</Badge>}
             </div>

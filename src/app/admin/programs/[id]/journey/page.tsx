@@ -1,5 +1,6 @@
 'use client';
 
+import { RecordTitle } from '@/components/RecordTitle';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -212,7 +213,7 @@ export default function ProgramJourneyPage() {
       )}
       <Select label={T.audience} value={draft.audience} onChange={(e) => set('audience', e.target.value as JourneyAudience)} options={JOURNEY_AUDIENCES.map((a) => ({ value: a, label: T.audiences[a] }))} data-testid="journey-audience" />
       {draft.action === 'PUBLISH_CONTENT' && (
-        <Input label={T.url} hint={T.urlHint} value={draft.url} maxLength={500} onChange={(e) => set('url', e.target.value)} data-testid="journey-url" />
+        <Input label={T.url} inputMode="url" hint={T.urlHint} value={draft.url} maxLength={500} onChange={(e) => set('url', e.target.value)} data-testid="journey-url" />
       )}
       {draft.action === 'GROUP_SESSION' && <OptionsError of={[eventOptions]} />}
       {draft.action === 'GROUP_SESSION' && (
@@ -247,6 +248,7 @@ export default function ProgramJourneyPage() {
     <div className="space-y-6">
       <div>
         <Link href="/admin/cohorts" className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-blue-600"><ArrowLeft className="h-4 w-4" />{T.back}</Link>
+        <RecordTitle name={program?.name} />
         <h1 className="mt-2 text-2xl font-bold text-gray-900">{T.title}{program ? ` · ${program.name}` : ''}</h1>
         <p className="text-gray-500">{T.subtitle}</p>
       </div>

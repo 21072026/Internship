@@ -1,5 +1,6 @@
 'use client';
 
+import { RecordTitle } from '@/components/RecordTitle';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { useToast } from '@/components/ui/Toast';
@@ -99,6 +100,7 @@ export default function SurveyCompletionPage() {
       {data && (
         <>
           <div>
+            <RecordTitle name={data.survey.title} />
             <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 break-words">{data.survey.title || c.title}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-gray-500">
               <Badge variant="purple">{(r as Record<string, string>)[`anonymity_${data.survey.anonymity}`]}</Badge>

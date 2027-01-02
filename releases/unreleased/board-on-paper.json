@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "**Boards and charts on paper** (#5137): a printed board (admin, owner, sales) lists every stage that holds somebody, two columns beside each other, instead of the one stage a phone shows; a bar or line chart shrinks with its card; the CSV button is left out.",
+  "notes": {
+    "en": [
+      "A printed board now shows every stage with people in it, and charts fit on the page."
+    ],
+    "tr": [
+      "Yazdırılan panoda artık içinde kişi olan bütün aşamalar görünüyor, grafikler de sayfaya sığıyor."
+    ],
+    "de": [
+      "Das gedruckte Board zeigt jetzt alle belegten Phasen, und Diagramme passen auf die Seite."
+    ]
+  }
+}

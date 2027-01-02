@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "**Address and phone fields open the right phone keyboard** (#5137): webhook, logo, roster feed, journey and SSO addresses carry `inputMode=\"url\"`, a new mentee's phone is `type=\"tel\"`, and `<Input inputMode=\"url\">` completes \"example.com\" to `https://example.com` as a url field already did.",
+  "notes": {
+    "en": [
+      "Web address fields in the admin area complete \"example.com\" by themselves and open the address keyboard on a phone."
+    ],
+    "tr": [
+      "Yönetimdeki web adresi alanları \"example.com\" yazımını kendisi tamamlıyor, telefonda da adres klavyesi açılıyor."
+    ],
+    "de": [
+      "Webadressfelder in der Verwaltung ergänzen „example.com“ von selbst und öffnen am Handy die Adresstastatur."
+    ]
+  }
+}

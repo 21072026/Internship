@@ -1,3 +1,4 @@
+import { RecordTitle } from '@/components/RecordTitle';
 import Link from 'next/link';
 import { ATTEMPT_INTERACTION_WHERE } from '@/lib/interactionOutcome';
 import { AffiliateSourceBadge } from '@/components/AffiliateSourceBadge';
@@ -406,6 +407,7 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
       )}
       <div className="mb-8 flex flex-wrap items-start justify-between gap-3">
         <div>
+          <RecordTitle name={relation.mentee.fullName} />
           <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100" data-testid="sales-lead-name">
             {relation.mentee.fullName}
           </h1>

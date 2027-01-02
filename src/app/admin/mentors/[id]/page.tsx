@@ -1,5 +1,6 @@
 'use client';
 
+import { RecordTitle } from '@/components/RecordTitle';
 import { LeftoversList } from '@/components/admin/MentorHandover';
 import { RecordAttributesCard } from '@/components/admin/RecordAttributesCard';
 import { TagEditor } from '@/components/TagEditor';
@@ -106,6 +107,7 @@ export default function AdminMentorDetailPage() {
             column now holds four controls with long labels (#1305). */}
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
+            <RecordTitle name={user.fullName} />
             <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 break-words">{user.fullName}</h1>
             <p className="text-gray-500 break-words">{user.email}{user.department ? ` · ${user.department}` : ''}</p>
           </div>

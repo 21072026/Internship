@@ -1,5 +1,6 @@
 'use client';
 
+import { ShownOnce } from '@/components/ui/ShownOnce';
 import { adminFailure } from '@/lib/adminFailure';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useOnce } from '@/lib/useOnce';
@@ -137,9 +138,7 @@ export function AuditDrainsCard({ onLocked }: { onLocked?: () => void }) {
         </p>
       )}
       {secret && (
-        <div className="mb-3 p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800 break-all" data-testid="audit-drain-secret">
-          {t.integrations.auditStreamSecretOnce}: <code>{secret}</code>
-        </div>
+        <ShownOnce testId="audit-drain-secret" label={t.integrations.auditStreamSecretOnce} value={secret} />
       )}
       <form onSubmit={add} className="space-y-2 mb-4" data-testid="audit-drain-form">
         <Input
