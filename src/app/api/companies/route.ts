@@ -35,6 +35,8 @@ import { reminderDaysReader } from '@/lib/relationHealthLive';
 import { DAY_MS } from '@/lib/stageClock';
 import { REAL_STAGE_MOVE } from '@/lib/stageChange';
 import type { Prisma } from '@prisma/client';
+import { parseAttributeFilter } from '@/lib/orgAttributesRule';
+import { parseTagIds } from '@/lib/tags';
 import { searchWhere } from '@/lib/searchText';
 import { logger } from '@/lib/logger';
 
@@ -165,6 +167,19 @@ export async function GET(request: Request) {
       ? { verificationStatus: verification }
       : undefined;
 
+    // The organisation's own labels, the administrators' to read: any of them, or
+    // every one (`tagMode=and`), as in the candidate list.
+    const tagIds = readsNotes ? parseTagIds(searchParams.get('tags')) : [];
+    const tagFilter: Prisma.CompanyWhereInput | undefined =
+      tagIds.length === 0 ? undefined
+        : searchParams.get('tagMode') === 'and' ? { AND: tagIds.map((tagId) => ({ tags: { some: { tagId } } })) }
+          : { tags: { some: { tagId: { in: tagIds } } } };
+
+    // One value of one of its own attributes, likewise.
+    const attribute = readsNotes ? parseAttributeFilter(searchParams.get('attr')) : null;
+    const attributeFilter: Prisma.CompanyWhereInput | undefined =
+      attribute ? { attributeValues: { some: { value: attribute.value, attribute: { key: attribute.key } } } } : undefined;
+
     // The admin list opens on the companies we work with (`0`) and keeps the
     // others in an archive (`1`). Any other value is no filter: a picker gets
     // `archivedAt` with each row and decides itself.
@@ -213,6 +228,8 @@ export async function GET(request: Request) {
         sourceFilter,
         verificationFilter,
         quietFilter,
+        tagFilter,
+        attributeFilter,
       );
       const where = andScope<Prisma.CompanyWhereInput>(matching, archiveFilter);
       // A company picker shows names: every row of them, without the accounts behind.
@@ -229,6 +246,8 @@ export async function GET(request: Request) {
           select: { channel: true, basis: true, revokedAt: true, confirmedAt: true, address: true },
         },
         _count: { select: { mentorships: mentorshipCount } },
+        attributeValues: { select: { value: true, attribute: { select: { key: true } } } },
+        tags: { select: { tag: { select: { id: true, name: true, color: true } } }, orderBy: { tag: { name: 'asc' as const } } },
       };
 
       const total = await prisma.company.count({ where });

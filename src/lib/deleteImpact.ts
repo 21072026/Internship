@@ -45,6 +45,8 @@ export const UNNAMED_RELATIONS: Record<string, string> = {
   'Company.usage': 'a monthly usage counter, not something a person entered',
   'Company.externalProfiles': 'the technical link to an upstream record',
   'Company.adminScopeGrants': 'an access grant that only makes sense with the company',
+  'Company.attributeValues': 'fields of the company itself',
+  'Company.tags': 'a label on the company; the tag itself stays',
   'Company.logo': 'part of the company itself',
 };
 

@@ -1,6 +1,8 @@
 import { CompanyActions } from '@/components/admin/CompanyActions';
 import { CompanyVerificationControl } from '@/components/admin/CompanyVerificationControl';
 import { ArchivedCompanyNotice } from '@/components/admin/ArchivedCompanyNotice';
+import { RecordAttributesCard } from '@/components/admin/RecordAttributesCard';
+import { TagEditor } from '@/components/TagEditor';
 import { CompanyTodosCard } from '@/components/admin/CompanyTodosCard';
 import { RecordHistoryPanel } from '@/components/admin/RecordHistoryPanel';
 import { headers } from 'next/headers';
@@ -75,7 +77,7 @@ export default async function AdminCompanyDetailPage({ params }: { params: Promi
     select: { id: true, contactName: true, message: true, openRoles: true, marketplaces: true, referrer: true, utmSource: true, utmMedium: true, utmCampaign: true, entryPath: true, locale: true, createdAt: true, handledAt: true },
   });
   const stages = await resolvePipelineStages(session.user.orgId, locale);
-  const record = await prisma.company.findFirst({ where: withinTenant({ id }, tenant), select: { id: true, name: true, archivedAt: true, verificationStatus: true, rejectionReason: true } });
+  const record = await prisma.company.findFirst({ where: withinTenant({ id }, tenant), select: { id: true, name: true, archivedAt: true, verificationStatus: true, rejectionReason: true, tags: { select: { tag: { select: { id: true, name: true, color: true } } }, orderBy: { tag: { name: 'asc' } } } } });
   return (
     <div className="space-y-6">
     {record && capabilities.includes('placements') && (
@@ -97,7 +99,8 @@ export default async function AdminCompanyDetailPage({ params }: { params: Promi
       showAdminEditors={await sessionCan(session, 'company.write')}
       accountOwner={await accountOwnerView(session, id)}
       enquiry={<LeadEnquiryCard enquiries={enquiries} locale={locale} L={t.sales.lead.enquiry} openRolesLabel={t.companyInquiriesAdmin.openRoles} />}
-      todos={<CompanyTodosCard companyId={id} />}
+      tags={record && <TagEditor companyId={id} initial={record.tags.map((x) => x.tag)} />}
+      todos={<><RecordAttributesCard companyId={id} className="mb-6" /><CompanyTodosCard companyId={id} /></>}
       accountNotes={await accountNotesFor(session, id)}
     />
     <RecordHistoryPanel recordId={id} />

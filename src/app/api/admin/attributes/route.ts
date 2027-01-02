@@ -97,7 +97,7 @@ export async function POST(request: Request) {
         type: parsed.data.type,
         options: parsed.data.type === 'SELECT' ? options : undefined,
         appliesTo,
-        isSegmentable: parsed.data.isSegmentable ?? true,
+        isSegmentable: appliesTo === 'USER' && (parsed.data.isSegmentable ?? true),
         sortOrder: existing.reduce((max, a) => Math.max(max, a.sortOrder + 1), 0),
       },
       select: { id: true },
@@ -131,7 +131,7 @@ export async function PATCH(request: Request) {
 
     const parsed = updateSchema.safeParse(body);
     if (!parsed.success) return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
-    const target = await prisma.orgAttribute.findFirst({ where: { id: parsed.data.id, orgId }, select: { id: true, key: true, type: true } });
+    const target = await prisma.orgAttribute.findFirst({ where: { id: parsed.data.id, orgId }, select: { id: true, key: true, type: true, appliesTo: true } });
     if (!target) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
     const data: Record<string, unknown> = {};
@@ -146,7 +146,7 @@ export async function PATCH(request: Request) {
       if (options.length === 0) return NextResponse.json({ error: 'A list needs at least one option', code: 'options_required' }, { status: 400 });
       data.options = options;
     }
-    if (parsed.data.isSegmentable !== undefined) data.isSegmentable = parsed.data.isSegmentable;
+    if (parsed.data.isSegmentable !== undefined && target.appliesTo === 'USER') data.isSegmentable = parsed.data.isSegmentable;
     if (Object.keys(data).length > 0) await prisma.orgAttribute.update({ where: { id: target.id }, data });
     const attribute = (await listOrgAttributes(orgId)).find((a) => a.id === target.id);
     await logAdminChange(session, request, 'attribute.update', { type: 'OrgAttribute', id: target.id }, target.key);

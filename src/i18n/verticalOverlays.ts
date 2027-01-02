@@ -1481,7 +1481,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         consentRequired: 'The lead has not allowed AI summaries. They can enable it under Account → Privacy & consent.',
       },
       tagAdmin: {
-        noneHint: 'Tags are created where they are used: on a lead, or in bulk from the lead list.',
+        noneHint: 'Tags are created where they are used: on a lead or a company, or in bulk from their lists.',
       },
       retentionAdmin: {
         subtitle: 'Leads whose consent is older than {months} months. “Overdue” ones (no renewal {grace} days past the limit) should be reviewed for erasure. Deletion is always manual.',
@@ -2812,7 +2812,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         consentRequired: 'Müşteri adayı AI özetlerine izin vermemiş. Hesap → Gizlilik ve onay bölümünden açabilir.',
       },
       tagAdmin: {
-        noneHint: 'Etiketler kullanıldıkları yerde oluşturulur: bir müşteri adayının üzerinde ya da listeden toplu olarak.',
+        noneHint: 'Etiketler kullanıldıkları yerde oluşturulur: bir müşteri adayının ya da şirketin üzerinde veya listelerinden toplu olarak.',
       },
       retentionAdmin: {
         subtitle: 'Rızası {months} aydan eski müşteri adayları. “Süresi geçmiş” olanlar (limitin {grace} gün ötesinde yenilenmemiş) silme için incelenmeli. Silme her zaman elle yapılır.',
@@ -4194,7 +4194,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         consentRequired: 'Der Lead hat KI-Zusammenfassungen nicht erlaubt. Aktivierbar unter Konto → Datenschutz & Einwilligung.',
       },
       tagAdmin: {
-        noneHint: 'Tags entstehen dort, wo sie gebraucht werden: an einem Lead oder als Massenaktion aus der Liste.',
+        noneHint: 'Tags entstehen dort, wo sie gebraucht werden: an einem Lead oder einem Unternehmen oder als Massenaktion aus deren Listen.',
       },
       retentionAdmin: {
         subtitle: 'Leads, deren Einwilligung älter als {months} Monate ist. „Überfällige“ (ohne Erneuerung {grace} Tage nach dem Limit) sollten zur Löschung geprüft werden. Gelöscht wird stets manuell.',

@@ -37,6 +37,7 @@ export interface PersonCsvImportLabels {
   changeRow?: string;
   reasons: Record<string, string>;
   noEmailColumn: string;
+  noCompanyColumn?: string;
   unknownColumn: string;
   duplicateColumn: string;
   tooManyRows: string;
@@ -67,6 +68,7 @@ export function PersonCsvImport({ labels: L, endpoint, noColumn, placeholder, te
   const messageFor = (body: { code?: string; column?: string; maxRows?: number }) => {
     const known: Record<string, string> = {
       no_email_column: L.noEmailColumn,
+      no_company_column: L.noCompanyColumn ?? t.common.error,
       unknown_column: L.unknownColumn.replace('{column}', body.column ?? ''),
       duplicate_column: L.duplicateColumn.replace('{column}', body.column ?? ''),
       [noColumn.code]: noColumn.message,

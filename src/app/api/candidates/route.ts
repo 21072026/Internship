@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma';
 import { CURRENT_LINK_WHERE } from '@/lib/dealChainWhere';
 import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
+import { parseAttributeFilter } from '@/lib/orgAttributesRule';
 import { isTagMode, parseTagIds } from '@/lib/tags';
 import { WITHOUT_ACCESS_WHERE } from '@/lib/menteeAccount';
 import { markOrphanApplicants, orphanApplicantWhere } from '@/lib/orphanApplicant';
@@ -80,6 +81,9 @@ export async function GET(request: Request) {
       isActive: !archived,
     };
     if (sourceId) where.sourceId = sourceId;
+    // One value of one of the organisation's own attributes.
+    const attribute = parseAttributeFilter(searchParams.get('attr'));
+    if (attribute) where.attributeValues = { some: { value: attribute.value, attribute: { key: attribute.key } } };
     // Tag filter (#887). OR (default) = "any of these labels", AND = "all of
     // them" — expressed as one `some` per tag, since a single `some` with an
     // `in` list can be satisfied by one row.
@@ -174,6 +178,7 @@ export async function GET(request: Request) {
       company: { select: { contactEmail: true } },
       source: { select: { id: true, name: true } },
       // Tag chips on the row, so a filtered list shows WHY each person matched.
+      attributeValues: { select: { value: true, attribute: { select: { key: true } } } },
       tags: { select: { tag: { select: { id: true, name: true, color: true } } } },
       menteeRelations: {
         // A PROGRAM_ADMIN sees the candidate's relations inside its grants only (#1577).

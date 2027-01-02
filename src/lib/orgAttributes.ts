@@ -17,7 +17,7 @@ export interface OrgAttributeDto {
   appliesTo: string;
   isSegmentable: boolean;
   sortOrder: number;
-  /** How many people carry a value. */
+  /** How many people, or companies, carry a value. */
   valueCount: number;
 }
 
@@ -34,13 +34,14 @@ const select = {
   sortOrder: true,
 } as const;
 
-/** The org's attributes in display order, each with its value count — two queries in all. */
+/** The org's attributes in display order, each with its value count — three queries in all. */
 export async function listOrgAttributes(orgId: string): Promise<OrgAttributeDto[]> {
-  const [attributes, counts] = await Promise.all([
+  const [attributes, counts, companyCounts] = await Promise.all([
     prisma.orgAttribute.findMany({ where: { orgId }, orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }], select }),
     prisma.userAttributeValue.groupBy({ by: ['attributeId'], where: { orgId }, _count: { _all: true } }),
+    prisma.companyAttributeValue.groupBy({ by: ['attributeId'], where: { orgId }, _count: { _all: true } }),
   ]);
-  const byId = new Map(counts.map((c) => [c.attributeId, c._count._all]));
+  const byId = new Map([...counts, ...companyCounts].map((c) => [c.attributeId, c._count._all]));
   return attributes.map((a) => ({
     ...a,
     options: Array.isArray(a.options) ? (a.options as unknown[]).filter((o): o is string => typeof o === 'string') : [],

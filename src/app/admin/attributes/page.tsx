@@ -13,7 +13,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { AttributeValueImport } from '@/components/AttributeValueImport';
 import { useT, useLocale } from '@/i18n/client';
 import { locales, type Locale } from '@/i18n/config';
-import { ATTRIBUTE_TYPES, MAX_LABEL_LENGTH, attributeLabel, type AttributeType } from '@/lib/orgAttributesRule';
+import { ATTRIBUTE_TARGETS, ATTRIBUTE_TYPES, MAX_LABEL_LENGTH, attributeLabel, type AttributeTarget, type AttributeType } from '@/lib/orgAttributesRule';
 import { adminFailure } from '@/lib/adminFailure';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
@@ -37,6 +37,7 @@ interface Attribute {
   labelDe: string;
   type: AttributeType;
   options: string[];
+  appliesTo: string;
   isSegmentable: boolean;
   valueCount: number;
 }
@@ -48,10 +49,11 @@ interface Draft {
   labels: Labels;
   type: AttributeType;
   options: string;
+  appliesTo: AttributeTarget;
   isSegmentable: boolean;
 }
 
-const emptyDraft = (): Draft => ({ key: '', labels: {}, type: 'SELECT', options: '', isSegmentable: true });
+const emptyDraft = (): Draft => ({ key: '', labels: {}, type: 'SELECT', options: '', appliesTo: 'USER', isSegmentable: true });
 const optionLines = (text: string) => text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
 const labelsOf = (a: Attribute): Labels => ({ en: a.labelEn, tr: a.labelTr, de: a.labelDe });
 
@@ -107,7 +109,7 @@ export default function AdminAttributesPage() {
     e.preventDefault();
     const result = await call(
       'POST',
-      { key: draft.key.trim() || undefined, labels: draft.labels, type: draft.type, options: optionLines(draft.options), isSegmentable: draft.isSegmentable },
+      { key: draft.key.trim() || undefined, labels: draft.labels, type: draft.type, options: optionLines(draft.options), appliesTo: draft.appliesTo, isSegmentable: draft.isSegmentable },
       'create'
     );
     if (result.ok) setDraft(emptyDraft());
@@ -197,7 +199,14 @@ export default function AdminAttributesPage() {
         <May permission="content.write"><NewItemCard item={newItem} title={L.newAttribute} description={L.newAttributeHint} className="mb-6 max-w-4xl">
           <form onSubmit={create} className="space-y-4">
             {labelInputs(draft.labels, (labels) => setDraft({ ...draft, labels }), 'new-attribute')}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <Select
+                label={L.appliesTo}
+                options={ATTRIBUTE_TARGETS.map((value) => ({ value, label: L.targets[value] }))}
+                value={draft.appliesTo}
+                onChange={(e) => setDraft({ ...draft, appliesTo: e.target.value as AttributeTarget })}
+                data-testid="new-attribute-target"
+              />
               <Select
                 label={L.type}
                 options={typeOptions}
@@ -215,8 +224,8 @@ export default function AdminAttributesPage() {
               />
             </div>
             {draft.type === 'SELECT' && optionsInput(draft.options, (options) => setDraft({ ...draft, options }), 'new-attribute')}
-            {draft.type === 'DATE' && <p className="text-xs text-gray-500">{L.dateHint}</p>}
-            {segmentableToggle(draft.isSegmentable, (isSegmentable) => setDraft({ ...draft, isSegmentable }), 'new-attribute')}
+            {draft.type === 'DATE' && draft.appliesTo === 'USER' && <p className="text-xs text-gray-500">{L.dateHint}</p>}
+            {draft.appliesTo === 'USER' && segmentableToggle(draft.isSegmentable, (isSegmentable) => setDraft({ ...draft, isSegmentable }), 'new-attribute')}
             <div className="flex justify-end">
               <Button type="submit" loading={busy === 'create'} data-testid="create-attribute">
                 <Plus className="mr-1 h-4 w-4" /> {L.add}
@@ -246,7 +255,7 @@ export default function AdminAttributesPage() {
                     <div className="space-y-3">
                       {labelInputs(edit.labels, (labels) => setEdit({ ...edit, labels }), `edit-attribute-${a.key}`)}
                       {a.type === 'SELECT' && optionsInput(edit.options, (options) => setEdit({ ...edit, options }), `edit-attribute-${a.key}`)}
-                      {segmentableToggle(edit.isSegmentable, (isSegmentable) => setEdit({ ...edit, isSegmentable }), `edit-attribute-${a.key}`)}
+                      {a.appliesTo === 'USER' && segmentableToggle(edit.isSegmentable, (isSegmentable) => setEdit({ ...edit, isSegmentable }), `edit-attribute-${a.key}`)}
                       {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
                       <div className="flex justify-end gap-2">
                         <Button type="button" size="sm" variant="ghost" onClick={() => setEditingId(null)}>
@@ -264,8 +273,8 @@ export default function AdminAttributesPage() {
                         <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-gray-500">
                           <code>{a.key}</code>
                           <span>{L.types[a.type]}</span>
-                          <span data-testid={`attribute-${a.key}-count`}>{L.valueCount.replace('{n}', String(a.valueCount))}</span>
-                          {!a.isSegmentable && <span>{L.notSegmentable}</span>}
+                          <span data-testid={`attribute-${a.key}-count`}>{(a.appliesTo === 'COMPANY' ? L.valueCountCompanies : L.valueCount).replace('{n}', String(a.valueCount))}</span>
+                          {!a.isSegmentable && a.appliesTo === 'USER' && <span>{L.notSegmentable}</span>}
                         </div>
                         {a.type === 'SELECT' && a.options.length > 0 && (
                           <p className="mt-1 break-words text-xs text-gray-600 dark:text-gray-400">{a.options.join(' · ')}</p>
@@ -294,7 +303,7 @@ export default function AdminAttributesPage() {
                           type="button"
                           onClick={() => {
                             setEditingId(a.id);
-                            setEdit({ key: a.key, labels: labelsOf(a), type: a.type, options: a.options.join('\n'), isSegmentable: a.isSegmentable });
+                            setEdit({ key: a.key, labels: labelsOf(a), type: a.type, options: a.options.join('\n'), appliesTo: a.appliesTo as AttributeTarget, isSegmentable: a.isSegmentable });
                             setError('');
                           }}
                           aria-label={L.edit}
@@ -320,7 +329,9 @@ export default function AdminAttributesPage() {
             </ul>
           )}
         </Card>
-        {attributes.length > 0 && <May permission="content.write"><AttributeValueImport onApplied={load} /></May>}
+        {ATTRIBUTE_TARGETS.filter((target) => attributes.some((a) => a.appliesTo === target)).map((target) => (
+          <May key={target} permission="content.write"><AttributeValueImport target={target} onApplied={load} /></May>
+        ))}
       </div>
       <ConfirmDialog
         open={!!pendingDelete}
@@ -349,7 +360,7 @@ export default function AdminAttributesPage() {
               <span className="mt-2 block">{L.removeAnyway}</span>
             </span>
           )
-            : L.removeConfirm.replace('{name}', pendingDelete ? attributeLabel(pendingDelete.attr, locale) : '').replace('{n}', String(pendingDelete?.attr.valueCount ?? 0))
+            : (pendingDelete?.attr.appliesTo === 'COMPANY' ? L.removeConfirmCompanies : L.removeConfirm).replace('{name}', pendingDelete ? attributeLabel(pendingDelete.attr, locale) : '').replace('{n}', String(pendingDelete?.attr.valueCount ?? 0))
         }
         confirmLabel={L.remove}
         cancelLabel={t.common.cancel}

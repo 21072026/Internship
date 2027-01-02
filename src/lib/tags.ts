@@ -1,4 +1,4 @@
-// Free-form tags on people (#887). Pure and client-safe — both the API and the
+// Free-form tags on people (#887) and on companies. Pure and client-safe — both the API and the
 // UI validate against the same rules, so a limit cannot be enforced in one and
 // silently absent in the other.
 //
@@ -18,6 +18,8 @@
  * that the vocabulary stays shared.
  */
 export const MAX_TAGS_PER_USER = 20;
+/** The same ceiling for a company. */
+export const MAX_TAGS_PER_COMPANY = 20;
 export const MAX_TAGS_PER_ORG = 100;
 export const MAX_TAG_NAME_LENGTH = 40;
 

@@ -12,7 +12,8 @@ import { isChannelKey } from '@/lib/salesChannels';
  * its eligibility (src/lib/postCampaignRule.ts). Ineligible ones are listed
  * WITH the reason rather than hidden: "why is this shop not in the list?" is
  * the question an admin asks next, and an objection must be visible as one.
- * `?q=` filters by name, `?stage=` by the account's funnel stage.
+ * `?q=` filters by name, `?stage=` by the account's funnel stage,
+ * `?tag=` by a label it carries.
  */
 async function gate(permission: Permission, request: Request) {
   const authz = await requirePermission(permission, { request });
@@ -34,11 +35,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     const stage = url.searchParams.get('stage')?.trim().slice(0, 100) || undefined;
     const rawChannel = url.searchParams.get('channel')?.trim() || '';
     const channel = isChannelKey(rawChannel) ? rawChannel : undefined;
+    const tagId = url.searchParams.get('tag')?.trim().slice(0, 191) || undefined;
     return withTenantScope(session, async () => {
       const tenant = await tenantWhere(session);
       const campaign = await findCampaign(tenant, id);
       if (!campaign) return NextResponse.json({ error: 'Campaign not found' }, { status: 404 });
-      const candidates = await campaignCandidates({ tenant, campaignId: campaign.id, q, stage, channel });
+      const candidates = await campaignCandidates({ tenant, campaignId: campaign.id, q, stage, channel, tagId });
       return NextResponse.json({ candidates });
     });
   });

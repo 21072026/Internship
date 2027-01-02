@@ -37,6 +37,8 @@ export const COMPANY_REPOINT_UNIQUE: readonly UniqueRepoint[] = [
   { model: 'companyContact', column: 'companyId', keys: [['email']] },
   { model: 'postCampaignRecipient', column: 'companyId', keys: [['campaignId']] },
   { model: 'companyNeedAlert', column: 'companyId', keys: [['menteeId']] },
+  { model: 'companyAttributeValue', column: 'companyId', keys: [['attributeId']] },
+  { model: 'companyTag', column: 'companyId', keys: [['tagId']] },
   { model: 'companyMembership', column: 'companyId', keys: [['userId']] },
   { model: 'adminScopeGrant', column: 'companyId', keys: [['userId', 'orgId', 'cohortId']] },
 ];

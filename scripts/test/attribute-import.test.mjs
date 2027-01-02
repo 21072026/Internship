@@ -18,7 +18,7 @@ const attrs = [dept, start];
 test('columns map by key or by a label in any language, case-insensitively', () => {
   const r = mapColumns(['E-Mail', 'BÖLÜM', 'start_date'], attrs);
   assert.ok(r.ok);
-  assert.equal(r.map.emailIndex, 0);
+  assert.equal(r.map.keyIndex, 0);
   assert.deepEqual(r.map.columns.map((c) => c.attribute.key), ['department', 'start_date']);
 });
 
@@ -53,4 +53,12 @@ test('invalid cells make the row an ERROR naming every bad column', () => {
 test('only values that differ from the stored ones count as changes', () => {
   assert.deepEqual(changedAttributes({ a1: 'Sales', a2: '2024-03-01' }, new Map([['a1', 'Sales']])), ['a2']);
   assert.deepEqual(changedAttributes({ a1: 'Sales' }, new Map([['a1', 'Sales']])), []);
+});
+
+test('a company file is matched on the name, as it is written', () => {
+  const r = mapColumns(['Şirket', 'Bölüm'], attrs, 'COMPANY');
+  assert.ok(r.ok);
+  assert.deepEqual(validateAttributeRow({ row: 1, values: [' Acme Sales ', 'sales'] }, r.map), { ok: true, row: 1, key: 'Acme Sales', value: { a1: 'Sales' } });
+  assert.equal(validateAttributeRow({ row: 2, values: ['', 'sales'] }, r.map).reason, 'no_name');
+  assert.deepEqual(mapColumns(['email', 'department'], attrs, 'COMPANY'), { ok: false, code: 'no_company_column' });
 });

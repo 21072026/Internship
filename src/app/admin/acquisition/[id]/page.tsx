@@ -1,6 +1,9 @@
 'use client';
 
 import { useLatestRequest } from '@/lib/useLatestRequest';
+import type { TagOption } from '@/components/TagFilter';
+import { useOptions } from '@/lib/useOptions';
+import { OptionsError } from '@/components/ui/OptionsError';
 import { use, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -86,6 +89,7 @@ export default function PostCampaignPage({ params }: { params: Promise<{ id: str
   const [q, setQ] = useState('');
   const [stage, setStage] = useState('');
   const [channel, setChannel] = useState('');
+  const [tag, setTag] = useState('');
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [refusedReasons, setRefusedReasons] = useState<Record<string, string>>({});
 
@@ -120,11 +124,12 @@ export default function PostCampaignPage({ params }: { params: Promise<{ id: str
     if (q.trim()) qs.set('q', q.trim());
     if (stage) qs.set('stage', stage);
     if (channel) qs.set('channel', channel);
+    if (tag) qs.set('tag', tag);
     const got = await loadJson<{ candidates: Candidate[] }>(`/api/admin/post-campaigns/${id}/candidates?${qs}`);
     if (!isLatest()) return;
     setCandidatesFailed(got.state !== 'ok');
     if (got.state === 'ok') setCandidates(got.data.candidates);
-  }, [id, q, stage, channel, beginRequest]);
+  }, [id, q, stage, channel, tag, beginRequest]);
 
   useEffect(() => {
     void load();
@@ -133,6 +138,8 @@ export default function PostCampaignPage({ params }: { params: Promise<{ id: str
   const isDraft = campaign?.status === 'DRAFT';
   const mayWrite = useMay('content.write');
   const editable = isDraft && mayWrite;
+  const tagOptions = useOptions<TagOption>(editable ? '/api/tags' : null, 'tags');
+  const companyTags = tagOptions.items.filter((x) => x.companyCount);
   useEffect(() => {
     if (!editable) return;
     const timer = setTimeout(() => void loadCandidates(), 250);
@@ -352,6 +359,15 @@ export default function PostCampaignPage({ params }: { params: Promise<{ id: str
                 ))}
               </select>
             </label>
+            {companyTags.length > 0 && (
+              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                {t.tags.label}
+                <select className="mt-1.5 block rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900" value={tag} onChange={(e) => setTag(e.target.value)} data-testid="post-campaign-tag">
+                  <option value="">{t.common.all}</option>
+                  {companyTags.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                </select>
+              </label>
+            )}
             <Button variant="outline" size="sm" onClick={() => setSelected(new Set(eligibleIds))} disabled={eligibleIds.length === 0}>
               {c.selectEligible}
             </Button>
@@ -359,6 +375,7 @@ export default function PostCampaignPage({ params }: { params: Promise<{ id: str
               {c.addSelected.replace('{n}', String(selected.size))}
             </Button>
           </div>
+          <OptionsError of={[tagOptions]} />
           {candidatesFailed ? (
             <LoadErrorLine onRetry={() => void loadCandidates()} testId="post-campaign-candidates-error" />
           ) : candidates === null ? (

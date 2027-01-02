@@ -243,6 +243,7 @@ async function run() {
     ['requisitionFit', () => prisma.requisitionFit.deleteMany({})],
     ['supportReport', () => prisma.supportReport.deleteMany({})], // the screenshot files cascade
     ['formResponse', () => prisma.formResponse.deleteMany({})],
+    ['companyAttributeValue', () => prisma.companyAttributeValue.deleteMany({})],
     ['userAttributeValue', () => prisma.userAttributeValue.deleteMany({})],
     ['practiceSession', () => prisma.practiceSession.deleteMany({})],
     ['affiliateApplication', () => prisma.affiliateApplication.deleteMany({})],

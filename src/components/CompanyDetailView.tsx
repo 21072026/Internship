@@ -97,6 +97,7 @@ export function CompanyDetailView({
   accountNotes,
   enquiry,
   todos,
+  tags,
   contactsEditable = false,
 }: {
   data: CompanyDetailData;
@@ -124,6 +125,8 @@ export function CompanyDetailView({
   enquiry?: ReactNode;
   /** What is to be done about it, above what was said: the administration's page only. */
   todos?: ReactNode;
+  /** The organisation's labels on it, under its name: the administration's page only. */
+  tags?: ReactNode;
   /** The viewer may add and edit contacts here (contactEditor(), #4273), so they read them in full. */
   contactsEditable?: boolean;
 }) {
@@ -164,6 +167,7 @@ export function CompanyDetailView({
             {company.name}
           </h1>
           {company.industry && <p className="mt-1 text-gray-500">{company.industry}</p>}
+          {tags && <div className="mt-3">{tags}</div>}
         </div>
         <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
           {company.externalId && (

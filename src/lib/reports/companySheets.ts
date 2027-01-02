@@ -19,6 +19,7 @@ export interface AccountExportRow {
   channels: { channel: string }[];
   /** src/lib/lastContact.ts, over all the company's records. */
   lastContactAt?: Date | null;
+  tags?: { tag: { name: string } }[];
   mentorships: {
     pipelineStatus: string;
     value: { valueMinor: number; currency: string } | null;
@@ -32,6 +33,8 @@ export interface AccountExportRow {
     mentee: { city: string | null; preferredLanguage: string | null; referralSource: string | null };
   }[];
 }
+
+const tagNames = (c: AccountExportRow) => (c.tags ?? []).map((x) => x.tag.name).join('; ');
 
 const isoDay = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : '');
 
@@ -65,8 +68,9 @@ const ACCOUNT_CELLS: [string, (c: AccountExportRow, stage: StageLabel) => string
   ['contractEndsAt', (c) => isoDay(c.mentorships[0]?.contractEndsAt ?? null)],
   ['nextActionAt', (c) => isoDay(c.mentorships[0]?.nextActionAt ?? null)],
   ['nextActionNote', (c) => c.mentorships[0]?.nextActionNote ?? ''],
-  // For the reader only: the import has no such field and leaves it out.
+  // For the reader only: the import has no such fields and leaves them out.
   ['lastContactAt', (c) => csvTime(c.lastContactAt)],
+  ['tags', tagNames],
 ];
 
 /**
@@ -86,8 +90,8 @@ export function accountsSheet(rows: AccountExportRow[], sheetName: string, field
 export function companiesSheet(
   rows: AccountExportRow[],
   sheetName: string,
-  l: Record<'name' | 'industry' | 'size' | 'country' | 'address' | 'vatId' | 'contactName' | 'contactEmail' | 'contactPhone' | 'lastContactAt', string>,
+  l: Record<'name' | 'industry' | 'size' | 'country' | 'address' | 'vatId' | 'contactName' | 'contactEmail' | 'contactPhone' | 'lastContactAt' | 'tags', string>,
 ): Sheet {
   const keys = ['name', 'industry', 'size', 'country', 'address', 'vatId', 'contactName', 'contactEmail', 'contactPhone'] as const;
-  return { name: sheetName.slice(0, 31), columns: [...keys.map((k) => l[k]), l.lastContactAt], rows: rows.map((c) => [...keys.map((k) => c[k] ?? ''), csvTime(c.lastContactAt)]) };
+  return { name: sheetName.slice(0, 31), columns: [...keys.map((k) => l[k]), l.lastContactAt, l.tags], rows: rows.map((c) => [...keys.map((k) => c[k] ?? ''), csvTime(c.lastContactAt), tagNames(c)]) };
 }

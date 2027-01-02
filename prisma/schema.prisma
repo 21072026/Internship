@@ -488,8 +488,9 @@ model Tag {
   createdById String?
   createdAt   DateTime @default(now())
 
-  org   Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  users UserTag[]
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  users     UserTag[]
+  companies CompanyTag[]
 
   @@unique([orgId, name])
   @@index([orgId])
@@ -510,6 +511,22 @@ model UserTag {
   @@unique([userId, tagId])
   @@index([tagId])
   @@index([userId])
+}
+
+// The same labels on a company. No orgId of its own: reached through its company
+// or its tag, which both have one.
+model CompanyTag {
+  id        String   @id @default(cuid())
+  companyId String
+  tagId     String
+  addedById String?
+  addedAt   DateTime @default(now())
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  tag     Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, tagId])
+  @@index([tagId])
 }
 
 // ─── Canonical skill taxonomy (#1815, epic #1810) ──────────────────────────
@@ -2417,6 +2434,8 @@ model Company {
   contacts           CompanyContact[]
   // What happened with the account itself, outside any lead (#4162).
   accountNotes       AccountNote[]
+  tags               CompanyTag[]
+  attributeValues    CompanyAttributeValue[]
   todos              ProjectTask[]
   // The marketplaces, shop systems and carriers it works on (#2408).
   channels           CompanyChannel[]
@@ -9560,25 +9579,26 @@ model SavedView {
 // whitelist in src/lib/orgAttributesRule.ts, never a Prisma enum (#747).
 // Tenure is DERIVED from a DATE attribute at read time, never stored.
 model OrgAttribute {
-  id            String               @id @default(cuid())
+  id            String                  @id @default(cuid())
   orgId         String
-  org           Organization         @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  org           Organization            @relation(fields: [orgId], references: [id], onDelete: Cascade)
   /// Stable machine key (a-z, 0-9, _), what `segmentBy` and the import name.
-  key           String               @db.VarChar(64)
-  labelEn       String               @db.VarChar(191)
-  labelTr       String               @db.VarChar(191)
-  labelDe       String               @db.VarChar(191)
+  key           String                  @db.VarChar(64)
+  labelEn       String                  @db.VarChar(191)
+  labelTr       String                  @db.VarChar(191)
+  labelDe       String                  @db.VarChar(191)
   /// SELECT | TEXT | DATE | NUMBER
-  type          String               @db.VarChar(16)
+  type          String                  @db.VarChar(16)
   /// SELECT only: the allowed values, as a string array.
   options       Json?
-  /// USER today; RELATION is reserved for a later slice.
-  appliesTo     String               @default("USER") @db.VarChar(16)
-  isSegmentable Boolean              @default(true)
-  sortOrder     Int                  @default(0)
-  createdAt     DateTime             @default(now())
-  updatedAt     DateTime             @updatedAt
+  /// USER | COMPANY. Reports slice by a person's attributes only.
+  appliesTo     String                  @default("USER") @db.VarChar(16)
+  isSegmentable Boolean                 @default(true)
+  sortOrder     Int                     @default(0)
+  createdAt     DateTime                @default(now())
+  updatedAt     DateTime                @updatedAt
   values        UserAttributeValue[]
+  companyValues CompanyAttributeValue[]
 
   @@unique([orgId, key])
   @@index([orgId, sortOrder])
@@ -9598,6 +9618,23 @@ model UserAttributeValue {
   updatedAt   DateTime     @updatedAt
 
   @@unique([userId, attributeId])
+  @@index([orgId, attributeId, value])
+  @@index([attributeId])
+}
+
+/// One company's value of one attribute (`appliesTo` COMPANY).
+model CompanyAttributeValue {
+  id          String       @id @default(cuid())
+  orgId       String
+  companyId   String
+  company     Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  attributeId String
+  attribute   OrgAttribute @relation(fields: [attributeId], references: [id], onDelete: Cascade)
+  value       String       @db.VarChar(191)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@unique([companyId, attributeId])
   @@index([orgId, attributeId, value])
   @@index([attributeId])
 }

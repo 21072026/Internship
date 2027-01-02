@@ -101,6 +101,7 @@ const TENANT_MODELS: ReadonlySet<Prisma.ModelName> = new Set([
   // Org-defined segmentation attributes and their values (#1920).
   'OrgAttribute',
   'UserAttributeValue',
+  'CompanyAttributeValue',
   // Pairs an admin ruled out as duplicates (#4331).
   'DuplicateDismissal',
   // Company → candidate message requests (#1840).

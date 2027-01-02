@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "The organisation's own attributes are shown and edited on the page of a person (`/admin/candidates/[id]`, `/admin/mentors/[id]`); until now the import and the directory sync were the only way in and no page showed a value. Attributes can belong to companies too (`OrgAttribute.appliesTo` `COMPANY`, new `CompanyAttributeValue`), filled in on `/admin/companies/[id]` or by a file (`POST /api/admin/attributes/import?target=COMPANY`, matched on the company's name). The candidate, mentor and company lists filter by a list attribute (`?attr=<key>:<value>`), their table can show any attribute as a column, and their files carry one column per attribute.",
+  "notes": {
+    "en": [
+      "Your own fields, on people and on companies: define them under Attributes, then fill them in right on the person's or company's page. Filter the lists by them, show them as columns and find them in the export."
+    ],
+    "tr": [
+      "Kişilerde ve şirketlerde kendi alanların: Öznitelikler sayfasında tanımla, sonra doğrudan kişinin ya da şirketin sayfasında doldur. Listeleri onlara göre süz, tabloda sütun olarak göster; dışa aktarılan dosyada da varlar."
+    ],
+    "de": [
+      "Eigene Felder für Personen und Unternehmen: Leg sie unter Attribute an und fülle sie direkt auf der Seite der Person oder des Unternehmens aus. Du kannst die Listen danach filtern, zeigst sie als Spalten an und findest sie im Export."
+    ]
+  }
+}

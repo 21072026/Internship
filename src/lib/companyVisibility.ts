@@ -21,7 +21,7 @@
 //   drifted apart.
 
 /** The Company columns only an ADMIN may read. */
-export const COMPANY_ADMIN_ONLY_FIELDS = ['vatId', 'contactName', 'contactPhone', 'contactPosition', 'accountOwnerId', 'accountOwner'] as const;
+export const COMPANY_ADMIN_ONLY_FIELDS = ['vatId', 'contactName', 'contactPhone', 'contactPosition', 'accountOwnerId', 'accountOwner', 'tags', 'attributeValues'] as const;
 
 /**
  * The address-book columns (#2442) only an ADMIN may read — the same split as

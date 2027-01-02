@@ -70,7 +70,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
           skipDuplicates: true,
         });
       }
-      // Deleting the source takes its UserTag rows with it (cascade), which is
+      const labelled = await tx.companyTag.findMany({ where: { tagId: source.id }, select: { companyId: true, addedById: true } });
+      if (labelled.length > 0) {
+        // A company that carries both keeps the row it has.
+        await tx.companyTag.createMany({ data: labelled.map((c) => ({ ...c, tagId: target.id })), skipDuplicates: true });
+      }
+      // Deleting the source takes its UserTag and CompanyTag rows with it (cascade), which is
       // correct now that every one of them has an equivalent on the target.
       await moveTagReferences(tx, orgId, source.id, target.id);
       await moveScheduledAudience(tx, orgId, 'tagIds', source.id, target.id);

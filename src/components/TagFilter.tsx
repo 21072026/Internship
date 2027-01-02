@@ -7,6 +7,7 @@ export interface TagOption {
   name: string;
   color?: string | null;
   usageCount?: number;
+  companyCount?: number;
 }
 
 /**
@@ -25,12 +26,15 @@ export function TagFilter({
   mode,
   onToggle,
   onModeChange,
+  hint,
 }: {
   tags: TagOption[];
   selected: string[];
   mode: 'and' | 'or';
   onToggle: (id: string) => void;
   onModeChange: (mode: 'and' | 'or') => void;
+  /** What a tag is not, where it is easily taken for something else. */
+  hint?: string;
 }) {
   const t = useT();
   if (tags.length === 0) return null;
@@ -76,7 +80,7 @@ export function TagFilter({
       </div>
       {/* Cohort, source and tag are three different things and people conflate
           them within a week of shipping — say the boundary where it is used. */}
-      <p className="mt-2 text-xs text-gray-400">{t.tags.vsCohort}</p>
+      {hint && <p className="mt-2 text-xs text-gray-400">{hint}</p>}
     </div>
   );
 }

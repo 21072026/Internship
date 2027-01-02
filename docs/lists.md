@@ -36,6 +36,10 @@ reader choose them, kept in the browser like the view. `null` means nobody chose
 from a wide screen on. A chosen set shows at every width, so pass `scroll` to `<ListTable>` then (a `<MoreMenu>` in
 a row floats over such a table by itself).
 
+**The organisation's own attributes** (`docs/analytics.md`) on a list of people or companies: `useListAttributes(target)`
+(`src/components/admin/AttributeFilter.tsx`) feeds the `<AttributeFilter>` (`?attr=<key>:<value>`, fields with options
+only), the extra table columns (`attr:<key>`) and nothing else; the exported file adds them with `withAttributeColumns()`.
+
 **Long lists.** A screen that holds every row (for its own search, sums or export) draws them through
 `useLongList(rows, { step, keep })` (`src/components/ui/ShortList.tsx`): the first rows, then "Show more"; a print gets all.
 

@@ -42,6 +42,7 @@ import { Select } from '@/components/ui/Select';
 import { SearchSelect } from '@/components/ui/SearchSelect';
 import { Users, ExternalLink, Search, Filter, Download, Ghost, KeyRound, ChevronDown } from 'lucide-react';
 import { LanguageBadge } from '@/components/LanguageBadge';
+import { AttributeFilter, attributeCell, attributeColumn, isAttributeColumn, useListAttributes, type AttributeColumn } from '@/components/admin/AttributeFilter';
 import { TagFilter, TagChips, type TagOption } from '@/components/TagFilter';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { clipSkillLabel } from '@/lib/skills';
@@ -59,6 +60,7 @@ import { OptionsError } from '@/components/ui/OptionsError';
 import { keep, PICKED_RECIPIENTS } from '@/lib/keptInTab';
 import { PeopleTodoPanel } from '@/components/admin/PeopleTodoPanel';
 import { May, useWholeOrg } from '@/lib/adminTierClient';
+import { attributeLabel } from '@/lib/orgAttributesRule';
 import { useOptions } from '@/lib/useOptions';
 import { notArchived } from '@/lib/notArchived';
 import { leadAddress } from '@/lib/leadContact';
@@ -89,6 +91,7 @@ interface Candidate {
   orphan?: boolean;
   preferredLanguage?: string | null;
   tags?: { tag: TagOption }[];
+  attributeValues?: { value: string; attribute: { key: string } }[];
   menteeRelations: {
     pipelineStatus?: string;
     /** src/lib/lastContact.ts; null = no contact yet. */
@@ -109,7 +112,9 @@ interface Candidate {
 // The table's optional columns, in its order; name and stage are always there.
 // Without a choice the first ones show, the later three of them from a wide screen on.
 const COLUMNS = ['mentor', 'company', 'project', 'contact', 'phone', 'city', 'source', 'university', 'graduationYear', 'skills', 'tags', 'added'] as const;
-type Column = (typeof COLUMNS)[number];
+type OwnColumn = (typeof COLUMNS)[number];
+/** The organisation's own attributes follow the list's columns. */
+type Column = OwnColumn | AttributeColumn;
 const OWN_COLUMNS: Partial<Record<Column, string>> = {
   mentor: '',
   company: 'hidden lg:table-cell print:table-cell',
@@ -174,14 +179,17 @@ export default function CandidatesPage() {
   // `mine` are linked to from the dashboard, the rest is what Back restores.
   const { values: f, set: setFilter, page, setPage } = useListState({
     search: '', skills: '', graduationYear: '', status: '', city: '', project: '', source: '', cohort: '',
-    tags: '', tagMode: 'or', archived: '', orphan: '', noAccess: '', mine: '', owner: '', sort: '', page: '1',
+    tags: '', tagMode: 'or', attr: '', archived: '', orphan: '', noAccess: '', mine: '', owner: '', sort: '', page: '1',
   });
   const PAGE_SIZE = 24;
   const [view, setView] = useListView('candidates');
-  const offered = COLUMNS.filter((c) => !isMarketing || !INTERNSHIP_COLUMNS.includes(c));
+  const locale = useLocale();
+  const attributes = useListAttributes('USER');
+  const offered: Column[] = [...COLUMNS.filter((c) => !isMarketing || !INTERNSHIP_COLUMNS.includes(c)), ...attributes.items.map(attributeColumn)];
   const [chosenColumns, setChosenColumns] = useListColumns('candidates', offered);
   const columns = chosenColumns ?? offered.filter((c) => c in OWN_COLUMNS);
-  const columnLabels: Record<Column, string> = {
+  const columnLabels: Record<string, string> = {
+    ...Object.fromEntries(attributes.items.map((a) => [attributeColumn(a), attributeLabel(a, locale)])),
     mentor: t.candidates.mentor,
     company: t.listView.company,
     project: t.listView.project,
@@ -199,6 +207,7 @@ export default function CandidatesPage() {
   const nameClass = chosenColumns ? 'sticky left-0 z-[1] min-w-[9rem] bg-white dark:bg-gray-900 [tr:hover>&]:bg-gray-50 dark:[tr:hover>&]:bg-gray-800' : '';
   const columnClass = (c: Column) => (chosenColumns ? '' : OWN_COLUMNS[c] ?? '');
   const columnCell = (c: Column, candidate: Candidate): React.ReactNode => {
+    if (isAttributeColumn(c)) return attributeCell(c, candidate.attributeValues);
     const relation = candidate.menteeRelations[0];
     switch (c) {
       case 'mentor':
@@ -336,11 +345,12 @@ export default function CandidatesPage() {
       params.set('tags', tagFilter.join(','));
       params.set('tagMode', tagMode);
     }
+    if (f.attr) params.set('attr', f.attr);
     return params;
-  }, [skillFilter, yearFilter, search, statusFilter, cityFilter, projectFilter, sourceFilter, cohortFilter, archived, orphanOnly, noAccessOnly, mine, ownerFilter, tagFilter, tagMode]);
+  }, [skillFilter, yearFilter, search, statusFilter, cityFilter, projectFilter, sourceFilter, cohortFilter, archived, orphanOnly, noAccessOnly, mine, ownerFilter, tagFilter, tagMode, f.attr]);
 
-  const filtered = Boolean(search || skillFilter || yearFilter || cityFilter || projectFilter || sourceFilter || cohortFilter || statusFilter || ownerFilter || tagFilter.length > 0);
-  const clearFilters = () => setFilter({ search: '', skills: '', graduationYear: '', city: '', project: '', source: '', cohort: '', status: '', owner: '', tags: '' });
+  const filtered = Boolean(search || skillFilter || yearFilter || cityFilter || projectFilter || sourceFilter || cohortFilter || statusFilter || ownerFilter || tagFilter.length > 0 || f.attr);
+  const clearFilters = () => setFilter({ search: '', skills: '', graduationYear: '', city: '', project: '', source: '', cohort: '', status: '', owner: '', tags: '', attr: '' });
 
   const beginRequest = useLatestRequest();
   const fetchCandidates = useCallback(async () => {
@@ -648,6 +658,7 @@ export default function CandidatesPage() {
             value={ownerFilter}
             onChange={(owner) => setFilter({ owner })}
           />
+          <AttributeFilter of={attributes} value={f.attr} onChange={(attr) => setFilter({ attr })} />
         </div>
         <OptionsError of={[sourceOptions, cohortOptions, tagOptions, mentorOptions]} />
         {filtered && (
@@ -661,7 +672,9 @@ export default function CandidatesPage() {
           </Button>
         )}
         <TagFilter
-          tags={tags}
+          // A tag only companies carry finds nobody here.
+          tags={tags.filter((tag) => tagFilter.includes(tag.id) || tag.usageCount || !tag.companyCount)}
+          hint={t.tags.vsCohort}
           selected={tagFilter}
           mode={tagMode}
           onToggle={(id) =>
@@ -673,7 +686,7 @@ export default function CandidatesPage() {
           <SavedViews
             storageKey="candidate-views"
             surface="candidates"
-            current={{ search, skillFilter, yearFilter, statusFilter, cityFilter, projectFilter, sourceFilter, cohortFilter, tagFilter: tagFilter.join(','), tagMode, mine: f.mine, ownerFilter, sort: f.sort }}
+            current={{ search, skillFilter, yearFilter, statusFilter, cityFilter, projectFilter, sourceFilter, cohortFilter, tagFilter: tagFilter.join(','), tagMode, attr: f.attr, mine: f.mine, ownerFilter, sort: f.sort }}
             // A key the view was saved without applies as "no filter".
             onApply={(v) =>
               setFilter({
@@ -687,6 +700,7 @@ export default function CandidatesPage() {
                 cohort: v.cohortFilter || '',
                 tags: v.tagFilter || '',
                 tagMode: v.tagMode === 'and' ? 'and' : 'or',
+                attr: v.attr || '',
                 mine: v.mine === '1' ? '1' : '',
                 owner: v.ownerFilter || '',
                 sort: v.sort || '',

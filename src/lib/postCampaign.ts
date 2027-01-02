@@ -187,6 +187,8 @@ export async function campaignCandidates(input: {
   stage?: string;
   /** A sales-channel key (#2408): only accounts that USE it. */
   channel?: string;
+  /** One of the organisation's labels: only companies that carry it. */
+  tagId?: string;
   now?: Date;
 }): Promise<PostCandidate[]> {
   const where: Prisma.CompanyWhereInput = withinTenant(
@@ -194,6 +196,7 @@ export async function campaignCandidates(input: {
       ...searchWhere<Prisma.CompanyWhereInput>(input.q ?? '', (text) => [{ name: text }]),
       ...(input.stage ? { mentorships: { some: { pipelineStatus: input.stage } } } : {}),
       ...(input.channel ? { channels: { some: { channel: input.channel, status: 'USING' } } } : {}),
+      ...(input.tagId ? { tags: { some: { tagId: input.tagId } } } : {}),
       archivedAt: null,
       postRecipients: { none: { campaignId: input.campaignId } },
     },

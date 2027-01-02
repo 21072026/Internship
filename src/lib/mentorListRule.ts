@@ -2,6 +2,7 @@
 // holds the whole list. Who has room is the pickers' own rule
 // (getMentorAvailability), so the list never offers somebody an assignment warns about.
 import { getMentorAvailability } from '@/lib/mentorAvailability';
+import { parseAttributeFilter } from '@/lib/orgAttributesRule';
 import { matchesSearch } from '@/lib/searchText';
 
 export const MENTOR_SHOW = ['', 'available', 'at_capacity', 'not_accepting', 'waiting', 'no_expertise'] as const;
@@ -18,6 +19,7 @@ export interface MentorListRow {
   _count: { mentorRelations: number };
   quietMentees?: number;
   lateMentees?: number;
+  attributeValues?: { value: string; attribute: { key: string } }[];
 }
 
 export function mentorStatus(m: MentorListRow) {
@@ -46,10 +48,12 @@ export function sortMentors<T extends MentorListRow>(rows: T[], sort: MentorSort
 /** The list as the filters leave it: one rule for the screen and for its file. */
 export function mentorsListed<T extends MentorListRow & { email: string; isActive: boolean }>(
   rows: T[],
-  by: { q: string; show: MentorShow; sort: MentorSort; active: boolean },
+  by: { q: string; show: MentorShow; sort: MentorSort; active: boolean; attr?: string },
   locale: string,
 ): T[] {
   const q = by.q.trim();
-  const found = rows.filter((m) => m.isActive === by.active && mentorShown(m, by.show) && (!q || matchesSearch(q, [m.fullName, m.email, ...(m.skills ?? [])])));
+  const attr = parseAttributeFilter(by.attr);
+  const found = rows.filter((m) => m.isActive === by.active && mentorShown(m, by.show)
+    && (!attr || !!m.attributeValues?.some((v) => v.attribute.key === attr.key && v.value === attr.value)) && (!q || matchesSearch(q, [m.fullName, m.email, ...(m.skills ?? [])])));
   return sortMentors(found, by.sort, locale);
 }
