@@ -286,8 +286,8 @@ export function ProjectForm({
           )}
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Input label={t.projects.startDate} type="date" disabled={locked} value={form.startDate} onChange={(e) => setForm({ ...form, startDate: e.target.value })} />
-          <Input label={t.projects.endDate} type="date" disabled={locked} value={form.endDate} onChange={(e) => setForm({ ...form, endDate: e.target.value })} />
+          <Input label={t.projects.startDate} type="date" disabled={locked} value={form.startDate} max={form.endDate || undefined} onChange={(e) => setForm({ ...form, startDate: e.target.value })} />
+          <Input label={t.projects.endDate} type="date" disabled={locked} value={form.endDate} min={form.startDate || undefined} onChange={(e) => setForm({ ...form, endDate: e.target.value })} />
         </div>
         {showTermsPicker && (
           <div>

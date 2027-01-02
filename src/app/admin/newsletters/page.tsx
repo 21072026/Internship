@@ -1,5 +1,6 @@
 'use client';
 
+import { localDayFromToday } from '@/components/FollowUpFields';
 import { TabStrip, useUrlTab } from '@/components/ui/UrlTabs';
 import { tabKeys } from '@/components/ui/rovingKeys';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -816,6 +817,7 @@ export default function AdminNewslettersPage() {
                   label={n.scheduleFor}
                   type="datetime-local"
                   value={scheduleAt}
+                  min={`${localDayFromToday(0)}T00:00`}
                   onChange={(e) => setScheduleAt(e.target.value)}
                   data-testid="newsletter-schedule-at"
                 />

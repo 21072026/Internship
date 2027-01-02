@@ -1,5 +1,6 @@
 'use client';
 
+import { fieldKeys } from '@/components/ui/fieldKeys';
 import { useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
@@ -145,7 +146,7 @@ export function LeadContactEditor({
     return (
       <div>
       {header()}
-      <div className="space-y-3" data-testid="sales-lead-contact-form" data-private>
+      <div onKeyDown={fieldKeys} className="space-y-3" data-testid="sales-lead-contact-form" data-private>
         {field('name', s.contactName, TEXT_LIMITS.companyContactName)}
         {field('position', s.contactPosition, TEXT_LIMITS.companyContactPosition)}
         {field('email', s.email, TEXT_LIMITS.companyContactEmail, 'email')}
@@ -156,13 +157,14 @@ export function LeadContactEditor({
           </p>
         )}
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" loading={busy} onClick={() => void save()} data-testid="sales-lead-contact-save">
+          <Button size="sm" loading={busy} data-enter onClick={() => void save()} data-testid="sales-lead-contact-save">
             {s.contactSave}
           </Button>
           <Button
             size="sm"
             variant="ghost"
             disabled={busy}
+            data-escape
             onClick={() => {
               setEditing(false);
               setError(null);

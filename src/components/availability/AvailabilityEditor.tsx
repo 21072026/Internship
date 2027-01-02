@@ -1,5 +1,6 @@
 'use client';
 
+import { fieldKeys } from '@/components/ui/fieldKeys';
 import { useOnce } from '@/lib/useOnce';
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -234,7 +235,7 @@ export function AvailabilityEditor({ mentorId }: { mentorId?: string }) {
 
   const slotRow = (s: Slot) =>
     editing?.id === s.id ? (
-      <div key={s.id} data-testid={`slot-edit-${s.id}`} className="py-1.5 space-y-2">
+      <div key={s.id} onKeyDown={fieldKeys} data-testid={`slot-edit-${s.id}`} className="py-1.5 space-y-2">
         <div className="flex flex-wrap items-end gap-2">
           {editing.date ? (
             <input type="date" aria-label={t.availability.date} value={calendarDate(editing.date)} onChange={(e) => setEditing({ ...editing, date: e.target.value })} className={timeInput} />
@@ -247,8 +248,8 @@ export function AvailabilityEditor({ mentorId }: { mentorId?: string }) {
           <input type="time" aria-label={t.availability.from} value={editing.startTime} onChange={(e) => setEditing({ ...editing, startTime: e.target.value })} className={timeInput} />
           <input type="time" aria-label={t.availability.to} value={editing.endTime} onChange={(e) => setEditing({ ...editing, endTime: e.target.value })} className={timeInput} />
           <input type="text" aria-label={t.availability.note} placeholder={t.availability.notePlaceholder} maxLength={120} value={editing.note ?? ''} onChange={(e) => setEditing({ ...editing, note: e.target.value })} className={`${timeInput} flex-1 min-w-[140px]`} />
-          <Button size="sm" loading={saving} onClick={saveEdit} data-testid="slot-edit-save">{t.common.save}</Button>
-          <Button size="sm" variant="outline" onClick={() => { setEditing(null); setEditError(''); }}>{t.common.cancel}</Button>
+          <Button size="sm" loading={saving} data-enter onClick={saveEdit} data-testid="slot-edit-save">{t.common.save}</Button>
+          <Button size="sm" variant="outline" data-escape onClick={() => { setEditing(null); setEditError(''); }}>{t.common.cancel}</Button>
         </div>
         {editError && <p role="alert" data-testid="slot-edit-error" className="text-sm text-red-600">{editError}</p>}
       </div>

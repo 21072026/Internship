@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "**Enter saves, Escape cancels in the edit boxes that only took the mouse** (#5141): attribute, goal, availability slot, trial end, lead contact, meeting move, text template, mentor expertise, terminology, stage limits and quota fields use `fieldKeys`.",
+  "notes": {
+    "en": [
+      "Enter now saves, and Escape cancels, in small edit boxes that needed the mouse before, such as moving a meeting or renaming a field."
+    ],
+    "tr": [
+      "Toplantıyı taşımak ya da bir alanın adını değiştirmek gibi küçük düzenleme kutularında Enter artık kaydediyor, Escape vazgeçiyor."
+    ],
+    "de": [
+      "In kleinen Bearbeitungsfeldern, etwa beim Verschieben eines Meetings oder Umbenennen eines Feldes, speichert jetzt Enter, und Escape bricht ab."
+    ]
+  }
+}

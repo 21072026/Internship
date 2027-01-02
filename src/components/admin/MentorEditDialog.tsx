@@ -1,5 +1,6 @@
 'use client';
 
+import { fieldKeys } from '@/components/ui/fieldKeys';
 import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -46,6 +47,7 @@ export function MentorEditDialog({ mentor, onClose, onSaved }: { mentor: EditedM
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
       <div
         ref={dialogRef}
+        onKeyDown={fieldKeys}
         role="dialog"
         aria-modal="true"
         aria-labelledby="mentor-edit-title"
@@ -73,7 +75,7 @@ export function MentorEditDialog({ mentor, onClose, onSaved }: { mentor: EditedM
         </div>
         <div className="flex justify-end gap-3 mt-6">
           <Button variant="outline" onClick={onClose}>{t.common.cancel}</Button>
-          <Button onClick={save} loading={saving}>{t.common.save}</Button>
+          <Button data-enter onClick={save} loading={saving}>{t.common.save}</Button>
         </div>
       </div>
     </div>

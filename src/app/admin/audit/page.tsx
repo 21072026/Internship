@@ -120,11 +120,11 @@ export default function AdminAuditPage() {
         <PeriodSelect from={from} to={to} onChange={set} clearable className={input} />
         <label className="flex items-center gap-1 text-sm text-gray-500">
           <span className="w-20 shrink-0 sm:w-auto">{t.audit.from}</span>
-          <input data-testid="audit-filter-from" type="date" value={from} onChange={(e) => { set({ from: e.target.value }); }} className={input} />
+          <input data-testid="audit-filter-from" type="date" value={from} max={to || undefined} onChange={(e) => { set({ from: e.target.value }); }} className={input} />
         </label>
         <label className="flex items-center gap-1 text-sm text-gray-500">
           <span className="w-20 shrink-0 sm:w-auto">{t.audit.to}</span>
-          <input data-testid="audit-filter-to" type="date" value={to} onChange={(e) => { set({ to: e.target.value }); }} className={input} />
+          <input data-testid="audit-filter-to" type="date" value={to} min={from || undefined} onChange={(e) => { set({ to: e.target.value }); }} className={input} />
         </label>
         </PhoneFilters>
         <May permission="audit.export">

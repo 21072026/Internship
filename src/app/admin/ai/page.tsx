@@ -1,5 +1,6 @@
 'use client';
 
+import { fieldKeys } from '@/components/ui/fieldKeys';
 import { useCallback, useEffect, useState } from 'react';
 import { Download, Power, Sparkles } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
@@ -256,7 +257,7 @@ export default function AdminAiPage() {
               ) : (
                 <p className="mt-2 text-sm font-medium text-amber-700 dark:text-amber-400" data-testid="ai-console-quota-off">{a.quotaOff}</p>
               )}
-              <div className="mt-4 flex items-end gap-2">
+              <div onKeyDown={fieldKeys} className="mt-4 flex items-end gap-2">
                 <div className="w-40">
                   <Input
                     label={a.quotaTitle}
@@ -270,7 +271,7 @@ export default function AdminAiPage() {
                     data-testid="ai-console-quota-input"
                   />
                 </div>
-                <May permission="org.settings.write"><Button type="button" onClick={() => void saveQuota()} loading={saving} data-testid="ai-console-quota-save">{a.quotaSave}</Button></May>
+                <May permission="org.settings.write"><Button type="button" data-enter onClick={() => void saveQuota()} loading={saving} data-testid="ai-console-quota-save">{a.quotaSave}</Button></May>
               </div>
               <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">{a.quotaHint}</p>
               {quotaMsg && (

@@ -1,5 +1,6 @@
 'use client';
 
+import { fieldKeys } from '@/components/ui/fieldKeys';
 import { useState, type ReactNode } from 'react';
 import { Phone, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
@@ -296,7 +297,7 @@ export function ContactActions({
       )}
 
       {step?.stage === 'retry' && (
-        <div className={box} data-testid="contact-retry">
+        <div onKeyDown={fieldKeys} className={box} data-testid="contact-retry">
           <span className="text-gray-700 dark:text-gray-200">{followUp?.open ? c.retryMove : c.retryPlan}</span>
           <div className="flex flex-wrap items-center gap-2">
             <Button size="sm" variant="outline" disabled={saving} onClick={() => moveFollowUp(localDayFromToday(1), '')} data-testid="contact-retry-1">{t.followUp.quickTomorrow}</Button>
@@ -311,7 +312,7 @@ export function ContactActions({
           </div>
           {error && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{error}</p>}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <Button size="sm" disabled={saving || !retryDate} onClick={() => moveFollowUp(retryDate, retryTime)} data-testid="contact-retry-save">{c.retrySave}</Button>
+            <Button size="sm" data-enter disabled={saving || !retryDate} onClick={() => moveFollowUp(retryDate, retryTime)} data-testid="contact-retry-save">{c.retrySave}</Button>
             <button type="button" disabled={saving} onClick={close} className="text-gray-500 hover:underline dark:text-gray-400" data-testid="contact-retry-skip">{c.retryKeep}</button>
           </div>
         </div>

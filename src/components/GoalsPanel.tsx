@@ -1,5 +1,6 @@
 'use client';
 
+import { fieldKeys } from '@/components/ui/fieldKeys';
 import { useCallback, useEffect, useId, useState } from 'react';
 import { Archive, Check, Circle, Lock, Pencil, Trash2, Users } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -325,7 +326,7 @@ export function GoalsPanel({ relationId, readOnly: closed = false, starterGoals:
       </button>
       <span className="flex-1 min-w-0">
         {editingId === g.id ? (
-          <div className="space-y-2">
+          <div onKeyDown={fieldKeys} className="space-y-2">
             <div className="flex flex-wrap items-end gap-2">
               <div className="min-w-[160px] flex-1">
                 <Input
@@ -348,10 +349,10 @@ export function GoalsPanel({ relationId, readOnly: closed = false, starterGoals:
             </div>
             {detailFields(editDetails, setEditDetails, `${editCriteriaId}-${g.id}`, 'edit-goal')}
             <div className="flex gap-2">
-              <Button type="button" size="sm" loading={editSaving} disabled={!editTitle.trim()} onClick={() => saveEdit(g)}>
+              <Button type="button" size="sm" loading={editSaving} disabled={!editTitle.trim()} data-enter onClick={() => saveEdit(g)}>
                 {t.common.save}
               </Button>
-              <Button type="button" size="sm" variant="outline" disabled={editSaving} onClick={cancelEdit}>
+              <Button type="button" size="sm" variant="outline" disabled={editSaving} data-escape onClick={cancelEdit}>
                 {t.common.cancel}
               </Button>
             </div>

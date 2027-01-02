@@ -456,7 +456,7 @@ export async function POST(request: Request) {
 
     const opened = changed.filter((id) => waited.has(id));
     if (opened.length > 0) after(() => Promise.all(opened.map(tellAccountOpened)));
-    return NextResponse.json({ ok: true, updated: changed.length });
+    return NextResponse.json({ ok: true, updated: changed.length, changed });
   }
 
   if (action === 'advanceStage') {

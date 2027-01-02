@@ -3,7 +3,7 @@
 import { useLastPage } from '@/lib/useLastPage';
 import { ListPager } from '@/components/ui/ListPager';
 import { tabKeys } from '@/components/ui/rovingKeys';
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { RelativeTime } from '@/components/ui/RelativeTime';
@@ -56,6 +56,7 @@ import { FOLLOW_UP_LATE_FILTER, NO_FOLLOW_UP_FILTER, OVERDUE_FILTER, OWNER_OFF_F
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { useListState, useListScroll, useListWalk } from '@/lib/useListState';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
+import { useToast } from '@/components/ui/Toast';
 import { sendRequest } from '@/lib/sendRequest';
 import { OptionsError } from '@/components/ui/OptionsError';
 import { keep, PICKED_RECIPIENTS } from '@/lib/keptInTab';
@@ -159,6 +160,7 @@ export default function CandidatesPage() {
   const t = useT();
   const router = useRouter();
   const write = useAdminWrite();
+  const toast = useToast();
   // A marketing lead never signs in: an empty screen offers the lead form and
   // the list import there, not an invitation (#4350).
   const isMarketing = useVertical() === 'MARKETING';
@@ -454,7 +456,9 @@ export default function CandidatesPage() {
         const stopped = data.partial ? ` ${t.candidates.bulkPartial}` : '';
         if (action === 'activate' || action === 'deactivate') {
           const done = action === 'activate' ? t.candidates.bulkActivated : t.candidates.bulkDeactivated;
-          setBulkNote(done.replace('{n}', String(data.updated ?? 0)));
+          const changed: string[] = data.changed ?? [];
+          // The rows have just left the list, and the ticks with them: the way back is offered here.
+          toast(done.replace('{n}', String(data.updated ?? 0)), 'success', action === 'deactivate' && changed.length > 0 ? { label: t.common.undo, onClick: () => void latestReopen.current(changed) } : undefined);
         }
         if (action === 'sendAccess') setBulkNote(accessResult(t.candidates, data));
         if (action === 'followUp') {
@@ -491,6 +495,21 @@ export default function CandidatesPage() {
       setBulkBusy(false);
     }
   };
+
+  const reopen = async (candidateIds: string[]) => {
+    const res = await write('/api/admin/candidates/bulk', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ candidateIds, action: 'activate' }),
+    });
+    if (!res.ok) return;
+    const data = await res.json().catch(() => ({}));
+    toast(t.candidates.bulkActivated.replace('{n}', String(data.updated ?? 0)));
+    await fetchCandidates();
+  };
+  // "Undo" is pressed later, maybe under another filter: it must reload that list.
+  const latestReopen = useRef(reopen);
+  useEffect(() => { latestReopen.current = reopen; });
 
   // What the status filter offers besides the stages: the people waiting for somebody.
   const queues = [

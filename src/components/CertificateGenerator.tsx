@@ -170,8 +170,8 @@ export function CertificateGenerator({
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <Input label={c.startDate} type="date" value={start} onChange={(e) => setStart(e.target.value)} />
-                <Input label={c.endDate} type="date" value={end} onChange={(e) => setEnd(e.target.value)} />
+                <Input label={c.startDate} type="date" value={start} max={end || undefined} onChange={(e) => setStart(e.target.value)} />
+                <Input label={c.endDate} type="date" value={end} min={start || undefined} onChange={(e) => setEnd(e.target.value)} />
               </div>
 
               {mentee.skills.length > 0 && (

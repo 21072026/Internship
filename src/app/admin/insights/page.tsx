@@ -165,11 +165,11 @@ function InsightPanel({ kind }: { kind: Kind }) {
           <PeriodSelect from={range?.from ?? ''} to={range?.to ?? ''} onChange={(next) => { setRange(next); void load(next); }} />
           <label className="text-xs text-gray-600 dark:text-gray-300">
             {s.from}
-            <Input type="date" value={range?.from ?? ''} onChange={(e) => setRange((r) => (r ? { ...r, from: e.target.value } : r))} onBlur={() => load(range)} data-testid="insights-from" />
+            <Input type="date" value={range?.from ?? ''} max={range?.to} onChange={(e) => setRange((r) => (r ? { ...r, from: e.target.value } : r))} onBlur={() => load(range)} data-testid="insights-from" />
           </label>
           <label className="text-xs text-gray-600 dark:text-gray-300">
             {s.to}
-            <Input type="date" value={range?.to ?? ''} onChange={(e) => setRange((r) => (r ? { ...r, to: e.target.value } : r))} onBlur={() => load(range)} data-testid="insights-to" />
+            <Input type="date" value={range?.to ?? ''} min={range?.from} onChange={(e) => setRange((r) => (r ? { ...r, to: e.target.value } : r))} onBlur={() => load(range)} data-testid="insights-to" />
           </label>
           <p className="text-sm text-gray-700 dark:text-gray-200" data-testid="insights-available">{fill(s.rows, { n: data.available })}</p>
           {data.configured && !data.locked && data.available >= data.floor && !data.summary && (

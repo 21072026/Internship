@@ -522,6 +522,7 @@ const messages: typeof en = {
     'user.unbenched': 'Beklemeden çıkarıldı',
     'user.verification_resent': 'Doğrulama e-postası yeniden gönderildi',
     'users.bulk_import': 'Kişiler içe aktarıldı',
+    'users.bulk_import_undone': 'İçe aktarma geri alındı',
     'webhook.auto_disabled': 'Webhook hatalardan sonra kapatıldı',
     'webhook.created': 'Webhook oluşturuldu',
     'webhook.deleted': 'Webhook silindi',

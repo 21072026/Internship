@@ -43,6 +43,14 @@ test('admin can bulk-deactivate and bulk-reactivate selected candidates', async 
       expect(b?.isActive).toBe(false);
     }).toPass({ timeout: 10_000 });
 
+    // The message about it offers the way back for everybody at once.
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    await expect.poll(() => prisma.user.count({ where: { id: { in: [menteeA.id, menteeB.id] }, isActive: true } })).toBe(2);
+    await expect(desktopList.getByText('Bulk Candidate A')).toBeVisible();
+    for (const m of [menteeA, menteeB]) await page.getByTestId(`candidate-card-${m.id}`).getByRole('checkbox').check();
+    await page.getByRole('button', { name: /^Deactivate$/i }).click();
+    await acceptConfirmDialog(page);
+
     // Deactivated candidates leave the default (active) view and move to the
     // Archive tab.
     await expect(desktopList.getByText('Bulk Candidate A')).toHaveCount(0);
@@ -102,7 +110,7 @@ test('closing several accounts signs them out and leaves an entry for each', asy
     await page.goto('/admin/candidates');
     await page.getByTestId(`candidate-card-${first.id}`).getByRole('checkbox').check();
     await page.getByRole('button', { name: 'Deactivate', exact: true }).click();
-    await expect(page.getByTestId('bulk-tag-note')).toHaveText('Deactivated: 1');
+    await expect(page.getByRole('status').filter({ hasText: 'Deactivated: 1' })).toBeVisible();
     const rest = await page.request.post('/api/admin/candidates/bulk', { data: { candidateIds: people.map((p) => p.id), action: 'deactivate' } });
     expect((await rest.json()).updated).toBe(8);
 

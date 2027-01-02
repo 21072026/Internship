@@ -1,5 +1,6 @@
 'use client';
 
+import { localDayFromToday } from '@/components/FollowUpFields';
 import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -84,6 +85,7 @@ export function InterviewRequestForm({
                 type="datetime-local"
                 data-testid={`interview-request-slot-${index}`}
                 value={slot}
+                min={`${localDayFromToday(0)}T00:00`}
                 onChange={(e) => updateSlot(index, e.target.value)}
                 className="flex-1"
               />

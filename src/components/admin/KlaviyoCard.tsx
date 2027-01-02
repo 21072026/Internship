@@ -1,5 +1,6 @@
 'use client';
 
+import { fieldKeys } from '@/components/ui/fieldKeys';
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -284,7 +285,7 @@ export function KlaviyoCard() {
         </div>
       )}
 
-      <div className="space-y-3">
+      <div onKeyDown={fieldKeys} className="space-y-3">
         <div>
           <label htmlFor="klaviyo-key" className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
             {k.keyLabel}
@@ -305,7 +306,7 @@ export function KlaviyoCard() {
           <Button type="button" variant="outline" onClick={test} loading={busy === 'test'} disabled={!key.trim() && !c} data-testid="klaviyo-test">
             {k.test}
           </Button>
-          <Button type="button" onClick={save} loading={busy === 'save'} disabled={!key.trim()} data-testid="klaviyo-save">
+          <Button type="button" data-enter onClick={save} loading={busy === 'save'} disabled={!key.trim()} data-testid="klaviyo-save">
             {c ? k.replace : k.save}
           </Button>
           {c && (

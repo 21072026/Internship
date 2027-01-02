@@ -109,8 +109,8 @@ export function RecruitingReport() {
       </div>
 
       <form onSubmit={submit} className="grid grid-cols-1 gap-3 sm:grid-cols-4 print:hidden" data-testid="recruiting-filters">
-        <Input type="date" label={R.from} value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} data-testid="recruiting-from" />
-        <Input type="date" label={R.to} value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} data-testid="recruiting-to" />
+        <Input type="date" label={R.from} value={draft.from} max={draft.to || undefined} onChange={(e) => setDraft({ ...draft, from: e.target.value })} data-testid="recruiting-from" />
+        <Input type="date" label={R.to} value={draft.to} min={draft.from || undefined} onChange={(e) => setDraft({ ...draft, to: e.target.value })} data-testid="recruiting-to" />
         <Select label={R.requisition} value={draft.requisitionId} onChange={(e) => setDraft({ ...draft, requisitionId: e.target.value })}
           options={[{ value: '', label: R.allRequisitions }, ...roles.map((q) => ({ value: q.id, label: q.title }))]} data-testid="recruiting-requisition" />
         <div className="flex items-end"><Button type="submit" data-testid="recruiting-apply">{R.apply}</Button></div>
