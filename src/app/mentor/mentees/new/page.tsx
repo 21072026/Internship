@@ -177,7 +177,7 @@ export default function NewMenteePage() {
           <Input label={t.mentor.fullName} required maxLength={TEXT_LIMITS.userFullName} value={form.fullName} onChange={(e) => set('fullName', e.target.value)} />
           <EmailInput label={t.mentor.emailOptional} autoComplete="off" value={form.email} onChange={(e) => set('email', e.target.value)} />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input label={t.mentor.phone} type="tel" maxLength={TEXT_LIMITS.userPhone} value={form.phone} onChange={(e) => set('phone', e.target.value)} />
+            <Input label={t.mentor.phone} type="tel" autoComplete="off" maxLength={TEXT_LIMITS.userPhone} value={form.phone} onChange={(e) => set('phone', e.target.value)} />
             <Input label={t.mentor.whatsapp} maxLength={TEXT_LIMITS.userPhone} value={form.whatsapp} onChange={(e) => set('whatsapp', e.target.value)} />
             <Input label={t.mentor.city} maxLength={TEXT_LIMITS.profileShortText} value={form.city} onChange={(e) => set('city', e.target.value)} />
             <Input label={t.mentor.university} maxLength={TEXT_LIMITS.profileShortText} value={form.university} onChange={(e) => set('university', e.target.value)} />
