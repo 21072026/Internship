@@ -149,6 +149,8 @@ interface MenteeDetail {
 
 // A section the row of links jumps to; the inner grid keeps the card as tall as its row.
 const SECTION = 'grid min-w-0 scroll-mt-20 [&>*]:min-w-0';
+/** Two short cards side by side; one alone takes the whole width, none takes no room. */
+const PAIR = 'grid grid-cols-1 items-start gap-6 empty:hidden lg:grid-cols-2 lg:[&>*:only-child]:col-span-2';
 
 // `personal` (#3938): the value is painted over in a feedback screenshot.
 function Field({ label, value, personal = false }: { label: string; value?: string | number | null; personal?: boolean }) {
@@ -556,9 +558,10 @@ export default function AdminMenteeDetailPage() {
         ]}
       />
 
-      {/* Three columns only where each is wider than a phone: next to the side menu that is from xl. */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
-        <Card className="lg:col-span-2 xl:col-span-1">
+      {/* Who it is on the left, the work on the right: from xl, where each column is wider than a phone. The two
+          columns have their own heights: a long timeline used to stretch the cards beside it into empty boxes. */}
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3 xl:grid-rows-[auto_1fr] xl:items-start">
+        <Card className="min-w-0">
           <CardHeader>
             <CardTitle>{t.candidateDetail.profile}</CardTitle>
           </CardHeader>
@@ -611,7 +614,8 @@ export default function AdminMenteeDetailPage() {
           </div>
         </Card>
 
-        <Card className="lg:col-span-2 scroll-mt-20" id="relation-stage">
+        <div className="flex min-w-0 flex-col gap-6 xl:col-span-2 xl:row-span-2" data-testid="record-work">
+        <Card className="scroll-mt-20" id="relation-stage">
           <CardHeader>
             <CardTitle>{t.candidateDetail.mentorship}</CardTitle>
           </CardHeader>
@@ -856,8 +860,7 @@ export default function AdminMenteeDetailPage() {
         {/* The merged history (#1702) sits directly under the relation card: the
             stage-history list above stays, this adds everything around it. */}
         {rel && <div id="timeline" className={SECTION}><RelationTimeline relationId={rel.id} /></div>}
-        {/* The pairing's audit record (#1789); draws nothing for a reader without audit.read. */}
-        {rel && hasMentorship && wholeOrg && <MatchDecisionPanel relationId={rel.id} />}
+        <div className={PAIR}>
         {rel && hasPlacements && wholeOrg && (
           <div id="offers" className={SECTION}><OfferManagementPanel
             relationId={rel.id}
@@ -872,12 +875,22 @@ export default function AdminMenteeDetailPage() {
         {/* The hiring side (#1398): companies, roles, applications and interview
             requests — independent of a relation, so a candidate without one shows it too. */}
         {hasPlacements && wholeOrg && <CandidateHiringPanel candidateId={id} />}
-        {/* Answers to the org's own questions (#1803); nothing when none is asked. */}
-        {wholeOrg && <FormAnswersPanel userId={id} />}
-        {rel && <div id="meeting" className={`${SECTION} lg:col-span-2`}><MeetingSchedulerPanel relationId={rel.id} menteeName={user.fullName} menteeTimezone={user.timezone ?? null} /></div>}
+        </div>
+        {rel && <div id="meeting" className={SECTION}><MeetingSchedulerPanel relationId={rel.id} menteeName={user.fullName} menteeTimezone={user.timezone ?? null} /></div>}
+        <div className={PAIR}>
         {rel && hasEvaluations && <div id="evaluations" className={SECTION}><EvaluationPanel relationId={rel.id} /></div>}
         {rel && hasMentorship && <div id="goals" className={SECTION}><GoalsPanel relationId={rel.id} short /></div>}
+        </div>
+        {/* The pairing's audit record (#1789); draws nothing for a reader without audit.read. */}
+        {rel && hasMentorship && wholeOrg && <MatchDecisionPanel relationId={rel.id} />}
+        {/* Answers to the org's own questions (#1803); nothing when none is asked. */}
+        {wholeOrg && <FormAnswersPanel userId={id} />}
         {hasMentorship && <PersonGroupSessions userId={id} board="/admin/events" />}
+        {wholeOrg && <UserActivityPanel userId={id} />}
+        </div>
+
+        {/* Under the profile from xl: what is kept about the person. */}
+        <div className="grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-2 xl:col-start-1 xl:flex xl:flex-col xl:items-stretch" data-testid="record-side">
         <RecordAttributesCard userId={id} />
         <div id="notes" className={SECTION}><PersonNotesPanel userId={id} relationId={hasMentorship ? activeRelationId : null} /></div>
         <div id="todos" className={SECTION}><PersonTodos userId={id} fullName={user?.fullName} /></div>
@@ -900,7 +913,6 @@ export default function AdminMenteeDetailPage() {
         <div id="documents" className={SECTION}>
           <DocumentsManager targetUserId={id} />
         </div>
-        {wholeOrg && <UserActivityPanel userId={id} />}
         <RecordHistoryPanel recordId={id} />
         {user?.role === 'MENTEE' && (
           <May permission="user.merge"><Link href={`/admin/duplicates?with=${id}`} data-testid="merge-candidate" className="text-sm text-blue-600 hover:underline dark:text-blue-300">
@@ -908,6 +920,7 @@ export default function AdminMenteeDetailPage() {
           </Link></May>
         )}
         {user && <May permission="user.erase"><CandidateEraseDangerZone userId={id} fullName={user.fullName} onAnonymized={load} /></May>}
+        </div>
       </div>
 
       <DropoffReasonDialog

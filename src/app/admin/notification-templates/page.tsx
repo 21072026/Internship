@@ -17,6 +17,7 @@ import type { EmailGroupId } from '@/lib/emailGroups';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { matchesSearch } from '@/lib/searchText';
+import { useFormInView } from '@/lib/useFormInView';
 import { sendRequest } from '@/lib/sendRequest';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { useBasedSave } from '@/hooks/useBasedSave';
@@ -71,6 +72,7 @@ export default function NotificationTemplatesPage() {
     void load();
   }, [load]);
 
+  const editor = useFormInView(selected);
   const event = useMemo(() => groups?.flatMap((g) => g.events).find((e) => e.key === selected) ?? null, [groups, selected]);
   const state = event?.locales[lang] ?? null;
 
@@ -179,8 +181,9 @@ export default function NotificationTemplatesPage() {
         <p className="text-sm text-gray-600 dark:text-gray-300">{n.subtitle}</p>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-        <Card>
+      {/* The list is longer than the editor: it scrolls by itself, so the chosen e-mail stays beside its name. */}
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <Card className="lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto">
           <CardHeader>
             <CardTitle>{n.events}</CardTitle>
           </CardHeader>
@@ -232,6 +235,7 @@ export default function NotificationTemplatesPage() {
           )}
         </Card>
 
+        <div ref={editor} className="min-w-0 scroll-mt-20">
         <Card>
           {!event || !state ? (
             <p className="text-sm text-gray-500 dark:text-gray-400">{n.pickEvent}</p>
@@ -352,6 +356,7 @@ export default function NotificationTemplatesPage() {
             </div>
           )}
         </Card>
+        </div>
       </div>
     </div>
   );

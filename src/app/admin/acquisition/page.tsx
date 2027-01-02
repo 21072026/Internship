@@ -254,7 +254,7 @@ export default function PostCampaignsPage() {
       ) : (
         <Card className="overflow-x-auto p-0">
           <table role="table" className="stack-table w-full text-sm" data-testid="post-campaigns-table">
-            <thead role="rowgroup" className="bg-gray-50 text-left text-xs uppercase text-gray-500">
+            <thead role="rowgroup" className="bg-gray-50 text-left text-xs text-gray-500">
               <tr role="row">
                 <th role="columnheader" className="px-4 py-3">{c.colName}</th>
                 <th role="columnheader" className="px-4 py-3">{c.colStatus}</th>

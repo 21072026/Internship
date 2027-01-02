@@ -252,19 +252,18 @@ export default function AdminInvitationsPage() {
             onClick={() => set({ status: status === s ? '' : s })}
             aria-pressed={status === s}
             data-testid={`invitations-count-${s}`}
-            className={`rounded-xl border px-3 py-2 text-left transition-colors ${
+            className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
               status === s
-                ? 'border-blue-400 bg-blue-50 dark:bg-blue-950/40'
-                : 'border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-800'
+                ? 'bg-blue-600 text-white'
+                : 'bg-gray-100 text-gray-700 hover:bg-blue-50 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700'
             }`}
           >
-            <span className="block text-lg font-semibold text-gray-900 dark:text-gray-100">{unread ? '—' : counts[s]}</span>
-            <span className="block text-xs text-gray-500">{v.status[s]}</span>
+            {v.status[s]}: {unread ? '—' : counts[s]}
           </button>
         ))}
       </div>
 
-      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-1 gap-3 items-end sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <div>
           <label htmlFor="invitations-search" className="block text-xs font-medium text-gray-500 mb-1">
             {v.searchLabel}

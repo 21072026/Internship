@@ -5,6 +5,7 @@ import { Card } from '@/components/ui/Card';
 import { FilterChips } from '@/components/ui/FilterChips';
 import { NoMatches } from '@/components/ui/NoMatches';
 import { useLongList } from '@/components/ui/ShortList';
+import { SortTh, useTableSort, type TableSort } from '@/components/ui/SortTh';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { resultCountMessage, useFilterAnnouncement } from '@/hooks/useFilterAnnouncement';
 import { useLocale, useT } from '@/i18n/client';
@@ -14,6 +15,7 @@ import { knownValue } from '@/lib/listUrlState';
 import { matchesSearch } from '@/lib/searchText';
 import { useListState } from '@/lib/useListState';
 
+const CARDS_UP_TO = 3;
 const SHOW = ['', 'active', 'inactive'] as const;
 
 /** The people of the activity report: who did nothing is one click, one person a word. */
@@ -27,7 +29,20 @@ export function ActivityReportList({ items }: { items: MenteeActivity[] }) {
   const found = items.filter((m) => matchesSearch(query, [m.menteeName]));
   const within = (s: (typeof SHOW)[number]) => found.filter((m) => !s || m.active === (s === 'active'));
   const shown = within(show);
-  const list = useLongList(shown, { step: 50, testId: 'activity-more' });
+  // A few people read well as cards; a programme is compared in a table.
+  const table = items.length > CARDS_UP_TO;
+  const { rows, sort } = useTableSort(shown, {
+    name: (m) => m.menteeName,
+    login: (m) => m.lastLoginAt,
+    time: (m) => m.timeOnSiteSec,
+    pages: (m) => m.pageViews,
+    goals: (m) => m.goalsCompleted,
+    interactions: (m) => m.interactions,
+    meetings: (m) => m.meetings,
+    stages: (m) => m.pipelineChanges,
+    messages: (m) => m.messagesSent + m.messagesReceived,
+  });
+  const list = useLongList(rows, { step: 50, testId: 'activity-more' });
   useFilterAnnouncement(show || query ? resultCountMessage(t.a11y, shown.length) : null);
 
   const loginText = (m: MenteeActivity): string => {
@@ -61,7 +76,7 @@ export function ActivityReportList({ items }: { items: MenteeActivity[] }) {
         <Card><NoMatches onClear={() => set({ show: '', search: '' })} /></Card>
       ) : (
         <div className="space-y-4">
-          {list.shown.map((m) => (
+          {table ? <ActivityTable rows={list.shown} sort={sort} loginText={loginText} /> : list.shown.map((m) => (
             <Card key={m.menteeId} data-testid="activity-card" className={m.active ? undefined : 'opacity-75'}>
               <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between mb-3">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -110,6 +125,61 @@ export function ActivityReportList({ items }: { items: MenteeActivity[] }) {
         </div>
       )}
     </>
+  );
+}
+
+type Column = 'name' | 'login' | 'time' | 'pages' | 'goals' | 'interactions' | 'meetings' | 'stages' | 'messages';
+
+function ActivityTable({ rows, sort, loginText }: { rows: readonly MenteeActivity[]; sort: TableSort<Column>; loginText: (m: MenteeActivity) => string }) {
+  const locale = useLocale();
+  const a = useT().activityReport;
+  const metrics: { by: Column; label: string; value: (m: MenteeActivity) => string | number }[] = [
+    { by: 'time', label: a.metrics.timeOnSite, value: (m) => formatDuration(m.timeOnSiteSec, locale) },
+    { by: 'pages', label: a.metrics.pages, value: (m) => m.pageViews },
+    { by: 'goals', label: a.metrics.goalsDone, value: (m) => m.goalsCompleted },
+    { by: 'interactions', label: a.metrics.interactions, value: (m) => m.interactions },
+    { by: 'meetings', label: a.metrics.meetings, value: (m) => m.meetings },
+    { by: 'stages', label: a.metrics.pipeline, value: (m) => m.pipelineChanges },
+    { by: 'messages', label: a.metrics.messages, value: (m) => `${m.messagesSent}/${m.messagesReceived}` },
+  ];
+  return (
+    <Card className="overflow-x-auto" tabIndex={0} role="region" aria-label={a.title}>
+      <table role="table" className="stack-table w-full text-sm" data-testid="activity-table">
+        <thead role="rowgroup">
+          <tr role="row" className="border-b border-gray-200 text-left align-bottom text-xs text-gray-500 dark:border-gray-800">
+            <SortTh role="columnheader" scope="col" sort={sort} by="name" className="py-2 pr-3 font-medium">{a.person}</SortTh>
+            <SortTh role="columnheader" scope="col" sort={sort} by="login" className="py-2 pr-3 font-medium">{a.lastLogin}</SortTh>
+            {metrics.map((c) => <SortTh key={c.by} role="columnheader" scope="col" sort={sort} by={c.by} className="py-2 pr-3 font-medium">{c.label}</SortTh>)}
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          {rows.map((m) => (
+            <tr key={m.menteeId} role="row" className="border-b border-gray-100 align-top last:border-0 dark:border-gray-800" data-testid="activity-card">
+              <td role="cell" className="py-2 pr-3">
+                <span className="flex flex-wrap items-center gap-2">
+                  <PersonHoverCard personId={m.menteeId} name={m.menteeName} role="MENTEE" className="min-w-0 font-medium text-gray-900 dark:text-gray-100" />
+                  {!m.active && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800">{a.inactive}</span>}
+                </span>
+                {m.topPages.length > 0 && (
+                  <details className="mt-1 text-xs text-gray-500">
+                    <summary className="cursor-pointer">{a.topPages}</summary>
+                    <ul className="mt-1 space-y-0.5">
+                      {m.topPages.map((p) => (
+                        <li key={p.path} className="break-all"><span className="font-mono">{p.path}</span> · {p.views}× · {formatDuration(p.seconds, locale)}</li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+              </td>
+              <td role="cell" data-label={a.lastLogin} className={`py-2 pr-3 ${m.daysSinceLogin !== null && m.daysSinceLogin >= 7 ? 'font-medium text-amber-700 dark:text-amber-400' : 'text-gray-500'}`}>
+                {m.lastLoginAt ? <RelativeTime date={m.lastLoginAt} locale={locale} /> : loginText(m)}
+              </td>
+              {metrics.map((c) => <td key={c.by} role="cell" data-label={c.label} className="py-2 pr-3 tabular-nums text-gray-900 dark:text-gray-100">{c.value(m)}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Card>
   );
 }
 

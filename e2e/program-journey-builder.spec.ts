@@ -67,6 +67,16 @@ test.describe('program journey builder', () => {
     const step = await prisma.programStep.findFirstOrThrow({ where: { programId } });
     expect(step).toMatchObject({ orgId, offsetDays: 10, milestone: 'First weeks', publishedAt: null, translations: { en: 'Ten-day reflection', tr: 'On gün değerlendirmesi' } });
 
+    // Back later: the steps come first, the form waits behind its button, and editing brings it to the reader.
+    await page.reload();
+    await expect(page.getByTestId('new-item-open')).toBeVisible();
+    await expect(page.getByTestId('journey-step-form')).toHaveCount(0);
+    await stepList.getByRole('button', { name: 'Edit step' }).click();
+    await expect(page.getByTestId('journey-milestone')).toBeFocused();
+    await expect(page.getByTestId('journey-milestone')).toHaveValue('First weeks');
+    await page.getByTestId('journey-step-form').getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByTestId('new-item-open')).toBeVisible();
+
     // Preview against the real pair: the computed date, and nothing recorded.
     expect(await runs()).toBe(0);
     // A preview that cannot be read says so instead of showing steps without a date.

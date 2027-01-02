@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Printer } from 'lucide-react';
-import { PeriodSelect } from '@/components/ui/PeriodSelect';
+import { PeriodFields } from '@/components/ui/PeriodFields';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { PremiumAnalyticsLocked } from '@/components/admin/PremiumAnalyticsLocked';
@@ -162,33 +162,28 @@ export default function RoiPage() {
         </Button>
       </div>
 
-      <PeriodSelect from={from} to={to} onChange={setPeriod} className="no-print mb-3" />
-      <div className="no-print grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-        <label className="text-sm">
-          <span className="block font-medium text-gray-700 dark:text-gray-300 mb-1.5">{s.from}</span>
-          <input type="date" value={from} max={to} onChange={(e) => e.target.value && setPeriod({ from: e.target.value })} data-testid="roi-from" className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
-        </label>
-        <label className="text-sm">
-          <span className="block font-medium text-gray-700 dark:text-gray-300 mb-1.5">{s.to}</span>
-          <input type="date" value={to} min={from} onChange={(e) => e.target.value && setPeriod({ to: e.target.value })} data-testid="roi-to" className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
-        </label>
-        <Select
-          label={s.cohort}
-          data-testid="roi-cohort"
-          value={cohortId}
-          onChange={(e) => setExtra({ cohortId: e.target.value })}
-          options={[{ value: '', label: s.allCohorts }, ...(data?.cohorts ?? []).map((c) => ({ value: c.id, label: c.name }))]}
-        />
-        {(data?.costCurrencies.length ?? 0) > 1 && (
+      <PeriodFields from={from} to={to} onChange={setPeriod} labels={s} testId="roi">
+        <div className="w-52 max-w-full max-sm:w-full">
           <Select
-            label={s.currency}
-            data-testid="roi-currency"
-            value={currency}
-            onChange={(e) => setExtra({ currency: e.target.value })}
-            options={[{ value: '', label: '—' }, ...(data?.costCurrencies ?? []).map((c) => ({ value: c, label: c }))]}
+            label={s.cohort}
+            data-testid="roi-cohort"
+            value={cohortId}
+            onChange={(e) => setExtra({ cohortId: e.target.value })}
+            options={[{ value: '', label: s.allCohorts }, ...(data?.cohorts ?? []).map((c) => ({ value: c.id, label: c.name }))]}
           />
+        </div>
+        {(data?.costCurrencies.length ?? 0) > 1 && (
+          <div className="w-52 max-w-full max-sm:w-full">
+            <Select
+              label={s.currency}
+              data-testid="roi-currency"
+              value={currency}
+              onChange={(e) => setExtra({ currency: e.target.value })}
+              options={[{ value: '', label: '—' }, ...(data?.costCurrencies ?? []).map((c) => ({ value: c, label: c }))]}
+            />
+          </div>
         )}
-      </div>
+      </PeriodFields>
 
       {failed && <LoadErrorCard onRetry={() => void load()} testId="roi-load-error" />}
       {loading && !data && <p className="text-center py-12 text-gray-400" data-testid="page-loading">{t.common.loading}</p>}

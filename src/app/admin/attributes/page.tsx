@@ -333,9 +333,12 @@ export default function AdminAttributesPage() {
             </ul>
           )}
         </Card>
+        {/* Two buttons beside each other; an opened one takes the whole line. */}
+        <div className="flex flex-wrap gap-x-3 [&>div]:w-full">
         {ATTRIBUTE_TARGETS.filter((target) => attributes.some((a) => a.appliesTo === target)).map((target) => (
           <May key={target} permission="content.write"><AttributeValueImport target={target} onApplied={load} /></May>
         ))}
+        </div>
       </div>
       <ConfirmDialog
         open={!!pendingDelete}

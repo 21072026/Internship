@@ -46,6 +46,9 @@ test('long admin lists are drawn in parts and searched whole', async ({ page }) 
     await page.goto('/admin/mentee-activity');
     const cards = page.getByTestId('activity-card');
     await expect(cards).toHaveCount(50);
+    // So many people are compared in a table, which sorts the whole list.
+    await page.getByTestId('activity-table').getByTestId('sort-name').click();
+    await expect(page.getByRole('columnheader', { name: 'Person' })).toHaveAttribute('aria-sort', 'ascending');
     await page.getByTestId('activity-search').fill('person 129');
     await expect(cards).toHaveCount(1);
     await page.getByTestId('activity-search').fill('');

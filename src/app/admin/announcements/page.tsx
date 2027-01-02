@@ -416,7 +416,7 @@ export default function AdminAnnouncementsPage() {
       {result && <div role="status" className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">✓ {result}</div>}
       {error && <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         <May permission="content.write"><Card>
           <CardHeader><CardTitle>{t.announcements.newAnnouncement}</CardTitle></CardHeader>
           <form onSubmit={send} className="space-y-4">
@@ -559,7 +559,7 @@ export default function AdminAnnouncementsPage() {
           ) : history.length === 0 ? (
             <p className="text-sm text-gray-400">{t.announcements.noHistory}</p>
           ) : (
-            <div className="space-y-3 max-h-[32rem] overflow-y-auto">
+            <div className="space-y-3">
               {history.map((a) => (
                 <div key={a.id} data-testid={`announcement-${a.id}`} className="p-3 bg-gray-50 rounded-lg border border-gray-100">
                   {editId === a.id ? (

@@ -1,5 +1,6 @@
 'use client';
 
+import { useFormInView } from '@/lib/useFormInView';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Download, Pencil, Play, Plus, RefreshCw, Trash2, X } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
@@ -274,6 +275,7 @@ export default function AdminRosterFeedsPage() {
     setSampleHeader(table.header.map((h) => h.trim()).filter(Boolean));
   };
 
+  const formCard = useFormInView(formOpen ? editingId ?? 'new' : null);
   const openCreate = () => {
     setEditingId(null);
     setDraft(emptyDraft());
@@ -499,6 +501,7 @@ export default function AdminRosterFeedsPage() {
       )}
 
       {formOpen && (
+        <div ref={formCard} className="scroll-mt-20">
         <Card className="mb-6 max-w-4xl">
           <CardHeader>
             <CardTitle>{editingId ? L.editFeed : L.newFeed}</CardTitle>
@@ -692,6 +695,7 @@ export default function AdminRosterFeedsPage() {
             </div>
           </form>
         </Card>
+        </div>
       )}
 
       <Card className="mb-6">

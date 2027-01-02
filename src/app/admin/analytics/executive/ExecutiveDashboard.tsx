@@ -12,7 +12,7 @@ import { formatDay } from '@/lib/relativeTime';
 import { useReportPeriod } from '@/lib/useReportPeriod';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
-import { PeriodSelect } from '@/components/ui/PeriodSelect';
+import { PeriodFields } from '@/components/ui/PeriodFields';
 import { useAdvancedAnalytics } from '@/lib/analyticsEntitlementsClient';
 import { deltaOf, expressionOf, type Period, type ScorePoint } from '@/lib/executiveScores';
 
@@ -122,26 +122,19 @@ export function ExecutiveDashboard({ hasMentorship }: { hasMentorship: boolean }
         </Button>
       </div>
 
-      <PeriodSelect from={from} to={to} onChange={setPeriod} className="no-print mb-3" />
-      <div className="no-print grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
-        <label className="text-sm">
-          <span className="block font-medium text-gray-700 dark:text-gray-300 mb-1.5">{e.from}</span>
-          <input type="date" value={from} max={to} onChange={(ev) => ev.target.value && setPeriod({ from: ev.target.value })} data-testid="executive-from" className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
-        </label>
-        <label className="text-sm">
-          <span className="block font-medium text-gray-700 dark:text-gray-300 mb-1.5">{e.to}</span>
-          <input type="date" value={to} min={from} onChange={(ev) => ev.target.value && setPeriod({ to: ev.target.value })} data-testid="executive-to" className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
-        </label>
+      <PeriodFields from={from} to={to} onChange={setPeriod} labels={e} testId="executive">
         {hasMentorship && (
-          <Select
-            label={e.cohort}
-            data-testid="executive-cohort"
-            value={cohortId}
-            onChange={(ev) => setExtra({ cohortId: ev.target.value })}
-            options={[{ value: '', label: e.allCohorts }, ...(data?.cohorts ?? []).map((c) => ({ value: c.id, label: c.name }))]}
-          />
+          <div className="w-52 max-w-full max-sm:w-full">
+            <Select
+              label={e.cohort}
+              data-testid="executive-cohort"
+              value={cohortId}
+              onChange={(ev) => setExtra({ cohortId: ev.target.value })}
+              options={[{ value: '', label: e.allCohorts }, ...(data?.cohorts ?? []).map((c) => ({ value: c.id, label: c.name }))]}
+            />
+          </div>
         )}
-      </div>
+      </PeriodFields>
 
       {failed && <LoadErrorCard onRetry={() => void load()} testId="executive-load-error" />}
       {loading && !data && <p className="text-center py-12 text-gray-400" data-testid="page-loading">{t.common.loading}</p>}

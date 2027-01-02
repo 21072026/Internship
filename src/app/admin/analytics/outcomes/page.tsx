@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Printer } from 'lucide-react';
-import { PeriodSelect } from '@/components/ui/PeriodSelect';
+import { PeriodFields } from '@/components/ui/PeriodFields';
 import { Button } from '@/components/ui/Button';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Select } from '@/components/ui/Select';
@@ -158,17 +158,7 @@ export default function OutcomesPage() {
         </Button>
       </div>
 
-      <PeriodSelect from={from} to={to} onChange={setPeriod} className="no-print mb-3" />
-      <div className="no-print grid grid-cols-2 gap-3 mb-6 max-w-lg">
-        <label className="text-sm">
-          <span className="block font-medium text-gray-700 dark:text-gray-300 mb-1.5">{o.from}</span>
-          <input type="date" value={from} max={to} onChange={(ev) => ev.target.value && setPeriod({ from: ev.target.value })} data-testid="outcomes-from" className="block w-full rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-900 px-3 py-2 text-sm" />
-        </label>
-        <label className="text-sm">
-          <span className="block font-medium text-gray-700 dark:text-gray-300 mb-1.5">{o.to}</span>
-          <input type="date" value={to} min={from} onChange={(ev) => ev.target.value && setPeriod({ to: ev.target.value })} data-testid="outcomes-to" className="block w-full rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-900 px-3 py-2 text-sm" />
-        </label>
-      </div>
+      <PeriodFields from={from} to={to} onChange={setPeriod} labels={o} testId="outcomes" />
 
       {failed && <LoadErrorCard onRetry={() => void load()} testId="outcomes-load-error" />}
       {error && <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}

@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **The record page has two columns of their own height** (#5131). On a wide screen `/admin/candidates/[id]` keeps who the person is, notes, to-dos and documents on the left and the work on the right; rows no longer stretch the short cards beside a long timeline into empty boxes. Below `xl` the order is unchanged apart from the match decision and form answers, which follow the goals.",
+  "notes": {
+    "en": [
+      "A person's page is much shorter on a wide screen: who they are, notes and documents on the left, the work on the right, without large empty boxes."
+    ],
+    "tr": [
+      "Kişi sayfası geniş ekranda çok daha kısa: solda kişi, notlar ve belgeler, sağda yapılan iş; büyük boş kutular yok."
+    ],
+    "de": [
+      "Die Seite einer Person ist auf breiten Bildschirmen deutlich kürzer: links Person, Notizen und Dokumente, rechts die Arbeit, ohne große leere Kästen."
+    ]
+  }
+}

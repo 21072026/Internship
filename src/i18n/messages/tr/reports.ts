@@ -2,6 +2,8 @@ import type en from '../en/reports.ts';
 
 const messages: typeof en = {
   activityReport: {
+    person: 'Kişi',
+    lastLogin: 'Son giriş',
     title: 'Mentee etkinliği',
     mentorSubtitle: 'Mentee’lerinin son zamanlarda neler yaptığı',
     adminSubtitle: 'Tüm mentee’ler genelinde etkinlik',
@@ -694,7 +696,7 @@ const messages: typeof en = {
     subtitle: 'Katılımcıların programdan sonra nereye vardığı. Her zaman, kaçını gerçekten bildiğimizle yan yana.',
     link: 'İlk varış yeri',
     from: 'Tamamlanma: başlangıç',
-    to: 'bitiş',
+    to: 'Tamamlanma: bitiş',
     print: 'Raporu yazdır',
     setupTitle: 'Varış yeri anketi',
     setupNone: 'Henüz kurulmadı. Tek tıkla üç soruluk bir anket oluşturulur ve bir eşleşme tamamlandıktan belirli gün sonra otomatik gönderilir.',
