@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
+import { useCommitOnLeave } from '@/hooks/useCommitOnLeave';
 import { X } from 'lucide-react';
 import { useT } from '@/i18n/client';
 import {
@@ -186,6 +187,8 @@ export function SkillsField({
     if (commit(draft)) setDraft('');
   };
 
+  const onBlur = useCommitOnLeave(commitDraft);
+
   const pick = (label: string) => {
     closeList();
     if (commit(label)) setDraft('');
@@ -319,7 +322,7 @@ export function SkillsField({
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={onKeyDown}
         onPaste={onPaste}
-        onBlur={commitDraft}
+        onBlur={onBlur}
         className={`block min-h-11 w-full rounded-lg border px-3.5 py-2.5 text-sm text-gray-900 dark:text-gray-100 transition-colors duration-150 focus:outline-none focus:ring-1 ${
           error
             ? 'border-red-300 bg-red-50 focus:border-red-500 focus:ring-red-500'

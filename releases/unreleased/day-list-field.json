@@ -1,0 +1,18 @@
+{
+  "bump": "minor",
+  "changelog": "**Dates and reminder times are chosen, not typed.** `DayListField` (notification blackout days, holiday calendars) takes a day or a stretch of days and fills in a region's public holidays for a year (`src/lib/publicHolidays.ts`: Germany and its states, Austria, Turkey). Meeting reminders are buttons instead of a list of minutes. What is stored does not change.",
+  "notes": {
+    "en": [
+      "Closed days and holiday calendars: choose days or a whole stretch, or add the public holidays of your country or state for a year in one step.",
+      "Meeting reminders are chosen with a press, for example one day and one hour before, instead of being typed in minutes."
+    ],
+    "tr": [
+      "Kapalı günler ve tatil takvimleri: gün ya da gün aralığı seç, ülkenin ya da eyaletinin bir yıllık resmî tatillerini tek adımda ekle.",
+      "Toplantı hatırlatmaları dakika yazmak yerine seçiliyor, örneğin bir gün ve bir saat önce."
+    ],
+    "de": [
+      "Geschlossene Tage und Feiertagskalender: Wähle Tage oder einen ganzen Zeitraum, oder füge die gesetzlichen Feiertage deines Landes oder Bundeslands für ein Jahr in einem Schritt hinzu.",
+      "Erinnerungen an Meetings wählst du per Klick aus, zum Beispiel einen Tag und eine Stunde vorher, statt sie in Minuten einzutippen."
+    ]
+  }
+}

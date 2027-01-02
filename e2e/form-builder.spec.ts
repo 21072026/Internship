@@ -37,20 +37,26 @@ test.describe('form builder', () => {
     await signInAndSettle(page, admin, PW, '/admin');
     await gotoSettled(page, '/admin/forms');
     await openNewItem(page);
-    await page.getByTestId('form-create-key').fill(key, { timeout: 60_000 });
+    await page.getByTestId('form-create-technical').click({ timeout: 60_000 });
+    await page.getByTestId('form-create-key').fill(key);
     await page.getByTestId('form-create-submit').click();
     await page.waitForURL(/\/admin\/forms\/[a-z0-9]+$/, { timeout: 60_000 });
     const formId = page.url().split('/').pop()!;
 
     // A select field, written in all three languages.
     await page.getByTestId('builder-add-SELECT').click({ timeout: 60_000 });
-    await page.getByTestId('builder-key-0').fill('track');
     for (const [l, v] of [['en', 'Which track?'], ['tr', 'Hangi alan?'], ['de', 'Welcher Bereich?']] as const) await page.getByTestId(`builder-label-0-${l}`).fill(v);
-    await page.getByTestId('builder-option-0-0-value').fill('web');
     for (const [l, v] of [['en', 'Web'], ['tr', 'Web'], ['de', 'Web']] as const) await page.getByTestId(`builder-option-0-0-${l}`).fill(v);
     await page.getByTestId('builder-add-option-0').click();
-    await page.getByTestId('builder-option-0-1-value').fill('data');
     for (const [l, v] of [['en', 'Data'], ['tr', 'Veri']] as const) await page.getByTestId(`builder-option-0-1-${l}`).fill(v);
+    // An option added by mistake goes again; the names behind question and options come from their texts.
+    await page.getByTestId('builder-add-option-0').click();
+    await page.getByTestId('builder-remove-option-0-2').click();
+    await expect(page.getByTestId('builder-option-0-2-en')).toHaveCount(0);
+    await expect(page.getByTestId('builder-key-0')).toHaveValue('which_track');
+    await expect(page.getByTestId('builder-option-0-1-value')).toHaveValue('data');
+    await page.getByTestId('builder-technical-0').click();
+    await page.getByTestId('builder-key-0').fill('track');
     await page.getByTestId('builder-required-0').check();
 
     // The preview renders the participant's field, in the language being edited.
@@ -69,6 +75,7 @@ test.describe('form builder', () => {
     await page.getByTestId('builder-add-LONG_TEXT').click();
     await expect(page.getByTestId('builder-matchable-1')).toBeDisabled();
     // A proxy for a protected characteristic warns, never blocks.
+    await page.getByTestId('builder-technical-1').click();
     await page.getByTestId('builder-key-1').fill('birth_year');
     await expect(page.getByTestId('builder-proxy-warning-1')).toBeVisible();
     for (const l of ['en', 'tr', 'de'] as const) await page.getByTestId(`builder-label-1-${l}`).fill(`Year ${l}`);
@@ -76,7 +83,7 @@ test.describe('form builder', () => {
     // The 'data' option lacks German: the screen names it and holds the
     // publish button — the same missingLocales() the server refuses with
     // (asserted at the API in e2e/form-definitions.spec.ts).
-    await expect(page.getByTestId('builder-missing-locales')).toContainText('track (DE)');
+    await expect(page.getByTestId('builder-missing-locales')).toContainText('Which track? (DE)');
     await expect(page.getByTestId('builder-publish')).toBeDisabled();
     // Saving an incomplete draft is fine; only publishing needs every language.
     await page.getByTestId('builder-save').click();
@@ -113,6 +120,7 @@ test.describe('form builder', () => {
     await page.getByTestId('builder-add-SELECT').click();
     await page.getByTestId('builder-fills-0').selectOption('region');
     await expect(page.getByTestId('builder-option-0-1-value')).toHaveValue('South');
+    await page.getByTestId('builder-technical-0').click();
     await page.getByTestId('builder-key-0').fill('where');
     for (const l of ['en', 'tr', 'de'] as const) await page.getByTestId(`builder-label-0-${l}`).fill(`Where ${l}`);
     await page.getByTestId('builder-option-0-1-value').fill('elsewhere');

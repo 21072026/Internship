@@ -1,7 +1,7 @@
 import { test, expect, request as playwrightRequest, type APIRequestContext } from '@playwright/test';
 import crypto from 'crypto';
 import { prisma, cleanupByEmail, uniqueEmail, seedUser } from './helpers/db';
-import { signInViaApi } from './helpers/auth';
+import { gotoSettled, signInAndSettle, signInViaApi } from './helpers/auth';
 import { freshIp } from './helpers/rateLimit';
 import { E2E_IDP_MOCK_PORT } from '../playwright.config';
 
@@ -193,5 +193,55 @@ test('eligibility: an SSO user no rule admits is provisioned inactive for approv
     expect(inUser.isActive).toBe(true);
   } finally {
     await cleanup(org.id, [heldEmail, inEmail]);
+  }
+});
+
+test('eligibility: a rule is chosen from the values people have, and edited in place', async ({ page }) => {
+  const org = await seedOrg('elig-form');
+  const adminEmail = uniqueEmail('elig-form-admin').toLowerCase();
+  const people = [uniqueEmail('elig-form-a').toLowerCase(), uniqueEmail('elig-form-b').toLowerCase()];
+  try {
+    await seedUser(adminEmail, PASSWORD, 'ADMIN', 'Elig Admin', org.id);
+    for (const [i, email] of people.entries()) {
+      const u = await seedUser(email, PASSWORD, 'MENTEE', `Elig Person ${i}`, org.id);
+      await prisma.user.update({ where: { id: u.id }, data: { department: i ? 'Sales, retail' : 'Engineering' } });
+    }
+    await prisma.orgAttribute.createMany({
+      data: [
+        { orgId: org.id, key: 'track', labelEn: 'Track', labelTr: 'Alan', labelDe: 'Bereich', type: 'SELECT', options: ['Backend', 'Frontend'] },
+        { orgId: org.id, key: 'grade', labelEn: 'Grade', labelTr: 'Not', labelDe: 'Note', type: 'NUMBER' },
+      ],
+    });
+    await signInAndSettle(page, adminEmail, PASSWORD, '/admin');
+    await gotoSettled(page, '/admin/cohorts/eligibility');
+
+    // A value that holds a comma stays one value.
+    const values = page.getByTestId('eligibility-values');
+    await values.getByRole('button', { name: 'Sales, retail' }).click();
+    await expect(values.getByRole('button', { name: 'Sales, retail' })).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('eligibility-value').fill('Design');
+    await page.getByTestId('eligibility-add').click();
+    await expect.poll(async () => (await prisma.programEligibilityRule.findFirst({ where: { orgId: org.id } }))?.value).toEqual(['Sales, retail', 'Design']);
+    const rule = await prisma.programEligibilityRule.findFirstOrThrow({ where: { orgId: org.id } });
+
+    // A number is asked "at least", never "is one of"; fixed options are not typed.
+    await page.getByTestId('eligibility-attribute').selectOption('attr:grade');
+    await expect(page.getByTestId('eligibility-operator').locator('option[value="IN"]')).toHaveCount(0);
+    await page.getByTestId('eligibility-attribute').selectOption('attr:track');
+    await expect(values.getByRole('button')).toHaveText(['Backend', 'Frontend']);
+    await expect(page.getByTestId('eligibility-value')).toHaveCount(0);
+
+    await page.getByTestId(`eligibility-edit-${rule.id}`).click();
+    await values.getByRole('button', { name: 'Design' }).click();
+    await values.getByRole('button', { name: 'Engineering' }).click();
+    await page.getByTestId('eligibility-add').click();
+    await expect.poll(async () => (await prisma.programEligibilityRule.findUnique({ where: { id: rule.id } }))?.value).toEqual(['Sales, retail', 'Engineering']);
+    expect(await prisma.programEligibilityRule.count({ where: { orgId: org.id } })).toBe(1);
+
+    // The same gate as a new rule.
+    const wrong = await page.request.patch('/api/admin/eligibility', { data: { ruleId: rule.id, rule: { effect: 'ALLOW', attribute: 'attr:nothing', operator: 'EQUALS', value: 'x' } } });
+    expect((await wrong.json()).code).toBe('unknown_attribute');
+  } finally {
+    await cleanup(org.id, [adminEmail, ...people]);
   }
 });

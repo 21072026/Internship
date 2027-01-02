@@ -134,6 +134,32 @@ test('an admin defines the org’s own criteria; they replace the built-ins and 
   }
 });
 
+test('a criterion added on the screen is named after its text and kept', async ({ page }) => {
+  const org = await prisma.organization.create({ data: { name: 'Rubric screen org', slug: `rubric-screen-${Date.now()}` } });
+  const email = uniqueEmail('rubric-screen');
+  const admin = await seedUser(email, 'AdminPass123', 'ADMIN', 'Rubric Admin');
+  await prisma.user.update({ where: { id: admin.id }, data: { orgId: org.id } });
+  try {
+    await signInAndSettle(page, email, 'AdminPass123', '/admin');
+    await gotoSettled(page, '/admin/settings?tab=evaluation');
+    const list = page.getByTestId('framework-MENTEE');
+    await expect(page.getByTestId('framework-save-MENTEE')).toBeEnabled();
+    await list.getByRole('button', { name: 'Add criterion' }).click();
+    await list.locator('input[lang="en"]').last().fill('Takes ownership');
+    await page.getByTestId('framework-save-MENTEE').click();
+    await expect
+      .poll(async () => (await prisma.evaluationCriterion.findMany({ where: { template: { orgId: org.id }, active: true } })).map((c) => c.key))
+      .toContain('takes_ownership');
+    // The built-in ones keep the keys their scores are stored under.
+    expect(await prisma.evaluationCriterion.count({ where: { template: { orgId: org.id }, active: true } })).toBe(5);
+  } finally {
+    await prisma.evaluationCriterion.deleteMany({ where: { template: { orgId: org.id } } });
+    await prisma.evaluationTemplate.deleteMany({ where: { orgId: org.id } });
+    await cleanupByEmail(email);
+    await prisma.organization.delete({ where: { id: org.id } }).catch(() => {});
+  }
+});
+
 test('retiring a criterion keeps it readable on the evaluations that were scored with it', async ({ page }) => {
   test.slow();
   const { mentorEmail, menteeEmail, relation, orgId } = await seedPair('rubric-history');

@@ -3,6 +3,7 @@
 import { useState, type KeyboardEvent } from 'react';
 import { X, Mail } from 'lucide-react';
 import { useT } from '@/i18n/client';
+import { useCommitOnLeave } from '@/hooks/useCommitOnLeave';
 
 export interface PendingGuest {
   email: string;
@@ -64,6 +65,8 @@ export function GuestInviteField({
     setDraft('');
     setError(null);
   };
+
+  const onBlur = useCommitOnLeave(commit);
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     // Enter and comma both commit; Enter must not submit an enclosing form and
@@ -129,7 +132,7 @@ export function GuestInviteField({
           onKeyDown={onKeyDown}
           // Committing on blur too: leaving a typed address in the box and
           // clicking "Send invite" would otherwise silently drop that guest.
-          onBlur={commit}
+          onBlur={onBlur}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${testIdPrefix}-email-error` : `${testIdPrefix}-email-hint`}
           className="block min-h-11 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3.5 py-2.5 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-1 focus:border-blue-500 focus:ring-blue-500"

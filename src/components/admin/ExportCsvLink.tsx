@@ -12,7 +12,7 @@ import { ExportLockedNote } from './ExportLockedNote';
  * the plan's export the reason stands where the link would: the link itself
  * would open a page of JSON.
  */
-export function ExportCsvLink({ dataset, qs }: { dataset: 'placements' | 'requisitions' | 'offers' | 'mentorships' | 'company-inquiries' | 'mentors' | 'users' | 'agreements' | 'projects'; qs: string }) {
+export function ExportCsvLink({ dataset, qs }: { dataset: 'placements' | 'requisitions' | 'offers' | 'mentorships' | 'company-inquiries' | 'mentors' | 'users' | 'agreements' | 'projects' | 'form-answers'; qs: string }) {
   const t = useT();
   const mayExport = useMay('audit.export');
   const entitlements = useAnalyticsEntitlements();

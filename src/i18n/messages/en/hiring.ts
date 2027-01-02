@@ -65,7 +65,7 @@ const messages = {
     applications: 'Applications', newApplications: '{n} new',
     statuses: { DRAFT: 'Draft', OPEN: 'Open', ON_HOLD: 'On hold', FILLED: 'Filled', CANCELLED: 'Cancelled' },
     filters: { searchPlaceholder: 'Search requisitions...', allCompanies: 'All companies', allStatuses: 'All statuses' },
-    screening: { title: 'Screening questions', hint: 'Up to 8 questions candidates answer when they apply.', add: 'Add question', remove: 'Remove', type: 'Answer type', types: { TEXT: 'Text', BOOLEAN: 'Yes / no', SELECT: 'Choice' }, labelEn: 'Question (EN)', labelTr: 'Question (TR)', labelDe: 'Question (DE)', options: 'Options (comma-separated)', required: 'Required' },
+    screening: { title: 'Screening questions', hint: 'Up to 8 questions candidates answer when they apply.', add: 'Add question', remove: 'Remove', type: 'Answer type', types: { TEXT: 'Text', BOOLEAN: 'Yes / no', SELECT: 'Choice' }, labelEn: 'Question (EN)', labelTr: 'Question (TR)', labelDe: 'Question (DE)', options: 'Options, one per line', required: 'Required' },
     validation: { companyRequired: 'Select a company', filledExceedsOpenings: 'Filled cannot exceed openings', requiredSkillsInvalid: 'Enter valid skills', ownerInvalid: 'Select an active user from this company', companyNotVerified: 'Your company is not verified yet. Save it as a draft until then.' },
     errors: { loadFailed: 'Requisitions could not be loaded.', saveFailed: 'Requisition could not be saved.' },
   },

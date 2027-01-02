@@ -85,6 +85,16 @@ required answer is missing.
 An admin reads a person's answers on `/admin/candidates/[id]` and `/admin/mentors/[id]`
 (`FormAnswersPanel`, fed by `GET /api/admin/users/[id]/form-answers` — `user.read`, the caller's
 tenant only, another tenant's user is 404). Options are shown as their labels, never their stored values.
+The same card stands on a mentor application (`stagedFormAnswers()`), before the decision carries the
+answers onto an account.
+
+Everybody's answers to one form are on `/admin/forms/[id]/answers` (`answersOverview()`; the counting is
+pure in `src/lib/forms/answerRule.ts`): the latest answer per person and question across every version, a
+bar per possible answer that filters the people, and the same list as CSV
+(`/api/admin/export/form-answers`). The route asks for `user.read`, because it names people.
+For a live PROFILE form the page also counts who still owes an answer (`owesAnswers()`: a required question
+open, or nothing said at all) and reminds them by `form.remind`, at most once a day per person
+(`src/lib/forms/answerReminder.ts`). A dormant first contact is never reminded.
 
 ## Public forms (#1803)
 

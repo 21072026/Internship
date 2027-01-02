@@ -16,7 +16,8 @@ import { LoadErrorCard, LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { fillTemplate } from '@/components/ui/fillTemplate';
 import { useLocale, useT } from '@/i18n/client';
-import { addBusinessDays, DEFAULT_WORKING_DAYS } from '@/lib/businessDays';
+import { DayListField } from '@/components/admin/DayListField';
+import { addBusinessDays, DEFAULT_WORKING_DAYS, parseHolidayList } from '@/lib/businessDays';
 import { formatInTimeZone, timeZoneOptions, viewerTimeZone } from '@/lib/timezone';
 import { sendRequest } from '@/lib/sendRequest';
 import { May } from '@/lib/adminTierClient';
@@ -47,7 +48,7 @@ const WEEKDAYS = [
 
 const selectCls = 'w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-2 py-1.5 text-sm';
 
-const toText = (c: Calendar) => c.holidays.map((h) => `${h.date}, ${h.label}`).join('\n');
+const toText = (c: Pick<Calendar, 'holidays'>) => c.holidays.map((h) => `${h.date}, ${h.label}`).join('\n');
 
 export function SlaDayModeCard() {
   const t = useT();
@@ -232,19 +233,25 @@ export function SlaDayModeCard() {
                   maxLength={120}
                   onChange={(e) => setDrafts({ ...drafts, [id]: { ...draft, name: e.target.value } })}
                 />
-                <label className="block text-sm">
-                  <span className="mb-1 block font-medium">
-                    {S.holidays}
-                    {existing && <span className="ml-2 text-xs font-normal text-gray-500">{fillTemplate(S.count, { n: existing.holidays.length })}</span>}
-                  </span>
+                <DayListField
+                  label={existing ? `${S.holidays} (${S.count.replace('{n}', String(existing.holidays.length))})` : S.holidays}
+                  value={parseHolidayList(draft.text).holidays}
+                  onChange={(days) => setDrafts({ ...drafts, [id]: { ...draft, text: toText({ holidays: days }) } })}
+                  named
+                  testId={`holiday-days-${id}`}
+                />
+                <details className="text-sm">
+                  <summary className="cursor-pointer text-gray-500">{S.asText}</summary>
+                  <p className="my-1 text-xs text-gray-500">{S.asTextHint}</p>
                   <textarea
                     className={`${selectCls} font-mono`}
-                    rows={id === 'new' ? 3 : 5}
+                    rows={5}
+                    aria-label={S.holidays}
                     value={draft.text}
                     onChange={(e) => setDrafts({ ...drafts, [id]: { ...draft, text: e.target.value } })}
-                    placeholder="2026-12-25, …"
+                    data-testid={`holiday-text-${id}`}
                   />
-                </label>
+                </details>
                 <div className="flex gap-2">
                   <May permission="org.settings.write"><Button
                     size="sm"

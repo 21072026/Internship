@@ -10,16 +10,20 @@
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { notArchived } from '@/lib/notArchived';
 import { tabKeys } from '@/components/ui/rovingKeys';
+import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ExternalLink, MapPin, Users, Video } from 'lucide-react';
 import { useLocale, useT } from '@/i18n/client';
 import { Button } from '@/components/ui/Button';
+import { PersonHoverCard } from '@/components/PersonHoverCard';
+import { personHref } from '@/lib/personHref';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Textarea } from '@/components/ui/Textarea';
+import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
@@ -89,7 +93,8 @@ export function GroupEventsBoard({ canCreate = false, isAdmin = false }: { canCr
   const [events, setEvents] = useState<EventItem[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [notice, setNotice] = useState<{ id: string; text: string; error: boolean } | null>(null);
-  const [creating, setCreating] = useState(false);
+  // The form for a new session; `from` is the one it starts as a copy of.
+  const [creating, setCreating] = useState<{ from?: EventItem } | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
@@ -174,15 +179,17 @@ export function GroupEventsBoard({ canCreate = false, isAdmin = false }: { canCr
           <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{g.title}</h1>
           <p className="mt-1 text-gray-500">{g.subtitle}</p>
         </div>
-        {canCreate && !creating && <May permission="program.write"><Button onClick={() => setCreating(true)} data-testid="event-create-open">{g.create}</Button></May>}
+        {canCreate && !creating && <May permission="program.write"><Button onClick={() => setCreating({})} data-testid="event-create-open">{g.create}</Button></May>}
       </div>
 
       {creating && (
         <EventForm
+          key={creating.from?.id ?? 'new'}
+          from={creating.from}
           isAdmin={isAdmin}
-          onClose={() => setCreating(false)}
+          onClose={() => setCreating(null)}
           onSaved={() => {
-            setCreating(false);
+            setCreating(null);
             void load();
           }}
         />
@@ -305,6 +312,19 @@ export function GroupEventsBoard({ canCreate = false, isAdmin = false }: { canCr
                     {t.common.edit}
                   </Button></May>
                 )}
+                {isHost && canCreate && (
+                  <May permission="program.write"><Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setCreating({ from: e });
+                      window.scrollTo({ top: 0 });
+                    }}
+                    data-testid={`event-copy-${e.id}`}
+                  >
+                    {g.copy}
+                  </Button></May>
+                )}
                 {isHost && (phase === 'draft' || phase === 'upcoming') && (
                   <May permission="program.write"><Button size="sm" variant="ghost" onClick={() => setCancelId(e.id)} data-testid={`event-cancel-${e.id}`}>
                     {g.cancelEvent}
@@ -326,7 +346,7 @@ export function GroupEventsBoard({ canCreate = false, isAdmin = false }: { canCr
                 />
               )}
 
-              {isHost && open === e.id && <ParticipantsPanel event={e} attendanceOpen={attendanceOpen(shape, new Date())} />}
+              {isHost && open === e.id && <ParticipantsPanel event={e} isAdmin={isAdmin} attendanceOpen={attendanceOpen(shape, new Date())} />}
             </Card>
           );
         })}
@@ -350,7 +370,7 @@ export function GroupEventsBoard({ canCreate = false, isAdmin = false }: { canCr
   );
 }
 
-function ParticipantsPanel({ event, attendanceOpen }: { event: EventItem; attendanceOpen: boolean }) {
+function ParticipantsPanel({ event, isAdmin, attendanceOpen }: { event: EventItem; isAdmin: boolean; attendanceOpen: boolean }) {
   const t = useT();
   const g = t.groupEvents;
   const [rows, setRows] = useState<Participant[] | null>(null);
@@ -391,6 +411,23 @@ function ParticipantsPanel({ event, attendanceOpen }: { event: EventItem; attend
     }
   }
 
+  const unmarked = rows?.filter((p) => p.state === 'REGISTERED' && !p.attendance).length ?? 0;
+  async function markRest() {
+    setMarking('rest');
+    setError(null);
+    try {
+      const res = await sendRequest(`/api/events/${event.id}/attendance`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ unmarked: 'ATTENDED' }),
+      });
+      if (!res.ok) setError(apiFailure(res, await res.json().catch(() => null), t, { codes: g.codes, fallback: g.actionError }));
+      else await load();
+    } finally {
+      setMarking(null);
+    }
+  }
+
   const options = [{ value: '', label: g.attendance.none }, ...EVENT_ATTENDANCE_STATES.map((s) => ({ value: s, label: g.attendance[s] }))];
   return (
     <div className="mt-4 border-t border-gray-200 pt-3 dark:border-gray-700" data-testid={`event-participant-list-${event.id}`}>
@@ -402,18 +439,28 @@ function ParticipantsPanel({ event, attendanceOpen }: { event: EventItem; attend
       )}
       {!attendanceOpen && <p className="mb-2 text-xs text-gray-500">{g.attendanceOpensLater}</p>}
       {rows && rows.length === 0 && <p className="text-sm text-gray-500">{g.noParticipants}</p>}
+      {attendanceOpen && unmarked > 1 && (
+        <May permission="program.write"><Button size="sm" variant="outline" loading={marking === 'rest'} onClick={() => void markRest()} data-testid={`event-attended-rest-${event.id}`}>
+          {interpolate(g.attendedRest, { n: unmarked })}
+        </Button></May>
+      )}
+      {attendanceOpen && <May permission="program.write"><WalkIn eventId={event.id} onAdded={load} /></May>}
       <ul className="divide-y divide-gray-100 dark:divide-gray-800">
         {rows?.map((p) => (
           <li key={p.userId} className="flex flex-wrap items-center justify-between gap-2 py-2">
             <span className="text-sm text-gray-800 dark:text-gray-200">
-              {p.user.fullName} <span className="text-gray-500">· {g.state[p.state as keyof typeof g.state] ?? p.state}</span>
+              {isAdmin && (p.user.role === 'MENTEE' || p.user.role === 'MENTOR') ? (
+                <PersonHoverCard personId={p.userId} role={p.user.role}>
+                  <Link href={personHref('ADMIN', { id: p.userId, role: p.user.role })!} className="text-blue-600 hover:underline">{p.user.fullName}</Link>
+                </PersonHoverCard>
+              ) : p.user.fullName} <span className="text-gray-500">· {g.state[p.state as keyof typeof g.state] ?? p.state}</span>
             </span>
             {attendanceOpen && p.state !== 'WAITLISTED' && (
               <select
                 aria-label={g.attendanceLabel.replace('{name}', p.user.fullName)}
                 className="rounded-md border border-gray-300 bg-white px-2 py-1 text-sm dark:border-gray-600 dark:bg-gray-800"
                 value={p.attendance ?? ''}
-                disabled={marking === p.userId}
+                disabled={marking === p.userId || marking === 'rest'}
                 onChange={(ev) => void mark(p.userId, ev.target.value)}
                 data-testid={`event-attendance-${p.userId}`}
               >
@@ -431,24 +478,59 @@ function ParticipantsPanel({ event, attendanceOpen }: { event: EventItem; attend
   );
 }
 
-/** Create, or — with `event` — change a session that has not started. Audience and programme are fixed once it exists; an admin also names the host. */
-function EventForm({ event, isAdmin, onClose, onSaved }: { event?: EventItem; isAdmin: boolean; onClose: () => void; onSaved: () => void }) {
+/** Somebody who came without signing up. The people are only read once the host asks for them. */
+function WalkIn({ eventId, onAdded }: { eventId: string; onAdded: () => Promise<void> }) {
+  const t = useT();
+  const g = t.groupEvents;
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const people = useOptions<{ id: string; fullName: string }>(open ? `/api/events/${eventId}/walk-ins` : null, 'people');
+
+  async function add(userId: string) {
+    if (!userId) return;
+    setSaving(true);
+    try {
+      const res = await sendRequest(`/api/events/${eventId}/walk-ins`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ userId }) });
+      if (!res.ok) return toast(apiFailure(res, await res.json().catch(() => null), t, { codes: g.codes, fallback: g.actionError }), 'error');
+      setOpen(false);
+      await onAdded();
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (!open) return <Button size="sm" variant="ghost" onClick={() => setOpen(true)} data-testid={`event-walk-in-${eventId}`}>{g.walkIn}</Button>;
+  return (
+    <div className="my-2 flex max-w-sm items-end gap-2">
+      <div className="min-w-0 flex-1">
+        <SearchSelect testId="event-walk-in" label={g.walkInWho} value="" onChange={(id) => void add(id)} disabled={saving} placeholder={t.common.searchPerson} options={people.items.map((p) => ({ value: p.id, label: p.fullName }))} />
+        <OptionsError of={[people]} />
+      </div>
+      <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>{t.common.cancel}</Button>
+    </div>
+  );
+}
+
+/** Create (`from`: as a copy, without its date), or — with `event` — change a session that has not started. Audience and programme are fixed once it exists; an admin also names the host. */
+function EventForm({ event, from, isAdmin, onClose, onSaved }: { event?: EventItem; from?: EventItem; isAdmin: boolean; onClose: () => void; onSaved: () => void }) {
   const t = useT();
   const g = t.groupEvents;
   const f = g.form;
-  const [title, setTitle] = useState(event?.title ?? '');
-  const [description, setDescription] = useState(event?.description ?? '');
+  const base = event ?? from;
+  const [title, setTitle] = useState(base?.title ?? '');
+  const [description, setDescription] = useState(base?.description ?? '');
   const [storedStart] = useState(() => (event ? wallClockAt(event.startsAt, event.timeZone) : ''));
   const [startsAt, setStartsAt] = useState(storedStart);
-  const [timeZone, setTimeZone] = useState(() => event?.timeZone ?? viewerTimeZone());
-  const [duration, setDuration] = useState(String(event?.durationMinutes ?? 60));
-  const [capacity, setCapacity] = useState(event?.capacity != null ? String(event.capacity) : '');
-  const [audience, setAudience] = useState<string>('MENTEES');
-  const [programId, setProgramId] = useState('');
+  const [timeZone, setTimeZone] = useState(() => base?.timeZone ?? viewerTimeZone());
+  const [duration, setDuration] = useState(String(base?.durationMinutes ?? 60));
+  const [capacity, setCapacity] = useState(base?.capacity != null ? String(base.capacity) : '');
+  const [audience, setAudience] = useState<string>(from?.audience ?? 'MENTEES');
+  const [programId, setProgramId] = useState(from?.program?.id ?? '');
   const programs = useOptions<{ id: string; name: string; archivedAt?: string | null }>(isAdmin && !event ? '/api/cohorts' : null, 'cohorts');
   const staff = useStaffOptions(isAdmin);
-  const [hostId, setHostId] = useState(event?.host.id ?? '');
-  const [location, setLocation] = useState(event?.location ?? '');
+  const [hostId, setHostId] = useState(base?.host.id ?? '');
+  const [location, setLocation] = useState(base?.location ?? '');
   const [joinUrl, setJoinUrl] = useState(event?.joinUrl ?? '');
   const [publishNow, setPublishNow] = useState(true);
   const [saving, setSaving] = useState(false);

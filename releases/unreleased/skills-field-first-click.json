@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "`SkillsField` and the guest list of a meeting (`useCommitOnLeave()`): a press on the submit button right after typing was lost. Leaving the field added the chips above the button and moved it from under the pointer, so the click hit the form beside it. The commit now waits for the release of the mouse button and still happens before the form is sent. The person picker, whose open list stands in the page, closes at the release too.",
+  "notes": {
+    "en": [
+      "After typing skills or a guest's address, the first press on the save or send button now counts. Before, the button could move away while you pressed it."
+    ],
+    "tr": [
+      "Beceri ya da konuk adresi yazdıktan sonra kaydet veya gönder düğmesine ilk basış artık sayılıyor. Önceden düğme, sen basarken yerinden kayabiliyordu."
+    ],
+    "de": [
+      "Nach der Eingabe von Fähigkeiten oder einer Gastadresse zählt jetzt schon der erste Klick auf Speichern oder Senden. Vorher konnte der Button beim Klicken wegrutschen."
+    ]
+  }
+}

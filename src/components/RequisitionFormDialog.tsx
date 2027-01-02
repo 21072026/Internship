@@ -31,12 +31,12 @@ export type RequisitionRecord = {
 
 export const REQUISITION_STATUSES = ['DRAFT', 'OPEN', 'ON_HOLD', 'FILLED', 'CANCELLED'] as const;
 
-// The screening-question editor's draft (#1832): options as one comma-separated line.
+// The screening-question editor's draft (#1832): one option per line, because an option may hold a comma.
 type QuestionDraft = { id: string; type: ScreeningQuestionType; en: string; tr: string; de: string; options: string; required: boolean };
-const toDraft = (q: ScreeningQuestion): QuestionDraft => ({ id: q.id, type: q.type, en: q.label.en, tr: q.label.tr, de: q.label.de, options: (q.options ?? []).join(', '), required: q.required });
+const toDraft = (q: ScreeningQuestion): QuestionDraft => ({ id: q.id, type: q.type, en: q.label.en, tr: q.label.tr, de: q.label.de, options: (q.options ?? []).join('\n'), required: q.required });
 const fromDraft = (d: QuestionDraft): ScreeningQuestion => ({
   id: d.id, type: d.type, label: { en: d.en.trim(), tr: d.tr.trim(), de: d.de.trim() }, required: d.required,
-  ...(d.type === 'SELECT' ? { options: d.options.split(',').map((o) => o.trim()).filter(Boolean) } : {}),
+  ...(d.type === 'SELECT' ? { options: d.options.split(/\r?\n/).map((o) => o.trim()).filter(Boolean) } : {}),
 });
 
 const emptyForm = { companyId: '', title: '', description: '', status: 'DRAFT', openings: '1', filled: '0', requiredSkills: '', city: '', workMode: '', startDate: '', ownerId: '' };
@@ -148,7 +148,10 @@ export function RequisitionFormDialog({ admin, item, copy = false, companyId = '
               </div>
               <div className="flex flex-wrap items-end gap-2">
                 <div className="w-40"><Select label={r.screening.type} value={q.type} onChange={(e) => patch({ type: e.target.value as ScreeningQuestionType })} options={SCREENING_QUESTION_TYPES.map((type) => ({ value: type, label: r.screening.types[type] }))} /></div>
-                {q.type === 'SELECT' && <div className="min-w-48 flex-1"><Input label={r.screening.options} value={q.options} onChange={(e) => patch({ options: e.target.value })} /></div>}
+                {q.type === 'SELECT' && <label className="min-w-48 flex-1 text-sm font-medium text-gray-700 dark:text-gray-300">
+                  {r.screening.options}
+                  <textarea rows={3} value={q.options} onChange={(e) => patch({ options: e.target.value })} data-testid={`requisition-question-options-${q.id}`} className="mt-1.5 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-normal text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100" />
+                </label>}
                 <label className="flex items-center gap-2 pb-2 text-sm"><input type="checkbox" checked={q.required} onChange={(e) => patch({ required: e.target.checked })} />{r.screening.required}</label>
                 <Button type="button" variant="outline" size="sm" onClick={() => setQuestions((all) => all.filter((_, i) => i !== index))}>{r.screening.remove}</Button>
               </div>

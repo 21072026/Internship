@@ -1,5 +1,6 @@
 'use client';
 
+import { localized } from '@/lib/forms/answerRule';
 import { useLocale, useT } from '@/i18n/client';
 import { DEFAULT_SCALE, validateResponse, type FormFieldDef, type FormFieldOption, type LocalizedText, type ValidationErrorKey } from '@/lib/forms/schema';
 
@@ -13,12 +14,7 @@ export interface RenderedField extends FormFieldDef {
   helpText?: LocalizedText | null;
 }
 
-/** The text in `locale`, falling back to EN, then to whatever was written. */
-export function localized(text: LocalizedText | null | undefined, locale: string): string {
-  if (!text) return '';
-  const t = text as Record<string, string | undefined>;
-  return (t[locale] || t.en || t.tr || t.de || '').trim();
-}
+export { localized };
 
 export function fieldError(field: RenderedField, value: unknown): ValidationErrorKey | null {
   return validateResponse(field, value);

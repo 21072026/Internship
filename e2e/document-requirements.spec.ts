@@ -82,6 +82,14 @@ test('admin CRUD validates keys, roles, stages and organization boundaries', asy
     await ask.getByRole('button', { name: 'Delete', exact: true }).click();
     await expect(page.getByTestId(`requirement-delete-${fallback.key}`)).toHaveCount(0);
     expect(await prisma.documentRequirement.count({ where: { id: fallback.id } })).toBe(0);
+
+    // Nobody is asked for a technical key: it comes from the English label.
+    const form = page.getByTestId('document-requirements-admin').locator('form');
+    await form.getByLabel('English label').fill('Signed agreement');
+    await form.getByLabel('Turkish label').fill('İmzalı sözleşme');
+    await form.getByLabel('German label').fill('Unterschriebene Vereinbarung');
+    await page.getByTestId('requirement-save').click();
+    await expect(page.getByTestId('requirement-delete-signed_agreement')).toBeVisible();
   } finally {
     if (linkedDocumentId) await prisma.document.deleteMany({ where: { id: linkedDocumentId } });
     await prisma.documentRequirement.deleteMany({ where: { orgId: { in: [org.id, otherOrg.id] } } });

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { register } from 'node:module';
 register(new URL('./ts-extensionless-resolve.mjs', import.meta.url));
 
-const { evaluateEligibility, effectiveMode, ruleMatches, orderRules, parseRuleInput, countAdmitted, isEligibilityAttribute } = await import(
+const { evaluateEligibility, effectiveMode, ruleMatches, orderRules, parseRuleInput, countAdmitted, isEligibilityAttribute, operatorsFor } = await import(
   '../../src/lib/eligibilityRule.ts'
 );
 
@@ -143,4 +143,9 @@ test('a city is one city however it is typed; an organisation code stays exact',
   }
   assert.equal(ruleMatches(rule('city', 'EQUALS', 'Berlin'), { city: 'Bern' }), false);
   assert.equal(ruleMatches(rule('attr:track', 'EQUALS', 'ROE'), { 'attr:track': 'RO' }), false);
+});
+
+test('a number or a date is asked for a bound, everything else for a value or a list', () => {
+  for (const type of ['NUMBER', 'DATE']) assert.deepEqual(operatorsFor(type), ['GTE', 'LTE', 'EQUALS', 'EXISTS']);
+  for (const type of [undefined, 'TEXT', 'SELECT']) assert.ok(!operatorsFor(type).includes('GTE') && operatorsFor(type).includes('IN'));
 });

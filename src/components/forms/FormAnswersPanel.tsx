@@ -4,6 +4,7 @@ import { useLocale, useT } from '@/i18n/client';
 import { usePanelData } from '@/lib/usePanelData';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { answerText } from '@/lib/forms/answerRule';
 import { localized, type RenderedField } from '@/components/forms/FormFieldInput';
 import type { LocalizedText } from '@/lib/forms/schema';
 
@@ -34,15 +35,6 @@ export function FormAnswers({ forms, className }: { forms: AnsweredForm[]; class
   const locale = useLocale();
   if (forms.length === 0) return null;
 
-  const show = (field: RenderedField, value: unknown): string => {
-    if (value === undefined || value === null || value === '' || (Array.isArray(value) && value.length === 0)) return '—';
-    const option = (v: unknown) => localized(field.options?.find((o) => o.value === v)?.labels, locale) || String(v);
-    if (Array.isArray(value)) return value.map(option).join(', ');
-    if (field.type === 'SELECT') return option(value);
-    if (typeof value === 'boolean') return value ? t.surveyRespond.yes : t.surveyRespond.no;
-    return String(value);
-  };
-
   return (
     <Card className={className} data-testid="form-answers-panel">
       <CardHeader>
@@ -56,7 +48,7 @@ export function FormAnswers({ forms, className }: { forms: AnsweredForm[]; class
               {form.fields.map((field) => (
                 <div key={field.key} className="contents">
                   <dt className="text-gray-500 dark:text-gray-400">{localized(field.labels, locale) || field.key}</dt>
-                  <dd className="text-gray-900 dark:text-gray-100" data-testid={`form-answer-${field.key}`}>{show(field, form.answers[field.key])}</dd>
+                  <dd className="text-gray-900 dark:text-gray-100" data-testid={`form-answer-${field.key}`}>{answerText(field, form.answers[field.key], locale, t.surveyRespond) || '—'}</dd>
                 </div>
               ))}
             </dl>

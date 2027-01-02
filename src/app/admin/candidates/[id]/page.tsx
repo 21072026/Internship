@@ -23,6 +23,7 @@ import { CvManager } from '@/components/CvManager';
 import { nextAction } from '@/lib/matching';
 import { EvaluationPanel } from '@/components/EvaluationPanel';
 import { GoalsPanel } from '@/components/GoalsPanel';
+import { PersonGroupSessions } from '@/components/events/PersonGroupSessions';
 import { FormAnswersPanel } from '@/components/forms/FormAnswersPanel';
 import { PersonTodos } from '@/components/todos/PersonTodos';
 import { MeetingSchedulerPanel } from '@/components/MeetingSchedulerPanel';
@@ -876,6 +877,7 @@ export default function AdminMenteeDetailPage() {
         {rel && <div id="meeting" className={`${SECTION} lg:col-span-2`}><MeetingSchedulerPanel relationId={rel.id} menteeName={user.fullName} menteeTimezone={user.timezone ?? null} /></div>}
         {rel && hasEvaluations && <div id="evaluations" className={SECTION}><EvaluationPanel relationId={rel.id} /></div>}
         {rel && hasMentorship && <div id="goals" className={SECTION}><GoalsPanel relationId={rel.id} short /></div>}
+        {hasMentorship && <PersonGroupSessions userId={id} board="/admin/events" />}
         <RecordAttributesCard userId={id} />
         <div id="notes" className={SECTION}><PersonNotesPanel userId={id} relationId={hasMentorship ? activeRelationId : null} /></div>
         <div id="todos" className={SECTION}><PersonTodos userId={id} fullName={user?.fullName} /></div>

@@ -138,6 +138,7 @@ const messages: typeof en = {
       'evaluation.dueFinal': '{menteeName} için final değerlendirmenin zamanı geldi — şimdi yaz.',
       'agreement.review': 'Yeni eşleşmen başladı — lütfen sözleşmeyi okuyup kabul et.',
       'agreement.remind': 'Mentorluk sözleşmesi onayını bekliyor. Eşleşme: {count}.',
+      'form.remind': 'Programının sana soruları var. Lütfen profilinde cevapla.',
       'programStep.nudge': 'Program adımı: {title}',
       'programStep.todo': 'Programından yeni bir yapılacak: {title}',
       'programStep.content': 'Okuman için yeni program içeriği: {title}',

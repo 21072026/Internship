@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/Badge';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { useLocale, useT } from '@/i18n/client';
 import { FORM_AUDIENCES, FORM_SURFACES, FORM_KEY_RE, liveVersion } from '@/lib/forms/definitionRule';
+import { firstText, keyFrom } from '@/lib/technicalKey';
 import { localized } from '@/components/forms/FormFieldInput';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
@@ -46,12 +47,14 @@ export default function AdminFormsPage() {
   const write = useAdminWrite();
   const [rows, setRows] = useState<FormRow[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const [key, setKey] = useState('');
+  const [typedKey, setTypedKey] = useState<string | null>(null);
   const [audience, setAudience] = useState<string>('MENTEE');
   const [surface, setSurface] = useState<string>('REGISTRATION');
   const [title, setTitle] = useState({ en: '', tr: '', de: '' });
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // The technical name follows the form's name until somebody types their own.
+  const key = typedKey ?? keyFrom(firstText(title) || `${audience} ${surface}`, (rows ?? []).map((r) => r.key));
   const newItem = useNewItem(rows !== null && rows.length === 0);
 
   const load = useCallback(async () => {
@@ -104,12 +107,15 @@ export default function AdminFormsPage() {
 
       <May permission="content.write"><NewItemCard item={newItem} title={F.newForm}>
         <form onSubmit={create} className="grid gap-3 sm:grid-cols-3" data-testid="form-create">
-          <Input id="form-create-key" label={F.key} hint={F.keyHint} value={key} onChange={(e) => setKey(e.target.value.trim())} required pattern={FORM_KEY_RE.source} data-testid="form-create-key" />
-          <Select label={F.audience} value={audience} onChange={(e) => setAudience(e.target.value)} options={FORM_AUDIENCES.map((a) => ({ value: a, label: F.audiences[a] }))} />
-          <Select label={F.surface} value={surface} onChange={(e) => setSurface(e.target.value)} options={FORM_SURFACES.map((s) => ({ value: s, label: F.surfaces[s] }))} data-testid="form-create-surface" />
           {(['en', 'tr', 'de'] as const).map((l) => (
             <Input key={l} id={`form-create-title-${l}`} label={F.formTitle.replace('{locale}', l.toUpperCase())} value={title[l]} maxLength={500} onChange={(e) => setTitle((x) => ({ ...x, [l]: e.target.value }))} />
           ))}
+          <Select label={F.audience} value={audience} onChange={(e) => setAudience(e.target.value)} options={FORM_AUDIENCES.map((a) => ({ value: a, label: F.audiences[a] }))} />
+          <Select label={F.surface} value={surface} onChange={(e) => setSurface(e.target.value)} options={FORM_SURFACES.map((s) => ({ value: s, label: F.surfaces[s] }))} data-testid="form-create-surface" />
+          <details className="text-sm sm:col-span-3">
+            <summary className="cursor-pointer text-gray-500" data-testid="form-create-technical">{t.common.technicalNames}</summary>
+            <div className="mt-2 max-w-md"><Input id="form-create-key" label={F.key} hint={F.keyHint} value={key} onChange={(e) => setTypedKey(e.target.value.trim())} pattern={FORM_KEY_RE.source} data-testid="form-create-key" /></div>
+          </details>
           {error && <p role="alert" className="text-sm text-red-600 sm:col-span-3">{error}</p>}
           <div className="sm:col-span-3"><Button type="submit" loading={saving} data-testid="form-create-submit">{F.create}</Button></div>
         </form>
@@ -135,6 +141,7 @@ export default function AdminFormsPage() {
                   {live && <Badge variant="success">{F.live} {F.version.replace('{n}', String(live.version))}</Badge>}
                   {retired && <Badge variant="default" data-testid={`form-retired-${k}`}>{F.retired}</Badge>}
                   {!newest.publishedAt && !retired && <Badge variant="default">{F.draft} {F.version.replace('{n}', String(newest.version))}</Badge>}
+                  {(live?.surface === 'PROFILE' || versions.some((v) => v._count.responses > 0)) && <Link href={`/admin/forms/${newest.id}/answers`} className="text-sm text-blue-600 hover:underline" data-testid={`form-answers-${k}`}>{F.answers}</Link>}
                   <Link href={`/admin/forms/${newest.id}`} className="text-sm text-blue-600 hover:underline" data-testid={`form-open-${k}`}>{F.open}</Link>
                   {!retired && <May permission="content.write"><button type="button" onClick={() => void retire(newest)} className="text-sm text-gray-500 hover:text-red-600" data-testid={`form-retire-${k}`}>{F.retire}</button></May>}
                 </li>

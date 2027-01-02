@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ChevronDown, X } from 'lucide-react';
+import { useCommitOnLeave } from '@/hooks/useCommitOnLeave';
 import { useT } from '@/i18n/client';
 import { cn } from './cn';
 
@@ -128,6 +129,15 @@ export function Combobox({
     }
   }
 
+  // At the release of the press, not before: a list that stands in the page takes
+  // its height with it, and the button being pressed would move away.
+  const onBlur = useCommitOnLeave(() => {
+    setOpen(false);
+    // Leaving the field with half a name typed: show the pick again, if any.
+    if (value) setDraft(selectedName ?? '');
+    else if (keepPick) setDraft('');
+  });
+
   const showList = open && options.length > 0;
 
   return (
@@ -162,12 +172,7 @@ export function Combobox({
           }}
           // A second click into a field that already has the focus opens it again.
           onClick={() => setOpen(true)}
-          onBlur={() => {
-            setOpen(false);
-            // Leaving the field with half a name typed: show the pick again, if any.
-            if (value) setDraft(selectedName ?? '');
-            else if (keepPick) setDraft('');
-          }}
+          onBlur={onBlur}
           onChange={(e) => {
             setDraft(e.target.value);
             setOpen(true);

@@ -138,6 +138,7 @@ const messages: typeof en = {
       'evaluation.dueFinal': 'Die Abschlussbewertung für {menteeName} ist fällig — schreib sie jetzt.',
       'agreement.review': 'Dein neues Paar ist gestartet — bitte lies die Vereinbarung und nimm sie an.',
       'agreement.remind': 'Deine Mentoring-Vereinbarung wartet auf deine Zustimmung. Zuordnungen: {count}.',
+      'form.remind': 'Dein Programm hat Fragen an dich. Bitte beantworte sie in deinem Profil.',
       'programStep.nudge': 'Programmschritt: {title}',
       'programStep.todo': 'Neue Aufgabe aus deinem Programm: {title}',
       'programStep.content': 'Neuer Programminhalt zum Lesen: {title}',

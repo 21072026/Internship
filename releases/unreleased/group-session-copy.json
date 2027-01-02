@@ -1,0 +1,21 @@
+{
+  "bump": "minor",
+  "changelog": "**Group sessions: copy and mark the rest as attended** — a session can be created as a copy of an earlier one (everything but its date and link), the host marks everybody without a mark as present in one step (`PATCH /api/events/[id]/attendance` with `{ \"unmarked\": \"ATTENDED\" }`), and an administrator opens a participant's page from the list. The pages of a mentee (admin and mentor) list the group sessions they signed up for and whether they came (`GET /api/users/[id]/group-sessions`). Somebody who came without signing up can be added once attendance is open (`/api/events/[id]/walk-ins`).",
+  "notes": {
+    "en": [
+      "Group sessions: create the next one as a copy of an earlier session, and mark everybody who has no mark yet as attended in one step.",
+      "A mentee's page shows which group sessions they signed up for and whether they came.",
+      "Somebody who came to a group session without signing up can be added to its attendance."
+    ],
+    "tr": [
+      "Grup oturumları: yeni oturumu eskisinden kopyalayarak aç ve henüz işaretlenmemiş herkesi tek adımda katıldı olarak işaretle.",
+      "Mentee sayfası hangi grup oturumlarına kaydolduğunu ve katılıp katılmadığını gösteriyor.",
+      "Grup oturumuna kayıt olmadan gelen kişi katılım listesine eklenebiliyor."
+    ],
+    "de": [
+      "Gruppensitzungen: lege die nächste als Kopie einer früheren an und markiere alle ohne Eintrag in einem Schritt als anwesend.",
+      "Die Seite eines Mentees zeigt die angemeldeten Gruppensitzungen und die Teilnahme daran.",
+      "Wer ohne Anmeldung zu einer Gruppensitzung kam, lässt sich in die Teilnahme aufnehmen."
+    ]
+  }
+}

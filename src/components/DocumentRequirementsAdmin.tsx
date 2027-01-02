@@ -1,5 +1,6 @@
 'use client';
 
+import { keyFrom } from '@/lib/technicalKey';
 import { knownValue } from '@/lib/listUrlState';
 import { useListState } from '@/lib/useListState';
 import { useCallback, useEffect, useState } from 'react';
@@ -102,7 +103,7 @@ export function DocumentRequirementsAdmin() {
   const save = async (event: React.FormEvent) => {
     event.preventDefault(); setSaving(true); setError('');
     const body = {
-      orgId, key: form.key, labels: { en: form.en, tr: form.tr, de: form.de },
+      orgId, key: form.key.trim() || keyFrom(form.en, requirements.map((r) => r.key)) || keyFrom('document', requirements.map((r) => r.key)), labels: { en: form.en, tr: form.tr, de: form.de },
       appliesToStage: form.stage || null, appliesToRole: form.role || null,
       mandatory: form.mandatory, order: Number(form.order), active: form.active,
       approvalMode: form.approvalMode,
@@ -143,19 +144,18 @@ export function DocumentRequirementsAdmin() {
   const stageName = (key: string) => stages.find((stage) => stage.key === key)?.label || key;
 
   return <div className="mt-8 space-y-6" data-testid="document-requirements-admin">
-    <div className="flex flex-wrap items-end gap-3">
+    {orgs.length > 1 && <div className="flex flex-wrap items-end gap-3">
       <label className="text-sm font-medium text-gray-700 dark:text-gray-300">{d.organization}
         <select value={orgId} onChange={(e) => { setPage(1); setOrgId(e.target.value); }} className="mt-1 block rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm">
           {orgs.map((org) => <option key={org.id} value={org.id}>{org.name}</option>)}
         </select>
       </label>
-    </div>
+    </div>}
     {error && <p role="alert" className="rounded-lg bg-red-50 dark:bg-red-950/40 p-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
 
     <Card>
       <CardHeader><CardTitle>{d.configurationTitle}</CardTitle></CardHeader>
       <May permission="content.write"><form onSubmit={save} className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-5">
-        <Input label={d.key} required value={form.key} onChange={(e) => setForm({ ...form, key: e.target.value })} />
         <Input label={d.labelEn} lang="en" required value={form.en} onChange={(e) => setForm({ ...form, en: e.target.value })} />
         <Input label={d.labelTr} lang="tr" required value={form.tr} onChange={(e) => setForm({ ...form, tr: e.target.value })} />
         <Input label={d.labelDe} lang="de" required value={form.de} onChange={(e) => setForm({ ...form, de: e.target.value })} />
@@ -185,12 +185,17 @@ export function DocumentRequirementsAdmin() {
             <Button type="button" variant="outline" size="sm" disabled={form.steps.length >= MAX_REVIEW_STEPS} onClick={() => setForm({ ...form, steps: [...form.steps, { role: 'ADMIN', label: '' }] })} data-testid="requirement-add-step">{d.addStep}</Button>
           </fieldset>
         )}
-        <div className="md:col-span-3 flex gap-2"><Button type="submit" loading={saving}>{editingId ? d.save : d.add}</Button>{editingId && <Button type="button" variant="outline" onClick={() => { setEditingId(''); setForm(emptyForm); }}>{t.common.cancel}</Button>}</div>
+        <details className="md:col-span-3 text-sm">
+          <summary className="cursor-pointer text-gray-500">{t.common.technicalNames}</summary>
+          <p className="my-2 text-xs text-gray-500">{t.common.technicalHint}</p>
+          <div className="max-w-sm"><Input label={d.key} value={form.key} placeholder={keyFrom(form.en)} onChange={(e) => setForm({ ...form, key: e.target.value })} data-testid="requirement-key" /></div>
+        </details>
+        <div className="md:col-span-3 flex gap-2"><Button type="submit" data-testid="requirement-save" loading={saving}>{editingId ? d.save : d.add}</Button>{editingId && <Button type="button" variant="outline" onClick={() => { setEditingId(''); setForm(emptyForm); }}>{t.common.cancel}</Button>}</div>
       </form></May>
       <div className="divide-y divide-gray-100 dark:divide-gray-800">
         {requirements.length === 0 && <p className="py-4 text-sm text-gray-500">{d.noneConfigured}</p>}
         {requirements.map((requirement) => <div key={requirement.id} className="flex flex-wrap items-center gap-3 py-3">
-          <span className="font-medium text-gray-900 dark:text-gray-100">{requirement.labels[locale] || requirement.labels.en}</span><code className="text-xs text-gray-500">{requirement.key}</code>
+          <span className="font-medium text-gray-900 dark:text-gray-100">{requirement.labels[locale] || requirement.labels.en}</span>
           {requirement.appliesToStage && (stages.length === 0 || stages.some((stage) => stage.key === requirement.appliesToStage)
             ? <Badge variant="info">{stageName(requirement.appliesToStage)}</Badge>
             : <Badge variant="danger" data-testid={`requirement-stage-gone-${requirement.key}`}>{t.common.removedStage}: {requirement.appliesToStage}</Badge>)}

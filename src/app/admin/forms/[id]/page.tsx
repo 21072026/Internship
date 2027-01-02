@@ -18,8 +18,10 @@ import { attributeLabel } from '@/lib/orgAttributesRule';
 import { canFill, optionsWithoutPlace } from '@/lib/forms/attributeLink';
 import { canBeMatchable, FORM_FIELD_TYPES, type FormFieldType } from '@/lib/forms/schema';
 import { FORM_KEY_RE, liveVersion } from '@/lib/forms/definitionRule';
+import { firstText, keyFrom } from '@/lib/technicalKey';
 import { diffFields, missingLocales, proxyWarnings } from '@/lib/forms/builderRule';
 import { locales as FORM_LOCALES } from '@/i18n/config';
+import { localized, questionText } from '@/lib/forms/answerRule';
 import { FormFieldInput, type RenderedField } from '@/components/forms/FormFieldInput';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { RecordMissing } from '@/components/ui/RecordMissing';
@@ -38,13 +40,20 @@ import { useBasedSave } from '@/hooks/useBasedSave';
 
 type Loc = (typeof FORM_LOCALES)[number];
 type Text = Partial<Record<Loc, string>>;
+interface Option {
+  value: string;
+  labels: Text;
+  auto?: boolean;
+}
 interface Field {
   id?: string | null;
   key: string;
+  /** Not named by hand yet: the key follows the question's text until the first save. */
+  auto?: boolean;
   type: FormFieldType;
   labels: Text;
   helpText: Text;
-  options: { value: string; labels: Text }[];
+  options: Option[];
   required: boolean;
   matchable: boolean;
   attributeKey?: string | null;
@@ -63,6 +72,8 @@ interface FormDef {
 const CHOICE = (t: string) => t === 'SELECT' || t === 'MULTI_SELECT';
 /** The choices of a field as the options of a question, written the same in every language until someone translates them. */
 const asOptions = (a: ListAttribute) => a.options.map((o) => ({ value: o.slice(0, 80), labels: Object.fromEntries(FORM_LOCALES.map((l) => [l, o])) as Text }));
+/** An option without a text yet. */
+const newOption = (beside: readonly Option[]): Option => ({ value: keyFrom(`option_${beside.length + 1}`, beside.map((o) => o.value)), labels: {}, auto: true });
 /** Still the one empty option a new choice starts with. */
 const untouched = (f: Field) => f.options.every((o) => Object.keys(clean(o.labels)).length === 0);
 
@@ -103,6 +114,7 @@ const clean = (x: Text): Text => Object.fromEntries(Object.entries(x).filter(([,
 export default function FormBuilderPage() {
   const t = useT();
   const F = t.formsAdmin;
+  const locale = useLocale();
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
   const [form, setForm] = useState<FormDef | null>(null);
@@ -145,9 +157,14 @@ export default function FormBuilderPage() {
   }, [id, markSaved]);
   useEffect(() => { load(); }, [load]);
 
+  /** A question by its text; its technical name only while it has none. */
+  const nameOf = (key: string) => {
+    const field = fields.find((f) => f.key === key) ?? published?.find((f) => f.key === key);
+    return (field && questionText(field, locale)) || key;
+  };
   const errorText = (body: { code?: string; key?: string; fields?: { key: string }[] }) => {
     const tpl = F.errors[body.code as keyof typeof F.errors] ?? F.errors.generic;
-    return tpl.replace('{key}', body.key ?? '').replace('{keys}', (body.fields ?? []).map((f) => f.key).join(', '));
+    return tpl.replace('{key}', nameOf(body.key ?? '')).replace('{keys}', (body.fields ?? []).map((f) => nameOf(f.key)).join(', '));
   };
 
   const set = (i: number, patch: Partial<Field>) => setFields((fs) => fs.map((f, j) => (j === i ? { ...f, ...patch } : f)));
@@ -158,7 +175,21 @@ export default function FormBuilderPage() {
     [next[i], next[j]] = [next[j], next[i]];
     return next;
   });
-  const addField = (type: FormFieldType) => setFields((fs) => [...fs, { key: `field_${fs.length + 1}`, type, labels: {}, helpText: {}, options: CHOICE(type) ? [{ value: 'option_1', labels: {} }] : [], required: false, matchable: false }]);
+  const addField = (type: FormFieldType) =>
+    setFields((fs) => [...fs, { key: keyFrom(`field_${fs.length + 1}`, fs.map((f) => f.key)), auto: true, type, labels: {}, helpText: {}, options: CHOICE(type) ? [newOption([])] : [], required: false, matchable: false }]);
+  const label = (i: number, l: Loc, text: string) => setFields((fs) => fs.map((f, j) => {
+    if (j !== i) return f;
+    const labels = { ...f.labels, [l]: text };
+    return { ...f, labels, ...(f.auto && { key: keyFrom(firstText(labels), fs.filter((_, k) => k !== i).map((x) => x.key)) || f.key }) };
+  }));
+  const optionLabel = (i: number, oi: number, l: Loc, text: string) => setFields((fs) => fs.map((f, j) => (j !== i ? f : {
+    ...f,
+    options: f.options.map((o, k) => {
+      if (k !== oi) return o;
+      const labels = { ...o.labels, [l]: text };
+      return { ...o, labels, ...(o.auto && { value: keyFrom(firstText(labels), f.options.filter((_, n) => n !== oi).map((x) => x.value)) || o.value }) };
+    }),
+  })));
 
   const payload = () => ({
     fields: fields.map((f) => ({
@@ -211,7 +242,7 @@ export default function FormBuilderPage() {
   const diff = useMemo(() => {
     if (!published) return null;
     const changes = diffFields(published, payload().fields);
-    const keys = (c: 'added' | 'removed' | 'changed') => changes.filter((x) => x.change === c).map((x) => x.key);
+    const keys = (c: 'added' | 'removed' | 'changed') => changes.filter((x) => x.change === c).map((x) => nameOf(x.key));
     return { added: keys('added'), removed: keys('removed'), changed: keys('changed') };
   }, [published, fields]); // eslint-disable-line react-hooks/exhaustive-deps
   // The same list the server refuses a publish over (missing_locales).
@@ -240,9 +271,6 @@ export default function FormBuilderPage() {
             <Card key={`${f.id ?? 'new'}-${i}`} data-testid={`builder-field-${i}`}>
               <div className="mb-3 flex flex-wrap items-end gap-2">
                 <div className="min-w-[10rem] flex-1">
-                  <Input label={F.fieldKey} value={f.key} pattern={FORM_KEY_RE.source} onChange={(e) => set(i, { key: e.target.value.trim() })} id={`builder-key-${i}`} data-testid={`builder-key-${i}`} disabled={!!f.id && isPublished} />
-                </div>
-                <div className="min-w-[10rem] flex-1">
                   <Select label={F.fieldType} value={f.type} onChange={(e) => set(i, { type: e.target.value as FormFieldType, matchable: false, attributeKey: null })} options={FORM_FIELD_TYPES.map((x) => ({ value: x, label: F.types[x] }))} disabled={!!f.id && isPublished} data-testid={`builder-type-${i}`} />
                 </div>
                 <May permission="content.write"><button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={F.moveUp} className="p-2 text-gray-400 hover:text-blue-600 disabled:opacity-30"><ArrowUp className="h-4 w-4" /></button>
@@ -251,7 +279,7 @@ export default function FormBuilderPage() {
               </div>
               <div className="grid gap-2 sm:grid-cols-3">
                 {FORM_LOCALES.map((l) => (
-                  <Input key={l} label={F.label.replace('{locale}', l.toUpperCase())} value={f.labels[l] ?? ''} maxLength={500} onChange={(e) => set(i, { labels: { ...f.labels, [l]: e.target.value } })} id={`builder-label-${i}-${l}`} data-testid={`builder-label-${i}-${l}`} />
+                  <Input key={l} label={F.label.replace('{locale}', l.toUpperCase())} value={f.labels[l] ?? ''} maxLength={500} onChange={(e) => label(i, l, e.target.value)} id={`builder-label-${i}-${l}`} data-testid={`builder-label-${i}-${l}`} />
                 ))}
                 {FORM_LOCALES.map((l) => (
                   <Input key={`h-${l}`} id={`builder-help-${i}-${l}`} label={F.help.replace('{locale}', l.toUpperCase())} value={f.helpText[l] ?? ''} maxLength={500} onChange={(e) => set(i, { helpText: { ...f.helpText, [l]: e.target.value } })} />
@@ -266,14 +294,16 @@ export default function FormBuilderPage() {
                 <div className="mt-3 space-y-2">
                   <p className="text-sm font-medium text-gray-700 dark:text-gray-200">{F.options}</p>
                   {f.options.map((o, oi) => (
-                    <div key={oi} className="grid gap-2 sm:grid-cols-4">
-                      <Input label={F.optionValue} value={o.value} onChange={(e) => set(i, { options: f.options.map((x, k) => (k === oi ? { ...x, value: e.target.value.trim() } : x)) })} id={`builder-option-${i}-${oi}-value`} data-testid={`builder-option-${i}-${oi}-value`} />
+                    <div key={oi} className="flex items-end gap-2">
+                      <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-3">
                       {FORM_LOCALES.map((l) => (
-                        <Input key={l} label={F.optionLabel.replace('{locale}', l.toUpperCase())} value={o.labels[l] ?? ''} onChange={(e) => set(i, { options: f.options.map((x, k) => (k === oi ? { ...x, labels: { ...x.labels, [l]: e.target.value } } : x)) })} id={`builder-option-${i}-${oi}-${l}`} data-testid={`builder-option-${i}-${oi}-${l}`} />
+                        <Input key={l} label={F.optionLabel.replace('{locale}', l.toUpperCase())} value={o.labels[l] ?? ''} onChange={(e) => optionLabel(i, oi, l, e.target.value)} id={`builder-option-${i}-${oi}-${l}`} data-testid={`builder-option-${i}-${oi}-${l}`} />
                       ))}
+                      </div>
+                      <May permission="content.write"><button type="button" onClick={() => set(i, { options: f.options.filter((_, k) => k !== oi) })} disabled={f.options.length === 1} aria-label={F.removeOption} className="p-2 text-gray-400 hover:text-red-600 disabled:opacity-30" data-testid={`builder-remove-option-${i}-${oi}`}><Trash2 className="h-4 w-4" aria-hidden /></button></May>
                     </div>
                   ))}
-                  <May permission="content.write"><Button type="button" size="sm" variant="outline" onClick={() => set(i, { options: [...f.options, { value: `option_${f.options.length + 1}`, labels: {} }] })} data-testid={`builder-add-option-${i}`}>{F.addOption}</Button></May>
+                  <May permission="content.write"><Button type="button" size="sm" variant="outline" onClick={() => set(i, { options: [...f.options, newOption(f.options)] })} data-testid={`builder-add-option-${i}`}>{F.addOption}</Button></May>
                 </div>
               )}
               <div className="mt-3 flex flex-wrap gap-4 text-sm text-gray-700 dark:text-gray-200">
@@ -284,6 +314,16 @@ export default function FormBuilderPage() {
                 </label>
               </div>
               {!canBeMatchable(f) && <p className="mt-1 text-xs text-gray-500">{F.matchableText}</p>}
+              <details className="mt-3 text-sm">
+                <summary className="cursor-pointer text-gray-500" data-testid={`builder-technical-${i}`}>{t.common.technicalNames}</summary>
+                <p className="my-2 text-xs text-gray-500">{t.common.technicalHint}</p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <Input label={F.fieldKey} value={f.key} pattern={FORM_KEY_RE.source} onChange={(e) => set(i, { key: e.target.value.trim(), auto: false })} id={`builder-key-${i}`} data-testid={`builder-key-${i}`} disabled={!!f.id && isPublished} />
+                  {CHOICE(f.type) && f.options.map((o, oi) => (
+                    <Input key={oi} label={`${F.optionValue}: ${localized(o.labels, locale) || oi + 1}`} value={o.value} onChange={(e) => set(i, { options: f.options.map((x, k) => (k === oi ? { ...x, value: e.target.value.trim(), auto: false } : x)) })} id={`builder-option-${i}-${oi}-value`} data-testid={`builder-option-${i}-${oi}-value`} />
+                  ))}
+                </div>
+              </details>
               <FillsField field={f} index={i} of={attributes} onChange={(patch) => set(i, patch)} />
             </Card>
           ))}
@@ -295,7 +335,7 @@ export default function FormBuilderPage() {
           </Card></May>
           {untranslated.length > 0 && (
             <p className="text-sm text-amber-700 dark:text-amber-400" data-testid="builder-missing-locales">
-              {F.missingLocales.replace('{fields}', untranslated.map((m) => `${m.key} (${m.locales.map((l) => l.toUpperCase()).join(', ')})`).join('; '))}
+              {F.missingLocales.replace('{fields}', untranslated.map((m) => `${nameOf(m.key)} (${m.locales.map((l) => l.toUpperCase()).join(', ')})`).join('; '))}
             </p>
           )}
           {message && <p role={message.ok ? 'status' : 'alert'} className={message.ok ? 'text-sm text-green-700' : 'text-sm text-red-600'} data-testid="builder-message">{message.text}</p>}

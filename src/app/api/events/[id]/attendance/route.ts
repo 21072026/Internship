@@ -12,7 +12,7 @@ import { eventActor, visibleEventsWhere } from '@/lib/groupEvents';
 import { z } from 'zod';
 
 // PATCH — the host (or an admin) records who turned up (#1856), one person at a
-// time, in #2014's vocabulary. Lives on the EventRegistration row; `null`
+// time or everybody not marked yet as present, in #2014's vocabulary. Lives on the EventRegistration row; `null`
 // clears a mistaken mark. The registrant reads it back on their own event card.
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   return withRequestScope(request, async () => {
@@ -24,7 +24,6 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const actor = await eventActor(session.user, orgId);
     const parsed = attendanceSchema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ error: 'Invalid request', code: 'validation_failed', details: z.flattenError(parsed.error) }, { status: 400 });
-    const { userId, attendance } = parsed.data;
     const { id } = await params;
 
     return withTenantScope(session, async () => {
@@ -38,6 +37,14 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       if (!event || !canManageEvent(actor, event)) return NextResponse.json({ error: 'Not found', code: 'not_found' }, { status: 404 });
       if (!attendanceOpen(event, new Date())) return NextResponse.json({ error: 'Attendance opens when the session starts', code: 'attendance_not_open' }, { status: 409 });
       const now = new Date();
+      if ('unmarked' in parsed.data) {
+        const marked = await prisma.eventRegistration.updateMany({
+          where: { eventId: id, state: 'REGISTERED', attendance: null },
+          data: { attendance: 'ATTENDED', attendedAt: now, attendanceRecordedById: actor.userId },
+        });
+        return NextResponse.json({ marked: marked.count });
+      }
+      const { userId, attendance } = parsed.data;
       const done = await prisma.eventRegistration.updateMany({
         where: { eventId: id, userId },
         data: {

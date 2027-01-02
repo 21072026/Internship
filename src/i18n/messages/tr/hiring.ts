@@ -67,7 +67,7 @@ const messages: typeof en = {
     applications: 'Başvurular', newApplications: '{n} yeni',
     statuses: { DRAFT: 'Taslak', OPEN: 'Açık', ON_HOLD: 'Beklemede', FILLED: 'Doldu', CANCELLED: 'İptal edildi' },
     filters: { searchPlaceholder: 'İş taleplerinde ara...', allCompanies: 'Tüm şirketler', allStatuses: 'Tüm durumlar' },
-    screening: { title: 'Ön eleme soruları', hint: 'Adayların başvururken yanıtladığı en fazla 8 soru.', add: 'Soru ekle', remove: 'Kaldır', type: 'Yanıt türü', types: { TEXT: 'Metin', BOOLEAN: 'Evet / hayır', SELECT: 'Seçenek' }, labelEn: 'Soru (EN)', labelTr: 'Soru (TR)', labelDe: 'Soru (DE)', options: 'Seçenekler (virgülle ayrılmış)', required: 'Zorunlu' },
+    screening: { title: 'Ön eleme soruları', hint: 'Adayların başvururken yanıtladığı en fazla 8 soru.', add: 'Soru ekle', remove: 'Kaldır', type: 'Yanıt türü', types: { TEXT: 'Metin', BOOLEAN: 'Evet / hayır', SELECT: 'Seçenek' }, labelEn: 'Soru (EN)', labelTr: 'Soru (TR)', labelDe: 'Soru (DE)', options: 'Seçenekler, her satıra bir tane', required: 'Zorunlu' },
     validation: { companyRequired: 'Bir şirket seç', filledExceedsOpenings: 'Dolan kontenjan toplam kontenjanı aşamaz', requiredSkillsInvalid: 'Geçerli yetkinlikler gir', ownerInvalid: 'Bu şirketten aktif bir kullanıcı seç', companyNotVerified: 'Şirketiniz henüz doğrulanmadı. O zamana kadar taslak olarak kaydedin.' },
     errors: { loadFailed: 'İş talepleri yüklenemedi.', saveFailed: 'İş talebi kaydedilemedi.' },
   },
