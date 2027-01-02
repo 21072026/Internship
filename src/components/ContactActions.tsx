@@ -11,7 +11,8 @@ import { useLocale, useT } from '@/i18n/client';
 import { useToast } from '@/components/ui/Toast';
 import { apiErrorMessage } from '@/lib/apiErrorMessage';
 import { stageAdvanceFrom, useStageAdvanceToast, type StageAdvance } from '@/components/useStageAdvanceToast';
-import { FollowUpFields, localDayFromToday, type FollowUpValue } from '@/components/FollowUpFields';
+import { FollowUpFields, type FollowUpValue } from '@/components/FollowUpFields';
+import { localDayFromToday } from '@/lib/localDay';
 import { followUpNoteMissing } from '@/lib/leadHandoffRule';
 import { parseNextActionDate, parseNextActionTime } from '@/lib/nextActionRule';
 

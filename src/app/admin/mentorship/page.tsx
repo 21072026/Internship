@@ -262,7 +262,13 @@ export default function MentorshipPage() {
   // offer the change instead of only reporting the wall (#2289).
   const [assignBlocked, setAssignBlocked] = useState<{ relationId: string; mentorName: string | null } | null>(null);
 
-  useListScroll(!loading);
+  // Who waits for a mentor stands above the list. The list is shown once that is
+  // read, or the queue would push it down under the pointer.
+  const [queueRead, setQueueRead] = useState(false);
+  const markQueueRead = useCallback(() => setQueueRead(true), []);
+  const mayReadQueue = useMay('program.read');
+  const listReady = queueRead || !mayReadQueue || !wholeOrg;
+  useListScroll(!loading && listReady);
 
   // Health of the active pairs on this page (#1904) — one batched read.
   const health = useRelationHealth(relations.filter((r) => r.status === 'ACTIVE').map((r) => r.id));
@@ -591,7 +597,7 @@ export default function MentorshipPage() {
         <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>
       )}
 
-      <May permission="program.read" wholeOrg><MentorshipRequestQueue mentors={mentors} onApproved={() => fetchRelations()} /></May>
+      <May permission="program.read" wholeOrg><MentorshipRequestQueue mentors={mentors} onApproved={() => fetchRelations()} onRead={markQueueRead} /></May>
 
       {/* Create Modal */}
       {showForm && (
@@ -813,8 +819,8 @@ export default function MentorshipPage() {
         onCancel={() => setPendingConfirm(null)}
       />
 
-      <May permission="analytics.read" wholeOrg><DoubledMentors rows={relations} /></May>
-
+      {!listReady && <Card><SkeletonRows rows={6} /></Card>}
+      <div hidden={!listReady}>
       {/* Search + status filter */}
       <div className="flex flex-wrap items-center gap-2 mb-4">
         {STATUS_FILTERS.map((sf) => (
@@ -911,6 +917,8 @@ export default function MentorshipPage() {
           }
         />
       </div>
+
+      <May permission="analytics.read" wholeOrg><DoubledMentors rows={relations} /></May>
 
       {/* Relations */}
       {loading ? (
@@ -1072,6 +1080,7 @@ export default function MentorshipPage() {
         </div>
         );
       })()}
+      </div>
     </div>
   );
 }

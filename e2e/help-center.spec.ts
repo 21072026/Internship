@@ -58,6 +58,18 @@ test('a mentor switches between the own guide and the mentee guide; a mentee get
     await page.getByTestId('help-guides').getByRole('link', { name: 'Mentee' }).click();
     await expect(page.getByTestId('help-weekly-report')).toBeVisible();
 
+    // The search looks through every guide the reader has, this one or not.
+    await page.getByTestId('help-search-input').fill('weekly report');
+    await page.getByTestId('help-search-input').press('Enter');
+    await page.waitForURL((u) => u.searchParams.get('q') === 'weekly report');
+    await expect(page.getByTestId('help-results')).toContainText('weekly report', { ignoreCase: true });
+    await expect(page.getByTestId('help-contents')).toHaveCount(0);
+    await page.getByTestId('help-hit-weekly-report').getByRole('link').first().click();
+    await page.waitForURL((u) => u.searchParams.get('guide') === 'mentee' && u.hash === '#weekly-report');
+    await expect(page.getByTestId('help-weekly-report')).toBeVisible();
+    await gotoSettled(page, '/help?q=zzqq');
+    await expect(page.getByTestId('help-results')).toContainText('Nothing in the help');
+
     await signInAndSettle(page, mentee, PW, '/portal');
     await gotoSettled(page, '/help');
     await expect(page.getByTestId('help-weekly-report')).toBeVisible();

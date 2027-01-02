@@ -485,10 +485,6 @@
       "count": 7,
       "reason": "Every flagged read/write runs after loadAuthorized(), which fetches the offer with withinTenant({ id }, tenantWhere(session)) and 404s another org's id; the compensation/letter/accept-record findUniques, the guarded updateMany, the findUniqueOrThrow re-reads and the field-edit update all key on that same tenant-checked id, and the AuditLog findMany filters targetId = that offer id (cuid) with action 'offer.*'."
     },
-    "src/app/api/onboarding/route.ts": {
-      "count": 2,
-      "reason": "Both User.findUnique calls key on `id` destructured from session.user, i.e. the caller's own row."
-    },
     "src/app/api/portal/requisitions/[id]/route.ts": {
       "count": 1,
       "reason": "The extra screeningQuestions findUnique keys on job.id, where job was just fetched with visibleJobsWhere(orgId) (orgId = resolveOrgId(session)) and 404s when absent."

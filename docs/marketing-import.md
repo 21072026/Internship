@@ -437,7 +437,10 @@ under `--apply`").
   runs against it. That is as far as a contributor ever goes: a run against production or
   the shared preview is an operator action ([`DATA_ACCESS_POLICY.md`](DATA_ACCESS_POLICY.md),
   rules 1, 2 and 5).
-- **Take a backup first.** There is no un-import. An `--apply` writes ordinary `Company`,
+- **Take a backup first.** Only what an import ADDED can be taken back: for a day, the screen's
+  "Undo this import" removes the new companies and their leads that nobody has worked with since
+  (`src/lib/marketingImportUndo.ts`). What it changed on an existing company, and a CLI run, have
+  no undo. An `--apply` writes ordinary `Company`,
   `User`, `MentorshipRelation` and `StatusChange` rows, and the only complete way back is a
   restore — which also throws away everything else written since the dump. So take a fresh
   dump right before the first `--apply` against a shared database and write down which one
@@ -712,7 +715,7 @@ order; stop at the first one that does not hold.
 - [ ] A **fresh dump taken right before the first Apply** and its path written down — on the
       app server, `infra/backup-db.sh --env prod` with the production `DATABASE_URL`, then
       `cat /var/backups/internship-crm/.last-prod` ([`disaster-recovery.md`](disaster-recovery.md)).
-      There is no un-import; that dump is the way back. Dumps are pruned after `KEEP_DAYS`
+      For changes to existing companies that dump is the only way back. Dumps are pruned after `KEEP_DAYS`
       (default 7), so if the cutover might need undoing later than that, say so to whoever owns
       the server before starting.
 

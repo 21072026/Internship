@@ -13,9 +13,14 @@ import { useT } from '@/i18n/client';
 const PART = 25;
 
 /** The wrong file: takes back whoever the import created and nobody has worked with since. */
-export function UndoImport({ ids, onUndone }: { ids: string[]; onUndone: (result: { removed: number; kept: number }) => void }) {
+export function UndoImport({ ids, onUndone, companies = false }: {
+  ids: string[];
+  onUndone: (result: { removed: number; kept: number }) => void;
+  /** The ids are companies of a marketing import; their leads go with them. */
+  companies?: boolean;
+}) {
   const t = useT();
-  const s = t.peopleImport;
+  const s = { undoAction: t.peopleImport.undoAction, ...(companies ? t.peopleImport.marketingImport.undo : { hint: t.peopleImport.undoHint, confirm: t.peopleImport.undoConfirm }) };
   const confirm = useConfirm();
   const [busy, setBusy] = useState(false);
   const [rest, setRest] = useState(ids);
@@ -23,13 +28,13 @@ export function UndoImport({ ids, onUndone }: { ids: string[]; onUndone: (result
   const [error, setError] = useState('');
 
   async function undo() {
-    if (!(await confirm({ message: interpolate(s.undoConfirm, { n: String(rest.length) }), confirmLabel: s.undoAction, danger: true }))) return;
+    if (!(await confirm({ message: interpolate(s.confirm, { n: String(rest.length) }), confirmLabel: s.undoAction, danger: true }))) return;
     setBusy(true);
     setError('');
     let left = rest;
     const total = { ...sum };
     while (left.length > 0) {
-      const res = await sendRequest('/api/admin/import/undo', {
+      const res = await sendRequest(companies ? '/api/admin/import/marketing-accounts/undo' : '/api/admin/import/undo', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ids: left.slice(0, PART) }),
@@ -51,7 +56,7 @@ export function UndoImport({ ids, onUndone }: { ids: string[]; onUndone: (result
 
   return (
     <div className="mt-3 border-t border-gray-200 pt-3 dark:border-gray-700">
-      <p className="text-sm text-gray-600 dark:text-gray-400">{s.undoHint}</p>
+      <p className="text-sm text-gray-600 dark:text-gray-400">{s.hint}</p>
       <Button type="button" size="sm" variant="outline" className="mt-2" loading={busy} onClick={() => void undo()} data-testid="import-undo">
         <Undo2 className="h-4 w-4" aria-hidden="true" />{s.undoAction}
       </Button>

@@ -11,7 +11,8 @@ import { loadJson, type LoadState } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { formatDate } from '@/lib/relativeTime';
 import { handoffNoteMissing, type HandoffAction } from '@/lib/leadHandoffRule';
-import { FollowUpFields, localDayFromToday } from '@/components/FollowUpFields';
+import { FollowUpFields } from '@/components/FollowUpFields';
+import { localDayFromToday } from '@/lib/localDay';
 import { FollowUpImagePicker, useFollowUpImageDrafts } from '@/components/FollowUpImages';
 import { interpolate } from '@/lib/interpolate';
 

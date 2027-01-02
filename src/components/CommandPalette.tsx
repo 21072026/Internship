@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { Building2, FileText, HelpCircle, Keyboard, Mail, MessageSquare, Search, Settings, Sun, User as UserIcon, type LucideIcon } from 'lucide-react';
+import { Building2, FileText, HelpCircle, Keyboard, ListChecks, Mail, MessageSquare, Search, Settings, Sun, User as UserIcon, type LucideIcon } from 'lucide-react';
 import { useT } from '@/i18n/client';
 import { useModalFocus } from '@/components/ui/useModalFocus';
 import { ShortcutsSheet } from '@/components/ShortcutsSheet';
@@ -13,6 +13,7 @@ import { isMacPlatform, isTypingTarget, readSingleKeyShortcutsEnabled, writeSing
 import { THEME_CYCLE, applyTheme, readStoredTheme } from '@/lib/theme';
 import { loadJson } from '@/lib/loadJson';
 import { matchesSearch } from '@/lib/searchText';
+import { findNavLinks } from '@/lib/navSearch';
 import { helpHrefFrom } from '@/lib/helpHref';
 import { useRecentRecords } from '@/lib/useRecentRecords';
 
@@ -64,6 +65,7 @@ export function CommandPalette({
   superAdmin = false,
   operator = false,
   adminTier,
+  words,
 }: {
   role: NavRole;
   capabilities?: readonly VerticalCapability[];
@@ -73,6 +75,8 @@ export function CommandPalette({
   operator?: boolean;
   /** An ADMIN's tier: a narrower one loses the destinations it cannot open. */
   adminTier?: AdminTier | null;
+  /** The other words an admin page is found by; from the layout, so that no other shell ships them. */
+  words?: Readonly<Record<string, string>>;
 }) {
   const t = useT();
   const router = useRouter();
@@ -207,6 +211,7 @@ export function CommandPalette({
     } else if (role === 'MENTOR') {
       list.push({ key: 'action-invite', group: 'actions', label: t.commandPalette.actions.invite, icon: Mail, href: '/mentor/invite' });
     }
+    list.push({ key: 'action-todo', group: 'actions', label: t.commandPalette.actions.addTodo, icon: ListChecks, href: '/todos?new=todo' });
     list.push({ key: 'action-messages', group: 'actions', label: t.commandPalette.actions.messages, icon: MessageSquare, href: '/messages' });
     list.push({ key: 'action-help', group: 'actions', label: t.accountChrome.help, icon: HelpCircle, href: helpHrefFrom(pathname) });
     list.push({ key: 'action-theme', group: 'actions', label: t.commandPalette.actions.toggleTheme, icon: Sun, run: cycleTheme });
@@ -228,9 +233,8 @@ export function CommandPalette({
     const baseLinks = capabilities
       ? visibleNavLinks(navLinksForRole(role), capabilities, audience)
       : navLinksForRole(role).filter((l) => navAudienceAllows(l, audience));
-    const links = baseLinks
-      .map((l) => ({ link: l, label: navLabels[l.key] ?? l.key }))
-      .filter(({ label }) => matches(label));
+    const links = findNavLinks(baseLinks, needle, (l) => [navLabels[l.key] ?? l.key], words)
+      .map((l) => ({ link: l, label: navLabels[l.key] ?? l.key }));
     const goTo: PaletteOption[] = (needle ? links : links.slice(0, GOTO_PREVIEW)).map(({ link, label }) => ({
       key: `goto-${link.href.replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '')}`,
       group: 'goTo',
@@ -270,8 +274,25 @@ export function CommandPalette({
       }]
       : [];
 
-    return [...before, ...goTo, ...hits, ...actions.filter((a) => matches(a.label)), ...inSettings];
-  }, [q, loading, t.commandPalette, role, navLabels, recent, users, companies, records, actions, t.search, capabilities, superAdmin, operator, adminTier]);
+    // More than one word may be a to-do of one's own: it opens the list with them in the box.
+    const asTodo: PaletteOption[] = /\S\s+\S/.test(needle) && !loading
+      ? [{
+        key: 'todo-from-text', group: 'actions', label: t.commandPalette.actions.todoFromText.replace('{q}', () => needle),
+        icon: ListChecks, href: `/todos?new=todo&title=${encodeURIComponent(needle)}`,
+      }]
+      : [];
+
+    // An admin's palette already ends in the settings search; for the others one word that
+    // finds nothing says so.
+    const inHelp: PaletteOption[] = needle.length >= 3 && !loading && (role === 'ADMIN' || asTodo.length > 0)
+      ? [{
+        key: 'search-help', group: 'actions', label: t.commandPalette.actions.searchHelp.replace('{q}', () => needle),
+        icon: HelpCircle, href: `/help?q=${encodeURIComponent(needle)}`,
+      }]
+      : [];
+
+    return [...before, ...goTo, ...hits, ...actions.filter((a) => matches(a.label)), ...inSettings, ...inHelp, ...asTodo];
+  }, [q, loading, t.commandPalette, role, navLabels, recent, users, companies, records, actions, t.search, capabilities, superAdmin, operator, adminTier, words]);
 
   // Reset the cursor whenever the candidate set changes shape, so the highlight
   // can never point past the end of the list.

@@ -315,6 +315,7 @@ test('a due date orders the list, today is not late, and the team list keeps the
     await expect(page.getByTestId(`todo-due-${byTitle.get(undated)}`)).toHaveCount(0);
     // And the counter tile counts exactly the one that is late.
     await expect(page.getByTestId('todo-overdue-count')).toHaveAttribute('data-overdue-count', '1');
+    await expect(page.getByTestId('todo-today-count')).toContainText('1');
     // The list itself is in the order the API returned.
     await expect(page.getByTestId('todo-list').locator('li').first()).toContainText(late);
 
@@ -351,6 +352,9 @@ test('a due date orders the list, today is not late, and the team list keeps the
     await page.reload();
     await expect(page.getByTestId('team-todo-list')).toContainText(given);
     await page.getByTestId('team-todo-search').fill('nobody at all');
+    await expect(page.getByTestId('empty-no-matches')).toBeVisible();
+    await page.getByTestId('team-todo-search').fill('');
+    await page.getByTestId('team-todo-show-today').click();
     await expect(page.getByTestId('empty-no-matches')).toBeVisible();
   } finally {
     await prisma.projectTask.deleteMany({ where: { assigneeId: { in: [mentor.id, mentee.id] } } });

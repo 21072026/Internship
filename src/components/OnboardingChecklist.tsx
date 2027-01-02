@@ -4,8 +4,8 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { CheckCircle2, Circle, X, Rocket, HelpCircle } from 'lucide-react';
 import { useT } from '@/i18n/client';
+import type { OnboardingState } from '@/lib/onboardingSteps';
 
-interface Step { key: string; done: boolean; href: string; optional?: boolean; guideKey?: string }
 
 // Role-aware first-run checklist shown on the dashboard. Hides itself when all
 // required steps are done or the user dismisses it.
@@ -15,35 +15,24 @@ interface Step { key: string; done: boolean; href: string; optional?: boolean; g
 // next one — and anyone helping a programme owner can see where they are.
 // `done` deliberately stays derived from real rows by the API; nothing here
 // records "I clicked it".
-export function OnboardingChecklist() {
+// The steps come with the page (`<Onboarding>`): read afterwards, the card pushed
+// the whole dashboard down under the pointer.
+export function OnboardingChecklist({ role, steps, dismissed: closed }: OnboardingState) {
   const t = useT();
-  const [steps, setSteps] = useState<Step[] | null>(null);
-  const [role, setRole] = useState('');
-  const [dismissed, setDismissed] = useState(true);
+  const [dismissed, setDismissed] = useState(closed);
   const [openGuide, setOpenGuide] = useState<string | null>(null);
   const [showDone, setShowDone] = useState(false);
 
   useEffect(() => {
-    fetch('/api/onboarding')
-      .then((r) => r.json())
-      .then((d) => {
-        setSteps(d.steps ?? []);
-        setRole(d.role ?? '');
-        // The server is the source of truth. The localStorage read stays as an
-        // optimistic default so a browser that dismissed the card before this
-        // shipped — or while the write failed offline — keeps it closed; it can
-        // only ever hide the card, never re-open one the server closed.
-        // A browser that refuses storage must not cost a new account its first steps.
-        let locallyDismissed = false;
-        try {
-          locallyDismissed = localStorage.getItem(`onboarding-dismissed-${d.role}`) === '1';
-        } catch {}
-        setDismissed(Boolean(d.dismissed) || locallyDismissed);
-      })
-      .catch(() => setSteps([]));
-  }, []);
+    // The server is the source of truth. The localStorage read covers a browser that
+    // closed the card while the write failed offline; it can only ever hide the card.
+    // A browser that refuses storage must not cost a new account its first steps.
+    try {
+      if (localStorage.getItem(`onboarding-dismissed-${role}`) === '1') setDismissed(true);
+    } catch {}
+  }, [role]);
 
-  if (!steps || steps.length === 0 || dismissed) return null;
+  if (steps.length === 0 || dismissed) return null;
   // Only required steps decide completion — an optional step (e.g. the mentor's
   // "schedule a meeting") must never keep the checklist open forever.
   const allDone = steps.filter((s) => !s.optional).every((s) => s.done);

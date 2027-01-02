@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import { getServerSession } from 'next-auth';
 import { redirect } from 'next/navigation';
-import { OnboardingChecklist } from '@/components/OnboardingChecklist';
+import { Onboarding } from '@/components/Onboarding';
 import { UpcomingMeetingBanner } from '@/components/UpcomingMeetingBanner';
 import { UpcomingMeetings } from '@/components/UpcomingMeetings';
 import { MentorshipRequestPanel } from '@/components/MentorshipRequestPanel';
@@ -128,7 +128,7 @@ async function PortalDashboard({
 
   return (
     <div>
-      <OnboardingChecklist />
+      <Onboarding session={session} />
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
           {t.portal.welcome}, {session.user.name}!

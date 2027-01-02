@@ -49,7 +49,8 @@ interface OrphanPayload {
  * a live token takes the account out of the sweep for as long as it lasts
  * (clause 7 of `src/lib/orphanApplicant.ts`), and the row says so afterwards.
  */
-export function OrphanApplicantsPanel() {
+/** `expected`: this product has such accounts; without them the card appears only if some are found after all. */
+export function OrphanApplicantsPanel({ expected }: { expected: boolean }) {
   const t = useT();
   const o = t.orphanApplicants;
   const [data, setData] = useState<OrphanPayload | null>(null);
@@ -102,7 +103,7 @@ export function OrphanApplicantsPanel() {
   };
 
   // A product without the public application form has no such accounts.
-  if (!loading && !failed && data && !data.applies) return null;
+  if (!failed && (data ? !data.applies : !expected)) return null;
 
   return (
     <section className="mt-10" data-testid="orphan-applicants">

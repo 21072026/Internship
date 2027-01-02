@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ListChecks, Plus } from 'lucide-react';
 import { Card, CardTitle } from '@/components/ui/Card';
+import { QuickDays } from '@/components/ui/QuickDays';
 import { Button } from '@/components/ui/Button';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { TodoRow, type Todo } from '@/components/todos/TodoRow';
@@ -114,6 +115,7 @@ export function LeadTodosCard({ relationId, todos, canAdd }: { relationId: strin
             <Plus className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
             {t.todos.add}
           </Button>
+          {title.trim() && <QuickDays value={due} onPick={setDue} testId="lead-todo" className="w-full" />}
         </form>
       )}
       {error && <p role="alert" className="mt-2 text-xs text-red-600" data-testid="lead-todo-error">{error}</p>}

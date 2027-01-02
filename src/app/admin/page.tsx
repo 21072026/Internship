@@ -1,5 +1,5 @@
 import { getServerSession } from 'next-auth';
-import { OnboardingChecklist } from '@/components/OnboardingChecklist';
+import { Onboarding } from '@/components/Onboarding';
 import { UpcomingMeetingBanner } from '@/components/UpcomingMeetingBanner';
 import type { Session } from 'next-auth';
 import { authOptions } from '@/lib/auth';
@@ -279,7 +279,7 @@ async function AdminDashboard() {
       {/* A customer waiting for an answer comes before the setup steps. */}
       {waiting && <WaitingInquiries t={t.dashboard} count={waiting.count} oldest={waiting.oldest} />}
       {sampleOrgId && stats.sampleCount > 0 && <SampleProgram t={t.firstRun} orgId={sampleOrgId} loaded />}
-      {!firstRun && <May permission="org.settings.write"><OnboardingChecklist /></May>}
+      {!firstRun && session && <May permission="org.settings.write"><Onboarding session={session} /></May>}
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{t.dashboard.title}</h1>
         <p className="text-gray-500 mt-1">{t.dashboard.subtitle}</p>
@@ -350,7 +350,7 @@ async function AdminDashboard() {
       {firstRun && <May permission="org.settings.write"><FirstRunPanel t={t.firstRun} invited={invited} sales={!hasMentorship} community={community} sampleOrgId={stats.sampleCount === 0 ? sampleOrgId : null} /></May>}
       {/* On a new tenant the three steps come first; the longer list of
           settings follows them instead of being a second "start here" on top. */}
-      {firstRun && <May permission="org.settings.write"><OnboardingChecklist /></May>}
+      {firstRun && session && <May permission="org.settings.write"><Onboarding session={session} /></May>}
 
       {/* Pipeline distribution, and the lists below: empty on a brand-new
           tenant, where the first-run panel above stands in for them. An org

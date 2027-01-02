@@ -88,7 +88,6 @@ export default function AdminSupportReportsPage() {
   return (
     <div>
       <div className="mb-1 flex items-center gap-2">
-        <Bug className="h-6 w-6 text-blue-600" aria-hidden="true" />
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{a.title}</h1>
       </div>
       <p className="mb-6 text-gray-500">{a.subtitle}</p>

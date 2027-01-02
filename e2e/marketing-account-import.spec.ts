@@ -295,6 +295,54 @@ test('a contact export of another CRM: names in two columns, the owner by name, 
   }
 });
 
+test('an import is taken back: new companies go with their leads, one that was worked with stays', async ({ page }) => {
+  test.setTimeout(120_000);
+  const stamp = `${Date.now()}-${Math.round(performance.now())}`;
+  const org = await marketingOrg(stamp);
+  const adminEmail = uniqueEmail('mkt-undo-admin');
+  const admin = await seedUser(adminEmail, PW, 'ADMIN', 'Undo Admin');
+  await prisma.user.update({ where: { id: admin.id }, data: { orgId: org.id } });
+  const older = await prisma.company.create({ data: { name: `Old Shop ${stamp}`, country: 'DE', orgId: org.id, createdAt: new Date(Date.now() - 3 * 86_400_000) } });
+
+  try {
+    await page.context().setExtraHTTPHeaders(asHost(MARKETING_HOST));
+    await signInAndSettle(page, adminEmail, PW, '/admin');
+    await gotoSettled(page, '/admin/import');
+    await page.getByTestId('marketing-import-text').fill(
+      [
+        'name,country,stage,contact_email,mrr,note',
+        `One ${stamp},DE,LEAD_QUALIFIED,one-${stamp}@example.com,120,Met at the fair`,
+        `Two ${stamp},DE,LEAD_QUALIFIED,two-${stamp}@example.com,,`,
+        `Three ${stamp},DE,,,,`,
+        `Old Shop ${stamp},DE,,,,`,
+      ].join('\n'),
+    );
+    await page.getByTestId('marketing-import-preview').click();
+    await expect(page.getByTestId('marketing-import-apply')).toBeEnabled({ timeout: 30_000 });
+    await page.getByTestId('marketing-import-apply').click();
+    await acceptConfirmDialog(page);
+    await expect(page.getByTestId('import-undo')).toBeVisible({ timeout: 30_000 });
+    expect(await prisma.company.count({ where: { orgId: org.id } })).toBe(4);
+    // Somebody took a note on this one in the meantime.
+    const two = await prisma.company.findFirstOrThrow({ where: { orgId: org.id, name: `Two ${stamp}` }, select: { id: true } });
+    await prisma.accountNote.create({ data: { orgId: org.id, companyId: two.id, body: 'Called', happenedAt: new Date(), createdAt: new Date(Date.now() + 60_000) } });
+
+    await page.getByTestId('import-undo').click();
+    await acceptConfirmDialog(page);
+    await expect(page.getByTestId('marketing-import-undone')).toHaveText('Import undone. Companies removed: 2. Kept because they were already being worked with: 1.');
+    const left = await prisma.company.findMany({ where: { orgId: org.id }, select: { id: true } });
+    expect(left.map((c) => c.id).sort()).toEqual([older.id, two.id].sort());
+    expect(await prisma.user.count({ where: { orgId: org.id, role: 'MENTEE' } })).toBe(1);
+    expect(await prisma.mentorshipRelation.count({ where: { orgId: org.id } })).toBe(1);
+
+    // The route takes no company that is not a fresh import.
+    const res = await page.request.post(`${ROUTE}/undo`, { data: { ids: [older.id] } });
+    expect(await res.json()).toEqual({ removed: 0, kept: 1 });
+  } finally {
+    await cleanupOrg(org.id, [adminEmail]);
+  }
+});
+
 test('INTERNSHIP never sees the mode and gets 403 vertical_mismatch; a MARKETING rep gets 403', async ({ page }) => {
   test.setTimeout(120_000);
   const stamp = `${Date.now()}-${Math.round(performance.now())}`;

@@ -519,7 +519,12 @@ const messages: typeof en = {
       noStageHint: 'Aşama yoksa yalnız şirket ve kişisi içe aktarılır, süreçte hiçbir şey görünmez. Müşteri adayı olmaları için bir aşama seç.',
       nextLeads: 'Müşteri adaylarını aç',
       nextCompanies: 'Şirketleri aç',
-      confirmApply: 'Bu dosya şimdi kurumuna yazılsın mı? Geri alma yok — yedek alındığından emin ol.',
+      undo: {
+        hint: 'Yanlış dosya mıydı? O zaman az önce eklenen şirketleri müşteri adaylarıyla birlikte kaldır. Dosyanın var olan şirketlerde değiştirdikleri kalır.',
+        confirm: 'Bu içe aktarmanın eklediği şirketler müşteri adaylarıyla birlikte kaldırılsın mı ({n})? O zamandan beri üzerinde çalıştığın şirketler kalır.',
+        done: 'İçe aktarma geri alındı. Kaldırılan şirket: {r}.',
+      },
+      confirmApply: 'Bu dosya şimdi kurumuna yazılsın mı? Eklenen şirketleri hemen ardından geri kaldırabilirsin; var olan şirketlerdeki değişiklikler kalır.',
       summaryPreview: 'Önizleme — hiçbir şey yazılmadı',
       summaryApplied: 'Uygulandı',
       total: '{n} satır',

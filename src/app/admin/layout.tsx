@@ -81,7 +81,7 @@ async function AdminLayout({ children }: { children: React.ReactNode }) {
       {/* The first-run tour (#2067): offered once per person, recorded server-side. Not
           while impersonating — the tour belongs to the person, not to whoever is looking. */}
       {/* Mounted once per authenticated shell: ⌘K / Ctrl+K and `?` (#2079). */}
-      <CommandPalette role="ADMIN" capabilities={capabilities} superAdmin={superAdmin} operator={operator} adminTier={adminTier} />
+      <CommandPalette role="ADMIN" capabilities={capabilities} superAdmin={superAdmin} operator={operator} adminTier={adminTier} words={t.navWords} />
     <AdminNavProvider capabilities={capabilities} superAdmin={superAdmin} operator={operator} adminTier={adminTier}>
     <ResponsiveShell
       brand={<BrandWordmark oneLine href={'/admin'} />}

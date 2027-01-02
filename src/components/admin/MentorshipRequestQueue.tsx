@@ -79,9 +79,11 @@ interface MentorOption {
 }
 
 // Admin queue for mentee mentorship requests (#590). Hidden while empty.
-export function MentorshipRequestQueue({ mentors, onApproved }: {
+export function MentorshipRequestQueue({ mentors, onApproved, onRead }: {
   mentors: MentorOption[];
   onApproved: () => void;
+  /** Called once the queue knows its height; pass a stable function. */
+  onRead?: () => void;
 }) {
   const t = useT();
   const toast = useToast();
@@ -118,13 +120,14 @@ export function MentorshipRequestQueue({ mentors, onApproved }: {
 
   const load = useCallback(() => {
     void loadJson<{ requests?: RequestRow[]; rematchStats?: RematchStats | null; hasMore?: boolean }>(`/api/admin/mentorship-requests?limit=${limit}`).then((got) => {
+      onRead?.();
       setFailed(got.state === 'failed');
       if (got.state !== 'ok') return;
       setRows(got.data.requests ?? []);
       setStats(got.data.rematchStats ?? null);
       setHasMore(Boolean(got.data.hasMore));
     });
-  }, [limit]);
+  }, [limit, onRead]);
   useEffect(() => { load(); }, [load]);
 
   // Preselect the mentee's preferred mentor (#939) — non-binding: it only

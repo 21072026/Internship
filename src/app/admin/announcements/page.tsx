@@ -1,6 +1,6 @@
 'use client';
 
-import { localDayFromToday } from '@/components/FollowUpFields';
+import { localDayFromToday } from '@/lib/localDay';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { tabKeys } from '@/components/ui/rovingKeys';
 import { useCallback, useEffect, useRef, useState } from 'react';

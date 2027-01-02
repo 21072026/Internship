@@ -11,9 +11,13 @@
 // Two guards are UX, not security (the route enforces the real ones):
 //   • Apply stays disabled until THIS exact input (text, owner, overwrite flag)
 //     has been previewed, so what is written is what was read on screen;
-//   • Apply asks once — there is no un-import (docs/marketing-import.md).
+//   • Apply asks once. What it ADDED can be taken back for a day (`UndoImport`);
+//     what it changed on an existing company cannot (docs/marketing-import.md).
 
 import { TagImported } from '@/components/admin/TagImported';
+import { UndoImport } from '@/components/admin/UndoImport';
+import { May } from '@/lib/adminTierClient';
+import { interpolate } from '@/lib/interpolate';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/Button';
@@ -56,6 +60,8 @@ interface Report {
   rows: ReportRow[];
   /** The leads an apply added. */
   createdIds?: string[];
+  /** The companies an apply added. */
+  createdCompanyIds?: string[];
   /** Stage key → its name, for the notes that name stages. */
   stageLabels?: Record<string, string>;
   /** Who owns the rows that name no owner_email — resolved by the server, the same way for the preview and the apply. */
@@ -90,6 +96,7 @@ export function MarketingAccountImport({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<Report | null>(null);
+  const [undone, setUndone] = useState<string | null>(null);
   const words = { fields: t.importFile.accountFields, parts: m.parts };
   const show = { fields: (names: string[]) => importFieldLabels(names, words), stage: (key: string) => report?.stageLabels?.[key] ?? key };
   const [showAll, setShowAll] = useState(false);
@@ -113,6 +120,7 @@ export function MarketingAccountImport({
     if (apply && !(await confirm({ message: m.confirmApply, confirmLabel: m.apply }))) return;
     setBusy(true);
     setError(null);
+    setUndone(null);
     try {
       const res = await fetch('/api/admin/import/marketing-accounts', {
         method: 'POST',
@@ -249,6 +257,8 @@ export function MarketingAccountImport({
         </p>
       )}
 
+      {undone && <p role="status" className="text-sm text-green-700 dark:text-green-400" data-testid="marketing-import-undone">{undone}</p>}
+
       {report && (
         <div className="space-y-2" data-testid="marketing-import-report" data-dry-run={report.dryRun ? 'true' : 'false'}>
           <p className="text-sm font-medium text-gray-800 dark:text-gray-200">
@@ -299,6 +309,19 @@ export function MarketingAccountImport({
             </nav>
           )}
           {!!report.createdIds?.length && <TagImported key={report.createdIds[0]} ids={report.createdIds} />}
+          {!report.dryRun && !!report.createdCompanyIds?.length && (
+            <May permission="user.erase">
+              <UndoImport
+                companies
+                key={report.createdCompanyIds[0]}
+                ids={report.createdCompanyIds}
+                onUndone={({ removed, kept }) => {
+                  setReport(null);
+                  setUndone([interpolate(m.undo.done, { r: String(removed) }), kept > 0 && interpolate(t.peopleImport.undoKept, { k: String(kept) })].filter(Boolean).join(' '));
+                }}
+              />
+            </May>
+          )}
 
           {report.dryRun && (report.metrics?.withoutStage ?? 0) > 0 && report.stageLabels && (
             <div className="rounded-lg border border-amber-300 p-3 dark:border-amber-700">

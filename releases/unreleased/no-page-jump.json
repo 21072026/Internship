@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "**Dashboards and admin pages no longer jump while they load** (#5145): the first-steps card comes with the page (`<Onboarding>`, `onboardingState()`) instead of being read afterwards; the programme scorecard, the SLA compliance card, the newsletter library, the agreement versions and the double-mentor warning keep or wait for their place. Measured over 95 admin pages in both products.",
+  "notes": {
+    "en": [
+      "The dashboard and several admin pages no longer jump while they are loading, so you click what you meant to click."
+    ],
+    "tr": [
+      "Ana sayfa ve birçok yönetim sayfası yüklenirken artık zıplamıyor; tıklamak istediğin yere tıklıyorsun."
+    ],
+    "de": [
+      "Das Dashboard und mehrere Verwaltungsseiten springen beim Laden nicht mehr: Du klickst, was du klicken wolltest."
+    ]
+  }
+}

@@ -5,6 +5,8 @@ import { usePanelData } from '@/lib/usePanelData';
 
 export interface Options<T> {
   items: T[];
+  /** Not read yet, for a screen that draws the items themselves. */
+  loading: boolean;
   /** The list could not be read. Draw `<OptionsError>` beside the picker. */
   failed: boolean;
   reload: () => void;
@@ -18,7 +20,7 @@ export interface Options<T> {
 export function useOptions<T>(url: string | null, key: string): Options<T> {
   const { data, failed, reload } = usePanelData<Record<string, unknown>>(url);
   const items = useMemo(() => (Array.isArray(data?.[key]) ? (data[key] as T[]) : []), [data, key]);
-  return { items, failed, reload };
+  return { items, loading: url !== null && !data && !failed, failed, reload };
 }
 
 export interface StaffOption {

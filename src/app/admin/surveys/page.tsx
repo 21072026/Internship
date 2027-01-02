@@ -3,7 +3,7 @@
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Smile, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { useLocale, useT } from '@/i18n/client';
@@ -74,8 +74,8 @@ export default function AdminSurveysPage() {
   return (
     <div>
       <div className="mb-6">
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-gray-100">
-          <Smile className="h-6 w-6 text-blue-500" /> {s.listTitle}
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+          {s.listTitle}
         </h1>
         <p className="text-gray-500 mt-1 max-w-3xl">{s.listSubtitle}</p>
       </div>

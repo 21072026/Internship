@@ -130,6 +130,7 @@ const messages: typeof en = {
     overdueBadge: 'Überfällig',
     overdueTitle: 'Überfällig \u2014 war am {date} fällig',
     overdueCount: '{n} überfällig',
+    todayCount: '{n} heute fällig',
     forPerson: 'für {name}',
     mineTab: 'Meine Liste',
     teamTab: 'Team',

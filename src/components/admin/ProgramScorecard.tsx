@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { ArrowRight, HeartPulse } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { useT } from '@/i18n/client';
 import { usePanelData } from '@/lib/usePanelData';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
@@ -24,6 +25,15 @@ export function ProgramScorecard() {
   const rows = data?.rows ?? [];
 
   if (failed) return <LoadErrorCard onRetry={reload} title={s.title} testId="program-scorecard-failed" />;
+  // The card keeps its place while it is read: everything below it would jump.
+  if (!data) {
+    return (
+      <Card className="mb-6" aria-hidden="true">
+        <CardHeader><CardTitle>{s.title}</CardTitle></CardHeader>
+        <Skeleton className="h-[26rem]" />
+      </Card>
+    );
+  }
   if (rows.length === 0) return null;
 
   const fmt = (value: number, unit: ScorecardUnit) => s.units[unit].replace('{v}', String(value));

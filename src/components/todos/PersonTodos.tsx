@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Plus, Send } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
+import { QuickDays } from '@/components/ui/QuickDays';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useT, useLocale } from '@/i18n/client';
@@ -180,6 +181,7 @@ export function PersonTodos({
           <Button type="button" size="sm" variant="outline" className="w-full sm:w-auto" loading={busy === 'assign'} onClick={assign} data-testid="assign-todo">
             <Plus className="mr-1 h-3.5 w-3.5" /> {t.todos.assign}
           </Button>
+          {draft.trim() && <QuickDays value={dueDraft} onPick={setDueDraft} testId="assign-todo" className="w-full" />}
         </div>
 
         {wholeOrg && <button

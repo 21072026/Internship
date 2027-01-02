@@ -5,6 +5,7 @@ import { settingsOrgOf } from '@/lib/settingsOrg';
 import { getRetentionReview, getRetentionMonths, RETENTION_GRACE_DAYS } from '@/lib/retention';
 import { getServerDictionary } from '@/i18n/server';
 import { formatDate } from '@/lib/relativeTime';
+import { shellCapabilities } from '@/lib/shellCapabilities';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { OrphanApplicantsPanel } from '@/components/admin/OrphanApplicantsPanel';
 import { ProspectRetentionPanel } from '@/components/admin/ProspectRetentionPanel';
@@ -17,7 +18,9 @@ export default async function AdminRetentionPage() {
   const { t, locale } = await getServerDictionary();
   const r = t.retentionAdmin;
   const orgId = await settingsOrgOf(await getServerSession(authOptions));
-  const [items, months] = await Promise.all([getRetentionReview(orgId), getRetentionMonths(orgId)]);
+  const [items, months, capabilities] = await Promise.all([getRetentionReview(orgId), getRetentionMonths(orgId), shellCapabilities(orgId)]);
+  // The sales product has no such accounts: no card that is drawn and taken away again.
+  const expected = capabilities.includes('mentorship');
 
   return (
     <div>
@@ -80,7 +83,7 @@ export default async function AdminRetentionPage() {
 
       {/* The accounts the consent rule above can never see (#1780): a /apply
           account has no consentAt to age, so it would sit here forever. */}
-      <OrphanApplicantsPanel />
+      <OrphanApplicantsPanel expected={expected} />
 
       {/* The sales vertical's prospects past the 24 months every letter
           promises (MKT-4). Renders nothing in a vertical without them. */}

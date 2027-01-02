@@ -519,7 +519,12 @@ const messages: typeof en = {
       noStageHint: 'Ohne Phase werden nur Unternehmen und Kontakt importiert, und in der Pipeline erscheint nichts. Wähle eine Phase, damit daraus Leads werden.',
       nextLeads: 'Leads öffnen',
       nextCompanies: 'Unternehmen öffnen',
-      confirmApply: 'Diese Datei jetzt in deine Organisation schreiben? Ein Rückgängig gibt es nicht — stelle sicher, dass eine Sicherung existiert.',
+      undo: {
+        hint: 'War es die falsche Datei? Dann entferne die eben angelegten Firmen samt ihren Leads. Was die Datei an vorhandenen Firmen geändert hat, bleibt.',
+        confirm: 'Die Firmen aus diesem Import samt ihren Leads entfernen ({n})? Firmen, mit denen du seitdem gearbeitet hast, bleiben.',
+        done: 'Import rückgängig gemacht. Entfernte Firmen: {r}.',
+      },
+      confirmApply: 'Diese Datei jetzt in deine Organisation schreiben? Neu angelegte Firmen kannst du direkt danach wieder entfernen; Änderungen an vorhandenen Firmen bleiben.',
       summaryPreview: 'Vorschau — nichts wurde geschrieben',
       summaryApplied: 'Übernommen',
       total: '{n} Zeilen',

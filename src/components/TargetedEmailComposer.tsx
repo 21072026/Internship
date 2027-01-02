@@ -1,6 +1,6 @@
 'use client';
 
-import { localDayFromToday } from '@/components/FollowUpFields';
+import { localDayFromToday } from '@/lib/localDay';
 import { StillMissing } from '@/components/ui/StillMissing';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { tabKeys } from '@/components/ui/rovingKeys';

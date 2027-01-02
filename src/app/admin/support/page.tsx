@@ -253,7 +253,6 @@ export default function AdminSupportPage() {
   return (
     <div>
       <div className="flex items-center gap-2 mb-1">
-        <LifeBuoy className="h-6 w-6 text-blue-600" />
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{a.title}</h1>
       </div>
       <p className="text-gray-500 mb-6">{a.subtitle}</p>

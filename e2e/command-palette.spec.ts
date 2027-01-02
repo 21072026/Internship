@@ -64,6 +64,39 @@ test('command palette opens on Ctrl+K and navigates by keyboard', async ({ page 
   }
 });
 
+test('a page is found by another word for it, and a sentence becomes a to-do', async ({ page }) => {
+  const email = uniqueEmail('palette-words');
+  const admin = await seedUser(email, 'AdminPass123', 'ADMIN', 'Palette Words');
+  try {
+    await signIn(page, email, 'AdminPass123', '/admin');
+
+    // The menu's own filter and the palette share the words.
+    const nav = page.locator('nav').filter({ has: page.getByPlaceholder('Filter menu...') });
+    await nav.getByRole('searchbox').fill('gdpr');
+    await expect(nav.getByRole('link', { name: 'Data retention', exact: true })).toBeVisible();
+    await expect(nav.getByRole('link', { name: 'Companies', exact: true })).toHaveCount(0);
+
+    await page.locator('h1').first().click();
+    await page.keyboard.press('Control+k');
+    await page.getByTestId('command-palette-input').fill('invoice');
+    await expect(page.getByTestId('command-palette-option-goto-admin-billing')).toBeVisible();
+
+    await page.getByTestId('command-palette-input').fill('Call the school');
+    await page.getByTestId('command-palette-option-todo-from-text').click();
+    await page.waitForURL((u) => u.pathname === '/todos');
+    const box = page.getByTestId('todo-input');
+    await expect(box).toHaveValue('Call the school');
+    await expect(box).toBeFocused();
+    await expect.poll(() => new URL(page.url()).search).toBe('');
+    expect(await prisma.projectTask.count({ where: { assigneeId: admin.id } })).toBe(0);
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('todo-list')).toContainText('Call the school');
+  } finally {
+    await prisma.projectTask.deleteMany({ where: { assigneeId: admin.id } });
+    await cleanupByEmail(email);
+  }
+});
+
 test('Escape closes the palette and restores focus to where it was', async ({ page }) => {
   const email = uniqueEmail('palette-esc');
   await seedUser(email, 'AdminPass123', 'ADMIN', 'Palette Escape');

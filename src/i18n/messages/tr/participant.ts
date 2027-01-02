@@ -130,6 +130,7 @@ const messages: typeof en = {
     overdueBadge: 'Gecikti',
     overdueTitle: 'Gecikti \u2014 son gün {date} idi',
     overdueCount: '{n} gecikmiş',
+    todayCount: '{n} bugün bitecek',
     forPerson: '{name} için',
     mineTab: 'Benim listem',
     teamTab: 'Ekip',

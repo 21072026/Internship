@@ -522,7 +522,12 @@ const messages = {
       noStageHint: 'Without a stage only the company and its contact are imported, and nothing appears in the pipeline. Choose a stage to make them leads.',
       nextLeads: 'Open the leads',
       nextCompanies: 'Open the companies',
-      confirmApply: 'Write this file into your organization now? There is no un-import — make sure a backup was taken.',
+      undo: {
+        hint: 'Was it the wrong file? Then remove the companies it just added, with their leads. Companies you already had keep what the file changed.',
+        confirm: 'Remove the companies this import added ({n}), with their leads? Any company you have worked with since stays.',
+        done: 'Import undone. Companies removed: {r}.',
+      },
+      confirmApply: 'Write this file into your organization now? Companies it adds can be removed again right afterwards; changes to companies you already have stay.',
       summaryPreview: 'Preview — nothing was written',
       summaryApplied: 'Applied',
       total: '{n} rows',

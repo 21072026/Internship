@@ -10,7 +10,7 @@ import { useT } from '@/i18n/client';
 import { groupNavLinks, isNavGroup, menuPathOf, navFamilyOf, type NavGroup, type NavLink, type NavRow } from '@/lib/navLinks';
 import { useAdminNav } from '@/components/AdminNavProvider';
 import { AdminNavBadge } from '@/components/AdminNavBadge';
-import { matchesSearch } from '@/lib/searchText';
+import { findNavLinks } from '@/lib/navSearch';
 import { interpolate } from '@/lib/interpolate';
 
 // The route list itself lives in lib/navLinks — shared with the command
@@ -59,11 +59,11 @@ export function AdminNav() {
   const items = useMemo(() => {
     if (!q.trim()) return LINKS;
     // The section's name finds its pages too: a row's label is what people remember.
-    return LINKS.filter((l) => {
+    return findNavLinks(LINKS, q, (l) => {
       const family = navFamilyOf(l);
-      return matchesSearch(q, [nav[l.key] ?? l.key, family && familyLabels[family]]);
-    });
-  }, [q, nav, familyLabels, LINKS]);
+      return [nav[l.key] ?? l.key, family && familyLabels[family]];
+    }, t.navWords);
+  }, [q, nav, familyLabels, LINKS, t.navWords]);
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
   // so the new result count is spoken (debounced) while a filter is active.
   useFilterAnnouncement(q.trim() !== '' ? resultCountMessage(t.a11y, items.length) : null);

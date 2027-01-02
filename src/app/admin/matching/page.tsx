@@ -206,7 +206,7 @@ export default function MatchingRulesPage() {
         </Link>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[16rem_1fr]">
+      <div className={sets.length > 0 || draft ? 'grid gap-6 lg:grid-cols-[16rem_1fr]' : 'max-w-xl'}>
         <Card padding="sm">
           {!defaultSet && <p className="mb-3 text-xs text-gray-500" data-testid="matching-builtin-note">{L.builtIn}</p>}
           <ul className="space-y-1" data-testid="matching-rule-sets">

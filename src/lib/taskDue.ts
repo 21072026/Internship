@@ -88,6 +88,15 @@ export function countOverdueTasks(
   return n;
 }
 
+/** An open to-do whose day is today: not late, but not for tomorrow either. */
+export function isTaskDueToday(
+  task: { dueDate?: Date | string | null; done?: boolean } | null | undefined,
+  now?: Date | number
+): boolean {
+  if (!task || task.done) return false;
+  return taskDueState(task.dueDate, now)?.tone === 'today';
+}
+
 /**
  * The bound a database query compares against to mean "late": a row whose
  * `dueDate` is strictly BEFORE this instant is overdue, one that falls on or
