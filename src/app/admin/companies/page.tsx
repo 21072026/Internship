@@ -380,7 +380,7 @@ export default function CompaniesPage() {
     added: t.listView.added,
   };
   // Chosen columns may scroll sideways: which company the row is stays in sight.
-  const nameClass = chosenColumns ? 'sticky left-0 z-[1] bg-white dark:bg-gray-900' : '';
+  const nameClass = chosenColumns ? 'sticky left-0 z-[1] min-w-[9rem] bg-white dark:bg-gray-900 [tr:hover>&]:bg-gray-50 dark:[tr:hover>&]:bg-gray-800' : '';
   const columnClass = (c: Column) => `${chosenColumns ? '' : OWN_COLUMNS[c] ?? ''} ${NUMBER_COLUMNS.includes(c) ? 'text-right tabular-nums' : ''}`;
   const columnCell = (c: Column, company: Company): React.ReactNode => {
     switch (c) {
@@ -752,6 +752,7 @@ export default function CompaniesPage() {
         <ListTable
           testId="companies-table"
           scroll={chosenColumns !== null}
+          rowActions
           head={
             <>
               {canSelect && <th className="relative w-10"><span className="sr-only">{t.listView.select}</span></th>}

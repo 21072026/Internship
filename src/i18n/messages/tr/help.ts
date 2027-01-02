@@ -793,7 +793,7 @@ const messages: typeof en = {
         title: 'Listeyle çalışmak',
         steps: [
           'Birkaç kişiyi, şirketi ya da mentorluğu işaretle; çıkan çubuk hepsi için yapabileceklerini gösterir: takip planlama, etiket ya da sorumlu verme, arşivleme. Sonraki sayfalarla birlikte listenin tamamını da seçebilirsin.',
-          'Sık kullandığın filtreleri “Görünümü kaydet” ile saklar, ekibinle paylaşabilirsin. Büyük listeler tablo olarak da gösterilir ve CSV olarak iner.',
+          'Sık kullandığın filtreleri “Görünümü kaydet” ile saklar, ekibinle paylaşabilirsin. Açık görünümdeki küçük ev simgesine basarsan liste her seferinde onunla açılır. Büyük listeler tablo olarak da gösterilir ve CSV olarak iner.',
           'Menüde açık sayfanın yanındaki iğne onu en üstte tutar.',
         ],
       },

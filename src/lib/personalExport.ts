@@ -50,7 +50,7 @@ export async function collectPersonalData(user: { id: string; email: string; org
 
   const [
     asMentee, asMentor, messages, goals, evaluations, weeklyReports, tasks, minutes, questions, kudos,
-    personalNotes, relationNotes, accountNotes, mentorshipRequests, applications, documents, cvFile, consents,
+    personalNotes, relationNotes, accountNotes, personNotes, mentorshipRequests, applications, documents, cvFile, consents,
     projects, joinRequests, surveyResponses, formAnswers, meetingFeedback, events, attributes,
     supportMessages, supportReports, offers, mentorOffers, mentorApplications, agendas, meetingRequests, templates,
   ] = await Promise.all([
@@ -115,6 +115,10 @@ export async function collectPersonalData(user: { id: string; email: string; org
     prisma.accountNote.findMany({
       where: { authorId: userId },
       select: { kind: true, body: true, happenedAt: true, company: { select: { name: true } } },
+    }),
+    prisma.personNote.findMany({
+      where: { authorId: userId },
+      select: { body: true, createdAt: true, user: { select: { fullName: true } } },
     }),
     prisma.mentorshipRequest.findMany({
       where: { menteeId: userId },
@@ -228,7 +232,7 @@ export async function collectPersonalData(user: { id: string; email: string; org
     meetingMinutes: minutes,
     questions,
     thanks: kudos,
-    notes: { personal: personalNotes, aboutMentorships: relationNotes, aboutCompanies: accountNotes },
+    notes: { personal: personalNotes, aboutMentorships: relationNotes, aboutCompanies: accountNotes, aboutPeople: personNotes },
     mentorshipRequests,
     applications,
     offers,

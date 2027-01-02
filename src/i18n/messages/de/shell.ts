@@ -487,6 +487,7 @@ const messages: typeof en = {
     stayHere: 'Auf dieser Seite bleiben',
   },
   savedViews: {
+    start: 'Diese Liste immer mit „{name}“ öffnen',
     edit: 'Ansicht „{name}“ bearbeiten',
     useCurrent: 'Die jetzt gesetzten Filter übernehmen',
     nameTaken: 'Du hast schon eine Ansicht mit diesem Namen.',

@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "**Row buttons stay in sight in the company table**: with own columns the actions column sticks to the right edge, its `<MoreMenu>` follows the button while something scrolls (it closed itself when the click scrolled the table), and a pinned name cell takes the row's hover colour.",
+  "notes": {
+    "en": ["In the company table with your own columns, the edit button and the menu of a row stay in sight."],
+    "tr": ["Kendi sütunlarını seçtiğin şirket tablosunda satırın düzenleme düğmesi ve menüsü hep görünür kalır."],
+    "de": ["In der Unternehmenstabelle mit eigenen Spalten bleiben Bearbeiten und Menü einer Zeile sichtbar."]
+  }
+}

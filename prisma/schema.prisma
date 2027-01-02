@@ -367,6 +367,7 @@ model Organization {
   integrationSources      IntegrationSource[]
   companyContacts         CompanyContact[]
   accountNotes            AccountNote[]
+  personNotes             PersonNote[]
   postCampaigns           PostCampaign[]
   postRecipients          PostCampaignRecipient[]
   contactSuppressions     ContactSuppression[]
@@ -1109,6 +1110,8 @@ model User {
   company                           Company?                       @relation("CompanyUsers", fields: [companyId], references: [id])
   ownedAccounts                     Company[]                      @relation("AccountOwner")
   accountNotes                      AccountNote[]                  @relation("AccountNoteAuthor")
+  notesAboutMe                      PersonNote[]                   @relation("PersonNoteSubject")
+  personNotesWritten                PersonNote[]                   @relation("PersonNoteAuthor")
   companyMemberships                CompanyMembership[]
   source                            Source?                        @relation(fields: [sourceId], references: [id])
   documents                         Document[]                     @relation("DocumentOwner")
@@ -5161,6 +5164,28 @@ model RelationNote {
   author   User               @relation("RelationNoteAuthor", fields: [authorId], references: [id], onDelete: Cascade)
 
   @@index([relationId])
+}
+
+// The administration's own note about a person: a candidate nobody mentors yet,
+// a mentor, a lead. Read by admins only (src/app/api/admin/people/[id]/notes);
+// what a mentor of the pair may read too is a RelationNote. Erasing the person
+// deletes it (src/lib/accountErasure.ts).
+model PersonNote {
+  // Registered in TENANT_MODELS; the writer passes the person's own orgId.
+  orgId     String?
+  org       Organization? @relation(fields: [orgId], references: [id])
+  id        String        @id @default(cuid())
+  userId    String
+  user      User          @relation("PersonNoteSubject", fields: [userId], references: [id], onDelete: Cascade)
+  // SetNull: removing an admin's account keeps what the team wrote.
+  authorId  String?
+  author    User?         @relation("PersonNoteAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  body      String        @db.Text
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([orgId])
 }
 
 // A written, attributed thank-you inside a pairing (#1868). Deliberately NOT

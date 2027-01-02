@@ -15,6 +15,8 @@ const messages: typeof en = {
     'account.push_device_revoked': 'Cihaz anlık bildirimlerden çıkarıldı',
     'account.sign_out_all': 'Tüm cihazlardan çıkış yapıldı',
     'account_note.delete': 'Şirket notu silindi',
+    'person_note.create': 'Kişi hakkında not eklendi',
+    'person_note.delete': 'Kişi hakkındaki not silindi',
     'admin.email_test': 'Deneme e-postası gönderildi',
     'admin.org_entitlement.grant': 'Kuruma özellik açıldı',
     'admin.org_entitlement.revoke': 'Kurumdan özellik kaldırıldı',

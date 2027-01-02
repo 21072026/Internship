@@ -19,6 +19,8 @@ const messages = {
     'account.push_device_revoked': 'Device removed from push notifications',
     'account.sign_out_all': 'Signed out on all devices',
     'account_note.delete': 'Company note deleted',
+    'person_note.create': 'Note about a person added',
+    'person_note.delete': 'Note about a person deleted',
     'admin.email_test': 'Test e-mail sent',
     'admin.org_entitlement.grant': 'Feature granted to the organization',
     'admin.org_entitlement.revoke': 'Feature withdrawn from the organization',

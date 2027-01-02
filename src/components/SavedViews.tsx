@@ -2,8 +2,8 @@
 
 import { useSave } from '@/lib/useSave';
 import { useOnce } from '@/lib/useOnce';
-import { useCallback, useEffect, useState } from 'react';
-import { Bookmark, Pencil, Users, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Bookmark, House, Pencil, Users, X } from 'lucide-react';
 import { useT } from '@/i18n/client';
 import { isOwnListSurface, isViewOpen, type SavedViewDto, type SavedViewSurface } from '@/lib/savedViews';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
@@ -23,6 +23,9 @@ const icon = (open: boolean) => (open ? 'text-blue-100 hover:text-white' : 'text
 // first time a surface has no server views but this browser still holds
 // localStorage presets under `storageKey`, they are moved up once (as private
 // views) and the key is cleared — nobody loses the presets they had.
+//
+// One view can be the list's start (docs/saved-views.md): the list opens with it
+// whenever its address asks for nothing else. Kept in this browser.
 //
 // On a list of the viewer's own records (a mentor's mentees) a view is always
 // private, so sharing is not offered. Without a `surface` it stays the
@@ -50,6 +53,20 @@ export function SavedViews({
   const [name, setName] = useState('');
   const [share, setShare] = useState(false);
   const [error, setError] = useState('');
+
+  const startKey = `saved-view-start:${surface}`;
+  const [startId, setStartId] = useState<string | null>(null);
+  const started = useRef(false);
+  const toggleStart = (id: string) => {
+    const next = startId === id ? null : id;
+    setStartId(next);
+    try {
+      if (next) localStorage.setItem(startKey, next);
+      else localStorage.removeItem(startKey);
+    } catch {
+      /* storage unavailable: the choice lasts as long as this page */
+    }
+  };
 
   const readLocal = useCallback((): LocalView[] => {
     try {
@@ -102,6 +119,21 @@ export function SavedViews({
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    if (started.current || !surface || views.length === 0) return;
+    started.current = true;
+    let id: string | null = null;
+    try {
+      id = localStorage.getItem(startKey);
+    } catch {
+      return;
+    }
+    setStartId(id);
+    const start = views.find((v) => v.id === id);
+    // An address with a filter in it was asked for by a link or by Back.
+    if (start && !window.location.search) onApply(start.filters);
+  }, [views, surface, startKey, onApply]);
 
   const openDialog = (view: SavedViewDto | null) => {
     setEditing(view);
@@ -185,6 +217,19 @@ export function SavedViews({
         >
           {v.visibility === 'ORG' && <Users className="h-3.5 w-3.5" aria-label={s.shared} />}
           <button type="button" onClick={() => onApply(v.filters)} aria-pressed={open} className="font-medium hover:underline">{v.name}</button>
+          {surface && (open || v.id === startId) && (
+            <button
+              type="button"
+              onClick={() => toggleStart(v.id)}
+              aria-pressed={v.id === startId}
+              aria-label={interpolate(s.start, { name: v.name })}
+              title={interpolate(s.start, { name: v.name })}
+              className={`-my-1 p-1.5 ${icon(open)}`}
+              data-testid={`saved-view-start-${v.id}`}
+            >
+              <House className="h-3 w-3" fill={v.id === startId ? 'currentColor' : 'none'} aria-hidden />
+            </button>
+          )}
           {v.mine && (
             <May permission="content.write">
               {surface && (

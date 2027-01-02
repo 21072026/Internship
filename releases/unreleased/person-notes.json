@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "**Notes about a person on the admin record pages** (`PersonNote`, `/api/admin/people/[id]/notes`, `<PersonNotesPanel>`): a candidate without a pair, a mentor or a lead can have internal notes that only administrators read; on a running pair the note can be shared with the mentor instead (`RelationNote`), and the mentor's private notes stand in the same list. On the mentor's page only the writer of a note gets its edit and delete buttons. Erasing the person deletes the notes; the merge moves them.",
+  "notes": {
+    "en": ["Write internal notes on the page of a candidate or mentor, even before anyone is assigned. You decide per note whether the mentor may read it; the person never sees it."],
+    "tr": ["Aday ve mentor sayfasına iç not yazabilirsin, henüz kimse atanmamış olsa bile. Mentorun okuyup okuyamayacağını her notta sen seçersin; kişi notu hiç görmez."],
+    "de": ["Schreib interne Notizen auf die Seite eines Kandidaten oder Mentors, auch bevor jemand zugeordnet ist. Ob der Mentor sie lesen darf, entscheidest du je Notiz; die Person sieht sie nie."]
+  }
+}

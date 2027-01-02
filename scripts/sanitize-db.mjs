@@ -295,6 +295,7 @@ async function run() {
     ['supportTicket', () => prisma.supportTicket.updateMany({ data: { subject: PLACEHOLDER } })],
     ['relationNote', () => prisma.relationNote.updateMany({ data: { body: PLACEHOLDER } })],
     ['kudo', () => prisma.kudo.updateMany({ data: { reason: PLACEHOLDER } })],
+    ['personNote', () => prisma.personNote.updateMany({ data: { body: PLACEHOLDER } })],
     ['personalNote', () => prisma.personalNote.updateMany({ data: { body: PLACEHOLDER } })],
     ['evaluation', () => prisma.evaluation.updateMany({ data: { comment: null, publicExcerpt: null } })],
     ['accountNote', () => prisma.accountNote.updateMany({ data: { body: PLACEHOLDER } })],

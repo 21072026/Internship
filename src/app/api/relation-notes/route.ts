@@ -51,7 +51,7 @@ export async function GET(request: Request) {
       orderBy: { createdAt: 'desc' },
       include: { author: { select: { fullName: true } } },
     });
-    return NextResponse.json({ notes });
+    return NextResponse.json({ notes: notes.map((n) => ({ ...n, mine: n.authorId === session.user.id })) });
   });
 }
 

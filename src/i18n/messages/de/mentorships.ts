@@ -1,7 +1,8 @@
 import type en from '../en/mentorships.ts';
 
 const messages: typeof en = {
-  relationNotes: { title: 'Private Notizen', hint: 'Nur du (und Admins) siehst diese — nie der Mentee.', placeholder: 'Eindrücke, Vorbereitungsnotizen, Dinge zum Merken…', add: 'Notiz hinzufügen', none: 'Noch keine Notizen' },
+  relationNotes: { title: 'Private Notizen', hint: 'Nur du (und Admins) siehst diese — nie der Mentee.', placeholder: 'Eindrücke, Vorbereitungsnotizen, Dinge zum Merken…', add: 'Notiz hinzufügen', none: 'Noch keine Notizen', shared: 'Mentor sieht sie auch', share: 'Der Mentor darf sie auch lesen' },
+  personNotes: { title: 'Notizen', hint: 'Was das Team über diese Person wissen sollte. Sie selbst sieht es nie.', placeholder: 'Notiz schreiben…', add: 'Notiz hinzufügen', none: 'Noch keine Notizen.' },
   assignMentor: {
     label: 'Mentor zuweisen',
     assignToMe: 'Mir zuweisen',

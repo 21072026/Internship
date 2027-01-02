@@ -56,6 +56,8 @@ export const USER_REPOINT: readonly RepointColumn[] = [
   ['companyInquiry', 'handledById'],
   ['company', 'accountOwnerId'],
   ['accountNote', 'authorId'],
+  ['personNote', 'userId'],
+  ['personNote', 'authorId'],
   ['externalProfileLink', 'leadUserId'],
   ['outboundDraft', 'recipientUserId'],
   ['offer', 'createdById'],

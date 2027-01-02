@@ -18,6 +18,8 @@ interface Note {
   body: string;
   createdAt: string;
   author: { fullName: string };
+  /** An administrator's note on the pair stands here too; only its writer changes it. */
+  mine?: boolean;
 }
 
 // Mentor-private notes on a mentorship relation — impressions, prep notes,
@@ -144,14 +146,14 @@ export function RelationNotesPanel({ relationId }: { relationId: string }) {
                     <p className="text-xs text-gray-400">
                       {n.author.fullName} · <RelativeTime date={n.createdAt} />
                     </p>
-                    <div className="flex items-center gap-2">
+                    {n.mine && <div className="flex items-center gap-2">
                       <button onClick={() => startEdit(n)} aria-label={t.common.edit} className="-m-1 p-1.5 text-gray-400 hover:text-blue-600 dark:hover:text-blue-400">
                         <Pencil className="h-4 w-4" />
                       </button>
                       <button onClick={() => remove(n.id)} aria-label={t.common.delete} className="-m-1 p-1.5 text-gray-400 hover:text-red-600 dark:hover:text-red-400">
                         <Trash2 className="h-4 w-4" />
                       </button>
-                    </div>
+                    </div>}
                   </div>
                 </>
               )}

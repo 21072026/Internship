@@ -21,7 +21,7 @@ import { BoardPhaseGroups } from '@/components/board/BoardPhaseGroups';
 import { BoardColumnHeader } from '@/components/board/BoardColumnHeader';
 import { useBoardStages } from '@/components/board/useBoardStages';
 import { OverdueBadge } from '@/components/board/OverdueBadge';
-import { useBoardFilters } from '@/components/board/useBoardFilters';
+import { useListState } from '@/lib/useListState';
 import { useBoardWipLimits } from '@/components/board/useBoardWipLimits';
 import { DropoffReasonDialog } from '@/components/DropoffReasonDialog';
 import { EmploymentAttributionDialog, useNeedsAttribution } from '@/components/EmploymentAttributionDialog';
@@ -99,36 +99,20 @@ export default function AdminBoardPage() {
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [dragOver, setDragOver] = useState<string | null>(null);
-  const { search, setSearch, hideEmpty, setHideEmpty } = useBoardFilters();
-  // The owner filter (#3658): which owners' records the board shows. Kept in
-  // the URL (`?owners=`) so a filtered board can be bookmarked and shared, and
-  // sent to the server so counts and paging match what is on screen.
+  // All of it in the address (docs/lists.md): Back from a record, a reload and a shared link keep the board's filters.
+  const { values, set } = useListState({ search: '', hideEmpty: '', owners: '', program: '' });
+  const { search } = values;
+  const hideEmpty = values.hideEmpty === '1';
+  // The owner filter (#3658): which owners' records the board shows. Sent to the
+  // server so counts and paging match what is on screen.
   const ownerOptions = useStaffOptions();
-  const [owners, setOwnersState] = useState<string[]>([]);
-  // The programme filter, as on the mentorship list: in the address and on the
-  // server too. MARKETING has no programmes, so nothing is asked for there.
+  const owners = useMemo(() => values.owners.split(',').filter(Boolean), [values.owners]);
+  const setOwners = useCallback((ids: string[]) => set({ owners: ids.join(',') }), [set]);
+  // The programme filter, as on the mentorship list; on the server too.
+  // MARKETING has no programmes, so nothing is asked for there.
   const programOptions = useOptions<{ id: string; name: string }>(isMarketing ? null : '/api/cohorts', 'cohorts');
-  const [program, setProgramState] = useState('');
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const fromUrl = params.get('owners');
-    if (fromUrl) setOwnersState(fromUrl.split(',').filter(Boolean));
-    if (!isMarketing) setProgramState(params.get('program') ?? '');
-  }, [isMarketing]);
-  const setProgram = useCallback((id: string) => {
-    setProgramState(id);
-    const url = new URL(window.location.href);
-    if (id) url.searchParams.set('program', id);
-    else url.searchParams.delete('program');
-    window.history.replaceState(window.history.state, '', url);
-  }, []);
-  const setOwners = useCallback((ids: string[]) => {
-    setOwnersState(ids);
-    const url = new URL(window.location.href);
-    if (ids.length) url.searchParams.set('owners', ids.join(','));
-    else url.searchParams.delete('owners');
-    window.history.replaceState(window.history.state, '', url);
-  }, []);
+  const program = isMarketing ? '' : values.program;
+  const setProgram = useCallback((id: string) => set({ program: id }), [set]);
   const [mobileStage, setMobileStage] = useState('');
   // The groups the VIEWER actually has (#828) — built from the resolved stages,
   // so a customized pipeline is not silently dropped on the desktop board.
@@ -158,7 +142,6 @@ export default function AdminBoardPage() {
   const fetchRelations = useCallback(async () => {
     const isLatest = beginRead();
     const got = await loadJson<{ relations?: Relation[]; counts?: Record<string, number> }>(boardUrl());
-    // The page reads once before the address is applied: the whole board must not land on the filtered one.
     if (!isLatest()) return;
     // The programme in the address is gone (deleted, or another tenant's): show the whole board.
     if (got.state === 'closed' && program) { setProgram(''); return; }
@@ -479,12 +462,7 @@ export default function AdminBoardPage() {
           storageKey="board-views"
           surface="board"
           current={{ search, hideEmpty: hideEmpty ? 'true' : 'false', owners: owners.join(','), program }}
-          onApply={(f) => {
-            setSearch(f.search || '');
-            setHideEmpty(f.hideEmpty === 'true');
-            setOwners((f.owners || '').split(',').filter(Boolean));
-            setProgram(f.program || '');
-          }}
+          onApply={(f) => set({ search: f.search || '', hideEmpty: f.hideEmpty === 'true' ? '1' : '', owners: f.owners || '', program: f.program || '' })}
         />
         <OptionsError of={[ownerOptions]} />
         <BoardOwnerFilter options={ownerOptions.items} selected={owners} onChange={setOwners} />
@@ -503,7 +481,7 @@ export default function AdminBoardPage() {
           </select>
         )}
         <label className="flex items-center gap-2 text-sm text-gray-600">
-          <input type="checkbox" data-testid="board-hide-empty" checked={hideEmpty} onChange={(e) => setHideEmpty(e.target.checked)} />
+          <input type="checkbox" data-testid="board-hide-empty" checked={hideEmpty} onChange={(e) => set({ hideEmpty: e.target.checked ? '1' : '' })} />
           {t.adminBoard.hideEmpty}
         </label>
         <input
@@ -511,7 +489,7 @@ export default function AdminBoardPage() {
           data-testid="board-search"
           aria-label={t.adminBoard.searchPlaceholder}
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => set({ search: e.target.value })}
           placeholder={t.adminBoard.searchPlaceholder}
           className="w-full rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 sm:w-80"
         />
@@ -519,7 +497,7 @@ export default function AdminBoardPage() {
       {leadHandoff.strip}
 
       {failed && totalCount === 0 ? null : totalCount === 0 && !serverSearch && (owners.length > 0 || program) ? (
-        <Card><NoMatches onClear={() => { setOwners([]); setProgram(''); }} /></Card>
+        <Card><NoMatches onClear={() => set({ owners: '', program: '' })} /></Card>
       ) : totalCount === 0 && !serverSearch ? (
         /* Day one for a whole tenant: no mentorships at all, so no board. The
            step that fills it is inviting people, which is an admin route. */

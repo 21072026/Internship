@@ -50,7 +50,7 @@ test('the board shows one programme, from the cohort menu and from its own filte
 
   await filter.selectOption('unassigned');
   await expect(cards).toContainText('BP Mentee two');
-  expect(new URL(page.url()).searchParams.get('program')).toBe('unassigned');
+  await expect.poll(() => new URL(page.url()).searchParams.get('program')).toBe('unassigned');
 
   // Nobody in it: the filter says so, never the invitation for a new tenant.
   await filter.selectOption(ids.empty);

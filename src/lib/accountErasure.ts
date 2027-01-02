@@ -618,6 +618,8 @@ function scrubFreeTextOps(userId: string, now: Date): Prisma.PrismaPromise<unkno
     // ── Content written ABOUT the person → scrub, keep the row ──────────────
     prisma.interactionLog.updateMany({ where: asSubject, data: { notes: '', subject: null } }),
     prisma.relationNote.updateMany({ where: asSubject, data: { body: '' } }),
+    // The administration's notes are about nobody else: the rows go.
+    prisma.personNote.deleteMany({ where: { userId } }),
     // The pair's shared minutes (#1847) are about the mentee as much as the
     // mentor's private note is — body and every kept revision.
     prisma.sessionNote.updateMany({ where: asSubject, data: { body: '' } }),

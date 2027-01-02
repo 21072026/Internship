@@ -1108,8 +1108,8 @@ html[data-embedded-app] [data-app-chrome] {
  * A wide table whose last column holds the row's buttons: next to the sidebar on
  * a small laptop or a tablet the table scrolls sideways, and the buttons were the
  * part that was cut off. They stay at the right edge and the rest scrolls behind
- * them. Nothing that opens over the page may sit in that cell: it is a layer of
- * its own, below the next row's.
+ * them. The cell is a layer of its own, below the next row's; one with an open menu
+ * comes to the front.
  */
 @media screen and (min-width: 768px) and (max-width: 1439.98px) {
   .sticky-actions > * > tr > :last-child {
@@ -1117,6 +1117,9 @@ html[data-embedded-app] [data-app-chrome] {
     right: 0;
     background-color: #ffffff;
     box-shadow: -8px 0 8px -8px rgb(0 0 0 / 0.2);
+  }
+  .sticky-actions > * > tr > :last-child:has([aria-expanded='true']) {
+    z-index: 3;
   }
   html.dark .sticky-actions > * > tr > :last-child {
     background-color: #111827;

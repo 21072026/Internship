@@ -107,7 +107,7 @@ test('on the board: pick an owner, only their cards remain, the choice is in the
   await page.getByTestId(`board-owner-option-${ids.rep2}`).check();
   await expect(cards.filter({ hasText: STAMP })).toHaveCount(1);
   await expect(cards.filter({ hasText: `Lead b1 ${STAMP}` })).toHaveCount(1);
-  expect(new URL(page.url()).searchParams.get('owners')).toBe(ids.rep2);
+  await expect.poll(() => new URL(page.url()).searchParams.get('owners')).toBe(ids.rep2);
   // The column count is the server's, after the filter — not the cards left over.
   await expect(page.getByTestId('board-column-count-LEAD_NEW')).toHaveText('1');
 
