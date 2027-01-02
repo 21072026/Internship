@@ -1,5 +1,6 @@
 'use client';
 
+import { StillMissing } from '@/components/ui/StillMissing';
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { loadJson, type LoadState } from '@/lib/loadJson';
@@ -290,6 +291,7 @@ export function MeetingRequestsPanel({
             />
           </div>
           <Button type="submit" size="sm" loading={busy} disabled={!topic.trim() || (!when && !picked) || whenPassed}>{t.portal.meetingRequests.request}</Button>
+          <StillMissing className="w-full" of={[[t.portal.meetingRequests.topic, !topic.trim()], [t.portal.meetingRequests.when, !when && !picked]]} />
           {whenPassed && <p role="status" data-testid="meeting-request-past" className="w-full text-sm text-amber-700 dark:text-amber-300">{t.apiErrors.codes.slot_in_past}</p>}
           {(when || picked) && !whenPassed && counterpart && (
             <div className="w-full">

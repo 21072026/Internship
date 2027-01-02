@@ -1,5 +1,6 @@
 'use client';
 
+import { StillMissing } from '@/components/ui/StillMissing';
 import { useCallback, useEffect, useState } from 'react';
 import { matchesSearch } from '@/lib/searchText';
 import { useListState } from '@/lib/useListState';
@@ -583,6 +584,7 @@ export function MeetingsManager({ showMentor = false }: { showMentor?: boolean }
             <Button onClick={() => schedule()} loading={busy} disabled={chosen.length === 0 || !title}>
               {t.meetings.sendInvite}
             </Button>
+            <StillMissing of={[[t.meetings.invitees, chosen.length === 0], [t.meetings.meetingTitle, !title]]} />
           </div>
         </Card>}
 

@@ -61,6 +61,7 @@ const messages: typeof en = {
     title: 'Toplantılar',
     subtitle: 'Toplantı planla ve RSVP’leri takip et',
     schedule: 'Toplantı planla',
+    invitees: 'Davet edilecek kişiler',
     meetingTitle: 'Başlık',
     when: 'Ne zaman',
     date: 'Tarih',

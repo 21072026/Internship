@@ -273,6 +273,7 @@ const messages: typeof en = {
     subtitle: 'Ausgehende Webhooks und API-Schlüssel mit Lesezugriff',
     auditStreamUrl: 'Empfänger-URL',
     webhooks: 'Webhooks',
+    webhookEvents: 'Ereignisse',
     addWebhook: 'Webhook hinzufügen',
     newKey: 'Neuer API-Schlüssel',
     noWebhooks: 'Noch keine Webhooks',

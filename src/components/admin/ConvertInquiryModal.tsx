@@ -1,5 +1,6 @@
 'use client';
 
+import { StillMissing } from '@/components/ui/StillMissing';
 import { fieldKeys } from '@/components/ui/fieldKeys';
 import { useState } from 'react';
 import Link from 'next/link';
@@ -275,6 +276,7 @@ export function ConvertInquiryModal({
               </div>
             )}
 
+            <StillMissing className="mt-4 text-right" of={[[c.companyName, !companyName.trim()], [c.contactFullName, !contactFullName.trim()], [c.email, !email.trim()]]} />
             <div className="mt-6 flex justify-end gap-2">
               <Button type="button" variant="secondary" onClick={onClose} disabled={busy}>
                 {c.cancel}

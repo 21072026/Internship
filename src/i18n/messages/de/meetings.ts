@@ -61,6 +61,7 @@ const messages: typeof en = {
     title: 'Meetings',
     subtitle: 'Meetings planen und Zusagen verfolgen',
     schedule: 'Meeting planen',
+    invitees: 'Eingeladene Personen',
     meetingTitle: 'Titel',
     when: 'Wann',
     date: 'Datum',

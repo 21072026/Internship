@@ -1,5 +1,6 @@
 'use client';
 
+import { StillMissing } from '@/components/ui/StillMissing';
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
@@ -240,6 +241,7 @@ export function MeetingSchedulerPanel({
           <Button onClick={() => schedule()} loading={busy} disabled={!title}>
             {t.meetings.sendInvite}
           </Button>
+          <StillMissing className="mt-1" of={[[t.meetings.meetingTitle, !title]]} />
         </div>
         {error && <p role="alert" data-testid="pair-meeting-error" className="sm:col-span-2 text-sm text-red-600">{error}</p>}
         {conflict && (

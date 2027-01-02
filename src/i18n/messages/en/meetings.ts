@@ -59,6 +59,7 @@ const messages = {
     title: 'Meetings',
     subtitle: 'Schedule meetings and track RSVPs',
     schedule: 'Schedule a meeting',
+    invitees: 'People to invite',
     meetingTitle: 'Title',
     when: 'When',
     date: 'Date',

@@ -1,4 +1,5 @@
 'use client';
+import { StillMissing } from '@/components/ui/StillMissing';
 import { useLastPage } from '@/lib/useLastPage';
 import { ListPager } from '@/components/ui/ListPager';
 import { NoMatches } from '@/components/ui/NoMatches';
@@ -567,6 +568,10 @@ export default function CompaniesPage() {
           >
             {t.companiesPage.createLogin}
           </Button>
+          <StillMissing
+            className="w-full"
+            of={[[t.companiesPage.loginCompany, !clCompanyId], [t.companiesPage.loginName, !clName], [t.companiesPage.loginEmail, !clEmail]]}
+          />
         </div>
       </Card></May>
       )}

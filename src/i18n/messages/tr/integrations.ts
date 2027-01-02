@@ -273,6 +273,7 @@ const messages: typeof en = {
     subtitle: 'Giden webhook’lar ve salt-okunur API anahtarları',
     auditStreamUrl: 'Alıcı adresi',
     webhooks: 'Webhooks',
+    webhookEvents: 'Olaylar',
     addWebhook: 'Webhook ekle',
     newKey: 'Yeni API anahtarı',
     noWebhooks: 'Henüz webhook yok',

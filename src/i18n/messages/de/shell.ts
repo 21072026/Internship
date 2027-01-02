@@ -268,6 +268,7 @@ const messages: typeof en = {
     chooseFile: 'Datei auswählen',
     noFileChosen: 'Keine Datei ausgewählt',
     onThisPage: 'Auf dieser Seite',
+    stillMissing: 'Fehlt noch: {items}',
     copy: 'Kopieren',
     copied: 'Kopiert',
     copyFailed: 'Kopieren nicht möglich. Markiere den Text und kopiere ihn von Hand.',
