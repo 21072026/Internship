@@ -1,4 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "A pipeline stage move, its `StatusChange` row and its `pipeline.stage_change` event are written in one transaction on every path (board, bulk advance, `/api/v1`, interview outcome, accepted offer, first contact, trial reopen, account-event feed), so a webhook, an automation rule or the placement ledger can neither miss a committed move nor hear about one that was rolled back (#1680). `commitStageMove()` / `moveStage()` in `src/lib/stageMove.ts` are the shared path, and `emitInTransaction()` now rejects on a failed write instead of swallowing it."
-}

@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "**The invited person's first minutes** — `/auth/register?token=` names the inviting organization and the role, hides the raw token field and the mentor application for a live invitation, and signs the new account in through the ordinary credentials door; a refusal (SSO, verification) or another session in the browser falls back to the sign-in page with the address filled in. A dead token still looks like none. The portal's company-visibility card stacks on phones, and a mentor without mentees is no longer welcomed \"back\".",
-  "notes": {
-    "en": ["Accepting an invitation is quicker: the page says who invited you and as what, and you are signed in as soon as your account is created."],
-    "tr": ["Davet kabul etmek kolaylaştı: sayfa seni kimin, hangi rolle davet ettiğini söylüyor ve hesabın oluşunca doğrudan giriş yapmış oluyorsun."],
-    "de": ["Einladungen annehmen geht schneller: Die Seite zeigt, wer dich in welcher Rolle eingeladen hat, und nach dem Anlegen des Kontos bist du direkt angemeldet."]
-  }
-}

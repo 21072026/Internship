@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "A company we no longer work with can be archived (`Company.archivedAt`, `PUT /api/companies/[id]` with `archived`; refused with `company_open_roles` while a role of theirs is open). `/admin/companies` opens on the current ones and keeps the rest under an Archive chip that also counts what a search finds there; pickers for new work leave them out (`src/lib/notArchived.ts`, which replaces `runningCohorts.ts`), and so does the search for a postal campaign. Filters, reports, records and logins stay. An enquiry attached to an archived company takes it out again. The audit stream list no longer calls a stream that a person paused \"paused after repeated failures\".",
-  "notes": {
-    "en": ["A company you no longer work with can be archived: it leaves the company list and the pickers, while its records and reports stay."],
-    "tr": ["Artık çalışılmayan bir şirket arşivlenebiliyor: listeden ve seçim kutularından kalkıyor, kayıtları ve raporları duruyor."],
-    "de": ["Ein Unternehmen, mit dem ihr nicht mehr arbeitet, lässt sich archivieren: Es verschwindet aus Liste und Auswahlfeldern, Einträge und Berichte bleiben."]
-  }
-}

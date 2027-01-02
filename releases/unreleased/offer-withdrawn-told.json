@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "**A withdrawn offer tells the people it concerned.** The candidate had been mailed that an offer was waiting and never learned that it was gone; the mentor, the company and the admin who made it did not either. `notifyOfferWithdrawn()` sends `offer_withdrawn.*` to all of them except whoever withdrew it. The `offer-withdraw` subscriber also withdraws an unanswered offer when its application is withdrawn by the candidate or closed by an admin; until now it could still be accepted.",
-  "notes": {
-    "en": ["When an offer is withdrawn, the candidate, the mentor and the company are told.", "An offer nobody has answered yet is withdrawn when the candidate withdraws the application or an admin rejects it."],
-    "tr": ["Teklif geri çekilince aday, mentor ve şirket haber alır.", "Aday başvurusunu geri çekince ya da yönetici başvuruyu reddedince cevaplanmamış teklif de geri çekilir."],
-    "de": ["Wird ein Angebot zurückgezogen, erfahren es der Kandidat, der Mentor und das Unternehmen.", "Ein noch offenes Angebot wird zurückgezogen, wenn der Kandidat seine Bewerbung zurückzieht oder ein Admin sie ablehnt."]
-  }
-}

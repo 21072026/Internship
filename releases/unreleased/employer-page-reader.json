@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **The public employer page offers each reader what they can do.** \"Apply\" was shown to every session cookie: a company looking at its own role, a mentor or an admin was sent to a job board they cannot open. Now a candidate applies, the company gets the way to edit its page or role, a visitor (an expired session included) gets sign-in and registration, and nobody else gets a dead link (`src/lib/employerReader.ts`).",
-  "notes": {
-    "en": ["Companies that open their own public page or role see a link to edit it, and \"Apply\" is shown to candidates only."],
-    "tr": ["Kendi herkese açık sayfasını ya da ilanını açan firma düzenleme bağlantısını görür; \"Başvur\" yalnız adaylara görünür."],
-    "de": ["Unternehmen, die ihre eigene öffentliche Seite oder Stelle öffnen, sehen einen Link zum Bearbeiten; „Bewerben“ sehen nur Kandidat:innen."]
-  }
-}

@@ -1,4 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "**Mobile: send photos and files in a chat, and open the ones received (#4398):** the composer has an attach button (photo library or the phone's files; PDF, Word, PNG, JPEG, up to ten files of 10 MB, the web's own rule compared by a test). What does not fit is refused before the upload, and a failed send keeps the text and the files. A received PDF or Word file opens in the phone's viewer; it used to open the in-app web view, which stays blank on a download. The viewed file is kept in the cache only until the next one or the sign-out. Needs a new app build (native modules `expo-image-picker`, `expo-file-system`)."
-}

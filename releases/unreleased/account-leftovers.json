@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "Switching an account off names everything that stays with it: upcoming meetings and group sessions, projects, open roles, companies, support requests, scheduled reports and the default lead owner (`GET /api/admin/users/[id]/leftovers`). An account with nothing open is still switched off with one click.",
-  "notes": {
-    "en": ["Before you deactivate an account you now see what stays with that person: upcoming meetings, projects, open roles, companies and more."],
-    "tr": ["Bir hesabı kapatmadan önce o kişinin üzerinde neyin kalacağını görürsün: yaklaşan görüşmeler, projeler, açık iş talepleri, şirketler ve diğerleri."],
-    "de": ["Bevor du ein Konto deaktivierst, siehst du, was dieser Person zugeordnet bleibt: anstehende Termine, Projekte, offene Stellen, Unternehmen und mehr."]
-  }
-}

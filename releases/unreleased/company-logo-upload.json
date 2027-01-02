@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "**A company's logo is an uploaded file and is really shown** (#4558). The profile asked for a logo address, but the page policy (`img-src 'self'`) blocks other websites, so the employer page showed a broken image. New `CompanyLogo` table, `POST`/`DELETE /api/companies/[id]/logo` and `GET /api/company-logo/[id]`; the logo appears on the employer page and the job page, and a company merge keeps it. An external brand logo falls back to the logo mark in the app instead of a broken image. The source portal's API page describes a source's own records instead of a company's.",
-  "notes": {
-    "en": ["Companies can upload their logo as a file. It appears on their public page and on their open roles."],
-    "tr": ["Şirketler logolarını dosya olarak yükleyebiliyor. Logo, herkese açık sayfalarında ve açık pozisyonlarında görünüyor."],
-    "de": ["Unternehmen können ihr Logo als Datei hochladen. Es erscheint auf ihrer öffentlichen Seite und bei ihren offenen Stellen."]
-  }
-}

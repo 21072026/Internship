@@ -1,4 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **Addresses people type to start lead somewhere.** `/signup` on a marketing host answered 404; it now opens the enquiry form like `/demo`. `/get-started`, `/trial`, `/book-demo`, `/support`, `/forgot-password` and their usual spellings open the page they mean (`GUESSED_ADDRESSES`)."
-}

@@ -1,4 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "**Stale casts, lint exemptions and file references removed:** `session.user.orgId` is typed since the NextAuth module declaration, so the `as { orgId?: … }` casts around it are gone; eight `eslint-disable` comments that no longer suppressed anything are gone; five comments and `docs/testing.md` name the file that exists today. Two admin routes no screen has called since they were superseded are removed: `POST /api/admin/duplicates/check` (the create route answers with the duplicates itself) and `POST /api/admin/sla/[id]/acknowledge` (the queue uses the bulk `POST /api/admin/sla/acknowledge`)."
-}

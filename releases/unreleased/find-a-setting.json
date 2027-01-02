@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "- **A setting is found by its name.** `/admin/settings` has a search box (`SettingsFinder`) that reads the labels and hints drawn on every tab, opens the tab of the chosen field and focuses it. It lists only what the organization's own page shows, so there is no index to maintain.",
-  "notes": {
-    "en": ["Looking for one setting? Type its name on the settings page and you are taken to it, whichever tab it is on."],
-    "tr": ["Tek bir ayarı mı arıyorsun? Ayarlar sayfasında adını yaz, hangi sekmede olursa olsun oraya götürülürsün."],
-    "de": ["Du suchst eine bestimmte Einstellung? Gib auf der Einstellungsseite ihren Namen ein und du landest direkt dort, egal auf welchem Tab sie liegt."]
-  }
-}

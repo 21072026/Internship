@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **Dead mailed links say what to do next** (#4664). `DeadLinkHelp` under the invalid state of `/rsvp`, `/s`, `/meeting-feedback` and `/document-review`; the first two get a heading. `/m/<token>` no longer answers an unreadable link with the wording for form fields, and `/consent/renew` without a token gives the reason next to its disabled button.",
-  "notes": {
-    "en": ["When a link from an e-mail no longer works, the page now says what you can do."],
-    "tr": ["E-postadaki bir bağlantı artık çalışmıyorsa sayfa şimdi ne yapabileceğini söylüyor."],
-    "de": ["Wenn ein Link aus einer E-Mail nicht mehr funktioniert, sagt die Seite jetzt, was du tun kannst."]
-  }
-}

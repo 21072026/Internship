@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "**Help: the guides cover the newest screens** (#4287): outside guests, connected calendars and the meeting rating for mentors; stepping through leads, correcting an interaction and the account search for sales; one owner for several accounts for sales administrators.",
-  "notes": {
-    "en": ["The mentor and sales guides now cover the newest features, such as inviting an outside guest to a planned meeting or correcting a logged interaction."],
-    "tr": ["Mentor ve satış rehberleri artık en yeni özellikleri de anlatıyor: örneğin planlanmış toplantıya dışarıdan birini davet etmek ya da kayıtlı bir etkileşimi düzeltmek."],
-    "de": ["Die Anleitungen für Mentoren und Vertrieb erklären jetzt auch die neuesten Funktionen, zum Beispiel externe Gäste zu einem geplanten Meeting einladen oder eine erfasste Interaktion korrigieren."]
-  }
-}

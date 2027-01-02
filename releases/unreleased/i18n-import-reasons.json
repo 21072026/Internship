@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "**Import row notes in the reader's language.** The marketing account import, the Klaviyo preview and a paused roster feed showed the engine's English sentences to every reader. They are now worded from `importReasons` (EN/TR/DE) by the pure `src/lib/importReasonText.ts`; the engines, the CLI report and stored runs keep their English text, and the file's own values and column names are carried over untouched. `scripts/test/import-reason-text.test.mjs` reads every reason out of the engines' source and fails on one without an entry. Also: the last English words on the Turkish landing cards, and the contributor terms' connection error.",
-  "notes": {
-    "en": ["When you import accounts, the note on each row now says in your language what is wrong and how to fix it."],
-    "tr": ["Hesapları içe aktarırken her satırın notu, neyin yanlış olduğunu ve nasıl düzeltileceğini artık senin dilinde söylüyor."],
-    "de": ["Beim Import von Konten steht der Hinweis zu jeder Zeile jetzt in deiner Sprache: was nicht stimmt und wie du es behebst."]
-  }
-}

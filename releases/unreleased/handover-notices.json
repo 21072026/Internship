@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "Whoever is given a project, a role (requisition) or a cohort/company to administer is told: new notifications `project.ownerAssigned`, `requisition.ownerAssigned` and `admin_scope.granted`. Nobody is told about what they gave to themselves.",
-  "notes": {
-    "en": ["When an administrator puts you in charge of a project, a role or a cohort, you now get a notification that opens it."],
-    "tr": ["Bir yönetici sana bir proje, iş talebi ya da dönem emanet ettiğinde artık onu açan bir bildirim alırsın."],
-    "de": ["Wenn dir in der Verwaltung ein Projekt, eine Stelle oder eine Kohorte anvertraut wird, bekommst du jetzt eine Benachrichtigung, die dorthin führt."]
-  }
-}

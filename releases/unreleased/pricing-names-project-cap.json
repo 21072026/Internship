@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **The price list names every cap the product enforces.** The free plan stops at three projects (`checkProjectLimit()`), but `/pricing` and `/signup` did not say so; both now show the number from the plan table. The landing said only companies pay, while the price list sells plans to organisations that run a programme; the headline and the FAQ name both.",
-  "notes": {
-    "en": ["The price list and the sign-up page now show how many projects a plan includes."],
-    "tr": ["Fiyat listesi ve kayıt sayfası bir pakette kaç proje açılabildiğini artık gösteriyor."],
-    "de": ["Preisliste und Anmeldeseite zeigen jetzt, wie viele Projekte ein Plan umfasst."]
-  }
-}

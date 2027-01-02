@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "**Candidates and companies as a table** (#4961): `/admin/candidates` and `/admin/companies` have a cards/table switch. Cards stay the default and the phone's only form; the choice is kept per list in the browser. The table shows the same page of rows with the same order, selection and row actions (`useListView()`, `<ListViewSwitch>`, `<ListTable>` in `src/components/ui/ListView.tsx`).",
-  "notes": {
-    "en": ["The candidates and companies lists can now be shown as a compact table. Use the switch above the list; your browser remembers the choice."],
-    "tr": ["Aday ve şirket listeleri artık kısa satırlı bir tablo olarak da gösterilebiliyor. Listenin üstündeki düğmeyi kullan; tarayıcın seçimini hatırlar."],
-    "de": ["Die Listen der Kandidaten und Unternehmen lassen sich jetzt auch als kompakte Tabelle anzeigen. Nutze den Umschalter über der Liste; dein Browser merkt sich die Wahl."]
-  }
-}

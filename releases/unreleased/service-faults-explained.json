@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "Integrations: a refusal by a webhook receiver, chat app, calendar or audit receiver is explained in words next to its technical text (`src/lib/serviceFaultRule.ts`); single sign-on profile problems read as sentences instead of codes.",
-  "notes": {
-    "en": ["Integrations: when a connection fails, the page now says what it means and what to check."],
-    "tr": ["Entegrasyonlar: bir bağlantı başarısız olduğunda sayfa artık bunun ne demek olduğunu ve neyi kontrol edeceğini söylüyor."],
-    "de": ["Integrationen: Schlägt eine Verbindung fehl, sagt die Seite jetzt, was das bedeutet und was du prüfen kannst."]
-  }
-}

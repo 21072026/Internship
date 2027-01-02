@@ -1,4 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **The price list has a table of contents.** `/pricing` is fifteen phone screens long and the employer plans start ten screens down. It gets the same `SectionNav` as `/features` and `/developers`, and `/for-companies` links straight to `/pricing#employers`."
-}

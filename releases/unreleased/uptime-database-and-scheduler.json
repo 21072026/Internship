@@ -1,4 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **The external monitor checks production's database and scheduler** (#4290). `uptime.yml` skipped its readiness check for lack of a secret that was never set; it now reads the status code of `/api/health?db=1`. New `/api/health?scheduler=1` answers 503 when no status sample has been written for 20 minutes, because a stopped scheduler takes the dead-letter alert down with it. The monitor also runs after CI and production deploys, since the schedule alone fires hours apart."
-}

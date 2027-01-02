@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "Affiliate: the public programme page can live on the organisation's own website (#4422). `Landing.externalUrl` (https, validated by `parseLanding`); when set, `/partner` redirects there carrying `ref` and campaign tags (`externalPageRedirect`), while `/partner/apply`, the terms and the partner sign-in stay in the app. Settings screen gets an \"On this system | On our own website\" switch; the theme and copy are kept, not shown.",
-  "notes": {
-    "en": ["Partner programme: the public programme page can now be your own website — partner links and /partner send visitors there with the partner code, while the application form stays here."],
-    "tr": ["Partner programı: herkese açık program sayfası artık kendi web siteniz olabilir — partner linkleri ve /partner ziyaretçiyi partner koduyla oraya gönderir, başvuru formu burada kalır."],
-    "de": ["Partnerprogramm: Die öffentliche Programmseite kann jetzt Ihre eigene Website sein — Partnerlinks und /partner leiten Besucher mit dem Partnercode dorthin, das Bewerbungsformular bleibt hier."]
-  }
-}

@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "**Filters can be dropped in one click where they are set** (#4860): companies, mentorships, the audit log, response times, relationship health, weekly reports and bug reports show **Clear filters** beside the filters while one is in use, not only once the list is empty. `PhoneFilters` takes `onClear`.",
-  "notes": {
-    "en": ["A filtered admin list has a Clear filters button right beside its filters."],
-    "tr": ["Süzülmüş yönetim listelerinde süzgeçlerin yanında Filtreleri temizle düğmesi var."],
-    "de": ["Gefilterte Listen in der Verwaltung haben direkt neben den Filtern eine Schaltfläche zum Zurücksetzen."]
-  }
-}

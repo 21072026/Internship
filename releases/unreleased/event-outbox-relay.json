@@ -1,4 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "Domain events are an outbox now (#1680): a `DomainEvent` row stays `PENDING` until every subscriber has its delivery job, and the five-minute `outbox.relay` job finishes the ones whose process died or whose queue insert failed, so a webhook, automation or nudge is no longer lost in between. The keyed jobs keep it to one delivery per subscriber, events about one record are relayed in order, and a row still owed a delivery is never pruned. `emitInTransaction()` and `emit()` share one insert path."
-}

@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "**First day of a new organization** — the `/admin` first-run panel offers the bulk invitation, the programme migration and the labelled sample programme (load and remove from the dashboard, `org.settings.write` only). Sample rows no longer tick launch-list steps off, are not billed (`activeMatchedPairsWhere`) and `@sample.invalid` is refused by `prepareEmail()` before it is queued. Empty board, lead and company screens of a marketing organization offer the lead form and the CSV import instead of an invitation; the empty mentorship list explains itself and opens the assign dialog.",
-  "notes": {
-    "en": ["A new organization can load a small sample programme from its dashboard and remove it with one click.", "Empty pages now offer the right next step: add a lead or import a list in the sales product, invite from a list in the internship product."],
-    "tr": ["Yeni bir kurum, panosundan küçük bir örnek program yükleyip tek tıkla kaldırabilir.", "Boş sayfalar artık doğru sıradaki adımı sunuyor: satış ürününde aday ekleme ya da liste aktarma, staj ürününde listeden davet."],
-    "de": ["Eine neue Organisation kann über das Dashboard ein kleines Beispielprogramm laden und mit einem Klick wieder entfernen.", "Leere Seiten bieten jetzt den passenden nächsten Schritt: im Vertrieb einen Lead anlegen oder eine Liste importieren, im Praktikumsprodukt aus einer Liste einladen."]
-  }
-}

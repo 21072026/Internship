@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **A tenant's own domain names itself to search engines**: on a verified tenant domain the canonical address, share card, breadcrumbs and JobPosting of its employers, roles, projects and stories pointed at our host, where an employer page of another organization is a 404, and `/robots.txt` and `/sitemap.xml` announced our product pages. Those pages now name the tenant's address and the sitemap lists only them. Our own pages keep our address there, and another organization's project is no longer shown on a tenant's domain.",
-  "notes": {
-    "en": ["On an organisation's own domain, search engines now find its employers, open roles and projects at that domain."],
-    "tr": ["Kendi alan adını kullanan kurumların firmaları, açık ilanları ve projeleri arama motorlarında artık o alan adıyla bulunuyor."],
-    "de": ["Nutzt eine Organisation eine eigene Domain, finden Suchmaschinen ihre Unternehmen, offenen Stellen und Projekte jetzt unter dieser Domain."]
-  }
-}

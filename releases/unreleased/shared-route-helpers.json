@@ -1,4 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **One copy of seven route and store helpers** — the unique-constraint check (`prismaErrors.ts`), analytics range presets (`rangePreset.ts`), JSON in multipart fields (`multipartJson.ts`), a SOURCE user's own source (`ownSource.ts`), the org-or-programme settings scope (`settingsProgram.ts`), a relation's own journey (`placement.ts`) and the cron-secret compare (`secretBox.ts`). No behaviour change."
-}

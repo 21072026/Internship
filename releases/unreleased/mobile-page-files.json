@@ -1,4 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "**Mobile: a file that a web page builds itself can be saved in the app (#4441):** the download button for recovery codes, the calendar's `.ics` file, templates and CSV exports did nothing inside the app, because a web view ignores a link to a `blob:` address. The page now hands the file to the app, which opens it in the phone's viewer; one that cannot be read says so. Print buttons, which were just as silent, now offer to open the page in the browser."
-}

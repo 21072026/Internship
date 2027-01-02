@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "- **Duplicates: compare before merging, and rule a pair out** — `GET /api/admin/duplicates/preview` (fields side by side, what hangs off each record, a suggested keeper), a choice per differing field (`take`), and `POST|DELETE /api/admin/duplicates/dismiss` on the new `DuplicateDismissal`. A kept record without a login takes over the absorbed one's. Rules in `src/lib/mergeFieldRule.ts` (#4331).",
-  "notes": {
-    "en": ["Duplicates: before merging you now see where the two records differ and pick the right value for each field. Pairs that are different people can be taken off the list."],
-    "tr": ["Yinelenen kayıtlar: birleştirmeden önce iki kaydın nerede ayrıştığını görüyor, her alan için doğru değeri seçiyorsunuz. Farklı kişiler olan çiftleri listeden çıkarabiliyorsunuz."],
-    "de": ["Duplikate: Vor dem Zusammenführen siehst du jetzt, worin sich zwei Datensätze unterscheiden, und wählst je Feld den richtigen Wert. Paare, die verschiedene Personen sind, lassen sich aussortieren."]
-  }
-}

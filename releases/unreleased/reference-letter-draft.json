@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "- **A reference letter starts as a real letter and keeps what was written.** The draft in \"Generate certificate\" had one empty paragraph; it now has the five parts of a reference (who and when, tasks with the chosen skills, performance, conduct, closing), and only the judgement is left as a gap to fill. A text the author edited is no longer replaced when a date, a skill or the variant changes, nor lost when the window closes; \"Start again from the draft\" brings the draft back.",
-  "notes": {
-    "en": ["Reference letters start from a complete draft, and the text you write stays when you change a date or close the window."],
-    "tr": ["Referans mektubu eksiksiz bir taslakla başlıyor; yazdığın metin tarihi değiştirince ya da pencereyi kapatınca kaybolmuyor."],
-    "de": ["Referenzschreiben beginnen mit einem vollständigen Entwurf, und dein Text bleibt, wenn du ein Datum änderst oder das Fenster schließt."]
-  }
-}

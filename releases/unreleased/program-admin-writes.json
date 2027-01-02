@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "**An admin of a few programmes can finish what their screens offer** (#4921): the match form asks a `PROGRAM_ADMIN` for the programme (preselected when there is one) instead of ending in a refusal, `/api/meeting-series` accepts them for a pair or project of their own programmes (another programme's row stays 404), and a project's owner change is no longer dropped in silence. Copying a programme and the inline mentor picker, which could not work for them, are hidden.",
-  "notes": {
-    "en": ["An admin of a single programme can match people and set up recurring meetings inside that programme."],
-    "tr": ["Yalnız bir programdan sorumlu yönetici, o programın içinde eşleştirme yapabilir ve düzenli toplantı kurabilir."],
-    "de": ["Admins eines einzelnen Programms können darin Mentoring-Paare zuordnen und regelmäßige Treffen anlegen."]
-  }
-}

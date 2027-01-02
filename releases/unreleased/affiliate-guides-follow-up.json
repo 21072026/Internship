@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **The partner programme's guides match today's screens** — overdue commissions and missing bank details on the overview, customer search, CSV files, paying out from the commission list, transaction counts as a payment's base, and the payout notice; `help-guides.test.mjs` now also checks every label these two guides quote (#4287).",
-  "notes": {
-    "en": ["The guides of the partner programme now cover the newest screens: overdue commissions, customer search, CSV downloads and payout notices."],
-    "tr": ["Partner programının kılavuzları en yeni ekranları da anlatıyor: vadesi geçen komisyonlar, müşteri araması, CSV indirme ve ödeme bildirimleri."],
-    "de": ["Die Leitfäden des Partnerprogramms beschreiben jetzt auch die neuesten Ansichten: überfällige Provisionen, Kundensuche, CSV-Dateien und Auszahlungshinweise."]
-  }
-}

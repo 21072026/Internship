@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "**List pages ship only their own dictionary part (#4470).** `/mentor/mentees`, `/admin/candidates` and the `/admin/affiliates` tabs shared one i18n scope with their record pages. `SPLIT_SECTIONS` in `scripts/i18n-scopes.mjs` gives each sub-directory its own scope on top of the section's: German dictionary JSON goes from 110 to 24 KB on the mentee list and from 120 to 47 KB on the candidate list.",
-  "notes": {
-    "en": ["The mentee list, the candidate list and the affiliate pages load less data."],
-    "tr": ["Mentee listesi, aday listesi ve affiliate sayfaları daha az veri yüklüyor."],
-    "de": ["Die Mentee-Liste, die Kandidatenliste und die Affiliate-Seiten laden weniger Daten."]
-  }
-}

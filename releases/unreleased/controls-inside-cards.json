@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **Controls stay inside their cards on a laptop and a phone.** On the candidate page the score fields of an evaluation, the goals archive button and the meeting rhythm reached up to 84 px past their card, under the one beside it; the buttons of a company enquiry did the same at 1024 px. In the document list the name of a document waiting for review had no room at all and was not shown. The candidate page has two columns below 1280 px instead of three, the rows wrap and the score grid makes as many columns as fit (`EvaluationPanel`, `DocumentsManager`, `InterviewPanelView`, `GoalsPanel`, `RelationCadencePanel`).",
-  "notes": {
-    "en": ["On a small laptop and on a phone, the scores, goals and meeting rhythm of a candidate no longer slide under the next card, and a document waiting for review shows its name again."],
-    "tr": ["Küçük dizüstünde ve telefonda adayın puanları, hedefleri ve görüşme sıklığı artık yandaki kartın altına kaymıyor; inceleme bekleyen belgenin adı yeniden görünüyor."],
-    "de": ["Auf einem kleinen Laptop und am Handy rutschen Bewertung, Ziele und Treffen-Rhythmus nicht mehr unter die nächste Karte, und ein Dokument in Prüfung zeigt wieder seinen Namen."]
-  }
-}

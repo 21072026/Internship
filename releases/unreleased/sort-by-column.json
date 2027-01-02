@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "**Admin tables sort by their column headers** (#4860): sources, cohorts, organizations, placements, weekly reports, and the source, cohort, skills-gap, mentor-capacity and closure reports. Numbers start from the largest, a third click brings back the original order, and an empty value stays last. `useTableSort()` + `<SortTh>`, see `docs/lists.md`.",
-  "notes": {
-    "en": ["Click a column header in the admin tables and reports to sort by it: the best source, the fullest programme or the most missing reports in one click."],
-    "tr": ["Yönetim tablolarında ve raporlarda sütun başlığına tıklayıp sırala: en verimli kaynak, en dolu program ya da en çok eksik rapor tek tıkla üstte."],
-    "de": ["Klick in den Tabellen und Berichten der Verwaltung auf eine Spaltenüberschrift, um danach zu sortieren: die beste Quelle oder die meisten fehlenden Berichte stehen mit einem Klick oben."]
-  }
-}

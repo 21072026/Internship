@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "**Admin actions say what happened (#4906).** Deactivating an account on the users and mentors pages names the person and offers Undo; signing someone out everywhere, creating a mentorship and changing its company are confirmed. The candidate record, admin roles, support, newsletter schedule and SSO test say why something was refused.",
-  "notes": {
-    "en": ["A deactivated account can be brought back at once with “Undo”, and account actions now say what happened."],
-    "tr": ["Devre dışı bırakılan hesap “Geri al” ile hemen geri getirilebilir; hesap işlemleri artık ne olduğunu söylüyor."],
-    "de": ["Ein deaktiviertes Konto lässt sich mit „Rückgängig“ sofort zurückholen, und Aktionen an Konten sagen jetzt, was passiert ist."]
-  }
-}

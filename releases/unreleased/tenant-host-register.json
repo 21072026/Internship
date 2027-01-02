@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **No \"Register\" button that leads to a closed page.** On an organization's own domain the public header, the 404 page and `/stories` offered registration even while that organization's sign-up link is closed. They now ask `signUpDoorForHost()`, like the sign-in page.",
-  "notes": {
-    "en": ["On an organization's own domain, \"Register\" is shown only while that organization's sign-up is open."],
-    "tr": ["Bir kurumun kendi alan adında \"Kayıt ol\" yalnız o kurumun kaydı açıkken görünür."],
-    "de": ["Auf der eigenen Domain einer Organisation erscheint „Registrieren“ nur, solange deren Registrierung offen ist."]
-  }
-}

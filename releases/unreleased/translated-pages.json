@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **A page translated by the browser no longer breaks** — Chrome's translation replaces the text nodes React holds, so the next change next to one (a mistyped password on the sign-in page) ended in the error screen. A text node that is already gone is let through (`src/lib/translatedPage.ts`); any other misplaced node still throws.",
-  "notes": {
-    "en": ["Reading the app through your browser's translation no longer ends in an error page, for example after a mistyped password."],
-    "tr": ["Uygulamayı tarayıcının çevirisiyle okurken, örneğin yanlış parola girince, artık hata sayfası çıkmıyor."],
-    "de": ["Wer die Anwendung mit der Übersetzung des Browsers liest, landet zum Beispiel nach einem Tippfehler im Passwort nicht mehr auf einer Fehlerseite."]
-  }
-}

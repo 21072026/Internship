@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "Analytics: a drop-off reason opens the people behind its number, and a cohort in the comparison opens its people.",
-  "notes": {
-    "en": ["Analytics: open a drop-off reason to see who left for it."],
-    "tr": ["Analitik: bir kayıp sebebini aç, kimlerin bu yüzden ayrıldığını gör."],
-    "de": ["Auswertung: Öffne einen Abbruchgrund und sieh, wer deshalb gegangen ist."]
-  }
-}

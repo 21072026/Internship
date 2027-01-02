@@ -1,4 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **A lead can be about a person other than the account's primary contact** — nullable `MentorshipRelation.contactId` → `CompanyContact`, read only through `src/lib/leadContact.ts`; null keeps today's rule, so no existing record changes. Making another contact primary, merging two accounts and erasing a person keep every lead on its own person, and a contact with a lead cannot be removed or moved (`409 contact_has_lead`). Nothing binds a lead yet; the form follows (#4273)."
-}

@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **Document requirements on a phone**: the three buttons of a requirement wrap instead of running out of the card in German.",
-  "notes": {
-    "en": ["On a phone, the buttons of a document requirement no longer run out of their card."],
-    "tr": ["Telefonda bir belge şartının düğmeleri artık kartın dışına taşmıyor."],
-    "de": ["Auf dem Handy laufen die Schaltflächen einer Dokumentanforderung nicht mehr aus der Karte."]
-  }
-}

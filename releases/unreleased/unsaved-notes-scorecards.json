@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "Leaving asks first when a note, a session record, an interview scorecard, a mentor's screening record, a group session form or a new postal campaign holds typed text that is not saved (`useUnsavedChanges`).",
-  "notes": {
-    "en": ["Unsaved notes, session records and interview scorecards are no longer lost when you click a link: the app asks first."],
-    "tr": ["Kaydedilmemiş not, oturum kaydı ve mülakat puanları bir bağlantıya tıklayınca kaybolmuyor, uygulama önce soruyor."],
-    "de": ["Nicht gespeicherte Notizen, Sitzungsprotokolle und Interviewbewertungen gehen beim Klick auf einen Link nicht mehr verloren: Die App fragt zuerst nach."]
-  }
-}

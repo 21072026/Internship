@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "**A sales rep's first day leads somewhere** (#4639): the empty `/sales/board` offers \"New lead\" instead of a mentor page that redirected back; `CapabilitiesProvider` is mounted on `/sales` and in `RoleShell`, so client components there know the vertical's modules, and a lead's hover card opens `/sales/leads/<id>`. `/sales/leads` and `/sales/accounts` tell \"nothing yet\" from \"no match\" and offer the next step for each; `?new=lead` opens the form on every sales page. `/api/onboarding` answers a rep with three steps of their own, shown on `/sales` until done or dismissed.",
-  "notes": {
-    "en": ["New sales reps get three first steps on their home page, and every empty list opens the lead form directly."],
-    "tr": ["Yeni satış temsilcileri ana sayfalarında ilk üç adımı görüyor; boş listelerin hepsi lead formunu doğrudan açıyor."],
-    "de": ["Neue Vertriebsleute sehen auf ihrer Startseite die ersten drei Schritte, und jede leere Liste öffnet direkt das Lead-Formular."]
-  }
-}

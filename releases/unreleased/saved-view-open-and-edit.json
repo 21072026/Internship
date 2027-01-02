@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "- **Saved views say which one is open, and can be changed** (#4885): the chip whose filters the list stands on is filled; its author renames it, shares it or gives it the filters set now instead of deleting it and saving a new one. The activity log and the audit trail find a person by name as well as by e-mail address, and the activity log names them. A session agenda started by mistake can be deleted.",
-  "notes": {
-    "en": ["Saved views show which one is open, and you can rename a view, share it or update its filters.", "The activity log and the audit trail find people by name, not only by email.", "A session agenda started by mistake can be deleted."],
-    "tr": ["Kayıtlı görünümlerde hangisinin açık olduğu belli; görünümün adını değiştirebilir, paylaşabilir, filtrelerini güncelleyebilirsin.", "Aktivite günlüğü ve denetim kaydında kişiler e-postanın yanında adla da bulunuyor.", "Yanlışlıkla başlatılan bir oturum gündemi silinebiliyor."],
-    "de": ["Bei gespeicherten Ansichten siehst du, welche offen ist, und kannst sie umbenennen, teilen oder ihre Filter aktualisieren.", "Im Aktivitätsprotokoll und im Prüfprotokoll findest du Personen auch über den Namen.", "Eine versehentlich begonnene Sitzungsagenda lässt sich löschen."]
-  }
-}

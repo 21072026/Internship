@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "**The interview panel outcome card shows words, not codes.** The application list read `SCREENING`, and the note about the pipeline printed a stage key or a code such as `no_next_stage`. Both are worded in the reader's language now; the outcome route returns the stage label.",
-  "notes": {
-    "en": ["Interview panels: the outcome card names stages and reasons in plain words."],
-    "tr": ["Mülakat panelleri: sonuç kartı aşama ve nedenleri artık kod yerine sözcükle yazıyor."],
-    "de": ["Interview-Panels: Die Ergebniskarte nennt Phasen und Gründe in Worten statt als Code."]
-  }
-}

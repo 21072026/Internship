@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "- **A mentor with active mentees is not deleted or turned into a mentee by accident** (#4806): deleting the account from the user list also deleted the live mentorships (deals) of everybody it looked after, notes and meetings included, and a converted mentor could no longer open theirs. Both now answer `409 active_mentees` with the number and a link to hand the people over first (`src/lib/mentorHandover.ts`). The delete form of a mentor says that finished records go with it.",
-  "notes": {
-    "en": ["Deleting a mentor or rep, or turning them into a mentee or lead, now asks you to hand over the people they still look after first, so nobody's live records are lost."],
-    "tr": ["Bir mentoru veya temsilciyi silerken ya da rolünü değiştirirken artık önce hâlâ ilgilendiği kişileri devretmen isteniyor; böylece kimsenin süren kayıtları kaybolmuyor."],
-    "de": ["Wer einen Mentor oder Vertriebsmitarbeiter löscht oder umwandelt, übergibt jetzt zuerst die noch betreuten Personen, damit keine laufenden Einträge verloren gehen."]
-  }
-}

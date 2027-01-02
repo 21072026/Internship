@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **A referral partner sees that a mentorship is over**: the list on `/source` read active mentorships only, so a person who had finished the programme was shown as \"Awaiting a mentor\". It now says \"Mentorship ended\".",
-  "notes": {
-    "en": ["Referral partners now see when a mentorship has ended; such people were listed as still waiting for a mentor."],
-    "tr": ["Kaynak partnerler, mentorluğu sona eren adaylarını artık böyle görüyor; bu kişiler \"Mentor bekliyor\" diye listeleniyordu."],
-    "de": ["Vermittlungspartner sehen jetzt, wenn ein Mentoring beendet ist; diese Personen standen bisher als wartend in der Liste."]
-  }
-}

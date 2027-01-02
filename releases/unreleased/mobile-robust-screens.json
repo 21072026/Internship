@@ -1,4 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "**Mobile: sign-in from the keyboard, errors that stay on one screen, and the right menu for partners (#4398):** the keyboard's Next/Go keys move through and submit the sign-in form, the password can be shown, and the button waits for the 2FA code once it is asked for. A screen that throws shows a retry in place instead of closing the app. Notifications and messages offer a retry when they cannot be loaded and say when the rows on screen are old; \"mark all read\" is undone when the server refuses it. `GET /api/app/navigation` answered a COMPANY or SOURCE account with the mentee portal's menu; it now returns their own (`src/lib/partnerNavLinks.ts`, the one list `PartnerShell` renders too). CI also bundles the app for iOS and runs when a web file its tests compare with changes."
-}

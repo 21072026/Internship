@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "**Long meeting lists**: `/admin/meetings` and `/mentor/meetings` load the coming meetings and the last 90 days (`GET /api/meetings?recent=1`, with the number of older ones in `older`); the older ones load on request or with a search. A pair's page asks for its own meetings (`?relationId=`) instead of reading every meeting the caller may see.",
-  "notes": {
-    "en": ["The meeting list opens faster: what is more than 90 days over loads when you ask for it or search."],
-    "tr": ["Toplantı listesi daha hızlı açılır: 90 günden eskiler sen isteyince ya da arayınca yüklenir."],
-    "de": ["Die Meeting-Liste öffnet schneller: Was länger als 90 Tage vorbei ist, lädt auf Wunsch oder bei einer Suche."]
-  }
-}

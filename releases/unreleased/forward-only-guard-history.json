@@ -1,4 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "**The production deploy can tell older from newer again** (#4444) — the gate job's shallow fetch left the shared clone on the runner without history, so the forward-only guard could not see that a commit was older than the live one and only warned that prod was \"off-branch\". The deploy restores the history first, and refuses when it still cannot tell."
-}

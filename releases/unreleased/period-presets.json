@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "**A date range is one choice** (#4860): last 7, 30, 90 or 365 days, this or last month, quarter or year on the audit log, bug reports, invitations, placements, the report builder, AI insights and the closure, outcomes and ROI reports. The two date fields stay for any other range. `<PeriodSelect>`, days in `src/lib/periodPresets.ts`.",
-  "notes": {
-    "en": ["Pick last month, this quarter or last year in one step on admin lists and reports that take a date range."],
-    "tr": ["Tarih aralığı alan yönetim listelerinde ve raporlarda geçen ayı, bu çeyreği ya da geçen yılı tek adımda seç."],
-    "de": ["Wähl in Listen und Berichten der Verwaltung mit Datumsbereich den letzten Monat, dieses Quartal oder das letzte Jahr in einem Schritt."]
-  }
-}

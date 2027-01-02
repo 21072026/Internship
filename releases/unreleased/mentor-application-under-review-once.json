@@ -1,4 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **One undecided mentor application per address.** Once an administrator had put an application under review, the same person could send a second one, and the queue showed both. `POST /api/mentor-applications` now counts `UNDER_REVIEW` as undecided, like `PENDING`."
-}

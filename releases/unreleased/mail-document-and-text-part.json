@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **E-mails are complete HTML documents with a usable plain-text part.** `prepareEmail()` wraps a template's fragment through `mailDocument()` (`src/lib/mailHtml.ts`: doctype, language when the sender named one, charset, viewport); `htmlToText()` keeps the address of a link broken across lines, decodes entities and separates table cells. `ctaBlock()` and the newsletter button keep their padding in Outlook on Windows, and a newsletter copy declares the language it is written in.",
-  "notes": {
-    "en": ["E-mails read better on phones and in Outlook, and their plain-text version now always contains the links."],
-    "tr": ["E-postalar telefonda ve Outlook'ta daha düzgün görünüyor; düz metin sürümünde bağlantılar artık her zaman yer alıyor."],
-    "de": ["E-Mails sind auf dem Smartphone und in Outlook besser lesbar, und die Nur-Text-Version enthält jetzt immer die Links."]
-  }
-}

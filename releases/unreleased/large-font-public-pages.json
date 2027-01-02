@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **With a large browser font the cookie notice keeps all three choices on the screen.** At 150 % font size on a phone the row of choices could not break and \"Accept all\" ran off the right edge. A label breaks into two lines first, then the row does. `/solutions`, `/pricing` and `/templates` no longer scroll sideways at that size either.",
-  "notes": {
-    "en": ["With a large font on a phone, all choices of the cookie notice stay visible, and the public pages no longer scroll sideways."],
-    "tr": ["Telefonda büyük yazı boyutuyla çerez bildirimindeki bütün seçenekler görünür kalıyor, herkese açık sayfalar da yana kaymıyor."],
-    "de": ["Mit großer Schrift auf dem Handy bleiben alle Optionen des Cookie-Hinweises sichtbar, und die öffentlichen Seiten lassen sich nicht mehr seitlich verschieben."]
-  }
-}

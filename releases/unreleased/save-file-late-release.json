@@ -1,4 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **One way to save a file made in the browser** — seven copies of the download code released the blob's address right after the click, which Safari can answer with a failed download; `saveFile()` (`src/lib/saveFile.ts`) releases it a minute later. Recovery codes, calendar file, templates, contributor terms and two admin exports use it."
-}

@@ -1,4 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **A campaign survives the way to the enquiry form.** On a marketing host `/demo` and `/signup` lead to the form on the landing and dropped the `utm_*` parameters on the way, so an enquiry from an advertised `/demo?utm_source=…` link arrived without its source. `campaignQuery()` passes them on, and nothing else of the query."
-}

@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "**Resetting the stages of a sales organization keeps its sales funnel.** \"Reset to defaults\" deleted every stage row, so a MARKETING org fell back to the internship stages and its leads matched no column. The reset now writes the vertical's preset again, and an untouched preset is no longer reported as custom. The new-lead dialog says \"Close\" once the lead is saved, and the empty to-do list describes a rep's work.",
-  "notes": {
-    "en": ["Resetting the stages of a sales organization to their defaults brings back the sales stages, so every lead stays on the board."],
-    "tr": ["Satış kurumunda aşamaları varsayılana döndürünce satış aşamaları geri gelir, lead'lerin hepsi panoda kalır."],
-    "de": ["Wenn du die Phasen einer Vertriebsorganisation zurücksetzt, kommen die Vertriebsphasen zurück und alle Leads bleiben auf dem Board."]
-  }
-}

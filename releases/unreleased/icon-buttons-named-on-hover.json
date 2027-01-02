@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "**Icon-only buttons say what they do on hover.** Edit, delete, move, merge and zoom buttons on the admin screens and in the image viewer had a name for screen readers only; the same words are now their tooltip.",
-  "notes": {
-    "en": ["Buttons that are only an icon now show what they do when you point at them"],
-    "tr": ["Yalnızca simgeden oluşan düğmeler, üzerine gelince ne yaptığını gösteriyor"],
-    "de": ["Schaltflächen, die nur aus einem Symbol bestehen, zeigen beim Darüberfahren, was sie tun"]
-  }
-}

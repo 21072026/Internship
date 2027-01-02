@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "**The sales boards no longer jump while they load** (#4311) — the colleague strip and the hand-over button on every card came from a second request, so `/sales/board` and `/admin/board` moved down by about 150 px after the cards were already on screen; a drag started in that moment grabbed the empty column. The board now stays on its loading line until the team answered, for at most 1.5 seconds.",
-  "notes": {
-    "en": ["The sales board no longer moves under your pointer while it loads, so a card you drag right away is the card you get."],
-    "tr": ["Satış panosu açılırken artık imlecinizin altında kaymıyor; hemen sürüklediğiniz kart gerçekten tuttuğunuz kart oluyor."],
-    "de": ["Das Vertriebsboard verschiebt sich beim Laden nicht mehr unter dem Mauszeiger: Die Karte, die Sie sofort ziehen, ist auch die, die Sie erwischen."]
-  }
-}

@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **A mentor's application link recognises a mentee.** `/apply/<mentorId>` opens a new account, so a signed-in mentee filled in the whole form only to read that the address is taken. They now get the way to the request in their portal, with the mentor preselected when that mentor is in the directory; the sign-in link after \"address taken\" leads to the same place, and any other signed-in reader is told that the form opens a new account.",
-  "notes": {
-    "en": ["Opening a mentor's application link while signed in now leads straight to the request in your portal."],
-    "tr": ["Giriş yapmışken bir mentorun başvuru bağlantısını açtığında artık doğrudan portalındaki isteğe yönlendirilirsin."],
-    "de": ["Öffnest du angemeldet den Bewerbungslink einer Mentorin oder eines Mentors, kommst du jetzt direkt zur Anfrage in deinem Portal."]
-  }
-}

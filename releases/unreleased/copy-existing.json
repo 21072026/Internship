@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "A new record can start from an earlier one: a role (`RequisitionsManager`, for the company too; a draft with nothing filled, without a past start day or an owner who has left), a stage automation and a nudge (both switched off), and an announcement (`Use again` fills the composer with its words, link and readers; nothing is sent).",
-  "notes": {
-    "en": ["A role, an automation or a reminder can be copied, and an earlier announcement can be used again as the start of a new one."],
-    "tr": ["İş talebi, otomasyon ve hatırlatma kopyalanabiliyor, eski bir duyuru da yenisi için yeniden kullanılabiliyor."],
-    "de": ["Stellen, Automatisierungen und Erinnerungen lassen sich kopieren, und eine frühere Ankündigung kann als Vorlage für eine neue dienen."]
-  }
-}

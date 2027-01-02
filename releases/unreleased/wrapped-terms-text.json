@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "**Terms, agreements and templates read as whole sentences.** The small markdown renderer (`src/lib/renderTemplate.ts`) treated every line of the source as a paragraph, so the contributor terms broke in the middle of sentences, lost their bullets and showed raw `**` marks. A wrapped line now continues its bullet or sentence; short lines such as \"Date: …\" keep their own line.",
-  "notes": {
-    "en": ["The contributor terms and some templates no longer break in the middle of a sentence or show stray asterisks."],
-    "tr": ["Katkı şartları ve bazı şablonlar artık cümle ortasından bölünmüyor, arada yıldız işaretleri de görünmüyor."],
-    "de": ["Beitragsbedingungen und einige Vorlagen brechen nicht mehr mitten im Satz um und zeigen keine Sternchen mehr."]
-  }
-}

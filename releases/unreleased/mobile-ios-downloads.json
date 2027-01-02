@@ -1,4 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "**Mobile (iOS): a file from an in-app web page opens in the phone's viewer (#4433):** an offer letter or an export used to replace the page in the web view, with no way to save or share it. It is now fetched with the app's session, only from the product's own origin, and keeps the name the server gave it."
-}

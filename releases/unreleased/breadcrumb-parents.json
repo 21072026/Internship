@@ -1,4 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **Pages two levels down name their list page in the breadcrumb data.** A solution page, a public project, an employer, an open role, the employer sign-up and the VPAT told search engines they sit directly below the home page. `PublicShell`'s `breadcrumb` takes a `parent`, so the `BreadcrumbList` carries the real path."
-}

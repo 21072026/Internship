@@ -1,4 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "**Merging duplicates survives a concurrent write (#4331)** — a merge of two candidates or two companies that lost a database deadlock to another write answered 500 with nothing merged. The rolled-back transaction is now run again, up to four times (`withWriteConflictRetry()`)."
-}

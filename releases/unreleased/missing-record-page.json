@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **A record link that this account cannot open leads on** — a mentee, conversation, interview panel, role, candidate, lead or company that is gone or belongs to the reader's other account used to end in a bare \"not found\", an endless \"try again\" (a mentee handed over to another mentor) or a blank page (interview panels). All of them now say so, name the account in use, and offer the way back and signing in with another account, which returns to the same address.",
-  "notes": {
-    "en": ["If a link opens something that is gone or belongs to your other account, the page now says so and lets you switch accounts."],
-    "tr": ["Bir bağlantı silinmiş ya da diğer hesabına ait bir kaydı açıyorsa sayfa artık bunu söylüyor ve hesap değiştirmeni sağlıyor."],
-    "de": ["Führt ein Link zu einem Eintrag, der entfernt wurde oder zu deinem anderen Konto gehört, sagt die Seite das jetzt und lässt dich das Konto wechseln."]
-  }
-}

@@ -1,4 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "**Mobile: the home screen shows the day (#4372):** unread messages, open and late to-dos and notifications as counts, the next three meetings with a join button (and the yes/no answer for the person invited), and shortcuts taken from the server's own menu. The shortcuts used to be built from the role alone: a MENTOR of the MARKETING vertical got /mentor/calendar instead of /sales/calendar, and an affiliate partner was sent to the mentee portal. The brand colour is lightened where it is text or an icon in dark mode (`readableOn`), the More tab says when its menu could not be loaded, and \"Cancel\" is a word instead of ✕."
-}

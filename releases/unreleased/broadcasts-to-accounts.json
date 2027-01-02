@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "**Broadcasts and the signup funnel count accounts, not records** (#4751): announcements and newsletters go to active people who can sign in (`HAS_LOGIN_WHERE`), as `docs/contact-permission.md` already described; an imported or typed-in record (every marketing lead) no longer gets a bell row or a mail, and no longer counts against the broadcast quota. The notice of a new group event follows the same rule. The signup funnel on /admin/analytics leaves imports out, so an import no longer looks like verification mails that stopped arriving.",
-  "notes": {
-    "en": ["Announcements and newsletters go only to people who have an account. Leads and imported records no longer receive them or count as recipients.", "The signup figures in Analytics no longer include imported records."],
-    "tr": ["Duyurular ve bültenler yalnızca hesabı olan kişilere gidiyor. Müşteri adayları ve içe aktarılan kayıtlar artık bunları almıyor, alıcı olarak da sayılmıyor.", "Analitikteki kayıt sayıları artık içe aktarılan kayıtları içermiyor."],
-    "de": ["Ankündigungen und Newsletter gehen nur an Personen mit einem Konto. Leads und importierte Datensätze erhalten sie nicht mehr und zählen nicht als Empfänger.", "Die Registrierungszahlen in der Analyse enthalten keine importierten Datensätze mehr."]
-  }
-}

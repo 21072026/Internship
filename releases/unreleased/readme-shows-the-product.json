@@ -1,4 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **The repository page leads to the product.** A search for the product finds the GitHub page first, and its README began with the code: no link to the site or the demo, no picture, two broken tables and a deploy description from before the hosted builds. It now opens with what the product is for, the live demo and a screenshot. `/llms.txt` says that Turkish and German have addresses of their own (`/tr`, `/de`)."
-}

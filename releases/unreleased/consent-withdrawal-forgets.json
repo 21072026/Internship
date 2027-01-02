@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **Withdrawing a consent deletes what it allowed** (#4575). `setConsent()` removes the page views (`ACTIVITY_TRACKING`) or the AI artefacts and the profile digest of every task registered under the consent, in the transaction that records the withdrawal. A provider call that was already running no longer stores its result, and the interaction summary is not returned without an active consent.",
-  "notes": {
-    "en": ["Turning off an optional consent now also deletes what was collected or generated under it: your recorded page visits, or the AI texts about you."],
-    "tr": ["İsteğe bağlı bir onayı kapatmak artık o onayla toplanan veya üretilen veriyi de siliyor: kaydedilen sayfa ziyaretlerin ya da hakkında üretilen AI metinleri."],
-    "de": ["Wenn du eine optionale Einwilligung ausschaltest, wird jetzt auch gelöscht, was damit erfasst oder erzeugt wurde: deine aufgezeichneten Seitenbesuche oder die KI-Texte über dich."]
-  }
-}
