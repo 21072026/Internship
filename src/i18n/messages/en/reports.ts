@@ -28,8 +28,10 @@ const messages = {
     weeklyReportCompliance: { title: 'Weekly report compliance', description: 'Owed, handed-in, missing and late weekly reports per intern this term.' },
     role: { ADMIN: 'Admin', MENTOR: 'Mentor', MENTEE: 'Mentee', COMPANY: 'Company', SOURCE: 'Source', AFFILIATE: 'Partner' },
     invitationFunnel: { title: 'Invitation funnel', description: 'Invitations per role: sent, opened, registered and signed in at least once. Withdrawn invitations nobody used are left out.' },
+    mentoringTime: { title: 'Mentoring time', description: 'Per mentor: mentees met, meetings held, group sessions hosted and the hours they add up to, by planned length. A recurring meeting counts once it was ended here or attendance was recorded. Meetings logged by hand have no length, so they stand in a column of their own.' },
     announcementReach: { title: 'Announcement reach', description: 'Each sent announcement: recipients, e-mailed and read in the app. The read count is left empty under 5 recipients and once the notification retention period has removed the in-app copies.', everyone: 'Everyone', targeted: 'Targeted' },
     col: {
+      menteesMet: 'Mentees met', meetingsHeld: 'Meetings held', groupSessions: 'Group sessions', hours: 'Hours', loggedByHand: 'Logged by hand',
       metric: 'Measure', value: 'Value', share: 'Share',
       stage: 'Stage', count: 'Count', cohort: 'Cohort', total: 'Total', inProgress: 'In progress', reachedOutcome: 'Reached final stage',
       dropped: 'Dropped', conversion: 'Conversion', avgDaysToOutcome: 'Avg. days to final stage', source: 'Source', inPipeline: 'In pipeline',
@@ -160,7 +162,8 @@ const messages = {
   },
   adminInsights: {
     title: 'Insights',
-    intro: 'What a pile of free text says, as themes you can check — every theme opens the rows behind it. Generated on request, never on page load.',
+    intro: 'What people wrote in evaluations and weekly reports, in one place. A summary groups it into themes you can check: every theme opens the texts behind it.',
+    rowsTitle: 'The texts, newest first',
     tabs: { evaluations: 'Evaluation comments', weeklyReports: 'Weekly-report blockers' },
     from: 'From',
     to: 'To',
@@ -184,7 +187,7 @@ const messages = {
       quotes_dropped: '{n} quotes that the rows do not contain word for word were left out.',
     },
     reasons: {
-      not_configured: 'AI is not set up here — every figure on this page is complete without it.',
+      not_configured: 'AI is not set up here, so there is no summary. The texts are all below.',
       quota_exceeded: "This month's AI quota is used up.",
       disabled: 'AI is switched off for this organisation — every figure on this page is complete without it.',
       provider_error: 'The AI service is not answering right now. Try again later.',

@@ -431,7 +431,7 @@ export default function ReportSubscriptionsPage() {
                       {s.isActive ? <Pause className="mr-1 h-3.5 w-3.5" /> : <Play className="mr-1 h-3.5 w-3.5" />}
                       {s.isActive ? U.pause : U.resume}
                     </Button>
-                    <Button size="sm" variant="outline" onClick={() => setDeleting(s)} disabled={busy === s.id} aria-label={`${U.delete}: ${reportTitle(s.reportKey)}`}>
+                    <Button size="sm" variant="outline" onClick={() => setDeleting(s)} disabled={busy === s.id} aria-label={`${U.delete}: ${reportTitle(s.reportKey)}`} title={`${U.delete}: ${reportTitle(s.reportKey)}`}>
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button></May>
                   </div>

@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInAndSettle } from './helpers/auth';
+import { acceptConfirmDialog } from './helpers/confirm';
 
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@example.com';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'ChangeMe123!';
@@ -137,5 +138,57 @@ test('certificate: mentor generates a PDF for a completed internship; mentee dow
     await cleanupByEmail(mentorEmail);
     await cleanupByEmail(menteeEmail);
     await cleanupByEmail(otherEmail);
+  }
+});
+
+test('certificate: an admin issues them for the completed pairs that have none, once each', async ({ page }) => {
+  const stamp = Date.now();
+  const emails = [1, 2, 3].map((n) => uniqueEmail(`certbulk-${n}`));
+  const mentorEmail = uniqueEmail('certbulk-mentor');
+  const mentor = await seedUser(mentorEmail, 'CertPass123', 'MENTOR', 'Bulk Cert Mentor');
+  const org = (await prisma.user.findUniqueOrThrow({ where: { id: mentor.id }, select: { orgId: true } })).orgId;
+  const cohort = await prisma.cohort.create({ data: { name: `Cert programme ${stamp}`, orgId: org } });
+  const [finished, undated, early] = await Promise.all(emails.map((e, n) => seedUser(e, 'CertPass123', 'MENTEE', `Bulk Cert ${n + 1}`)));
+  const pair = (menteeId: string, data: object) =>
+    prisma.mentorshipRelation.create({
+      data: { mentorId: mentor.id, menteeId, cohortId: cohort.id, orgId: org, status: 'COMPLETED', lifecycleState: 'COMPLETED', startDate: new Date('2026-03-01'), completedAt: new Date('2026-05-31'), ...data },
+    });
+  const a = await pair(finished.id, {});
+  const b = await pair(undated.id, { completedAt: null });
+  const c = await pair(early.id, { lifecycleState: 'ENDED_EARLY' });
+  try {
+    await signInAndSettle(page, ADMIN_EMAIL, ADMIN_PASSWORD, '/admin');
+    await page.goto(`/admin/mentorship?attention=certificate-missing&program=${cohort.id}`);
+    await expect(page.getByTestId(`mentorship-row-${a.id}`)).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId(`mentorship-row-${b.id}`)).toBeVisible();
+    // One that ended early was not completed.
+    await expect(page.getByTestId(`mentorship-row-${c.id}`)).toHaveCount(0);
+    await page.getByTestId('certificates-select-all').check();
+    await page.getByTestId('certificates-locale').selectOption('de');
+    await page.getByTestId('certificates-signature').fill('Programme Lead');
+    await page.getByTestId('certificates-apply').click();
+    await acceptConfirmDialog(page);
+    await expect(page.getByTestId('toast-stack').filter({ hasText: 'Certificates issued: 1' })).toContainText('Without a usable start and end date: 1', { timeout: 30_000 });
+    await expect(page.getByTestId(`mentorship-row-${a.id}`)).toHaveCount(0);
+    await expect(page.getByTestId(`mentorship-row-${b.id}`)).toBeVisible();
+    const docs = await prisma.document.findMany({ where: { ownerId: { in: [finished.id, undated.id, early.id] } }, select: { ownerId: true, title: true } });
+    expect(docs).toEqual([{ ownerId: finished.id, title: 'Praktikumsbescheinigung — Bulk Cert 1' }]);
+    expect(await prisma.notification.count({ where: { userId: finished.id, type: 'certificate.issued' } })).toBe(1);
+
+    // Asked again for the same pairs, nobody gets a second one.
+    const again = await page.request.post('/api/admin/mentorship/certificates', { data: { ids: [a.id, c.id, 'nobody'], locale: 'en' } });
+    expect(await again.json()).toEqual({ issued: 0, already: 1, noDates: 0, skipped: 2 });
+
+    // The programme's certificates in one file, to print.
+    await page.goto('/admin/cohorts');
+    await page.getByTestId(`cohort-actions-${cohort.id}`).click();
+    const [file] = await Promise.all([page.waitForEvent('download'), page.getByTestId(`cohort-certificates-${cohort.id}`).click()]);
+    expect(file.suggestedFilename()).toBe(`Certificates Cert programme ${stamp}.pdf`);
+    await prisma.document.deleteMany({ where: { ownerId: finished.id } });
+    const none = await page.request.get(`/api/cohorts/${cohort.id}/certificates`);
+    expect([none.status(), (await none.json()).code]).toEqual([404, 'no_certificates']);
+  } finally {
+    for (const e of [...emails, mentorEmail]) await cleanupByEmail(e);
+    await prisma.cohort.delete({ where: { id: cohort.id } });
   }
 });

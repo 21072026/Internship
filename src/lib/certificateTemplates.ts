@@ -5,6 +5,12 @@
 // understands) that the admin/mentor previews and edits before generating a
 // PDF. Not persisted anywhere until the server renders and stores it.
 
+/** The list filter: completed, and the mentee has no certificate yet. */
+export const CERTIFICATE_MISSING_FILTER = 'certificate-missing';
+
+/** One PDF each, so a longer selection goes in several calls. */
+export const CERTIFICATES_PER_CALL = 10;
+
 export type CertificateVariant = 'CERTIFICATE' | 'REFERENCE_LETTER';
 export type CertLocale = 'en' | 'tr' | 'de';
 

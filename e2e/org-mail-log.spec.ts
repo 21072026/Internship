@@ -52,7 +52,11 @@ test('an admin of a MARKETING org reads their own mail log, and nobody else\'s r
   // The reason is one short line with any address removed.
   const failed = (body.rows as { status: string; reason: string | null }[]).find((r) => r.status === 'FAILED');
   expect(failed?.reason).toBe('550 <[email]> rejected');
-  // Filters.
+  // Filters. A part of the address is enough, and an unknown one finds nothing.
+  const part = await (await ctx.get(`/api/admin/mail-log?to=rep-${STAMP}`)).json();
+  expect(part.rows.length).toBeGreaterThan(0);
+  expect(part.rows.every((r: { to: string }) => r.to.startsWith(`rep-${STAMP}`))).toBe(true);
+  expect((await (await ctx.get(`/api/admin/mail-log?to=nobody-${STAMP}`)).json()).rows).toHaveLength(0);
   const skipped = await (await ctx.get(`/api/admin/mail-log?status=SKIPPED&category=mentee-assigned&to=rep-${STAMP}@shop.example`)).json();
   expect(skipped.rows).toHaveLength(1);
   expect(skipped.rows[0].reason).toBe('Unsubscribed: mentorship_lifecycle');

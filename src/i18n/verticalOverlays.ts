@@ -606,9 +606,10 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       // The report registry (#1903): the mentorship-only reports are refused for
       // a tenant without `mentorship`, but the column labels are shared.
       reports: {
+        mentoringTime: { title: 'Time given', description: 'Per rep: people met, meetings held and the hours they add up to, by planned length.' },
         mentorWorkload: { title: 'Rep workload', description: 'Active deals per rep and how many reached the final stage.' },
         weeklyReportCompliance: { description: 'Owed, handed-in, missing and late weekly reports per person this term.' },
-        col: { mentor: 'Rep', intern: 'Person' },
+        col: { mentor: 'Rep', menteesMet: 'Leads met', intern: 'Person' },
         role: { MENTOR: 'Sales rep', MENTEE: 'Lead' },
       },
       adminAi: { taskNames: { mentor_match: 'Sales rep match ranking', profile_enrich: 'Sales rep profile suggestions' } },
@@ -2028,9 +2029,10 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       // Rapor kaydı (#1903): mentorluk raporları `mentorship` yeteneği olmayan
       // kiracıya kapalı, ama sütun etiketleri ortak.
       reports: {
+        mentoringTime: { title: 'Ayrılan süre', description: 'Temsilci başına: görüştüğü kişi, yapılan toplantı ve planlanan süreye göre toplam saat.' },
         mentorWorkload: { title: 'Temsilci iş yükü', description: 'Temsilci başına aktif fırsatlar ve kaçının son aşamaya ulaştığı.' },
         weeklyReportCompliance: { description: 'Bu dönem kişi başına beklenen, teslim edilen, eksik ve geç haftalık raporlar.' },
-        col: { mentor: 'Temsilci', intern: 'Kişi' },
+        col: { mentor: 'Temsilci', menteesMet: 'Görüştüğü müşteri adayı', intern: 'Kişi' },
         role: { MENTOR: 'Satış temsilcisi', MENTEE: 'Müşteri adayı' },
       },
       adminAi: { taskNames: { mentor_match: 'Satış temsilcisi eşleşme sıralaması', profile_enrich: 'Satış temsilcisi profili önerileri' } },
@@ -3422,9 +3424,10 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       // The report registry (#1903): the mentorship-only reports are refused for
       // a tenant without `mentorship`, but the column labels are shared.
       reports: {
+        mentoringTime: { title: 'Aufgewendete Zeit', description: 'Je Person im Vertrieb: getroffene Leads, Meetings und die Stunden daraus nach geplanter Dauer.' },
         mentorWorkload: { title: 'Vertriebler-Auslastung', description: 'Aktive Deals je Vertriebler und wie viele die letzte Phase erreicht haben.' },
         weeklyReportCompliance: { description: 'Fällige, abgegebene, fehlende und verspätete Wochenberichte je Person im laufenden Zeitraum.' },
-        col: { mentor: 'Vertriebler', intern: 'Person' },
+        col: { mentor: 'Vertriebler', menteesMet: 'Getroffene Leads', intern: 'Person' },
         role: { MENTOR: 'Vertriebler', MENTEE: 'Lead' },
       },
       adminAi: { taskNames: { mentor_match: 'Rangfolge der Vorschläge für Vertriebsmitarbeiter', profile_enrich: 'Vorschläge fürs Profil von Vertriebsmitarbeitern' } },

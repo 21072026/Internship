@@ -58,6 +58,8 @@ test('evaluation themes: refused below the floor, nothing sent; a stored summary
     expect(await prisma.aiUsage.count()).toBe(usageBefore);
     await page.goto('/admin/insights');
     await expect(page.getByTestId('insights-below-floor')).toContainText('2 of at least 3');
+    // Too few for a summary, and still readable.
+    await expect(page.getByTestId('insights-rows').getByRole('listitem')).toHaveCount(2);
 
     // A third row: now it is asked — and, with no provider here, says why,
     // while the numbers are all still there.

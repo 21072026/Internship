@@ -1,4 +1,5 @@
 import { pageNumber } from '@/lib/listUrlState';
+import { auditRangeFrom } from '@/lib/auditViewRule';
 import { NextResponse } from 'next/server';
 import { requirePermission } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
@@ -17,7 +18,8 @@ const LEVELS = ['DEBUG', 'INFO', 'WARNING', 'ERROR'] as const;
 // GET — admin activity feed with filters: level, action (a piece of the
 // code, or its name in the reader's language), q (the actor's name or e-mail address),
 // target (whom or what it was done to: a name or an id), record (the changes
-// to one record, for its own page: no reads and no debug rows), and page.
+// to one record, for its own page: no reads and no debug rows), from / to (days,
+// read as the audit trail reads them) and page.
 //
 // Only the caller's own tenant (cross-world isolation): an INTERNSHIP admin
 // and a MARKETING admin each see their own org's entries. A row still NULL —
@@ -34,6 +36,8 @@ export async function GET(request: Request) {
   const q = sp.get('q')?.trim();
   const target = sp.get('target')?.trim();
   const page = pageNumber(sp.get('page'));
+  const range = auditRangeFrom(sp.get('from'), sp.get('to'));
+  if (range === 'invalid') return NextResponse.json({ error: 'Invalid date', code: 'invalid_date' }, { status: 400 });
 
   const tenant = await tenantWhere(session);
   const where: Prisma.ActivityLogWhereInput = {};
@@ -52,6 +56,7 @@ export async function GET(request: Request) {
       ],
     });
   }
+  if (range) terms.push({ createdAt: range });
   if (target) terms.push({ targetId: { in: await targetIdsMatching(target, tenant) } });
   const record = sp.get('record')?.trim();
   if (record) terms.push({ targetId: { in: await recordTargetIds(record, tenant) }, level: { not: 'DEBUG' }, action: { not: 'company.view' } });

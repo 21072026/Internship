@@ -128,7 +128,7 @@ const messages = {
     filterStatus: 'Status',
     filterCategory: 'Type',
     filterTo: 'Recipient',
-    filterToPlaceholder: 'name@example.com',
+    filterToPlaceholder: 'Name or email',
     filterDays: 'Period',
     lastDays: 'Last {n} days',
     all: 'All',

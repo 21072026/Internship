@@ -1,0 +1,18 @@
+{
+  "bump": "minor",
+  "changelog": "**Archiving a cohort says what is still open.** Running mentorships, evaluations due and completed pairs without a certificate are counted first, each with its list (`GET /api/cohorts/[id]/open-items`); with nothing open it archives at once, as before. The guide \"When a programme ends\" names the certificate step. The insights screen opens on exactly the last 90 (reports: 30) days, so its period reads as a preset instead of \"Custom\", and the testimonial tabs wrap on a phone. A cohort's menu also downloads the issued certificates of its completed pairs as one PDF, to print for the closing event (`GET /api/cohorts/[id]/certificates`).",
+  "notes": {
+    "en": [
+      "Archiving a cohort first shows what is still open: running mentorships, evaluations that are due, missing certificates",
+      "The certificates of a cohort can be downloaded as one PDF, ready to print for the closing event"
+    ],
+    "tr": [
+      "Kohortu arşivlerken önce neyin açık kaldığını görürsün: süren mentorluklar, vakti gelen değerlendirmeler, eksik belgeler",
+      "Kohortun belgeleri tek PDF olarak iner; kapanış etkinliği için hemen yazdırabilirsin"
+    ],
+    "de": [
+      "Beim Archivieren einer Kohorte siehst du zuerst, was noch offen ist: laufende Mentorings, fällige Bewertungen, fehlende Bescheinigungen",
+      "Die Bescheinigungen einer Kohorte lassen sich als ein PDF herunterladen, zum Ausdrucken für die Abschlussfeier"
+    ]
+  }
+}

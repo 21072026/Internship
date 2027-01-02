@@ -19,6 +19,8 @@ import { acceptanceReport } from '@/lib/mentoringAgreement';
 import { GET as mentorshipsGET } from '@/app/api/mentorship/route';
 import { GET as candidatesGET } from '@/app/api/candidates/route';
 import { GET as formAnswersGET } from '@/app/api/admin/forms/[id]/answers/route';
+import { GET as groupSessionGET } from '@/app/api/events/[id]/route';
+import { attendanceSheet, type AttendanceExport } from '@/lib/reports/attendanceSheet';
 import { formAnswersSheet, peopleAnswering } from '@/lib/reports/formAnswersSheet';
 import type { AnswersOverview } from '@/lib/forms/answersOverview';
 import { GET as projectsGET } from '@/app/api/projects/route';
@@ -75,7 +77,7 @@ import { AFFILIATE_ADMIN_EXPORTS, affiliateAdminCsv } from '@/lib/affiliateAdmin
 // paged candidate list, stay free to view. REPORT_EXPORT sells the file — the
 // whole filtered set in one workbook — not the right to read one's own data.
 
-const DATASETS = ['candidates', 'analytics', 'analytics-full', 'contributor-terms', 'skills-gap', 'placements', 'requisitions', 'offers', 'companies', 'mentorships', 'company-inquiries', 'mentors', 'users', 'agreements', 'projects', 'form-answers', ...AFFILIATE_ADMIN_EXPORTS] as const;
+const DATASETS = ['candidates', 'analytics', 'analytics-full', 'contributor-terms', 'skills-gap', 'placements', 'requisitions', 'offers', 'companies', 'mentorships', 'company-inquiries', 'mentors', 'users', 'agreements', 'projects', 'form-answers', 'group-session', ...AFFILIATE_ADMIN_EXPORTS] as const;
 type Dataset = (typeof DATASETS)[number];
 
 /** Call another route handler in-process with the caller's query string. */
@@ -269,6 +271,14 @@ export async function GET(request: Request, { params }: { params: Promise<{ data
         const overview = (await res.json()) as AnswersOverview;
         const people = peopleAnswering(overview.people, { answer: asked.get('answer') ?? '', search: asked.get('search') ?? '' });
         return csvFile(dataset, toCsv(formAnswersSheet(overview, people, t, locale), locale));
+      }
+      case 'group-session': {
+        // The session's own route decides who may read its participants.
+        const res = await groupSessionGET(request, { params: Promise.resolve({ id: new URL(request.url).searchParams.get('event') ?? '' }) });
+        if (!res.ok) return NextResponse.json({ error: 'Export failed' }, { status: res.status });
+        const session = (await res.json()) as Partial<AttendanceExport> & Pick<AttendanceExport, 'event'>;
+        if (!session.participants) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+        return csvFile(dataset, toCsv(attendanceSheet({ event: session.event, participants: session.participants }, t, locale), locale));
       }
       case 'mentors': {
         const blocked = await requireCapability(orgId, 'mentorship');

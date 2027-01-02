@@ -23,6 +23,9 @@ export type RegistrationState = (typeof REGISTRATION_STATES)[number];
  */
 export const EVENT_ATTENDANCE_STATES = ['ATTENDED', 'NO_SHOW', 'LATE_CANCEL', 'EXCUSED'] as const satisfies readonly AttendanceState[];
 
+/** How many sessions a tab shows before "Show more". */
+export const EVENT_LIST_SIZE = 100;
+
 export const EVENT_LIMITS = {
   titleMax: 191,
   descriptionMax: 5000,

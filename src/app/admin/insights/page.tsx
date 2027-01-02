@@ -18,6 +18,8 @@ import { useLocale, useT } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { sendRequest } from '@/lib/sendRequest';
+import { useShortList } from '@/components/ui/ShortList';
+import { ListCapNote } from '@/components/ui/ListCapNote';
 import { useToast } from '@/components/ui/Toast';
 import { useRefusal } from '@/hooks/useRefusal';
 
@@ -25,7 +27,7 @@ import { useRefusal } from '@/hooks/useRefusal';
 // weekly-report digest. Every number is drawn from GET /api/admin/insights/*
 // and renders with AI off; the summary appears only after "Summarise" (POST),
 // or on load when one is stored for exactly the rows in range — a page view
-// never spends a call. Each theme opens the rows it was built from: a summary
+// never spends a call. Below it the texts themselves, newest first. Each theme opens the rows it was built from: a summary
 // you cannot check is worse than none. An org without the AI pack (#1738)
 // gets every number and one line saying why there is no summary — no button.
 
@@ -47,6 +49,7 @@ interface Body {
   reason: string | null;
   caveats: Caveat[];
   sources: Source[];
+  rows: Source[];
   figures: { weeks: { weekStart: string; submitted: number; withBlockers: number }[]; lastWeekStart: string; notSubmitted: { relationId: string; menteeId: string; menteeName: string; mentorName: string }[] } | null;
 }
 
@@ -60,6 +63,35 @@ const TONE: Record<Sentiment, string> = {
 
 const day = (iso: string) => iso.slice(0, 10);
 const fill = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ''));
+
+function SourceText({ src }: { src: Source }) {
+  const s = useT().adminInsights;
+  const locale = useLocale();
+  return (
+    <li className="rounded bg-gray-50 p-2 text-sm text-gray-800 dark:bg-gray-800/60 dark:text-gray-200">
+      <p className="whitespace-pre-line break-words">{src.text}</p>
+      <p className="mt-1 text-[11px] text-gray-500 dark:text-gray-400">
+        {src.menteeName} · {src.mentorName} · {formatDate(src.date, locale)} ·{' '}
+        <Link href={`/admin/candidates/${src.menteeId}`} className="text-blue-700 underline dark:text-blue-300">{s.openRecord}</Link>
+      </p>
+    </li>
+  );
+}
+
+/** The texts the numbers count, newest first: read as they are, with or without a summary. */
+function AllTexts({ rows, available }: { rows: Source[]; available: number }) {
+  const s = useT().adminInsights;
+  const { shown, more } = useShortList(rows, 10, 'insights-rows-more');
+  if (rows.length === 0) return null;
+  return (
+    <Card className="p-4" data-testid="insights-rows">
+      <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{s.rowsTitle}</h2>
+      <ul className="mt-2 space-y-2">{shown.map((src) => <SourceText key={src.id} src={src} />)}</ul>
+      {more}
+      <ListCapNote hasMore={available > rows.length} limit={rows.length} />
+    </Card>
+  );
+}
 
 function InsightPanel({ kind }: { kind: Kind }) {
   const t = useT();
@@ -228,15 +260,7 @@ function InsightPanel({ kind }: { kind: Kind }) {
                     {theme.exampleIds.map((id) => {
                       const src = byId.get(id);
                       if (!src) return null;
-                      return (
-                        <li key={id} className="rounded bg-gray-50 p-2 text-sm text-gray-800 dark:bg-gray-800/60 dark:text-gray-200">
-                          <p className="whitespace-pre-line">{src.text}</p>
-                          <p className="mt-1 text-[11px] text-gray-500 dark:text-gray-400">
-                            {src.menteeName} · {src.mentorName} · {formatDate(src.date, locale)} ·{' '}
-                            <Link href={`/admin/candidates/${src.menteeId}`} className="text-blue-700 underline dark:text-blue-300">{s.openRecord}</Link>
-                          </p>
-                        </li>
-                      );
+                      return <SourceText key={id} src={src} />;
                     })}
                   </ul>
                 )}
@@ -273,6 +297,7 @@ function InsightPanel({ kind }: { kind: Kind }) {
           {data.artifact && <ArtifactMeta key={data.artifact.id} artifact={data.artifact} cached={data.cached} onRegenerate={data.configured && !data.locked ? () => run(true) : undefined} regenerating={running} />}
         </Card>
       )}
+      <AllTexts rows={data.rows} available={data.available} />
     </div>
   );
 }

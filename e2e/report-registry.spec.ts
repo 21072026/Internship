@@ -82,7 +82,7 @@ test.describe('report registry', () => {
 
     // Every registered report loads for an INTERNSHIP org (it carries every
     // capability) and labels each of its columns.
-    for (const key of ['pipeline-funnel', 'source-conversion', 'mentor-workload', 'placement-outcomes', 'weekly-report-compliance', 'invitation-funnel', 'announcement-reach']) {
+    for (const key of ['pipeline-funnel', 'source-conversion', 'mentor-workload', 'mentoring-time', 'placement-outcomes', 'weekly-report-compliance', 'invitation-funnel', 'announcement-reach']) {
       const r = await get(key);
       expect(r.status(), key).toBe(200);
       const b = await r.json();
@@ -91,6 +91,26 @@ test.describe('report registry', () => {
     }
     const workload = await (await get('mentor-workload')).json();
     expect(workload.rows).toContainEqual(expect.objectContaining({ mentor: `RR Mentor ${stamp}`, active: 9 }));
+
+    // Mentoring time: only what took place, in the chosen period.
+    const pair = await prisma.mentorshipRelation.findFirstOrThrow({ where: { orgId }, orderBy: { id: 'asc' } });
+    const ago = (days: number) => new Date(Date.now() - days * 86_400_000);
+    const meeting = (data: object, n: number) => prisma.meeting.create({
+      data: { relationId: pair.id, title: `RR meeting ${n}`, createdById: pair.mentorId, rsvpToken: `rr-${stamp}-${n}`, scheduledAt: ago(3), durationMinutes: 90, ...data },
+    });
+    await meeting({}, 1);
+    await meeting({ status: 'CANCELLED' }, 2);
+    await meeting({ scheduledAt: ago(-3) }, 3);
+    await meeting({ scheduledAt: ago(400) }, 4);
+    await meeting({ attendance: { create: { orgId, relationId: pair.id, meetingAt: ago(3), userId: pair.menteeId, recordedById: pair.mentorId, state: 'NO_SHOW' } } }, 5);
+    await prisma.meetingSeries.create({
+      data: { relationId: pair.id, title: 'RR weekly', daysOfWeek: [1], timeOfDay: '10:00', durationMinutes: 30, createdById: pair.mentorId, ends: { create: { occurrenceAt: ago(5), endedById: pair.mentorId } } },
+    });
+    const from = ago(30).toISOString().slice(0, 10);
+    const timeRows = (await (await get(`mentoring-time?from=${from}`)).json()).rows;
+    expect(timeRows).toContainEqual({ mentor: `RR Mentor ${stamp}`, mentees: 1, meetings: 2, sessions: 0, hours: 2, logged: 0 });
+    await prisma.meetingSeries.deleteMany({ where: { relationId: pair.id } });
+    await prisma.meeting.deleteMany({ where: { relationId: pair.id } });
 
     // Viewing is not exporting: CSV and XLSX need REPORT_EXPORT on top.
     for (const format of ['csv', 'xlsx']) {

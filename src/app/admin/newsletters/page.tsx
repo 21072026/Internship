@@ -951,6 +951,7 @@ export default function AdminNewslettersPage() {
                           type="button"
                           onClick={() => setDeleteId(issue.id)}
                           aria-label={n.rowDelete}
+                          title={n.rowDelete}
                           className="rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-red-600 dark:hover:bg-gray-800"
                         >
                           <Trash2 className="h-4 w-4" />

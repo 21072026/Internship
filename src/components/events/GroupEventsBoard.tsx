@@ -26,6 +26,7 @@ import { Textarea } from '@/components/ui/Textarea';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { ExportCsvLink } from '@/components/admin/ExportCsvLink';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { PageLoading } from '@/components/ui/Skeleton';
 import { LinkRefusalNotice, MeetLinkHint, readLinkRefusal, type MeetingLinkRefusal } from '@/components/meeting/MeetLinkField';
@@ -34,7 +35,8 @@ import { loadJson, type LoadState } from '@/lib/loadJson';
 import { formatDateTimeWithZone } from '@/lib/relativeTime';
 import { parseWallClockInZone, timeZoneOptions, viewerTimeZone, wallClockAt } from '@/lib/timezone';
 import { useLatestRequest } from '@/lib/useLatestRequest';
-import { EVENT_ATTENDANCE_STATES, EVENT_AUDIENCES, attendanceOpen, eventPhase } from '@/lib/groupEventRule';
+import { ListCapNote } from '@/components/ui/ListCapNote';
+import { EVENT_ATTENDANCE_STATES, EVENT_AUDIENCES, attendanceOpen, EVENT_LIST_SIZE, eventPhase } from '@/lib/groupEventRule';
 import { sendRequest } from '@/lib/sendRequest';
 import { useOptions, useStaffOptions } from '@/lib/useOptions';
 import { SearchSelect } from '@/components/ui/SearchSelect';
@@ -91,6 +93,8 @@ export function GroupEventsBoard({ canCreate = false, isAdmin = false }: { canCr
   const confirm = useConfirm();
   const [when, setWhen] = useState<'upcoming' | 'past'>('upcoming');
   const [events, setEvents] = useState<EventItem[] | null>(null);
+  const [limit, setLimit] = useState(EVENT_LIST_SIZE);
+  const [hasMore, setHasMore] = useState(false);
   const [failed, setFailed] = useState(false);
   const [notice, setNotice] = useState<{ id: string; text: string; error: boolean } | null>(null);
   // The form for a new session; `from` is the one it starts as a copy of.
@@ -104,11 +108,13 @@ export function GroupEventsBoard({ canCreate = false, isAdmin = false }: { canCr
   const load = useCallback(async () => {
     const isLatest = latest();
     setFailed(false);
-    const res = await loadJson<{ events: EventItem[] }>(`/api/events${when === 'past' ? '?when=past' : ''}`);
+    const res = await loadJson<{ events: EventItem[]; hasMore?: boolean }>(`/api/events?limit=${limit}${when === 'past' ? '&when=past' : ''}`);
     if (!isLatest()) return;
-    if (res.state === 'ok') setEvents(res.data.events);
-    else setFailed(true);
-  }, [when, latest]);
+    if (res.state === 'ok') {
+      setEvents(res.data.events);
+      setHasMore(!!res.data.hasMore);
+    } else setFailed(true);
+  }, [when, limit, latest]);
 
   useEffect(() => {
     void load();
@@ -119,6 +125,8 @@ export function GroupEventsBoard({ canCreate = false, isAdmin = false }: { canCr
     setEvents(null);
     setEditing(null);
     setNotice(null);
+    setLimit(EVENT_LIST_SIZE);
+    setHasMore(false);
     setWhen(w);
   };
 
@@ -177,7 +185,7 @@ export function GroupEventsBoard({ canCreate = false, isAdmin = false }: { canCr
       <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{g.title}</h1>
-          <p className="mt-1 text-gray-500">{g.subtitle}</p>
+          <p className="mt-1 text-gray-500">{canCreate ? g.subtitleHost : g.subtitle}</p>
         </div>
         {canCreate && !creating && <May permission="program.write"><Button onClick={() => setCreating({})} data-testid="event-create-open">{g.create}</Button></May>}
       </div>
@@ -351,6 +359,7 @@ export function GroupEventsBoard({ canCreate = false, isAdmin = false }: { canCr
           );
         })}
       </div>
+      <ListCapNote hasMore={!failed && !!events && hasMore} limit={limit} step={EVENT_LIST_SIZE} onLimit={setLimit} />
 
       <ConfirmDialog
         open={cancelId !== null}
@@ -439,6 +448,7 @@ function ParticipantsPanel({ event, isAdmin, attendanceOpen }: { event: EventIte
       )}
       {!attendanceOpen && <p className="mb-2 text-xs text-gray-500">{g.attendanceOpensLater}</p>}
       {rows && rows.length === 0 && <p className="text-sm text-gray-500">{g.noParticipants}</p>}
+      {isAdmin && rows && rows.length > 0 && <div className="mb-2"><ExportCsvLink dataset="group-session" qs={`event=${event.id}`} /></div>}
       {attendanceOpen && unmarked > 1 && (
         <May permission="program.write"><Button size="sm" variant="outline" loading={marking === 'rest'} onClick={() => void markRest()} data-testid={`event-attended-rest-${event.id}`}>
           {interpolate(g.attendedRest, { n: unmarked })}

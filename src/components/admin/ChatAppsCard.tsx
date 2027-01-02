@@ -12,6 +12,8 @@ import { useT } from '@/i18n/client';
 import { interpolate } from '@/lib/interpolate';
 import type { ChatDeliveryView, ChatStatusView, ChatWorkspaceView } from '@/lib/chat/workspaces';
 import { sendRequest } from '@/lib/sendRequest';
+import { usePanelData } from '@/lib/usePanelData';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 // The chat apps' install console on /admin/integrations (#1958): what is
 // installed, by whom, with which scopes; the per-workspace kill switch; and the
@@ -29,17 +31,14 @@ const STATUS_VARIANT = { SENT: 'success', FAILED: 'danger', SKIPPED: 'default' }
 function DeliveryLedger({ workspaceId }: { workspaceId: string }) {
   const t = useT();
   const c = t.integrations.chat;
-  const [items, setItems] = useState<ChatDeliveryView[] | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    const res = await sendRequest(`/api/admin/integrations/chat/deliveries?workspaceId=${encodeURIComponent(workspaceId)}&limit=50`, { cache: 'no-store' });
-    setItems(res.ok ? ((await res.json()).items as ChatDeliveryView[]) : []);
-  }, [workspaceId]);
-  useEffect(() => {
-    load();
-  }, [load]);
+  // A list that could not be read is not "nothing was sent".
+  const { data, failed, reload } = usePanelData<{ items: (ChatDeliveryView & { event: string })[] }>(
+    `/api/admin/integrations/chat/deliveries?workspaceId=${encodeURIComponent(workspaceId)}&limit=50`,
+  );
+  const items = data?.items;
 
   const retry = async (id: string) => {
     setBusy(id);
@@ -48,9 +47,10 @@ function DeliveryLedger({ workspaceId }: { workspaceId: string }) {
     setBusy(null);
     const code = (res.ok ? `retry_${String(body.status ?? '').toLowerCase()}` : String(body.code ?? 'retry_error')) as keyof typeof c.retryResult;
     setNote(c.retryResult[code] ?? c.retryResult.retry_error);
-    await load();
+    reload();
   };
 
+  if (failed) return <LoadErrorLine onRetry={reload} testId={`chat-ledger-error-${workspaceId}`} />;
   if (!items) return <p className="text-xs text-gray-500 dark:text-gray-400">…</p>;
   if (items.length === 0) {
     return (
@@ -80,7 +80,7 @@ function DeliveryLedger({ workspaceId }: { workspaceId: string }) {
           {items.map((d) => (
             <tr role="row" key={d.id} data-testid={`chat-delivery-${d.id}`} data-status={d.status}>
               <td role="cell" className="py-1 pr-3 whitespace-nowrap text-gray-600 dark:text-gray-300"><RelativeTime date={d.createdAt} /></td>
-              <td role="cell" data-label={c.colEvent} className="py-1 pr-3 font-mono text-gray-700 dark:text-gray-200">{d.eventKey}</td>
+              <td role="cell" data-label={c.colEvent} title={d.eventKey} className="py-1 pr-3 text-gray-700 dark:text-gray-200">{d.event}</td>
               <td role="cell" data-label={c.colRecipient} data-empty={d.recipient == null || undefined} className="py-1 pr-3 text-gray-700 dark:text-gray-200">{d.recipient ?? '—'}</td>
               <td role="cell" data-label={c.colStatus} className="py-1 pr-3"><Badge variant={STATUS_VARIANT[d.status]}>{c.status[d.status]}</Badge></td>
               <td role="cell" data-label={c.colReason} className="py-1 text-gray-600 dark:text-gray-300">

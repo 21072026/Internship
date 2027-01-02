@@ -20,6 +20,12 @@ Every CSV a person downloads goes through `csvRow()` (`src/lib/csvCell.ts`), whi
 reader's locale: `;` and a decimal comma for German and Turkish, `,` and a point for English
 (#4573). Never join cells with a literal comma: Excel would show one single column.
 
+`mentoring-time` counts what took place, not what was planned: a meeting that is over and was not
+called off or missed by the mentee, a date of a recurring meeting only once it was ended here or
+attendance was recorded, and a mentor's own group sessions. The length is the planned one; a meeting
+logged by hand has none and is counted apart. The rule is `src/lib/mentoringTime.ts` (queries) and
+`mentoringTimeRule.ts` (sums, unit-tested).
+
 ## Access
 
 - ADMIN only, tenant-scoped like every analytics route (`tenantWhere`).

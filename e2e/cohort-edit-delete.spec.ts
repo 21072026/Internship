@@ -48,6 +48,11 @@ test('a finished cohort is archived: off the list and the pickers, still in the 
     await page.goto('/admin/cohorts');
     await page.getByTestId(`cohort-actions-${old.id}`).click();
     await page.getByTestId(`cohort-archive-${old.id}`).click();
+    // One pair still runs in it: said first, with its list.
+    await expect(page.getByTestId('cohort-open-running')).toHaveAttribute('href', `/admin/mentorship?program=${old.id}&status=ACTIVE`);
+    await expect(page.getByTestId('cohort-open-running')).toContainText('1');
+    await expect(page.getByTestId('cohort-open-certificates')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Archive anyway' }).click();
     await expect(page.getByTestId(`cohort-row-${old.id}`)).toHaveCount(0);
     await expect(page.getByTestId(`cohort-row-${next.id}`)).toBeVisible();
 

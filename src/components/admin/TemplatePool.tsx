@@ -232,6 +232,7 @@ export function TemplateList<T extends { id: string }>({
                         onEdit(tpl);
                       }}
                       aria-label={t.common.edit}
+                      title={t.common.edit}
                       className="text-gray-400 hover:text-blue-600"
                       data-testid={`edit-${actionName}-${tpl.id}`}
                     >
@@ -242,6 +243,7 @@ export function TemplateList<T extends { id: string }>({
                       onClick={() => setPendingDelete({ id: tpl.id, message: confirmDelete(tpl) })}
                       disabled={busy === tpl.id}
                       aria-label={t.common.delete}
+                      title={t.common.delete}
                       className="text-gray-400 hover:text-red-600"
                       data-testid={`delete-${actionName}-${tpl.id}`}
                     >

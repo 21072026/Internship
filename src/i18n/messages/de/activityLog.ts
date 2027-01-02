@@ -501,6 +501,8 @@ const messages: typeof en = {
     'tag.updated': 'Tag geändert',
     'testimonial.excerpt_approved': 'Testimonial von der Verfasserin oder dem Verfasser freigegeben',
     'testimonial.excerpt_declined': 'Testimonial von der Verfasserin oder dem Verfasser abgelehnt',
+    'testimonial.skipped': 'Testimonial-Kandidat zurückgelegt',
+    'testimonial.unskipped': 'Testimonial-Kandidat zurückgeholt',
     'testimonial.excerpt_discarded': 'Testimonial-Entwurf verworfen',
     'testimonial.excerpt_drafted': 'Testimonial gekürzt',
     'testimonial.publish': 'Testimonial veröffentlicht',

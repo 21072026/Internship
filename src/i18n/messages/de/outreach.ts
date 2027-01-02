@@ -129,7 +129,7 @@ const messages: typeof en = {
     filterStatus: 'Status',
     filterCategory: 'Art',
     filterTo: 'Empfänger',
-    filterToPlaceholder: 'name@beispiel.de',
+    filterToPlaceholder: 'Name oder E-Mail',
     filterDays: 'Zeitraum',
     lastDays: 'Letzte {n} Tage',
     all: 'Alle',

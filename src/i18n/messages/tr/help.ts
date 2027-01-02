@@ -803,8 +803,9 @@ const messages: typeof en = {
         title: 'Bir program bittiğinde',
         steps: [
           '“Mentorluklar” sayfasında “Bitiş tarihi yaklaşan ya da geçen” filtresi süresi dolan eşleştirmeleri listeler. İşaretleyip birlikte uzat ya da “Tamamlandı olarak işaretle” de. İki taraf da haber alır.',
+          'Aynı sayfada “Tamamladı, belgesi yok” filtresi staj belgesi eksik olanları listeler. İşaretleyip belgelerini birlikte oluştur.',
           'Sonraki dönem için “Kohortlar” sayfasında kohortun menüsünü aç, “Sonraki dönem için kopyala”yı seç.',
-          'Biten kohortu arşivle. Yeni işlerde artık sunulmaz, kişileri ve raporları olduğu gibi kalır.',
+          'Biten kohortu arşivle. Yeni işlerde artık sunulmaz, kişileri ve raporları olduğu gibi kalır. Süren mentorluk ya da eksik belge varsa önce sana söylenir ve listesine bağlantı verilir.',
         ],
       },
       requests: {

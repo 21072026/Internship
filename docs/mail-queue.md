@@ -339,7 +339,7 @@ MARKETING had no mail view at all) lists the `EmailLog` rows **stamped with the
 admin's own organization**: time, status (sent / failed / skipped / retrying /
 held for approval), category, recipient and one short reason
 (`mailLogReason()`, any address in it removed). Filters: status, category,
-exact recipient, last 7 or 30 days; the latest 200. A row without an `orgId`
+part of the recipient’s name or address, last 7 or 30 days; the latest 200. A row without an `orgId`
 is never shown — whose it is cannot be told — and nothing deployment-wide (the
 relay quota, the queue) is here: those stay the super admin's (`email-log`,
 #2635; the queue screen). The rules are `src/lib/orgMailLogRule.ts`.

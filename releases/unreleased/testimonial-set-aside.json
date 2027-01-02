@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "Testimonials: a comment that will not become a quote can be set aside and brought back (`Evaluation.testimonialSkippedAt`, nullable), so the candidates list holds only what is still to be decided.",
+  "notes": {
+    "en": [
+      "Testimonials: set aside a comment you do not want to quote. It leaves the candidates and can be brought back."
+    ],
+    "tr": [
+      "Referanslar: alıntılamak istemediğin yorumu kenara ayırabilirsin. Adaylar listesinden çıkar, istersen geri alırsın."
+    ],
+    "de": [
+      "Testimonials: Lege einen Kommentar zurück, den du nicht zitieren willst. Er verschwindet aus den Kandidaten und lässt sich zurückholen."
+    ]
+  }
+}

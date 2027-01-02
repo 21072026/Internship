@@ -2,8 +2,8 @@
 // `node --experimental-strip-types` unit test can import them.
 //
 // What an admin may filter by, read from the query string and never trusted:
-// a known status, a category of the shape senders use, an exact recipient
-// address, a window of 7 or 30 days. And the one line a stored error becomes:
+// a known status, a category of the shape senders use, a part of the
+// recipient's name or address, a window of 7 or 30 days. And the one line a stored error becomes:
 // short, with any address in it removed (an SMTP reply can quote one).
 
 export const ORG_MAIL_LOG_STATUSES = ['SENT', 'FAILED', 'SKIPPED', 'DEFERRED', 'HELD'] as const;
@@ -21,12 +21,12 @@ export interface OrgMailLogQuery {
 export function parseOrgMailLogQuery(params: URLSearchParams): OrgMailLogQuery {
   const status = params.get('status');
   const category = (params.get('category') ?? '').trim();
-  const to = (params.get('to') ?? '').trim().toLowerCase();
+  const to = (params.get('to') ?? '').trim().slice(0, 320);
   const days = Number(params.get('days'));
   return {
     status: (ORG_MAIL_LOG_STATUSES as readonly string[]).includes(status ?? '') ? (status as OrgMailLogStatus) : null,
     category: /^[a-z0-9][a-z0-9_.-]{0,63}$/.test(category) ? category : null,
-    to: to && to.length <= 320 && to.includes('@') ? to : null,
+    to: to || null,
     days: days === 30 ? 30 : 7,
   };
 }

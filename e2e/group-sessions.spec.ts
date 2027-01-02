@@ -22,7 +22,7 @@ test.describe('group sessions', () => {
 
   test.beforeAll(async () => {
     const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    const org = await prisma.organization.create({ data: { name: `Events Org ${stamp}`, slug: `events-${stamp}`, vertical: 'INTERNSHIP' } });
+    const org = await prisma.organization.create({ data: { name: `Events Org ${stamp}`, slug: `events-${stamp}`, vertical: 'INTERNSHIP', plan: 'ENTERPRISE' } });
     orgId = org.id;
     const people: [string, 'ADMIN' | 'MENTOR' | 'MENTEE'][] = [
       ['admin', 'ADMIN'],
@@ -284,10 +284,10 @@ test.describe('group sessions', () => {
     const eventId = (await created.json()).event.id as string;
 
     await signInAndSettle(page, emails.c, PASSWORD, '/portal');
-    await page.route('**/api/events', (route) => route.abort());
+    await page.route('**/api/events?*', (route) => route.abort());
     await gotoSettled(page, '/portal/events');
     await expect(page.getByTestId('events-load-error')).toBeVisible();
-    await page.unroute('**/api/events');
+    await page.unroute('**/api/events?*');
     await page.getByTestId('events-load-error-retry').click();
     const card = page.getByTestId(`event-card-${eventId}`);
     await expect(card).toBeVisible();
@@ -414,6 +414,13 @@ test.describe('group sessions', () => {
     const held = await prisma.eventRegistration.count({ where: { eventId: event.id, state: 'REGISTERED' } });
     expect(held).toBe(4);
     expect(await prisma.notification.count({ where: { userId: ids.walker } })).toBe(0);
+
+    // The list as a file, for the organization's own records.
+    await expect(list.getByTestId('group-session-export')).toHaveAttribute('href', `/api/admin/export/group-session?event=${event.id}`);
+    const file = await (await page.request.get(`/api/admin/export/group-session?event=${event.id}`)).text();
+    expect(file).toMatch(/Events walker.*Attended/);
+    expect(file).toContain('No-show');
+    expect((await page.request.get('/api/admin/export/group-session?event=nope')).status()).toBe(404);
 
     await page.getByTestId(`event-copy-${event.id}`).click();
     await expect(page.getByTestId('event-title')).toHaveValue('Monthly circle');

@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "`/admin/insights` lists the evaluation comments and weekly-report blockers of the period themselves, newest first. Without an AI key, without the pack or with too few rows the page had shown a count and nothing to read. The group sessions page tells an organiser what it is for, not how to register.",
+  "notes": {
+    "en": ["The Insights page now shows the comments and reported blockers themselves, with or without a summary"],
+    "tr": ["İçgörüler sayfası, özet olsun olmasın yorumların ve bildirilen engellerin kendisini gösteriyor"],
+    "de": ["Die Seite Einblicke zeigt jetzt die Kommentare und gemeldeten Hindernisse selbst, mit oder ohne Zusammenfassung"]
+  }
+}

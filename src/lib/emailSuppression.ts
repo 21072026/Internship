@@ -2,6 +2,7 @@ import { type SuppressionReason } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { logger } from '@/lib/logger';
 import { logActivity } from '@/lib/activity';
+import { likeLiteral } from '@/lib/searchText';
 import { runUnscoped } from '@/lib/tenantAmbient';
 import { findUsersByEmail, worldUserWhere } from '@/lib/userWorld';
 import { toVerticalKey } from '@/lib/verticals';
@@ -274,7 +275,7 @@ export async function listSuppressions(
   const q = opts.q?.trim().toLowerCase().slice(0, 320) || null;
   const candidates = await runUnscoped(() =>
     prisma.emailSuppression.findMany({
-      where: { ...(opts.includeReleased ? {} : { releasedAt: null }), ...(q ? { email: { contains: q } } : {}) },
+      where: { ...(opts.includeReleased ? {} : { releasedAt: null }), ...(q ? { email: { contains: likeLiteral(q) } } : {}) },
       orderBy: { suppressedAt: 'desc' },
       take: CANDIDATES,
       select: ROW_SELECT,

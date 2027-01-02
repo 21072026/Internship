@@ -61,7 +61,7 @@ export async function GET(request: Request) {
     const base: Prisma.SafeguardingFlagWhereInput = {
       orgId,
       ...(kind ? { kind } : {}),
-      ...(q ? { OR: [{ matchedTerm: { contains: q } }, { message: { senderId: { in: nameMatches } } }] } : {}),
+      ...(q ? { OR: [searchWhere<Prisma.SafeguardingFlagWhereInput>(q, (text) => [{ matchedTerm: text }]), { message: { senderId: { in: nameMatches } } }] } : {}),
     };
     const where: Prisma.SafeguardingFlagWhereInput = {
       ...base,
