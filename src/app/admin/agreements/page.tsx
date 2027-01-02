@@ -11,7 +11,7 @@ import { SkeletonRows } from '@/components/ui/Skeleton';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { useLocale, useT } from '@/i18n/client';
 import { intlLocaleFor } from '@/lib/intlLocale';
-import { useShortList } from '@/components/ui/ShortList';
+import { useLongList, useShortList } from '@/components/ui/ShortList';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useListState } from '@/lib/useListState';
 import { knownValue } from '@/lib/listUrlState';
@@ -135,6 +135,7 @@ export default function AdminAgreementsPage() {
 
   const signed = report?.relations.filter((r) => r.mentorAcceptedAt && r.menteeAcceptedAt).length ?? 0;
   const pairs = report?.relations.filter((r) => (show === 'all' || !r.mentorAcceptedAt || !r.menteeAcceptedAt) && matchesSearch(query, [r.menteeName, r.mentorName])) ?? [];
+  const pairList = useLongList(pairs, { testId: 'agreement-more' });
   useFilterAnnouncement(report && (show !== 'all' || query) ? resultCountMessage(t.a11y, pairs.length) : null);
 
   return (
@@ -174,7 +175,7 @@ export default function AdminAgreementsPage() {
                 </tr>
               </thead>
               <tbody>
-                {pairs.map((r) => (
+                {pairList.shown.map((r) => (
                   <tr key={r.relationId} className="border-b border-gray-50">
                     <td className="py-2 pr-4"><PersonHoverCard personId={r.menteeId} name={r.menteeName} role="MENTEE" /> · <span className={r.menteeAcceptedAt ? 'text-green-700' : 'text-gray-500'}>{r.menteeAcceptedAt ? `${A.accepted} ${fmt(r.menteeAcceptedAt)}` : A.notYet}</span></td>
                     <td className="py-2 pr-4"><PersonHoverCard personId={r.mentorId} name={r.mentorName} role="MENTOR" /> · <span className={r.mentorAcceptedAt ? 'text-green-700' : 'text-gray-500'}>{r.mentorAcceptedAt ? `${A.accepted} ${fmt(r.mentorAcceptedAt)}` : A.notYet}</span></td>
@@ -182,6 +183,7 @@ export default function AdminAgreementsPage() {
                 ))}
               </tbody>
             </table>
+            {pairList.more}
           </div>
           )}
           </>

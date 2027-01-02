@@ -110,6 +110,7 @@ const messages: typeof en = {
     source: 'Quelle',
     columnsReset: 'Standardspalten',
     added: 'Hinzugefügt',
+    contactPerson: 'Ansprechperson',
   },
   candidateDetail: {
     deleteEntryConfirm: 'Eintrag „{from} → {to}“ aus dem Phasenverlauf löschen? Berichte, die Phasenwechsel zählen, enthalten ihn dann nicht mehr. Die aktuelle Phase bleibt unverändert.',

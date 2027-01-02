@@ -258,6 +258,16 @@ test.describe('the fragments every meeting mail shares follow the body', () => {
     }
   });
 
+  test('a long activity table names 25 people and counts the rest', () => {
+    const row = { menteeId: 'm', relationId: 'r1', menteeName: '', lastLoginAt: null, lastSeenAt: null, daysSinceLogin: 0, timeOnSiteSec: 0, pageViews: 0, topPages: [], goalsCompleted: 0, goalsOpen: 0, active: true, interactions: 0, meetings: 0, pipelineChanges: 0, messagesSent: 0, messagesReceived: 0 };
+    const people = Array.from({ length: 40 }, (_, i) => ({ ...row, menteeName: `Person-${i}.`, active: i < 30 }));
+    const html = activityDigestTable(people, 'en');
+    expect(html).toContain('Person-24.');
+    expect(html).not.toContain('Person-25.');
+    expect(html).toContain('and 15 more in the full report. Without activity: 10 in all.');
+    expect(activityDigestTable(people.slice(0, 25), 'en')).not.toContain('more in the full report');
+  });
+
   test('a mentee name in the activity table is text, never markup', () => {
     const row = { menteeName: '<a href="https://evil.example">Mia</a>', daysSinceLogin: 0, timeOnSiteSec: 0, pageViews: 0, goalsCompleted: 0, interactions: 0, meetings: 0, pipelineChanges: 0, messagesSent: 0, messagesReceived: 0 };
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

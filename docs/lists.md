@@ -33,7 +33,11 @@ browser, not in the address, so a shared link never changes how somebody else re
 
 **Which columns.** `useListColumns('<list>', COLUMNS)` and `<ColumnPicker>` (`src/components/ui/ListColumns.tsx`) let the
 reader choose them, kept in the browser like the view. `null` means nobody chose: the list's own columns, some of them
-from a wide screen on. A chosen set shows at every width, so pass `scroll` to `<ListTable>` then.
+from a wide screen on. A chosen set shows at every width, so pass `scroll` to `<ListTable>` then (a `<MoreMenu>` in
+a row floats over such a table by itself).
+
+**Long lists.** A screen that holds every row (for its own search, sums or export) draws them through
+`useLongList(rows, { step, keep })` (`src/components/ui/ShortList.tsx`): the first rows, then "Show more"; a print gets all.
 
 **Scroll.** `useListScroll(!loading)` puts the reader back where they were when they
 return with Back. It does nothing on a normal visit.

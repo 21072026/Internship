@@ -46,83 +46,95 @@ function daysBetween(from: Date, to: Date): number {
   return Math.floor((to.getTime() - from.getTime()) / (24 * 60 * 60 * 1000));
 }
 
-// Build the activity summary for one mentee over [since, until]. `until`
-// defaults to now; the mentee's own report passes a date range's end (#1909).
-// "Goals open" is a current count, not a period one, so it ignores both.
-export async function getMenteeActivity(
-  mentee: { id: string; fullName: string; lastLoginAt: Date | null; lastSeenAt: Date | null },
-  relationIds: string[],
-  since: Date,
-  until?: Date
-): Promise<MenteeActivity> {
+interface Subject {
+  mentee: { id: string; fullName: string; lastLoginAt: Date | null; lastSeenAt: Date | null };
+  relationIds: string[];
+}
+
+// The activity summaries over [since, until]. `until` defaults to now; the
+// mentee's own report passes a date range's end (#1909). "Goals open" is a
+// current count, not a period one, so it ignores both. The number of queries is
+// fixed: counted per person, 1,800 mentees took 16,000 of them and the whole
+// application waited.
+async function summarize(subjects: Subject[], since: Date, until?: Date): Promise<MenteeActivity[]> {
+  if (subjects.length === 0) return [];
   const now = new Date();
   const period = { gte: since, lte: until ?? now };
-  const relFilter = { relationId: { in: relationIds.length ? relationIds : ['__none__'] } };
+  const inRelations = { relationId: { in: subjects.flatMap((s) => s.relationIds) } };
 
-  const [
-    pv,
-    topPagesRaw,
-    goalsCompleted,
-    goalsOpen,
-    interactions,
-    meetings,
-    pipelineChanges,
-    messagesSent,
-    messagesReceived,
-  ] = await Promise.all([
-    prisma.pageView.aggregate({
-      where: { userId: mentee.id, createdAt: period },
-      _sum: { durationSec: true },
-      _count: true,
-    }),
+  const [paths, goalsCompleted, goalsOpen, interactions, meetings, pipelineChanges, messages] = await Promise.all([
     prisma.pageView.groupBy({
-      by: ['path'],
-      where: { userId: mentee.id, createdAt: period },
-      _count: { path: true },
+      by: ['userId', 'path'],
+      where: { userId: { in: subjects.map((s) => s.mentee.id) }, createdAt: period },
+      _count: { _all: true },
       _sum: { durationSec: true },
-      orderBy: { _count: { path: 'desc' } },
-      take: 5,
     }),
-    prisma.goal.count({ where: { ...relFilter, completedAt: period } }),
-    prisma.goal.count({ where: { ...relFilter, status: 'OPEN' } }),
-    prisma.interactionLog.count({ where: { ...relFilter, date: period, ...CONTACT_INTERACTION_WHERE } }),
-    prisma.meeting.count({ where: { ...relFilter, createdAt: period } }),
+    prisma.goal.groupBy({ by: ['relationId'], where: { ...inRelations, completedAt: period }, _count: { _all: true } }),
+    prisma.goal.groupBy({ by: ['relationId'], where: { ...inRelations, status: 'OPEN' }, _count: { _all: true } }),
+    prisma.interactionLog.groupBy({ by: ['relationId'], where: { ...inRelations, date: period, ...CONTACT_INTERACTION_WHERE }, _count: { _all: true } }),
+    prisma.meeting.groupBy({ by: ['relationId'], where: { ...inRelations, createdAt: period }, _count: { _all: true } }),
     // Real moves only (#2264): an old no-op row would be reported to the
     // mentee as a stage they moved through.
-    prisma.statusChange.count({ where: { ...relFilter, ...REAL_STAGE_MOVE, createdAt: period } }),
-    prisma.message.count({ where: { ...relFilter, senderId: mentee.id, createdAt: period } }),
-    prisma.message.count({ where: { ...relFilter, senderId: { not: mentee.id }, createdAt: period } }),
+    prisma.statusChange.groupBy({ by: ['relationId'], where: { ...inRelations, ...REAL_STAGE_MOVE, createdAt: period }, _count: { _all: true } }),
+    prisma.message.groupBy({ by: ['relationId', 'senderId'], where: { ...inRelations, createdAt: period }, _count: { _all: true } }),
   ]);
 
-  const topPages: PageStat[] = topPagesRaw.map((r) => ({
-    path: r.path,
-    views: r._count.path,
-    seconds: r._sum.durationSec ?? 0,
-  }));
-
-  const timeOnSiteSec = pv._sum.durationSec ?? 0;
-  const pageViews = pv._count;
-  const domainActivity = goalsCompleted + interactions + meetings + pipelineChanges + messagesSent;
-
-  return {
-    menteeId: mentee.id,
-    relationId: relationIds[0] ?? null,
-    menteeName: mentee.fullName,
-    lastLoginAt: mentee.lastLoginAt,
-    daysSinceLogin: mentee.lastLoginAt ? daysBetween(mentee.lastLoginAt, now) : null,
-    lastSeenAt: mentee.lastSeenAt,
-    timeOnSiteSec,
-    pageViews,
-    topPages,
-    goalsCompleted,
-    goalsOpen,
-    interactions,
-    meetings,
-    pipelineChanges,
-    messagesSent,
-    messagesReceived,
-    active: pageViews > 0 || domainActivity > 0,
+  const pathsOf = new Map<string, PageStat[]>();
+  for (const r of paths) {
+    const list = pathsOf.get(r.userId) ?? [];
+    list.push({ path: r.path, views: r._count._all, seconds: r._sum.durationSec ?? 0 });
+    pathsOf.set(r.userId, list);
+  }
+  type Counted = { relationId: string | null; _count: { _all: number } };
+  const perRelation = (rows: Counted[]) => {
+    const counts = new Map<string | null, number>();
+    for (const r of rows) counts.set(r.relationId, (counts.get(r.relationId) ?? 0) + r._count._all);
+    return (s: Subject) => s.relationIds.reduce((n, id) => n + (counts.get(id) ?? 0), 0);
   };
+  const menteeOf = new Map(subjects.flatMap((s) => s.relationIds.map((id) => [id, s.mentee.id] as const)));
+  const own = (r: { relationId: string | null; senderId: string }) => r.relationId !== null && r.senderId === menteeOf.get(r.relationId);
+  const count = {
+    goalsCompleted: perRelation(goalsCompleted),
+    goalsOpen: perRelation(goalsOpen),
+    interactions: perRelation(interactions),
+    meetings: perRelation(meetings),
+    pipelineChanges: perRelation(pipelineChanges),
+    messagesSent: perRelation(messages.filter(own)),
+    messagesReceived: perRelation(messages.filter((r) => !own(r))),
+  };
+
+  return subjects.map((s) => {
+    const { mentee } = s;
+    const visited = (pathsOf.get(mentee.id) ?? []).sort((a, b) => b.views - a.views || a.path.localeCompare(b.path));
+    const pageViews = visited.reduce((n, v) => n + v.views, 0);
+    const numbers = {
+      goalsCompleted: count.goalsCompleted(s),
+      goalsOpen: count.goalsOpen(s),
+      interactions: count.interactions(s),
+      meetings: count.meetings(s),
+      pipelineChanges: count.pipelineChanges(s),
+      messagesSent: count.messagesSent(s),
+      messagesReceived: count.messagesReceived(s),
+    };
+    return {
+      menteeId: mentee.id,
+      relationId: s.relationIds[0] ?? null,
+      menteeName: mentee.fullName,
+      lastLoginAt: mentee.lastLoginAt,
+      daysSinceLogin: mentee.lastLoginAt ? daysBetween(mentee.lastLoginAt, now) : null,
+      lastSeenAt: mentee.lastSeenAt,
+      timeOnSiteSec: visited.reduce((n, v) => n + v.seconds, 0),
+      pageViews,
+      topPages: visited.slice(0, 5),
+      ...numbers,
+      active: pageViews + numbers.goalsCompleted + numbers.interactions + numbers.meetings + numbers.pipelineChanges + numbers.messagesSent > 0,
+    };
+  });
+}
+
+/** The summary of one mentee. */
+export async function getMenteeActivity(mentee: Subject['mentee'], relationIds: string[], since: Date, until?: Date): Promise<MenteeActivity> {
+  return (await summarize([{ mentee, relationIds }], since, until))[0];
 }
 
 // All mentees a given mentor is responsible for (active relations), each with
@@ -185,16 +197,14 @@ async function buildForRelations(
   relations: { id: string; menteeId: string; mentee: { id: string; fullName: string; lastLoginAt: Date | null; lastSeenAt: Date | null } | null }[],
   since: Date
 ): Promise<MenteeActivity[]> {
-  const byMentee = new Map<string, { mentee: NonNullable<(typeof relations)[number]['mentee']>; relationIds: string[] }>();
+  const byMentee = new Map<string, Subject>();
   for (const r of relations) {
     if (!r.mentee) continue;
     const entry = byMentee.get(r.menteeId) ?? { mentee: r.mentee, relationIds: [] };
     entry.relationIds.push(r.id);
     byMentee.set(r.menteeId, entry);
   }
-  const results = await Promise.all(
-    [...byMentee.values()].map((e) => getMenteeActivity(e.mentee, e.relationIds, since))
-  );
+  const results = await summarize([...byMentee.values()], since);
   // Most active first; ties broken by name for stable ordering.
   return results.sort((a, b) => {
     const aScore = a.pageViews + a.goalsCompleted + a.interactions + a.meetings + a.messagesSent;

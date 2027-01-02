@@ -1,5 +1,6 @@
 'use client';
 
+import { useLongList } from '@/components/ui/ShortList';
 import { SortTh, useTableSort } from '@/components/ui/SortTh';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -141,6 +142,7 @@ export default function AdminWeeklyReportsPage() {
   }, [rows, search]);
 
   const { rows: ordered, sort } = useTableSort(visible, { intern: (r) => r.mentee.fullName, rate: (r) => r.rate, missing: (r) => r.missing, late: (r) => r.late }, [values.sort, (next) => set({ sort: next })]);
+  const list = useLongList(ordered, { testId: 'weekly-reports-more' });
 
   // One column per calendar week that any listed intern owes, oldest first.
   const weekColumns = useMemo(
@@ -346,7 +348,7 @@ export default function AdminWeeklyReportsPage() {
               </tr>
             </thead>
             <tbody>
-              {ordered.map((r) => {
+              {list.shown.map((r) => {
                 const byWeek = new Map(r.weeks.map((w) => [w.weekStart, w]));
                 const eligible = r.canRemind && !r.remindedThisWeek;
                 return (
@@ -402,6 +404,7 @@ export default function AdminWeeklyReportsPage() {
           </table>
         </div>
       )}
+      {!failed && !loading && list.more}
       {!failed && !loading && <ListPager page={page} pageSize={PAGE_SIZE} total={total} onPage={setPage} testId="weekly-reports-pager" />}
 
       {openRow && <DetailPanel row={openRow} onClose={() => setOpenRow(null)} />}

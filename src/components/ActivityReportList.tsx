@@ -4,6 +4,7 @@ import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { Card } from '@/components/ui/Card';
 import { FilterChips } from '@/components/ui/FilterChips';
 import { NoMatches } from '@/components/ui/NoMatches';
+import { useLongList } from '@/components/ui/ShortList';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { resultCountMessage, useFilterAnnouncement } from '@/hooks/useFilterAnnouncement';
 import { useLocale, useT } from '@/i18n/client';
@@ -26,6 +27,7 @@ export function ActivityReportList({ items }: { items: MenteeActivity[] }) {
   const found = items.filter((m) => matchesSearch(query, [m.menteeName]));
   const within = (s: (typeof SHOW)[number]) => found.filter((m) => !s || m.active === (s === 'active'));
   const shown = within(show);
+  const list = useLongList(shown, { step: 50, testId: 'activity-more' });
   useFilterAnnouncement(show || query ? resultCountMessage(t.a11y, shown.length) : null);
 
   const loginText = (m: MenteeActivity): string => {
@@ -59,7 +61,7 @@ export function ActivityReportList({ items }: { items: MenteeActivity[] }) {
         <Card><NoMatches onClear={() => set({ show: '', search: '' })} /></Card>
       ) : (
         <div className="space-y-4">
-          {shown.map((m) => (
+          {list.shown.map((m) => (
             <Card key={m.menteeId} data-testid="activity-card" className={m.active ? undefined : 'opacity-75'}>
               <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between mb-3">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -104,6 +106,7 @@ export function ActivityReportList({ items }: { items: MenteeActivity[] }) {
               )}
             </Card>
           ))}
+          {list.more}
         </div>
       )}
     </>

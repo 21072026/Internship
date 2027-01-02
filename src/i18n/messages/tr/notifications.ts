@@ -633,6 +633,7 @@ const messages: typeof en = {
       salesGreeting: 'Merhaba {name}, listendeki şu kayıtlar senden bir adım bekliyor:',
       salesHeading: 'İlgi bekleyenler',
       salesMore: 've panonda {n} kayıt daha.',
+      more: 've tam raporda {n} kişi daha. Etkinliği olmayan: toplam {quiet}.',
       salesCta: 'Satış panonu aç',
       columns: {
         mentee: 'Mentee',

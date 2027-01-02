@@ -115,6 +115,7 @@ const messages = {
     source: 'Source',
     columnsReset: 'Default columns',
     added: 'Added',
+    contactPerson: 'Contact person',
   },
   candidateDetail: {
     deleteEntryConfirm: 'Delete the entry “{from} → {to}” from the stage history? Reports that count stage changes no longer include it. The current stage stays as it is.',

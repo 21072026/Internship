@@ -118,7 +118,7 @@ function PlanMeetingDialog({
   const loadLeads = useCallback(async () => {
     if (relationId) return;
     setLeadsFailed(false);
-    const got = await loadJson<{ relations?: Array<{ id: string; mentee?: { fullName?: string | null } | null }> }>('/api/mentorship?status=ACTIVE');
+    const got = await loadJson<{ relations?: Array<{ id: string; mentee?: { fullName?: string | null } | null }> }>('/api/mentorship?status=ACTIVE&view=invitees');
     if (got.state === 'failed') { setLeadsFailed(true); return; }
     setLeads(
       (got.state === 'ok' ? got.data.relations ?? [] : [])

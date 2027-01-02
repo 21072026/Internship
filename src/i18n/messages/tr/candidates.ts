@@ -110,6 +110,7 @@ const messages: typeof en = {
     source: 'Kaynak',
     columnsReset: 'Varsayılan sütunlar',
     added: 'Eklenme',
+    contactPerson: 'Muhatap',
   },
   candidateDetail: {
     deleteEntryConfirm: '“{from} → {to}” kaydı aşama geçmişinden silinsin mi? Aşama geçişlerini sayan raporlarda artık yer almaz. Şu anki aşama değişmez.',

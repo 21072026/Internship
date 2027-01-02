@@ -120,6 +120,7 @@ const messages: typeof en = {
     keepMeeting: 'Behalten',
     changeFailed: 'Das Meeting konnte nicht geändert werden.',
     past: 'Vergangene und abgesagte',
+    showOlder: 'Ältere anzeigen',
     noneUpcoming: 'Keine anstehenden Meetings',
     cancelledBadge: 'Abgesagt',
     moveAnyway: 'Trotzdem verschieben',

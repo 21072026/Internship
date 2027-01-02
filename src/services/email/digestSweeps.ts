@@ -145,7 +145,11 @@ export async function sendWeeklyMentorDigests() {
   return { mentors: mentors.length, sent, skipped };
 }
 
-// Renders the per-mentee rows of the daily activity digest email. Page-view /
+/** How many people the daily table names; a mail of hundreds is cut off by the mailbox. */
+const ACTIVITY_DIGEST_LIMIT = 25;
+
+// Renders the per-mentee rows of the daily activity digest email. The list comes
+// most active first; the rest is one line that counts them. Page-view /
 // time-on-site columns are only meaningful for mentees who opted into activity
 // tracking; they simply read 0 for those who didn't.
 // `copy` is the digest block the caller already resolved for its recipient
@@ -161,7 +165,12 @@ export function activityDigestTable(
   const C = A.columns;
   // Name and last sign-in on one line, the day's numbers wrapping below it: one
   // column per number made the mail wider than a phone.
+  const rest = items.slice(ACTIVITY_DIGEST_LIMIT);
+  const more = rest.length
+    ? `<p style="color:#6b7280;font-size:13px;">${esc(A.more.replace('{n}', String(rest.length)).replace('{quiet}', String(items.filter((m) => !m.active).length)))}</p>`
+    : '';
   const rows = items
+    .slice(0, ACTIVITY_DIGEST_LIMIT)
     .map((m) => {
       const login =
         m.daysSinceLogin === null
@@ -202,7 +211,7 @@ export function activityDigestTable(
       <th style="padding:6px 8px 6px 0;">${esc(C.mentee)}</th><th style="padding:6px 0;text-align:right;">${esc(C.login)}</th>
     </tr></thead>
     <tbody>${rows}</tbody>
-  </table>`;
+  </table>${more}`;
 }
 
 // The overdue to-dos that ride ALONG with the daily digest (#2440).

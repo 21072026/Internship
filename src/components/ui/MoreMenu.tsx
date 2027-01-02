@@ -14,9 +14,12 @@ import { ChevronDown, MoreHorizontal } from 'lucide-react';
  * the row's top right corner (give the row's title `max-sm:pr-12`). With `inline`
  * the button stays where it is placed at every width and the panel hangs off it;
  * `showLabel` prints the label on it instead of the dots, for a page header.
+ * In a table that scrolls sideways (`data-clips`, see ListTable) the panel floats over
+ * the page, or the table would cut it off; scrolling closes it then.
  */
 export function MoreMenu({ label, testId, inline = false, showLabel = false, children }: { label: string; testId?: string; inline?: boolean; showLabel?: boolean; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
+  const [floating, setFloating] = useState<React.CSSProperties | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const id = useId();
@@ -29,17 +32,34 @@ export function MoreMenu({ label, testId, inline = false, showLabel = false, chi
       setOpen(false);
       trigger.current?.focus();
     };
+    const onScroll = (e: Event) => { if (floating && !document.getElementById(id)?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener('scroll', onScroll, true);
     document.addEventListener('mousedown', onDown);
     document.addEventListener('keydown', onKey);
-    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
-  }, [open]);
+    return () => { document.removeEventListener('scroll', onScroll, true); document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
+  }, [open, floating, id]);
+
+  const toggle = () => {
+    const button = trigger.current;
+    if (!open) {
+      const box = button?.closest('[data-clips]') ? button.getBoundingClientRect() : null;
+      const below = box ? window.innerHeight - box.bottom : 0;
+      setFloating(box && {
+        position: 'fixed',
+        right: document.documentElement.clientWidth - box.right,
+        ...(below >= box.top ? { top: box.bottom, maxHeight: below - 12 } : { bottom: window.innerHeight - box.top, marginBottom: 4, maxHeight: box.top - 12 }),
+        overflowY: 'auto',
+      });
+    }
+    setOpen(!open);
+  };
 
   return (
     <div ref={ref} className={inline ? 'relative print:hidden' : 'sm:relative print:hidden'}>
       <button
         ref={trigger}
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={toggle}
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         aria-label={showLabel ? undefined : label}
@@ -56,6 +76,7 @@ export function MoreMenu({ label, testId, inline = false, showLabel = false, chi
       {open && (
         <div
           id={id}
+          style={floating ?? undefined}
           onClick={(e) => { if (!(e.target as HTMLElement).closest('[data-keep-open]')) setOpen(false); }}
           className={`absolute ${inline ? 'right-0 w-64' : 'inset-x-0 sm:left-auto sm:right-0 sm:w-72'} z-20 mt-1 rounded-lg border border-gray-200 bg-white p-1 shadow-lg dark:border-gray-700 dark:bg-gray-900 [&_[data-keep-open]>button]:w-full [&_[data-keep-open]>button]:justify-start [&>button]:w-full [&>button]:justify-start [&>button]:text-left [&_svg]:shrink-0`}
         >
